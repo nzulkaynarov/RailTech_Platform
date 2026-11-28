@@ -9,6 +9,7 @@ import { useFormat } from "../../../shared/lib/useFormat";
 import { Checklist } from "../../../shared/ui/Checklist";
 import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { decisionReason, failedCodes, isTerminal, useRefreshApprovals } from "../decision/errors";
+import { AddEmailLink } from "./AddEmailLink";
 import { type ApprovalDraft, clearDraft, readDraft, writeDraft } from "./draft";
 import { channelStates, checklistItems, defaultChannels, lateWarning, redBlockers } from "./model";
 import { useConfirmAction } from "../../../shared/ui/useConfirmAction";
@@ -178,7 +179,8 @@ export function ApprovalForm({ quote, variant = "panel", onDone }: ApprovalFormP
               <span className="pf-hint" id={id(`channel-${s.channel}`)}>
                 {t(`form.channels.reason.${s.reason}`, {
                   defaultValue: t(`card.delivery.reason.${s.reason}`),
-                })}
+                })}{" "}
+                {s.reason === "no_email" ? <AddEmailLink channels={quote.channels} /> : null}
               </span>
             ) : null}
           </div>

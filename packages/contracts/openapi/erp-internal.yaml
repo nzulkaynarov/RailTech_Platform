@@ -20205,6 +20205,68 @@ paths:
           $ref: '#/components/responses/UnauthorizedResponse'
         '403':
           $ref: '#/components/responses/ForbiddenResponse'
+    patch:
+      operationId: parties_people_update
+      description: 'КОНТ-1. Правка контакта клиентской компании: приходят только изменённые поля. Право `deal.manage` или
+        `supply.manage`; запись в журнал. Адрес уже у другого контакта компании — 409 `CONTACT_EXISTS`, у контакта другой
+        компании в кабинете — 409 `CONTACT_EMAIL_AMBIGUOUS`, неверный формат — 400 `INVALID_EMAIL`. Контакт пришёл из CRM
+        — 409 `CONTACT_OWNED_BY_CRM` с `crm_client_id` и `crm_contact_id`: правит CRM. Не клиентский контакт — 404.'
+      summary: Edit e-mail, phone and position of a client contact
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          pattern: ^\d+$
+        required: true
+      tags:
+      - Parties
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDeskPersonPatchInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedDeskPersonPatchInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedDeskPersonPatchInRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeskPersonEdited'
+          description: ''
+        '400':
+          description: 'Отказ проверки: код в `detail` или ошибки полей.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequest'
+        '403':
+          description: Нет права роли (`ROLE_NOT_PERMITTED`) или закрытое поле (`SUPPLIER_PRICES_REQUIRED`, `CREW_RATES_REQUIRED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+        '404':
+          description: Объекта нет.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+        '409':
+          description: 'Отказ проверки: код в `detail` или ошибки полей.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
   /api/v1/parties/people/{id}/cabinet-right/:
     patch:
       operationId: parties_people_cabinet_right
@@ -31942,6 +32004,23 @@ components:
       - id
       - name
       - phone
+    DeskPersonEdited:
+      type: object
+      properties:
+        id:
+          type: integer
+        position:
+          type: string
+          nullable: true
+        has_email:
+          type: boolean
+        has_phone:
+          type: boolean
+      required:
+      - has_email
+      - has_phone
+      - id
+      - position
     DeskPersonKindEnum:
       enum:
       - client
@@ -38095,6 +38174,18 @@ components:
           maxLength: 100
         source:
           $ref: '#/components/schemas/SupplierOfferSourceEnum'
+    PatchedDeskPersonPatchInRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          maxLength: 254
+        phone:
+          type: string
+          maxLength: 50
+        position:
+          type: string
+          maxLength: 255
     PatchedDeskPersonRightInRequest:
       type: object
       properties:
@@ -41032,12 +41123,22 @@ components:
           type: string
           nullable: true
           description: 'Кому уйдёт КП: контакт сделки или клиента'
+        company_id:
+          type: integer
+          nullable: true
+          description: 'Компания клиента: куда вести «добавьте e-mail» (КОНТ-1)'
+        contact_id:
+          type: integer
+          nullable: true
+          description: Контакт, которому уйдёт КП, если он есть (КОНТ-1)
         channels:
           type: array
           items:
             $ref: '#/components/schemas/QuoteChannelState'
       required:
       - channels
+      - company_id
+      - contact_id
       - contact_name
     QuoteChannelState:
       type: object

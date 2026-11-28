@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Alert, App, Button, Input, Skeleton, Tabs, Tag } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 import { canEdit, canSee } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
@@ -48,6 +48,7 @@ import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { FormSheet } from "../../../shared/ui/FormSheet";
 import { PartnerCard } from "../../erp/catalog/PartnerCard";
 import { ClientPanel } from "./ClientPanel";
+import { ContactEditor, type EditedContact } from "./ContactEditor";
 
 import "./counterparty.css";
 
@@ -530,6 +531,24 @@ function Overview({
   const remove = useDeleteContactPhoto();
   const right = useSetContactCabinetRight();
   const isClient = card.roles.client;
+  // КОНТ-1: правка e-mail, телефона и должности контакта клиента; `?contact=` (из подсказки КП) открывает форму сразу
+  const [params] = useSearchParams();
+  const [editingId, setEditingId] = useState<string | null>(() => {
+    const wanted = params.get("contact");
+    return wanted && card.people.some((p) => p.id === wanted) ? wanted : null;
+  });
+  const contactsEditable = isClient && editable;
+  const setEdited = (personId: string, done: EditedContact) => {
+    onChanged({
+      ...card,
+      people: card.people.map((p) =>
+        p.id === personId
+          ? { ...p, position: done.position, has_email: done.has_email, has_phone: done.has_phone }
+          : p,
+      ),
+    });
+    setEditingId(null);
+  };
   const setRight = (personId: string, canAct: boolean) => {
     right.mutate(
       { id: personId, data: { can_act: canAct } },
@@ -556,7 +575,7 @@ function Overview({
       <section className="pf-fp-block" aria-labelledby={`pf-cp-${card.id}-people`}>
         <h4 id={`pf-cp-${card.id}-people`}>{t("counterparty.people.title")}</h4>
         {card.people.length ? (
-          <ul className="pf-cp-list">
+          <ul className="pf-cp-list pf-cp-people">
             {card.people.map((person) => (
               <li key={person.id}>
                 <PersonCell
@@ -588,10 +607,45 @@ function Overview({
                     person.position,
                     person.is_primary ? t("counterparty.people.primary") : null,
                     person.has_cabinet ? t("counterparty.people.cabinet") : null,
+                    isClient && !person.has_email ? t("counterparty.people.noEmail") : null,
                   ]
                     .filter(Boolean)
                     .join(" · ")}
                 />
+                {contactsEditable && editingId !== person.id ? (
+                  <div className="pf-cp-person-actions">
+                    <Button
+                      type="link"
+                      size="small"
+                      aria-label={t(
+                        person.has_email
+                          ? "counterparty.people.editNamed"
+                          : "counterparty.people.addEmailNamed",
+                        { name: person.name },
+                      )}
+                      onClick={() => {
+                        setEditingId(person.id);
+                      }}
+                    >
+                      {person.has_email
+                        ? t("counterparty.people.edit")
+                        : t("counterparty.people.addEmail")}
+                    </Button>
+                  </div>
+                ) : null}
+                {contactsEditable && editingId === person.id ? (
+                  <ContactEditor
+                    personId={person.id}
+                    name={person.name}
+                    position={person.position}
+                    onSaved={(done) => {
+                      setEdited(person.id, done);
+                    }}
+                    onCancel={() => {
+                      setEditingId(null);
+                    }}
+                  />
+                ) : null}
                 {isClient ? (
                   <ContactRightSwitch
                     checked={person.can_act}
@@ -615,7 +669,7 @@ function Overview({
         ) : (
           <p className="pf-fp-sub">{t("counterparty.people.empty")}</p>
         )}
-        {card.people.length ? (
+        {card.people.length && !contactsEditable ? (
           <Link className="pf-crm-link pf-focusable" to="/chats/contacts">
             {t("counterparty.people.contacts")}
           </Link>
