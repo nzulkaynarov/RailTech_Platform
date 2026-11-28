@@ -281,6 +281,7 @@
       "emailMissing": "Hamkorda poçta yöq: xat uçun manzil kiriting.",
       "submit": "Xatni yuboriş",
       "names": "Hamkorga qanday ataş",
+      "clientWords": "Sörovda: «{{name}}». Bu sözlar hamkorga yuborilmaydi.",
       "nameOf": "Hamkorga qanday ataş, {{n}}-qator",
       "reason": "Hamkorning manzilini kiriting — usiz xat ketmaydi."
     },

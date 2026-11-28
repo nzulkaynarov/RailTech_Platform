@@ -281,6 +281,7 @@
       "emailMissing": "The partner has no email: enter an address for the letter.",
       "submit": "Send letter",
       "names": "Name for the partner",
+      "clientWords": "In the request: “{{name}}”. These words are not sent to the partner.",
       "nameOf": "Name for the partner, line {{n}}",
       "reason": "Enter the partner's address — the email cannot go without it."
     },

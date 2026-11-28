@@ -108,11 +108,17 @@ describe("Склад · окно отправки заказа: как назв�
       within(dialog).getByRole("heading", { name: "Как назвать партнёру" }),
     ).toBeInTheDocument();
     const first = within(dialog).getByRole("textbox", { name: "Как назвать партнёру, строка 1" });
-    expect(first).toHaveValue("Рельс для стройки клиента");
+    expect(first).toHaveValue("");
+    expect(within(dialog).getByText(/Рельс для стройки клиента/)).toBeInTheDocument();
     expect(
       within(dialog).getByRole("textbox", { name: "Как назвать партнёру, строка 2" }),
-    ).toHaveValue("Болт из слов клиента");
+    ).toHaveValue("");
+    expect(within(dialog).getByText(/Болт из слов клиента/)).toBeInTheDocument();
     fireEvent.change(first, { target: { value: "Скрепление рельсовое КБ-65" } });
+    fireEvent.change(
+      within(dialog).getByRole("textbox", { name: "Как назвать партнёру, строка 2" }),
+      { target: { value: "Болт путевой М22" } },
+    );
     fireEvent.click(within(dialog).getByRole("button", { name: "Отправить письмо" }));
     await waitFor(() => {
       expect(sent).toHaveLength(1);
@@ -120,7 +126,7 @@ describe("Склад · окно отправки заказа: как назв�
     expect(sent[0]).toEqual({
       partner_names: [
         { line_id: "290", name: "Скрепление рельсовое КБ-65" },
-        { line_id: "291", name: "Болт из слов клиента" },
+        { line_id: "291", name: "Болт путевой М22" },
       ],
     });
   });
@@ -128,7 +134,10 @@ describe("Склад · окно отправки заказа: как назв�
   it("пустое название — отказ сервера подсвечивает поле на месте", async () => {
     const dialog = await openSend();
     const second = within(dialog).getByRole("textbox", { name: "Как назвать партнёру, строка 2" });
-    fireEvent.change(second, { target: { value: "" } });
+    fireEvent.change(
+      within(dialog).getByRole("textbox", { name: "Как назвать партнёру, строка 1" }),
+      { target: { value: "Скрепление рельсовое КБ-65" } },
+    );
     fireEvent.click(within(dialog).getByRole("button", { name: "Отправить письмо" }));
     await waitFor(() => {
       expect(second).toHaveAttribute("aria-invalid", "true");

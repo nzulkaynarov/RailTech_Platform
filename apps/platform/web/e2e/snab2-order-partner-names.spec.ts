@@ -53,14 +53,16 @@ for (const width of [1512, 390] as const) {
     const dialog = page.getByRole("dialog", { name: /^Отправить заказ .* партнёру$/ });
     await expect(dialog.getByRole("heading", { name: "Как назвать партнёру" })).toBeVisible();
     const field = dialog.getByRole("textbox", { name: "Как назвать партнёру, строка 1" });
-    await expect(field).not.toHaveValue("");
+    await expect(field).toHaveValue("");
+    await expect(
+      dialog.getByText("В заявке: «Стрелка для объекта клиента». Партнёру эти слова не уходят."),
+    ).toBeVisible();
     await settledScreenshot(page, "send-names");
     await expectNoViolations(page, `окно отправки, строки к названию, ${String(width)}`);
     expect(await page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")).toBe(
       true,
     );
 
-    await field.fill("");
     await dialog.getByRole("button", { name: "Отправить письмо" }).click();
     await expect(field).toHaveAttribute("aria-invalid", "true");
     await expect(dialog.getByText("Укажите, как назвать строки партнёру.")).toBeVisible();

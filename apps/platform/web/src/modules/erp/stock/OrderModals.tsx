@@ -88,11 +88,10 @@ export function SendModal({ order, onClose }: { order: SupplierOrderDetail; onCl
   const id = useId();
   const action = useAction("order.notice.sent");
   const [email, setEmail] = useState(order.supplier.email ?? "");
-  // СНАБ-2: строки, чьё название — слова клиента, называют для партнёра прямо здесь; в поле — текущее название
+  // СНАБ-2: строки, чьё название — слова клиента, называют для партнёра прямо здесь; поле пустое,
+  // слова клиента — только подсказкой (как в запросе цены): сами они партнёру не уходят
   const unnamed = order.lines.filter((line) => line.needs_partner_name);
-  const [names, setNames] = useState<Record<string, string>>(() =>
-    Object.fromEntries(unnamed.map((line) => [line.id, line.name])),
-  );
+  const [names, setNames] = useState<Record<string, string>>({});
   const [refused, setRefused] = useState(false);
   const options = action.options(onClose);
   const send = useSendSupplierOrder({
@@ -159,18 +158,23 @@ export function SendModal({ order, onClose }: { order: SupplierOrderDetail; onCl
               {t("order.send.names")}
             </h4>
             {unnamed.map((line) => (
-              <Input
-                key={line.id}
-                value={nameOf(line.id)}
-                maxLength={500}
-                aria-label={t("order.send.nameOf", { n: line.position })}
-                status={lacking(line.id) ? "error" : undefined}
-                aria-invalid={lacking(line.id) || undefined}
-                prefix={<span className="pf-send-names-n">{line.position}</span>}
-                onChange={(event) => {
-                  setNames({ ...names, [line.id]: event.target.value });
-                }}
-              />
+              <div key={line.id} className="pf-send-names-row">
+                <Input
+                  value={nameOf(line.id)}
+                  maxLength={500}
+                  aria-label={t("order.send.nameOf", { n: line.position })}
+                  aria-describedby={`${id}-words-${line.id}`}
+                  status={lacking(line.id) ? "error" : undefined}
+                  aria-invalid={lacking(line.id) || undefined}
+                  prefix={<span className="pf-send-names-n">{line.position}</span>}
+                  onChange={(event) => {
+                    setNames({ ...names, [line.id]: event.target.value });
+                  }}
+                />
+                <p className="pf-hint" id={`${id}-words-${line.id}`}>
+                  {t("order.send.clientWords", { name: line.name })}
+                </p>
+              </div>
             ))}
           </section>
         ) : null}
