@@ -190,7 +190,9 @@ export function SendModal({ order, onClose }: { order: SupplierOrderDetail; onCl
                   maxLength={500}
                   autoSize={{ minRows: 1 }}
                   aria-label={t("order.send.nameOf", { n: line.position })}
-                  aria-describedby={`${id}-words-${line.id}`}
+                  aria-describedby={
+                    nameOf(line.id) === oneLine(line.name) ? undefined : `${id}-words-${line.id}`
+                  }
                   status={lacking(line.id) ? "error" : undefined}
                   aria-invalid={lacking(line.id) || undefined}
                   onChange={(event) => {
@@ -200,19 +202,21 @@ export function SendModal({ order, onClose }: { order: SupplierOrderDetail; onCl
                     if (event.key === "Enter") event.preventDefault();
                   }}
                 />
-                <p className="pf-hint pf-send-names-words" id={`${id}-words-${line.id}`}>
-                  {t("order.send.clientWords", { name: line.name })}{" "}
-                  <Button
-                    type="link"
-                    className="pf-send-names-fill"
-                    aria-label={t("order.send.fillOf", { n: line.position })}
-                    onClick={() => {
-                      setName(line.id, oneLine(line.name));
-                    }}
-                  >
-                    {t("order.send.fill")}
-                  </Button>
-                </p>
+                {nameOf(line.id) === oneLine(line.name) ? null : (
+                  <p className="pf-hint pf-send-names-words" id={`${id}-words-${line.id}`}>
+                    {t("order.send.clientWords", { name: line.name })}{" "}
+                    <Button
+                      type="link"
+                      className="pf-send-names-fill"
+                      aria-label={t("order.send.fillOf", { n: line.position })}
+                      onClick={() => {
+                        setName(line.id, oneLine(line.name));
+                      }}
+                    >
+                      {t("order.send.fill")}
+                    </Button>
+                  </p>
+                )}
               </div>
             ))}
           </section>

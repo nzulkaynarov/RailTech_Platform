@@ -187,6 +187,21 @@ describe("Склад · окно отправки заказа: как назв�
     });
   });
 
+  it("подсказка со словами клиента: есть у пустого и у изменённого поля, скрыта, когда значение равно словам", async () => {
+    const dialog = await openSend();
+    const first = within(dialog).getByRole("textbox", { name: "Как назвать партнёру, строка 1" });
+    const hint = () => within(dialog).queryByText(/В заявке: «Контактор для щита заказчика»/);
+    expect(hint()).not.toBeNull();
+    expect(first.getAttribute("aria-describedby")).not.toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Подставить в строку 1" }));
+    expect(first).toHaveValue("Контактор для щита заказчика");
+    expect(hint()).toBeNull();
+    expect(first.getAttribute("aria-describedby")).toBeNull();
+    fireEvent.change(first, { target: { value: "Контактор КМ-25" } });
+    expect(hint()).not.toBeNull();
+    expect(first.getAttribute("aria-describedby")).not.toBeNull();
+  });
+
   it("у одной строки «Подставить все» нет, а перенос строки во вставленном названии становится пробелом", async () => {
     patchOrderMock(ORDER, {
       status: "draft",
