@@ -61,10 +61,24 @@
     "request_and_line_together": "Request and costing line are given together.",
     "nothing_to_change": "Nothing to change.",
     "role_not_permitted": "Your role is not allowed to do this.",
-    "supplier_not_found": "No such partner.",
+    "supplier_not_found": "This partner cannot be chosen: the company is archived or it is your own.",
     "product_not_found": "No such item.",
     "order_incomplete": "Prices or the expected date are missing: add them in “Edit”.",
-    "nothing_to_price": "Every line already has a price."
+    "nothing_to_price": "Every line already has a price.",
+    "lines_required": "Add at least one line.",
+    "partner_name_required": "A line name comes from the client’s words. Publish the card in the catalog.",
+    "supplier_required": "Choose a partner.",
+    "bad_currency": "No such currency.",
+    "deal_not_found": "No request with this number.",
+    "request_not_found": "No request with this number.",
+    "deal_lost": "The request was closed without a deal: no order is created for it.",
+    "duplicate_line": "One item is listed twice.",
+    "line_not_in_deal": "This line is not in the request.",
+    "line_product_mismatch": "The line belongs to another item.",
+    "too_many_lines": "The order has too many lines.",
+    "partner_confirms_in_cabinet": "The partner confirms the order themselves: you cannot mark it for them.",
+    "quantity_required": "Enter the quantity.",
+    "conflict": "The order is already in another status: refresh the screen."
   },
   "balances": {
     "search": "Find an item by name or article",
@@ -147,7 +161,9 @@
       "sent": "Sent to supplier",
       "confirmed": "Confirmed",
       "received": "Received at warehouse",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "sending": "Letter on its way",
+      "notSent": "Not sent"
     },
     "receipt": {
       "none": "Not received",
@@ -343,7 +359,8 @@
         "answered": "The partner answered {{date}}.",
         "failed": "The price request was not sent — try again."
       }
-    }
+    },
+    "mailBanner": "The letter to the partner was not sent. Send it again."
   },
   "receipts": {
     "pendingTitle": "Waiting for goods",

@@ -12,6 +12,7 @@ import {
 import { useDocumentTitle } from "../../../shared/lib/useDocumentTitle";
 import { DateField } from "../../../shared/ui/DateField";
 import { LinkButton } from "../../../shared/ui/LinkButton";
+import { ErrorNote } from "../../../shared/ui/FormParts";
 import { PageHeader } from "../../../shared/ui/PageHeader";
 import { CompanyPicker, useApplyCompanyRole, type PickedCompany } from "../../../shared/ui/pickers";
 import { StepSections } from "../../../shared/ui/StepSections/StepSections";
@@ -115,8 +116,10 @@ export function OrderCreatePage() {
     void message.success(t("create.done", { number }));
     void navigate(orderPath(number), { replace: true });
   };
+  // Отказ сервера остаётся на экране словами, пока человек не нажмёт «Создать» снова или не сменит партнёра (СНАБ-1)
+  const [refusal, setRefusal] = useState<string | null>(null);
   const onError = (error: unknown) => {
-    void message.error(errorText(error));
+    setRefusal(errorText(error));
   };
   const create = useCreateSupplierOrder({
     mutation: {
@@ -168,12 +171,17 @@ export function OrderCreatePage() {
               // Ошибка открывает свою секцию (§4.1a): строки — во второй
               setActive(errorFields.some((f) => f.name[0] === "lines") ? "lines" : "supplier");
             }}
+            onValuesChange={(changed: Partial<Values>) => {
+              if ("supplier" in changed || "mode" in changed || "request" in changed)
+                setRefusal(null);
+            }}
             onFinish={(values) => {
+              setRefusal(null);
               void (async () => {
                 // роль поставщика — в момент сохранения: закрытая форма не оставляет роль без заказа
                 const refused = await applyRole(values.supplier);
                 if (refused) {
-                  void message.error(refused);
+                  setRefusal(refused);
                   setActive("supplier");
                   return;
                 }
@@ -206,6 +214,11 @@ export function OrderCreatePage() {
               })();
             }}
           >
+            {refusal ? (
+              <div className="pf-stock-refusal">
+                <ErrorNote message={refusal} />
+              </div>
+            ) : null}
             <StepSections
               active={active}
               onActiveChange={(key) => {

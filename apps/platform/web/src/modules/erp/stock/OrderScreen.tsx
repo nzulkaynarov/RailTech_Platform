@@ -203,9 +203,21 @@ function useMailText() {
   };
 }
 
+/** Причина, по которой письмо партнёру не ушло, — из общего словаря журнала почты; без известной причины — ничего. */
+function useMailFailedReason() {
+  const { t, i18n } = useTranslation(["stock", "integrations"]);
+  return (mail: SupplierOrderMail): string | null => {
+    const key = `mail.reason.${mail.reason ?? ""}`;
+    return mail.reason && i18n.exists(key, { ns: "integrations" })
+      ? t(`integrations:${key}`)
+      : null;
+  };
+}
+
 function Content({ order }: { order: SupplierOrderDetail }) {
   const { t } = useTranslation("stock");
   const mailText = useMailText();
+  const mailFailedReason = useMailFailedReason();
   const { date, activity } = useFormat();
   const [dialog, setDialog] = useState<Dialog>(null);
   const close = () => {
@@ -237,7 +249,7 @@ function Content({ order }: { order: SupplierOrderDetail }) {
             .join(" · ")}
           extra={
             <div className="pf-calc-row">
-              <OrderStatusTag status={order.status} />
+              <OrderStatusTag status={order.status} mailState={order.mail_state} />
               {primary ? (
                 <Button
                   type="primary"
@@ -323,6 +335,16 @@ function Content({ order }: { order: SupplierOrderDetail }) {
             ]
               .filter(Boolean)
               .join(" ")}
+          />
+        ) : null}
+        {order.status === "sent" && order.mail?.state === "failed" ? (
+          // СНАБ-1: письмо не ушло — причина и следующее действие («Отправить ещё раз»), а не «Отправлен»
+          <Alert
+            type="error"
+            showIcon
+            role="alert"
+            message={t("order.mailBanner")}
+            description={mailFailedReason(order.mail)}
           />
         ) : null}
         {order.status === "cancelled" ? (

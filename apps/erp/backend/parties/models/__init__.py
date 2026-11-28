@@ -3,7 +3,7 @@
 from .bank_accounts import CompanyBankAccount
 from .company_settings import CompanySettings
 from .contacts import Contact, active_contact_q
-from .core import Company, CompanyQuerySet, active_company_q, seller_company_q
+from .core import Company, CompanyQuerySet, active_company_q, seller_company_q, supplier_role_q
 from .document_profile import CompanyDocumentProfile
 from .lookups import CompanyType
 from .partner_applications import (
@@ -37,4 +37,5 @@ __all__ = [
     "active_company_q",
     "active_contact_q",
     "seller_company_q",
+    "supplier_role_q",
 ]

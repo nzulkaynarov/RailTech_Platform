@@ -165,6 +165,14 @@ class SupplierOrderActions(BaseModel):
 class SupplierOrderRow(BaseModel):
     number: str
     status: OrderStatus
+    mail_state: Literal["queued", "sent", "failed"] | None = Field(
+        default=None,
+        description=(
+            "СНАБ-1: итог письма у отправленного заказа — в очереди, ушло или не ушло; "
+            "у остальных статусов null. «Отправлен поставщику» показывают при sent "
+            "(или null: уведомление в Кабинете без письма)."
+        ),
+    )
     supplier: StockSupplierRef
     expected_date: dt.date | None
     overdue: bool
@@ -802,6 +810,7 @@ def _row_data(raw: Mapping[str, Any], prices: bool) -> dict[str, Any]:
     return {
         "number": raw["number"],
         "status": raw["status"],
+        "mail_state": raw.get("mail_state") if raw.get("mail_state") in _MAIL_STATES else None,
         "supplier": StockSupplierRef(
             id=str(supplier["id"]), name=supplier["name"], email=supplier.get("email")
         ),
@@ -841,6 +850,7 @@ def to_order_list(raw: Mapping[str, Any], prices: bool) -> SupplierOrderList:
     )
 
 
+_MAIL_STATES = ("queued", "sent", "failed")
 _REASON = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 
 

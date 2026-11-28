@@ -531,6 +531,8 @@ function orderRow(order: MockOrder, user: Me): SupplierOrderRow {
   return {
     number: order.number,
     status: order.status,
+    // СНАБ-1: итог письма у отправленного заказа — в строке списка и в карточке
+    mail_state: order.status === "sent" ? (order.mail?.state ?? "sent") : null,
     supplier: {
       id: String(order.supplierId),
       name: supplier?.name ?? "Партнёр",
@@ -1226,7 +1228,7 @@ export const erpStockHandlers = [
     const body = (await request.json()) as SupplierOrderFromRequest;
     const state = read();
     const supplier = SUPPLIERS.find((s) => String(s.id) === body.supplier_id);
-    if (!supplier) return missing("supplier_not_found", "Партнёра нет.");
+    if (!supplier) return missing("supplier_not_found", "Партнёр не принят.");
     const lines = shortageLines(state, body.request);
     if (lines === null)
       return missing("calc_task_not_found", "Заявки нет среди заявок с заданием расчёта.");
