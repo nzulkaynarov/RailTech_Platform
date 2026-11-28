@@ -784,7 +784,7 @@ async def test_order_card_tells_the_real_mail_result(
 async def test_order_status_row_carries_the_mail_state(
     web: Web, erp: respx.MockRouter, check: ContractChecker
 ) -> None:
-    """СНАБ-1: строка и карточка отправленного заказа несут итог письма; мусорное значение не проходит."""
+    """СНАБ-1: карточка отправленного заказа несёт итог письма; мусорное значение не проходит."""
     await web.login(["SUPPLY"])
     for state in ("queued", "sent", "failed"):
         erp.get(f"{STOCK}/orders/31/").mock(
@@ -800,7 +800,9 @@ async def test_order_status_row_carries_the_mail_state(
     assert card.json()["mail_state"] is None
 
 
-async def test_order_for_a_supplier_the_erp_refuses_says_why(web: Web, erp: respx.MockRouter) -> None:
+async def test_order_for_a_supplier_the_erp_refuses_says_why(
+    web: Web, erp: respx.MockRouter
+) -> None:
     """СНАБ-1: отказ ERP «партнёр не принят» доходит до экрана с подкодом, а не молчит."""
     await web.login(["SUPPLY"])
     erp.post(f"{STOCK}/orders/from-deal/").mock(
