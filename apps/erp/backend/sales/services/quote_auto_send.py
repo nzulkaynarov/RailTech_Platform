@@ -141,16 +141,21 @@ def reason_text(reason: str, detail: str = "") -> str:
     return REASON_TEXT.get(reason, reason)
 
 
-def _contact_name(quote) -> Optional[str]:
-    """Кому уйдёт КП: контакт сделки, иначе основной контакт компании, иначе зарегистрированный покупатель."""
-    deal = quote.deal
-    contact = deal.contact
+def _contact(quote):
+    """Контакт, которому уйдёт КП: контакт сделки, иначе основной контакт компании (`None` — контакта нет)."""
+    contact = quote.deal.contact
     if contact is None:
         contacts = _company_contacts(quote)
         contact = next((c for c in contacts if c.is_primary), contacts[0] if contacts else None)
+    return contact
+
+
+def _contact_name(quote) -> Optional[str]:
+    """Кому уйдёт КП: контакт сделки, иначе основной контакт компании, иначе зарегистрированный покупатель."""
+    contact = _contact(quote)
     if contact is not None and contact.name:
         return contact.name
-    client = deal.client
+    client = quote.deal.client
     if client is not None:
         return client.get_full_name() or client.email or None
     return None
@@ -165,7 +170,14 @@ def channel_availability(quote) -> dict[str, Any]:
     for channel in CHANNEL_ORDER:
         reason = _CHECKS[channel](quote)
         rows.append({"channel": channel, "available": reason is None, "reason": reason})
-    return {"contact_name": _contact_name(quote), "channels": rows}
+    contact = _contact(quote)
+    return {
+        "contact_name": _contact_name(quote),
+        # КОНТ-1: куда вести «добавьте e-mail в карточке клиента» — компания и контакт, у которого его нет
+        "company_id": quote.deal.company_id,
+        "contact_id": contact.pk if contact is not None else None,
+        "channels": rows,
+    }
 
 
 def check_channels(quote, channels: list[str]) -> tuple[list[str], list[dict[str, str]]]:

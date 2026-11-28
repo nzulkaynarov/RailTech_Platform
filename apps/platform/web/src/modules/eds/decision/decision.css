@@ -271,3 +271,9 @@
 .pf-dec-center:empty {
   display: none;
 }
+
+/* «Добавить e-mail» (КОНТ-1): ссылка внутри строки подсказки — подчёркнута, цвет один не различает (axe link-in-text-block) */
+.pf-dec-add-email {
+  color: var(--rt-color-primary-text);
+  text-decoration: underline;
+}

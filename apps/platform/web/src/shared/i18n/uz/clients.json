@@ -208,10 +208,28 @@
       "primary": "asosiy kontakt",
       "cabinet": "kabinet",
       "empty": "Hozirça odamlar yöq.",
-      "contacts": "Telefon va poçta — «Odamlar»da",
+      "contacts": "Kontaktlar — «Odamlar»da",
       "canAct": "Tasdiqlay oladi",
       "canActNamed": "Tasdiqlay oladi: {{name}}",
-      "canActFailed": "Huquqni saqlab bölmadi. Qayta urining."
+      "canActFailed": "Huquqni saqlab bölmadi. Qayta urining.",
+      "noEmail": "e-mail yöq",
+      "edit": "Özgartiriş",
+      "editNamed": "Özgartiriş: {{name}}",
+      "addEmail": "E-mail qöşiş",
+      "addEmailNamed": "E-mail qöşiş: {{name}}",
+      "editor": {
+        "email": "E-mail",
+        "phone": "Telefon",
+        "position": "Lavozim",
+        "save": "Saqlaş",
+        "cancel": "Bekor qiliş",
+        "failed": {
+          "contact_exists": "Bu manzil boşqa kontaktda bor.",
+          "invalid_email": "E-mail manzilni tekşiring.",
+          "invalid_phone": "Telefon raqamini tekşiring.",
+          "other": "Saqlab bölmadi. Qayta urining."
+        }
+      }
     },
     "accounts": {
       "title": "Bank hisoblari",

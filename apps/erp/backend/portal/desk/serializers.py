@@ -723,6 +723,19 @@ class DeskPersonRightIn(serializers.Serializer):
     )
 
 
+class DeskPersonPatchIn(serializers.Serializer):
+    email = serializers.CharField(required=False, allow_blank=True, max_length=254)
+    phone = serializers.CharField(required=False, allow_blank=True, max_length=50)
+    position = serializers.CharField(required=False, allow_blank=True, max_length=255)
+
+
+class DeskPersonEdited(serializers.Serializer):
+    id = serializers.IntegerField()
+    position = serializers.CharField(allow_null=True)
+    has_email = serializers.BooleanField()
+    has_phone = serializers.BooleanField()
+
+
 class DeskPersonRight(serializers.Serializer):
     id = serializers.IntegerField()
     can_act = serializers.BooleanField()

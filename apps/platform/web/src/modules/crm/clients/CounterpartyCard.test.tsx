@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { contactEdits } from "../../../mocks/counterparties";
 import { resetMarks } from "../../../mocks/doNotWorkMarks";
 import { resetLeads } from "../../../mocks/fixtures/leads";
 import { resetNotClient } from "../../../mocks/notClient";
@@ -23,6 +24,7 @@ vi.mock("../../../features/profile/cropExport", () => {
 setupBotTests();
 
 beforeEach(() => {
+  contactEdits.clear();
   resetLeads();
   resetMarks();
   resetNotClient();
@@ -591,5 +593,69 @@ describe("Карточка контрагента: «Может подтверж
     fireEvent.click(await within(panel).findByRole("tab", { name: "Обзор" }));
     const [first] = await within(panel).findAllByRole("switch");
     expect(first).toBeDisabled();
+  });
+});
+
+/** КОНТ-1: e-mail, телефон и должность контакта клиента правятся в карточке; подсказка КП ведёт сюда. */
+describe("Карточка контрагента: правка контакта клиента", () => {
+  const overview = async (email: string, path = "/crm/clients/3?panel=open&tab=card") => {
+    const panel = await open(email, path);
+    fireEvent.click(await within(panel).findByRole("tab", { name: "Обзор" }));
+    return panel;
+  };
+
+  it("контакт без e-mail: «Добавить e-mail» → адрес сохранён, пометка «нет e-mail» исчезла", async () => {
+    const panel = await overview("manager@demo.example");
+    expect(await within(panel).findByText(/нет e-mail/)).toBeVisible();
+    // правка из карточки — вместо ссылки в «Люди»
+    expect(within(panel).queryByRole("link", { name: /Контакты — в «Людях»/ })).toBeNull();
+
+    fireEvent.click(
+      within(panel).getByRole("button", { name: "Добавить e-mail: Бобур Снабженцев" }),
+    );
+    const field = await within(panel).findByLabelText("E-mail");
+    fireEvent.change(field, { target: { value: " Bobur@Rel.Example " } });
+    const save = within(panel).getByRole("button", { name: "Сохранить" });
+    await waitFor(() => {
+      expect(save).toBeEnabled();
+    });
+    fireEvent.click(save);
+    await waitFor(() => {
+      expect(within(panel).queryByText(/нет e-mail/)).toBeNull();
+    });
+    expect(within(panel).queryByLabelText("E-mail")).toBeNull();
+    expect(contactEdits.get("31")?.email).toBe("bobur@rel.example");
+  });
+
+  it("занятый адрес назван, неверный формат — тоже; карточка не меняется", async () => {
+    const panel = await overview("manager@demo.example");
+    fireEvent.click(
+      await within(panel).findByRole("button", { name: "Добавить e-mail: Бобур Снабженцев" }),
+    );
+    const field = await within(panel).findByLabelText("E-mail");
+    fireEvent.change(field, { target: { value: "buh@relservice.example" } });
+    fireEvent.click(within(panel).getByRole("button", { name: "Сохранить" }));
+    expect(await within(panel).findByText("Этот адрес уже у другого контакта.")).toBeVisible();
+    expect(within(panel).getByText(/нет e-mail/)).toBeVisible();
+
+    fireEvent.change(field, { target: { value: "не адрес" } });
+    fireEvent.click(within(panel).getByRole("button", { name: "Сохранить" }));
+    expect(await within(panel).findByText("Проверьте адрес e-mail.")).toBeVisible();
+  });
+
+  it("адрес из подсказки КП (?contact=) открывает форму этого контакта сразу", async () => {
+    const panel = await overview(
+      "manager@demo.example",
+      "/crm/clients?partner=1003&contact=31&panel=open&tab=card",
+    );
+    expect(await within(panel).findByLabelText("E-mail")).toBeVisible();
+  });
+
+  it("без права на реквизиты правки нет, ссылка в «Люди» остаётся", async () => {
+    const panel = await overview("accountant@demo.example");
+    expect(
+      within(panel).queryByRole("button", { name: /^(Изменить|Добавить e-mail): / }),
+    ).toBeNull();
+    expect(await within(panel).findByRole("link", { name: "Контакты — в «Людях»" })).toBeVisible();
   });
 });

@@ -128,6 +128,8 @@ class QuoteChannelReasons(BaseModel):
 
 class QuoteChannels(BaseModel):
     contact_name: str | None
+    company_id: int | None = None
+    contact_id: int | None = None
     telegram: bool
     cabinet: bool
     email: bool

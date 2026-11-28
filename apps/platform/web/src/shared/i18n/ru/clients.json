@@ -208,10 +208,28 @@
       "primary": "главный контакт",
       "cabinet": "кабинет",
       "empty": "Людей пока нет.",
-      "contacts": "Телефоны и почта — в «Людях»",
+      "contacts": "Контакты — в «Людях»",
       "canAct": "Может подтверждать",
       "canActNamed": "Может подтверждать: {{name}}",
-      "canActFailed": "Не удалось сохранить право. Повторите."
+      "canActFailed": "Не удалось сохранить право. Повторите.",
+      "noEmail": "нет e-mail",
+      "edit": "Изменить",
+      "editNamed": "Изменить: {{name}}",
+      "addEmail": "Добавить e-mail",
+      "addEmailNamed": "Добавить e-mail: {{name}}",
+      "editor": {
+        "email": "E-mail",
+        "phone": "Телефон",
+        "position": "Должность",
+        "save": "Сохранить",
+        "cancel": "Отмена",
+        "failed": {
+          "contact_exists": "Этот адрес уже у другого контакта.",
+          "invalid_email": "Проверьте адрес e-mail.",
+          "invalid_phone": "Проверьте номер телефона.",
+          "other": "Не удалось сохранить. Повторите."
+        }
+      }
     },
     "accounts": {
       "title": "Банковские счета",

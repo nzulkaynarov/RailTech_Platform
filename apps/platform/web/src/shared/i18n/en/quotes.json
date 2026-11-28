@@ -149,7 +149,7 @@
         "no_telegram": "the contact is not connected to the Telegram bot",
         "client_not_in_crm": "the client was not sent to records, the bot does not know them",
         "no_cabinet": "the client is not in the account yet — invite them from the client card",
-        "no_email": "the contact has no e-mail — add it on the client card",
+        "no_email": "the contact has no e-mail",
         "mail_not_configured": "email is not set up — Settings · Connections · Email",
         "mail_failed": "the email did not go out",
         "below_cost": "the price is below cost",
@@ -169,7 +169,8 @@
       "done": "Quote sent: {{channel}}",
       "doneEmail": "The quote email is handed to the mail service — the result will appear in the report.",
       "failed": "Not sent: {{reason}}",
-      "invalid": "The quote can no longer be sent — the card is refreshed."
+      "invalid": "The quote can no longer be sent — the card is refreshed.",
+      "addEmail": "Add email"
     },
     "superseded": "This is version {{version}}, superseded by version {{next}}. Decide on the current version in “Quotes for approval”; this is history.",
     "supersededOpen": "Open version {{next}}",
