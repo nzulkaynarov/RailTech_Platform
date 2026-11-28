@@ -36285,6 +36285,7 @@ export const getCreateSupplierOrderResponseMock = (
     ]),
     tracking: faker.helpers.arrayElement(Object.values(TrackingClass)),
     requires_doc: faker.datatype.boolean(),
+    needs_partner_name: faker.datatype.boolean(),
   })),
   receipts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
@@ -36563,6 +36564,7 @@ export const getCreateSupplierOrderFromRequestResponseMock = (
     ]),
     tracking: faker.helpers.arrayElement(Object.values(TrackingClass)),
     requires_doc: faker.datatype.boolean(),
+    needs_partner_name: faker.datatype.boolean(),
   })),
   receipts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
@@ -36838,6 +36840,7 @@ export const getGetSupplierOrderResponseMock = (
     ]),
     tracking: faker.helpers.arrayElement(Object.values(TrackingClass)),
     requires_doc: faker.datatype.boolean(),
+    needs_partner_name: faker.datatype.boolean(),
   })),
   receipts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
@@ -37110,6 +37113,7 @@ export const getUpdateSupplierOrderResponseMock = (
     ]),
     tracking: faker.helpers.arrayElement(Object.values(TrackingClass)),
     requires_doc: faker.datatype.boolean(),
+    needs_partner_name: faker.datatype.boolean(),
   })),
   receipts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
@@ -37385,6 +37389,7 @@ export const getSendSupplierOrderResponseMock = (
     ]),
     tracking: faker.helpers.arrayElement(Object.values(TrackingClass)),
     requires_doc: faker.datatype.boolean(),
+    needs_partner_name: faker.datatype.boolean(),
   })),
   receipts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
@@ -37718,6 +37723,7 @@ export const getConfirmSupplierOrderResponseMock = (
     ]),
     tracking: faker.helpers.arrayElement(Object.values(TrackingClass)),
     requires_doc: faker.datatype.boolean(),
+    needs_partner_name: faker.datatype.boolean(),
   })),
   receipts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
@@ -37993,6 +37999,7 @@ export const getCancelSupplierOrderResponseMock = (
     ]),
     tracking: faker.helpers.arrayElement(Object.values(TrackingClass)),
     requires_doc: faker.datatype.boolean(),
+    needs_partner_name: faker.datatype.boolean(),
   })),
   receipts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
@@ -38310,6 +38317,7 @@ export const getReceiveSupplierOrderResponseMock = (
     ]),
     tracking: faker.helpers.arrayElement(Object.values(TrackingClass)),
     requires_doc: faker.datatype.boolean(),
+    needs_partner_name: faker.datatype.boolean(),
   })),
   receipts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({

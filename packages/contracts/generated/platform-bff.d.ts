@@ -18291,6 +18291,8 @@ export interface components {
       tracking: components["schemas"]["TrackingClass"];
       /** @description Категория требует документ соответствия на приёмке */
       requires_doc: boolean;
+      /** @description Название строки — слова клиента: чтобы отправить заказ, его назвать для партнёра (`name` — подсказка) */
+      needs_partner_name: boolean;
     };
     SupplierOrderLineOffer: {
       /**
@@ -18494,6 +18496,8 @@ export interface components {
        * @description Адрес письма, если у поставщика почты нет или нужен другой
        */
       to_email?: string;
+      /** @description Названия для партнёра строк заказа (`line_id` — строка заказа), чьё название взято из слов клиента; строка без названия не уходит (409 `PARTNER_NAME_REQUIRED`) */
+      partner_names?: components["schemas"]["PartnerNameIn"][];
     };
     SupplierOrderConfirmIn: {
       /**

@@ -30992,7 +30992,7 @@ components:
     SupplierOrderLine:
       type: object
       additionalProperties: false
-      required: [id, position, product_id, item, name, article, unit, quantity, received_quantity, unit_price, line_total, request, line_id, offer, tracking, requires_doc]
+      required: [id, position, product_id, item, name, article, unit, quantity, received_quantity, unit_price, line_total, request, line_id, offer, tracking, requires_doc, needs_partner_name]
       properties:
         id: {type: string, pattern: '^[0-9]+$'}
         position: {type: integer, minimum: 1}
@@ -31026,6 +31026,7 @@ components:
             - {type: 'null'}
         tracking: {$ref: '#/components/schemas/TrackingClass'}
         requires_doc: {type: boolean, description: 'Категория требует документ соответствия на приёмке'}
+        needs_partner_name: {type: boolean, description: 'Название строки — слова клиента: чтобы отправить заказ, его назвать для партнёра (`name` — подсказка)'}
 
     SupplierOrderLineOffer:
       type: object
@@ -31260,6 +31261,13 @@ components:
       additionalProperties: false
       properties:
         to_email: {type: string, format: email, description: 'Адрес письма, если у поставщика почты нет или нужен другой'}
+        partner_names:
+          type: array
+          maxItems: 200
+          items: {$ref: '#/components/schemas/PartnerNameIn'}
+          description: >-
+            Названия для партнёра строк заказа (`line_id` — строка заказа), чьё название взято из слов клиента;
+            строка без названия не уходит (409 `PARTNER_NAME_REQUIRED`)
 
     SupplierOrderConfirmIn:
       type: object

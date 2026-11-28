@@ -609,6 +609,7 @@ function presentOrder(state: MockStock, order: MockOrder, user: Me): SupplierOrd
         : null,
       tracking: state.products.find((p) => p.id === l.productId)?.tracking ?? "none",
       requires_doc: state.products.find((p) => p.id === l.productId)?.requiresDoc ?? false,
+      needs_partner_name: order.status === "draft" && l.needsName === true,
     })),
     receipts: state.receipts
       .filter((r) => r.orderNumber === order.number)
@@ -1354,6 +1355,17 @@ export const erpStockHandlers = [
     const email = body.to_email ?? supplier?.email ?? null;
     if (!email)
       return conflict("supplier_email_required", "У партнёра нет почты: укажите адрес для письма.");
+    // СНАБ-2: названия для партнёра из окна отправки; строка без названия не уходит
+    for (const given of body.partner_names ?? []) {
+      const line = order.lines.find((l) => String(l.id) === given.line_id && l.needsName);
+      if (!line) continue;
+      line.name = given.name.trim();
+      if (given.article?.trim()) line.article = given.article.trim();
+      line.needsName = false;
+    }
+    if (order.lines.some((l) => l.needsName)) {
+      return conflict("partner_name_required", "Укажите, как назвать строки партнёру.");
+    }
     order.status = "sent";
     order.sentAt = new Date().toISOString();
     order.sentTo = email;
@@ -1934,6 +1946,7 @@ function shortageLines(state: MockStock, number: string): NewLine[] | null {
       unitPrice: null,
       request: known.number,
       lineId,
+      needsName: true,
     });
   }
   return lines;

@@ -104,10 +104,7 @@ _CONFLICTS = {
     "REQUEST_NOT_SENT": "Письмо не ушло: ответ отмечать нечего.",
     "SERVICE_NOT_STOCKED": "Услуги на склад не принимаются.",
     "CALC_NOT_STARTED": "Расчёт ещё не начат.",
-    "PARTNER_NAME_REQUIRED": (
-        "Название строки взято из слов клиента: опубликуйте карточку в каталоге "
-        "или укажите, как назвать её партнёру."
-    ),
+    "PARTNER_NAME_REQUIRED": "Укажите, как назвать строки партнёру.",
 }
 _FIELDS = {"PRICES_FORBIDDEN": "unit_price", "BAD_CURRENCY": "currency"}
 
@@ -570,7 +567,13 @@ async def send_order(
     body: Annotated[SupplierOrderSendIn | None, Body()] = None,
 ) -> SupplierOrderDetail:
     email = str(body.to_email) if body is not None and body.to_email else ""
-    return await _transition(authed, order_number, "send", {"to_email": email})
+    payload: dict[str, Any] = {"to_email": email}
+    if body is not None and body.partner_names:
+        payload["partner_names"] = [
+            {"line_id": int(row.line_id), "name": row.name, "article": row.article or ""}
+            for row in body.partner_names
+        ]
+    return await _transition(authed, order_number, "send", payload)
 
 
 @router.post(

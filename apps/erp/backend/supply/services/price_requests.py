@@ -18,7 +18,7 @@ from inventory.access import StockError, person_name, require_staff, require_sup
 from supply.models import PriceRequest, PriceRequestLine, PriceRequestStatus
 from supply.services.orders import get_supplier, supplier_email
 
-from catalog.candidates import is_unconfirmed_card
+from catalog.candidates import clean_partner_name, is_unconfirmed_card
 from core.person_ref import person_ref
 
 logger = logging.getLogger(__name__)
@@ -277,7 +277,7 @@ def partner_lines(items, partner_names: Optional[dict[int, dict]] = None) -> lis
     rows = []
     for item in items:
         confirmed = given.get(item.pk) or {}
-        staff_name = " ".join((confirmed.get("name") or "").split())
+        staff_name = clean_partner_name(confirmed.get("name"))
         product = item.product if item.product_id else None
         # карточка-черновик заведена расчётом из слов клиента и человеком не подтверждена: как её нет
         trusted = product if product is not None and not is_unconfirmed_card(product) else None
@@ -288,7 +288,7 @@ def partner_lines(items, partner_names: Optional[dict[int, dict]] = None) -> lis
         else:
             source, name = "missing", None
         # артикул — только наш (`sku` подтверждённой карточки); mpn и чертёж из заявки клиента партнёру не уходят
-        article = " ".join((confirmed.get("article") or "").split()) or (trusted.sku if trusted is not None else "")
+        article = clean_partner_name(confirmed.get("article")) or (trusted.sku if trusted is not None else "")
         rows.append(
             {
                 "item": item,
