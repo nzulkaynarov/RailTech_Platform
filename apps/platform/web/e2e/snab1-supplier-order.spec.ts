@@ -67,6 +67,12 @@ for (const width of [1512, 390] as const) {
     await expect(main.getByText("Не отправлен").first()).toBeVisible();
     await expect(main.getByText("Письмо партнёру не ушло. Отправьте ещё раз.")).toBeVisible();
     await expect(page.getByText("Отправлен поставщику")).toBeHidden();
+    // «Отправлен 21:45 · адрес» при несостоявшейся отправке — ложь: строка называется «Оформлен»
+    // (на телефоне «Факты» — отдельная вкладка, строку проверяет vitest)
+    if (width === 1512) {
+      await expect(page.getByText("Оформлен", { exact: true })).toBeVisible();
+      await expect(page.getByText("Отправлен", { exact: true })).toBeHidden();
+    }
     await expect(page.getByRole("button", { name: "Отправить ещё раз" })).toBeVisible();
     await settledScreenshot(page, `snab1-order-not-sent-${String(width)}`);
     await expectNoViolations(page, `заказ, письмо не ушло, ${String(width)}`);

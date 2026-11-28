@@ -38,13 +38,21 @@ import "./stock.css";
 
 type Dialog = "send" | "price" | "confirm" | "receive" | "cancel" | "edit" | null;
 
+/** СНАБ-1: запись «Отправлен партнёру» не врёт, пока письмо в очереди или не ушло (итог письма — `order.mail`). */
+function logKey(kind: string, order: SupplierOrderDetail): string {
+  if (kind !== "sent") return kind;
+  if (order.mail?.state === "failed") return "sentMailFailed";
+  if (order.mail?.state === "queued") return "sentMailQueued";
+  return kind;
+}
+
 /** Журнал заказа в общем виде «Истории» (ЕД-7): одно место, где перечислены события заказа. */
 function OrderLog({ order }: { order: SupplierOrderDetail }) {
   const { t } = useTranslation("stock");
   const entries: RecordHistoryEntry[] = order.log.map((entry) => ({
     at: entry.at,
     by: entry.by?.name ?? null,
-    action: t(`order.log.${entry.kind}`),
+    action: t(`order.log.${logKey(entry.kind, order)}`),
     // «Заказ создан» несёт название поставщика, которое уже стоит в шапке: повтор не выводим.
     comment: entry.kind === "created" && entry.detail === order.supplier.name ? null : entry.detail,
   }));
@@ -379,7 +387,12 @@ function Content({ order }: { order: SupplierOrderDetail }) {
                   value: order.expected_date ? date(order.expected_date) : null,
                 },
                 {
-                  label: t("order.sent"),
+                  // «Отправлен» — только когда письмо ушло; в очереди или не ушло — «Оформлен» (СНАБ-1)
+                  label: t(
+                    order.mail?.state === "failed" || order.mail?.state === "queued"
+                      ? "order.placed"
+                      : "order.sent",
+                  ),
                   value: order.sent_at
                     ? `${activity(order.sent_at)}${order.sent_to ? ` · ${order.sent_to}` : ""}`
                     : null,

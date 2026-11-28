@@ -45,6 +45,11 @@ class OrderRowSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     number = serializers.CharField(help_text="Номер заказа поставщику (PO-2026-001)")
     status = serializers.ChoiceField(choices=ORDER_STATUSES)
+    mail_state = serializers.ChoiceField(
+        choices=["queued", "sent", "failed"],
+        allow_null=True,
+        help_text="СНАБ-1: итог письма партнёру отправленного заказа; черновик и прочие статусы — null",
+    )
     supplier = OrderSupplierSerializer()
     expected_date = serializers.DateField(allow_null=True)
     overdue = serializers.BooleanField(

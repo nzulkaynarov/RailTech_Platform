@@ -323,6 +323,10 @@ describe("Склад · заказы партнёрам", () => {
     expect(screen.getByText("Письмо партнёру не ушло. Отправьте ещё раз.")).toBeVisible();
     expect(screen.getAllByText(/Почта не настроена/).length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: "Отправить ещё раз" })).toBeVisible();
+    // строка с временем и адресом и запись журнала не говорят «отправлен», пока письмо не ушло
+    expect(screen.getByText("Оформлен")).toBeVisible();
+    expect(screen.queryByText("Отправлен", { exact: true })).not.toBeInTheDocument();
+    expect(screen.queryByText("Отправлен партнёру")).not.toBeInTheDocument();
   });
 
   it("СНАБ-1: письмо в очереди почты — «Письмо уходит», ушло — «Отправлен поставщику»", async () => {
@@ -337,6 +341,8 @@ describe("Склад · заказы партнёрам", () => {
     expect(screen.getByText("Письмо уходит")).toBeVisible();
     expect(screen.queryByText("Отправлен поставщику")).not.toBeInTheDocument();
     expect(screen.queryByText(/Письмо партнёру не ушло/)).not.toBeInTheDocument();
+    expect(screen.getByText("Оформлен")).toBeVisible();
+    expect(screen.queryByText("Отправлен", { exact: true })).not.toBeInTheDocument();
   });
 
   it("письмо ушло: «Отправить ещё раз» не предлагается", async () => {
