@@ -575,7 +575,7 @@ function Overview({
       <section className="pf-fp-block" aria-labelledby={`pf-cp-${card.id}-people`}>
         <h4 id={`pf-cp-${card.id}-people`}>{t("counterparty.people.title")}</h4>
         {card.people.length ? (
-          <ul className="pf-cp-list">
+          <ul className="pf-cp-list pf-cp-people">
             {card.people.map((person) => (
               <li key={person.id}>
                 <PersonCell
