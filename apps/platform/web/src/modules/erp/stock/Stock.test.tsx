@@ -87,7 +87,7 @@ describe("Склад · окно отправки заказа: как назв�
       sentTo: null,
       confirmedAt: null,
       expectedDate: FUTURE,
-      lines: [line(290, "Рельс для стройки клиента"), line(291, "Болт из слов клиента")],
+      lines: [line(290, "Контактор для щита заказчика"), line(291, "Кабель из слов клиента")],
     });
     signIn("supply@demo.example");
     renderAt(ORDER_PATH);
@@ -109,15 +109,15 @@ describe("Склад · окно отправки заказа: как назв�
     ).toBeInTheDocument();
     const first = within(dialog).getByRole("textbox", { name: "Как назвать партнёру, строка 1" });
     expect(first).toHaveValue("");
-    expect(within(dialog).getByText(/Рельс для стройки клиента/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Контактор для щита заказчика/)).toBeInTheDocument();
     expect(
       within(dialog).getByRole("textbox", { name: "Как назвать партнёру, строка 2" }),
     ).toHaveValue("");
-    expect(within(dialog).getByText(/Болт из слов клиента/)).toBeInTheDocument();
-    fireEvent.change(first, { target: { value: "Скрепление рельсовое КБ-65" } });
+    expect(within(dialog).getByText(/Кабель из слов клиента/)).toBeInTheDocument();
+    fireEvent.change(first, { target: { value: "Контактор КМ-25" } });
     fireEvent.change(
       within(dialog).getByRole("textbox", { name: "Как назвать партнёру, строка 2" }),
-      { target: { value: "Болт путевой М22" } },
+      { target: { value: "Кабель ВВГ 3х2,5" } },
     );
     fireEvent.click(within(dialog).getByRole("button", { name: "Отправить письмо" }));
     await waitFor(() => {
@@ -125,8 +125,8 @@ describe("Склад · окно отправки заказа: как назв�
     });
     expect(sent[0]).toEqual({
       partner_names: [
-        { line_id: "290", name: "Скрепление рельсовое КБ-65" },
-        { line_id: "291", name: "Болт путевой М22" },
+        { line_id: "290", name: "Контактор КМ-25" },
+        { line_id: "291", name: "Кабель ВВГ 3х2,5" },
       ],
     });
   });
@@ -136,7 +136,7 @@ describe("Склад · окно отправки заказа: как назв�
     const second = within(dialog).getByRole("textbox", { name: "Как назвать партнёру, строка 2" });
     fireEvent.change(
       within(dialog).getByRole("textbox", { name: "Как назвать партнёру, строка 1" }),
-      { target: { value: "Скрепление рельсовое КБ-65" } },
+      { target: { value: "Контактор КМ-25" } },
     );
     fireEvent.click(within(dialog).getByRole("button", { name: "Отправить письмо" }));
     await waitFor(() => {
@@ -147,11 +147,63 @@ describe("Склад · окно отправки заказа: как назв�
       within(dialog).getByRole("textbox", { name: "Как назвать партнёру, строка 1" }),
     ).not.toHaveAttribute("aria-invalid");
     // назвал — письмо ушло
-    fireEvent.change(second, { target: { value: "Болт путевой М22" } });
+    fireEvent.change(second, { target: { value: "Кабель ВВГ 3х2,5" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Отправить письмо" }));
     expect(
       await screen.findByText(/^Заказ оформлен\. Письмо партнёру — в очереди почты/),
     ).toBeVisible();
+  });
+
+  it("«Подставить» вносит слова клиента в поле для правки; «Подставить все» — только в пустые", async () => {
+    const sent: unknown[] = [];
+    server.use(
+      http.post("*/api/v1/erp/stock/orders/:number/send", async ({ request }) => {
+        sent.push(await request.json());
+        return HttpResponse.json({}, { status: 500 });
+      }),
+    );
+    const dialog = await openSend();
+    const first = within(dialog).getByRole("textbox", { name: "Как назвать партнёру, строка 1" });
+    const second = within(dialog).getByRole("textbox", { name: "Как назвать партнёру, строка 2" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Подставить в строку 2" }));
+    expect(second).toHaveValue("Кабель из слов клиента");
+    expect(first).toHaveValue("");
+    // уже вписанное «Подставить все» не трогает
+    fireEvent.change(second, { target: { value: "Кабель ВВГ 3х2,5" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Подставить все" }));
+    expect(first).toHaveValue("Контактор для щита заказчика");
+    expect(second).toHaveValue("Кабель ВВГ 3х2,5");
+    // ничего не уходит, пока человек не нажал «Отправить письмо»
+    expect(sent).toHaveLength(0);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Отправить письмо" }));
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    expect(sent[0]).toEqual({
+      partner_names: [
+        { line_id: "290", name: "Контактор для щита заказчика" },
+        { line_id: "291", name: "Кабель ВВГ 3х2,5" },
+      ],
+    });
+  });
+
+  it("у одной строки «Подставить все» нет, а перенос строки во вставленном названии становится пробелом", async () => {
+    patchOrderMock(ORDER, {
+      status: "draft",
+      sentAt: null,
+      sentTo: null,
+      confirmedAt: null,
+      expectedDate: FUTURE,
+      lines: [line(290, "Насос для стенда заказчика")],
+    });
+    signIn("supply@demo.example");
+    renderAt(ORDER_PATH);
+    fireEvent.click(await screen.findByRole("button", { name: "Отправить партнёру" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).queryByRole("button", { name: "Подставить все" })).toBeNull();
+    const field = within(dialog).getByRole("textbox", { name: "Как назвать партнёру, строка 1" });
+    fireEvent.change(field, { target: { value: "Насос\nцентробежный" } });
+    expect(field).toHaveValue("Насос центробежный");
   });
 });
 

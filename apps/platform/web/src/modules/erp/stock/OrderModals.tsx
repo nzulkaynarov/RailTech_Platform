@@ -25,6 +25,9 @@ import { ReceiveTracking } from "./Tracking";
 
 const ref = (number: string) => encodeURIComponent(number);
 
+/** Название для партнёра — одна строка: переносы из вставленного текста становятся пробелами. */
+const oneLine = (value: string) => value.replace(/\s*[\r\n]+\s*/g, " ");
+
 function useAction(done: string) {
   const { t } = useTranslation("stock");
   const { message } = App.useApp();
@@ -88,8 +91,8 @@ export function SendModal({ order, onClose }: { order: SupplierOrderDetail; onCl
   const id = useId();
   const action = useAction("order.notice.sent");
   const [email, setEmail] = useState(order.supplier.email ?? "");
-  // СНАБ-2: строки, чьё название — слова клиента, называют для партнёра прямо здесь; поле пустое,
-  // слова клиента — только подсказкой (как в запросе цены): сами они партнёру не уходят
+  // СНАБ-2: строки, чьё название — слова клиента, называют для партнёра прямо здесь; поле пустое, слова клиента — подсказка
+  // с кнопкой «Подставить» (человек видит их в поле и правит); партнёру уходит ровно то, что в полях, и только по «Отправить»
   const unnamed = order.lines.filter((line) => line.needs_partner_name);
   const [names, setNames] = useState<Record<string, string>>({});
   const [refused, setRefused] = useState(false);
@@ -105,6 +108,19 @@ export function SendModal({ order, onClose }: { order: SupplierOrderDetail; onCl
   });
   const missing = !order.supplier.email && email.trim() === "";
   const nameOf = (id: string) => names[id] ?? "";
+  const setName = (lineId: string, value: string) => {
+    setNames((current) => ({ ...current, [lineId]: value }));
+  };
+  // «Подставить все» — только в пустые поля: то, что человек уже вписал, не трогаем
+  const fillAll = () => {
+    setNames((current) => {
+      const next = { ...current };
+      for (const line of unnamed) {
+        if (clean(next[line.id] ?? "") === undefined) next[line.id] = oneLine(line.name);
+      }
+      return next;
+    });
+  };
   const lacking = (id: string) => refused && clean(nameOf(id)) === undefined;
   return (
     <Dialog
@@ -154,25 +170,48 @@ export function SendModal({ order, onClose }: { order: SupplierOrderDetail; onCl
         </FormField>
         {unnamed.length > 0 ? (
           <section className="pf-send-names" aria-labelledby={`${id}-names`}>
-            <h4 id={`${id}-names`} className="pf-calc-subtitle">
-              {t("order.send.names")}
-            </h4>
+            <div className="pf-send-names-head">
+              <h4 id={`${id}-names`} className="pf-fp-label">
+                {t("order.send.names")}
+              </h4>
+              {unnamed.length > 1 ? (
+                <Button type="link" className="pf-send-names-fill" onClick={fillAll}>
+                  {t("order.send.fillAll")}
+                </Button>
+              ) : null}
+            </div>
             {unnamed.map((line) => (
               <div key={line.id} className="pf-send-names-row">
-                <Input
+                <span className="pf-send-names-n" aria-hidden="true">
+                  {line.position}
+                </span>
+                <Input.TextArea
                   value={nameOf(line.id)}
                   maxLength={500}
+                  autoSize={{ minRows: 1 }}
                   aria-label={t("order.send.nameOf", { n: line.position })}
                   aria-describedby={`${id}-words-${line.id}`}
                   status={lacking(line.id) ? "error" : undefined}
                   aria-invalid={lacking(line.id) || undefined}
-                  prefix={<span className="pf-send-names-n">{line.position}</span>}
                   onChange={(event) => {
-                    setNames({ ...names, [line.id]: event.target.value });
+                    setName(line.id, oneLine(event.target.value));
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") event.preventDefault();
                   }}
                 />
-                <p className="pf-hint" id={`${id}-words-${line.id}`}>
-                  {t("order.send.clientWords", { name: line.name })}
+                <p className="pf-hint pf-send-names-words" id={`${id}-words-${line.id}`}>
+                  {t("order.send.clientWords", { name: line.name })}{" "}
+                  <Button
+                    type="link"
+                    className="pf-send-names-fill"
+                    aria-label={t("order.send.fillOf", { n: line.position })}
+                    onClick={() => {
+                      setName(line.id, oneLine(line.name));
+                    }}
+                  >
+                    {t("order.send.fill")}
+                  </Button>
                 </p>
               </div>
             ))}

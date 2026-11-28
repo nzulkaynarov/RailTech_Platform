@@ -66,6 +66,7 @@ export function Dialog({
       onCancel={onCancel}
       destroyOnHidden
       maskClosable={false}
+      classNames={{ header: "pf-dialog-header", body: "pf-dialog-body" }}
       footer={buttons}
     >
       {children}

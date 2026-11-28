@@ -188,20 +188,56 @@
   margin-bottom: 16px;
 }
 
-/* СНАБ-2: «Как назвать партнёру» в окне отправки заказа — поля в столбик, без горизонтальной прокрутки. */
+/* СНАБ-2: «Как назвать партнёру» в окне отправки заказа — поля в столбик; много строк прокручивает тело окна
+   (`.pf-dialog-body`), подвал остаётся на виду; длинное название переносится в поле, не обрезается. */
 .pf-send-names {
   display: flex;
   flex-direction: column;
+  gap: 12px;
+}
+.pf-send-names-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
   gap: 8px;
-  max-height: 40vh;
-  overflow-y: auto;
 }
-.pf-send-names .pf-calc-subtitle {
+.pf-send-names-head h4 {
   margin: 0;
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 400;
+  color: var(--rt-color-text-default);
 }
+.pf-send-names-row {
+  display: grid;
+  grid-template-columns: 2ch minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: start;
+}
+/* номер стоит на уровне первой строки текста поля: та же высота строки и отступ рамки + поля */
 .pf-send-names-n {
-  min-width: 1.5ch;
-  color: var(--ant-color-text-tertiary);
+  padding-top: 5px;
+  font-size: 14px;
+  line-height: 1.5714;
+  color: var(--rt-color-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+.pf-send-names-words {
+  grid-column: 2;
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+.pf-send-names .pf-send-names-fill.ant-btn {
+  height: auto;
+  padding: 0;
+  font-size: 12px;
+  line-height: 20px;
+  vertical-align: baseline;
+}
+@media (max-width: 767px) {
+  .pf-send-names-n {
+    font-size: 16px;
+  }
 }
 
 /* СНАБ-1: на узком экране ссылка плашки — отдельной строкой под текстом, текст на всю ширину */
