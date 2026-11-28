@@ -515,6 +515,35 @@ async def get_quote_defaults(authed: Reader) -> QuoteDefaults:
     return to_quote_defaults(raw, authed.fields)
 
 
+# Целевая маржа: 0…95 %, как `MARGIN_MAX` ERP (`crm/services/quotes/pricing.py`) и форма Платформы.
+TARGET_MARGIN_MAX = 95
+_NUMBER_FIELDS = (
+    "target_margin_percent",
+    "min_margin_percent",
+    "price_rounding_step",
+    "default_vat_rate",
+    "default_offer_validity_days",
+    "payment_terms_days",
+    "default_warranty_months",
+)
+
+
+def _name_bad_number_field(error: PlatformError, sent: dict[str, Any]) -> None:
+    """ERP отвечает `BAD_NUMBER` без поля: называем поле, чтобы форма подсветила именно его."""
+    details = error.body.details
+    if not details or details.get("reason") != "bad_number" or details.get("fields"):
+        return
+    target = sent.get("target_margin_percent", 0)
+    try:
+        target_bad = not 0 <= float(target) <= TARGET_MARGIN_MAX
+    except (TypeError, ValueError):
+        target_bad = True
+    if "target_margin_percent" in sent and target_bad:
+        details["fields"] = ["target_margin_percent"]
+    elif named := [name for name in _NUMBER_FIELDS if name in sent]:
+        details["fields"] = named
+
+
 @router.patch(
     "/admin/company/quote-defaults",
     response_model=QuoteDefaults,
@@ -536,7 +565,11 @@ async def update_quote_defaults(body: QuoteDefaultsUpdate, authed: Writer) -> Qu
             },
         )
     erp = _erp(authed)
-    raw = await erp.data("PATCH", await erp.company_path("settings/"), json=sent)
+    try:
+        raw = await erp.data("PATCH", await erp.company_path("settings/"), json=sent)
+    except PlatformError as error:
+        _name_bad_number_field(error, sent)
+        raise
     return to_quote_defaults(raw, authed.fields)
 
 

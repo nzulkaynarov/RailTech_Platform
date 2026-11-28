@@ -43,9 +43,9 @@ test("закупка берёт цену партнёра, другую цену
   }
 });
 
-// Реалистичный расчёт: 12 строк, два партнёра в разных валютах, истёкшая цена, строка без цены, маржа ниже порога —
+// Реалистичный расчёт: 13 строк, два партнёра в разных валютах, истёкшая цена, строка без цены, маржа ниже порога —
 // предупреждение рядом с «Расчёт готов», сама кнопка не заблокирована предупреждением.
-test("расчёт на 12 строк: цены партнёров, истёкшая и отсутствующая цена, предупреждение о марже", async ({
+test("расчёт на 13 строк: цены партнёров, истёкшая и отсутствующая цена, предупреждение о марже", async ({
   page,
 }) => {
   await loginAndWait(page, "supply@demo.example");
@@ -68,17 +68,54 @@ test("расчёт на 12 строк: цены партнёров, истёкш
       );
       expect(overflow, `горизонтальная прокрутка таблицы на ${String(width)} px`).toBe(false);
     }
+    // РАСЧ-3: подпись «Вручную · вернуть N %» — одной строкой прямо под полем своей строки и не раздвигает колонки
+    interface Geometry {
+      text: { left: number; top: number; height: number };
+      input: { left: number; bottom: number; width: number };
+      cell: number;
+    }
+    const geometry = await page.evaluate<Geometry>(`(() => {
+      const el = document.querySelector('[data-testid="price-manual"]');
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const text = range.getBoundingClientRect();
+      const input = el.parentElement.querySelector("input").getBoundingClientRect();
+      const cell = el.closest("td")?.getBoundingClientRect().width ?? 0;
+      return {
+        text: { left: text.left, top: text.top, height: text.height },
+        input: { left: input.left, bottom: input.bottom, width: input.width },
+        cell,
+      };
+    })()`);
+    const { text, input, cell } = geometry;
+    expect(text.top, "подпись под полем").toBeGreaterThanOrEqual(input.bottom - 1);
+    expect(text.height, "подпись в одну строку").toBeLessThanOrEqual(22);
+    if (width >= 1280) {
+      expect(Math.abs(text.left - input.left), "подпись от левого края поля").toBeLessThanOrEqual(
+        2,
+      );
+      // колонка «Клиенту» не шире поля с отступами: пустой полосы слева от поля нет
+      expect(cell, "колонка «Клиенту» не раздута подписью").toBeLessThanOrEqual(input.width + 20);
+    }
+    if (width >= 1280) {
+      const name = await page.locator(".pf-calc-lines td:first-child").first().boundingBox();
+      const table = await page.locator(".pf-calc-lines").boundingBox();
+      expect(
+        name && table && name.width >= table.width * 0.2,
+        "колонка «Позиция» не сжата (1512: 279 px, 1280: 247 px, как до РАСЧ-3a)",
+      ).toBe(true);
+    }
     await settledScreenshot(page, `wide-${String(width)}`);
     await page.getByTestId("partner-source").first().scrollIntoViewIfNeeded();
     await settledScreenshot(page, `wide-prices-${String(width)}`);
     await page.getByRole("status").filter({ hasText: "ниже порога" }).scrollIntoViewIfNeeded();
     await settledScreenshot(page, `wide-ready-${String(width)}`);
-    await expectNoViolations(page, `расчёт на 12 строк, ${String(width)} px`);
+    await expectNoViolations(page, `расчёт на 13 строк, ${String(width)} px`);
   }
 });
 
 // РАСЧ-3 на MSW: цена строк считается от маржи сама, введённая вручную помечена и возвращается к марже одной кнопкой.
-test("цена от маржи: правило под таблицей, «Цена вручную» и «вернуть N %»", async ({ page }) => {
+test("цена от маржи: правило под таблицей, «Вручную» и «вернуть N %»", async ({ page }) => {
   await loginAndWait(page, "supply@demo.example");
   await page.setViewportSize({ width: 1512, height: 982 });
   await spaGoto(page, `/erp/calc/${encodeURIComponent("ЗВ-2026-121")}`);

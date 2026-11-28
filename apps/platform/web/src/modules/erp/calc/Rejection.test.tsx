@@ -72,7 +72,7 @@ describe("Расчёт · цена клиенту и маржа (РАСЧ-3)", (
     });
   });
 
-  it("введённая цена помечается «Цена вручную», «вернуть N %» считает её от маржи снова", async () => {
+  it("введённая цена помечается «Вручную», «вернуть N %» считает её от маржи снова", async () => {
     await openCalc("supply@demo.example", "ЗВ-2026-097");
     const name = "Перевод стрелочный Р65 марки 1/11";
     const price = () =>
@@ -81,7 +81,7 @@ describe("Расчёт · цена клиенту и маржа (РАСЧ-3)", (
     fireEvent.change(price(), { target: { value: "101000000" } });
     fireEvent.blur(price());
     const mark = await screen.findByTestId("price-manual");
-    expect(mark).toHaveTextContent("Цена вручную");
+    expect(mark).toHaveTextContent("Вручную");
     fireEvent.click(
       within(mark).getByRole("button", { name: `Вернуть цену строки «${name}» к марже` }),
     );

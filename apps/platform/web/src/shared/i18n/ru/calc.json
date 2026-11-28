@@ -204,7 +204,7 @@
     "hintNewLabel": "Новая позиция: «{{name}}»",
     "hintFirst": "сначала выберите позицию",
     "marginLabel": "Маржа, %: {{name}}",
-    "manual": "Цена вручную",
+    "manual": "Вручную",
     "backToMargin": "вернуть {{pct}} %",
     "backToMarginLabel": "Вернуть цену строки «{{name}}» к марже",
     "rule": "Округление до {{step}}"

@@ -26,6 +26,9 @@ type Values = Partial<QuoteDefaults>;
  */
 const MARGINS = ["min_margin_percent", "target_margin_percent", "price_rounding_step"] as const;
 
+/** Целевая маржа 0…95 %: та же граница, что у сервера (`MARGIN_MAX` ERP, `TARGET_MARGIN_MAX` BFF). */
+const TARGET_MARGIN_MAX = "95";
+
 /**
  * Условия нового КП разнесены по страницам своих дел (ДОК-13, решение владельца 2026-11-20): «Продажи» — срок, оплата,
  * гарантия, маржа, базис; «Каталог» — цена и порог карточки; «Налоги и валюты» — валюта, НДС и возраст курса;
@@ -167,7 +170,12 @@ function QuoteForm({ defaults, group }: { defaults: QuoteDefaults; group: QuoteG
           form.setFields(
             errorFields(error)
               .filter((name) => name in initial)
-              .map((name) => ({ name: name as keyof Values, errors: [t("quote.invalidField")] })),
+              .map((name) => ({
+                name: name as keyof Values,
+                errors: [
+                  t(name === "target_margin_percent" ? "quote.marginRange" : "quote.invalidField"),
+                ],
+              })),
           );
         },
       },
@@ -239,7 +247,13 @@ function QuoteForm({ defaults, group }: { defaults: QuoteDefaults; group: QuoteG
                     suffix={unitOf(t(`quote.${name}`))}
                     stringMode
                     min="0"
-                    max={step ? "1000000000" : "100"}
+                    max={
+                      step
+                        ? "1000000000"
+                        : name === "target_margin_percent"
+                          ? TARGET_MARGIN_MAX
+                          : "100"
+                    }
                     step={step ? "100" : "0.5"}
                     {...decimal}
                     {...NUMBER}

@@ -103,7 +103,7 @@ describe("Расчёт по заявке", () => {
     expect(
       screen.getByText(/АО «Пример Логистик» · письмо ВХ-097\/26 · срок расчёта 30\.10\.2026/),
     ).toBeVisible();
-    expect(screen.getByText(/маржа не ниже 15.00 %/)).toBeVisible();
+    expect(screen.getByText(/маржа не ниже 15 %/)).toBeVisible();
     const rail = lineRow("Перевод стрелочный Р65 марки 1/11");
     expect(within(rail).getByText("Товар под заказ")).toBeVisible();
     expect(within(rail).getByText("На складе · 1")).toBeVisible();

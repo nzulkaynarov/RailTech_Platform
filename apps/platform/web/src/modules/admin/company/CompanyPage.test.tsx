@@ -667,6 +667,17 @@ describe("Условия КП: маржа — группа cost_margin", () => {
     expect(readCompanyMock().quote.default_margin_percent).toBe("18.00");
   });
 
+  it("РАСЧ-3: целевая маржа — не больше 95 %, как у сервера", async () => {
+    await openTab("quote");
+    const target = await screen.findByLabelText("Целевая маржа, %");
+    expect(target).toHaveAttribute("aria-valuemax", "95");
+    fireEvent.change(target, { target: { value: "96" } });
+    fireEvent.blur(target);
+    await waitFor(() => {
+      expect(target).toHaveDisplayValue(/^95/);
+    });
+  });
+
   it("сроки цен партнёров и напоминаний об акте — настройки, а не константы (задача «Н3c»)", async () => {
     await openTab("quote");
     const expiring = await screen.findByLabelText(

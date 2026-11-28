@@ -1284,6 +1284,26 @@ async def test_quote_defaults_validation_codes_become_fields(
     assert too_big.status_code == 422
 
 
+async def test_quote_defaults_bad_number_names_the_target_margin_field(
+    web: Web, erp: respx.MockRouter
+) -> None:
+    await web.login(["DIRECTOR"])
+    erp.patch(f"{COMPANY}/settings/").mock(
+        return_value=httpx.Response(400, json={"detail": "BAD_NUMBER"})
+    )
+
+    over = await web.send(
+        "PATCH", "/api/v1/admin/company/quote-defaults", json={"target_margin_percent": "96"}
+    )
+    other = await web.send(
+        "PATCH", "/api/v1/admin/company/quote-defaults", json={"payment_terms_days": 99999}
+    )
+
+    assert over.status_code == 422
+    assert over.json()["details"]["fields"] == ["target_margin_percent"]
+    assert other.json()["details"]["fields"] == ["payment_terms_days"]
+
+
 # --- статьи расхода ----------------------------------------------------------------------------
 
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { decimalInputProps } from "./numberInput";
+import { decimalInputProps, percentText } from "./numberInput";
 
 const typed = { userTyping: false, input: "" };
 
@@ -21,5 +21,13 @@ describe("decimalInputProps", () => {
     const p = decimalInputProps("ru");
     expect(p.formatter("18", { userTyping: true, input: "18," })).toBe("18,");
     expect(p.parser("18,5")).toBe("18.5");
+  });
+});
+
+describe("percentText", () => {
+  it("без лишних нулей, десятичный знак по языку", () => {
+    expect(percentText("15.00", "ru")).toBe("15");
+    expect(percentText("12.50", "ru")).toBe("12,5");
+    expect(percentText("12.50", "en")).toBe("12.5");
   });
 });

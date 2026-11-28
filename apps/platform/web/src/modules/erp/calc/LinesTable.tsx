@@ -20,6 +20,7 @@ import { useErrorText as useStockErrorText } from "../stock/api";
 import { MatchModal } from "./MatchModal";
 import { MoneyText } from "../../../shared/ui/MoneyText";
 import { useGetCatalogLookups } from "../../../shared/api/generated/platform-bff";
+import { decimalInputProps, percentText } from "../../../shared/lib/numberInput";
 import { HOME_CURRENCY, currencyLabel } from "../../../shared/lib/money";
 import { ItemRefCell } from "../../ItemRefCell";
 
@@ -44,6 +45,7 @@ function NumberCell({
   onCommit,
   decimals = 2,
   min = 0,
+  percent = false,
 }: {
   value: string | number | null;
   label: string;
@@ -51,7 +53,10 @@ function NumberCell({
   onCommit: (next: string) => void;
   decimals?: number;
   min?: number;
+  /** Процент: «2,1» в языке интерфейса, без хвостовых нулей (общий `decimalInputProps`), а не «2.10». */
+  percent?: boolean;
 }) {
+  const { i18n } = useTranslation();
   const [draft, setDraft] = useState<string | null>(null);
   const current = value === null ? "" : String(value);
   const commit = () => {
@@ -69,8 +74,9 @@ function NumberCell({
       disabled={disabled}
       min={String(min)}
       value={draft ?? current}
-      formatter={groupDigits}
-      parser={ungroup}
+      {...(percent
+        ? decimalInputProps(i18n.language)
+        : { formatter: groupDigits, parser: ungroup })}
       onChange={(next) => {
         setDraft(next ?? "");
       }}
@@ -549,12 +555,8 @@ function Remove({ line, actions }: { line: CalcLine; actions: Actions }) {
   );
 }
 
-/** Процент для подписи: «20», «12,5» — без лишнего «.0». */
-const pct = (value: string | null | undefined, locale: string) =>
-  Number(value ?? 0).toLocaleString(locale, { maximumFractionDigits: 1 });
-
 /**
- * Цена клиенту (РАСЧ-3). Строка «от маржи» считается сама; введённая вручную цена помечается «Цена вручную» и не
+ * Цена клиенту (РАСЧ-3). Строка «от маржи» считается сама; введённая вручную цена помечается «Вручную» и не
  * пересчитывается, «вернуть N %» снова считает её от маржи (N — маржа строки или целевая; видит и жмёт тот, кому
  * положена маржа).
  */
@@ -588,7 +590,7 @@ function ClientPrice({ line, actions }: { line: CalcLine; actions: Actions }) {
                   actions.patch(line, { price_mode: "margin" });
                 }}
               >
-                {t("lines.backToMargin", { pct: pct(target, i18n.language) })}
+                {t("lines.backToMargin", { pct: percentText(target, i18n.language) })}
               </Button>
             </>
           ) : null}
@@ -634,6 +636,7 @@ function Margin({
     <>
       <NumberCell
         value={line.margin_pct ?? null}
+        percent
         label={t("lines.marginLabel", { name: line.name })}
         disabled={actions.pending}
         onCommit={(next) => {

@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { percentText } from "../../../shared/lib/numberInput";
 
 import { canEdit } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
@@ -56,7 +57,7 @@ function VisaRow({
 
 /** Содержимое вкладки «Задание» (SPEC-v3 §7.4): резолюция директора, визы по заявке, чат проекта, «Сделать служебку». */
 export function TaskBody({ sheet, brief = false }: { sheet: CalcSheet; brief?: boolean }) {
-  const { t } = useTranslation("calc");
+  const { t, i18n } = useTranslation("calc");
   const { me } = useAuth();
   const { date } = useFormat();
   const task = sheet.task;
@@ -98,7 +99,12 @@ export function TaskBody({ sheet, brief = false }: { sheet: CalcSheet; brief?: b
               },
               { label: t("task.due"), value: date(task.due) },
               ...(task.min_margin_pct !== undefined && task.min_margin_pct !== null
-                ? [{ label: t("task.margin"), value: `${task.min_margin_pct} %` }]
+                ? [
+                    {
+                      label: t("task.margin"),
+                      value: `${percentText(task.min_margin_pct, i18n.language)} %`,
+                    },
+                  ]
                 : []),
             ]}
           />

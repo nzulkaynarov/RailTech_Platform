@@ -204,7 +204,7 @@
     "hintNewLabel": "New item: “{{name}}”",
     "hintFirst": "choose the item first",
     "marginLabel": "Margin, %: {{name}}",
-    "manual": "Manual price",
+    "manual": "Manual",
     "backToMargin": "back to {{pct}} %",
     "backToMarginLabel": "Return the price of line “{{name}}” to margin",
     "rule": "Rounded up to {{step}}"
