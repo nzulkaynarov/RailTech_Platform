@@ -170,7 +170,7 @@
       "doneEmail": "TT bilan xat poçta xizmatiga topşirildi — natija hisobotda paydo böladi.",
       "failed": "Yuborilmadi: {{reason}}",
       "invalid": "TTni endi yuborib bölmaydi — karta yangilandi.",
-      "addEmail": "E-mail qöşish"
+      "addEmail": "E-mail qöşiş"
     },
     "superseded": "Bu {{version}}-versiya, uni {{next}}-versiya almaştirdi. Qaror «Tasdiqlaş uçun TT» röyxatidagi amaldagi versiya böyiça qabul qilinadi; bu — tarix.",
     "supersededOpen": "{{next}}-versiyani oçiş",
