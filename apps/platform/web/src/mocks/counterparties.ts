@@ -176,7 +176,9 @@ function canActOf(personId: string, fallback: boolean): boolean {
 function shapeOf(id: string): { name?: string; people?: CounterpartyCard["people"] } | null {
   try {
     const raw = globalThis.localStorage.getItem("rt-pf-mock-card-shape");
-    const found = raw ? (JSON.parse(raw) as { id?: string }) : null;
+    const found = raw
+      ? (JSON.parse(raw) as { id?: string; name?: string; people?: CounterpartyCard["people"] })
+      : null;
     return found?.id === id ? found : null;
   } catch {
     return null;
