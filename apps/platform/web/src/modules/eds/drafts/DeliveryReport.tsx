@@ -13,6 +13,7 @@ import { useSendQuoteByChannel } from "../../../shared/api/generated/platform-bf
 import { type CheckState, Checklist, type ChecklistItem } from "../../../shared/ui/Checklist";
 import { ErrorNote } from "../../../shared/ui/FormParts";
 import { useRefreshApprovals } from "../decision/errors";
+import { AddEmailLink } from "./AddEmailLink";
 
 const STATE: Record<QuoteDeliveryLine["status"], CheckState> = {
   sent: "ok",
@@ -93,33 +94,39 @@ export function DeliveryReport({ quote }: { quote: QuoteApprovalCard }) {
         })
       : t("card.delivery.line", { channel, label: status });
     const action = actionKey(line);
+    const addEmail = line.reason === "no_email" ? <AddEmailLink channels={quote.channels} /> : null;
     return {
       state: STATE[line.status],
       label,
       ...(line.can_send
         ? {
             meta: (
-              <Button
-                size="small"
-                loading={send.isPending && send.variables.data.channel === line.channel}
-                disabled={send.isPending}
-                aria-label={t("card.delivery.sendLabel", {
-                  action: t(`card.delivery.${action}`),
-                  channel,
-                })}
-                onClick={() => {
-                  setFailure(null);
-                  send.mutate({
-                    id: quote.id,
-                    data: { channel: line.channel as QuoteSendInChannel },
-                  });
-                }}
-              >
-                {t(`card.delivery.${action}`)}
-              </Button>
+              <>
+                {addEmail}
+                <Button
+                  size="small"
+                  loading={send.isPending && send.variables.data.channel === line.channel}
+                  disabled={send.isPending}
+                  aria-label={t("card.delivery.sendLabel", {
+                    action: t(`card.delivery.${action}`),
+                    channel,
+                  })}
+                  onClick={() => {
+                    setFailure(null);
+                    send.mutate({
+                      id: quote.id,
+                      data: { channel: line.channel as QuoteSendInChannel },
+                    });
+                  }}
+                >
+                  {t(`card.delivery.${action}`)}
+                </Button>
+              </>
             ),
           }
-        : {}),
+        : addEmail
+          ? { meta: addEmail }
+          : {}),
     };
   });
 

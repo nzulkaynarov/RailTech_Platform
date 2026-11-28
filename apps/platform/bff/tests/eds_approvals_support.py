@@ -285,6 +285,8 @@ def availability(
     reasons = {"telegram": telegram, "cabinet": cabinet, "email": email}
     return {
         "contact_name": "Алия Демо",
+        "company_id": 7,
+        "contact_id": 31,
         "channels": [
             {"channel": c, "available": r is None, "reason": r} for c, r in reasons.items()
         ],

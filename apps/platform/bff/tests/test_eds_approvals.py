@@ -251,6 +251,8 @@ async def test_quote_card_collects_route_erp_lines_and_the_internal_block(
     assert card["checklist"][3]["blocking"] is False
     assert card["channels"] == {
         "contact_name": "Алия Демо",
+        "company_id": 7,
+        "contact_id": 31,
         "telegram": True,
         "cabinet": True,
         "email": True,
@@ -412,6 +414,8 @@ async def test_unavailable_channels_come_with_reasons_from_erp_and_crm(
     check(response, "/eds/quotes/{ref}", "get")
     assert response.json()["channels"] == {
         "contact_name": "Алия Демо",
+        "company_id": 7,
+        "contact_id": 31,
         "telegram": True,
         "cabinet": False,
         "email": False,

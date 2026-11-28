@@ -71,7 +71,7 @@ test.describe("D17G: каналы отправки КП и адрес кабин
       await expect(report.getByText("Кабинет — опубликовано")).toBeVisible();
       await expect(
         report.getByText(
-          "Почта — не отправлено: нет e-mail у контакта — добавьте его в карточке клиента",
+          "Почта — не отправлено: нет e-mail у контакта",
         ),
       ).toBeVisible();
       if (width === 390) {

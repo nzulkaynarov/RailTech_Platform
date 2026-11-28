@@ -471,6 +471,8 @@ def _channels(erp_quote: dict[str, Any] | None, mail_ready: bool | None) -> Quot
         reasons["email"] = "mail_not_configured"
     return QuoteChannels(
         contact_name=_text(found.get("contact_name")),
+        company_id=found.get("company_id") if isinstance(found.get("company_id"), int) else None,
+        contact_id=found.get("contact_id") if isinstance(found.get("contact_id"), int) else None,
         telegram=reasons["telegram"] is None,
         cabinet=reasons["cabinet"] is None,
         email=reasons["email"] is None,

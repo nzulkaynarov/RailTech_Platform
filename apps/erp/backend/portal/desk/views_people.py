@@ -8,6 +8,7 @@
 компании для поля выбора (`organizations/{id}/people/`, Q-ED6-1): она отдаётся списком, телефона в нём нет.
 """
 
+from django.db import transaction
 from django.db.models import Case, IntegerField, Q, When
 from django.http import HttpResponse
 from drf_spectacular.utils import OpenApiParameter, extend_schema
@@ -17,7 +18,7 @@ from parties.models import Company, Contact
 from parties.models.contacts import active_contact_q
 from parties.models.relationships import RelationshipRole, RelationshipStatus
 from parties.people import contact_names
-from portal.desk import company_roles
+from portal.desk import company_roles, contact_edit
 from portal.desk import service_counterparty as counterparty
 from portal.desk.company_roles import PENDING_APPLICATION
 from portal.desk.serializers import (
@@ -34,6 +35,8 @@ from portal.desk.serializers import (
     DeskOrganizationPeople,
     DeskPeoplePage,
     DeskPersonContacts,
+    DeskPersonEdited,
+    DeskPersonPatchIn,
     DeskPersonPhoto,
     DeskPersonRight,
     DeskPersonRightIn,
@@ -81,7 +84,25 @@ def people_queryset(user, kind: str | None, q: str, params=None):
     return queryset.order_by("name", "pk"), (client_ids, partner_ids)
 
 
-def person_row(contact: Contact, client_ids: set, partner_ids: set) -> dict:
+def row_roles(company_id: int, states: list, client_ids: set, partner_ids: set, supplier_ids: set) -> list[str]:
+    """Роли компании человека для подписи «Клиент · Партнёр» (КОНТ-1): факты — из `company_roles` (клиент по книге, отношение
+    и заявка партнёра) плюс поставщик. Организация-адресат («Организация» в типах) партнёром не делает компанию, которая
+    клиент: она только клиент; без других ролей прежнее правило (адресат — «партнёр») остаётся."""
+    held = {s["role"] for s in states}
+    roles = []
+    if "client" in held or company_id in client_ids:
+        roles.append("client")
+    if "partner" in held or company_id in supplier_ids or (company_id not in client_ids and company_id in partner_ids):
+        roles.append("partner")
+    return roles
+
+
+def person_row(contact: Contact, client_ids: set, partner_ids: set, states=None, supplier_ids=None) -> dict:
+    roles = (
+        row_roles(contact.company_id, states, client_ids, partner_ids, supplier_ids or set())
+        if states is not None
+        else [role for role, ids in (("client", client_ids), ("partner", partner_ids)) if contact.company_id in ids]
+    )
     return {
         "id": contact.pk,
         "name": contact.name,
@@ -91,9 +112,7 @@ def person_row(contact: Contact, client_ids: set, partner_ids: set) -> dict:
         "is_primary": contact.is_primary,
         "company": {"id": contact.company_id, "name": contact.company.name},
         "kind": "client" if contact.company_id in client_ids else "partner",
-        "roles": [
-            role for role, ids in (("client", client_ids), ("partner", partner_ids)) if contact.company_id in ids
-        ],
+        "roles": roles,
         "photo_version": pictures.version(contact.photo),
     }
 
@@ -126,7 +145,11 @@ class PeopleDeskViewSet(DeskViewSet):
     lookup_value_regex = r"\d+"
     queryset = Contact.objects.none()
     serializer_class = DeskPeoplePage
-    required_permissions = {"photo": PICTURE_EDITORS, "cabinet_right": PICTURE_EDITORS}
+    required_permissions = {
+        "photo": PICTURE_EDITORS,
+        "cabinet_right": PICTURE_EDITORS,
+        "partial_update": PICTURE_EDITORS,
+    }
 
     @extend_schema(
         operation_id="parties_people_list",
@@ -150,7 +173,13 @@ class PeopleDeskViewSet(DeskViewSet):
             kind = None
         q = (request.query_params.get("q") or "").strip()[:100]
         queryset, (client_ids, partner_ids) = people_queryset(request.user, kind, q, request.query_params)
-        return self.page_of(queryset, lambda rows: [person_row(row, client_ids, partner_ids) for row in rows])
+        supplier_ids = set(suppliers.supplier_queryset({}).values_list("pk", flat=True))
+
+        def build(rows):
+            states = company_roles.role_states_for({row.company_id for row in rows})
+            return [person_row(row, client_ids, partner_ids, states[row.company_id], supplier_ids) for row in rows]
+
+        return self.page_of(queryset, build)
 
     @extend_schema(
         operation_id="parties_people_contacts",
@@ -166,6 +195,41 @@ class PeopleDeskViewSet(DeskViewSet):
             raise NotFound()
         return Response(
             {"id": contact.pk, "name": contact.name, "phone": contact.phone or None, "email": contact.email or None}
+        )
+
+    @extend_schema(
+        operation_id="parties_people_update",
+        summary="Edit e-mail, phone and position of a client contact",
+        description=(
+            "КОНТ-1. Правка контакта клиентской компании: приходят только изменённые поля. Право `deal.manage` или "
+            "`supply.manage`; запись в журнал. Адрес уже у другого контакта компании — 409 `CONTACT_EXISTS`, у контакта "
+            "другой компании в кабинете — 409 `CONTACT_EMAIL_AMBIGUOUS`, неверный формат — 400 `INVALID_EMAIL`. Контакт "
+            "пришёл из CRM — 409 `CONTACT_OWNED_BY_CRM` с `crm_client_id` и `crm_contact_id`: правит CRM. Не клиентский "
+            "контакт — 404."
+        ),
+        request=DeskPersonPatchIn,
+        responses={200: DeskPersonEdited, 400: REFUSED, 403: FORBIDDEN, 404: NOT_FOUND, 409: REFUSED},
+        tags=["Parties"],
+    )
+    def partial_update(self, request, pk=None):
+        queryset, _ = people_queryset(request.user, "client", "")
+        contact = queryset.filter(pk=pk).first()
+        if contact is None:
+            raise NotFound()
+        body = DeskPersonPatchIn(data=request.data, partial=True)
+        body.is_valid(raise_exception=True)
+        try:
+            with transaction.atomic():
+                contact_edit.update_details(contact, dict(body.validated_data), actor=request.user)
+        except contact_edit.ContactEditError as error:
+            return Response({**error.extra, "detail": error.code}, status=error.status)
+        return Response(
+            {
+                "id": contact.pk,
+                "position": contact.position or None,
+                "has_email": bool(contact.email),
+                "has_phone": bool(contact.phone),
+            }
         )
 
     @extend_schema(

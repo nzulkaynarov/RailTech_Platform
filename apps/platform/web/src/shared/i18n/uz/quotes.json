@@ -149,7 +149,7 @@
         "no_telegram": "kontakt Telegram-botga ulanmagan",
         "client_not_in_crm": "mijoz hisobga olinmagan, bot uni bilmaydi",
         "no_cabinet": "mijoz hali kabinetda emas — mijoz kartasidan taklif qiling",
-        "no_email": "kontaktda e-mail yöq — uni mijoz kartasida qöşing",
+        "no_email": "kontaktda e-mail yöq",
         "mail_not_configured": "poçta sozlanmagan — Sozlamalar · Ulanişlar · Poçta",
         "mail_failed": "xat ketmadi",
         "below_cost": "narx tannarxdan past",
@@ -169,7 +169,8 @@
       "done": "TT yuborildi: {{channel}}",
       "doneEmail": "TT bilan xat poçta xizmatiga topşirildi — natija hisobotda paydo böladi.",
       "failed": "Yuborilmadi: {{reason}}",
-      "invalid": "TTni endi yuborib bölmaydi — karta yangilandi."
+      "invalid": "TTni endi yuborib bölmaydi — karta yangilandi.",
+      "addEmail": "E-mail qöşish"
     },
     "superseded": "Bu {{version}}-versiya, uni {{next}}-versiya almaştirdi. Qaror «Tasdiqlaş uçun TT» röyxatidagi amaldagi versiya böyiça qabul qilinadi; bu — tarix.",
     "supersededOpen": "{{next}}-versiyani oçiş",

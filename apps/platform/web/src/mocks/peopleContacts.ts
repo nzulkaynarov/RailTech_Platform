@@ -6,6 +6,8 @@ import type {
   EdsAddressee,
 } from "../shared/api/generated/model";
 import { pickedCompanyById, pickedPeople } from "./counterpartyPick";
+import { contactEdits } from "./counterparties";
+import { readLeads } from "./fixtures/leads";
 import { findUserById } from "./fixtures/users";
 import { clientRefOf, photoUrlOf } from "./pictures";
 
@@ -115,7 +117,20 @@ export const peopleContactsHandlers = [
     });
   }),
   http.post("*/people/contacts/:id/reveal", ({ params }) => {
-    const found = CONTACTS[String(params.id)];
+    const id = String(params.id);
+    const edit = contactEdits.get(id);
+    const client = readLeads()
+      .clients.flatMap((row) => row.contacts)
+      .find((c) => String(c.id) === id);
+    const found =
+      CONTACTS[id] ??
+      (client
+        ? {
+            id,
+            phone: edit?.phone ?? client.phone ?? null,
+            email: edit?.email ?? client.email ?? null,
+          }
+        : undefined);
     if (!found) {
       return HttpResponse.json(
         { code: "NOT_FOUND", message: "Не найдено.", source: "erp" },

@@ -83,6 +83,12 @@ class QuoteChannelAvailabilitySerializer(serializers.Serializer):
     """Доступность каналов отправки КП по фактическим контактам клиента (D17G-2)."""
 
     contact_name = serializers.CharField(allow_null=True, help_text="Кому уйдёт КП: контакт сделки или клиента")
+    company_id = serializers.IntegerField(
+        allow_null=True, help_text="Компания клиента: куда вести «добавьте e-mail» (КОНТ-1)"
+    )
+    contact_id = serializers.IntegerField(
+        allow_null=True, help_text="Контакт, которому уйдёт КП, если он есть (КОНТ-1)"
+    )
     channels = QuoteChannelStateSerializer(many=True)
 
 

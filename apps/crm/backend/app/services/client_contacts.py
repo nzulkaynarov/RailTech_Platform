@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.bus import events as bus_events
 from app.domain.contacts import contact_email, contact_phone, suggested_name
-from app.domain.errors import NotFoundError, Reason, ValidationFailedError
+from app.domain.errors import ConflictError, NotFoundError, Reason, ValidationFailedError
 from app.models.clients import Client, ClientContact
 from app.models.leads import TelegramIdentity
 from app.schemas.clients import ClientContacts, ContactIn, ContactOut, ContactSuggestion
@@ -102,6 +102,7 @@ class ClientContactService:
         async with self._sessions() as session, session.begin():
             await _client(session, client_id, lock=True)
             await _check_identity(session, client_id, values["telegram_identity_id"])
+            await _check_email_free(session, client_id, values["email"], None)
             demoted = await _clear_primary(session, client_id) if values["is_primary"] else []
             row = ClientContact(client_id=client_id, **values)
             session.add(row)
@@ -126,6 +127,7 @@ class ClientContactService:
             await _client(session, client_id, lock=True)
             row = await _contact(session, client_id, contact_id)
             await _check_identity(session, client_id, values["telegram_identity_id"])
+            await _check_email_free(session, client_id, values["email"], contact_id)
             before = _snapshot(row)
             demoted = (
                 await _clear_primary(session, client_id)
@@ -183,6 +185,21 @@ async def _contact(session: AsyncSession, client_id: int, contact_id: int) -> Cl
     if row is None or row.client_id != client_id:
         raise NotFoundError("contact not found")
     return row
+
+
+async def _check_email_free(
+    session: AsyncSession, client_id: int, email: str | None, own_id: int | None
+) -> None:
+    """КОНТ-1: адрес — вход в Кабинет, у двух контактов клиента он один не бывает (409)."""
+    if not email:
+        return
+    query = select(ClientContact.id).where(
+        ClientContact.client_id == client_id, ClientContact.email == email
+    )
+    if own_id is not None:
+        query = query.where(ClientContact.id != own_id)
+    if await session.scalar(query.limit(1)) is not None:
+        raise ConflictError("email is used by another contact", reason="email_taken", field="email")
 
 
 async def _check_identity(session: AsyncSession, client_id: int, identity_id: int | None) -> None:

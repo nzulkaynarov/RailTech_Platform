@@ -179,6 +179,7 @@ import type {
   CompanyBankAccount,
   CompanyBankAccountList,
   CompanyProfile,
+  ContactEdited,
   ContactPhoto,
   ContactRight,
   ContractTemplate,
@@ -12126,6 +12127,8 @@ export const getGetQuoteApprovalResponseQuoteChannelsMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    company_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
     telegram: faker.datatype.boolean(),
     cabinet: faker.datatype.boolean(),
     email: faker.datatype.boolean(),
@@ -12505,6 +12508,8 @@ export const getDecideQuoteApprovalResponseQuoteChannelsMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    company_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
     telegram: faker.datatype.boolean(),
     cabinet: faker.datatype.boolean(),
     email: faker.datatype.boolean(),
@@ -12890,6 +12895,8 @@ export const getSendQuoteByChannelResponseQuoteChannelsMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    company_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
     telegram: faker.datatype.boolean(),
     cabinet: faker.datatype.boolean(),
     email: faker.datatype.boolean(),
@@ -13272,6 +13279,8 @@ export const getRevokeQuoteClientLinkResponseQuoteChannelsMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    company_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
     telegram: faker.datatype.boolean(),
     cabinet: faker.datatype.boolean(),
     email: faker.datatype.boolean(),
@@ -13660,6 +13669,8 @@ export const getRecordQuoteClientDecisionResponseQuoteChannelsMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    company_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
     telegram: faker.datatype.boolean(),
     cabinet: faker.datatype.boolean(),
     email: faker.datatype.boolean(),
@@ -42340,6 +42351,19 @@ export const getDeleteCounterpartyLogoResponseMock = (
   ...overrideResponse,
 });
 
+export const getEditCounterpartyContactResponseMock = (
+  overrideResponse: Partial<Extract<ContactEdited, object>> = {},
+): ContactEdited => ({
+  id: faker.helpers.fromRegExp("^[0-9]+$"),
+  position: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  has_email: faker.datatype.boolean(),
+  has_phone: faker.datatype.boolean(),
+  ...overrideResponse,
+});
+
 export const getSetContactCabinetRightResponseMock = (
   overrideResponse: Partial<Extract<ContactRight, object>> = {},
 ): ContactRight => ({
@@ -58711,6 +58735,30 @@ export const getDeleteCounterpartyLogoMockHandler = (
   );
 };
 
+export const getEditCounterpartyContactMockHandler = (
+  overrideResponse?:
+    | ContactEdited
+    | ((
+        info: Parameters<Parameters<typeof http.patch>[1]>[0],
+      ) => Promise<ContactEdited> | ContactEdited),
+  options?: RequestHandlerOptions,
+) => {
+  return http.patch(
+    "*/people/contacts/:id",
+    async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getEditCounterpartyContactResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getSetContactCabinetRightMockHandler = (
   overrideResponse?:
     | ContactRight
@@ -60731,6 +60779,7 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getGetCounterpartyLogoMockHandler(),
   getUploadCounterpartyLogoMockHandler(),
   getDeleteCounterpartyLogoMockHandler(),
+  getEditCounterpartyContactMockHandler(),
   getSetContactCabinetRightMockHandler(),
   getGetContactPhotoMockHandler(),
   getUploadContactPhotoMockHandler(),

@@ -115,9 +115,14 @@ describe("Отправка клиенту: отчёт по каналам", () =
     expect(within(report).getByText("Кабинет — опубликовано")).toBeVisible();
     expect(
       within(report).getByText(
-        "Почта — не отправлено: нет e-mail у контакта — добавьте его в карточке клиента",
+        "Почта — не отправлено: нет e-mail у контакта",
       ),
     ).toBeVisible();
+    // подсказка ведёт в карточку клиента сразу к форме этого контакта (КОНТ-1)
+    expect(within(report).getByRole("link", { name: "Добавить e-mail" })).toHaveAttribute(
+      "href",
+      "/crm/clients?partner=1003&contact=31",
+    );
     expect(screen.getByText("КП отправлено клиенту.")).toBeVisible();
     expect(within(report).queryByRole("button")).toBeNull();
   });

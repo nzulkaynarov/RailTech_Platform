@@ -6,13 +6,14 @@ ERP — на respx; ответы BFF сверяются со схемами plat
 422 с причиной.
 """
 
+import json
 from typing import Any
 
 import httpx
 import respx
 
 from tests.conftest import ContractChecker, Web
-from tests.consts import ERP_URL
+from tests.consts import CRM_URL, ERP_URL
 
 API = f"{ERP_URL}/api/v1"
 CARD = {
@@ -261,3 +262,99 @@ async def test_client_contact_right_goes_to_erp_with_the_requisites_permission(
         "PATCH", "/api/v1/people/contacts/31/cabinet-right", json={"can_act": "x"}
     )
     assert refused.status_code == 422
+
+
+async def test_client_contact_edit_goes_to_erp_and_gives_no_values_back(
+    web: Web, be: Any, check: ContractChecker
+) -> None:
+    """КОНТ-1: контакт из ERP правится в ERP; в ответе только «есть ли», без адреса и телефона."""
+    await web.login(["DIRECTOR"])
+    router: respx.MockRouter = be.router
+    route = router.patch(f"{API}/parties/people/31/").mock(
+        return_value=httpx.Response(
+            200, json={"id": 31, "position": "Директор", "has_email": True, "has_phone": False}
+        )
+    )
+    response = await web.send(
+        "PATCH",
+        "/api/v1/people/contacts/31",
+        json={"email": " a@b.example.uz ", "position": "Директор"},
+    )
+    assert response.status_code == 200, response.text
+    check(response, "/people/contacts/{id}", "patch")
+    assert response.json() == {
+        "id": "31",
+        "position": "Директор",
+        "has_email": True,
+        "has_phone": False,
+    }
+    assert json.loads(route.calls.last.request.read()) == {
+        "email": "a@b.example.uz",
+        "position": "Директор",
+    }
+
+    router.patch(f"{API}/parties/people/32/").mock(
+        return_value=httpx.Response(409, json={"detail": "CONTACT_EXISTS"})
+    )
+    taken = await web.send("PATCH", "/api/v1/people/contacts/32", json={"email": "a@b.example.uz"})
+    assert taken.status_code == 409
+    assert taken.json()["details"]["reason"] == "contact_exists"
+
+
+async def test_client_contact_from_crm_is_edited_in_crm_keeping_the_rest(web: Web, be: Any) -> None:
+    """КОНТ-1: контакт из CRM ведёт CRM — BFF отправляет в CRM полную запись с одним новым полем."""
+    await web.login(["DIRECTOR"])
+    router: respx.MockRouter = be.router
+    router.patch(f"{API}/parties/people/31/").mock(
+        return_value=httpx.Response(
+            409, json={"detail": "CONTACT_OWNED_BY_CRM", "crm_client_id": 77, "crm_contact_id": 501}
+        )
+    )
+    router.get(f"{CRM_URL}/api/v1/clients/77/contacts").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "suggestions": [],
+                "contacts": [
+                    {
+                        "id": 501,
+                        "full_name": "Азиз Каримов",
+                        "position": None,
+                        "phone_e164": "+998901112233",
+                        "email": None,
+                        "telegram_identity_id": 9,
+                        "is_primary": True,
+                        "note": "ключевой",
+                        "preferred_channel": "telegram",
+                    }
+                ],
+            },
+        )
+    )
+    put = router.put(f"{CRM_URL}/api/v1/clients/77/contacts/501").mock(
+        return_value=httpx.Response(200, json={})
+    )
+    response = await web.send(
+        "PATCH", "/api/v1/people/contacts/31", json={"email": "aziz@b.example.uz"}
+    )
+    assert response.status_code == 200, response.text
+    assert response.json() == {"id": "31", "position": None, "has_email": True, "has_phone": True}
+    assert json.loads(put.calls.last.request.read()) == {
+        "full_name": "Азиз Каримов",
+        "position": None,
+        "phone": "+998901112233",
+        "email": "aziz@b.example.uz",
+        "is_primary": True,
+        "note": "ключевой",
+        "telegram_identity_id": 9,
+        "preferred_channel": "telegram",
+    }
+
+    put.mock(
+        return_value=httpx.Response(
+            409, json={"code": "conflict", "details": {"reason": "email_taken", "field": "email"}}
+        )
+    )
+    taken = await web.send("PATCH", "/api/v1/people/contacts/31", json={"email": "x@b.example.uz"})
+    assert taken.status_code == 409
+    assert taken.json()["details"]["reason"] == "contact_exists"

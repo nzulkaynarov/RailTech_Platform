@@ -208,10 +208,27 @@
       "primary": "primary contact",
       "cabinet": "account",
       "empty": "No people yet.",
-      "contacts": "Phones and email are in People",
+      "contacts": "Contacts are in People",
       "canAct": "Can approve",
       "canActNamed": "Can approve: {{name}}",
-      "canActFailed": "Could not save the right. Try again."
+      "canActFailed": "Could not save the right. Try again.",
+      "noEmail": "no email",
+      "edit": "Edit",
+      "editNamed": "Edit: {{name}}",
+      "addEmail": "Add email",
+      "editor": {
+        "email": "Email",
+        "phone": "Phone",
+        "position": "Position",
+        "save": "Save",
+        "cancel": "Cancel",
+        "failed": {
+          "contact_exists": "This address belongs to another contact.",
+          "invalid_email": "Check the email address.",
+          "invalid_phone": "Check the phone number.",
+          "other": "Could not save. Try again."
+        }
+      }
     },
     "accounts": {
       "title": "Bank accounts",
