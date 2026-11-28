@@ -630,7 +630,7 @@ describe("Карточка контрагента: правка контакта
   it("занятый адрес назван, неверный формат — тоже; карточка не меняется", async () => {
     const panel = await overview("manager@demo.example");
     fireEvent.click(
-      await within(panel).findByRole("button", { name: "Изменить: Бобур Снабженцев" }),
+      await within(panel).findByRole("button", { name: "Добавить e-mail: Бобур Снабженцев" }),
     );
     const field = await within(panel).findByLabelText("E-mail");
     fireEvent.change(field, { target: { value: "buh@relservice.example" } });
@@ -653,7 +653,7 @@ describe("Карточка контрагента: правка контакта
 
   it("без права на реквизиты правки нет, ссылка в «Люди» остаётся", async () => {
     const panel = await overview("accountant@demo.example");
-    expect(within(panel).queryByRole("button", { name: /Изменить: / })).toBeNull();
+    expect(within(panel).queryByRole("button", { name: /^(Изменить|Добавить e-mail): / })).toBeNull();
     expect(await within(panel).findByRole("link", { name: "Контакты — в «Людях»" })).toBeVisible();
   });
 });
