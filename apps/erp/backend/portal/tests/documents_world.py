@@ -47,7 +47,7 @@ def _generated(company, contact, deal, *, key, kind_code, status_code, pdf=True)
 
 def build_document_fixtures(world: dict) -> dict:
     """Дополняет мир документами; возвращает три словаря ожиданий (см. модуль)."""
-    from portal.tests.contract_world import TODAY, make_quote
+    from portal.tests.contract_world import make_quote, today
 
     company, contact, uzs, main = world["company"], world["contact"], world["uzs"], world["main"]
     documents: dict[str, int] = {}
@@ -165,7 +165,7 @@ def build_document_fixtures(world: dict) -> dict:
         deal=other["deal"],
         number="INV-GUARD-other",
         status=_status(InvoiceStatus, InvoiceStatusCode.ISSUED),
-        issued_at=TODAY,
+        issued_at=today(),
     )
     other_invoice.pdf_file.save("inv-other.pdf", ContentFile(PDF), save=True)
     concealed("other_company_quote", "quote", other["quote"])

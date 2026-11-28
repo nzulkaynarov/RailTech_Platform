@@ -3,8 +3,41 @@ import { expect } from "@playwright/test";
 
 export const DEMO_PASSWORD = "demo-pass-1";
 
+/**
+ * Часы e2e (ЧАСЫ-1). Мок-данные считаются «сейчас минус N минут» от часов страницы, а интерфейс пишет «сегодня» и «вчера» по
+ * календарю компании (`Asia/Tashkent`). В первые часы после полуночи «90 минут назад» — это вчера, и спек, проверявший «вчера нет»,
+ * краснел только ночью. Поэтому каждый вход (`login`) ставит странице фиксированный момент — сегодняшний полдень по Ташкенту,
+ * считая день по настоящим часам: от часа запуска ничего не зависит, а календарь остаётся сегодняшним (даты, зашитые в моках
+ * «после сегодня», работают как прежде). Спеку, которому нужно своё время, — `holdClock(page, момент)` или `holdClock(page)`
+ * (тогда часами управляет он сам, например `page.clock.install()`); вызывать до входа.
+ */
+const CLOCK_HELD = new WeakSet<Page>();
+const COMPANY_UTC_OFFSET_HOURS = 5;
+
+/** Сегодняшний полдень по Ташкенту, считая день по часам `real`. */
+export function companyNoon(real: Date = new Date()): Date {
+  const shifted = new Date(real.getTime() + COMPANY_UTC_OFFSET_HOURS * 3_600_000);
+  const noonUtc = Date.UTC(
+    shifted.getUTCFullYear(),
+    shifted.getUTCMonth(),
+    shifted.getUTCDate(),
+    12 - COMPANY_UTC_OFFSET_HOURS,
+  );
+  return new Date(noonUtc);
+}
+
+/** Страница сама распоряжается временем: вход не трогает часы. С `time` — фиксирует этот момент. */
+export async function holdClock(page: Page, time?: Date): Promise<void> {
+  CLOCK_HELD.add(page);
+  if (time) await page.clock.setFixedTime(time);
+}
+
 /** Вход через экран «Вход» (MSW принимает любой непустой пароль кроме `wrong-password`). */
 export async function login(page: Page, email: string): Promise<void> {
+  if (!CLOCK_HELD.has(page)) {
+    await page.clock.setFixedTime(companyNoon());
+    CLOCK_HELD.add(page);
+  }
   await page.goto("/login");
   await page.getByLabel("Электронная почта").fill(email);
   await page.getByLabel("Пароль").fill(DEMO_PASSWORD);

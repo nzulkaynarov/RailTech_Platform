@@ -17,6 +17,7 @@ from decimal import Decimal
 import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from accounts.models import Company, CompanyMember, CompanyType, CustomUser, WorkspaceRole
@@ -26,7 +27,11 @@ from master_data.models import Currency, HSCode
 pytestmark = pytest.mark.django_db
 
 PRODUCTS_URL = "/api/v1/catalog/products/"
-YESTERDAY = datetime.date.today() - datetime.timedelta(days=1)
+
+
+def _yesterday() -> datetime.date:
+    return timezone.localdate() - datetime.timedelta(days=1)
+
 
 #: Код есть в справочнике и действует / есть, но выведен из редакции. Оба нужны, чтобы путь
 #: полноты шёл по ДОРОГОЙ ветке (наполненный классификатор), а не по «справочник пуст».
@@ -48,7 +53,7 @@ def world(db):
     owner_role, _ = WorkspaceRole.objects.get_or_create(code="OWNER", defaults={"name": "Owner", "sort_order": 10})
 
     HSCode.objects.create(code=LIVE_HS, name="Подшипники шариковые прочие", level=10)
-    HSCode.objects.create(code=RETIRED_HS, name="Оси в сборе", level=10, valid_until=YESTERDAY)
+    HSCode.objects.create(code=RETIRED_HS, name="Оси в сборе", level=10, valid_until=_yesterday())
 
     usd, _ = Currency.objects.get_or_create(code="USD", defaults={"name": "Доллар США", "symbol": "$"})
     uzs, _ = Currency.objects.get_or_create(code="UZS", defaults={"name": "Сум", "symbol": "сўм"})

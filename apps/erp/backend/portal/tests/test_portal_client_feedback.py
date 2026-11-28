@@ -164,7 +164,8 @@ def test_proof_with_an_image(contract_world, portal_client):
     assert response.status_code == 201 and response.json()["file_name"] == "screen.png"
 
 
-TOMORROW = (timezone.localdate() + datetime.timedelta(days=1)).isoformat()
+def _tomorrow() -> str:
+    return (timezone.localdate() + datetime.timedelta(days=1)).isoformat()
 
 
 @pytest.mark.parametrize(
@@ -177,7 +178,7 @@ TOMORROW = (timezone.localdate() + datetime.timedelta(days=1)).isoformat()
         (lambda c: {"upload_id": upload(c), "amount": "-5.00"}, "VALIDATION_ERROR"),
         (lambda c: {"upload_id": upload(c), "amount": "12,5"}, "VALIDATION_ERROR"),
         (lambda c: {"upload_id": upload(c), "amount": 100}, "VALIDATION_ERROR"),
-        (lambda c: {"upload_id": upload(c), "paid_on": TOMORROW}, "VALIDATION_ERROR"),
+        (lambda c: {"upload_id": upload(c), "paid_on": _tomorrow()}, "VALIDATION_ERROR"),
         (lambda c: {"upload_id": upload(c), "comment": "я" * 501}, "VALIDATION_ERROR"),
         (lambda c: {"upload_id": upload(c), "extra": 1}, "VALIDATION_ERROR"),
         (lambda c: {}, "VALIDATION_ERROR"),

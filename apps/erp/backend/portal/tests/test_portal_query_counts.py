@@ -12,7 +12,7 @@ from decimal import Decimal
 import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
-from portal.tests.contract_world import TODAY, _stage, _status, make_quote
+from portal.tests.contract_world import _stage, _status, make_quote, today
 
 from catalog.models import Category, Product, ProductStatus
 from crm.constants import ActStatusCode, ContractStatusCode, DealStageCode, InvoiceStatusCode, QuoteStatusCode
@@ -77,7 +77,7 @@ def test_invoice_list_resolves_due_days_once_per_seller(contract_world, portal_c
             number=f"INV-N1-{index}",
             status=_status(InvoiceStatus, InvoiceStatusCode.ISSUED),
             due_date=None,
-            issued_at=TODAY - datetime.timedelta(days=index),
+            issued_at=today() - datetime.timedelta(days=index),
             total_incl_vat=Decimal("1000"),
             currency=contract_world["uzs"],
         )
@@ -103,13 +103,13 @@ def test_invoice_due_date_follows_the_sellers_terms(contract_world, portal_clien
             number=f"INV-N1-T{index}",
             status=_status(InvoiceStatus, InvoiceStatusCode.ISSUED),
             due_date=None,
-            issued_at=TODAY,
+            issued_at=today(),
             total_incl_vat=Decimal("1000"),
             currency=contract_world["uzs"],
         )
     items = [i for i in portal_client.get(f"{API}/invoices").json() if i["number"].startswith("INV-N1-T")]
     assert len(items) == 3
-    assert {i["due_date"] for i in items} == {(TODAY + datetime.timedelta(days=30)).isoformat()}
+    assert {i["due_date"] for i in items} == {(today() + datetime.timedelta(days=30)).isoformat()}
 
 
 def test_document_list_loads_deal_refs_in_the_same_queries(
@@ -137,8 +137,8 @@ def test_document_list_loads_deal_refs_in_the_same_queries(
             deal=deal,
             number=f"INV-N1D-{index}",
             status=_status(InvoiceStatus, InvoiceStatusCode.ISSUED),
-            due_date=TODAY,
-            issued_at=TODAY,
+            due_date=today(),
+            issued_at=today(),
             total_incl_vat=Decimal("1000"),
             currency=contract_world["uzs"],
         )
@@ -147,7 +147,7 @@ def test_document_list_loads_deal_refs_in_the_same_queries(
             invoice=invoice,
             number=f"ACT-N1-{index}",
             status=_status(ActStatus, ActStatusCode.ISSUED),
-            issued_at=TODAY,
+            issued_at=today(),
             total_amount=Decimal("1000"),
         )
     titles = {item["deal"]["title"] for item in portal_client.get(f"{API}/documents").json() if item["deal"]}
