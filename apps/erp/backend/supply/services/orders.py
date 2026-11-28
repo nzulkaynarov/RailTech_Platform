@@ -903,7 +903,9 @@ def present_order(order: SupplierOrder, user, *, detail: bool = False) -> dict:
             "edit": manage and status == OrderStatus.DRAFT,
             "send": manage and status == OrderStatus.DRAFT and complete,
             "request_price": manage and status == OrderStatus.DRAFT and missing_prices > 0,
-            "resend": bool(detail and manage and status == OrderStatus.SENT and mail is not None and mail["state"] == "failed"),
+            "resend": bool(
+                detail and manage and status == OrderStatus.SENT and mail is not None and mail["state"] == "failed"
+            ),
             "confirm": manage and status == OrderStatus.SENT and not partner_confirms_in_cabinet(order.supplier),
             "receive": manage and status == OrderStatus.CONFIRMED,
             "cancel": manage

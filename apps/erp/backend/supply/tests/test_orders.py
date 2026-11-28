@@ -756,9 +756,8 @@ def test_partner_with_the_supplier_role_by_any_mark_is_orderable(world, path):
     ту же компанию, а не только тип SUPPLIER (стенд 2026-11-28: Almalyk MMC, 404 SUPPLIER_NOT_FOUND)."""
     from parties.models import Company, CompanyType
 
-    from master_data.models import Currency
-
     from catalog.models import SupplierOffer
+    from master_data.models import Currency
 
     maker_type = CompanyType.objects.get_or_create(code="MANUFACTURER", defaults={"name": "Maker", "sort_order": 30})[0]
     maker = Company.objects.create(name="ООО Изготовитель С Очень Длинным Названием", inn="7700000399")
