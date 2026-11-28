@@ -59,6 +59,8 @@ export interface MockOrderLine {
   lineId: number | null;
   /** Цена партнёра, из которой создана строка (ADR-0021 п. 6). */
   offer?: { incoterms: string | null; validUntil: string | null } | null;
+  /** СНАБ-2: название строки — слова клиента, партнёру его надо назвать (строка из дефицита заявки). */
+  needsName?: boolean;
 }
 
 export interface MockOrderLog {

@@ -42,4 +42,6 @@ export interface SupplierOrderLine {
   tracking: TrackingClass;
   /** Категория требует документ соответствия на приёмке */
   requires_doc: boolean;
+  /** Название строки — слова клиента: чтобы отправить заказ, его назвать для партнёра (`name` — подсказка) */
+  needs_partner_name: boolean;
 }

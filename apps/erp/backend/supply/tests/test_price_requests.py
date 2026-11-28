@@ -417,6 +417,102 @@ def test_a_name_written_by_staff_confirms_the_order_line(world):
     assert "Перевод стрелочный Р65" in body and "Чиланзар" not in body and "МетроСтрой" not in body
 
 
+def _two_line_draft(world):
+    """Заказ с двумя строками из слов клиента (карточки-черновики), цены и дата заполнены."""
+    deal, _q, _items = make_deal(world, [(world["rail"], 2), (world["bolt"], 3)])
+    _auto_card(world["rail"], deal)
+    _auto_card(world["bolt"], deal)
+    draft = _draft(
+        world,
+        [{"product_id": world["rail"].pk, "quantity": 2}, {"product_id": world["bolt"].pk, "quantity": 3}],
+    )
+    from inventory.tests.support import complete_order
+
+    complete_order(draft["id"])
+    return draft
+
+
+def test_order_detail_marks_the_lines_that_need_a_partner_name(world):
+    draft = _two_line_draft(world)
+    card = api(world["supply"]).get(f"{STOCK}orders/{draft['id']}/").json()
+    assert [line["needs_partner_name"] for line in card["lines"]] == [True, True]
+    # название строки остаётся подсказкой
+    assert all(line["name"] for line in card["lines"])
+
+
+def test_names_given_in_the_send_dialog_go_to_the_letter_and_the_log(world):
+    draft = _two_line_draft(world)
+    lines = api(world["supply"]).get(f"{STOCK}orders/{draft['id']}/").json()["lines"]
+    names = [
+        {"line_id": lines[0]["id"], "name": "  Перевод   стрелочный Р65 ", "article": "ПС-65"},
+        {"line_id": lines[1]["id"], "name": "Болт М20"},
+    ]
+    sent = api(world["supply"]).post(f"{STOCK}orders/{draft['id']}/send/", {"partner_names": names}, format="json")
+    assert sent.status_code == 200, sent.json()
+    body = "\n".join(m.body for m in mail.outbox)
+    assert "Перевод стрелочный Р65" in body and "ПС-65" in body and "Болт М20" in body
+    assert "Чиланзар" not in body and "МетроСтрой" not in body
+    card = api(world["supply"]).get(f"{STOCK}orders/{draft['id']}/").json()
+    assert [line["name"] for line in card["lines"]] == ["Перевод стрелочный Р65", "Болт М20"]
+    assert not any(line["needs_partner_name"] for line in card["lines"])
+    assert any(e["kind"] == "edited" and "Перевод стрелочный Р65" in (e["detail"] or "") for e in card["log"])
+
+
+def test_one_line_left_unnamed_keeps_the_order_unsent_and_saves_nothing(world):
+    from supply.models import SupplierOrderLine
+
+    draft = _two_line_draft(world)
+    lines = api(world["supply"]).get(f"{STOCK}orders/{draft['id']}/").json()["lines"]
+    before = list(SupplierOrderLine.objects.filter(order_id=draft["id"]).order_by("pk").values_list("name", "name_by_staff"))
+    refused = api(world["supply"]).post(
+        f"{STOCK}orders/{draft['id']}/send/",
+        {"partner_names": [{"line_id": lines[0]["id"], "name": "Перевод стрелочный Р65"}]},
+        format="json",
+    )
+    assert refused.status_code == 409 and refused.json()["detail"] == "PARTNER_NAME_REQUIRED"
+    after = list(SupplierOrderLine.objects.filter(order_id=draft["id"]).order_by("pk").values_list("name", "name_by_staff"))
+    assert after == before and not mail.outbox
+    card = api(world["supply"]).get(f"{STOCK}orders/{draft['id']}/").json()
+    assert card["status"] == "draft" and not any(e["kind"] == "edited" for e in card["log"])
+
+
+def test_a_published_card_line_keeps_its_name_whatever_the_dialog_sends(world):
+    from supply.models import SupplierOrderLine
+
+    deal, _q, _items = make_deal(world, [(world["rail"], 2), (world["bolt"], 3)])
+    _auto_card(world["rail"], deal)  # болт — подтверждённая карточка
+    draft = _draft(
+        world,
+        [{"product_id": world["rail"].pk, "quantity": 2}, {"product_id": world["bolt"].pk, "quantity": 3}],
+    )
+    from inventory.tests.support import complete_order
+
+    complete_order(draft["id"])
+    lines = api(world["supply"]).get(f"{STOCK}orders/{draft['id']}/").json()["lines"]
+    assert [line["needs_partner_name"] for line in lines] == [True, False]
+    bolt_name = world["bolt"].name
+    sent = api(world["supply"]).post(
+        f"{STOCK}orders/{draft['id']}/send/",
+        {"partner_names": [{"line_id": lines[0]["id"], "name": "Перевод стрелочный Р65"}, {"line_id": lines[1]["id"], "name": "Своё имя"}]},
+        format="json",
+    )
+    assert sent.status_code == 200, sent.json()
+    bolt_line = SupplierOrderLine.objects.get(pk=lines[1]["id"])
+    assert bolt_line.name == bolt_name and not bolt_line.name_by_staff
+
+
+def test_partner_names_in_the_send_dialog_need_the_supply_right(world):
+    draft = _two_line_draft(world)
+    lines = api(world["supply"]).get(f"{STOCK}orders/{draft['id']}/").json()["lines"]
+    denied = api(world["reader"]).post(
+        f"{STOCK}orders/{draft['id']}/send/",
+        {"partner_names": [{"line_id": lines[0]["id"], "name": "Х"}]},
+        format="json",
+    )
+    assert denied.status_code == 403
+    assert api(world["supply"]).get(f"{STOCK}orders/{draft['id']}/").json()["lines"][0]["needs_partner_name"]
+
+
 def _rename_and_publish(product, name="Перевод стрелочный Р65"):
     from catalog.models import ProductStatus
 

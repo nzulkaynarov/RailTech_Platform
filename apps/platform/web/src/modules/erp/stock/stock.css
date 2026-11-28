@@ -187,3 +187,19 @@
 .pf-stock-refusal {
   margin-bottom: 16px;
 }
+
+/* СНАБ-2: «Как назвать партнёру» в окне отправки заказа — поля в столбик, без горизонтальной прокрутки. */
+.pf-send-names {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+.pf-send-names .pf-calc-subtitle {
+  margin: 0;
+}
+.pf-send-names-n {
+  min-width: 1.5ch;
+  color: var(--ant-color-text-tertiary);
+}

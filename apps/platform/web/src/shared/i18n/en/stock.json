@@ -66,7 +66,7 @@
     "order_incomplete": "Prices or the expected date are missing: add them in “Edit”.",
     "nothing_to_price": "Every line already has a price.",
     "lines_required": "Add at least one line.",
-    "partner_name_required": "A line name comes from the client’s words. Publish the card in the catalog.",
+    "partner_name_required": "Enter how to name the lines for the partner.",
     "supplier_required": "Choose a partner.",
     "bad_currency": "No such currency.",
     "deal_not_found": "No request with this number.",
@@ -280,6 +280,8 @@
       "emailKnown": "Address from the partner card; you can enter another.",
       "emailMissing": "The partner has no email: enter an address for the letter.",
       "submit": "Send letter",
+      "names": "Name for the partner",
+      "nameOf": "Name for the partner, line {{n}}",
       "reason": "Enter the partner's address — the email cannot go without it."
     },
     "confirm": {

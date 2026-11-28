@@ -56424,6 +56424,10 @@
                     "article": {
                         "type": "string"
                     },
+                    "needs_partner_name": {
+                        "type": "boolean",
+                        "description": "Название строки — слова клиента: чтобы отправить заказ, его надо назвать для партнёра (name — подсказка)"
+                    },
                     "unit": {
                         "type": "string"
                     },
@@ -56488,6 +56492,7 @@
                     "item",
                     "line_total",
                     "name",
+                    "needs_partner_name",
                     "offer",
                     "position",
                     "product_id",
@@ -56668,6 +56673,32 @@
                 "required": [
                     "reason",
                     "state"
+                ]
+            },
+            "OrderPartnerNameInRequest": {
+                "type": "object",
+                "description": "«Как назвать партнёру» для строки заказа (СНАБ-2): то же правило, что у запроса цены.",
+                "properties": {
+                    "line_id": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "Строка заказа"
+                    },
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Название для партнёра",
+                        "maxLength": 500
+                    },
+                    "article": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 120
+                    }
+                },
+                "required": [
+                    "line_id",
+                    "name"
                 ]
             },
             "OrderPriceRequestInRequest": {
@@ -56916,6 +56947,13 @@
                                 "maxLength": 0
                             }
                         ]
+                    },
+                    "partner_names": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OrderPartnerNameInRequest"
+                        },
+                        "description": "Названия для партнёра строк, чьё название — слова клиента; строка без названия не уходит (409 `PARTNER_NAME_REQUIRED`)"
                     }
                 }
             },

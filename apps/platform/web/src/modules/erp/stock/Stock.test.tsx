@@ -65,6 +65,85 @@ describe("Склад · карточка заказа партнёру (ЕД-7)"
   });
 });
 
+describe("Склад · окно отправки заказа: как назвать партнёру (СНАБ-2)", () => {
+  const line = (id: number, name: string) => ({
+    id,
+    productId: 41,
+    name,
+    article: "",
+    unit: "компл.",
+    quantity: 3,
+    received: 0,
+    unitPrice: "100.00",
+    request: null,
+    lineId: null,
+    needsName: true,
+  });
+
+  async function openSend() {
+    patchOrderMock(ORDER, {
+      status: "draft",
+      sentAt: null,
+      sentTo: null,
+      confirmedAt: null,
+      expectedDate: FUTURE,
+      lines: [line(290, "Рельс для стройки клиента"), line(291, "Болт из слов клиента")],
+    });
+    signIn("supply@demo.example");
+    renderAt(ORDER_PATH);
+    fireEvent.click(await screen.findByRole("button", { name: "Отправить партнёру" }));
+    return screen.findByRole("dialog");
+  }
+
+  it("строки без названия для партнёра — полями под заголовком; названия уходят вместе с адресом", async () => {
+    const sent: unknown[] = [];
+    server.use(
+      http.post("*/api/v1/erp/stock/orders/:number/send", async ({ request }) => {
+        sent.push(await request.json());
+        return HttpResponse.json({}, { status: 500 });
+      }),
+    );
+    const dialog = await openSend();
+    expect(within(dialog).getByRole("heading", { name: "Как назвать партнёру" })).toBeInTheDocument();
+    const first = within(dialog).getByRole("textbox", { name: "Как назвать партнёру, строка 1" });
+    expect(first).toHaveValue("Рельс для стройки клиента");
+    expect(
+      within(dialog).getByRole("textbox", { name: "Как назвать партнёру, строка 2" }),
+    ).toHaveValue("Болт из слов клиента");
+    fireEvent.change(first, { target: { value: "Скрепление рельсовое КБ-65" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Отправить письмо" }));
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    expect(sent[0]).toEqual({
+      partner_names: [
+        { line_id: "290", name: "Скрепление рельсовое КБ-65" },
+        { line_id: "291", name: "Болт из слов клиента" },
+      ],
+    });
+  });
+
+  it("пустое название — отказ сервера подсвечивает поле на месте", async () => {
+    const dialog = await openSend();
+    const second = within(dialog).getByRole("textbox", { name: "Как назвать партнёру, строка 2" });
+    fireEvent.change(second, { target: { value: "" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Отправить письмо" }));
+    await waitFor(() => {
+      expect(second).toHaveAttribute("aria-invalid", "true");
+    });
+    expect(within(dialog).getByText("Укажите, как назвать строки партнёру.")).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("textbox", { name: "Как назвать партнёру, строка 1" }),
+    ).not.toHaveAttribute("aria-invalid");
+    // назвал — письмо ушло
+    fireEvent.change(second, { target: { value: "Болт путевой М22" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Отправить письмо" }));
+    expect(
+      await screen.findByText(/^Заказ оформлен\. Письмо партнёру — в очереди почты/),
+    ).toBeVisible();
+  });
+});
+
 describe("Склад · остатки и резервы", () => {
   it("снабженец видит остаток, резерв, свободное, ожидаемый приход и ячейки", async () => {
     await openStock("supply@demo.example");

@@ -326,6 +326,13 @@ def is_unconfirmed_card(product) -> bool:
     return getattr(getattr(product, "status", None), "code", None) != "PUBLISHED"
 
 
+def clean_partner_name(raw) -> str:
+    """Название (или артикул) «как назвать партнёру», введённое сотрудником: пробелы схлопнуты, пусто — не названо.
+
+    Одно правило для запроса цены и заказа поставщику (В-2): непустое название сотрудника принимается как есть."""
+    return " ".join((raw or "").split())
+
+
 def is_own_draft(item) -> bool:
     """Карточка строки — черновик, который эта строка сама создала: спрос 1, та же сделка (ADR-0027 п. 5)."""
     product = item.product if item.product_id else None

@@ -4,6 +4,7 @@ import { useFormat } from "../../../shared/lib/useFormat";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { ApiError } from "../../../shared/api/errors";
 import type { SupplierOrderDetail } from "../../../shared/api/generated/model";
 import {
   useCancelSupplierOrder,
@@ -87,8 +88,25 @@ export function SendModal({ order, onClose }: { order: SupplierOrderDetail; onCl
   const id = useId();
   const action = useAction("order.notice.sent");
   const [email, setEmail] = useState(order.supplier.email ?? "");
-  const send = useSendSupplierOrder({ mutation: action.options(onClose) });
+  // СНАБ-2: строки, чьё название — слова клиента, называют для партнёра прямо здесь; в поле — текущее название
+  const unnamed = order.lines.filter((line) => line.needs_partner_name);
+  const [names, setNames] = useState<Record<string, string>>(() =>
+    Object.fromEntries(unnamed.map((line) => [line.id, line.name])),
+  );
+  const [refused, setRefused] = useState(false);
+  const options = action.options(onClose);
+  const send = useSendSupplierOrder({
+    mutation: {
+      ...options,
+      onError: (e: unknown) => {
+        options.onError(e);
+        setRefused(e instanceof ApiError && e.details["reason"] === "partner_name_required");
+      },
+    },
+  });
   const missing = !order.supplier.email && email.trim() === "";
+  const nameOf = (id: string) => names[id] ?? "";
+  const lacking = (id: string) => refused && clean(nameOf(id)) === undefined;
   return (
     <Dialog
       open
@@ -103,9 +121,16 @@ export function SendModal({ order, onClose }: { order: SupplierOrderDetail; onCl
           label: t("order.send.submit"),
           run: () => {
             const to = clean(email);
+            const partnerNames = unnamed.flatMap((line) => {
+              const name = clean(nameOf(line.id));
+              return name ? [{ line_id: line.id, name }] : [];
+            });
             send.mutate({
               orderNumber: ref(order.number),
-              data: to && to !== order.supplier.email ? { to_email: to } : {},
+              data: {
+                ...(to && to !== order.supplier.email ? { to_email: to } : {}),
+                ...(partnerNames.length ? { partner_names: partnerNames } : {}),
+              },
             });
           },
         },
@@ -128,6 +153,27 @@ export function SendModal({ order, onClose }: { order: SupplierOrderDetail; onCl
             }}
           />
         </FormField>
+        {unnamed.length > 0 ? (
+          <section className="pf-send-names" aria-labelledby={`${id}-names`}>
+            <h4 id={`${id}-names`} className="pf-calc-subtitle">
+              {t("order.send.names")}
+            </h4>
+            {unnamed.map((line) => (
+              <Input
+                key={line.id}
+                value={nameOf(line.id)}
+                maxLength={500}
+                aria-label={t("order.send.nameOf", { n: line.position })}
+                status={lacking(line.id) ? "error" : undefined}
+                aria-invalid={lacking(line.id) || undefined}
+                prefix={<span className="pf-send-names-n">{line.position}</span>}
+                onChange={(event) => {
+                  setNames({ ...names, [line.id]: event.target.value });
+                }}
+              />
+            ))}
+          </section>
+        ) : null}
         <DisabledReason id={`${id}-why`}>{missing ? t("order.send.reason") : null}</DisabledReason>
         <ErrorNote message={action.error} />
       </div>

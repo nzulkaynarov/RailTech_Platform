@@ -218,6 +218,9 @@ class SupplierOrderLine(BaseModel):
     offer: SupplierOrderLineOffer | None
     tracking: TrackingClass
     requires_doc: bool
+    needs_partner_name: bool = Field(
+        description="Название строки — слова клиента: чтобы отправить заказ, его назвать для партнёра (`name` — подсказка)",
+    )
 
 
 class StockDoneReceiptLine(BaseModel):
@@ -496,10 +499,28 @@ class SupplierOrderPatch(BaseModel):
     lines: list[SupplierOrderLineIn] | None = Field(default=None, min_length=1, max_length=200)
 
 
+class PartnerNameIn(BaseModel):
+    """«Как назвать партнёру»: название и артикул, подтверждённые сотрудником."""
+
+    model_config = _STRICT
+
+    line_id: str = Field(pattern=DIGITS, max_length=12)
+    name: str = Field(min_length=1, max_length=500)
+    article: str | None = Field(default=None, max_length=120)
+
+
 class SupplierOrderSendIn(BaseModel):
     model_config = _STRICT
 
     to_email: str | None = Field(default=None, pattern=EMAIL, max_length=254)
+    partner_names: list[PartnerNameIn] | None = Field(
+        default=None,
+        max_length=200,
+        description=(
+            "Названия для партнёра строк заказа (`line_id` — строка заказа), чьё название взято из слов клиента; "
+            "строка без названия не уходит (409 `PARTNER_NAME_REQUIRED`)"
+        ),
+    )
 
 
 class SupplierOrderPriceRequestIn(BaseModel):
@@ -571,16 +592,6 @@ class StockShipIn(BaseModel):
     tracking: str | None = Field(default=None, max_length=128)
     carrier: str | None = Field(default=None, max_length=128)
     note: str | None = Field(default=None, max_length=500)
-
-
-class PartnerNameIn(BaseModel):
-    """«Как назвать партнёру»: название и артикул, подтверждённые сотрудником."""
-
-    model_config = _STRICT
-
-    line_id: str = Field(pattern=DIGITS, max_length=12)
-    name: str = Field(min_length=1, max_length=500)
-    article: str | None = Field(default=None, max_length=120)
 
 
 class PriceRequestIn(BaseModel):
@@ -913,6 +924,7 @@ def to_order(raw: Mapping[str, Any], prices: bool) -> SupplierOrderDetail:
                 offer=_offer(line.get("offer")),
                 tracking=line.get("tracking") or "none",
                 requires_doc=bool(line.get("requires_doc")),
+                needs_partner_name=bool(line.get("needs_partner_name")),
             )
             for line in raw.get("lines") or []
         ],
