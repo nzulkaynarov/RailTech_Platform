@@ -67,6 +67,12 @@ export const deals: Record<number, Schemas["DealRef"]> = {
     stage: "project",
     title: "Насосная станция в Чирчике",
   },
+  58: {
+    id: 58,
+    number: "ЗВ-2026-058",
+    stage: "request",
+    title: "Фильтры воздушные",
+  },
 };
 
 /** Сделка записи по контракту 0.3.0: только `deal {id, number, title}`, отдельного внутреннего id сделки в записи нет. */
@@ -229,7 +235,7 @@ export const requests: Schemas["ClientRequest"][] = [
   {
     id: 502,
     number: "ПР-2026-057",
-    status: "in_progress",
+    status: "quoted",
     summary: "Монтаж и пусконаладка насосной станции на складе в Чирчике",
     source: "cabinet",
     ...dealOf(57),
@@ -275,6 +281,18 @@ export const requests: Schemas["ClientRequest"][] = [
     source: "crm",
     ...dealOf(36),
     created_at: "2026-07-20T10:00:00+05:00",
+  },
+  // КП ушло директору на утверждение, клиенту ещё нет: списка «Предложения» нет, слово — «В работе» (КАБ-1). Правило то же,
+  // что у ERP: «Есть предложение» — только когда у заявки есть КП, которое клиент может открыть (оно у заявок 501 и 502).
+  {
+    id: 508,
+    number: "ЗВ-2026-058",
+    status: "in_progress",
+    summary: "Фильтры воздушные для вентиляции цеха — 24 шт.",
+    source: "crm",
+    manager_name: "Дилноза Каримова",
+    ...dealOf(58),
+    created_at: "2026-10-12T09:20:00+05:00",
   },
 ];
 

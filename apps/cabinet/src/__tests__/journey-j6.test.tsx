@@ -16,7 +16,7 @@ describe('Wave J6 & B-CABFIX-2: Поиск, фильтры, повтор зап�
       await heading('Заявки');
 
       const list = await screen.findByRole('list', { name: 'Заявки' });
-      expect(within(list).getAllByRole('listitem')).toHaveLength(6);
+      expect(within(list).getAllByRole('listitem')).toHaveLength(7);
 
       // Выбираем в списке статусов «Закрыта»
       await user.click(screen.getByRole('combobox', { name: 'Фильтр заявок по статусу' }));
@@ -34,7 +34,7 @@ describe('Wave J6 & B-CABFIX-2: Поиск, фильтры, повтор зап�
       await user.click(await screen.findByRole('option', { name: 'Все' }));
       expect(router.state.location.search).toBe('');
       await waitFor(() => {
-        expect(within(list).getAllByRole('listitem')).toHaveLength(6);
+        expect(within(list).getAllByRole('listitem')).toHaveLength(7);
       });
     });
 
@@ -73,7 +73,7 @@ describe('Wave J6 & B-CABFIX-2: Поиск, фильтры, повтор зап�
 
       const list = await screen.findByRole('list', { name: 'Заявки' });
       await waitFor(() => {
-        expect(within(list).getAllByRole('listitem')).toHaveLength(6);
+        expect(within(list).getAllByRole('listitem')).toHaveLength(7);
       });
     });
   });
