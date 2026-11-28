@@ -358,3 +358,20 @@ async def test_client_contact_from_crm_is_edited_in_crm_keeping_the_rest(web: We
     taken = await web.send("PATCH", "/api/v1/people/contacts/31", json={"email": "x@b.example.uz"})
     assert taken.status_code == 409
     assert taken.json()["details"]["reason"] == "contact_exists"
+
+
+async def test_crm_contact_refused_by_erp_checks_never_reaches_crm(web: Web, be: Any) -> None:
+    """КОНТ-1: адрес чужой компании с Кабинетом ERP раньше CRM, в CRM ничего не уходит."""
+    await web.login(["DIRECTOR"])
+    router: respx.MockRouter = be.router
+    router.patch(f"{API}/parties/people/31/").mock(
+        return_value=httpx.Response(409, json={"detail": "CONTACT_EMAIL_AMBIGUOUS"})
+    )
+    crm_get = router.get(f"{CRM_URL}/api/v1/clients/77/contacts")
+    crm_put = router.put(f"{CRM_URL}/api/v1/clients/77/contacts/501")
+    response = await web.send(
+        "PATCH", "/api/v1/people/contacts/31", json={"email": "boss@b.example.uz"}
+    )
+    assert response.status_code == 409, response.text
+    assert not crm_get.called
+    assert not crm_put.called

@@ -35,9 +35,6 @@ def crm_owner(contact: Contact) -> dict | None:
 
 
 def update_details(contact: Contact, data: dict, *, actor) -> Contact:
-    owner = crm_owner(contact)
-    if owner is not None:
-        raise ContactEditError("CONTACT_OWNED_BY_CRM", 409, **owner)
     clean = {name: (data[name] or "").strip() for name in FIELDS if name in data}
     email = clean.get("email")
     if email:
@@ -54,6 +51,10 @@ def update_details(contact: Contact, data: dict, *, actor) -> Contact:
             and not Contact.objects.filter(active_contact_q(), pk=contact.pk, email__iexact=email).exists()
         ):
             raise ContactEditError("CONTACT_EMAIL_AMBIGUOUS", 409)
+    # Проверки раньше отказа «ведёт CRM»: CRM про кабинет и другие компании не знает, а снимок вернул бы адрес как есть.
+    owner = crm_owner(contact)
+    if owner is not None:
+        raise ContactEditError("CONTACT_OWNED_BY_CRM", 409, **owner)
     changed = [name for name, value in clean.items() if getattr(contact, name) != value]
     if changed:
         before = {name: getattr(contact, name) for name in changed}

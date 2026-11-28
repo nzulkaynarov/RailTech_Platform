@@ -85,6 +85,26 @@ def test_crm_owned_contact_is_not_written_here(world):
     assert world["anvar"].email == ""
 
 
+def _crm_owned(world):
+    CrmClientMapping.objects.create(crm_client_id=77, company=world["company"])
+    CrmContactMapping.objects.create(crm_contact_id=501, contact=world["anvar"])
+
+
+def test_crm_owned_contact_gets_the_same_email_checks(world):
+    """Проверки идут раньше отказа «ведёт CRM»: CRM не знает ни о Кабинете, ни о других компаниях ERP."""
+    _crm_owned(world)
+    other = Company.objects.create(name="ООО Соседи", inn="300000888")
+    other.types.add(CompanyType.objects.get_or_create(code="CLIENT", defaults={"name": "Клиент"})[0])
+    Contact.objects.create(company=other, name="Босс", email="boss@other.example.uz")
+    ambiguous = patch(world, world["anvar"], {"email": "Boss@other.example.uz"})
+    assert ambiguous.status_code == 409 and ambiguous.json()["detail"] == "CONTACT_EMAIL_AMBIGUOUS"
+    taken = patch(world, world["anvar"], {"email": "malika@south.example.uz"})
+    assert taken.status_code == 409 and taken.json()["detail"] == "CONTACT_EXISTS"
+    bad = patch(world, world["anvar"], {"email": "not-an-email"})
+    assert bad.status_code == 400 and bad.json()["detail"] == "INVALID_EMAIL"
+    assert patch(world, world["anvar"], {"email": "free@south.example.uz"}).json()["detail"] == "CONTACT_OWNED_BY_CRM"
+
+
 def test_lists_keep_contacts_masked(world):
     patch(world, world["anvar"], {"email": "anvar@south.example.uz"})
     row = next(r for r in world["clients"]["supply"].get(PEOPLE).json()["results"] if r["id"] == world["anvar"].pk)
