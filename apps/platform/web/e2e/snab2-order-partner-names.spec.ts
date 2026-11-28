@@ -105,8 +105,11 @@ for (const width of [1512, 390] as const) {
     // окно целиком в экране, подвал с кнопками виден без прокрутки страницы
     await expect(send).toBeInViewport({ ratio: 1 });
     await expect(dialog.getByRole("button", { name: "Отмена" })).toBeInViewport({ ratio: 1 });
-    const body = dialog.locator(".ant-modal-body");
-    expect(await body.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+    expect(
+      await page.evaluate(
+        `(() => { const el = document.querySelector(".ant-modal-body"); return el.scrollHeight > el.clientHeight; })()`,
+      ),
+    ).toBe(true);
     const box = await dialog.boundingBox();
     expect(box && viewport && box.y + box.height <= viewport.height).toBe(true);
     // «Подставить все» заполняет все поля; длинное название видно целиком, без многоточия
@@ -116,7 +119,11 @@ for (const width of [1512, 390] as const) {
       exact: true,
     });
     await expect(first).toHaveValue(LONG);
-    expect(await first.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true);
+    expect(
+      await page.evaluate(
+        `(() => { const el = document.querySelector('textarea[aria-label="Как назвать партнёру, строка 1"]'); return el.scrollHeight <= el.clientHeight; })()`,
+      ),
+    ).toBe(true);
     // номер строки стоит на уровне первой строки текста поля
     const num = await dialog.locator(".pf-send-names-n").first().boundingBox();
     const fieldBox = await first.boundingBox();
