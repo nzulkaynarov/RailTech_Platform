@@ -24,41 +24,24 @@ for (const width of [1512, 390]) {
       has_phone: true,
       photo_url: null,
     };
-    await page.addInitScript(
-      ([key, shape]) => {
-        window.localStorage.setItem(key as string, shape as string);
-      },
-      [
-        "rt-pf-mock-card-shape",
-        JSON.stringify({
-          id: "1003",
-          name: LONG_NAME,
-          people: [
-            {
-              ...person,
-              id: "31",
-              name: "Бобур Снабженцев",
-              position: null,
-              is_primary: true,
-              has_email: false,
-            },
-            {
-              ...person,
-              id: "32",
-              name: "Лола Бухгалтерова",
-              position: "Бухгалтер",
-              has_email: true,
-            },
-            {
-              ...person,
-              id: "33",
-              name: "Шохрух Мирзаалиев",
-              position: "Инженер",
-              has_email: true,
-            },
-          ],
-        }),
+    const shape = {
+      id: "1003",
+      name: LONG_NAME,
+      people: [
+        {
+          ...person,
+          id: "31",
+          name: "Бобур Снабженцев",
+          position: null,
+          is_primary: true,
+          has_email: false,
+        },
+        { ...person, id: "32", name: "Лола Бухгалтерова", position: "Бухгалтер", has_email: true },
+        { ...person, id: "33", name: "Шохрух Мирзаалиев", position: "Инженер", has_email: true },
       ],
+    };
+    await page.addInitScript(
+      `window.localStorage.setItem("rt-pf-mock-card-shape", ${JSON.stringify(JSON.stringify(shape))})`,
     );
     await loginAndWait(page, "manager@demo.example");
     await spaGoto(page, "/crm/clients?partner=1003&panel=open&tab=card");
@@ -67,9 +50,9 @@ for (const width of [1512, 390]) {
     await expect(panel.getByRole("heading", { name: LONG_NAME })).toBeVisible();
     await panel.getByRole("tab", { name: "Обзор" }).click();
     await expect(panel.getByText(/нет e-mail/)).toHaveCount(1);
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-    ).toBe(true);
+    expect(await page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")).toBe(
+      true,
+    );
     await settledScreenshot(page, "kont1-card-people");
 
     await panel.getByRole("button", { name: "Изменить: Бобур Снабженцев" }).click();
