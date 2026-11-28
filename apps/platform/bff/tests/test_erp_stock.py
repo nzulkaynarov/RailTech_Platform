@@ -1007,7 +1007,10 @@ async def test_transitions_are_posted_to_erp_by_order_id(
         web,
         "POST",
         f"/erp/stock/orders/{ORDER_ENCODED}/send",
-        {"to_email": "orders@vendor.example", "partner_names": [{"line_id": "77", "name": "Рельс Р65", "article": "Р-65"}]},
+        {
+            "to_email": "orders@vendor.example",
+            "partner_names": [{"line_id": "77", "name": "Рельс Р65", "article": "Р-65"}],
+        },
     )
     assert named.status_code == 200, named.json()
     assert json.loads(routes["send"].calls.last.request.content) == {

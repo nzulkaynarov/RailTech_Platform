@@ -219,7 +219,10 @@ class SupplierOrderLine(BaseModel):
     tracking: TrackingClass
     requires_doc: bool
     needs_partner_name: bool = Field(
-        description="Название строки — слова клиента: чтобы отправить заказ, его назвать для партнёра (`name` — подсказка)",
+        description=(
+            "Название строки — слова клиента: чтобы отправить заказ, его назвать для партнёра "
+            "(`name` — подсказка)"
+        ),
     )
 
 
@@ -517,8 +520,8 @@ class SupplierOrderSendIn(BaseModel):
         default=None,
         max_length=200,
         description=(
-            "Названия для партнёра строк заказа (`line_id` — строка заказа), чьё название взято из слов клиента; "
-            "строка без названия не уходит (409 `PARTNER_NAME_REQUIRED`)"
+            "Названия для партнёра строк заказа (`line_id` — строка заказа), чьё название "
+            "взято из слов клиента; строка без названия не уходит (409 `PARTNER_NAME_REQUIRED`)"
         ),
     )
 

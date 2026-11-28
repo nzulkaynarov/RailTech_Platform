@@ -104,7 +104,9 @@ describe("Склад · окно отправки заказа: как назв�
       }),
     );
     const dialog = await openSend();
-    expect(within(dialog).getByRole("heading", { name: "Как назвать партнёру" })).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("heading", { name: "Как назвать партнёру" }),
+    ).toBeInTheDocument();
     const first = within(dialog).getByRole("textbox", { name: "Как назвать партнёру, строка 1" });
     expect(first).toHaveValue("Рельс для стройки клиента");
     expect(

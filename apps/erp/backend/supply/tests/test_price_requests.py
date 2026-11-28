@@ -463,14 +463,18 @@ def test_one_line_left_unnamed_keeps_the_order_unsent_and_saves_nothing(world):
 
     draft = _two_line_draft(world)
     lines = api(world["supply"]).get(f"{STOCK}orders/{draft['id']}/").json()["lines"]
-    before = list(SupplierOrderLine.objects.filter(order_id=draft["id"]).order_by("pk").values_list("name", "name_by_staff"))
+    before = list(
+        SupplierOrderLine.objects.filter(order_id=draft["id"]).order_by("pk").values_list("name", "name_by_staff")
+    )
     refused = api(world["supply"]).post(
         f"{STOCK}orders/{draft['id']}/send/",
         {"partner_names": [{"line_id": lines[0]["id"], "name": "Перевод стрелочный Р65"}]},
         format="json",
     )
     assert refused.status_code == 409 and refused.json()["detail"] == "PARTNER_NAME_REQUIRED"
-    after = list(SupplierOrderLine.objects.filter(order_id=draft["id"]).order_by("pk").values_list("name", "name_by_staff"))
+    after = list(
+        SupplierOrderLine.objects.filter(order_id=draft["id"]).order_by("pk").values_list("name", "name_by_staff")
+    )
     assert after == before and not mail.outbox
     card = api(world["supply"]).get(f"{STOCK}orders/{draft['id']}/").json()
     assert card["status"] == "draft" and not any(e["kind"] == "edited" for e in card["log"])
@@ -493,7 +497,12 @@ def test_a_published_card_line_keeps_its_name_whatever_the_dialog_sends(world):
     bolt_name = world["bolt"].name
     sent = api(world["supply"]).post(
         f"{STOCK}orders/{draft['id']}/send/",
-        {"partner_names": [{"line_id": lines[0]["id"], "name": "Перевод стрелочный Р65"}, {"line_id": lines[1]["id"], "name": "Своё имя"}]},
+        {
+            "partner_names": [
+                {"line_id": lines[0]["id"], "name": "Перевод стрелочный Р65"},
+                {"line_id": lines[1]["id"], "name": "Своё имя"},
+            ]
+        },
         format="json",
     )
     assert sent.status_code == 200, sent.json()
