@@ -50,6 +50,10 @@ class QuoteEconomicsSerializer(serializers.Serializer):
     total_landed_cost = serializers.CharField(help_text="Себестоимость (landed cost × qty) по billable-строкам.")
     gross_profit = serializers.CharField(help_text="Валовая прибыль = subtotal − total_landed_cost.")
     gross_margin_percent = serializers.CharField(help_text="Валовая маржа НА ЦЕНЕ (прибыль/цена), 1 знак.")
+    deal_margin_percent = serializers.CharField(
+        help_text="Маржа сделки после всех расходов, % (операционная прибыль / выручка без НДС), вниз до 0,1: "
+        "по ней проверяется порог."
+    )
     markup_percent = serializers.CharField(help_text="Наценка на себестоимость (справочно), 1 знак.")
     charge_cost_total = serializers.CharField(help_text="Реальная себестоимость статей затрат для продавца.")
     in_price_selling_cost = serializers.CharField(help_text="Расходы реализации «в цене» (РАСЧ-3 (2)), всего по КП.")
@@ -60,7 +64,9 @@ class QuoteEconomicsSerializer(serializers.Serializer):
         help_text="tax_exclusive − total_landed_cost − selling_expenses (реальный операционный результат)."
     )
     below_cost = serializers.BooleanField(help_text="Жёсткий стоп: цена не покрывает себестоимость + статьи.")
-    below_floor = serializers.BooleanField(help_text="Маржа ниже порога компании → путь предупреждение+согласование.")
+    below_floor = serializers.BooleanField(
+        help_text="Маржа сделки ниже порога компании → путь предупреждение+согласование."
+    )
     min_margin_percent = serializers.CharField(help_text="Порог маржи компании (CompanySettings), %.")
     target_margin_percent = serializers.CharField(help_text="Целевая маржа компании (CompanySettings), %.")
     fx_missing = serializers.ListField(

@@ -291,7 +291,7 @@
     },
     "missingGroups": "Waiting for sign-off: {{groups}}.",
     "marginLow": {
-      "warn": "Margin {{margin}} % is below the {{threshold}} % threshold. You can still send the costing: the margin is checked when the quote is approved.",
+      "warn": "Deal margin {{margin}} % is below the {{threshold}} % threshold. You can still send the costing: the margin is checked when the quote is approved.",
       "warnLines": "Below the threshold: {{count}} lines.",
       "lineLow": "Margin {{margin}} % is below the {{threshold}} % threshold (margin is on the client price, not the markup)"
     },

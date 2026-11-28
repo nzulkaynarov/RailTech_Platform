@@ -25840,6 +25840,12 @@ components:
           format: decimal
           pattern: ^-?\d{0,6}(?:\.\d{0,1})?$
           nullable: true
+        deal_margin_pct:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,2})?$
+          nullable: true
+          description: 'РАСЧ-3 (3): маржа сделки после всех расходов, % вниз до 0,1 — по ней проверяется порог итога'
         threshold_pct:
           type: string
           format: decimal
@@ -25863,6 +25869,7 @@ components:
           type: boolean
       required:
       - client
+      - deal_margin_pct
       - margin_below
       - margin_pct
       - markup_pct
@@ -41631,6 +41638,10 @@ components:
         gross_margin_percent:
           type: string
           description: Валовая маржа НА ЦЕНЕ (прибыль/цена), 1 знак.
+        deal_margin_percent:
+          type: string
+          description: 'Маржа сделки после всех расходов, % (операционная прибыль / выручка без НДС), вниз до 0,1: по ней
+            проверяется порог.'
         markup_percent:
           type: string
           description: Наценка на себестоимость (справочно), 1 знак.
@@ -41651,7 +41662,7 @@ components:
           description: 'Жёсткий стоп: цена не покрывает себестоимость + статьи.'
         below_floor:
           type: boolean
-          description: Маржа ниже порога компании → путь предупреждение+согласование.
+          description: Маржа сделки ниже порога компании → путь предупреждение+согласование.
         min_margin_percent:
           type: string
           description: Порог маржи компании (CompanySettings), %.
@@ -41667,6 +41678,7 @@ components:
       - below_cost
       - below_floor
       - charge_cost_total
+      - deal_margin_percent
       - fx_missing
       - gross_margin_percent
       - gross_profit

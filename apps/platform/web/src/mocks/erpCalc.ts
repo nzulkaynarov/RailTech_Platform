@@ -173,6 +173,18 @@ const markup = (cost: number, price: number) =>
 const marginOn = (cost: number, price: number) =>
   cost > 0 && price > 0 ? (((price - cost) / price) * 100).toFixed(1) : null;
 const MOCK_THRESHOLD = 12;
+/** Маржа сделки после всех расходов, % (как ERP): один знак; ниже порога, но округляется до него — два знака вниз. */
+function dealMargin(purchase: number, client: number, charges?: { revenue: number; cost: number }) {
+  const revenue = client + (charges?.revenue ?? 0);
+  if (revenue <= 0) return { text: null, below: false };
+  const exact = ((revenue - purchase - (charges?.cost ?? 0)) / revenue) * 100;
+  const rounded = Number(exact.toFixed(1));
+  const text =
+    exact < MOCK_THRESHOLD && rounded >= MOCK_THRESHOLD
+      ? (Math.floor(exact * 100) / 100).toFixed(2)
+      : exact.toFixed(1);
+  return { text, below: exact < MOCK_THRESHOLD };
+}
 const below = (cost: number, price: number) => {
   const value = marginOn(cost, price);
   return value !== null && Number(value) < MOCK_THRESHOLD;
@@ -468,6 +480,7 @@ function present(calc: MockCalc, user: Me): CalcSheet {
   const lines = calc.lines.map((line) => presentLine(line, user, editable));
   const purchase = calc.lines.reduce((sum, line) => sum + costOf(line) * line.quantity, 0);
   const client = calc.lines.reduce((sum, line) => sum + priceOf(line) * line.quantity, 0);
+  const deal = dealMargin(purchase, client, calc.charges);
   const missing = lines.filter((line) => line.visa === null).length;
   const blocker = !calc.started
     ? "not_started"
@@ -527,10 +540,11 @@ function present(calc: MockCalc, user: Me): CalcSheet {
             purchase: money(purchase),
             markup_pct: markup(purchase, client),
             margin_pct: marginOn(purchase, client),
+            deal_margin_pct: deal.text,
             threshold_pct: MOCK_THRESHOLD.toFixed(1),
             target_pct: MOCK_TARGET_MARGIN.toFixed(1),
             rounding_step: String(MOCK_ROUNDING_STEP),
-            margin_below: below(purchase, client),
+            margin_below: deal.below,
           }
         : {}),
       vat_included: false,

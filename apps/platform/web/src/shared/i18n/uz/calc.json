@@ -291,7 +291,7 @@
     },
     "missingGroups": "Viza kutmoqda: {{groups}}.",
     "marginLow": {
-      "warn": "Marja {{margin}} % — {{threshold}} % çegaradan past. Hisob-kitobni yuborsa bölade: marja KP tasdiqlanayotganda tekşiriladi.",
+      "warn": "Bitim marjasi {{margin}} % — {{threshold}} % çegaradan past. Hisob-kitobni yuborsa bölade: marja KP tasdiqlanayotganda tekşiriladi.",
       "warnLines": "Çegaradan past: {{count}} qator.",
       "lineLow": "Marja {{margin}} % — {{threshold}} % çegaradan past (marja mijoz narxidan, ustama emas)"
     },

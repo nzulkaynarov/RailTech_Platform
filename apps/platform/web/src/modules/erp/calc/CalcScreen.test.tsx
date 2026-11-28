@@ -248,4 +248,14 @@ describe("Расчёт · файлы заявки клиента (СЦ-10)", () 
       within(files).getByRole("link", { name: "Скачать файл Ведомость брусьев.xlsx" }),
     ).toHaveAttribute("href", `/api/v1/erp/calc/${encodeURIComponent(number)}/request-files/8`);
   });
+
+  it("итог: маржа сделки после всех расходов — ниже порога, хотя маржа строк выше него", async () => {
+    await openCalc("supply@demo.example");
+    const totals = screen.getByText("Итого").closest("tr");
+    if (!totals) throw new Error("нет итогов");
+    // строки: (275,3 − 239) / 275,3 = 13,2 % ≥ 12 %; сделка со статьёй доставки — 11,9 % < 12 %
+    expect(within(totals).getByText("11,9")).toBeVisible();
+    expect(within(totals).queryByText("13,2")).toBeNull();
+    expect(await screen.findByText(/Маржа сделки 11,9 % ниже порога 12 %/)).toBeVisible();
+  });
 });

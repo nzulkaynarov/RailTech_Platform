@@ -24132,7 +24132,7 @@ components:
       properties:
         cost: {type: [string, 'null'], pattern: '^-?\d+(\.\d+)?$', description: Себестоимость}
         margin_amount: {type: [string, 'null'], pattern: '^-?\d+(\.\d+)?$'}
-        margin_pct: {type: string, description: 'Маржа КП, %; может быть отрицательной'}
+        margin_pct: {type: string, description: 'Маржа сделки после всех расходов, % (РАСЧ-3 (3)); может быть отрицательной'}
         min_margin_pct: {type: [string, 'null'], description: 'Порог маржи из резолюции, %'}
         payment_terms:
           type: [string, 'null']
@@ -30374,6 +30374,14 @@ components:
             - {type: 'null'}
         margin_pct:
           description: Маржа итого на цену, % — только группе `cost_margin`
+          oneOf:
+            - {$ref: '#/components/schemas/DecimalString'}
+            - {type: 'null'}
+        deal_margin_pct:
+          description: >-
+            РАСЧ-3 (3) — маржа сделки после всех расходов, % (операционная прибыль / выручка со статьями КП); один знак, два —
+            у значения чуть ниже порога, чтобы оно не выглядело равным порогу. По ней считается `margin_below` итога — только
+            группе `cost_margin`
           oneOf:
             - {$ref: '#/components/schemas/DecimalString'}
             - {type: 'null'}

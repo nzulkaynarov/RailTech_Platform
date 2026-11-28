@@ -87,4 +87,15 @@ describe("Карточка КП: одно место для каждого св�
     const link = await screen.findByRole("link", { name: "Открыть версию 2" });
     expect(link).toHaveAttribute("href", `/eds/drafts/${encodeURIComponent("КП-2026/115")}`);
   });
+
+  it("маржа сделки ниже порога: 14,96 % рядом с порогом 15 %, не «15 %»", async () => {
+    signIn("director@demo.example");
+    renderAt(QUOTE(116));
+    await decisionEl();
+
+    const margin = (await screen.findByText("Маржа сделки")).closest("div");
+    if (!margin) throw new Error("нет строки маржи сделки");
+    expect(margin).toHaveTextContent("14,96 %");
+    expect(margin).not.toHaveTextContent(/(^|\D)15 %/);
+  });
 });

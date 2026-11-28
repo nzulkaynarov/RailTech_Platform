@@ -694,10 +694,13 @@ function Quantity({ line, actions }: { line: CalcLine; actions: Actions }) {
 }
 
 function Totals({ sheet, mobile }: { sheet: CalcSheet; mobile: boolean }) {
-  const { t } = useTranslation("calc");
+  const { t, i18n } = useTranslation("calc");
   const totals = sheet.totals;
   const purchase = totals.purchase;
-  const margin = totals.margin_pct;
+  // РАСЧ-3 (3): итоговая маржа — сделки после всех расходов, с ней сравнивается порог.
+  const margin = totals.deal_margin_pct
+    ? percentText(totals.deal_margin_pct, i18n.language, 2)
+    : totals.margin_pct;
   if (mobile) {
     return (
       <div className="pf-calc-totals-mobile">

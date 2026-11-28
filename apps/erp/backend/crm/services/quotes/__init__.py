@@ -48,7 +48,12 @@ from .bulk import (
 from .duplicate import duplicate_quote
 from .editable import QuoteLockedError, assert_quote_items_editable, quote_edit_lock_code
 from .lifecycle import QuoteLifecycleService
-from .pricing import QuoteCalculationService, compute_quote_economics, effective_quote_lead_time
+from .pricing import (
+    QuoteCalculationService,
+    compute_quote_deal_margin,
+    compute_quote_economics,
+    effective_quote_lead_time,
+)
 
 __all__ = [
     # _shared
@@ -63,6 +68,7 @@ __all__ = [
     "resolve_quote_recipient",
     # pricing
     "QuoteCalculationService",
+    "compute_quote_deal_margin",
     "compute_quote_economics",
     "effective_quote_lead_time",
     # access

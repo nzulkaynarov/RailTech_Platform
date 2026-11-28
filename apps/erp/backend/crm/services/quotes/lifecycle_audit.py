@@ -38,7 +38,7 @@ def log_below_floor_send(quote, sent_by_user, justification, economics) -> None:
         event_params={
             "version": quote.version,
             "number": quote.number,
-            "margin_percent": str(economics["gross_margin_percent"]),
+            "margin_percent": str(economics["deal_margin_percent"]),
             "floor_percent": str(economics["min_margin_percent"]),
             "justification": justification,
         },

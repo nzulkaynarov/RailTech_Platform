@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 
 import type { QuoteApprovalCard } from "../../../shared/api/generated/model";
+import { percentText } from "../../../shared/lib/numberInput";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { DataTable } from "../../../shared/ui/DataTable/DataTable";
@@ -159,7 +160,7 @@ function Totals({ quote }: { quote: QuoteApprovalCard }) {
 
 /** Внутренний блок КП: только роль с группой `cost_margin`; клиент получит PDF без этих полей. */
 export function InternalBlock({ quote }: { quote: QuoteApprovalCard }) {
-  const { t } = useTranslation("quotes");
+  const { t, i18n } = useTranslation("quotes");
   const { date } = useFormat();
   const internal = quote.internal;
   if (!internal) return null;
@@ -181,7 +182,7 @@ export function InternalBlock({ quote }: { quote: QuoteApprovalCard }) {
               label: t("card.internal.margin"),
               value: (
                 <>
-                  {internal.margin_pct} %
+                  {percentText(internal.margin_pct, i18n.language, 2)} %
                   {internal.margin_amount ? (
                     <>
                       {" · "}

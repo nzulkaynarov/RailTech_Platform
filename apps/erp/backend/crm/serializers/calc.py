@@ -284,6 +284,12 @@ class CalcTotalsSerializer(serializers.Serializer):
     client = serializers.DecimalField(max_digits=16, decimal_places=2)
     markup_pct = serializers.DecimalField(max_digits=7, decimal_places=1, allow_null=True)
     margin_pct = serializers.DecimalField(max_digits=7, decimal_places=1, allow_null=True)
+    deal_margin_pct = serializers.DecimalField(
+        max_digits=7,
+        decimal_places=2,
+        allow_null=True,
+        help_text="РАСЧ-3 (3): маржа сделки после всех расходов, % вниз до 0,1 — по ней проверяется порог итога",
+    )
     threshold_pct = serializers.DecimalField(max_digits=7, decimal_places=1, allow_null=True)
     target_pct = serializers.DecimalField(
         max_digits=7,

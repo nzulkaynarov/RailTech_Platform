@@ -29,6 +29,7 @@ EXPECTED_KEYS = {
     "total_landed_cost",
     "gross_profit",
     "gross_margin_percent",
+    "deal_margin_percent",
     "markup_percent",
     "charge_cost_total",
     "in_price_selling_cost",

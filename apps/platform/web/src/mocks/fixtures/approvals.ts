@@ -108,9 +108,10 @@ const QUOTE_SEEDS: readonly QuoteSeed[] = [
     total: "56000000.00",
     subtotal: "50000000.00",
     vat: "6000000.00",
-    cost: "44000000.00",
-    marginPct: "12.0",
-    marginAmount: "6000000.00",
+    // РАСЧ-3 (3): маржа сделки после всех расходов чуть ниже порога — 14,96 %, а не «15»
+    cost: "42520000.00",
+    marginPct: "14.96",
+    marginAmount: "7480000.00",
     red: ["visa_services"],
     channels: { telegram: true, cabinet: false, email: true },
     lines: [["Скрепление рельсовое ЖБР-65", 4000, "компл", "12500.00", 30]],
@@ -257,7 +258,7 @@ function quote(seed: QuoteSeed): QuoteApprovalCard {
   ];
   if (red.includes("visa_services")) {
     // Маржа ниже порога у КП без визы — вторая красная строка (визы и маржа блокируют)
-    checklist[2] = line("margin", false, { at: "2026-10-28T08:55:00Z", value: "12.0 % < 15 %" });
+    checklist[2] = line("margin", false, { at: "2026-10-28T08:55:00Z", value: "14.96 % < 15 %" });
   }
   const blocked = checklist.some((c) => c.blocking && !c.ok);
   return {

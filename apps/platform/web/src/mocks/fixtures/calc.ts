@@ -92,6 +92,8 @@ export interface MockCalc {
     delivery_days: number | null;
     delivery_note: string | null;
   };
+  /** РАСЧ-3 (3): статьи КП — выручка по ним и их реальная себестоимость (маржа сделки считается с ними) */
+  charges?: { revenue: number; cost: number };
   lines: MockLine[];
 }
 
@@ -453,6 +455,8 @@ function baseCalcs(): MockCalc[] {
       state: "in_progress",
       quoteNumber: null,
       directorComment: null,
+      // Маржа строк 13,2 % выше порога мока (12 %), маржа сделки после статьи доставки — 11,9 %, ниже порога.
+      charges: { revenue: 5_000_000, cost: 8_000_000 },
       lines: [
         {
           id: 501,
