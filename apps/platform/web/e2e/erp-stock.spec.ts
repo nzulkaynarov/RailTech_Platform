@@ -145,7 +145,9 @@ test.describe("Склад и закупки: снабженец", () => {
     await expect(
       page.getByText(/^Заказ оформлен\. Письмо партнёру — в очереди почты/),
     ).toBeVisible();
-    await expect((await orderHistory(page)).getByText("Заказ оформлен, письмо партнёру в очереди")).toBeVisible();
+    await expect(
+      (await orderHistory(page)).getByText("Заказ оформлен, письмо партнёру в очереди"),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Партнёр подтвердил" }).click();
     const confirm = page.getByRole("dialog", { name: `Партнёр подтвердил заказ ${NEW_ORDER}` });
     await fillDate(confirm.getByLabel("Подтверждённая дата поставки"), "2099-01-15");
