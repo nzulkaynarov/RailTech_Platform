@@ -13,7 +13,7 @@ from django.http import HttpResponse
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from integration.models import CrmClientMapping
 from parties import pictures, test_companies
-from parties.models import Company, Contact
+from parties.models import Company, Contact, active_company_q, supplier_role_q
 from parties.models.contacts import active_contact_q
 from parties.models.relationships import RelationshipRole, RelationshipStatus
 from parties.people import contact_names
@@ -50,6 +50,7 @@ from catalog.desk import suppliers
 from catalog.desk.items import ItemError
 from catalog.desk.views_base import FORBIDDEN, NOT_FOUND, REFUSED, DeskViewSet, refuse
 from core.permissions import SELF_SERVICE
+from core.tenant import own_company_id
 
 KINDS = ("client", "partner")
 
@@ -268,6 +269,9 @@ def _organization_rows(rows, client_ids: set) -> list:
 #: Роль-подсказка поля выбора: строки с этой ролью идут выше, остальные не скрываются
 ROLE_FILTERS = ("client", "supplier", "manufacturer", "partner", "organization")
 PICKER_LIMIT = 20
+#: Роли, из которых выбирают адресата заказа партнёру: такой заказ принимает только `Company.objects.order_suppliers()`
+#: (не архив, не своя компания), поэтому поле их не предлагает вовсе, а не показывает и потом отказывает
+ORDER_PICKER_ROLES = ("supplier", "manufacturer")
 
 
 def _role_match(role: str, client_ids: set):
@@ -275,7 +279,7 @@ def _role_match(role: str, client_ids: set):
     if role == "client":
         return Q(pk__in=client_ids)
     if role == "supplier":
-        return Q(types__code="SUPPLIER") | Q(supplier_offers__isnull=False)
+        return supplier_role_q()
     if role == "manufacturer":
         return Q(types__code="MANUFACTURER")
     if role == "partner":
@@ -328,7 +332,10 @@ class OrganizationsDeskViewSet(DeskViewSet):
                 str,
                 required=False,
                 enum=list(ROLE_FILTERS),
-                description="Роль-подсказка: компании с ней идут выше, остальные не скрываются",
+                description=(
+                    "Роль-подсказка: компании с ней идут выше, остальные не скрываются; для supplier и manufacturer "
+                    "архивные и своя компания не предлагаются — заказ партнёру их отклоняет"
+                ),
             ),
             OpenApiParameter(
                 "limit",
@@ -359,6 +366,8 @@ class OrganizationsDeskViewSet(DeskViewSet):
             queryset = queryset.filter(Q(name__icontains=q) | Q(inn__icontains=q) | Q(stated_inn__icontains=q))
         role = request.query_params.get("role")
         role = role if role in ROLE_FILTERS else None
+        if role in ORDER_PICKER_ROLES:
+            queryset = queryset.filter(active_company_q()).exclude(pk=own_company_id() or 0)
         queryset = _picker_order(queryset.select_related("country"), q, role, client_ids)
         limit = request.query_params.get("limit")
         if limit and limit.isdigit() and int(limit) > 0:

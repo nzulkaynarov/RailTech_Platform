@@ -77,6 +77,41 @@ describe("Ссылка клиента на договор, счёт и акт", 
     expect(readDocLinks("contract", 301).map((l) => l.state)).toEqual(["active", "active"]);
   });
 
+  it("СНАБ-1: права на отзыв сняли — отказ называет причину, а кнопка после обновления пропадает", async () => {
+    await open("accountant@demo.example");
+    const [contract] = await blocks();
+    let asked = 0;
+    server.use(
+      http.post("*/eds/projects/:ref/documents/contract/:docId/revoke-links", () =>
+        HttpResponse.json(
+          {
+            code: "FORBIDDEN",
+            message: "Действие не положено вашей роли.",
+            source: "erp",
+            details: {
+              backend_status: 403,
+              backend_code: "ROLE_NOT_PERMITTED",
+              reason: "role_not_permitted",
+            },
+          },
+          { status: 403 },
+        ),
+      ),
+      http.get("*/eds/projects/:ref/documents/contract/:docId/client-links", () => {
+        asked += 1;
+        return HttpResponse.json({ links: [], can_revoke: false });
+      }),
+    );
+    fireEvent.click(within(contract).getByRole("button", { name: "Отозвать ссылку" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Отозвать" }));
+    expect(
+      await screen.findByText(/^Не удалось отозвать ссылку: у вас нет такой возможности\./),
+    ).toBeVisible();
+    await waitFor(() => {
+      expect(asked).toBeGreaterThan(0);
+    });
+  });
+
   it("сотрудник без права отправлять документы блока не видит", async () => {
     await open("manager@demo.example");
     await waitFor(() => {

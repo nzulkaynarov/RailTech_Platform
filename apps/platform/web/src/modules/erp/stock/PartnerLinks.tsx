@@ -63,6 +63,7 @@ function PartnerLinkView({
       rows={rows}
       canRevoke={data.can_revoke}
       onRevoke={onRevoke}
+      onRefused={() => void source.refetch()}
     />
   );
 }

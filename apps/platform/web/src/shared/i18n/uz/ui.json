@@ -262,7 +262,7 @@
     "confirmText": "Mijoz u orqali endi heç narsani köra olmaydi. Hujjatni qayta yuborsangiz, yangi havola beriladi.",
     "confirmText_quote": "Mijoz u orqali endi heç narsani köra olmaydi. TTni qayta yuborsangiz, yangi havola beriladi.",
     "done": "Havola bekor qilindi.",
-    "failed": "Havolani bekor qilib bölmadi.",
+    "failed": "Havolani bekor qilib bölmadi",
     "confirmAction": "Bekor qiliş",
     "confirmObject_quote": "TT havolasini",
     "confirmObject_contract": "şartnoma havolasini",

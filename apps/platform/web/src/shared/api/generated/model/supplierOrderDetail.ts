@@ -8,6 +8,7 @@ import type { StockOrderRights } from "./stockOrderRights";
 import type { StockRequestRef } from "./stockRequestRef";
 import type { StockSupplierRef } from "./stockSupplierRef";
 import type { SupplierOrderActions } from "./supplierOrderActions";
+import type { SupplierOrderDetailMailState } from "./supplierOrderDetailMailState";
 import type { SupplierOrderDetailReceiptState } from "./supplierOrderDetailReceiptState";
 import type { SupplierOrderLine } from "./supplierOrderLine";
 import type { SupplierOrderLogEntry } from "./supplierOrderLogEntry";
@@ -24,6 +25,11 @@ export interface SupplierOrderDetail {
   /** Номер заказа поставщику ЗП-ГГГГ-NNN */
   number: string;
   status: SupplierOrderStatus;
+  /**
+   * СНАБ-1: итог письма у отправленного заказа — в очереди, ушло или не ушло; у остальных статусов null. «Отправлен поставщику» показывают только при sent (или null: уведомление в Кабинете без письма)
+   * @nullable
+   */
+  mail_state?: SupplierOrderDetailMailState;
   supplier: StockSupplierRef;
   /** @nullable */
   expected_date: string | null;

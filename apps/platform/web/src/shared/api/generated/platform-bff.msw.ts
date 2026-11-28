@@ -36015,6 +36015,10 @@ export const getListSupplierOrdersResponseMock = (
   items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement(Object.values(SupplierOrderStatus)),
+    mail_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
+      null,
+    ]),
     supplier: {
       id: faker.helpers.fromRegExp("^[0-9]+$"),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -36162,6 +36166,10 @@ export const getCreateSupplierOrderResponseMock = (
 ): SupplierOrderDetail => ({
   number: faker.string.alpha({ length: { min: 10, max: 20 } }),
   status: faker.helpers.arrayElement(Object.values(SupplierOrderStatus)),
+  mail_state: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
+    null,
+  ]),
   supplier: {
     id: faker.helpers.fromRegExp("^[0-9]+$"),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -36433,6 +36441,10 @@ export const getCreateSupplierOrderFromRequestResponseMock = (
 ): SupplierOrderDetail => ({
   number: faker.string.alpha({ length: { min: 10, max: 20 } }),
   status: faker.helpers.arrayElement(Object.values(SupplierOrderStatus)),
+  mail_state: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
+    null,
+  ]),
   supplier: {
     id: faker.helpers.fromRegExp("^[0-9]+$"),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -36710,6 +36722,10 @@ export const getGetSupplierOrderResponseMock = (
 ): SupplierOrderDetail => ({
   number: faker.string.alpha({ length: { min: 10, max: 20 } }),
   status: faker.helpers.arrayElement(Object.values(SupplierOrderStatus)),
+  mail_state: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
+    null,
+  ]),
   supplier: {
     id: faker.helpers.fromRegExp("^[0-9]+$"),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -36975,6 +36991,10 @@ export const getUpdateSupplierOrderResponseMock = (
 ): SupplierOrderDetail => ({
   number: faker.string.alpha({ length: { min: 10, max: 20 } }),
   status: faker.helpers.arrayElement(Object.values(SupplierOrderStatus)),
+  mail_state: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
+    null,
+  ]),
   supplier: {
     id: faker.helpers.fromRegExp("^[0-9]+$"),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -37246,6 +37266,10 @@ export const getSendSupplierOrderResponseMock = (
 ): SupplierOrderDetail => ({
   number: faker.string.alpha({ length: { min: 10, max: 20 } }),
   status: faker.helpers.arrayElement(Object.values(SupplierOrderStatus)),
+  mail_state: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
+    null,
+  ]),
   supplier: {
     id: faker.helpers.fromRegExp("^[0-9]+$"),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -37575,6 +37599,10 @@ export const getConfirmSupplierOrderResponseMock = (
 ): SupplierOrderDetail => ({
   number: faker.string.alpha({ length: { min: 10, max: 20 } }),
   status: faker.helpers.arrayElement(Object.values(SupplierOrderStatus)),
+  mail_state: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
+    null,
+  ]),
   supplier: {
     id: faker.helpers.fromRegExp("^[0-9]+$"),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -37846,6 +37874,10 @@ export const getCancelSupplierOrderResponseMock = (
 ): SupplierOrderDetail => ({
   number: faker.string.alpha({ length: { min: 10, max: 20 } }),
   status: faker.helpers.arrayElement(Object.values(SupplierOrderStatus)),
+  mail_state: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
+    null,
+  ]),
   supplier: {
     id: faker.helpers.fromRegExp("^[0-9]+$"),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -38159,6 +38191,10 @@ export const getReceiveSupplierOrderResponseMock = (
 ): SupplierOrderDetail => ({
   number: faker.string.alpha({ length: { min: 10, max: 20 } }),
   status: faker.helpers.arrayElement(Object.values(SupplierOrderStatus)),
+  mail_state: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
+    null,
+  ]),
   supplier: {
     id: faker.helpers.fromRegExp("^[0-9]+$"),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -38705,6 +38741,10 @@ export const getListOverdueSupplierOrdersResponseMock = (
   items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement(Object.values(SupplierOrderStatus)),
+    mail_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
+      null,
+    ]),
     supplier: {
       id: faker.helpers.fromRegExp("^[0-9]+$"),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),

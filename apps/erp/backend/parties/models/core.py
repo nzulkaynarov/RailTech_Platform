@@ -22,6 +22,22 @@ def seller_company_q(prefix: str = "") -> models.Q:
     return models.Q(**{field: SELLER_COMPANY_TYPES})
 
 
+#: Типы, по которым компания работает как поставщик заказа (CAT-1, каталог «Поставщики»): продавец и изготовитель.
+SUPPLIER_ROLE_TYPES = ("SUPPLIER", "MANUFACTURER")
+
+
+def supplier_role_q(prefix: str = "") -> models.Q:
+    """Предикат «у компании есть роль поставщика»: тип поставщика или изготовителя либо хотя бы одно предложение цены.
+
+    Один на поле выбора партнёра и на заказ (СНАБ-1): компания, которую поле показывает как «поставщик» или
+    «изготовитель», заказ принимает; два места, кодировавшие это отдельно, разошлись (стенд 2026-11-28).
+    """
+    path = f"{prefix}__" if prefix else ""
+    return models.Q(**{f"{path}types__code__in": SUPPLIER_ROLE_TYPES}) | models.Q(
+        **{f"{path}supplier_offers__isnull": False}
+    )
+
+
 def active_company_q(prefix: str = "") -> models.Q:
     """«Компания в обороте» — не архивирована.
 
@@ -45,6 +61,12 @@ class CompanyQuerySet(models.QuerySet):
         Архивные сюда НЕ попадают: подбор продавцов — рабочая поверхность.
         """
         return self.filter(seller_company_q() & active_company_q()).distinct()
+
+    def order_suppliers(self):
+        """Кому можно адресовать заказ партнёру: активная компания с ролью поставщика (`supplier_role_q`).
+
+        Свою компанию вызывающий исключает сам (`core.tenant`): здесь её id неизвестен."""
+        return self.filter(supplier_role_q() & active_company_q()).distinct()
 
     def active(self):
         """Компании в обороте (Odoo: список по умолчанию скрывает архив)."""
