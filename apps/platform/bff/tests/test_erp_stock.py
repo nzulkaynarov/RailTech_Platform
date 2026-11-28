@@ -86,6 +86,7 @@ def order_detail(**extra: Any) -> dict[str, Any]:
                 "line_total": "900000.00",
                 "deal": ref(),
                 "quote_item_id": 7,
+                "needs_partner_name": True,
             }
         ],
         "receipts": [
@@ -1001,6 +1002,21 @@ async def test_transitions_are_posted_to_erp_by_order_id(
         assert response.status_code == 200, (action, response.json())
         check(response, f"/erp/stock/orders/{{order_number}}/{action}", "post")
         assert json.loads(routes[action].calls.last.request.content) == sent, action
+    # СНАБ-2: названия строк для партнёра — вместе с адресом, номер строки заказа — числом
+    named = await call(
+        web,
+        "POST",
+        f"/erp/stock/orders/{ORDER_ENCODED}/send",
+        {
+            "to_email": "orders@vendor.example",
+            "partner_names": [{"line_id": "77", "name": "Рельс Р65", "article": "Р-65"}],
+        },
+    )
+    assert named.status_code == 200, named.json()
+    assert json.loads(routes["send"].calls.last.request.content) == {
+        "to_email": "orders@vendor.example",
+        "partner_names": [{"line_id": 77, "name": "Рельс Р65", "article": "Р-65"}],
+    }
     # без тела — пустое действие
     assert (await call(web, "POST", f"/erp/stock/orders/{ORDER_ENCODED}/send")).status_code == 200
     assert json.loads(routes["send"].calls.last.request.content) == {"to_email": ""}
@@ -1043,6 +1059,22 @@ async def test_transition_refusals_keep_the_reason(
     )
     assert foreign.status_code == 404
     assert foreign.json()["details"]["reason"] == "line_not_found"
+
+
+async def test_order_send_refusal_names_the_partner_name_way_and_the_line_flag_passes(
+    web: Web, erp: respx.MockRouter, check: ContractChecker
+) -> None:
+    await web.login(["SUPPLY"])
+    erp.post(f"{STOCK}/orders/31/send/").mock(
+        return_value=httpx.Response(409, json={"detail": "PARTNER_NAME_REQUIRED"})
+    )
+    refused = await call(web, "POST", f"/erp/stock/orders/{ORDER_ENCODED}/send", {})
+    assert refused.status_code == 409
+    assert refused.json()["details"]["reason"] == "partner_name_required"
+    assert refused.json()["message"] == "Укажите, как назвать строки партнёру."
+    erp.get(f"{STOCK}/orders/31/").mock(return_value=httpx.Response(200, json=order_detail()))
+    card = await call(web, "GET", f"/erp/stock/orders/{ORDER_ENCODED}")
+    assert card.json()["lines"][0]["needs_partner_name"] is True
 
 
 async def test_patch_needs_something_and_sends_only_what_changed(

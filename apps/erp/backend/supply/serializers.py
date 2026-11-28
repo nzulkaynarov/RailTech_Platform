@@ -93,6 +93,9 @@ class OrderLineSerializer(serializers.Serializer):
     item = ItemRefSerializer(allow_null=True, help_text="Позиция каталога (ЕД-4); null — строка без карточки")
     name = serializers.CharField()
     article = serializers.CharField(allow_blank=True)
+    needs_partner_name = serializers.BooleanField(
+        help_text="Название строки — слова клиента: чтобы отправить заказ, его надо назвать для партнёра (name — подсказка)"
+    )
     unit = serializers.CharField(allow_blank=True)
     quantity = QuantityField()
     received_quantity = QuantityField()
@@ -359,8 +362,22 @@ class OrderPatchInSerializer(serializers.Serializer):
     lines = OrderLineInSerializer(many=True, required=False, allow_empty=False, max_length=200)
 
 
+class OrderPartnerNameInSerializer(serializers.Serializer):
+    """«Как назвать партнёру» для строки заказа (СНАБ-2): то же правило, что у запроса цены."""
+
+    line_id = serializers.IntegerField(min_value=1, help_text="Строка заказа")
+    name = serializers.CharField(max_length=500, help_text="Название для партнёра")
+    article = serializers.CharField(required=False, allow_blank=True, max_length=120, default="")
+
+
 class OrderSendInSerializer(serializers.Serializer):
     to_email = serializers.EmailField(required=False, allow_blank=True, default="")
+    partner_names = OrderPartnerNameInSerializer(
+        many=True,
+        required=False,
+        max_length=200,
+        help_text="Названия для партнёра строк, чьё название — слова клиента; строка без названия не уходит (409 `PARTNER_NAME_REQUIRED`)",
+    )
 
 
 class OrderPriceRequestInSerializer(serializers.Serializer):

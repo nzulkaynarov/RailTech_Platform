@@ -248,7 +248,13 @@ class OrderSendView(RoleGatedViewMixin, APIView):
         if not serializer.is_valid():
             return invalid(serializer)
         try:
-            order = orders.send_order(request.user, order_id, to_email=serializer.validated_data["to_email"])
+            given = {
+                row["line_id"]: {"name": row["name"], "article": row["article"]}
+                for row in serializer.validated_data.get("partner_names", [])
+            }
+            order = orders.send_order(
+                request.user, order_id, to_email=serializer.validated_data["to_email"], partner_names=given
+            )
             return Response(orders.present_detail(request.user, order))
         except StockError as exc:
             return fail(exc)
