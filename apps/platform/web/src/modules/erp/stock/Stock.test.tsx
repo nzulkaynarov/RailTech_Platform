@@ -308,6 +308,81 @@ describe("Склад · заказы партнёрам", () => {
     expect(screen.getByRole("button", { name: "Партнёр подтвердил" })).toBeVisible();
   });
 
+  it("СНАБ-1: пока письмо не ушло, статус не «Отправлен поставщику»: не ушло — «Не отправлен» с причиной и следующим действием", async () => {
+    patchOrderMock(ORDER, {
+      status: "sent",
+      sentAt: "2026-11-20T09:00:00+05:00",
+      sentTo: "sales@steel.example",
+      mail: { state: "failed", reason: "smtp_not_configured" },
+    });
+    signIn("supply@demo.example");
+    renderAt(ORDER_PATH);
+    await screen.findByRole("heading", { level: 1, name: `Заказ партнёру ${ORDER}` });
+    expect(screen.getByText("Не отправлен")).toBeVisible();
+    expect(screen.queryByText("Отправлен поставщику")).not.toBeInTheDocument();
+    expect(screen.getByText("Письмо партнёру не ушло: почта не настроена.")).toBeVisible();
+    // сотруднику без доступа к настройкам почты ссылку не показываем: она вела бы в «Нет доступа»
+    expect(screen.queryByRole("link", { name: "Открыть настройки почты" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Отправьте ещё раз/)).not.toBeInTheDocument();
+    // причина и ссылка — только в плашке; строка «Письмо партнёру» не повторяет их
+    expect(screen.queryByText(/Подключения/)).not.toBeInTheDocument();
+    // адрес партнёра не стоит рядом с «Оформлен»: он только в строке «Почта партнёра»
+    expect(
+      screen.queryByText(/Оформлен.*sales@steel\.example|·\s*sales@steel\.example/),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Отправить ещё раз" })).toBeVisible();
+    // строка с временем и адресом и запись журнала не говорят «отправлен», пока письмо не ушло
+    expect(screen.getByText("Оформлен")).toBeVisible();
+    expect(screen.queryByText("Отправлен", { exact: true })).not.toBeInTheDocument();
+    expect(screen.queryByText("Отправлен партнёру")).not.toBeInTheDocument();
+  });
+
+  it("СНАБ-1: тому, кто может открыть настройки почты, плашка даёт ссылку на них", async () => {
+    patchOrderMock(ORDER, {
+      status: "sent",
+      sentAt: "2026-11-20T09:00:00+05:00",
+      sentTo: "sales@steel.example",
+      mail: { state: "failed", reason: "smtp_not_configured" },
+    });
+    signIn("all@demo.example");
+    renderAt(ORDER_PATH);
+    await screen.findByRole("heading", { level: 1, name: `Заказ партнёру ${ORDER}` });
+    expect(screen.getByRole("link", { name: "Открыть настройки почты" })).toHaveAttribute(
+      "href",
+      "/admin/mail",
+    );
+  });
+
+  it("СНАБ-1: сбой отправки — «Отправьте ещё раз» без ссылки на настройки почты", async () => {
+    patchOrderMock(ORDER, {
+      status: "sent",
+      sentAt: "2026-11-20T09:00:00+05:00",
+      sentTo: "sales@steel.example",
+      mail: { state: "failed", reason: "unavailable" },
+    });
+    signIn("supply@demo.example");
+    renderAt(ORDER_PATH);
+    await screen.findByRole("heading", { level: 1, name: `Заказ партнёру ${ORDER}` });
+    expect(screen.getByText("Письмо партнёру не ушло. Отправьте ещё раз.")).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Открыть настройки почты" })).not.toBeInTheDocument();
+  });
+
+  it("СНАБ-1: письмо в очереди почты — «Письмо уходит», ушло — «Отправлен поставщику»", async () => {
+    patchOrderMock(ORDER, {
+      status: "sent",
+      sentAt: "2026-11-20T09:00:00+05:00",
+      mail: { state: "queued", reason: null },
+    });
+    signIn("supply@demo.example");
+    renderAt(ORDER_PATH);
+    await screen.findByRole("heading", { level: 1, name: `Заказ партнёру ${ORDER}` });
+    expect(screen.getByText("Письмо уходит")).toBeVisible();
+    expect(screen.queryByText("Отправлен поставщику")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Письмо партнёру не ушло/)).not.toBeInTheDocument();
+    expect(screen.getByText("Оформлен")).toBeVisible();
+    expect(screen.queryByText("Отправлен", { exact: true })).not.toBeInTheDocument();
+  });
+
   it("письмо ушло: «Отправить ещё раз» не предлагается", async () => {
     patchOrderMock(ORDER, { status: "sent", sentAt: "2026-11-20T09:00:00+05:00" });
     signIn("supply@demo.example");
@@ -599,6 +674,31 @@ describe("Склад · приёмка и отгрузки", () => {
       expect(sent).toEqual([{ request: "ПР-2026-099", supplier_id: "7" }]);
     });
     expect(marked).toHaveLength(2);
+  });
+
+  it("СНАБ-1: партнёр, которого заказ не принял, — отказ словами остаётся на экране и уходит при смене партнёра", async () => {
+    signIn("supply@demo.example");
+    renderAt("/erp/stock/new?mode=shortage&request=ПР-2026-099");
+    await screen.findByRole("heading", { level: 1, name: "Новый заказ партнёру" });
+    // путь страницы называет её словами, а не «new»
+    const crumbs = screen.getByRole("navigation", { name: "Хлебные крошки" });
+    expect(within(crumbs).getByText("Новый заказ")).toBeVisible();
+    expect(within(crumbs).queryByText("new")).not.toBeInTheDocument();
+    const partner = await screen.findByRole("combobox", { name: "Партнёр" });
+    const long =
+      "Northern Industrial Components and Mechanical Equipment — Regional Supply Partner (Central Asia) LLC";
+    await pickCompany(partner, "Northern", long);
+    fireEvent.click(screen.getByRole("button", { name: "Создать черновик" }));
+    const refusal = await screen.findByRole("alert");
+    expect(refusal).toHaveTextContent("Компания в архиве.");
+    expect(refusal).not.toHaveTextContent(" или ");
+    // не исчезает сам и не прячется в сообщение, которое пропадёт
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(screen.getByRole("alert")).toBe(refusal);
+    await pickCompany(partner, "Сталь", "ООО «Вымышленная Сталь»");
+    await waitFor(() => {
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
   });
 
   it("Х-18: шаг «Строки» без количества не получает галочку; с количеством — получает", async () => {

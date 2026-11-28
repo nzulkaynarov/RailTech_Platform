@@ -1,0 +1,121 @@
+import { useQueryClient } from "@tanstack/react-query";
+import type { TFunction } from "i18next";
+import { useCallback } from "react";
+import { useTranslation } from "react-i18next";
+
+import { grantorNames } from "../../features/capabilities/useDeniedReason";
+import { useNotify } from "../notify/NotifyProvider";
+import { getGetMyCapabilitiesQueryOptions } from "./generated/platform-bff";
+import { ApiError } from "./errors";
+
+/** Как модуль говорит об отказах: подкод общего 409 и называть ли тех, кто выдаёт возможность, при 403. */
+export interface ActionErrorOptions {
+  /** Подкод модуля «уже в другом статусе» для общего 409 */
+  conflict?: string;
+  /** 403 говорит «у вас нет такой возможности. Её выдают: …» (кэш «Мои возможности» или один запрос) */
+  grantors?: boolean;
+}
+
+/** Что подставить в текст причины: числа из `details` ответа (свободно, предел). */
+function numbers(details: Record<string, unknown>): { free: number; max: number } {
+  const free = details["free"];
+  const max = details["max"];
+  return { free: typeof free === "number" ? free : 0, max: typeof max === "number" ? max : 0 };
+}
+
+/**
+ * Причина отказа действия словами — одно место для проектов и снабжения (СНАБ-1, ПОДПИСЬ-1). Порядок поиска текста:
+ * подкод ERP/EDS (`details.reason`) в словаре модуля `ns` (`errors.<код>`), затем в общем (`common:actionError.<код>`);
+ * иначе — по статусу ответа (403, 409, 413, недоступно), иначе «Не получилось». `conflict` — подкод модуля, который
+ * говорит «уже в другом статусе» для общего 409.
+ */
+export function actionReason(t: TFunction, error: unknown, ns: string, conflict?: string): string {
+  const find = (...keys: string[]): string | null => {
+    for (const key of keys) {
+      if (t(key, { defaultValue: "" }) !== "") return key;
+    }
+    return null;
+  };
+  const pick = (code: string): string | null =>
+    find(`${ns}:errors.${code}`, `common:actionError.${code}`);
+  if (!(error instanceof ApiError)) {
+    return t(
+      pick(error instanceof TypeError ? "unavailable" : "unknown") ?? "common:actionError.unknown",
+    );
+  }
+  const reason = error.details["reason"];
+  const byReason = typeof reason === "string" ? pick(reason) : null;
+  const byStatus =
+    error.status === 413
+      ? pick("payload")
+      : error.status === 403
+        ? pick("forbidden")
+        : error.status === 409
+          ? ((conflict ? pick(conflict) : null) ?? pick("conflict"))
+          : error.status >= 500 || error.status === 0
+            ? pick("unavailable")
+            : null;
+  const key = byReason ?? byStatus ?? pick("unknown") ?? "common:actionError.unknown";
+  return t(key, numbers(error.details));
+}
+
+/** Причина отказа словами для модуля `ns`: `const reason = useReasonOf("stock"); … reason(error)`. */
+export function useReasonOf(ns: string, conflict?: string): (error: unknown) => string {
+  const { t } = useTranslation(["common", ns]);
+  return useCallback((error: unknown) => actionReason(t, error, ns, conflict), [t, ns, conflict]);
+}
+
+/**
+ * Причина отказа словами, когда ответ можно подождать: у 403 с `grantors` к причине добавляются имена тех, кто выдаёт
+ * возможность (ПОДПИСЬ-1); `inSentence` — причина встаёт после «Не получилось: » (с маленькой буквы), иначе это
+ * законченная фраза.
+ */
+export function useDescribeAction(
+  ns: string,
+  options: ActionErrorOptions = {},
+): (error: unknown, inSentence: boolean) => Promise<string> {
+  const { t } = useTranslation(["common", ns]);
+  const { t: tc } = useTranslation("capabilities");
+  const client = useQueryClient();
+  const { conflict, grantors = false } = options;
+  return useCallback(
+    async (error, inSentence) => {
+      if (!grantors || !(error instanceof ApiError) || error.status !== 403) {
+        return actionReason(t, error, ns, conflict);
+      }
+      const key = [`${ns}:errors.${inSentence ? "forbiddenPart" : "forbidden"}`]
+        .concat(`common:actionError.${inSentence ? "forbiddenPart" : "forbidden"}`)
+        .find((candidate) => t(candidate, { defaultValue: "" }) !== "");
+      const first = key ? t(key) : t("common:actionError.unknown");
+      const names = await client
+        .query({ ...getGetMyCapabilitiesQueryOptions(), staleTime: 60_000 })
+        .then((mine) => grantorNames(mine.grantors))
+        .catch(() => "");
+      const head = inSentence ? `${first}.` : first;
+      return names === "" ? head : `${head} ${tc("denied.cantGrantors", { names })}`;
+    },
+    [t, tc, client, ns, conflict, grantors],
+  );
+}
+
+/**
+ * Отказ действия без своего места на экране — сообщением «Не удалось …: причина». Отдаётся в `onError` мутации и в
+ * `.catch` обещания; отказ 403 называет причину, а не молчит.
+ */
+export function useActionError(
+  ns: string,
+  failed?: string,
+  options: ActionErrorOptions = {},
+): (error: unknown) => void {
+  const { t } = useTranslation(["common", ns]);
+  const notify = useNotify();
+  const describe = useDescribeAction(ns, options);
+  return useCallback(
+    (error: unknown) => {
+      void describe(error, true).then((reason) => {
+        notify.error(failed ? `${failed}: ${reason}` : t("common:actionError.failed", { reason }));
+      });
+    },
+    [t, notify, failed, describe],
+  );
+}

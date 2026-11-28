@@ -262,7 +262,7 @@
     "confirmText": "The client will see nothing with it any more. Sending the document again gives a new link.",
     "confirmText_quote": "The client will see nothing with it any more. Sending the quote again gives a new link.",
     "done": "The link is revoked.",
-    "failed": "Could not revoke the link.",
+    "failed": "Could not revoke the link",
     "confirmAction": "Revoke",
     "confirmObject_quote": "the quote link",
     "confirmObject_contract": "the contract link",

@@ -42,6 +42,16 @@ const COMPANIES: CounterpartyPick[] = [
     email: null,
   },
   {
+    // Партнёр, которого заказ не принимает (в архиве): отказ «supplier_archived» доходит до экрана словами (СНАБ-1)
+    id: "20",
+    name: "Northern Industrial Components and Mechanical Equipment — Regional Supply Partner (Central Asia) LLC",
+    inn: "300000888",
+    country: "Узбекистан",
+    roles: roles({ supplier: true, manufacturer: true, partner: true }),
+    crm_client_id: null,
+    email: null,
+  },
+  {
     id: "12",
     name: "ГНИ Мирабадского района",
     inn: "200145778",

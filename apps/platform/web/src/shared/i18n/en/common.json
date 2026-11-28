@@ -1,5 +1,14 @@
 {
   "app": {
     "title": "Platform"
+  },
+  "actionError": {
+    "failed": "Failed: {{reason}}",
+    "unknown": "Failed. Try again.",
+    "unavailable": "Data did not load. Try again later.",
+    "payload": "The file is larger than 20 MB.",
+    "forbidden": "You do not have this capability.",
+    "conflict": "The data has changed. Refresh the page.",
+    "forbiddenPart": "you do not have this capability"
   }
 }

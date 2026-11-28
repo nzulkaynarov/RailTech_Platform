@@ -26,6 +26,7 @@ export function ClientLinkCard({ quote }: { quote: QuoteApprovalCard }) {
       ]}
       canRevoke={link.can_revoke}
       onRevoke={() => revoke.mutateAsync({ id: quote.id }).then(() => refresh())}
+      onRefused={() => void refresh()}
     />
   );
 }

@@ -56,6 +56,7 @@ export function DocumentClientLink({
         expiresAt={expiresAt}
         rows={rows}
         canRevoke={data.can_revoke}
+        onRefused={() => void query.refetch()}
         onRevoke={() =>
           revoke.mutateAsync({ ref, kind, docId: documentId }).then((next) => {
             client.setQueryData(

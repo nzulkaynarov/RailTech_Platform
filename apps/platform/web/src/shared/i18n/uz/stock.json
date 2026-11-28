@@ -15,7 +15,7 @@
     "retry": "Qayta uriniş",
     "loadError": {
       "title": "Yuklab bölmadi",
-      "text": "Sahifani yangilang yoki keyinroq qayta urining."
+      "text": "Sahifani yangilang yoki keyinroq qayta uriniş."
     },
     "unavailable": {
       "title": "Maʼlumotlar yuklanmadi",
@@ -40,7 +40,7 @@
     "order_has_receipts": "Buyurtma böyiça qabul bor: uni bekor qilib bölmaydi.",
     "expected_date_required": "Kutilayotgan yetkazib beriş sanasini kiriting.",
     "supplier_email_required": "Hamkorda poçta yöq: xat uçun manzil kiriting.",
-    "email_failed": "Hamkorga xat ketmadi, buyurtma holati özgarmadi. Keyinroq qayta urining.",
+    "email_failed": "Hamkorga xat ketmadi, buyurtma holati özgarmadi. Keyinroq qayta uriniş.",
     "fulfillment_not_ready": "Loyiha hali imzolanmagan: jönatiş şartnoma imzolanganidan keyin mumkin.",
     "product_required": "Avval qatorni katalog kartoçkasiga moslang.",
     "no_shortage": "Taqçillik yöq: hammasi zaxirada yoki allaqaçon buyurtma qilingan.",
@@ -61,10 +61,26 @@
     "request_and_line_together": "Ariza va hisob-kitob qatori birga körsatiladi.",
     "nothing_to_change": "Özgartiriş uçun heç narsa yöq.",
     "role_not_permitted": "Bu amal rolingizga ruxsat etilmagan.",
-    "supplier_not_found": "Bunday hamkor yöq.",
+    "supplier_not_found": "Bu hamkorni tanlab bölmaydi.",
+    "supplier_archived": "Kompaniya arxivda.",
+    "supplier_is_own": "Bu sizning kompaniyangiz.",
     "product_not_found": "Bunday tovar yöq.",
     "order_incomplete": "Narx yoki kutilgan sana yöq: «Özgartiriş»da kiriting.",
-    "nothing_to_price": "Barça qatorlarda narx bor."
+    "nothing_to_price": "Barça qatorlarda narx bor.",
+    "lines_required": "Kamida bitta qator qöşing.",
+    "partner_name_required": "Qator nomi mijoz sözlaridan olingan. Kartani katalogda eʼlon qiling.",
+    "supplier_required": "Hamkorni tanlang.",
+    "bad_currency": "Bunday valyuta yöq.",
+    "deal_not_found": "Bunday raqamli ariza yöq.",
+    "request_not_found": "Bunday raqamli ariza yöq.",
+    "deal_lost": "Ariza bitimsiz yopilgan: uning uçun buyurtma yaratilmaydi.",
+    "duplicate_line": "Bir pozitsiya ikki marta kiritilgan.",
+    "line_not_in_deal": "Bu qator arizada yöq.",
+    "line_product_mismatch": "Qator boşqa tovarga tegişli.",
+    "too_many_lines": "Buyurtmada qatorlar juda köp.",
+    "partner_confirms_in_cabinet": "Hamkor buyurtmani Kabinetda tasdiqlaydi: uning ornida belgilab bölmaydi.",
+    "quantity_required": "Miqdorni kiriting.",
+    "conflict": "Buyurtma boşqa holatda: ekranni yangilang."
   },
   "balances": {
     "search": "Tovarni nomi yoki artikuli böyiça toping",
@@ -147,7 +163,9 @@
       "sent": "Yetkazib beruvçiga yuborilgan",
       "confirmed": "Tasdiqlangan",
       "received": "Omborga qabul qilingan",
-      "cancelled": "Bekor qilingan"
+      "cancelled": "Bekor qilingan",
+      "sending": "Xat ketmoqda",
+      "notSent": "Yuborilmagan"
     },
     "receipt": {
       "none": "Qabul qilinmagan",
@@ -165,13 +183,14 @@
   },
   "create": {
     "title": "Hamkorga yangi buyurtma",
+    "crumb": "Yangi buyurtma",
     "supplier": "Hamkor",
     "supplierRequired": "Hamkorni tanlang",
     "mode": "Tarkib",
     "modeManual": "Qölda",
     "modeShortage": "Ariza taqçilligi uçun",
     "request": "Ariza yoki loyiha raqami",
-    "requestHint": "Buyurtmaga KP tovar qatorlaridagi yetişmayotgani kiradi: miqdor minus zaxira minus allaqaçon buyurtma qilingan.",
+    "requestHint": "Buyurtmaga arizada yetişmayotgani kiradi.",
     "requestRequired": "Ariza raqamini kiriting",
     "expected": "Kutilayotgan sana",
     "note": "Içki izoh",
@@ -219,6 +238,7 @@
     "email": "Hamkor poçtasi",
     "expected": "Kutilayotgan sana",
     "sent": "Yuborilgan",
+    "placed": "Rasmiylaştirilgan",
     "confirmed": "Tasdiqlangan",
     "receivedAt": "Olingan",
     "createdBy": "Yaratgan",
@@ -252,6 +272,8 @@
       "created": "Buyurtma yaratildi",
       "edited": "Buyurtma özgartirildi",
       "sent": "Hamkorga yuborildi",
+      "sentMailFailed": "Buyurtma rasmiylaştirildi, hamkorga xat yuborilmadi",
+      "sentMailQueued": "Buyurtma rasmiylaştirildi, hamkorga xat poçta navbatida",
       "confirmed": "Hamkor tasdiqladi",
       "receipt": "Tovar qabul qilindi",
       "received": "Buyurtma töliq qabul qilindi",
@@ -343,6 +365,11 @@
         "answered": "Hamkor {{date}} javob berdi.",
         "failed": "Narx sörovi yuborilmadi — qayta urinib köring."
       }
+    },
+    "mailBanner": {
+      "notConfigured": "Hamkorga xat ketmadi: poçta sozlanmagan.",
+      "openSettings": "Poçta sozlamalarini oçiş",
+      "failed": "Hamkorga xat ketmadi. Qayta yuboring."
     }
   },
   "receipts": {

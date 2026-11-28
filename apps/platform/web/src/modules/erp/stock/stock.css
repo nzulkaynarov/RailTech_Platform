@@ -182,3 +182,23 @@
   flex: 1 1 280px;
   min-width: 0;
 }
+
+/* СНАБ-1: отказ сервера над шагами формы нового заказа */
+.pf-stock-refusal {
+  margin-bottom: 16px;
+}
+
+/* СНАБ-1: на узком экране ссылка плашки — отдельной строкой под текстом, текст на всю ширину */
+@media (max-width: 640px) {
+  .pf-stock-mailbanner.ant-alert {
+    flex-wrap: wrap;
+  }
+  .pf-stock-mailbanner .ant-alert-content {
+    flex: 1 1 calc(100% - 32px);
+  }
+  .pf-stock-mailbanner .ant-alert-action {
+    flex: 1 0 100%;
+    margin-inline-start: 0;
+    padding-inline-start: 24px;
+  }
+}

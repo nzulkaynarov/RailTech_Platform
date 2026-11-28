@@ -1,5 +1,14 @@
 {
   "app": {
     "title": "Platforma"
+  },
+  "actionError": {
+    "failed": "Bajarilmadi: {{reason}}",
+    "unknown": "Bajarilmadi. Qayta uriniş.",
+    "unavailable": "Maʼlumotlar yuklanmadi. Keyinroq qayta uriniş.",
+    "payload": "Fayl 20 MB dan katta.",
+    "forbidden": "Sizda bunday imkoniyat yöq.",
+    "conflict": "Maʼlumotlar özgargan. Sahifani yangilang.",
+    "forbiddenPart": "sizda bunday imkoniyat yöq"
   }
 }

@@ -18197,6 +18197,11 @@ export interface components {
        */
       number: string;
       status: components["schemas"]["SupplierOrderStatus"];
+      /**
+       * @description СНАБ-1: итог письма у отправленного заказа — в очереди, ушло или не ушло; у остальных статусов null. «Отправлен поставщику» показывают только при sent (или null: уведомление в Кабинете без письма)
+       * @enum {string|null}
+       */
+      mail_state?: "queued" | "sent" | "failed" | null;
       supplier: components["schemas"]["StockSupplierRef"];
       /** Format: date */
       expected_date: string | null;
@@ -18325,6 +18330,11 @@ export interface components {
        */
       number: string;
       status: components["schemas"]["SupplierOrderStatus"];
+      /**
+       * @description СНАБ-1: итог письма у отправленного заказа — в очереди, ушло или не ушло; у остальных статусов null. «Отправлен поставщику» показывают только при sent (или null: уведомление в Кабинете без письма)
+       * @enum {string|null}
+       */
+      mail_state?: "queued" | "sent" | "failed" | null;
       supplier: components["schemas"]["StockSupplierRef"];
       /** Format: date */
       expected_date: string | null;
