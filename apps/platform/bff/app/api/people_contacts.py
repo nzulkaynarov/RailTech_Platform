@@ -986,7 +986,10 @@ async def edit_contact(
                 has_phone=bool(row.get("phone")),
             )
     if response.status_code >= 400:
-        if response.status_code == status.HTTP_409_CONFLICT and "CONTACT_EXISTS" in response.text:
+        if response.status_code == status.HTTP_409_CONFLICT and any(
+            code in response.text for code in ("CONTACT_EXISTS", "CONTACT_EMAIL_AMBIGUOUS")
+        ):
+            # Address held by another company contact: refused on merits, field marked.
             raise _taken()
         raise erp_error(response)
     done = response.json()

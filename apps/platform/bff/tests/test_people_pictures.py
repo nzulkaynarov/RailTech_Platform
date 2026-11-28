@@ -300,6 +300,16 @@ async def test_client_contact_edit_goes_to_erp_and_gives_no_values_back(
     assert taken.status_code == 409
     assert taken.json()["details"]["reason"] == "contact_exists"
 
+    router.patch(f"{API}/parties/people/33/").mock(
+        return_value=httpx.Response(409, json={"detail": "CONTACT_EMAIL_AMBIGUOUS"})
+    )
+    ambiguous = await web.send(
+        "PATCH", "/api/v1/people/contacts/33", json={"email": "a@b.example.uz"}
+    )
+    assert ambiguous.status_code == 409
+    assert ambiguous.json()["details"]["reason"] == "contact_exists"
+    assert ambiguous.json()["details"]["fields"] == ["email"]
+
 
 async def test_client_contact_from_crm_is_edited_in_crm_keeping_the_rest(web: Web, be: Any) -> None:
     """КОНТ-1: контакт из CRM ведёт CRM — BFF отправляет в CRM полную запись с одним новым полем."""
