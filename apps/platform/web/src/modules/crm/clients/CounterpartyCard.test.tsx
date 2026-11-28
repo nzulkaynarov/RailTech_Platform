@@ -653,7 +653,9 @@ describe("Карточка контрагента: правка контакта
 
   it("без права на реквизиты правки нет, ссылка в «Люди» остаётся", async () => {
     const panel = await overview("accountant@demo.example");
-    expect(within(panel).queryByRole("button", { name: /^(Изменить|Добавить e-mail): / })).toBeNull();
+    expect(
+      within(panel).queryByRole("button", { name: /^(Изменить|Добавить e-mail): / }),
+    ).toBeNull();
     expect(await within(panel).findByRole("link", { name: "Контакты — в «Людях»" })).toBeVisible();
   });
 });
