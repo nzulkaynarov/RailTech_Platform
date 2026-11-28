@@ -1,9 +1,20 @@
+import { useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
+import { grantorNames } from "../../features/capabilities/useDeniedReason";
 import { useNotify } from "../notify/NotifyProvider";
+import { getGetMyCapabilitiesQueryOptions } from "./generated/platform-bff";
 import { ApiError } from "./errors";
+
+/** Как модуль говорит об отказах: подкод общего 409 и называть ли тех, кто выдаёт возможность, при 403. */
+export interface ActionErrorOptions {
+  /** Подкод модуля «уже в другом статусе» для общего 409 */
+  conflict?: string;
+  /** 403 говорит «у вас нет такой возможности. Её выдают: …» (кэш «Мои возможности» или один запрос) */
+  grantors?: boolean;
+}
 
 /** Что подставить в текст причины: числа из `details` ответа (свободно, предел). */
 function numbers(details: Record<string, unknown>): { free: number; max: number } {
@@ -48,10 +59,43 @@ export function actionReason(t: TFunction, error: unknown, ns: string, conflict?
   return t(key, numbers(error.details));
 }
 
-/** Причина отказа словами для модуля `ns`: `const reason = useReasonText("stock"); … reason(error)`. */
-export function useReasonText(ns: string, conflict?: string): (error: unknown) => string {
+/** Причина отказа словами для модуля `ns`: `const reason = useReasonOf("stock"); … reason(error)`. */
+export function useReasonOf(ns: string, conflict?: string): (error: unknown) => string {
   const { t } = useTranslation(["common", ns]);
   return useCallback((error: unknown) => actionReason(t, error, ns, conflict), [t, ns, conflict]);
+}
+
+/**
+ * Причина отказа словами, когда ответ можно подождать: у 403 с `grantors` к причине добавляются имена тех, кто выдаёт
+ * возможность (ПОДПИСЬ-1); `inSentence` — причина встаёт после «Не получилось: » (с маленькой буквы), иначе это
+ * законченная фраза.
+ */
+export function useDescribeAction(
+  ns: string,
+  options: ActionErrorOptions = {},
+): (error: unknown, inSentence: boolean) => Promise<string> {
+  const { t } = useTranslation(["common", ns]);
+  const { t: tc } = useTranslation("capabilities");
+  const client = useQueryClient();
+  const { conflict, grantors = false } = options;
+  return useCallback(
+    async (error, inSentence) => {
+      if (!grantors || !(error instanceof ApiError) || error.status !== 403) {
+        return actionReason(t, error, ns, conflict);
+      }
+      const key = [`${ns}:errors.${inSentence ? "forbiddenPart" : "forbidden"}`]
+        .concat(`common:actionError.${inSentence ? "forbiddenPart" : "forbidden"}`)
+        .find((candidate) => t(candidate, { defaultValue: "" }) !== "");
+      const first = key ? t(key) : t("common:actionError.unknown");
+      const names = await client
+        .query({ ...getGetMyCapabilitiesQueryOptions(), staleTime: 60_000 })
+        .then((mine) => grantorNames(mine.grantors))
+        .catch(() => "");
+      const head = inSentence ? `${first}.` : first;
+      return names === "" ? head : `${head} ${tc("denied.cantGrantors", { names })}`;
+    },
+    [t, tc, client, ns, conflict, grantors],
+  );
 }
 
 /**
@@ -61,15 +105,17 @@ export function useReasonText(ns: string, conflict?: string): (error: unknown) =
 export function useActionError(
   ns: string,
   failed?: string,
-  conflict?: string,
+  options: ActionErrorOptions = {},
 ): (error: unknown) => void {
   const { t } = useTranslation(["common", ns]);
   const notify = useNotify();
+  const describe = useDescribeAction(ns, options);
   return useCallback(
     (error: unknown) => {
-      const reason = actionReason(t, error, ns, conflict);
-      notify.error(failed ? `${failed}: ${reason}` : t("common:actionError.failed", { reason }));
+      void describe(error, true).then((reason) => {
+        notify.error(failed ? `${failed}: ${reason}` : t("common:actionError.failed", { reason }));
+      });
     },
-    [t, notify, ns, failed, conflict],
+    [t, notify, failed, describe],
   );
 }

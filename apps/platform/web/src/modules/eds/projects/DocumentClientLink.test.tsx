@@ -105,7 +105,7 @@ describe("Ссылка клиента на договор, счёт и акт", 
     fireEvent.click(within(contract).getByRole("button", { name: "Отозвать ссылку" }));
     fireEvent.click(await screen.findByRole("button", { name: "Отозвать" }));
     expect(
-      await screen.findByText("Не удалось отозвать ссылку: Это действие не положено вашей роли."),
+      await screen.findByText(/^Не удалось отозвать ссылку: у вас нет такой возможности\./),
     ).toBeVisible();
     await waitFor(() => {
       expect(asked).toBeGreaterThan(0);

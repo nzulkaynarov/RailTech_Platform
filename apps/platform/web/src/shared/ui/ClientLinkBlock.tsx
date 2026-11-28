@@ -41,7 +41,7 @@ export function ClientLinkBlock({
   const who = partner ? "partner" : undefined;
   const { date } = useFormat();
   const { message } = App.useApp();
-  const fail = useActionError("ui", t("clientLink.failed"));
+  const fail = useActionError("ui", t("clientLink.failed"), { grantors: true });
   const confirmAction = useConfirmAction();
   const [busy, setBusy] = useState(false);
 

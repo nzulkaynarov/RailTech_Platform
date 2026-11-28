@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useReasonText } from "../../../shared/api/actionError";
+import { useReasonOf } from "../../../shared/api/actionError";
 import type { SupplierOrderStatus } from "../../../shared/api/generated/model";
 import type { QueryStateLabels } from "../../../shared/ui/FormParts";
 
@@ -44,7 +44,7 @@ export const ORDER_STATUSES: readonly SupplierOrderStatus[] = [
 
 /** Отказ словами — общий разбор причин `shared/api/actionError` со словарём `stock:errors` (СНАБ-1). */
 export function useErrorText(): (error: unknown) => string {
-  return useReasonText("stock", "conflict");
+  return useReasonOf("stock", "conflict");
 }
 
 /** Тексты состояний запроса склада: не загрузилось, ERP не отвечает, нет права. */

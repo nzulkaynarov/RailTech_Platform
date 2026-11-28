@@ -13,8 +13,8 @@ describe("причина отказа действия словами", () => {
     const t = i18n.getFixedT(lng, "stock") as unknown as Parameters<typeof actionReason>[0];
     it(`${lng}: подкод модуля, общий подкод, статус и «не получилось» дают разные непустые тексты`, () => {
       const module = actionReason(t, error(404, { reason: "supplier_not_found" }), "stock");
-      const common = actionReason(t, error(403, { reason: "role_not_permitted" }), "projects");
-      const status = actionReason(t, error(403), "projects");
+      const common = actionReason(t, error(403), "ui");
+      const status = actionReason(t, error(409), "ui");
       const unknown = actionReason(t, error(418), "stock");
       const set = new Set([module, common, status, unknown]);
       expect(set.size).toBe(4);
@@ -23,10 +23,12 @@ describe("причина отказа действия словами", () => {
   }
 
   it("ru: 403 с подкодом называет причину, а не «не удалось» без неё", () => {
-    const t = i18n.getFixedT("ru", "projects") as unknown as Parameters<typeof actionReason>[0];
-    expect(actionReason(t, error(403, { reason: "role_not_permitted" }), "projects")).toBe(
+    const t = i18n.getFixedT("ru", "stock") as unknown as Parameters<typeof actionReason>[0];
+    expect(actionReason(t, error(403, { reason: "role_not_permitted" }), "stock")).toBe(
       "Это действие не положено вашей роли.",
     );
+    // модуль без своих слов — общий словарь
+    expect(actionReason(t, error(403), "ui")).toBe("У вас нет такой возможности.");
   });
 
   it("ru: общий 409 — свой подкод модуля; сеть и 5xx — «не загрузилось»", () => {
