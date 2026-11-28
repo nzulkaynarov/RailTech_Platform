@@ -155,12 +155,20 @@ def apply_partner_names(order: SupplierOrder, user, lines, partner_names: Option
 
 
 def get_supplier(supplier_id: int):
-    """Внешний поставщик (`Company.objects.order_suppliers()`: роль поставщика, не своя компания, не в архиве) или 404."""
-    from parties.models import Company
+    """Внешний поставщик (`Company.objects.order_suppliers()`: роль поставщика, не своя компания, не в архиве) или 404.
 
-    company = Company.objects.order_suppliers().exclude(pk=_own_company_id() or 0).filter(pk=supplier_id).first()
+    Отказ называет одну причину: своя компания (`SUPPLIER_IS_OWN`), компания в архиве (`SUPPLIER_ARCHIVED`), иначе
+    `SUPPLIER_NOT_FOUND` (нет такой компании или у неё нет роли поставщика)."""
+    from parties.models import Company
+    from parties.models.core import supplier_role_q
+
+    own_id = _own_company_id() or 0
+    if own_id and supplier_id == own_id:
+        raise StockError("SUPPLIER_IS_OWN", 404)
+    company = Company.objects.order_suppliers().filter(pk=supplier_id).first()
     if company is None:
-        raise StockError("SUPPLIER_NOT_FOUND", 404)
+        archived = Company.objects.archived().filter(supplier_role_q(), pk=supplier_id).exists()
+        raise StockError("SUPPLIER_ARCHIVED" if archived else "SUPPLIER_NOT_FOUND", 404)
     return company
 
 

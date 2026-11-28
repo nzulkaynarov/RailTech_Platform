@@ -753,7 +753,7 @@ def _from_deal(world, supplier_id):
 @pytest.mark.parametrize("path", ["manual", "from_deal"])
 def test_partner_with_the_supplier_role_by_any_mark_is_orderable(world, path):
     """Поле выбора показывает «поставщик · изготовитель» по типу изготовителя или по предложению цены; заказ принимает
-    ту же компанию, а не только тип SUPPLIER (стенд 2026-11-28: Almalyk MMC, 404 SUPPLIER_NOT_FOUND)."""
+    ту же компанию, а не только тип SUPPLIER (стенд 2026-11-28: 404 SUPPLIER_NOT_FOUND)."""
     from parties.models import Company, CompanyType
 
     from catalog.models import SupplierOffer
@@ -783,27 +783,62 @@ def test_partner_with_the_supplier_role_by_any_mark_is_orderable(world, path):
 
 
 def test_supplier_refusals_say_why_in_one_rule(world):
-    """Своя компания, клиент без роли поставщика, архивная и несуществующая — 404 SUPPLIER_NOT_FOUND в обоих путях."""
+    """Отказ называет одну причину в обоих путях: своя компания, архив, иначе «нет такого партнёра»."""
     from parties.models import Company
 
     archived = Company.objects.create(name="ООО В Архиве", inn="7700000397", is_active=False)
     archived.types.add(world["vendor"].types.first())
-    for supplier_id in (world["seller"].pk, world["client"].pk, archived.pk, 999999):
+    expected = {
+        world["seller"].pk: "SUPPLIER_IS_OWN",
+        archived.pk: "SUPPLIER_ARCHIVED",
+        world["client"].pk: "SUPPLIER_NOT_FOUND",
+        999999: "SUPPLIER_NOT_FOUND",
+    }
+    for supplier_id, code in expected.items():
         manual = api(world["supply"]).post(
             f"{STOCK}orders/", {"supplier_id": supplier_id, "lines": [_line(world["rail"], 1)]}, format="json"
         )
-        assert manual.status_code == 404 and manual.json()["detail"] == "SUPPLIER_NOT_FOUND", supplier_id
+        assert manual.status_code == 404 and manual.json()["detail"] == code, supplier_id
         deal = _from_deal(world, supplier_id)
-        assert deal.status_code == 404 and deal.json()["detail"] == "SUPPLIER_NOT_FOUND", supplier_id
+        assert deal.status_code == 404 and deal.json()["detail"] == code, supplier_id
 
 
-def test_picker_ranks_and_order_accepts_the_same_companies(world):
-    """Роль «поставщик» поля выбора и заказ — один предикат: всё, что `role=supplier` поднимает выше, заказ принимает."""
-    from parties.models import Company, supplier_role_q
+@pytest.mark.parametrize("role", ["supplier", "manufacturer"])
+def test_picker_offers_only_companies_the_order_accepts(world, role):
+    """Строки берутся из самого поля выбора (`GET /parties/organizations/?role=`): каждую принимают и `orders/`, и
+    `orders/from-deal/`; архивная и своя компания в выдачу не попадают, хотя тип и связь «партнёр» у них есть."""
+    from parties.models import Company, CompanyRelationship, CompanyType
+    from parties.models.relationships import RelationshipRole, RelationshipStatus
 
-    for company in Company.objects.filter(supplier_role_q()).exclude(pk=world["seller"].pk).distinct():
-        assert Company.objects.order_suppliers().filter(pk=company.pk).exists()
-    assert not Company.objects.order_suppliers().filter(pk=world["client"].pk).exists()
+    vendor = world["vendor"]
+    archived = Company.objects.create(name="ООО В Архиве Партнёр", inn="7700000396", is_active=False)
+    archived.types.add(*vendor.types.all())
+    maker_type = CompanyType.objects.get_or_create(code="MANUFACTURER", defaults={"name": "Maker", "sort_order": 30})[0]
+    archived_maker = Company.objects.create(name="ООО Архивный Изготовитель", inn="7700000395", is_active=False)
+    archived_maker.types.add(maker_type)
+    live_maker = Company.objects.create(name="ООО Живой Изготовитель", inn="7700000394")
+    live_maker.types.add(maker_type)
+    for company in (archived, archived_maker, live_maker, world["seller"]):
+        CompanyRelationship.objects.get_or_create(
+            company=company, role=RelationshipRole.PARTNER, defaults={"status": RelationshipStatus.ACTIVE}
+        )
+        if company is world["seller"]:
+            company.types.add(vendor.types.first())
+
+    response = api(world["supply"]).get("/api/v1/parties/organizations/", {"role": role, "limit": 20})
+    assert response.status_code == 200, response.content
+    rows = [row for row in response.json()["results"] if row["roles"][role]]
+    ids = {row["id"] for row in rows}
+    assert ids, "поле выбора не пусто"
+    assert live_maker.pk in ids or role == "supplier"
+    assert not ids & {archived.pk, archived_maker.pk, world["seller"].pk}, "архив и своя компания не предлагаются"
+    for row in rows:
+        manual = api(world["supply"]).post(
+            f"{STOCK}orders/", {"supplier_id": row["id"], "lines": [_line(world["rail"], 1)]}, format="json"
+        )
+        assert manual.status_code == 201, (row["id"], manual.json())
+        deal = _from_deal(world, row["id"])
+        assert deal.status_code == 201, (row["id"], deal.json())
 
 
 # ── СНАБ-1: статус отправленного заказа говорит правду о письме ────────────────────────────────────────────────────

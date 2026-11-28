@@ -17,6 +17,7 @@
   },
   "topbar": {
     "crumbs": "Breadcrumbs",
+    "newObject": "New",
     "search": "Global search",
     "searchPlaceholder": "Letter no., client tax ID, part number",
     "bell": "Notification center",

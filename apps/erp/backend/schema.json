@@ -34497,7 +34497,7 @@
                                 "supplier"
                             ]
                         },
-                        "description": "Роль-подсказка: компании с ней идут выше, остальные не скрываются"
+                        "description": "Роль-подсказка: компании с ней идут выше, остальные не скрываются; для supplier и manufacturer архивные и своя компания не предлагаются — заказ партнёру их отклоняет"
                     },
                     {
                         "in": "query",
@@ -56192,6 +56192,18 @@
                     "status": {
                         "$ref": "#/components/schemas/SupplierOrderStatusEnum"
                     },
+                    "mail_state": {
+                        "nullable": true,
+                        "description": "СНАБ-1: итог письма партнёру отправленного заказа; черновик и прочие статусы — null\n\n* `queued` - queued\n* `sent` - sent\n* `failed` - failed",
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/InviteDeliveryEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
+                    },
                     "supplier": {
                         "$ref": "#/components/schemas/OrderSupplier"
                     },
@@ -56359,6 +56371,7 @@
                     "lines_count",
                     "log",
                     "mail",
+                    "mail_state",
                     "note",
                     "number",
                     "overdue",
@@ -56843,6 +56856,18 @@
                     "status": {
                         "$ref": "#/components/schemas/SupplierOrderStatusEnum"
                     },
+                    "mail_state": {
+                        "nullable": true,
+                        "description": "СНАБ-1: итог письма партнёру отправленного заказа; черновик и прочие статусы — null\n\n* `queued` - queued\n* `sent` - sent\n* `failed` - failed",
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/InviteDeliveryEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
+                    },
                     "supplier": {
                         "$ref": "#/components/schemas/OrderSupplier"
                     },
@@ -56921,6 +56946,7 @@
                     "expected_date",
                     "id",
                     "lines_count",
+                    "mail_state",
                     "number",
                     "overdue",
                     "projects",
