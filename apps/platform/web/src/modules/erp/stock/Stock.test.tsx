@@ -321,10 +321,8 @@ describe("Склад · заказы партнёрам", () => {
     expect(screen.getByText("Не отправлен")).toBeVisible();
     expect(screen.queryByText("Отправлен поставщику")).not.toBeInTheDocument();
     expect(screen.getByText("Письмо партнёру не ушло: почта не настроена.")).toBeVisible();
-    expect(screen.getByRole("link", { name: "Открыть настройки почты" })).toHaveAttribute(
-      "href",
-      "/admin/mail",
-    );
+    // сотруднику без доступа к настройкам почты ссылку не показываем: она вела бы в «Нет доступа»
+    expect(screen.queryByRole("link", { name: "Открыть настройки почты" })).not.toBeInTheDocument();
     expect(screen.queryByText(/Отправьте ещё раз/)).not.toBeInTheDocument();
     // причина и ссылка — только в плашке; строка «Письмо партнёру» не повторяет их
     expect(screen.queryByText(/Подключения/)).not.toBeInTheDocument();
@@ -337,6 +335,22 @@ describe("Склад · заказы партнёрам", () => {
     expect(screen.getByText("Оформлен")).toBeVisible();
     expect(screen.queryByText("Отправлен", { exact: true })).not.toBeInTheDocument();
     expect(screen.queryByText("Отправлен партнёру")).not.toBeInTheDocument();
+  });
+
+  it("СНАБ-1: тому, кто может открыть настройки почты, плашка даёт ссылку на них", async () => {
+    patchOrderMock(ORDER, {
+      status: "sent",
+      sentAt: "2026-11-20T09:00:00+05:00",
+      sentTo: "sales@steel.example",
+      mail: { state: "failed", reason: "smtp_not_configured" },
+    });
+    signIn("all@demo.example");
+    renderAt(ORDER_PATH);
+    await screen.findByRole("heading", { level: 1, name: `Заказ партнёру ${ORDER}` });
+    expect(screen.getByRole("link", { name: "Открыть настройки почты" })).toHaveAttribute(
+      "href",
+      "/admin/mail",
+    );
   });
 
   it("СНАБ-1: сбой отправки — «Отправьте ещё раз» без ссылки на настройки почты", async () => {

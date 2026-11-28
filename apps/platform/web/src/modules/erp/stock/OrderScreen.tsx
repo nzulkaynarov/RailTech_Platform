@@ -4,6 +4,9 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
 import { PanelPortal } from "../../../app/shell/PanelSlot";
+import { canSee } from "../../../app/access";
+import { useAuth } from "../../../app/auth/useAuth";
+import { ADMIN_MAIL_PATH } from "../../eds/mail/mailModel";
 import { ApiError } from "../../../shared/api/errors";
 import type { SupplierOrderDetail, SupplierOrderMail } from "../../../shared/api/generated/model";
 import { useGetSupplierOrder } from "../../../shared/api/generated/platform-bff";
@@ -216,6 +219,7 @@ function useMailText() {
 function Content({ order }: { order: SupplierOrderDetail }) {
   const { t } = useTranslation("stock");
   const mailText = useMailText();
+  const { me } = useAuth();
   const { date, activity } = useFormat();
   const [dialog, setDialog] = useState<Dialog>(null);
   const close = () => {
@@ -343,7 +347,13 @@ function Content({ order }: { order: SupplierOrderDetail }) {
               showIcon
               role="alert"
               message={t("order.mailBanner.notConfigured")}
-              action={<Link to="/admin/mail">{t("order.mailBanner.openSettings")}</Link>}
+              // ссылку видит только тот, кому открывается страница почты (как на экранах почты)
+              action={
+                canSee(me, { resource: "admin.system" }) ? (
+                  <Link to={ADMIN_MAIL_PATH}>{t("order.mailBanner.openSettings")}</Link>
+                ) : undefined
+              }
+              className="pf-stock-mailbanner"
             />
           ) : (
             <Alert type="error" showIcon role="alert" message={t("order.mailBanner.failed")} />

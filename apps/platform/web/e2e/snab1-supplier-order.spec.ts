@@ -17,7 +17,7 @@ for (const width of [1512, 390] as const) {
     page,
   }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 982 });
-    await loginAndWait(page, "supply@demo.example");
+    await loginAndWait(page, "all@demo.example");
     // как человек: строка «Заказать недостающее по проекту» в «Моих задачах»
     await page.getByRole("link", { name: /Заказать недостающее по ПР-2026-099/ }).click();
     const main = page.getByRole("main");
