@@ -15,6 +15,7 @@ import {
 } from "../../../shared/api/generated/platform-bff";
 import { useDocumentTitle } from "../../../shared/lib/useDocumentTitle";
 import { useFormat } from "../../../shared/lib/useFormat";
+import { percentText } from "../../../shared/lib/numberInput";
 import { QueryState } from "../../../shared/ui/FormParts";
 import { LinkButton } from "../../../shared/ui/LinkButton";
 import { PageHeader } from "../../../shared/ui/PageHeader";
@@ -217,7 +218,7 @@ function Closed({ sheet, kind }: { sheet: CalcSheet; kind: ClosedKind }) {
 }
 
 function Ready({ sheet }: { sheet: CalcSheet }) {
-  const { t } = useTranslation("calc");
+  const { t, i18n } = useTranslation("calc");
   const { message } = App.useApp();
   const apply = useApplySheet();
   const errorText = useErrorText();
@@ -257,8 +258,8 @@ function Ready({ sheet }: { sheet: CalcSheet }) {
       <p className="pf-calc-ready-warn" role="status">
         {sheet.totals.margin_below
           ? t("ready.marginLow.warn", {
-              margin: sheet.totals.margin_pct,
-              threshold: sheet.totals.threshold_pct,
+              margin: percentText(sheet.totals.margin_pct, i18n.language),
+              threshold: percentText(sheet.totals.threshold_pct, i18n.language),
             })
           : null}
         {lowLines > 0 ? ` ${t("ready.marginLow.warnLines", { count: lowLines })}` : ""}
@@ -293,7 +294,7 @@ function Ready({ sheet }: { sheet: CalcSheet }) {
 }
 
 function Content({ sheet }: { sheet: CalcSheet }) {
-  const { t } = useTranslation(["calc"]);
+  const { t, i18n } = useTranslation(["calc"]);
   const { date } = useFormat();
   const { mobile } = useViewport();
   const { me } = useAuth();
@@ -334,7 +335,9 @@ function Content({ sheet }: { sheet: CalcSheet }) {
       letter: sheet.task.letter_number,
       due: date(sheet.task.due),
     }),
-    sheet.task.min_margin_pct ? t("sheet.margin", { value: sheet.task.min_margin_pct }) : null,
+    sheet.task.min_margin_pct
+      ? t("sheet.margin", { value: percentText(sheet.task.min_margin_pct, i18n.language) })
+      : null,
   ]
     .filter(Boolean)
     .join(" · ");

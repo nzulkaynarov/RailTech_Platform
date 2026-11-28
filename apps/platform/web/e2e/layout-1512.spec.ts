@@ -134,7 +134,7 @@ test.describe("Polish pw2 · раскладка на 1512 и 1280", () => {
     // «Продажи»: проценты в языке интерфейса без «.0», страницы группы — в одном меню слева
     await spaGoto(page, "/admin/sales");
     await expect(page.locator("main h1").first()).toHaveText("Продажи");
-    const margin = page.getByLabel("Маржа по умолчанию", { exact: false }).first();
+    const margin = page.getByLabel("Целевая маржа", { exact: false }).first();
     await expect(margin).toHaveValue(/^\d+(,\d)?$/);
     await expect(page.getByRole("navigation", { name: /^Страницы настроек/ })).toHaveCount(0);
     const group = page.getByRole("navigation", { name: "Разделы модуля" }).getByRole("group", {
@@ -158,7 +158,7 @@ test.describe("Polish pw2 · раскладка на 1512 и 1280", () => {
     // смена ширины окна не пересоздаёт страницу: введённое в форме остаётся
     await page.setViewportSize({ width: 1280, height: 800 });
     await spaGoto(page, "/admin/sales");
-    const typed = page.getByLabel("Маржа по умолчанию", { exact: false }).first();
+    const typed = page.getByLabel("Целевая маржа", { exact: false }).first();
     await typed.fill("7");
     await page.setViewportSize({ width: 1512, height: 982 });
     await expect(typed).toHaveValue("7");
