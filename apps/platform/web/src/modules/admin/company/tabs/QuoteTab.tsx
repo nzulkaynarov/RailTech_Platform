@@ -20,7 +20,14 @@ import { decimalInputProps } from "../../../../shared/lib/numberInput";
 
 type Values = Partial<QuoteDefaults>;
 
-const MARGINS = ["default_margin_percent", "min_margin_percent", "target_margin_percent"] as const;
+/**
+ * РАСЧ-3: цену клиенту ставит одна цифра — целевая маржа; шаг округления рядом. Поле «Маржа по умолчанию»
+ * (`default_margin_percent`) с экрана убрано: колонка остаётся до чистки, значение не переносится.
+ */
+const MARGINS = ["min_margin_percent", "target_margin_percent", "price_rounding_step"] as const;
+
+/** Целевая маржа 0…95 %: та же граница, что у сервера (`MARGIN_MAX` ERP, `TARGET_MARGIN_MAX` BFF). */
+const TARGET_MARGIN_MAX = "95";
 
 /**
  * Условия нового КП разнесены по страницам своих дел (ДОК-13, решение владельца 2026-11-20): «Продажи» — срок, оплата,
@@ -145,7 +152,7 @@ function QuoteForm({ defaults, group }: { defaults: QuoteDefaults; group: QuoteG
         label: `${row.name} · ${t("quote.edition", { n: row.edition })}`,
       }));
   // Без права на группу `cost_margin` BFF не присылает поля маржи совсем.
-  const marginsVisible = defaults.default_margin_percent !== undefined;
+  const marginsVisible = defaults.target_margin_percent !== undefined;
 
   const update = useUpdateQuoteDefaults({
     mutation: {
@@ -163,7 +170,12 @@ function QuoteForm({ defaults, group }: { defaults: QuoteDefaults; group: QuoteG
           form.setFields(
             errorFields(error)
               .filter((name) => name in initial)
-              .map((name) => ({ name: name as keyof Values, errors: [t("quote.invalidField")] })),
+              .map((name) => ({
+                name: name as keyof Values,
+                errors: [
+                  t(name === "target_margin_percent" ? "quote.marginRange" : "quote.invalidField"),
+                ],
+              })),
           );
         },
       },
@@ -222,19 +234,33 @@ function QuoteForm({ defaults, group }: { defaults: QuoteDefaults; group: QuoteG
           </Form.Item>
         ) : null}
         {group === "sales" && marginsVisible
-          ? MARGINS.map((name) => (
-              <Form.Item key={name} name={name} label={<UnitLabel label={t(`quote.${name}`)} />}>
-                <InputNumber
-                  suffix={unitOf(t(`quote.${name}`))}
-                  stringMode
-                  min="0"
-                  max="100"
-                  step="0.5"
-                  {...decimal}
-                  {...NUMBER}
-                />
-              </Form.Item>
-            ))
+          ? MARGINS.map((name) => {
+              const step = name === "price_rounding_step";
+              return (
+                <Form.Item
+                  key={name}
+                  name={name}
+                  label={<UnitLabel label={t(`quote.${name}`)} />}
+                  extra={name === "min_margin_percent" ? undefined : t(`quote.${name}Hint`)}
+                >
+                  <InputNumber
+                    suffix={unitOf(t(`quote.${name}`))}
+                    stringMode
+                    min="0"
+                    max={
+                      step
+                        ? "1000000000"
+                        : name === "target_margin_percent"
+                          ? TARGET_MARGIN_MAX
+                          : "100"
+                    }
+                    step={step ? "100" : "0.5"}
+                    {...decimal}
+                    {...NUMBER}
+                  />
+                </Form.Item>
+              );
+            })
           : null}
         {shows("default_offer_validity_days") ? (
           <Form.Item

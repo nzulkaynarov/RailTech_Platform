@@ -468,6 +468,38 @@
   font-weight: 700;
 }
 
+.pf-calc-price {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pf-col-num > .pf-calc-price {
+  align-items: flex-end;
+}
+/*
+ * Подпись «Вручную · вернуть N %» — одной строкой под полем своей строки, от его левого края. Ширину колонки «Клиенту»
+ * задаёт поле, а не подпись (width: 0 + min-width: 100%): иначе колонка раздувается, слева от каждого поля встаёт пустая
+ * полоса, «Позиция» сжимается. Подпись длиннее поля и выходит вправо — под полем соседней колонки «Маржа» пусто.
+ */
+.pf-calc-manual {
+  display: block;
+  width: 0;
+  min-width: 100%;
+  font-size: var(--rt-font-size-sm, 12px);
+  color: var(--rt-color-warning-text);
+  white-space: nowrap;
+  text-align: left;
+}
+.pf-calc-manual-back.ant-btn {
+  padding: 0;
+  height: auto;
+  font-size: inherit;
+}
+.pf-calc-rule {
+  margin: 8px 0 0;
+  padding: 0 12px 12px;
+}
+
 .pf-calc-ready-warn {
   margin: 0 0 8px;
   color: var(--rt-color-warning-text);

@@ -28,3 +28,8 @@ export function decimalInputProps(language: string) {
     parser: (text: string | undefined) => (text ?? "").replace(SPACES, "").replace(",", "."),
   } as const;
 }
+
+/** Процент для подписи: «15», «12,5» — без хвостовых нулей, десятичный знак по языку интерфейса. */
+export function percentText(value: string | number | null | undefined, language: string): string {
+  return Number(value ?? 0).toLocaleString(language, { maximumFractionDigits: 1 });
+}
