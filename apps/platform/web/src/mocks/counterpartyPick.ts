@@ -42,9 +42,9 @@ const COMPANIES: CounterpartyPick[] = [
     email: null,
   },
   {
-    // Партнёр, которого заказ не принимает (в архиве): отказ «supplier_not_found» доходит до экрана словами (СНАБ-1)
+    // Партнёр, которого заказ не принимает (в архиве): отказ «supplier_archived» доходит до экрана словами (СНАБ-1)
     id: "20",
-    name: "Almalyk Mining and Metallurgical Combine — Industrial Supply Partner (Uzbekistan) LLC",
+    name: "Northern Industrial Components and Mechanical Equipment — Regional Supply Partner (Central Asia) LLC",
     inn: "300000888",
     country: "Узбекистан",
     roles: roles({ supplier: true, manufacturer: true, partner: true }),

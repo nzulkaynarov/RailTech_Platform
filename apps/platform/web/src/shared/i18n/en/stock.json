@@ -61,7 +61,9 @@
     "request_and_line_together": "Request and costing line are given together.",
     "nothing_to_change": "Nothing to change.",
     "role_not_permitted": "Your role is not allowed to do this.",
-    "supplier_not_found": "This partner cannot be chosen: the company is archived or it is your own.",
+    "supplier_not_found": "This partner cannot be chosen.",
+    "supplier_archived": "The company is archived.",
+    "supplier_is_own": "This is your own company.",
     "product_not_found": "No such item.",
     "order_incomplete": "Prices or the expected date are missing: add them in “Edit”.",
     "nothing_to_price": "Every line already has a price.",
@@ -181,13 +183,14 @@
   },
   "create": {
     "title": "New partner order",
+    "crumb": "New order",
     "supplier": "Partner",
     "supplierRequired": "Choose a partner",
     "mode": "Contents",
     "modeManual": "By hand",
     "modeShortage": "For a request shortage",
     "request": "Request or project number",
-    "requestHint": "The order gets what is missing in the quote goods lines: quantity minus reservation minus already ordered.",
+    "requestHint": "The order gets what the request is still missing.",
     "requestRequired": "Enter the request number",
     "expected": "Expected date",
     "note": "Internal note",
@@ -363,7 +366,11 @@
         "failed": "The price request was not sent — try again."
       }
     },
-    "mailBanner": "The letter to the partner was not sent. Send it again."
+    "mailBanner": {
+      "notConfigured": "The letter to the partner was not sent: mail is not configured.",
+      "openSettings": "Open mail settings",
+      "failed": "The letter to the partner was not sent. Send it again."
+    }
   },
   "receipts": {
     "pendingTitle": "Waiting for goods",

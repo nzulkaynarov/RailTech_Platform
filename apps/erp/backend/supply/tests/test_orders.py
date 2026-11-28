@@ -753,7 +753,7 @@ def _from_deal(world, supplier_id):
 @pytest.mark.parametrize("path", ["manual", "from_deal"])
 def test_partner_with_the_supplier_role_by_any_mark_is_orderable(world, path):
     """Поле выбора показывает «поставщик · изготовитель» по типу изготовителя или по предложению цены; заказ принимает
-    ту же компанию, а не только тип SUPPLIER (стенд 2026-11-28: Almalyk MMC, 404 SUPPLIER_NOT_FOUND)."""
+    ту же компанию, а не только тип SUPPLIER (стенд 2026-11-28: 404 SUPPLIER_NOT_FOUND)."""
     from parties.models import Company, CompanyType
 
     from catalog.models import SupplierOffer
@@ -783,18 +783,24 @@ def test_partner_with_the_supplier_role_by_any_mark_is_orderable(world, path):
 
 
 def test_supplier_refusals_say_why_in_one_rule(world):
-    """Своя компания, клиент без роли поставщика, архивная и несуществующая — 404 SUPPLIER_NOT_FOUND в обоих путях."""
+    """Отказ называет одну причину в обоих путях: своя компания, архив, иначе «нет такого партнёра»."""
     from parties.models import Company
 
     archived = Company.objects.create(name="ООО В Архиве", inn="7700000397", is_active=False)
     archived.types.add(world["vendor"].types.first())
-    for supplier_id in (world["seller"].pk, world["client"].pk, archived.pk, 999999):
+    expected = {
+        world["seller"].pk: "SUPPLIER_IS_OWN",
+        archived.pk: "SUPPLIER_ARCHIVED",
+        world["client"].pk: "SUPPLIER_NOT_FOUND",
+        999999: "SUPPLIER_NOT_FOUND",
+    }
+    for supplier_id, code in expected.items():
         manual = api(world["supply"]).post(
             f"{STOCK}orders/", {"supplier_id": supplier_id, "lines": [_line(world["rail"], 1)]}, format="json"
         )
-        assert manual.status_code == 404 and manual.json()["detail"] == "SUPPLIER_NOT_FOUND", supplier_id
+        assert manual.status_code == 404 and manual.json()["detail"] == code, supplier_id
         deal = _from_deal(world, supplier_id)
-        assert deal.status_code == 404 and deal.json()["detail"] == "SUPPLIER_NOT_FOUND", supplier_id
+        assert deal.status_code == 404 and deal.json()["detail"] == code, supplier_id
 
 
 @pytest.mark.parametrize("role", ["supplier", "manufacturer"])

@@ -61,7 +61,9 @@
     "request_and_line_together": "Ariza va hisob-kitob qatori birga körsatiladi.",
     "nothing_to_change": "Özgartiriş uçun heç narsa yöq.",
     "role_not_permitted": "Bu amal rolingizga ruxsat etilmagan.",
-    "supplier_not_found": "Bu hamkorni tanlab bölmaydi: kompaniya arxivda yoki bu öz kompaniyangiz.",
+    "supplier_not_found": "Bu hamkorni tanlab bölmaydi.",
+    "supplier_archived": "Kompaniya arxivda.",
+    "supplier_is_own": "Bu sizning kompaniyangiz.",
     "product_not_found": "Bunday tovar yöq.",
     "order_incomplete": "Narx yoki kutilgan sana yöq: «Özgartiriş»da kiriting.",
     "nothing_to_price": "Barça qatorlarda narx bor.",
@@ -181,13 +183,14 @@
   },
   "create": {
     "title": "Hamkorga yangi buyurtma",
+    "crumb": "Yangi buyurtma",
     "supplier": "Hamkor",
     "supplierRequired": "Hamkorni tanlang",
     "mode": "Tarkib",
     "modeManual": "Qölda",
     "modeShortage": "Ariza taqçilligi uçun",
     "request": "Ariza yoki loyiha raqami",
-    "requestHint": "Buyurtmaga KP tovar qatorlaridagi yetişmayotgani kiradi: miqdor minus zaxira minus allaqaçon buyurtma qilingan.",
+    "requestHint": "Buyurtmaga arizada yetişmayotgani kiradi.",
     "requestRequired": "Ariza raqamini kiriting",
     "expected": "Kutilayotgan sana",
     "note": "Içki izoh",
@@ -363,7 +366,11 @@
         "failed": "Narx sörovi yuborilmadi — qayta urinib köring."
       }
     },
-    "mailBanner": "Hamkorga xat ketmadi. Qayta yuboring."
+    "mailBanner": {
+      "notConfigured": "Hamkorga xat ketmadi: poçta sozlanmagan.",
+      "openSettings": "Poçta sozlamalarini ochish",
+      "failed": "Hamkorga xat ketmadi. Qayta yuboring."
+    }
   },
   "receipts": {
     "pendingTitle": "Tovar kutilmoqda",

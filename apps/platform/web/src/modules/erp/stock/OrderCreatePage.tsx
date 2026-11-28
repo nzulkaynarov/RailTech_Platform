@@ -9,6 +9,7 @@ import {
   useListSupplierOrders,
   useSearchCalcCatalog,
 } from "../../../shared/api/generated/platform-bff";
+import { useCrumbTitle } from "../../../shared/lib/crumbTitle";
 import { useDocumentTitle } from "../../../shared/lib/useDocumentTitle";
 import { DateField } from "../../../shared/ui/DateField";
 import { LinkButton } from "../../../shared/ui/LinkButton";
@@ -92,6 +93,7 @@ type SectionKey = "supplier" | "lines";
 export function OrderCreatePage() {
   const { t } = useTranslation("stock");
   useDocumentTitle(t("create.title"));
+  useCrumbTitle(t("create.crumb"));
   // Цены в строках — только при праве на цены (как в списке заказов)
   const rights = useListSupplierOrders({});
   const prices = rights.data?.rights.prices ?? false;

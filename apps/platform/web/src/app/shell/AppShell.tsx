@@ -409,7 +409,11 @@ export function AppShell() {
     } else {
       crumbs.push({ label: sectionLabel, to: match.objectId ? match.section.path : undefined });
     }
-    if (match.objectId) crumbs.push({ label: crumbTitle ?? match.objectId });
+    // «new» в адресе — не название: экран создания пишет своё, иначе общее слово
+    if (match.objectId)
+      crumbs.push({
+        label: crumbTitle ?? (match.objectId === "new" ? t("topbar.newObject") : match.objectId),
+      });
   }
 
   // Профиль — не раздел модуля, но путь показываем так же: одна крошка с названием страницы

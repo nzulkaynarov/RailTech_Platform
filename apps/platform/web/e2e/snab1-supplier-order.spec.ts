@@ -8,8 +8,8 @@ import { chooseOrAddAddressee } from "./support/fields";
 // экране; отправленный заказ, чьё письмо не ушло, называется «Не отправлен» с причиной и «Отправить ещё раз».
 // Снимки 1512 и 390 и axe — E2E_SCREENSHOT_DIR.
 const LONG_PARTNER =
-  "Almalyk Mining and Metallurgical Combine — Industrial Supply Partner (Uzbekistan) LLC";
-const REFUSAL = "Этого партнёра выбрать нельзя: компания в архиве или это своя компания.";
+  "Northern Industrial Components and Mechanical Equipment — Regional Supply Partner (Central Asia) LLC";
+const REFUSAL = "Компания в архиве.";
 const STATE_KEY = "rt-pf-mock-stock-v1";
 
 for (const width of [1512, 390] as const) {
@@ -65,7 +65,9 @@ for (const width of [1512, 390] as const) {
     await page.reload();
     await expect(page.getByRole("heading", { level: 1, name: /^Заказ партнёру / })).toBeVisible();
     await expect(main.getByText("Не отправлен").first()).toBeVisible();
-    await expect(main.getByText("Письмо партнёру не ушло. Отправьте ещё раз.")).toBeVisible();
+    await expect(main.getByText("Письмо партнёру не ушло: почта не настроена.")).toBeVisible();
+    await expect(main.getByRole("link", { name: "Открыть настройки почты" })).toBeVisible();
+    await expect(main.getByText("Отправьте ещё раз")).toBeHidden();
     await expect(page.getByText("Отправлен поставщику")).toBeHidden();
     // «Отправлен 21:45 · адрес» при несостоявшейся отправке — ложь: строка называется «Оформлен»
     // (на телефоне «Факты» — отдельная вкладка, строку проверяет vitest)
@@ -76,5 +78,19 @@ for (const width of [1512, 390] as const) {
     await expect(page.getByRole("button", { name: "Отправить ещё раз" })).toBeVisible();
     await settledScreenshot(page, `snab1-order-not-sent-${String(width)}`);
     await expectNoViolations(page, `заказ, письмо не ушло, ${String(width)}`);
+
+    // сбой отправки (почта настроена, сервер недоступен): совет «Отправьте ещё раз», без ссылки на настройки
+    await page.evaluate(
+      `(() => {
+        const key = ${JSON.stringify(STATE_KEY)};
+        const state = JSON.parse(window.localStorage.getItem(key) ?? "{}");
+        state.orders[state.orders.length - 1].mail = { state: "failed", reason: "unavailable" };
+        window.localStorage.setItem(key, JSON.stringify(state));
+      })()`,
+    );
+    await page.reload();
+    await expect(main.getByText("Письмо партнёру не ушло. Отправьте ещё раз.")).toBeVisible();
+    await expect(main.getByRole("link", { name: "Открыть настройки почты" })).toBeHidden();
+    await settledScreenshot(page, `snab1-order-send-failed-${String(width)}`);
   });
 }

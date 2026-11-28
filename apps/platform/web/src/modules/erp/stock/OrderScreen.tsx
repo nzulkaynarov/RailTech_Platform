@@ -204,6 +204,8 @@ function useMailText() {
   return (mail: SupplierOrderMail): string => {
     if (mail.state === "queued") return t("stock:order.mail.queued");
     if (mail.state === "sent") return t("stock:order.mail.sent");
+    // «почта не настроена» названа в плашке над таблицей: в строке — только итог
+    if (mail.reason === "smtp_not_configured") return t("stock:order.mail.failedUnknown");
     const key = `mail.reason.${mail.reason ?? ""}`;
     return mail.reason && i18n.exists(key, { ns: "integrations" })
       ? t("stock:order.mail.failed", { reason: t(`integrations:${key}`) })
@@ -211,21 +213,9 @@ function useMailText() {
   };
 }
 
-/** Причина, по которой письмо партнёру не ушло, — из общего словаря журнала почты; без известной причины — ничего. */
-function useMailFailedReason() {
-  const { t, i18n } = useTranslation(["stock", "integrations"]);
-  return (mail: SupplierOrderMail): string | null => {
-    const key = `mail.reason.${mail.reason ?? ""}`;
-    return mail.reason && i18n.exists(key, { ns: "integrations" })
-      ? t(`integrations:${key}`)
-      : null;
-  };
-}
-
 function Content({ order }: { order: SupplierOrderDetail }) {
   const { t } = useTranslation("stock");
   const mailText = useMailText();
-  const mailFailedReason = useMailFailedReason();
   const { date, activity } = useFormat();
   const [dialog, setDialog] = useState<Dialog>(null);
   const close = () => {
@@ -346,14 +336,18 @@ function Content({ order }: { order: SupplierOrderDetail }) {
           />
         ) : null}
         {order.status === "sent" && order.mail?.state === "failed" ? (
-          // СНАБ-1: письмо не ушло — причина и следующее действие («Отправить ещё раз»), а не «Отправлен»
-          <Alert
-            type="error"
-            showIcon
-            role="alert"
-            message={t("order.mailBanner")}
-            description={mailFailedReason(order.mail)}
-          />
+          // СНАБ-1: одна строка по настоящей причине; «Отправьте ещё раз» — только при сбое отправки
+          order.mail.reason === "smtp_not_configured" ? (
+            <Alert
+              type="error"
+              showIcon
+              role="alert"
+              message={t("order.mailBanner.notConfigured")}
+              action={<Link to="/admin/mail">{t("order.mailBanner.openSettings")}</Link>}
+            />
+          ) : (
+            <Alert type="error" showIcon role="alert" message={t("order.mailBanner.failed")} />
+          )
         ) : null}
         {order.status === "cancelled" ? (
           <Alert
@@ -393,8 +387,15 @@ function Content({ order }: { order: SupplierOrderDetail }) {
                       ? "order.placed"
                       : "order.sent",
                   ),
+                  // адрес рядом с «Оформлен» читался как «отправлено на адрес»: он остаётся в строке «Почта партнёра»
                   value: order.sent_at
-                    ? `${activity(order.sent_at)}${order.sent_to ? ` · ${order.sent_to}` : ""}`
+                    ? `${activity(order.sent_at)}${
+                        order.sent_to &&
+                        order.mail?.state !== "failed" &&
+                        order.mail?.state !== "queued"
+                          ? ` · ${order.sent_to}`
+                          : ""
+                      }`
                     : null,
                 },
                 // 0.10 (FR-12): итог письма приходит от почтового сервиса — «отправлено» только после него.

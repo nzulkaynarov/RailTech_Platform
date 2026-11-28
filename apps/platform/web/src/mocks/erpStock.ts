@@ -164,6 +164,12 @@ const conflict = (reason: string, message: string, extra: Record<string, unknown
 const missing = (reason: string, message: string) =>
   failure(404, "NOT_FOUND", message, { source: "erp", reason });
 
+/** Отказ по партнёру одной причиной, как ERP: компания в архиве (id 20 в справочнике выбора) или «такого нет». */
+const refusedSupplier = (id: string) =>
+  id === "20"
+    ? missing("supplier_archived", "Компания в архиве.")
+    : missing("supplier_not_found", "Партнёра нет.");
+
 function pricesVisible(user: Me): boolean {
   const held = fields(user);
   return held.has("supplier_prices") || held.has("cost_margin") || canZone(user, "goods");
@@ -1228,7 +1234,7 @@ export const erpStockHandlers = [
     const body = (await request.json()) as SupplierOrderFromRequest;
     const state = read();
     const supplier = SUPPLIERS.find((s) => String(s.id) === body.supplier_id);
-    if (!supplier) return missing("supplier_not_found", "Партнёр не принят.");
+    if (!supplier) return refusedSupplier(body.supplier_id);
     const lines = shortageLines(state, body.request);
     if (lines === null)
       return missing("calc_task_not_found", "Заявки нет среди заявок с заданием расчёта.");
@@ -1255,7 +1261,7 @@ export const erpStockHandlers = [
     const body = (await request.json()) as SupplierOrderCreate;
     const state = read();
     const supplier = SUPPLIERS.find((s) => String(s.id) === body.supplier_id);
-    if (!supplier) return missing("supplier_not_found", "Партнёра нет.");
+    if (!supplier) return refusedSupplier(body.supplier_id);
     const lines = linesFrom(state, body.lines, held.user);
     if ("error" in lines) return lines.error;
     const order = createOrder(
