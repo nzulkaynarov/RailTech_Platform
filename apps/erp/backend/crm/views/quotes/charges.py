@@ -73,6 +73,7 @@ class QuoteChargeViewSet(RoleGatedViewMixin, viewsets.ModelViewSet):
 
         next_order = (quote.charges.aggregate(m=Max("sort_order"))["m"] or 0) + 1 if quote else 0
         serializer.save(created_by=self.request.user, sort_order=next_order)
+        serializer.instance.refresh_from_db()  # пересчёт КП мог дописать, как поделён расход
 
     def perform_update(self, serializer):
         self._assert_seller()
@@ -84,6 +85,7 @@ class QuoteChargeViewSet(RoleGatedViewMixin, viewsets.ModelViewSet):
         # Editing a charge makes it the seller's deliberate value → mark it manual so a later
         # Incoterm switch (KP-05) won't wipe it with the rest of the old basis's template rows.
         serializer.save(from_template=False)
+        serializer.instance.refresh_from_db()
 
     def perform_destroy(self, instance):
         self._assert_seller()

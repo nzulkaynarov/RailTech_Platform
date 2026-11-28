@@ -135,3 +135,36 @@ async def test_foreign_telegram_identity_is_rejected(
     assert response.status_code == 422
     assert response.json()["details"]["field"] == "telegram_identity_id"
     assert client_id != other_id
+
+
+async def test_email_of_another_contact_is_refused(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    """КОНТ-1: адрес другого контакта клиента — 409 `email_taken`; свой при правке не занят."""
+    client_id, _ = await _client_with_identity(sessions)
+    manager, password = await make_user(sessions, "dup@railtech.uz", ["manager"])
+    auth = login(client, manager.email, password)
+    url = f"/api/v1/clients/{client_id}/contacts"
+    first = client.post(url, headers=auth, json={"full_name": "Азиз", "email": "aziz@rail.uz"})
+    second = client.post(url, headers=auth, json={"full_name": "Малика"})
+    assert first.status_code == 201
+    assert second.status_code == 201
+    taken = client.put(
+        f"{url}/{second.json()['id']}",
+        headers=auth,
+        json={"full_name": "Малика", "email": "AZIZ@rail.uz"},
+    )
+    assert taken.status_code == 409
+    assert taken.json()["details"] == {"reason": "email_taken", "field": "email"}
+    assert (
+        client.post(
+            url, headers=auth, json={"full_name": "Третий", "email": "aziz@rail.uz"}
+        ).status_code
+        == 409
+    )
+    own = client.put(
+        f"{url}/{first.json()['id']}",
+        headers=auth,
+        json={"full_name": "Азиз К.", "email": "aziz@rail.uz"},
+    )
+    assert own.status_code == 200

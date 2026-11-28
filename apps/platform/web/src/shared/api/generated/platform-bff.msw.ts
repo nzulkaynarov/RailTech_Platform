@@ -179,6 +179,7 @@ import type {
   CompanyBankAccount,
   CompanyBankAccountList,
   CompanyProfile,
+  ContactEdited,
   ContactPhoto,
   ContactRight,
   ContractTemplate,
@@ -12126,6 +12127,8 @@ export const getGetQuoteApprovalResponseQuoteChannelsMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    company_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
     telegram: faker.datatype.boolean(),
     cabinet: faker.datatype.boolean(),
     email: faker.datatype.boolean(),
@@ -12505,6 +12508,8 @@ export const getDecideQuoteApprovalResponseQuoteChannelsMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    company_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
     telegram: faker.datatype.boolean(),
     cabinet: faker.datatype.boolean(),
     email: faker.datatype.boolean(),
@@ -12890,6 +12895,8 @@ export const getSendQuoteByChannelResponseQuoteChannelsMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    company_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
     telegram: faker.datatype.boolean(),
     cabinet: faker.datatype.boolean(),
     email: faker.datatype.boolean(),
@@ -13272,6 +13279,8 @@ export const getRevokeQuoteClientLinkResponseQuoteChannelsMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    company_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
     telegram: faker.datatype.boolean(),
     cabinet: faker.datatype.boolean(),
     email: faker.datatype.boolean(),
@@ -13660,6 +13669,8 @@ export const getRecordQuoteClientDecisionResponseQuoteChannelsMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    company_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
     telegram: faker.datatype.boolean(),
     cabinet: faker.datatype.boolean(),
     email: faker.datatype.boolean(),
@@ -30347,6 +30358,14 @@ export const getGetCalcSheetResponseMock = (
       null,
     ]),
     cost: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"), null]),
+    allocated_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
+    full_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
     client_price: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     price_mode: faker.helpers.arrayElement([
       faker.helpers.arrayElement(["margin", "manual", "legacy"] as const),
@@ -30729,6 +30748,14 @@ export const getStartCalcResponseMock = (
       null,
     ]),
     cost: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"), null]),
+    allocated_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
+    full_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
     client_price: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     price_mode: faker.helpers.arrayElement([
       faker.helpers.arrayElement(["margin", "manual", "legacy"] as const),
@@ -31111,6 +31138,14 @@ export const getAddCalcLinesResponseMock = (
       null,
     ]),
     cost: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"), null]),
+    allocated_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
+    full_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
     client_price: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     price_mode: faker.helpers.arrayElement([
       faker.helpers.arrayElement(["margin", "manual", "legacy"] as const),
@@ -31496,6 +31531,14 @@ export const getUpdateCalcLineResponseMock = (
       null,
     ]),
     cost: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"), null]),
+    allocated_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
+    full_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
     client_price: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     price_mode: faker.helpers.arrayElement([
       faker.helpers.arrayElement(["margin", "manual", "legacy"] as const),
@@ -31881,6 +31924,14 @@ export const getDeleteCalcLineResponseMock = (
       null,
     ]),
     cost: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"), null]),
+    allocated_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
+    full_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
     client_price: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     price_mode: faker.helpers.arrayElement([
       faker.helpers.arrayElement(["margin", "manual", "legacy"] as const),
@@ -32263,6 +32314,14 @@ export const getSignCalcLineResponseMock = (
       null,
     ]),
     cost: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"), null]),
+    allocated_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
+    full_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
     client_price: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     price_mode: faker.helpers.arrayElement([
       faker.helpers.arrayElement(["margin", "manual", "legacy"] as const),
@@ -32648,6 +32707,14 @@ export const getUpdateCalcTermsResponseMock = (
       null,
     ]),
     cost: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"), null]),
+    allocated_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
+    full_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
     client_price: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     price_mode: faker.helpers.arrayElement([
       faker.helpers.arrayElement(["margin", "manual", "legacy"] as const),
@@ -33030,6 +33097,14 @@ export const getMarkCalcReadyResponseMock = (
       null,
     ]),
     cost: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"), null]),
+    allocated_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
+    full_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
     client_price: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     price_mode: faker.helpers.arrayElement([
       faker.helpers.arrayElement(["margin", "manual", "legacy"] as const),
@@ -33415,6 +33490,14 @@ export const getNewCalcQuoteVersionResponseMock = (
       null,
     ]),
     cost: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"), null]),
+    allocated_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
+    full_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
     client_price: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     price_mode: faker.helpers.arrayElement([
       faker.helpers.arrayElement(["margin", "manual", "legacy"] as const),
@@ -33803,6 +33886,14 @@ export const getLoseCalcRequestResponseMock = (
       null,
     ]),
     cost: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"), null]),
+    allocated_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
+    full_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
     client_price: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     price_mode: faker.helpers.arrayElement([
       faker.helpers.arrayElement(["margin", "manual", "legacy"] as const),
@@ -34315,6 +34406,14 @@ export const getCopyCalcLinesResponseMock = (
           null,
         ]),
         cost: faker.helpers.arrayElement([
+          faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+          null,
+        ]),
+        allocated_cost: faker.helpers.arrayElement([
+          faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+          null,
+        ]),
+        full_cost: faker.helpers.arrayElement([
           faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
           null,
         ]),
@@ -35119,6 +35218,14 @@ export const getReserveCalcLineResponseMock = (
       null,
     ]),
     cost: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"), null]),
+    allocated_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
+    full_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
     client_price: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     price_mode: faker.helpers.arrayElement([
       faker.helpers.arrayElement(["margin", "manual", "legacy"] as const),
@@ -35510,6 +35617,14 @@ export const getReleaseCalcLineReservationResponseMock = (
       null,
     ]),
     cost: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"), null]),
+    allocated_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
+    full_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
     client_price: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     price_mode: faker.helpers.arrayElement([
       faker.helpers.arrayElement(["margin", "manual", "legacy"] as const),
@@ -36170,6 +36285,7 @@ export const getCreateSupplierOrderResponseMock = (
     ]),
     tracking: faker.helpers.arrayElement(Object.values(TrackingClass)),
     requires_doc: faker.datatype.boolean(),
+    needs_partner_name: faker.datatype.boolean(),
   })),
   receipts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
@@ -36448,6 +36564,7 @@ export const getCreateSupplierOrderFromRequestResponseMock = (
     ]),
     tracking: faker.helpers.arrayElement(Object.values(TrackingClass)),
     requires_doc: faker.datatype.boolean(),
+    needs_partner_name: faker.datatype.boolean(),
   })),
   receipts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
@@ -36723,6 +36840,7 @@ export const getGetSupplierOrderResponseMock = (
     ]),
     tracking: faker.helpers.arrayElement(Object.values(TrackingClass)),
     requires_doc: faker.datatype.boolean(),
+    needs_partner_name: faker.datatype.boolean(),
   })),
   receipts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
@@ -36995,6 +37113,7 @@ export const getUpdateSupplierOrderResponseMock = (
     ]),
     tracking: faker.helpers.arrayElement(Object.values(TrackingClass)),
     requires_doc: faker.datatype.boolean(),
+    needs_partner_name: faker.datatype.boolean(),
   })),
   receipts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
@@ -37270,6 +37389,7 @@ export const getSendSupplierOrderResponseMock = (
     ]),
     tracking: faker.helpers.arrayElement(Object.values(TrackingClass)),
     requires_doc: faker.datatype.boolean(),
+    needs_partner_name: faker.datatype.boolean(),
   })),
   receipts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
@@ -37603,6 +37723,7 @@ export const getConfirmSupplierOrderResponseMock = (
     ]),
     tracking: faker.helpers.arrayElement(Object.values(TrackingClass)),
     requires_doc: faker.datatype.boolean(),
+    needs_partner_name: faker.datatype.boolean(),
   })),
   receipts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
@@ -37878,6 +37999,7 @@ export const getCancelSupplierOrderResponseMock = (
     ]),
     tracking: faker.helpers.arrayElement(Object.values(TrackingClass)),
     requires_doc: faker.datatype.boolean(),
+    needs_partner_name: faker.datatype.boolean(),
   })),
   receipts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
@@ -38195,6 +38317,7 @@ export const getReceiveSupplierOrderResponseMock = (
     ]),
     tracking: faker.helpers.arrayElement(Object.values(TrackingClass)),
     requires_doc: faker.datatype.boolean(),
+    needs_partner_name: faker.datatype.boolean(),
   })),
   receipts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
@@ -42593,6 +42716,19 @@ export const getDeleteCounterpartyLogoResponseMock = (
     { ...getDeleteCounterpartyLogoResponseCounterpartyContractTermMock() },
     null,
   ]),
+  ...overrideResponse,
+});
+
+export const getEditCounterpartyContactResponseMock = (
+  overrideResponse: Partial<Extract<ContactEdited, object>> = {},
+): ContactEdited => ({
+  id: faker.helpers.fromRegExp("^[0-9]+$"),
+  position: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  has_email: faker.datatype.boolean(),
+  has_phone: faker.datatype.boolean(),
   ...overrideResponse,
 });
 
@@ -58967,6 +59103,30 @@ export const getDeleteCounterpartyLogoMockHandler = (
   );
 };
 
+export const getEditCounterpartyContactMockHandler = (
+  overrideResponse?:
+    | ContactEdited
+    | ((
+        info: Parameters<Parameters<typeof http.patch>[1]>[0],
+      ) => Promise<ContactEdited> | ContactEdited),
+  options?: RequestHandlerOptions,
+) => {
+  return http.patch(
+    "*/people/contacts/:id",
+    async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getEditCounterpartyContactResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getSetContactCabinetRightMockHandler = (
   overrideResponse?:
     | ContactRight
@@ -60987,6 +61147,7 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getGetCounterpartyLogoMockHandler(),
   getUploadCounterpartyLogoMockHandler(),
   getDeleteCounterpartyLogoMockHandler(),
+  getEditCounterpartyContactMockHandler(),
   getSetContactCabinetRightMockHandler(),
   getGetContactPhotoMockHandler(),
   getUploadContactPhotoMockHandler(),

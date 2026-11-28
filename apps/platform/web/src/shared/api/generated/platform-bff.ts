@@ -127,6 +127,9 @@ import type {
   CompanyItemRef,
   CompanyProfile,
   CompanyProfileUpdate,
+  ContactConflictResponse,
+  ContactEditIn,
+  ContactEdited,
   ContactPhoto,
   ContactRight,
   ContactRightIn,
@@ -64432,6 +64435,138 @@ export const useDeleteCounterpartyLogo = <
   TContext
 > => {
   return useMutation(getDeleteCounterpartyLogoMutationOptions(options), queryClient);
+};
+
+export const getEditCounterpartyContactUrl = (id: CompanyItemRef) => {
+  return `/api/v1/people/contacts/${id}`;
+};
+
+/**
+ * КОНТ-1. Правка контакта клиентской компании в её карточке; приходят только изменённые поля, пустая строка очищает поле. Право — как на реквизиты (`crm.clients` или `erp.stock` — полный доступ; в ERP `deal.manage` или `supply.manage`). Контакт, пришедший из CRM, правится в CRM, остальные — в ERP; журнал ведёт владелец контакта, значений в журнале и в ответе нет. Адрес уже у другого контакта компании — 409 `CONFLICT` (`details.reason = contact_exists`), неверный формат — 422 (`details.reason = invalid_email`). Из CRM изменение приходит в ERP по шине с небольшой задержкой.
+ * @summary Контакт клиента: e-mail, телефон, должность
+ */
+export const editCounterpartyContact = async (
+  id: CompanyItemRef,
+  contactEditIn: ContactEditIn,
+  options?: Parameters<typeof http>[1],
+): Promise<ContactEdited> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<ContactEdited>(getEditCounterpartyContactUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(contactEditIn),
+  });
+};
+
+export const getEditCounterpartyContactMutationKey = () => ["editCounterpartyContact"] as const;
+
+export const getEditCounterpartyContactMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ContactConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof editCounterpartyContact>>,
+    TError,
+    EditCounterpartyContactMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof editCounterpartyContact>>,
+  TError,
+  EditCounterpartyContactMutationVariables,
+  TContext
+> => {
+  const mutationKey = getEditCounterpartyContactMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof editCounterpartyContact>>,
+    EditCounterpartyContactMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return editCounterpartyContact(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type EditCounterpartyContactMutationResult = NonNullable<
+  Awaited<ReturnType<typeof editCounterpartyContact>>
+>;
+export type EditCounterpartyContactMutationBody = ContactEditIn;
+export type EditCounterpartyContactMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ContactConflictResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type EditCounterpartyContactMutationVariables = { id: CompanyItemRef; data: ContactEditIn };
+
+/**
+ * @summary Контакт клиента: e-mail, телефон, должность
+ */
+export const useEditCounterpartyContact = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ContactConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof editCounterpartyContact>>,
+      TError,
+      EditCounterpartyContactMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof editCounterpartyContact>>,
+  TError,
+  EditCounterpartyContactMutationVariables,
+  TContext
+> => {
+  return useMutation(getEditCounterpartyContactMutationOptions(options), queryClient);
 };
 
 export const getSetContactCabinetRightUrl = (id: CompanyItemRef) => {

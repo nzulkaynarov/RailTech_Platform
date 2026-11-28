@@ -15,6 +15,7 @@ from django.db import transaction
 from core.currency import BASE_CURRENCY, line_amount
 from crm.models import Quote, QuoteItem, QuoteItemHistory
 
+from . import costs
 from ._shared import _quote_owner_company_id
 
 #: Предел сумм строки КП: поля `max_digits=14, decimal_places=2` вмещают значения меньше 10¹².
@@ -159,7 +160,8 @@ class QuoteCalculationService:
         Calculates Landed Cost and Final Price for a single item.
         Formula:
           1. landed_cost (UZS) = (base + customs duty) × FX-rate   — F3.8 + multi-currency
-          2. final_price = landed_cost * (1 + margin%) * (1 − discount%)
+          2. final_price = full_cost * (1 + margin%) * (1 − discount%), full_cost = landed_cost + allocated_cost
+             (РАСЧ-3 (2): расходы «в цене» делит `costs.allocate_in_price_costs` в `recalculate_quote`)
 
         Multi-currency: the per-line base price (frozen_base_price) is denominated in the
         line's cost currency (item.frozen_currency, e.g. USD/EUR/RUB). `rate` is that
@@ -182,6 +184,7 @@ class QuoteCalculationService:
             item.logistics_cost = Decimal("0")
             item.customs_duty = Decimal("0")
             item.landed_cost = Decimal("0")
+            item.allocated_cost = item.allocated_selling_cost = Decimal("0")
             item.final_price_excl_vat = Decimal("0")
             if commit:
                 item.save(update_fields=["landed_cost", "final_price_excl_vat", "logistics_cost", "customs_duty"])
@@ -221,7 +224,7 @@ class QuoteCalculationService:
             if rates_are_live(item.quote):
                 policy = policy or resolve_price_policy(item.quote)
                 item.final_price_excl_vat = margin_price(
-                    item.landed_cost,
+                    item.full_cost,
                     line_target_margin(item, policy),
                     item.discount_percent,
                     policy.rounding_step,
@@ -231,7 +234,7 @@ class QuoteCalculationService:
             effective_margin = resolve_effective_margin(item, margin_percent)
             margin_mult = Decimal("1") + (effective_margin / Decimal("100"))
             discount_mult = Decimal("1") - (item.discount_percent / Decimal("100"))
-            item.final_price_excl_vat = (item.landed_cost * margin_mult * discount_mult).quantize(
+            item.final_price_excl_vat = (item.full_cost * margin_mult * discount_mult).quantize(
                 Decimal("0.01"), rounding=ROUND_HALF_UP
             )
 
@@ -302,7 +305,8 @@ class QuoteCalculationService:
         #    and per-currency rate once so the Incoterm flag-gating + FX conversion run
         #    without an N+1 on item.quote / rate lookup (M1/M2).
         overflow: list[int] = []
-        for item in items:
+
+        def price_line(item):
             line_code = (item.frozen_currency.code if item.frozen_currency_id else BASE_CURRENCY).upper()
             before = (item.landed_cost, item.final_price_excl_vat, item.logistics_cost, item.customs_duty)
             cls.calculate_item_prices(
@@ -313,12 +317,31 @@ class QuoteCalculationService:
                 rate=rate_map.get(line_code, Decimal("1")),
                 policy=policy,
             )
-            if not (_fits(item.landed_cost) and _fits(item.final_price_excl_vat)):
+            if not (_fits(item.landed_cost) and _fits(item.full_cost) and _fits(item.final_price_excl_vat)):
                 # Сумма строки после пересчёта по курсу не влезает в поле (≥ 10¹²): строку не пишем — иначе падает
                 # пересчёт всего КП и с ним любая правка, даже исправление валюты (прод, ЗВ-2026-002). Кто
                 # отправляет КП дальше, видит строку в `amount_overflow_ids` и отказывает понятно.
                 item.landed_cost, item.final_price_excl_vat, item.logistics_cost, item.customs_duty = before
-                overflow.append(item.pk)
+                if item.pk not in overflow:
+                    overflow.append(item.pk)
+
+        for item in items:
+            price_line(item)
+
+        # 1a. РАСЧ-3 (2): расходы «в цене» делятся по строкам от уже посчитанной себестоимости; у изменившихся строк
+        #     цена пересчитывается от полной себестоимости (та же точка, тот же заслон по отправке).
+        in_price = costs.allocate_in_price_costs(quote, items, rate_map)
+        for item in items:
+            allocated = in_price.unit.get(item.pk, Decimal("0"))
+            selling = in_price.selling_unit.get(item.pk, Decimal("0"))
+            if (allocated, selling) != (item.allocated_cost, item.allocated_selling_cost):
+                item.allocated_cost, item.allocated_selling_cost = allocated, selling
+                price_line(item)
+        for charge in quote.charges.all():
+            applied = in_price.applied.get(charge.pk, "")
+            if applied != charge.allocation_applied:
+                charge.allocation_applied = applied
+                charge.save(update_fields=["allocation_applied"], skip_recalculate=True)
 
         # 1b. Effective КП lead time = override or max(line lead times). Computed here off
         #     the already-fetched items (no extra query); the override on the КП is NEVER
@@ -327,7 +350,17 @@ class QuoteCalculationService:
         quote.effective_lead_time_cached = effective_quote_lead_time(quote, items)
 
         # 2. Bulk update items to minimize DB hits
-        QuoteItem.objects.bulk_update(items, ["landed_cost", "final_price_excl_vat", "logistics_cost", "customs_duty"])
+        QuoteItem.objects.bulk_update(
+            items,
+            [
+                "landed_cost",
+                "final_price_excl_vat",
+                "logistics_cost",
+                "customs_duty",
+                "allocated_cost",
+                "allocated_selling_cost",
+            ],
+        )
 
         # 2b. Record audit trail snapshots for changed items.
         #     DT1: пишем ЭФФЕКТИВНУЮ маржу — тот процент, который движок реально применил к
@@ -377,7 +410,7 @@ class QuoteCalculationService:
         # от квантованной базы (no sub-копеечный дрейф). KP-03: пошаговый max(running, 0) держит
         # tax_exclusive ≥ 0 И не даёт нижестоящему % считаться от отрицательной базы.
         running = quote.subtotal_excl_vat
-        for charge in quote.charges.all():  # Meta.ordering = [sort_order, id]
+        for charge in quote.charges.filter(placement="line"):  # Meta.ordering = [sort_order, id]
             base_before = running
             signed = charge.resolve_signed(base_before).quantize(penny, rounding=ROUND_HALF_UP)
             running = max(running + signed, Decimal("0"))
@@ -431,8 +464,14 @@ def compute_quote_economics(quote) -> dict:
     # COGS / margin / the FX-missing guard. SECTION/NOTE carry no cost; an optional line is quoted
     # outside the totals, so its (real) cost must not drag the seller's margin governance.
     items = list(quote.items.select_related("frozen_currency").billable())
-    total_landed_cost = sum((it.landed_cost * it.quantity for it in items), Decimal("0")).quantize(
-        Decimal("0.01"), rounding=ROUND_HALF_UP
+    # РАСЧ-3 (2): себестоимость товаров — полная (закупка с пошлиной + расходы «в цене» импорта); расходы «в цене»
+    # реализации идут в расходы реализации, каждый расход учтён один раз.
+    penny = Decimal("0.01")
+    total_landed_cost = sum(
+        ((it.full_cost - it.allocated_selling_cost) * it.quantity for it in items), Decimal("0")
+    ).quantize(penny, rounding=ROUND_HALF_UP)
+    in_price_selling_cost = sum((it.allocated_selling_cost * it.quantity for it in items), Decimal("0")).quantize(
+        penny, rounding=ROUND_HALF_UP
     )
     subtotal = quote.subtotal_excl_vat or Decimal("0")
     charges_total = quote.charges_total or Decimal("0")
@@ -453,7 +492,7 @@ def compute_quote_economics(quote) -> dict:
     # amount (resolved_amount) as pass-through (billed = cost → nets to zero in operating profit).
     # Deductions (discounts) are a revenue reduction, not a cost → skipped.
     charge_cost_total = Decimal("0")
-    for charge in quote.charges.all():
+    for charge in quote.charges.filter(placement="line"):
         if charge.is_deduction:
             continue
         if charge.cost_amount is not None:
@@ -461,7 +500,8 @@ def compute_quote_economics(quote) -> dict:
         elif charge.resolved_amount is not None:
             charge_cost_total += charge.resolved_amount
     charge_cost_total = charge_cost_total.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    operating_profit = tax_exclusive - total_landed_cost - charge_cost_total
+    selling_expenses = charge_cost_total + in_price_selling_cost
+    operating_profit = tax_exclusive - total_landed_cost - selling_expenses
 
     # Seller company's margin governance thresholds (gross-margin-on-price). Fall back to the
     # model defaults when the КП has no resolvable owner / settings yet.
@@ -478,12 +518,14 @@ def compute_quote_economics(quote) -> dict:
         "gross_margin_percent": gross_margin_pct.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP),
         "markup_percent": markup_pct.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP),
         "charge_cost_total": charge_cost_total,
+        "in_price_selling_cost": in_price_selling_cost,
+        "selling_expenses": selling_expenses.quantize(penny, rounding=ROUND_HALF_UP),
         "operating_profit": operating_profit.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP),
         # KP-02: a real loss is operating_profit < 0 — i.e. the buyer's tax-exclusive price does
         # not cover landed cost PLUS the seller's real cost of the charges. The old lines-only
         # test (tax_exclusive < total_landed_cost) was masked by any buyer-billed +charge (the
         # charge revenue inflated tax_exclusive) → a loss-making КП slipped past the G1 gate.
-        "below_cost": tax_exclusive < (total_landed_cost + charge_cost_total),
+        "below_cost": tax_exclusive < (total_landed_cost + selling_expenses),
         "below_floor": subtotal > 0 and gross_margin_pct < min_margin,
         "min_margin_percent": min_margin,
         "target_margin_percent": target_margin,

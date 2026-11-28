@@ -828,13 +828,15 @@ def test_unavailable_channels_are_reported_to_the_request_manager(world):
 
 def test_quote_api_gives_channel_availability_by_the_clients_real_contact(world):
     """Панель одобрения берёт доступность из ERP: контакт сделки с Telegram, без e-mail и без кабинета."""
-    _contact(world, telegram=700200, email="")
+    contact = _contact(world, telegram=700200, email="")
     quote = _submitted(world)
 
     body = _api(world["calc"]).get(f"/api/v1/crm/quotes/{quote.pk}/").json()
 
     assert body["channel_availability"] == {
         "contact_name": "Бахтиёр Каримов",
+        "company_id": world["client"].pk,
+        "contact_id": contact.pk,
         "channels": [
             {"channel": "telegram", "available": True, "reason": None},
             {"channel": "cabinet", "available": False, "reason": "CABINET_NOT_INVITED"},

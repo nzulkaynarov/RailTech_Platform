@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.129.0
+  version: 0.130.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
@@ -16279,6 +16279,41 @@ paths:
           $ref: '#/components/responses/NotFound'
         '503':
           $ref: '#/components/responses/BackendUnavailable'
+  /people/contacts/{id}:
+    patch:
+      tags: [chats]
+      operationId: editCounterpartyContact
+      summary: 'Контакт клиента: e-mail, телефон, должность'
+      description: >-
+        КОНТ-1. Правка контакта клиентской компании в её карточке; приходят только изменённые поля, пустая строка очищает поле. Право — как на реквизиты (`crm.clients` или `erp.stock` — полный доступ; в ERP `deal.manage` или `supply.manage`). Контакт, пришедший из CRM, правится в CRM, остальные — в ERP; журнал ведёт владелец контакта, значений в журнале и в ответе нет. Адрес уже у другого контакта компании — 409 `CONFLICT` (`details.reason = contact_exists`), неверный формат — 422 (`details.reason = invalid_email`). Из CRM изменение приходит в ERP по шине с небольшой задержкой.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/CompanyItemRef'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactEditIn'
+      responses:
+        '200':
+          description: Контакт сохранён
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactEdited'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ContactConflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
   /people/contacts/{id}/cabinet-right:
     patch:
       tags: [chats]
@@ -18792,6 +18827,13 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
 
+    ContactConflict:
+      description: >-
+        409 `CONFLICT` — адрес уже у другого контакта компании: `details.reason` = `contact_exists`, `details.fields` = `[email]`
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
     CatalogConflict:
       description: >-
         409 `CONFLICT` — номенклатура и поставщики (CAT-1): `details.reason` — `supplier_exists` (такой ИНН или рег. номер уже
@@ -22318,6 +22360,22 @@ components:
       required: [can_act]
       properties:
         can_act: {type: boolean}
+    ContactEditIn:
+      type: object
+      additionalProperties: false
+      properties:
+        email: {type: string, maxLength: 254}
+        phone: {type: string, maxLength: 50}
+        position: {type: string, maxLength: 255}
+    ContactEdited:
+      type: object
+      additionalProperties: false
+      required: [id, position, has_email, has_phone]
+      properties:
+        id: {type: string, pattern: '^[0-9]+$'}
+        position: {type: [string, 'null']}
+        has_email: {type: boolean}
+        has_phone: {type: boolean}
     ContactRight:
       type: object
       additionalProperties: false
@@ -24103,9 +24161,11 @@ components:
       required: [contact_name, telegram, cabinet, email, reasons]
       description: >-
         Доступность каналов отправки по фактическим контактам клиента — ERP `channel_availability` (те же проверки, что у
-        автоотправки ERP-11, D17G-2) и CRM «почта настроена»; адреса и идентификаторы наружу не отдаются
+        автоотправки ERP-11, D17G-2) и CRM «почта настроена»; адреса почты и телефоны наружу не отдаются
       properties:
         contact_name: {type: [string, 'null'], description: Кому уйдёт КП — контакт заявки или основной контакт клиента}
+        company_id: {type: [integer, 'null'], description: 'КОНТ-1. Компания клиента — адрес карточки, где добавить e-mail контакту'}
+        contact_id: {type: [integer, 'null'], description: 'КОНТ-1. Контакт, которому уйдёт КП, если он есть — карточка открывает его правку'}
         telegram: {type: boolean, description: Контакт подключён к боту и клиент известен CRM}
         cabinet: {type: boolean, description: Клиент уже входил в кабинет или ему доставлено приглашение — письмо ушло и не стоит в очереди}
         email: {type: boolean, description: У контакта есть e-mail и почта настроена}
@@ -30251,6 +30311,16 @@ components:
           oneOf:
             - {$ref: '#/components/schemas/DecimalString'}
             - {type: 'null'}
+        allocated_cost:
+          description: Расходы «в цене» на единицу, сум (РАСЧ-3 (2)) — как `cost`
+          oneOf:
+            - {$ref: '#/components/schemas/DecimalString'}
+            - {type: 'null'}
+        full_cost:
+          description: Полная себестоимость единицы, сум = `cost` + `allocated_cost`; от неё считается цена — как `cost`
+          oneOf:
+            - {$ref: '#/components/schemas/DecimalString'}
+            - {type: 'null'}
         client_price:
           $ref: '#/components/schemas/DecimalString'
           description: Клиенту за единицу, сум, без НДС
@@ -30922,7 +30992,7 @@ components:
     SupplierOrderLine:
       type: object
       additionalProperties: false
-      required: [id, position, product_id, item, name, article, unit, quantity, received_quantity, unit_price, line_total, request, line_id, offer, tracking, requires_doc]
+      required: [id, position, product_id, item, name, article, unit, quantity, received_quantity, unit_price, line_total, request, line_id, offer, tracking, requires_doc, needs_partner_name]
       properties:
         id: {type: string, pattern: '^[0-9]+$'}
         position: {type: integer, minimum: 1}
@@ -30956,6 +31026,7 @@ components:
             - {type: 'null'}
         tracking: {$ref: '#/components/schemas/TrackingClass'}
         requires_doc: {type: boolean, description: 'Категория требует документ соответствия на приёмке'}
+        needs_partner_name: {type: boolean, description: 'Название строки — слова клиента: чтобы отправить заказ, его назвать для партнёра (`name` — подсказка)'}
 
     SupplierOrderLineOffer:
       type: object
@@ -31190,6 +31261,13 @@ components:
       additionalProperties: false
       properties:
         to_email: {type: string, format: email, description: 'Адрес письма, если у поставщика почты нет или нужен другой'}
+        partner_names:
+          type: array
+          maxItems: 200
+          items: {$ref: '#/components/schemas/PartnerNameIn'}
+          description: >-
+            Названия для партнёра строк заказа (`line_id` — строка заказа), чьё название взято из слов клиента;
+            строка без названия не уходит (409 `PARTNER_NAME_REQUIRED`)
 
     SupplierOrderConfirmIn:
       type: object

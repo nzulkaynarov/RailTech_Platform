@@ -32,6 +32,19 @@ tr > td.pf-col-num {
   white-space: nowrap;
 }
 
+/* Окно по центру (`Dialog`): заголовок не заходит под крестик (переносится), а длинное содержимое прокручивает тело окна —
+   подвал с кнопками остаётся на виду. 300px — шапка, подвал и отступы окна. */
+.pf-dialog-header.ant-modal-header {
+  padding-inline-end: 32px;
+}
+.pf-dialog-body.ant-modal-body {
+  max-height: max(160px, calc(100dvh - 300px));
+  overflow-y: auto;
+  /* рамка фокуса и ошибки полей на краю не обрезается */
+  margin-inline: -4px;
+  padding-inline: 4px;
+}
+
 .pf-hint {
   color: var(--rt-color-text-tertiary);
   font-size: 12px;

@@ -248,6 +248,15 @@ class CalcLineSerializer(serializers.Serializer):
     crew_rate = serializers.DecimalField(max_digits=14, decimal_places=2, allow_null=True)
     crew_days = serializers.DecimalField(max_digits=6, decimal_places=1, allow_null=True)
     cost = serializers.DecimalField(max_digits=14, decimal_places=2, allow_null=True)
+    allocated_cost = serializers.DecimalField(
+        max_digits=14, decimal_places=2, allow_null=True, help_text="Расходы «в цене» на единицу (РАСЧ-3 (2))."
+    )
+    full_cost = serializers.DecimalField(
+        max_digits=14,
+        decimal_places=2,
+        allow_null=True,
+        help_text="Полная себестоимость единицы = cost + allocated_cost.",
+    )
     client_price = serializers.DecimalField(max_digits=14, decimal_places=2)
     price_mode = serializers.ChoiceField(
         choices=("margin", "manual", "legacy"),

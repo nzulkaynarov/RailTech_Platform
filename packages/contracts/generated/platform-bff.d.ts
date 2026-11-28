@@ -8995,6 +8995,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/people/contacts/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Контакт клиента: e-mail, телефон, должность
+     * @description КОНТ-1. Правка контакта клиентской компании в её карточке; приходят только изменённые поля, пустая строка очищает поле. Право — как на реквизиты (`crm.clients` или `erp.stock` — полный доступ; в ERP `deal.manage` или `supply.manage`). Контакт, пришедший из CRM, правится в CRM, остальные — в ERP; журнал ведёт владелец контакта, значений в журнале и в ответе нет. Адрес уже у другого контакта компании — 409 `CONFLICT` (`details.reason = contact_exists`), неверный формат — 422 (`details.reason = invalid_email`). Из CRM изменение приходит в ERP по шине с небольшой задержкой.
+     */
+    patch: operations["editCounterpartyContact"];
+    trace?: never;
+  };
   "/people/contacts/{id}/cabinet-right": {
     parameters: {
       query?: never;
@@ -12312,6 +12332,17 @@ export interface components {
     ContactRightIn: {
       can_act: boolean;
     };
+    ContactEditIn: {
+      email?: string;
+      phone?: string;
+      position?: string;
+    };
+    ContactEdited: {
+      id: string;
+      position: string | null;
+      has_email: boolean;
+      has_phone: boolean;
+    };
     ContactRight: {
       id: string;
       can_act: boolean;
@@ -13626,10 +13657,14 @@ export interface components {
       /** @description Значение для показа (`17.6 % ≥ 15 %`); строка `margin` — только с группой `cost_margin`, иначе поле не передаётся */
       value?: string | null;
     };
-    /** @description Доступность каналов отправки по фактическим контактам клиента — ERP `channel_availability` (те же проверки, что у автоотправки ERP-11, D17G-2) и CRM «почта настроена»; адреса и идентификаторы наружу не отдаются */
+    /** @description Доступность каналов отправки по фактическим контактам клиента — ERP `channel_availability` (те же проверки, что у автоотправки ERP-11, D17G-2) и CRM «почта настроена»; адреса почты и телефоны наружу не отдаются */
     QuoteChannels: {
       /** @description Кому уйдёт КП — контакт заявки или основной контакт клиента */
       contact_name: string | null;
+      /** @description КОНТ-1. Компания клиента — адрес карточки, где добавить e-mail контакту */
+      company_id?: number | null;
+      /** @description КОНТ-1. Контакт, которому уйдёт КП, если он есть — карточка открывает его правку */
+      contact_id?: number | null;
       /** @description Контакт подключён к боту и клиент известен CRM */
       telegram: boolean;
       /** @description Клиент уже входил в кабинет или ему доставлено приглашение — письмо ушло и не стоит в очереди */
@@ -17752,6 +17787,10 @@ export interface components {
       crew_days: components["schemas"]["DecimalString"] | null;
       /** @description Себестоимость за единицу, сум (закупка с пошлиной по курсу) — `cost_margin` или держателю зоны строки */
       cost?: components["schemas"]["DecimalString"] | null;
+      /** @description Расходы «в цене» на единицу, сум (РАСЧ-3 (2)) — как `cost` */
+      allocated_cost?: components["schemas"]["DecimalString"] | null;
+      /** @description Полная себестоимость единицы, сум = `cost` + `allocated_cost`; от неё считается цена — как `cost` */
+      full_cost?: components["schemas"]["DecimalString"] | null;
       /** @description Клиенту за единицу, сум, без НДС */
       client_price: components["schemas"]["DecimalString"];
       /**
@@ -18252,6 +18291,8 @@ export interface components {
       tracking: components["schemas"]["TrackingClass"];
       /** @description Категория требует документ соответствия на приёмке */
       requires_doc: boolean;
+      /** @description Название строки — слова клиента: чтобы отправить заказ, его назвать для партнёра (`name` — подсказка) */
+      needs_partner_name: boolean;
     };
     SupplierOrderLineOffer: {
       /**
@@ -18455,6 +18496,8 @@ export interface components {
        * @description Адрес письма, если у поставщика почты нет или нужен другой
        */
       to_email?: string;
+      /** @description Названия для партнёра строк заказа (`line_id` — строка заказа), чьё название взято из слов клиента; строка без названия не уходит (409 `PARTNER_NAME_REQUIRED`) */
+      partner_names?: components["schemas"]["PartnerNameIn"][];
     };
     SupplierOrderConfirmIn: {
       /**
@@ -21108,6 +21151,15 @@ export interface components {
     };
     /** @description 409 `CONFLICT` — расчёт не в том состоянии для действия: `details.reason` — код ERP в нижнем регистре (`visas_missing` и `details.missing`, `deal_not_in_calculation`, `quote_not_draft`, `calc_not_started`, `line_incomplete`, `purchase_required`, `no_lines`, `quote_below_cost`, `fx_rate_missing`, `request_not_closable`, `reason_not_allowed_after_quote`, `quote_client_required`, `request_text_empty`, `ai_disabled`) */
     CalcConflict: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/json": components["schemas"]["Error"];
+      };
+    };
+    /** @description 409 `CONFLICT` — адрес уже у другого контакта компании: `details.reason` = `contact_exists`, `details.fields` = `[email]` */
+    ContactConflict: {
       headers: {
         [name: string]: unknown;
       };
@@ -37319,6 +37371,41 @@ export interface operations {
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  editCounterpartyContact: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        id: components["schemas"]["CompanyItemRef"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ContactEditIn"];
+      };
+    };
+    responses: {
+      /** @description Контакт сохранён */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ContactEdited"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ContactConflict"];
+      422: components["responses"]["ValidationFailed"];
       503: components["responses"]["BackendUnavailable"];
     };
   };

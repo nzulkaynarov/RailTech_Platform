@@ -38,7 +38,7 @@ class QuoteEconomicsSerializer(serializers.Serializer):
     which let the backend and the SPA drift silently — the below-floor gate reads
     ``below_floor`` / ``below_cost`` / ``min_margin_percent`` off a hand-written local type.
 
-    The service has exactly ONE unconditional ``return`` with these 11 keys, so every field is
+    The service has exactly ONE unconditional ``return`` with these 13 keys, so every field is
     always present — none is ``required=False``. The OBJECT itself is nullable: the serializer
     returns ``None`` when the view did not ask for economics (``include_economics``) or when the
     viewer lacks ``quote.view_cost_margin`` (``_can_see_costs``). Keep this in sync with
@@ -52,8 +52,12 @@ class QuoteEconomicsSerializer(serializers.Serializer):
     gross_margin_percent = serializers.CharField(help_text="Валовая маржа НА ЦЕНЕ (прибыль/цена), 1 знак.")
     markup_percent = serializers.CharField(help_text="Наценка на себестоимость (справочно), 1 знак.")
     charge_cost_total = serializers.CharField(help_text="Реальная себестоимость статей затрат для продавца.")
+    in_price_selling_cost = serializers.CharField(help_text="Расходы реализации «в цене» (РАСЧ-3 (2)), всего по КП.")
+    selling_expenses = serializers.CharField(
+        help_text="Расходы реализации: реальная себестоимость статей-строк + расходы реализации «в цене»."
+    )
     operating_profit = serializers.CharField(
-        help_text="tax_exclusive − total_landed_cost − charge_cost_total (реальный операционный результат)."
+        help_text="tax_exclusive − total_landed_cost − selling_expenses (реальный операционный результат)."
     )
     below_cost = serializers.BooleanField(help_text="Жёсткий стоп: цена не покрывает себестоимость + статьи.")
     below_floor = serializers.BooleanField(help_text="Маржа ниже порога компании → путь предупреждение+согласование.")
@@ -83,6 +87,12 @@ class QuoteChannelAvailabilitySerializer(serializers.Serializer):
     """Доступность каналов отправки КП по фактическим контактам клиента (D17G-2)."""
 
     contact_name = serializers.CharField(allow_null=True, help_text="Кому уйдёт КП: контакт сделки или клиента")
+    company_id = serializers.IntegerField(
+        allow_null=True, help_text="Компания клиента: куда вести «добавьте e-mail» (КОНТ-1)"
+    )
+    contact_id = serializers.IntegerField(
+        allow_null=True, help_text="Контакт, которому уйдёт КП, если он есть (КОНТ-1)"
+    )
     channels = QuoteChannelStateSerializer(many=True)
 
 

@@ -68,7 +68,7 @@
     "order_incomplete": "Narx yoki kutilgan sana yöq: «Özgartiriş»da kiriting.",
     "nothing_to_price": "Barça qatorlarda narx bor.",
     "lines_required": "Kamida bitta qator qöşing.",
-    "partner_name_required": "Qator nomi mijoz sözlaridan olingan. Kartani katalogda eʼlon qiling.",
+    "partner_name_required": "Qatorlarni hamkorga qanday ataşni yozing.",
     "supplier_required": "Hamkorni tanlang.",
     "bad_currency": "Bunday valyuta yöq.",
     "deal_not_found": "Bunday raqamli ariza yöq.",
@@ -286,6 +286,12 @@
       "emailKnown": "Manzil hamkor kartoçkasidan; boşqasini kiritiş mumkin.",
       "emailMissing": "Hamkorda poçta yöq: xat uçun manzil kiriting.",
       "submit": "Xatni yuboriş",
+      "names": "Hamkorga qanday ataş",
+      "clientWords": "Sörovda: «{{name}}»",
+      "fill": "Qöyiş",
+      "fillAll": "Hammasini qöyiş",
+      "fillOf": "{{n}}-qatorga qöyiş",
+      "nameOf": "Hamkorga qanday ataş, {{n}}-qator",
       "reason": "Hamkorning manzilini kiriting — usiz xat ketmaydi."
     },
     "confirm": {

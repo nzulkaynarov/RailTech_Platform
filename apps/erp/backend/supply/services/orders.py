@@ -52,7 +52,7 @@ from supply.models import (
 )
 from supply.services import shortage
 
-from catalog.candidates import is_unconfirmed_card
+from catalog.candidates import clean_partner_name, is_unconfirmed_card
 from catalog.item_ref import item_ref, main_photos
 from catalog.models import Product
 from core.person_ref import person_ref
@@ -130,6 +130,28 @@ def refresh_partner_names(lines) -> None:
         if (line.name, line.article) != (name, article):
             line.name, line.article = name, article
             type(line).objects.filter(pk=line.pk).update(name=name, article=article)
+
+
+def apply_partner_names(order: SupplierOrder, user, lines, partner_names: Optional[dict[int, dict]]) -> None:
+    """СНАБ-2: названия «как назвать партнёру» из окна отправки — по строкам заказа, в той же транзакции.
+
+    Берутся только строки, чьё название — слова клиента (`unconfirmed_lines`); опубликованные карточки и уже названные
+    строки не трогаем. Правило названия — то же, что у запроса цены (`clean_partner_name`); переименование — в журнал.
+    """
+    if not partner_names:
+        return
+    renamed = []
+    for line in unconfirmed_lines(lines):
+        given = partner_names.get(line.pk) or {}
+        name = clean_partner_name(given.get("name"))[:500]
+        if not name:
+            continue
+        article = clean_partner_name(given.get("article"))[:120] or line.article
+        renamed.append(f"{line.position}: {line.name} → {name}")
+        line.name, line.article, line.name_by_staff = name, article, True
+        type(line).objects.filter(pk=line.pk).update(name=name, article=article, name_by_staff=True)
+    if renamed:
+        _log(order, OrderLogKind.EDITED, user, "; ".join(renamed))
 
 
 def get_supplier(supplier_id: int):
@@ -586,7 +608,9 @@ def send_gaps(order: SupplierOrder, lines) -> tuple[int, bool]:
 
 
 @transaction.atomic
-def send_order(user, order_id: int, *, to_email: str = "") -> SupplierOrder:
+def send_order(
+    user, order_id: int, *, to_email: str = "", partner_names: Optional[dict[int, dict]] = None
+) -> SupplierOrder:
     from notifications.emails import EmailDeliveryError, send_templated_email
 
     require_supply(user)
@@ -598,6 +622,7 @@ def send_order(user, order_id: int, *, to_email: str = "") -> SupplierOrder:
     lines = list(order.lines.select_related("product__status"))
     if not lines:
         raise StockError("LINES_REQUIRED", 409)
+    apply_partner_names(order, user, lines, partner_names)
     if unconfirmed_lines(lines):
         raise StockError("PARTNER_NAME_REQUIRED", 409)
     refresh_partner_names(lines)
@@ -924,6 +949,7 @@ def present_order(order: SupplierOrder, user, *, detail: bool = False) -> dict:
     if not detail:
         return row
     photos = main_photos(line.product_id for line in lines)
+    needing = unconfirmed_lines(lines)
     row.update(
         {
             "supplier": {
@@ -953,6 +979,8 @@ def present_order(order: SupplierOrder, user, *, detail: bool = False) -> dict:
                     "item": item_ref(line.product, photos) if line.product_id else None,
                     "name": line.name,
                     "article": line.article,
+                    # СНАБ-2: строка просит название для партнёра в окне отправки (карточка не подтверждена, сотрудник не назвал)
+                    "needs_partner_name": status == OrderStatus.DRAFT and line in needing,
                     "unit": line.unit,
                     "quantity": line.quantity,
                     "received_quantity": line.received_quantity,

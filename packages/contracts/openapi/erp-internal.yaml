@@ -3,7 +3,7 @@
 openapi: 3.0.3
 info:
   title: RailTech Platform ERP — Internal API (ERP SPA)
-  version: 1.21.0
+  version: 1.22.0
   description: 'Внутренний API ERP для ERP SPA (бэк-офис), пространство `/api/v1/` (CONTRACTS §1). Файл генерируется из схемы
     бэкенда — это не отдельное описание, а её срез; расхождение с кодом невозможно: CI перегенерирует схему и падает при diff.'
   contact:
@@ -20205,6 +20205,68 @@ paths:
           $ref: '#/components/responses/UnauthorizedResponse'
         '403':
           $ref: '#/components/responses/ForbiddenResponse'
+    patch:
+      operationId: parties_people_update
+      description: 'КОНТ-1. Правка контакта клиентской компании: приходят только изменённые поля. Право `deal.manage` или
+        `supply.manage`; запись в журнал. Адрес уже у другого контакта компании — 409 `CONTACT_EXISTS`, у контакта другой
+        компании в кабинете — 409 `CONTACT_EMAIL_AMBIGUOUS`, неверный формат — 400 `INVALID_EMAIL`. Контакт пришёл из CRM
+        — 409 `CONTACT_OWNED_BY_CRM` с `crm_client_id` и `crm_contact_id`: правит CRM. Не клиентский контакт — 404.'
+      summary: Edit e-mail, phone and position of a client contact
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          pattern: ^\d+$
+        required: true
+      tags:
+      - Parties
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDeskPersonPatchInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedDeskPersonPatchInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedDeskPersonPatchInRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeskPersonEdited'
+          description: ''
+        '400':
+          description: 'Отказ проверки: код в `detail` или ошибки полей.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequest'
+        '403':
+          description: Нет права роли (`ROLE_NOT_PERMITTED`) или закрытое поле (`SUPPLIER_PRICES_REQUIRED`, `CREW_RATES_REQUIRED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+        '404':
+          description: Объекта нет.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+        '409':
+          description: 'Отказ проверки: код в `detail` или ошибки полей.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
   /api/v1/parties/people/{id}/cabinet-right/:
     patch:
       operationId: parties_people_cabinet_right
@@ -24120,6 +24182,16 @@ components:
       required:
       - company
       - workspace_role
+    AllocationEnum:
+      enum:
+      - value
+      - quantity
+      - weight
+      type: string
+      description: |-
+        * `value` - По стоимости
+        * `quantity` - По количеству
+        * `weight` - По весу
     ApprovalActRequestDecisionEnum:
       enum:
       - APPROVE
@@ -25044,6 +25116,18 @@ components:
           format: decimal
           pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
           nullable: true
+        allocated_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          description: Расходы «в цене» на единицу (РАСЧ-3 (2)).
+        full_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          description: Полная себестоимость единицы = cost + allocated_cost.
         client_price:
           type: string
           format: decimal
@@ -25085,6 +25169,7 @@ components:
         can_edit:
           type: boolean
       required:
+      - allocated_cost
       - article
       - can_edit
       - catalog_hint
@@ -25092,6 +25177,7 @@ components:
       - cost
       - crew_days
       - crew_rate
+      - full_cost
       - group
       - id
       - item
@@ -31942,6 +32028,23 @@ components:
       - id
       - name
       - phone
+    DeskPersonEdited:
+      type: object
+      properties:
+        id:
+          type: integer
+        position:
+          type: string
+          nullable: true
+        has_email:
+          type: boolean
+        has_phone:
+          type: boolean
+      required:
+      - has_email
+      - has_phone
+      - id
+      - position
     DeskPersonKindEnum:
       enum:
       - client
@@ -35569,6 +35672,9 @@ components:
           type: string
         article:
           type: string
+        needs_partner_name:
+          type: boolean
+          description: 'Название строки — слова клиента: чтобы отправить заказ, его надо назвать для партнёра (name — подсказка)'
         unit:
           type: string
         quantity:
@@ -35618,6 +35724,7 @@ components:
       - item
       - line_total
       - name
+      - needs_partner_name
       - offer
       - position
       - product_id
@@ -35764,6 +35871,26 @@ components:
       required:
       - reason
       - state
+    OrderPartnerNameInRequest:
+      type: object
+      description: '«Как назвать партнёру» для строки заказа (СНАБ-2): то же правило, что у запроса цены.'
+      properties:
+        line_id:
+          type: integer
+          minimum: 1
+          description: Строка заказа
+        name:
+          type: string
+          minLength: 1
+          description: Название для партнёра
+          maxLength: 500
+        article:
+          type: string
+          default: ''
+          maxLength: 120
+      required:
+      - line_id
+      - name
     OrderPriceRequestInRequest:
       type: object
       description: '«Запросить цену» из черновика заказа (СЦ-10): без `line_ids` — все строки без цены.'
@@ -35954,6 +36081,11 @@ components:
             default: ''
           - type: string
             maxLength: 0
+        partner_names:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderPartnerNameInRequest'
+          description: Названия для партнёра строк, чьё название — слова клиента; строка без названия не уходит (409 `PARTNER_NAME_REQUIRED`)
     OrderSendMissing:
       type: object
       properties:
@@ -38095,6 +38227,18 @@ components:
           maxLength: 100
         source:
           $ref: '#/components/schemas/SupplierOfferSourceEnum'
+    PatchedDeskPersonPatchInRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          maxLength: 254
+        phone:
+          type: string
+          maxLength: 50
+        position:
+          type: string
+          maxLength: 255
     PatchedDeskPersonRightInRequest:
       type: object
       properties:
@@ -38600,6 +38744,48 @@ components:
           type: boolean
           title: Скидка (вычет)
           description: Если True — сумма вычитается из базы (скидка / бонус), а не добавляется
+        placement:
+          allOf:
+          - $ref: '#/components/schemas/PlacementEnum'
+          title: Где расход
+          description: |-
+            line — отдельная строка КП; in_price — внутри себестоимости строк, клиент её не видит
+
+            * `line` - Строкой в КП
+            * `in_price` - В цене
+        stage:
+          allOf:
+          - $ref: '#/components/schemas/StageEnum'
+          title: Этап
+          description: |-
+            import — расход импорта (делится между ввозимыми товарами); selling — реализации (между всеми)
+
+            * `import` - Импорт
+            * `selling` - Реализация
+        per:
+          allOf:
+          - $ref: '#/components/schemas/PerEnum'
+          title: На что расход
+          description: |-
+            batch — сумма на партию, делится между строками; unit — сумма добавляется к каждой единице
+
+            * `batch` - На партию
+            * `unit` - На единицу
+        allocation:
+          allOf:
+          - $ref: '#/components/schemas/AllocationEnum'
+          title: Как делить
+          description: |-
+            Для расхода «в цене» на партию: по стоимости, по количеству или по весу
+
+            * `value` - По стоимости
+            * `quantity` - По количеству
+            * `weight` - По весу
+        item:
+          type: integer
+          nullable: true
+          title: Строка КП
+          description: Расход одной строки (например, сертификат); пусто — все подходящие строки
     PatchedQuoteItemRequest:
       type: object
       properties:
@@ -38714,6 +38900,13 @@ components:
           pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
         lead_time_days:
           type: integer
+        unit_weight_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          nullable: true
+          title: Вес единицы, кг
+          description: Для деления расходов «в цене» по весу; пусто — вес не задан
     PatchedQuoteRequest:
       type: object
       properties:
@@ -39129,6 +39322,14 @@ components:
       - supplier_name
       - tracking
       - unit
+    PerEnum:
+      enum:
+      - batch
+      - unit
+      type: string
+      description: |-
+        * `batch` - На партию
+        * `unit` - На единицу
     Person:
       type: object
       properties:
@@ -39152,6 +39353,14 @@ components:
       required:
       - crm_user_id
       - name
+    PlacementEnum:
+      enum:
+      - line
+      - in_price
+      type: string
+      description: |-
+        * `line` - Строкой в КП
+        * `in_price` - В цене
     PlatformUserCreateRequest:
       type: object
       description: |-
@@ -41032,12 +41241,22 @@ components:
           type: string
           nullable: true
           description: 'Кому уйдёт КП: контакт сделки или клиента'
+        company_id:
+          type: integer
+          nullable: true
+          description: 'Компания клиента: куда вести «добавьте e-mail» (КОНТ-1)'
+        contact_id:
+          type: integer
+          nullable: true
+          description: Контакт, которому уйдёт КП, если он есть (КОНТ-1)
         channels:
           type: array
           items:
             $ref: '#/components/schemas/QuoteChannelState'
       required:
       - channels
+      - company_id
+      - contact_id
       - contact_name
     QuoteChannelState:
       type: object
@@ -41113,6 +41332,53 @@ components:
           type: boolean
           title: Скидка (вычет)
           description: Если True — сумма вычитается из базы (скидка / бонус), а не добавляется
+        placement:
+          allOf:
+          - $ref: '#/components/schemas/PlacementEnum'
+          title: Где расход
+          description: |-
+            line — отдельная строка КП; in_price — внутри себестоимости строк, клиент её не видит
+
+            * `line` - Строкой в КП
+            * `in_price` - В цене
+        stage:
+          allOf:
+          - $ref: '#/components/schemas/StageEnum'
+          title: Этап
+          description: |-
+            import — расход импорта (делится между ввозимыми товарами); selling — реализации (между всеми)
+
+            * `import` - Импорт
+            * `selling` - Реализация
+        per:
+          allOf:
+          - $ref: '#/components/schemas/PerEnum'
+          title: На что расход
+          description: |-
+            batch — сумма на партию, делится между строками; unit — сумма добавляется к каждой единице
+
+            * `batch` - На партию
+            * `unit` - На единицу
+        allocation:
+          allOf:
+          - $ref: '#/components/schemas/AllocationEnum'
+          title: Как делить
+          description: |-
+            Для расхода «в цене» на партию: по стоимости, по количеству или по весу
+
+            * `value` - По стоимости
+            * `quantity` - По количеству
+            * `weight` - По весу
+        allocation_applied:
+          type: string
+          readOnly: true
+          title: Как поделено на деле
+          description: Деление, которое применил расчёт (по весу без веса у строки откатывается на стоимость)
+        item:
+          type: integer
+          nullable: true
+          title: Строка КП
+          description: Расход одной строки (например, сертификат); пусто — все подходящие строки
         sort_order:
           type: integer
           readOnly: true
@@ -41149,6 +41415,7 @@ components:
           readOnly: true
           title: Дата создания
       required:
+      - allocation_applied
       - charge_type
       - charge_type_name
       - created_at
@@ -41201,6 +41468,48 @@ components:
           type: boolean
           title: Скидка (вычет)
           description: Если True — сумма вычитается из базы (скидка / бонус), а не добавляется
+        placement:
+          allOf:
+          - $ref: '#/components/schemas/PlacementEnum'
+          title: Где расход
+          description: |-
+            line — отдельная строка КП; in_price — внутри себестоимости строк, клиент её не видит
+
+            * `line` - Строкой в КП
+            * `in_price` - В цене
+        stage:
+          allOf:
+          - $ref: '#/components/schemas/StageEnum'
+          title: Этап
+          description: |-
+            import — расход импорта (делится между ввозимыми товарами); selling — реализации (между всеми)
+
+            * `import` - Импорт
+            * `selling` - Реализация
+        per:
+          allOf:
+          - $ref: '#/components/schemas/PerEnum'
+          title: На что расход
+          description: |-
+            batch — сумма на партию, делится между строками; unit — сумма добавляется к каждой единице
+
+            * `batch` - На партию
+            * `unit` - На единицу
+        allocation:
+          allOf:
+          - $ref: '#/components/schemas/AllocationEnum'
+          title: Как делить
+          description: |-
+            Для расхода «в цене» на партию: по стоимости, по количеству или по весу
+
+            * `value` - По стоимости
+            * `quantity` - По количеству
+            * `weight` - По весу
+        item:
+          type: integer
+          nullable: true
+          title: Строка КП
+          description: Расход одной строки (например, сертификат); пусто — все подходящие строки
       required:
       - charge_type
       - quote
@@ -41335,7 +41644,7 @@ components:
         which let the backend and the SPA drift silently — the below-floor gate reads
         ``below_floor`` / ``below_cost`` / ``min_margin_percent`` off a hand-written local type.
 
-        The service has exactly ONE unconditional ``return`` with these 11 keys, so every field is
+        The service has exactly ONE unconditional ``return`` with these 13 keys, so every field is
         always present — none is ``required=False``. The OBJECT itself is nullable: the serializer
         returns ``None`` when the view did not ask for economics (``include_economics``) or when the
         viewer lacks ``quote.view_cost_margin`` (``_can_see_costs``). Keep this in sync with
@@ -41357,9 +41666,15 @@ components:
         charge_cost_total:
           type: string
           description: Реальная себестоимость статей затрат для продавца.
+        in_price_selling_cost:
+          type: string
+          description: Расходы реализации «в цене» (РАСЧ-3 (2)), всего по КП.
+        selling_expenses:
+          type: string
+          description: 'Расходы реализации: реальная себестоимость статей-строк + расходы реализации «в цене».'
         operating_profit:
           type: string
-          description: tax_exclusive − total_landed_cost − charge_cost_total (реальный операционный результат).
+          description: tax_exclusive − total_landed_cost − selling_expenses (реальный операционный результат).
         below_cost:
           type: boolean
           description: 'Жёсткий стоп: цена не покрывает себестоимость + статьи.'
@@ -41384,9 +41699,11 @@ components:
       - fx_missing
       - gross_margin_percent
       - gross_profit
+      - in_price_selling_cost
       - markup_percent
       - min_margin_percent
       - operating_profit
+      - selling_expenses
       - target_margin_percent
       - total_landed_cost
     QuoteFxOverrideInfo:
@@ -41636,6 +41953,26 @@ components:
           readOnly: true
           title: Себестоимость
           description: = базовая цена + логистика + пошлина (авто-расчёт)
+        allocated_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+          title: Расходы «в цене» на единицу
+          description: 'РАСЧ-3 (2): доля расходов «в цене» на единицу в валюте КП (авто-расчёт)'
+        full_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,4})?$
+          readOnly: true
+          description: 'РАСЧ-3 (2): landed_cost + allocated_cost.'
+        unit_weight_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          nullable: true
+          title: Вес единицы, кг
+          description: Для деления расходов «в цене» по весу; пусто — вес не задан
         final_price_excl_vat:
           type: string
           format: decimal
@@ -41649,7 +41986,9 @@ components:
           title: Версия строки
           description: Счётчик оптимистичной блокировки — растёт при каждом сохранении позиции
       required:
+      - allocated_cost
       - final_price_excl_vat
+      - full_cost
       - id
       - is_incomplete
       - item
@@ -41772,6 +42111,13 @@ components:
           pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
         lead_time_days:
           type: integer
+        unit_weight_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          nullable: true
+          title: Вес единицы, кг
+          description: Для деления расходов «в цене» по весу; пусто — вес не задан
       required:
       - quote
     QuoteRef:
@@ -43062,6 +43408,14 @@ components:
       - permissions
       - platform_access
       - roles
+    StageEnum:
+      enum:
+      - import
+      - selling
+      type: string
+      description: |-
+        * `import` - Импорт
+        * `selling` - Реализация
     StepEnum:
       enum:
       - CONTRACT

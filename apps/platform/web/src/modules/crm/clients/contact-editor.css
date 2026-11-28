@@ -1,0 +1,52 @@
+/* Правка контакта клиента в карточке (КОНТ-1): форма раскрывается под человеком, без окна поверх карточки */
+.pf-contact-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--rt-color-border-secondary, rgba(5, 5, 5, 0.12));
+  border-radius: 8px;
+}
+.pf-contact-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pf-cp-person-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin-top: 4px;
+  margin-bottom: 4px;
+}
+.pf-cp-person-actions .ant-btn {
+  padding-inline: 0;
+  height: auto;
+}
+
+/* Люди карточки: каждый контакт — одна ограниченная строка, действия под именем (отступ = аватар 32 + зазор 8) */
+.pf-cp-people {
+  gap: 0;
+}
+.pf-cp-people > li {
+  padding-block: 12px;
+  border-bottom: 1px solid var(--ant-color-split);
+}
+.pf-cp-people > li:first-child {
+  padding-top: 0;
+}
+.pf-cp-people > li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.pf-cp-people > li > :not(:first-child) {
+  margin-left: 40px;
+}
+.pf-cp-people .pf-contact-editor {
+  margin-block: 8px;
+}
+.pf-cp-people > li > :not(:first-child) .ant-switch + * {
+  white-space: nowrap;
+}

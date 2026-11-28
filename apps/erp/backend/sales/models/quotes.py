@@ -662,6 +662,31 @@ class QuoteItem(models.Model):
         verbose_name=_("Себестоимость"),
         help_text=_("= базовая цена + логистика + пошлина (авто-расчёт)"),
     )
+    allocated_cost = models.DecimalField(
+        max_digits=18,
+        decimal_places=4,
+        default=0,
+        editable=False,
+        verbose_name=_("Расходы «в цене» на единицу"),
+        help_text=_("РАСЧ-3 (2): доля расходов «в цене» на единицу в валюте КП (авто-расчёт)"),
+    )
+    allocated_selling_cost = models.DecimalField(
+        max_digits=18,
+        decimal_places=4,
+        default=0,
+        editable=False,
+        verbose_name=_("Из них расходы реализации"),
+        help_text=_("Часть allocated_cost, относящаяся к этапу реализации (для экономики сделки)"),
+    )
+    unit_weight_kg = models.DecimalField(
+        max_digits=12,
+        decimal_places=3,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(0)],
+        verbose_name=_("Вес единицы, кг"),
+        help_text=_("Для деления расходов «в цене» по весу; пусто — вес не задан"),
+    )
     final_price_excl_vat = models.DecimalField(
         max_digits=14,
         decimal_places=2,
@@ -693,6 +718,11 @@ class QuoteItem(models.Model):
         verbose_name = _("Позиция КП")
         verbose_name_plural = _("Позиции КП")
         ordering = ["position", "id"]
+
+    @property
+    def full_cost(self):
+        """РАСЧ-3 (2): полная себестоимость единицы = закупка с пошлиной + расходы «в цене»; от неё считается цена."""
+        return Decimal(self.landed_cost or 0) + Decimal(self.allocated_cost or 0)
 
     @property
     def line_total(self):

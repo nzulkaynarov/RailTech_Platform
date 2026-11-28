@@ -65,6 +65,12 @@ class QuoteChargeSerializer(serializers.ModelSerializer):
             "rate_percent",
             "cost_amount",
             "is_deduction",
+            "placement",
+            "stage",
+            "per",
+            "allocation",
+            "allocation_applied",
+            "item",
             "sort_order",
             "resolved_base",
             "resolved_amount",
@@ -81,7 +87,21 @@ class QuoteChargeSerializer(serializers.ModelSerializer):
             "resolved_base",
             "resolved_amount",
             "from_template",
+            "allocation_applied",
         ]
+
+    def validate(self, attrs):
+        """РАСЧ-3 (2): расход «в цене» — наш расход в сумме; процент от цены в цену пока не кладётся."""
+        data = {**{f: getattr(self.instance, f, None) for f in ("placement", "rate_percent", "is_deduction")}, **attrs}
+        if data["placement"] == "in_price":
+            if data["rate_percent"] is not None:
+                raise serializers.ValidationError({"rate_percent": "IN_PRICE_PERCENT_NOT_SUPPORTED"})
+            if data["is_deduction"]:
+                raise serializers.ValidationError({"is_deduction": "IN_PRICE_DEDUCTION_NOT_SUPPORTED"})
+        item, quote = attrs.get("item"), attrs.get("quote") or getattr(self.instance, "quote", None)
+        if item is not None and quote is not None and item.quote_id != quote.pk:
+            raise serializers.ValidationError({"item": "CHARGE_ITEM_OF_ANOTHER_QUOTE"})
+        return attrs
 
     # Seller-cost / per-charge breakdown — same redaction invariant as QuoteItem/QuoteSerializer.
     # The standalone quote-charges endpoint must NOT serve these to a teammate who lacks
@@ -94,6 +114,12 @@ class QuoteChargeSerializer(serializers.ModelSerializer):
         "resolved_amount",
         "amount",
         "rate_percent",
+        "placement",
+        "stage",
+        "per",
+        "allocation",
+        "allocation_applied",
+        "item",
     )
 
     def to_representation(self, instance):

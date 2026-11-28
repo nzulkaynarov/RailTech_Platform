@@ -13,9 +13,9 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Depends, Path, Query, status
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.clients.erp_company import ErpCompany
+from app.clients.erp_company import ErpCompany, erp_error
 from app.deps import Authed, require, require_any
-from app.errors import PlatformError, from_backend
+from app.errors import PlatformError, backend_reason, from_backend
 from app.schemas_do_not_work import DoNotWork
 from app.schemas_erp_catalog import page_meta, rows_of
 from app.schemas_pictures import company_logo_url, contact_photo_url
@@ -889,3 +889,113 @@ async def set_contact_cabinet_right(
     )
     row: dict[str, Any] = raw if isinstance(raw, dict) else {}
     return ContactRight(id=str(row.get("id", id)), can_act=bool(row.get("can_act", body.can_act)))
+
+
+class ContactEditIn(BaseModel):
+    """Изменённые поля контакта клиента; пустая строка очищает поле, не пришедшее — не меняется."""
+
+    model_config = ConfigDict(extra="forbid")
+    email: str | None = Field(default=None, max_length=254)
+    phone: str | None = Field(default=None, max_length=50)
+    position: str | None = Field(default=None, max_length=255)
+
+
+class ContactEdited(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: str
+    position: str | None
+    has_email: bool
+    has_phone: bool
+
+
+def _taken() -> PlatformError:
+    return PlatformError(
+        "CONFLICT",
+        "Этот адрес уже у другого контакта.",
+        status_code=status.HTTP_409_CONFLICT,
+        details={"reason": "contact_exists", "fields": ["email"]},
+    )
+
+
+async def _edit_in_crm(
+    authed: Authed, owner: dict[str, Any], changes: dict[str, str]
+) -> dict[str, Any]:
+    """Контакт пришёл из CRM и принадлежит ей: правка идёт в CRM, в ERP она придёт по шине."""
+    base = f"/api/v1/clients/{owner['crm_client_id']}/contacts"
+    listed = await authed.call("crm", "GET", base)
+    if listed.status_code >= 400:
+        raise from_backend("crm", listed)
+    row = next(
+        (c for c in listed.json().get("contacts", []) if c.get("id") == owner["crm_contact_id"]),
+        None,
+    )
+    if row is None:
+        raise PlatformError(
+            "NOT_FOUND", "Контакт не найден.", status_code=status.HTTP_404_NOT_FOUND, source="crm"
+        )
+    body = {
+        "full_name": row["full_name"],
+        "position": changes.get("position", row.get("position")),
+        "phone": changes.get("phone", row.get("phone_e164")),
+        "email": changes.get("email", row.get("email")),
+        "is_primary": row["is_primary"],
+        "note": row.get("note"),
+        "telegram_identity_id": row.get("telegram_identity_id"),
+        "preferred_channel": row.get("preferred_channel"),
+    }
+    done = await authed.call("crm", "PUT", f"{base}/{owner['crm_contact_id']}", json=body)
+    if done.status_code >= 400:
+        reason = backend_reason(done)
+        if reason == "email_taken":
+            raise _taken()
+        if reason in ("invalid_email", "invalid_phone"):
+            raise PlatformError(
+                "VALIDATION_FAILED",
+                "Проверьте заполнение полей.",
+                status_code=422,
+                source="crm",
+                details={"reason": reason, "fields": [reason.removeprefix("invalid_")]},
+            )
+        raise from_backend("crm", done)
+    return body
+
+
+@router.patch(
+    "/people/contacts/{id}",
+    response_model=ContactEdited,
+    operation_id="editCounterpartyContact",
+)
+async def edit_contact(
+    id: ContactId, body: ContactEditIn, authed: RequisitesWriter
+) -> ContactEdited:
+    """КОНТ-1. e-mail, телефон, должность контакта клиента. Право, формат, занятый адрес, журнал —
+    стороне владельца контакта: ERP (`deal.manage`, `supply.manage`) или CRM, если он из CRM.
+    Значений в ответе нет."""
+    changes = {k: v.strip() for k, v in body.model_dump(exclude_none=True).items()}
+    response = await authed.call("erp", "PATCH", f"/api/v1/parties/people/{id}/", json=changes)
+    if response.status_code == status.HTTP_409_CONFLICT:
+        found = response.json() if response.content else {}
+        if isinstance(found, dict) and found.get("detail") == "CONTACT_OWNED_BY_CRM":
+            if not isinstance(found.get("crm_client_id"), int):
+                raise erp_error(response)
+            row = await _edit_in_crm(authed, found, changes)
+            return ContactEdited(
+                id=id,
+                position=_text(row.get("position")),
+                has_email=bool(row.get("email")),
+                has_phone=bool(row.get("phone")),
+            )
+    if response.status_code >= 400:
+        if response.status_code == status.HTTP_409_CONFLICT and any(
+            code in response.text for code in ("CONTACT_EXISTS", "CONTACT_EMAIL_AMBIGUOUS")
+        ):
+            # Address held by another company contact: refused on merits, field marked.
+            raise _taken()
+        raise erp_error(response)
+    done = response.json()
+    return ContactEdited(
+        id=id,
+        position=_text(done.get("position")),
+        has_email=bool(done.get("has_email")),
+        has_phone=bool(done.get("has_phone")),
+    )

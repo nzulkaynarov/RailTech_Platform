@@ -24,6 +24,11 @@ const CLIENT_BASE = 1000;
 const marks = new Map<string, { supplier?: boolean; manufacturer?: boolean }>();
 /** Реквизиты, поправленные в карточке (СУЩ-2.7): поверх данных каталога и клиентов */
 const requisites = new Map<string, Partial<CounterpartyCard>>();
+/** КОНТ-1: поправленные в карточке контакты клиента (e-mail, телефон, должность); читает и «Показать» из «Людей» */
+export const contactEdits = new Map<
+  string,
+  { email?: string; phone?: string; position?: string }
+>();
 
 function level(resource: "crm.clients" | "erp.stock" | "eds.payments"): string | undefined {
   const session = readSession();
@@ -119,8 +124,8 @@ function baseCardOf(id: string): CounterpartyCard | null {
       is_primary: index === 0,
       has_cabinet: false,
       can_act: canActOf(String(contact.id), index === 0),
-      has_phone: true,
-      has_email: true,
+      has_phone: Boolean(contact.phone),
+      has_email: Boolean(contact.email),
     })),
     bank_accounts: [],
     accounts_masked: masked,
@@ -167,9 +172,28 @@ function canActOf(personId: string, fallback: boolean): boolean {
   return rights.get(personId) ?? fallback;
 }
 
+/** Своя форма карточки для сценариев e2e (длинное название, свои контакты): `localStorage["rt-pf-mock-card-shape"]` */
+function shapeOf(id: string): { name?: string; people?: CounterpartyCard["people"] } | null {
+  try {
+    const raw = globalThis.localStorage.getItem("rt-pf-mock-card-shape");
+    const found = raw
+      ? (JSON.parse(raw) as { id?: string; name?: string; people?: CounterpartyCard["people"] })
+      : null;
+    return found?.id === id ? found : null;
+  } catch {
+    return null;
+  }
+}
+
 function cardOf(id: string): CounterpartyCard | null {
-  const card = baseCardOf(id);
-  if (!card) return null;
+  const base = baseCardOf(id);
+  if (!base) return null;
+  const shape = shapeOf(id);
+  const card = {
+    ...base,
+    ...(shape?.name ? { name: shape.name } : {}),
+    people: shape?.people ?? base.people,
+  };
   return {
     ...card,
     ...requisites.get(id),
@@ -177,7 +201,16 @@ function cardOf(id: string): CounterpartyCard | null {
     is_test: isTest(id),
     // ЕД-5, СУЩ-3: логотип и фото контактов — те же адреса, что отдаёт BFF (версия в `?v=`)
     logo_url: logoUrlOf(id),
-    people: card.people.map((person) => ({ ...person, photo_url: photoUrlOf(person.id) })),
+    people: card.people.map((person) => {
+      const edit = contactEdits.get(person.id);
+      return {
+        ...person,
+        position: (edit?.position ?? person.position) || null,
+        has_phone: Boolean(edit?.phone ?? person.has_phone),
+        has_email: Boolean(edit?.email ?? person.has_email),
+        photo_url: photoUrlOf(person.id),
+      };
+    }),
   };
 }
 
@@ -193,6 +226,41 @@ export const counterpartyHandlers = [
     const id = String(params["id"]);
     rights.set(id, body.can_act);
     return HttpResponse.json({ id, can_act: body.can_act });
+  }),
+  http.patch("*/people/contacts/:id", async ({ params, request }) => {
+    const denied = guard();
+    if (denied) return denied;
+    if (level("crm.clients") !== "full" && level("erp.stock") !== "full") {
+      return failure(403, "FORBIDDEN", "Раздел или действие не положены вашей роли.", "bff");
+    }
+    const id = String(params["id"]);
+    const body = (await request.json()) as { email?: string; phone?: string; position?: string };
+    const email = body.email?.trim().toLowerCase();
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      return failure(422, "VALIDATION_FAILED", "Проверьте заполнение полей.", "erp", {
+        reason: "invalid_email",
+        fields: ["email"],
+      });
+    }
+    const used = readLeads().clients.some((row) =>
+      row.contacts.some(
+        (c) => String(c.id) !== id && (contactEdits.get(String(c.id))?.email ?? c.email) === email,
+      ),
+    );
+    if (email && used) {
+      return failure(409, "CONFLICT", "Этот адрес уже у другого контакта.", "erp", {
+        reason: "contact_exists",
+        fields: ["email"],
+      });
+    }
+    const next = { ...contactEdits.get(id), ...body, ...(email === undefined ? {} : { email }) };
+    contactEdits.set(id, next);
+    return HttpResponse.json({
+      id,
+      position: next.position || null,
+      has_email: Boolean(next.email),
+      has_phone: Boolean(next.phone),
+    });
   }),
   http.patch("*/people/counterparties/:id", async ({ params, request }) => {
     const denied = guard();
