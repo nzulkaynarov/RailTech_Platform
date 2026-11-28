@@ -69,11 +69,7 @@ test.describe("D17G: каналы отправки КП и адрес кабин
       const report = page.getByRole("list", { name: "Каналы отправки" });
       await expect(report.getByText("Telegram-бот — отправлено")).toBeVisible();
       await expect(report.getByText("Кабинет — опубликовано")).toBeVisible();
-      await expect(
-        report.getByText(
-          "Почта — не отправлено: нет e-mail у контакта",
-        ),
-      ).toBeVisible();
+      await expect(report.getByText("Почта — не отправлено: нет e-mail у контакта")).toBeVisible();
       if (width === 390) {
         const close = page.getByRole("button", { name: "Закрыть" });
         if (await close.isVisible()) await close.click();

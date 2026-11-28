@@ -113,11 +113,7 @@ describe("Отправка клиенту: отчёт по каналам", () =
     const report = await screen.findByRole("list", { name: "Каналы отправки" });
     expect(within(report).getByText("Telegram-бот — отправлено")).toBeVisible();
     expect(within(report).getByText("Кабинет — опубликовано")).toBeVisible();
-    expect(
-      within(report).getByText(
-        "Почта — не отправлено: нет e-mail у контакта",
-      ),
-    ).toBeVisible();
+    expect(within(report).getByText("Почта — не отправлено: нет e-mail у контакта")).toBeVisible();
     // подсказка ведёт в карточку клиента сразу к форме этого контакта (КОНТ-1)
     expect(within(report).getByRole("link", { name: "Добавить e-mail" })).toHaveAttribute(
       "href",
