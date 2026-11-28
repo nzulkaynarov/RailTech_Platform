@@ -216,6 +216,7 @@
       "edit": "Edit",
       "editNamed": "Edit: {{name}}",
       "addEmail": "Add email",
+      "addEmailNamed": "Add email: {{name}}",
       "editor": {
         "email": "Email",
         "phone": "Phone",

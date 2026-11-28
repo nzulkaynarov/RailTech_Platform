@@ -617,7 +617,12 @@ function Overview({
                     <Button
                       type="link"
                       size="small"
-                      aria-label={t("counterparty.people.editNamed", { name: person.name })}
+                      aria-label={t(
+                        person.has_email
+                          ? "counterparty.people.editNamed"
+                          : "counterparty.people.addEmailNamed",
+                        { name: person.name },
+                      )}
                       onClick={() => {
                         setEditingId(person.id);
                       }}

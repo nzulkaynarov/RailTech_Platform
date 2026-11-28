@@ -610,7 +610,9 @@ describe("Карточка контрагента: правка контакта
     // правка из карточки — вместо ссылки в «Люди»
     expect(within(panel).queryByRole("link", { name: /Контакты — в «Людях»/ })).toBeNull();
 
-    fireEvent.click(within(panel).getByRole("button", { name: "Изменить: Бобур Снабженцев" }));
+    fireEvent.click(
+      within(panel).getByRole("button", { name: "Добавить e-mail: Бобур Снабженцев" }),
+    );
     const field = await within(panel).findByLabelText("E-mail");
     fireEvent.change(field, { target: { value: " Bobur@Rel.Example " } });
     const save = within(panel).getByRole("button", { name: "Сохранить" });

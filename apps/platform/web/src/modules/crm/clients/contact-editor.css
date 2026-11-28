@@ -32,7 +32,7 @@
 }
 .pf-cp-people > li {
   padding-block: 12px;
-  border-bottom: 1px solid var(--rt-color-border-secondary, rgba(5, 5, 5, 0.06));
+  border-bottom: 1px solid var(--ant-color-split);
 }
 .pf-cp-people > li:first-child {
   padding-top: 0;

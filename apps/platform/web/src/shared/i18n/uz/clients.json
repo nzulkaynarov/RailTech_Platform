@@ -216,6 +216,7 @@
       "edit": "Özgartiriş",
       "editNamed": "Özgartiriş: {{name}}",
       "addEmail": "E-mail qöşiş",
+      "addEmailNamed": "E-mail qöşiş: {{name}}",
       "editor": {
         "email": "E-mail",
         "phone": "Telefon",

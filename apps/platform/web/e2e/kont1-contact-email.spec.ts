@@ -55,7 +55,7 @@ for (const width of [1512, 390]) {
     );
     await settledScreenshot(page, "kont1-card-people");
 
-    await panel.getByRole("button", { name: "Изменить: Бобур Снабженцев" }).click();
+    await panel.getByRole("button", { name: "Добавить e-mail: Бобур Снабженцев" }).click();
     await panel.getByLabel("E-mail").fill("bobur@rel.example");
     await panel.getByLabel("Должность").fill("Начальник снабжения");
     await settledScreenshot(page, "kont1-card-editor");
