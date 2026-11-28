@@ -42,6 +42,16 @@ const COMPANIES: CounterpartyPick[] = [
     email: null,
   },
   {
+    // Партнёр, которого заказ не принимает (в архиве): отказ «supplier_not_found» доходит до экрана словами (СНАБ-1)
+    id: "20",
+    name: "Almalyk Mining and Metallurgical Combine — Industrial Supply Partner (Uzbekistan) LLC",
+    inn: "300000888",
+    country: "Узбекистан",
+    roles: roles({ supplier: true, manufacturer: true, partner: true }),
+    crm_client_id: null,
+    email: null,
+  },
+  {
     id: "12",
     name: "ГНИ Мирабадского района",
     inn: "200145778",

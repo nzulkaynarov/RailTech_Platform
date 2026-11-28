@@ -2,6 +2,8 @@ import { App, Button, Card } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useActionError } from "../api/actionError";
+import { ApiError } from "../api/errors";
 import { useFormat } from "../lib/useFormat";
 import type { ClientLinkKind, ClientLinkRow, ClientLinkState } from "./clientLinkState";
 import { useConfirmAction } from "./useConfirmAction";
@@ -15,6 +17,8 @@ interface Props {
   canRevoke: boolean;
   /** Отзыв на сервере; ошибка — отказ (сообщение показывает блок), успех — обновить данные экрана. */
   onRevoke: () => Promise<unknown>;
+  /** Сервер отказал в отзыве (права сняли, ссылка уже другая): обновить данные экрана, чтобы кнопка не вводила в заблуждение */
+  onRefused?: () => void;
 }
 
 /**
@@ -22,13 +26,22 @@ interface Props {
  * Тот, кто отправляет документ, может её отозвать — клиент по ней увидит только «ссылка отозвана»; новая отправка даёт
  * новую ссылку. Отзыв необратим для этой ссылки, поэтому спрашиваем один раз. Один блок для КП, договора, счёта и акта.
  */
-export function ClientLinkBlock({ kind, state, expiresAt, rows, canRevoke, onRevoke }: Props) {
+export function ClientLinkBlock({
+  kind,
+  state,
+  expiresAt,
+  rows,
+  canRevoke,
+  onRevoke,
+  onRefused,
+}: Props) {
   const { t } = useTranslation("ui");
   // ДК-5: у запроса цены и заказа поставщику получатель — партнёр, а не клиент: свои слова в заголовке и строках
   const partner = kind === "price_request" || kind === "supplier_order";
   const who = partner ? "partner" : undefined;
   const { date } = useFormat();
   const { message } = App.useApp();
+  const fail = useActionError("ui", t("clientLink.failed"));
   const confirmAction = useConfirmAction();
   const [busy, setBusy] = useState(false);
 
@@ -46,8 +59,11 @@ export function ClientLinkBlock({ kind, state, expiresAt, rows, canRevoke, onRev
           .then(() => {
             void message.success(t("clientLink.done"));
           })
-          .catch(() => {
-            void message.error(t("clientLink.failed"));
+          .catch((error: unknown) => {
+            // причина отказа словами (СНАБ-1): «Не удалось отозвать ссылку: это действие не положено вашей роли»
+            fail(error);
+            if (error instanceof ApiError && (error.status === 403 || error.status === 409))
+              onRefused?.();
           })
           .finally(() => {
             setBusy(false);

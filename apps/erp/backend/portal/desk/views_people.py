@@ -13,7 +13,7 @@ from django.http import HttpResponse
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from integration.models import CrmClientMapping
 from parties import pictures, test_companies
-from parties.models import Company, Contact
+from parties.models import Company, Contact, supplier_role_q
 from parties.models.contacts import active_contact_q
 from parties.models.relationships import RelationshipRole, RelationshipStatus
 from parties.people import contact_names
@@ -275,7 +275,7 @@ def _role_match(role: str, client_ids: set):
     if role == "client":
         return Q(pk__in=client_ids)
     if role == "supplier":
-        return Q(types__code="SUPPLIER") | Q(supplier_offers__isnull=False)
+        return supplier_role_q()
     if role == "manufacturer":
         return Q(types__code="MANUFACTURER")
     if role == "partner":

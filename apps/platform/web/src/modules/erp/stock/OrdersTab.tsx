@@ -20,8 +20,21 @@ import { MoneyText } from "../../../shared/ui/MoneyText";
 import { RowOpenLink } from "../../../shared/ui/RowOpenLink";
 
 /** Ширины колонок: номер, поставщик (гибкая), заявки, ожидается, статус, приёмка, [сумма], действие (UX-1c, S9) */
-export function OrderStatusTag({ status }: { status: SupplierOrderStatus }) {
+export function OrderStatusTag({
+  status,
+  mailState,
+}: {
+  status: SupplierOrderStatus;
+  mailState?: SupplierOrderRow["mail_state"];
+}) {
   const { t } = useTranslation("stock");
+  // СНАБ-1: «Отправлен поставщику» — только когда письмо ушло; в очереди — «Письмо уходит», не ушло — «Не отправлен»
+  if (status === "sent" && mailState === "failed") {
+    return <StatusTag tone="red">{t("orders.status.notSent")}</StatusTag>;
+  }
+  if (status === "sent" && mailState === "queued") {
+    return <StatusTag tone="gold">{t("orders.status.sending")}</StatusTag>;
+  }
   return (
     <StatusTag kind="supplierOrder" status={status}>
       {t(`orders.status.${status}`)}
@@ -87,7 +100,7 @@ function Rows({ items, prices }: { items: readonly SupplierOrderRow[]; prices: b
               <Link className="pf-focusable pf-calc-number" to={row.path}>
                 {row.number}
               </Link>
-              <OrderStatusTag status={row.status} />
+              <OrderStatusTag status={row.status} mailState={row.mail_state} />
             </div>
             <p className="pf-calc-card-title">
               <CompanyCell name={row.supplier.name} logoUrl={row.supplier.logo_url ?? null} />
@@ -149,7 +162,7 @@ function Rows({ items, prices }: { items: readonly SupplierOrderRow[]; prices: b
       id: "status",
       header: t("orders.columns.status"),
       width: 148,
-      cell: (row) => <OrderStatusTag status={row.status} />,
+      cell: (row) => <OrderStatusTag status={row.status} mailState={row.mail_state} />,
     },
     {
       id: "receipt",

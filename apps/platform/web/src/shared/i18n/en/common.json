@@ -1,5 +1,14 @@
 {
   "app": {
     "title": "Platform"
+  },
+  "actionError": {
+    "failed": "Failed: {{reason}}",
+    "unknown": "Failed. Try again.",
+    "unavailable": "Data did not load. Try again later.",
+    "payload": "The file is larger than 20 MB.",
+    "forbidden": "You cannot do this.",
+    "role_not_permitted": "Your role is not allowed to do this.",
+    "conflict": "The data has changed. Refresh the page."
   }
 }

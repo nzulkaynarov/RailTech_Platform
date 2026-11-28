@@ -30839,6 +30839,10 @@ components:
       properties:
         number: {type: string, examples: [ЗП-2026-031], description: 'Номер заказа поставщику ЗП-ГГГГ-NNN'}
         status: {$ref: '#/components/schemas/SupplierOrderStatus'}
+        mail_state:
+          type: [string, 'null']
+          enum: [queued, sent, failed, null]
+          description: 'СНАБ-1: итог письма у отправленного заказа — в очереди, ушло или не ушло; у остальных статусов null. «Отправлен поставщику» показывают только при sent (или null: уведомление в Кабинете без письма)'
         supplier: {$ref: '#/components/schemas/StockSupplierRef'}
         expected_date: {type: [string, 'null'], format: date}
         overdue: {type: boolean, description: 'Ожидаемая дата прошла, заказ отправлен или подтверждён, но не получен'}
@@ -30993,6 +30997,10 @@ components:
       properties:
         number: {type: string, examples: [ЗП-2026-031], description: 'Номер заказа поставщику ЗП-ГГГГ-NNN'}
         status: {$ref: '#/components/schemas/SupplierOrderStatus'}
+        mail_state:
+          type: [string, 'null']
+          enum: [queued, sent, failed, null]
+          description: 'СНАБ-1: итог письма у отправленного заказа — в очереди, ушло или не ушло; у остальных статусов null. «Отправлен поставщику» показывают только при sent (или null: уведомление в Кабинете без письма)'
         supplier: {$ref: '#/components/schemas/StockSupplierRef'}
         expected_date: {type: [string, 'null'], format: date}
         overdue: {type: boolean, description: 'Ожидаемая дата прошла, заказ отправлен или подтверждён, но не получен'}

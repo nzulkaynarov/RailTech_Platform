@@ -738,3 +738,117 @@ def test_order_mail_carries_the_currency(world):
     assert _act(world, order["id"], "send").status_code == 200
 
     assert "100,00 UZS" in mail.outbox[0].body
+
+
+# ── СНАБ-1: кто может быть поставщиком заказа ──────────────────────────────────────────────────────────────────────
+
+
+def _from_deal(world, supplier_id):
+    deal, _q, _items = make_deal(world, [(world["rail"], 5)])
+    return api(world["supply"]).post(
+        f"{STOCK}orders/from-deal/", {"deal_id": deal.pk, "supplier_id": supplier_id}, format="json"
+    )
+
+
+@pytest.mark.parametrize("path", ["manual", "from_deal"])
+def test_partner_with_the_supplier_role_by_any_mark_is_orderable(world, path):
+    """Поле выбора показывает «поставщик · изготовитель» по типу изготовителя или по предложению цены; заказ принимает
+    ту же компанию, а не только тип SUPPLIER (стенд 2026-11-28: Almalyk MMC, 404 SUPPLIER_NOT_FOUND)."""
+    from parties.models import Company, CompanyType
+
+    from master_data.models import Currency
+
+    from catalog.models import SupplierOffer
+
+    maker_type = CompanyType.objects.get_or_create(code="MANUFACTURER", defaults={"name": "Maker", "sort_order": 30})[0]
+    maker = Company.objects.create(name="ООО Изготовитель С Очень Длинным Названием", inn="7700000399")
+    maker.types.add(maker_type)
+    offered = Company.objects.create(name="ООО Только Предложение", inn="7700000398")
+    SupplierOffer.objects.create(
+        supplier=offered,
+        product=world["rail"],
+        base_price=Decimal("10.00"),
+        currency=Currency.objects.get(code="UZS"),
+        is_active=True,
+    )
+    for partner in (maker, offered):
+        if path == "manual":
+            response = api(world["supply"]).post(
+                f"{STOCK}orders/",
+                {"supplier_id": partner.pk, "lines": [_line(world["rail"], 1)]},
+                format="json",
+            )
+        else:
+            response = _from_deal(world, partner.pk)
+        assert response.status_code == 201, response.json()
+
+
+def test_supplier_refusals_say_why_in_one_rule(world):
+    """Своя компания, клиент без роли поставщика, архивная и несуществующая — 404 SUPPLIER_NOT_FOUND в обоих путях."""
+    from parties.models import Company
+
+    archived = Company.objects.create(name="ООО В Архиве", inn="7700000397", is_active=False)
+    archived.types.add(world["vendor"].types.first())
+    for supplier_id in (world["seller"].pk, world["client"].pk, archived.pk, 999999):
+        manual = api(world["supply"]).post(
+            f"{STOCK}orders/", {"supplier_id": supplier_id, "lines": [_line(world["rail"], 1)]}, format="json"
+        )
+        assert manual.status_code == 404 and manual.json()["detail"] == "SUPPLIER_NOT_FOUND", supplier_id
+        deal = _from_deal(world, supplier_id)
+        assert deal.status_code == 404 and deal.json()["detail"] == "SUPPLIER_NOT_FOUND", supplier_id
+
+
+def test_picker_ranks_and_order_accepts_the_same_companies(world):
+    """Роль «поставщик» поля выбора и заказ — один предикат: всё, что `role=supplier` поднимает выше, заказ принимает."""
+    from parties.models import Company, supplier_role_q
+
+    for company in Company.objects.filter(supplier_role_q()).exclude(pk=world["seller"].pk).distinct():
+        assert Company.objects.order_suppliers().filter(pk=company.pk).exists()
+    assert not Company.objects.order_suppliers().filter(pk=world["client"].pk).exists()
+
+
+# ── СНАБ-1: статус отправленного заказа говорит правду о письме ────────────────────────────────────────────────────
+
+
+def _mail_result(order_id, kind, **extra):
+    from notifications import mail_bus
+
+    log = EmailLog.objects.filter(template="supplier_order").latest("pk")
+    mail_bus.apply_mail_result(
+        mail_bus.MAIL_FAILED if kind == "failed" else mail_bus.MAIL_SENT,
+        {
+            "requester": "erp",
+            "request_key": f"erp:email_log:{log.pk}",
+            "purpose": "erp_mail",
+            "ref": {"kind": "supplier_order", "id": str(order_id)},
+            **extra,
+        },
+    )
+
+
+def _list_row(world, order_id):
+    rows = api(world["supply"]).get(f"{STOCK}orders/").json()["results"]
+    return next(row for row in rows if row["id"] == order_id)
+
+
+def test_sent_status_follows_the_mail_result_in_the_row_and_the_card(world):
+    order = _create(world, [_line(world["rail"], 1)], expected_date=_tomorrow()).json()
+    assert order["mail_state"] is None, "черновик письма не имеет"
+    sent = _act(world, order["id"], "send").json()
+    assert sent["status"] == "sent" and sent["mail_state"] == "queued", "очередь — ещё не «отправлен поставщику»"
+    assert _list_row(world, order["id"])["mail_state"] == "queued"
+
+    _mail_result(order["id"], "failed", reason="smtp_not_configured", detail="", attempts=0)
+    card = api(world["supply"]).get(f"{STOCK}orders/{order['id']}/").json()
+    assert card["mail_state"] == "failed" and card["mail"]["reason"] == "smtp_not_configured"
+    assert card["actions"]["resend"] is True, "следующее действие — отправить ещё раз"
+    assert _list_row(world, order["id"])["mail_state"] == "failed"
+
+    _mail_result(order["id"], "sent")
+    assert api(world["supply"]).get(f"{STOCK}orders/{order['id']}/").json()["mail_state"] == "sent"
+    assert _list_row(world, order["id"])["mail_state"] == "sent"
+
+
+def test_mail_state_is_empty_after_the_order_moves_on(world):
+    order_id = _confirmed(world)
+    assert api(world["supply"]).get(f"{STOCK}orders/{order_id}/").json()["mail_state"] is None

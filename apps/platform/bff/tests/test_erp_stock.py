@@ -781,6 +781,38 @@ async def test_order_card_tells_the_real_mail_result(
     assert card.json()["mail"] is None
 
 
+async def test_order_status_row_carries_the_mail_state(
+    web: Web, erp: respx.MockRouter, check: ContractChecker
+) -> None:
+    """СНАБ-1: строка и карточка отправленного заказа несут итог письма; мусорное значение не проходит."""
+    await web.login(["SUPPLY"])
+    for state in ("queued", "sent", "failed"):
+        erp.get(f"{STOCK}/orders/31/").mock(
+            return_value=httpx.Response(200, json=order_detail(mail_state=state))
+        )
+        card = await web.client.get(f"/api/v1/erp/stock/orders/{ORDER_ENCODED}")
+        check(card, "/erp/stock/orders/{order_number}", "get")
+        assert card.json()["mail_state"] == state
+    erp.get(f"{STOCK}/orders/31/").mock(
+        return_value=httpx.Response(200, json=order_detail(mail_state="weird"))
+    )
+    card = await web.client.get(f"/api/v1/erp/stock/orders/{ORDER_ENCODED}")
+    assert card.json()["mail_state"] is None
+
+
+async def test_order_for_a_supplier_the_erp_refuses_says_why(web: Web, erp: respx.MockRouter) -> None:
+    """СНАБ-1: отказ ERP «партнёр не принят» доходит до экрана с подкодом, а не молчит."""
+    await web.login(["SUPPLY"])
+    erp.post(f"{STOCK}/orders/from-deal/").mock(
+        return_value=httpx.Response(404, json={"detail": "SUPPLIER_NOT_FOUND"})
+    )
+    refused = await call(
+        web, "POST", "/erp/stock/orders/from-request", {"request": NUMBER, "supplier_id": "4"}
+    )
+    assert refused.status_code == 404
+    assert refused.json()["details"]["reason"] == "supplier_not_found"
+
+
 async def test_resend_action_of_an_order_comes_from_erp(
     web: Web, erp: respx.MockRouter, check: ContractChecker
 ) -> None:

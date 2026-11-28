@@ -133,10 +133,10 @@ def refresh_partner_names(lines) -> None:
 
 
 def get_supplier(supplier_id: int):
-    """Внешний поставщик (тип SUPPLIER, не своя компания, не в архиве) или 404/409."""
+    """Внешний поставщик (`Company.objects.order_suppliers()`: роль поставщика, не своя компания, не в архиве) или 404."""
     from parties.models import Company
 
-    company = Company.objects.sellers().exclude(pk=_own_company_id() or 0).filter(pk=supplier_id).first()
+    company = Company.objects.order_suppliers().exclude(pk=_own_company_id() or 0).filter(pk=supplier_id).first()
     if company is None:
         raise StockError("SUPPLIER_NOT_FOUND", 404)
     return company
@@ -878,10 +878,13 @@ def present_order(order: SupplierOrder, user, *, detail: bool = False) -> dict:
     status = order.status
     missing_prices, missing_date = send_gaps(order, lines)
     complete = not missing_prices and not missing_date
+    # СНАБ-1: «Отправлен» говорит о письме правду — итог письма нужен и строке списка (только у отправленного заказа)
+    mail = _mail_state(order) if detail or status == OrderStatus.SENT else None
     row = {
         "id": order.pk,
         "number": order.number,
         "status": status,
+        "mail_state": mail["state"] if mail and status == OrderStatus.SENT else None,
         "supplier": {"id": order.supplier_id, "name": order.supplier.name},
         "expected_date": order.expected_date.isoformat() if order.expected_date else None,
         "overdue": overdue,
@@ -900,7 +903,7 @@ def present_order(order: SupplierOrder, user, *, detail: bool = False) -> dict:
             "edit": manage and status == OrderStatus.DRAFT,
             "send": manage and status == OrderStatus.DRAFT and complete,
             "request_price": manage and status == OrderStatus.DRAFT and missing_prices > 0,
-            "resend": bool(detail and manage and status == OrderStatus.SENT and mail_failed(order)),
+            "resend": bool(detail and manage and status == OrderStatus.SENT and mail is not None and mail["state"] == "failed"),
             "confirm": manage and status == OrderStatus.SENT and not partner_confirms_in_cabinet(order.supplier),
             "receive": manage and status == OrderStatus.CONFIRMED,
             "cancel": manage
@@ -927,7 +930,7 @@ def present_order(order: SupplierOrder, user, *, detail: bool = False) -> dict:
             "price_request": _price_request_state(order),
             "sent_at": order.sent_at.isoformat() if order.sent_at else None,
             "sent_to": order.sent_to or None,
-            "mail": _mail_state(order),
+            "mail": mail,
             "confirmed_at": order.confirmed_at.isoformat() if order.confirmed_at else None,
             "received_at": order.received_at.isoformat() if order.received_at else None,
             "cancelled_at": order.cancelled_at.isoformat() if order.cancelled_at else None,
@@ -989,7 +992,7 @@ def present_order(order: SupplierOrder, user, *, detail: bool = False) -> dict:
 
 def _list_queryset(*, working: bool = False):
     base = test_companies.hide(SupplierOrder.objects.all(), "supplier") if working else SupplierOrder.objects
-    return base.select_related("supplier", "currency", "created_by__crm_user_mapping").prefetch_related(
+    return base.select_related("supplier", "currency", "created_by__crm_user_mapping", "sent_mail").prefetch_related(
         "lines__deal__company",
         "lines__deal__stage",
         "lines__product__category",
