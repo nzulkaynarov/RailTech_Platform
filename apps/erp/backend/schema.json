@@ -2,7 +2,7 @@
     "openapi": "3.0.3",
     "info": {
         "title": "ERP API",
-        "version": "1.21.0",
+        "version": "1.22.0",
         "description": "ERP Platform API. Supports deal lifecycle management, quoting, product catalog (PIM), Excel imports, and real-time notifications via WebSocket.",
         "contact": {
             "name": "ERP API Support",
@@ -41704,6 +41704,15 @@
                     "workspace_role"
                 ]
             },
+            "AllocationEnum": {
+                "enum": [
+                    "value",
+                    "quantity",
+                    "weight"
+                ],
+                "type": "string",
+                "description": "* `value` - По стоимости\n* `quantity` - По количеству\n* `weight` - По весу"
+            },
             "ApprovalActRequestDecisionEnum": {
                 "enum": [
                     "APPROVE",
@@ -42913,6 +42922,20 @@
                         "pattern": "^-?\\d{0,12}(?:\\.\\d{0,2})?$",
                         "nullable": true
                     },
+                    "allocated_cost": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,12}(?:\\.\\d{0,2})?$",
+                        "nullable": true,
+                        "description": "Расходы «в цене» на единицу (РАСЧ-3 (2))."
+                    },
+                    "full_cost": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,12}(?:\\.\\d{0,2})?$",
+                        "nullable": true,
+                        "description": "Полная себестоимость единицы = cost + allocated_cost."
+                    },
                     "client_price": {
                         "type": "string",
                         "format": "decimal",
@@ -42964,6 +42987,7 @@
                     }
                 },
                 "required": [
+                    "allocated_cost",
                     "article",
                     "can_edit",
                     "catalog_hint",
@@ -42971,6 +42995,7 @@
                     "cost",
                     "crew_days",
                     "crew_rate",
+                    "full_cost",
                     "group",
                     "id",
                     "item",
@@ -60465,6 +60490,48 @@
                         "type": "boolean",
                         "title": "Скидка (вычет)",
                         "description": "Если True — сумма вычитается из базы (скидка / бонус), а не добавляется"
+                    },
+                    "placement": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PlacementEnum"
+                            }
+                        ],
+                        "title": "Где расход",
+                        "description": "line — отдельная строка КП; in_price — внутри себестоимости строк, клиент её не видит\n\n* `line` - Строкой в КП\n* `in_price` - В цене"
+                    },
+                    "stage": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/StageEnum"
+                            }
+                        ],
+                        "title": "Этап",
+                        "description": "import — расход импорта (делится между ввозимыми товарами); selling — реализации (между всеми)\n\n* `import` - Импорт\n* `selling` - Реализация"
+                    },
+                    "per": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PerEnum"
+                            }
+                        ],
+                        "title": "На что расход",
+                        "description": "batch — сумма на партию, делится между строками; unit — сумма добавляется к каждой единице\n\n* `batch` - На партию\n* `unit` - На единицу"
+                    },
+                    "allocation": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/AllocationEnum"
+                            }
+                        ],
+                        "title": "Как делить",
+                        "description": "Для расхода «в цене» на партию: по стоимости, по количеству или по весу\n\n* `value` - По стоимости\n* `quantity` - По количеству\n* `weight` - По весу"
+                    },
+                    "item": {
+                        "type": "integer",
+                        "nullable": true,
+                        "title": "Строка КП",
+                        "description": "Расход одной строки (например, сертификат); пусто — все подходящие строки"
                     }
                 }
             },
@@ -60602,6 +60669,14 @@
                     },
                     "lead_time_days": {
                         "type": "integer"
+                    },
+                    "unit_weight_kg": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,9}(?:\\.\\d{0,3})?$",
+                        "nullable": true,
+                        "title": "Вес единицы, кг",
+                        "description": "Для деления расходов «в цене» по весу; пусто — вес не задан"
                     }
                 }
             },
@@ -61161,6 +61236,14 @@
                     "unit"
                 ]
             },
+            "PerEnum": {
+                "enum": [
+                    "batch",
+                    "unit"
+                ],
+                "type": "string",
+                "description": "* `batch` - На партию\n* `unit` - На единицу"
+            },
             "Person": {
                 "type": "object",
                 "properties": {
@@ -61193,6 +61276,14 @@
                     "crm_user_id",
                     "name"
                 ]
+            },
+            "PlacementEnum": {
+                "enum": [
+                    "line",
+                    "in_price"
+                ],
+                "type": "string",
+                "description": "* `line` - Строкой в КП\n* `in_price` - В цене"
             },
             "PlatformUserCreateRequest": {
                 "type": "object",
@@ -63777,6 +63868,54 @@
                         "title": "Скидка (вычет)",
                         "description": "Если True — сумма вычитается из базы (скидка / бонус), а не добавляется"
                     },
+                    "placement": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PlacementEnum"
+                            }
+                        ],
+                        "title": "Где расход",
+                        "description": "line — отдельная строка КП; in_price — внутри себестоимости строк, клиент её не видит\n\n* `line` - Строкой в КП\n* `in_price` - В цене"
+                    },
+                    "stage": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/StageEnum"
+                            }
+                        ],
+                        "title": "Этап",
+                        "description": "import — расход импорта (делится между ввозимыми товарами); selling — реализации (между всеми)\n\n* `import` - Импорт\n* `selling` - Реализация"
+                    },
+                    "per": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PerEnum"
+                            }
+                        ],
+                        "title": "На что расход",
+                        "description": "batch — сумма на партию, делится между строками; unit — сумма добавляется к каждой единице\n\n* `batch` - На партию\n* `unit` - На единицу"
+                    },
+                    "allocation": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/AllocationEnum"
+                            }
+                        ],
+                        "title": "Как делить",
+                        "description": "Для расхода «в цене» на партию: по стоимости, по количеству или по весу\n\n* `value` - По стоимости\n* `quantity` - По количеству\n* `weight` - По весу"
+                    },
+                    "allocation_applied": {
+                        "type": "string",
+                        "readOnly": true,
+                        "title": "Как поделено на деле",
+                        "description": "Деление, которое применил расчёт (по весу без веса у строки откатывается на стоимость)"
+                    },
+                    "item": {
+                        "type": "integer",
+                        "nullable": true,
+                        "title": "Строка КП",
+                        "description": "Расход одной строки (например, сертификат); пусто — все подходящие строки"
+                    },
                     "sort_order": {
                         "type": "integer",
                         "readOnly": true,
@@ -63820,6 +63959,7 @@
                     }
                 },
                 "required": [
+                    "allocation_applied",
                     "charge_type",
                     "charge_type_name",
                     "created_at",
@@ -63880,6 +64020,48 @@
                         "type": "boolean",
                         "title": "Скидка (вычет)",
                         "description": "Если True — сумма вычитается из базы (скидка / бонус), а не добавляется"
+                    },
+                    "placement": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PlacementEnum"
+                            }
+                        ],
+                        "title": "Где расход",
+                        "description": "line — отдельная строка КП; in_price — внутри себестоимости строк, клиент её не видит\n\n* `line` - Строкой в КП\n* `in_price` - В цене"
+                    },
+                    "stage": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/StageEnum"
+                            }
+                        ],
+                        "title": "Этап",
+                        "description": "import — расход импорта (делится между ввозимыми товарами); selling — реализации (между всеми)\n\n* `import` - Импорт\n* `selling` - Реализация"
+                    },
+                    "per": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PerEnum"
+                            }
+                        ],
+                        "title": "На что расход",
+                        "description": "batch — сумма на партию, делится между строками; unit — сумма добавляется к каждой единице\n\n* `batch` - На партию\n* `unit` - На единицу"
+                    },
+                    "allocation": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/AllocationEnum"
+                            }
+                        ],
+                        "title": "Как делить",
+                        "description": "Для расхода «в цене» на партию: по стоимости, по количеству или по весу\n\n* `value` - По стоимости\n* `quantity` - По количеству\n* `weight` - По весу"
+                    },
+                    "item": {
+                        "type": "integer",
+                        "nullable": true,
+                        "title": "Строка КП",
+                        "description": "Расход одной строки (например, сертификат); пусто — все подходящие строки"
                     }
                 },
                 "required": [
@@ -64038,7 +64220,7 @@
             },
             "QuoteEconomics": {
                 "type": "object",
-                "description": "Documentation-only shape of ``compute_quote_economics()`` as it lands in the API.\n\nNOT used for (de)serialization — ``QuoteSerializer.get_economics`` builds the dict by hand\nand stringifies every ``Decimal``. This class exists so drf-spectacular emits a real object\nschema (and therefore a real TypeScript type) instead of an opaque ``{[key]: unknown}``,\nwhich let the backend and the SPA drift silently — the below-floor gate reads\n``below_floor`` / ``below_cost`` / ``min_margin_percent`` off a hand-written local type.\n\nThe service has exactly ONE unconditional ``return`` with these 11 keys, so every field is\nalways present — none is ``required=False``. The OBJECT itself is nullable: the serializer\nreturns ``None`` when the view did not ask for economics (``include_economics``) or when the\nviewer lacks ``quote.view_cost_margin`` (``_can_see_costs``). Keep this in sync with\n``crm/services/quotes/pricing.py::compute_quote_economics`` —\n``crm/tests/test_quote_economics_schema.py`` fails if they diverge.",
+                "description": "Documentation-only shape of ``compute_quote_economics()`` as it lands in the API.\n\nNOT used for (de)serialization — ``QuoteSerializer.get_economics`` builds the dict by hand\nand stringifies every ``Decimal``. This class exists so drf-spectacular emits a real object\nschema (and therefore a real TypeScript type) instead of an opaque ``{[key]: unknown}``,\nwhich let the backend and the SPA drift silently — the below-floor gate reads\n``below_floor`` / ``below_cost`` / ``min_margin_percent`` off a hand-written local type.\n\nThe service has exactly ONE unconditional ``return`` with these 13 keys, so every field is\nalways present — none is ``required=False``. The OBJECT itself is nullable: the serializer\nreturns ``None`` when the view did not ask for economics (``include_economics``) or when the\nviewer lacks ``quote.view_cost_margin`` (``_can_see_costs``). Keep this in sync with\n``crm/services/quotes/pricing.py::compute_quote_economics`` —\n``crm/tests/test_quote_economics_schema.py`` fails if they diverge.",
                 "properties": {
                     "total_landed_cost": {
                         "type": "string",
@@ -64060,9 +64242,17 @@
                         "type": "string",
                         "description": "Реальная себестоимость статей затрат для продавца."
                     },
+                    "in_price_selling_cost": {
+                        "type": "string",
+                        "description": "Расходы реализации «в цене» (РАСЧ-3 (2)), всего по КП."
+                    },
+                    "selling_expenses": {
+                        "type": "string",
+                        "description": "Расходы реализации: реальная себестоимость статей-строк + расходы реализации «в цене»."
+                    },
                     "operating_profit": {
                         "type": "string",
-                        "description": "tax_exclusive − total_landed_cost − charge_cost_total (реальный операционный результат)."
+                        "description": "tax_exclusive − total_landed_cost − selling_expenses (реальный операционный результат)."
                     },
                     "below_cost": {
                         "type": "boolean",
@@ -64095,9 +64285,11 @@
                     "fx_missing",
                     "gross_margin_percent",
                     "gross_profit",
+                    "in_price_selling_cost",
                     "markup_percent",
                     "min_margin_percent",
                     "operating_profit",
+                    "selling_expenses",
                     "target_margin_percent",
                     "total_landed_cost"
                 ]
@@ -64408,6 +64600,29 @@
                         "title": "Себестоимость",
                         "description": "= базовая цена + логистика + пошлина (авто-расчёт)"
                     },
+                    "allocated_cost": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,14}(?:\\.\\d{0,4})?$",
+                        "readOnly": true,
+                        "title": "Расходы «в цене» на единицу",
+                        "description": "РАСЧ-3 (2): доля расходов «в цене» на единицу в валюте КП (авто-расчёт)"
+                    },
+                    "full_cost": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,14}(?:\\.\\d{0,4})?$",
+                        "readOnly": true,
+                        "description": "РАСЧ-3 (2): landed_cost + allocated_cost."
+                    },
+                    "unit_weight_kg": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,9}(?:\\.\\d{0,3})?$",
+                        "nullable": true,
+                        "title": "Вес единицы, кг",
+                        "description": "Для деления расходов «в цене» по весу; пусто — вес не задан"
+                    },
                     "final_price_excl_vat": {
                         "type": "string",
                         "format": "decimal",
@@ -64424,7 +64639,9 @@
                     }
                 },
                 "required": [
+                    "allocated_cost",
                     "final_price_excl_vat",
+                    "full_cost",
                     "id",
                     "is_incomplete",
                     "item",
@@ -64569,6 +64786,14 @@
                     },
                     "lead_time_days": {
                         "type": "integer"
+                    },
+                    "unit_weight_kg": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,9}(?:\\.\\d{0,3})?$",
+                        "nullable": true,
+                        "title": "Вес единицы, кг",
+                        "description": "Для деления расходов «в цене» по весу; пусто — вес не задан"
                     }
                 },
                 "required": [
@@ -66251,6 +66476,14 @@
                     "platform_access",
                     "roles"
                 ]
+            },
+            "StageEnum": {
+                "enum": [
+                    "import",
+                    "selling"
+                ],
+                "type": "string",
+                "description": "* `import` - Импорт\n* `selling` - Реализация"
             },
             "StepEnum": {
                 "enum": [

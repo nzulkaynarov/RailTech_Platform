@@ -30358,6 +30358,14 @@ export const getGetCalcSheetResponseMock = (
       null,
     ]),
     cost: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"), null]),
+    allocated_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
+    full_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
     client_price: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     price_mode: faker.helpers.arrayElement([
       faker.helpers.arrayElement(["margin", "manual", "legacy"] as const),
@@ -30740,6 +30748,14 @@ export const getStartCalcResponseMock = (
       null,
     ]),
     cost: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"), null]),
+    allocated_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
+    full_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
     client_price: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     price_mode: faker.helpers.arrayElement([
       faker.helpers.arrayElement(["margin", "manual", "legacy"] as const),
@@ -31122,6 +31138,14 @@ export const getAddCalcLinesResponseMock = (
       null,
     ]),
     cost: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"), null]),
+    allocated_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
+    full_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
     client_price: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     price_mode: faker.helpers.arrayElement([
       faker.helpers.arrayElement(["margin", "manual", "legacy"] as const),
@@ -31507,6 +31531,14 @@ export const getUpdateCalcLineResponseMock = (
       null,
     ]),
     cost: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"), null]),
+    allocated_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
+    full_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
     client_price: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     price_mode: faker.helpers.arrayElement([
       faker.helpers.arrayElement(["margin", "manual", "legacy"] as const),
@@ -31892,6 +31924,14 @@ export const getDeleteCalcLineResponseMock = (
       null,
     ]),
     cost: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"), null]),
+    allocated_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
+    full_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
     client_price: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     price_mode: faker.helpers.arrayElement([
       faker.helpers.arrayElement(["margin", "manual", "legacy"] as const),
@@ -32274,6 +32314,14 @@ export const getSignCalcLineResponseMock = (
       null,
     ]),
     cost: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"), null]),
+    allocated_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
+    full_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
     client_price: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     price_mode: faker.helpers.arrayElement([
       faker.helpers.arrayElement(["margin", "manual", "legacy"] as const),
@@ -32659,6 +32707,14 @@ export const getUpdateCalcTermsResponseMock = (
       null,
     ]),
     cost: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"), null]),
+    allocated_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
+    full_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
     client_price: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     price_mode: faker.helpers.arrayElement([
       faker.helpers.arrayElement(["margin", "manual", "legacy"] as const),
@@ -33041,6 +33097,14 @@ export const getMarkCalcReadyResponseMock = (
       null,
     ]),
     cost: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"), null]),
+    allocated_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
+    full_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
     client_price: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     price_mode: faker.helpers.arrayElement([
       faker.helpers.arrayElement(["margin", "manual", "legacy"] as const),
@@ -33426,6 +33490,14 @@ export const getNewCalcQuoteVersionResponseMock = (
       null,
     ]),
     cost: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"), null]),
+    allocated_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
+    full_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
     client_price: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     price_mode: faker.helpers.arrayElement([
       faker.helpers.arrayElement(["margin", "manual", "legacy"] as const),
@@ -33814,6 +33886,14 @@ export const getLoseCalcRequestResponseMock = (
       null,
     ]),
     cost: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"), null]),
+    allocated_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
+    full_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
     client_price: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     price_mode: faker.helpers.arrayElement([
       faker.helpers.arrayElement(["margin", "manual", "legacy"] as const),
@@ -34326,6 +34406,14 @@ export const getCopyCalcLinesResponseMock = (
           null,
         ]),
         cost: faker.helpers.arrayElement([
+          faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+          null,
+        ]),
+        allocated_cost: faker.helpers.arrayElement([
+          faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+          null,
+        ]),
+        full_cost: faker.helpers.arrayElement([
           faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
           null,
         ]),
@@ -35130,6 +35218,14 @@ export const getReserveCalcLineResponseMock = (
       null,
     ]),
     cost: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"), null]),
+    allocated_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
+    full_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
     client_price: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     price_mode: faker.helpers.arrayElement([
       faker.helpers.arrayElement(["margin", "manual", "legacy"] as const),
@@ -35521,6 +35617,14 @@ export const getReleaseCalcLineReservationResponseMock = (
       null,
     ]),
     cost: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"), null]),
+    allocated_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
+    full_cost: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
     client_price: faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
     price_mode: faker.helpers.arrayElement([
       faker.helpers.arrayElement(["margin", "manual", "legacy"] as const),

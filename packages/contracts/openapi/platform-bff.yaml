@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.129.0
+  version: 0.130.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
@@ -30308,6 +30308,16 @@ components:
             - {type: 'null'}
         cost:
           description: Себестоимость за единицу, сум (закупка с пошлиной по курсу) — `cost_margin` или держателю зоны строки
+          oneOf:
+            - {$ref: '#/components/schemas/DecimalString'}
+            - {type: 'null'}
+        allocated_cost:
+          description: Расходы «в цене» на единицу, сум (РАСЧ-3 (2)) — как `cost`
+          oneOf:
+            - {$ref: '#/components/schemas/DecimalString'}
+            - {type: 'null'}
+        full_cost:
+          description: Полная себестоимость единицы, сум = `cost` + `allocated_cost`; от неё считается цена — как `cost`
           oneOf:
             - {$ref: '#/components/schemas/DecimalString'}
             - {type: 'null'}

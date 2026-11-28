@@ -31,6 +31,8 @@ EXPECTED_KEYS = {
     "gross_margin_percent",
     "markup_percent",
     "charge_cost_total",
+    "in_price_selling_cost",
+    "selling_expenses",
     "operating_profit",
     "below_cost",
     "below_floor",
