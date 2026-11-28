@@ -896,7 +896,8 @@ def _sheet(deal: Deal, task: CalcTask, user) -> dict:
         line_payload(it, ctx, show_cost=show_cost, rights=rights, editable=editable and stage in OPEN_STAGES)
         for it in items
     ]
-    purchase = sum((it.landed_cost * it.quantity for it in items), Decimal("0"))
+    # Одна точка расчёта: итоги маржи и наценки — от полной себестоимости, как строки и экономика КП.
+    purchase = sum(((it.full_cost or Decimal("0")) * it.quantity for it in items), Decimal("0"))
     client = sum((line_amount(it.final_price_excl_vat, it.quantity) for it in items), Decimal("0"))
     groups = _groups(items, ctx)
     missing = sum(1 for line in lines if line["visa"] is None)

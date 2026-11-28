@@ -121,15 +121,21 @@ def duplicate_quote(quote_id: int, actor) -> Quote:
 
     # Clone line items + charges in bulk (bypasses per-row save/recalc); recalculate_quote
     # rebuilds landed_cost/final_price + the header totals in one pass afterwards.
+    source_items = list(source.items.all())
     new_items = [
         QuoteItem(quote=new_quote, **{field: getattr(item, field) for field in _COPIED_ITEM_FIELDS})
-        for item in source.items.all()
+        for item in source_items
     ]
     if new_items:
         QuoteItem.objects.bulk_create(new_items)
+    # Расход одной строки (charge.item) перевешивается на её копию: сопоставление по исходной строке.
+    copy_of = {src.pk: new.pk for src, new in zip(source_items, new_items)}
     new_charges = [
         QuoteCharge(
-            quote=new_quote, created_by=actor, **{field: getattr(charge, field) for field in _COPIED_CHARGE_FIELDS}
+            quote=new_quote,
+            created_by=actor,
+            item_id=copy_of.get(charge.item_id) if charge.item_id else None,
+            **{field: getattr(charge, field) for field in _COPIED_CHARGE_FIELDS},
         )
         for charge in source.charges.all()
     ]

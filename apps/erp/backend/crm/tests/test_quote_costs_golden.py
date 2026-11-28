@@ -102,3 +102,24 @@ def test_golden_economics(prices):  # noqa: F811
         "18.5"
     )
     assert eco["below_cost"] is False
+
+
+def test_golden_calc_sheet_totals_use_full_cost(prices):  # noqa: F811
+    """Одна точка расчёта: итоги листа считают маржу от полной себестоимости, как строки."""
+    quote, items = golden(prices)
+    body = _api(prices["supply"]).get(_url(prices)).json()
+    totals = body["totals"]
+    assert totals["purchase"] == "290597200.00"  # завоз 287 720 000 + комиссия «в цене» 2 877 200
+    assert totals["margin_pct"] == "18.5"  # как в экономике КП (шкаф с фиксированной ценой тянет вниз)
+
+
+def test_duplicate_keeps_charge_bound_to_its_line(prices):  # noqa: F811
+    from crm.services import duplicate_quote
+
+    quote, items = golden(prices)
+    copy = duplicate_quote(quote.pk, quote.prepared_by or prices["supply"])
+    copy_items = list(copy.items.order_by("position"))
+    cert = copy.charges.get(charge_type__code="CERT")
+    assert cert.item_id == copy_items[1].pk
+    assert [i.full_cost for i in copy_items] == [D("31815000"), D("56519600"), D("28078000"), D("3666300")]
+    assert copy.charges.exclude(charge_type__code="CERT").filter(item__isnull=False).count() == 0
