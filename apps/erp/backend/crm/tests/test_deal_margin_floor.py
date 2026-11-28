@@ -85,6 +85,7 @@ def test_below_floor_event_records_deal_margin(prices):  # noqa: F811
     log_below_floor_send(quote, prices["supply"], "Тендер", eco)
     event = ActivityLog.objects.get(event_code="quote.sent_below_floor", entity_id=quote.id)
     assert event.event_params["margin_percent"] == "18.5"
+    assert event.event_params["margin_basis"] == "deal"  # старые события без признака читаются как маржа строк
     assert event.event_params["floor_percent"].startswith("19")
 
 
@@ -123,6 +124,7 @@ def test_ready_event_carries_deal_margin_after_all_costs(prices):  # noqa: F811
 
     quote, _ = golden(prices)
     payload = build_ready_payload(quote, ready_at=timezone.now())
+    assert payload["margin_basis"] == "deal"
     assert payload["margin_pct"] == "18.45"  # операционная прибыль / (строки + статьи), вниз до сотых
     assert payload["margin_amount"] == "66454800.00"
     assert payload["cost"] == "293597200.00"  # 287 720 000 + расходы реализации 5 877 200

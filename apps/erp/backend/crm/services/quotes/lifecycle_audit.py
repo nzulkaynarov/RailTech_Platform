@@ -39,6 +39,8 @@ def log_below_floor_send(quote, sent_by_user, justification, economics) -> None:
             "version": quote.version,
             "number": quote.number,
             "margin_percent": str(economics["deal_margin_percent"]),
+            # РАСЧ-3 (3): база margin_percent. У событий до этого PR признака нет — там маржа строк.
+            "margin_basis": "deal",
             "floor_percent": str(economics["min_margin_percent"]),
             "justification": justification,
         },

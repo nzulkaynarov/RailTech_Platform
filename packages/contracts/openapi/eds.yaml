@@ -7184,6 +7184,12 @@ components:
           type: string
           pattern: '^-?\d{1,3}(\.\d{1,2})?$'
           description: Маржа КП, % строкой; может быть отрицательной
+        margin_basis:
+          type: [string, 'null']
+          enum: [deal, null]
+          description: >-
+            База `margin_pct`, `cost`, `margin_amount`: `deal` — сделка после всех расходов (РАСЧ-3 (3)). Поля нет у
+            снимков, выпущенных до РАСЧ-3 (3): там это маржа и себестоимость только по строкам КП
         min_margin_pct:
           oneOf:
             - $ref: '#/components/schemas/MarginPct'

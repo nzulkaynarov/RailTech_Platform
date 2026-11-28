@@ -165,6 +165,9 @@ export function InternalBlock({ quote }: { quote: QuoteApprovalCard }) {
   const internal = quote.internal;
   if (!internal) return null;
   const currency = quote.totals?.currency;
+  // Снимок до РАСЧ-3 (3) (`margin_basis` не задан) хранит маржу и себестоимость только по строкам и не пересчитывается:
+  // подпись называет то, что в нём лежит, а не «маржу сделки».
+  const dealBasis = internal.margin_basis === "deal";
   return (
     <Restricted group="cost_margin">
       <section className="pf-dec-internal" aria-labelledby="pf-dec-internal-title">
@@ -175,11 +178,11 @@ export function InternalBlock({ quote }: { quote: QuoteApprovalCard }) {
         <DefinitionList
           items={[
             {
-              label: t("card.internal.cost"),
+              label: t(dealBasis ? "card.internal.cost" : "card.internal.costLines"),
               value: internal.cost ? <MoneyText value={internal.cost} currency={currency} /> : null,
             },
             {
-              label: t("card.internal.margin"),
+              label: t(dealBasis ? "card.internal.margin" : "card.internal.marginLines"),
               value: (
                 <>
                   {percentText(internal.margin_pct, i18n.language, 2)} %

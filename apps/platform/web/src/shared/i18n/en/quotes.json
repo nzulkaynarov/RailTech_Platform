@@ -92,6 +92,8 @@
       "title": "Internal data",
       "cost": "Cost",
       "margin": "Deal margin",
+      "costLines": "Line cost",
+      "marginLines": "Line margin",
       "minMargin": "Margin threshold from the resolution",
       "paymentTerms": "Payment terms",
       "validUntil": "Quote valid until",

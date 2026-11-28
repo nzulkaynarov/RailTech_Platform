@@ -235,6 +235,7 @@ async def test_quote_card_collects_route_erp_lines_and_the_internal_block(
         "cost": "103000000.00",
         "margin_amount": "22000000.00",
         "margin_pct": "17.6",
+        "margin_basis": "deal",
         "min_margin_pct": "15",
         "payment_terms": "100% предоплата",
         "valid_until": "2026-11-27",
@@ -383,6 +384,7 @@ async def test_card_without_erp_is_partial(web: Web, eds: ApprovalsFake) -> None
     assert card["client_name"] == "ООО «Демо-Рейл»"  # из снимка
     assert card["sources"]["erp"] == "unavailable"
     assert card["internal"]["margin_pct"] == "17.6"
+    assert card["internal"]["margin_basis"] == "deal"
     assert card["allowed_decisions"] == ["approve", "return", "reject"]
 
 

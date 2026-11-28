@@ -12325,6 +12325,10 @@ export const getGetQuoteApprovalResponseMock = (
         null,
       ]),
       margin_pct: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      margin_basis: faker.helpers.arrayElement([
+        faker.helpers.arrayElement(["deal"] as const),
+        null,
+      ]),
       min_margin_pct: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
@@ -12712,6 +12716,10 @@ export const getDecideQuoteApprovalResponseMock = (
         null,
       ]),
       margin_pct: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      margin_basis: faker.helpers.arrayElement([
+        faker.helpers.arrayElement(["deal"] as const),
+        null,
+      ]),
       min_margin_pct: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
@@ -13096,6 +13104,10 @@ export const getSendQuoteByChannelResponseMock = (
         null,
       ]),
       margin_pct: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      margin_basis: faker.helpers.arrayElement([
+        faker.helpers.arrayElement(["deal"] as const),
+        null,
+      ]),
       min_margin_pct: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
@@ -13486,6 +13498,10 @@ export const getRevokeQuoteClientLinkResponseMock = (
         null,
       ]),
       margin_pct: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      margin_basis: faker.helpers.arrayElement([
+        faker.helpers.arrayElement(["deal"] as const),
+        null,
+      ]),
       min_margin_pct: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
@@ -13876,6 +13892,10 @@ export const getRecordQuoteClientDecisionResponseMock = (
         null,
       ]),
       margin_pct: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      margin_basis: faker.helpers.arrayElement([
+        faker.helpers.arrayElement(["deal"] as const),
+        null,
+      ]),
       min_margin_pct: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,

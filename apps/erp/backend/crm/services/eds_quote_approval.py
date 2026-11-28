@@ -132,6 +132,7 @@ def build_ready_payload(quote: Quote, *, ready_at: datetime, line_visas: bool = 
         "cost": _amount(economics.get("total_landed_cost") + economics.get("selling_expenses")),
         "margin_amount": _amount(economics.get("operating_profit")),
         "margin_pct": _margin(_deal_margin_floor(quote, economics)),
+        "margin_basis": "deal",
         "min_margin_pct": _threshold(task.min_margin_pct) if task else None,
         "required_zones": calc_tasks.required_visa_zones(task),
         "visas": _visas(quote, task, ready_at),

@@ -24133,6 +24133,12 @@ components:
         cost: {type: [string, 'null'], pattern: '^-?\d+(\.\d+)?$', description: Себестоимость}
         margin_amount: {type: [string, 'null'], pattern: '^-?\d+(\.\d+)?$'}
         margin_pct: {type: string, description: 'Маржа сделки после всех расходов, % (РАСЧ-3 (3)); может быть отрицательной'}
+        margin_basis:
+          type: [string, 'null']
+          enum: [deal, null]
+          description: >-
+            База `margin_pct`, `cost`, `margin_amount`: `deal` — сделка после всех расходов; `null` — снимок, выпущенный
+            до РАСЧ-3 (3), там это маржа и себестоимость только по строкам КП (в снимке не пересчитывается)
         min_margin_pct: {type: [string, 'null'], description: 'Порог маржи из резолюции, %'}
         payment_terms:
           type: [string, 'null']

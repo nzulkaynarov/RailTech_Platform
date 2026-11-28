@@ -13630,6 +13630,11 @@ export interface components {
       margin_amount: string | null;
       /** @description Маржа сделки после всех расходов, % (РАСЧ-3 (3)); может быть отрицательной */
       margin_pct: string;
+      /**
+       * @description База `margin_pct`, `cost`, `margin_amount`: `deal` — сделка после всех расходов; `null` — снимок, выпущенный до РАСЧ-3 (3), там это маржа и себестоимость только по строкам КП (в снимке не пересчитывается)
+       * @enum {string|null}
+       */
+      margin_basis?: "deal" | null;
       /** @description Порог маржи из резолюции, % */
       min_margin_pct: string | null;
       /** @description Условия оплаты КП из ERP (план 0.5); не заданы — `null` */

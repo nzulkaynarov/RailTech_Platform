@@ -98,4 +98,14 @@ describe("Карточка КП: одно место для каждого св�
     expect(margin).toHaveTextContent("14,96 %");
     expect(margin).not.toHaveTextContent(/(^|\D)15 %/);
   });
+
+  it("снимок до РАСЧ-3 (3): подпись «Маржа строк» и «Себестоимость строк», не «Маржа сделки»", async () => {
+    signIn("director@demo.example");
+    renderAt(QUOTE(117));
+    await decisionEl();
+
+    expect(await screen.findByText("Маржа строк")).toBeVisible();
+    expect(screen.getByText("Себестоимость строк")).toBeVisible();
+    expect(screen.queryByText("Маржа сделки")).toBeNull();
+  });
 });

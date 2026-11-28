@@ -72,6 +72,8 @@ interface QuoteSeed {
   vat: string;
   cost: string;
   marginPct: string;
+  /** Снимок, выпущенный до РАСЧ-3 (3): маржа и себестоимость только по строкам, `margin_basis` в нём нет */
+  linesBasis?: boolean;
   marginAmount: string;
   /** Красные строки чек-листа */
   red?: ("visa_services" | "due")[];
@@ -125,6 +127,7 @@ const QUOTE_SEEDS: readonly QuoteSeed[] = [
     subtotal: "80000000.00",
     vat: "9600000.00",
     cost: "68000000.00",
+    linesBasis: true,
     marginPct: "15.0",
     marginAmount: "12000000.00",
     red: ["due"],
@@ -321,6 +324,7 @@ function quote(seed: QuoteSeed): QuoteApprovalCard {
       cost: seed.cost,
       margin_amount: seed.marginAmount,
       margin_pct: seed.marginPct,
+      margin_basis: seed.linesBasis ? null : "deal",
       min_margin_pct: "15",
       payment_terms: null,
       valid_until: "2026-11-27",

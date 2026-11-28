@@ -3970,6 +3970,11 @@ export interface components {
       margin_amount?: components["schemas"]["Amount"] | null;
       /** @description Маржа КП, % строкой; может быть отрицательной */
       margin_pct: string;
+      /**
+       * @description База `margin_pct`, `cost`, `margin_amount`: `deal` — сделка после всех расходов (РАСЧ-3 (3)). Поля нет у снимков, выпущенных до РАСЧ-3 (3): там это маржа и себестоимость только по строкам КП
+       * @enum {string|null}
+       */
+      margin_basis?: "deal" | null;
       min_margin_pct: components["schemas"]["MarginPct"] | null;
       required_zones: components["schemas"]["CalcZone"][];
       visas: components["schemas"]["QuoteVisa"][];
