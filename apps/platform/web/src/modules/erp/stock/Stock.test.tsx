@@ -148,7 +148,7 @@ describe("Склад · окно отправки заказа: как назв�
     ).not.toHaveAttribute("aria-invalid");
     // назвал — письмо ушло
     fireEvent.change(second, { target: { value: "Кабель ВВГ 3х2,5" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Отправить письмо" }));
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Отправить письмо" }));
     expect(
       await screen.findByText(/^Заказ оформлен\. Письмо партнёру — в очереди почты/),
     ).toBeVisible();
