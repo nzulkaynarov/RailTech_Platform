@@ -11,10 +11,11 @@ from pathlib import Path
 
 import pytest
 import yaml
-from integration.tests.world import STAGE_CASES, make_company, make_deal
+from integration.services import stages
+from integration.tests.world import STAGE_CASES, add_quote, make_company, make_deal
 from portal import projections
 
-from crm.constants import DealStageCode
+from crm.constants import DealStageCode, QuoteStatusCode
 
 pytestmark = pytest.mark.django_db
 
@@ -52,3 +53,27 @@ def test_contract_table_covers_the_request_phase_stages():
 def test_erp_request_status_is_the_contract_status(stage, build):
     deal = build(make_company())
     assert projections.request_status(deal) == CONTRACT["by_external_stage"][stage]
+
+
+def _client_returned_quote(company):
+    """Клиент вернул КП: версия 1 отклонена (ссылка жива), сделка в расчёте, версия 2 ещё у директора."""
+    deal = make_deal(company, DealStageCode.CALCULATING)
+    add_quote(deal, 1, QuoteStatusCode.REJECTED, "5000000")
+    add_quote(deal, 2, QuoteStatusCode.PENDING_APPROVAL, "5200000")
+    return deal
+
+
+def _approved_and_sent(company):
+    deal = make_deal(company, DealStageCode.QUOTE_SENT)
+    add_quote(deal, 1, QuoteStatusCode.REJECTED, "5000000")
+    add_quote(deal, 2, QuoteStatusCode.SENT, "5200000")
+    return deal
+
+
+@pytest.mark.parametrize("build", [_client_returned_quote, _approved_and_sent], ids=["returned", "new_version_sent"])
+def test_cabinet_word_equals_platform_word_on_the_returned_quote_path(build):
+    """Платформа строит слово по `deal_stage` и таблице контракта; Кабинет — по `request_status`: на одних фикстурах равны."""
+    deal = build(make_company())
+    deal = type(deal).objects.prefetch_related("quotes__status", "invoices__status", "acts__status").get(pk=deal.pk)
+    platform_word = CONTRACT["by_external_stage"][stages.deal_stage(deal)]
+    assert projections.request_status(deal) == platform_word

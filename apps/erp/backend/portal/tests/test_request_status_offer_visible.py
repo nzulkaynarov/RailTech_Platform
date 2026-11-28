@@ -58,12 +58,14 @@ def test_stage_quote_sent_without_visible_quote_is_not_an_offer():
     assert _status(deal) == "in_progress"
 
 
-def test_returned_for_rework_keeps_the_offer_the_client_already_has():
-    """Версия 1 ушла клиенту, версия 2 пересчитывается и ждёт директора: версия 1 в списке есть — предложение есть."""
+def test_returned_for_rework_is_in_progress_like_the_platform():
+    """Реальный путь: клиент вернул КП (v1 REJECTED со ссылкой, сделка CALCULATING), v2 ушла директору — «В работе»."""
     deal = make_deal(make_company(), DealStageCode.CALCULATING)
-    add_quote(deal, 1, QuoteStatusCode.SENT, "5000000", sent=True)
+    add_quote(deal, 1, QuoteStatusCode.REJECTED, "5000000")
     add_quote(deal, 2, QuoteStatusCode.PENDING_APPROVAL, "5200000")
-    assert _status(deal) == "quoted"
+    assert _status(deal) == "in_progress"
+    # старая версия при этом остаётся в списке «Предложения», слово — единое с Платформой
+    assert Quote.objects.filter(projections.client_quotes_q(), deal=deal).count() == 1
 
 
 def test_new_request_stays_new_and_in_calculation_stays_in_progress():
@@ -76,7 +78,7 @@ def test_status_agrees_with_the_cabinet_quotes_list_for_every_quote_status():
     """Один предикат: заявка «Есть предложение» ⇔ в выборке списка «Предложения» есть КП этой сделки."""
     company = make_company()
     for status in [*NOT_YET_VISIBLE, *VISIBLE]:
-        deal = make_deal(company, DealStageCode.CALCULATING)
+        deal = make_deal(company, DealStageCode.QUOTE_SENT)
         add_quote(deal, 1, status, "5000000", sent=status in VISIBLE)
         in_list = Quote.objects.filter(projections.client_quotes_q(), deal=deal).exists()
         assert (_status(deal) == "quoted") is in_list, status

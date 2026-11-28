@@ -11,9 +11,9 @@ describe('Заявки', () => {
     const { router } = renderApp('/requests');
     await heading('Заявки');
     const list = await screen.findByRole('list', { name: 'Заявки' });
-    expect(within(list).getAllByRole('listitem')).toHaveLength(6);
+    expect(within(list).getAllByRole('listitem')).toHaveLength(7);
     expect(within(list).getByText('Новая')).toBeInTheDocument();
-    expect(within(list).getAllByText('Есть предложение')).toHaveLength(2);
+    expect(within(list).getAllByText('Есть предложение')).toHaveLength(3);
     expect(within(list).getByText('Ещё без проекта')).toBeInTheDocument();
 
     const link = within(list).getByRole('link', { name: /^ЗВ-2026-042/ });
@@ -36,13 +36,22 @@ describe('Заявки', () => {
     await expectNoAxeViolations();
   });
 
-  it('карточка: пока КП не ушло клиенту — «В работе», а не «Есть предложение» (КАБ-1)', async () => {
+  it('карточка: КП на утверждении, клиенту не ушло — «В работе», списка «Предложения» нет (КАБ-1)', async () => {
     signedIn();
-    renderApp('/requests/502');
-    await heading('Заявка ПР-2026-057');
+    renderApp('/requests/508');
+    await heading('Заявка ЗВ-2026-058');
     expect(screen.getByText('Готовим коммерческое предложение.')).toBeInTheDocument();
     expect(screen.queryByText('Предложение готово — откройте его ниже.')).not.toBeInTheDocument();
     expect(screen.queryByText('Есть предложение')).not.toBeInTheDocument();
+    expect(screen.queryByText('Предложения по заявке')).not.toBeInTheDocument();
+  });
+
+  it('карточка: КП одобрено и отправлено — «Есть предложение», КП в списке (КАБ-1)', async () => {
+    signedIn();
+    renderApp('/requests/502');
+    await heading('Заявка ПР-2026-057');
+    expect(screen.getByText('Предложение готово — откройте его ниже.')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /KP-2026-0057 · версия 1/ })).toHaveAttribute('href', '/quotes/310');
   });
 
   it('карточка: без назначенного менеджера строки «Ведёт» нет', async () => {
@@ -86,8 +95,8 @@ describe('Заявки', () => {
     await user.click(screen.getByRole('button', { name: 'Удалить строку 3' }));
     await user.click(screen.getByRole('button', { name: 'Отправить заявку' }));
 
-    expect(await heading('Заявка ЗВ-2026-107')).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/requests/507');
+    expect(await heading('Заявка ЗВ-2026-109')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/requests/509');
     expect(body.current).toEqual({
       summary: 'Кабель для цеха',
       lines: [
@@ -95,7 +104,7 @@ describe('Заявки', () => {
         { text: 'Монтаж', quantity: null, unit: null },
       ],
     });
-    expect(await screen.findByText('Заявка ЗВ-2026-107 отправлена')).toBeInTheDocument();
+    expect(await screen.findByText('Заявка ЗВ-2026-109 отправлена')).toBeInTheDocument();
   });
 
   it('Ctrl+S / ⌘S не отправляет запрос и не перехватывается: отправка — только кнопкой рядом с «Что произойдёт»', async () => {

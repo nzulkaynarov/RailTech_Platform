@@ -111,6 +111,11 @@ def request_status(deal) -> str:
     if code == DealStageCode.CLOSED_LOST:
         return "closed"
     quotes = list(deal.quotes.all())
+    # Клиент вернул КП (`perform_quote_rejection`: версия 1 — REJECTED, ссылка жива, сделка — CALCULATING) и готовится
+    # новая версия: слово то же, что у Платформы для стадии `quoting` («В работе», `by_external_stage`), хотя старое КП
+    # в списке «Предложения» остаётся (КАБ-1, ПРАВДА-2).
+    if code in (DealStageCode.SOURCING, DealStageCode.CALCULATING):
+        return "in_progress"
     # «Есть предложение» — только когда клиент уже может его открыть: тот же предикат, что у списка «Предложения»
     # (`client_quotes_visible`). КП на проверке ВЭД, у директора или «готово к отправке» клиенту пока не обещано (КАБ-1).
     if any(client_quotes_visible(q) for q in quotes):
