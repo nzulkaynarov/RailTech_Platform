@@ -56,9 +56,9 @@ for (const width of [1512, 390] as const) {
     await expect(field).not.toHaveValue("");
     await settledScreenshot(page, "send-names");
     await expectNoViolations(page, `окно отправки, строки к названию, ${String(width)}`);
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-    ).toBe(true);
+    expect(await page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")).toBe(
+      true,
+    );
 
     await field.fill("");
     await dialog.getByRole("button", { name: "Отправить письмо" }).click();
