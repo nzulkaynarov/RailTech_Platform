@@ -46,6 +46,10 @@ export interface MockLine {
   crewRate: number | null;
   crewDays: number | null;
   client: number;
+  /** РАСЧ-3: `margin` — цена считается от маржи сама, `manual` — введена и не пересчитывается; нет — строка до РАСЧ-3. */
+  priceMode?: "margin" | "manual";
+  /** РАСЧ-3: своя маржа строки, %; нет — целевая маржа компании. */
+  marginPct?: number;
   visa: { by: string; at: string; zone: "goods" | "services" } | null;
 }
 
@@ -146,7 +150,7 @@ export const CATALOG: readonly MockCatalogItem[] = [
 ];
 
 /**
- * РАСЧ-1: заявка с реалистичным расчётом для приёмки — 12 строк, длинные названия, два партнёра в разных валютах,
+ * РАСЧ-1: заявка с реалистичным расчётом для приёмки — 13 строк, длинные названия, два партнёра в разных валютах,
  * одна истёкшая цена, одна строка без цены, строки с маржой ниже порога. Вымышленные названия.
  */
 function wideCalc(base: MockCalc): MockCalc {
@@ -229,6 +233,14 @@ function wideCalc(base: MockCalc): MockCalc {
       18,
     ],
     ["Манометр показывающий с глицериновым заполнением, класс 1,0", "МП-10", 20, 310_000, 0, null],
+    [
+      "Контактор силовой трёхполюсный 95 А с катушкой 220 В переменного тока",
+      "КС-95",
+      6,
+      1_450_000,
+      1_810_000,
+      8,
+    ],
   ];
   const partner = (i: number): MockLine["partner"] => {
     if (i === 11) return { offerId: null, options: [], expired: null };
@@ -286,11 +298,15 @@ function wideCalc(base: MockCalc): MockCalc {
     })(),
     leadDays: lead,
     partner: partner(i),
-    purchase: i === 11 || i === 8 ? 0 : purchase,
-    currency: "UZS",
+    // Кабель — закупка в долларах (4 000 USD за единицу), шкаф — цена введена вручную (РАСЧ-3)
+    purchase: i === 11 || i === 8 ? 0 : i === 1 ? 4_000 : purchase,
+    currency: i === 1 ? "USD" : "UZS",
     crewRate: null,
     crewDays: null,
     client: i === 11 || i === 8 ? 0 : client,
+    ...(i === 11 || i === 8
+      ? {}
+      : { priceMode: i === 2 ? ("manual" as const) : ("margin" as const) }),
     visa: null,
   }));
   return {
