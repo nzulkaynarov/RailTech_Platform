@@ -1,12 +1,12 @@
 import { expect, test } from "@playwright/test";
 
 import { chooseOrAddAddressee } from "./support/fields";
-import { loginAndWait, settledScreenshot, spaGoto } from "./support/app";
+import { loginAndWait, settledScreenshot, spaGoto, companyYear } from "./support/app";
 import { expectNoViolations } from "./support/axe";
 
 // Б-4: «Отмена» нового заказа ведёт к заказам; черновик с ценой, но без даты, главной кнопкой предлагает «Указать дату».
 // Снимки 1512, 1440 и 390 и axe — docs/screens/b4.
-const NEW_ORDER = `ЗП-${String(new Date().getFullYear())}-030`;
+const NEW_ORDER = `ЗП-${String(companyYear())}-030`;
 const WIDTHS = [1512, 1440, 390] as const;
 
 for (const width of WIDTHS) {

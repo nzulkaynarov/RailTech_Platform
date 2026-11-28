@@ -1,12 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { loginAndWait, settledScreenshot, spaGoto } from "./support/app";
+import { loginAndWait, settledScreenshot, spaGoto, companyYear } from "./support/app";
 import { expectNoViolations } from "./support/axe";
 import { chooseOrAddAddressee, fillDate } from "./support/fields";
 
 // СНАБ-2: заказ из дефицита заявки — строки называют для партнёра прямо в окне отправки.
 // Снимки 1512 и 390 и axe — docs/screens/snab2.
-const ORDER = `ЗП-${String(new Date().getFullYear())}-030`;
+const ORDER = `ЗП-${String(companyYear())}-030`;
 
 const LONG =
   "Контактор трёхполюсный переменного тока 25 А с катушкой 230 В и дополнительным блоком контактов для щита управления насосной станцией заказчика";

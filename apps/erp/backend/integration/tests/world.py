@@ -41,7 +41,12 @@ from crm.models import (
     QuoteStatus,
 )
 
-TODAY = datetime.date.today()
+
+def today() -> datetime.date:
+    """«Сегодня» компании на момент вызова (не при сборе тестов: ЧАСЫ-1)."""
+    return timezone.localdate()
+
+
 _counter = itertools.count(1)
 
 
@@ -139,15 +144,15 @@ def add_invoice(
         contract=contract,
         number=f"INV-{next(_counter)}",
         status=lookup(InvoiceStatus, status_code),
-        issued_at=fields.pop("issued_at", TODAY),
-        due_date=due or TODAY + datetime.timedelta(days=14),
+        issued_at=fields.pop("issued_at", today()),
+        due_date=due or today() + datetime.timedelta(days=14),
         total_incl_vat=Decimal(total),
         amount_paid=Decimal(paid),
         currency=fields.pop("currency", None) or uzs(),
         **fields,
     )
     if Decimal(paid) > 0:
-        Payment.objects.create(invoice=invoice, amount=Decimal(paid), paid_at=TODAY, reference=f"PAY-{invoice.pk}")
+        Payment.objects.create(invoice=invoice, amount=Decimal(paid), paid_at=today(), reference=f"PAY-{invoice.pk}")
     return invoice
 
 
@@ -161,7 +166,7 @@ def add_act(deal, status_code=ActStatusCode.ISSUED, *, contract=None, invoice=No
         invoice=invoice,
         number=f"ACT-{next(_counter)}",
         status=lookup(ActStatus, status_code),
-        issued_at=TODAY,
+        issued_at=today(),
         total_amount=Decimal("1000000"),
         **fields,
     )
@@ -301,8 +306,8 @@ def build_integration_world() -> dict:
 
     company = make_company("ООО Клиент А", crm_client_id=7001)
     world: dict = {"company": company, "empty_company": make_company("ООО Пустой", crm_client_id=7002)}
-    past = TODAY - datetime.timedelta(days=3)
-    future = TODAY + datetime.timedelta(days=10)
+    past = today() - datetime.timedelta(days=3)
+    future = today() + datetime.timedelta(days=10)
     now = timezone.now()
 
     # ── Сделка «всё сразу» ────────────────────────────────────────────────────────────────────────

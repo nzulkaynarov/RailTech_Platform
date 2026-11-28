@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { expectNoViolations } from "./support/axe";
-import { loginAndWait, spaGoto } from "./support/app";
+import { loginAndWait, spaGoto, companyYear } from "./support/app";
 import { measureFit } from "./support/layout";
 import { chooseOption } from "./support/fields";
 
@@ -41,7 +41,7 @@ test.describe("Карточка сотрудника: Telegram и замещен
       const deputy = panel.getByTestId("employee-deputy");
       await expect(deputy.getByText("Замещение не назначено.")).toBeVisible();
       await chooseOption(deputy.getByRole("combobox", { name: "Кто замещает" }), "Демо Директоров");
-      const year = new Date().getFullYear() + 1;
+      const year = companyYear() + 1;
       await deputy.getByLabel("С даты").fill(`01.12.${String(year)}`);
       await deputy.getByLabel("С даты").press("Enter");
       await deputy.getByLabel("По дату").fill(`10.12.${String(year)}`);

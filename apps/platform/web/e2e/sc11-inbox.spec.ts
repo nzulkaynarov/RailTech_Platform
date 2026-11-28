@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 
-import { loginAndWait, reveal, spaGoto, waitForMotionEnd } from "./support/app";
+import { loginAndWait, reveal, spaGoto, waitForMotionEnd, companyNoon } from "./support/app";
 import { addAddressee, chooseOption, fillDate, openStep, pickFiles } from "./support/fields";
 
 // СЦ-11 «Входящее: регистрация и ответ» на MSW: требование ГНК не регистрируется без срока (срок подсказан по файлу),
@@ -179,7 +179,7 @@ test.describe("СЦ-11 · Входящее: регистрация и ответ
     });
     await expect(page.getByText("загружен")).toBeVisible();
     const day = (offset: number) => {
-      const d = new Date(Date.now() + offset * 86_400_000);
+      const d = new Date(companyNoon().getTime() + offset * 86_400_000);
       return d.toISOString().slice(0, 10);
     };
     await fillDate(await reveal(page.getByLabel("Дата поступления")), day(-3));

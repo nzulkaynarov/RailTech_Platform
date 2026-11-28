@@ -1,7 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 
-import { loginAndWait, openAvatarMenu, settledScreenshot, waitForMotionEnd } from "./support/app";
+import {
+  loginAndWait,
+  openAvatarMenu,
+  settledScreenshot,
+  waitForMotionEnd,
+  companyNoon,
+} from "./support/app";
 import { demoPhoto } from "./support/demoPhoto";
 import { pickFiles } from "./support/fields";
 
@@ -170,7 +176,7 @@ test.describe("Профиль /me", () => {
 
     await deputy.getByRole("combobox", { name: "Кто замещает" }).click();
     await page.getByTitle(/^Демо Менеджеров/).click();
-    const today = new Date();
+    const today = companyNoon();
     const pad = (n: number) => String(n).padStart(2, "0");
     const end = new Date(today.getTime() + 6 * 86_400_000);
     const fmt = (d: Date) =>

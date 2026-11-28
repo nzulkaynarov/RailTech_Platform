@@ -1,7 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Locator, type Page, expect, test } from "@playwright/test";
 
-import { loginAndWait, settledScreenshot, spaGoto, waitForMotionEnd } from "./support/app";
+import {
+  loginAndWait,
+  settledScreenshot,
+  spaGoto,
+  waitForMotionEnd,
+  companyNoon,
+} from "./support/app";
 import { fillDate, openStep, pickAddressee, pickFiles } from "./support/fields";
 
 // EDS · Создать документ и «Мои документы» на MSW (D1-5): сотрудник создаёт служебную записку с суммой и вложением и отправляет
@@ -23,7 +29,7 @@ async function expectNoViolations(page: Page, context: string): Promise<void> {
 }
 
 function inDays(days: number): string {
-  return new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+  return new Date(companyNoon().getTime() + days * 86_400_000).toISOString().slice(0, 10);
 }
 
 function side(page: Page): Locator {

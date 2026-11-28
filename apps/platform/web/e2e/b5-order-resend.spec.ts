@@ -1,12 +1,12 @@
 import { expect, test } from "@playwright/test";
 
-import { loginAndWait, settledScreenshot, spaGoto } from "./support/app";
+import { loginAndWait, settledScreenshot, spaGoto, companyYear } from "./support/app";
 import { expectNoViolations } from "./support/axe";
 import { chooseOrAddAddressee, fillDate } from "./support/fields";
 
 // Б-5: письмо партнёру отправленного заказа не ушло — главная кнопка «Отправить ещё раз», письмо уходит снова.
 // Снимки 1512, 1440 и 390 и axe — docs/screens/b5.
-const ORDER = `ЗП-${String(new Date().getFullYear())}-030`;
+const ORDER = `ЗП-${String(companyYear())}-030`;
 
 for (const width of [1512, 1440, 390] as const) {
   test(`заказ с письмом, которое не ушло: «Отправить ещё раз» (${String(width)})`, async ({

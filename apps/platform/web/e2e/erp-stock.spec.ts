@@ -7,6 +7,7 @@ import {
   settledScreenshot,
   spaGoto,
   waitForMotionEnd,
+  companyYear,
 } from "./support/app";
 import { fillDate, chooseOrAddAddressee } from "./support/fields";
 
@@ -14,7 +15,7 @@ import { fillDate, chooseOrAddAddressee } from "./support/fields";
 // партнёра» (письмо в журнале) → заказ партнёру ЗП: черновик → отправлен (письмо) → подтверждён → приёмка частичная и
 // полная (остаток растёт) → отгрузка по проекту уменьшает резерв; просроченный заказ — в «Моих задачах»; роль без раздела
 // «Склад» доступа не имеет; axe (WCAG 2.1 AA); на 390 px — карточки вместо таблиц (@mobile).
-const YEAR = String(new Date().getFullYear());
+const YEAR = String(companyYear());
 const OVERDUE = `ЗП-${YEAR}-029`;
 const NEW_ORDER = `ЗП-${YEAR}-030`;
 const NUMBER = "ЗВ-2026-097";

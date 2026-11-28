@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-import { loginAndWait, settledScreenshot, spaGoto } from "./support/app";
+import { loginAndWait, settledScreenshot, spaGoto, companyYear } from "./support/app";
 import { expectNoViolations } from "./support/axe";
 
 // СЦ-10: при приёмке видно, в чём количество — «осталось 30 из 30 компл.», журнал и приёмки в единице строки заказа.
 // Снимки 1440 и 390 и axe — docs/screens/sc10-receipt-unit.
-const ORDER = `ЗП-${String(new Date().getFullYear())}-029`;
+const ORDER = `ЗП-${String(companyYear())}-029`;
 const WIDTHS = [1440, 390] as const;
 
 for (const width of WIDTHS) {

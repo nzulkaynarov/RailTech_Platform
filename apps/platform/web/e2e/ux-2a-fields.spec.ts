@@ -1,7 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Locator, type Page, expect, test } from "@playwright/test";
 
-import { loginAndWait, settledScreenshot, spaGoto, waitForMotionEnd } from "./support/app";
+import {
+  loginAndWait,
+  settledScreenshot,
+  spaGoto,
+  waitForMotionEnd,
+  companyNoon,
+} from "./support/app";
 import { chooseOption, fillDate, openStep, pickFiles } from "./support/fields";
 
 // UX-2a «Единые поля даты, файла и выбора» на MSW: системных `input type="date|file"` и `<select>` в экранах нет — дата
@@ -23,7 +29,7 @@ async function expectNoViolations(page: Page, context: string): Promise<void> {
 }
 
 function inDays(days: number): string {
-  return new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+  return new Date(companyNoon().getTime() + days * 86_400_000).toISOString().slice(0, 10);
 }
 
 function shown(iso: string): string {

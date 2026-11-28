@@ -25,7 +25,10 @@ from crm.models import Deal
 from crm.services.deals import transition_deal_stage
 from crm.views.deals.search import DealSearchFilter
 
-YEAR = timezone.localdate().year
+
+def _year() -> int:
+    """Год на момент вызова, не при сборе тестов (ЧАСЫ-1)."""
+    return timezone.localdate().year
 
 
 def _deal(title="Заявка"):
@@ -36,9 +39,9 @@ def _deal(title="Заявка"):
 def test_new_deals_get_request_numbers_in_a_row():
     first, second = _deal(), _deal()
 
-    assert first.number == f"RQ-{YEAR}-001" and (first.number_year, first.number_seq) == (YEAR, 1)
-    assert second.number == f"RQ-{YEAR}-002"
-    assert DealNumberCounter.objects.get(year=YEAR).last_value == 2
+    assert first.number == f"RQ-{_year()}-001" and (first.number_year, first.number_seq) == (_year(), 1)
+    assert second.number == f"RQ-{_year()}-002"
+    assert DealNumberCounter.objects.get(year=_year()).last_value == 2
 
 
 @pytest.mark.django_db
@@ -49,7 +52,7 @@ def test_rolled_back_deal_returns_its_number():
         _deal("откатится")
         raise RuntimeError("rollback")
 
-    assert _deal().number == f"RQ-{YEAR}-002"
+    assert _deal().number == f"RQ-{_year()}-002"
 
 
 @pytest.mark.django_db
@@ -58,7 +61,7 @@ def test_existing_number_is_kept_on_save():
     deal.title = "Новое название"
     deal.save()
     deal.refresh_from_db()
-    assert deal.number == f"RQ-{YEAR}-001"
+    assert deal.number == f"RQ-{_year()}-001"
 
 
 @pytest.mark.django_db
@@ -70,7 +73,7 @@ def test_project_stage_turns_the_request_into_a_project_with_the_same_number(sta
 
     assert error is None
     deal.refresh_from_db()
-    assert deal.number == f"PRJ-{YEAR}-001" and deal.number_seq == 1
+    assert deal.number == f"PRJ-{_year()}-001" and deal.number_seq == 1
     assert deal.is_project, "стадия — полем, а не по префиксу (задача «Н»)"
     assert deal_numbers.promote_to_project(deal) is False, "повтор ничего не меняет"
 
@@ -122,11 +125,11 @@ def test_search_finds_deals_by_number_under_either_prefix_and_by_title():
     project = _deal("Стрелочные переводы")
     transition_deal_stage(project, DealStageCode.CONTRACT_SIGNED, validate_fsm=False)
 
-    assert _search(f"ЗВ-{YEAR}-002") == [project], "заявка стала проектом — ищется и по старому префиксу"
-    assert _search(f"пр {YEAR} 2") == [project]
-    assert _search(f"zv-{YEAR}-1") == [rails]
+    assert _search(f"ЗВ-{_year()}-002") == [project], "заявка стала проектом — ищется и по старому префиксу"
+    assert _search(f"пр {_year()} 2") == [project]
+    assert _search(f"zv-{_year()}-1") == [rails]
     assert _search("рельсы") == [rails]
-    assert _search(f"ЗВ-{YEAR}-777") == []
+    assert _search(f"ЗВ-{_year()}-777") == []
 
 
 def _create_in_thread(results, errors, index, barrier):
@@ -144,7 +147,7 @@ def _create_in_thread(results, errors, index, barrier):
 def test_parallel_deals_get_distinct_numbers_without_gaps(monkeypatch):
     """Четыре сделки одновременно: номера 1–4 без повторов и пропусков. Между чтением и записью счётчика — пауза,
     чтобы без блокировки потоки гарантированно прочитали одно значение (мутационная проверка)."""
-    DealNumberCounter.objects.create(year=YEAR, last_value=0)
+    DealNumberCounter.objects.create(year=_year(), last_value=0)
     original_save = DealNumberCounter.save
 
     def slow_save(self, *args, **kwargs):
@@ -163,7 +166,7 @@ def test_parallel_deals_get_distinct_numbers_without_gaps(monkeypatch):
 
     assert not errors, errors
     assert sorted(results) == [1, 2, 3, 4]
-    assert DealNumberCounter.objects.get(year=YEAR).last_value == 4
+    assert DealNumberCounter.objects.get(year=_year()).last_value == 4
 
 
 @pytest.mark.django_db(transaction=True)
@@ -186,12 +189,12 @@ def test_0008_numbers_old_deals_by_creation_order_and_sets_the_counter():
     at_0008 = executor.loader.project_state([("sales", "0008_backfill_deal_numbers")]).apps
     Deal8 = at_0008.get_model("sales", "Deal")
 
-    assert Deal8.objects.get(pk=first.pk).number == f"ЗВ-{YEAR}-001"
-    assert Deal8.objects.get(pk=second.pk).number == f"ПР-{YEAR}-002"
-    assert at_0008.get_model("sales", "DealNumberCounter").objects.get(year=YEAR).last_value == 2
+    assert Deal8.objects.get(pk=first.pk).number == f"ЗВ-{_year()}-001"
+    assert Deal8.objects.get(pk=second.pk).number == f"ПР-{_year()}-002"
+    assert at_0008.get_model("sales", "DealNumberCounter").objects.get(year=_year()).last_value == 2
 
     _migrate_to_latest()
-    assert _deal().number == f"RQ-{YEAR}-003"
+    assert _deal().number == f"RQ-{_year()}-003"
 
 
 def _migrate_to_latest():
@@ -208,8 +211,8 @@ def test_0016_marks_existing_projects_by_their_number():
     executor.migrate([("sales", "0015_official_signing")])
     old = executor.loader.project_state([("sales", "0015_official_signing")]).apps
     OldDeal = old.get_model("sales", "Deal")
-    request = OldDeal.objects.create(title="заявка", number=f"ЗВ-{YEAR}-901")
-    project = OldDeal.objects.create(title="проект", number=f"ПР-{YEAR}-902")
+    request = OldDeal.objects.create(title="заявка", number=f"ЗВ-{_year()}-901")
+    project = OldDeal.objects.create(title="проект", number=f"ПР-{_year()}-902")
 
     _migrate_to_latest()
 

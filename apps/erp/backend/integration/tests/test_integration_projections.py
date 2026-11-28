@@ -18,7 +18,6 @@ from integration.services.summary import (
     list_company_deals_data,
 )
 from integration.tests.world import (
-    TODAY,
     add_contract,
     add_fulfillment,
     add_invoice,
@@ -27,6 +26,7 @@ from integration.tests.world import (
     build_integration_world,
     make_company,
     make_deal,
+    today,
 )
 from rest_framework.test import APIClient
 from rest_framework.throttling import SimpleRateThrottle
@@ -142,7 +142,7 @@ def test_document_statuses_come_from_the_portal_projections(client, world):
 
 def test_overdue_invoice_with_past_due_date_is_overdue_even_if_status_not_set(client):
     deal = make_deal(make_company(), DealStageCode.CLOSED_WON)
-    add_invoice(deal, InvoiceStatusCode.ISSUED, due=TODAY - datetime.timedelta(days=5))
+    add_invoice(deal, InvoiceStatusCode.ISSUED, due=today() - datetime.timedelta(days=5))
     assert client.get(f"{PREFIX}/deals/{deal.pk}").json()["invoices"][0]["status"] == "overdue"
 
 
@@ -286,9 +286,9 @@ def test_next_delivery_prefers_the_earliest_eta_and_skips_delivered():
     soon, later, done = datetime.timedelta(days=2), datetime.timedelta(days=9), datetime.timedelta(days=1)
     deals = {}
     for key, code, eta in (
-        ("later", FulfillmentStatusCode.SHIPPED, TODAY + later),
-        ("soon", FulfillmentStatusCode.IN_TRANSIT, TODAY + soon),
-        ("done", FulfillmentStatusCode.DELIVERED, TODAY + done),
+        ("later", FulfillmentStatusCode.SHIPPED, today() + later),
+        ("soon", FulfillmentStatusCode.IN_TRANSIT, today() + soon),
+        ("done", FulfillmentStatusCode.DELIVERED, today() + done),
     ):
         deal = make_deal(company, DealStageCode.CONTRACT_SIGNED, key)
         add_order_quote(deal)

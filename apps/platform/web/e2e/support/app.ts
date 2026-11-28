@@ -26,6 +26,11 @@ export function companyNoon(real: Date = new Date()): Date {
   return new Date(noonUtc);
 }
 
+/** Год по календарю компании — тот, что видит страница с часами `login`. */
+export function companyYear(): number {
+  return companyNoon().getUTCFullYear();
+}
+
 /** Страница сама распоряжается временем: вход не трогает часы. С `time` — фиксирует этот момент. */
 export async function holdClock(page: Page, time?: Date): Promise<void> {
   CLOCK_HELD.add(page);

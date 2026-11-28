@@ -1,12 +1,12 @@
 import { type Page, expect, test } from "@playwright/test";
 
-import { loginAndWait, settledScreenshot, spaGoto } from "./support/app";
+import { loginAndWait, settledScreenshot, spaGoto, companyYear } from "./support/app";
 import { expectNoViolations } from "./support/axe";
 
 // ЕД-3, ЕД-4 (волна 24, хвосты): люди и компании в органайзере и строки принятого — общие ячейки со снимками 1512 и 390.
 // «Люди» (компания с логотипом, ответственный за лид), календарь (в нём людей нет, снимок для сверки), журнал приёмок
 // склада (позиция с миниатюрой вместо текста через «;»), заказы партнёрам (логотип партнёра). Поручения — в p8b-instructions.
-const YEAR = String(new Date().getFullYear());
+const YEAR = String(companyYear());
 const ORDER = `ЗП-${YEAR}-029`;
 
 async function at(page: Page, width: number): Promise<void> {
