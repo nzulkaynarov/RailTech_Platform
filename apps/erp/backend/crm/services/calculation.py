@@ -514,13 +514,15 @@ def line_payload(item: QuoteItem, ctx: _Context, *, show_cost: bool, rights: dic
             str(calc.crew_days) if zone_cost and services and calc is not None and calc.crew_days is not None else None
         ),
         "cost": _money(item.landed_cost) if zone_cost else None,
+        "allocated_cost": _money(item.allocated_cost) if zone_cost else None,
+        "full_cost": _money(item.full_cost) if zone_cost else None,
         "client_price": _money(item.final_price_excl_vat),
         "price_mode": _price_mode(item, calc),
         "margin_target_pct": _margin_target(item, calc, ctx) if show_cost else None,
-        "markup_pct": _markup(item.landed_cost, item.final_price_excl_vat) if show_cost else None,
-        "margin_pct": _fmt1(_margin(item.landed_cost, item.final_price_excl_vat)) if show_cost else None,
+        "markup_pct": _markup(item.full_cost, item.final_price_excl_vat) if show_cost else None,
+        "margin_pct": _fmt1(_margin(item.full_cost, item.final_price_excl_vat)) if show_cost else None,
         "margin_below": (
-            _below(_margin(item.landed_cost, item.final_price_excl_vat), ctx.threshold) if show_cost else False
+            _below(_margin(item.full_cost, item.final_price_excl_vat), ctx.threshold) if show_cost else False
         ),
         "visa": (
             {
@@ -1651,7 +1653,7 @@ def _price_for(item: QuoteItem, markup: Decimal) -> Decimal:
     """Цена клиенту без НДС за единицу из наценки строки (с учётом скидки), округлённая до сума."""
     if markup < 0 or markup > _MARKUP_MAX:
         raise CalcError("MARKUP_OUT_OF_RANGE", 400)
-    cost = item.landed_cost or Decimal("0")
+    cost = item.full_cost or Decimal("0")
     if cost <= 0:
         raise CalcError("PURCHASE_REQUIRED", 409)
     discount = Decimal("1") - (item.discount_percent or Decimal("0")) / Decimal("100")
@@ -1661,7 +1663,7 @@ def _price_for(item: QuoteItem, markup: Decimal) -> Decimal:
 
 def _markup_for(item: QuoteItem, client_price: Decimal) -> Decimal:
     """Наценка строки, при которой цена клиенту без НДС равна заданной (с учётом скидки строки)."""
-    cost = item.landed_cost or Decimal("0")
+    cost = item.full_cost or Decimal("0")
     if cost <= 0:
         raise CalcError("PURCHASE_REQUIRED", 409)
     discount = Decimal("1") - (item.discount_percent or Decimal("0")) / Decimal("100")

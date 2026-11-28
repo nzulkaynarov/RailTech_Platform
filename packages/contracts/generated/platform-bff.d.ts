@@ -17752,6 +17752,10 @@ export interface components {
       crew_days: components["schemas"]["DecimalString"] | null;
       /** @description Себестоимость за единицу, сум (закупка с пошлиной по курсу) — `cost_margin` или держателю зоны строки */
       cost?: components["schemas"]["DecimalString"] | null;
+      /** @description Расходы «в цене» на единицу, сум (РАСЧ-3 (2)) — как `cost` */
+      allocated_cost?: components["schemas"]["DecimalString"] | null;
+      /** @description Полная себестоимость единицы, сум = `cost` + `allocated_cost`; от неё считается цена — как `cost` */
+      full_cost?: components["schemas"]["DecimalString"] | null;
       /** @description Клиенту за единицу, сум, без НДС */
       client_price: components["schemas"]["DecimalString"];
       /**

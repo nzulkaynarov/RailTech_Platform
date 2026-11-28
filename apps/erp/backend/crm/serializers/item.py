@@ -16,6 +16,9 @@ from master_data.models import Currency
 
 
 class QuoteItemSerializer(serializers.ModelSerializer):
+    full_cost = serializers.DecimalField(
+        max_digits=18, decimal_places=4, read_only=True, help_text="РАСЧ-3 (2): landed_cost + allocated_cost."
+    )
     product_name = serializers.CharField(source="product.name", read_only=True)
     product_domain = serializers.CharField(source="product.domain_type.code", read_only=True)
     product_sku = serializers.CharField(source="product.sku", read_only=True)
@@ -209,6 +212,9 @@ class QuoteItemSerializer(serializers.ModelSerializer):
             "discount_percent",
             "lead_time_days",
             "landed_cost",
+            "allocated_cost",
+            "full_cost",
+            "unit_weight_kg",
             "final_price_excl_vat",
             "version",
         ]
@@ -217,7 +223,7 @@ class QuoteItemSerializer(serializers.ModelSerializer):
         # concurrency check + increment live in the service (bulk) and viewset (single PATCH),
         # which read the client's known version straight off the request body. This mirrors how
         # the bulk endpoint already handles it and makes the counter impossible to spoof.
-        read_only_fields = ["landed_cost", "final_price_excl_vat", "version"]
+        read_only_fields = ["landed_cost", "allocated_cost", "final_price_excl_vat", "version"]
 
     # Cost-structure fields that reveal the seller's markup. Visible to the
     # seller team / platform admin / superuser only — NEVER to the buyer, who
@@ -229,6 +235,9 @@ class QuoteItemSerializer(serializers.ModelSerializer):
         "customs_duty",
         "margin_percent",
         "landed_cost",
+        "allocated_cost",
+        "full_cost",
+        "unit_weight_kg",
     )
 
     def _can_see_costs(self, quote) -> bool:

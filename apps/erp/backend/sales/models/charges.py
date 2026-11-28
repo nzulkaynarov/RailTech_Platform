@@ -12,6 +12,27 @@ from core.models import DeliveryBasis
 from .lookups import ChargeType
 
 
+class ChargePlacement(models.TextChoices):
+    LINE = "line", _("Строкой в КП")
+    IN_PRICE = "in_price", _("В цене")
+
+
+class ChargeStage(models.TextChoices):
+    IMPORT = "import", _("Импорт")
+    SELLING = "selling", _("Реализация")
+
+
+class ChargePer(models.TextChoices):
+    BATCH = "batch", _("На партию")
+    UNIT = "unit", _("На единицу")
+
+
+class ChargeAllocation(models.TextChoices):
+    VALUE = "value", _("По стоимости")
+    QUANTITY = "quantity", _("По количеству")
+    WEIGHT = "weight", _("По весу")
+
+
 class QuoteCharge(models.Model):
     """
     Статья расхода уровня КП — UBL 2.1 document-level cac:AllowanceCharge.
@@ -67,6 +88,52 @@ class QuoteCharge(models.Model):
         default=False,
         verbose_name=_("Скидка (вычет)"),
         help_text=_("Если True — сумма вычитается из базы (скидка / бонус), а не добавляется"),
+    )
+    # РАСЧ-3 (2): модель расходов. Значения по умолчанию = прежнее поведение (строка КП на всю партию).
+    placement = models.CharField(
+        max_length=8,
+        choices=ChargePlacement.choices,
+        default=ChargePlacement.LINE,
+        verbose_name=_("Где расход"),
+        help_text=_("line — отдельная строка КП; in_price — внутри себестоимости строк, клиент её не видит"),
+    )
+    stage = models.CharField(
+        max_length=8,
+        choices=ChargeStage.choices,
+        default=ChargeStage.SELLING,
+        verbose_name=_("Этап"),
+        help_text=_("import — расход импорта (делится между ввозимыми товарами); selling — реализации (между всеми)"),
+    )
+    per = models.CharField(
+        max_length=8,
+        choices=ChargePer.choices,
+        default=ChargePer.BATCH,
+        verbose_name=_("На что расход"),
+        help_text=_("batch — сумма на партию, делится между строками; unit — сумма добавляется к каждой единице"),
+    )
+    allocation = models.CharField(
+        max_length=8,
+        choices=ChargeAllocation.choices,
+        default=ChargeAllocation.VALUE,
+        verbose_name=_("Как делить"),
+        help_text=_("Для расхода «в цене» на партию: по стоимости, по количеству или по весу"),
+    )
+    allocation_applied = models.CharField(
+        max_length=8,
+        blank=True,
+        default="",
+        editable=False,
+        verbose_name=_("Как поделено на деле"),
+        help_text=_("Деление, которое применил расчёт (по весу без веса у строки откатывается на стоимость)"),
+    )
+    item = models.ForeignKey(
+        "sales.QuoteItem",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="cost_charges",
+        verbose_name=_("Строка КП"),
+        help_text=_("Расход одной строки (например, сертификат); пусто — все подходящие строки"),
     )
     from_template = models.BooleanField(
         default=False,

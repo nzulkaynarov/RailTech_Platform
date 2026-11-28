@@ -195,6 +195,9 @@ class CalcLine(BaseModel):
     crew_rate: str | None
     crew_days: str | None
     cost: str | None = None
+    #: РАСЧ-3 (2): расходы «в цене» на единицу и полная себестоимость — как `cost`
+    allocated_cost: str | None = None
+    full_cost: str | None = None
     client_price: str
     #: РАСЧ-3: как поставлена цена — `margin` (считается сама от маржи), `manual` (введена,
     #: не пересчитывается), `legacy` (строка до РАСЧ-3)
@@ -518,6 +521,8 @@ def _line(raw: dict[str, Any], *, cost: bool, zones: Collection[str], offers: bo
         line.purchase_price = raw.get("purchase_price")
         line.purchase_currency = raw.get("purchase_currency")
         line.cost = raw.get("cost")
+        line.allocated_cost = raw.get("allocated_cost")
+        line.full_cost = raw.get("full_cost")
     if cost:
         line.markup_pct = raw.get("markup_pct")
         if "margin_target_pct" in raw:

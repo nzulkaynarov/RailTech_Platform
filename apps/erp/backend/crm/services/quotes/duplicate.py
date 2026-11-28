@@ -71,6 +71,7 @@ _COPIED_ITEM_FIELDS = (
     "lead_time_days",
     # D26G-5: введённая цена клиенту — источник истины строки, новая версия КП её не теряет.
     "client_price_fixed",
+    "unit_weight_kg",
 )
 
 # Content fields cloned onto each new QuoteCharge. resolved_base / resolved_amount are transparency
@@ -84,6 +85,11 @@ _COPIED_CHARGE_FIELDS = (
     "is_deduction",
     "from_template",
     "sort_order",
+    # РАСЧ-3 (2): модель расхода переходит в новую версию КП как есть; расход одной строки привязывается к её копии.
+    "placement",
+    "stage",
+    "per",
+    "allocation",
 )
 
 
