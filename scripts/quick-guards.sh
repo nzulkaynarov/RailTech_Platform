@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Быстрые сторожа перед push: то, на чём CI краснеет чаще всего, но проверяется за секунды–минуты и только по
 # изменённым файлам ветки (оформление, типы, литералы цвета, копия справки, узбекский алфавит, трейлеры коммитов,
-# совместимость контракта). Не заменяет затронутые тесты задачи и не гоняет полные наборы — их гоняет CI.
+# один лист миграций после слияния с базой, совместимость контракта). Не заменяет затронутые тесты задачи и не гоняет полные наборы — их гоняет CI.
 # Запуск из корня worktree:  scripts/quick-guards.sh        (база — origin/main)
 #                             BASE=origin/x scripts/quick-guards.sh
 # Каждое замечание — строка «BLOCKER: …»; код выхода 1, если есть хоть одно.
 set -uo pipefail
+GUARDS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$(git rev-parse --show-toplevel)"
 BASE="${BASE:-origin/main}"
 git fetch -q origin "${BASE#origin/}" 2>/dev/null || true
@@ -75,6 +76,20 @@ for app in crm/backend eds platform/bff; do
   uvx -q ruff check $py >/dev/null 2>&1 || say "ruff check в apps/$app"
   uvx -q ruff format --check $py >/dev/null 2>&1 || say "ruff format в apps/$app"
 done
+
+# Миграции: один лист (Django) и одна голова (Alembic) на результате слияния с базой — две зелёные ветки,
+# каждая со своей миграцией N поверх N-1, вместе ломают main.
+step "миграции: один лист после слияния с $BASE"
+merged=$(git merge-tree --write-tree HEAD "$BASE" 2>/dev/null | head -1)
+if [ -n "$merged" ]; then
+  tmp=$(mktemp -d)
+  git archive "$merged" -- ':(glob)apps/erp/backend/*/migrations/*.py' apps/crm/backend/alembic/versions apps/eds/alembic/versions \
+    | tar -x -C "$tmp"
+  out=$(python3 "$GUARDS_DIR/migration_leaves.py" "$tmp" 2>&1); rc=$?
+  if [ -n "$out" ]; then echo "$out"; blockers=$((blockers + $(printf '%s\n' "$out" | grep -c '^BLOCKER'))); fi
+  [ "$rc" -ne 0 ] && ! printf '%s\n' "$out" | grep -q '^BLOCKER' && say "проверка миграций не запустилась (код $rc)"
+  rm -rf "$tmp"
+fi
 
 # Контракт: совместимость с точкой ответвления (не с самой базой: отставшая ветка иначе «удаляет» чужие добавления).
 if has '^packages/contracts/openapi/'; then
