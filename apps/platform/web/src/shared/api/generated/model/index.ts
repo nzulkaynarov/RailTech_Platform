@@ -138,6 +138,7 @@ export * from "./calcParseResult";
 export * from "./calcParseResultStatus";
 export * from "./calcPartnerExpired";
 export * from "./calcPartnerOption";
+export * from "./calcPartnerOptionFitReason";
 export * from "./calcPartnerOptionFreshness";
 export * from "./calcPartnerPrice";
 export * from "./calcPrevious";

@@ -73,6 +73,19 @@ def _provision_accepted_quote(quote) -> None:
         logger.exception("Резерв и черновик заказа по принятому КП %s не созданы", quote.pk)
 
 
+class QuoteExpiredError(ValueError):
+    """ЦЕНА-П: срок действия КП вышел (`valid_until` раньше сегодняшней даты компании) — принять нельзя ни одним путём.
+    Наследник `ValueError`: прежние обработчики «КП уже не SENT» ловят его как отказ, а точные ответят `QUOTE_EXPIRED`.
+    """
+
+
+def assert_quote_not_expired(quote, *, today=None) -> None:
+    """Срок КП, по местной дате компании (`timezone.localdate()`): последний день включительно, на следующий — отказ."""
+    today = today or timezone.localdate()
+    if quote.valid_until is not None and quote.valid_until < today:
+        raise QuoteExpiredError("QUOTE_EXPIRED")
+
+
 @transaction.atomic
 def perform_quote_acceptance(  # noqa: C901 — одна цепочка акцепта для трёх путей (Rule 8)
     quote_id,
@@ -99,6 +112,7 @@ def perform_quote_acceptance(  # noqa: C901 — одна цепочка акце
     current = quote.status.code if quote.status else "None"
     if current != QuoteStatusCode.SENT:
         raise ValueError(f"Cannot approve quote in status '{current}'. Only SENT quotes can be approved.")
+    assert_quote_not_expired(quote)  # ЦЕНА-П: ночная задача могла ещё не перевести просроченное КП в «истекло»
 
     approved_status = QuoteStatus.objects.filter(code=QuoteStatusCode.APPROVED).first()
     quote.status = approved_status

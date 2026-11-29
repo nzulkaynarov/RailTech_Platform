@@ -197,6 +197,12 @@ class CalcPartnerOptionSerializer(serializers.Serializer):
     valid_until = serializers.DateField(allow_null=True)
     freshness = serializers.ChoiceField(choices=("ok", "expiring", "stale"))
     chosen = serializers.BooleanField(help_text="Эта цена стоит в закупке строки")
+    fit_reason = serializers.ChoiceField(
+        choices=("FUTURE_START", "EXPIRES_BEFORE_QUOTE", "BELOW_MOQ", "NOT_ENOUGH_STOCK", "BASIS_MISMATCH"),
+        allow_null=True,
+        required=False,
+        help_text="ЦЕНА-П: почему цена не подходит строке (автовыбор её не берёт); null — подходит",
+    )
 
 
 class CalcPartnerExpiredSerializer(serializers.Serializer):

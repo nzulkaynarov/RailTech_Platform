@@ -347,14 +347,23 @@ function PartnerSource({
               actions.patch(line, { offer_id: option.offer_id });
           }}
         >
-          {t("partner.option", {
-            name: option.supplier,
-            price: money(option.price, { currency: option.currency }),
-            until: option.valid_until ? date(option.valid_until) : t("partner.noDate"),
-          })}
+          <span className="pf-calc-partner-option-main">
+            {t("partner.option", {
+              name: option.supplier,
+              price: money(option.price, { currency: option.currency }),
+              until: option.valid_until ? date(option.valid_until) : t("partner.noDate"),
+            })}
+            {minQty && option.offer_id === source?.offer_id
+              ? ` · ${t("partner.minQty", { qty: minQty })}`
+              : ""}
+          </span>
+          {option.fit_reason ? (
+            <span className="pf-calc-partner-option-reason" data-testid="partner-fit-reason">
+              {t(`partner.fit.${option.fit_reason}`)}
+            </span>
+          ) : null}
         </button>
       ))}
-      {minQty ? <span className="pf-hint">{t("partner.minQty", { qty: minQty })}</span> : null}
     </div>
   );
   return (
@@ -377,6 +386,11 @@ function PartnerSource({
           </button>
         </Popover>
       ) : null}
+      {source?.fit_reason ? (
+        <span className="pf-hint" role="status" data-testid="partner-source-misfit">
+          {t("partner.misfit", { reason: t(`partner.fit.${source.fit_reason}`) })}
+        </span>
+      ) : null}
       {!source && part.can_request ? (
         <span className="pf-hint">
           {part.expired
@@ -384,7 +398,9 @@ function PartnerSource({
                 name: part.expired.supplier,
                 until: date(part.expired.valid_until),
               })
-            : t("partner.none")}
+            : part.options.length > 0
+              ? t("partner.noneFit")
+              : t("partner.none")}
           {onRequestPrice && line.can_edit ? (
             <>
               {" "}

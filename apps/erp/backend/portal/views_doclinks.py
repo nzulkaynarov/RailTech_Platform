@@ -134,11 +134,14 @@ def _document(link, ctx: doc_links.ClientContext, modules=()) -> dict:
 def accept_quote(quote, contact, ip: str) -> None:
     from crm.services.public_page import _send_accepted_next_step_email
     from crm.services.quotes import QuoteLifecycleService
+    from crm.services.quotes.lifecycle_accept import QuoteExpiredError
 
     try:
         accepted = QuoteLifecycleService.accept_quote_as_contact(
             quote.pk, contact_email=contact.email, request_ip=ip, portal_contact=contact
         )
+    except QuoteExpiredError:
+        raise PortalConflict("QUOTE_EXPIRED")  # срок КП вышел, ночная задача ещё не отметила
     except ValueError:
         raise PortalConflict("QUOTE_FINALIZED")  # успели решить из другой вкладки
     if contact.email:

@@ -143,6 +143,14 @@ class CalcPartnerOption(BaseModel):
     valid_until: dt.date | None
     freshness: Literal["ok", "expiring", "stale"]
     chosen: bool
+    fit_reason: Literal[
+        "FUTURE_START",
+        "EXPIRES_BEFORE_QUOTE",
+        "BELOW_MOQ",
+        "NOT_ENOUGH_STOCK",
+        "BASIS_MISMATCH",
+        None,
+    ] = None
 
 
 class CalcPartnerExpired(BaseModel):
