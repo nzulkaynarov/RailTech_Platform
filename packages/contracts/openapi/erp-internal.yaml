@@ -35456,8 +35456,8 @@ components:
         reason:
           type: string
           default: ''
-          maxLength: 500
           description: 'Причина отмены обязательна: пустая или из пробелов — 409 `CANCEL_REASON_REQUIRED`'
+          maxLength: 500
     OrderConfirmInRequest:
       type: object
       properties:

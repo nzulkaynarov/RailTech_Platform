@@ -56288,6 +56288,7 @@
                     "reason": {
                         "type": "string",
                         "default": "",
+                        "description": "Причина отмены обязательна: пустая или из пробелов — 409 `CANCEL_REASON_REQUIRED`",
                         "maxLength": 500
                     }
                 }
