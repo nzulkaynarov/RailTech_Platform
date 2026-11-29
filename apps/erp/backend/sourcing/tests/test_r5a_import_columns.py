@@ -376,7 +376,9 @@ def test_report_counts_unpublishable_cards_and_names_what_is_missing(world, sell
     )
 
     assert result["created"] == 2
-    assert result["unpublishable"] == 1, "в таблице нет колонки МХИК, но он «к продаже» (МХИК-1) и публикацию не закрывает"
+    assert (
+        result["unpublishable"] == 1
+    ), "в таблице нет колонки МХИК, но он «к продаже» (МХИК-1) и публикацию не закрывает"
     missing = {item["code"]: item for item in result["missing_breakdown"]}
     assert set(missing) == {"uom", "category", "hs_code"}
     assert missing["hs_code"]["count"] == 1, "у полной карточки ТН ВЭД есть"

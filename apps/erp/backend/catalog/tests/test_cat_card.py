@@ -532,7 +532,9 @@ def test_batch_summary_counts_the_missing_document_with_constant_queries(world, 
 
 def test_publish_is_not_blocked_by_the_missing_document(world):
     product = requiring(world)
-    Product.objects.filter(pk=product.pk).update(hs_code="730210")  # код товара из 6 цифр — единственное, что нужно ввозимому
+    Product.objects.filter(pk=product.pk).update(
+        hs_code="730210"
+    )  # код товара из 6 цифр — единственное, что нужно ввозимому
     client = world["clients"]["supply"]
     assert "conformity_doc" in card(world)["publish"]["sale_missing"]
     assert "conformity_doc" not in card(world)["publish"]["missing"]
