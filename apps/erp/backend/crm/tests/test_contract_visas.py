@@ -164,6 +164,24 @@ def test_project_card_carries_the_blocker_while_the_draft_is_unsent(pw):  # noqa
     assert card["send_blocker"] is None and "send_to_client" in card["actions"]
 
 
+def test_card_says_whether_the_sent_contract_reached_the_client(pw, monkeypatch):  # noqa: F811
+    """БЕЗ-КАНАЛА-1: договор «отправлен», но адреса у клиента нет — карточка говорит, что клиенту ничего не ушло."""
+    from portal.services import doc_links
+
+    contract = contract_in(pw, S.DRAFT)
+    card = api(pw.accountant).get(f"/api/v1/crm/projects/{pw.deal.pk}/").json()["contract"]
+    assert card["client_reachable"] is None
+
+    contract.status = contract_flow._status_row(S.PENDING_CLIENT)
+    contract.save()
+    monkeypatch.setattr(doc_links, "deal_recipients", lambda deal: [])
+    card = api(pw.accountant).get(f"/api/v1/crm/projects/{pw.deal.pk}/").json()["contract"]
+    assert card["client_reachable"] is False
+    monkeypatch.setattr(doc_links, "deal_recipients", lambda deal: [("client@example.test", "Client")])
+    card = api(pw.accountant).get(f"/api/v1/crm/projects/{pw.deal.pk}/").json()["contract"]
+    assert card["client_reachable"] is True
+
+
 def test_list_row_says_why_the_unsent_project_waits(pw):  # noqa: F811
     """«Мои задачи» и «Главная» берут слово шага из строки списка: код причины там же, где `sent_to_client`."""
     contract = contract_in(pw, S.DRAFT)

@@ -299,6 +299,23 @@ describe("«Создать заявку» из лида и из клиента (
     resetCompanyMock();
   });
 
+  it("на проверке не обещано, чего не будет: нет ни Telegram, ни e-mail — «Клиент ничего не получит» (БЕЗ-КАНАЛА-1)", async () => {
+    const panel = await openForm("/crm/leads?lead=L-2041&create=1&panel=open&tab=card");
+    open(panel, "Проверка");
+    expect(await within(panel).findByText(/^Клиент получит:/)).toBeVisible();
+
+    open(panel, "Контакт");
+    fireEvent.click(within(panel).getByRole("checkbox", { name: "Telegram лида (@aziz_demo)" }));
+    fireEvent.change(within(panel).getByLabelText("Почта"), { target: { value: "" } });
+    open(panel, "Проверка");
+    expect(
+      await within(panel).findByText(
+        "Клиент ничего не получит: у контакта нет почты и мессенджера.",
+      ),
+    ).toBeVisible();
+    expect(within(panel).queryByText(/^Клиент получит:/)).toBeNull();
+  });
+
   it("учёт недоступен: номера нет, вместо «Ждёт резолюции» — «Не передана в учёт» (Б-7)", async () => {
     window.localStorage.setItem(MOCK_ERP_DOWN_KEY, "1");
     const panel = await openForm("/crm/leads?lead=L-2041&create=1&panel=open&tab=card");

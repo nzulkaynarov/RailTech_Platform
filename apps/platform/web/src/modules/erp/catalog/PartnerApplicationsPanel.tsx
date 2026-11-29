@@ -26,6 +26,7 @@ import {
   useUploadPartnerSignedScan,
 } from "../../../shared/api/generated/platform-bff";
 import { downloadFile } from "../../../shared/api/download";
+import { companyToday } from "../../../shared/lib/dates";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DateField } from "../../../shared/ui/DateField";
 import { EmptyState } from "../../../shared/ui/EmptyState";
@@ -785,7 +786,7 @@ function FromArchiveModal({
     item.company_match_pending === "inn" ? "match" : undefined,
   );
   const needsChoice = Boolean(item.company_match_pending);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = companyToday();
   const dateOk =
     signedOn !== "" && signedOn <= today && Object.values(roleDates).every((own) => own <= today);
 
@@ -913,9 +914,7 @@ function ApproveModal({
   const scanId = useId();
   const noteId = useId();
   const [contractNumber, setContractNumber] = useState(item.contract_number || "");
-  const [contractDate, setContractDate] = useState(
-    item.contract_date || new Date().toISOString().slice(0, 10),
-  );
+  const [contractDate, setContractDate] = useState(item.contract_date || companyToday());
   const [kind, setKind] = useState<PartnerApplicationKind>(item.kind || "supplier");
   const [companyChoice, setCompanyChoice] = useState<CompanyChoice | undefined>(
     item.company_match_pending === "inn" ? "match" : undefined,

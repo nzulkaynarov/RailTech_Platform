@@ -4657,6 +4657,7 @@ export const getGetEdsProjectResponseProjectContractMock = (
       { ...getGetEdsProjectResponseProjectContractSendBlockerMock() },
       null,
     ]),
+    client_reachable: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         at: faker.date.past().toISOString().slice(0, 19) + "Z",
@@ -5296,6 +5297,7 @@ export const getCreateEdsProjectContractResponseProjectContractMock = (
       { ...getCreateEdsProjectContractResponseProjectContractSendBlockerMock() },
       null,
     ]),
+    client_reachable: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         at: faker.date.past().toISOString().slice(0, 19) + "Z",
@@ -5965,6 +5967,7 @@ export const getActEdsProjectContractResponseProjectContractMock = (
       { ...getActEdsProjectContractResponseProjectContractSendBlockerMock() },
       null,
     ]),
+    client_reachable: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         at: faker.date.past().toISOString().slice(0, 19) + "Z",
@@ -6631,6 +6634,7 @@ export const getScanEdsProjectContractResponseProjectContractMock = (
       { ...getScanEdsProjectContractResponseProjectContractSendBlockerMock() },
       null,
     ]),
+    client_reachable: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         at: faker.date.past().toISOString().slice(0, 19) + "Z",
@@ -7297,6 +7301,7 @@ export const getRequestEdsProjectSigningResponseProjectContractMock = (
       { ...getRequestEdsProjectSigningResponseProjectContractSendBlockerMock() },
       null,
     ]),
+    client_reachable: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         at: faker.date.past().toISOString().slice(0, 19) + "Z",
@@ -7986,6 +7991,7 @@ export const getActEdsProjectActResponseProjectContractMock = (
       { ...getActEdsProjectActResponseProjectContractSendBlockerMock() },
       null,
     ]),
+    client_reachable: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         at: faker.date.past().toISOString().slice(0, 19) + "Z",
@@ -8640,6 +8646,7 @@ export const getScanEdsProjectActResponseProjectContractMock = (
       { ...getScanEdsProjectActResponseProjectContractSendBlockerMock() },
       null,
     ]),
+    client_reachable: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         at: faker.date.past().toISOString().slice(0, 19) + "Z",
@@ -9297,6 +9304,7 @@ export const getMarkEdsProjectDeliveryResponseProjectContractMock = (
       { ...getMarkEdsProjectDeliveryResponseProjectContractSendBlockerMock() },
       null,
     ]),
+    client_reachable: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         at: faker.date.past().toISOString().slice(0, 19) + "Z",
@@ -9963,6 +9971,7 @@ export const getRecordEdsProjectDeliveryClientResponseProjectContractMock = (
       { ...getRecordEdsProjectDeliveryClientResponseProjectContractSendBlockerMock() },
       null,
     ]),
+    client_reachable: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         at: faker.date.past().toISOString().slice(0, 19) + "Z",
@@ -10632,6 +10641,7 @@ export const getAcceptEdsProjectActResponseProjectContractMock = (
       { ...getAcceptEdsProjectActResponseProjectContractSendBlockerMock() },
       null,
     ]),
+    client_reachable: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         at: faker.date.past().toISOString().slice(0, 19) + "Z",

@@ -12919,6 +12919,8 @@ export interface components {
       remark?: components["schemas"]["ProjectContractRemark"] | null;
       /** @description Х-1: пока проект договора не ушёл клиенту — что мешает его отправить (визы маршрута подписи не собраны); null — ничего, действие send_to_client в actions. Считает ERP */
       send_blocker?: components["schemas"]["ProjectContractSendBlocker"] | null;
+      /** @description БЕЗ-КАНАЛА-1: договор отправлен клиенту — есть ли у клиента адрес, куда дошло письмо с личной ссылкой в Кабинет; false — клиенту ничего не ушло, договор нужно передать иначе; null — не отправлялся. Считает ERP */
+      client_reachable?: boolean | null;
       history: components["schemas"]["ProjectJournalEntry"][];
     };
     /** @description ДП-1: замечания контрагента к редакции договора. Разбор DOCX («что изменилось») и права считает ERP. */
@@ -14127,7 +14129,7 @@ export interface components {
       /** @description Ссылка BFF на файл подтверждения (`GET /eds/quotes/{id}/client-decision/evidence`); `null` — файла нет */
       evidence_url: string | null;
     };
-    /** @description Решение клиента по его подтверждению. `comment` — суть ответа клиента; для `reject` это причина отказа (как у отказа в кабинете). `occurred_on` — не позже сегодняшнего дня. Файл подтверждения обязателен. */
+    /** @description Решение клиента по его подтверждению. `comment` — суть ответа клиента; для `reject` это причина отказа (как у отказа в кабинете). `occurred_on` — не позже сегодняшнего дня. Файл подтверждения необязателен (устное «да» по телефону или лично — без файла). */
     QuoteClientDecisionIn: {
       /** @enum {string} */
       decision: "accept" | "reject";
@@ -14140,7 +14142,7 @@ export interface components {
        * Format: binary
        * @description Подтверждение клиента: письмо, переписка, скан (изображение, PDF, doc, docx, xls, xlsx, csv, txt) до 20 МБ
        */
-      file: string;
+      file?: string;
     };
     QuoteClientComment: {
       /**

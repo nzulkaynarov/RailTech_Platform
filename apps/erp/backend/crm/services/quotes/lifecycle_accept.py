@@ -156,7 +156,7 @@ def perform_quote_acceptance(  # noqa: C901 — одна цепочка акце
     _notify_quote_outcome(
         quote,
         type_code="SUCCESS",
-        title="КП одобрено клиентом",
+        title="КП принято: отмечено сотрудником" if on_behalf else "КП одобрено клиентом",
         message=f"{_quote_client_display_name(quote)} одобрил КП v{quote.version}"
         + (f" — {on_behalf.words()}, отметил {staff_name(staff)}" if on_behalf else ""),
         event_code="quote.accepted_by_client",
@@ -244,7 +244,7 @@ def perform_quote_rejection(  # noqa: C901 — одна цепочка отка�
     _notify_quote_outcome(
         quote,
         type_code="WARNING",
-        title="КП отклонено клиентом",
+        title="КП отклонено: отмечено сотрудником" if on_behalf else "КП отклонено клиентом",
         message=(
             f"{_quote_client_display_name(quote)} отклонил КП v{quote.version}"
             + (f" — {on_behalf.words()}, отметил {staff_name(staff)}" if on_behalf else "")

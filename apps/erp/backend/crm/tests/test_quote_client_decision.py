@@ -192,7 +192,6 @@ def test_admin_may_record(pw):  # noqa: F811
 @pytest.mark.parametrize(
     ("over", "code"),
     [
-        ({"file": None}, "EVIDENCE_REQUIRED"),
         ({"file": evidence("empty.pdf", b"", "application/pdf")}, "EVIDENCE_REQUIRED"),
         ({"file": evidence("fake.pdf", b"MZ\x90\x00 not a pdf", "application/pdf")}, "EVIDENCE_INVALID"),
         ({"file": evidence("run.exe", b"MZ\x90\x00", "application/octet-stream")}, "EVIDENCE_INVALID"),
@@ -302,3 +301,17 @@ def test_quote_acceptance_by_staff_shows_in_the_project_journal(pw):  # noqa: F8
     assert entry["on_behalf"] == {"channel": "email", "counterparty_person": "Каримов А., снабженец"}
     assert card["can_create_contract"] is False, "договор уже сформирован при акцепте"
     assert Quote.objects.get(pk=quote.pk).status.code == QuoteStatusCode.APPROVED
+
+
+def test_accept_without_file_is_recorded_with_attribution_only(pw):  # noqa: F811
+    """БЕЗ-КАНАЛА-1: клиент сказал «да» по телефону — файла нет, решение записано, вложения нет."""
+    quote = sent_quote(pw)
+    assert post(pw.manager, quote, body(channel="phone", file=None)).status_code == 200
+    quote.refresh_from_db()
+    assert quote.status.code == QuoteStatusCode.APPROVED
+    assert quote.client_decision_meta["channel"] == "phone"
+    assert quote.client_decision_meta["evidence_attachment_id"] is None
+    assert not Attachment.objects.filter(quote=quote).exists()
+    log = ActivityLog.objects.get(event_code="quote.accepted", entity_id=quote.pk)
+    assert log.event_params["on_behalf"]["evidence_attachment_id"] is None
+    assert Notification.objects.filter(title="КП принято: отмечено сотрудником").exists()

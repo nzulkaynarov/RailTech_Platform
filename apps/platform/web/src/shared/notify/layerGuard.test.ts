@@ -19,16 +19,36 @@ function files(dir: string): string[] {
 const USES =
   /const\s*\{[^}]*\b(?:message|notification)\b[^}]*\}\s*=\s*App\.useApp\(\)|import\s*\{[^}]*\b(?:message|notification)\b[^}]*\}\s*from\s*"antd"/;
 
+/** Те же обращения без деструктуризации: `App.useApp().message`, `const app = App.useApp(); app.notification.open(…)`. */
+export function usesAntdToast(text: string): boolean {
+  if (USES.test(text)) return true;
+  if (/App\.useApp\(\)\s*\.\s*(?:message|notification)\b/.test(text)) return true;
+  for (const [, alias] of text.matchAll(/(?:const|let)\s+(\w+)\s*=\s*App\.useApp\(\)/g)) {
+    if (new RegExp(`\\b${alias ?? ""}\\s*\\.\\s*(?:message|notification)\\b`).test(text))
+      return true;
+  }
+  return false;
+}
+
 describe("единый слой уведомлений (УВЕД-1)", () => {
   const users = files(SRC)
     .map((path) => relative(SRC, path))
     .filter((path) => !path.startsWith(LAYER))
-    .filter((path) => USES.test(readFileSync(join(SRC, path), "utf8")))
+    .filter((path) => usesAntdToast(readFileSync(join(SRC, path), "utf8")))
     .sort();
 
   it("antd message/notification вне shared/notify — только из списка прежних файлов; новых нет", () => {
     const fresh = users.filter((path) => !legacy.files.includes(path));
     expect(fresh, "используйте useNotify() из shared/notify/NotifyProvider").toEqual([]);
+  });
+
+  it("ловит и обращения без деструктуризации, и не ловит чужие имена", () => {
+    expect(usesAntdToast("App.useApp().message.success(1)")).toBe(true);
+    expect(usesAntdToast("const app = App.useApp();\napp.notification.open({});")).toBe(true);
+    expect(usesAntdToast('import { message } from "antd";')).toBe(true);
+    expect(usesAntdToast("const { modal } = App.useApp();")).toBe(false);
+    expect(usesAntdToast("const app = App.useApp();\napp.modal.confirm({});")).toBe(false);
+    expect(usesAntdToast("const { notify } = useNotify();")).toBe(false);
   });
 
   it("список прежних файлов только сокращается: перенесённый файл из него убирают", () => {

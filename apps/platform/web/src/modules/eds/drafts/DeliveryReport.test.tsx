@@ -74,6 +74,44 @@ describe("Отправка клиенту: отчёт по каналам", () =
     ).toBeVisible();
   });
 
+  it("БЕЗ-КАНАЛА-1: у клиента только почта — недоступные Telegram и Кабинет нейтральны, красное только у настоящего сбоя", async () => {
+    writeQuotes(
+      readQuotes().map((q) =>
+        q.number === "КП-2026/113" && q.delivery
+          ? {
+              ...q,
+              delivery: {
+                ...q.delivery,
+                lines: [
+                  {
+                    channel: "telegram",
+                    status: "skipped",
+                    reason: "no_telegram",
+                    can_send: false,
+                  },
+                  { channel: "cabinet", status: "skipped", reason: "no_cabinet", can_send: false },
+                  { channel: "email", status: "failed", reason: "mail_failed", can_send: true },
+                ],
+              },
+            }
+          : q,
+      ),
+    );
+    signIn("manager@demo.example");
+    renderAt(APPROVED);
+
+    const report = await screen.findByRole("list", { name: "Каналы отправки" });
+    const rows = within(report).getAllByRole("listitem");
+    expect(rows).toHaveLength(3);
+    const [telegram, cabinet, email] = rows as [HTMLElement, HTMLElement, HTMLElement];
+    // Telegram и Кабинет никто не пробовал: «Ожидает», не «Не выполнено»
+    expect(within(telegram).getByText("Ожидает:")).toBeInTheDocument();
+    expect(within(cabinet).getByText("Ожидает:")).toBeInTheDocument();
+    expect(within(telegram).queryByText("Не выполнено:")).toBeNull();
+    // почта реально не дошла — красная
+    expect(within(email).getByText("Не выполнено:")).toBeInTheDocument();
+  });
+
   it("СЦ-8: нет данных об отправке (unknown) — заголовок не утверждает «не дошло»", async () => {
     writeQuotes(
       readQuotes().map((q) =>

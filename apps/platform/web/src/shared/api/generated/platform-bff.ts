@@ -17625,7 +17625,9 @@ export const recordQuoteClientDecision = async (
   formData.append(`counterparty_person`, quoteClientDecisionIn.counterparty_person);
   formData.append(`occurred_on`, quoteClientDecisionIn.occurred_on);
   formData.append(`comment`, quoteClientDecisionIn.comment);
-  formData.append(`file`, quoteClientDecisionIn.file);
+  if (quoteClientDecisionIn.file !== undefined) {
+    formData.append(`file`, quoteClientDecisionIn.file);
+  }
 
   return http<QuoteApprovalCard>(getRecordQuoteClientDecisionUrl(id), {
     ...options,

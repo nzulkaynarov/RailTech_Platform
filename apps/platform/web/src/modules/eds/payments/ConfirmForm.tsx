@@ -94,6 +94,7 @@ export function ConfirmForm({ card, variant = "panel", onDone }: ConfirmFormProp
     const apiKey = key.current.value;
     confirmAction({
       action: partial ? t("confirm.submitPartial") : t("confirm.submit"),
+      irreversible: "деньги",
       object: card.number,
       onConfirm: () => {
         setFailure(null);

@@ -127,6 +127,7 @@ export function ApprovalForm({ quote, variant = "panel", onDone }: ApprovalFormP
         if (!canApprove || decide.isPending) return;
         confirmAction({
           action: t("form.confirmVerb"),
+          irreversible: "отправка наружу",
           object: quote.number,
           onConfirm: () => {
             setFailure(null);

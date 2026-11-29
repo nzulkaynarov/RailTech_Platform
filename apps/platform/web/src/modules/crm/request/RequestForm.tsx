@@ -372,6 +372,10 @@ export function RequestForm({
   const callBasis = !incomingLetter;
   const caller = contacts.find((c) => c.id === form.contactId);
   const callerName = caller ? caller.name : state.fullName.trim();
+  // «Клиент получит» — только если есть куда: e-mail или Telegram (БЕЗ-КАНАЛА-1).
+  const clientReachable = caller
+    ? caller.channels.some((c) => c === "telegram" || c === "email")
+    : Boolean(state.email.trim()) || state.useLeadTelegram;
   // Результат сборки применяется, только пока записка ещё «в работе»: файл, который сотрудник выбрал сам, или
   // продолженный черновик во время сборки готовая записка (или ошибка) не затирает.
   const callNote = useCallNote((letter) => {
@@ -907,7 +911,9 @@ export function RequestForm({
                 {resolution.data ? (
                   <p className="pf-fp-sub">{routingText(resolution.data)}</p>
                 ) : null}
-                <p className="pf-fp-sub">{t("request:clientGets")}</p>
+                <p className="pf-fp-sub">
+                  {clientReachable ? t("request:clientGets") : t("request:clientGetsNothing")}
+                </p>
                 <StepRemaining
                   id={id("remaining")}
                   items={remaining}

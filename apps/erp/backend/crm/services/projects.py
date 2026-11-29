@@ -510,8 +510,19 @@ def _contract_card(contract, user, journal: list) -> Optional[dict]:
         "remark": _remark_card(contract, user),
         # Х-1: пока проект не ушёл клиенту — что мешает его отправить (визы словами); `null` — ничего.
         "send_blocker": contract_flow.send_blocker(contract) if _awaits_send(contract) else None,
+        # БЕЗ-КАНАЛА-1: дошёл ли договор до клиента — письмо уходит по адресам сделки (`email_document`).
+        "client_reachable": _client_reachable(contract),
         "history": _history_for(journal, "contract", contract.number),
     }
+
+
+def _client_reachable(contract) -> Optional[bool]:
+    """Есть ли у клиента адрес, куда уйдёт договор (письмо с личной ссылкой в Кабинет); `None` — договор клиенту не отправлялся."""
+    if not contract_flow.contract_sent_to_client(contract):
+        return None
+    from portal.services import doc_links
+
+    return bool(doc_links.deal_recipients(contract.deal))
 
 
 def _remark_card(contract, user) -> Optional[dict]:

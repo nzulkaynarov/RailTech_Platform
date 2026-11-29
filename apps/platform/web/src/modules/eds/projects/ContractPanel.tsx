@@ -150,7 +150,9 @@ function ContractBody({
     setAgreedTouched(false);
     setRejecting(false);
     apply(next);
-    void message.success(t(`contract.done.${key}`));
+    // a send that did not happen is never green (ui-standard §14.4, §17.2)
+    if (key === "send_to_client_unreached") void message.info(t(`contract.done.${key}`));
+    else void message.success(t(`contract.done.${key}`));
     onDone?.();
   };
   const act = useActEdsProjectContract({ mutation: { onError: fail } });
@@ -182,7 +184,13 @@ function ContractBody({
       { ref, data: { action, ...extra } },
       {
         onSuccess: (next) => {
-          done(next, action);
+          // БЕЗ-КАНАЛА-1: «отправлено», но у клиента нет адреса — тост говорит правду и ведёт к следующему шагу
+          done(
+            next,
+            action === "send_to_client" && next.contract?.client_reachable === false
+              ? "send_to_client_unreached"
+              : action,
+          );
         },
       },
     );

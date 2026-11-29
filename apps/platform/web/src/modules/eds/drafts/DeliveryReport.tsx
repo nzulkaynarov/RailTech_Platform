@@ -24,7 +24,8 @@ const STATE: Record<QuoteDeliveryLine["status"], CheckState> = {
   not_selected: "pending",
   unknown: "pending",
   failed: "fail",
-  skipped: "fail",
+  // Канал недоступен и не пробовался (нет контакта, Кабинета, почты): нейтрально, красное — только настоящий сбой (БЕЗ-КАНАЛА-1).
+  skipped: "pending",
 };
 
 /** «Отправить», если по каналу ещё не отправляли; «Отправить повторно», если не сработало. */
@@ -89,15 +90,24 @@ export function DeliveryReport({ quote }: { quote: QuoteApprovalCard }) {
   // Клиент недостижим ни одним способом: «Передано клиенту» — первый способ, а не запасной.
   const ch = quote.channels;
   const unreachable = ch !== null && !ch.telegram && !ch.cabinet && !ch.email;
-  const showLines =
-    !handedOver ||
-    delivery.lines.some(
-      (line) =>
-        line.can_send ||
-        line.status === "sent" ||
-        line.status === "pending" ||
-        line.status === "published",
+  // Отправку не пробовали: «нет канала» — не провал, красных строк нет, вместо них одна заметка (БЕЗ-КАНАЛА-1).
+  const noChannels =
+    unreachable &&
+    delivery.state === "ready" &&
+    !delivery.error &&
+    !delivery.lines.some(
+      (line) => line.status === "sent" || line.status === "pending" || line.status === "published",
     );
+  const showLines =
+    !noChannels &&
+    (!handedOver ||
+      delivery.lines.some(
+        (line) =>
+          line.can_send ||
+          line.status === "sent" ||
+          line.status === "pending" ||
+          line.status === "published",
+      ));
 
   const items: ChecklistItem[] = delivery.lines.map((line) => {
     const channel = t(`form.channels.${line.channel}.name`);
@@ -179,6 +189,11 @@ export function DeliveryReport({ quote }: { quote: QuoteApprovalCard }) {
       {delivery.error ? (
         <p className="pf-dec-warn" role="note">
           {t("card.delivery.error", { reason: t(`card.delivery.reason.${delivery.error}`) })}
+        </p>
+      ) : null}
+      {noChannels ? (
+        <p className="pf-hint">
+          {t("card.delivery.noChannels")} <AddEmailLink channels={quote.channels} />
         </p>
       ) : null}
       {showLines ? <Checklist items={items} label={t("card.delivery.list")} /> : null}
