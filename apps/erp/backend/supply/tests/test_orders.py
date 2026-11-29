@@ -385,6 +385,18 @@ def test_send_needs_an_address_and_a_failed_mail_leaves_the_order_a_draft(world,
     assert SupplierOrder.objects.get(pk=draft["id"]).status == "draft", "статус не сменился"
 
 
+@pytest.mark.parametrize("body", [{}, {"reason": ""}, {"reason": "   \n\t "}])
+def test_cancel_without_a_reason_is_refused_by_the_server(world, body):
+    """ЗАКАЗ-2: причина отмены обязательна на сервере, а не только в экране; заказ остаётся как был."""
+    order_id = _create(world).json()["id"]
+    refused = _act(world, order_id, "cancel", body)
+    assert refused.status_code == 409 and refused.json() == {"detail": "CANCEL_REASON_REQUIRED"}
+    order = SupplierOrder.objects.get(pk=order_id)
+    assert order.status == "draft" and order.cancelled_at is None and order.cancel_reason == ""
+    ok = _act(world, order_id, "cancel", {"reason": "  нужна причина  "})
+    assert ok.status_code == 200 and ok.json()["cancel_reason"] == "нужна причина"
+
+
 def test_only_allowed_transitions_and_the_expected_date_gate(world):
     order_id = _create(world).json()["id"]
     for action in ("confirm",):
@@ -402,8 +414,9 @@ def test_only_allowed_transitions_and_the_expected_date_gate(world):
     assert _act(world, order_id, "confirm", {"expected_date": _tomorrow()}).status_code == 409
     cancelled = _act(world, order_id, "cancel", {"reason": "Поставщик не успевает"})
     assert cancelled.status_code == 200 and cancelled.json()["cancel_reason"] == "Поставщик не успевает"
-    for action in ("send", "confirm", "cancel"):
+    for action in ("send", "confirm"):
         assert _act(world, order_id, action).status_code == 409, action
+    assert _act(world, order_id, "cancel", {"reason": "ещё раз"}).status_code == 409
     assert api(world["supply"]).patch(f"{STOCK}orders/{order_id}/", {"note": "x"}, format="json").status_code == 409
 
 
@@ -440,7 +453,7 @@ def test_partial_then_full_receipt_grows_stock_and_closes_the_order(world):
     assert body["receipts"][0]["supplier_doc"] == "НП-77" and body["receipts"][0]["lines"][0]["cell"] == "B-02"
     assert StockBalance.objects.get(product=world["rail"]).on_hand == 6
     assert body["actions"]["cancel"] is False, "после приёмки отменить нельзя"
-    assert _act(world, order_id, "cancel").json() == {"detail": "ORDER_HAS_RECEIPTS"}
+    assert _act(world, order_id, "cancel", {"reason": "поздно"}).json() == {"detail": "ORDER_HAS_RECEIPTS"}
 
     over = _act(world, order_id, "receipts", {"lines": [{"order_line_id": rail_line, "quantity": 5}]})
     assert over.status_code == 400 and over.json() == {"detail": "QUANTITY_OUT_OF_RANGE", "max": 4}
@@ -886,3 +899,30 @@ def test_sent_status_follows_the_mail_result_in_the_row_and_the_card(world):
 def test_mail_state_is_empty_after_the_order_moves_on(world):
     order_id = _confirmed(world)
     assert api(world["supply"]).get(f"{STOCK}orders/{order_id}/").json()["mail_state"] is None
+
+
+def test_confirming_an_order_whose_mail_did_not_go_needs_how_the_partner_got_it(world):
+    """ЗАКАЗ-2: письмо не ушло — «Партнёр подтвердил» остаётся, но только с «передан вручную»; предупреждение не стирается."""
+    order = _create(world, [_line(world["rail"], 1)], expected_date=_tomorrow()).json()
+    _act(world, order["id"], "send")
+    _mail_result(order["id"], "failed", reason="smtp_not_configured", detail="", attempts=0)
+
+    bare = _act(world, order["id"], "confirm")
+    assert bare.status_code == 409 and bare.json() == {"detail": "DELIVERY_REQUIRED"}
+    assert SupplierOrder.objects.get(pk=order["id"]).status == "sent"
+
+    done = _act(world, order["id"], "confirm", {"delivery": "manual", "delivery_note": "  по телефону  "})
+    body = done.json()
+    assert done.status_code == 200 and body["status"] == "confirmed" and body["handed_manually"] is True
+    assert body["handed_note"] == "по телефону"
+    assert body["log"][-1]["kind"] == "confirmed" and body["log"][-1]["detail"].endswith("передан вручную: по телефону")
+
+
+def test_confirming_an_order_whose_mail_went_asks_nothing_and_is_not_marked_manual(world):
+    order = _create(world, [_line(world["rail"], 1)], expected_date=_tomorrow()).json()
+    _act(world, order["id"], "send")
+    _mail_result(order["id"], "sent")
+    done = _act(world, order["id"], "confirm", {"delivery": "manual"})
+    assert done.status_code == 200 and done.json()["handed_manually"] is False, "письмо ушло — «вручную» не ставится"
+    assert done.json()["handed_note"] is None
+    assert "вручную" not in done.json()["log"][-1]["detail"]

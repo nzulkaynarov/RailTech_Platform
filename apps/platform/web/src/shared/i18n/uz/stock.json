@@ -234,6 +234,7 @@
     },
     "overdueBanner": "{{date}} gaça kutilgan, tovar olinmagan — {{count}} kun keçikiş. Hamkor bilan boğlaning va kutilayotgan sanani yangilang.",
     "cancelledBanner": "Buyurtma bekor qilingan. Sabab: {{reason}}",
+    "cancelledPlain": "Buyurtma bekor qilingan.",
     "supplier": "Hamkor",
     "email": "Hamkor poçtasi",
     "expected": "Kutilayotgan sana",
@@ -299,12 +300,17 @@
       "date": "Tasdiqlangan yetkazib beriş sanasi",
       "dateHint": "Keçikişni kuzatiş uçun kutilayotgan sana kerak.",
       "submit": "Tasdiqlaş",
-      "reason": "Tasdiqlangan yetkazib beriş sanasini kiriting."
+      "reason": "Tasdiqlangan yetkazib beriş sanasini kiriting.",
+      "how": "Hamkor buyurtmani qanday oldi",
+      "manual": "Qölda topşirilgan",
+      "note": "Izoh",
+      "howReason": "Hamkor buyurtmani qanday olganini körsating."
     },
     "cancel": {
       "title": "{{number}} buyurtmasini bekor qiliş",
       "reason": "Sabab",
-      "submit": "Buyurtmani bekor qiliş"
+      "submit": "Buyurtmani bekor qiliş",
+      "reasonNeeded": "Bekor qiliş sababini kiriting."
     },
     "receive": {
       "title": "{{number}} buyurtmasi böyiça tovarni qabul qiliş",
@@ -347,7 +353,8 @@
       "queued": "poçta navbatida — natija şu yerda çiqadi",
       "sent": "yuborildi",
       "failed": "yuborilmadi: {{reason}}",
-      "failedUnknown": "yuborilmadi"
+      "failedUnknown": "yuborilmadi",
+      "manual": "Qölda topşirilgan"
     },
     "missing": {
       "prices_one": "Narxsiz: {{count}} qator",

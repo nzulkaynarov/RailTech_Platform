@@ -694,7 +694,9 @@ def send_order(
 
 
 @transaction.atomic
-def confirm_order(user, order_id: int, *, expected_date: Optional[date] = None) -> SupplierOrder:
+def confirm_order(
+    user, order_id: int, *, expected_date: Optional[date] = None, delivery: str = "", delivery_note: str = ""
+) -> SupplierOrder:
     require_supply(user)
     order = _order_or_404(order_id, lock=True)
     _transition(order, OrderStatus.CONFIRMED)
@@ -705,20 +707,42 @@ def confirm_order(user, order_id: int, *, expected_date: Optional[date] = None) 
         order.expected_date = expected_date
     if order.expected_date is None:
         raise StockError("EXPECTED_DATE_REQUIRED", 409)
+    # ЗАКАЗ-2: письмо не ушло — «подтверждён» не должен молча стирать это; нужно сказать, как партнёр получил заказ.
+    manual = mail_failed(order)
+    if manual and delivery != "manual":
+        raise StockError("DELIVERY_REQUIRED", 409)
+    order.handed_manually = manual
+    order.handed_note = delivery_note.strip()[:300] if manual else ""
     order.status = OrderStatus.CONFIRMED
     order.confirmed_at = timezone.now()
     order.confirmed_by = user if getattr(user, "pk", None) else None
     order.overdue_notified_at = None
     order.save(
-        update_fields=["status", "confirmed_at", "confirmed_by", "expected_date", "overdue_notified_at", "updated_at"]
+        update_fields=[
+            "status",
+            "confirmed_at",
+            "confirmed_by",
+            "expected_date",
+            "handed_manually",
+            "handed_note",
+            "overdue_notified_at",
+            "updated_at",
+        ]
     )
-    _log(order, OrderLogKind.CONFIRMED, user, text_date(order.expected_date))
+    detail = text_date(order.expected_date)
+    if manual:
+        note = delivery_note.strip()
+        detail = f"{detail} · передан вручную" + (f": {note}" if note else "")
+    _log(order, OrderLogKind.CONFIRMED, user, detail)
     return order
 
 
 @transaction.atomic
 def cancel_order(user, order_id: int, *, reason: str = "") -> SupplierOrder:
     require_supply(user)
+    reason = (reason or "").strip()
+    if not reason:
+        raise StockError("CANCEL_REASON_REQUIRED", 409)  # причину требует сервер, а не только экран
     order = _order_or_404(order_id, lock=True)
     _transition(order, OrderStatus.CANCELLED)
     if order.receipts.exists():
@@ -726,7 +750,7 @@ def cancel_order(user, order_id: int, *, reason: str = "") -> SupplierOrder:
     order.status = OrderStatus.CANCELLED
     order.cancelled_at = timezone.now()
     order.cancelled_by = user if getattr(user, "pk", None) else None
-    order.cancel_reason = reason.strip()[:500]
+    order.cancel_reason = reason[:500]
     order.save(update_fields=["status", "cancelled_at", "cancelled_by", "cancel_reason", "updated_at"])
     _log(order, OrderLogKind.CANCELLED, user, order.cancel_reason)
     return order
@@ -967,6 +991,8 @@ def present_order(order: SupplierOrder, user, *, detail: bool = False) -> dict:
             "sent_at": order.sent_at.isoformat() if order.sent_at else None,
             "sent_to": order.sent_to or None,
             "mail": mail,
+            "handed_manually": order.handed_manually,
+            "handed_note": order.handed_note or None,
             "confirmed_at": order.confirmed_at.isoformat() if order.confirmed_at else None,
             "received_at": order.received_at.isoformat() if order.received_at else None,
             "cancelled_at": order.cancelled_at.isoformat() if order.cancelled_at else None,

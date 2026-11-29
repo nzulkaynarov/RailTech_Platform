@@ -85,6 +85,9 @@ for (const width of [1512, 390] as const) {
 
     await dialog.getByRole("button", { name: "Подставить" }).click();
     await expect(field).toHaveValue("Контактор для щита заказчика");
+    // ЗАКАЗ-2: названия вписаны — красная плашка отказа не висит
+    await expect(dialog.getByText("Укажите, как назвать строки партнёру.")).toBeHidden();
+    await settledScreenshot(page, "send-names-filled");
     await field.fill("Контактор КМ-25");
     await dialog.getByRole("button", { name: "Отправить письмо" }).click();
     await expect(

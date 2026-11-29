@@ -37145,6 +37145,11 @@ export const getCreateSupplierOrderResponseMock = (
     { ...getCreateSupplierOrderResponseSupplierOrderMailMock() },
     null,
   ]),
+  handed_manually: faker.datatype.boolean(),
+  handed_note: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 300 } }),
+    null,
+  ]),
   confirmed_at: faker.helpers.arrayElement([
     faker.date.past().toISOString().slice(0, 19) + "Z",
     null,
@@ -37419,6 +37424,11 @@ export const getCreateSupplierOrderFromRequestResponseMock = (
   sent_to: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   mail: faker.helpers.arrayElement([
     { ...getCreateSupplierOrderFromRequestResponseSupplierOrderMailMock() },
+    null,
+  ]),
+  handed_manually: faker.datatype.boolean(),
+  handed_note: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 300 } }),
     null,
   ]),
   confirmed_at: faker.helpers.arrayElement([
@@ -37700,6 +37710,11 @@ export const getGetSupplierOrderResponseMock = (
     { ...getGetSupplierOrderResponseSupplierOrderMailMock() },
     null,
   ]),
+  handed_manually: faker.datatype.boolean(),
+  handed_note: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 300 } }),
+    null,
+  ]),
   confirmed_at: faker.helpers.arrayElement([
     faker.date.past().toISOString().slice(0, 19) + "Z",
     null,
@@ -37971,6 +37986,11 @@ export const getUpdateSupplierOrderResponseMock = (
   sent_to: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   mail: faker.helpers.arrayElement([
     { ...getUpdateSupplierOrderResponseSupplierOrderMailMock() },
+    null,
+  ]),
+  handed_manually: faker.datatype.boolean(),
+  handed_note: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 300 } }),
     null,
   ]),
   confirmed_at: faker.helpers.arrayElement([
@@ -38247,6 +38267,11 @@ export const getSendSupplierOrderResponseMock = (
   sent_to: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   mail: faker.helpers.arrayElement([
     { ...getSendSupplierOrderResponseSupplierOrderMailMock() },
+    null,
+  ]),
+  handed_manually: faker.datatype.boolean(),
+  handed_note: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 300 } }),
     null,
   ]),
   confirmed_at: faker.helpers.arrayElement([
@@ -38583,6 +38608,11 @@ export const getConfirmSupplierOrderResponseMock = (
     { ...getConfirmSupplierOrderResponseSupplierOrderMailMock() },
     null,
   ]),
+  handed_manually: faker.datatype.boolean(),
+  handed_note: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 300 } }),
+    null,
+  ]),
   confirmed_at: faker.helpers.arrayElement([
     faker.date.past().toISOString().slice(0, 19) + "Z",
     null,
@@ -38857,6 +38887,11 @@ export const getCancelSupplierOrderResponseMock = (
   sent_to: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   mail: faker.helpers.arrayElement([
     { ...getCancelSupplierOrderResponseSupplierOrderMailMock() },
+    null,
+  ]),
+  handed_manually: faker.datatype.boolean(),
+  handed_note: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 300 } }),
     null,
   ]),
   confirmed_at: faker.helpers.arrayElement([
@@ -39175,6 +39210,11 @@ export const getReceiveSupplierOrderResponseMock = (
   sent_to: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   mail: faker.helpers.arrayElement([
     { ...getReceiveSupplierOrderResponseSupplierOrderMailMock() },
+    null,
+  ]),
+  handed_manually: faker.datatype.boolean(),
+  handed_note: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 300 } }),
     null,
   ]),
   confirmed_at: faker.helpers.arrayElement([

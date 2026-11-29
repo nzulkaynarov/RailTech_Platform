@@ -18506,6 +18506,10 @@ export interface components {
       sent_to: string | null;
       /** @description Итог письма партнёру; `null` — заказ ещё не отправлялся */
       mail: components["schemas"]["SupplierOrderMail"] | null;
+      /** @description ЗАКАЗ-2: письмо не ушло, партнёру заказ передали вручную; карточка пишет «Передан вручную» вместо сбоя почты */
+      handed_manually: boolean;
+      /** @description ЗАКАЗ-2: заметка к «передан вручную» («по телефону»); карточка показывает её рядом */
+      handed_note: string | null;
       /** Format: date-time */
       confirmed_at: string | null;
       /** Format: date-time */
@@ -18598,9 +18602,16 @@ export interface components {
        * @description Подтверждённая поставщиком дата поставки; обязательна, если её ещё нет
        */
       expected_date?: string | null;
+      /**
+       * @description ЗАКАЗ-2: как партнёр получил заказ, если письмо не ушло (409 DELIVERY_REQUIRED без этого); «по почте» не предлагается
+       * @enum {string|null}
+       */
+      delivery?: "manual" | null;
+      delivery_note?: string | null;
     };
     SupplierOrderCancelIn: {
-      reason?: string;
+      /** @description Причина отмены обязательна: пустая и из пробелов отклоняются (ERP: 409 CANCEL_REASON_REQUIRED) */
+      reason: string;
     };
     SupplierOrderReceiptIn: {
       lines: {
@@ -35581,7 +35592,7 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody?: {
+    requestBody: {
       content: {
         "application/json": components["schemas"]["SupplierOrderCancelIn"];
       };
