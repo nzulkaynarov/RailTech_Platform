@@ -19,8 +19,6 @@ from master_data.models import DeliveryBasis
 
 pytestmark = pytest.mark.django_db
 
-TODAY = timezone.localdate()
-
 
 def _offer(**over):
     base = {
@@ -42,56 +40,39 @@ def _status(code):
 # ── fit_reason: по условию ────────────────────────────────────────────────────────────────────────────────────────
 
 
+def _day(offset):
+    return timezone.localdate() + timedelta(days=offset)
+
+
+def _stock(code, qty=0):
+    return {"stock_status_id": 1, "stock_status": _status(code), "stock_quantity": qty}
+
+
 @pytest.mark.parametrize(
     ("offer", "need", "reason"),
     [
-        (_offer(valid_from=TODAY + timedelta(days=1)), None, cpp.FUTURE_START),
-        (_offer(valid_from=TODAY), None, None),
-        (
-            _offer(valid_until=TODAY + timedelta(days=5)),
-            cpp.LineNeed(quote_valid_until=TODAY + timedelta(days=6)),
-            cpp.EXPIRES_BEFORE_QUOTE,
-        ),
-        (
-            _offer(valid_until=TODAY + timedelta(days=6)),
-            cpp.LineNeed(quote_valid_until=TODAY + timedelta(days=6)),
-            None,
-        ),
-        (_offer(valid_until=TODAY), cpp.LineNeed(), None),
-        (_offer(min_order_qty=10), cpp.LineNeed(quantity=Decimal("9")), cpp.BELOW_MOQ),
-        (_offer(min_order_qty=10), cpp.LineNeed(quantity=Decimal("10")), None),
-        (
-            _offer(stock_status_id=1, stock_status=_status("IN_STOCK"), stock_quantity=5),
-            cpp.LineNeed(quantity=Decimal("6")),
-            cpp.NOT_ENOUGH_STOCK,
-        ),
-        (
-            _offer(stock_status_id=1, stock_status=_status("IN_STOCK"), stock_quantity=5),
-            cpp.LineNeed(quantity=Decimal("5")),
-            None,
-        ),
-        (
-            _offer(stock_status_id=1, stock_status=_status("IN_STOCK"), stock_quantity=0),
-            cpp.LineNeed(quantity=Decimal("50")),
-            None,
-        ),
-        (
-            _offer(stock_status_id=1, stock_status=_status("OUT_OF_STOCK")),
-            cpp.LineNeed(quantity=Decimal("1")),
-            cpp.NOT_ENOUGH_STOCK,
-        ),
-        (
-            _offer(stock_status_id=1, stock_status=_status("ON_ORDER"), stock_quantity=1),
-            cpp.LineNeed(quantity=Decimal("50")),
-            None,
-        ),
-        (_offer(delivery_basis_id=1), cpp.LineNeed(basis_id=2), cpp.BASIS_MISMATCH),
-        (_offer(delivery_basis_id=2), cpp.LineNeed(basis_id=2), None),
-        (_offer(delivery_basis_id=None), cpp.LineNeed(basis_id=2), None),
+        ({"valid_from": 1}, {}, cpp.FUTURE_START),
+        ({"valid_from": 0}, {}, None),
+        ({"valid_until": 5}, {"quote_valid_until": 6}, cpp.EXPIRES_BEFORE_QUOTE),
+        ({"valid_until": 6}, {"quote_valid_until": 6}, None),
+        ({"valid_until": 0}, {}, None),
+        ({"min_order_qty": 10}, {"quantity": Decimal("9")}, cpp.BELOW_MOQ),
+        ({"min_order_qty": 10}, {"quantity": Decimal("10")}, None),
+        (_stock("IN_STOCK", 5), {"quantity": Decimal("6")}, cpp.NOT_ENOUGH_STOCK),
+        (_stock("IN_STOCK", 5), {"quantity": Decimal("5")}, None),
+        (_stock("IN_STOCK", 0), {"quantity": Decimal("50")}, None),
+        (_stock("OUT_OF_STOCK"), {"quantity": Decimal("1")}, cpp.NOT_ENOUGH_STOCK),
+        (_stock("ON_ORDER", 1), {"quantity": Decimal("50")}, None),
+        ({"delivery_basis_id": 1}, {"basis_id": 2}, cpp.BASIS_MISMATCH),
+        ({"delivery_basis_id": 2}, {"basis_id": 2}, None),
+        ({"delivery_basis_id": None}, {"basis_id": 2}, None),
     ],
 )
 def test_fit_reason_per_condition(offer, need, reason):
-    assert cpp.fit_reason(offer, need, today=TODAY) == reason
+    """Даты в параметрах — сдвиги в днях от сегодняшнего дня компании, считаются в теле (часы не читаются при сборе)."""
+    offer = {k: _day(v) if k.startswith("valid_") else v for k, v in offer.items()}
+    need = {k: _day(v) if k == "quote_valid_until" else v for k, v in need.items()}
+    assert cpp.fit_reason(_offer(**offer), cpp.LineNeed(**need) if need else None, today=_day(0)) == reason
 
 
 # ── автовыбор и список строки ─────────────────────────────────────────────────────────────────────────────────────
@@ -104,16 +85,16 @@ def _cheapest(prices):  # noqa: F811
 @pytest.mark.parametrize(
     ("change", "reason"),
     [
-        ({"valid_from": TODAY + timedelta(days=3)}, "FUTURE_START"),
+        ({"valid_from": 3}, "FUTURE_START"),
         ({"min_order_qty": 50}, "BELOW_MOQ"),
-        ({"valid_until": TODAY + timedelta(days=2)}, "EXPIRES_BEFORE_QUOTE"),
+        ({"valid_until": 2}, "EXPIRES_BEFORE_QUOTE"),
         ({"stock_quantity": 1, "stock_status": "IN_STOCK"}, "NOT_ENOUGH_STOCK"),
         ({"delivery_basis": "DAP"}, "BASIS_MISMATCH"),
     ],
 )
 def test_auto_pick_skips_non_fitting_offer_and_list_returns_the_reason(prices, change, reason):  # noqa: F811
     offer = _cheapest(prices)
-    change = dict(change)
+    change = {k: _day(v) if k.startswith("valid_") else v for k, v in change.items()}
     if "stock_status" in change:
         change["stock_status"] = StockStatus.objects.get_or_create(code=change["stock_status"], defaults={"name": "x"})[
             0
@@ -127,7 +108,7 @@ def test_auto_pick_skips_non_fitting_offer_and_list_returns_the_reason(prices, c
     offer.save()
     _api(prices["supply"]).post(_url(prices, "start/"))
     quote = Quote.objects.get(deal=prices["deal"])
-    quote.valid_until = TODAY + timedelta(days=20)
+    quote.valid_until = _day(20)
     if reason == "BASIS_MISMATCH":
         quote.delivery_basis = DeliveryBasis.objects.get_or_create(code="FCA", defaults={"name": "y"})[0]
     quote.save()

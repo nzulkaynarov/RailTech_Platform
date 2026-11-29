@@ -19,10 +19,9 @@ from sourcing.models import Attachment
 
 pytestmark = pytest.mark.django_db
 
-YESTERDAY = timezone.localdate() - datetime.timedelta(days=1)
 
-
-def _expire(quote, valid_until=YESTERDAY):
+def _expire(quote, valid_until=None):
+    valid_until = valid_until or timezone.localdate() - datetime.timedelta(days=1)
     Quote.objects.filter(pk=quote.pk).update(valid_until=valid_until)
     quote.refresh_from_db()
     return quote
