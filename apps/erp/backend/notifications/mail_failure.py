@@ -146,3 +146,74 @@ _RESOLVERS = {
     "invitation": _invitation,
     "supplier_order": _supplier_order,
 }
+
+
+# КОЛОКОЛ-2: «письмо не доставлено» ждёт действия, пока причина есть. Причина снята, когда письмо ушло
+# повторно или документ уже не ждёт письма: заказ передан вручную, подтверждён или отменён; счёт оплачен или
+# отменён; акт и договор подписаны или отменены.
+_DONE_CODES = {"contract": {"SIGNED", "CANCELLED"}, "invoice": {"PAID", "CANCELLED"}, "act": {"SIGNED", "CANCELLED"}}
+
+
+def _status_code(obj) -> str:
+    return str(getattr(getattr(obj, "status", None), "code", "") or "").upper()
+
+
+def _cause_gone(kind: str, name: str) -> bool:
+    """Документ уже не ждёт письма; документа нет или тип не разобран — причину не снимаем."""
+    if kind == "supplier_order":
+        from supply.models import OrderStatus, SupplierOrder
+
+        order = SupplierOrder.objects.filter(number=name).select_related("sent_mail").first()
+        if order is None:
+            return False
+        sent_ok = order.sent_mail is not None and order.sent_mail.status == "SENT"
+        return (
+            order.handed_manually
+            or sent_ok
+            or order.status
+            in (
+                OrderStatus.CONFIRMED,
+                OrderStatus.RECEIVED,
+                OrderStatus.CANCELLED,
+            )
+        )
+    if kind in _DONE_CODES:
+        from finance.models import Act, Invoice
+        from sales.models import Contract
+
+        model = {"contract": Contract, "invoice": Invoice, "act": Act}[kind]
+        doc = model.objects.filter(number=name).select_related("status").first()
+        return doc is not None and _status_code(doc) in _DONE_CODES[kind]
+    return False
+
+
+def _unread_failures(user=None):
+    from notifications.models import Notification
+
+    qs = Notification.objects.filter(is_read=False, event_code__in=list(EVENT_BY_KIND.values()))
+    return qs.filter(user=user) if user is not None else qs
+
+
+def reconcile(user) -> int:
+    """Снимает строки «не доставлено» пользователя, у которых причина снята; возвращает, сколько снято."""
+    done = []
+    for row in _unread_failures(user):
+        params = row.event_params if isinstance(row.event_params, dict) else {}
+        if _cause_gone(str(params.get("kind") or ""), str(params.get("number") or "")):
+            done.append(row.pk)
+    if not done:
+        return 0
+    from notifications.models import Notification
+
+    return Notification.objects.filter(pk__in=done).update(is_read=True)
+
+
+def clear_after_resend(kind: str, ref_id: str) -> int:
+    """Письмо по документу ушло: прежние строки «не доставлено» по нему закрыты."""
+    if kind == "invitation":
+        return 0  # у приглашения «имя» — имя контакта, не уникальное; закрывается вручную, чужие строки не трогаем
+    resolver = _RESOLVERS.get(kind)
+    found = resolver(ref_id) if resolver is not None else None
+    if found is None:
+        return 0
+    return _unread_failures().filter(event_params__kind=kind, event_params__number=found[1]).update(is_read=True)
