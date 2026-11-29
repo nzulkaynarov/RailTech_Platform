@@ -518,3 +518,37 @@
   font-weight: 400;
   white-space: nowrap;
 }
+
+/* «Внести ответ партнёра» (ПАРТНЁР-ЗА-1): валюта и срок цены, затем по карточке на строку запроса — как форма ответа в кабинете */
+.pf-answer-head,
+.pf-answer-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+.pf-answer-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pf-answer-line {
+  padding: 12px;
+  border: 1px solid var(--rt-color-surface-split);
+  border-radius: 8px;
+}
+.pf-answer-name {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+.pf-answer-result {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+.pf-answer-result li + li {
+  margin-top: 4px;
+}

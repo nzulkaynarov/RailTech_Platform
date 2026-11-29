@@ -3,6 +3,7 @@
  * RailTech Platform — BFF API (Платформа → CRM и ERP)
  */
 import type { PersonRef } from "./personRef";
+import type { PriceRequestAnswerSource } from "./priceRequestAnswerSource";
 import type { PriceRequestLine } from "./priceRequestLine";
 import type { PriceRequestStatus } from "./priceRequestStatus";
 import type { StockSupplierRef } from "./stockSupplierRef";
@@ -41,5 +42,12 @@ export interface PriceRequest {
   answered_by: PersonRef | null;
   /** @nullable */
   answer_note: string | null;
+  /**
+   * Валюта цен ответа (код)
+   * @nullable
+   */
+  answer_currency: string | null;
+  /** Ответ внёс сотрудник за партнёра — откуда он пришёл; у ответа из кабинета — null */
+  answer_source: PriceRequestAnswerSource | null;
   lines: PriceRequestLine[];
 }

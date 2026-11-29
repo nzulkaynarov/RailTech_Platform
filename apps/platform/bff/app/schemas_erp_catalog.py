@@ -11,6 +11,7 @@
 своим правам, BFF вырезает ещё раз по каталогу ролей (администратор в ERP видит всё, а роль
 «Администратор» этих полей не видит)."""
 
+import datetime as dt
 import re
 from collections.abc import Mapping
 from typing import Annotated, Any, ClassVar, Literal, Self
@@ -748,6 +749,22 @@ class OfferUpdate(Patch):
     lead_time: str | None = Field(default=None, max_length=100)
     supplier_sku: str | None = Field(default=None, max_length=100)
     source: OfferSource | None = None
+
+
+class OfferConfirmIn(Body):
+    """«Подтвердить актуальность» за партнёра: выбранные цены или все и откуда пришло."""
+
+    offer_ids: list[Annotated[str, Field(pattern=r"^[0-9]+$", max_length=12)]] | None = Field(
+        default=None, max_length=500, description="Без списка — все цены поставщика"
+    )
+    channel: Literal["email", "phone", "messenger", "paper"]
+    from_name: str = Field(min_length=1, max_length=200)
+    occurred_on: dt.date
+
+
+class OfferConfirmResult(Out):
+    confirmed: int
+    expired: int = Field(description="Пропущено: срок цены истёк, нужен новый прайс")
 
 
 class OfferCreate(Body):

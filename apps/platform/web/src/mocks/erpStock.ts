@@ -4,6 +4,8 @@ import type {
   CalcSheet,
   Me,
   PriceRequest,
+  PriceRequestAnswerChannel,
+  PriceRequestAnswerOnBehalfIn,
   PriceRequestAnswerIn,
   PriceRequestIn,
   PriceRequestPreview,
@@ -1132,6 +1134,37 @@ export const erpStockHandlers = [
     return HttpResponse.json<PriceRequest>(presentPriceRequest(entry));
   }),
 
+  http.post("*/api/v1/erp/price-requests/:id/answer-on-behalf", async ({ params, request }) => {
+    // ПАРТНЁР-ЗА-1: ответ партнёра вносит сотрудник; те же последствия, что у ответа из кабинета, плюс откуда он пришёл
+    const held = guard("erp.stock", "full");
+    if ("error" in held) return held.error;
+    const body = (await request.json()) as PriceRequestAnswerOnBehalfIn;
+    const state = read();
+    const entry = state.priceRequests.find((p) => String(p.id) === String(params["id"]));
+    if (!entry) return missing("request_not_found", "Запроса нет.");
+    if (entry.answeredAt) return conflict("already_answered", "Ответ партнёра уже отмечен.");
+    for (const row of body.lines) {
+      const line = entry.lines.find((l) => String(l.lineId) === row.id);
+      if (!line) return missing("request_not_found", "Строки нет.");
+      line.answerNoOffer = row.no_offer ?? false;
+      line.answerPrice = row.no_offer ? null : (row.unit_price ?? null);
+      line.answerLeadDays = row.no_offer ? null : (row.lead_days ?? null);
+      line.answerAvailability = row.no_offer ? null : (row.availability ?? null);
+      line.answerAnalogue = row.no_offer ? null : (row.analogue ?? null);
+    }
+    entry.answeredAt = new Date().toISOString();
+    entry.answerNote = body.note ?? null;
+    entry.answerCurrency = body.currency ?? null;
+    entry.answerSource = {
+      channel: body.channel,
+      from: body.from_name,
+      occurredOn: body.occurred_on,
+      by: held.user.name,
+    };
+    write(state);
+    return HttpResponse.json<PriceRequest>(presentPriceRequest(entry));
+  }),
+
   // ДК-5: ссылки партнёра на запрос цены и заказ; ERP отдаёт их тому, кто отправляет документ (`erp.stock`)
   http.get("*/api/v1/erp/stock/orders/:number/partner-links", ({ params }) => {
     const held = guard("erp.stock", "read");
@@ -1802,12 +1835,27 @@ function presentPriceRequest(p: ReturnType<typeof read>["priceRequests"][number]
     answered_at: p.answeredAt,
     answered_by: staffRef(p.answeredBy),
     answer_note: p.answerNote,
+    answer_currency: p.answerCurrency ?? null,
+    answer_source: p.answerSource
+      ? {
+          channel: p.answerSource.channel as PriceRequestAnswerChannel,
+          from_name: p.answerSource.from,
+          occurred_on: p.answerSource.occurredOn,
+          recorded_by: staffRef(p.answerSource.by),
+        }
+      : null,
     lines: p.lines.map((l) => ({
+      id: String(l.lineId),
       line_id: String(l.lineId),
       name: l.name,
       article: l.article,
       quantity: l.quantity,
       unit: l.unit,
+      answer_price: l.answerPrice ?? null,
+      answer_lead_days: l.answerLeadDays ?? null,
+      answer_availability: l.answerAvailability ?? null,
+      answer_analogue: l.answerAnalogue ?? null,
+      answer_no_offer: l.answerNoOffer ?? false,
     })),
   };
 }

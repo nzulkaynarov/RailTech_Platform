@@ -1052,3 +1052,56 @@ async def test_mxik_classifier_down_is_503_with_a_reason(
     assert response.status_code == 503
     check(response, "/erp/catalog/mxik", "get")
     assert response.json()["details"]["reason"] == "mxik_unavailable"
+
+
+async def test_confirm_offers_on_behalf_goes_to_erp_with_the_source(
+    web: Web, be: Any, check: ContractChecker
+) -> None:
+    await web.login(["SUPPLY"])
+    route = (
+        mock(be)
+        .post(f"{API}/catalog/suppliers/9/offers/confirm/")
+        .mock(return_value=httpx.Response(200, json={"confirmed": 2, "expired": 1}))
+    )
+    body = {
+        "offer_ids": ["31", "32"],
+        "channel": "email",
+        "from_name": "Отдел продаж",
+        "occurred_on": "2026-11-29",
+    }
+
+    response = await call(web, "POST", "/erp/catalog/suppliers/9/offers/confirm", body)
+
+    assert response.status_code == 200, response.json()
+    check(response, "/erp/catalog/suppliers/{id}/offers/confirm", "post")
+    assert response.json() == {"confirmed": 2, "expired": 1}
+    assert body_of(route) == {
+        "offer_ids": [31, 32],
+        "channel": "email",
+        "from_name": "Отдел продаж",
+        "occurred_on": "2026-11-29",
+    }
+
+
+async def test_confirm_all_offers_sends_no_list_and_needs_the_price_field(
+    web: Web, be: Any
+) -> None:
+    source = {"channel": "phone", "from_name": "Иванов И.", "occurred_on": "2026-11-29"}
+    await web.login(["ENGINEER"])  # у гл. инженера нет supplier_prices
+    route = (
+        mock(be)
+        .post(f"{API}/catalog/suppliers/9/offers/confirm/")
+        .mock(return_value=httpx.Response(200, json={"confirmed": 0, "expired": 0}))
+    )
+    refused = await call(web, "POST", "/erp/catalog/suppliers/9/offers/confirm", source)
+    assert refused.status_code == 403
+    assert not route.called
+
+    await web.login(["SUPPLY"])
+    allowed = await call(web, "POST", "/erp/catalog/suppliers/9/offers/confirm", source)
+    assert allowed.status_code == 200
+    assert "offer_ids" not in body_of(route)
+    bad = await call(
+        web, "POST", "/erp/catalog/suppliers/9/offers/confirm", {**source, "channel": "fax"}
+    )
+    assert bad.status_code == 422

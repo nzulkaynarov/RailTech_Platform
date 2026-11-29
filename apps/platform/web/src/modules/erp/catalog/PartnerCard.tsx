@@ -1,4 +1,4 @@
-import { Button, Input, Select } from "antd";
+import { Button, Checkbox, Input, Select } from "antd";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
@@ -25,6 +25,7 @@ import { errorFields } from "./errors";
 import { queryLabels } from "./labels";
 import { HOME_CURRENCY, currencyLabel } from "../../../shared/lib/money";
 import { OFFER_SOURCES } from "./kinds";
+import { ConfirmOffersDialog } from "./ConfirmOffers";
 import { OfferCreateForm, OfferHistoryModal, SupplierForm } from "./supplierForms";
 import { SupplierCabinetAccess } from "./SupplierCabinetAccess";
 import { RowActions, ROW_ACTIONS_WIDTH } from "../../../shared/ui/RowActions";
@@ -48,6 +49,8 @@ export function PartnerCard({ id, embedded = false }: { id: string; embedded?: b
   const [history, setHistory] = useState<CatalogOffer | null>(null);
   const [editCard, setEditCard] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [picked, setPicked] = useState<readonly string[]>([]);
   const editable = canEdit(me, "erp.stock");
   return (
     <QueryState query={query} labels={queryLabels(t)} level={3} compact>
@@ -110,6 +113,17 @@ export function PartnerCard({ id, embedded = false }: { id: string; embedded?: b
                     {t("offerCreate.open")}
                   </Button>
                 ) : null}
+                {card.prices_visible && card.offers.length > 0 ? (
+                  <Button
+                    onClick={() => {
+                      setConfirming(true);
+                    }}
+                  >
+                    {picked.length > 0
+                      ? t("offers.confirmPicked", { n: picked.length })
+                      : t("offers.confirmAll")}
+                  </Button>
+                ) : null}
                 <Button
                   onClick={() => {
                     void navigate("/erp/catalog?part=import", {
@@ -133,6 +147,29 @@ export function PartnerCard({ id, embedded = false }: { id: string; embedded?: b
                 rows={card.offers}
                 rowKey={(offer) => offer.id}
                 columns={[
+                  ...(editable && card.prices_visible
+                    ? [
+                        {
+                          id: "pick",
+                          header: t("offers.pickAll"),
+                          headerHidden: true,
+                          width: 44,
+                          cell: (offer: CatalogOffer) => (
+                            <Checkbox
+                              aria-label={t("offers.pick", { name: offer.product.name })}
+                              checked={picked.includes(offer.id)}
+                              onChange={(event) => {
+                                setPicked(
+                                  event.target.checked
+                                    ? [...picked, offer.id]
+                                    : picked.filter((id) => id !== offer.id),
+                                );
+                              }}
+                            />
+                          ),
+                        },
+                      ]
+                    : []),
                   {
                     id: "product",
                     header: t("offers.product"),
@@ -235,6 +272,19 @@ export function PartnerCard({ id, embedded = false }: { id: string; embedded?: b
                 ]}
               />
             )}
+            {confirming ? (
+              <ConfirmOffersDialog
+                supplierId={id}
+                offerIds={picked}
+                onClose={() => {
+                  setConfirming(false);
+                }}
+                onDone={() => {
+                  setConfirming(false);
+                  setPicked([]);
+                }}
+              />
+            ) : null}
             {history ? (
               <OfferHistoryModal
                 supplierId={id}

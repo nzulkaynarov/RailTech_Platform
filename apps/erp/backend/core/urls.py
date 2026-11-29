@@ -63,6 +63,7 @@ from supply.views import (
     OrderSendView,
     OrderView,
     OverdueListView,
+    PriceRequestAnswerOnBehalfView,
     PriceRequestAnswerView,
     PriceRequestListView,
     PriceRequestPartnerLinksView,
@@ -444,6 +445,11 @@ urlpatterns = (
             "api/v1/stock/price-requests/<int:request_id>/answer/",
             PriceRequestAnswerView.as_view(),
             name="stock-price-request-answer",
+        ),
+        path(
+            "api/v1/stock/price-requests/<int:request_id>/answer-on-behalf/",
+            PriceRequestAnswerOnBehalfView.as_view(),
+            name="stock-price-request-answer-on-behalf",
         ),
         # Витрина интегрированного тарифа ГТК: платежи по коду ТН ВЭД и стране происхождения.
         path("api/v1/master-data/hs-codes/<str:code>/duties/", hs_code_duties, name="hs-code-duties"),

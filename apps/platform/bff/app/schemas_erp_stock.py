@@ -409,12 +409,31 @@ class StockTraceList(BaseModel):
     items: list[StockTraceUnit]
 
 
+AnswerAvailability = Literal["in_stock", "to_order", "out"]
+AnswerChannel = Literal["email", "phone", "messenger", "paper"]
+
+
 class PriceRequestLine(BaseModel):
+    id: str
     line_id: str | None
     name: str
     article: str
     quantity: float
     unit: str
+    answer_price: str | None
+    answer_lead_days: int | None
+    answer_availability: AnswerAvailability | None
+    answer_analogue: str | None
+    answer_no_offer: bool
+
+
+class PriceRequestAnswerSource(BaseModel):
+    """Ответ внёс сотрудник за партнёра: как пришёл ответ, от кого, когда и кто записал."""
+
+    channel: AnswerChannel
+    from_name: str
+    occurred_on: dt.date | None
+    recorded_by: PersonRef | None
 
 
 class PriceRequest(BaseModel):
@@ -432,6 +451,8 @@ class PriceRequest(BaseModel):
     answered_at: dt.datetime | None
     answered_by: PersonRef | None
     answer_note: str | None
+    answer_currency: str | None
+    answer_source: PriceRequestAnswerSource | None
     lines: list[PriceRequestLine]
 
 
@@ -643,6 +664,31 @@ class PriceRequestAnswerIn(BaseModel):
     model_config = _STRICT
 
     note: str | None = Field(default=None, max_length=1000)
+
+
+class PriceRequestAnswerLineIn(BaseModel):
+    model_config = _STRICT
+
+    id: str = Field(pattern=DIGITS, max_length=12, description="Строка запроса")
+    unit_price: str | None = Field(default=None, pattern=r"^[0-9]+(\.[0-9]{1,2})?$", max_length=16)
+    lead_days: int | None = Field(default=None, ge=0, le=3650)
+    availability: AnswerAvailability | None = None
+    analogue: str | None = Field(default=None, max_length=300)
+    no_offer: bool = False
+
+
+class PriceRequestAnswerOnBehalfIn(BaseModel):
+    """«Внести ответ партнёра»: строки как в кабинете партнёра и откуда пришёл ответ."""
+
+    model_config = _STRICT
+
+    lines: list[PriceRequestAnswerLineIn] = Field(min_length=1, max_length=100)
+    note: str | None = Field(default=None, max_length=1000)
+    currency: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
+    valid_until: dt.date | None = None
+    channel: AnswerChannel
+    from_name: str = Field(min_length=1, max_length=200)
+    occurred_on: dt.date
 
 
 # --- перевод ответов ERP -----------------------------------------------------------------------
@@ -1102,7 +1148,18 @@ def to_price_request_preview(raw: Mapping[str, Any]) -> PriceRequestPreview:
     )
 
 
-def to_price_request(raw: Mapping[str, Any]) -> PriceRequest:
+def _answer_source(raw: Any) -> PriceRequestAnswerSource | None:
+    if not isinstance(raw, Mapping):
+        return None
+    return PriceRequestAnswerSource(
+        channel=raw["channel"],
+        from_name=raw.get("from_name") or "",
+        occurred_on=raw.get("occurred_on"),
+        recorded_by=person_of(raw.get("recorded_by"), raw.get("recorded_by_name")),
+    )
+
+
+def to_price_request(raw: Mapping[str, Any], *, show_prices: bool = False) -> PriceRequest:
     supplier = raw["supplier"]
     return PriceRequest(
         id=str(raw["id"]),
@@ -1119,13 +1176,21 @@ def to_price_request(raw: Mapping[str, Any]) -> PriceRequest:
         answered_at=raw.get("answered_at"),
         answered_by=person_of(raw.get("answered_by"), raw.get("answered_by_name")),
         answer_note=raw.get("answer_note"),
+        answer_currency=raw.get("answer_currency"),
+        answer_source=_answer_source(raw.get("answer_source")),
         lines=[
             PriceRequestLine(
+                id=str(x["id"]),
                 line_id=_id(x.get("quote_item_id")),
                 name=x["name"],
                 article=x.get("article") or "",
                 quantity=x["quantity"],
                 unit=x.get("unit") or "",
+                answer_price=x.get("answer_price") if show_prices else None,
+                answer_lead_days=x.get("answer_lead_days"),
+                answer_availability=x.get("answer_availability"),
+                answer_analogue=x.get("answer_analogue"),
+                answer_no_offer=bool(x.get("answer_no_offer")),
             )
             for x in raw.get("lines") or []
         ],

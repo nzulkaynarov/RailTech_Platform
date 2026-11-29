@@ -225,11 +225,27 @@ class ReceiptsSerializer(serializers.Serializer):
 
 
 class PriceRequestLineSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    answer_price = serializers.CharField(
+        allow_null=True, help_text="Цена ответа; без права видеть цены поставщиков — null"
+    )
+    answer_lead_days = serializers.IntegerField(allow_null=True)
+    answer_availability = serializers.ChoiceField(choices=("in_stock", "to_order", "out"), allow_null=True)
+    answer_analogue = serializers.CharField(allow_null=True)
+    answer_no_offer = serializers.BooleanField()
     quote_item_id = serializers.IntegerField(allow_null=True)
     name = serializers.CharField()
     article = serializers.CharField(allow_blank=True)
     quantity = QuantityField()
     unit = serializers.CharField(allow_blank=True)
+
+
+class PriceRequestAnswerSourceSerializer(serializers.Serializer):
+    channel = serializers.ChoiceField(choices=("email", "phone", "messenger", "paper"))
+    from_name = serializers.CharField()
+    occurred_on = serializers.DateField(allow_null=True)
+    recorded_by = PersonRefSerializer(allow_null=True)
+    recorded_by_name = serializers.CharField(allow_null=True)
 
 
 class PriceRequestSerializer(serializers.Serializer):
@@ -253,6 +269,11 @@ class PriceRequestSerializer(serializers.Serializer):
     answered_by_name = serializers.CharField(allow_null=True)
     answered_by = PersonRefSerializer(allow_null=True, help_text="Сотрудник со ссылкой на CRM (СУЩ-3)")
     answer_note = serializers.CharField(allow_null=True)
+    answer_currency = serializers.CharField(allow_null=True)
+    answer_source = PriceRequestAnswerSourceSerializer(
+        allow_null=True,
+        help_text="Ответ внёс сотрудник за партнёра: канал, от кого, когда; у ответа из кабинета — null",
+    )
     lines = PriceRequestLineSerializer(many=True)
 
 
@@ -475,3 +496,26 @@ class PriceRequestPreviewSerializer(serializers.Serializer):
 
 class PriceRequestAnswerInSerializer(serializers.Serializer):
     note = serializers.CharField(required=False, allow_blank=True, max_length=1000, default="")
+
+
+class PriceRequestAnswerLineInSerializer(serializers.Serializer):
+    id = serializers.IntegerField(help_text="Строка запроса")
+    unit_price = serializers.DecimalField(
+        max_digits=14, decimal_places=2, min_value=Decimal("0.01"), required=False, allow_null=True
+    )
+    lead_days = serializers.IntegerField(min_value=0, max_value=3650, required=False, allow_null=True)
+    availability = serializers.ChoiceField(choices=("in_stock", "to_order", "out"), required=False, allow_blank=True)
+    analogue = serializers.CharField(max_length=300, required=False, allow_blank=True)
+    no_offer = serializers.BooleanField(required=False, default=False)
+
+
+class PriceRequestAnswerOnBehalfInSerializer(serializers.Serializer):
+    """Ответ партнёра, который внёс сотрудник: строки, валюта и срок цен, откуда пришёл ответ."""
+
+    lines = PriceRequestAnswerLineInSerializer(many=True, min_length=1, max_length=100)
+    note = serializers.CharField(required=False, allow_blank=True, max_length=1000, default="")
+    currency = serializers.RegexField(r"^[A-Z]{3}$", required=False, allow_null=True)
+    valid_until = serializers.DateField(required=False, allow_null=True)
+    channel = serializers.ChoiceField(choices=("email", "phone", "messenger", "paper"))
+    from_name = serializers.CharField(max_length=200)
+    occurred_on = serializers.DateField()

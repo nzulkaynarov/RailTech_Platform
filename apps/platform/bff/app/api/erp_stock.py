@@ -24,6 +24,7 @@ from app.schemas_erp_calc import CalcSheet, to_sheet
 from app.schemas_erp_stock import (
     PriceRequest,
     PriceRequestAnswerIn,
+    PriceRequestAnswerOnBehalfIn,
     PriceRequestIn,
     PriceRequestList,
     PriceRequestPreview,
@@ -349,7 +350,10 @@ async def list_price_requests(authed: CalcReader, number: Number) -> PriceReques
     erp = _erp(authed)
     deal_id = await erp.deal_id(number)
     data = await erp.stock("GET", "price-requests/", params={"deal_id": deal_id})
-    return PriceRequestList(items=[to_price_request(r) for r in data.get("results", [])])
+    show = prices_visible(authed.fields, authed.access)
+    return PriceRequestList(
+        items=[to_price_request(r, show_prices=show) for r in data.get("results", [])]
+    )
 
 
 def _price_request_payload(deal_id: Any, body: PriceRequestIn) -> dict[str, Any]:
@@ -419,6 +423,53 @@ async def answer_price_request(
         await _erp(authed).stock(
             "POST", f"price-requests/{int(request_id)}/answer/", json={"note": note}
         )
+    )
+
+
+def _answer_payload(body: PriceRequestAnswerOnBehalfIn) -> dict[str, Any]:
+    lines = []
+    for row in body.lines:
+        item: dict[str, Any] = {"id": int(row.id), "no_offer": row.no_offer}
+        if row.unit_price is not None:
+            item["unit_price"] = row.unit_price
+        if row.lead_days is not None:
+            item["lead_days"] = row.lead_days
+        if row.availability:
+            item["availability"] = row.availability
+        if row.analogue:
+            item["analogue"] = row.analogue
+        lines.append(item)
+    payload: dict[str, Any] = {
+        "lines": lines,
+        "channel": body.channel,
+        "from_name": body.from_name,
+        "occurred_on": body.occurred_on.isoformat(),
+    }
+    if body.note:
+        payload["note"] = body.note
+    if body.currency:
+        payload["currency"] = body.currency
+    if body.valid_until:
+        payload["valid_until"] = body.valid_until.isoformat()
+    return payload
+
+
+@router.post(
+    "/price-requests/{request_id}/answer-on-behalf",
+    response_model=PriceRequest,
+    operation_id="answerPriceRequestOnBehalf",
+    tags=["calc"],
+)
+async def answer_price_request_on_behalf(
+    authed: Actor, request_id: RequestId, body: PriceRequestAnswerOnBehalfIn
+) -> PriceRequest:
+    return to_price_request(
+        await _erp(authed).stock(
+            "POST",
+            f"price-requests/{int(request_id)}/answer-on-behalf/",
+            json=_answer_payload(body),
+        ),
+        show_prices=prices_visible(authed.fields, authed.access),
     )
 
 

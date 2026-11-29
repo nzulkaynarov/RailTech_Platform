@@ -192,6 +192,14 @@ ACTIONS: list[tuple[str, str, Any]] = [
     ("POST", f"/erp/calc/{NUMBER}/price-requests", {"supplier_id": "5", "line_ids": ["7"]}),
     ("POST", f"/erp/calc/{NUMBER}/price-requests/preview", {"supplier_id": "5", "line_ids": ["7"]}),
     ("POST", "/erp/price-requests/3/answer", {}),
+    (
+        "POST",
+        "/erp/price-requests/3/answer-on-behalf",
+        {
+            "lines": [{"id": "1", "no_offer": True}],
+            **{"channel": "phone", "from_name": "А", "occurred_on": "2026-11-29"},
+        },
+    ),
     ("POST", "/erp/price-requests/3/partner-links/revoke", None),
     ("POST", f"/erp/stock/orders/{ORDER}/partner-links/revoke", None),
     (
@@ -497,13 +505,21 @@ def price_request(**extra: Any) -> dict[str, Any]:
         "answered_at": None,
         "answered_by_name": None,
         "answer_note": None,
+        "answer_currency": None,
+        "answer_source": None,
         "lines": [
             {
+                "id": 31,
                 "quote_item_id": 7,
                 "name": "Перевод стрелочный Р65 1/11",
                 "article": "СП-Р65-11",
                 "quantity": 2,
                 "unit": "шт.",
+                "answer_price": None,
+                "answer_lead_days": None,
+                "answer_availability": None,
+                "answer_analogue": None,
+                "answer_no_offer": False,
             }
         ],
         **extra,
@@ -634,6 +650,101 @@ async def test_answer_is_forwarded(web: Web, erp: respx.MockRouter, check: Contr
     assert response.status_code == 200
     check(response, "/erp/price-requests/{request_id}/answer", "post")
     assert json.loads(route.calls.last.request.content) == {"note": "90 млн"}
+
+
+ANSWER_SOURCE = {"channel": "phone", "from_name": "Иванов И.", "occurred_on": "2026-11-29"}
+
+
+async def test_answer_on_behalf_is_forwarded_with_the_source(
+    web: Web, erp: respx.MockRouter, check: ContractChecker
+) -> None:
+    await web.login(["SUPPLY"])
+    answered = price_request(
+        answered_at="2026-11-29T10:00:00+00:00",
+        answer_currency="USD",
+        answer_source={**ANSWER_SOURCE, "recorded_by": None, "recorded_by_name": "Демо Снабженцев"},
+    )
+    answered["lines"][0].update(
+        answer_price="12.50", answer_availability="to_order", answer_lead_days=14
+    )
+    route = erp.post(f"{STOCK}/price-requests/3/answer-on-behalf/").mock(
+        return_value=httpx.Response(200, json=answered)
+    )
+    body = {
+        "lines": [
+            {"id": "31", "unit_price": "12.50", "lead_days": 14, "availability": "to_order"},
+            {"id": "32", "no_offer": True},
+            {"id": "33", "unit_price": "9.00", "analogue": "Болт А-9"},
+        ],
+        "currency": "USD",
+        "valid_until": "2026-12-31",
+        **ANSWER_SOURCE,
+    }
+
+    response = await call(web, "POST", "/erp/price-requests/3/answer-on-behalf", body)
+
+    assert response.status_code == 200, response.json()
+    check(response, "/erp/price-requests/{request_id}/answer-on-behalf", "post")
+    sent = json.loads(route.calls.last.request.content)
+    assert sent["lines"][0] == {
+        "id": 31,
+        "no_offer": False,
+        "unit_price": "12.50",
+        "lead_days": 14,
+        "availability": "to_order",
+    }
+    assert sent["lines"][1] == {"id": 32, "no_offer": True}
+    assert sent["lines"][2]["analogue"] == "Болт А-9"
+    assert (sent["channel"], sent["from_name"], sent["occurred_on"]) == (
+        "phone",
+        "Иванов И.",
+        "2026-11-29",
+    )
+    assert (sent["currency"], sent["valid_until"]) == ("USD", "2026-12-31")
+    shown = response.json()
+    assert shown["answer_source"]["from_name"] == "Иванов И."
+    assert shown["lines"][0]["answer_price"] == "12.50"
+
+
+@pytest.mark.parametrize(
+    "patch",
+    [
+        {"lines": []},
+        {"channel": "pigeon"},
+        {"from_name": ""},
+        {"occurred_on": "вчера"},
+        {"currency": "usd"},
+        {"lines": [{"id": "x", "no_offer": True}]},
+        {"lines": [{"id": "31", "unit_price": "1.234"}]},
+    ],
+)
+async def test_answer_on_behalf_refuses_a_bad_body(
+    web: Web, erp: respx.MockRouter, patch: dict[str, Any]
+) -> None:
+    await web.login(["SUPPLY"])
+    route = erp.post(f"{STOCK}/price-requests/3/answer-on-behalf/")
+    body = {"lines": [{"id": "31", "no_offer": True}], **ANSWER_SOURCE, **patch}
+    response = await call(web, "POST", "/erp/price-requests/3/answer-on-behalf", body)
+    assert response.status_code == 422
+    assert not route.called
+
+
+async def test_answer_on_behalf_conflict_and_forbidden_prices_come_from_erp(
+    web: Web, erp: respx.MockRouter
+) -> None:
+    await web.login(["SUPPLY"])
+    body = {"lines": [{"id": "31", "unit_price": "1.00"}], "currency": "USD", **ANSWER_SOURCE}
+    erp.post(f"{STOCK}/price-requests/3/answer-on-behalf/").mock(
+        return_value=httpx.Response(409, json={"detail": "ALREADY_ANSWERED"})
+    )
+    conflict = await call(web, "POST", "/erp/price-requests/3/answer-on-behalf", body)
+    assert conflict.status_code == 409
+    assert conflict.json()["details"]["reason"] == "already_answered"
+    erp.post(f"{STOCK}/price-requests/3/answer-on-behalf/").mock(
+        return_value=httpx.Response(403, json={"detail": "PRICES_FORBIDDEN"})
+    )
+    forbidden = await call(web, "POST", "/erp/price-requests/3/answer-on-behalf", body)
+    assert forbidden.status_code == 403
 
 
 # --- ссылки партнёра на запрос цены и заказ (ДК-5) -----------------------------------------------

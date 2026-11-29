@@ -470,7 +470,58 @@
       "supplier": "Выберите партнёра.",
       "lines": "Отметьте хотя бы одну строку.",
       "email": "Укажите адрес партнёра для письма."
+    },
+    "answerNoteLabel": "Что ответил партнёр"
+  },
+  "partnerAnswer": {
+    "title": "Ответ партнёра · {{name}}",
+    "open": "Внести ответ партнёра",
+    "openLabel": "Внести ответ партнёра «{{name}}»",
+    "lines": "Строки ответа",
+    "currency": "Валюта",
+    "currencyPlaceholder": "Выберите",
+    "until": "Цена действует до",
+    "price": "Цена за ед.",
+    "priceOf": "Цена за ед., строка {{n}}",
+    "availability": "Наличие",
+    "availabilityOptions": {
+      "in_stock": "В наличии",
+      "to_order": "Под заказ",
+      "out": "Нет"
+    },
+    "days": "Срок, дн.",
+    "analogue": "Аналог",
+    "noOffer": "Нет предложения",
+    "note": "Комментарий",
+    "submit": "Сохранить ответ",
+    "cancel": "Отмена",
+    "saved": "Ответ партнёра внесён",
+    "result": "Ответ партнёра по строкам",
+    "daysValue": "{{days}} дн.",
+    "analogueValue": "аналог: {{name}}",
+    "source": "Внёс {{who}} · {{channel}} · {{from}} · {{date}}",
+    "reason": {
+      "empty": "Заполните хотя бы одну строку.",
+      "price": "Цена — число, до двух знаков.",
+      "currency": "Выберите валюту цен.",
+      "until": "Эта дата уже прошла."
     }
+  },
+  "partnerSource": {
+    "title": "Откуда",
+    "channel": "Как пришло",
+    "channelPlaceholder": "Выберите",
+    "channelRequired": "Укажите, как пришло",
+    "channels": {
+      "email": "Письмо",
+      "phone": "Звонок",
+      "messenger": "Мессенджер",
+      "paper": "Бумага"
+    },
+    "from": "От кого",
+    "fromRequired": "Укажите, от кого",
+    "date": "Когда",
+    "dateRequired": "Дата — не позже сегодня"
   },
   "trace": {
     "title": "Прослеживаемость: откуда и куда",

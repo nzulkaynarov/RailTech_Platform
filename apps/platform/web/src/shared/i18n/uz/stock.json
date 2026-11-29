@@ -470,7 +470,58 @@
       "supplier": "Hamkorni tanlang.",
       "lines": "Kamida bitta qatorni belgilang.",
       "email": "Hamkorning xat manzilini kiriting."
+    },
+    "answerNoteLabel": "Hamkor nima javob berdi"
+  },
+  "partnerAnswer": {
+    "title": "Hamkor javobi · {{name}}",
+    "open": "Hamkor javobini kiritiş",
+    "openLabel": "«{{name}}» hamkor javobini kiritiş",
+    "lines": "Javob qatorlari",
+    "currency": "Valyuta",
+    "currencyPlaceholder": "Tanlang",
+    "until": "Narx amal qiladi",
+    "price": "Birlik narxi",
+    "priceOf": "Birlik narxi, {{n}}-qator",
+    "availability": "Mavjudlik",
+    "availabilityOptions": {
+      "in_stock": "Mavjud",
+      "to_order": "Buyurtma asosida",
+      "out": "Yöq"
+    },
+    "days": "Muddat, kun",
+    "analogue": "Analog",
+    "noOffer": "Taklif yöq",
+    "note": "Izoh",
+    "submit": "Javobni saqlaş",
+    "cancel": "Bekor qilış",
+    "saved": "Hamkor javobi kiritildi",
+    "result": "Hamkorning qatorlar böyiça javobi",
+    "daysValue": "{{days}} kun",
+    "analogueValue": "analog: {{name}}",
+    "source": "Kiritdi {{who}} · {{channel}} · {{from}} · {{date}}",
+    "reason": {
+      "empty": "Kamida bitta qatorni töldiring.",
+      "price": "Narx — son, ikki xonagaça.",
+      "currency": "Narx valyutasini tanlang.",
+      "until": "Bu sana ötib ketgan."
     }
+  },
+  "partnerSource": {
+    "title": "Qayerdan",
+    "channel": "Qanday keldi",
+    "channelPlaceholder": "Tanlang",
+    "channelRequired": "Qanday kelganini kiriting",
+    "channels": {
+      "email": "Xat",
+      "phone": "Qöngğiroq",
+      "messenger": "Messenjer",
+      "paper": "Qoğoz"
+    },
+    "from": "Kimdan",
+    "fromRequired": "Kimdan ekanini kiriting",
+    "date": "Qaçon",
+    "dateRequired": "Sana bugundan keç bölmasin"
   },
   "trace": {
     "title": "Kuzatuv: qayerdan va qayerga",

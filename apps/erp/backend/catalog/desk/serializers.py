@@ -372,6 +372,26 @@ class DeskMoneyIn(serializers.Serializer):
     currency = serializers.CharField()
 
 
+class DeskOfferConfirmIn(serializers.Serializer):
+    """«Подтвердить актуальность за партнёра»: выбранные цены или все; откуда пришло подтверждение."""
+
+    offer_ids = serializers.ListField(
+        child=serializers.IntegerField(),
+        required=False,
+        allow_null=True,
+        max_length=500,
+        help_text="Без списка — все цены",
+    )
+    channel = serializers.ChoiceField(choices=("email", "phone", "messenger", "paper"))
+    from_name = serializers.CharField(max_length=200)
+    occurred_on = serializers.DateField()
+
+
+class DeskOfferConfirmOut(serializers.Serializer):
+    confirmed = serializers.IntegerField()
+    expired = serializers.IntegerField(help_text="Пропущено: срок цены истёк, нужен новый прайс")
+
+
 class DeskOfferIn(serializers.Serializer):
     price = DeskMoneyIn(
         required=False, help_text="Цена закупки; нужно право на цены поставщиков (403 SUPPLIER_PRICES_REQUIRED)."

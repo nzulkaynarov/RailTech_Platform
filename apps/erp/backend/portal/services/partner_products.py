@@ -13,6 +13,7 @@ from __future__ import annotations
 import os
 import uuid
 from datetime import timedelta
+from typing import Optional
 
 import pghistory
 from django.core.files.base import ContentFile
@@ -600,11 +601,14 @@ def notify_submitted(company, count: int) -> None:
 
 
 @transaction.atomic
-def confirm_offers(*, company, contact, ids=None) -> dict:
+def confirm_offers(*, company, contact=None, ids=None, staff=None, source: Optional[dict] = None) -> dict:
     """«Подтвердить актуальность» цен компании: без модерации. `ids=None` — все цены компании.
 
     Цена с истёкшим сроком не подтверждается (`OFFER_EXPIRED` — нужен новый прайс); по `ids` без цены компании —
     `NOT_FOUND` (чужая карточка неотличима от несуществующей). В `expired` — сколько цен пропущено из-за срока.
+
+    ПАРТНЁР-ЗА-1: подтверждает сотрудник за партнёра (`staff` и `source`: канал, от кого, когда) — те же правила и тот же
+    результат; контакт-автор остаётся пустым, а в истории цены — кто и откуда.
     """
     today, now = timezone.localdate(), timezone.now()
     offers = SupplierOffer.objects.select_for_update(of=("self",)).filter(supplier=company, is_active=True)
@@ -626,6 +630,16 @@ def confirm_offers(*, company, contact, ids=None) -> dict:
             elif offer.valid_until is not None and offer.valid_until < today:
                 errors.append({"id": product_id, "code": "OFFER_EXPIRED"})
     if confirm_pks:
-        with pghistory.context(contact=contact.pk, source="confirm"):
+        context: dict = (
+            {"contact": contact.pk, "source": "confirm"}
+            if staff is None
+            else {
+                "user": staff.pk,
+                "source": "confirm",
+                "on_behalf": True,
+                **(source or {}),
+            }
+        )
+        with pghistory.context(**context):
             SupplierOffer.objects.filter(pk__in=confirm_pks).update(confirmed_at=now, confirmed_by_contact=contact)
     return {"confirmed": len(confirm_pks), "expired": expired, "errors": errors}

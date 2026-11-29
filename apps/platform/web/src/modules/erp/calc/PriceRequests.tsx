@@ -1,4 +1,5 @@
-import { App, Button, Card } from "antd";
+import { Button, Card, Input } from "antd";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { CalcSheet, PriceRequest } from "../../../shared/api/generated/model";
@@ -7,29 +8,124 @@ import {
   useListCalcPriceRequests,
 } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
-import { QueryState } from "../../../shared/ui/FormParts";
+import { Dialog } from "../../../shared/ui/Dialog";
+import { ErrorNote, FormField, QueryState } from "../../../shared/ui/FormParts";
+import { Sheet } from "../../../shared/ui/Sheet";
 import { StatusTag } from "../../../shared/ui/StatusTag";
 import { useErrorText, useRefreshStock, useStateLabels } from "../stock/api";
 import { PriceRequestPartnerLinks } from "../stock/PartnerLinks";
+import { AnswerOnBehalfForm } from "./AnswerOnBehalf";
 import { calcRef } from "./api";
 import { priceRequestLinesText } from "./priceRequestText";
 
-function Entry({ item, canAnswer }: { item: PriceRequest; canAnswer: boolean }) {
+/** «Ответ получен» без цен: что ответил партнёр — одной строкой, пустой ответ не уходит. */
+function AnswerReceivedDialog({ item, onClose }: { item: PriceRequest; onClose: () => void }) {
   const { t } = useTranslation("stock");
-  const { activity, qty } = useFormat();
-  const { message } = App.useApp();
   const refresh = useRefreshStock();
   const errorText = useErrorText();
+  const id = useId();
+  const [note, setNote] = useState("");
+  const [failure, setFailure] = useState<string | null>(null);
   const answer = useAnswerPriceRequest({
     mutation: {
       onSuccess: () => {
         refresh();
+        onClose();
       },
       onError: (error) => {
-        void message.error(errorText(error));
+        setFailure(errorText(error));
       },
     },
   });
+  const submit = () => {
+    if (note.trim() === "") return;
+    setFailure(null);
+    answer.mutate({ requestId: item.id, data: { note: note.trim() } });
+  };
+  return (
+    <Dialog
+      open
+      title={t("priceRequest.answerLabel", { name: item.supplier.name })}
+      onCancel={onClose}
+      footer={[
+        <Button key="cancel" onClick={onClose}>
+          {t("partnerAnswer.cancel")}
+        </Button>,
+        <Button
+          key="ok"
+          type="primary"
+          loading={answer.isPending}
+          disabled={note.trim() === ""}
+          onClick={submit}
+        >
+          {t("priceRequest.answer")}
+        </Button>,
+      ]}
+    >
+      <FormField id={id} label={t("priceRequest.answerNoteLabel")}>
+        <Input.TextArea
+          id={id}
+          rows={3}
+          maxLength={1000}
+          value={note}
+          onChange={(event) => {
+            setNote(event.target.value);
+          }}
+        />
+      </FormField>
+      <ErrorNote message={failure} />
+    </Dialog>
+  );
+}
+
+/** Что партнёр ответил по строкам: цена, срок, наличие, аналог или «нет предложения». */
+function AnswerLines({ item }: { item: PriceRequest }) {
+  const { t } = useTranslation("stock");
+  const { money } = useFormat();
+  const rows = item.lines.filter(
+    (line) =>
+      line.answer_no_offer ||
+      line.answer_price !== null ||
+      line.answer_lead_days !== null ||
+      line.answer_availability !== null ||
+      line.answer_analogue !== null,
+  );
+  if (rows.length === 0) return null;
+  return (
+    <ul className="pf-answer-result" aria-label={t("partnerAnswer.result")}>
+      {rows.map((line) => {
+        const parts = line.answer_no_offer
+          ? [t("partnerAnswer.noOffer")]
+          : [
+              line.answer_price !== null
+                ? money(line.answer_price, { currency: item.answer_currency })
+                : null,
+              line.answer_lead_days !== null
+                ? t("partnerAnswer.daysValue", { days: line.answer_lead_days })
+                : null,
+              line.answer_availability
+                ? t(`partnerAnswer.availabilityOptions.${line.answer_availability}`)
+                : null,
+              line.answer_analogue
+                ? t("partnerAnswer.analogueValue", { name: line.answer_analogue })
+                : null,
+            ].filter((part): part is string => part !== null);
+        return (
+          <li key={line.id}>
+            <strong>{line.name}</strong> — {parts.join(" · ")}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Entry({ item, canAnswer }: { item: PriceRequest; canAnswer: boolean }) {
+  const { t } = useTranslation("stock");
+  const { activity, qty, date } = useFormat();
+  const [dialog, setDialog] = useState<"answer" | "received" | null>(null);
+  const source = item.answer_source;
+  const open = canAnswer && item.status === "sent" && !item.answered_at;
   return (
     <li>
       <div className="pf-calc-card-head">
@@ -61,17 +157,63 @@ function Entry({ item, canAnswer }: { item: PriceRequest; canAnswer: boolean }) 
       {item.answer_note ? (
         <p className="pf-hint">{t("priceRequest.answerNote", { note: item.answer_note })}</p>
       ) : null}
-      {canAnswer && item.status === "sent" && !item.answered_at ? (
-        <Button
-          size="small"
-          loading={answer.isPending}
-          aria-label={t("priceRequest.answerLabel", { name: item.supplier.name })}
-          onClick={() => {
-            answer.mutate({ requestId: item.id, data: {} });
+      <AnswerLines item={item} />
+      {source ? (
+        <p className="pf-hint">
+          {t("partnerAnswer.source", {
+            who: source.recorded_by?.name ?? "—",
+            channel: t(`partnerSource.channels.${source.channel}`),
+            from: source.from_name,
+            date: source.occurred_on ? date(source.occurred_on) : "—",
+          })}
+        </p>
+      ) : null}
+      {open ? (
+        <div className="pf-calc-row">
+          <Button
+            size="small"
+            type="primary"
+            aria-label={t("partnerAnswer.openLabel", { name: item.supplier.name })}
+            onClick={() => {
+              setDialog("answer");
+            }}
+          >
+            {t("partnerAnswer.open")}
+          </Button>
+          <Button
+            size="small"
+            aria-label={t("priceRequest.answerLabel", { name: item.supplier.name })}
+            onClick={() => {
+              setDialog("received");
+            }}
+          >
+            {t("priceRequest.answer")}
+          </Button>
+        </div>
+      ) : null}
+      {dialog === "answer" ? (
+        <Sheet
+          tab="task"
+          label={t("partnerAnswer.title", { name: item.supplier.name })}
+          onClose={() => {
+            setDialog(null);
           }}
         >
-          {t("priceRequest.answer")}
-        </Button>
+          <AnswerOnBehalfForm
+            request={item}
+            onClose={() => {
+              setDialog(null);
+            }}
+          />
+        </Sheet>
+      ) : null}
+      {dialog === "received" ? (
+        <AnswerReceivedDialog
+          item={item}
+          onClose={() => {
+            setDialog(null);
+          }}
+        />
       ) : null}
     </li>
   );

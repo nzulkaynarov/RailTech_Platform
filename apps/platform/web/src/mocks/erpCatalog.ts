@@ -27,6 +27,8 @@ import type {
   SupplierDetail,
   SupplierOfferCreate,
   SupplierOfferUpdate,
+  SupplierOffersConfirmIn,
+  SupplierOffersConfirmResult,
   SupplierRow,
   SupplierUpdate,
   CatalogImage,
@@ -1148,6 +1150,23 @@ export const erpCatalogHandlers = [
     snapshot(offer, who.name);
     state.offers.push(offer);
     return HttpResponse.json(offerOf(offer, true), { status: 201 });
+  }),
+  http.post("*/erp/catalog/suppliers/:id/offers/confirm", async ({ request, params }) => {
+    // ПАРТНЁР-ЗА-1: «Подтвердить актуальность» за партнёра — выбранные цены или все; цена с истёкшим сроком пропускается
+    const who = guard("full");
+    if (isResponse(who)) return who;
+    if (!who.prices) return erpForbidden("SUPPLIER_PRICES_REQUIRED");
+    const state = readErpCatalog();
+    if (!state.suppliers.some((s) => s.id === params["id"])) return notFound();
+    const data = await body<SupplierOffersConfirmIn>(request);
+    const own = state.offers.filter((o) => o.supplierId === params["id"]);
+    const picked = data.offer_ids ? own.filter((o) => data.offer_ids?.includes(o.id)) : own;
+    if (data.offer_ids && picked.length !== new Set(data.offer_ids).size) return notFound();
+    const expired = picked.filter((o) => o.valid_until !== null && o.valid_until < MOCK_TODAY);
+    return HttpResponse.json<SupplierOffersConfirmResult>({
+      confirmed: picked.length - expired.length,
+      expired: expired.length,
+    });
   }),
   http.get("*/erp/catalog/suppliers/:id/offers/:offerId/history", ({ params }) => {
     const who = guard("read");

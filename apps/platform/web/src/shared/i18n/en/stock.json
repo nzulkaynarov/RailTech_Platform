@@ -470,7 +470,58 @@
       "supplier": "Choose a partner.",
       "lines": "Tick at least one line.",
       "email": "Enter the partner's email address."
+    },
+    "answerNoteLabel": "What the partner replied"
+  },
+  "partnerAnswer": {
+    "title": "Partner reply · {{name}}",
+    "open": "Enter partner reply",
+    "openLabel": "Enter reply of partner “{{name}}”",
+    "lines": "Reply lines",
+    "currency": "Currency",
+    "currencyPlaceholder": "Choose",
+    "until": "Price valid until",
+    "price": "Unit price",
+    "priceOf": "Unit price, line {{n}}",
+    "availability": "Availability",
+    "availabilityOptions": {
+      "in_stock": "In stock",
+      "to_order": "To order",
+      "out": "None"
+    },
+    "days": "Lead time, days",
+    "analogue": "Analogue",
+    "noOffer": "No offer",
+    "note": "Comment",
+    "submit": "Save reply",
+    "cancel": "Cancel",
+    "saved": "Partner reply entered",
+    "result": "Partner reply by line",
+    "daysValue": "{{days}} d",
+    "analogueValue": "analogue: {{name}}",
+    "source": "Entered by {{who}} · {{channel}} · {{from}} · {{date}}",
+    "reason": {
+      "empty": "Fill in at least one line.",
+      "price": "Price is a number, up to two decimals.",
+      "currency": "Choose the price currency.",
+      "until": "This date has passed."
     }
+  },
+  "partnerSource": {
+    "title": "Source",
+    "channel": "How it came",
+    "channelPlaceholder": "Choose",
+    "channelRequired": "Say how it came",
+    "channels": {
+      "email": "Email",
+      "phone": "Call",
+      "messenger": "Messenger",
+      "paper": "Paper"
+    },
+    "from": "From whom",
+    "fromRequired": "Say from whom",
+    "date": "When",
+    "dateRequired": "Date is not later than today"
   },
   "trace": {
     "title": "Traceability: where from and where to",

@@ -27,6 +27,7 @@ from supply.serializers import (
     OrderSendInSerializer,
     OverdueListSerializer,
     PriceRequestAnswerInSerializer,
+    PriceRequestAnswerOnBehalfInSerializer,
     PriceRequestInSerializer,
     PriceRequestListSerializer,
     PriceRequestPreviewSerializer,
@@ -571,6 +572,41 @@ class PriceRequestAnswerView(RoleGatedViewMixin, APIView):
                 pk=answered.pk
             )
             return Response(price_requests.present(answered))
+        except StockError as exc:
+            return fail(exc)
+
+
+class PriceRequestAnswerOnBehalfView(RoleGatedViewMixin, APIView):
+    """POST /api/v1/stock/price-requests/<id>/answer-on-behalf/ — сотрудник вносит ответ партнёра (ПАРТНЁР-ЗА-1)."""
+
+    permission_classes = [IsAuthenticated]
+    required_permissions = {"POST": "supply.manage"}
+
+    @extend_schema(
+        operation_id="stock_price_request_answer_on_behalf",
+        summary="Внести ответ партнёра на запрос цены",
+        tags=TAGS,
+        request=PriceRequestAnswerOnBehalfInSerializer,
+        responses={200: PriceRequestSerializer, **ERRORS},
+    )
+    def post(self, request, request_id: int):
+        serializer = PriceRequestAnswerOnBehalfInSerializer(data=request.data)
+        if not serializer.is_valid():
+            return invalid(serializer)
+        data = serializer.validated_data
+        try:
+            price_requests.answer_on_behalf(
+                request.user,
+                request_id,
+                lines=[dict(row) for row in data["lines"]],
+                note=data["note"],
+                currency=data.get("currency"),
+                valid_until=data.get("valid_until"),
+                channel=data["channel"],
+                from_name=data["from_name"],
+                occurred_on=data["occurred_on"],
+            )
+            return Response(price_requests.reload(request_id, request.user))
         except StockError as exc:
             return fail(exc)
 

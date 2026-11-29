@@ -116,6 +116,16 @@ describe("Расчёт · «Запросить цену у партнёра»", 
         name: "Ответ получен: партнёр «ООО «Вымышленная Сталь»»",
       }),
     );
+    // пустой ответ молча не уходит: нужна строка о том, что ответил партнёр
+    const dialog = await screen.findByRole("dialog", {
+      name: "Ответ получен: партнёр «ООО «Вымышленная Сталь»»",
+    });
+    const confirm = within(dialog).getByRole("button", { name: "Ответ получен" });
+    expect(confirm).toBeDisabled();
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "Что ответил партнёр" }), {
+      target: { value: "Позвонил: цен пока нет" },
+    });
+    fireEvent.click(confirm);
     await waitFor(() => {
       expect(
         within(log).queryByRole("button", { name: /Ответ получен: партнёр/ }),
