@@ -5,11 +5,16 @@
 import type { QuoteDeliveryLine } from "./quoteDeliveryLine";
 import type { QuoteDeliveryReason } from "./quoteDeliveryReason";
 import type { QuoteDeliveryState } from "./quoteDeliveryState";
+import type { QuoteHandedOver } from "./quoteHandedOver";
 
 /**
  * Отчёт об отправке одобренного КП клиенту (ERP `send_report`, D17G-2): по строке на канал в порядке Telegram, Кабинет, Почта. Есть, пока КП одобрено директором и ERP ответила
  */
 export interface QuoteDelivery {
+  /** КЛИЕНТ-ЗА-1: можно отметить «Передано клиенту» (КП «Готово к отправке» и у сотрудника есть право отправки). Не зависит от каналов: клиенту без почты, Telegram и кабинета это единственный путь */
+  can_hand_over: boolean;
+  /** Кому и как КП передали вне системы; `null` — не передавали */
+  handed_over: QuoteHandedOver | null;
   /** `ready` — «Готово к отправке», клиенту ещё не ушло; `sent` — отправлено; `closed` — клиент ответил, отправлять нечего */
   state: QuoteDeliveryState;
   /**

@@ -40,7 +40,9 @@ def _legacy_buyer_emails(deal) -> set[str]:
     return {email for email, _name in deal_recipients(deal)}
 
 
-def quote_sent(quote, channels: Optional[list[str]] = None, bot_reaches: Optional[bool] = None) -> None:
+def quote_sent(
+    quote, channels: Optional[list[str]] = None, bot_reaches: Optional[bool] = None, cabinet_only: bool = False
+) -> None:
     """КП отправлено клиенту — ждёт решения. Письмо с КП уже уходит получателю КП (каналы ERP-11): ему второго не шлём;
     бот пишет, если среди каналов есть Telegram (нет списка — все каналы)."""
     from crm.services.quotes import resolve_quote_recipient
@@ -65,6 +67,7 @@ def quote_sent(quote, channels: Optional[list[str]] = None, bot_reaches: Optiona
         bot_reaches=bot_reaches,
         already_emailed=emailed,
         document_contact_ids=_document_contacts(deal),
+        cabinet_only=cabinet_only,
     )
 
 

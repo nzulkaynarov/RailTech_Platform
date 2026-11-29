@@ -28,6 +28,7 @@ from tests.eds_approvals_support import (
     availability,
     checklist_green,
     erp_quote,
+    handed_over_record,
     memo_doc,
     memo_route,
     quote_route,
@@ -492,6 +493,8 @@ async def test_delivery_report_after_approval_says_what_went_where(
             },
         ],
         "error": None,
+        "can_hand_over": False,
+        "handed_over": None,
     }
 
 
@@ -1702,3 +1705,129 @@ async def test_quote_line_amount_rounds_half_up_like_erp(web: Web, eds: Approval
 
     assert response.status_code == 200
     assert response.json()["lines"][0]["amount"] == "5.03"
+
+
+# --- КП: «Передано клиенту» вне системы (КЛИЕНТ-ЗА-1) ---------------------------------------------
+
+
+def _hand_over_form(**over: str) -> dict[str, Any]:
+    data = {"how": "in_person", "to_name": "Алия Демо", "occurred_on": "2026-11-29", **over}
+    return {"data": data, "files": {"file": ("scan.pdf", b"%PDF-1.4 scan", "application/pdf")}}
+
+
+async def _post_hand_over(web: Web, form: dict[str, Any]) -> httpx.Response:
+    return await web.client.post(f"{QUOTE}/hand-over", headers={"X-CSRF-Token": web.csrf}, **form)
+
+
+async def test_ready_quote_without_any_channel_offers_the_handover(
+    web: Web, eds: ApprovalsFake, check: ContractChecker
+) -> None:
+    unreachable = availability(
+        telegram="CONTACT_TELEGRAM_REQUIRED",
+        cabinet="CABINET_NOT_INVITED",
+        email="CONTACT_EMAIL_REQUIRED",
+    )
+    _approved(eds, "READY_TO_SEND", {}, can_send=True, channel_availability=unreachable)
+    assert (await web.login(["MANAGER"])).status_code == 200
+    response = await web.client.get(QUOTE)
+    check(response, "/eds/quotes/{ref}", "get")
+    delivery = response.json()["delivery"]
+    assert delivery["can_hand_over"] is True
+    assert delivery["handed_over"] is None
+    assert [line["can_send"] for line in delivery["lines"]] == [False, False, False]
+
+
+async def test_hand_over_goes_to_the_erp_as_is_and_the_card_shows_it(
+    web: Web, eds: ApprovalsFake, check: ContractChecker
+) -> None:
+    _approved(eds, "READY_TO_SEND", {}, can_send=True)
+    assert (await web.login(["MANAGER"])).status_code == 200
+
+    response = await _post_hand_over(web, _hand_over_form())
+
+    check(response, "/eds/quotes/{id}/hand-over", "post")
+    assert response.status_code == 200, response.text
+    [call] = eds.handed_over
+    assert call.url.path == "/api/v1/crm/quotes/1203/hand-over/"
+    assert call.headers["content-type"].startswith("multipart/form-data; boundary=")
+    assert b"%PDF-1.4 scan" in call.content
+    delivery = response.json()["delivery"]
+    assert delivery["can_hand_over"] is False
+    assert delivery["handed_over"] == {
+        "how": "in_person",
+        "to_name": "Алия Демо",
+        "occurred_on": "2026-11-29",
+        "note": None,
+        "staff_name": "Менеджер Демо",
+        "file_name": "scan.pdf",
+        "file_url": f"/api/v1/eds/quotes/{QUOTE_ROUTE}/hand-over/file",
+    }
+
+
+async def test_after_the_handover_the_client_decision_can_be_recorded(
+    web: Web, eds: ApprovalsFake
+) -> None:
+    _approved(eds, "READY_TO_SEND", {}, can_send=True, can_record_client_decision=False)
+    assert (await web.login(["MANAGER"])).status_code == 200
+    assert (await _post_hand_over(web, _hand_over_form(how="paper"))).status_code == 200
+    eds.erp_quote = {**eds.erp_quote, "can_record_client_decision": True, "client_decision": None}  # type: ignore[dict-item]
+    decision = (await web.client.get(QUOTE)).json()["client_decision"]
+    assert decision["state"] == "awaiting"
+    assert decision["can_record"] is True
+
+
+async def test_hand_over_file_is_streamed_from_the_record(web: Web, eds: ApprovalsFake) -> None:
+    _approved(eds, "SENT", {"handed_over": handed_over_record()})
+    assert (await web.login(["MANAGER"])).status_code == 200
+    response = await web.client.get(f"{QUOTE}/hand-over/file")
+    assert response.status_code == 200
+    assert response.content == b"%PDF-1.4 letter"
+    assert response.headers["content-disposition"].startswith("attachment;")
+    assert eds.erp_paths[-1] == "/api/v1/sourcing/attachments/88/download/"
+
+
+async def test_hand_over_file_is_not_found_without_a_record(web: Web, eds: ApprovalsFake) -> None:
+    _approved(eds, "SENT", {})
+    assert (await web.login(["MANAGER"])).status_code == 200
+    assert (await web.client.get(f"{QUOTE}/hand-over/file")).status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("status", "code", "http", "reason", "field"),
+    [
+        (400, "RECIPIENT_NAME_REQUIRED", 422, "recipient_name_required", "to_name"),
+        (400, "OCCURRED_ON_IN_FUTURE", 422, "occurred_on_in_future", "occurred_on"),
+        (400, "FILE_INVALID", 422, "file_invalid", "file"),
+        (400, "QUOTE_BELOW_COST", 409, "below_cost", None),
+        (400, "FX_RATE_MISSING", 409, "fx_missing", None),
+        (400, "INVALID_STATUS", 409, "invalid_status", None),
+        (403, "ROLE_NOT_PERMITTED", 403, "role_not_permitted", None),
+    ],
+)
+async def test_hand_over_refusals_of_the_erp_are_translated(
+    web: Web,
+    eds: ApprovalsFake,
+    check: ContractChecker,
+    status: int,
+    code: str,
+    http: int,
+    reason: str,
+    field: str | None,
+) -> None:
+    _approved(eds, "READY_TO_SEND", {}, can_send=True)
+    eds.hand_over_error = (status, code)
+    assert (await web.login(["MANAGER"])).status_code == 200
+    response = await _post_hand_over(web, _hand_over_form())
+    check(response, "/eds/quotes/{id}/hand-over", "post")
+    assert response.status_code == http
+    assert response.json()["details"]["reason"] == reason
+    if field:
+        assert response.json()["details"]["fields"] == [field]
+
+
+async def test_hand_over_needs_the_clients_section(web: Web, eds: ApprovalsFake) -> None:
+    _approved(eds, "READY_TO_SEND", {}, can_send=True)
+    reader = custom(95, "Только КП", {"eds.drafts": "read"})
+    assert (await web.login([reader])).status_code == 200
+    assert (await _post_hand_over(web, _hand_over_form())).status_code == 403
+    assert eds.handed_over == []

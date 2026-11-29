@@ -172,7 +172,34 @@
       "doneEmail": "TT bilan xat poçta xizmatiga topşirildi — natija hisobotda paydo böladi.",
       "failed": "Yuborilmadi: {{reason}}",
       "invalid": "TTni endi yuborib bölmaydi — karta yangilandi.",
-      "addEmail": "E-mail qöşiş"
+      "addEmail": "E-mail qöşiş",
+      "handOver": {
+        "action": "Mijozga topşirildi",
+        "title": "Mijozga topşirildi",
+        "how": "Qanday",
+        "howPlaceholder": "Tanlang",
+        "howRequired": "Usulni tanlang",
+        "options": {
+          "in_person": "Şaxsan",
+          "paper": "Qöğözda",
+          "messenger": "Messenjerda",
+          "other": "Boşqaça"
+        },
+        "to": "Kimga",
+        "toRequired": "Kimga topşirilganini yozing",
+        "date": "Qaçon",
+        "dateRequired": "Bugundan keç bölmagan sana",
+        "note": "Izoh",
+        "file": "Fayl",
+        "fileHint": "Skan yoki surat, ixtiyoriy",
+        "cancel": "Bekor qiliş",
+        "submit": "Yozib qöyiş",
+        "done": "TT mijozga topşirildi",
+        "failed": "Yozilmadi: {{reason}}",
+        "line": "Mijozga topşirildi: {{how}}, {{to}}, {{date}}",
+        "by": "Yozdi: {{name}}",
+        "fileLink": "Fayl: {{name}}"
+      }
     },
     "superseded": "Bu {{version}}-versiya, uni {{next}}-versiya almaştirdi. Qaror «Tasdiqlaş uçun TT» röyxatidagi amaldagi versiya böyiça qabul qilinadi; bu — tarix.",
     "supersededOpen": "{{next}}-versiyani oçiş",
