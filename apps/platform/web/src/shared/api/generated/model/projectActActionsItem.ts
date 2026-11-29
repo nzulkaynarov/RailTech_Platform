@@ -8,6 +8,7 @@ export type ProjectActActionsItem =
 
 export const ProjectActActionsItem = {
   attach_scan: "attach_scan",
+  mark_accepted: "mark_accepted",
   return: "return",
   reissue: "reissue",
 } as const;

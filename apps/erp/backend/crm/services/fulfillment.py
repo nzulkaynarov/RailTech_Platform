@@ -131,9 +131,14 @@ def update_fulfillment_status(
     status_code: str,
     *,
     client_contact=None,
+    on_behalf_by=None,
     **extra,
 ) -> Tuple[Optional[object], Optional[str]]:
     """Сменить статус исполнения сделки.
+
+    КЛИЕНТ-ЗА-2: `on_behalf_by` — сотрудник с правом отметок доставки (`delivery_progress.may_mark`), записавший приёмку со
+    слов клиента: единственный путь сотрудника к статусам заказчика. Его зовёт только `sales.services.delivery_lines`
+    после записи строк с источником (канал, лицо клиента); голый вызов сотрудника по-прежнему отказ.
 
     Продавец ведёт отгрузку, приёмку и спор подтверждает ЗАКАЗЧИК. Заказчика-пользователя в ERP нет (FIX-13), поэтому
     изнутри ERP приёмку не делает никто, кроме администратора. Единственный путь клиента — `client_contact`: контакт
@@ -159,6 +164,10 @@ def update_fulfillment_status(
         if status_code not in buyer_statuses or not client_contact.can_act:
             return None, "MEMBER_REQUIRED_FOR_ACTION"
         authorized = True
+    elif on_behalf_by is not None and status_code in buyer_statuses:
+        from sales.services.delivery_progress import may_mark
+
+        authorized = may_mark(on_behalf_by)
     elif getattr(actor, "is_superuser", False):
         authorized = True
     elif status_code in buyer_statuses:
@@ -213,7 +222,12 @@ def update_fulfillment_status(
     # События шины (rt_bus) о ходе поставки — в транзакции изменения. Приёмку делает клиент (`client_contact`): лицо события —
     # клиент, а не «система». В контракте у статуса поставки нет `accepted`, поэтому CRM видит «доставлено», а то, что
     # принято, говорит `line_summary`.
-    actor = events.client_actor(client_contact) if client_contact is not None else None
+    if client_contact is not None:
+        actor = events.client_actor(client_contact)
+    elif on_behalf_by is not None:
+        actor = events.build_actor(user=on_behalf_by)
+    else:
+        actor = None
     if prev_status_code != status_code:
         events.publish_delivery_event(
             "delivery.status_changed",
@@ -241,9 +255,24 @@ def update_fulfillment_status(
             contact_id=client_contact.pk,
             deal_id=obj.deal_id,
         )
+    elif on_behalf_by is not None:
+        from core.audit import log_admin_action
+
+        log_admin_action(
+            entity_type="fulfillment",
+            entity_id=obj.pk,
+            action="Исполнение принято: записал сотрудник",
+            detail=f"Сделка #{obj.deal_id}: все строки поставки приняты со слов клиента",
+            actor=on_behalf_by,
+            event_code="fulfillment.accepted_on_behalf",
+            event_params={"deal_id": obj.deal_id, "fulfillment_id": obj.pk, "user_id": on_behalf_by.pk},
+            level="SUCCESS",
+            company_id=obj.deal.company_id,
+            deal_id=obj.deal_id,
+        )
     # Auto-close deal when accepted by client
     if status_code == FulfillmentStatusCode.ACCEPTED:
-        transition_deal_stage(obj.deal, DealStageCode.CLOSED_WON, actor=actor, reason="Приёмка клиентом")
+        transition_deal_stage(obj.deal, DealStageCode.CLOSED_WON, actor=on_behalf_by, reason="Приёмка клиентом")
     # Движение груза не порождало ни одного уведомления: покупатель, ждущий поставку, не
     # узнавал ни об отгрузке, ни о доставке. Адресат — противоположная сторона.
     from django.db import transaction

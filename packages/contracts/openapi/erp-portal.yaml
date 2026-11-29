@@ -6929,6 +6929,11 @@ components:
       description: '`accepted` и `disputed` ставит клиент (`/deliveries/{id}/accept|dispute`); остальное — ERP (M4 — со склада)'
       enum: [assembling, in_transit, ready_to_ship, shipped, delivered, accepted, disputed]
 
+    DeliveryResolution:
+      type: string
+      description: Итог претензии по строке (КЛИЕНТ-ЗА-2) — принято как есть, заменено, возврат, снижена цена
+      enum: [accepted, replaced, returned, price_reduced]
+
     DeliveryLine:
       type: object
       description: Строка поставки = строка подтверждённого заказа клиента; `id` — её идентификатор для приёмки
@@ -6970,6 +6975,14 @@ components:
         remark:
           type: [string, 'null']
           description: Замечание клиента при `disputed`
+        resolution:
+          description: Итог претензии, которую закрыл сотрудник (строка при этом `accepted`); `null` — претензии не было или она открыта
+          oneOf:
+            - $ref: '#/components/schemas/DeliveryResolution'
+            - type: 'null'
+        resolution_note:
+          type: [string, 'null']
+          description: Заметка сотрудника к итогу претензии; клиент видит её в кабинете
 
     DocumentKind:
       type: string

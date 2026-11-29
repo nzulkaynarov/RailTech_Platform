@@ -188,7 +188,7 @@ def test_card_act_blocker_and_act_actions(pw):  # noqa: F811
     assert api(pw.manager).get(LIST).json()["results"][0]["act_needs_delivery"] is False
     act = w.add_act(pw.deal, A.ISSUED, contract=contract, invoice=invoice)
     card = _card(pw.accountant, pw.deal.id).json()
-    assert card["act_blocker"] == "act_exists" and card["act"]["actions"] == ["attach_scan", "return"]
+    assert card["act_blocker"] == "act_exists" and card["act"]["actions"] == ["attach_scan", "mark_accepted", "return"]
     assert card["invoices"][0]["status"] == "issued" and card["act"]["id"] == act.id
 
 

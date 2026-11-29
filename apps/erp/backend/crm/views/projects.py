@@ -13,7 +13,12 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from core.permissions import RoleGatedViewMixin
-from crm.serializers.projects import DeliveryMarkInSerializer, ProjectCardSerializer, ProjectPageSerializer
+from crm.serializers.projects import (
+    DeliveryClientRecordInSerializer,
+    DeliveryMarkInSerializer,
+    ProjectCardSerializer,
+    ProjectPageSerializer,
+)
 from crm.services import projects
 
 PAGE_MAX = 100
@@ -176,6 +181,75 @@ class ProjectDeliveryView(RoleGatedViewMixin, APIView):
         )
         _fulfillment, error = mark_delivery(deal_id, request.user, mark)
         if error:
+            return Response({"detail": error}, status=HTTP_STATUS.get(error, 400))
+        deal = projects.project_for_user(request.user, deal_id)
+        return Response(ProjectCardSerializer(projects.project_card(deal, request.user)).data)
+
+
+class ProjectDeliveryClientView(RoleGatedViewMixin, APIView):
+    """«Клиент принял», «Претензия клиента» и «Претензия закрыта» по поставке проекта (КЛИЕНТ-ЗА-2).
+
+    Тонкая обёртка: право `fulfillment.manage`, поля, источник (канал, лицо клиента, дата) и последствия — `sales.services.client_record`.
+    """
+
+    permission_classes = [IsAuthenticated, IsProjectReader]
+    parser_classes = [MultiPartParser, FormParser]
+    required_permissions = {"POST": "fulfillment.manage"}
+
+    @extend_schema(
+        operation_id="crm_projects_delivery_client_create",
+        summary="Проект: поставка за клиента — принял, претензия, претензия закрыта",
+        description=(
+            "Сотрудник записывает со слов клиента приёмку поставки (вся или выбранные строки) и претензию по строке (текст) "
+            "с источником: канал, кто со стороны клиента, дата, файл по желанию; тот же сервис, что в кабинете, исполнение "
+            "и сделка закрываются так же. `settle` закрывает претензию: итог (принято / заменено / возврат / снижена цена) и "
+            "заметка. Повтор приёмки не ошибка. Право `fulfillment.manage`."
+        ),
+        parameters=[OpenApiParameter("deal_id", int, OpenApiParameter.PATH, description="Сделка ERP")],
+        request={"multipart/form-data": DeliveryClientRecordInSerializer},
+        responses={
+            200: ProjectCardSerializer,
+            400: OpenApiResponse(
+                description=(
+                    "RECORD_ACTION_INVALID / LINE_NOT_FOUND / REASON_REQUIRED / NOTE_REQUIRED / RESOLUTION_INVALID / CHANNEL_INVALID / "
+                    "COUNTERPARTY_PERSON_REQUIRED / OCCURRED_ON_INVALID / OCCURRED_ON_IN_FUTURE / EVIDENCE_INVALID"
+                )
+            ),
+            403: OpenApiResponse(description="ROLE_NOT_PERMITTED / PROJECT_STAFF_ONLY"),
+            404: OpenApiResponse(description="NOT_FOUND"),
+            409: OpenApiResponse(
+                description="FULFILLMENT_NOT_READY / DELIVERY_LINE_NOT_ACCEPTABLE / DELIVERY_LINE_NOT_DISPUTED"
+            ),
+        },
+        tags=["CRM"],
+    )
+    def post(self, request, deal_id):
+        from sales.services.client_record import HTTP_STATUS, ClientRecord, record_client_delivery
+
+        if projects.project_for_user(request.user, deal_id) is None:
+            raise NotFound("NOT_FOUND")
+        data = request.data
+
+        def text(name: str) -> str:
+            value = data.get(name)
+            return value if isinstance(value, str) else ""
+
+        try:
+            line_nos = tuple(int(n) for n in text("line_nos").replace(" ", "").split(",") if n)
+        except ValueError:
+            return Response({"detail": "LINE_NOT_FOUND"}, status=400)
+        record = ClientRecord(
+            action=text("action"),
+            line_nos=line_nos,
+            channel=text("channel"),
+            counterparty_person=text("counterparty_person"),
+            occurred_on=text("occurred_on"),
+            note=text("note"),
+            outcome=text("outcome"),
+            evidence=request.FILES.get("file"),
+        )
+        done, error = record_client_delivery(deal_id, request.user, record)
+        if not done:
             return Response({"detail": error}, status=HTTP_STATUS.get(error, 400))
         deal = projects.project_for_user(request.user, deal_id)
         return Response(ProjectCardSerializer(projects.project_card(deal, request.user)).data)

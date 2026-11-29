@@ -209,10 +209,11 @@ def _publish_decision(line: DeliveryLine, contact) -> None:
     """
     from integration.services import events
 
-    events.publish_delivery_line_decision(line, contact)
+    meta = line.decision_meta if isinstance(line.decision_meta, dict) else {}
+    events.publish_delivery_line_decision(line, contact, client_name=meta.get("counterparty_person") or None)
 
 
-def close_fulfillment_if_all_accepted(deal_id: int, contact) -> Optional[Fulfillment]:
+def close_fulfillment_if_all_accepted(deal_id: int, contact, staff=None) -> Optional[Fulfillment]:
     """Все строки поставки сделки приняты клиентом → исполнение сделки `ACCEPTED` (FIX-62, Q-FIX22-5 ч. 2).
 
     Идёт через сервис `update_fulfillment_status` с актором «клиент» (`client_contact`): сервис по-прежнему отвергает
@@ -239,7 +240,7 @@ def close_fulfillment_if_all_accepted(deal_id: int, contact) -> Optional[Fulfill
     try:
         with transaction.atomic():
             changed, error = fulfillment_service.update_fulfillment_status(
-                deal_id, None, FulfillmentStatusCode.ACCEPTED, client_contact=contact
+                deal_id, None, FulfillmentStatusCode.ACCEPTED, client_contact=contact, on_behalf_by=staff
             )
             if error:
                 transaction.set_rollback(True)
@@ -265,64 +266,153 @@ def close_fulfillment_if_all_accepted(deal_id: int, contact) -> Optional[Fulfill
     return changed
 
 
+def _decision_allowed(contact, line: DeliveryLine, on_behalf) -> bool:
+    """Решение по строке: клиент из портала или сотрудник, записавший его со слов клиента (КЛИЕНТ-ЗА-2)."""
+    if on_behalf is not None:
+        from sales.services.delivery_progress import may_mark
+
+        return may_mark(on_behalf.recorded_by)
+    return _can_act(contact, line)
+
+
+def _decider_log(contact, on_behalf) -> dict:
+    """Кто записан в журнал: контакт клиента или сотрудник с источником (`event_params.on_behalf`)."""
+    if on_behalf is None:
+        return {"params": {"contact_id": contact.pk}, "who": contact.name, "user": None}
+    return {
+        "params": {"on_behalf": on_behalf.journal(), "recorded_by": on_behalf.recorded_by.pk},
+        "who": f"{on_behalf.counterparty_person}, {on_behalf.words()}",
+        "user": on_behalf.recorded_by,
+    }
+
+
+def _meta(kind: str, on_behalf) -> dict:
+    """Снимок на строке: чья запись и из какого источника; решил сам клиент — пусто."""
+    return {} if on_behalf is None else {**on_behalf.meta(kind), "kind": kind}
+
+
 @transaction.atomic
-def accept_delivery_line(line_id: int, contact) -> Tuple[Optional[DeliveryLine], Optional[str]]:
-    """Клиент принимает строку: только `delivered` → `accepted`."""
+def accept_delivery_line(line_id: int, contact, *, on_behalf=None) -> Tuple[Optional[DeliveryLine], Optional[str]]:
+    """Клиент принимает строку: только `delivered` → `accepted`; `on_behalf` — то же со слов клиента, записал сотрудник.
+
+    Строку уже принял сотрудник со слов клиента — повтор в кабинете не ошибка и не действие; свой повтор клиента — 409.
+    """
     line = DeliveryLine.objects.select_for_update().select_related("deal").get(pk=line_id)
-    if not _can_act(contact, line):
+    if not _decision_allowed(contact, line, on_behalf):
         return None, "MEMBER_REQUIRED_FOR_ACTION"
+    if line.status == DeliveryLineStatus.ACCEPTED and line.decision_meta.get("kind") == "accepted":
+        return line, None  # приёмку уже записал сотрудник со слов клиента: повтор клиентом в кабинете ничего не меняет
     if line.status != DeliveryLineStatus.DELIVERED:
         return None, "DELIVERY_LINE_NOT_ACCEPTABLE"
+    who = _decider_log(contact, on_behalf)
     line.status = DeliveryLineStatus.ACCEPTED
     line.accepted_at = timezone.now()
-    line.save(update_fields=["status", "accepted_at", "updated_at"])
+    line.decision_meta = _meta("accepted", on_behalf)
+    line.save(update_fields=["status", "accepted_at", "decision_meta", "updated_at"])
     ActivityLog.objects.create(
         action="Поставка принята клиентом",
-        detail=f"Строка {line.line_no} «{line.title}» по сделке #{line.deal_id} принята: {contact.name}",
+        detail=f"Строка {line.line_no} «{line.title}» по сделке #{line.deal_id} принята: {who['who']}",
         event_code="delivery.line_accepted",
-        event_params={"line_id": line.pk, "line_no": line.line_no, "deal_id": line.deal_id, "contact_id": contact.pk},
+        event_params={"line_id": line.pk, "line_no": line.line_no, "deal_id": line.deal_id, **who["params"]},
+        user=who["user"],
         level="SUCCESS",
         deal=line.deal,
         company_id=line.deal.company_id,
     )
+    staff = on_behalf.recorded_by if on_behalf is not None else None
     _publish_decision(line, contact)
-    close_fulfillment_if_all_accepted(line.deal_id, contact)
+    close_fulfillment_if_all_accepted(line.deal_id, contact, staff)
     return line, None
 
 
 @transaction.atomic
-def dispute_delivery_line(line_id: int, contact, reason: str) -> Tuple[Optional[DeliveryLine], Optional[str]]:
+def dispute_delivery_line(
+    line_id: int, contact, reason: str, *, on_behalf=None
+) -> Tuple[Optional[DeliveryLine], Optional[str]]:
     """Клиент оспаривает строку: только `delivered` → `disputed`, причина в `remark`, менеджеру — задача."""
     clean_reason = (reason or "").strip()
     if not clean_reason:
         return None, "REASON_REQUIRED"
     line = DeliveryLine.objects.select_for_update().select_related("deal").get(pk=line_id)
-    if not _can_act(contact, line):
+    if not _decision_allowed(contact, line, on_behalf):
         return None, "MEMBER_REQUIRED_FOR_ACTION"
     if line.status != DeliveryLineStatus.DELIVERED:
         return None, "DELIVERY_LINE_NOT_ACCEPTABLE"
+    who = _decider_log(contact, on_behalf)
     line.status = DeliveryLineStatus.DISPUTED
     line.remark = clean_reason
     line.accepted_at = timezone.now()
-    line.save(update_fields=["status", "remark", "accepted_at", "updated_at"])
+    line.decision_meta = _meta("claim", on_behalf)
+    line.save(update_fields=["status", "remark", "accepted_at", "decision_meta", "updated_at"])
     params = {
         "line_id": line.pk,
         "line_no": line.line_no,
         "deal_id": line.deal_id,
-        "contact_id": contact.pk,
         "reason": clean_reason,
+        **who["params"],
     }
     ActivityLog.objects.create(
         action="Поставка оспорена клиентом",
         detail=f"Строка {line.line_no} «{line.title}» по сделке #{line.deal_id}: {clean_reason}",
         event_code="delivery.line_disputed",
         event_params=params,
+        user=who["user"],
         level="WARNING",
         deal=line.deal,
         company_id=line.deal.company_id,
     )
     _publish_decision(line, contact)
     transaction.on_commit(lambda: _notify_dispute(line, clean_reason))
+    return line, None
+
+
+#: Итог претензии, который записывает сотрудник (КЛИЕНТ-ЗА-2): принято, заменено, возврат, снижена цена.
+RESOLUTIONS = ("accepted", "replaced", "returned", "price_reduced")
+
+
+@transaction.atomic
+def settle_delivery_line(line_id: int, actor, outcome: str, note: str) -> Tuple[Optional[DeliveryLine], Optional[str]]:
+    """Сотрудник закрывает претензию: `disputed` → `accepted` с итогом и заметкой; претензия остаётся в `remark` и журнале.
+
+    Коды: `MEMBER_REQUIRED_FOR_ACTION`, `RESOLUTION_INVALID`, `NOTE_REQUIRED`, `DELIVERY_LINE_NOT_DISPUTED`. Все строки приняты —
+    исполнение и сделка закрываются так же, как после приёмки клиентом."""
+    from sales.services.delivery_progress import may_mark
+
+    clean = (note or "").strip()
+    if outcome not in RESOLUTIONS:
+        return None, "RESOLUTION_INVALID"
+    if not clean:
+        return None, "NOTE_REQUIRED"
+    line = DeliveryLine.objects.select_for_update().select_related("deal").get(pk=line_id)
+    if not may_mark(actor):
+        return None, "MEMBER_REQUIRED_FOR_ACTION"
+    if line.status != DeliveryLineStatus.DISPUTED:
+        return None, "DELIVERY_LINE_NOT_DISPUTED"
+    now = timezone.now()
+    line.status = DeliveryLineStatus.ACCEPTED
+    line.resolution = outcome
+    line.resolution_note = clean
+    line.accepted_at = now
+    meta = dict(line.decision_meta) if isinstance(line.decision_meta, dict) else {}
+    meta["settlement"] = {
+        "recorded_by_id": actor.pk,
+        "recorded_by_name": (actor.get_full_name() or "").strip() or actor.email,
+        "recorded_at": now.isoformat(),
+    }
+    line.decision_meta = meta
+    line.save(update_fields=["status", "resolution", "resolution_note", "accepted_at", "decision_meta", "updated_at"])
+    ActivityLog.objects.create(
+        action="Претензия клиента закрыта",
+        detail=f"Строка {line.line_no} «{line.title}» по сделке #{line.deal_id}: {outcome}, {clean}",
+        event_code="delivery.line_settled",
+        event_params={"line_id": line.pk, "line_no": line.line_no, "deal_id": line.deal_id, "outcome": outcome},
+        user=actor,
+        level="SUCCESS",
+        deal=line.deal,
+        company_id=line.deal.company_id,
+    )
+    _publish_decision(line, None)
+    close_fulfillment_if_all_accepted(line.deal_id, None, actor)
     return line, None
 
 

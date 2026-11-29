@@ -19011,6 +19011,97 @@
                 }
             }
         },
+        "/api/v1/crm/acts/{id}/mark-accepted/": {
+            "post": {
+                "operationId": "crm_acts_mark_accepted_create",
+                "description": "Сотрудник записывает приёмку акта клиентом со слов клиента: канал, кто со стороны клиента, дата и заметка или скан (одно из двух). Последствия те же, что при приёмке в кабинете. Право `fulfillment.act`.",
+                "summary": "Клиент принял акт: заметка или скан и источник (ISSUED → SIGNED)",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this Акт.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "CRM"
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ActAcceptedInRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActFlow"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "description": "REASON_REQUIRED / SCAN_REQUIRED / SCAN_INVALID / NO_FILE_PROVIDED / CHANNEL_INVALID / COUNTERPARTY_PERSON_REQUIRED / NOTE_REQUIRED / COMMENT_REQUIRED",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BadRequest"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "MEMBER_REQUIRED_FOR_ACTION / ROLE_NOT_PERMITTED",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Не найдено",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContractConflict"
+                                }
+                            }
+                        },
+                        "description": "CONTRACT_TRANSITION_NOT_ALLOWED / ACT_SIGN_NOT_ALLOWED: статус не тот; CONTRACT_DEVIATION_PENDING / CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_VISAS_REQUIRED (Х-1): отправка договора клиенту до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            }
+        },
         "/api/v1/crm/acts/{id}/record-return/": {
             "post": {
                 "operationId": "crm_acts_record_return_create",
@@ -27112,6 +27203,97 @@
                     },
                     "409": {
                         "description": "FULFILLMENT_NOT_READY / DELIVERY_TRANSITION_NOT_ALLOWED",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            }
+        },
+        "/api/v1/crm/projects/{deal_id}/delivery-client/": {
+            "post": {
+                "operationId": "crm_projects_delivery_client_create",
+                "description": "Сотрудник записывает со слов клиента приёмку поставки (вся или выбранные строки) и претензию по строке (текст) с источником: канал, кто со стороны клиента, дата, файл по желанию; тот же сервис, что в кабинете, исполнение и сделка закрываются так же. `settle` закрывает претензию: итог (принято / заменено / возврат / снижена цена) и заметка. Повтор приёмки не ошибка. Право `fulfillment.manage`.",
+                "summary": "Проект: поставка за клиента — принял, претензия, претензия закрыта",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "deal_id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Сделка ERP",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "CRM"
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/DeliveryClientRecordInRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectCard"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "description": "RECORD_ACTION_INVALID / LINE_NOT_FOUND / REASON_REQUIRED / NOTE_REQUIRED / RESOLUTION_INVALID / CHANNEL_INVALID / COUNTERPARTY_PERSON_REQUIRED / OCCURRED_ON_INVALID / OCCURRED_ON_IN_FUTURE / EVIDENCE_INVALID",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BadRequest"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "ROLE_NOT_PERMITTED / PROJECT_STAFF_ONLY",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "NOT_FOUND",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "FULFILLMENT_NOT_READY / DELIVERY_LINE_NOT_ACCEPTABLE / DELIVERY_LINE_NOT_DISPUTED",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -41613,6 +41795,44 @@
                     "viewer_can_sign"
                 ]
             },
+            "ActAcceptedInRequest": {
+                "type": "object",
+                "properties": {
+                    "channel": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/OnBehalfChannelEnum"
+                            }
+                        ],
+                        "description": "Как клиент сообщил о приёмке\n\n* `phone` - phone\n* `email` - email\n* `messenger` - messenger\n* `in_person` - in_person\n* `paper` - paper"
+                    },
+                    "counterparty_person": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Кто со стороны клиента",
+                        "maxLength": 200
+                    },
+                    "occurred_on": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "Когда; пусто — сегодня, не в будущем"
+                    },
+                    "note": {
+                        "type": "string",
+                        "description": "Заметка (или скан)",
+                        "maxLength": 2000
+                    },
+                    "file": {
+                        "type": "string",
+                        "format": "binary",
+                        "description": "Скан подписанного акта (или заметка): PDF, jpg, png, webp"
+                    }
+                },
+                "required": [
+                    "channel",
+                    "counterparty_person"
+                ]
+            },
             "ActBlockerEnum": {
                 "enum": [
                     "no_invoice",
@@ -48626,6 +48846,60 @@
                     "name"
                 ]
             },
+            "DeliveryClientRecordInRequest": {
+                "type": "object",
+                "properties": {
+                    "action": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "`accept` — клиент принял (вся поставка или строки), `claim` — претензия по строке, `settle` — закрыть претензию"
+                    },
+                    "line_nos": {
+                        "type": "string",
+                        "description": "Номера строк через запятую; пусто — вся поставка (для `accept`)"
+                    },
+                    "channel": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/OnBehalfChannelEnum"
+                            }
+                        ],
+                        "description": "Как клиент сообщил\n\n* `phone` - phone\n* `email` - email\n* `messenger` - messenger\n* `in_person` - in_person\n* `paper` - paper"
+                    },
+                    "counterparty_person": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Кто со стороны клиента",
+                        "maxLength": 200
+                    },
+                    "occurred_on": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "Когда; пусто — сегодня"
+                    },
+                    "note": {
+                        "type": "string",
+                        "description": "Текст претензии или итога",
+                        "maxLength": 2000
+                    },
+                    "outcome": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/OutcomeEnum"
+                            }
+                        ],
+                        "description": "Итог претензии (`settle`)\n\n* `accepted` - accepted\n* `replaced` - replaced\n* `returned` - returned\n* `price_reduced` - price_reduced"
+                    },
+                    "file": {
+                        "type": "string",
+                        "format": "binary",
+                        "description": "Подтверждение клиента: письмо, фото, PDF (до 20 МБ)"
+                    }
+                },
+                "required": [
+                    "action"
+                ]
+            },
             "DeliveryEnum": {
                 "enum": [
                     "manual"
@@ -48665,9 +48939,26 @@
                     },
                     "tracking": {
                         "type": "string"
+                    },
+                    "actions": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Что сотрудник может записать за клиента по строке сейчас: `accept`, `claim`, `settle`"
+                    },
+                    "client_record": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/DeliveryLineRecord"
+                            }
+                        ],
+                        "nullable": true
                     }
                 },
                 "required": [
+                    "actions",
+                    "client_record",
                     "eta",
                     "line_no",
                     "quantity",
@@ -48676,6 +48967,56 @@
                     "title",
                     "tracking",
                     "unit"
+                ]
+            },
+            "DeliveryLineRecord": {
+                "type": "object",
+                "description": "Кто записал решение клиента по строке и откуда оно; итог претензии (КЛИЕНТ-ЗА-2).",
+                "properties": {
+                    "kind": {
+                        "type": "string"
+                    },
+                    "recorded_by_name": {
+                        "type": "string"
+                    },
+                    "channel": {
+                        "type": "string"
+                    },
+                    "counterparty_person": {
+                        "type": "string"
+                    },
+                    "occurred_on": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "evidence_name": {
+                        "type": "string"
+                    },
+                    "claim": {
+                        "type": "string"
+                    },
+                    "resolution": {
+                        "type": "string"
+                    },
+                    "resolution_note": {
+                        "type": "string"
+                    },
+                    "settled_by_name": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "channel",
+                    "claim",
+                    "counterparty_person",
+                    "evidence_name",
+                    "kind",
+                    "occurred_on",
+                    "recorded_by_name",
+                    "resolution",
+                    "resolution_note",
+                    "settled_by_name"
                 ]
             },
             "DeliveryMarkActionEnum": {
@@ -57983,6 +58324,16 @@
                     "id",
                     "name"
                 ]
+            },
+            "OutcomeEnum": {
+                "enum": [
+                    "accepted",
+                    "replaced",
+                    "returned",
+                    "price_reduced"
+                ],
+                "type": "string",
+                "description": "* `accepted` - accepted\n* `replaced` - replaced\n* `returned` - returned\n* `price_reduced` - price_reduced"
             },
             "OverdueList": {
                 "type": "object",

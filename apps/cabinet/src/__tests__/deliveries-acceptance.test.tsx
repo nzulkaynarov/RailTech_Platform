@@ -1,5 +1,8 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { HttpResponse, http } from 'msw';
+import { deliveries } from '@/mocks/fixtures';
+import { portalServer } from '@/mocks/server';
 import { renderApp, signedIn } from '@/test/render';
 import { captureBody, expectNoAxeViolations, failWith, heading, requestLog } from '@/test/screens';
 
@@ -26,6 +29,32 @@ describe('Приёмка поставки по строкам', () => {
     expect(within(deal35).getByText('Есть замечания', { selector: '[data-slot="badge"]' })).toBeInTheDocument();
     expect(within(deal35).getByText('Замечание: У двух канистр нарушена пломба')).toBeInTheDocument();
     expect(within(deal35).getByText('Замечание оставлено 27 сент. 2026 г., 10:20')).toBeInTheDocument();
+    await expectNoAxeViolations();
+  });
+
+  it('претензия закрыта сотрудником: клиент видит своё замечание, итог и заметку, а не просто «Принято»', async () => {
+    signedIn();
+    const base = deliveries.find((line) => line.status === 'disputed')!;
+    const settled = {
+      ...base,
+      status: 'accepted' as const,
+      accepted_at: '2026-09-29T15:00:00+05:00',
+      remark: 'Часть прокладок другого размера',
+      resolution: 'replaced' as const,
+      resolution_note: 'Заменили на складе, отправим повторно',
+    };
+    portalServer.use(
+      http.get('*/api/portal/v1/deliveries', () =>
+        HttpResponse.json(deliveries.map((line) => (line.id === base.id ? settled : line))),
+      ),
+    );
+    await openDeliveries();
+
+    const deal35 = screen.getByRole('list', { name: 'Проект ПР-2026-035' });
+    expect(within(deal35).getByText('Замечание: Часть прокладок другого размера')).toBeInTheDocument();
+    expect(within(deal35).getByText('Претензия закрыта 29 сент. 2026 г., 15:00: товар заменён')).toBeInTheDocument();
+    expect(within(deal35).getByText('Заменили на складе, отправим повторно')).toBeInTheDocument();
+    expect(within(deal35).queryByText('Принято 29 сент. 2026 г., 15:00')).not.toBeInTheDocument();
     await expectNoAxeViolations();
   });
 

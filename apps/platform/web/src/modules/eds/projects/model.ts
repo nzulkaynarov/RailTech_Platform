@@ -30,6 +30,16 @@ export function actStateKey(act: Pick<ProjectAct, "status" | "has_scan">): strin
   return act.status === "signed" && !act.has_scan ? "accepted" : act.status;
 }
 
+/**
+ * Приёмку акта записал сотрудник (заметка, КЛИЕНТ-ЗА-2): запись журнала `act.marked_accepted` с источником. Клиент в кабинет
+ * при этом не входил, поэтому «принял в кабинете» писать нельзя.
+ */
+export function actAcceptedOnBehalf(
+  journal: readonly ProjectJournalEntry[],
+): ProjectJournalEntry["on_behalf"] {
+  return journal.find((e) => e.code === "act.marked_accepted" && e.on_behalf)?.on_behalf ?? null;
+}
+
 /** Последняя запись истории документа (в ответе новые первыми). */
 export function lastEntry(
   history: readonly ProjectJournalEntry[],

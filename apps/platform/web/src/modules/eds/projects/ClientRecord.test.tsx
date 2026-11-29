@@ -1,0 +1,116 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import { chooseOption } from "../../../test/fields";
+import { renderAt, setupProjectTests, signIn } from "../../../test/projectsKit";
+
+setupProjectTests();
+
+const PR97 = `/eds/projects/${encodeURIComponent("ПР-2026-097")}`;
+
+async function execution() {
+  const heading = await screen.findByRole("heading", { name: "Исполнение" });
+  return heading.closest(".ant-card") as HTMLElement;
+}
+
+async function source(form: HTMLElement, person = "Каримов А.") {
+  await chooseOption(within(form).getByLabelText("Как клиент сообщил"), "телефон");
+  fireEvent.change(within(form).getByLabelText("Кто со стороны клиента"), {
+    target: { value: person },
+  });
+}
+
+/** Доставлено сотрудником: после этого у строк появляются действия за клиента. */
+async function delivered() {
+  const card = await execution();
+  await within(card).findByRole("button", { name: "Доставлено" });
+  fireEvent.click(within(card).getByRole("button", { name: "Доставлено" }));
+  await screen.findByRole("form", { name: "Доставлено клиенту" });
+  fireEvent.click(screen.getByRole("button", { name: "Сохранить" }));
+  await within(card).findByRole("button", {
+    name: "Претензия клиента: Светофор постоянного света",
+  });
+  return card;
+}
+
+/** КЛИЕНТ-ЗА-2: поставка и акт за клиента в карточке проекта. */
+describe("Проект: поставка и акт за клиента", () => {
+  it("претензия по строке, её закрытие и приёмка остальных строк — с источником", async () => {
+    signIn("supply@demo.example");
+    renderAt(PR97);
+    await delivered();
+    const card = await execution();
+
+    fireEvent.click(
+      within(card).getByRole("button", { name: "Претензия клиента: Светофор постоянного света" }),
+    );
+    const claim = await screen.findByRole("form", { name: "Претензия клиента" });
+    fireEvent.click(screen.getByRole("button", { name: "Сохранить" }));
+    expect(await within(claim).findAllByText("Заполните поле")).not.toHaveLength(0);
+    await source(claim);
+    fireEvent.change(within(claim).getByLabelText("Что не так"), {
+      target: { value: "Два светофора с трещиной" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Сохранить" }));
+
+    const lines = within(card).getByRole("region", { name: "Строки поставки" });
+    await waitFor(() => {
+      expect(lines).toHaveTextContent("Претензия: Два светофора с трещиной");
+    });
+    expect(lines).toHaveTextContent("Каримов А.");
+    expect(lines).toHaveTextContent("Есть замечания клиента");
+
+    fireEvent.click(
+      within(card).getByRole("button", { name: "Претензия закрыта: Светофор постоянного света" }),
+    );
+    const settle = await screen.findByRole("form", { name: "Претензия закрыта" });
+    await chooseOption(within(settle).getByLabelText("Итог"), "Заменено");
+    fireEvent.change(within(settle).getByLabelText("Заметка"), {
+      target: { value: "Привезли новые" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Сохранить" }));
+    await waitFor(() => {
+      expect(lines).toHaveTextContent("Закрыто: Заменено. Привезли новые");
+    });
+    expect(within(card).queryByRole("button", { name: /Претензия закрыта: Светофор/ })).toBeNull();
+
+    // вся оставшаяся поставка разом
+    fireEvent.click(within(card).getByRole("button", { name: "Клиент принял" }));
+    const accept = await screen.findByRole("form", { name: "Клиент принял поставку" });
+    await source(accept, "Каримов А.");
+    fireEvent.click(screen.getByRole("button", { name: "Сохранить" }));
+    await waitFor(() => {
+      expect(within(card).queryByRole("button", { name: "Клиент принял" })).toBeNull();
+    });
+  });
+
+  it("менеджер без права склада не видит действий за клиента", async () => {
+    signIn("manager@demo.example");
+    renderAt(PR97);
+    const card = await execution();
+    expect(within(card).queryByRole("button", { name: "Клиент принял" })).toBeNull();
+    expect(within(card).queryByRole("button", { name: /Претензия клиента/ })).toBeNull();
+  });
+
+  it("акт: «Клиент принял» заметкой — проект «Выполнено», источник в истории акта", async () => {
+    signIn("accountant@demo.example");
+    renderAt(PR97);
+    const button = await screen.findByRole("button", { name: "Клиент принял" });
+    fireEvent.click(button);
+    const form = await screen.findByRole("form", { name: "Клиент принял акт" });
+    fireEvent.click(screen.getByRole("button", { name: "Сохранить" }));
+    expect(await within(form).findByText("Нужна заметка или скан")).toBeInTheDocument();
+    await source(form, "Каримов А.");
+    fireEvent.change(within(form).getByLabelText("Заметка"), {
+      target: { value: "Подтвердил по телефону" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Сохранить" }));
+    expect(
+      await screen.findByText("Проект выполнен: акт принят, все счета оплачены."),
+    ).toBeVisible();
+    // Клиент в кабинет не входил: на экране акта — «заметка» и источник, а не «в кабинете».
+    expect(await screen.findByText("Клиент принял акт (заметка). Скана нет.")).toBeVisible();
+    expect(screen.queryByText(/в кабинете/)).toBeNull();
+    expect(screen.getAllByText(/Каримов А\./).length).toBeGreaterThan(0);
+  });
+});

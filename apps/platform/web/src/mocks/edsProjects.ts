@@ -3,6 +3,7 @@ import { HttpResponse, http } from "msw";
 import type {
   ProjectActActionIn,
   ProjectContractActionIn,
+  ProjectDeliveryLineRecord,
   ProjectJournalEntry,
   ProjectPage,
   ProjectRow,
@@ -10,6 +11,7 @@ import type {
 } from "../shared/api/generated/model";
 import {
   type MockDocLinkKind,
+  type MockLine,
   actDelivered,
   DELIVERY_FROM,
   MOCK_STAFF_ID,
@@ -453,6 +455,19 @@ async function multipartFields(
   return out;
 }
 
+const BLANK_RECORD: ProjectDeliveryLineRecord = {
+  kind: "",
+  recorded_by_name: "",
+  channel: "phone",
+  counterparty_person: "",
+  occurred_on: null,
+  evidence_name: "",
+  claim: "",
+  resolution: "",
+  resolution_note: "",
+  settled_by_name: "",
+};
+
 function fieldFailure(reason: string, field: string, message: string) {
   return failure(422, "VALIDATION_FAILED", message, "erp", {
     backend_status: 400,
@@ -820,6 +835,141 @@ export const edsProjectsHandlers = [
       "Прикреплён скан подписанного акта",
     );
     // Акт подписан и все счета оплачены — проект «Выполнено» (одна запись в журнале).
+    if (isDone(next)) {
+      next = logged(next, "project.done", "project", "", "Проект выполнен");
+    }
+    writeProject(next);
+    return HttpResponse.json(toCard(next, ok.writer, ok.marker, ok.approver));
+  }),
+
+  // --- поставка и акт за клиента (КЛИЕНТ-ЗА-2) ---------------------------------------------------------------
+
+  http.post("*/eds/projects/:ref/delivery/client", async ({ request }) => {
+    const ok = guard("read");
+    if (ok.error) return ok.error;
+    const p = findProject(refOf(request));
+    if (!p) return notFound();
+    if (!ok.marker) {
+      return failure(403, "FORBIDDEN", "Действие не положено вашей роли.", "erp", {
+        backend_status: 403,
+        backend_code: "ROLE_NOT_PERMITTED",
+        reason: "role_not_permitted",
+      });
+    }
+    const form = await multipartFields(request.clone());
+    const nos = (form.line_nos ?? "")
+      .split(",")
+      .map((n) => Number(n))
+      .filter((n) => n > 0);
+    const lines = p.lines ?? [];
+    const chosen = lines.filter((l) => nos.length === 0 || nos.includes(l.line_no));
+    const note = (form.note ?? "").trim();
+    if (form.action === "settle") {
+      if (!form.outcome) return fieldFailure("resolution_invalid", "outcome", "Выберите итог.");
+      if (!note) return fieldFailure("note_required", "note", "Напишите заметку.");
+    } else {
+      if (!form.channel) return fieldFailure("channel_invalid", "channel", "Выберите канал.");
+      if (!(form.counterparty_person ?? "").trim()) {
+        return fieldFailure(
+          "counterparty_person_required",
+          "counterparty_person",
+          "Укажите, кто со стороны клиента.",
+        );
+      }
+      if (form.action === "claim" && !note) {
+        return fieldFailure("reason_required", "note", "Опишите претензию.");
+      }
+    }
+    const channel = (form.channel ?? "phone") as ProjectDeliveryLineRecord["channel"];
+    const source = {
+      recorded_by_name: ACTOR,
+      channel,
+      counterparty_person: (form.counterparty_person ?? "").trim(),
+      occurred_on: form.occurred_on || companyToday(),
+      evidence_name: form.fileName ?? "",
+    };
+    const wanted = form.action === "settle" ? "disputed" : "delivered";
+    if (chosen.length === 0 || chosen.some((l) => l.status !== wanted && l.status !== "accepted")) {
+      return conflict(
+        form.action === "settle" ? "delivery_line_not_disputed" : "delivery_line_not_acceptable",
+        "Строка сейчас в другом статусе. Обновите страницу.",
+      );
+    }
+    const next: MockLine[] = lines.map((l) => {
+      if (!chosen.includes(l) || l.status !== wanted) return l;
+      if (form.action === "accept") {
+        return {
+          ...l,
+          status: "accepted",
+          record: { ...BLANK_RECORD, ...source, kind: "accepted" },
+        };
+      }
+      if (form.action === "claim") {
+        return {
+          ...l,
+          status: "disputed",
+          record: { ...BLANK_RECORD, ...source, kind: "claim", claim: note },
+        };
+      }
+      return {
+        ...l,
+        status: "accepted",
+        record: {
+          ...BLANK_RECORD,
+          ...(l.record ?? {}),
+          resolution: form.outcome ?? "",
+          resolution_note: note,
+          settled_by_name: ACTOR,
+        },
+      };
+    });
+    const allAccepted = next.length > 0 && next.every((l) => l.status === "accepted");
+    const f = p.fulfillment;
+    const moved =
+      allAccepted && f
+        ? { ...f, status: "ACCEPTED", status_name: "Принято клиентом", accepted_at: now() }
+        : f;
+    const updated = { ...p, lines: next, fulfillment: moved };
+    writeProject(updated);
+    return HttpResponse.json(toCard(updated, ok.writer, ok.marker, ok.approver));
+  }),
+
+  http.post("*/eds/projects/:ref/act/accepted", async ({ request }) => {
+    const ok = guard("full");
+    if (ok.error) return ok.error;
+    const p = findProject(refOf(request));
+    if (!p?.act) return notFound();
+    if (p.act.status !== "issued") {
+      return conflict("act_sign_not_allowed", "Акт сейчас в другом статусе.");
+    }
+    const form = await multipartFields(request.clone());
+    if (!form.channel) return fieldFailure("channel_invalid", "channel", "Выберите канал.");
+    if (!(form.counterparty_person ?? "").trim()) {
+      return fieldFailure(
+        "counterparty_person_required",
+        "counterparty_person",
+        "Укажите, кто со стороны клиента.",
+      );
+    }
+    const note = (form.note ?? "").trim();
+    if (!note && !form.fileName) {
+      return fieldFailure("accept_basis_required", "note", "Напишите заметку или приложите скан.");
+    }
+    let next = logged(
+      {
+        ...p,
+        act: { ...p.act, status: "signed", signed_at: now(), has_scan: Boolean(form.fileName) },
+      },
+      "act.marked_accepted",
+      "act",
+      p.act.number,
+      "Акт принят клиентом: записал сотрудник",
+      note,
+      {
+        channel: form.channel as NonNullable<ProjectJournalEntry["on_behalf"]>["channel"],
+        counterparty_person: (form.counterparty_person ?? "").trim(),
+      },
+    );
     if (isDone(next)) {
       next = logged(next, "project.done", "project", "", "Проект выполнен");
     }

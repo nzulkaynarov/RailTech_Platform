@@ -1,0 +1,201 @@
+"""Поставка за клиента (КЛИЕНТ-ЗА-2): сотрудник записывает приёмку и претензию со слов клиента и закрывает претензию.
+
+Клиент и поставщик вправе подключиться через кабинеты, но их отсутствие шаг не блокирует: тот же сервис, что в кабинете
+(`delivery_lines.accept_delivery_line` / `dispute_delivery_line`), сотрудник — действующее лицо с источником
+(`on_behalf.OnBehalf`: канал, лицо клиента, дата, файл по желанию). Следом идут те же итоги: исполнение `ACCEPTED`,
+сделка `CLOSED_WON`, события шины. Право — `fulfillment.manage` (как отметки доставки). Один вызов — одна транзакция.
+
+Коды (`{"detail": CODE}`): 403 `ROLE_NOT_PERMITTED`; 404 `NOT_FOUND`; 409 `FULFILLMENT_NOT_READY`, `DELIVERY_LINE_NOT_ACCEPTABLE`,
+`DELIVERY_LINE_NOT_DISPUTED`; 400 `RECORD_ACTION_INVALID`, `LINE_NOT_FOUND`, `REASON_REQUIRED`, `NOTE_REQUIRED`,
+`RESOLUTION_INVALID`, `CHANNEL_INVALID`, `COUNTERPARTY_PERSON_REQUIRED`, `OCCURRED_ON_INVALID`, `OCCURRED_ON_IN_FUTURE`,
+`EVIDENCE_INVALID`.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Optional, Tuple
+
+from django.core.exceptions import ValidationError
+from django.db import transaction
+
+from crm.services.quotes.on_behalf import build_on_behalf
+
+ACTIONS = ("accept", "claim", "settle")
+
+HTTP_STATUS = {
+    "ROLE_NOT_PERMITTED": 403,
+    "NOT_FOUND": 404,
+    "FULFILLMENT_NOT_READY": 409,
+    "DELIVERY_LINE_NOT_ACCEPTABLE": 409,
+    "DELIVERY_LINE_NOT_DISPUTED": 409,
+}
+
+
+@dataclass(frozen=True)
+class ClientRecord:
+    action: str
+    line_nos: tuple = ()
+    channel: str = ""
+    counterparty_person: str = ""
+    occurred_on: str = ""
+    note: str = ""
+    outcome: str = ""
+    evidence: Any = None
+
+
+class _Refused(Exception):
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code
+
+
+def _evidence(file_obj) -> None:
+    if file_obj is None:
+        return
+    from core.validators import validate_document_upload
+
+    try:
+        if not getattr(file_obj, "size", 0):
+            raise ValidationError("empty")
+        validate_document_upload(file_obj)
+    except ValidationError:
+        raise _Refused("EVIDENCE_INVALID") from None
+
+
+def _on_behalf(actor, data: ClientRecord, deal_id: int):
+    """Источник со слов клиента; файл — вложение сделки (по желанию)."""
+    _evidence(data.evidence)
+    attachment = None
+    if data.evidence is not None:
+        from sourcing.models import Attachment
+
+        attachment = Attachment.objects.create(
+            file=data.evidence,
+            original_filename=(getattr(data.evidence, "name", "") or "evidence")[:255],
+            deal_id=deal_id,
+            uploaded_by=actor,
+        )
+    try:
+        return build_on_behalf(
+            actor,
+            data.channel,
+            data.counterparty_person,
+            data.occurred_on,
+            data.note,
+            evidence_attachment_id=attachment.pk if attachment else None,
+            evidence_name=attachment.original_filename if attachment else "",
+        )
+    except ValueError as error:
+        raise _Refused(str(error)) from None
+
+
+def _lines(deal_id: int, line_nos: tuple) -> list:
+    from sales.models import DeliveryLine, Fulfillment
+    from sales.services.delivery_lines import sync_delivery_lines
+
+    fulfillment = Fulfillment.objects.select_related("status").filter(deal_id=deal_id).first()
+    if fulfillment is None:
+        raise _Refused("FULFILLMENT_NOT_READY")
+    sync_delivery_lines([fulfillment])
+    lines = list(DeliveryLine.objects.filter(deal_id=deal_id).order_by("line_no"))
+    if line_nos:
+        wanted = set(line_nos)
+        if not wanted <= {line.line_no for line in lines}:
+            raise _Refused("LINE_NOT_FOUND")
+        lines = [line for line in lines if line.line_no in wanted]
+    return lines
+
+
+@transaction.atomic
+def _record(deal_id: int, actor, data: ClientRecord) -> None:
+    from sales.models import DeliveryLineStatus
+    from sales.services import delivery_lines as svc
+
+    if data.action not in ACTIONS:
+        raise _Refused("RECORD_ACTION_INVALID")
+    if data.action == "settle":
+        (line,) = _single(_lines(deal_id, data.line_nos))
+        _, error = svc.settle_delivery_line(line.pk, actor, data.outcome, data.note)
+        if error:
+            raise _Refused(error)
+        return
+    on_behalf = _on_behalf(actor, data, deal_id)
+    lines = _lines(deal_id, data.line_nos)
+    if data.action == "claim":
+        (line,) = _single(lines)
+        _, error = svc.dispute_delivery_line(line.pk, None, data.note, on_behalf=on_behalf)
+        if error:
+            raise _Refused(error)
+        return
+    # Приёмка: названные строки или вся поставка (все доставленные); принятые раньше — повтор без действий.
+    todo = [line for line in lines if line.status == DeliveryLineStatus.DELIVERED]
+    if data.line_nos and any(
+        line.status not in (DeliveryLineStatus.DELIVERED, DeliveryLineStatus.ACCEPTED) for line in lines
+    ):
+        raise _Refused("DELIVERY_LINE_NOT_ACCEPTABLE")
+    if not todo and not any(line.status == DeliveryLineStatus.ACCEPTED for line in lines):
+        raise _Refused("DELIVERY_LINE_NOT_ACCEPTABLE")
+    for line in todo:
+        _, error = svc.accept_delivery_line(line.pk, None, on_behalf=on_behalf)
+        if error:
+            raise _Refused(error)
+
+
+def _single(lines: list) -> list:
+    if len(lines) != 1:
+        raise _Refused("LINE_NOT_FOUND")
+    return lines
+
+
+def record_client_delivery(deal_id: int, actor, data: ClientRecord) -> Tuple[bool, Optional[str]]:
+    """Записать приёмку, претензию или итог претензии; `(True, None)` или `(False, код)`. Отказ — всё откатывается."""
+    from sales.models import Deal
+    from sales.services.delivery_progress import may_mark
+
+    if not may_mark(actor):
+        return False, "ROLE_NOT_PERMITTED"
+    if not Deal.objects.filter(pk=deal_id).exists():
+        return False, "NOT_FOUND"
+    try:
+        _record(deal_id, actor, data)
+    except _Refused as refused:
+        return False, refused.code
+    return True, None
+
+
+def line_actions(line, user) -> list:
+    """Действия по строке для карточки проекта: приёмка и претензия у доставленной, итог — у оспоренной."""
+    from sales.models import DeliveryLineStatus
+    from sales.services.delivery_progress import may_mark
+
+    if not may_mark(user):
+        return []
+    if line.status == DeliveryLineStatus.DELIVERED:
+        return ["accept", "claim"]
+    if line.status == DeliveryLineStatus.DISPUTED:
+        return ["settle"]
+    return []
+
+
+def line_record(line) -> Optional[dict]:
+    """Кто записал и из какого источника (карточка проекта): `None` — решил сам клиент или решения нет."""
+    meta = line.decision_meta if isinstance(line.decision_meta, dict) else {}
+    settled = meta.get("settlement") if isinstance(meta.get("settlement"), dict) else {}
+    if not meta.get("channel") and not settled and not line.resolution:
+        return None
+    return {
+        "kind": meta.get("kind") or "",
+        "recorded_by_name": meta.get("recorded_by_name") or "",
+        "channel": meta.get("channel") or "",
+        "counterparty_person": meta.get("counterparty_person") or "",
+        "occurred_on": meta.get("occurred_on"),
+        "evidence_name": meta.get("evidence_name") or "",
+        "claim": line.remark if meta.get("kind") == "claim" or line.resolution else "",
+        "resolution": line.resolution or "",
+        "resolution_note": line.resolution_note or "",
+        "settled_by_name": settled.get("recorded_by_name") or "",
+    }
+
+
+__all__ = ["ClientRecord", "HTTP_STATUS", "line_actions", "line_record", "record_client_delivery"]

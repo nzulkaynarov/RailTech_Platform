@@ -383,6 +383,21 @@ class DeliveryMarkInSerializer(serializers.Serializer):
     file = serializers.FileField(required=False, help_text="Подтверждение доставки: накладная, фото, PDF (до 20 МБ)")
 
 
+class DeliveryLineRecordSerializer(serializers.Serializer):
+    """Кто записал решение клиента по строке и откуда оно; итог претензии (КЛИЕНТ-ЗА-2)."""
+
+    kind = serializers.CharField(allow_blank=True)
+    recorded_by_name = serializers.CharField(allow_blank=True)
+    channel = serializers.CharField(allow_blank=True)
+    counterparty_person = serializers.CharField(allow_blank=True)
+    occurred_on = serializers.DateField(allow_null=True)
+    evidence_name = serializers.CharField(allow_blank=True)
+    claim = serializers.CharField(allow_blank=True)
+    resolution = serializers.CharField(allow_blank=True)
+    resolution_note = serializers.CharField(allow_blank=True)
+    settled_by_name = serializers.CharField(allow_blank=True)
+
+
 class DeliveryLineCardSerializer(serializers.Serializer):
     line_no = serializers.IntegerField()
     title = serializers.CharField(allow_blank=True)
@@ -392,6 +407,11 @@ class DeliveryLineCardSerializer(serializers.Serializer):
     eta = serializers.DateField(allow_null=True)
     shipped_at = serializers.DateTimeField(allow_null=True)
     tracking = serializers.CharField(allow_blank=True)
+    actions = serializers.ListField(
+        child=serializers.CharField(),
+        help_text="Что сотрудник может записать за клиента по строке сейчас: `accept`, `claim`, `settle`",
+    )
+    client_record = DeliveryLineRecordSerializer(allow_null=True)
 
 
 class ProjectCardSerializer(ProjectRowSerializer):
@@ -447,6 +467,39 @@ class ContractScanInSerializer(serializers.Serializer):
 
 class ActScanInSerializer(serializers.Serializer):
     file = serializers.FileField(help_text="Скан подписанного акта: PDF, jpg, png или webp до 20 МБ")
+
+
+class ActAcceptedInSerializer(serializers.Serializer):
+    channel = serializers.ChoiceField(
+        choices=["phone", "email", "messenger", "in_person", "paper"], help_text="Как клиент сообщил о приёмке"
+    )
+    counterparty_person = serializers.CharField(max_length=200, help_text="Кто со стороны клиента")
+    occurred_on = serializers.DateField(required=False, help_text="Когда; пусто — сегодня, не в будущем")
+    note = serializers.CharField(required=False, allow_blank=True, max_length=2000, help_text="Заметка (или скан)")
+    file = serializers.FileField(required=False, help_text="Скан подписанного акта (или заметка): PDF, jpg, png, webp")
+
+
+class DeliveryClientRecordInSerializer(serializers.Serializer):
+    action = serializers.CharField(
+        help_text="`accept` — клиент принял (вся поставка или строки), `claim` — претензия по строке, `settle` — закрыть претензию",
+    )
+    line_nos = serializers.CharField(
+        required=False, allow_blank=True, help_text="Номера строк через запятую; пусто — вся поставка (для `accept`)"
+    )
+    channel = serializers.ChoiceField(
+        choices=["phone", "email", "messenger", "in_person", "paper"], required=False, help_text="Как клиент сообщил"
+    )
+    counterparty_person = serializers.CharField(required=False, max_length=200, help_text="Кто со стороны клиента")
+    occurred_on = serializers.DateField(required=False, help_text="Когда; пусто — сегодня")
+    note = serializers.CharField(
+        required=False, allow_blank=True, max_length=2000, help_text="Текст претензии или итога"
+    )
+    outcome = serializers.ChoiceField(
+        choices=["accepted", "replaced", "returned", "price_reduced"],
+        required=False,
+        help_text="Итог претензии (`settle`)",
+    )
+    file = serializers.FileField(required=False, help_text="Подтверждение клиента: письмо, фото, PDF (до 20 МБ)")
 
 
 class ActReturnInSerializer(serializers.Serializer):

@@ -793,7 +793,14 @@
       "disputeSentToast": "Eʼtiroz menejerga yuborildi",
       "acceptedAt": "Qabul qilingan: {{date}}",
       "disputedAt": "Eʼtiroz bildirilgan: {{date}}",
-      "remark": "Eʼtiroz: {{remark}}"
+      "remark": "Eʼtiroz: {{remark}}",
+      "settled": "Eʼtiroz yopildi {{date}}: {{resolution}}",
+      "resolution": {
+        "accepted": "özgarişsiz qabul qilindi",
+        "replaced": "tovar almaştirildi",
+        "returned": "qaytarildi",
+        "price_reduced": "narx töşirildi"
+      }
     },
     "documents": {
       "title": "Hujjatlar",
