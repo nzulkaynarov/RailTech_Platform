@@ -354,7 +354,9 @@ describe("Расчёт · похожая позиция каталога (СЦ-1
     // СОПОСТ-1: сначала сравнение «клиент — каталог», выбор — в окне
     const dialog = await screen.findByRole("dialog", { name: "Сопоставление с каталогом" });
     expect(await within(dialog).findByText("Клиент")).toBeInTheDocument();
-    fireEvent.click(await within(dialog).findByRole("button", { name: `Выбрать «${DRIVE}» для строки` }));
+    fireEvent.click(
+      await within(dialog).findByRole("button", { name: `Выбрать «${DRIVE}» для строки` }),
+    );
 
     await waitFor(() => {
       expect(screen.queryByText(`Похоже: ${DRIVE}`)).toBeNull();
@@ -368,7 +370,9 @@ describe("Расчёт · похожая позиция каталога (СЦ-1
     const note = "Не совпадает кВт: клиент 5, каталог 7.5";
 
     expect(within(row).getByText(note)).toBeVisible();
-    fireEvent.click(within(row).getByRole("button", { name: /^Сравнить и выбрать позицию каталога/ }));
+    fireEvent.click(
+      within(row).getByRole("button", { name: /^Сравнить и выбрать позицию каталога/ }),
+    );
     const dialog = await screen.findByRole("dialog", { name: "Сопоставление с каталогом" });
     expect(await within(dialog).findByText(note)).toBeInTheDocument();
     fireEvent.click(await within(dialog).findByRole("button", { name: /^Выбрать «Насос/ }));

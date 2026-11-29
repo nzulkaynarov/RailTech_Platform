@@ -33,7 +33,10 @@ export function MatchModal({
   const errorText = useErrorText();
   const [draft, setDraft] = useState(initialQuery ?? line.name);
   const [q, setQ] = useState(initialQuery ?? line.name);
-  const search = useSearchCalcCatalog({ q, asked: line.name }, { query: { enabled: q.trim().length > 0 } });
+  const search = useSearchCalcCatalog(
+    { q, asked: line.name },
+    { query: { enabled: q.trim().length > 0 } },
+  );
   const update = useUpdateCalcLine({
     mutation: {
       onSuccess: (next) => {
