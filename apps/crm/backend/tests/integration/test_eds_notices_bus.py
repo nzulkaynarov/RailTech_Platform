@@ -620,3 +620,14 @@ async def test_resolved_by_object_closes_old_rows_without_a_key_but_keeps_inform
         "eds.memo_paid",
         None,
     )  # не задание — не снимается
+
+
+async def test_resolved_by_object_leaves_rows_that_have_a_key(stand: Stand) -> None:
+    """Сверка по объекту — для строк без ключа; строка с ключом (следующий круг) не снимается."""
+    who, _ = await make_user(stand.h.sessions, "round2@x.uz", ["manager"])
+    await _deliver_task(stand, [who.id], 2, "approve_quote")
+
+    await _resolve(stand, object={"kind": "approval", "id": APPROVAL_ID}, kinds=["approve_quote"])
+
+    [row] = await stand.bell()
+    assert row.read_at is None

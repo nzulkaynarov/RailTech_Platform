@@ -37,16 +37,32 @@ async def collect(session: AsyncSession) -> list[Closed]:
     steps_by_route: dict[uuid.UUID, list[ApprovalStep]] = {}
     for step in await session.scalars(select(ApprovalStep).order_by(ApprovalStep.approval_id, ApprovalStep.index)):
         steps_by_route.setdefault(step.approval_id, []).append(step)
-    for route in await session.scalars(select(ApprovalRoute)):
+    routes = list(await session.scalars(select(ApprovalRoute)))
+    # Записка: строка колокольчика ссылается на документ, а не на круг, поэтому «ждёт» считается по всем кругам
+    # документа (возвращённая и поданная снова записка: шаг круга 1 закрыт, круг 2 ещё ждёт тот же вид задания).
+    waiting_by_document: dict[uuid.UUID, set[str]] = {}
+    for route in routes:
+        if route.document_id is not None and route.template not in (
+            ApprovalTemplate.QUOTE.value,
+            ApprovalTemplate.SIGNING.value,
+        ):
+            waiting_by_document.setdefault(route.document_id, set()).update(
+                kind_of(route, s) for s in steps_by_route.get(route.id, []) if s.status == "current"
+            )
+    memo_closed: dict[uuid.UUID, set[str]] = {}
+    for route in routes:
         steps = steps_by_route.get(route.id, [])
         waiting = {kind_of(route, s) for s in steps if s.status == "current"}
-        kinds = tuple(sorted({kind_of(route, s) for s in steps if s.status != "pending"} - waiting))
-        if not kinds:
-            continue
+        kinds = {kind_of(route, s) for s in steps if s.status != "pending"} - waiting
         if route.template in (ApprovalTemplate.QUOTE.value, ApprovalTemplate.SIGNING.value):
-            found.append(Closed("approval", route.id, kinds))
-        elif route.document_id is not None:  # записка: строка колокольчика ссылается на документ
-            found.append(Closed("document", route.document_id, kinds))
+            if kinds:
+                found.append(Closed("approval", route.id, tuple(sorted(kinds))))
+        elif route.document_id is not None:
+            memo_closed.setdefault(route.document_id, set()).update(kinds)
+    for document_id, kinds in memo_closed.items():
+        kinds -= waiting_by_document.get(document_id, set())
+        if kinds:
+            found.append(Closed("document", document_id, tuple(sorted(kinds))))
     for letter in await session.scalars(select(Letter).where(Letter.status != LetterStatus.AWAITING_RESOLUTION.value)):
         found.append(Closed("letter", letter.id, ("resolve_letter",)))
     for document in await session.scalars(select(Document).where(Document.kind == "letter_out")):

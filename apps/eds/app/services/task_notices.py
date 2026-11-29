@@ -10,8 +10,9 @@
 * автору возвращённый документ — `rework_document` (только колокольчик, решение за автором);
 * входящее письмо без резолюции — адресату (`resolve_letter`), при регистрации и при каждой повторной подаче
   возвращённого письма (ключ с номером подачи).
-Тот, кто сам запустил шаг, о нём не уведомляется; автор не получает шаг по своему документу, если есть другой
-держатель права (как `access.step_open_to`).
+Получатели шага — как у `access.step_open_to`: автор не получает шаг по своему документу, если шаг назван на него
+или есть другой держатель права; тот, кто запустил шаг или решил предыдущий, получает шаг, который его (задача
+видна в «Задачах» — значит, и в колокольчике).
 """
 
 from rt_bus.sqlalchemy import AsyncBus
@@ -36,18 +37,17 @@ async def _holders(session: AsyncSession, permission: str) -> list[int]:
     return [int(i) for i in found.scalars()]
 
 
-async def _step_recipients(
-    session: AsyncSession, step: ApprovalStep, document: Document | None, actor_id: int | None
-) -> list[int]:
-    """Кому шаг «мой»: названный сотрудник или любой держатель права; без автора (если есть другой держатель) и без
-    того, кто запустил шаг."""
+async def _step_recipients(session: AsyncSession, step: ApprovalStep, document: Document | None) -> list[int]:
+    """Кому шаг «мой»: тот же состав, что у `access.step_open_to` (строка «Задач»), чтобы колокольчик и очередь не
+    расходились. Автор документа не получает шаг по своему документу: шаг на него названо — никогда, «любой с правом»
+    — если есть другой держатель. Тот, кто сам запустил шаг или решил предыдущий, получает его, если шаг его."""
+    author = document.author_crm_user_id if document is not None else None
     if step.assignee_crm_user_id is not None:
-        people = [step.assignee_crm_user_id]
-    else:
-        people = await _holders(session, step.assignee_permission or "")
-        if document is not None and document.author_crm_user_id in people and len(people) > 1:
-            people.remove(document.author_crm_user_id)
-    return [uid for uid in people if uid != actor_id]
+        return [step.assignee_crm_user_id] if step.assignee_crm_user_id != author else []
+    people = await _holders(session, step.assignee_permission or "")
+    if author in people and len(people) > 1:
+        people.remove(author)
+    return people
 
 
 def kind_of(route: ApprovalRoute, step: ApprovalStep) -> str:
@@ -69,9 +69,7 @@ async def step_arrived(
 ) -> None:
     """Шаг маршрута стал текущим: сигнал тем, кто его решает. Вызывается при открытии круга и при переходе к шагу."""
     kind = kind_of(route, step)
-    # Виза ждёт держателя права, даже если круг открыл он сам («На подпись» у бухгалтера): задание его.
-    own_visa = kind == "visa_commercial" and step.index == 1
-    recipients = await _step_recipients(session, step, document, None if own_visa else actor_id)
+    recipients = await _step_recipients(session, step, document)
     key = f"approval:{route.id}:s{step.index}:{kind}"
     if route.template == ApprovalTemplate.QUOTE.value:
         number = route.quote_number or str(route.id)
@@ -175,7 +173,11 @@ async def returned_to_author(
 async def letter_decided(session: AsyncSession, bus: AsyncBus, letter: Letter, *, actor_id: int | None) -> None:
     """Письмо получило резолюцию, возвращено или отклонено (КОЛОКОЛ-1): «Наложите резолюцию» у адресата снимается."""
     await document_notices.resolve(
-        session, bus, reason="done", actor_id=actor_id, notice_keys=[f"letter:{letter.id}:resolve_letter"]
+        session,
+        bus,
+        reason="done",
+        actor_id=actor_id,
+        notice_keys=[f"letter:{letter.id}:resolve_letter", f"letter:{letter.id}:returned"],
     )
 
 

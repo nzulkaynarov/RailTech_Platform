@@ -107,9 +107,12 @@ async def resolve_in(
         for key in notice_keys
     ]
     if object_kind is not None and object_id is not None:
+        # Только строки без ключа (созданные до события): у строки с ключом свой путь — по ключу;
+        # иначе сверка закрыла бы задание следующего круга (записка вернулась и подана снова).
         by_object = [
             StaffNotification.object_kind == object_kind,
             StaffNotification.object_id == object_id,
+            StaffNotification.notice_key.is_(None),
         ]
         if kinds:
             by_object.append(StaffNotification.kind.in_([f"eds.{k}"[:40] for k in kinds]))

@@ -15,9 +15,13 @@ from app.services import notice_reconcile
 from tests.domain import Person, deliver_erp, outbox
 from tests.helpers import EVENTS
 from tests.test_commercial_signing import _grant_director, _open_ids, _request
-from tests.test_documents import decide
+from tests.test_documents import create, decide, submit
 from tests.test_ed6_signer import DIRECTOR, REGISTRAR
 from tests.test_gl0_signing import handed_by_manager
+from tests.test_letter_instructions import BANK, DUE
+from tests.test_letter_instructions import act as instruction_act
+from tests.test_letter_instructions import register as register_office
+from tests.test_letter_instructions import resolve as office_resolve
 from tests.test_letterhead_letters import PAIR, deliver_letterhead
 from tests.test_letters import RESOLUTION, act, register
 from tests.test_quotes import ready
@@ -116,7 +120,10 @@ async def test_resolution_resolves_the_resolve_letter_notice(
     letter = await register(client, staff["registrar"])
     assert await resolved(container) == []
     assert (await act(client, staff["director"], letter["id"], "resolution", RESOLUTION)).status_code == 200
-    assert keys_of(await resolved(container)) == [f"letter:{letter['id']}:resolve_letter"]
+    assert keys_of(await resolved(container)) == [
+        f"letter:{letter['id']}:resolve_letter",
+        f"letter:{letter['id']}:returned",
+    ]
 
 
 async def test_withdrawing_a_letter_from_signing_resolves_only_the_former_signers_task(
@@ -212,3 +219,51 @@ async def test_reconcile_publishes_only_on_apply(
         await session.commit()
     objects = [e["object"] for e in (await resolved(container))[before:] if "object" in e]
     assert {"kind": "letter", "id": letter["id"]} in objects
+
+
+async def test_office_resolution_resolves_the_resolve_letter_notice(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    """Основная масса входящих идёт путём делопроизводства: резолюция снимает «Наложите резолюцию» и там."""
+    letter = await register_office(client, staff["registrar"], BANK, addressee_crm_user_id=3)
+    assert await resolved(container) == []
+    done = await office_resolve(
+        client, staff["director"], letter["id"], kind="execute", text="Разобраться", responsible_crm_user_id=11, due=DUE
+    )
+    assert done.status_code == 200, done.text
+    assert f"letter:{letter['id']}:resolve_letter" in keys_of(await resolved(container))
+
+
+async def test_re_resolution_after_return_to_author_resolves_the_returned_row(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    letter = await register_office(client, staff["registrar"], BANK, addressee_crm_user_id=3)
+    first = await office_resolve(
+        client, staff["director"], letter["id"], kind="execute", text="Разобраться", responsible_crm_user_id=11, due=DUE
+    )
+    [instruction] = first.json()["instructions"]
+    returned = await instruction_act(client, staff["supplier"], instruction["id"], "return", {"reason": "Не моё"})
+    assert returned.status_code == 200, returned.text
+    # поручение, которого больше нет, у исполнителя не висит
+    assert f"instruction:{instruction['id']}:assigned" in keys_of(await resolved(container))
+    before = len(await resolved(container))
+
+    again = await office_resolve(
+        client, staff["director"], letter["id"], kind="execute", text="Бухгалтерии", responsible_crm_user_id=11, due=DUE
+    )
+    assert again.status_code == 200, again.text
+    assert f"letter:{letter['id']}:returned" in keys_of((await resolved(container))[before:])
+
+
+async def test_reconcile_keeps_the_memo_task_of_the_current_round_after_return_and_resubmit(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    doc = await create(client, staff["manager"])
+    first = (await submit(client, staff["manager"], doc["id"])).json()["approval_id"]
+    assert (await decide(client, staff["director"], first, "return", comment="Добавьте смету")).status_code == 200
+    assert (await submit(client, staff["manager"], doc["id"], {"text": "Смета приложена"})).status_code == 200
+
+    async with container.session_factory() as session:
+        closed = await notice_reconcile.collect(session)
+    # круг 1 закрыт возвратом, но approve_memo круга 2 ждёт директора: строку «Согласуйте» по объекту не снимаем
+    assert not any(c.object_id.hex == doc["id"].replace("-", "") and "approve_memo" in c.kinds for c in closed)
