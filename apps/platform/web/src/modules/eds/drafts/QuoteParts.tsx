@@ -197,7 +197,9 @@ export function InternalBlock({ quote }: { quote: QuoteApprovalCard }) {
             },
             {
               label: t("card.internal.minMargin"),
-              value: internal.min_margin_pct ? `${internal.min_margin_pct} %` : null,
+              value: internal.min_margin_pct
+                ? `${percentText(internal.min_margin_pct, i18n.language, 2)} %`
+                : null,
             },
             { label: t("card.internal.paymentTerms"), value: internal.payment_terms },
             {

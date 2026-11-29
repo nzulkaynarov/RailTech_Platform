@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { QuoteChecklistLine } from "../../../shared/api/generated/model";
-import { channelStates, defaultChannels, lateWarning, redBlockers } from "./model";
+import { channelStates, checklistItems, defaultChannels, lateWarning, redBlockers } from "./model";
 
 function line(
   code: QuoteChecklistLine["code"],
@@ -51,5 +51,16 @@ describe("каналы отправки клиенту", () => {
     const states = channelStates(null);
     expect(states.every((s) => s.available && s.reason === null)).toBe(true);
     expect(defaultChannels(states)).toEqual(["telegram", "cabinet", "email"]);
+  });
+});
+
+describe("числа в строке маржи чек-листа", () => {
+  const margin = { ...line("margin", false), value: "14.96 % < 15 %" };
+  const t = (key: string) => (key === "form.checklist.margin" ? "Маржа" : key);
+  const date = (value: string) => value;
+
+  it("запятая в ru, точка в en", () => {
+    expect(checklistItems([margin], t, date, "ru")[0]?.label).toBe("Маржа · 14,96 % < 15 %");
+    expect(checklistItems([margin], t, date, "en")[0]?.label).toBe("Маржа · 14.96 % < 15 %");
   });
 });
