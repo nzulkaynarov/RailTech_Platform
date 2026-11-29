@@ -113,8 +113,8 @@ for (const width of WIDTHS) {
       await loginAndWait(page, "admin@demo.example");
       await spaGoto(page, "/admin/org?view=list");
       await page.getByRole("link", { name: "Открыть карточку: Демо Менеджеров" }).click();
-      const panel: Locator = page.locator("#pf-context-panel, .pf-crm-sheet").last();
-      await expect(panel.getByRole("heading", { level: 3, name: "Демо Менеджеров" })).toBeVisible();
+      const panel: Locator = page.getByTestId("cap-page");
+      await expect(panel.getByRole("heading", { level: 1, name: "Демо Менеджеров" })).toBeVisible();
 
       await panel.getByRole("checkbox", { name: /^Снабженец/ }).check();
       await panel.getByRole("button", { name: "Сохранить роли" }).click();

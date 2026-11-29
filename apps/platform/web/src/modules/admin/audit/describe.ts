@@ -44,8 +44,7 @@ export function entityText(
 export function entityHref(entry: AuditEntry): string | null {
   const id = entry.entity_id;
   if (!id) return null;
-  if (entry.entity_type === "user")
-    return `/admin/org?employee=${encodeURIComponent(id)}&panel=open`;
+  if (entry.entity_type === "user") return `/admin/org/${encodeURIComponent(id)}`;
   if (entry.entity_type === "platform_role") {
     return `/admin/roles?role=${encodeURIComponent(id)}&panel=open&tab=role`;
   }

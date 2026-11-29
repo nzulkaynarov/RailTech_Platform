@@ -9,7 +9,19 @@ import {
 } from "../../shared/api/generated/platform-bff";
 import { useCrumbTitle } from "../../shared/lib/crumbTitle";
 import { useDocumentTitle } from "../../shared/lib/useDocumentTitle";
+import { canEdit as canEditSection } from "../../app/access";
+import { useAuth } from "../../app/auth/useAuth";
+import { anyErpPending } from "../../entities/employee/status";
+import { isSystemAdmin } from "../../entities/role/roles";
 import { EmployeeStatusTag } from "../../modules/admin/org/EmployeeCells";
+import {
+  EmployeeAccount,
+  EmployeeContacts,
+  EmployeeDeputyEdit,
+  EmployeeRoles,
+} from "../../modules/admin/org/EmployeeCard";
+import { EmptyState } from "../../shared/ui/EmptyState";
+import { StatusTag } from "../../shared/ui/StatusTag";
 import { PersonAvatar } from "../../shared/ui/EntityCell";
 import { PageFrame } from "../../shared/ui/PageFrame";
 import { CapabilityRows } from "./CapabilityRows";
@@ -26,19 +38,39 @@ const openTable = () => {
 
 /**
  * Страница человека (ДОСТ-1п): слева таблица возможностей по областям с раскрытием в действия, справа «Отвечает за»,
- * «Подписывает», «Замещение»; сверху короткий итог словами. Только чтение; роли выдаются в карточке сотрудника.
+ * «Подписывает», «Замещение»; сверху короткий итог словами. Единая карточка человека (СОТР-3): контакты, роли, замещение и действия над учётной записью — здесь же, у администратора.
  */
 export function EmployeeCapabilitiesPage({ id }: { id: string }) {
-  const { t, i18n } = useTranslation("capabilities");
+  const { t, i18n } = useTranslation(["capabilities", "modules"]);
+  const { me } = useAuth();
+  const canEdit = canEditSection(me, "admin");
   const query = useGetEmployeeCapabilities(id);
-  const staff = useListEmployees();
+  const staff = useListEmployees(undefined, {
+    query: {
+      // Доступ в ERP выдаёт очередь: пока он «выдаётся», перечитываем — итог приходит без перезагрузки.
+      refetchInterval: (q) => (anyErpPending(q.state.data?.items) ? 3000 : false),
+    },
+  });
   const employee = staff.data?.items.find((item) => item.id === id);
+  const otherActiveAdmins = (staff.data?.items ?? []).filter(
+    (e) => e.id !== id && e.status !== "disabled" && e.roles.some(isSystemAdmin),
+  ).length;
+  const editing = Boolean(employee) && canEdit && employee?.status !== "disabled";
   const name = query.data?.employee.name ?? employee?.name ?? "";
   useDocumentTitle(name || t("card.heading"));
   useCrumbTitle(name || null);
 
   let body;
-  if (query.isPending) body = <Skeleton active paragraph={{ rows: 8 }} />;
+  if (staff.isSuccess && !employee)
+    body = (
+      <EmptyState
+        level={3}
+        compact
+        title={t("modules:admin.org.cardError.title")}
+        text={t("modules:admin.org.cardError.text")}
+      />
+    );
+  else if (query.isPending) body = <Skeleton active paragraph={{ rows: 8 }} />;
   else if (query.isError) {
     body = (
       <Alert
@@ -72,6 +104,20 @@ export function EmployeeCapabilitiesPage({ id }: { id: string }) {
             </p>
           </section>
           <div className="pf-cap-side">
+            {employee ? (
+              <div className="pf-cap-box pf-panel-stack">
+                <EmployeeContacts employee={employee} canEdit={canEdit} />
+              </div>
+            ) : null}
+            {employee && editing ? (
+              <div className="pf-cap-box">
+                <EmployeeRoles
+                  employee={employee}
+                  selfId={me.id}
+                  otherActiveAdmins={otherActiveAdmins}
+                />
+              </div>
+            ) : null}
             <div className="pf-cap-box">
               <ZonesBlock
                 title={t("card.responsibleTitle")}
@@ -87,12 +133,26 @@ export function EmployeeCapabilitiesPage({ id }: { id: string }) {
               />
             </div>
             <div className="pf-cap-box">
-              <DeputyBlock
-                title={t("card.deputyTitle")}
-                deputy={data.deputy}
-                noneText={t("card.deputyNone")}
-              />
+              {employee && editing ? (
+                <EmployeeDeputyEdit employee={employee} selfId={me.id} />
+              ) : (
+                <DeputyBlock
+                  title={t("card.deputyTitle")}
+                  deputy={data.deputy}
+                  noneText={t("card.deputyNone")}
+                />
+              )}
             </div>
+            {employee && canEdit ? (
+              <div className="pf-cap-box pf-panel-stack">
+                <EmployeeAccount
+                  employee={employee}
+                  selfId={me.id}
+                  canEdit={canEdit}
+                  otherActiveAdmins={otherActiveAdmins}
+                />
+              </div>
+            ) : null}
           </div>
         </div>
       </>
@@ -116,7 +176,9 @@ export function EmployeeCapabilitiesPage({ id }: { id: string }) {
             ) : null}
           </div>
           {employee ? <EmployeeStatusTag status={employee.status} /> : null}
-          <Link to={`/admin/org?employee=${id}&panel=open`}>{t("card.changeRoles")}</Link>
+          {employee?.is_service ? (
+            <StatusTag tone="default">{t("modules:admin.org.service.tag")}</StatusTag>
+          ) : null}
         </header>
         {body}
       </div>

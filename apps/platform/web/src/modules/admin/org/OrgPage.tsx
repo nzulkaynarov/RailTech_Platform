@@ -1,13 +1,12 @@
-import { Button, Input, Segmented, Select, Skeleton } from "antd";
+import { Button, Input, Segmented, Select } from "antd";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate, useSearchParams } from "react-router";
+import { Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { canEdit } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import { PanelPortal } from "../../../app/shell/PanelSlot";
 import { anyErpPending, EMPLOYEE_STATUSES } from "../../../entities/employee/status";
-import { isSystemAdmin } from "../../../entities/role/roles";
 import { CapabilityMatrixView } from "../../../features/capabilities/CapabilityMatrixView";
 import { InviteEmployeeForm } from "../../../features/invite-employee/InviteEmployeeForm";
 import type { EmployeeStatus } from "../../../shared/api/generated/model";
@@ -17,7 +16,6 @@ import { useDocumentTitle } from "../../../shared/lib/useDocumentTitle";
 import { EmptyState } from "../../../shared/ui/EmptyState";
 import { PageHeader } from "../../../shared/ui/PageHeader";
 import { useViewport } from "../../../app/shell/useViewport";
-import { EmployeeCard } from "./EmployeeCard";
 import { EmployeeList } from "./EmployeeList";
 
 import "./org.css";
@@ -29,10 +27,9 @@ const PATH = "/admin/org";
 const TABLE_MIN_WIDTH = 700;
 
 /**
- * Admin · Оргструктура (SPEC-v3 §7.6): сотрудники списком, карточка и приглашение — в боковом окне без перехода
- * (`?employee=<id>`, `?invite=open`). Выдача ролей — ADMIN; DIRECTOR видит список и карточки только для чтения.
+ * Admin · Оргструктура (SPEC-v3 §7.6): сотрудники списком, имя — ссылка на страницу человека (`/admin/org/<id>`), приглашение — в боковом окне (`?invite=open`). Выдача ролей — ADMIN; DIRECTOR видит список и карточки только для чтения.
  */
-export function OrgPage({ objectId }: { objectId?: string }) {
+export function OrgPage() {
   const { t } = useTranslation(["modules", "shell", "capabilities"]);
   const { me } = useAuth();
   const navigate = useNavigate();
@@ -56,9 +53,9 @@ export function OrgPage({ objectId }: { objectId?: string }) {
   });
   const items = useMemo(() => list.data?.items ?? [], [list.data]);
 
-  const selectedId = objectId ?? params.get("employee");
+  // Старые адреса `?employee=<id>` ведут на страницу человека (СОТР-3: одна карточка, один клик).
+  const legacyId = params.get("employee");
   const inviting = editable && params.get("invite") === "open";
-  const selected = items.find((employee) => employee.id === selectedId);
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase();
@@ -87,18 +84,15 @@ export function OrgPage({ objectId }: { objectId?: string }) {
     if (view === "matrix") next.set("view", "matrix");
     return `${PATH}?${next.toString()}`;
   };
-  const employeeHref = (id: string) => keep(new URLSearchParams({ employee: id, panel: "open" }));
+  const employeeHref = (id: string) => `${PATH}/${encodeURIComponent(id)}`;
   const inviteHref = keep(new URLSearchParams({ invite: "open", panel: "open" }));
   const openCard = (id: string) => {
     void navigate(employeeHref(id));
   };
+  if (legacyId) return <Navigate to={employeeHref(legacyId)} replace />;
   const closeCard = () => {
     void navigate(`${PATH}?panel=${wide ? "open" : "closed"}`, { replace: true });
   };
-
-  const otherActiveAdmins = (id: string) =>
-    items.filter((e) => e.id !== id && e.status !== "disabled" && e.roles.some(isSystemAdmin))
-      .length;
 
   const error = list.isError ? (
     <EmptyState
@@ -163,27 +157,6 @@ export function OrgPage({ objectId }: { objectId?: string }) {
         />
       </div>
     );
-  } else if (selectedId) {
-    if (list.isPending) panel = <Skeleton active paragraph={{ rows: 5 }} />;
-    else if (selected)
-      panel = (
-        <EmployeeCard
-          key={selected.id}
-          employee={selected}
-          selfId={me.id}
-          canEdit={editable}
-          otherActiveAdmins={otherActiveAdmins(selected.id)}
-        />
-      );
-    else if (!list.isError)
-      panel = (
-        <EmptyState
-          level={3}
-          compact
-          title={t("modules:admin.org.cardError.title")}
-          text={t("modules:admin.org.cardError.text")}
-        />
-      );
   }
 
   return (
@@ -210,14 +183,12 @@ export function OrgPage({ objectId }: { objectId?: string }) {
           </div>
         }
       />
-      {view === "matrix" ? (
-        <CapabilityMatrixView hrefOf={employeeHref} selectedId={selected?.id ?? null} />
-      ) : null}
+      {view === "matrix" ? <CapabilityMatrixView hrefOf={employeeHref} selectedId={null} /> : null}
       {view === "list" ? (
         <div ref={blockRef}>
           <EmployeeList
             items={filtered}
-            selectedId={selected?.id ?? null}
+            selectedId={null}
             hrefOf={employeeHref}
             compact={compact}
             loading={list.isPending}

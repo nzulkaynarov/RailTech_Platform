@@ -14,6 +14,7 @@ import { routesFor, visibleModules } from "./support/rbac";
 // Admin · Оргструктура на MSW (PLT-15): выдача ролей, «последний админ», приглашение, чтение для директора, axe, скриншоты.
 const WIDTHS = [1440, 1280, 390] as const;
 const PANEL = "#pf-context-panel";
+const PERSON = '[data-testid="cap-page"]';
 
 async function expectNoViolations(page: Page, context: string): Promise<void> {
   await waitForMotionEnd(page);
@@ -32,9 +33,16 @@ async function openOrg(page: Page): Promise<void> {
   await expect(page.getByRole("link", { name: "Открыть карточку: Демо Менеджеров" })).toBeVisible();
 }
 
+async function backToList(page: Page): Promise<void> {
+  await page.getByRole("link", { name: /Все сотрудники/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Сотрудники" })).toBeVisible();
+}
+
 async function openCard(page: Page, name: string): Promise<void> {
+  // со страницы человека — через список: имя в списке — один клик до страницы
+  if (await page.locator(PERSON).count()) await backToList(page);
   await page.getByRole("link", { name: `Открыть карточку: ${name}` }).click();
-  await expect(page.locator(PANEL).getByRole("heading", { level: 3, name })).toBeVisible();
+  await expect(page.locator(PERSON).getByRole("heading", { level: 1, name })).toBeVisible();
 }
 
 /** Скриншот высокого окна: блок «Что произойдёт» под кнопкой лежит ниже первого экрана панели. */
@@ -62,7 +70,7 @@ test.describe("Оргструктура: выдача ролей", () => {
     await settledScreenshot(page, "org-list");
 
     await openCard(page, "Демо Менеджеров");
-    const panel = page.locator(PANEL);
+    const panel = page.locator(PERSON);
     await panel.getByRole("checkbox", { name: /^Менеджер(?!-)/ }).uncheck();
     await panel.getByRole("checkbox", { name: /^Снабженец/ }).check();
     // «Что произойдёт» строится из сгенерированной матрицы, а не из текста в коде
@@ -71,8 +79,9 @@ test.describe("Оргструктура: выдача ролей", () => {
 
     await panel.getByRole("button", { name: "Сохранить роли" }).click();
     await expect(page.getByText("Сохранено")).toBeVisible();
-    await expect(page.getByRole("row", { name: /Демо Менеджеров/ })).toContainText("Снабженец");
     await expect(panel.getByRole("button", { name: "Сохранить роли" })).toBeDisabled();
+    await backToList(page);
+    await expect(page.getByRole("row", { name: /Демо Менеджеров/ })).toContainText("Снабженец");
 
     // Следующий вход этого сотрудника: рейл и прямые адреса — по матрице для SUPPLY
     await signOut(page);
@@ -102,12 +111,13 @@ test.describe("Оргструктура: выдача ролей", () => {
     await loginAndWait(page, "admin@demo.example");
     await openOrg(page);
     await openCard(page, "Демо Бухгалтеров");
-    const panel = page.locator(PANEL);
+    const panel = page.locator(PERSON);
 
     await panel.getByRole("button", { name: "Отключить сотрудника" }).click();
     await tallScreenshot(page, "org-disable");
     await panel.getByRole("button", { name: "Отключить", exact: true }).click();
     await expect(panel.getByText("Сотрудник отключён и не может войти.")).toBeVisible();
+    await backToList(page);
     await expect(page.getByRole("row", { name: /Демо Бухгалтеров/ })).toContainText("Отключён");
 
     await signOut(page);
@@ -126,7 +136,7 @@ test.describe("Оргструктура: последний администра
   }) => {
     await loginAndWait(page, "admin@demo.example");
     await openOrg(page);
-    const panel = page.locator(PANEL);
+    const panel = page.locator(PERSON);
 
     // Пока есть второй администратор, роль снять можно
     await openCard(page, "Демо Универсалов");
@@ -180,7 +190,11 @@ test.describe("Оргструктура: приглашение", () => {
     await tallScreenshot(page, "org-invite");
     await panel.getByRole("button", { name: "Отправить приглашение" }).click();
 
-    await expect(panel.getByRole("heading", { level: 3, name: "Тест Приглашённый" })).toBeVisible();
+    // после приглашения — страница нового человека, список — по ссылке «Все сотрудники»
+    await expect(
+      page.locator(PERSON).getByRole("heading", { level: 1, name: "Тест Приглашённый" }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: /Все сотрудники/ }).click();
     const row = page.getByRole("row", { name: /Тест Приглашённый/ });
     await expect(row).toContainText("Приглашён");
     await expect(row).toContainText("Бухгалтер-кассир");
@@ -207,7 +221,9 @@ test.describe("Оргструктура: приглашение", () => {
     await panel.getByRole("button", { name: "Отправить приглашение" }).click();
     await expect(panel.getByRole("alert")).toContainText("письмо не отправлено");
     await panel.getByRole("button", { name: "Открыть карточку" }).click();
-    await expect(panel.getByRole("heading", { level: 3, name: "Дубль Почты" })).toBeVisible();
+    await expect(
+      page.locator(PERSON).getByRole("heading", { level: 1, name: "Дубль Почты" }),
+    ).toBeVisible();
   });
 });
 
@@ -219,7 +235,7 @@ test.describe("Оргструктура: директор", () => {
     await openOrg(page);
     await expect(page.getByRole("button", { name: "Пригласить сотрудника" })).toHaveCount(0);
     await openCard(page, "Демо Менеджеров");
-    const panel = page.locator(PANEL);
+    const panel = page.locator(PERSON);
     await expect(panel.getByRole("checkbox")).toHaveCount(0);
     await expect(panel.getByRole("button", { name: "Сохранить роли" })).toHaveCount(0);
     await settledScreenshot(page, "org-readonly");
@@ -278,7 +294,7 @@ test.describe("Оргструктура: axe и скриншоты", () => {
       })()`);
       await page.reload();
       await openCard(page, "Демо Менеджеров");
-      const panel = page.locator(PANEL);
+      const panel = page.locator(PERSON);
       await expect(panel.getByText("Доступ не выдан.")).toBeVisible();
       await expectNoViolations(page, `erp error ${String(width)}`);
       await settledScreenshot(page, "org-card-erp-error");
@@ -315,7 +331,7 @@ test.describe("Оргструктура: axe и скриншоты", () => {
       })()`);
       await page.reload();
       await openCard(page, "Демо Менеджеров");
-      const panel = page.locator(PANEL);
+      const panel = page.locator(PERSON);
       await expect(panel.getByText(/раздел не ответил/)).toBeVisible();
       await expect(panel).not.toContainText("erp_unavailable");
       await expect(panel).not.toContainText("erp_provision_user");
@@ -339,9 +355,9 @@ test.describe("Оргструктура: axe и скриншоты", () => {
       page.getByRole("link", { name: "Открыть карточку: Демо Менеджеров" }),
     ).toBeVisible();
 
-    await spaGoto(page, "/admin/org?employee=u-missing&panel=open");
+    await spaGoto(page, "/admin/org/u-missing");
     await expect(
-      page.locator(PANEL).getByRole("heading", { level: 3, name: "Сотрудник не найден" }),
+      page.locator(PERSON).getByRole("heading", { level: 3, name: "Сотрудник не найден" }),
     ).toBeVisible();
   });
 });

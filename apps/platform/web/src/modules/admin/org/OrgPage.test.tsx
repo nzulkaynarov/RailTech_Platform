@@ -57,6 +57,11 @@ async function panelEl(): Promise<HTMLElement> {
   });
 }
 
+/** Страница человека (СОТР-3) — единая карточка вместо бокового окна. */
+async function pageEl(): Promise<HTMLElement> {
+  return screen.findByTestId("cap-page");
+}
+
 describe("Admin · Оргструктура (экран целиком на MSW)", () => {
   it("админ видит всех сотрудников; пока никто не выбран, в боковом окне — подсказка", async () => {
     signIn("admin@demo.example");
@@ -79,18 +84,15 @@ describe("Admin · Оргструктура (экран целиком на MSW)
     signIn("admin@demo.example");
     const items = readEmployees();
     writeEmployees(items.map((e) => (e.id === "u-demo-supply" ? { ...e, is_service: true } : e)));
-    renderAt("/admin/org?panel=open&employee=u-demo-supply");
+    renderAt("/admin/org/u-demo-supply");
 
-    const row = await screen.findByRole("row", { name: /Демо Снабженцев/ });
-    expect(within(row).getByText("Служебная")).toBeVisible();
-    expect(screen.getByText("Сотрудников: 9")).toBeVisible();
-    const box = await within(await panelEl()).findByRole("checkbox", {
+    const box = await within(await pageEl()).findByRole("checkbox", {
       name: /Служебная учётная запись/,
     });
     expect(box).toBeChecked();
     fireEvent.click(box);
     await waitFor(() => {
-      expect(screen.getByText("Сотрудников: 10")).toBeVisible();
+      expect(readEmployees().find((e) => e.id === "u-demo-supply")?.is_service).toBeFalsy();
     });
   });
 
@@ -135,9 +137,9 @@ describe("Admin · Оргструктура (экран целиком на MSW)
         e.id === "u-demo-manager" ? { ...e, erp_sync: "error" as const } : e,
       ),
     );
-    renderAt("/admin/org?employee=u-demo-manager&panel=open");
+    renderAt("/admin/org/u-demo-manager");
 
-    const panel = await panelEl();
+    const panel = await pageEl();
     expect(await within(panel).findByText("Доступ не выдан.")).toBeVisible();
     fireEvent.click(within(panel).getByRole("button", { name: "Повторить" }));
 
@@ -166,9 +168,9 @@ describe("Admin · Оргструктура (экран целиком на MSW)
             : e,
         ),
       );
-      renderAt("/admin/org?employee=u-demo-manager&panel=open");
+      renderAt("/admin/org/u-demo-manager");
 
-      const panel = await panelEl();
+      const panel = await pageEl();
       expect(await within(panel).findByText(new RegExp(phrase))).toBeVisible();
       expect(panel.textContent).not.toContain("erp_provision_user");
       expect(panel.textContent).not.toContain("erp_unavailable");
@@ -190,37 +192,36 @@ describe("Admin · Оргструктура (экран целиком на MSW)
     expect(within(row).queryByText("Доступ не выдан")).toBeNull();
   });
 
-  it("карточка открывается из адреса и по клику на имя", async () => {
+  it("страница человека открывается из адреса и одним кликом по имени в списке", async () => {
     signIn("admin@demo.example");
     const { router } = renderAt("/admin/org");
 
     fireEvent.click(await screen.findByRole("link", { name: "Открыть карточку: Демо Менеджеров" }));
 
     expect(
-      await within(await panelEl()).findByRole("heading", { level: 3, name: "Демо Менеджеров" }),
+      await within(await pageEl()).findByRole("heading", { level: 1, name: "Демо Менеджеров" }),
     ).toBeVisible();
-    expect(router.state.location.search).toContain("employee=u-demo-manager");
-    expect(router.state.location.search).toContain("panel=open");
+    expect(router.state.location.pathname).toBe("/admin/org/u-demo-manager");
     expect(
-      await within(await panelEl()).findByRole("checkbox", { name: /^Менеджер(?!-)/ }),
+      await within(await pageEl()).findByRole("checkbox", { name: /^Менеджер(?!-)/ }),
     ).toBeChecked();
   });
 
   it("выдача роли: список и сохранённые роли меняются, при следующем входе — модули по матрице", async () => {
     signIn("admin@demo.example");
-    renderAt("/admin/org?employee=u-demo-manager&panel=open");
-    await within(await panelEl()).findByRole("heading", { level: 3, name: "Демо Менеджеров" });
+    renderAt("/admin/org/u-demo-manager");
+    await within(await pageEl()).findByRole("heading", { level: 1, name: "Демо Менеджеров" });
 
     fireEvent.click(
-      await within(await panelEl()).findByRole("checkbox", { name: /^Менеджер(?!-)/ }),
+      await within(await pageEl()).findByRole("checkbox", { name: /^Менеджер(?!-)/ }),
     );
-    fireEvent.click(within(await panelEl()).getByRole("checkbox", { name: /^Директор/ }));
-    fireEvent.click(within(await panelEl()).getByRole("button", { name: "Сохранить роли" }));
+    fireEvent.click(within(await pageEl()).getByRole("checkbox", { name: /^Директор/ }));
+    fireEvent.click(within(await pageEl()).getByRole("button", { name: "Сохранить роли" }));
 
     await waitFor(() => {
-      expect(
-        within(screen.getByRole("row", { name: /Демо Менеджеров/ })).getByText("Директор"),
-      ).toBeVisible();
+      expect(readEmployees().find((e) => e.id === "u-demo-manager")?.role_ids).toEqual([
+        ROLE_ID.DIRECTOR,
+      ]);
     });
     expect(readEmployees().find((e) => e.id === "u-demo-manager")?.role_ids).toEqual([
       ROLE_ID.DIRECTOR,
@@ -236,34 +237,30 @@ describe("Admin · Оргструктура (экран целиком на MSW)
 
   it("включённый после отключения, с ещё временным паролем, снова «Приглашён»", async () => {
     signIn("admin@demo.example");
-    renderAt("/admin/org?employee=u-demo-new&panel=open");
-    const side = await panelEl();
-    await within(side).findByRole("heading", { level: 3, name: "Демо Новичков" });
+    renderAt("/admin/org/u-demo-new");
+    const side = await pageEl();
+    await within(side).findByRole("heading", { level: 1, name: "Демо Новичков" });
 
     fireEvent.click(within(side).getByRole("button", { name: "Отключить сотрудника" }));
     fireEvent.click(within(side).getByRole("button", { name: "Отключить" }));
     await within(side).findByText(/Сотрудник отключён и не может войти/);
-    expect(
-      within(screen.getByRole("row", { name: /Демо Новичков/ })).getByText("Отключён"),
-    ).toBeVisible();
+    expect(within(side).getAllByText("Отключён").length).toBeGreaterThan(0);
 
     fireEvent.click(within(side).getByRole("button", { name: "Включить сотрудника" }));
     fireEvent.click(within(side).getByRole("button", { name: "Включить" }));
     await waitFor(() => {
-      expect(
-        within(screen.getByRole("row", { name: /Демо Новичков/ })).getByText("Приглашён"),
-      ).toBeVisible();
+      expect(readEmployees().find((e) => e.id === "u-demo-new")?.status).toBe("invited");
     });
   });
 
   it("директор читает, но не меняет: ни приглашения, ни флажков", async () => {
     signIn("director@demo.example");
-    renderAt("/admin/org?employee=u-demo-manager&panel=open");
+    renderAt("/admin/org/u-demo-manager");
 
-    await within(await panelEl()).findByRole("heading", { level: 3, name: "Демо Менеджеров" });
+    await within(await pageEl()).findByRole("heading", { level: 1, name: "Демо Менеджеров" });
     expect(screen.queryByRole("button", { name: "Пригласить сотрудника" })).toBeNull();
-    expect(within(await panelEl()).queryAllByRole("checkbox")).toHaveLength(0);
-    expect(within(await panelEl()).queryByRole("button", { name: "Сохранить роли" })).toBeNull();
+    expect(within(await pageEl()).queryAllByRole("checkbox")).toHaveLength(0);
+    expect(within(await pageEl()).queryByRole("button", { name: "Сохранить роли" })).toBeNull();
   });
 
   it("сотрудник без раздела Admin видит «Нет доступа»", async () => {
@@ -296,11 +293,11 @@ describe("Admin · Оргструктура (экран целиком на MSW)
     expect(await screen.findByText("Сотрудников: 10")).toBeVisible();
   });
 
-  it("неизвестный сотрудник в адресе — «Сотрудник не найден» в боковом окне", async () => {
+  it("неизвестный сотрудник в адресе — «Сотрудник не найден»", async () => {
     signIn("admin@demo.example");
-    renderAt("/admin/org?employee=u-missing&panel=open");
+    renderAt("/admin/org/u-missing");
 
-    expect(await within(await panelEl()).findByText("Сотрудник не найден")).toBeVisible();
+    expect(await screen.findByText("Сотрудник не найден")).toBeVisible();
   });
 
   it("список не загрузился — слова и «Повторить»", async () => {

@@ -1,7 +1,6 @@
 import { Alert } from "antd";
 import { useTranslation } from "react-i18next";
 
-import { CapabilityCard } from "../../../features/capabilities/CapabilityCard";
 import { AssignRoleForm } from "../../../features/assign-role/AssignRoleForm";
 import { EmployeeDeputy } from "../../../features/assign-deputy/EmployeeDeputy";
 import { ServiceAccountToggle } from "../../../features/assign-role/ServiceAccountToggle";
@@ -13,10 +12,7 @@ import { ResendInvite } from "../../../features/invite-employee/ResendInvite";
 import { erpAttention, erpSyncReason } from "../../../entities/employee/status";
 import type { Employee } from "../../../shared/api/generated/model";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
-import { EmployeeStatusTag, RoleTags, TelegramText } from "./EmployeeCells";
-import { useFormat } from "../../../shared/lib/useFormat";
-import { PersonAvatar } from "../../../shared/ui/EntityCell";
-import { StatusTag } from "../../../shared/ui/StatusTag";
+import { TelegramText } from "./EmployeeCells";
 
 export interface EmployeeCardProps {
   employee: Employee;
@@ -28,57 +24,25 @@ export interface EmployeeCardProps {
   otherActiveAdmins: number;
 }
 
-/** Карточка сотрудника в боковом окне: реквизиты, выдача ролей одной кнопкой, отключение (SPEC-v3 §7.6). */
-export function EmployeeCard({ employee, selfId, canEdit, otherActiveAdmins }: EmployeeCardProps) {
+/** Контакты и состояние доступа в ERP — часть единой страницы человека (СОТР-3). */
+export function EmployeeContacts({
+  employee,
+  canEdit,
+}: Pick<EmployeeCardProps, "employee" | "canEdit">) {
   const { t } = useTranslation("modules");
-  const format = useFormat();
   const attention = erpAttention(employee);
   const erpReason = erpSyncReason(employee.erp_sync_error);
-  const disabled = employee.status === "disabled";
   return (
-    <div className="pf-panel-stack">
-      <div className="pf-org-person">
-        <PersonAvatar name={employee.name} size={40} />
-        <div style={{ minWidth: 0 }}>
-          <h3 style={{ margin: 0, fontSize: 16, lineHeight: "24px", fontWeight: 600 }}>
-            {employee.name}
-          </h3>
-          <EmployeeStatusTag status={employee.status} />
-          {employee.is_service ? (
-            <>
-              {" "}
-              <StatusTag tone="default">{t("admin.org.service.tag")}</StatusTag>
-            </>
-          ) : null}
-        </div>
-      </div>
+    <>
       <DefinitionList
         items={[
           { label: t("admin.org.card.email"), value: employee.email },
-          { label: t("admin.org.card.position"), value: employee.position },
-          ...(canEdit && !disabled
-            ? []
-            : [{ label: t("admin.org.card.roles"), value: <RoleTags roles={employee.roles} /> }]),
           {
             label: t("admin.org.card.telegram"),
             value: <TelegramText state={employee.telegram} />,
           },
-          // Форма «Замещение» ниже есть только у администратора и у действующего сотрудника: остальным — строка
-          ...(employee.deputy && !(canEdit && !disabled)
-            ? [
-                {
-                  label: t("admin.org.deputy.title"),
-                  value: t("admin.org.deputy.line", {
-                    name: employee.deputy.name,
-                    from: format.date(employee.deputy.date_from, "date"),
-                    to: format.date(employee.deputy.date_to, "date"),
-                  }),
-                },
-              ]
-            : []),
         ]}
       />
-      <CapabilityCard employeeId={employee.id} />
       {attention === "pending" ? (
         <Alert type="info" showIcon message={t("admin.org.card.erpPending")} />
       ) : null}
@@ -94,36 +58,59 @@ export function EmployeeCard({ employee, selfId, canEdit, otherActiveAdmins }: E
           action={canEdit ? <RetryErpSync employee={employee} /> : undefined}
         />
       ) : null}
-      {!canEdit ? null : disabled ? (
-        <>
-          <Alert type="info" showIcon message={t("admin.org.card.disabledNote")} />
-          <DisableEmployee
-            employee={employee}
-            selfId={selfId}
-            otherActiveAdmins={otherActiveAdmins}
-          />
-        </>
-      ) : (
-        <>
-          <div id={`pf-roles-${employee.id}`} tabIndex={-1}>
-            <AssignRoleForm
-              employee={employee}
-              selfId={selfId}
-              otherActiveAdmins={otherActiveAdmins}
-            />
-          </div>
-          <ServiceAccountToggle employee={employee} />
-          <EmployeeDeputy employee={employee} selfId={selfId} />
-          {employee.status === "invited" ? <ResendInvite employee={employee} /> : null}
-          <ResetPassword employee={employee} selfId={selfId} />
-          <ResetSecondFactor employee={employee} selfId={selfId} />
-          <DisableEmployee
-            employee={employee}
-            selfId={selfId}
-            otherActiveAdmins={otherActiveAdmins}
-          />
-        </>
-      )}
+    </>
+  );
+}
+
+/** Выдача ролей одной кнопкой (только администратору и только действующему сотруднику). */
+export function EmployeeRoles({
+  employee,
+  selfId,
+  otherActiveAdmins,
+}: Omit<EmployeeCardProps, "canEdit">) {
+  return (
+    <div id={`pf-roles-${employee.id}`} tabIndex={-1}>
+      <AssignRoleForm employee={employee} selfId={selfId} otherActiveAdmins={otherActiveAdmins} />
     </div>
+  );
+}
+
+/** Замещение — форма администратору, остальным строка; рядом с «Отвечает за» и «Подписывает». */
+export function EmployeeDeputyEdit({
+  employee,
+  selfId,
+}: Pick<EmployeeCardProps, "employee" | "selfId">) {
+  return <EmployeeDeputy employee={employee} selfId={selfId} />;
+}
+
+/** Действия над учётной записью: служебная, повторное приглашение, пароль, второй фактор, отключение. */
+export function EmployeeAccount({
+  employee,
+  selfId,
+  canEdit,
+  otherActiveAdmins,
+}: EmployeeCardProps) {
+  const { t } = useTranslation("modules");
+  if (!canEdit) return null;
+  if (employee.status === "disabled") {
+    return (
+      <>
+        <Alert type="info" showIcon message={t("admin.org.card.disabledNote")} />
+        <DisableEmployee
+          employee={employee}
+          selfId={selfId}
+          otherActiveAdmins={otherActiveAdmins}
+        />
+      </>
+    );
+  }
+  return (
+    <>
+      <ServiceAccountToggle employee={employee} />
+      {employee.status === "invited" ? <ResendInvite employee={employee} /> : null}
+      <ResetPassword employee={employee} selfId={selfId} />
+      <ResetSecondFactor employee={employee} selfId={selfId} />
+      <DisableEmployee employee={employee} selfId={selfId} otherActiveAdmins={otherActiveAdmins} />
+    </>
   );
 }

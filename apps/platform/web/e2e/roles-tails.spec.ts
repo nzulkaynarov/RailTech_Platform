@@ -9,6 +9,7 @@ import { chooseOption } from "./support/fields";
 // во вкладке «Сотрудники» ведёт в карточку для чтения. axe и скриншоты на 1440 и 390 px.
 const WIDTHS = [1440, 390] as const;
 const PANEL = "#pf-context-panel";
+const PERSON = '[data-testid="cap-page"]';
 
 async function expectNoViolations(page: Page, context: string): Promise<void> {
   await waitForMotionEnd(page);
@@ -45,9 +46,9 @@ test.describe("Роли: хвосты QA (R3-D-1, R3-D-3, R3-D-4)", () => {
     }) => {
       await resize(page, width);
       await loginAndWait(page, "admin@demo.example");
-      await spaGoto(page, "/admin/org?employee=u-demo-manager&panel=open");
-      const panel = page.locator(PANEL);
-      await expect(panel.getByRole("heading", { level: 3, name: "Демо Менеджеров" })).toBeVisible();
+      await spaGoto(page, "/admin/org/u-demo-manager");
+      const panel = page.locator(PERSON);
+      await expect(panel.getByRole("heading", { level: 1, name: "Демо Менеджеров" })).toBeVisible();
 
       await panel.getByRole("checkbox", { name: /^Менеджер(?!-)/ }).uncheck();
       await expect(panel.getByText(/Выберите хотя бы одну роль/)).toBeVisible();
@@ -162,9 +163,10 @@ test.describe("Роли: хвосты QA (R3-D-1, R3-D-3, R3-D-4)", () => {
       await settledScreenshot(page, "roles-director-employees");
 
       await link.click();
-      await expect(panel.getByRole("heading", { level: 3, name: "Демо Инженеров" })).toBeVisible();
-      await expect(panel.getByRole("button", { name: "Сохранить роли" })).toHaveCount(0);
-      await expect(panel.getByRole("checkbox")).toHaveCount(0);
+      const person = page.locator(PERSON);
+      await expect(person.getByRole("heading", { level: 1, name: "Демо Инженеров" })).toBeVisible();
+      await expect(person.getByRole("button", { name: "Сохранить роли" })).toHaveCount(0);
+      await expect(person.getByRole("checkbox")).toHaveCount(0);
       await settledScreenshot(page, "org-card-director-read");
     });
   }
