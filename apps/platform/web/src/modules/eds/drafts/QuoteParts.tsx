@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 
 import type { QuoteApprovalCard } from "../../../shared/api/generated/model";
+import { formatMismatchValues } from "../../../shared/lib/mismatchValues";
 import { percentText } from "../../../shared/lib/numberInput";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
@@ -54,6 +55,22 @@ export function QuoteLines({ quote }: { quote: QuoteApprovalCard }) {
                 <ItemRefCell item={line.item} name={line.name} />
                 {line.optional ? (
                   <span className="pf-dec-optional"> · {t("card.optional")}</span>
+                ) : null}
+                {line.asked_name ? (
+                  <div className="pf-hint">{t("card.askedName", { name: line.asked_name })}</div>
+                ) : null}
+                {line.mismatch?.length ? (
+                  <div className="pf-dec-mismatch" role="note">
+                    {line.mismatch
+                      .map((m) =>
+                        t("card.lineMismatch", {
+                          unit: m.unit,
+                          asked: formatMismatchValues(m.asked, qty),
+                          card: formatMismatchValues(m.card, qty),
+                        }),
+                      )
+                      .join(" · ")}
+                  </div>
                 ) : null}
               </>
             ),

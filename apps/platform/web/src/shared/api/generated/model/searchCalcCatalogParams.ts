@@ -9,4 +9,9 @@ export type SearchCalcCatalogParams = {
    * @maxLength 200
    */
   q: string;
+  /**
+   * СОПОСТ-1 — слова клиента строки; у каждой карточки приходит `mismatch` (расхождения чисел с единицами)
+   * @maxLength 500
+   */
+  asked?: string;
 };

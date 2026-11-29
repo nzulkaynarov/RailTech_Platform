@@ -131,6 +131,9 @@
 .pf-dec-lines {
   margin-top: 0;
 }
+.pf-dec-mismatch {
+  color: var(--rt-color-warning-text);
+}
 .pf-dec-optional {
   color: var(--rt-color-text-secondary);
   font-size: 12px;

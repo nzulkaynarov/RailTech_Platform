@@ -13819,6 +13819,16 @@ export interface components {
       /** @description Номер строки по порядку */
       position: number;
       name: string;
+      /** @description СОПОСТ-1 — слова клиента, если строка сопоставлена с карточкой и название карточки другое; иначе `null` */
+      asked_name?: string | null;
+      /** @description СОПОСТ-1 — единицы, где числа в словах клиента и в названии карточки расходятся (ток, сечение, DN…); пусто — совпало или нечего сравнивать */
+      mismatch?: {
+        unit: string;
+        /** @description Число(а) в словах клиента */
+        asked: string;
+        /** @description Число(а) в названии карточки */
+        card: string;
+      }[];
       /** @description Позиция каталога строки (ЕД-4); `null` — строка без карточки */
       item: components["schemas"]["ItemRef"] | null;
       /** @description Дробное, до трёх знаков (ADR-0027 п. 9) */
@@ -18014,10 +18024,20 @@ export interface components {
       /** Format: date-time */
       at: string;
     };
+    /** @description СОПОСТ-1 — единица есть и в словах клиента, и в карточке, а числа разные (предупреждение, не запрет) */
+    CalcMismatch: {
+      unit: string;
+      /** @description Число(а) в словах клиента */
+      asked: string;
+      /** @description Число(а) в названии карточки */
+      card: string;
+    };
     /** @description Похожая карточка каталога для строки расчёта (СЦ-10) */
     CalcCatalogHint: {
       id: string;
       name: string;
+      /** @description СОПОСТ-1 — расхождения чисел с единицами; пусто — совпали */
+      mismatch?: components["schemas"]["CalcMismatch"][];
     };
     CalcLine: {
       /** @description Позиция каталога строки (ЕД-4); `null` — строка без карточки */
@@ -18030,6 +18050,8 @@ export interface components {
       product_name: string | null;
       /** @description Карточка строки — черновик каталога (ADR-0027): строку можно сопоставить с опубликованной позицией */
       product_draft: boolean;
+      /** @description СОПОСТ-1 — слова клиента и выбранная карточка расходятся в числах с единицами; пусто — совпали */
+      match_mismatch?: components["schemas"]["CalcMismatch"][];
       /** @description СЦ-10: строка без карточки похожа на карточку каталога и ждёт решения — «Выбрать» (`product_id` карточки) или «Новая позиция» (`product_id: null`); до решения строку не подтвердить. Иначе null. */
       catalog_hint: components["schemas"]["CalcCatalogHint"] | null;
       kind: components["schemas"]["CalcLineKind"];
@@ -18320,6 +18342,7 @@ export interface components {
       on_hand: number;
       supplier_name: string | null;
       lead_days: number | null;
+      mismatch?: components["schemas"]["CalcMismatch"][];
     };
     CalcCatalogPage: {
       items: components["schemas"]["CalcCatalogItem"][];
@@ -34654,6 +34677,8 @@ export interface operations {
     parameters: {
       query: {
         q: string;
+        /** @description СОПОСТ-1 — слова клиента строки; у каждой карточки приходит `mismatch` (расхождения чисел с единицами) */
+        asked?: string;
       };
       header?: never;
       path?: never;

@@ -13909,6 +13909,18 @@ export const getGetQuoteApprovalResponseMock = (
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       position: faker.number.int({ min: 1 }),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      asked_name: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      mismatch: faker.helpers.arrayElement([
+        Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+          unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        })),
+        undefined,
+      ]),
       item: faker.helpers.arrayElement([{ ...getGetQuoteApprovalResponseItemRefMock() }, null]),
       quantity: faker.number.float({ min: 0, fractionDigits: 2 }),
       unit: faker.helpers.arrayElement([
@@ -14326,6 +14338,18 @@ export const getDecideQuoteApprovalResponseMock = (
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       position: faker.number.int({ min: 1 }),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      asked_name: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      mismatch: faker.helpers.arrayElement([
+        Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+          unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        })),
+        undefined,
+      ]),
       item: faker.helpers.arrayElement([{ ...getDecideQuoteApprovalResponseItemRefMock() }, null]),
       quantity: faker.number.float({ min: 0, fractionDigits: 2 }),
       unit: faker.helpers.arrayElement([
@@ -14746,6 +14770,18 @@ export const getSendQuoteByChannelResponseMock = (
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       position: faker.number.int({ min: 1 }),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      asked_name: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      mismatch: faker.helpers.arrayElement([
+        Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+          unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        })),
+        undefined,
+      ]),
       item: faker.helpers.arrayElement([{ ...getSendQuoteByChannelResponseItemRefMock() }, null]),
       quantity: faker.number.float({ min: 0, fractionDigits: 2 }),
       unit: faker.helpers.arrayElement([
@@ -15163,6 +15199,18 @@ export const getRevokeQuoteClientLinkResponseMock = (
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       position: faker.number.int({ min: 1 }),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      asked_name: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      mismatch: faker.helpers.arrayElement([
+        Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+          unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        })),
+        undefined,
+      ]),
       item: faker.helpers.arrayElement([
         { ...getRevokeQuoteClientLinkResponseItemRefMock() },
         null,
@@ -15586,6 +15634,18 @@ export const getRecordQuoteClientDecisionResponseMock = (
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       position: faker.number.int({ min: 1 }),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      asked_name: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      mismatch: faker.helpers.arrayElement([
+        Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+          unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        })),
+        undefined,
+      ]),
       item: faker.helpers.arrayElement([
         { ...getRecordQuoteClientDecisionResponseItemRefMock() },
         null,
@@ -16012,6 +16072,18 @@ export const getHandOverQuoteToClientResponseMock = (
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       position: faker.number.int({ min: 1 }),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      asked_name: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      mismatch: faker.helpers.arrayElement([
+        Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+          unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        })),
+        undefined,
+      ]),
       item: faker.helpers.arrayElement([
         { ...getHandOverQuoteToClientResponseItemRefMock() },
         null,
@@ -32234,6 +32306,14 @@ export const getSearchCalcCatalogResponseMock = (
       null,
     ]),
     lead_days: faker.helpers.arrayElement([faker.number.int(), null]),
+    mismatch: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
   })),
   ...overrideResponse,
 });
@@ -32328,6 +32408,14 @@ export const getGetCalcSheetResponseCalcCatalogHintMock = (
   ...{
     id: faker.helpers.fromRegExp("^[0-9]+$"),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    mismatch: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -32501,6 +32589,14 @@ export const getGetCalcSheetResponseMock = (
       null,
     ]),
     product_draft: faker.datatype.boolean(),
+    match_mismatch: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
     catalog_hint: faker.helpers.arrayElement([
       { ...getGetCalcSheetResponseCalcCatalogHintMock() },
       null,
@@ -32745,6 +32841,14 @@ export const getStartCalcResponseCalcCatalogHintMock = (
   ...{
     id: faker.helpers.fromRegExp("^[0-9]+$"),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    mismatch: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -32915,6 +33019,14 @@ export const getStartCalcResponseMock = (
       null,
     ]),
     product_draft: faker.datatype.boolean(),
+    match_mismatch: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
     catalog_hint: faker.helpers.arrayElement([
       { ...getStartCalcResponseCalcCatalogHintMock() },
       null,
@@ -33156,6 +33268,14 @@ export const getAddCalcLinesResponseCalcCatalogHintMock = (
   ...{
     id: faker.helpers.fromRegExp("^[0-9]+$"),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    mismatch: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -33329,6 +33449,14 @@ export const getAddCalcLinesResponseMock = (
       null,
     ]),
     product_draft: faker.datatype.boolean(),
+    match_mismatch: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
     catalog_hint: faker.helpers.arrayElement([
       { ...getAddCalcLinesResponseCalcCatalogHintMock() },
       null,
@@ -33570,6 +33698,14 @@ export const getUpdateCalcLineResponseCalcCatalogHintMock = (
   ...{
     id: faker.helpers.fromRegExp("^[0-9]+$"),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    mismatch: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -33743,6 +33879,14 @@ export const getUpdateCalcLineResponseMock = (
       null,
     ]),
     product_draft: faker.datatype.boolean(),
+    match_mismatch: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
     catalog_hint: faker.helpers.arrayElement([
       { ...getUpdateCalcLineResponseCalcCatalogHintMock() },
       null,
@@ -33987,6 +34131,14 @@ export const getDeleteCalcLineResponseCalcCatalogHintMock = (
   ...{
     id: faker.helpers.fromRegExp("^[0-9]+$"),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    mismatch: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -34160,6 +34312,14 @@ export const getDeleteCalcLineResponseMock = (
       null,
     ]),
     product_draft: faker.datatype.boolean(),
+    match_mismatch: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
     catalog_hint: faker.helpers.arrayElement([
       { ...getDeleteCalcLineResponseCalcCatalogHintMock() },
       null,
@@ -34404,6 +34564,14 @@ export const getSignCalcLineResponseCalcCatalogHintMock = (
   ...{
     id: faker.helpers.fromRegExp("^[0-9]+$"),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    mismatch: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -34577,6 +34745,14 @@ export const getSignCalcLineResponseMock = (
       null,
     ]),
     product_draft: faker.datatype.boolean(),
+    match_mismatch: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
     catalog_hint: faker.helpers.arrayElement([
       { ...getSignCalcLineResponseCalcCatalogHintMock() },
       null,
@@ -34818,6 +34994,14 @@ export const getUpdateCalcTermsResponseCalcCatalogHintMock = (
   ...{
     id: faker.helpers.fromRegExp("^[0-9]+$"),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    mismatch: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -34991,6 +35175,14 @@ export const getUpdateCalcTermsResponseMock = (
       null,
     ]),
     product_draft: faker.datatype.boolean(),
+    match_mismatch: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
     catalog_hint: faker.helpers.arrayElement([
       { ...getUpdateCalcTermsResponseCalcCatalogHintMock() },
       null,
@@ -35235,6 +35427,14 @@ export const getMarkCalcReadyResponseCalcCatalogHintMock = (
   ...{
     id: faker.helpers.fromRegExp("^[0-9]+$"),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    mismatch: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -35408,6 +35608,14 @@ export const getMarkCalcReadyResponseMock = (
       null,
     ]),
     product_draft: faker.datatype.boolean(),
+    match_mismatch: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
     catalog_hint: faker.helpers.arrayElement([
       { ...getMarkCalcReadyResponseCalcCatalogHintMock() },
       null,
@@ -35649,6 +35857,14 @@ export const getNewCalcQuoteVersionResponseCalcCatalogHintMock = (
   ...{
     id: faker.helpers.fromRegExp("^[0-9]+$"),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    mismatch: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -35822,6 +36038,14 @@ export const getNewCalcQuoteVersionResponseMock = (
       null,
     ]),
     product_draft: faker.datatype.boolean(),
+    match_mismatch: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
     catalog_hint: faker.helpers.arrayElement([
       { ...getNewCalcQuoteVersionResponseCalcCatalogHintMock() },
       null,
@@ -36069,6 +36293,14 @@ export const getLoseCalcRequestResponseCalcCatalogHintMock = (
   ...{
     id: faker.helpers.fromRegExp("^[0-9]+$"),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    mismatch: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -36242,6 +36474,14 @@ export const getLoseCalcRequestResponseMock = (
       null,
     ]),
     product_draft: faker.datatype.boolean(),
+    match_mismatch: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
     catalog_hint: faker.helpers.arrayElement([
       { ...getLoseCalcRequestResponseCalcCatalogHintMock() },
       null,
@@ -36608,6 +36848,14 @@ export const getCopyCalcLinesResponseCalcCatalogHintMock = (
   ...{
     id: faker.helpers.fromRegExp("^[0-9]+$"),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    mismatch: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -36786,6 +37034,16 @@ export const getCopyCalcLinesResponseMock = (
           null,
         ]),
         product_draft: faker.datatype.boolean(),
+        match_mismatch: faker.helpers.arrayElement([
+          Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+            () => ({
+              unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+              asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+              card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            }),
+          ),
+          undefined,
+        ]),
         catalog_hint: faker.helpers.arrayElement([
           { ...getCopyCalcLinesResponseCalcCatalogHintMock() },
           null,
@@ -37449,6 +37707,14 @@ export const getReserveCalcLineResponseCalcCatalogHintMock = (
   ...{
     id: faker.helpers.fromRegExp("^[0-9]+$"),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    mismatch: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -37622,6 +37888,14 @@ export const getReserveCalcLineResponseMock = (
       null,
     ]),
     product_draft: faker.datatype.boolean(),
+    match_mismatch: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
     catalog_hint: faker.helpers.arrayElement([
       { ...getReserveCalcLineResponseCalcCatalogHintMock() },
       null,
@@ -37866,6 +38140,14 @@ export const getReleaseCalcLineReservationResponseCalcCatalogHintMock = (
   ...{
     id: faker.helpers.fromRegExp("^[0-9]+$"),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    mismatch: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -38045,6 +38327,14 @@ export const getReleaseCalcLineReservationResponseMock = (
       null,
     ]),
     product_draft: faker.datatype.boolean(),
+    match_mismatch: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
     catalog_hint: faker.helpers.arrayElement([
       { ...getReleaseCalcLineReservationResponseCalcCatalogHintMock() },
       null,

@@ -1215,8 +1215,61 @@ async def test_line_carries_the_catalog_hint(
     assert response.status_code == 200, response.json()
     check(response, "/erp/calc/{number}", "get")
     lines = response.json()["lines"]
-    assert lines[0]["catalog_hint"] == {"id": "12", "name": "Рельс Р65 ГОСТ Р 51685"}
+    assert lines[0]["catalog_hint"] == {
+        "id": "12",
+        "name": "Рельс Р65 ГОСТ Р 51685",
+        "mismatch": [],
+    }
     assert lines[1]["catalog_hint"] is None
+
+
+async def test_mismatch_signal_reaches_hint_matched_line_and_search(
+    web: Web, erp: respx.MockRouter, check: ContractChecker
+) -> None:
+    """СОПОСТ-1: расхождение чисел с единицами идёт из ERP как есть; `asked` уходит в ERP."""
+    await web.login(["SUPPLY"])
+    miss = [{"unit": "А", "asked": "250", "card": "63"}]
+    hinted = line(
+        product_id=None,
+        product_name=None,
+        catalog_hint={"id": 12, "name": "Автомат 63 А", "mismatch": miss},
+    )
+    matched = line(match_mismatch=miss)
+    erp.get(f"{CALC}/104/").mock(
+        return_value=httpx.Response(200, json=sheet(lines=[hinted, matched]))
+    )
+    erp.get(f"{CALC}/catalog/").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "results": [
+                    {
+                        "id": 12,
+                        "name": "Автомат 63 А",
+                        "article": "",
+                        "kind": "goods",
+                        "on_hand": 0,
+                        "supplier_name": None,
+                        "lead_days": None,
+                        "mismatch": miss,
+                    }
+                ]
+            },
+        )
+    )
+
+    response = await web.client.get(f"/api/v1/erp/calc/{ENCODED}")
+    found = await web.client.get(
+        "/api/v1/erp/calc/catalog", params={"q": "Автомат", "asked": "автомат 250 А"}
+    )
+
+    check(response, "/erp/calc/{number}", "get")
+    check(found, "/erp/calc/catalog", "get")
+    lines = response.json()["lines"]
+    assert lines[0]["catalog_hint"]["mismatch"] == miss
+    assert lines[1]["match_mismatch"] == miss
+    assert found.json()["items"][0]["mismatch"] == miss
+    assert erp.calls.last.request.url.params["asked"] == "автомат 250 А"
 
 
 async def test_sign_before_the_catalog_decision_is_409(

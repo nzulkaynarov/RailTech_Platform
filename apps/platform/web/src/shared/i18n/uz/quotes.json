@@ -73,6 +73,8 @@
     "noLines": "TT tarkibi olinmadi: maʼlumot yöq, ruxsat yöq yoki TTning boşqa tahriri bor. TT snimkasining jami summasi körsatilgan.",
     "emptyLines": "TTda qatorlar yöq.",
     "optional": "ixtiyoriy",
+    "askedName": "Mijoz yozuvi: {{name}}",
+    "lineMismatch": "{{unit}} mos kelmaydi: mijoz {{asked}}, katalog {{card}}",
     "days": "{{count}} kun",
     "columns": {
       "position": "№",

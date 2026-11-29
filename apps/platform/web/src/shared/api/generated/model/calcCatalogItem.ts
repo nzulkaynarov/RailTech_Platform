@@ -3,6 +3,7 @@
  * RailTech Platform — BFF API (Платформа → CRM и ERP)
  */
 import type { CalcCatalogItemKind } from "./calcCatalogItemKind";
+import type { CalcMismatch } from "./calcMismatch";
 
 export interface CalcCatalogItem {
   /** @pattern ^[0-9]+$ */
@@ -16,4 +17,5 @@ export interface CalcCatalogItem {
   supplier_name: string | null;
   /** @nullable */
   lead_days: number | null;
+  mismatch?: CalcMismatch[];
 }

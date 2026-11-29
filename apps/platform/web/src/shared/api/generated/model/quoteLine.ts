@@ -3,6 +3,7 @@
  * RailTech Platform — BFF API (Платформа → CRM и ERP)
  */
 import type { ItemRef } from "./itemRef";
+import type { QuoteLineMismatchItem } from "./quoteLineMismatchItem";
 
 export interface QuoteLine {
   /**
@@ -11,6 +12,13 @@ export interface QuoteLine {
    */
   position: number;
   name: string;
+  /**
+   * СОПОСТ-1 — слова клиента, если строка сопоставлена с карточкой и название карточки другое; иначе `null`
+   * @nullable
+   */
+  asked_name?: string | null;
+  /** СОПОСТ-1 — единицы, где числа в словах клиента и в названии карточки расходятся (ток, сечение, DN…); пусто — совпало или нечего сравнивать */
+  mismatch?: QuoteLineMismatchItem[];
   /** Позиция каталога строки (ЕД-4); `null` — строка без карточки */
   item: ItemRef | null;
   /**

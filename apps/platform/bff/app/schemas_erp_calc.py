@@ -170,11 +170,20 @@ class CalcLineVisa(BaseModel):
     at: dt.datetime
 
 
+class CalcMismatch(BaseModel):
+    """СОПОСТ-1: единица и у клиента, и в карточке, числа разные (предупреждение, не запрет)."""
+
+    unit: str
+    asked: str
+    card: str
+
+
 class CalcCatalogHint(BaseModel):
     """Похожая карточка каталога (СЦ-10): строка ждёт «Выбрать» или «Новая позиция»."""
 
     id: str
     name: str
+    mismatch: list[CalcMismatch] = []
 
 
 class CalcLine(BaseModel):
@@ -185,6 +194,8 @@ class CalcLine(BaseModel):
     product_name: str | None
     product_draft: bool = False
     catalog_hint: CalcCatalogHint | None = None
+    #: СОПОСТ-1: слова клиента и карточка расходятся в числах с единицами
+    match_mismatch: list[CalcMismatch] = []
     #: Позиция каталога строки (ЕД-4)
     item: ItemRef | None = None
     kind: LineKind
@@ -375,6 +386,7 @@ class CalcCatalogItem(BaseModel):
     on_hand: float
     supplier_name: str | None
     lead_days: int | None
+    mismatch: list[CalcMismatch] = []
 
 
 class CalcCatalogPage(BaseModel):
@@ -509,6 +521,7 @@ def _line(raw: dict[str, Any], *, cost: bool, zones: Collection[str], offers: bo
         product_name=raw.get("product_name"),
         product_draft=bool(raw.get("product_draft")),
         catalog_hint=_catalog_hint(raw.get("catalog_hint")),
+        match_mismatch=to_mismatches(raw.get("match_mismatch")),
         item=item_ref(raw.get("item")),
         kind=raw["kind"],
         zone=raw["zone"],
@@ -583,7 +596,13 @@ def _partner_price(raw: Any) -> CalcPartnerPrice | None:
 def _catalog_hint(raw: Any) -> CalcCatalogHint | None:
     if not isinstance(raw, dict) or raw.get("id") is None or not raw.get("name"):
         return None
-    return CalcCatalogHint(id=str(raw["id"]), name=str(raw["name"]))
+    return CalcCatalogHint(
+        id=str(raw["id"]), name=str(raw["name"]), mismatch=to_mismatches(raw.get("mismatch"))
+    )
+
+
+def to_mismatches(raw: Any) -> list[CalcMismatch]:
+    return [CalcMismatch(**row) for row in raw or [] if isinstance(row, dict)]
 
 
 def to_sheet(raw: dict[str, Any], fields: Collection[str], access: Mapping[str, str]) -> CalcSheet:

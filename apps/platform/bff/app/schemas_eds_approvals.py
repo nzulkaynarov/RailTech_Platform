@@ -57,9 +57,21 @@ class QuoteApprovalPage(BaseModel):
     next_cursor: str | None
 
 
+class QuoteLineMismatch(BaseModel):
+    """СОПОСТ-1: единица есть и у клиента, и в карточке, а числа разные."""
+
+    unit: str
+    asked: str
+    card: str
+
+
 class QuoteLine(BaseModel):
     position: int
     name: str
+    #: СОПОСТ-1: слова клиента, если строка сопоставлена с карточкой и название карточки другое
+    asked_name: str | None = None
+    #: СОПОСТ-1: расхождение чисел с единицами у клиента и в карточке (пусто — совпало)
+    mismatch: list[QuoteLineMismatch] = []
     #: Позиция каталога строки (ЕД-4)
     item: ItemRef | None = None
     quantity: float

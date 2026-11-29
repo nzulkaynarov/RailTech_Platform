@@ -18,6 +18,7 @@ import { StatusTag } from "../../../shared/ui/StatusTag";
 import { calcRef, useApplySheet, useErrorText } from "./api";
 import { useErrorText as useStockErrorText } from "../stock/api";
 import { MatchModal } from "./MatchModal";
+import { MismatchNote } from "./MismatchNote";
 import { MoneyText } from "../../../shared/ui/MoneyText";
 import { useGetCatalogLookups } from "../../../shared/api/generated/platform-bff";
 import { decimalInputProps, percentText } from "../../../shared/lib/numberInput";
@@ -139,11 +140,13 @@ function Position({
   actions,
 }: {
   line: CalcLine;
-  onMatch: () => void;
+  onMatch: (query?: string) => void;
   actions: Actions;
 }) {
   const { t } = useTranslation("calc");
   const hint = line.catalog_hint;
+  const matchedCard =
+    line.product_id !== null && !line.product_draft && line.product_name !== line.name;
   return (
     <div className="pf-calc-position">
       <ItemRefCell
@@ -177,7 +180,7 @@ function Position({
             className="pf-calc-link"
             disabled={actions.pending}
             onClick={() => {
-              actions.patch(line, { product_id: hint.id });
+              onMatch(hint.name);
             }}
             aria-label={t("lines.hintTakeLabel", { name: hint.name })}
           >
@@ -195,6 +198,27 @@ function Position({
           >
             {t("lines.hintNew")}
           </Button>
+          <MismatchNote items={hint.mismatch} />
+        </span>
+      ) : null}
+      {matchedCard ? (
+        <span className="pf-calc-hint-quiet">
+          <span className="pf-hint">{t("lines.card", { name: line.product_name })}</span>
+          <MismatchNote items={line.match_mismatch} />
+          {line.can_edit ? (
+            <Button
+              type="link"
+              size="small"
+              className="pf-calc-link"
+              disabled={actions.pending}
+              onClick={() => {
+                actions.patch(line, { product_id: null });
+              }}
+              aria-label={t("lines.restoreLabel", { name: line.name })}
+            >
+              {t("lines.restore")}
+            </Button>
+          ) : null}
         </span>
       ) : null}
       {(line.product_id === null || line.product_draft) && line.can_edit && !hint ? (
@@ -202,7 +226,9 @@ function Position({
           type="link"
           size="small"
           className="pf-calc-link"
-          onClick={onMatch}
+          onClick={() => {
+            onMatch();
+          }}
           aria-label={t("lines.matchLabel", { name: line.name })}
         >
           {t("lines.match")}
@@ -792,14 +818,15 @@ export function LinesTable({
   const { t } = useTranslation("calc");
   const { mobile } = useViewport();
   const actions = useLineActions(sheet);
-  const [matching, setMatching] = useState<CalcLine | null>(null);
+  const [matching, setMatching] = useState<{ line: CalcLine; query?: string } | null>(null);
   const showMarkup = sheet.rights.cost;
   const canStock = sheet.rights.stock === true;
 
   const matchModal = matching ? (
     <MatchModal
       sheet={sheet}
-      line={matching}
+      line={matching.line}
+      initialQuery={matching.query}
       onClose={() => {
         setMatching(null);
       }}
@@ -823,8 +850,8 @@ export function LinesTable({
                 <Position
                   line={line}
                   actions={actions}
-                  onMatch={() => {
-                    setMatching(line);
+                  onMatch={(query) => {
+                    setMatching({ line, query });
                   }}
                 />
                 <Remove line={line} actions={actions} />
@@ -892,8 +919,8 @@ export function LinesTable({
                   <Position
                     line={line}
                     actions={actions}
-                    onMatch={() => {
-                      setMatching(line);
+                    onMatch={(query) => {
+                      setMatching({ line, query });
                     }}
                   />
                 </td>

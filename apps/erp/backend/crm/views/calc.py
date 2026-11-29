@@ -520,12 +520,17 @@ class CalcCatalogView(APIView):
         operation_id="calc_catalog_search",
         summary="Каталог для сопоставления строки расчёта",
         tags=TAGS,
-        parameters=[OpenApiParameter("q", str, description="Слова названия, артикула, кода производителя, ГОСТ")],
+        parameters=[
+            OpenApiParameter("q", str, description="Слова названия, артикула, кода производителя, ГОСТ"),
+            OpenApiParameter("asked", str, required=False, description="Слова клиента: у карточки — расхождения чисел"),
+        ],
         responses={200: CalcCatalogSerializer, 403: ERRORS[403]},
     )
     def get(self, request):
         try:
-            rows = calc.catalog_search(request.user, request.query_params.get("q", "")[:200])
+            rows = calc.catalog_search(
+                request.user, request.query_params.get("q", "")[:200], asked=request.query_params.get("asked", "")[:500]
+            )
         except CalcError as exc:
             return _fail(exc)
         return Response({"results": rows})
