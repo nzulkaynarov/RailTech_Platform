@@ -169,7 +169,9 @@ describe("карты статусов", () => {
     expect(STATUS_TONE.projectProblem.no_contract).toBe("default");
     expect(STATUS_TONE.projectProblem.invoice_overdue).toBe("red");
     expect(leadingStatus("projectProblem", ["no_contract"])).toBe("no_contract");
-    expect(leadingStatus("projectProblem", ["no_contract", "invoice_overdue"])).toBe("invoice_overdue");
+    expect(leadingStatus("projectProblem", ["no_contract", "invoice_overdue"])).toBe(
+      "invoice_overdue",
+    );
     expect(leadingStatus("projectProblem", [])).toBeUndefined();
   });
 

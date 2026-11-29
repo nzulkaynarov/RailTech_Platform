@@ -313,7 +313,10 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
             <div className="pf-dec-row">
               {problems.length > 0 ? (
                 // Один статус в шапке (СЦ-8): проблема важнее слова для клиента; где проект по пути — показывает шкала.
-                <StatusTag kind="projectProblem" status={leadingStatus("projectProblem", problems) ?? "no_contract"}>
+                <StatusTag
+                  kind="projectProblem"
+                  status={leadingStatus("projectProblem", problems) ?? "no_contract"}
+                >
                   {problems.map((p) => t(`problem.${p}`)).join(" · ")}
                 </StatusTag>
               ) : (
