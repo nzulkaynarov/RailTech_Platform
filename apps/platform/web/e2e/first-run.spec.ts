@@ -181,7 +181,10 @@ test.describe("Первый запуск: полный путь", () => {
     await expect(panel.getByText("Пароль скопирован")).toBeVisible();
     expect(await page.evaluate<string>("navigator.clipboard.readText()")).toBe(temporary);
     await panel.getByRole("button", { name: "Готово: пароль передан" }).click();
-    await expect(panel.getByRole("heading", { level: 3, name: "Тест Без Почты" })).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/org\/[^/?]+$/);
+    await expect(
+      page.getByTestId("cap-page").getByRole("heading", { level: 1, name: "Тест Без Почты" }),
+    ).toBeVisible();
     await expect(page.getByLabel("Временный пароль", { exact: true })).toHaveCount(0);
     await expect(page.getByText(temporary)).toHaveCount(0);
     expect(page.url()).not.toContain(temporary);
@@ -362,13 +365,12 @@ test.describe("Первый запуск: axe и скриншоты", () => {
       await expectNoViolations(page, `password ${String(width)}`);
       await settledScreenshot(page, "first-run-password");
       await page.locator(PANEL).getByRole("button", { name: "Готово: пароль передан" }).click();
-      await expect(
-        page.locator(PANEL).getByRole("heading", { level: 3, name: "Тест Без Почты" }),
-      ).toBeVisible();
+      const person = page.getByTestId("cap-page");
+      await expect(person.getByRole("heading", { level: 1, name: "Тест Без Почты" })).toBeVisible();
 
-      await page.locator(PANEL).getByRole("button", { name: "Сбросить пароль" }).click();
-      await page.locator(PANEL).getByRole("radio", { name: "Временным паролем" }).check();
-      await expect(page.locator(PANEL).getByRole("group", { name: "Сброс пароля" })).toBeVisible();
+      await person.getByRole("button", { name: "Сбросить пароль" }).click();
+      await person.getByRole("radio", { name: "Временным паролем" }).check();
+      await expect(person.getByRole("group", { name: "Сброс пароля" })).toBeVisible();
       await expectNoViolations(page, `issue ${String(width)}`);
       await settledScreenshot(page, "first-run-issue-confirm");
     });
