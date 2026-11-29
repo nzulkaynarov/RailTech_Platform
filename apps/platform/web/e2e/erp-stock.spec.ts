@@ -9,7 +9,7 @@ import {
   waitForMotionEnd,
   companyYear,
 } from "./support/app";
-import { fillDate, chooseOrAddAddressee } from "./support/fields";
+import { chooseOption, chooseOrAddAddressee, fillDate } from "./support/fields";
 
 // Склад и закупки на MSW (D2-2, SPEC-v3 §7.4): сценарий снабженца целиком — резерв строки из расчёта и «Запросить цену у
 // партнёра» (письмо в журнале) → заказ партнёру ЗП: черновик → отправлен (письмо) → подтверждён → приёмка частичная и
@@ -152,6 +152,8 @@ test.describe("Склад и закупки: снабженец", () => {
     await page.getByRole("button", { name: "Партнёр подтвердил" }).click();
     const confirm = page.getByRole("dialog", { name: `Партнёр подтвердил заказ ${NEW_ORDER}` });
     await fillDate(confirm.getByLabel("Подтверждённая дата поставки"), "2099-01-15");
+    await chooseOption(confirm.getByLabel(/Как партнёр/), "телефон");
+    await confirm.getByRole("textbox", { name: "Кто у партнёра" }).fill("Иванов И.");
     await confirm.getByRole("button", { name: "Подтвердить" }).click();
     await expect(page.getByRole("button", { name: "Принять товар" })).toBeVisible();
     await settledScreenshot(page, "order-confirmed");
