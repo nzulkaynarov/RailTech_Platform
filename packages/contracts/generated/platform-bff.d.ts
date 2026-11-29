@@ -2442,7 +2442,7 @@ export interface paths {
     put?: never;
     /**
      * EDS · Отметить решение клиента по отправленному КП по его подтверждению («Клиент принял», «Клиент отклонил»)
-     * @description A1 волны 18a («Отметить за контрагента»): клиент сообщил решение по почте, в мессенджере, по телефону, лично или на бумаге, а не в кабинете. ERP `POST /crm/quotes/{id}/record-client-decision/` по КП маршрута (multipart: поля и обязательный файл `file` — подтверждение клиента: письмо, переписка, скан; изображение, PDF, doc, docx, xls, xlsx, csv, txt до 20 МБ; решение юриста 2026-11-02: устного принятия мало). Нет файла — 422 `evidence_required`, не тот тип или размер — 422 `evidence_invalid`. Дальше — та же цепочка, что при онлайн-решении клиента: принято — проект, договор, резерв, события и уведомления; отклонено — заявка на расчёт, резервы сняты. Только отправленное КП (иначе 409 `CONFLICT`, `details.reason = quote_not_sent`); право ERP `deal.manage` (иначе 403); дата не в будущем, лицо со стороны клиента и комментарий обязательны (422 `VALIDATION_FAILED`, `details.fields`). В журнале и событии `quote.accepted` / `quote.rejected` — кто записал, канал и лицо (`recorded_by_staff`). Ответ — обновлённая карточка КП.
+     * @description A1 волны 18a («Отметить за контрагента»): клиент сообщил решение по почте, в мессенджере, по телефону, лично или на бумаге, а не в кабинете. ERP `POST /crm/quotes/{id}/record-client-decision/` по КП маршрута (multipart: поля и обязательный файл `file` — подтверждение клиента: письмо, переписка, скан; изображение, PDF, doc, docx, xls, xlsx, csv, txt до 20 МБ; решение юриста 2026-11-02: устного принятия мало). Нет файла — 422 `evidence_required`, не тот тип или размер — 422 `evidence_invalid`. Дальше — та же цепочка, что при онлайн-решении клиента: принято — проект, договор, резерв, события и уведомления; отклонено — заявка на расчёт, резервы сняты. Только отправленное КП (иначе 409 `CONFLICT`, `details.reason = quote_not_sent`); принятие просроченного КП — 409 `details.reason = quote_expired`; право ERP `deal.manage` (иначе 403); дата не в будущем, лицо со стороны клиента и комментарий обязательны (422 `VALIDATION_FAILED`, `details.fields`). В журнале и событии `quote.accepted` / `quote.rejected` — кто записал, канал и лицо (`recorded_by_staff`). Ответ — обновлённая карточка КП.
      */
     post: operations["recordQuoteClientDecision"];
     delete?: never;
@@ -17725,6 +17725,17 @@ export interface components {
       freshness: "ok" | "expiring" | "stale";
       /** @description Эта цена стоит в закупке строки */
       chosen: boolean;
+      /**
+       * @description ЦЕНА-П — почему цена не подходит строке (автовыбор её не берёт); null или нет поля — подходит
+       * @enum {string|null}
+       */
+      fit_reason?:
+        | "FUTURE_START"
+        | "EXPIRES_BEFORE_QUOTE"
+        | "BELOW_MOQ"
+        | "NOT_ENOUGH_STOCK"
+        | "BASIS_MISMATCH"
+        | null;
     };
     CalcPartnerExpired: {
       supplier: string;
@@ -25614,7 +25625,7 @@ export interface operations {
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
-      /** @description `CONFLICT` — КП не ждёт решения клиента (уже принято, отклонено, истекло или не отправлено); `details.reason = quote_not_sent` */
+      /** @description `CONFLICT` — КП не ждёт решения клиента (уже принято, отклонено, истекло или не отправлено); `details.reason = quote_not_sent`, при принятии просроченного КП — `quote_expired` */
       409: {
         headers: {
           [name: string]: unknown;

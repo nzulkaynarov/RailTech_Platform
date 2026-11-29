@@ -37,6 +37,13 @@ export interface MockLine {
       priceDate: string;
       validUntil: string | null;
       freshness: "ok" | "expiring" | "stale";
+      /** ЦЕНА-П: почему цена не подходит строке; нет — подходит. */
+      fitReason?:
+        | "FUTURE_START"
+        | "EXPIRES_BEFORE_QUOTE"
+        | "BELOW_MOQ"
+        | "NOT_ENOUGH_STOCK"
+        | "BASIS_MISMATCH";
     }[];
     expired?: { supplier: string; validUntil: string } | null;
   };
@@ -275,6 +282,13 @@ function wideCalc(base: MockCalc): MockCalc {
         freshness: "ok" as const,
       },
     ];
+    // ЦЕНА-П: строка 2 — вторая цена не подходит по партии; строка 3 — подходящей цены нет вовсе, решает человек.
+    if (i === 2 && opts[1]) opts[1].fitReason = "BELOW_MOQ";
+    if (i === 3) {
+      if (opts[0]) opts[0].fitReason = "FUTURE_START";
+      if (opts[1]) opts[1].fitReason = "BELOW_MOQ";
+      return { offerId: null, options: opts };
+    }
     return { offerId: opts[0]?.id ?? null, options: opts };
   };
   const lines: MockLine[] = items.map(([name, article, quantity, purchase, client, lead], i) => ({

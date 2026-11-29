@@ -5,6 +5,9 @@
 курсу. Истёкшая цена молча не берётся никогда — строка остаётся без закупки, экран предлагает «Запросить цену». Цена без
 курса (нет валюты в справочнике курсов на дату) в выбор не попадает: сравнить её честно нельзя.
 
+ЦЕНА-П: «подходит ли цена строке» — одна функция `fit_reason`. Автовыбор берёт только подходящие (`best`), в списке «Другая
+цена» неподходящие остаются с причиной (код ниже), решает человек.
+
 Деньги — `Decimal`, округление до 0,01 вверх от половины (`ROUND_HALF_UP`), как в расчёте. Свежесть — `catalog/offer_freshness.py`.
 """
 
@@ -26,6 +29,53 @@ MAX_OPTIONS = 5
 OK = "ok"
 EXPIRING = "expiring"
 STALE = "stale"
+
+
+#: Причины, по которым цена партнёра не подходит строке (None — подходит).
+FUTURE_START = "FUTURE_START"  # цена ещё не начала действовать (`valid_from` позже сегодня)
+EXPIRES_BEFORE_QUOTE = "EXPIRES_BEFORE_QUOTE"  # цена кончится раньше срока КП: цена в КП, а закупить по ней уже нельзя
+BELOW_MOQ = "BELOW_MOQ"  # количество строки меньше минимальной партии поставщика
+NOT_ENOUGH_STOCK = "NOT_ENOUGH_STOCK"  # «в наличии» заявлено, а остатка меньше количества строки (или «нет в наличии»)
+BASIS_MISMATCH = "BASIS_MISMATCH"  # базис поставки цены не тот, что в КП
+FIT_REASONS = (FUTURE_START, EXPIRES_BEFORE_QUOTE, BELOW_MOQ, NOT_ENOUGH_STOCK, BASIS_MISMATCH)
+
+
+@dataclass(frozen=True)
+class LineNeed:
+    """Что требует строка КП от цены партнёра: количество, базис поставки и срок действия КП (любое может быть не задано)."""
+
+    quantity: Optional[Decimal] = None
+    basis_id: Optional[int] = None
+    quote_valid_until: Optional[date] = None
+
+
+def fit_reason(offer, need: Optional[LineNeed], *, today: Optional[date] = None) -> Optional[str]:
+    """None — цена подходит строке; иначе код причины (порядок проверок — порядок `FIT_REASONS`).
+
+    Остаток: статус «в наличии» при остатке 0 — остаток не заполнен, цену не отбрасываем; «под заказ» и «ожидается» остатка
+    не требуют (сверх остатка поставщик везёт под заказ, срок — `order_lead_time_days`)."""
+    today = today or timezone.localdate()
+    if offer.valid_from is not None and offer.valid_from > today:
+        return FUTURE_START
+    if need is None:
+        return None
+    if (
+        need.quote_valid_until is not None
+        and offer.valid_until is not None
+        and offer.valid_until < need.quote_valid_until
+    ):
+        return EXPIRES_BEFORE_QUOTE
+    qty = need.quantity
+    if qty is not None and offer.min_order_qty and qty < offer.min_order_qty:
+        return BELOW_MOQ
+    status = offer.stock_status.code.upper() if offer.stock_status_id and offer.stock_status.code else ""
+    if qty is not None and (
+        status == "OUT_OF_STOCK" or (status == "IN_STOCK" and offer.stock_quantity and qty > offer.stock_quantity)
+    ):
+        return NOT_ENOUGH_STOCK
+    if need.basis_id and offer.delivery_basis_id and offer.delivery_basis_id != need.basis_id:
+        return BASIS_MISMATCH
+    return None
 
 
 @dataclass(frozen=True)
@@ -90,7 +140,7 @@ def candidates(
         SupplierOffer.objects.filter(product_id__in=ids, is_active=True)
         .exclude(supplier_id=own_company_id)
         .filter(base_price__gt=0)
-        .select_related("supplier", "currency")
+        .select_related("supplier", "currency", "stock_status")
     )
     codes = {_code(row) for row in rows}
     if target:
@@ -140,8 +190,10 @@ def candidates(
     return out
 
 
-def best(options: list[Option]) -> Optional[Option]:
-    return options[0] if options else None
+def best(options: list[Option], need: Optional[LineNeed] = None) -> Optional[Option]:
+    """Самая низкая из подходящих строке цен; подходящей нет — None (строка без закупки, «Запросить цену»)."""
+    today = timezone.localdate()
+    return next((o for o in options if fit_reason(o.offer, need, today=today) is None), None)
 
 
 def default_margin(company) -> Decimal:
