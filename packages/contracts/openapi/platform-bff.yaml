@@ -14317,6 +14317,28 @@ paths:
         '422': {$ref: '#/components/responses/ValidationFailed'}
         '503': {$ref: '#/components/responses/BackendUnavailable'}
 
+  /erp/stock/orders/{order_number}/price-requests:
+    get:
+      tags: [stock]
+      operationId: listOrderPriceRequests
+      summary: 'Склад · Запросы цены из заказа партнёру'
+      description: >-
+        ERP `GET /stock/price-requests/?supplier_order_id=`: запросы цены, отправленные из этого заказа, в том числе без
+        сделки (заказ на пополнение склада или по нескольким сделкам) — их нет в журнале расчёта. Ответ партнёра вносится
+        тем же `answerPriceRequest` / `answerPriceRequestOnBehalf`. Раздел `erp.stock` — чтение.
+      parameters:
+        - {$ref: '#/components/parameters/StockOrderNumberPath'}
+      responses:
+        '200':
+          description: Запросы цены из заказа
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PriceRequestList'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '503': {$ref: '#/components/responses/BackendUnavailable'}
+
   /erp/stock/orders/{order_number}/price-request:
     post:
       tags: [stock]

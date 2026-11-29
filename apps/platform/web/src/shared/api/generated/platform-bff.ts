@@ -56109,6 +56109,155 @@ export const useSendSupplierOrder = <
   return useMutation(getSendSupplierOrderMutationOptions(options), queryClient);
 };
 
+export const getListOrderPriceRequestsUrl = (orderNumber: string) => {
+  return `/api/v1/erp/stock/orders/${orderNumber}/price-requests`;
+};
+
+/**
+ * ERP `GET /stock/price-requests/?supplier_order_id=`: запросы цены, отправленные из этого заказа, в том числе без сделки (заказ на пополнение склада или по нескольким сделкам) — их нет в журнале расчёта. Ответ партнёра вносится тем же `answerPriceRequest` / `answerPriceRequestOnBehalf`. Раздел `erp.stock` — чтение.
+ * @summary Склад · Запросы цены из заказа партнёру
+ */
+export const listOrderPriceRequests = async (
+  orderNumber: string,
+  options?: Parameters<typeof http>[1],
+): Promise<PriceRequestList> => {
+  return http<PriceRequestList>(getListOrderPriceRequestsUrl(orderNumber), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListOrderPriceRequestsQueryKey = (orderNumber: string) => {
+  return [`/api/v1/erp/stock/orders/${orderNumber}/price-requests`] as const;
+};
+
+export const getListOrderPriceRequestsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listOrderPriceRequests>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  orderNumber: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listOrderPriceRequests>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListOrderPriceRequestsQueryKey(orderNumber);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listOrderPriceRequests>>> = ({ signal }) =>
+    listOrderPriceRequests(orderNumber, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: orderNumber !== null && orderNumber !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof listOrderPriceRequests>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type ListOrderPriceRequestsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listOrderPriceRequests>>
+>;
+export type ListOrderPriceRequestsQueryError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+>;
+
+export function useListOrderPriceRequests<
+  TData = Awaited<ReturnType<typeof listOrderPriceRequests>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  orderNumber: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listOrderPriceRequests>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listOrderPriceRequests>>,
+          TError,
+          Awaited<ReturnType<typeof listOrderPriceRequests>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListOrderPriceRequests<
+  TData = Awaited<ReturnType<typeof listOrderPriceRequests>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  orderNumber: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listOrderPriceRequests>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listOrderPriceRequests>>,
+          TError,
+          Awaited<ReturnType<typeof listOrderPriceRequests>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListOrderPriceRequests<
+  TData = Awaited<ReturnType<typeof listOrderPriceRequests>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  orderNumber: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listOrderPriceRequests>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Склад · Запросы цены из заказа партнёру
+ */
+
+export function useListOrderPriceRequests<
+  TData = Awaited<ReturnType<typeof listOrderPriceRequests>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  orderNumber: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listOrderPriceRequests>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListOrderPriceRequestsQueryOptions(orderNumber, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getRequestSupplierOrderPriceUrl = (orderNumber: string) => {
   return `/api/v1/erp/stock/orders/${orderNumber}/price-request`;
 };

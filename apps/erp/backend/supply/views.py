@@ -506,7 +506,11 @@ class PriceRequestListView(RoleGatedViewMixin, APIView):
         operation_id="stock_price_requests_list",
         summary="Журнал запросов цены у поставщиков",
         tags=TAGS,
-        parameters=[OpenApiParameter("deal_id", int), OpenApiParameter("supplier_id", int)],
+        parameters=[
+            OpenApiParameter("deal_id", int),
+            OpenApiParameter("supplier_id", int),
+            OpenApiParameter("supplier_order_id", int),
+        ],
         responses={200: PriceRequestListSerializer, 403: ERRORS[403]},
     )
     def get(self, request):
@@ -517,6 +521,7 @@ class PriceRequestListView(RoleGatedViewMixin, APIView):
                         request.user,
                         deal_id=_int(request.query_params.get("deal_id")),
                         supplier_id=_int(request.query_params.get("supplier_id")),
+                        supplier_order_id=_int(request.query_params.get("supplier_order_id")),
                     )
                 }
             )

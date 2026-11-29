@@ -1076,6 +1076,17 @@ export const erpStockHandlers = [
     return HttpResponse.json<PriceRequest>(presentPriceRequest(entry));
   }),
 
+  http.get("*/api/v1/erp/stock/orders/:number/price-requests", ({ params }) => {
+    const held = guard("erp.stock", "read");
+    if ("error" in held) return held.error;
+    const number = decodeURIComponent(String(params["number"]));
+    const items = read()
+      .priceRequests.filter((p) => p.order === number)
+      .map((p) => presentPriceRequest(p))
+      .reverse();
+    return HttpResponse.json<PriceRequestList>({ items });
+  }),
+
   http.post("*/api/v1/erp/stock/orders/:number/price-request", async ({ params, request }) => {
     // СЦ-10: «Запросить цену» из черновика — строки без цены уходят партнёру заказа.
     const held = guard("erp.stock", "full");

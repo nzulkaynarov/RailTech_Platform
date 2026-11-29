@@ -629,6 +629,22 @@ async def send_order(
     return await _transition(authed, order_number, "send", payload)
 
 
+@router.get(
+    "/stock/orders/{order_number}/price-requests",
+    response_model=PriceRequestList,
+    operation_id="listOrderPriceRequests",
+)
+async def list_order_price_requests(authed: Reader, order_number: OrderNumber) -> PriceRequestList:
+    """Запросы цены из этого заказа — в том числе без сделки, которых нет в журнале расчёта."""
+    erp = _erp(authed)
+    order_id = await erp.order_id(order_number)
+    data = await erp.stock("GET", "price-requests/", params={"supplier_order_id": order_id})
+    show = _prices(authed)
+    return PriceRequestList(
+        items=[to_price_request(r, show_prices=show) for r in data.get("results", [])]
+    )
+
+
 @router.post(
     "/stock/orders/{order_number}/price-request",
     response_model=PriceRequest,

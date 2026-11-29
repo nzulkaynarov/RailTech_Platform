@@ -40047,6 +40047,13 @@
                         "schema": {
                             "type": "integer"
                         }
+                    },
+                    {
+                        "in": "query",
+                        "name": "supplier_order_id",
+                        "schema": {
+                            "type": "integer"
+                        }
                     }
                 ],
                 "tags": [

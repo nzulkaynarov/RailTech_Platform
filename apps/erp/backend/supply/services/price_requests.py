@@ -520,7 +520,13 @@ def present(request: PriceRequest, *, prices: bool = False) -> dict:
     }
 
 
-def list_requests(user, *, deal_id: Optional[int] = None, supplier_id: Optional[int] = None) -> list[dict]:
+def list_requests(
+    user,
+    *,
+    deal_id: Optional[int] = None,
+    supplier_id: Optional[int] = None,
+    supplier_order_id: Optional[int] = None,
+) -> list[dict]:
     require_staff(user)
     qs = PriceRequest.objects.select_related(
         "supplier",
@@ -535,5 +541,7 @@ def list_requests(user, *, deal_id: Optional[int] = None, supplier_id: Optional[
         qs = qs.filter(deal_id=deal_id)
     if supplier_id:
         qs = qs.filter(supplier_id=supplier_id)
+    if supplier_order_id:
+        qs = qs.filter(supplier_order_id=supplier_order_id)
     prices = can_see_supplier_prices(user)
     return [present(r, prices=prices) for r in qs[:MAX_ROWS]]

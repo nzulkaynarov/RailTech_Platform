@@ -19,6 +19,7 @@ import { DataTable, type DataColumn } from "../../../shared/ui/DataTable/DataTab
 import { RecordHistory, type RecordHistoryEntry } from "../../../shared/ui/RecordHistory";
 import { LinkButton } from "../../../shared/ui/LinkButton";
 import { PageHeader } from "../../../shared/ui/PageHeader";
+import { OrderPriceRequests } from "../calc/PriceRequests";
 import { useStateLabels, withUnit } from "./api";
 import { ReceiptLines } from "./ReceiptLines";
 import { OrderStatusTag } from "./OrdersTab";
@@ -337,6 +338,13 @@ function Content({ order }: { order: SupplierOrderDetail }) {
             ]
               .filter(Boolean)
               .join(" ")}
+          />
+        ) : null}
+        {order.price_request ? (
+          // ПАРТНЁР-ЗА-1: запрос из черновика может не принадлежать сделке — ответ партнёра вносится здесь
+          <OrderPriceRequests
+            number={order.number}
+            canAnswer={canSee(me, { resource: "erp.stock", level: "full" })}
           />
         ) : null}
         {order.status === "sent" && order.mail?.state === "failed" ? (

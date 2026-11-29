@@ -6,6 +6,7 @@ import type { CalcSheet, PriceRequest } from "../../../shared/api/generated/mode
 import {
   useAnswerPriceRequest,
   useListCalcPriceRequests,
+  useListOrderPriceRequests,
 } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { Dialog } from "../../../shared/ui/Dialog";
@@ -120,7 +121,16 @@ function AnswerLines({ item }: { item: PriceRequest }) {
   );
 }
 
-function Entry({ item, canAnswer }: { item: PriceRequest; canAnswer: boolean }) {
+export function Entry({
+  item,
+  canAnswer,
+  inline = false,
+}: {
+  item: PriceRequest;
+  canAnswer: boolean;
+  /** Форма ответа прямо в карточке (экран заказа: в его боковом окне нет вкладки под форму), а не в боковом окне */
+  inline?: boolean;
+}) {
   const { t } = useTranslation("stock");
   const { activity, qty, date } = useFormat();
   const [dialog, setDialog] = useState<"answer" | "received" | null>(null);
@@ -192,20 +202,29 @@ function Entry({ item, canAnswer }: { item: PriceRequest; canAnswer: boolean }) 
         </div>
       ) : null}
       {dialog === "answer" ? (
-        <Sheet
-          tab="task"
-          label={t("partnerAnswer.title", { name: item.supplier.name })}
-          onClose={() => {
-            setDialog(null);
-          }}
-        >
+        inline ? (
           <AnswerOnBehalfForm
             request={item}
             onClose={() => {
               setDialog(null);
             }}
           />
-        </Sheet>
+        ) : (
+          <Sheet
+            tab="task"
+            label={t("partnerAnswer.title", { name: item.supplier.name })}
+            onClose={() => {
+              setDialog(null);
+            }}
+          >
+            <AnswerOnBehalfForm
+              request={item}
+              onClose={() => {
+                setDialog(null);
+              }}
+            />
+          </Sheet>
+        )
       ) : null}
       {dialog === "received" ? (
         <AnswerReceivedDialog
@@ -241,6 +260,32 @@ export function PriceRequests({ sheet }: { sheet: CalcSheet }) {
             </ul>
           )
         }
+      </QueryState>
+    </Card>
+  );
+}
+
+/**
+ * Запросы цены из заказа партнёру («Запросить цену» в черновике): у запроса может не быть сделки (пополнение склада,
+ * строки из разных сделок), тогда в журнале расчёта его нет — ответ партнёра вносится отсюда, на экране заказа.
+ */
+export function OrderPriceRequests({ number, canAnswer }: { number: string; canAnswer: boolean }) {
+  const { t } = useTranslation("stock");
+  const labels = useStateLabels();
+  const query = useListOrderPriceRequests(encodeURIComponent(number));
+  return (
+    <Card size="small" title={<h2 className="pf-calc-title">{t("priceRequest.logTitle")}</h2>}>
+      <QueryState query={query} labels={labels} level={3} compact>
+        {(data) => (
+          <ul
+            className="pf-calc-line-cards pf-stock-journal"
+            aria-label={t("priceRequest.logTitle")}
+          >
+            {data.items.map((item) => (
+              <Entry key={item.id} item={item} canAnswer={canAnswer} inline />
+            ))}
+          </ul>
+        )}
       </QueryState>
     </Card>
   );

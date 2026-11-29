@@ -38036,6 +38036,112 @@ export const getSendSupplierOrderResponseMock = (
   ...overrideResponse,
 });
 
+export const getListOrderPriceRequestsResponsePersonRefMock = (
+  overrideResponse: Partial<PersonRef> = {},
+): PersonRef => ({
+  ...{
+    id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    initials: faker.string.alpha({ length: { min: 3, max: 3 } }),
+  },
+  ...overrideResponse,
+});
+
+export const getListOrderPriceRequestsResponsePriceRequestAnswerSourceMock = (
+  overrideResponse: Partial<PriceRequestAnswerSource> = {},
+): PriceRequestAnswerSource => ({
+  ...{
+    channel: faker.helpers.arrayElement(Object.values(PriceRequestAnswerChannel)),
+    from_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.helpers.arrayElement([
+      { ...getListOrderPriceRequestsResponsePersonRefMock() },
+      null,
+    ]),
+  },
+  ...overrideResponse,
+});
+
+export const getListOrderPriceRequestsResponseMock = (
+  overrideResponse: Partial<Extract<PriceRequestList, object>> = {},
+): PriceRequestList => ({
+  items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    id: faker.helpers.fromRegExp("^[0-9]+$"),
+    supplier: {
+      id: faker.helpers.fromRegExp("^[0-9]+$"),
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      email: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      logo_url: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+    },
+    request: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    order: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    requested_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+    requested_by: faker.helpers.arrayElement([
+      { ...getListOrderPriceRequestsResponsePersonRefMock() },
+      null,
+    ]),
+    to_email: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    subject: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    note: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    status: faker.helpers.arrayElement(["sent", "failed"] as const),
+    error: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    answered_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    answered_by: faker.helpers.arrayElement([
+      { ...getListOrderPriceRequestsResponsePersonRefMock() },
+      null,
+    ]),
+    answer_note: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    answer_currency: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    answer_source: faker.helpers.arrayElement([
+      { ...getListOrderPriceRequestsResponsePriceRequestAnswerSourceMock() },
+      null,
+    ]),
+    lines: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.helpers.fromRegExp("^[0-9]+$"),
+        line_id: faker.helpers.arrayElement([faker.helpers.fromRegExp("^[0-9]+$"), null]),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        article: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        quantity: faker.number.float({ min: 0, fractionDigits: 2 }),
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        answer_price: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        answer_lead_days: faker.helpers.arrayElement([faker.number.int(), null]),
+        answer_availability: faker.helpers.arrayElement([
+          faker.helpers.arrayElement(Object.values(PriceRequestAnswerAvailability)),
+          null,
+        ]),
+        answer_analogue: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        answer_no_offer: faker.datatype.boolean(),
+      }),
+    ),
+  })),
+  ...overrideResponse,
+});
+
 export const getRequestSupplierOrderPriceResponsePersonRefMock = (
   overrideResponse: Partial<PersonRef> = {},
 ): PersonRef => ({
@@ -58262,6 +58368,30 @@ export const getSendSupplierOrderMockHandler = (
   );
 };
 
+export const getListOrderPriceRequestsMockHandler = (
+  overrideResponse?:
+    | PriceRequestList
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<PriceRequestList> | PriceRequestList),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/erp/stock/orders/:orderNumber/price-requests",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getListOrderPriceRequestsResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getRequestSupplierOrderPriceMockHandler = (
   overrideResponse?:
     | PriceRequest
@@ -61799,6 +61929,7 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getGetSupplierOrderMockHandler(),
   getUpdateSupplierOrderMockHandler(),
   getSendSupplierOrderMockHandler(),
+  getListOrderPriceRequestsMockHandler(),
   getRequestSupplierOrderPriceMockHandler(),
   getConfirmSupplierOrderMockHandler(),
   getCancelSupplierOrderMockHandler(),

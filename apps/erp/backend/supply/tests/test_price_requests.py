@@ -200,6 +200,25 @@ def test_request_from_an_order_asks_the_unpriced_lines(world):
     assert order.lines.get(unit_price__isnull=False).unit_price == Decimal("10.00")
 
 
+def test_journal_filters_requests_by_supplier_order(world):
+    """A request from an order with no deal is found by the order, not only by deal."""
+    from supply.models import SupplierOrder
+
+    first = _draft(world, [{"product_id": world["rail"].pk, "quantity": 2}])
+    second = _draft(world, [{"product_id": world["bolt"].pk, "quantity": 1}])
+    ids = {}
+    for draft in (first, second):
+        order = SupplierOrder.objects.get(pk=draft["id"])
+        res = api(world["supply"]).post(f"{STOCK}orders/{order.pk}/price-request/", {}, format="json")
+        assert res.status_code == 201, res.json()
+        ids[order.pk] = res.json()["id"]
+
+    one = next(iter(ids))
+    listed = api(world["supply"]).get(URL, {"supplier_order_id": one}).json()["results"]
+
+    assert [row["id"] for row in listed] == [ids[one]]
+
+
 def test_request_from_an_order_refusals(world):
     from supply.models import SupplierOrder
 

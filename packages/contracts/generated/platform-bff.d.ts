@@ -7891,6 +7891,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/erp/stock/orders/{order_number}/price-requests": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Склад · Запросы цены из заказа партнёру
+     * @description ERP `GET /stock/price-requests/?supplier_order_id=`: запросы цены, отправленные из этого заказа, в том числе без сделки (заказ на пополнение склада или по нескольким сделкам) — их нет в журнале расчёта. Ответ партнёра вносится тем же `answerPriceRequest` / `answerPriceRequestOnBehalf`. Раздел `erp.stock` — чтение.
+     */
+    get: operations["listOrderPriceRequests"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/erp/stock/orders/{order_number}/price-request": {
     parameters: {
       query?: never;
@@ -35509,6 +35529,33 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["StockConflict"];
       422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  listOrderPriceRequests: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Номер заказа поставщику `ЗП-ГГГГ-NNN` */
+        order_number: components["parameters"]["StockOrderNumberPath"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Запросы цены из заказа */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PriceRequestList"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
       503: components["responses"]["BackendUnavailable"];
     };
   };

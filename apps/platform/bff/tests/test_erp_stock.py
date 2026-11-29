@@ -797,6 +797,21 @@ async def test_partner_links_of_an_order_are_listed_and_revoked_by_number(
     assert revoked.called
 
 
+async def test_price_requests_of_an_order_are_listed_by_the_order_not_the_deal(
+    web: Web, erp: respx.MockRouter, check: ContractChecker
+) -> None:
+    """Запрос из черновика без сделки виден на экране заказа: ERP спрашивают по заказу."""
+    await web.login(["SUPPLY"])
+    journal = erp.get(f"{STOCK}/price-requests/").mock(
+        return_value=httpx.Response(200, json={"results": [price_request()]})
+    )
+    got = await web.client.get(f"/api/v1/erp/stock/orders/{ORDER_ENCODED}/price-requests")
+    assert got.status_code == 200, got.json()
+    check(got, "/erp/stock/orders/{order_number}/price-requests", "get")
+    assert dict(journal.calls.last.request.url.params) == {"supplier_order_id": "31"}
+    assert len(got.json()["items"]) == 1
+
+
 async def test_partner_links_of_a_price_request(
     web: Web, erp: respx.MockRouter, check: ContractChecker
 ) -> None:

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { patchOrderMock } from "../../../mocks/erpStock";
 import { renderAt, setupCalcTests, signIn } from "../../../test/calcKit";
-import { fillDate, pickCompany, searchCompany } from "../../../test/fields";
+import { chooseOption, fillDate, pickCompany, searchCompany } from "../../../test/fields";
 import { panelEl } from "../../../test/panel";
 import { server } from "../../../test/server";
 import { listSettled } from "../../../test/settled";
@@ -1108,6 +1108,37 @@ describe("Склад · заказ без цены и даты не уходит
 
     expect(await screen.findByText(/Запрос цены отправлен .* — ждём ответа\./)).toBeVisible();
     expect(screen.getByText("Без цены: 1 строка · Нет ожидаемой даты")).toBeVisible();
+  });
+
+  it("запрос без сделки: ответ партнёра вносится с экрана заказа (ПАРТНЁР-ЗА-1)", async () => {
+    await createUnpricedDraft();
+    fireEvent.click(await screen.findByRole("button", { name: "Запросить цену" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Отправить запрос" }));
+    expect(await screen.findByText(/Запрос цены отправлен .* — ждём ответа\./)).toBeVisible();
+
+    // запрос из заказа не привязан к сделке — журнала расчёта у него нет, ответ вносится здесь
+    const log = await screen.findByRole("list", { name: "Запросы цены у партнёров" });
+    fireEvent.click(
+      await within(log).findByRole("button", {
+        name: "Внести ответ партнёра «ООО «Вымышленная Сталь»»",
+      }),
+    );
+    const form = await screen.findByRole("region", {
+      name: "Ответ партнёра · ООО «Вымышленная Сталь»",
+    });
+    fireEvent.change(within(form).getByRole("textbox", { name: "Цена за ед., строка 1" }), {
+      target: { value: "12,50" },
+    });
+    await chooseOption(within(form).getByRole("combobox", { name: "Валюта" }), "USD");
+    await chooseOption(within(form).getByRole("combobox", { name: "Как пришло" }), "Звонок");
+    fireEvent.change(within(form).getByRole("textbox", { name: "От кого" }), {
+      target: { value: "Иванов И." },
+    });
+    fireEvent.click(within(form).getByRole("button", { name: "Сохранить ответ" }));
+
+    const result = await within(log).findByRole("list", { name: "Ответ партнёра по строкам" });
+    expect(within(result).getByText(/12,50\s*USD/)).toBeVisible();
   });
 });
 
