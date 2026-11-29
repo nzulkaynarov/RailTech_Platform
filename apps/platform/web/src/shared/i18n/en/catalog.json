@@ -856,20 +856,22 @@
   "publish": {
     "publish": "Publish",
     "unpublish": "Unpublish",
-    "missing": "To publish, fill in: {{fields}}.",
+    "missing": "To publish: {{fields}}.",
     "fields": {
       "name": "name",
       "uom": "unit",
       "category": "category",
-      "hs_code": "HS code",
+      "hs_code": "product code, 6+ digits",
       "list_price": "list price",
       "conformity_doc": "a valid conformity document with a number",
-      "mxik_code": "MXIK (IKPU) code"
+      "mxik_code": "MXIK (IKPU) code",
+      "hs_full": "full HS code"
     },
     "fill": {
       "mxik": "Add MXIK",
       "hs": "Add HS code"
-    }
+    },
+    "saleMissing": "For sale: {{fields}}."
   },
   "import": {
     "noAccess": {

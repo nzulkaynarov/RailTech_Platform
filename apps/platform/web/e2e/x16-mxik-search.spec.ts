@@ -3,8 +3,8 @@ import { expect, test } from "@playwright/test";
 import { loginAndWait, settledScreenshot, spaGoto } from "./support/app";
 import { expectNoViolations } from "./support/axe";
 
-// X-16: поиск МХИК по слову («накладка» — позиции со словом в названии, под каждой путь по группам), публикация без МХИК
-// закрыта словами и ведёт к полю, обязательные коды — переключатели в «Продажи». Снимки — docs/screens/x16-mxik-search.
+// X-16: поиск МХИК по слову («накладка» — позиции со словом в названии, под каждой путь по группам), МХИК — в группе «К продаже»
+// и ведёт к полю, обязательные коды — переключатели в «Продажи». Снимки — docs/screens/x16-mxik-search.
 const WIDTHS = [1440, 390] as const;
 
 for (const width of WIDTHS) {
@@ -15,8 +15,8 @@ for (const width of WIDTHS) {
     await loginAndWait(page, "supply@demo.example");
     await spaGoto(page, "/erp/catalog?item=5");
     const drawer = page.getByRole("dialog", { name: "Пусконаладочные работы" });
-    await expect(drawer.getByText(/Для публикации заполните:.*код МХИК \(ИКПУ\)/)).toBeVisible();
-    await expect(drawer.getByRole("button", { name: "Опубликовать" })).toBeDisabled();
+    await expect(drawer.getByText(/К продаже: код МХИК \(ИКПУ\)/)).toBeVisible();
+    await expect(drawer.getByRole("button", { name: "Опубликовать" })).toBeDisabled(); // без категории; МХИК не блокирует
     await drawer.getByRole("button", { name: "Указать МХИК" }).scrollIntoViewIfNeeded();
     await expectNoViolations(page, "карточка без МХИК: причина публикации");
     await settledScreenshot(page, "publish-reason");
@@ -38,11 +38,11 @@ for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await loginAndWait(page, "director@demo.example");
     await spaGoto(page, "/admin/sales");
-    const mxik = page.getByRole("switch", { name: "МХИК обязателен для публикации" });
+    const mxik = page.getByRole("switch", { name: "Требовать МХИК к продаже" });
     await mxik.scrollIntoViewIfNeeded();
     await expect(mxik).toBeChecked();
     await expect(
-      page.getByRole("switch", { name: "ТН ВЭД обязателен для ввозимого товара" }),
+      page.getByRole("switch", { name: "Требовать код ТН ВЭД у ввозимого товара" }),
     ).toBeChecked();
     await expectNoViolations(page, "Продажи: обязательные коды");
     await settledScreenshot(page, "sales-required-codes");

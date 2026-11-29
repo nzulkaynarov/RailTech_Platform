@@ -144,9 +144,7 @@ describe("Карточка: изготовитель, артикул, ТН ВЭ�
   it("неполную карточку не опубликовать — сказано, чего не хватает", async () => {
     await open("supply@demo.example", "?item=5");
     const drawer = await screen.findByRole("dialog", { name: "Пусконаладочные работы" });
-    expect(
-      await within(drawer).findByText(/Для публикации заполните: категория, код МХИК/),
-    ).toBeVisible();
+    expect(await within(drawer).findByText(/Для публикации: категория\./)).toBeVisible();
     expect(within(drawer).getByRole("button", { name: "Опубликовать" })).toBeDisabled();
   });
 });
