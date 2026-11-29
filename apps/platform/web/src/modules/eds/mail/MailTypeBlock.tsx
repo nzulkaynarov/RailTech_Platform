@@ -75,7 +75,7 @@ export function MailTypeBlock({ mail, reload }: { mail: InboundMail; reload: () 
       )}
       {mail.sender_check ? (
         <Alert
-          type="warning"
+          type="info"
           showIcon
           role="status"
           message={t(`mail.type.senderCheck.${mail.sender_check}`)}

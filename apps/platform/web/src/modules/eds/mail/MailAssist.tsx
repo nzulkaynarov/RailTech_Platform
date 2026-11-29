@@ -58,7 +58,7 @@ export function Assist({ mail, onChange }: { mail: InboundMail; onChange: () => 
           </div>
         </>
       )}
-      {error ? <Alert type="warning" showIcon role="status" message={error} /> : null}
+      {error ? <Alert type="error" showIcon role="status" message={error} /> : null}
     </section>
   );
 }

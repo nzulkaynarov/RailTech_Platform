@@ -28,7 +28,7 @@ const LANGS = ["ru", "uz", "en"] as const;
 function LangCell({ field, lang }: { field: string; lang: string }) {
   const { t } = useTranslation("bot");
   const text = oneLine(Form.useWatch([field, lang], { preserve: true }));
-  if (!text) return <StatusTag tone="gold">{t("texts.empty")}</StatusTag>;
+  if (!text) return <StatusTag tone="default">{t("texts.empty")}</StatusTag>;
   return (
     <span className="pf-bot-text-cell" title={text}>
       {text}
@@ -43,7 +43,7 @@ function EmptyMark({ field }: { field: string }) {
   if (empty.length === 0) return null;
   return (
     <span>
-      <StatusTag tone="gold">
+      <StatusTag tone="default">
         {t("bot:texts.empty")}: {empty.map((l) => t(`kb:languages.${l}`)).join(", ")}
       </StatusTag>
     </span>
@@ -76,7 +76,11 @@ function TextsTable({ rows, onEdit }: { rows: Row[]; onEdit: (key: string) => vo
           >
             {row.label}
           </Button>{" "}
-          {row.invalid ? <StatusTag tone="red">{t("bot:texts.invalid")}</StatusTag> : null}
+          {row.invalid ? (
+            <StatusTag kind="check" status="fail">
+              {t("bot:texts.invalid")}
+            </StatusTag>
+          ) : null}
           {row.when ? <div className="pf-hint">{row.when}</div> : null}
           {mobile ? <EmptyMark field={row.key} /> : null}
         </>

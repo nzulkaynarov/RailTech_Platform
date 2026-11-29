@@ -92,7 +92,9 @@ export function LetterTemplates() {
           {row.is_default ? (
             <StatusTag tone="blue">{t("letterTemplates.default")}</StatusTag>
           ) : null}
-          {row.changed ? <StatusTag tone="gold">{t("letterTemplates.changed")}</StatusTag> : null}
+          {row.changed ? (
+            <StatusTag tone="default">{t("letterTemplates.changed")}</StatusTag>
+          ) : null}
         </span>
       ),
     },
@@ -352,11 +354,11 @@ function TemplatePdf({ body, kind }: { body: Body; kind: EdsTemplateIn["kind"] }
     queryKey: getDownloadEdsTemplatePreviewQueryKey(hash ?? ""),
     url: getDownloadEdsTemplatePreviewUrl(hash ?? ""),
   });
-  if (failed) return <Alert type="warning" showIcon message={failed} />;
+  if (failed) return <Alert type="error" showIcon message={failed} />;
   if (status.data?.status === "failed") {
     return (
       <Alert
-        type="warning"
+        type="error"
         showIcon
         message={status.data.error ?? t("letterTemplates.previewFailed")}
       />

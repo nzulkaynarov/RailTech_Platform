@@ -268,7 +268,7 @@ function InboundBody({ imap, editable }: { imap: ImapConnector; editable: boolea
         ]}
       />
       {imap.last_error_kind ? (
-        <Alert type="warning" showIcon message={reason(imap.last_error_kind)} />
+        <Alert type="error" showIcon message={reason(imap.last_error_kind)} />
       ) : null}
       {editable ? (
         <>

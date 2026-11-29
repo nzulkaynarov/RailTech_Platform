@@ -117,7 +117,7 @@ function ChannelBlock({ bot, editable }: { bot: TelegramConnector; editable: boo
           : t("telegram.channel.none")}
       </p>
       {bot.channel_id !== null && bot.channel_can_invite === false ? (
-        <Alert type="warning" showIcon message={t("telegram.channel.needsInvite")} />
+        <Alert type="info" showIcon message={t("telegram.channel.needsInvite")} />
       ) : null}
       {editable && bot.channel_id !== null ? (
         <div className="pf-int-row">
@@ -345,7 +345,7 @@ function TelegramBody({
         ]}
       />
       {!bot.secrets_enabled ? (
-        <Alert type="warning" showIcon message={t("common.secretsOff")} />
+        <Alert type="info" showIcon message={t("common.secretsOff")} />
       ) : null}
       {summary ? (
         <div>

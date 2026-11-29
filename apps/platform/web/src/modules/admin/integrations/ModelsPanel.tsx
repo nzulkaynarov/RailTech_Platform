@@ -34,7 +34,7 @@ function ChangeResult({ result }: { result: AiModelChange }) {
         description={t(`models.keySource.${result.key_source}`)}
       />
       {result.reindex_required ? (
-        <Alert type="warning" showIcon role="status" message={t("models.change.reindex")} />
+        <Alert type="info" showIcon role="status" message={t("models.change.reindex")} />
       ) : null}
       {result.quality_check_recommended ? (
         <Alert type="info" showIcon role="status" message={t("models.change.quality")} />

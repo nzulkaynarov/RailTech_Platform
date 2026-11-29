@@ -41,7 +41,7 @@ export function ResendInvite({ employee }: { employee: Employee }) {
       </p>
       {resend.isError ? (
         <Alert
-          type={notSent ? "warning" : "error"}
+          type="error"
           showIcon
           role="alert"
           message={t(

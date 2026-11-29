@@ -95,7 +95,11 @@ function RequestItem({ row, canWrite }: { row: ClientRequestRow; canWrite: boole
           <span className="pf-hint">{t("card.noNumber")}</span>
         )}
         <strong className="pf-crm-wrap">{row.title}</strong>
-        {row.urgency === "urgent" ? <StatusTag tone="red">{t("card.urgent")}</StatusTag> : null}
+        {row.urgency === "urgent" ? (
+          <StatusTag kind="handoffPriority" status="hot">
+            {t("card.urgent")}
+          </StatusTag>
+        ) : null}
       </div>
       {row.summary ? <p className="pf-crm-wrap pf-fp-sub">{row.summary}</p> : null}
       <RequestSteps stage={stageOf(row)} {...(row.number ? { number: row.number } : {})} />
@@ -361,7 +365,7 @@ function Partial({ card }: { card: ClientCard }) {
   if (parts.length === 0) return null;
   return (
     <Alert
-      type="warning"
+      type="error"
       showIcon
       role="status"
       message={t("card.partial", { parts: parts.map((p) => t(`card.parts.${p}`)).join(", ") })}

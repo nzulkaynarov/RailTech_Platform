@@ -29,7 +29,7 @@ export type StatusCode<E extends StatusEntity> = StatusMaps[E];
 
 const TONES: { [E in StatusEntity]: Record<StatusMaps[E], StatusTone> } = {
   request: { new: 'info', in_progress: 'info', quoted: 'warning', closed: 'neutral' },
-  quote: { sent: 'warning', viewed: 'warning', accepted: 'success', rejected: 'danger', expired: 'neutral', closed: 'neutral' },
+  quote: { sent: 'warning', viewed: 'warning', accepted: 'success', rejected: 'neutral', expired: 'neutral', closed: 'neutral' },
   contract: {
     sent: 'warning',
     signed_by_client: 'info',
@@ -39,7 +39,8 @@ const TONES: { [E in StatusEntity]: Record<StatusMaps[E], StatusTone> } = {
   },
   invoice: { issued: 'info', partially_paid: 'warning', paid: 'success', overdue: 'danger', cancelled: 'neutral' },
   proof: { pending: 'info', confirmed: 'success', rejected: 'danger' },
-  act: { issued: 'warning', accepted: 'success', returned: 'danger' },
+  // Решения самого клиента («Отклонено», «Возвращён с замечаниями», «Есть замечания») — его выбор, не сбой: нейтрально
+  act: { issued: 'warning', accepted: 'success', returned: 'neutral' },
   delivery: {
     assembling: 'neutral',
     in_transit: 'info',
@@ -47,9 +48,9 @@ const TONES: { [E in StatusEntity]: Record<StatusMaps[E], StatusTone> } = {
     shipped: 'info',
     delivered: 'success',
     accepted: 'success',
-    disputed: 'danger',
+    disputed: 'neutral',
   },
-  availability: { in_stock: 'success', on_order: 'warning', expected: 'info' },
+  availability: { in_stock: 'success', on_order: 'neutral', expected: 'info' },
   // Черновик — серый (ничего не ждём), на проверке — синий (ждём нас), возвращена — оранжевый (нужно исправить), опубликована — зелёный
   partner: { draft: 'neutral', review: 'info', returned: 'warning', published: 'success', matched: 'neutral' },
   freshness: { fresh: 'success', expiring: 'warning', stale: 'warning', expired: 'danger' },

@@ -309,7 +309,7 @@ function Content({ order }: { order: SupplierOrderDetail }) {
         />
         {order.overdue && order.days_overdue ? (
           <Alert
-            type="warning"
+            type="error"
             showIcon
             message={t("order.overdueBanner", {
               date: order.expected_date ? date(order.expected_date) : "",

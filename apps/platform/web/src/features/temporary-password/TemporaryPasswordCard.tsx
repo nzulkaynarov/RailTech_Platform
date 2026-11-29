@@ -52,7 +52,7 @@ export function TemporaryPasswordCard({ employee, password, onDone }: TemporaryP
       <p className="pf-hint" style={{ margin: 0 }}>
         {t("admin.org.password.lead", { name: employee.name, email: employee.email })}
       </p>
-      <Alert type="warning" showIcon message={t("admin.org.password.warning")} />
+      <Alert type="info" showIcon message={t("admin.org.password.warning")} />
       <div>
         <label
           id={labelId}

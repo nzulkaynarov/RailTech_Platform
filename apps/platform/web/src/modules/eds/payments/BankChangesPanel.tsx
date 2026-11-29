@@ -154,9 +154,9 @@ function BankChangeRow({
         </div>
       ) : null}
       {item.company_archived ? (
-        <Alert type="warning" showIcon message={t("bankChanges.archived")} />
+        <Alert type="info" showIcon message={t("bankChanges.archived")} />
       ) : item.stale ? (
-        <Alert type="warning" showIcon message={t("bankChanges.stale")} />
+        <Alert type="info" showIcon message={t("bankChanges.stale")} />
       ) : null}
       {item.status === "pending" && canDecide ? (
         <div className="pf-bank-actions">
@@ -214,7 +214,7 @@ function ApproveModal({ item, onClose }: { item: BankChangeItem; onClose: () => 
       </p>
       {/* Реестр рисков М1: подмену реквизитов ловит звонок по номеру из своей карточки, а не из запроса */}
       <Alert
-        type={item.company_phone ? "info" : "warning"}
+        type="info"
         showIcon
         message={
           item.company_phone

@@ -157,7 +157,12 @@ function TermTag({ state }: { state: ProjectContractTerm["state"] }) {
   const { t } = useTranslation("projects");
   const label = t(`contract.term.state.${state}`);
   if (state === "renews") return <StatusTag tone="green">{label}</StatusTag>;
-  if (state === "ends") return <StatusTag tone="gold">{label}</StatusTag>;
-  if (state === "expired") return <StatusTag tone="red">{label}</StatusTag>;
+  if (state === "ends") return <StatusTag tone="default">{label}</StatusTag>;
+  if (state === "expired")
+    return (
+      <StatusTag kind="due" status="overdue">
+        {label}
+      </StatusTag>
+    );
   return <StatusTag tone="default">{label}</StatusTag>;
 }

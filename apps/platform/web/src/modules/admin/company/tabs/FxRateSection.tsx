@@ -101,7 +101,7 @@ function CurrentRate({
   if (current === null) {
     return (
       <Alert
-        type="warning"
+        type="info"
         showIcon
         role="status"
         message={t("platform.fx.missing", { days: maxAgeDays })}

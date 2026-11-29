@@ -30,10 +30,14 @@ export function OrderStatusTag({
   const { t } = useTranslation("stock");
   // СНАБ-1: «Отправлен поставщику» — только когда письмо ушло; в очереди — «Письмо уходит», не ушло — «Не отправлен»
   if (status === "sent" && mailState === "failed") {
-    return <StatusTag tone="red">{t("orders.status.notSent")}</StatusTag>;
+    return (
+      <StatusTag kind="mail" status="failed">
+        {t("orders.status.notSent")}
+      </StatusTag>
+    );
   }
   if (status === "sent" && mailState === "queued") {
-    return <StatusTag tone="gold">{t("orders.status.sending")}</StatusTag>;
+    return <StatusTag tone="blue">{t("orders.status.sending")}</StatusTag>;
   }
   return (
     <StatusTag kind="supplierOrder" status={status}>
@@ -50,7 +54,9 @@ function Expected({ row }: { row: SupplierOrderRow }) {
     <span className="pf-calc-due">
       <span className="pf-num">{date(row.expected_date)}</span>
       {row.overdue && row.days_overdue ? (
-        <StatusTag tone="red">{t("orders.overdueDays", { count: row.days_overdue })}</StatusTag>
+        <StatusTag kind="due" status="overdue">
+          {t("orders.overdueDays", { count: row.days_overdue })}
+        </StatusTag>
       ) : null}
     </span>
   );

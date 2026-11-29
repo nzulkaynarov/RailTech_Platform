@@ -385,11 +385,7 @@ export function ContractDecisionModal({
             : t("partnerApplications.decisionModal.hintDeviation")}
       </p>
       {item.contract_disagreement ? (
-        <Alert
-          type="warning"
-          showIcon
-          message={t("partnerApplications.decisionModal.hintDirector")}
-        />
+        <Alert type="info" showIcon message={t("partnerApplications.decisionModal.hintDirector")} />
       ) : null}
       {item.has_candidate_file ? (
         <Button

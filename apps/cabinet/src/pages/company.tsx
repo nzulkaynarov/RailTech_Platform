@@ -183,8 +183,8 @@ export function CompanyPage() {
             </Alert>
           )}
           {company.data.relationship_status === 'terminated' && (
-            <Alert variant="destructive" className="border-destructive/50 bg-destructive/10">
-              <AlertTriangle className="size-4 text-destructive" aria-hidden="true" />
+            <Alert>
+              <AlertTriangle className="size-4 text-muted-foreground" aria-hidden="true" />
               <AlertDescription>
                 {t(
                   'pages.company.relationship.terminatedAlert',
@@ -438,7 +438,7 @@ function CompanyForm({
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-medium">{t('pages.company.fields.bankDetails')}</span>
               {!isAdmin && (
-                <ToneBadge tone="warning" className="text-xs py-0 px-1.5">
+                <ToneBadge tone="neutral" className="text-xs py-0 px-1.5">
                   <Shield className="size-3 mr-1 inline" aria-hidden="true" />
                   {t('pages.company.fields.bankAdminOnlyBadge', 'Только администратор')}
                 </ToneBadge>
@@ -597,10 +597,6 @@ function SecurityLogCard() {
                       tone={
                         event.event_type === 'login'
                           ? 'info'
-                          : event.event_type === 'bank_details_changed' ||
-                              event.event_type === 'member_deactivated' ||
-                              event.event_type === 'login_new_device'
-                          ? 'warning'
                           : 'neutral'
                       }
                       className="text-xs"
@@ -784,7 +780,7 @@ function MemberCard({
         <h2 className="text-sm font-semibold break-words">{member.name}</h2>
         {isMe ? <ToneBadge tone="info">{t('pages.team.you')}</ToneBadge> : null}
         {member.is_primary ? <ToneBadge tone="neutral">{t('pages.team.primary')}</ToneBadge> : null}
-        {member.is_admin ? <ToneBadge tone="warning">{t('pages.team.admin')}</ToneBadge> : null}
+        {member.is_admin ? <ToneBadge tone="neutral">{t('pages.team.admin')}</ToneBadge> : null}
         {isMeAdmin && !isMe && !member.is_primary ? (
           <div className="ml-auto">
             <RowMenu name={member.name}>

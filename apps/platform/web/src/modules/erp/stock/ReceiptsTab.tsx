@@ -54,7 +54,11 @@ function Pending({
     line.expected_date ? (
       <span className="pf-calc-due">
         <span className="pf-num">{date(line.expected_date)}</span>
-        {line.overdue ? <StatusTag tone="red">{t("receipts.overdue")}</StatusTag> : null}
+        {line.overdue ? (
+          <StatusTag kind="due" status="overdue">
+            {t("receipts.overdue")}
+          </StatusTag>
+        ) : null}
       </span>
     ) : (
       <span className="pf-hint">—</span>

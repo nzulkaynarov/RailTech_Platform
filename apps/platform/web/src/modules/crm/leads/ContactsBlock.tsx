@@ -40,7 +40,7 @@ function DuplicateNote({ duplicates }: { duplicates: LeadDuplicate[] }) {
   const { t } = useTranslation("leads");
   return (
     <Alert
-      type="warning"
+      type="info"
       showIcon
       role="status"
       message={t("edit.duplicates")}

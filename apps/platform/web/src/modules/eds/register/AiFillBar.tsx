@@ -211,7 +211,7 @@ export function AiFillBar({
           {t("register.ai.reading")}
         </p>
       ) : null}
-      {failure ? <Alert type="warning" showIcon role="alert" message={failure} /> : null}
+      {failure ? <Alert type="error" showIcon role="alert" message={failure} /> : null}
       {applied > 0 ? (
         <Alert
           type="info"

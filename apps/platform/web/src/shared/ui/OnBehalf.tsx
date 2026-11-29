@@ -29,7 +29,7 @@ export function OnBehalfNote({
   ].filter(Boolean);
   return (
     <span className="pf-onbehalf">
-      <StatusTag tone="gold">{t("onBehalf.tag")}</StatusTag>
+      <StatusTag tone="default">{t("onBehalf.tag")}</StatusTag>
       <span className="pf-hint">{parts.join(" · ")}</span>
     </span>
   );

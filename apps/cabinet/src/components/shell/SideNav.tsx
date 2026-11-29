@@ -94,7 +94,7 @@ export function SideNav({ companyName, companyLogoUrl, collapsed = false, onTogg
             {me ? (
               <p className="flex items-center gap-1.5 px-1.5 text-xs text-muted-foreground">
                 <span
-                  className={cn('inline-block size-1.5 shrink-0 rounded-full', canAct ? 'bg-success' : 'bg-warning')}
+                  className={cn('inline-block size-1.5 shrink-0 rounded-full', 'bg-muted-foreground/60')}
                   aria-hidden="true"
                 />
                 {canAct ? t('access.canAct') : t('access.viewOnly')}

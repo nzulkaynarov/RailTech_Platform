@@ -157,7 +157,7 @@ export function BankAccounts() {
           return (
             <>
               <Alert
-                type={ready ? "success" : "warning"}
+                type={ready ? "success" : "info"}
                 showIcon
                 role="status"
                 message={t(ready ? "details.bankReady" : "details.bankMissing")}

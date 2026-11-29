@@ -141,7 +141,7 @@ export function SandboxView() {
       >
         <p className="pf-fp-sub">{t("sandbox.intro")}</p>
         <Alert
-          type="warning"
+          type="info"
           showIcon
           message={t("sandbox.paid")}
           description={t("sandbox.handoffNote")}

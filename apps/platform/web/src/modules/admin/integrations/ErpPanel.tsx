@@ -30,7 +30,7 @@ function CheckResult({ check }: { check: ErpCheck }) {
   if (check.status === "rate_limited") {
     return (
       <Alert
-        type="warning"
+        type="info"
         showIcon
         role="status"
         message={t("erp.check.rateLimited", { seconds: check.retry_after_s ?? 0 })}
@@ -45,7 +45,7 @@ function CheckResult({ check }: { check: ErpCheck }) {
   ].filter(Boolean);
   return (
     <Alert
-      type={check.status === "ok" ? "success" : "warning"}
+      type={check.status === "ok" ? "success" : "error"}
       showIcon
       role="status"
       message={t(check.status === "ok" ? "erp.check.ok" : "erp.check.degraded")}
@@ -71,7 +71,7 @@ function ResultNote({ result }: { result: ErpResult }) {
       {data.check ? <CheckResult check={data.check} /> : null}
       {data.check_error ? (
         <Alert
-          type="warning"
+          type="error"
           showIcon
           role="status"
           message={reasonText(t, data.check_error) || t("errors.INTEGRATION_FAILED")}
@@ -229,7 +229,7 @@ function ErpBody({ erp, editable }: { erp: ErpConnector; editable: boolean }) {
         ]}
       />
       {!erp.secrets_enabled ? (
-        <Alert type="warning" showIcon message={t("common.secretsOff")} />
+        <Alert type="info" showIcon message={t("common.secretsOff")} />
       ) : null}
       {!editable ? (
         <p className="pf-hint" style={{ margin: 0 }}>

@@ -128,7 +128,11 @@ function Content({ letter }: { letter: LetterCard }) {
           subtitle={letter.subject}
           extra={
             <div className="pf-fp-row">
-              {letter.urgent ? <StatusTag tone="red">{t("card.urgent")}</StatusTag> : null}
+              {letter.urgent ? (
+                <StatusTag kind="handoffPriority" status="hot">
+                  {t("card.urgent")}
+                </StatusTag>
+              ) : null}
               <StatusTag kind="incoming" status={letter.status} />
               {letter.on_control ? <StatusTag tone="blue">{t("card.onControl")}</StatusTag> : null}
             </div>

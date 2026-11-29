@@ -18,7 +18,7 @@ function Result({ result }: { result: KbSearchResult }) {
       <Alert
         showIcon
         role="status"
-        type={result.confident ? "success" : "warning"}
+        type={result.confident ? "success" : "info"}
         message={t(result.confident ? "search.confident" : "search.notConfident")}
         description={t("search.score", { score, min: result.min_score.toFixed(2) })}
       />

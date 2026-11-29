@@ -259,7 +259,7 @@ export const STATUS_TONE = {
   /** Модель ИИ */
   modelHealth: { ok: OK, problem: NO, unknown: NONE },
   /** Письмо общего ящика (W18A-P2-3): новое, в работе, регистрируется, разобрано, подозрительное (из «Спама», P2-2) */
-  inboundMail: { new: GO, in_work: GO, registering: W, done: OK, spam: W },
+  inboundMail: { new: GO, in_work: GO, registering: GO, done: OK, spam: NONE },
   /** Письмо в журнале почты */
   mail: { queued: NONE, sent: GO, failed: NO, skipped_no_smtp: OFF },
   /** Подписчик шины */
@@ -279,8 +279,15 @@ export const STATUS_TONE = {
   kbIngest: { pending: W, processing: GO, done: OK, failed: NO },
   /** Пробел базы знаний */
   kbGap: { open: W, resolved: OK, ignored: OFF },
-  /** Важность передачи диалога менеджеру */
-  handoffPriority: { hot: NO, warm: W, info: NONE },
+  /** Проблема проекта в списке и шапке: «договора ещё нет» — сведение, остальное — отклонение (ui-standard §17 п. 2, 6) */
+  projectProblem: {
+    no_contract: NONE,
+    contract_rejected: NO,
+    act_returned: NO,
+    invoice_overdue: NO,
+  },
+  /** Важность передачи диалога менеджеру: срочно — ждёт действия (оранжевый), красного нет: срочность — не отказ */
+  handoffPriority: { hot: W, warm: NONE, info: NONE },
   /** Бейдж срока в «Моих задачах» (SPEC-v3 §7.1): сегодня и просрочено — красный, завтра — золотой, служебка — фиолетовый */
   due: { overdue: NO, today: NO, tomorrow: W, memo: MEMO, later: NONE },
   /** Значок вкладки уведомления: решения, клиенты (внешний канал), система */
