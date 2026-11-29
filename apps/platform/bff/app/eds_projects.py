@@ -101,6 +101,11 @@ _ERP_REASONS: dict[str, str] = {
     "DELIVERY_DATE_BEFORE_SHIPPED": "Доставка не может быть раньше отправки.",
     "WAYBILL_TOO_LONG": "Номер накладной — не длиннее 128 знаков.",
     "PROOF_INVALID": "Файл не подходит: изображение, PDF или документ до 20 МБ.",
+    # КЛИЕНТ-ЗА-1: «Передано клиенту».
+    "HOW_INVALID": "Выберите, как передали.",
+    "RECIPIENT_NAME_REQUIRED": "Укажите, кому передали.",
+    "NOTE_TOO_LONG": "Пометка — не длиннее 200 знаков.",
+    "FILE_INVALID": "Файл не подходит: изображение, PDF или документ до 20 МБ.",
 }
 _FIELD_OF: dict[str, str] = {
     "REASON_REQUIRED": "reason",
@@ -123,6 +128,10 @@ _FIELD_OF: dict[str, str] = {
     "DELIVERY_DATE_BEFORE_SHIPPED": "on_date",
     "WAYBILL_TOO_LONG": "waybill",
     "PROOF_INVALID": "file",
+    "HOW_INVALID": "how",
+    "RECIPIENT_NAME_REQUIRED": "to_name",
+    "NOTE_TOO_LONG": "note",
+    "FILE_INVALID": "file",
 }
 
 

@@ -265,6 +265,20 @@ def staff_decision(decision: str = "accept", **over: Any) -> dict[str, Any]:
     }
 
 
+def handed_over_record(**over: Any) -> dict[str, Any]:
+    """`send_report.handed_over` ERP: КП передали клиенту вне системы (КЛИЕНТ-ЗА-1)."""
+    return {
+        "how": "in_person",
+        "to_name": "Алия Демо",
+        "occurred_on": "2026-11-29",
+        "note": "",
+        "recorded_by_name": "Менеджер Демо",
+        "file_attachment_id": 88,
+        "file_name": "scan.pdf",
+        **over,
+    }
+
+
 def erp_deal(**over: Any) -> dict[str, Any]:
     return {
         "id": 5,
@@ -352,6 +366,12 @@ class ApprovalsFake(EdsFake):
         be.router.post(
             url__regex=rf"^{re.escape(ERP_URL)}/api/v1/crm/quotes/\d+/record-client-decision/$"
         ).mock(side_effect=self._record_decision)
+        # КЛИЕНТ-ЗА-1: «Передано клиенту» — ERP отправляет КП без канала; None — 200, иначе ошибка.
+        self.hand_over_error: tuple[int, str] | None = None
+        self.handed_over: list[httpx.Request] = []
+        be.router.post(url__regex=rf"^{re.escape(ERP_URL)}/api/v1/crm/quotes/\d+/hand-over/$").mock(
+            side_effect=self._hand_over
+        )
         be.router.get(
             url__regex=rf"^{re.escape(ERP_URL)}/api/v1/sourcing/attachments/\d+/download/$"
         ).mock(side_effect=self._evidence)
@@ -402,6 +422,23 @@ class ApprovalsFake(EdsFake):
         return httpx.Response(
             200, content=b"%PDF-1.4 letter", headers={"content-type": "application/pdf"}
         )
+
+    def _hand_over(self, request: httpx.Request) -> httpx.Response:
+        self.erp_paths.append(request.url.path)
+        self.handed_over.append(request)
+        if self.hand_over_error is not None:
+            status, code = self.hand_over_error
+            return httpx.Response(status, json={"detail": code})
+        if isinstance(self.erp_quote, dict):
+            report = {
+                "requested": [],
+                "sent_via": [],
+                "skipped": [],
+                "error": None,
+                "handed_over": handed_over_record(),
+            }
+            self.erp_quote = {**self.erp_quote, "status_code": "SENT", "send_report": report}
+        return httpx.Response(200, json={"id": 1203})
 
     def _record_decision(self, request: httpx.Request) -> httpx.Response:
         self.erp_paths.append(request.url.path)

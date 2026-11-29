@@ -11,6 +11,7 @@ import type {
   MemoDecisionIn,
   QuoteApprovalCard,
   QuoteDecisionIn,
+  QuoteHandOverHow,
 } from "../shared/api/generated/model";
 import {
   ACCOUNTANT_PERSON,
@@ -198,6 +199,7 @@ function presentQuote(
     delivery: card.delivery
       ? {
           ...card.delivery,
+          can_hand_over: card.delivery.can_hand_over && maySend,
           lines: card.delivery.lines.map((l) => ({ ...l, can_send: l.can_send && maySend })),
         }
       : null,
@@ -304,6 +306,21 @@ export const edsApprovalsHandlers = [
     });
   }),
 
+  http.get("*/eds/quotes/:id/hand-over/file", ({ params }) => {
+    const ok = guard(QUOTES, "read");
+    if (ok.error) return ok.error;
+    const card = findQuote(String(params["id"]));
+    if (!card?.delivery?.handed_over?.file_url) {
+      return failure(404, "NOT_FOUND", "Файла нет.", "bff");
+    }
+    return new HttpResponse(new Blob(["%PDF-1.4 demo"]), {
+      headers: {
+        "Content-Type": "application/octet-stream",
+        "Content-Disposition": 'attachment; filename="handed-over.pdf"',
+      },
+    });
+  }),
+
   http.get("*/eds/quotes/*", ({ request }) => {
     const ok = guard(QUOTES, "read");
     if (ok.error) return ok.error;
@@ -342,6 +359,50 @@ export const edsApprovalsHandlers = [
     const next = updateQuote(card.id, (current) => ({
       ...current,
       delivery: deliveryAfterSend(delivery, channel),
+    }));
+    return HttpResponse.json(presentQuote(next ?? card, ok.who.margin, false, true));
+  }),
+
+  // КЛИЕНТ-ЗА-1: «Передано клиенту» — КП уходит без канала, дальше работает «Клиент принял / отклонил».
+  http.post("*/eds/quotes/:id/hand-over", async ({ request, params }) => {
+    const ok = guard(["crm.clients"], "full");
+    if (ok.error) return ok.error;
+    const card = findQuote(String(params["id"]));
+    if (!card) return failure(404, "NOT_FOUND", "КП не найдено.", "eds");
+    const form = await multipart(request);
+    const text = (name: string) => (form.fields[name] ?? "").trim();
+    const invalid = (field: string, reason: string, message: string) =>
+      failure(422, "VALIDATION_FAILED", message, "erp", { fields: [field], reason });
+    if (!text("to_name")) {
+      return invalid("to_name", "recipient_name_required", "Укажите, кому передали.");
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    if (text("occurred_on") > today) {
+      return invalid("occurred_on", "occurred_on_in_future", "Дата не может быть в будущем.");
+    }
+    if (!card.delivery?.can_hand_over) {
+      return failure(409, "CONFLICT", "КП не отправлено.", "erp", { reason: "invalid_status" });
+    }
+    const how = text("how") as QuoteHandOverHow;
+    const next = updateQuote(card.id, (current) => ({
+      ...current,
+      delivery: current.delivery
+        ? {
+            ...current.delivery,
+            state: "sent",
+            can_hand_over: false,
+            handed_over: {
+              how,
+              to_name: text("to_name"),
+              occurred_on: text("occurred_on") || today,
+              note: text("note") || null,
+              staff_name: MANAGER_PERSON.full_name,
+              file_name: form.file?.size ? form.file.name : null,
+              file_url: form.file?.size ? `/api/v1/eds/quotes/${current.id}/hand-over/file` : null,
+            },
+          }
+        : null,
+      client_decision: { ...AWAITING_CLIENT },
     }));
     return HttpResponse.json(presentQuote(next ?? card, ok.who.margin, false, true));
   }),
