@@ -223,6 +223,19 @@ describe("Рабочий экран поручения (P8b, SPEC-v3 §3.2a п. 
     });
   });
 
+  it("письмо без резолюции: «Ждёт резолюции» и «Письмо ждёт резолюции», без «Поручение исполнено»", async () => {
+    writeLetters(
+      readLetters().map((l) =>
+        l.number === "ВХ-108/26" ? { ...l, status: "awaiting_resolution", instructions: [] } : l,
+      ),
+    );
+    signIn("manager@demo.example");
+    renderAt(PATH);
+
+    expect(await screen.findByText("Письмо ждёт резолюции")).toBeVisible();
+    expect(screen.queryByText("Действий от вас по этому письму не ждут")).toBeNull();
+  });
+
   it("«Задачи»: строки поручения, ознакомления и переноса — без дублей, ведут на рабочий экран", () => {
     inExecution({
       urgent: false,

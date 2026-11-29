@@ -243,6 +243,11 @@ def _apply_mail_result(event_type: str, data: dict[str, Any]) -> None:
             log.save(update_fields=["status", "error"])
             _tell_sender(data, log)  # только при первом отказе: повтор итога второй строки не даёт
     ref = data.get("ref") or {}
+    if sent and ref.get("id"):
+        from . import mail_failure
+
+        if ref.get("kind") in mail_failure.EVENT_BY_KIND:
+            mail_failure.clear_after_resend(str(ref["kind"]), str(ref["id"]))
     if ref.get("kind") == "quote" and str(ref.get("id", "")).isdigit():
         _apply_quote_result(int(ref["id"]), sent, data)
 

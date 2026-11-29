@@ -113,12 +113,22 @@ function Content({ letter }: { letter: LetterCard }) {
             {mine ? <MyInstruction letter={letter} instruction={mine} /> : null}
             {acquaint ? <AcquaintAction letter={letter} /> : null}
             {!mine && !acquaint && !waitsAuthor ? (
-              <EmptyState
-                level={2}
-                compact
-                title={t("tasks.noTask.title")}
-                text={t("tasks.noTask.text")}
-              />
+              // Письмо ещё без резолюции: «поручение исполнено» было бы неправдой — задания нет, потому что его ждут
+              letter.status === "awaiting_resolution" ? (
+                <EmptyState
+                  level={2}
+                  compact
+                  title={t("tasks.awaitsResolution.title")}
+                  text={t("tasks.awaitsResolution.text")}
+                />
+              ) : (
+                <EmptyState
+                  level={2}
+                  compact
+                  title={t("tasks.noTask.title")}
+                  text={t("tasks.noTask.text")}
+                />
+              )
             ) : null}
             <ReplyCard letter={letter} />
             <InstructionsCard letter={letter} />

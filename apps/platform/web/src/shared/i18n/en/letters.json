@@ -653,6 +653,10 @@
       "title": "Nothing is expected from you on this letter",
       "text": "The instruction is executed or assigned to someone else. Progress is under \"Instructions\"."
     },
+    "awaitsResolution": {
+      "title": "The letter is waiting for a resolution",
+      "text": "The director gives the resolution in the letter card; the task appears after it."
+    },
     "complete": {
       "title": "Mark as executed",
       "report": "Report",

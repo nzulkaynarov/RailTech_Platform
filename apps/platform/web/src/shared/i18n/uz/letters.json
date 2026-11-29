@@ -653,6 +653,10 @@
       "title": "Bu xat böyiça sizdan amal kutilmayapti",
       "text": "Topşiriq bajarilgan yoki boşqa xodimga berilgan. Ijro holati — «Topşiriqlar» blokida."
     },
+    "awaitsResolution": {
+      "title": "Xat rezolyutsiyani kutmoqda",
+      "text": "Rezolyutsiyani direktor xat kartasida qöyadi; undan keyin topşiriq paydo böladi."
+    },
     "complete": {
       "title": "Ijroni belgilaş",
       "report": "Hisobot",
