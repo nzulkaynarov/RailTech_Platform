@@ -79,6 +79,7 @@ import {
   QueueItemKind,
   QuoteDeliveryReason,
   QuoteDeliveryStatus,
+  QuoteHandOverHow,
   QuoteSendChannel,
   ResolutionTemplateResponsibleType,
   ResolutionTemplateScope,
@@ -378,6 +379,7 @@ import type {
   QuoteClientLink,
   QuoteDefaults,
   QuoteDelivery,
+  QuoteHandedOver,
   QuoteLetterRef,
   QuoteTotals,
   ReferenceItem,
@@ -12151,10 +12153,39 @@ export const getGetQuoteApprovalResponseQuoteChannelsMock = (
   ...overrideResponse,
 });
 
+export const getGetQuoteApprovalResponseQuoteHandedOverMock = (
+  overrideResponse: Partial<QuoteHandedOver> = {},
+): QuoteHandedOver => ({
+  ...{
+    how: faker.helpers.arrayElement(Object.values(QuoteHandOverHow)),
+    to_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    note: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    staff_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    file_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    file_url: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
+  ...overrideResponse,
+});
+
 export const getGetQuoteApprovalResponseQuoteDeliveryMock = (
   overrideResponse: Partial<QuoteDelivery> = {},
 ): QuoteDelivery => ({
   ...{
+    can_hand_over: faker.datatype.boolean(),
+    handed_over: faker.helpers.arrayElement([
+      { ...getGetQuoteApprovalResponseQuoteHandedOverMock() },
+      null,
+    ]),
     state: faker.helpers.arrayElement(["ready", "sent", "closed"] as const),
     lines: Array.from({ length: faker.number.int({ min: 3, max: 3 }) }, (_, i) => i + 1).map(
       () => ({
@@ -12536,10 +12567,39 @@ export const getDecideQuoteApprovalResponseQuoteChannelsMock = (
   ...overrideResponse,
 });
 
+export const getDecideQuoteApprovalResponseQuoteHandedOverMock = (
+  overrideResponse: Partial<QuoteHandedOver> = {},
+): QuoteHandedOver => ({
+  ...{
+    how: faker.helpers.arrayElement(Object.values(QuoteHandOverHow)),
+    to_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    note: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    staff_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    file_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    file_url: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
+  ...overrideResponse,
+});
+
 export const getDecideQuoteApprovalResponseQuoteDeliveryMock = (
   overrideResponse: Partial<QuoteDelivery> = {},
 ): QuoteDelivery => ({
   ...{
+    can_hand_over: faker.datatype.boolean(),
+    handed_over: faker.helpers.arrayElement([
+      { ...getDecideQuoteApprovalResponseQuoteHandedOverMock() },
+      null,
+    ]),
     state: faker.helpers.arrayElement(["ready", "sent", "closed"] as const),
     lines: Array.from({ length: faker.number.int({ min: 3, max: 3 }) }, (_, i) => i + 1).map(
       () => ({
@@ -12927,10 +12987,39 @@ export const getSendQuoteByChannelResponseQuoteChannelsMock = (
   ...overrideResponse,
 });
 
+export const getSendQuoteByChannelResponseQuoteHandedOverMock = (
+  overrideResponse: Partial<QuoteHandedOver> = {},
+): QuoteHandedOver => ({
+  ...{
+    how: faker.helpers.arrayElement(Object.values(QuoteHandOverHow)),
+    to_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    note: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    staff_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    file_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    file_url: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
+  ...overrideResponse,
+});
+
 export const getSendQuoteByChannelResponseQuoteDeliveryMock = (
   overrideResponse: Partial<QuoteDelivery> = {},
 ): QuoteDelivery => ({
   ...{
+    can_hand_over: faker.datatype.boolean(),
+    handed_over: faker.helpers.arrayElement([
+      { ...getSendQuoteByChannelResponseQuoteHandedOverMock() },
+      null,
+    ]),
     state: faker.helpers.arrayElement(["ready", "sent", "closed"] as const),
     lines: Array.from({ length: faker.number.int({ min: 3, max: 3 }) }, (_, i) => i + 1).map(
       () => ({
@@ -13315,10 +13404,39 @@ export const getRevokeQuoteClientLinkResponseQuoteChannelsMock = (
   ...overrideResponse,
 });
 
+export const getRevokeQuoteClientLinkResponseQuoteHandedOverMock = (
+  overrideResponse: Partial<QuoteHandedOver> = {},
+): QuoteHandedOver => ({
+  ...{
+    how: faker.helpers.arrayElement(Object.values(QuoteHandOverHow)),
+    to_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    note: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    staff_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    file_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    file_url: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
+  ...overrideResponse,
+});
+
 export const getRevokeQuoteClientLinkResponseQuoteDeliveryMock = (
   overrideResponse: Partial<QuoteDelivery> = {},
 ): QuoteDelivery => ({
   ...{
+    can_hand_over: faker.datatype.boolean(),
+    handed_over: faker.helpers.arrayElement([
+      { ...getRevokeQuoteClientLinkResponseQuoteHandedOverMock() },
+      null,
+    ]),
     state: faker.helpers.arrayElement(["ready", "sent", "closed"] as const),
     lines: Array.from({ length: faker.number.int({ min: 3, max: 3 }) }, (_, i) => i + 1).map(
       () => ({
@@ -13709,10 +13827,39 @@ export const getRecordQuoteClientDecisionResponseQuoteChannelsMock = (
   ...overrideResponse,
 });
 
+export const getRecordQuoteClientDecisionResponseQuoteHandedOverMock = (
+  overrideResponse: Partial<QuoteHandedOver> = {},
+): QuoteHandedOver => ({
+  ...{
+    how: faker.helpers.arrayElement(Object.values(QuoteHandOverHow)),
+    to_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    note: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    staff_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    file_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    file_url: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
+  ...overrideResponse,
+});
+
 export const getRecordQuoteClientDecisionResponseQuoteDeliveryMock = (
   overrideResponse: Partial<QuoteDelivery> = {},
 ): QuoteDelivery => ({
   ...{
+    can_hand_over: faker.datatype.boolean(),
+    handed_over: faker.helpers.arrayElement([
+      { ...getRecordQuoteClientDecisionResponseQuoteHandedOverMock() },
+      null,
+    ]),
     state: faker.helpers.arrayElement(["ready", "sent", "closed"] as const),
     lines: Array.from({ length: faker.number.int({ min: 3, max: 3 }) }, (_, i) => i + 1).map(
       () => ({
@@ -13992,6 +14139,432 @@ export const getRecordQuoteClientDecisionResponseMock = (
 });
 
 export const getDownloadQuoteClientDecisionEvidenceResponseMock = (): Blob =>
+  new Blob([new Uint8Array(faker.number.int({ min: 1, max: 64 }))]);
+
+export const getHandOverQuoteToClientResponseEdsPersonMock = (
+  overrideResponse: Partial<EdsPerson> = {},
+): EdsPerson => ({
+  ...{
+    crm_user_id: faker.number.int(),
+    full_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
+export const getHandOverQuoteToClientResponseLetterRequestMock = (
+  overrideResponse: Partial<LetterRequest> = {},
+): LetterRequest => ({
+  ...{
+    number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    title: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    path: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    files: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int({ min: 1 }),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        uploaded_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+      })),
+      undefined,
+    ]),
+  },
+  ...overrideResponse,
+});
+
+export const getHandOverQuoteToClientResponseQuoteLetterRefMock = (
+  overrideResponse: Partial<QuoteLetterRef> = {},
+): QuoteLetterRef => ({
+  ...{
+    number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    path: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
+export const getHandOverQuoteToClientResponseEdsMoneyMock = (
+  overrideResponse: Partial<EdsMoney> = {},
+): EdsMoney => ({
+  ...{
+    amount: faker.helpers.fromRegExp("^\\d+\\.\\d{2}$"),
+    currency: faker.helpers.fromRegExp("^[A-Z]{3}$"),
+  },
+  ...overrideResponse,
+});
+
+export const getHandOverQuoteToClientResponseItemRefMock = (
+  overrideResponse: Partial<ItemRef> = {},
+): ItemRef => ({
+  ...{
+    id: faker.helpers.fromRegExp("^[0-9]+$"),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    sku: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["goods", "service"] as const),
+    thumbnail: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
+  ...overrideResponse,
+});
+
+export const getHandOverQuoteToClientResponseQuoteTotalsMock = (
+  overrideResponse: Partial<QuoteTotals> = {},
+): QuoteTotals => ({
+  ...{
+    currency: faker.helpers.fromRegExp("^[A-Z]{3}$"),
+    subtotal: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?\\d+(\\.\\d+)?$"), null]),
+    vat_rate: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    vat_amount: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?\\d+(\\.\\d+)?$"), null]),
+    total: faker.helpers.fromRegExp("^-?\\d+(\\.\\d+)?$"),
+  },
+  ...overrideResponse,
+});
+
+export const getHandOverQuoteToClientResponseQuoteChannelsMock = (
+  overrideResponse: Partial<QuoteChannels> = {},
+): QuoteChannels => ({
+  ...{
+    contact_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    company_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    telegram: faker.datatype.boolean(),
+    cabinet: faker.datatype.boolean(),
+    email: faker.datatype.boolean(),
+    reasons: {
+      telegram: faker.helpers.arrayElement([
+        faker.helpers.arrayElement(Object.values(QuoteDeliveryReason)),
+        null,
+      ]),
+      cabinet: faker.helpers.arrayElement([
+        faker.helpers.arrayElement(Object.values(QuoteDeliveryReason)),
+        null,
+      ]),
+      email: faker.helpers.arrayElement([
+        faker.helpers.arrayElement(Object.values(QuoteDeliveryReason)),
+        null,
+      ]),
+    },
+  },
+  ...overrideResponse,
+});
+
+export const getHandOverQuoteToClientResponseQuoteHandedOverMock = (
+  overrideResponse: Partial<QuoteHandedOver> = {},
+): QuoteHandedOver => ({
+  ...{
+    how: faker.helpers.arrayElement(Object.values(QuoteHandOverHow)),
+    to_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    note: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    staff_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    file_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    file_url: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
+  ...overrideResponse,
+});
+
+export const getHandOverQuoteToClientResponseQuoteDeliveryMock = (
+  overrideResponse: Partial<QuoteDelivery> = {},
+): QuoteDelivery => ({
+  ...{
+    can_hand_over: faker.datatype.boolean(),
+    handed_over: faker.helpers.arrayElement([
+      { ...getHandOverQuoteToClientResponseQuoteHandedOverMock() },
+      null,
+    ]),
+    state: faker.helpers.arrayElement(["ready", "sent", "closed"] as const),
+    lines: Array.from({ length: faker.number.int({ min: 3, max: 3 }) }, (_, i) => i + 1).map(
+      () => ({
+        channel: faker.helpers.arrayElement(Object.values(QuoteSendChannel)),
+        status: faker.helpers.arrayElement(Object.values(QuoteDeliveryStatus)),
+        reason: faker.helpers.arrayElement([
+          faker.helpers.arrayElement(Object.values(QuoteDeliveryReason)),
+          null,
+        ]),
+        can_send: faker.datatype.boolean(),
+      }),
+    ),
+    error: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(QuoteDeliveryReason)),
+      null,
+    ]),
+  },
+  ...overrideResponse,
+});
+
+export const getHandOverQuoteToClientResponseOnBehalfRecordMock = (
+  overrideResponse: Partial<OnBehalfRecord> = {},
+): OnBehalfRecord => ({
+  ...{
+    staff_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    channel: faker.helpers.arrayElement(Object.values(OnBehalfChannel)),
+    counterparty_person: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    comment: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    evidence_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    evidence_url: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
+  ...overrideResponse,
+});
+
+export const getHandOverQuoteToClientResponseQuoteClientDecisionMock = (
+  overrideResponse: Partial<QuoteClientDecision> = {},
+): QuoteClientDecision => ({
+  ...{
+    state: faker.helpers.arrayElement(["awaiting", "accepted", "rejected", "expired"] as const),
+    decided_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    reason: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    recorded_by_staff: faker.helpers.arrayElement([
+      { ...getHandOverQuoteToClientResponseOnBehalfRecordMock() },
+      null,
+    ]),
+    can_record: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
+export const getHandOverQuoteToClientResponseQuoteClientLinkMock = (
+  overrideResponse: Partial<QuoteClientLink> = {},
+): QuoteClientLink => ({
+  ...{
+    state: faker.helpers.arrayElement([
+      "none",
+      "active",
+      "revoked",
+      "expired",
+      "superseded",
+    ] as const),
+    recipient_hint: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    expires_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    first_opened_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    last_opened_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    can_revoke: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
+export const getHandOverQuoteToClientResponseMock = (
+  overrideResponse: Partial<Extract<QuoteApprovalCard, object>> = {},
+): QuoteApprovalCard => ({
+  id: faker.string.uuid(),
+  number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  version: faker.number.int({ min: 1 }),
+  superseded_by: faker.helpers.arrayElement([faker.number.int({ min: 2 }), null]),
+  round: faker.number.int({ min: 1 }),
+  status: faker.helpers.arrayElement(Object.values(ApprovalRouteStatus)),
+  stage: faker.helpers.arrayElement(Object.values(StepCode)),
+  can_decide: faker.datatype.boolean(),
+  acting_for: faker.helpers.arrayElement([
+    { ...getHandOverQuoteToClientResponseEdsPersonMock() },
+    null,
+  ]),
+  allowed_decisions: faker.helpers.arrayElements(Object.values(ApprovalDecision)),
+  approved_late: faker.datatype.boolean(),
+  outgoing_number: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  created_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+  ready_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+  due: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  client_name: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  request: faker.helpers.arrayElement([
+    { ...getHandOverQuoteToClientResponseLetterRequestMock() },
+    null,
+  ]),
+  letter: faker.helpers.arrayElement([
+    { ...getHandOverQuoteToClientResponseQuoteLetterRefMock() },
+    null,
+  ]),
+  calculated_by: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      zone: faker.helpers.arrayElement(["goods", "services"] as const),
+    }),
+  ),
+  snapshot_total: faker.helpers.arrayElement([
+    { ...getHandOverQuoteToClientResponseEdsMoneyMock() },
+    null,
+  ]),
+  totals_mismatch: faker.datatype.boolean(),
+  lines: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      position: faker.number.int({ min: 1 }),
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      item: faker.helpers.arrayElement([
+        { ...getHandOverQuoteToClientResponseItemRefMock() },
+        null,
+      ]),
+      quantity: faker.number.float({ min: 0, fractionDigits: 2 }),
+      unit: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      unit_price: faker.helpers.fromRegExp("^-?\\d+(\\.\\d+)?$"),
+      amount: faker.helpers.fromRegExp("^-?\\d+(\\.\\d+)?$"),
+      lead_time_days: faker.helpers.arrayElement([faker.number.int(), null]),
+      optional: faker.datatype.boolean(),
+    })),
+    null,
+  ]),
+  totals: faker.helpers.arrayElement([
+    { ...getHandOverQuoteToClientResponseQuoteTotalsMock() },
+    null,
+  ]),
+  internal: faker.helpers.arrayElement([
+    {
+      cost: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?\\d+(\\.\\d+)?$"), null]),
+      margin_amount: faker.helpers.arrayElement([
+        faker.helpers.fromRegExp("^-?\\d+(\\.\\d+)?$"),
+        null,
+      ]),
+      margin_pct: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      margin_basis: faker.helpers.arrayElement([
+        faker.helpers.arrayElement(["deal"] as const),
+        null,
+      ]),
+      min_margin_pct: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      payment_terms: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      supplier_price_until: faker.helpers.arrayElement([
+        faker.date.past().toISOString().slice(0, 10),
+        null,
+      ]),
+    },
+    undefined,
+  ]),
+  checklist: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      code: faker.helpers.arrayElement(Object.values(ChecklistCode)),
+      ok: faker.datatype.boolean(),
+      blocking: faker.datatype.boolean(),
+      by_name: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+      value: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+    }),
+  ),
+  steps: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    status: faker.helpers.arrayElement([
+      "pending",
+      "current",
+      "approved",
+      "returned",
+      "rejected",
+      "skipped",
+    ] as const),
+    decided_by: faker.helpers.arrayElement([
+      { ...getHandOverQuoteToClientResponseEdsPersonMock() },
+      null,
+    ]),
+    decided_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    comment: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  })),
+  channels: faker.helpers.arrayElement([
+    { ...getHandOverQuoteToClientResponseQuoteChannelsMock() },
+    null,
+  ]),
+  delivery: faker.helpers.arrayElement([
+    { ...getHandOverQuoteToClientResponseQuoteDeliveryMock() },
+    null,
+  ]),
+  client_comments: Array.from(
+    { length: faker.number.int({ min: 1, max: 10 }) },
+    (_, i) => i + 1,
+  ).map(() => ({
+    author: faker.helpers.arrayElement(["client", "manager"] as const),
+    author_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    created_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+  })),
+  client_decision: faker.helpers.arrayElement([
+    { ...getHandOverQuoteToClientResponseQuoteClientDecisionMock() },
+    null,
+  ]),
+  client_link: faker.helpers.arrayElement([
+    { ...getHandOverQuoteToClientResponseQuoteClientLinkMock() },
+    null,
+  ]),
+  sources: {
+    crm: faker.helpers.arrayElement(Object.values(SourceState)),
+    erp: faker.helpers.arrayElement(Object.values(SourceState)),
+    eds: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(SourceState)),
+      undefined,
+    ]),
+  },
+  ...overrideResponse,
+});
+
+export const getDownloadQuoteHandOverFileResponseMock = (): Blob =>
   new Blob([new Uint8Array(faker.number.int({ min: 1, max: 64 }))]);
 
 export const getListMemoApprovalsResponseEdsPersonMock = (
@@ -51620,6 +52193,53 @@ export const getDownloadQuoteClientDecisionEvidenceMockHandler = (
   );
 };
 
+export const getHandOverQuoteToClientMockHandler = (
+  overrideResponse?:
+    | QuoteApprovalCard
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<QuoteApprovalCard> | QuoteApprovalCard),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/eds/quotes/:id/hand-over",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getHandOverQuoteToClientResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getDownloadQuoteHandOverFileMockHandler = (
+  overrideResponse?:
+    Blob | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<Blob> | Blob),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/eds/quotes/:id/hand-over/file",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      const binaryBody =
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getDownloadQuoteHandOverFileResponseMock();
+      return new HttpResponse(binaryBody, {
+        status: 200,
+        headers: { "Content-Type": "application/octet-stream" },
+      });
+    },
+    options,
+  );
+};
+
 export const getListMemoApprovalsMockHandler = (
   overrideResponse?:
     | MemoApprovalPage
@@ -61946,6 +62566,8 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getRevokeQuoteClientLinkMockHandler(),
   getRecordQuoteClientDecisionMockHandler(),
   getDownloadQuoteClientDecisionEvidenceMockHandler(),
+  getHandOverQuoteToClientMockHandler(),
+  getDownloadQuoteHandOverFileMockHandler(),
   getListMemoApprovalsMockHandler(),
   getGetMemoApprovalMockHandler(),
   getDecideMemoApprovalMockHandler(),

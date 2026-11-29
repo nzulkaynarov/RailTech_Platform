@@ -10,10 +10,12 @@ import type {
   QuoteSendInChannel,
 } from "../../../shared/api/generated/model";
 import { useSendQuoteByChannel } from "../../../shared/api/generated/platform-bff";
+import { useFormat } from "../../../shared/lib/useFormat";
 import { type CheckState, Checklist, type ChecklistItem } from "../../../shared/ui/Checklist";
 import { ErrorNote } from "../../../shared/ui/FormParts";
 import { useRefreshApprovals } from "../decision/errors";
 import { AddEmailLink } from "./AddEmailLink";
+import { HandOverButton } from "./HandOver";
 
 const STATE: Record<QuoteDeliveryLine["status"], CheckState> = {
   sent: "ok",
@@ -46,6 +48,7 @@ function sendFailure(error: unknown): QuoteDeliveryReason | "invalid_status" | n
 export function DeliveryReport({ quote }: { quote: QuoteApprovalCard }) {
   const { t } = useTranslation("quotes");
   const { message } = App.useApp();
+  const { date } = useFormat();
   const refresh = useRefreshApprovals();
   const [failure, setFailure] = useState<string | null>(null);
   const send = useSendQuoteByChannel({
@@ -81,7 +84,20 @@ export function DeliveryReport({ quote }: { quote: QuoteApprovalCard }) {
     (line) =>
       line.status === "failed" || line.status === "skipped" || line.status === "not_selected",
   );
+  const handedOver = delivery.handed_over;
   const stateKey = delivery.state === "sent" && sentNowhere ? "sentNowhere" : delivery.state;
+  // Клиент недостижим ни одним способом: «Передано клиенту» — первый способ, а не запасной.
+  const ch = quote.channels;
+  const unreachable = ch !== null && !ch.telegram && !ch.cabinet && !ch.email;
+  const showLines =
+    !handedOver ||
+    delivery.lines.some(
+      (line) =>
+        line.can_send ||
+        line.status === "sent" ||
+        line.status === "pending" ||
+        line.status === "published",
+    );
 
   const items: ChecklistItem[] = delivery.lines.map((line) => {
     const channel = t(`form.channels.${line.channel}.name`);
@@ -132,13 +148,45 @@ export function DeliveryReport({ quote }: { quote: QuoteApprovalCard }) {
 
   return (
     <Card size="small" title={<h2 className="pf-dec-title">{t("card.delivery.title")}</h2>}>
-      <p className="pf-hint">{t(`card.delivery.state.${stateKey}`)}</p>
+      {handedOver ? null : <p className="pf-hint">{t(`card.delivery.state.${stateKey}`)}</p>}
+      {handedOver ? (
+        <div className="pf-onbehalf-block">
+          <p className="pf-dec-note">
+            {t("card.delivery.handOver.line", {
+              how: t(`card.delivery.handOver.options.${handedOver.how}`).toLocaleLowerCase(),
+              to: handedOver.to_name,
+              date: handedOver.occurred_on ? date(handedOver.occurred_on) : "—",
+            })}
+          </p>
+          {handedOver.note ? <p className="pf-hint">{handedOver.note}</p> : null}
+          {handedOver.staff_name ? (
+            <p className="pf-hint">
+              {t("card.delivery.handOver.by", { name: handedOver.staff_name })}
+            </p>
+          ) : null}
+          {handedOver.file_url ? (
+            <a className="pf-focusable" href={handedOver.file_url} download>
+              {t("card.delivery.handOver.fileLink", { name: handedOver.file_name ?? "" })}
+            </a>
+          ) : null}
+        </div>
+      ) : null}
+      {delivery.can_hand_over && unreachable ? (
+        <div className="pf-dec-row">
+          <HandOverButton quote={quote} primary />
+        </div>
+      ) : null}
       {delivery.error ? (
         <p className="pf-dec-warn" role="note">
           {t("card.delivery.error", { reason: t(`card.delivery.reason.${delivery.error}`) })}
         </p>
       ) : null}
-      <Checklist items={items} label={t("card.delivery.list")} />
+      {showLines ? <Checklist items={items} label={t("card.delivery.list")} /> : null}
+      {delivery.can_hand_over && !unreachable ? (
+        <div className="pf-dec-row">
+          <HandOverButton quote={quote} primary={false} />
+        </div>
+      ) : null}
       <ErrorNote message={failure} />
     </Card>
   );

@@ -211,11 +211,13 @@ def notify(
     document_contact_ids: Iterable[int] = (),
     email_skip: Optional[dict[int, str]] = None,
     contact_ids: Optional[Iterable[int]] = None,
+    cabinet_only: bool = False,
 ) -> list[PortalNotice]:
     """Записать событие в ленту каждого действующего контакта компании и выбрать каждому внешний канал.
 
     Идемпотентно: повтор того же события (`dedup`) строк и писем не добавляет. Вызывать в транзакции изменения: откат —
     ни строк, ни писем (письма уходят после коммита). Компании, закрытой для кабинета, уведомлять некуда — пусто.
+    `cabinet_only` — только колокольчик кабинета, без письма и Telegram (передача КП вне системы).
     `contact_ids` сужает получателей; вид с `all_channels` идёт и письмом, и в Telegram (`_request_security_telegram`).
     """
     kind = KINDS[kind_code]
@@ -237,7 +239,9 @@ def notify(
         channel, reason = choose_channel(
             kind, contact, bot_reaches=bot_reaches, already_emailed=emailed, document_contact_ids=document_contacts
         )
-        if channel in (NoticeChannel.EMAIL, NoticeChannel.EMAIL_DELAYED) and (email_skip or {}).get(contact.pk):
+        if cabinet_only:
+            channel, reason = NoticeChannel.CABINET, "handed_over"
+        elif channel in (NoticeChannel.EMAIL, NoticeChannel.EMAIL_DELAYED) and (email_skip or {}).get(contact.pk):
             channel, reason = NoticeChannel.CABINET, email_skip[contact.pk]
         if channel == NoticeChannel.EMAIL_DELAYED and _pending_delayed(contact, kind):
             # Уже ждёт письмо этого вида (несколько ответов менеджера подряд) — одно письмо на серию (Slack, Intercom)
@@ -251,7 +255,7 @@ def notify(
         elif channel == NoticeChannel.SOURCE and not reason and address in sent_now:
             reason = REASON_SAME_ADDRESS
         wants_email = channel in (NoticeChannel.EMAIL, NoticeChannel.EMAIL_DELAYED)
-        telegram_target = _security_telegram_target(kind, contact)
+        telegram_target = None if cabinet_only else _security_telegram_target(kind, contact)
         if telegram_target is not None and not wants_email:
             channel = NoticeChannel.TELEGRAM
         notice, was_created = PortalNotice.objects.get_or_create(

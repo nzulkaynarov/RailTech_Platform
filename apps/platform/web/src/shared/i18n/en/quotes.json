@@ -172,7 +172,34 @@
       "doneEmail": "The quote email is handed to the mail service — the result will appear in the report.",
       "failed": "Not sent: {{reason}}",
       "invalid": "The quote can no longer be sent — the card is refreshed.",
-      "addEmail": "Add email"
+      "addEmail": "Add email",
+      "handOver": {
+        "action": "Handed to client",
+        "title": "Handed to client",
+        "how": "How",
+        "howPlaceholder": "Choose",
+        "howRequired": "Choose how",
+        "options": {
+          "in_person": "In person",
+          "paper": "On paper",
+          "messenger": "By messenger",
+          "other": "Other"
+        },
+        "to": "To whom",
+        "toRequired": "Enter who received it",
+        "date": "When",
+        "dateRequired": "Date no later than today",
+        "note": "Note",
+        "file": "File",
+        "fileHint": "Scan or photo, optional",
+        "cancel": "Cancel",
+        "submit": "Save",
+        "done": "Quote handed to the client",
+        "failed": "Not saved: {{reason}}",
+        "line": "Handed to client: {{how}}, {{to}}, {{date}}",
+        "by": "Saved by {{name}}",
+        "fileLink": "File: {{name}}"
+      }
     },
     "superseded": "This is version {{version}}, superseded by version {{next}}. Decide on the current version in “Quotes for approval”; this is history.",
     "supersededOpen": "Open version {{next}}",

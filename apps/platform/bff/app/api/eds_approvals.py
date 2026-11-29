@@ -21,6 +21,7 @@ from app.deps import Authed, require, require_any
 from app.eds_approvals import (
     decision_error,
     evidence_path,
+    hand_over_quote,
     memo_card,
     memo_document_id,
     memo_page,
@@ -136,6 +137,32 @@ async def download_quote_client_decision_evidence(id: ApprovalId, authed: QuoteR
 
 
 @router.get(
+    "/quotes/{id}/hand-over/file",
+    response_class=StreamingResponse,
+    responses={200: {"content": {"application/octet-stream": {}}}},
+    operation_id="downloadQuoteHandOverFile",
+)
+async def download_quote_hand_over_file(id: ApprovalId, authed: QuoteReader) -> Response:
+    """Файл «Передано клиенту» (скан, фото) потоком, всегда как вложение."""
+    proxy = _proxy(authed)
+    path = await evidence_path(authed, proxy, str(id), handed_over=True)
+    upstream = await authed.call("erp", "GET", path, stream=True)
+    if upstream.status_code != 200:
+        try:
+            await upstream.aread()
+            raise project_error(upstream)
+        finally:
+            await upstream.aclose()
+    headers = {
+        "Content-Disposition": f'attachment; filename="handed-over-{id}"',
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "private, no-store",
+    }
+    return FileStream(upstream, headers, "application/octet-stream")
+
+
+@router.get(
     "/quotes/{ref:path}",
     response_model=QuoteApprovalCard,
     response_model_exclude_unset=True,
@@ -173,6 +200,22 @@ async def send_quote_by_channel(
 ) -> QuoteApprovalCard:
     proxy = _proxy(authed)
     route = await send_quote(authed, proxy, str(id), body.channel)
+    return await quote_card(authed, proxy, route)
+
+
+@router.post(
+    "/quotes/{id}/hand-over",
+    response_model=QuoteApprovalCard,
+    response_model_exclude_unset=True,
+    operation_id="handOverQuoteToClient",
+)
+async def hand_over_quote_to_client(
+    id: ApprovalId, request: Request, authed: QuoteSender
+) -> QuoteApprovalCard:
+    """«Передано клиенту» (КЛИЕНТ-ЗА-1): КП отдали вне системы; multipart до 20 МБ как есть."""
+    content, content_type = await _scan_body(request)
+    proxy = _proxy(authed)
+    route = await hand_over_quote(authed, proxy, str(id), content, content_type)
     return await quote_card(authed, proxy, route)
 
 

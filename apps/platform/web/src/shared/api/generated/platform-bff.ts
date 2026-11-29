@@ -466,6 +466,7 @@ import type {
   QuoteDecisionIn,
   QuoteDefaults,
   QuoteDefaultsUpdate,
+  QuoteHandOverIn,
   QuoteSendIn,
   ReferenceItem,
   ReferenceItemIn,
@@ -17619,6 +17620,284 @@ export function useDownloadQuoteClientDecisionEvidence<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getDownloadQuoteClientDecisionEvidenceQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getHandOverQuoteToClientUrl = (id: string) => {
+  return `/api/v1/eds/quotes/${id}/hand-over`;
+};
+
+/**
+ * КЛИЕНТ-ЗА-1: ERP `POST /crm/quotes/{id}/hand-over/` по КП маршрута (multipart). Канал не нужен — ни почта, ни Telegram, ни кабинет: КП отправляется как обычно (заморозка, номер, срок, публичная ссылка), письмо и сообщение бота не создаются. Записываются способ, кому, дата и необязательный файл; в истории «Передано клиенту: …». Только КП «Готово к отправке» (иначе 409 `invalid_status`); гейты отправки остаются (цена ниже себестоимости, нет курса… — 409, `details.reason`); право отправки КП (раздел `crm.clients` full и право ERP; иначе 403); поля — 422 `VALIDATION_FAILED`, `details.fields`. Дальше работает «Клиент принял / отклонил». Ответ — обновлённая карточка КП.
+ * @summary EDS · «Передано клиенту»: КП отдали клиенту вне системы — лично, на бумаге, в мессенджере
+ */
+export const handOverQuoteToClient = async (
+  id: string,
+  quoteHandOverIn: QuoteHandOverIn,
+  options?: Parameters<typeof http>[1],
+): Promise<QuoteApprovalCard> => {
+  const formData = new FormData();
+  formData.append(`how`, quoteHandOverIn.how);
+  formData.append(`to_name`, quoteHandOverIn.to_name);
+  if (quoteHandOverIn.occurred_on !== undefined) {
+    formData.append(`occurred_on`, quoteHandOverIn.occurred_on);
+  }
+  if (quoteHandOverIn.note !== undefined) {
+    formData.append(`note`, quoteHandOverIn.note);
+  }
+  if (quoteHandOverIn.file !== undefined) {
+    formData.append(`file`, quoteHandOverIn.file);
+  }
+
+  return http<QuoteApprovalCard>(getHandOverQuoteToClientUrl(id), {
+    ...options,
+    method: "POST",
+    body: formData,
+  });
+};
+
+export const getHandOverQuoteToClientMutationKey = () => ["handOverQuoteToClient"] as const;
+
+export const getHandOverQuoteToClientMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | Error
+    | ProjectPayloadTooLargeResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof handOverQuoteToClient>>,
+    TError,
+    HandOverQuoteToClientMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof handOverQuoteToClient>>,
+  TError,
+  HandOverQuoteToClientMutationVariables,
+  TContext
+> => {
+  const mutationKey = getHandOverQuoteToClientMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof handOverQuoteToClient>>,
+    HandOverQuoteToClientMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return handOverQuoteToClient(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type HandOverQuoteToClientMutationResult = NonNullable<
+  Awaited<ReturnType<typeof handOverQuoteToClient>>
+>;
+export type HandOverQuoteToClientMutationBody = QuoteHandOverIn;
+export type HandOverQuoteToClientMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | Error
+  | ProjectPayloadTooLargeResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type HandOverQuoteToClientMutationVariables = { id: string; data: QuoteHandOverIn };
+
+/**
+ * @summary EDS · «Передано клиенту»: КП отдали клиенту вне системы — лично, на бумаге, в мессенджере
+ */
+export const useHandOverQuoteToClient = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | Error
+    | ProjectPayloadTooLargeResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof handOverQuoteToClient>>,
+      TError,
+      HandOverQuoteToClientMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof handOverQuoteToClient>>,
+  TError,
+  HandOverQuoteToClientMutationVariables,
+  TContext
+> => {
+  return useMutation(getHandOverQuoteToClientMutationOptions(options), queryClient);
+};
+
+export const getDownloadQuoteHandOverFileUrl = (id: string) => {
+  return `/api/v1/eds/quotes/${id}/hand-over/file`;
+};
+
+/**
+ * Файл потоком всегда как вложение: id файла BFF берёт из записи «передано» КП этого маршрута. Файла нет — 404.
+ * @summary EDS · Файл «Передано клиенту» (скан или фото)
+ */
+export const downloadQuoteHandOverFile = async (
+  id: string,
+  options?: Parameters<typeof http>[1],
+): Promise<Blob> => {
+  return http<Blob>(getDownloadQuoteHandOverFileUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getDownloadQuoteHandOverFileQueryKey = (id: string) => {
+  return [`/api/v1/eds/quotes/${id}/hand-over/file`] as const;
+};
+
+export const getDownloadQuoteHandOverFileQueryOptions = <
+  TData = Awaited<ReturnType<typeof downloadQuoteHandOverFile>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof downloadQuoteHandOverFile>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getDownloadQuoteHandOverFileQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadQuoteHandOverFile>>> = ({
+    signal,
+  }) => downloadQuoteHandOverFile(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof downloadQuoteHandOverFile>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type DownloadQuoteHandOverFileQueryResult = NonNullable<
+  Awaited<ReturnType<typeof downloadQuoteHandOverFile>>
+>;
+export type DownloadQuoteHandOverFileQueryError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+>;
+
+export function useDownloadQuoteHandOverFile<
+  TData = Awaited<ReturnType<typeof downloadQuoteHandOverFile>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof downloadQuoteHandOverFile>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadQuoteHandOverFile>>,
+          TError,
+          Awaited<ReturnType<typeof downloadQuoteHandOverFile>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useDownloadQuoteHandOverFile<
+  TData = Awaited<ReturnType<typeof downloadQuoteHandOverFile>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof downloadQuoteHandOverFile>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadQuoteHandOverFile>>,
+          TError,
+          Awaited<ReturnType<typeof downloadQuoteHandOverFile>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useDownloadQuoteHandOverFile<
+  TData = Awaited<ReturnType<typeof downloadQuoteHandOverFile>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof downloadQuoteHandOverFile>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary EDS · Файл «Передано клиенту» (скан или фото)
+ */
+
+export function useDownloadQuoteHandOverFile<
+  TData = Awaited<ReturnType<typeof downloadQuoteHandOverFile>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof downloadQuoteHandOverFile>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getDownloadQuoteHandOverFileQueryOptions(id, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

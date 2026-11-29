@@ -4777,6 +4777,77 @@ paths:
         '503':
           $ref: '#/components/responses/BackendUnavailable'
 
+  /eds/quotes/{id}/hand-over:
+    post:
+      tags: [eds-approvals]
+      operationId: handOverQuoteToClient
+      summary: 'EDS · «Передано клиенту»: КП отдали клиенту вне системы — лично, на бумаге, в мессенджере'
+      description: >-
+        КЛИЕНТ-ЗА-1: ERP `POST /crm/quotes/{id}/hand-over/` по КП маршрута (multipart). Канал не нужен — ни почта, ни Telegram, ни
+        кабинет: КП отправляется как обычно (заморозка, номер, срок, публичная ссылка), письмо и сообщение бота не создаются.
+        Записываются способ, кому, дата и необязательный файл; в истории «Передано клиенту: …». Только КП «Готово к отправке»
+        (иначе 409 `invalid_status`); гейты отправки остаются (цена ниже себестоимости, нет курса… — 409, `details.reason`); право
+        отправки КП (раздел `crm.clients` full и право ERP; иначе 403); поля — 422 `VALIDATION_FAILED`, `details.fields`.
+        Дальше работает «Клиент принял / отклонил». Ответ — обновлённая карточка КП.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/ApprovalIdPath'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/QuoteHandOverIn'
+      responses:
+        '200':
+          description: Записано, КП отправлено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuoteApprovalCard'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`CONFLICT` — КП не «Готово к отправке» или гейт отправки; `details.reason`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          $ref: '#/components/responses/ProjectPayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
+  /eds/quotes/{id}/hand-over/file:
+    get:
+      tags: [eds-approvals]
+      operationId: downloadQuoteHandOverFile
+      summary: 'EDS · Файл «Передано клиенту» (скан или фото)'
+      description: >-
+        Файл потоком всегда как вложение: id файла BFF берёт из записи «передано» КП этого маршрута. Файла нет — 404.
+      parameters:
+        - $ref: '#/components/parameters/ApprovalIdPath'
+      responses:
+        '200':
+          description: Содержимое файла
+          content:
+            application/octet-stream:
+              schema: {type: string, format: binary}
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
   /eds/memo-approvals:
     get:
       tags: [eds-approvals]
@@ -24251,11 +24322,19 @@ components:
     QuoteDelivery:
       type: object
       additionalProperties: false
-      required: [state, lines, error]
+      required: [state, lines, error, can_hand_over, handed_over]
       description: >-
         Отчёт об отправке одобренного КП клиенту (ERP `send_report`, D17G-2): по строке на канал в порядке Telegram, Кабинет,
         Почта. Есть, пока КП одобрено директором и ERP ответила
       properties:
+        can_hand_over:
+          type: boolean
+          description: >-
+            КЛИЕНТ-ЗА-1: можно отметить «Передано клиенту» (КП «Готово к отправке» и у сотрудника есть право отправки). Не зависит
+            от каналов: клиенту без почты, Telegram и кабинета это единственный путь
+        handed_over:
+          oneOf: [{$ref: '#/components/schemas/QuoteHandedOver'}, {type: 'null'}]
+          description: Кому и как КП передали вне системы; `null` — не передавали
         state:
           type: string
           enum: [ready, sent, closed]
@@ -24268,6 +24347,35 @@ components:
         error:
           oneOf: [{$ref: '#/components/schemas/QuoteDeliveryReason'}, {type: 'null'}]
           description: Гейт или сбой, остановивший автоотправку; `null` — не было
+    QuoteHandOverHow:
+      type: string
+      enum: [in_person, paper, messenger, other]
+      description: 'Как передали: лично, на бумаге, в мессенджере, другим способом'
+    QuoteHandedOver:
+      type: object
+      additionalProperties: false
+      required: [how, to_name, occurred_on, note, staff_name, file_name, file_url]
+      description: 'КП передано клиенту вне системы (КЛИЕНТ-ЗА-1): способ, кому, когда, кто записал, файл (скан или фото)'
+      properties:
+        how: {$ref: '#/components/schemas/QuoteHandOverHow'}
+        to_name: {type: string}
+        occurred_on: {type: [string, 'null'], format: date}
+        note: {type: [string, 'null']}
+        staff_name: {type: [string, 'null']}
+        file_name: {type: [string, 'null']}
+        file_url: {type: [string, 'null'], description: 'Путь скачивания файла `/eds/quotes/{id}/hand-over/file`; `null` — файла нет'}
+    QuoteHandOverIn:
+      type: object
+      additionalProperties: false
+      required: [how, to_name]
+      description: >-
+        «Передано клиенту». `occurred_on` — не позже сегодняшнего дня, по умолчанию сегодня. Файл необязателен.
+      properties:
+        how: {$ref: '#/components/schemas/QuoteHandOverHow'}
+        to_name: {type: string, minLength: 1, maxLength: 200, description: 'Контакт клиента или имя'}
+        occurred_on: {type: string, format: date}
+        note: {type: string, maxLength: 200}
+        file: {type: string, format: binary, description: 'Скан или фото (изображение, PDF, doc, docx, xls, xlsx, csv, txt) до 20 МБ'}
     QuoteSendIn:
       type: object
       additionalProperties: false

@@ -33,6 +33,7 @@ from crm.services.quotes.editable import assert_quote_items_editable
 from crm.views._pdf import pdf_generating_response
 from crm.views.quotes.approval import QuoteApprovalMixin, _chain_error_response
 from crm.views.quotes.client_decision import QuoteClientDecisionMixin
+from crm.views.quotes.hand_over import QuoteHandOverMixin
 
 # Коды отказа «Отправить по каналу» (D17G-2), которые доходят до интерфейса как есть; прочее — INVALID_STATUS.
 _DELIVER_ERRORS = frozenset(
@@ -87,6 +88,7 @@ class QuoteViewSet(
     RoleGatedViewMixin,
     QuoteApprovalMixin,
     QuoteClientDecisionMixin,
+    QuoteHandOverMixin,
     QuoteFxMixin,
     OptimisticLockingMixin,
     viewsets.ModelViewSet,
@@ -120,6 +122,8 @@ class QuoteViewSet(
         "send_to_client": "quote.send",
         # D17G-2: отправка по одному каналу из карточки КП Платформы — то же право и та же объектная проверка.
         "deliver": "quote.send",
+        # КЛИЕНТ-ЗА-1: «Передано клиенту вне системы» — то же право и та же объектная проверка.
+        "hand_over": "quote.send",
         # Виза расчёта — назначенный исполнитель шага (EDS-03, волна 12): право проверяет сервис по назначению.
         "approval_act": SELF_SERVICE,
         "force_approve": ADMIN_ONLY,
@@ -138,6 +142,7 @@ class QuoteViewSet(
             "retrieve",
             "fx_override",
             "record_client_decision",
+            "hand_over",
             "revoke_public_link",
         )
         return ctx
