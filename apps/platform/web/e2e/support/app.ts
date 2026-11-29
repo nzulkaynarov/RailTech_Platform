@@ -6,7 +6,7 @@ export const DEMO_PASSWORD = "demo-pass-1";
 /**
  * Часы e2e (ЧАСЫ-1). Мок-данные считаются «сейчас минус N минут» от часов страницы, а интерфейс пишет «сегодня» и «вчера» по
  * календарю компании (`Asia/Tashkent`). В первые часы после полуночи «90 минут назад» — это вчера, и спек, проверявший «вчера нет»,
- * краснел только ночью. Поэтому каждый вход (`login`) ставит странице фиксированный момент — сегодняшний полдень по Ташкенту,
+ * краснел только ночью. Поэтому каждый вход (`login`) ставит странице часы, которые идут, но стартуют с сегодняшнего полудня по Ташкенту (подменяется только `Date`),
  * считая день по настоящим часам: от часа запуска ничего не зависит, а календарь остаётся сегодняшним (даты, зашитые в моках
  * «после сегодня», работают как прежде). Спеку, которому нужно своё время, — `holdClock(page, момент)` или `holdClock(page)`
  * (тогда часами управляет он сам, например `page.clock.install()`); вызывать до входа.
@@ -37,10 +37,40 @@ export async function holdClock(page: Page, time?: Date): Promise<void> {
   if (time) await page.clock.setFixedTime(time);
 }
 
+/**
+ * Часы страницы идут как обычно, но отсчёт начинается с сегодняшнего полудня по Ташкенту: подменяется только `Date`, таймеры и
+ * анимации остаются настоящими. Фиксированное время (`setFixedTime`) ломало спеки, которым нужен ход времени (группировка
+ * событий, двухфакторный вход), а `clock.install` подменяет и таймеры — тогда antd не закрывает выпадающие списки.
+ */
+async function startClockAtCompanyNoon(page: Page): Promise<void> {
+  const offsetMs = companyNoon().getTime() - Date.now();
+  await page.addInitScript((offset: number) => {
+    const RealDate = Date;
+    const shifted = (): number => RealDate.now() + offset;
+    const FakeDate = new Proxy(RealDate, {
+      construct(target, args: unknown[], newTarget) {
+        return Reflect.construct(
+          target,
+          args.length === 0 ? [shifted()] : args,
+          newTarget,
+        ) as object;
+      },
+      apply() {
+        return new RealDate(shifted()).toString();
+      },
+      get(target, prop) {
+        if (prop === "now") return shifted;
+        return Reflect.get(target, prop, target) as unknown;
+      },
+    });
+    globalThis.Date = FakeDate;
+  }, offsetMs);
+}
+
 /** Вход через экран «Вход» (MSW принимает любой непустой пароль кроме `wrong-password`). */
 export async function login(page: Page, email: string): Promise<void> {
   if (!CLOCK_HELD.has(page)) {
-    await page.clock.setFixedTime(companyNoon());
+    await startClockAtCompanyNoon(page);
     CLOCK_HELD.add(page);
   }
   await page.goto("/login");
