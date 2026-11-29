@@ -11,6 +11,7 @@ EDS сама сотрудникам не пишет: текст (RU) готов�
   автор отозвал с подписи — прежнему подписанту (`letter_sign_withdrawn`).
 """
 
+import uuid
 from collections.abc import Iterable
 from datetime import date
 from decimal import Decimal
@@ -86,6 +87,58 @@ async def publish_notice(
         data["approval"] = approval
         subject = f"approval/{approval['eds_approval_id']}"
     await events.publish(bus, session, "document.notice_requested", data, subject=subject)
+
+
+async def resolve(
+    session: AsyncSession,
+    bus: AsyncBus,
+    *,
+    reason: str,
+    actor_id: int | None,
+    notice_keys: Iterable[str] = (),
+    object_kind: str | None = None,
+    object_id: uuid.UUID | str | None = None,
+    kinds: Iterable[str] | None = None,
+    recipients: Iterable[int] | None = None,
+) -> None:
+    """КОЛОКОЛ-1: задание выполнено, отменено или передано — CRM снимает строки «Требуют действия» (одно место для
+    всех видов). `notice_keys` — ключи исходных уведомлений (точно или как начало до `:`); `object_*` — все строки
+    объекта без ключа. Нечего снимать — события нет."""
+    keys = list(dict.fromkeys(notice_keys))
+    data: dict[str, Any] = {"reason": reason, "actor": events.actor(actor_id)}
+    if keys:
+        data["notice_keys"] = keys
+    if object_kind is not None and object_id is not None:
+        data["object"] = {"kind": object_kind, "id": str(object_id)}
+        if kinds:
+            data["kinds"] = list(dict.fromkeys(kinds))
+    if "notice_keys" not in data and "object" not in data:
+        return
+    who = list(dict.fromkeys(recipients)) if recipients is not None else []
+    if recipients is not None and not who:
+        return
+    if who:
+        data["recipients"] = who
+    subject = f"{object_kind}/{object_id}" if object_kind else "notice"
+    await events.publish(bus, session, "document.notice_resolved", data, subject=subject)
+
+
+async def sign_task_closed(
+    session: AsyncSession,
+    bus: AsyncBus,
+    document: Document,
+    *,
+    reason: str,
+    actor_id: int | None,
+    signer_id: int | None = None,
+) -> None:
+    """Письмо подписано, отозвано или передано другому подписанту (КОЛОКОЛ-1): «Подпишите исходящее» снимается —
+    у названного подписанта, а без него у всех (и «Подписать некому» у держателей права)."""
+    base = f"document:{document.id}:"
+    keys = [f"{base}letter_sign_requested"] if signer_id is None else [f"{base}letter_sign_requested:{signer_id}"]
+    if signer_id is None:
+        keys.append(f"{base}letter_signer_missing")
+    await resolve(session, bus, reason=reason, actor_id=actor_id, notice_keys=keys)
 
 
 async def _publish(
@@ -256,4 +309,4 @@ async def letter_signed(
     )
 
 
-__all__ = ["letter_handed_over", "letter_signed", "letter_withdrawn", "memo_decided", "memo_paid"]
+__all__ = ["letter_handed_over", "letter_signed", "letter_withdrawn", "memo_decided", "memo_paid", "resolve"]

@@ -2,6 +2,7 @@ import { setupWorker } from "msw/browser";
 
 import type { InvalidationHint } from "../shared/api/generated/model";
 import { dropMockStreams, emitMockHint, mockStreamCount } from "./eventStream";
+import { closeMockNotifications } from "./bellClosed";
 import { pushMockNotification } from "./feedHandlers";
 import { handlers } from "./handlers";
 
@@ -15,6 +16,8 @@ declare global {
     __rtMockDropStreams?: () => void;
     /** Только моки: «пришло» уведомление (e2e УВЕД-1) — добавляет в ленту и шлёт подсказку `notifications`, `counters`. */
     __rtMockPushNotification?: (note: Parameters<typeof pushMockNotification>[0]) => void;
+    /** Только моки: решение по объекту принято — его уведомления «Требуют действия» закрываются (КОЛОКОЛ-1). */
+    __rtMockCloseNotifications?: (number: string) => void;
     /** Только моки: сколько потоков подсказок сейчас открыто. */
     __rtMockStreamCount?: () => number;
   }
@@ -22,6 +25,10 @@ declare global {
 window.__rtMockEmitHint = emitMockHint;
 window.__rtMockPushNotification = (note) => {
   pushMockNotification(note);
+  emitMockHint({ topics: ["notifications", "counters"], reason: "e2e.notification" });
+};
+window.__rtMockCloseNotifications = (number) => {
+  closeMockNotifications(number);
   emitMockHint({ topics: ["notifications", "counters"], reason: "e2e.notification" });
 };
 window.__rtMockDropStreams = dropMockStreams;

@@ -3,6 +3,7 @@ import { HttpResponse, http } from "msw";
 import type { QueueItem, SigningApprovalRow } from "../shared/api/generated/model";
 import { QUEUE, allows } from "../app/rbac.generated";
 import type { MockRole } from "./fixtures/roles";
+import { closeMockNotifications } from "./bellClosed";
 import { readSession } from "./mockSession";
 
 /**
@@ -116,6 +117,7 @@ export const edsSigningHandlers = [
     });
   }),
   http.post("*/eds/signing-approvals/:id/decision", ({ params }) => {
+    for (const s of steps) if (s.id === params["id"]) closeMockNotifications(s.number);
     steps = steps.filter((s) => s.id !== params["id"]);
     return new HttpResponse(null, { status: 204 });
   }),

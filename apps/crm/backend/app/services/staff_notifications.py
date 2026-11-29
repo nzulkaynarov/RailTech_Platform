@@ -10,7 +10,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from sqlalchemy import func, select, update
+from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.domain.errors import NotFoundError
@@ -64,6 +64,7 @@ def add_in(
     object_kind: str | None = None,
     object_id: str | None = None,
     object_number: str | None = None,
+    notice_key: str | None = None,
 ) -> None:
     """Уведомление каждому из `user_ids` — в транзакции вызывающего (откат откатывает и его)."""
     for user_id in dict.fromkeys(user_ids):
@@ -77,8 +78,57 @@ def add_in(
                 object_kind=object_kind,
                 object_id=object_id,
                 object_number=object_number,
+                notice_key=notice_key,
             )
         )
+
+
+async def resolve_in(
+    session: AsyncSession,
+    *,
+    notice_keys: Sequence[str] = (),
+    object_kind: str | None = None,
+    object_id: str | None = None,
+    kinds: Sequence[str] = (),
+    user_ids: Sequence[int] = (),
+    at: datetime | None = None,
+) -> int:
+    """КОЛОКОЛ-1: задание выполнено, отменено, передано — строки «Требуют действия» читаются.
+
+    Ключ совпадает точно или как начало до двоеточия (`approval:<id>:s2` снимает
+    `approval:<id>:s2:visa_commercial`); объект с видами — для строк без ключа (созданных
+    до события). Только вкладка «Решения»; повтор ничего не меняет.
+    """
+    match = [
+        or_(
+            StaffNotification.notice_key == key,
+            StaffNotification.notice_key.startswith(f"{key}:", autoescape=True),
+        )
+        for key in notice_keys
+    ]
+    if object_kind is not None and object_id is not None:
+        by_object = [
+            StaffNotification.object_kind == object_kind,
+            StaffNotification.object_id == object_id,
+        ]
+        if kinds:
+            by_object.append(StaffNotification.kind.in_([f"eds.{k}"[:40] for k in kinds]))
+        match.append(and_(*by_object))
+    if not match:
+        return 0
+    stmt = (
+        update(StaffNotification)
+        .where(
+            or_(*match),
+            StaffNotification.tab == "decisions",
+            StaffNotification.read_at.is_(None),
+        )
+        .values(read_at=at or _utcnow())
+    )
+    if user_ids:
+        stmt = stmt.where(StaffNotification.user_id.in_(list(user_ids)))
+    result = await session.execute(stmt)
+    return int(getattr(result, "rowcount", 0) or 0)
 
 
 class StaffNotificationService:

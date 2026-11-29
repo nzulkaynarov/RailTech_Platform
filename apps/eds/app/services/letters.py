@@ -475,6 +475,7 @@ async def resolve(
         "actor": events.actor(actor_id),
     }
     await events.publish(bus, session, "letter.resolved", payload, subject=letter.number)
+    await task_notices.letter_decided(session, bus, letter, actor_id=actor_id)
     return letter
 
 
@@ -488,6 +489,7 @@ async def return_letter(
     await journal.record(session, "letter.returned", by=actor_id, letter_id=letter.id, comment=comment)
     payload = {"letter": _ref(letter), "links": _links(letter), "comment": comment, "actor": events.actor(actor_id)}
     await events.publish(bus, session, "letter.returned", payload, subject=letter.number)
+    await task_notices.letter_decided(session, bus, letter, actor_id=actor_id)
     return letter
 
 
@@ -497,6 +499,7 @@ async def reject(session: AsyncSession, bus: AsyncBus, *, actor_id: int, letter_
     _require(letter, LetterStatus.AWAITING_RESOLUTION)
     letter.status, letter.reject_reason, letter.updated_at = LetterStatus.REJECTED.value, reason, clock.now()
     await journal.record(session, "letter.rejected", by=actor_id, letter_id=letter.id, comment=reason)
+    await task_notices.letter_decided(session, bus, letter, actor_id=actor_id)
     if instructions.track_of(letter) is LetterTrack.OFFICE:
         return letter  # P8b: отказ по письму делопроизводства сделку не закрывает — `letter.rejected` только для заявок
     payload = {"letter": _ref(letter), "links": _links(letter), "reason": reason, "actor": events.actor(actor_id)}

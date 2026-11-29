@@ -50,7 +50,7 @@ async def _step_recipients(
     return [uid for uid in people if uid != actor_id]
 
 
-def _kind(route: ApprovalRoute, step: ApprovalStep) -> str:
+def kind_of(route: ApprovalRoute, step: ApprovalStep) -> str:
     if route.template == ApprovalTemplate.QUOTE.value:
         return "approve_quote"
     if route.template == ApprovalTemplate.SIGNING.value:
@@ -68,8 +68,10 @@ async def step_arrived(
     actor_id: int | None,
 ) -> None:
     """Шаг маршрута стал текущим: сигнал тем, кто его решает. Вызывается при открытии круга и при переходе к шагу."""
-    kind = _kind(route, step)
-    recipients = await _step_recipients(session, step, document, actor_id)
+    kind = kind_of(route, step)
+    # Виза ждёт держателя права, даже если круг открыл он сам («На подпись» у бухгалтера): задание его.
+    own_visa = kind == "visa_commercial" and step.index == 1
+    recipients = await _step_recipients(session, step, document, None if own_visa else actor_id)
     key = f"approval:{route.id}:s{step.index}:{kind}"
     if route.template == ApprovalTemplate.QUOTE.value:
         number = route.quote_number or str(route.id)
@@ -111,6 +113,40 @@ async def step_arrived(
     )
 
 
+def _step_key(route: ApprovalRoute, index: int) -> str:
+    return f"approval:{route.id}:s{index}"
+
+
+async def step_resolved(
+    session: AsyncSession,
+    bus: AsyncBus,
+    route: ApprovalRoute,
+    steps: list[ApprovalStep],
+    current: ApprovalStep,
+    *,
+    closed: bool,
+    actor_id: int | None,
+) -> None:
+    """Шаг решён (КОЛОКОЛ-1): у всех, кому он пришёл, строка «Требуют действия» снимается. Круг закрыт решением —
+    снимаются и строки ещё не наступивших шагов (их не было бы), но не «Доработайте» автору."""
+    indexes = [s.index for s in steps] if closed else [current.index]
+    await document_notices.resolve(
+        session, bus, reason="done", actor_id=actor_id, notice_keys=[_step_key(route, i) for i in indexes]
+    )
+
+
+async def route_closed(
+    session: AsyncSession, bus: AsyncBus | None, route: ApprovalRoute, *, actor_id: int | None = None
+) -> None:
+    """Круг снят без решения — версия заменена, документ уже подписан, заявка закрыта (КОЛОКОЛ-1): задание отменено."""
+    if bus is None:
+        return
+    indexes = (await session.scalars(select(ApprovalStep.index).where(ApprovalStep.approval_id == route.id))).all()
+    await document_notices.resolve(
+        session, bus, reason="cancelled", actor_id=actor_id, notice_keys=[_step_key(route, i) for i in indexes]
+    )
+
+
 async def returned_to_author(
     session: AsyncSession,
     bus: AsyncBus,
@@ -133,6 +169,13 @@ async def returned_to_author(
         subtitle=f"Вернул {who}: {comment}" if comment else f"Вернул {who}",
         actor_id=actor_id,
         document=document,
+    )
+
+
+async def letter_decided(session: AsyncSession, bus: AsyncBus, letter: Letter, *, actor_id: int | None) -> None:
+    """Письмо получило резолюцию, возвращено или отклонено (КОЛОКОЛ-1): «Наложите резолюцию» у адресата снимается."""
+    await document_notices.resolve(
+        session, bus, reason="done", actor_id=actor_id, notice_keys=[f"letter:{letter.id}:resolve_letter"]
     )
 
 

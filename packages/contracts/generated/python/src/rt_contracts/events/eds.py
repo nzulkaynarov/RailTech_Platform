@@ -728,6 +728,82 @@ class DocumentNoticeRequestedV2(
     """
 
 
+class DocumentNoticeResolvedV11(BaseModel):
+    """
+    Тип uz.railtech.eds.document.notice_resolved.v1, источник rt://eds (КОЛОКОЛ-1, 2026-11-29). Задание, о котором EDS просила уведомлением `document.notice_requested`, больше не ждёт сотрудника: шаг решён, маршрут отозван или возвращён, письмо получило резолюцию, подписант сменён. CRM снимает строки колокольчика «Требуют действия» (помечает прочитанными) — одним механизмом для всех видов. Адресация: `notice_keys` — ключи исходных уведомлений (строка совпадает точно или как начало до двоеточия: `approval:<id>:s2` снимает `approval:<id>:s2:visa_commercial`) или `object` (+ `kinds`) — для строк без ключа, созданных до события. `recipients` сужает снятие до названных сотрудников (подписант сменён — снимается только у прежнего). Повтор безвреден: прочитанное не меняется. Поле data конверта (envelope.v1.json). Подписчики: crm.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    reason: Reason
+    """
+    done — решено или исполнено; cancelled — отозвано, возвращено, заменено версией; reassigned — задание передано другому
+    """
+    notice_keys: Annotated[list[NoticeKey], Field(max_length=20, min_length=1)]
+    """
+    Ключи исходных уведомлений (`notice_key` из `document.notice_requested`)
+    """
+    object: Object | None = None
+    """
+    Объект задания: маршрут, документ или письмо
+    """
+    kinds: Annotated[list[Kind5] | None, Field(max_length=15, min_length=1)] = None
+    """
+    Только эти виды `document.notice_requested` (с `object`); нет поля — все виды объекта
+    """
+    recipients: Annotated[list[int] | None, Field(max_length=50, min_length=1)] = None
+    """
+    crm_user_id: снять только у них; нет поля — у всех получателей
+    """
+    actor: Actor
+
+
+class DocumentNoticeResolvedV12(BaseModel):
+    """
+    Тип uz.railtech.eds.document.notice_resolved.v1, источник rt://eds (КОЛОКОЛ-1, 2026-11-29). Задание, о котором EDS просила уведомлением `document.notice_requested`, больше не ждёт сотрудника: шаг решён, маршрут отозван или возвращён, письмо получило резолюцию, подписант сменён. CRM снимает строки колокольчика «Требуют действия» (помечает прочитанными) — одним механизмом для всех видов. Адресация: `notice_keys` — ключи исходных уведомлений (строка совпадает точно или как начало до двоеточия: `approval:<id>:s2` снимает `approval:<id>:s2:visa_commercial`) или `object` (+ `kinds`) — для строк без ключа, созданных до события. `recipients` сужает снятие до названных сотрудников (подписант сменён — снимается только у прежнего). Повтор безвреден: прочитанное не меняется. Поле data конверта (envelope.v1.json). Подписчики: crm.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    reason: Reason
+    """
+    done — решено или исполнено; cancelled — отозвано, возвращено, заменено версией; reassigned — задание передано другому
+    """
+    notice_keys: Annotated[
+        list[NoticeKey] | None, Field(max_length=20, min_length=1)
+    ] = None
+    """
+    Ключи исходных уведомлений (`notice_key` из `document.notice_requested`)
+    """
+    object: Object1
+    """
+    Объект задания: маршрут, документ или письмо
+    """
+    kinds: Annotated[list[Kind7] | None, Field(max_length=15, min_length=1)] = None
+    """
+    Только эти виды `document.notice_requested` (с `object`); нет поля — все виды объекта
+    """
+    recipients: Annotated[list[int] | None, Field(max_length=50, min_length=1)] = None
+    """
+    crm_user_id: снять только у них; нет поля — у всех получателей
+    """
+    actor: Actor
+
+
+class DocumentNoticeResolvedV1(
+    RootModel[DocumentNoticeResolvedV11 | DocumentNoticeResolvedV12]
+):
+    root: Annotated[
+        DocumentNoticeResolvedV11 | DocumentNoticeResolvedV12,
+        Field(title="Задание выполнено, отменено или передано (EDS)"),
+    ]
+    """
+    Тип uz.railtech.eds.document.notice_resolved.v1, источник rt://eds (КОЛОКОЛ-1, 2026-11-29). Задание, о котором EDS просила уведомлением `document.notice_requested`, больше не ждёт сотрудника: шаг решён, маршрут отозван или возвращён, письмо получило резолюцию, подписант сменён. CRM снимает строки колокольчика «Требуют действия» (помечает прочитанными) — одним механизмом для всех видов. Адресация: `notice_keys` — ключи исходных уведомлений (строка совпадает точно или как начало до двоеточия: `approval:<id>:s2` снимает `approval:<id>:s2:visa_commercial`) или `object` (+ `kinds`) — для строк без ключа, созданных до события. `recipients` сужает снятие до названных сотрудников (подписант сменён — снимается только у прежнего). Повтор безвреден: прочитанное не меняется. Поле data конверта (envelope.v1.json). Подписчики: crm.
+    """
+
+
 class DocumentRef(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -909,7 +985,34 @@ class Kind1(StrEnum):
     approval_reminder = "approval_reminder"
 
 
+class Kind10(StrEnum):
+    quote = "quote"
+    contract = "contract"
+    invoice = "invoice"
+    act = "act"
+
+
 class Kind4(StrEnum):
+    approval = "approval"
+    document = "document"
+    letter = "letter"
+
+
+class Kind5(RootModel[str]):
+    root: Annotated[str, Field(max_length=40)]
+
+
+class Kind6(StrEnum):
+    approval = "approval"
+    document = "document"
+    letter = "letter"
+
+
+class Kind7(RootModel[str]):
+    root: Annotated[str, Field(max_length=40)]
+
+
+class Kind8(StrEnum):
     """
     Что случилось: выдано поручение; напоминание о сроке; срок прошёл; исполнитель просит перенос; автор решил перенос; надо ознакомиться; все поручения письма исполнены
     """
@@ -921,13 +1024,6 @@ class Kind4(StrEnum):
     extension_decided = "extension_decided"
     acquaint_requested = "acquaint_requested"
     letter_executed = "letter_executed"
-
-
-class Kind6(StrEnum):
-    quote = "quote"
-    contract = "contract"
-    invoice = "invoice"
-    act = "act"
 
 
 class Letter(BaseModel):
@@ -1253,6 +1349,10 @@ class NoticeDocumentRefV2(BaseModel):
     subject: Annotated[str, Field(max_length=300, min_length=1)]
 
 
+class NoticeKey(RootModel[str]):
+    root: Annotated[str, Field(pattern="^[A-Za-z0-9._:/-]{1,128}$")]
+
+
 class NoticeRequestedV1(BaseModel):
     """
     Тип uz.railtech.eds.notice.requested.v1, источник rt://eds. Поле data конверта (envelope.v1.json). Уведомления сотрудникам по поручениям входящих писем (P8b, SPEC-v3 §3.2a п. 2–5): поручение выдано, напоминание о сроке, «Просрочено», запрос переноса и решение по нему, «Ознакомиться», письмо исполнено. EDS сама сотрудникам не пишет: текст (RU) готовит EDS, доставляет CRM — строка колокольчика (`staff_notifications`, лента `crm:<id>` Платформы) и сообщение в Telegram тем, у кого он привязан (как сообщения сотрудникам по событиям ERP). EDS публикует уведомление с данным notice_key один раз (напоминания — по одному на срок); повтор доставки того же события — один эффект (inbox CRM). Подписчики v1: crm (доставка), platform-bff (подсказка). EDS-REPLY-1: те же виды покрывают путь «ответ на входящее» — `instruction_assigned` (делопроизводителю: ответ передан на регистрацию; автору и делопроизводителю: ответ не ушёл адресату, ссылка на `document`), `letter_executed` (исполнителю: поручение закрыто зарегистрированным ответом).
@@ -1265,7 +1365,7 @@ class NoticeRequestedV1(BaseModel):
     """
     Ключ отправителя: EDS публикует уведомление с этим ключом один раз; для журнала и разбора
     """
-    kind: Kind4
+    kind: Kind8
     """
     Что случилось: выдано поручение; напоминание о сроке; срок прошёл; исполнитель просит перенос; автор решил перенос; надо ознакомиться; все поручения письма исполнены
     """
@@ -1309,7 +1409,7 @@ class NoticeRequestedV2(BaseModel):
     """
     Ключ отправителя: EDS публикует уведомление с этим ключом один раз; для журнала и разбора
     """
-    kind: Kind4
+    kind: Kind8
     """
     Что случилось: выдано поручение; напоминание о сроке; срок прошёл; исполнитель просит перенос; автор решил перенос; надо ознакомиться; все поручения письма исполнены
     """
@@ -1342,10 +1442,34 @@ class NoticeRequestedV2(BaseModel):
 
 
 class Object(BaseModel):
+    """
+    Объект задания: маршрут, документ или письмо
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    kind: Kind4
+    id: UuidV2
+
+
+class Object1(BaseModel):
+    """
+    Объект задания: маршрут, документ или письмо
+    """
+
     model_config = ConfigDict(
         extra="ignore",
     )
     kind: Kind6
+    id: UuidV2
+
+
+class Object2(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    kind: Kind10
     object_id: int
     """
     Идентификатор сущности в ERP
@@ -1354,11 +1478,11 @@ class Object(BaseModel):
     version: int | None = None
 
 
-class Object1(BaseModel):
+class Object3(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
     )
-    kind: Kind6
+    kind: Kind10
     object_id: int
     """
     Идентификатор сущности в ERP
@@ -1403,6 +1527,16 @@ class PersonRefV2(BaseModel):
     )
     crm_user_id: int
     full_name: Annotated[str, Field(max_length=255, min_length=1)]
+
+
+class Reason(StrEnum):
+    """
+    done — решено или исполнено; cancelled — отозвано, возвращено, заменено версией; reassigned — задание передано другому
+    """
+
+    done = "done"
+    cancelled = "cancelled"
+    reassigned = "reassigned"
 
 
 class Recipient(BaseModel):
@@ -1599,7 +1733,7 @@ class SigningDecidedV1(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
     )
-    object: Object
+    object: Object2
     decision: Decision1
     signer: Signer | None = None
     authority_id: UUID | None = None
@@ -1629,7 +1763,7 @@ class SigningVisasChangedV1(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
     )
-    object: Object1
+    object: Object3
     visas: list[Visa]
     """
     Все визы маршрута документа по порядку шагов. Пустой список — для вида документа виз нет.

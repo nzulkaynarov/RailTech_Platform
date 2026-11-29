@@ -26,7 +26,7 @@ from app.errors import conflict
 from app.models import ApprovalRoute, ApprovalStep, Employee
 from app.schemas.approvals import ApprovalTemplate, Decision, DecisionIn, RouteStatus
 from app.security.permissions import EdsPermission
-from app.services import approvals, documents, events, journal, signing_resolve
+from app.services import approvals, documents, events, journal, signing_resolve, task_notices
 
 log = structlog.get_logger(__name__)
 
@@ -155,11 +155,12 @@ async def _routes_of(session: AsyncSession, snap: dict[str, Any]) -> list[Approv
     return list(rows.scalars())
 
 
-async def _supersede(session: AsyncSession, route: ApprovalRoute, version: int | None) -> None:
+async def _supersede(session: AsyncSession, bus: AsyncBus, route: ApprovalRoute, version: int | None) -> None:
     for step in await approvals.load_steps(session, route.id):
         if step.status in ("current", "pending"):
             step.status = "skipped"
     route.status, route.current_step, route.closed_at = RouteStatus.RETURNED.value, None, clock.now()
+    await task_notices.route_closed(session, bus, route)
     await journal.record(
         session,
         "approval.superseded",
@@ -177,7 +178,9 @@ FINAL_STATUSES: dict[str, frozenset[str]] = {
 }
 
 
-async def withdraw_finished(session: AsyncSession, kind: str, erp_id: int, status: str) -> int:
+async def withdraw_finished(
+    session: AsyncSession, kind: str, erp_id: int, status: str, bus: AsyncBus | None = None
+) -> int:
     """Plan 0.7 (FR-30): the document was signed, accepted or cancelled in ERP — its open «Sign» route closes.
 
     Otherwise the signer keeps «Ждут вашей подписи» for a document that is already done. Idempotent: a closed route is
@@ -193,6 +196,7 @@ async def withdraw_finished(session: AsyncSession, kind: str, erp_id: int, statu
             if step.status in ("current", "pending"):
                 step.status = "skipped"
         route.status, route.current_step, route.closed_at = RouteStatus.RETURNED.value, None, clock.now()
+        await task_notices.route_closed(session, bus, route)
         await journal.record(
             session,
             "approval.withdrawn",
@@ -240,7 +244,7 @@ async def handle_signing_request(
 
     for route in routes:
         if route.status == RouteStatus.OPEN.value:
-            await _supersede(session, route, obj.version)
+            await _supersede(session, bus, route, obj.version)
 
     today = event_time.date() if event_time else clock.now().date()
     amount = _amount(snap)
