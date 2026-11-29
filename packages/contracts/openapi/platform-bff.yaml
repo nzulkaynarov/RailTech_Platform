@@ -13348,6 +13348,11 @@ paths:
           in: query
           required: true
           schema: {type: string, minLength: 1, maxLength: 200}
+        - name: asked
+          in: query
+          required: false
+          description: СОПОСТ-1 — слова клиента строки; у каждой карточки приходит `mismatch` (расхождения чисел с единицами)
+          schema: {type: string, maxLength: 500}
       responses:
         '200':
           description: Карточки каталога
@@ -30447,6 +30452,16 @@ components:
         by: {type: string, description: Кто подтвердил строку (факт визы)}
         at: {type: string, format: date-time}
 
+    CalcMismatch:
+      type: object
+      additionalProperties: false
+      required: [unit, asked, card]
+      description: СОПОСТ-1 — единица есть и в словах клиента, и в карточке, а числа разные (предупреждение, не запрет)
+      properties:
+        unit: {type: string}
+        asked: {type: string, description: Число(а) в словах клиента}
+        card: {type: string, description: Число(а) в названии карточки}
+
     CalcCatalogHint:
       type: object
       additionalProperties: false
@@ -30455,6 +30470,10 @@ components:
       properties:
         id: {type: string, pattern: '^[0-9]+$'}
         name: {type: string}
+        mismatch:
+          type: array
+          items: {$ref: '#/components/schemas/CalcMismatch'}
+          description: СОПОСТ-1 — расхождения чисел с единицами; пусто — совпали
 
     CalcLine:
       type: object
@@ -30492,6 +30511,10 @@ components:
         product_id: {type: [string, 'null'], pattern: '^[0-9]+$', description: Карточка каталога (сопоставление)}
         product_name: {type: [string, 'null']}
         product_draft: {type: boolean, description: 'Карточка строки — черновик каталога (ADR-0027): строку можно сопоставить с опубликованной позицией'}
+        match_mismatch:
+          type: array
+          items: {$ref: '#/components/schemas/CalcMismatch'}
+          description: СОПОСТ-1 — слова клиента и выбранная карточка расходятся в числах с единицами; пусто — совпали
         catalog_hint:
           description: >-
             СЦ-10: строка без карточки похожа на карточку каталога и ждёт решения — «Выбрать» (`product_id` карточки)
@@ -30938,6 +30961,9 @@ components:
         on_hand: {type: number, minimum: 0}
         supplier_name: {type: [string, 'null']}
         lead_days: {type: [integer, 'null']}
+        mismatch:
+          type: array
+          items: {$ref: '#/components/schemas/CalcMismatch'}
 
     CalcCatalogPage:
       type: object

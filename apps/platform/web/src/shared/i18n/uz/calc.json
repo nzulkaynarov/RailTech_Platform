@@ -199,8 +199,8 @@
     "currencyLabel": "«{{name}}» uçun xarid valyutasi",
     "mpn": "Işlab çiqaruvçi artikuli",
     "hint": "Öxşaş: {{name}}",
-    "hintTake": "Tanlaş",
-    "hintTakeLabel": "Tanlaş: «{{name}}»",
+    "hintTake": "Solishtirish va tanlaş",
+    "hintTakeLabel": "Solishtirish va tanlaş: «{{name}}»",
     "hintNew": "Yangi pozitsiya",
     "hintNewLabel": "Yangi pozitsiya: «{{name}}»",
     "hintFirst": "avval pozitsiyani tanlang",
@@ -208,7 +208,10 @@
     "manual": "Narx qölda",
     "backToMargin": "{{pct}} % ga qaytariş",
     "backToMarginLabel": "«{{name}}» qatori narxini marjaga qaytariş",
-    "rule": "{{step}} gaça yaxlitlanadi"
+    "rule": "{{step}} gaça yaxlitlanadi",
+    "restore": "Mijoz sözlarini qaytarış",
+    "restoreLabel": "«{{name}}» satrida mijoz sözlarini qaytarış",
+    "card": "Katalog: {{name}}"
   },
   "add": {
     "button": "Qator qöşiş",
@@ -279,7 +282,10 @@
     "chooseLabel": "Qator uçun «{{name}}» ni tanlaş",
     "stock": "omborda {{count}}",
     "supplier": "{{name}}, {{days}} kun",
-    "cancel": "Yopiş"
+    "cancel": "Yopiş",
+    "asked": "Mijoz",
+    "card": "Katalog",
+    "mismatch": "{{unit}} mos kelmaydi: mijoz {{asked}}, katalog {{card}}"
   },
   "ready": {
     "button": "Hisob-kitob tayyor",

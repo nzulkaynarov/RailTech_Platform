@@ -199,8 +199,8 @@
     "currencyLabel": "Purchase currency for “{{name}}”",
     "mpn": "Manufacturer part number",
     "hint": "Looks like: {{name}}",
-    "hintTake": "Use it",
-    "hintTakeLabel": "Use it: “{{name}}”",
+    "hintTake": "Compare and use",
+    "hintTakeLabel": "Compare and use: “{{name}}”",
     "hintNew": "New item",
     "hintNewLabel": "New item: “{{name}}”",
     "hintFirst": "choose the item first",
@@ -208,7 +208,10 @@
     "manual": "Manual",
     "backToMargin": "back to {{pct}} %",
     "backToMarginLabel": "Return the price of line “{{name}}” to margin",
-    "rule": "Rounded up to {{step}}"
+    "rule": "Rounded up to {{step}}",
+    "restore": "Restore client wording",
+    "restoreLabel": "Restore client wording on “{{name}}”",
+    "card": "Catalogue: {{name}}"
   },
   "add": {
     "button": "Add line",
@@ -279,7 +282,10 @@
     "chooseLabel": "Choose “{{name}}” for the line",
     "stock": "in stock {{count}}",
     "supplier": "{{name}}, {{days}} days",
-    "cancel": "Close"
+    "cancel": "Close",
+    "asked": "Client",
+    "card": "Catalogue",
+    "mismatch": "{{unit}} differs: client {{asked}}, catalogue {{card}}"
   },
   "ready": {
     "button": "Costing ready",

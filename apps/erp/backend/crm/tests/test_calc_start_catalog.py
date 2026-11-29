@@ -84,7 +84,7 @@ def test_similar_card_is_hinted_not_duplicated(world, published, django_assert_m
     assert item.product_id is None
     assert _drafts() == 0
     [line] = [line for line in body["lines"] if line["name"] == "Рельс Р65, длина 25 м"]
-    assert line["catalog_hint"] == {"id": card.pk, "name": "Рельс Р65 ГОСТ Р 51685"}
+    assert line["catalog_hint"] == {"id": card.pk, "name": "Рельс Р65 ГОСТ Р 51685", "mismatch": []}
     assert line["quantity"] == 12.5
 
 

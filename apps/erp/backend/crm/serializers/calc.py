@@ -183,9 +183,18 @@ class CalcVisaSerializer(serializers.Serializer):
     at = serializers.DateTimeField()
 
 
+class CalcMismatchSerializer(serializers.Serializer):
+    """СОПОСТ-1: единица есть и у клиента, и в карточке, а числа разные (предупреждение, не запрет)."""
+
+    unit = serializers.CharField()
+    asked = serializers.CharField(help_text="Число(а) в словах клиента")
+    card = serializers.CharField(help_text="Число(а) в названии карточки")
+
+
 class CalcCatalogHintSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     name = serializers.CharField()
+    mismatch = CalcMismatchSerializer(many=True)
 
 
 class CalcPartnerOptionSerializer(serializers.Serializer):
@@ -231,6 +240,9 @@ class CalcLineSerializer(serializers.Serializer):
     product_draft = serializers.BooleanField(help_text="Карточка строки — черновик каталога (ADR-0027)")
     catalog_hint = CalcCatalogHintSerializer(
         allow_null=True, help_text="СЦ-10: похожая карточка каталога — «Выбрать» или «Новая позиция»; иначе null"
+    )
+    match_mismatch = CalcMismatchSerializer(
+        many=True, help_text="СОПОСТ-1: числа с единицами в словах клиента и в карточке расходятся; пусто — совпали"
     )
     item = ItemRefSerializer(
         allow_null=True, help_text="Позиция каталога строки (ЕД-4); null — раздел или строка без карточки"
@@ -499,6 +511,7 @@ class CalcCatalogItemSerializer(serializers.Serializer):
     on_hand = QuantityField()
     supplier_name = serializers.CharField(allow_null=True)
     lead_days = serializers.IntegerField(allow_null=True)
+    mismatch = CalcMismatchSerializer(many=True, help_text="Пусто, если слова клиента (`asked`) не заданы или совпали")
 
 
 class CalcCatalogSerializer(serializers.Serializer):

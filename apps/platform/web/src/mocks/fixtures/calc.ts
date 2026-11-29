@@ -10,6 +10,8 @@ export interface MockLine {
   name: string;
   article: string;
   productId: number | null;
+  /** Название выбранной карточки; `name` остаётся словами клиента (СОПОСТ-1). */
+  cardName?: string;
   /** СЦ-10: строка без карточки похожа на позицию каталога — «Выбрать» или «Новая позиция». */
   catalogHint?: { id: number; name: string } | null;
   kind: MockKind;
@@ -155,6 +157,16 @@ export const CATALOG: readonly MockCatalogItem[] = [
     supplierName: null,
     leadDays: null,
     purchase: 0,
+  },
+  {
+    id: 35,
+    name: "Насос центробежный 7,5 кВт, 3 м³/ч",
+    article: "НЦ-75",
+    kind: "goods",
+    onHand: 2,
+    supplierName: "ООО «Демо Насосы»",
+    leadDays: 21,
+    purchase: 4_200_000,
   },
 ];
 

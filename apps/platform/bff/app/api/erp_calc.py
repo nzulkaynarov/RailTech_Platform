@@ -40,6 +40,7 @@ from app.schemas_erp_calc import (
     CalcRequestList,
     CalcSheet,
     CalcTermsPatch,
+    to_mismatches,
     to_request_card,
     to_row,
     to_sheet,
@@ -253,9 +254,12 @@ async def list_requests(
     operation_id="searchCalcCatalog",
 )
 async def search_catalog(
-    authed: Reader, q: Annotated[str, Query(min_length=1, max_length=200)]
+    authed: Reader,
+    q: Annotated[str, Query(min_length=1, max_length=200)],
+    asked: Annotated[str, Query(max_length=500)] = "",
 ) -> CalcCatalogPage:
-    rows = (await _erp(authed).call_calc("GET", "catalog/", params={"q": q})).get("results", [])
+    params = {"q": q, **({"asked": asked} if asked else {})}
+    rows = (await _erp(authed).call_calc("GET", "catalog/", params=params)).get("results", [])
     return CalcCatalogPage(
         items=[
             CalcCatalogItem(
@@ -266,6 +270,7 @@ async def search_catalog(
                 on_hand=row.get("on_hand") or 0,
                 supplier_name=row.get("supplier_name"),
                 lead_days=row.get("lead_days"),
+                mismatch=to_mismatches(row.get("mismatch")),
             )
             for row in rows
         ]

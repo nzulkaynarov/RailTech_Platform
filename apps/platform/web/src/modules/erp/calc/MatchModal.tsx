@@ -9,6 +9,7 @@ import {
   useUpdateCalcLine,
 } from "../../../shared/api/generated/platform-bff";
 import { StatusTag } from "../../../shared/ui/StatusTag";
+import { MismatchNote } from "./MismatchNote";
 import { calcRef, useApplySheet, useErrorText } from "./api";
 
 /**
@@ -18,19 +19,21 @@ import { calcRef, useApplySheet, useErrorText } from "./api";
 export function MatchModal({
   sheet,
   line,
+  initialQuery,
   onClose,
 }: {
   sheet: CalcSheet;
   line: CalcLine;
+  initialQuery?: string;
   onClose: () => void;
 }) {
   const { t } = useTranslation("calc");
   const { message } = App.useApp();
   const apply = useApplySheet();
   const errorText = useErrorText();
-  const [draft, setDraft] = useState(line.name);
-  const [q, setQ] = useState(line.name);
-  const search = useSearchCalcCatalog({ q }, { query: { enabled: q.trim().length > 0 } });
+  const [draft, setDraft] = useState(initialQuery ?? line.name);
+  const [q, setQ] = useState(initialQuery ?? line.name);
+  const search = useSearchCalcCatalog({ q, asked: line.name }, { query: { enabled: q.trim().length > 0 } });
   const update = useUpdateCalcLine({
     mutation: {
       onSuccess: (next) => {
@@ -81,7 +84,13 @@ export function MatchModal({
         {items.map((item) => (
           <li key={item.id}>
             <div className="pf-calc-match-text">
-              <span>{item.name}</span>
+              <span className="pf-calc-compare">
+                <span className="pf-hint">{t("match.asked")}</span>
+                <span>{line.name}</span>
+                <span className="pf-hint">{t("match.card")}</span>
+                <span>{item.name}</span>
+              </span>
+              <MismatchNote items={item.mismatch} />
               <span className="pf-hint">
                 {[
                   item.article,

@@ -34,8 +34,12 @@ for (const width of WIDTHS) {
     await settledScreenshot(page, "calc-hint");
 
     await page
-      .getByRole("button", { name: `Выбрать позицию каталога «${DRIVE}»` })
+      .getByRole("button", { name: `Сравнить и выбрать позицию каталога «${DRIVE}»` })
       .first()
+      .click();
+    await page
+      .getByRole("dialog", { name: "Сопоставление с каталогом" })
+      .getByRole("button", { name: `Выбрать «${DRIVE}» для строки` })
       .click();
     await expect(page.getByText(`Похоже: ${DRIVE}`)).toHaveCount(0);
   });

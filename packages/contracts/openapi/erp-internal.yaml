@@ -3463,6 +3463,11 @@ paths:
       summary: Каталог для сопоставления строки расчёта
       parameters:
       - in: query
+        name: asked
+        schema:
+          type: string
+        description: 'Слова клиента: у карточки — расхождения чисел'
+      - in: query
         name: q
         schema:
           type: string
@@ -25040,8 +25045,13 @@ components:
           type: integer
         name:
           type: string
+        mismatch:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalcMismatch'
       required:
       - id
+      - mismatch
       - name
     CalcCatalogItem:
       type: object
@@ -25063,11 +25073,17 @@ components:
         lead_days:
           type: integer
           nullable: true
+        mismatch:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalcMismatch'
+          description: Пусто, если слова клиента (`asked`) не заданы или совпали
       required:
       - article
       - id
       - kind
       - lead_days
+      - mismatch
       - name
       - on_hand
       - supplier_name
@@ -25308,6 +25324,11 @@ components:
           - $ref: '#/components/schemas/CalcCatalogHint'
           nullable: true
           description: 'СЦ-10: похожая карточка каталога — «Выбрать» или «Новая позиция»; иначе null'
+        match_mismatch:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalcMismatch'
+          description: 'СОПОСТ-1: числа с единицами в словах клиента и в карточке расходятся; пусто — совпали'
         item:
           allOf:
           - $ref: '#/components/schemas/ItemRef'
@@ -25434,6 +25455,7 @@ components:
       - margin_pct
       - margin_target_pct
       - markup_pct
+      - match_mismatch
       - name
       - partner_price
       - position
@@ -25581,6 +25603,22 @@ components:
           maxLength: 1000
       required:
       - reason
+    CalcMismatch:
+      type: object
+      description: 'СОПОСТ-1: единица есть и у клиента, и в карточке, а числа разные (предупреждение, не запрет).'
+      properties:
+        unit:
+          type: string
+        asked:
+          type: string
+          description: Число(а) в словах клиента
+        card:
+          type: string
+          description: Число(а) в названии карточки
+      required:
+      - asked
+      - card
+      - unit
     CalcParseInRequest:
       type: object
       properties:

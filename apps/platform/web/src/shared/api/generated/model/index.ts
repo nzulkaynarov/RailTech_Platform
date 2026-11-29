@@ -131,6 +131,7 @@ export * from "./calcLinePriceMode";
 export * from "./calcLinesIn";
 export * from "./calcLineVisa";
 export * from "./calcLostIn";
+export * from "./calcMismatch";
 export * from "./calcParseFileIn";
 export * from "./calcParseIn";
 export * from "./calcParseJob";
