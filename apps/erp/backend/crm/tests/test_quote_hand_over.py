@@ -114,6 +114,33 @@ def test_client_decision_on_behalf_works_after_the_handover(world):
     assert decision.status_code == 200, decision.content
     quote.refresh_from_db()
     assert quote.status.code == "APPROVED" and quote.client_decision_meta["channel"] == "paper"
+    # цепочка доходит до договора: генерация best-effort и проглатывает ошибки, поэтому проверяем явно
+    from crm.models import Contract
+
+    assert Contract.objects.filter(quote=quote).exists()
+    world["deal"].refresh_from_db()
+    assert world["deal"].stage.code == "CONTRACT_SIGNED"
+
+
+def test_handover_to_a_contact_with_email_sends_no_letter_only_the_cabinet_bell(world, monkeypatch):
+    from portal.models import PortalNotice
+
+    from core.models import EmailLog
+    from crm import tasks
+
+    calls = []
+    monkeypatch.setattr(tasks.send_quote_email, "delay", lambda *a, **k: calls.append(a))
+    quote = _ready(world)
+    eds_world._contact(world, email="client@example.test")
+    manager = _manager(world)
+
+    assert _post(manager, quote, _body()).status_code == 200
+
+    notices = PortalNotice.objects.filter(kind="quote_sent", company=world["client"])
+    assert notices.exists()  # колокольчик кабинета остаётся
+    assert not notices.filter(channel__in=["email", "email_delayed", "telegram"]).exists()
+    assert not notices.exclude(email_state="").exists()
+    assert calls == [] and not EmailLog.objects.exists()
 
 
 def test_all_send_gates_stay(world, monkeypatch):

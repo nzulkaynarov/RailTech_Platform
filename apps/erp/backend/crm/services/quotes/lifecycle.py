@@ -159,7 +159,9 @@ class QuoteLifecycleService:
 
     @staticmethod
     @transaction.atomic
-    def send_to_client(quote_id: int, sent_by_user, justification: str = "", channels: Optional[list] = None) -> Quote:
+    def send_to_client(
+        quote_id: int, sent_by_user, justification: str = "", channels: Optional[list] = None, handed_over: bool = False
+    ) -> Quote:
         """
         Send quote to client:
         1. Guard: only READY_TO_SEND (internally approved) quotes can be sent
@@ -258,7 +260,7 @@ class QuoteLifecycleService:
             ]
         )
         # События шины (rt_bus) — в этой же транзакции: сбой публикации откатывает отправку КП.
-        events.publish_quote_sent(quote, channels=channels)
+        events.publish_quote_sent(quote, channels=channels, cabinet_only=handed_over)
         document_events.publish_document_issued("quote", quote, was_issued=was_issued)
 
         # AI-калибровка: the sent КП is the ground truth for the draft's AI match candidates.

@@ -107,7 +107,9 @@ def _hand_over(quote_id: int, actor, data: HandOverInput) -> Quote:
     justification = f"Одобрено директором {quote.outgoing_number}".strip()[:500] if quote.outgoing_number else ""
     try:
         # Без каналов: письмо и сообщение бота не создаются, остальное — как при обычной отправке (все гейты на месте).
-        QuoteLifecycleService.send_to_client(quote_id, actor, justification=justification, channels=[])
+        QuoteLifecycleService.send_to_client(
+            quote_id, actor, justification=justification, channels=[], handed_over=True
+        )
     except ValueError as exc:
         code = str(exc)
         raise _Refused(code if code.isupper() and len(code) <= 64 else "INVALID_STATUS") from None
