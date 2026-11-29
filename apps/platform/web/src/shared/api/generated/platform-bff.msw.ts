@@ -30792,6 +30792,16 @@ export const getGetCalcSheetResponseCalcPartnerOptionMock = (
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     freshness: faker.helpers.arrayElement(["ok", "expiring", "stale"] as const),
     chosen: faker.datatype.boolean(),
+    fit_reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement([
+        "FUTURE_START",
+        "EXPIRES_BEFORE_QUOTE",
+        "BELOW_MOQ",
+        "NOT_ENOUGH_STOCK",
+        "BASIS_MISMATCH",
+      ] as const),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -30827,6 +30837,16 @@ export const getGetCalcSheetResponseCalcPartnerPriceMock = (
         ]),
         freshness: faker.helpers.arrayElement(["ok", "expiring", "stale"] as const),
         chosen: faker.datatype.boolean(),
+        fit_reason: faker.helpers.arrayElement([
+          faker.helpers.arrayElement([
+            "FUTURE_START",
+            "EXPIRES_BEFORE_QUOTE",
+            "BELOW_MOQ",
+            "NOT_ENOUGH_STOCK",
+            "BASIS_MISMATCH",
+          ] as const),
+          null,
+        ]),
       }),
     ),
     expired: faker.helpers.arrayElement([
@@ -31189,6 +31209,16 @@ export const getStartCalcResponseCalcPartnerOptionMock = (
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     freshness: faker.helpers.arrayElement(["ok", "expiring", "stale"] as const),
     chosen: faker.datatype.boolean(),
+    fit_reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement([
+        "FUTURE_START",
+        "EXPIRES_BEFORE_QUOTE",
+        "BELOW_MOQ",
+        "NOT_ENOUGH_STOCK",
+        "BASIS_MISMATCH",
+      ] as const),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -31221,6 +31251,16 @@ export const getStartCalcResponseCalcPartnerPriceMock = (
         ]),
         freshness: faker.helpers.arrayElement(["ok", "expiring", "stale"] as const),
         chosen: faker.datatype.boolean(),
+        fit_reason: faker.helpers.arrayElement([
+          faker.helpers.arrayElement([
+            "FUTURE_START",
+            "EXPIRES_BEFORE_QUOTE",
+            "BELOW_MOQ",
+            "NOT_ENOUGH_STOCK",
+            "BASIS_MISMATCH",
+          ] as const),
+          null,
+        ]),
       }),
     ),
     expired: faker.helpers.arrayElement([
@@ -31580,6 +31620,16 @@ export const getAddCalcLinesResponseCalcPartnerOptionMock = (
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     freshness: faker.helpers.arrayElement(["ok", "expiring", "stale"] as const),
     chosen: faker.datatype.boolean(),
+    fit_reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement([
+        "FUTURE_START",
+        "EXPIRES_BEFORE_QUOTE",
+        "BELOW_MOQ",
+        "NOT_ENOUGH_STOCK",
+        "BASIS_MISMATCH",
+      ] as const),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -31615,6 +31665,16 @@ export const getAddCalcLinesResponseCalcPartnerPriceMock = (
         ]),
         freshness: faker.helpers.arrayElement(["ok", "expiring", "stale"] as const),
         chosen: faker.datatype.boolean(),
+        fit_reason: faker.helpers.arrayElement([
+          faker.helpers.arrayElement([
+            "FUTURE_START",
+            "EXPIRES_BEFORE_QUOTE",
+            "BELOW_MOQ",
+            "NOT_ENOUGH_STOCK",
+            "BASIS_MISMATCH",
+          ] as const),
+          null,
+        ]),
       }),
     ),
     expired: faker.helpers.arrayElement([
@@ -31974,6 +32034,16 @@ export const getUpdateCalcLineResponseCalcPartnerOptionMock = (
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     freshness: faker.helpers.arrayElement(["ok", "expiring", "stale"] as const),
     chosen: faker.datatype.boolean(),
+    fit_reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement([
+        "FUTURE_START",
+        "EXPIRES_BEFORE_QUOTE",
+        "BELOW_MOQ",
+        "NOT_ENOUGH_STOCK",
+        "BASIS_MISMATCH",
+      ] as const),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -32009,6 +32079,16 @@ export const getUpdateCalcLineResponseCalcPartnerPriceMock = (
         ]),
         freshness: faker.helpers.arrayElement(["ok", "expiring", "stale"] as const),
         chosen: faker.datatype.boolean(),
+        fit_reason: faker.helpers.arrayElement([
+          faker.helpers.arrayElement([
+            "FUTURE_START",
+            "EXPIRES_BEFORE_QUOTE",
+            "BELOW_MOQ",
+            "NOT_ENOUGH_STOCK",
+            "BASIS_MISMATCH",
+          ] as const),
+          null,
+        ]),
       }),
     ),
     expired: faker.helpers.arrayElement([
@@ -32371,6 +32451,16 @@ export const getDeleteCalcLineResponseCalcPartnerOptionMock = (
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     freshness: faker.helpers.arrayElement(["ok", "expiring", "stale"] as const),
     chosen: faker.datatype.boolean(),
+    fit_reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement([
+        "FUTURE_START",
+        "EXPIRES_BEFORE_QUOTE",
+        "BELOW_MOQ",
+        "NOT_ENOUGH_STOCK",
+        "BASIS_MISMATCH",
+      ] as const),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -32406,6 +32496,16 @@ export const getDeleteCalcLineResponseCalcPartnerPriceMock = (
         ]),
         freshness: faker.helpers.arrayElement(["ok", "expiring", "stale"] as const),
         chosen: faker.datatype.boolean(),
+        fit_reason: faker.helpers.arrayElement([
+          faker.helpers.arrayElement([
+            "FUTURE_START",
+            "EXPIRES_BEFORE_QUOTE",
+            "BELOW_MOQ",
+            "NOT_ENOUGH_STOCK",
+            "BASIS_MISMATCH",
+          ] as const),
+          null,
+        ]),
       }),
     ),
     expired: faker.helpers.arrayElement([
@@ -32768,6 +32868,16 @@ export const getSignCalcLineResponseCalcPartnerOptionMock = (
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     freshness: faker.helpers.arrayElement(["ok", "expiring", "stale"] as const),
     chosen: faker.datatype.boolean(),
+    fit_reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement([
+        "FUTURE_START",
+        "EXPIRES_BEFORE_QUOTE",
+        "BELOW_MOQ",
+        "NOT_ENOUGH_STOCK",
+        "BASIS_MISMATCH",
+      ] as const),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -32803,6 +32913,16 @@ export const getSignCalcLineResponseCalcPartnerPriceMock = (
         ]),
         freshness: faker.helpers.arrayElement(["ok", "expiring", "stale"] as const),
         chosen: faker.datatype.boolean(),
+        fit_reason: faker.helpers.arrayElement([
+          faker.helpers.arrayElement([
+            "FUTURE_START",
+            "EXPIRES_BEFORE_QUOTE",
+            "BELOW_MOQ",
+            "NOT_ENOUGH_STOCK",
+            "BASIS_MISMATCH",
+          ] as const),
+          null,
+        ]),
       }),
     ),
     expired: faker.helpers.arrayElement([
@@ -33162,6 +33282,16 @@ export const getUpdateCalcTermsResponseCalcPartnerOptionMock = (
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     freshness: faker.helpers.arrayElement(["ok", "expiring", "stale"] as const),
     chosen: faker.datatype.boolean(),
+    fit_reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement([
+        "FUTURE_START",
+        "EXPIRES_BEFORE_QUOTE",
+        "BELOW_MOQ",
+        "NOT_ENOUGH_STOCK",
+        "BASIS_MISMATCH",
+      ] as const),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -33197,6 +33327,16 @@ export const getUpdateCalcTermsResponseCalcPartnerPriceMock = (
         ]),
         freshness: faker.helpers.arrayElement(["ok", "expiring", "stale"] as const),
         chosen: faker.datatype.boolean(),
+        fit_reason: faker.helpers.arrayElement([
+          faker.helpers.arrayElement([
+            "FUTURE_START",
+            "EXPIRES_BEFORE_QUOTE",
+            "BELOW_MOQ",
+            "NOT_ENOUGH_STOCK",
+            "BASIS_MISMATCH",
+          ] as const),
+          null,
+        ]),
       }),
     ),
     expired: faker.helpers.arrayElement([
@@ -33559,6 +33699,16 @@ export const getMarkCalcReadyResponseCalcPartnerOptionMock = (
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     freshness: faker.helpers.arrayElement(["ok", "expiring", "stale"] as const),
     chosen: faker.datatype.boolean(),
+    fit_reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement([
+        "FUTURE_START",
+        "EXPIRES_BEFORE_QUOTE",
+        "BELOW_MOQ",
+        "NOT_ENOUGH_STOCK",
+        "BASIS_MISMATCH",
+      ] as const),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -33594,6 +33744,16 @@ export const getMarkCalcReadyResponseCalcPartnerPriceMock = (
         ]),
         freshness: faker.helpers.arrayElement(["ok", "expiring", "stale"] as const),
         chosen: faker.datatype.boolean(),
+        fit_reason: faker.helpers.arrayElement([
+          faker.helpers.arrayElement([
+            "FUTURE_START",
+            "EXPIRES_BEFORE_QUOTE",
+            "BELOW_MOQ",
+            "NOT_ENOUGH_STOCK",
+            "BASIS_MISMATCH",
+          ] as const),
+          null,
+        ]),
       }),
     ),
     expired: faker.helpers.arrayElement([
@@ -33953,6 +34113,16 @@ export const getNewCalcQuoteVersionResponseCalcPartnerOptionMock = (
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     freshness: faker.helpers.arrayElement(["ok", "expiring", "stale"] as const),
     chosen: faker.datatype.boolean(),
+    fit_reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement([
+        "FUTURE_START",
+        "EXPIRES_BEFORE_QUOTE",
+        "BELOW_MOQ",
+        "NOT_ENOUGH_STOCK",
+        "BASIS_MISMATCH",
+      ] as const),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -33988,6 +34158,16 @@ export const getNewCalcQuoteVersionResponseCalcPartnerPriceMock = (
         ]),
         freshness: faker.helpers.arrayElement(["ok", "expiring", "stale"] as const),
         chosen: faker.datatype.boolean(),
+        fit_reason: faker.helpers.arrayElement([
+          faker.helpers.arrayElement([
+            "FUTURE_START",
+            "EXPIRES_BEFORE_QUOTE",
+            "BELOW_MOQ",
+            "NOT_ENOUGH_STOCK",
+            "BASIS_MISMATCH",
+          ] as const),
+          null,
+        ]),
       }),
     ),
     expired: faker.helpers.arrayElement([
@@ -34353,6 +34533,16 @@ export const getLoseCalcRequestResponseCalcPartnerOptionMock = (
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     freshness: faker.helpers.arrayElement(["ok", "expiring", "stale"] as const),
     chosen: faker.datatype.boolean(),
+    fit_reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement([
+        "FUTURE_START",
+        "EXPIRES_BEFORE_QUOTE",
+        "BELOW_MOQ",
+        "NOT_ENOUGH_STOCK",
+        "BASIS_MISMATCH",
+      ] as const),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -34388,6 +34578,16 @@ export const getLoseCalcRequestResponseCalcPartnerPriceMock = (
         ]),
         freshness: faker.helpers.arrayElement(["ok", "expiring", "stale"] as const),
         chosen: faker.datatype.boolean(),
+        fit_reason: faker.helpers.arrayElement([
+          faker.helpers.arrayElement([
+            "FUTURE_START",
+            "EXPIRES_BEFORE_QUOTE",
+            "BELOW_MOQ",
+            "NOT_ENOUGH_STOCK",
+            "BASIS_MISMATCH",
+          ] as const),
+          null,
+        ]),
       }),
     ),
     expired: faker.helpers.arrayElement([
@@ -34872,6 +35072,16 @@ export const getCopyCalcLinesResponseCalcPartnerOptionMock = (
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     freshness: faker.helpers.arrayElement(["ok", "expiring", "stale"] as const),
     chosen: faker.datatype.boolean(),
+    fit_reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement([
+        "FUTURE_START",
+        "EXPIRES_BEFORE_QUOTE",
+        "BELOW_MOQ",
+        "NOT_ENOUGH_STOCK",
+        "BASIS_MISMATCH",
+      ] as const),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -34907,6 +35117,16 @@ export const getCopyCalcLinesResponseCalcPartnerPriceMock = (
         ]),
         freshness: faker.helpers.arrayElement(["ok", "expiring", "stale"] as const),
         chosen: faker.datatype.boolean(),
+        fit_reason: faker.helpers.arrayElement([
+          faker.helpers.arrayElement([
+            "FUTURE_START",
+            "EXPIRES_BEFORE_QUOTE",
+            "BELOW_MOQ",
+            "NOT_ENOUGH_STOCK",
+            "BASIS_MISMATCH",
+          ] as const),
+          null,
+        ]),
       }),
     ),
     expired: faker.helpers.arrayElement([
@@ -35693,6 +35913,16 @@ export const getReserveCalcLineResponseCalcPartnerOptionMock = (
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     freshness: faker.helpers.arrayElement(["ok", "expiring", "stale"] as const),
     chosen: faker.datatype.boolean(),
+    fit_reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement([
+        "FUTURE_START",
+        "EXPIRES_BEFORE_QUOTE",
+        "BELOW_MOQ",
+        "NOT_ENOUGH_STOCK",
+        "BASIS_MISMATCH",
+      ] as const),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -35728,6 +35958,16 @@ export const getReserveCalcLineResponseCalcPartnerPriceMock = (
         ]),
         freshness: faker.helpers.arrayElement(["ok", "expiring", "stale"] as const),
         chosen: faker.datatype.boolean(),
+        fit_reason: faker.helpers.arrayElement([
+          faker.helpers.arrayElement([
+            "FUTURE_START",
+            "EXPIRES_BEFORE_QUOTE",
+            "BELOW_MOQ",
+            "NOT_ENOUGH_STOCK",
+            "BASIS_MISMATCH",
+          ] as const),
+          null,
+        ]),
       }),
     ),
     expired: faker.helpers.arrayElement([
@@ -36090,6 +36330,16 @@ export const getReleaseCalcLineReservationResponseCalcPartnerOptionMock = (
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     freshness: faker.helpers.arrayElement(["ok", "expiring", "stale"] as const),
     chosen: faker.datatype.boolean(),
+    fit_reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement([
+        "FUTURE_START",
+        "EXPIRES_BEFORE_QUOTE",
+        "BELOW_MOQ",
+        "NOT_ENOUGH_STOCK",
+        "BASIS_MISMATCH",
+      ] as const),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -36125,6 +36375,16 @@ export const getReleaseCalcLineReservationResponseCalcPartnerPriceMock = (
         ]),
         freshness: faker.helpers.arrayElement(["ok", "expiring", "stale"] as const),
         chosen: faker.datatype.boolean(),
+        fit_reason: faker.helpers.arrayElement([
+          faker.helpers.arrayElement([
+            "FUTURE_START",
+            "EXPIRES_BEFORE_QUOTE",
+            "BELOW_MOQ",
+            "NOT_ENOUGH_STOCK",
+            "BASIS_MISMATCH",
+          ] as const),
+          null,
+        ]),
       }),
     ),
     expired: faker.helpers.arrayElement([

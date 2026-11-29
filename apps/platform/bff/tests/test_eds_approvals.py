@@ -842,6 +842,7 @@ async def test_online_acceptance_has_no_staff_attribution(web: Web, eds: Approva
         (400, "EVIDENCE_INVALID", 422, "evidence_invalid", "file"),
         (400, "OCCURRED_ON_IN_FUTURE", 422, "occurred_on_in_future", "occurred_on"),
         (409, "QUOTE_NOT_SENT", 409, "quote_not_sent", None),
+        (409, "QUOTE_EXPIRED", 409, "quote_expired", None),
         (403, "ROLE_NOT_PERMITTED", 403, "role_not_permitted", None),
     ],
 )
@@ -862,6 +863,8 @@ async def test_record_decision_refusals_of_the_erp_are_translated(
     check(response, "/eds/quotes/{id}/client-decision", "post")
     assert response.status_code == http
     assert response.json()["details"]["reason"] == reason
+    if code == "QUOTE_EXPIRED":  # свой текст, не общее «Объект изменился»
+        assert "истёк" in response.json()["message"]
     if field:
         assert response.json()["details"]["fields"] == [field]
 

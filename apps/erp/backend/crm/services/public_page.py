@@ -191,6 +191,7 @@ def verify_code_and_accept(quote, code: str, request_ip: str = "", *, contact=No
     """
     from crm.models import QuoteAcceptanceCode
     from crm.services.quotes import QuoteLifecycleService
+    from crm.services.quotes.lifecycle_accept import QuoteExpiredError
 
     supplied = (code or "").strip()
     if not supplied:
@@ -226,6 +227,8 @@ def verify_code_and_accept(quote, code: str, request_ip: str = "", *, contact=No
             accepted = QuoteLifecycleService.accept_quote_as_contact(
                 quote.pk, contact_email=row.email, request_ip=request_ip or "", portal_contact=contact
             )
+        except QuoteExpiredError:
+            return None, "QUOTE_EXPIRED"
         except ValueError:
             return None, "QUOTE_ALREADY_DECIDED"
 

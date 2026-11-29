@@ -285,6 +285,7 @@ function presentLine(line: MockLine, user: Me, editable: boolean): CalcLine {
               valid_until: o.validUntil,
               freshness: o.freshness,
               chosen: o.id === line.partner?.offerId,
+              fit_reason: o.fitReason ?? null,
             }));
             return {
               source: options.find((o) => o.chosen) ?? null,
@@ -295,7 +296,7 @@ function presentLine(line: MockLine, user: Me, editable: boolean): CalcLine {
                     valid_until: line.partner.expired.validUntil,
                   }
                 : null,
-              can_request: options.length === 0,
+              can_request: options.every((o) => o.fit_reason !== null),
             };
           })()
         : null,

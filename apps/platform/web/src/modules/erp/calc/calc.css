@@ -453,6 +453,14 @@
   border-radius: 4px;
   cursor: pointer;
 }
+.pf-calc-partner-option-main,
+.pf-calc-partner-option-reason {
+  display: block;
+}
+.pf-calc-partner-option-reason {
+  font-weight: 400;
+  color: var(--rt-color-text-secondary);
+}
 .pf-calc-partner-option[aria-selected="true"] {
   font-weight: 600;
 }

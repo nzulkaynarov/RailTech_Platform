@@ -47,7 +47,7 @@ class QuoteClientDecisionMixin:
             ),
             403: OpenApiResponse(description="ROLE_NOT_PERMITTED"),
             404: OpenApiResponse(description="QUOTE_NOT_FOUND"),
-            409: OpenApiResponse(description="QUOTE_NOT_SENT / DEAL_STAGE_CONFLICT"),
+            409: OpenApiResponse(description="QUOTE_NOT_SENT / QUOTE_EXPIRED / DEAL_STAGE_CONFLICT"),
         },
         tags=["CRM"],
     )

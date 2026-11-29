@@ -16473,7 +16473,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorDetail'
         '409':
-          description: QUOTE_NOT_SENT / DEAL_STAGE_CONFLICT
+          description: QUOTE_NOT_SENT / QUOTE_EXPIRED / DEAL_STAGE_CONFLICT
           content:
             application/json:
               schema:
@@ -25437,6 +25437,19 @@ components:
         chosen:
           type: boolean
           description: Эта цена стоит в закупке строки
+        fit_reason:
+          nullable: true
+          description: |-
+            ЦЕНА-П: почему цена не подходит строке (автовыбор её не берёт); null — подходит
+
+            * `FUTURE_START` - FUTURE_START
+            * `EXPIRES_BEFORE_QUOTE` - EXPIRES_BEFORE_QUOTE
+            * `BELOW_MOQ` - BELOW_MOQ
+            * `NOT_ENOUGH_STOCK` - NOT_ENOUGH_STOCK
+            * `BASIS_MISMATCH` - BASIS_MISMATCH
+          oneOf:
+          - $ref: '#/components/schemas/FitReasonEnum'
+          - $ref: '#/components/schemas/NullEnum'
       required:
       - chosen
       - currency
@@ -33999,6 +34012,20 @@ components:
           description: Текст для человека (не у всех ошибок)
       required:
       - detail
+    FitReasonEnum:
+      enum:
+      - FUTURE_START
+      - EXPIRES_BEFORE_QUOTE
+      - BELOW_MOQ
+      - NOT_ENOUGH_STOCK
+      - BASIS_MISMATCH
+      type: string
+      description: |-
+        * `FUTURE_START` - FUTURE_START
+        * `EXPIRES_BEFORE_QUOTE` - EXPIRES_BEFORE_QUOTE
+        * `BELOW_MOQ` - BELOW_MOQ
+        * `NOT_ENOUGH_STOCK` - NOT_ENOUGH_STOCK
+        * `BASIS_MISMATCH` - BASIS_MISMATCH
     FontFamilyEnum:
       enum:
       - sans
