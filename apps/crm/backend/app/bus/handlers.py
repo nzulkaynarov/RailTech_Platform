@@ -57,6 +57,7 @@ from app.services.eds_notices import (
     DOCUMENT_NOTICE_TYPE_V2,
     NOTICE_TYPE,
     NOTICE_TYPE_V2,
+    RESOLVED_TYPE,
     SIGNING_EXPIRING_TYPE,
 )
 from app.services.inbound_mail import LETTER_REGISTERED, LETTER_REGISTERED_V2
@@ -136,6 +137,11 @@ async def on_signing_authority_expiring(event: Event, session: AsyncSession) -> 
 @subscribe(DOCUMENT_NOTICE_TYPE_V2)
 async def on_eds_document_notice(event: Event, session: AsyncSession) -> None:
     await current_container().eds_notices.accept_document(session, event)
+
+
+@subscribe(RESOLVED_TYPE)
+async def on_eds_notice_resolved(event: Event, session: AsyncSession) -> None:
+    await current_container().eds_notices.accept_resolved(session, event)
 
 
 @subscribe(LETTER_REGISTERED)

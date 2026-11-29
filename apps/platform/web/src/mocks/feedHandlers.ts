@@ -10,6 +10,7 @@ import {
   searchIndex,
 } from "./fixtures/feeds";
 import { reworkQueueItems } from "./edsRework";
+import { isMockNotificationClosed, resetClosedMockNotifications } from "./bellClosed";
 import { signingQueueItems } from "./edsSigning";
 import { registeredQueueItems } from "./edsLetters";
 import { letterNotificationsOf, letterTaskQueueItems, markLetterNoteRead } from "./edsInstructions";
@@ -145,7 +146,7 @@ function notificationsFor(roles: readonly MockRole[]): Notification[] {
     .map(({ ago, ...n }) => ({
       ...n,
       created_at: new Date(now - ago).toISOString(),
-      read: n.read || readIds.has(n.id) || readAllAt > 0,
+      read: n.read || readIds.has(n.id) || readAllAt > 0 || isMockNotificationClosed(n),
     }))
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
@@ -347,7 +348,7 @@ export const feedHandlers = [
       : [];
     const pushed = pushedNotes.map((n) => ({
       ...n,
-      read: n.read || readIds.has(n.id) || readAllAt > 0,
+      read: n.read || readIds.has(n.id) || readAllAt > 0 || isMockNotificationClosed(n),
     }));
     const all = [...mine, ...crm, ...pushed]
       .map((n) => ({ ...n, needs_action: n.needs_action ?? n.tab === "decisions" }))
@@ -475,6 +476,7 @@ function productHits(query: string) {
 /** Сбросить состояние «прочитано» между тестами. */
 export function resetFeedMocks(): void {
   readIds.clear();
+  resetClosedMockNotifications();
   readAllAt = 0;
   pushedNotes.length = 0;
 }

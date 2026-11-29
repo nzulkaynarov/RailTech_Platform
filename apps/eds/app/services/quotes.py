@@ -16,12 +16,12 @@ from app import clock
 from app.bus.erp_snapshots import QuoteReady
 from app.models import ApprovalRoute
 from app.schemas.approvals import ApprovalTemplate, RouteStatus
-from app.services import approvals, journal
+from app.services import approvals, journal, task_notices
 
 log = structlog.get_logger(__name__)
 
 
-async def _supersede_open(session: AsyncSession, erp_quote_id: int, new_version: int) -> None:
+async def _supersede_open(session: AsyncSession, bus: AsyncBus | None, erp_quote_id: int, new_version: int) -> None:
     """Новая версия КП закрывает открытые круги прежних версий: решение по ним — 409 `route_closed`.
 
     Это не решение директора: события нет, только строка журнала. Круг получает статус `returned` (в контракте нет
@@ -44,6 +44,7 @@ async def _supersede_open(session: AsyncSession, erp_quote_id: int, new_version:
             if step.status in ("current", "pending"):
                 step.status = "skipped"
         route.status, route.current_step, route.closed_at = RouteStatus.RETURNED.value, None, clock.now()
+        await task_notices.route_closed(session, bus, route)
         await journal.record(
             session,
             "approval.superseded",
@@ -71,7 +72,7 @@ async def open_for_quote(session: AsyncSession, bus: AsyncBus, data: QuoteReady)
     if newest is not None and newest > quote.version:
         log.warning("quote_event_stale", quote=quote.number, version=quote.version, newest=newest)
         return None
-    await _supersede_open(session, quote.erp_quote_id, quote.version)
+    await _supersede_open(session, bus, quote.erp_quote_id, quote.version)
     rounds = (await session.execute(select(func.count()).select_from(ApprovalRoute).where(same_quote))).scalar_one()
     fields = {
         "erp_quote_id": quote.erp_quote_id,
@@ -96,7 +97,9 @@ async def open_for_quote(session: AsyncSession, bus: AsyncBus, data: QuoteReady)
     )
 
 
-async def close_for_lost_deal(session: AsyncSession, erp_deal_id: int, *, lost_at: datetime) -> int:
+async def close_for_lost_deal(
+    session: AsyncSession, erp_deal_id: int, *, lost_at: datetime, bus: AsyncBus | None = None
+) -> int:
     """Заявка закрыта в ERP (`erp.deal.lost`, ЛХ-2): открытые круги КП по ней снимаются — директору решать нечего.
 
     Не решение директора: события нет, одна строка журнала на круг; статус `returned`, шаг — `skipped`, как у круга,
@@ -126,6 +129,7 @@ async def close_for_lost_deal(session: AsyncSession, erp_deal_id: int, *, lost_a
             if step.status in ("current", "pending"):
                 step.status = "skipped"
         route.status, route.current_step, route.closed_at = RouteStatus.RETURNED.value, None, clock.now()
+        await task_notices.route_closed(session, bus, route)
         await journal.record(
             session,
             "approval.withdrawn",
