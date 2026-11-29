@@ -31,6 +31,7 @@ const LETTER_IN: Record<string, string> = {
 const QUOTE: Record<string, string> = {
   open: "documents:status.quote.open",
   approved: "documents:status.quote.approved",
+  sent: "documents:status.sent",
   returned: "documents:status.quote.returned",
   rejected: "documents:status.quote.rejected",
 };

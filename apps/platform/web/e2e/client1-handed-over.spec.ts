@@ -4,10 +4,10 @@ import { type Locator, type Page, expect, test } from "@playwright/test";
 import { loginAndWait, spaGoto, waitForMotionEnd } from "./support/app";
 import { chooseOption, pickFiles } from "./support/fields";
 
-// КЛИЕНТ-ЗА-1 на MSW, 1440 и 390 px, axe WCAG 2.1 AA: у клиента нет почты, Telegram и кабинета — менеджер передаёт КП
+// КЛИЕНТ-ЗА-1 на MSW, 1512 и 390 px, axe WCAG 2.1 AA: у клиента нет почты, Telegram и кабинета — менеджер передаёт КП
 // клиенту вне системы («Передано клиенту»: как, кому, когда, файл), после чего работает «Клиент принял / отклонил».
 // Снимки — в E2E_SCREENSHOT_DIR (docs/screens/client1), если он задан.
-const WIDTHS = [1440, 390] as const;
+const WIDTHS = [1512, 390] as const;
 
 async function expectNoViolations(page: Page, context: string): Promise<void> {
   await waitForMotionEnd(page);
@@ -74,7 +74,9 @@ test.describe("КЛИЕНТ-ЗА-1: КП передано клиенту вне 
 
       await dialog.getByRole("button", { name: "Записать" }).click();
       await expect(dialog).toHaveCount(0);
-      await expect(card.getByText("КП передано клиенту.")).toBeVisible();
+      await expect(card.getByText("КП передано клиенту.")).toHaveCount(0);
+      await expect(page.getByText("Отправлено", { exact: true })).toBeVisible();
+      await expect(page.getByText("Одобрено", { exact: true })).toHaveCount(0);
       await expect(card.getByText(/^Передано клиенту: на бумаге, Каримов А\., /)).toBeVisible();
       await expect(card.getByRole("link", { name: "Файл: scan.pdf" })).toBeVisible();
       await expect(card.getByRole("button", { name: "Передано клиенту" })).toHaveCount(0);

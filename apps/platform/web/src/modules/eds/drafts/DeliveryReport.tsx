@@ -152,7 +152,7 @@ export function DeliveryReport({ quote }: { quote: QuoteApprovalCard }) {
 
   return (
     <Card size="small" title={<h2 className="pf-dec-title">{t("card.delivery.title")}</h2>}>
-      <p className="pf-hint">{t(`card.delivery.state.${stateKey}`)}</p>
+      {handedOver ? null : <p className="pf-hint">{t(`card.delivery.state.${stateKey}`)}</p>}
       {handedOver ? (
         <div className="pf-onbehalf-block">
           <p className="pf-dec-note">

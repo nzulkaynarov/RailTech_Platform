@@ -46,13 +46,17 @@ describe("Передано клиенту", () => {
     await within(dialog).findByText("scan.pdf");
     fireEvent.click(within(dialog).getByRole("button", { name: "Записать" }));
 
-    expect(await within(card).findByText("КП передано клиенту.")).toBeVisible();
+    expect(await within(card).findByText(/^Передано клиенту: на бумаге/)).toBeVisible();
+    expect(within(card).queryByText("КП передано клиенту.")).toBeNull();
     expect(within(card).getByText(/^Передано клиенту: на бумаге, Каримов А\., /)).toBeVisible();
     expect(within(card).getByRole("link", { name: "Файл: scan.pdf" })).toBeVisible();
     expect(within(card).queryByRole("button", { name: "Передано клиенту" })).toBeNull();
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
+    // шапка: КП ушло клиенту — «Отправлено», а не «Одобрено»
+    expect(screen.getByText("Отправлено")).toBeVisible();
+    expect(screen.queryByText("Одобрено")).toBeNull();
     // дальше — «Клиент принял / отклонил»
     const decision = (await screen.findByRole("heading", { name: "Решение клиента" })).closest(
       ".ant-card",
@@ -71,7 +75,7 @@ describe("Передано клиенту", () => {
 
     expect(await within(dialog).findByText("Выберите способ")).toBeInTheDocument();
     expect(within(dialog).getByText("Скан или фото, по желанию")).toBeInTheDocument();
-    expect(within(card).queryByText("КП передано клиенту.")).toBeNull();
+    expect(within(card).queryByText(/^Передано клиенту:/)).toBeNull();
   });
 
   it("клиент с каналами: «Передано клиенту» есть, но не первым способом", async () => {
