@@ -931,7 +931,6 @@
     "company": {
       "title": "Company",
       "edit": "Edit",
-      "notSet": "Not set",
       "saved": "Company profile saved",
       "nameRequired": "Enter the company name.",
       "toTeam": "Team",
@@ -1321,7 +1320,6 @@
         "freshnessRate": "Price Freshness in Catalog",
         "otifOrdersCount": "Orders measured: {{count}}",
         "avgResponse": "Average reply: {{hours}} h",
-        "noData": "No data",
         "totalRfqsCount": "Price requests received: {{count}}",
         "activeOffersCount": "Active offers: {{count}}",
         "excellent": "Excellent",
@@ -1626,7 +1624,10 @@
     "reset": "Clear search",
     "attention": {
       "title": "Prices need attention",
-      "text": "Outdated: {{stale}}. Expired: {{expired}}. Expiring soon: {{expiring}}. Confirm that your prices are current.",
+      "stale": "Outdated: {{count}}.",
+      "expired": "Expired: {{count}}.",
+      "expiring": "Expiring soon: {{count}}.",
+      "confirm": "Confirm that your prices are current.",
       "expiredHint": "Expired prices cannot be confirmed — upload a new price list."
     },
     "empty": {

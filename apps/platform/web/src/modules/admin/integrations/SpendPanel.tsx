@@ -89,7 +89,7 @@ function ProvidersTable({ providers }: { providers: SpendReport["providers"] }) 
               <>
                 <LevelTag level={level} />{" "}
                 <span className="pf-hint">
-                  {percent((ratio ?? 0) * 100, { fractionDigits: 0 })}
+                  {ratio === null || ratio === undefined ? "—" : percent(ratio * 100, { fractionDigits: 0 })}
                 </span>
               </>
             );

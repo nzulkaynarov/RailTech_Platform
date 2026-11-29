@@ -102,7 +102,7 @@ export function QuoteLines({ quote }: { quote: QuoteApprovalCard }) {
             width: 110,
             numeric: true,
             cell: (line) =>
-              line.lead_time_days !== null ? t("card.days", { count: line.lead_time_days }) : "—",
+              line.lead_time_days ? t("card.days", { count: line.lead_time_days }) : "—",
           },
         ]}
       />

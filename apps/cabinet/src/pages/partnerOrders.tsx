@@ -59,7 +59,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useUrlParams } from '@/hooks/useUrlParams';
 import { pageCount, parsePage } from '@/lib/catalog';
-import { formatDate, formatDateTime, formatDecimal, formatMoney, formatQuantity } from '@/lib/format';
+import { EMPTY_VALUE, countSuffix, formatDate, formatDateTime, formatDecimal, formatMoney, formatQuantity } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { CanAct } from '@/session/CanAct';
 
@@ -365,7 +365,7 @@ export function PartnerOrdersPage() {
       header: t('pages.partnerOrders.finance.receiptsCount'),
       cell: (row) => (
         <ToneBadge tone={row.receipts_count > 0 ? 'info' : 'neutral'}>
-          {row.receipts_count}
+          {row.receipts_count > 0 ? row.receipts_count : EMPTY_VALUE}
         </ToneBadge>
       ),
     },
@@ -407,12 +407,12 @@ export function PartnerOrdersPage() {
                 {view === 'orders'
                   ? ORDER_TABS.map((statusName) => (
                       <SelectItem key={statusName} value={statusName}>
-                        {t(`pages.partnerOrders.orderTabs.${statusName}`)} · {ordersQuery.data?.counts[statusName] ?? 0}
+                        {t(`pages.partnerOrders.orderTabs.${statusName}`)}{countSuffix(ordersQuery.data?.counts[statusName])}
                       </SelectItem>
                     ))
                   : RFQ_TABS.map((statusName) => (
                       <SelectItem key={statusName} value={statusName}>
-                        {t(`pages.partnerOrders.rfqTabs.${statusName}`)} · {rfqQuery.data?.counts[statusName] ?? 0}
+                        {t(`pages.partnerOrders.rfqTabs.${statusName}`)}{countSuffix(rfqQuery.data?.counts[statusName])}
                       </SelectItem>
                     ))}
               </SelectContent>
@@ -1044,7 +1044,6 @@ function ScoreCard({
   badLabel: string;
   caption: string;
 }) {
-  const { t } = useTranslation();
   return (
     <Card className="border-border/60">
       <CardContent className="p-5">
@@ -1052,7 +1051,7 @@ function ScoreCard({
         <div className="mt-2 flex items-baseline gap-2">
           {rate === null ? (
             <span className="text-lg font-semibold text-muted-foreground">
-              {t('pages.partnerOrders.finance.noData')}
+              {EMPTY_VALUE}
             </span>
           ) : (
             <>

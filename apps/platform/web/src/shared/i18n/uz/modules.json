@@ -905,6 +905,11 @@
           "what": "{{name}}, {{basis}}, muddat: {{until}}",
           "ifNot": "muddatdan keyin hujjatlarni imzolaydigan odam bölmaydi"
         },
+        "signingToday": {
+          "title": "Imzo vakolati bugun tugaydi",
+          "what": "{{name}}, {{basis}}, muddat: {{until}}",
+          "ifNot": "muddatdan keyin hujjatlarni imzolaydigan odam bölmaydi"
+        },
         "signingExpired": {
           "title": "Imzo huquqi {{until}} kuni tugagan",
           "what": "{{name}}, {{basis}}",

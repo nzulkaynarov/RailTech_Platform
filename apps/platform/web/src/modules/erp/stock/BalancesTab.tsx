@@ -145,7 +145,7 @@ function Rows({ items, onOpen }: { items: readonly StockRow[]; onOpen: (row: Sto
       header: t("balances.columns.reserved"),
       width: COLS.reserved,
       numeric: true,
-      cell: (row) => row.reserved,
+      cell: (row) => (row.reserved ? row.reserved : <span className="pf-hint">—</span>),
     },
     {
       id: "free",

@@ -55,7 +55,7 @@ import {
   type BankErrors,
 } from '@/lib/bankAccount';
 import { BankAccountFields } from '@/components/BankAccountFields';
-import { formatDate, formatDateTime } from '@/lib/format';
+import { EMPTY_VALUE, formatDate, formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { CanAct } from '@/session/CanAct';
 import { useMe } from '@/session/useMe';
@@ -236,9 +236,9 @@ export function CompanyPage() {
                     value:
                       (company.data.country && company.data.country.code !== 'UZ'
                         ? company.data.registration_number
-                        : company.data.inn) || t('pages.company.notSet'),
+                        : company.data.inn) || EMPTY_VALUE,
                   },
-                  { label: t('pages.company.fields.legalAddress'), value: company.data.legal_address || t('pages.company.notSet') },
+                  { label: t('pages.company.fields.legalAddress'), value: company.data.legal_address || EMPTY_VALUE },
                   {
                     label: t('pages.company.fields.bankDetails'),
                     value: (
@@ -256,7 +256,7 @@ export function CompanyPage() {
                             ))}
                           </ul>
                         ) : (
-                          <span>{t('pages.company.notSet')}</span>
+                          <span>{EMPTY_VALUE}</span>
                         )}
                         <BankChangeNotice change={company.data.bank_change_request ?? null} />
                         {!isAdmin && (

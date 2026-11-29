@@ -926,7 +926,6 @@
     "company": {
       "title": "Kompaniya",
       "edit": "Tahrirlaş",
-      "notSet": "Körsatilmagan",
       "saved": "Kompaniya profili saqlandi",
       "nameRequired": "Kompaniya nomini körsating.",
       "toTeam": "Jamoa",
@@ -1316,7 +1315,6 @@
         "freshnessRate": "Katalogdagi narxlar dolzarbligi",
         "otifOrdersCount": "Hisobdagi buyurtmalar: {{count}}",
         "avgResponse": "Örtaça javob: {{hours}} soat",
-        "noData": "Maʼlumot yöq",
         "totalRfqsCount": "Qabul qilingan narx sörovlari: {{count}}",
         "activeOffersCount": "Faol pozitsiyalar: {{count}}",
         "excellent": "Aʼlo",
@@ -1621,7 +1619,10 @@
     "reset": "Qidiruvni tozalaş",
     "attention": {
       "title": "Narxlarga eʼtibor kerak",
-      "text": "Eskirgan: {{stale}}. Muddati tugagan: {{expired}}. Tez orada tugaydi: {{expiring}}. Narxlar amalda ekanini tasdiqlang.",
+      "stale": "Eskirgan: {{count}}.",
+      "expired": "Muddati tugagan: {{count}}.",
+      "expiring": "Tez orada tugaydi: {{count}}.",
+      "confirm": "Narxlar amalda ekanini tasdiqlang.",
       "expiredHint": "Muddati tugagan narxlarni tasdiqlab bölmaydi — yangi prays-list yuklang."
     },
     "empty": {

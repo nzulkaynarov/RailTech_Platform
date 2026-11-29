@@ -366,7 +366,7 @@ export function ClientsPage({ objectId }: { objectId?: string | undefined }) {
       header: t("clients:columns.requests"),
       width: COLS.requests,
       numeric: true,
-      cell: (row) => (isPartnerOnly(row) ? "—" : row.open_requests),
+      cell: (row) => (isPartnerOnly(row) || !row.open_requests ? "—" : row.open_requests),
     },
     {
       id: "erp",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { todayLabel } from "./format";
+import { positiveOrNull, textOrDash, todayLabel } from "./format";
 
 describe("todayLabel", () => {
   const moment = new Date("2026-10-22T10:00:00Z");
@@ -21,5 +21,20 @@ describe("todayLabel", () => {
   it("поддерживает en и uz", () => {
     expect(todayLabel("en", moment)).toContain("22 October 2026");
     expect(todayLabel("uz", moment)).toBe("22-oktabr 2026, payshanba");
+  });
+});
+
+describe("пустое и нули (§17.8)", () => {
+  it("positiveOrNull: ноль, пусто и не число — null", () => {
+    expect(positiveOrNull(0)).toBeNull();
+    expect(positiveOrNull(null)).toBeNull();
+    expect(positiveOrNull("")).toBeNull();
+    expect(positiveOrNull("abc")).toBeNull();
+    expect(positiveOrNull("3")).toBe(3);
+  });
+  it("textOrDash: пробелы и null — «—»", () => {
+    expect(textOrDash("  ")).toBe("—");
+    expect(textOrDash(undefined)).toBe("—");
+    expect(textOrDash("Директор")).toBe("Директор");
   });
 });

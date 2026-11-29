@@ -277,7 +277,7 @@ describe('Заказы на поставку (PO, ASN) и запросы цен 
     expect(screen.getByText('PO-2026-0042')).toBeInTheDocument();
   });
 
-  it('нет данных — пишет «Нет данных», без процента и оценки (FX-8)', async () => {
+  it('нет данных — «—», без процента, оценки и слов «Нет данных» (FX-8, §17.8)', async () => {
     portalServer.use(
       http.get('*/partner/finance', () =>
         HttpResponse.json({
@@ -305,7 +305,8 @@ describe('Заказы на поставку (PO, ASN) и запросы цен 
     await screen.findByRole('heading', { level: 1, name: 'Заказы на поставку' });
     await user.click(screen.getByRole('button', { name: /Оборот и показатели/ }));
 
-    expect(await screen.findAllByText('Нет данных')).toHaveLength(3);
+    expect(await screen.findAllByText('—')).toHaveLength(3);
+    expect(screen.queryByText('Нет данных')).not.toBeInTheDocument();
     expect(screen.queryByText('Отлично')).not.toBeInTheDocument();
     expect(screen.queryByText(/%$/)).not.toBeInTheDocument();
   });

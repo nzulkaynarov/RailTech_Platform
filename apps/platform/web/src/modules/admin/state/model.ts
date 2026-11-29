@@ -22,7 +22,7 @@ export const SIGNING_WARN_DAYS = 14;
 export type StateOwner = ServiceOwner | "director" | "accountant";
 
 export type AttentionKind =
-  "service" | "signing" | "signingExpired" | "fx" | "blank" | "tickets" | "unavailable" | "busDead";
+  "service" | "signing" | "signingToday" | "signingExpired" | "fx" | "blank" | "tickets" | "unavailable" | "busDead";
 
 export interface AttentionRow {
   id: string;
@@ -104,7 +104,7 @@ export function signingRows(authorities: readonly SigningAuthority[]): Attention
     ) {
       rows.push({
         id: `signing:${a.id}`,
-        kind: "signing",
+        kind: a.expires_in_days === 0 ? "signingToday" : "signing",
         severity: "warn",
         ...common,
         params,

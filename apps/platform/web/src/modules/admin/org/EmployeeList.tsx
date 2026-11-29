@@ -86,7 +86,7 @@ export function EmployeeList({
               <EmployeeStatusTag status={employee.status} />
             </div>
             <div className="pf-hint">
-              {employee.position ?? t("admin.org.noPosition")} · {employee.email}
+              {employee.position ?? "—"} · {employee.email}
             </div>
             <RoleTags roles={employee.roles} />
             <AccessTags employee={employee} />
@@ -137,7 +137,7 @@ export function EmployeeList({
           priority: 1,
           truncate: true,
           cell: (employee) =>
-            employee.position ?? <span className="pf-hint">{t("admin.org.noPosition")}</span>,
+            employee.position ?? <span className="pf-hint">—</span>,
         },
         {
           id: "roles",

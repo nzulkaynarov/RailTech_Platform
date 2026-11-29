@@ -905,6 +905,11 @@
           "what": "{{name}}, {{basis}} until {{until}}",
           "ifNot": "after that nobody can sign documents"
         },
+        "signingToday": {
+          "title": "Signing authority expires today",
+          "what": "{{name}}, {{basis}} until {{until}}",
+          "ifNot": "after that nobody can sign documents"
+        },
         "signingExpired": {
           "title": "Signing authority expired on {{until}}",
           "what": "{{name}}, {{basis}}",
