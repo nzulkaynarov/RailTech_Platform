@@ -287,7 +287,7 @@ export function DocumentsPage() {
     const csvContent = '\uFEFF' + [headers.join(';'), ...rows.map((r) => r.join(';'))].join('\r\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     saveBlob(blob, `documents_registry_${new Date().toISOString().slice(0, 10)}.csv`);
-    toast.success(t('pages.documents.exportSuccess', 'Реестр документов успешно выгружен'));
+    toast.success(t('pages.documents.exportSuccess', 'Реестр документов выгружен'));
   };
 
   return (
