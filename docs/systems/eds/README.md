@@ -152,6 +152,15 @@ docker compose -f infra/compose/base.yml -f infra/compose/dev.yml exec eds-api \
 Отдельный стенд для проверки без трогания общего: `docker compose -p rt-c1 …` со своим `.env` и `HTTP_PORT` (ORCHESTRATOR §4); поднимать только нужные сервисы
 (`postgres`, `s3-init`, `eds-migrate`, `eds-api`, `eds-worker`), после — `down -v`.
 
+## Колокольчик: выполненное задание
+
+Уведомление о задании (`document.notice_requested`) несёт `notice_key`; когда шаг решён, круг снят, письмо получило резолюцию или подпись передана, EDS публикует `document.notice_resolved`, CRM помечает строки прочитанными (`staff_notifications.notice_key`). Строки, созданные до ключей, снимает разовая сверка (сухой прогон по умолчанию, повтор безвреден):
+
+```bash
+docker compose … exec eds-api python -m app reconcile-notices           # сколько объектов с закрытым заданием
+docker compose … exec eds-api python -m app reconcile-notices --apply   # опубликовать события
+```
+
 ## Прод
 
 Образ `rt-eds` собирает `.github/workflows/deploy.yml`; в `prod.yml` — `eds-api`, `eds-worker`, `eds-migrate` (256 МБ у api и 192 МБ у worker; факт гейта C1 ≈ 110 и 95–100 МиБ — C1-G-8). База `eds` и роль `eds_app` — на VPS 2

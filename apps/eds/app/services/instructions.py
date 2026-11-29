@@ -58,7 +58,7 @@ from app.schemas.letters import (
     ResolutionKind,
 )
 from app.security.permissions import EdsPermission as P
-from app.services import access, dictionaries, events, files, journal
+from app.services import access, dictionaries, document_notices, events, files, journal, task_notices
 from app.services.people import active_ids, load_directory
 
 log = structlog.get_logger(__name__)
@@ -430,6 +430,9 @@ async def resolve_office(
         subtitle=letter.subject,
         actor_id=actor_id,
     )
+    await task_notices.letter_decided(
+        session, bus, letter, actor_id=actor_id
+    )  # строки «Наложите резолюцию» и «Вернули письмо»
     log.info("letter_office_resolved", number=letter.number, kind=data.kind.value, instructions=len(created))
     return letter
 
@@ -780,8 +783,10 @@ async def return_to_author(
             "instruction_executed", "Часть поручений уже исполнена: закройте письмо или отметьте исполнение."
         )
     author = letter.resolution_decided_by
+    gone = [f"instruction:{row.id}:assigned" for row in rows]
     for row in rows:
         await session.delete(row)
+    await document_notices.resolve(session, bus, reason="cancelled", actor_id=actor_id, notice_keys=gone)
     now = clock.now()
     letter.status, letter.on_control, letter.updated_at = LetterStatus.AWAITING_RESOLUTION.value, False, now
     letter.resolution_kind = letter.resolution_text = None

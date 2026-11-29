@@ -27,6 +27,7 @@ import {
   writeMemos,
   writeQuotes,
 } from "./fixtures/approvals";
+import { closeMockNotifications } from "./bellClosed";
 import { recordReturn } from "./fixtures/edsDocuments";
 import { buildMe, readSession } from "./mockSession";
 import { coveringFor } from "./profileStore";
@@ -470,6 +471,7 @@ export const edsApprovalsHandlers = [
         body.decision === "approve" && (body.channels ?? []).length > 0 ? AWAITING_CLIENT : null,
       steps: decideSteps(current.steps, body.decision, body.comment),
     }));
+    closeMockNotifications(card.number); // КОЛОКОЛ-1: решено — «ждёт вашего согласования» закрыто
     return HttpResponse.json(
       next ? presentQuote(next, ok.who.margin, true) : presentQuote(card, ok.who.margin, true),
     );
@@ -593,6 +595,7 @@ export const edsApprovalsHandlers = [
       ],
     };
     writeMemos(readMemos().map((m) => (m.id === card.id ? next : m)));
+    if (!goesOn && card.number) closeMockNotifications(card.number); // КОЛОКОЛ-1: круг решён
     // Возврат — работа автора: документ становится «Возвращён на доработку» в его документах (строка «Доработать» в очереди).
     const last = next.decisions[next.decisions.length - 1];
     if (body.decision === "return" && last) recordReturn(next, last);

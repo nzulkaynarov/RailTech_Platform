@@ -71,6 +71,7 @@ class StaffNotification(Base):
     __table_args__ = (
         CheckConstraint("tab IN ('decisions', 'clients', 'system')", name="tab"),
         Index("ix_staff_notifications_user_id", "user_id", "created_at"),
+        Index("ix_staff_notifications_notice_key", "notice_key"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
@@ -82,5 +83,7 @@ class StaffNotification(Base):
     object_kind: Mapped[str | None] = mapped_column(String(20))
     object_id: Mapped[str | None] = mapped_column(String(40))
     object_number: Mapped[str | None] = mapped_column(String(40))
+    # КОЛОКОЛ-1: `notice_key` исходного уведомления EDS — по нему `notice_resolved` снимает строку
+    notice_key: Mapped[str | None] = mapped_column(String(128))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

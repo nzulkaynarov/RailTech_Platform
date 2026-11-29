@@ -418,6 +418,10 @@ async def update(
     await journal.record(session, "document.updated", by=employee.crm_user_id, document_id=document.id)
     if handed and await _signer_id(session, document) != signer_before:
         # ГЛ-0: на подписи сменился вычисленный подписант — новому уходит «Подпишите исходящее»
+        if signer_before is not None:
+            await document_notices.sign_task_closed(
+                session, bus, document, reason="reassigned", actor_id=employee.crm_user_id, signer_id=signer_before
+            )
         await document_notices.letter_handed_over(
             session, bus, document, today=clock.company_date(clock.now()), actor_id=employee.crm_user_id, again=True
         )
@@ -612,6 +616,7 @@ async def sign(
     await document_notices.letter_signed(
         session, bus, document, signer_id=employee.crm_user_id, signer_name=candidate.signer.full_name
     )
+    await document_notices.sign_task_closed(session, bus, document, reason="done", actor_id=employee.crm_user_id)
 
     if method == "email" and send and render is not None:
         await letter_mail.start(
@@ -760,6 +765,9 @@ async def withdraw_from_signing(
         comment="Отозвано с подписи",
     )
     await document_notices.letter_withdrawn(session, bus, document, signer_id=signer_id, actor_id=employee.crm_user_id)
+    await document_notices.sign_task_closed(
+        session, bus, document, reason="cancelled", actor_id=employee.crm_user_id, signer_id=signer_id
+    )
     return document
 
 
@@ -790,6 +798,10 @@ async def change_signer(
             document_id=document.id,
             comment=None if who is None else f"Подписант: {who.full_name}",
         )
+        if before is not None:
+            await document_notices.sign_task_closed(
+                session, bus, document, reason="reassigned", actor_id=employee.crm_user_id, signer_id=before
+            )
         await document_notices.letter_handed_over(
             session, bus, document, today=clock.company_date(clock.now()), actor_id=employee.crm_user_id, again=True
         )

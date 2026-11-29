@@ -21,6 +21,7 @@ from app.services.eds_notices import (
     DOCUMENT_NOTICE_TYPE,
     DOCUMENT_NOTICE_TYPE_V2,
     NOTICE_TYPE,
+    RESOLVED_TYPE,
     SIGNING_EXPIRING_TYPE,
     EdsNoticeService,
     tab_of,
@@ -533,3 +534,100 @@ async def test_test_company_notice_goes_only_to_those_who_show_test(stand: Stand
     event_id = await stand.receive(notice([on.id, off.id]))
     assert await stand.h.process(event_id) == "processed"
     assert sorted(r.user_id for r in await stand.bell()) == sorted([on.id, on.id, off.id])
+
+
+# --- КОЛОКОЛ-1: выполненное задание снимает строку «Требуют действия» ----------
+
+
+async def _deliver_task(
+    stand: Stand, who: list[int], step: int, kind: str = "visa_commercial"
+) -> None:
+    data = task_notice(who, notice_key=f"approval:{APPROVAL_ID}:s{step}:{kind}", kind=kind)
+    assert (
+        await stand.h.process(await stand.receive(data, event_type=DOCUMENT_NOTICE_TYPE_V2))
+        == "processed"
+    )
+
+
+async def _resolve(stand: Stand, **data: Any) -> None:
+    body = {"reason": "done", "actor": {"type": "staff", "crm_user_id": 3}, **data}
+    assert await stand.h.process(await stand.receive(body, event_type=RESOLVED_TYPE)) == "processed"
+
+
+async def test_resolved_step_closes_only_its_own_row(stand: Stand) -> None:
+    both, _ = await make_user(stand.h.sessions, "both@x.uz", ["manager"])
+    await _deliver_task(stand, [both.id], 1)
+    await _deliver_task(stand, [both.id], 2)  # следующая виза того же вида и того же человека
+
+    await _resolve(stand, notice_keys=[f"approval:{APPROVAL_ID}:s1"])
+
+    first, second = await stand.bell()
+    assert (first.notice_key, first.read_at is not None) == (
+        f"approval:{APPROVAL_ID}:s1:visa_commercial",
+        True,
+    )
+    assert second.read_at is None  # шаг 2 жив; `s1` не задевает `s10…` и `s2`
+
+
+async def test_resolved_key_does_not_touch_a_longer_step_number(stand: Stand) -> None:
+    who, _ = await make_user(stand.h.sessions, "step10@x.uz", ["manager"])
+    await _deliver_task(stand, [who.id], 10)
+    await _resolve(stand, notice_keys=[f"approval:{APPROVAL_ID}:s1"])
+    [row] = await stand.bell()
+    assert row.read_at is None
+
+
+async def test_resolved_with_recipients_closes_only_theirs_and_repeat_changes_nothing(
+    stand: Stand,
+) -> None:
+    old, _ = await make_user(stand.h.sessions, "old@x.uz", ["manager"])
+    new, _ = await make_user(stand.h.sessions, "new@x.uz", ["manager"])
+    await _deliver_task(stand, [old.id, new.id], 1, "sign_commercial")
+    event_id = str(uuid.uuid4())
+    body = {
+        "reason": "reassigned",
+        "notice_keys": [f"approval:{APPROVAL_ID}:s1"],
+        "recipients": [old.id],
+        "actor": {"type": "staff", "crm_user_id": 3},
+    }
+    await stand.receive(body, event_id=event_id, event_type=RESOLVED_TYPE)
+    assert await stand.h.process(event_id) == "processed"
+    first = {r.user_id: r.read_at for r in await stand.bell()}
+    assert first[old.id] is not None
+    assert first[new.id] is None
+
+    await stand.h.process(event_id)  # повтор доставки
+    assert {r.user_id: r.read_at for r in await stand.bell()} == first
+
+
+async def test_resolved_by_object_closes_old_rows_without_a_key_but_keeps_information_rows(
+    stand: Stand,
+) -> None:
+    who, _ = await make_user(stand.h.sessions, "legacy@x.uz", ["manager"])
+    await _deliver_task(stand, [who.id], 1, "approve_quote")
+    async with stand.h.sessions() as session, session.begin():  # строка, созданная до ключей
+        await session.execute(update(StaffNotification).values(notice_key=None))
+    info = document_notice([who.id], kind="memo_paid")
+    info["approval"] = {"eds_approval_id": APPROVAL_ID, "template": "quote", "number": "КП-0042"}
+    info.pop("document", None)
+    await stand.h.process(await stand.receive(info, event_type=DOCUMENT_NOTICE_TYPE_V2))
+
+    await _resolve(stand, object={"kind": "approval", "id": APPROVAL_ID}, kinds=["approve_quote"])
+
+    action, information = await stand.bell()
+    assert action.read_at is not None
+    assert (information.kind, information.read_at) == (
+        "eds.memo_paid",
+        None,
+    )  # не задание — не снимается
+
+
+async def test_resolved_by_object_leaves_rows_that_have_a_key(stand: Stand) -> None:
+    """Сверка по объекту — для строк без ключа; строка с ключом (следующий круг) не снимается."""
+    who, _ = await make_user(stand.h.sessions, "round2@x.uz", ["manager"])
+    await _deliver_task(stand, [who.id], 2, "approve_quote")
+
+    await _resolve(stand, object={"kind": "approval", "id": APPROVAL_ID}, kinds=["approve_quote"])
+
+    [row] = await stand.bell()
+    assert row.read_at is None
