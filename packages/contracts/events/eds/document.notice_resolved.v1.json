@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railtech.uz/contracts/events/eds/document.notice_resolved.v1.json",
+  "title": "Задание выполнено, отменено или передано (EDS)",
+  "description": "Тип uz.railtech.eds.document.notice_resolved.v1, источник rt://eds (КОЛОКОЛ-1, 2026-11-29). Задание, о котором EDS просила уведомлением `document.notice_requested`, больше не ждёт сотрудника: шаг решён, маршрут отозван или возвращён, письмо получило резолюцию, подписант сменён. CRM снимает строки колокольчика «Требуют действия» (помечает прочитанными) — одним механизмом для всех видов. Адресация: `notice_keys` — ключи исходных уведомлений (строка совпадает точно или как начало до двоеточия: `approval:<id>:s2` снимает `approval:<id>:s2:visa_commercial`) или `object` (+ `kinds`) — для строк без ключа, созданных до события. `recipients` сужает снятие до названных сотрудников (подписант сменён — снимается только у прежнего). Повтор безвреден: прочитанное не меняется. Поле data конверта (envelope.v1.json). Подписчики: crm.",
+  "type": "object",
+  "required": [
+    "reason",
+    "actor"
+  ],
+  "properties": {
+    "reason": {
+      "type": "string",
+      "enum": [
+        "done",
+        "cancelled",
+        "reassigned"
+      ],
+      "description": "done — решено или исполнено; cancelled — отозвано, возвращено, заменено версией; reassigned — задание передано другому"
+    },
+    "notice_keys": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9._:/-]{1,128}$"
+      },
+      "description": "Ключи исходных уведомлений (`notice_key` из `document.notice_requested`)"
+    },
+    "object": {
+      "type": "object",
+      "required": [
+        "kind",
+        "id"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "approval",
+            "document",
+            "letter"
+          ]
+        },
+        "id": {
+          "$ref": "_defs.v2.json#/$defs/Uuid"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Объект задания: маршрут, документ или письмо"
+    },
+    "kinds": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 15,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "maxLength": 40
+      },
+      "description": "Только эти виды `document.notice_requested` (с `object`); нет поля — все виды объекта"
+    },
+    "recipients": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50,
+      "uniqueItems": true,
+      "items": {
+        "type": "integer"
+      },
+      "description": "crm_user_id: снять только у них; нет поля — у всех получателей"
+    },
+    "actor": {
+      "$ref": "_defs.v1.json#/$defs/Actor"
+    }
+  },
+  "additionalProperties": false,
+  "anyOf": [
+    {
+      "required": [
+        "notice_keys"
+      ]
+    },
+    {
+      "required": [
+        "object"
+      ]
+    }
+  ]
+}

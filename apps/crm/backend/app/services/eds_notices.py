@@ -23,13 +23,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bus.notices import ErpEventNotices
 from app.models.auth import User
-from app.services import test_delivery
+from app.services import staff_notifications, test_delivery
 
 logger = structlog.get_logger(__name__)
 
 NOTICE_TYPE: Final = "uz.railtech.eds.notice.requested.v1"
 # v2 (задача «Н», 2026-11-13): номер документа с обозначением из настроек нумерации; данные те же.
 NOTICE_TYPE_V2: Final = "uz.railtech.eds.notice.requested.v2"
+# КОЛОКОЛ-1: задание выполнено, отменено или передано — строка колокольчика снимается.
+RESOLVED_TYPE: Final = "uz.railtech.eds.document.notice_resolved.v1"
 # SIGN-2 (ADR-0024 п. 1): полномочие подписи скоро истекает — тот же путь доставки, своя схема.
 SIGNING_EXPIRING_TYPE: Final = "uz.railtech.eds.signing_authority.expiring.v1"
 SIGNING_EXPIRING_KIND: Final = "signing_authority_expiring"
@@ -224,6 +226,7 @@ class EdsNoticeService:
                 "object_kind": "document" if document_id else "letter",
                 "object_id": document_id or str(letter["eds_letter_id"]),
                 "object_number": object_number,
+                "notice_key": str(data["notice_key"])[:128] if data.get("notice_key") else None,
             },
         )
         logger.info(
@@ -324,6 +327,7 @@ class EdsNoticeService:
                 "object_kind": obj_kind,
                 "object_id": obj_id,
                 "object_number": label,
+                "notice_key": str(data["notice_key"])[:128],
             },
         )
         logger.info(
@@ -333,3 +337,18 @@ class EdsNoticeService:
             recipients=len(recipients),
         )
         return len(recipients)
+
+    async def accept_resolved(self, session: AsyncSession, event: Event) -> int:
+        """Задание больше не ждёт сотрудника: строки «Требуют действия» помечаются прочитанными."""
+        data: dict[str, Any] = dict(event.data)
+        obj = data.get("object")
+        closed = await staff_notifications.resolve_in(
+            session,
+            notice_keys=list(data.get("notice_keys") or []),
+            object_kind=str(obj["kind"]) if isinstance(obj, dict) else None,
+            object_id=str(obj["id"]) if isinstance(obj, dict) else None,
+            kinds=list(data.get("kinds") or []),
+            user_ids=[int(i) for i in data.get("recipients") or []],
+        )
+        logger.info("eds_notice_resolved", reason=data.get("reason"), closed=closed)
+        return closed

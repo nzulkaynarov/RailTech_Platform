@@ -1,9 +1,10 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { usePanelsStore } from "../../app/shell/panelsStore";
-import { resetFeedMocks } from "../../mocks/feedHandlers";
+import { closeMockNotifications } from "../../mocks/bellClosed";
+import { pushMockNotification, resetFeedMocks } from "../../mocks/feedHandlers";
 import { endSession } from "../../mocks/mockSession";
 import i18n from "../../shared/i18n";
 import { renderApp, signInAs } from "../../test/renderApp";
@@ -67,6 +68,77 @@ describe("Центр уведомлений", () => {
     const first = within(list).getByRole("link", { name: /ДОГ-2026\/091/ });
     expect(first).toHaveTextContent("Новое: Клиент согласовал проект договора ДОГ-2026/091");
     expect(first).toHaveAttribute("href", expect.stringContaining("/eds/projects/"));
+  });
+
+  // КОЛОКОЛ-1: решение принято — строка закрыта (читана), из «Требуют действия» уходит, из ленты не пропадает
+  it("решённое КП уходит из «Требуют действия» и остаётся в ленте прочитанным", async () => {
+    closeMockNotifications("КП-2026/118");
+    signInAs("director@demo.example");
+    renderApp("/dashboard/queue");
+    const center = await openBell(/^Центр уведомлений, 2 новых/);
+
+    expect(within(center).getByText("Требуют действия (1)")).toBeInTheDocument();
+    const list = await within(center).findByRole("list", { name: "Уведомления" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(7);
+    const done = within(list).getByRole("link", { name: /КП-2026\/118 ждёт/ });
+    expect(done).not.toHaveTextContent("Новое");
+
+    fireEvent.click(within(center).getByText("Требуют действия (1)"));
+    expect(within(list).getAllByRole("listitem")).toHaveLength(1);
+    expect(within(list).queryByText(/КП-2026\/118 ждёт/)).toBeNull();
+  });
+
+  it("подпись договора закрывает его строку «Подпишите» в колокольчике", async () => {
+    pushMockNotification({
+      tab: "decisions",
+      needs_action: true,
+      title: "Подпишите: Договор CT-2026-014",
+      object: { kind: "contract", number: "CT-2026-014", path: "/eds/projects/CT-2026-014" },
+    });
+    signInAs("director@demo.example");
+    renderApp("/dashboard/queue");
+    const before = await openBell(/^Центр уведомлений, 4 новых/);
+    expect(within(before).getByText("Требуют действия (3)")).toBeInTheDocument();
+    cleanup();
+
+    const done = await fetch(
+      "/api/v1/eds/signing-approvals/d1a00000-0000-4000-8000-000000000001/decision",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ decision: "approve" }),
+      },
+    );
+    expect(done.status).toBe(204);
+    renderApp("/dashboard/queue");
+    const after = await openBell(/^Центр уведомлений, 3 новых/);
+    expect(within(after).getByText("Требуют действия (2)")).toBeInTheDocument();
+  });
+
+  it("у юриста виза — в «Требуют действия»; после визы строка прочитана и счётчика нет", async () => {
+    const visa = {
+      tab: "decisions",
+      needs_action: true,
+      title: "Нужна виза: Договор ДОГ-2026/091",
+      object: {
+        kind: "contract",
+        number: "ДОГ-2026/091",
+        path: "/eds/projects/%D0%9F%D0%A0-2026-097",
+      },
+    } as const;
+    pushMockNotification(visa);
+    signInAs("lawyer@demo.example");
+    renderApp("/dashboard/queue");
+    const center = await openBell(/^Центр уведомлений, 1 новых?/);
+    expect(within(center).getByText("Требуют действия (1)")).toBeInTheDocument();
+    cleanup();
+
+    closeMockNotifications("ДОГ-2026/091");
+    renderApp("/dashboard/queue");
+    const after = await openBell(/^Центр уведомлений$/);
+    expect(await within(after).findByText("Требуют действия")).toBeInTheDocument();
+    expect(within(after).queryByText("Требуют действия (1)")).toBeNull();
+    expect(await within(after).findByText(/Нужна виза: Договор ДОГ-2026\/091/)).toBeInTheDocument();
   });
 
   it("фильтр «Клиенты» оставляет только свои уведомления", async () => {

@@ -305,6 +305,9 @@ async def _apply(
             comment=f"Одобрено с опозданием: {late}",
             version=route.round,
         )
+    await task_notices.step_resolved(
+        session, bus, route, steps, current, closed=route_status is not RouteStatus.OPEN, actor_id=employee.crm_user_id
+    )
     if route.template != ApprovalTemplate.SIGNING.value:
         await _publish_decided(session, bus, employee, route, document, current, body, route_status, now)
     if route_status is RouteStatus.OPEN and following is not None:  # ГЛ-2: следующий шаг пришёл к сотруднику

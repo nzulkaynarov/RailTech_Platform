@@ -216,6 +216,8 @@ EDS_EVENTS = {
     "signing_authority.expiring",
     # СЦ-9: уведомления по документам без входящего письма (служебка, подпись письма) доставляет CRM.
     "document.notice_requested",
+    # КОЛОКОЛ-1: задание выполнено, отменено или передано — CRM снимает строку колокольчика.
+    "document.notice_resolved",
     # SIGN-3: подписание официального документа уполномоченным лицом.
     "document.signed",
     # SIGN-4: решение уполномоченного лица по коммерческому документу ERP (подписан/отклонён).
@@ -482,6 +484,7 @@ def test_crm_gets_every_erp_event_except_those_for_eds() -> None:
         "uz.railtech.eds.signing_authority.expiring.v1",  # SIGN-2: полномочие подписи скоро истекает
         "uz.railtech.eds.document.notice_requested.v1",  # СЦ-9: уведомления по документам
         "uz.railtech.eds.document.notice_requested.v2",  # ГЛ-0, ГЛ-1, ГЛ-2: уведомления о задачах, подписи, напоминании
+        "uz.railtech.eds.document.notice_resolved.v1",  # КОЛОКОЛ-1: задание выполнено — строка колокольчика снимается
         "uz.railtech.eds.letter.registered.v1",
         "uz.railtech.eds.letter.registered.v2",  # задача «Н»: номер с обозначением из настроек
     }

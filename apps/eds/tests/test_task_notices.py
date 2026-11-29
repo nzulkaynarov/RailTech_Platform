@@ -69,7 +69,7 @@ async def test_memo_with_amount_reaches_the_accountant_when_the_director_approve
     await to_accountant(client, staff, **WITH_AMOUNT)
 
     kinds = [(n["kind"], n["recipients"]) for n in await tasks(container)]
-    assert kinds == [("approve_memo", [3]), ("pay_memo", [6])]  # бухгалтер узнаёт, когда шаг стал его
+    assert kinds == [("approve_memo", [3]), ("pay_memo", [3, 6])]  # шаг оплаты — и бухгалтера, и директора
     keys = [n["notice_key"] for n in await tasks(container)]
     assert len(set(keys)) == 2  # шаг — один ключ: повтор доставки не размножит строку
 
@@ -141,7 +141,8 @@ async def test_author_is_skipped_on_his_own_step_when_another_holder_exists(
     await _accountants_memo_at_payment_step(client, staff)
 
     [notice] = await tasks(container, "pay_memo")
-    assert notice["recipients"] == [21]  # автор (6) держит право, но шаг не его: как access.step_open_to
+    assert 6 not in notice["recipients"]  # автор (6) держит право, но шаг не его: как access.step_open_to
+    assert 21 in notice["recipients"]
 
 
 async def test_author_gets_his_own_step_when_he_is_the_only_holder(
@@ -241,3 +242,26 @@ async def test_lawyer_waits_for_the_accountant_and_the_test_company_gate_does_no
     visas = await tasks(container, "visa_commercial")
     assert visas[-1]["recipients"] == [staff["lawyer"].id]
     assert not visas[-1].get("is_test")
+
+
+async def test_next_step_reaches_the_holder_who_decided_the_previous_step(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    """Директор держит и право оплаты: после его «согласовано» шаг оплаты его — в «Задачах» и в колокольчике."""
+    doc = await create(client, staff["accountant"], **WITH_AMOUNT)
+    approval_id = (await submit(client, staff["accountant"], doc["id"])).json()["approval_id"]
+    assert (await decide(client, staff["director"], approval_id, "approve")).status_code == 200
+
+    [notice] = await tasks(container, "pay_memo")
+    assert staff["director"].id in notice["recipients"]  # решивший предыдущий шаг не отсечён
+
+
+async def test_first_step_of_the_authors_own_memo_reaches_the_sole_director(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    """Служебка единственного директора: шаг его, `step_open_to` его показывает — значит, и колокольчик."""
+    doc = await create(client, staff["director"])
+    assert (await submit(client, staff["director"], doc["id"])).status_code == 200
+
+    [notice] = await tasks(container, "approve_memo")
+    assert notice["recipients"] == [staff["director"].id]

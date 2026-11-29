@@ -22,6 +22,7 @@ from app.feeds.notification_text import localized_title
 from app.feeds.numbers import (
     deal_number,
     deal_ref,
+    deal_step,
     lead_id_of,
     lead_ref,
     letter_task_ref,
@@ -188,6 +189,18 @@ def _subtitle(row: dict[str, Any], deals: dict[int, dict[str, Any]]) -> str | No
     return message if message and message != row.get("title") else None
 
 
+def _closed(row: dict[str, Any], deals: dict[int, dict[str, Any]]) -> bool:
+    """КОЛОКОЛ-1: решение по выполненному или закрытому проекту действия не ждёт (письмо с актом,
+    платёжка): строка считается прочитанной и из «Требуют действия» уходит."""
+    deal_id = row.get("deal")
+    deal = deals.get(deal_id) if isinstance(deal_id, int) else None
+    return (
+        deal is not None
+        and tab_of(str(row.get("event_code") or "")) == "decisions"
+        and deal_step(deal) in ("DONE", "LOST")
+    )
+
+
 def map_erp(
     row: dict[str, Any],
     deals: dict[int, dict[str, Any]],
@@ -198,6 +211,7 @@ def map_erp(
     if not isinstance(row.get("id"), int) or created is None:
         return None
     obj = _object(row, deals, can_drafts)
+    closed = _closed(row, deals)
     return Notification(
         id=f"erp:{row['id']}",
         tab=tab_of(str(row.get("event_code") or "")),
@@ -207,8 +221,8 @@ def map_erp(
         subtitle=_subtitle(row, deals),
         object=obj,
         created_at=created,
-        read=bool(row.get("is_read")),
-        needs_action=tab_of(str(row.get("event_code") or "")) == "decisions",
+        read=bool(row.get("is_read")) or closed,
+        needs_action=tab_of(str(row.get("event_code") or "")) == "decisions" and not closed,
         is_test=bool(row.get("is_test")),
     )
 

@@ -76,12 +76,12 @@ async def on_user_deactivated(event: Event, session: AsyncSession) -> None:
     )
 
 
-async def on_project_document(event: Event, session: AsyncSession) -> None:
+async def on_project_document(event: Event, session: AsyncSession, bus: AsyncBus | None = None) -> None:
     data = ProjectDocumentEvent.model_validate(event.data)
     row = await project_documents.apply(session, event.type, data, moment=parse_time(event.time))
     if row is not None:
         # План 0.7 (FR-30): подписанный, принятый или отменённый документ уходит из «Ждут вашей подписи»
-        await commercial_signing.withdraw_finished(session, row.kind, row.erp_id, row.status)
+        await commercial_signing.withdraw_finished(session, row.kind, row.erp_id, row.status, bus)
     log.info(
         "project_document",
         event_type=event.type,
@@ -91,10 +91,12 @@ async def on_project_document(event: Event, session: AsyncSession) -> None:
     )
 
 
-async def on_deal_lost(event: Event, session: AsyncSession) -> None:
+async def on_deal_lost(event: Event, session: AsyncSession, bus: AsyncBus | None = None) -> None:
     """Заявка закрыта в ERP (ЛХ-2): открытый круг одобрения КП по ней снимается."""
     data = DealLost.model_validate(event.data)
-    withdrawn = await quotes.close_for_lost_deal(session, data.deal.erp_deal_id, lost_at=parse_time(event.time))
+    withdrawn = await quotes.close_for_lost_deal(
+        session, data.deal.erp_deal_id, lost_at=parse_time(event.time), bus=bus
+    )
     log.info("quote_routes_withdrawn", deal=data.deal.number, routes=withdrawn, event_id=event.id)
 
 
@@ -145,11 +147,18 @@ def build_registry(get_bus: Callable[[], AsyncBus] | None = None) -> HandlerRegi
     registry.add(USER_CREATED, on_user_snapshot)
     registry.add(USER_UPDATED, on_user_snapshot)
     registry.add(USER_DEACTIVATED, on_user_deactivated)
+
+    async def project_document(event: Event, session: AsyncSession) -> None:
+        await on_project_document(event, session, get_bus() if get_bus is not None else None)
+
+    async def deal_lost(event: Event, session: AsyncSession) -> None:
+        await on_deal_lost(event, session, get_bus() if get_bus is not None else None)
+
     for event_type in project_documents.EVENT_STATUS:
-        registry.add(event_type, on_project_document)
+        registry.add(event_type, project_document)
     registry.add(LETTERHEAD_UPDATED, on_letterhead)
     registry.add(COMPANY_UPDATED, on_company_updated)
-    registry.add(DEAL_LOST, on_deal_lost)
+    registry.add(DEAL_LOST, deal_lost)
     on_mail_result = mail_result_handler(get_bus)
     registry.add(MAIL_SENT, on_mail_result)
     registry.add(MAIL_FAILED, on_mail_result)
