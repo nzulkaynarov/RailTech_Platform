@@ -6,6 +6,8 @@
 export interface CatalogPublishState {
   /** Карточка проходит порог полноты */
   publishable: boolean;
-  /** Коды недостающих полей полноты: name, category, hs_code, uom… */
+  /** Коды недостающего для публикации: name, uom, category, hs_code (код от 6 цифр у ввозимого)… */
   missing: string[];
+  /** Коды недостающего к продаже: mxik_code, conformity_doc, hs_full; публикацию не блокируют */
+  sale_missing: string[];
 }

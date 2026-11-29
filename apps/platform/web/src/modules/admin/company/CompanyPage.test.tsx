@@ -749,10 +749,10 @@ describe("Условия КП разошлись по страницам сво�
 
   it("«Продажи»: обязательные коды для публикации включены, выключение МХИК сохраняется (X-16)", async () => {
     await openTab("quote");
-    const mxik = await screen.findByRole("switch", { name: "МХИК обязателен для публикации" });
+    const mxik = await screen.findByRole("switch", { name: "Требовать МХИК к продаже" });
     expect(mxik).toBeChecked();
     expect(
-      screen.getByRole("switch", { name: "ТН ВЭД обязателен для ввозимого товара" }),
+      screen.getByRole("switch", { name: "Требовать код ТН ВЭД у ввозимого товара" }),
     ).toBeChecked();
     fireEvent.click(mxik);
     fireEvent.click(await button("Сохранить каталог"));

@@ -26,9 +26,9 @@ from .constants import (
 class CatalogPolicy:
     price_visibility: str = PriceVisibility.ON_REQUEST
     publish_threshold: int = DEFAULT_PUBLISH_THRESHOLD
-    #: X-16: МХИК обязателен для публикации карточки (позиция, которую продаём).
+    #: X-16 → МХИК-1: МХИК показывается среди «к продаже»; публикацию не блокирует (он появляется после растаможки).
     require_mxik: bool = True
-    #: X-16: ТН ВЭД обязателен для ввозимого товара (страна происхождения не Узбекистан или не указана).
+    #: X-16 → МХИК-1: у ввозимого (страна не Узбекистан или не указана) для публикации — код товара от 6 цифр, полный код — к продаже.
     require_hs_imported: bool = True
     #: PART-2: через сколько дней без подтверждения цена поставщика «устарела» (`catalog/offer_freshness.py`).
     offer_confirm_days: int = DEFAULT_OFFER_CONFIRM_DAYS

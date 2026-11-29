@@ -31,7 +31,7 @@ describe("Очередь проверки: список", () => {
     expect(within(rows[0] as HTMLElement).getByText("Болт М20×80 оцинкованный")).toBeVisible();
     expect(within(rows[0] as HTMLElement).getByText("АО «Южный Металл»")).toBeVisible();
     expect(within(rows[0] as HTMLElement).getByText("Просрочено")).toBeVisible();
-    expect(within(rows[0] as HTMLElement).getByText("60 %")).toBeVisible();
+    expect(within(rows[0] as HTMLElement).getByText("80 %")).toBeVisible();
     expect(within(rows[1] as HTMLElement).getByText("Хомут кабельный 200 мм")).toBeVisible();
     expect(within(rows[2] as HTMLElement).getByText("Шайба пружинная 20")).toBeVisible();
     expect(within(rows[2] as HTMLElement).getByText("В срок")).toBeVisible();
@@ -52,13 +52,25 @@ describe("Очередь проверки: список", () => {
 });
 
 describe("Очередь проверки: решение в карточке", () => {
+  it("карточка иностранного поставщика (код из 6 цифр, без МХИК и сертификата) публикуется: две группы, вторая не блокирует", async () => {
+    signIn("supply@demo.example");
+    renderAt("/erp/catalog?review=waiting&item=7");
+    const drawer = await screen.findByRole("dialog", { name: "Шайба пружинная 20" });
+    expect(await within(drawer).findByText("Проверка карточки")).toBeVisible();
+    expect(within(drawer).getByRole("button", { name: "Опубликовать" })).toBeEnabled();
+    expect(within(drawer).queryByTestId("catalog-missing")).toBeNull();
+    expect(within(drawer).getByTestId("catalog-saleMissing")).toHaveTextContent(
+      "К продаже: полный код ТН ВЭД, код МХИК (ИКПУ).",
+    );
+  });
+
   it("карточка без кода ТН ВЭД: «Опубликовать» недоступна и сказано, чего не хватает", async () => {
     signIn("supply@demo.example");
     renderAt("/erp/catalog?review=waiting&item=6");
     const drawer = await screen.findByRole("dialog", { name: "Болт М20×80 оцинкованный" });
     expect(await within(drawer).findByText("Проверка карточки")).toBeVisible();
     expect(within(drawer).getByRole("button", { name: "Опубликовать" })).toBeDisabled();
-    expect(within(drawer).getByText(/Для публикации заполните: код ТН ВЭД/)).toBeVisible();
+    expect(within(drawer).getByText(/Для публикации: код товара от 6 цифр/)).toBeVisible();
     expect(within(drawer).getByRole("button", { name: "Вернуть партнёру" })).toBeEnabled();
   });
 

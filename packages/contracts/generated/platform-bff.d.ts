@@ -19712,8 +19712,10 @@ export interface components {
     CatalogPublishState: {
       /** @description Карточка проходит порог полноты */
       publishable: boolean;
-      /** @description Коды недостающих полей полноты: name, category, hs_code, uom… */
+      /** @description Коды недостающего для публикации: name, uom, category, hs_code (код от 6 цифр у ввозимого)… */
       missing: string[];
+      /** @description Коды недостающего к продаже: mxik_code, conformity_doc, hs_full; публикацию не блокируют */
+      sale_missing: string[];
     };
     CatalogItemCreate: {
       name: string;
