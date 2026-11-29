@@ -315,7 +315,7 @@
     "state": {
       "project": "Loyiha hali mijozga yuborilmagan.",
       "atClient": "Şartnoma kontragentda. Mijoz Kabinetda javob beradi; boşqaça javob bergan bölsa — «Belgilaş: mijoz kelişdi».",
-      "atClientUnreached": "Şartnoma mijozga yetib bormadi: unda e-mail yoq, Kabinet esa xatdagi havola orqali ochiladi. PDF’ni yuklab oling, şartnomani özingiz topşiring, mijoz javob bergach — «Belgilaş: mijoz kelişdi».",
+      "atClientUnreached": "Şartnoma mijozga yetib bormadi: unda e-mail yoq, Kabinet esa xatdagi havola orqali oçiladi. PDF’ni yuklab oling, şartnomani özingiz topşiring, mijoz javob bergaç — «Belgilaş: mijoz kelişdi».",
       "client_agreed": "Tahrir kelişilgan. Şartnoma imzolaş kutmoqda: imzolangaç, quyida belgilang.",
       "issued_at_operator": "Şartnoma imzolaş kutmoqda: imzolangaç, quyida belgilang.",
       "signed": "Şartnoma imzolangan.",
