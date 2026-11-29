@@ -907,3 +907,22 @@ tr > td.pf-col-num {
   line-height: 20px;
   color: var(--rt-color-text-secondary);
 }
+
+/* Длинное значение не рвётся посреди слова: одна строка с многоточием, полное значение — в title (СОТР-3) */
+.pf-nobreak {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Подпись над значением на всю строку: длинный e-mail в узкой колонке не обрезается (СОТР-3) */
+.pf-dl.pf-dl--stack {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.pf-dl--stack dd {
+  margin-bottom: 8px;
+}

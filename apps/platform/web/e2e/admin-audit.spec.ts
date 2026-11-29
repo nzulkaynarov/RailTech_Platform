@@ -14,6 +14,7 @@ import { fillDate } from "./support/fields";
 // Каждое действие — сценарием глазами; axe 0 и снимки 1440 и 390 px.
 const WIDTHS = [1440, 390] as const;
 const PANEL = "#pf-context-panel";
+const PERSON = '[data-testid="cap-page"]';
 
 async function expectNoViolations(page: Page, context: string): Promise<void> {
   await waitForMotionEnd(page);
@@ -174,9 +175,9 @@ test.describe("Сброс пароля сотрудника", () => {
 
   test("админ сбрасывает пароль по почте; себе сбросить нельзя", async ({ page }) => {
     await loginAndWait(page, "admin@demo.example");
-    await spaGoto(page, "/admin/org?employee=u-demo-manager&panel=open");
-    const side = page.locator(PANEL);
-    await expect(side.getByRole("heading", { level: 3, name: "Демо Менеджеров" })).toBeVisible();
+    await spaGoto(page, "/admin/org/u-demo-manager");
+    const side = page.locator(PERSON);
+    await expect(side.getByRole("heading", { level: 1, name: "Демо Менеджеров" })).toBeVisible();
 
     await side.getByRole("button", { name: "Сбросить пароль" }).click();
     const reset = side.getByRole("group", { name: "Сброс пароля" });
@@ -197,23 +198,23 @@ test.describe("Сброс пароля сотрудника", () => {
     ).toBeVisible();
 
     // Себе — нельзя.
-    await spaGoto(page, "/admin/org?employee=u-demo-admin&panel=open");
+    await spaGoto(page, "/admin/org/u-demo-admin");
     await expect(
-      page.locator(PANEL).getByRole("heading", { level: 3, name: "Демо Админов" }),
+      page.locator(PERSON).getByRole("heading", { level: 1, name: "Демо Админов" }),
     ).toBeVisible();
     await expect(
-      page.locator(PANEL).getByRole("button", { name: "Сбросить пароль" }),
+      page.locator(PERSON).getByRole("button", { name: "Сбросить пароль" }),
     ).toBeDisabled();
-    await expect(page.locator(PANEL).getByText(/Свой пароль здесь не сбросить/)).toBeVisible();
+    await expect(page.locator(PERSON).getByText(/Свой пароль здесь не сбросить/)).toBeVisible();
   });
 
   test("админ выдаёт временный пароль без почты: пароль виден один раз, действие в журнале", async ({
     page,
   }) => {
     await loginAndWait(page, "admin@demo.example");
-    await spaGoto(page, "/admin/org?employee=u-demo-manager&panel=open");
-    const side = page.locator(PANEL);
-    await expect(side.getByRole("heading", { level: 3, name: "Демо Менеджеров" })).toBeVisible();
+    await spaGoto(page, "/admin/org/u-demo-manager");
+    const side = page.locator(PERSON);
+    await expect(side.getByRole("heading", { level: 1, name: "Демо Менеджеров" })).toBeVisible();
 
     await side.getByRole("button", { name: "Сбросить пароль" }).click();
     const reset = side.getByRole("group", { name: "Сброс пароля" });
@@ -236,11 +237,11 @@ test.describe("Сброс пароля сотрудника", () => {
 
   test("директору кнопки сброса нет", async ({ page }) => {
     await loginAndWait(page, "director@demo.example");
-    await spaGoto(page, "/admin/org?employee=u-demo-manager&panel=open");
+    await spaGoto(page, "/admin/org/u-demo-manager");
     await expect(
-      page.locator(PANEL).getByRole("heading", { level: 3, name: "Демо Менеджеров" }),
+      page.locator(PERSON).getByRole("heading", { level: 1, name: "Демо Менеджеров" }),
     ).toBeVisible();
-    await expect(page.locator(PANEL).getByRole("button", { name: "Сбросить пароль" })).toHaveCount(
+    await expect(page.locator(PERSON).getByRole("button", { name: "Сбросить пароль" })).toHaveCount(
       0,
     );
   });
@@ -249,8 +250,8 @@ test.describe("Сброс пароля сотрудника", () => {
     test(`сброс пароля на ${String(width)} px: axe 0`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await loginAndWait(page, "admin@demo.example");
-      await spaGoto(page, "/admin/org?employee=u-demo-manager&panel=open");
-      const side = page.locator(PANEL);
+      await spaGoto(page, "/admin/org/u-demo-manager");
+      const side = page.locator(PERSON);
       await side.getByRole("button", { name: "Сбросить пароль" }).click();
       await expectNoViolations(page, `сброс пароля ${String(width)}`);
       await tallScreenshot(page, "org-reset-password");

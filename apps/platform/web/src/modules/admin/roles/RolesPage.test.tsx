@@ -179,7 +179,7 @@ describe("Admin · Ролевая матрица (R-2, ADR-0012)", () => {
       name: "Открыть карточку: Демо Инженеров",
     });
     expect(link).toHaveTextContent("Открыть");
-    expect(link.getAttribute("href")).toMatch(/^\/admin\/org\?employee=/);
+    expect(link.getAttribute("href")).toMatch(/^\/admin\/org\/u-demo-engineer/);
     expect(within(panel).queryByText("Изменить")).toBeNull();
     expect(within(panel).queryByRole("link", { name: /^Изменить роли/ })).toBeNull();
   });

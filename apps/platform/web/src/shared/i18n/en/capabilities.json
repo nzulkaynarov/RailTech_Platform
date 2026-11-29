@@ -64,9 +64,7 @@
       "lacks": "Cannot"
     },
     "summaryMore": "and {{count}} more",
-    "open": "Open",
     "back": "All employees",
-    "changeRoles": "Change roles",
     "nothing": "Nothing yet",
     "rows": "Capabilities along the deal",
     "from": "From role: {{roles}}",
