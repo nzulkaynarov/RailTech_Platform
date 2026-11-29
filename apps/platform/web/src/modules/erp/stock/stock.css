@@ -261,10 +261,3 @@
   flex-direction: column;
   gap: 8px;
 }
-
-/* ПАРТНЁР-ЗА-2: выбор «как партнёр подтвердил» — четыре варианта в строку, на узком экране переносятся */
-.pf-confirm-sources {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-}

@@ -69,7 +69,10 @@ export interface MockOrderShipment {
   carrier: string | null;
   trackingNumber: string | null;
   shippedOn: string | null;
-  source: "cabinet" | "letter" | "call" | "messenger" | "paper";
+  source: "cabinet" | "phone" | "email" | "messenger" | "in_person" | "paper";
+  sourcePerson?: string | null;
+  occurredOn?: string | null;
+  comment?: string | null;
   recordedBy: string | null;
   at: string;
 }
@@ -149,7 +152,10 @@ export interface MockOrder {
   handedNote?: string | null;
   /** ПАРТНЁР-ЗА-2: у партнёра открыт Кабинет — сотруднику это не мешает записать подтверждение и отгрузку. */
   cabinetPartner?: boolean;
-  confirmSource?: "cabinet" | "letter" | "call" | "messenger" | "paper";
+  confirmSource?: "cabinet" | "phone" | "email" | "messenger" | "in_person" | "paper";
+  confirmPerson?: string | null;
+  confirmOccurredOn?: string | null;
+  confirmComment?: string | null;
   confirmedBy?: string | null;
   shipments?: MockOrderShipment[];
   lines: MockOrderLine[];

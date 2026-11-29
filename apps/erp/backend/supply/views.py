@@ -326,6 +326,9 @@ class OrderConfirmView(RoleGatedViewMixin, APIView):
                 delivery=serializer.validated_data.get("delivery", ""),
                 delivery_note=serializer.validated_data.get("delivery_note", ""),
                 source=serializer.validated_data.get("source", ""),
+                person=serializer.validated_data.get("person", ""),
+                occurred_on=serializer.validated_data.get("occurred_on"),
+                comment=serializer.validated_data.get("comment", ""),
             )
             return Response(orders.present_detail(request.user, order))
         except StockError as exc:

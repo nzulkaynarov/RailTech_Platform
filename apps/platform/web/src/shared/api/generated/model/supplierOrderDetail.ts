@@ -94,6 +94,21 @@ export interface SupplierOrderDetail {
   confirm_source: SupplierOrderPartnerSource | null;
   /** ПАРТНЁР-ЗА-2: сотрудник, записавший подтверждение; из Кабинета — null */
   confirmed_by: PersonRef | null;
+  /**
+   * Кто у партнёра подтвердил; из Кабинета — null
+   * @nullable
+   */
+  confirm_person?: string | null;
+  /**
+   * Когда партнёр подтвердил (дата события; `confirmed_at` — время записи)
+   * @nullable
+   */
+  confirm_occurred_on?: string | null;
+  /**
+   * Внутренний комментарий сотрудника; партнёру не отдаётся
+   * @nullable
+   */
+  confirm_comment?: string | null;
   /** ПАРТНЁР-ЗА-2: отгрузки партнёра — из Кабинета или записанные сотрудником */
   shipments: SupplierOrderShipment[];
   /** @nullable */

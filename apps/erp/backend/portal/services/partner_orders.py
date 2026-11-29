@@ -442,6 +442,9 @@ def ship_partner_order(
     note: str = "",
     *,
     source: str = "cabinet",
+    source_person: str = "",
+    occurred_on: Optional[date] = None,
+    comment: str = "",
     shipped_on: Optional[date] = None,
 ) -> Optional[dict]:
     """Уведомление об отгрузке по подтверждённому заказу; партии — разными накладными, одна накладная — один раз.
@@ -466,6 +469,9 @@ def ship_partner_order(
             note=note,
             contact=None if by_staff else (user if getattr(user, "company_id", None) else None),
             source=source,
+            source_person=source_person,
+            occurred_on=occurred_on,
+            comment=comment,
             recorded_by=_custom_user_or_none(user) if by_staff else None,
             shipped_on=shipped_on,
         )
@@ -474,6 +480,10 @@ def ship_partner_order(
             detail_parts.append(f"Отгружено: {shipped_on:%d.%m.%Y}")
         if by_staff:
             detail_parts.append(f"записал сотрудник, источник: {SOURCE_WORDS.get(source, source)}")
+            # человек у партнёра, дата события и комментарий — внутренние: журнал заказа партнёру не отдаётся
+            detail_parts.append(
+                f"сообщил {source_person}, {occurred_on:%d.%m.%Y}" + (f": {comment}" if comment else "")
+            )
         if carrier:
             detail_parts.append(f"Перевозчик: {carrier}")
         if tracking_number:

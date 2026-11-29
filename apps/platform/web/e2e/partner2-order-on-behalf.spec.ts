@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { companyYear, loginAndWait, settledScreenshot, spaGoto } from "./support/app";
 import { expectNoViolations } from "./support/axe";
-import { chooseOrAddAddressee, fillDate } from "./support/fields";
+import { chooseOption, chooseOrAddAddressee, fillDate } from "./support/fields";
 
 // ПАРТНЁР-ЗА-2: у партнёра открыт Кабинет, а «Партнёр подтвердил» и «Партнёр отгрузил» всё равно записывает сотрудник —
 // с источником; карточка показывает дату, источник и кто записал. Снимки 1512 и 390 и axe — E2E_SCREENSHOT_DIR.
@@ -58,7 +58,9 @@ for (const width of [1512, 390] as const) {
     const confirm = page.getByRole("dialog", { name: `Партнёр подтвердил заказ ${ORDER}` });
     const submit = confirm.getByRole("button", { name: "Подтвердить" });
     await expect(submit).toBeDisabled();
-    await confirm.getByRole("radio", { name: "Звонок" }).check();
+    await chooseOption(confirm.getByLabel("Как партнёр подтвердил"), "телефон");
+    await confirm.getByRole("textbox", { name: "Кто у партнёра" }).fill("Иванов И.");
+    await confirm.getByRole("textbox", { name: "Комментарий" }).fill("обещал к пятнице");
     await expect(submit).toBeEnabled();
     await settledScreenshot(page, "confirm-dialog");
     await expectNoViolations(page, `окно подтверждения, ${String(width)}`);
@@ -73,7 +75,9 @@ for (const width of [1512, 390] as const) {
     await ship.getByRole("textbox", { name: "Перевозчик" }).fill("Быстрая доставка");
     await ship.getByRole("textbox", { name: "Трек-номер" }).fill("BD-1000234");
     await fillDate(ship.getByLabel("Дата отгрузки"), "2099-01-05");
-    await ship.getByRole("radio", { name: "Мессенджер" }).check();
+    await chooseOption(ship.getByLabel("Как партнёр сообщил"), "мессенджер");
+    await ship.getByRole("textbox", { name: "Кто у партнёра" }).fill("Сидоров С.");
+    await ship.getByRole("textbox", { name: "Комментарий" }).fill("ждёт машину");
     await expect(record).toBeEnabled();
     await settledScreenshot(page, "ship-dialog");
     await expectNoViolations(page, `окно отгрузки, ${String(width)}`);
@@ -82,8 +86,10 @@ for (const width of [1512, 390] as const) {
 
     // на 390 «Сведения» свёрнуты в панель — строки карточки видны на широком экране
     if (width === 1512) {
-      await expect(page.getByText(/Звонок · записал/)).toBeVisible();
-      await expect(page.getByText(/ТН-2026-77 · .*Мессенджер · записал/)).toBeVisible();
+      await expect(page.getByText(/Телефон · сообщил Иванов И\. · записал/)).toBeVisible();
+      await expect(
+        page.getByText(/ТН-2026-77 · .*Мессенджер · сообщил Сидоров С\. · записал/),
+      ).toBeVisible();
     }
     await settledScreenshot(page, "card-after-both");
     await expectNoViolations(page, `карточка после подтверждения и отгрузки, ${String(width)}`);

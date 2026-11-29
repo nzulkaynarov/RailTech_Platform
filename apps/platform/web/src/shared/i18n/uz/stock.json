@@ -304,7 +304,6 @@
       "reason": "Tasdiqlangan yetkazib beriş sanasini kiriting.",
       "how": "Hamkor qanday tasdiqladi",
       "note": "Izoh",
-      "howReason": "Hamkor qanday tasdiqlaganini körsating.",
       "howUnsent": "Hamkor buyurtmani qanday oldi va tasdiqladi"
     },
     "cancel": {
@@ -387,9 +386,10 @@
       "failed": "Hamkorga xat ketmadi. Qayta yuboring."
     },
     "source": {
-      "letter": "Xat",
-      "call": "Qöngiroq",
+      "phone": "Telefon",
+      "email": "Poçta",
       "messenger": "Messenjer",
+      "in_person": "Yuzma-yuz",
       "paper": "Qogöz",
       "cabinet": "Hamkorning özi"
     },
@@ -400,10 +400,21 @@
       "track": "Kuzatuv raqami",
       "date": "Jönatiş sanasi",
       "submit": "Yozib qöyiş",
-      "reason": "Yuk xati va hamkor qanday xabar qilganini körsating.",
+      "reason": "Yuk xatini körsating.",
       "how": "Hamkor qanday xabar qildi"
     },
     "shipped": "Hamkor jönatdi",
+    "attr": {
+      "channelRequired": "Hamkor qanday xabar qilganini körsating",
+      "person": "Hamkorda kim",
+      "personRequired": "Hamkorda kim xabar qilganini körsating",
+      "date": "Hamkor qaçon xabar qildi",
+      "comment": "Izoh",
+      "commentHint": "Faqat xodimlar uçun, hamkorga yuborilmaydi.",
+      "reason": "Qanday, hamkorda kim va qaçon ekanini körsating.",
+      "told": "xabar qildi: {{person}}",
+      "commentLine": "Izoh: {{text}}"
+    },
     "by": "yozdi: {{name}}"
   },
   "receipts": {

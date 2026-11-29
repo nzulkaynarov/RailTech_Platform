@@ -18463,6 +18463,15 @@ export interface components {
       confirm_source: components["schemas"]["SupplierOrderPartnerSource"] | null;
       /** @description ПАРТНЁР-ЗА-2: сотрудник, записавший подтверждение; из Кабинета — null */
       confirmed_by: components["schemas"]["PersonRef"] | null;
+      /** @description Кто у партнёра подтвердил; из Кабинета — null */
+      confirm_person?: string | null;
+      /**
+       * Format: date
+       * @description Когда партнёр подтвердил (дата события; `confirmed_at` — время записи)
+       */
+      confirm_occurred_on?: string | null;
+      /** @description Внутренний комментарий сотрудника; партнёру не отдаётся */
+      confirm_comment?: string | null;
       /** @description ПАРТНЁР-ЗА-2: отгрузки партнёра — из Кабинета или записанные сотрудником */
       shipments: components["schemas"]["SupplierOrderShipment"][];
       /** Format: date-time */
@@ -18561,24 +18570,37 @@ export interface components {
        */
       delivery?: "manual" | null;
       delivery_note?: string | null;
-      /** @description ПАРТНЁР-ЗА-2: как партнёр подтвердил; записывает сотрудник и при открытом Кабинете партнёра */
-      source?: components["schemas"]["SupplierOrderStaffSource"] | null;
+      /** @description ПАРТНЁР-ЗА-2: как партнёр подтвердил; записывает сотрудник и при открытом Кабинете партнёра. С `source` обязательны `person` и `occurred_on` (422) */
+      source?: components["schemas"]["OnBehalfChannel"] | null;
+      /** @description Кто у партнёра подтвердил */
+      person?: string | null;
+      /**
+       * Format: date
+       * @description Когда партнёр подтвердил; не позже сегодня
+       */
+      occurred_on?: string | null;
+      /** @description Внутренний комментарий; партнёру не уходит */
+      comment?: string | null;
     };
     /**
-     * @description Письмо, звонок, мессенджер, бумага
+     * @description `cabinet` — партнёр сам; остальное записал сотрудник, канал — как у `OnBehalfChannel`
      * @enum {string}
      */
-    SupplierOrderStaffSource: "letter" | "call" | "messenger" | "paper";
-    /**
-     * @description `cabinet` — партнёр сам; остальное записал сотрудник
-     * @enum {string}
-     */
-    SupplierOrderPartnerSource: "cabinet" | "letter" | "call" | "messenger" | "paper";
-    /** @description ПАРТНЁР-ЗА-2: «Партнёр отгрузил» — те же данные, что партнёр вводит в Кабинете, плюс источник */
+    SupplierOrderPartnerSource: "cabinet" | "phone" | "email" | "messenger" | "in_person" | "paper";
+    /** @description ПАРТНЁР-ЗА-2: «Партнёр отгрузил» — те же данные, что партнёр вводит в Кабинете, плюс канал, кто у партнёра сообщил и когда */
     SupplierOrderShipIn: {
       /** @description Накладная партнёра; одна накладная — один раз (409 SHIPMENT_NOTICE_DUPLICATE) */
       supplier_doc: string;
-      source: components["schemas"]["SupplierOrderStaffSource"];
+      source: components["schemas"]["OnBehalfChannel"];
+      /** @description Кто у партнёра сообщил */
+      person: string;
+      /**
+       * Format: date
+       * @description Когда партнёр сообщил; не позже сегодня
+       */
+      occurred_on: string;
+      /** @description Внутренний комментарий; партнёру не уходит (в отличие от `note`) */
+      comment?: string | null;
       carrier?: string | null;
       tracking_number?: string | null;
       /** Format: date */
@@ -18593,6 +18615,15 @@ export interface components {
       /** Format: date */
       shipped_on: string | null;
       source: components["schemas"]["SupplierOrderPartnerSource"];
+      /** @description Кто у партнёра сообщил; из Кабинета — null */
+      source_person: string | null;
+      /**
+       * Format: date
+       * @description Когда партнёр сообщил; из Кабинета — null
+       */
+      occurred_on: string | null;
+      /** @description Внутренний комментарий сотрудника; партнёру не отдаётся */
+      comment: string | null;
       /** @description Сотрудник, записавший за партнёра; из Кабинета — null */
       recorded_by: components["schemas"]["PersonRef"] | null;
       /** Format: date-time */

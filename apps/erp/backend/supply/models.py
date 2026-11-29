@@ -72,6 +72,11 @@ class SupplierOrder(models.Model):
     handed_manually = models.BooleanField(default=False)
     # ПАРТНЁР-ЗА-2: как партнёр подтвердил (Кабинет — его собственное действие; остальное записал сотрудник).
     confirm_source = models.CharField(max_length=12, blank=True, default="")
+    # Та же атрибуция, что у «Отметить за контрагента» КП (`crm.services.quotes.on_behalf`): кто у партнёра сообщил, когда
+    # это было (дата события, а не время записи — `confirmed_at`) и внутренний комментарий; партнёру не отдаётся.
+    confirm_person = models.CharField(max_length=200, blank=True, default="")
+    confirm_occurred_on = models.DateField(null=True, blank=True)
+    confirm_comment = models.CharField(max_length=2000, blank=True, default="")
     handed_note = models.CharField(max_length=300, blank=True, default="")
     received_at = models.DateTimeField(null=True, blank=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)
@@ -205,9 +210,18 @@ class OrderLogKind(models.TextChoices):
     OVERDUE = "overdue", _("Просрочен")
 
 
-PARTNER_SOURCES = ("cabinet", "letter", "call", "messenger", "paper")
-STAFF_SOURCES = PARTNER_SOURCES[1:]
-SOURCE_WORDS = {"letter": "письмо", "call": "звонок", "messenger": "мессенджер", "paper": "бумага"}
+# Каналы — те же, что `crm.services.quotes.on_behalf.CHANNELS` (контракт `OnBehalfChannel`); совпадение держит тест.
+STAFF_SOURCES = ("phone", "email", "messenger", "in_person", "paper")
+PARTNER_SOURCES = ("cabinet", *STAFF_SOURCES)
+SOURCE_WORDS = {
+    "phone": "телефон",
+    "email": "почта",
+    "messenger": "мессенджер",
+    "in_person": "лично",
+    "paper": "бумага",
+}
+PERSON_MAX = 200
+COMMENT_MAX = 2000
 
 
 class SupplierOrderShipmentNotice(models.Model):
@@ -221,6 +235,10 @@ class SupplierOrderShipmentNotice(models.Model):
     contact = models.ForeignKey("parties.Contact", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     # ПАРТНЁР-ЗА-2: отгрузку мог записать сотрудник за партнёра; источник и автор — только для нас, партнёру не отдаются.
     source = models.CharField(max_length=12, default="cabinet")
+    source_person = models.CharField(max_length=PERSON_MAX, blank=True, default="")
+    occurred_on = models.DateField(null=True, blank=True)
+    # Внутренний комментарий сотрудника; `note` выше уходит партнёру, сюда его класть нельзя.
+    comment = models.CharField(max_length=COMMENT_MAX, blank=True, default="")
     recorded_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )

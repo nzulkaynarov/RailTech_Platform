@@ -56452,8 +56452,25 @@
                     "source": {
                         "type": "string",
                         "minLength": 1,
-                        "description": "ПАРТНЁР-ЗА-2: как партнёр подтвердил: `letter`, `call`, `messenger`, `paper` (иное — 422); подтверждение записывает сотрудник и при открытом Кабинете",
+                        "description": "ПАРТНЁР-ЗА-2: как партнёр подтвердил — канал `OnBehalfChannel` (иное — 422); подтверждение записывает сотрудник и при открытом Кабинете. С `source` обязательны `person` и `occurred_on`",
                         "maxLength": 12
+                    },
+                    "person": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 200
+                    },
+                    "occurred_on": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true,
+                        "description": "Когда партнёр подтвердил; не позже сегодня"
+                    },
+                    "comment": {
+                        "type": "string",
+                        "default": "",
+                        "description": "Внутренний, партнёру не уходит",
+                        "maxLength": 2000
                     }
                 }
             },
@@ -56648,7 +56665,23 @@
                     "confirm_source": {
                         "type": "string",
                         "nullable": true,
-                        "description": "Как партнёр подтвердил: `cabinet` — сам в Кабинете; `letter`, `call`, `messenger`, `paper`"
+                        "description": "Как партнёр подтвердил: `cabinet` — сам в Кабинете; иначе канал `OnBehalfChannel`"
+                    },
+                    "confirm_person": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Кто у партнёра подтвердил; из Кабинета — null"
+                    },
+                    "confirm_occurred_on": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true,
+                        "description": "Когда партнёр подтвердил (дата события; `confirmed_at` — время записи)"
+                    },
+                    "confirm_comment": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Внутренний комментарий сотрудника; партнёру не отдаётся"
                     },
                     "confirmed_by": {
                         "allOf": [
@@ -56706,6 +56739,9 @@
                     "actions",
                     "cancel_reason",
                     "cancelled_at",
+                    "confirm_comment",
+                    "confirm_occurred_on",
+                    "confirm_person",
                     "confirm_source",
                     "confirmed_at",
                     "confirmed_by",
@@ -57364,8 +57400,25 @@
                     "source": {
                         "type": "string",
                         "minLength": 1,
-                        "description": "Как партнёр сообщил об отгрузке: `letter`, `call`, `messenger`, `paper` (иное — 422)",
+                        "description": "Как партнёр сообщил об отгрузке: канал `OnBehalfChannel` (иное — 422)",
                         "maxLength": 12
+                    },
+                    "person": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Кто у партнёра сообщил",
+                        "maxLength": 200
+                    },
+                    "occurred_on": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "Когда партнёр сообщил; не позже сегодня"
+                    },
+                    "comment": {
+                        "type": "string",
+                        "default": "",
+                        "description": "Внутренний комментарий; партнёру не уходит (в отличие от `note`)",
+                        "maxLength": 2000
                     },
                     "carrier": {
                         "type": "string",
@@ -57389,6 +57442,8 @@
                     }
                 },
                 "required": [
+                    "occurred_on",
+                    "person",
                     "source",
                     "supplier_doc"
                 ]
@@ -57417,7 +57472,23 @@
                     },
                     "source": {
                         "type": "string",
-                        "description": "`cabinet` — партнёр сам; иначе `letter`, `call`, `messenger`, `paper`"
+                        "description": "`cabinet` — партнёр сам; иначе канал `OnBehalfChannel`: `phone`, `email`, `messenger`, `in_person`, `paper`"
+                    },
+                    "source_person": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Кто у партнёра сообщил; из Кабинета — null"
+                    },
+                    "occurred_on": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true,
+                        "description": "Когда партнёр сообщил; из Кабинета — null"
+                    },
+                    "comment": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Внутренний комментарий сотрудника; партнёру не отдаётся"
                     },
                     "recorded_by": {
                         "allOf": [
@@ -57436,10 +57507,13 @@
                 "required": [
                     "at",
                     "carrier",
+                    "comment",
                     "id",
+                    "occurred_on",
                     "recorded_by",
                     "shipped_on",
                     "source",
+                    "source_person",
                     "supplier_doc",
                     "tracking_number"
                 ]

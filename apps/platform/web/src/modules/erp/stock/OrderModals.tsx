@@ -1,14 +1,11 @@
-import { App, Button, Input, InputNumber, Radio, Skeleton } from "antd";
+import { App, Button, Input, InputNumber, Skeleton } from "antd";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ApiError } from "../../../shared/api/errors";
-import type {
-  SupplierOrderDetail,
-  SupplierOrderStaffSource,
-} from "../../../shared/api/generated/model";
+import type { OnBehalfChannel, SupplierOrderDetail } from "../../../shared/api/generated/model";
 import {
   useCancelSupplierOrder,
   useConfirmSupplierOrder,
@@ -19,10 +16,12 @@ import {
   useShipSupplierOrder,
   useUpdateSupplierOrder,
 } from "../../../shared/api/generated/platform-bff";
+import { companyToday } from "../../../shared/lib/dates";
 import { DateField } from "../../../shared/ui/DateField";
 import { DisabledReason } from "../../../shared/ui/DisabledReason";
 import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { FormSheet } from "../../../shared/ui/FormSheet";
+import { OnBehalfFields } from "../../../shared/ui/OnBehalf";
 import { clean, useErrorText, useRefreshStock, withUnit } from "./api";
 import { EMPTY_TRACE, type TraceDraft, needsTracking, traceFields, traceProblem } from "./trace";
 import { ReceiveTracking } from "./Tracking";
@@ -309,40 +308,92 @@ export function PriceRequestModal({
   );
 }
 
-const STAFF_SOURCES = ["letter", "call", "messenger", "paper"] as const;
+/** Кто у партнёра сообщил, когда и внутренний комментарий — те же поля, что в «Отметить за контрагента» КП (ПАРТНЁР-ЗА-2). */
+interface Attribution {
+  channel: OnBehalfChannel | null;
+  person: string;
+  date: string;
+  comment: string;
+}
 
-/** Как партнёр подтвердил или сообщил — один выбор из четырёх (ПАРТНЁР-ЗА-2). */
-function SourcePicker({
+const NO_ATTRIBUTION: Attribution = { channel: null, person: "", date: "", comment: "" };
+
+const attributionReady = (a: Attribution) =>
+  a.channel !== null && a.person.trim() !== "" && a.date !== "" && a.date <= companyToday();
+
+/** Тело запроса: канал, человек у партнёра, дата события и внутренний комментарий. */
+function attributionData(a: Attribution) {
+  if (a.channel === null) return null;
+  const comment = clean(a.comment);
+  return {
+    source: a.channel,
+    person: a.person.trim(),
+    occurred_on: a.date,
+    ...(comment ? { comment } : {}),
+  };
+}
+
+function AttributionFields({
   id,
-  label,
+  channelLabel,
   value,
   onChange,
 }: {
   id: string;
-  label: string;
-  value: SupplierOrderStaffSource | null;
-  onChange: (value: SupplierOrderStaffSource) => void;
+  channelLabel: string;
+  value: Attribution;
+  onChange: (value: Attribution) => void;
 }) {
   const { t } = useTranslation("stock");
   return (
-    <div className="pf-confirm-how" role="group" aria-labelledby={id}>
-      <span className="pf-fp-label" id={id}>
-        {label}
-      </span>
-      <Radio.Group
-        className="pf-confirm-sources"
-        value={value}
-        onChange={(event) => {
-          onChange(event.target.value as SupplierOrderStaffSource);
+    <>
+      <OnBehalfFields
+        ids={{ channel: `${id}-channel`, person: `${id}-person` }}
+        channel={value.channel}
+        person={value.person}
+        touched={false}
+        labels={{
+          channel: channelLabel,
+          channelRequired: t("order.attr.channelRequired"),
+          person: t("order.attr.person"),
+          personRequired: t("order.attr.personRequired"),
         }}
+        onChannel={(channel) => {
+          onChange({ ...value, channel });
+        }}
+        onPerson={(person) => {
+          onChange({ ...value, person });
+        }}
+      />
+      <FormField id={`${id}-when`} label={t("order.attr.date")}>
+        <DateField
+          id={`${id}-when`}
+          aria-required
+          allowClear={false}
+          max={companyToday()}
+          value={value.date}
+          onChange={(date) => {
+            onChange({ ...value, date });
+          }}
+        />
+      </FormField>
+      <FormField
+        id={`${id}-comment`}
+        label={t("order.attr.comment")}
+        hint={t("order.attr.commentHint")}
       >
-        {STAFF_SOURCES.map((source) => (
-          <Radio key={source} value={source}>
-            {t(`order.source.${source}`)}
-          </Radio>
-        ))}
-      </Radio.Group>
-    </div>
+        <Input.TextArea
+          id={`${id}-comment`}
+          rows={2}
+          maxLength={2000}
+          aria-describedby={`${id}-comment-hint`}
+          value={value.comment}
+          onChange={(event) => {
+            onChange({ ...value, comment: event.target.value });
+          }}
+        />
+      </FormField>
+    </>
   );
 }
 
@@ -362,7 +413,7 @@ export function ConfirmModal({
   const action = useAction("order.notice.confirmed");
   const [date, setDate] = useState(order.expected_date ?? "");
   const unsent = order.mail?.state === "failed";
-  const [source, setSource] = useState<SupplierOrderStaffSource | null>(null);
+  const [who, setWho] = useState<Attribution>({ ...NO_ATTRIBUTION, date: companyToday() });
   const [note, setNote] = useState("");
   const confirm = useConfirmSupplierOrder({ mutation: action.options(onClose) });
   return (
@@ -373,18 +424,19 @@ export function ConfirmModal({
       footer={Footer({
         onClose,
         pending: confirm.isPending,
-        disabled: date === "" || source === null,
+        disabled: date === "" || !attributionReady(who),
         why: `${id}-why`,
         submit: {
           label: t("order.confirm.submit"),
           run: () => {
-            if (source === null) return;
+            const attribution = attributionData(who);
+            if (attribution === null) return;
             const text = clean(note);
             confirm.mutate({
               orderNumber: ref(order.number),
               data: {
                 expected_date: date,
-                source,
+                ...attribution,
                 ...(unsent
                   ? { delivery: "manual" as const, ...(text ? { delivery_note: text } : {}) }
                   : {}),
@@ -398,13 +450,13 @@ export function ConfirmModal({
         <FormField id={id} label={t("order.confirm.date")} hint={t("order.confirm.dateHint")}>
           <DateField id={id} value={date} aria-describedby={`${id}-hint`} onChange={setDate} />
         </FormField>
-        <SourcePicker
+        <AttributionFields
           id={`${id}-how`}
-          label={unsent ? t("order.confirm.howUnsent") : t("order.confirm.how")}
-          value={source}
-          onChange={setSource}
+          channelLabel={unsent ? t("order.confirm.howUnsent") : t("order.confirm.how")}
+          value={who}
+          onChange={setWho}
         />
-        {unsent && source !== null ? (
+        {unsent && who.channel !== null ? (
           <Input
             value={note}
             maxLength={300}
@@ -418,8 +470,8 @@ export function ConfirmModal({
         <DisabledReason id={`${id}-why`}>
           {date === ""
             ? t("order.confirm.reason")
-            : source === null
-              ? t("order.confirm.howReason")
+            : !attributionReady(who)
+              ? t("order.attr.reason")
               : null}
         </DisabledReason>
         <ErrorNote message={action.error} />
@@ -437,9 +489,9 @@ export function ShipModal({ order, onClose }: { order: SupplierOrderDetail; onCl
   const [carrier, setCarrier] = useState("");
   const [track, setTrack] = useState("");
   const [date, setDate] = useState("");
-  const [source, setSource] = useState<SupplierOrderStaffSource | null>(null);
+  const [who, setWho] = useState<Attribution>({ ...NO_ATTRIBUTION, date: companyToday() });
   const ship = useShipSupplierOrder({ mutation: action.options(onClose) });
-  const ready = clean(doc) !== "" && source !== null;
+  const ready = clean(doc) !== undefined && attributionReady(who);
   return (
     <Dialog
       open
@@ -454,12 +506,13 @@ export function ShipModal({ order, onClose }: { order: SupplierOrderDetail; onCl
           label: t("order.ship.submit"),
           run: () => {
             const docText = clean(doc);
-            if (source === null || docText === undefined) return;
+            const attribution = attributionData(who);
+            if (attribution === null || docText === undefined) return;
             ship.mutate({
               orderNumber: ref(order.number),
               data: {
                 supplier_doc: docText,
-                source,
+                ...attribution,
                 ...(clean(carrier) ? { carrier: clean(carrier) } : {}),
                 ...(clean(track) ? { tracking_number: clean(track) } : {}),
                 ...(date ? { shipped_on: date } : {}),
@@ -503,13 +556,19 @@ export function ShipModal({ order, onClose }: { order: SupplierOrderDetail; onCl
         <FormField id={`${id}-date`} label={t("order.ship.date")}>
           <DateField id={`${id}-date`} value={date} onChange={setDate} />
         </FormField>
-        <SourcePicker
+        <AttributionFields
           id={`${id}-how`}
-          label={t("order.ship.how")}
-          value={source}
-          onChange={setSource}
+          channelLabel={t("order.ship.how")}
+          value={who}
+          onChange={setWho}
         />
-        <DisabledReason id={`${id}-why`}>{ready ? null : t("order.ship.reason")}</DisabledReason>
+        <DisabledReason id={`${id}-why`}>
+          {ready
+            ? null
+            : clean(doc) === undefined
+              ? t("order.ship.reason")
+              : t("order.attr.reason")}
+        </DisabledReason>
         <ErrorNote message={action.error} />
       </div>
     </Dialog>

@@ -14,7 +14,7 @@ import re
 from collections.abc import Collection, Mapping
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.feeds.models import PersonRef
 from app.feeds.numbers import deal_kind, deal_step
@@ -283,8 +283,9 @@ class SupplierOrderSendMissing(BaseModel):
     date: bool
 
 
-PartnerSource = Literal["cabinet", "letter", "call", "messenger", "paper"]
-StaffSource = Literal["letter", "call", "messenger", "paper"]
+# Каналы — те же, что «отметить за контрагента» в КП (`OnBehalfChannel`)
+PartnerSource = Literal["cabinet", "phone", "email", "messenger", "in_person", "paper"]
+StaffSource = Literal["phone", "email", "messenger", "in_person", "paper"]
 
 
 class SupplierOrderShipment(BaseModel):
@@ -296,6 +297,10 @@ class SupplierOrderShipment(BaseModel):
     tracking_number: str | None = None
     shipped_on: dt.date | None = None
     source: PartnerSource
+    # внутреннее: кто у партнёра сообщил, когда и комментарий сотрудника; из Кабинета — пусто
+    source_person: str | None = None
+    occurred_on: dt.date | None = None
+    comment: str | None = None
     recorded_by: PersonRef | None = None
     at: dt.datetime
 
@@ -314,6 +319,9 @@ class SupplierOrderDetail(SupplierOrderRow):
     confirmed_at: dt.datetime | None
     # ПАРТНЁР-ЗА-2: как партнёр подтвердил и кто записал (из Кабинета — `cabinet` без автора)
     confirm_source: PartnerSource | None = None
+    confirm_person: str | None = None
+    confirm_occurred_on: dt.date | None = None
+    confirm_comment: str | None = None
     confirmed_by: PersonRef | None = None
     shipments: list[SupplierOrderShipment] = []
     received_at: dt.datetime | None
@@ -573,6 +581,16 @@ class SupplierOrderConfirmIn(BaseModel):
     delivery_note: str | None = Field(default=None, max_length=300)
     # ПАРТНЁР-ЗА-2: как партнёр подтвердил; записывает сотрудник и при открытом Кабинете
     source: StaffSource | None = None
+    # с `source` обязательны person и occurred_on (не позже сегодня); comment — внутренний
+    person: str | None = Field(default=None, max_length=200)
+    occurred_on: dt.date | None = None
+    comment: str | None = Field(default=None, max_length=2000)
+
+    @model_validator(mode="after")
+    def _attribution(self) -> "SupplierOrderConfirmIn":
+        if self.source and (not (self.person or "").strip() or self.occurred_on is None):
+            raise ValueError("person and occurred_on are required with source")
+        return self
 
 
 class SupplierOrderShipIn(BaseModel):
@@ -584,6 +602,9 @@ class SupplierOrderShipIn(BaseModel):
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
     ]
     source: StaffSource
+    person: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    occurred_on: dt.date
+    comment: str | None = Field(default=None, max_length=2000)
     carrier: str | None = Field(default=None, max_length=120)
     tracking_number: str | None = Field(default=None, max_length=120)
     shipped_on: dt.date | None = None
@@ -957,6 +978,9 @@ def to_order(raw: Mapping[str, Any], prices: bool) -> SupplierOrderDetail:
         handed_note=raw.get("handed_note") or None,
         confirmed_at=raw.get("confirmed_at"),
         confirm_source=raw.get("confirm_source"),
+        confirm_person=raw.get("confirm_person"),
+        confirm_occurred_on=raw.get("confirm_occurred_on"),
+        confirm_comment=raw.get("confirm_comment"),
         confirmed_by=person_of(raw.get("confirmed_by"), None),
         shipments=[
             SupplierOrderShipment(
@@ -966,6 +990,9 @@ def to_order(raw: Mapping[str, Any], prices: bool) -> SupplierOrderDetail:
                 tracking_number=n.get("tracking_number"),
                 shipped_on=n.get("shipped_on"),
                 source=n["source"],
+                source_person=n.get("source_person"),
+                occurred_on=n.get("occurred_on"),
+                comment=n.get("comment"),
                 recorded_by=person_of(n.get("recorded_by"), None),
                 at=n["at"],
             )

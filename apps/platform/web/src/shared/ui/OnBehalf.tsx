@@ -35,6 +35,14 @@ export function OnBehalfNote({
   );
 }
 
+/** Свои подписи полей, если контрагент — не клиент (партнёр в заказе поставщику, ПАРТНЁР-ЗА-2). */
+export interface OnBehalfLabels {
+  channel: string;
+  channelRequired: string;
+  person: string;
+  personRequired: string;
+}
+
 /** Канал и лицо со стороны клиента — общая часть форм «Клиент принял / отклонил КП» и «Согласован клиентом». */
 export function OnBehalfFields({
   ids,
@@ -43,7 +51,9 @@ export function OnBehalfFields({
   touched,
   onChannel,
   onPerson,
+  labels,
 }: {
+  labels?: OnBehalfLabels;
   ids: { channel: string; person: string };
   channel: OnBehalfChannel | null;
   person: string;
@@ -58,8 +68,8 @@ export function OnBehalfFields({
     <>
       <FormField
         id={ids.channel}
-        label={t("onBehalf.channelLabel")}
-        hint={noChannel ? t("onBehalf.channelRequired") : undefined}
+        label={labels?.channel ?? t("onBehalf.channelLabel")}
+        hint={noChannel ? (labels?.channelRequired ?? t("onBehalf.channelRequired")) : undefined}
       >
         <Select
           id={ids.channel}
@@ -76,8 +86,8 @@ export function OnBehalfFields({
       </FormField>
       <FormField
         id={ids.person}
-        label={t("onBehalf.personLabel")}
-        hint={noPerson ? t("onBehalf.personRequired") : undefined}
+        label={labels?.person ?? t("onBehalf.personLabel")}
+        hint={noPerson ? (labels?.personRequired ?? t("onBehalf.personRequired")) : undefined}
       >
         <Input
           id={ids.person}

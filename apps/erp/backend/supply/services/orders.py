@@ -41,6 +41,8 @@ from inventory.services.overview import present_receipt_line
 from parties import test_companies
 from portal.models import NoticeChannel, NoticeEmailState
 from supply.models import (
+    COMMENT_MAX,
+    PERSON_MAX,
     SOURCE_WORDS,
     STAFF_SOURCES,
     TRANSITIONS,
@@ -695,6 +697,28 @@ def send_order(
     return order
 
 
+def _clean_attribution(source: str, person: str, occurred_on: Optional[date], comment: str):
+    """Атрибуция записи «за партнёра» — как у «Отметить за контрагента» КП: канал из `OnBehalfChannel`, кто у партнёра
+    сообщил и дата события (не позже сегодня) обязательны; комментарий внутренний, партнёру не уходит."""
+    person = (person or "").strip()
+    if (
+        source not in STAFF_SOURCES
+        or not person
+        or len(person) > PERSON_MAX
+        or occurred_on is None
+        or occurred_on > timezone.localdate()
+        or len(comment or "") > COMMENT_MAX
+    ):
+        raise StockError("VALIDATION_ERROR", 422)
+    return person, occurred_on, (comment or "").strip()
+
+
+def _attribution_words(source: str, person: str, occurred_on: date, comment: str) -> str:
+    """«телефон, Иванов И., 27.11.2026: обещал к пятнице» — хвост записи журнала заказа."""
+    words = f"{SOURCE_WORDS[source]}, {person}, {text_date(occurred_on)}"
+    return f"{words}: {comment}" if comment else words
+
+
 @transaction.atomic
 def confirm_order(
     user,
@@ -704,13 +728,18 @@ def confirm_order(
     delivery: str = "",
     delivery_note: str = "",
     source: str = "",
+    person: str = "",
+    occurred_on: Optional[date] = None,
+    comment: str = "",
 ) -> SupplierOrder:
     """Сотрудник записывает подтверждение партнёра (ПАРТНЁР-ЗА-2): и при открытом Кабинете, `source` — как партнёр
-    ответил. Заказ, который партнёр уже подтвердил (сам или через сотрудника), повторно не пишется — вернётся как есть.
+    ответил, `person` и `occurred_on` — кто у партнёра и когда (прошлое подтверждение пишется с его датой, а
+    `confirmed_at` остаётся временем записи). Заказ, который партнёр уже подтвердил (сам или через сотрудника),
+    повторно не пишется — вернётся как есть.
     """
     require_supply(user)
-    if source and source not in STAFF_SOURCES:
-        raise StockError("VALIDATION_ERROR", 422)
+    if source:
+        person, occurred_on, comment = _clean_attribution(source, person, occurred_on, comment)
     order = _order_or_404(order_id, lock=True)
     if order.status == OrderStatus.CONFIRMED and expected_date in (None, order.expected_date):
         return order
@@ -727,6 +756,9 @@ def confirm_order(
     order.handed_manually = manual
     order.handed_note = delivery_note.strip()[:300] if manual else ""
     order.confirm_source = source
+    order.confirm_person = person if source else ""
+    order.confirm_occurred_on = occurred_on if source else None
+    order.confirm_comment = comment if source else ""
     order.status = OrderStatus.CONFIRMED
     order.confirmed_at = timezone.now()
     order.confirmed_by = user if getattr(user, "pk", None) else None
@@ -740,6 +772,9 @@ def confirm_order(
             "handed_manually",
             "handed_note",
             "confirm_source",
+            "confirm_person",
+            "confirm_occurred_on",
+            "confirm_comment",
             "overdue_notified_at",
             "updated_at",
         ]
@@ -749,7 +784,7 @@ def confirm_order(
         note = delivery_note.strip()
         detail = f"{detail} · передан вручную" + (f": {note}" if note else "")
     if source:
-        detail += f" · {SOURCE_WORDS[source]}"
+        detail += f" · {_attribution_words(source, person, occurred_on, comment)}"
     _log(order, OrderLogKind.CONFIRMED, user, detail)
     return order
 
@@ -763,17 +798,22 @@ def record_partner_shipment(
     source: str,
     carrier: str = "",
     tracking_number: str = "",
+    person: str = "",
+    occurred_on: Optional[date] = None,
+    comment: str = "",
     shipped_on: Optional[date] = None,
     note: str = "",
 ):
     """«Партнёр отгрузил» записывает сотрудник: тот же сервис, что и уведомление из Кабинета, автор — сотрудник
-    (ПАРТНЁР-ЗА-2). Заказ должен быть подтверждён; накладная записывается один раз."""
+    (ПАРТНЁР-ЗА-2). Заказ должен быть подтверждён; накладная записывается один раз. `note` уходит партнёру в
+    уведомлении, `comment` — внутренний."""
     from portal.exceptions import PortalConflict
     from portal.services.partner_orders import ship_partner_order
 
     require_supply(user)
-    if source not in STAFF_SOURCES or not (supplier_doc or "").strip():
+    if not (supplier_doc or "").strip():
         raise StockError("VALIDATION_ERROR", 422)
+    person, occurred_on, comment = _clean_attribution(source, person, occurred_on, comment)
     order = _order_or_404(order_id, lock=True)
     try:
         ship_partner_order(
@@ -785,6 +825,9 @@ def record_partner_shipment(
             tracking_number=tracking_number,
             note=note,
             source=source,
+            source_person=person,
+            occurred_on=occurred_on,
+            comment=comment,
             shipped_on=shipped_on,
         )
     except PortalConflict as exc:
@@ -1051,6 +1094,9 @@ def present_order(order: SupplierOrder, user, *, detail: bool = False) -> dict:
             "handed_note": order.handed_note or None,
             "confirmed_at": order.confirmed_at.isoformat() if order.confirmed_at else None,
             "confirm_source": order.confirm_source or None,
+            "confirm_person": order.confirm_person or None,
+            "confirm_occurred_on": order.confirm_occurred_on.isoformat() if order.confirm_occurred_on else None,
+            "confirm_comment": order.confirm_comment or None,
             "confirmed_by": person_ref(order.confirmed_by) if order.confirmed_by_id else None,
             "shipments": [
                 {
@@ -1060,6 +1106,9 @@ def present_order(order: SupplierOrder, user, *, detail: bool = False) -> dict:
                     "tracking_number": notice.tracking_number or None,
                     "shipped_on": notice.shipped_on.isoformat() if notice.shipped_on else None,
                     "source": notice.source,
+                    "source_person": notice.source_person or None,
+                    "occurred_on": notice.occurred_on.isoformat() if notice.occurred_on else None,
+                    "comment": notice.comment or None,
                     "recorded_by": person_ref(notice.recorded_by) if notice.recorded_by_id else None,
                     "at": notice.created_at.isoformat(),
                 }

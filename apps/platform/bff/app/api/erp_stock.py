@@ -623,6 +623,11 @@ async def confirm_order(
         payload["delivery_note"] = body.delivery_note or ""
     if body is not None and body.source:
         payload["source"] = body.source
+        payload["person"] = body.person or ""
+        if body.occurred_on is not None:
+            payload["occurred_on"] = body.occurred_on.isoformat()
+        if body.comment:
+            payload["comment"] = body.comment
     return await _transition(authed, order_number, "confirm", payload)
 
 

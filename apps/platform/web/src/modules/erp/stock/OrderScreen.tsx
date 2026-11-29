@@ -437,17 +437,31 @@ function Content({ order }: { order: SupplierOrderDetail }) {
                 },
                 {
                   label: t("order.confirmed"),
-                  value: order.confirmed_at
-                    ? [
-                        activity(order.confirmed_at),
-                        order.confirm_source ? t(`order.source.${order.confirm_source}`) : null,
-                        order.confirmed_by
-                          ? t("order.by", { name: order.confirmed_by.name })
+                  value: order.confirmed_at ? (
+                    <span className="pf-stock-multiline">
+                      {[
+                        [
+                          order.confirm_occurred_on
+                            ? date(order.confirm_occurred_on)
+                            : activity(order.confirmed_at),
+                          order.confirm_source ? t(`order.source.${order.confirm_source}`) : null,
+                          order.confirm_person
+                            ? t("order.attr.told", { person: order.confirm_person })
+                            : null,
+                          order.confirmed_by
+                            ? t("order.by", { name: order.confirmed_by.name })
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · "),
+                        order.confirm_comment
+                          ? t("order.attr.commentLine", { text: order.confirm_comment })
                           : null,
                       ]
                         .filter(Boolean)
-                        .join(" · ")
-                    : null,
+                        .join("\n")}
+                    </span>
+                  ) : null,
                 },
                 {
                   label: t("order.shipped"),
@@ -457,13 +471,25 @@ function Content({ order }: { order: SupplierOrderDetail }) {
                         {order.shipments
                           .map((n) =>
                             [
-                              n.supplier_doc,
-                              n.shipped_on ? date(n.shipped_on) : activity(n.at),
-                              t(`order.source.${n.source}`),
-                              n.recorded_by ? t("order.by", { name: n.recorded_by.name }) : null,
+                              [
+                                n.supplier_doc,
+                                n.occurred_on
+                                  ? date(n.occurred_on)
+                                  : n.shipped_on
+                                    ? date(n.shipped_on)
+                                    : activity(n.at),
+                                t(`order.source.${n.source}`),
+                                n.source_person
+                                  ? t("order.attr.told", { person: n.source_person })
+                                  : null,
+                                n.recorded_by ? t("order.by", { name: n.recorded_by.name }) : null,
+                              ]
+                                .filter(Boolean)
+                                .join(" · "),
+                              n.comment ? t("order.attr.commentLine", { text: n.comment }) : null,
                             ]
                               .filter(Boolean)
-                              .join(" · "),
+                              .join("\n"),
                           )
                           .join("\n")}
                       </span>

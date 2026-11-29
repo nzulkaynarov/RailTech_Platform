@@ -15,6 +15,21 @@ export interface SupplierOrderShipment {
   /** @nullable */
   shipped_on: string | null;
   source: SupplierOrderPartnerSource;
+  /**
+   * Кто у партнёра сообщил; из Кабинета — null
+   * @nullable
+   */
+  source_person: string | null;
+  /**
+   * Когда партнёр сообщил; из Кабинета — null
+   * @nullable
+   */
+  occurred_on: string | null;
+  /**
+   * Внутренний комментарий сотрудника; партнёру не отдаётся
+   * @nullable
+   */
+  comment: string | null;
   /** Сотрудник, записавший за партнёра; из Кабинета — null */
   recorded_by: PersonRef | null;
   at: string;

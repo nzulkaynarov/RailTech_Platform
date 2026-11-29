@@ -1412,7 +1412,6 @@ export * from "./supplierOrderSendIn";
 export * from "./supplierOrderSendMissing";
 export * from "./supplierOrderShipIn";
 export * from "./supplierOrderShipment";
-export * from "./supplierOrderStaffSource";
 export * from "./supplierOrderStatus";
 export * from "./supplierPage";
 export * from "./supplierRow";

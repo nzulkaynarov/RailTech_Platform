@@ -31213,6 +31213,9 @@ components:
         confirmed_by:
           oneOf: [{$ref: '#/components/schemas/PersonRef'}, {type: 'null'}]
           description: 'ПАРТНЁР-ЗА-2: сотрудник, записавший подтверждение; из Кабинета — null'
+        confirm_person: {type: [string, 'null'], description: 'Кто у партнёра подтвердил; из Кабинета — null'}
+        confirm_occurred_on: {type: [string, 'null'], format: date, description: 'Когда партнёр подтвердил (дата события; `confirmed_at` — время записи)'}
+        confirm_comment: {type: [string, 'null'], description: 'Внутренний комментарий сотрудника; партнёру не отдаётся'}
         shipments:
           type: array
           items: {$ref: '#/components/schemas/SupplierOrderShipment'}
@@ -31337,27 +31340,28 @@ components:
         delivery: {type: [string, 'null'], enum: [manual, null], description: 'ЗАКАЗ-2: как партнёр получил заказ, если письмо не ушло (409 DELIVERY_REQUIRED без этого); «по почте» не предлагается'}
         delivery_note: {type: [string, 'null'], maxLength: 300}
         source:
-          oneOf: [{$ref: '#/components/schemas/SupplierOrderStaffSource'}, {type: 'null'}]
-          description: 'ПАРТНЁР-ЗА-2: как партнёр подтвердил; записывает сотрудник и при открытом Кабинете партнёра'
-
-    SupplierOrderStaffSource:
-      type: string
-      enum: [letter, call, messenger, paper]
-      description: 'Письмо, звонок, мессенджер, бумага'
+          oneOf: [{$ref: '#/components/schemas/OnBehalfChannel'}, {type: 'null'}]
+          description: 'ПАРТНЁР-ЗА-2: как партнёр подтвердил; записывает сотрудник и при открытом Кабинете партнёра. С `source` обязательны `person` и `occurred_on` (422)'
+        person: {type: [string, 'null'], maxLength: 200, description: 'Кто у партнёра подтвердил'}
+        occurred_on: {type: [string, 'null'], format: date, description: 'Когда партнёр подтвердил; не позже сегодня'}
+        comment: {type: [string, 'null'], maxLength: 2000, description: 'Внутренний комментарий; партнёру не уходит'}
 
     SupplierOrderPartnerSource:
       type: string
-      enum: [cabinet, letter, call, messenger, paper]
-      description: '`cabinet` — партнёр сам; остальное записал сотрудник'
+      enum: [cabinet, phone, email, messenger, in_person, paper]
+      description: '`cabinet` — партнёр сам; остальное записал сотрудник, канал — как у `OnBehalfChannel`'
 
     SupplierOrderShipIn:
       type: object
       additionalProperties: false
-      required: [supplier_doc, source]
-      description: 'ПАРТНЁР-ЗА-2: «Партнёр отгрузил» — те же данные, что партнёр вводит в Кабинете, плюс источник'
+      required: [supplier_doc, source, person, occurred_on]
+      description: 'ПАРТНЁР-ЗА-2: «Партнёр отгрузил» — те же данные, что партнёр вводит в Кабинете, плюс канал, кто у партнёра сообщил и когда'
       properties:
         supplier_doc: {type: string, minLength: 1, maxLength: 100, description: 'Накладная партнёра; одна накладная — один раз (409 SHIPMENT_NOTICE_DUPLICATE)'}
-        source: {$ref: '#/components/schemas/SupplierOrderStaffSource'}
+        source: {$ref: '#/components/schemas/OnBehalfChannel'}
+        person: {type: string, minLength: 1, maxLength: 200, description: 'Кто у партнёра сообщил'}
+        occurred_on: {type: string, format: date, description: 'Когда партнёр сообщил; не позже сегодня'}
+        comment: {type: [string, 'null'], maxLength: 2000, description: 'Внутренний комментарий; партнёру не уходит (в отличие от `note`)'}
         carrier: {type: [string, 'null'], maxLength: 120}
         tracking_number: {type: [string, 'null'], maxLength: 120}
         shipped_on: {type: [string, 'null'], format: date}
@@ -31366,7 +31370,7 @@ components:
     SupplierOrderShipment:
       type: object
       additionalProperties: false
-      required: [id, supplier_doc, carrier, tracking_number, shipped_on, source, recorded_by, at]
+      required: [id, supplier_doc, carrier, tracking_number, shipped_on, source, source_person, occurred_on, comment, recorded_by, at]
       properties:
         id: {type: string}
         supplier_doc: {type: string}
@@ -31374,6 +31378,9 @@ components:
         tracking_number: {type: [string, 'null']}
         shipped_on: {type: [string, 'null'], format: date}
         source: {$ref: '#/components/schemas/SupplierOrderPartnerSource'}
+        source_person: {type: [string, 'null'], description: 'Кто у партнёра сообщил; из Кабинета — null'}
+        occurred_on: {type: [string, 'null'], format: date, description: 'Когда партнёр сообщил; из Кабинета — null'}
+        comment: {type: [string, 'null'], description: 'Внутренний комментарий сотрудника; партнёру не отдаётся'}
         recorded_by:
           oneOf: [{$ref: '#/components/schemas/PersonRef'}, {type: 'null'}]
           description: 'Сотрудник, записавший за партнёра; из Кабинета — null'

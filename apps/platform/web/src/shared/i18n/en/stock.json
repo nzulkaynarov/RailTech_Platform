@@ -304,7 +304,6 @@
       "reason": "Enter the confirmed delivery date.",
       "how": "How the partner confirmed",
       "note": "Note",
-      "howReason": "Say how the partner confirmed.",
       "howUnsent": "How the partner got and confirmed the order"
     },
     "cancel": {
@@ -387,9 +386,10 @@
       "failed": "The letter to the partner was not sent. Send it again."
     },
     "source": {
-      "letter": "Letter",
-      "call": "Call",
+      "phone": "Phone",
+      "email": "Email",
       "messenger": "Messenger",
+      "in_person": "In person",
       "paper": "Paper",
       "cabinet": "The partner"
     },
@@ -400,10 +400,21 @@
       "track": "Tracking number",
       "date": "Shipment date",
       "submit": "Save",
-      "reason": "Enter the waybill and how the partner told you.",
+      "reason": "Enter the waybill.",
       "how": "How the partner told you"
     },
     "shipped": "Shipped by partner",
+    "attr": {
+      "channelRequired": "Say how the partner told us",
+      "person": "Who at the partner",
+      "personRequired": "Say who at the partner told us",
+      "date": "When the partner told us",
+      "comment": "Comment",
+      "commentHint": "Staff only, never sent to the partner.",
+      "reason": "Say how, who at the partner and when.",
+      "told": "told by {{person}}",
+      "commentLine": "Comment: {{text}}"
+    },
     "by": "recorded by {{name}}"
   },
   "receipts": {

@@ -588,6 +588,9 @@ function presentOrder(state: MockStock, order: MockOrder, user: Me): SupplierOrd
     handed_note: order.handedNote ?? null,
     confirmed_at: order.confirmedAt,
     confirm_source: order.confirmSource ?? null,
+    confirm_person: order.confirmPerson ?? null,
+    confirm_occurred_on: order.confirmOccurredOn ?? null,
+    confirm_comment: order.confirmComment ?? null,
     confirmed_by: staffRef(order.confirmedBy ?? null),
     shipments: (order.shipments ?? []).map((n) => ({
       id: String(n.id),
@@ -596,6 +599,9 @@ function presentOrder(state: MockStock, order: MockOrder, user: Me): SupplierOrd
       tracking_number: n.trackingNumber,
       shipped_on: n.shippedOn,
       source: n.source,
+      source_person: n.sourcePerson ?? null,
+      occurred_on: n.occurredOn ?? null,
+      comment: n.comment ?? null,
       recorded_by: staffRef(n.recordedBy),
       at: n.at,
     })),
@@ -1426,6 +1432,9 @@ export const erpStockHandlers = [
     order.expectedDate = date;
     order.confirmedAt = new Date().toISOString();
     order.confirmSource = body.source ?? undefined;
+    order.confirmPerson = body.person?.trim() || null;
+    order.confirmOccurredOn = body.occurred_on ?? null;
+    order.confirmComment = body.comment?.trim() || null;
     order.confirmedBy = held.user.name;
     order.handedManually = manual;
     const note = body.delivery_note?.trim();
@@ -1448,7 +1457,10 @@ export const erpStockHandlers = [
     const order = findOrder(state, String(params["number"]));
     if (!order) return orderMissing();
     const doc = body.supplier_doc?.trim();
-    if (!doc || !body.source) return missing("validation_error", "Укажите накладную и источник.");
+    const person = body.person?.trim();
+    if (!doc || !body.source || !person || !body.occurred_on) {
+      return missing("validation_error", "Укажите накладную, как, кто у партнёра и когда.");
+    }
     if (order.status !== "confirmed") {
       return conflict("order_not_confirmed", "Это возможно только по подтверждённому заказу.");
     }
@@ -1463,6 +1475,9 @@ export const erpStockHandlers = [
       trackingNumber: body.tracking_number?.trim() || null,
       shippedOn: body.shipped_on ?? null,
       source: body.source,
+      sourcePerson: person,
+      occurredOn: body.occurred_on,
+      comment: body.comment?.trim() || null,
       recordedBy: held.user.name,
       at: new Date().toISOString(),
     });

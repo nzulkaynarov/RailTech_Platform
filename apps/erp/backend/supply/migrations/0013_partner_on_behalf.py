@@ -16,6 +16,36 @@ class Migration(migrations.Migration):
             field=models.CharField(blank=True, default="", max_length=12),
         ),
         migrations.AddField(
+            model_name="supplierorder",
+            name="confirm_person",
+            field=models.CharField(blank=True, default="", max_length=200),
+        ),
+        migrations.AddField(
+            model_name="supplierorder",
+            name="confirm_occurred_on",
+            field=models.DateField(blank=True, null=True),
+        ),
+        migrations.AddField(
+            model_name="supplierorder",
+            name="confirm_comment",
+            field=models.CharField(blank=True, default="", max_length=2000),
+        ),
+        migrations.AddField(
+            model_name="supplierordershipmentnotice",
+            name="source_person",
+            field=models.CharField(blank=True, default="", max_length=200),
+        ),
+        migrations.AddField(
+            model_name="supplierordershipmentnotice",
+            name="occurred_on",
+            field=models.DateField(blank=True, null=True),
+        ),
+        migrations.AddField(
+            model_name="supplierordershipmentnotice",
+            name="comment",
+            field=models.CharField(blank=True, default="", max_length=2000),
+        ),
+        migrations.AddField(
             model_name="supplierordershipmentnotice",
             name="source",
             field=models.CharField(default="cabinet", max_length=12),

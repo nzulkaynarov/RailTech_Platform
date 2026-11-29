@@ -36592,6 +36592,18 @@ export const getCreateSupplierOrderResponseMock = (
     { ...getCreateSupplierOrderResponsePersonRefMock() },
     null,
   ]),
+  confirm_person: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  confirm_occurred_on: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 10),
+    null,
+  ]),
+  confirm_comment: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   shipments: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       id: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -36606,6 +36618,15 @@ export const getCreateSupplierOrderResponseMock = (
       ]),
       shipped_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
       source: faker.helpers.arrayElement(Object.values(SupplierOrderPartnerSource)),
+      source_person: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      comment: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
       recorded_by: faker.helpers.arrayElement([
         { ...getCreateSupplierOrderResponsePersonRefMock() },
         null,
@@ -36903,6 +36924,18 @@ export const getCreateSupplierOrderFromRequestResponseMock = (
     { ...getCreateSupplierOrderFromRequestResponsePersonRefMock() },
     null,
   ]),
+  confirm_person: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  confirm_occurred_on: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 10),
+    null,
+  ]),
+  confirm_comment: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   shipments: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       id: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -36917,6 +36950,15 @@ export const getCreateSupplierOrderFromRequestResponseMock = (
       ]),
       shipped_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
       source: faker.helpers.arrayElement(Object.values(SupplierOrderPartnerSource)),
+      source_person: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      comment: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
       recorded_by: faker.helpers.arrayElement([
         { ...getCreateSupplierOrderFromRequestResponsePersonRefMock() },
         null,
@@ -37217,6 +37259,18 @@ export const getGetSupplierOrderResponseMock = (
     { ...getGetSupplierOrderResponsePersonRefMock() },
     null,
   ]),
+  confirm_person: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  confirm_occurred_on: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 10),
+    null,
+  ]),
+  confirm_comment: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   shipments: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       id: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -37231,6 +37285,15 @@ export const getGetSupplierOrderResponseMock = (
       ]),
       shipped_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
       source: faker.helpers.arrayElement(Object.values(SupplierOrderPartnerSource)),
+      source_person: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      comment: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
       recorded_by: faker.helpers.arrayElement([
         { ...getGetSupplierOrderResponsePersonRefMock() },
         null,
@@ -37525,6 +37588,18 @@ export const getUpdateSupplierOrderResponseMock = (
     { ...getUpdateSupplierOrderResponsePersonRefMock() },
     null,
   ]),
+  confirm_person: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  confirm_occurred_on: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 10),
+    null,
+  ]),
+  confirm_comment: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   shipments: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       id: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -37539,6 +37614,15 @@ export const getUpdateSupplierOrderResponseMock = (
       ]),
       shipped_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
       source: faker.helpers.arrayElement(Object.values(SupplierOrderPartnerSource)),
+      source_person: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      comment: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
       recorded_by: faker.helpers.arrayElement([
         { ...getUpdateSupplierOrderResponsePersonRefMock() },
         null,
@@ -37836,6 +37920,18 @@ export const getSendSupplierOrderResponseMock = (
     { ...getSendSupplierOrderResponsePersonRefMock() },
     null,
   ]),
+  confirm_person: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  confirm_occurred_on: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 10),
+    null,
+  ]),
+  confirm_comment: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   shipments: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       id: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -37850,6 +37946,15 @@ export const getSendSupplierOrderResponseMock = (
       ]),
       shipped_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
       source: faker.helpers.arrayElement(Object.values(SupplierOrderPartnerSource)),
+      source_person: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      comment: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
       recorded_by: faker.helpers.arrayElement([
         { ...getSendSupplierOrderResponsePersonRefMock() },
         null,
@@ -38205,6 +38310,18 @@ export const getConfirmSupplierOrderResponseMock = (
     { ...getConfirmSupplierOrderResponsePersonRefMock() },
     null,
   ]),
+  confirm_person: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  confirm_occurred_on: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 10),
+    null,
+  ]),
+  confirm_comment: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   shipments: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       id: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -38219,6 +38336,15 @@ export const getConfirmSupplierOrderResponseMock = (
       ]),
       shipped_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
       source: faker.helpers.arrayElement(Object.values(SupplierOrderPartnerSource)),
+      source_person: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      comment: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
       recorded_by: faker.helpers.arrayElement([
         { ...getConfirmSupplierOrderResponsePersonRefMock() },
         null,
@@ -38516,6 +38642,18 @@ export const getShipSupplierOrderResponseMock = (
     { ...getShipSupplierOrderResponsePersonRefMock() },
     null,
   ]),
+  confirm_person: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  confirm_occurred_on: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 10),
+    null,
+  ]),
+  confirm_comment: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   shipments: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       id: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -38530,6 +38668,15 @@ export const getShipSupplierOrderResponseMock = (
       ]),
       shipped_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
       source: faker.helpers.arrayElement(Object.values(SupplierOrderPartnerSource)),
+      source_person: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      comment: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
       recorded_by: faker.helpers.arrayElement([
         { ...getShipSupplierOrderResponsePersonRefMock() },
         null,
@@ -38827,6 +38974,18 @@ export const getCancelSupplierOrderResponseMock = (
     { ...getCancelSupplierOrderResponsePersonRefMock() },
     null,
   ]),
+  confirm_person: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  confirm_occurred_on: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 10),
+    null,
+  ]),
+  confirm_comment: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   shipments: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       id: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -38841,6 +39000,15 @@ export const getCancelSupplierOrderResponseMock = (
       ]),
       shipped_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
       source: faker.helpers.arrayElement(Object.values(SupplierOrderPartnerSource)),
+      source_person: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      comment: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
       recorded_by: faker.helpers.arrayElement([
         { ...getCancelSupplierOrderResponsePersonRefMock() },
         null,
@@ -39180,6 +39348,18 @@ export const getReceiveSupplierOrderResponseMock = (
     { ...getReceiveSupplierOrderResponsePersonRefMock() },
     null,
   ]),
+  confirm_person: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  confirm_occurred_on: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 10),
+    null,
+  ]),
+  confirm_comment: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   shipments: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       id: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -39194,6 +39374,15 @@ export const getReceiveSupplierOrderResponseMock = (
       ]),
       shipped_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
       source: faker.helpers.arrayElement(Object.values(SupplierOrderPartnerSource)),
+      source_person: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      comment: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
       recorded_by: faker.helpers.arrayElement([
         { ...getReceiveSupplierOrderResponsePersonRefMock() },
         null,

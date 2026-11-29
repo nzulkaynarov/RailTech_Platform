@@ -4,15 +4,16 @@
  */
 
 /**
- * `cabinet` — партнёр сам; остальное записал сотрудник
+ * `cabinet` — партнёр сам; остальное записал сотрудник, канал — как у `OnBehalfChannel`
  */
 export type SupplierOrderPartnerSource =
   (typeof SupplierOrderPartnerSource)[keyof typeof SupplierOrderPartnerSource];
 
 export const SupplierOrderPartnerSource = {
   cabinet: "cabinet",
-  letter: "letter",
-  call: "call",
+  phone: "phone",
+  email: "email",
   messenger: "messenger",
+  in_person: "in_person",
   paper: "paper",
 } as const;
