@@ -12,7 +12,7 @@ import { ResendInvite } from "../../../features/invite-employee/ResendInvite";
 import { erpAttention, erpSyncReason } from "../../../entities/employee/status";
 import type { Employee } from "../../../shared/api/generated/model";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
-import { TelegramText } from "./EmployeeCells";
+import { RoleTags, TelegramText } from "./EmployeeCells";
 
 export interface EmployeeCardProps {
   employee: Employee;
@@ -37,6 +37,10 @@ export function EmployeeContacts({
       <DefinitionList
         items={[
           { label: t("admin.org.card.email"), value: employee.email },
+          // Роли видны всем; администратору у действующего сотрудника их показывает форма ниже.
+          ...(canEdit && employee.status !== "disabled"
+            ? []
+            : [{ label: t("admin.org.card.roles"), value: <RoleTags roles={employee.roles} /> }]),
           {
             label: t("admin.org.card.telegram"),
             value: <TelegramText state={employee.telegram} />,

@@ -1,6 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 
 import {
+  getGetCapabilityMatrixQueryKey,
+  getGetEmployeeCapabilitiesQueryKey,
   getGetMeQueryKey,
   getGetSessionQueryKey,
   getListEmployeesQueryKey,
@@ -27,6 +29,11 @@ export function useEmployeeUpdate(selfId: string, onSaved?: (employee: Employee)
             : list,
         );
         void queryClient.invalidateQueries({ queryKey: getListEmployeesQueryKey() });
+        // Роли, замещение и отключение меняют возможности: итог и таблица на странице человека не должны остаться старыми.
+        void queryClient.invalidateQueries({
+          queryKey: getGetEmployeeCapabilitiesQueryKey(employee.id),
+        });
+        void queryClient.invalidateQueries({ queryKey: getGetCapabilityMatrixQueryKey() });
         if (employee.id === selfId) {
           void queryClient.invalidateQueries({ queryKey: getGetMeQueryKey() });
           void queryClient.invalidateQueries({ queryKey: getGetSessionQueryKey() });

@@ -1,9 +1,10 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createQueryClient } from "../../../app/queryClient";
 import { HttpResponse, http } from "msw";
 import { RouterProvider, createMemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { getGetEmployeeCapabilitiesQueryKey } from "../../../shared/api/generated/platform-bff";
 import { AppProviders } from "../../../app/providers";
 import { routes } from "../../../app/router";
 import { usePanelsStore } from "../../../app/shell/panelsStore";
@@ -233,6 +234,49 @@ describe("Admin · Оргструктура (экран целиком на MSW)
     expect(me?.roles).toEqual([ref("DIRECTOR")]);
     expect(me?.resources["erp.calc"]).toBe("full");
     expect(me?.modules).toContain("admin");
+  });
+
+  it("после «Сохранить роли» возможности на странице перечитываются", async () => {
+    signIn("admin@demo.example");
+    const { queryClient } = renderAt("/admin/org/u-demo-manager");
+    await within(await pageEl()).findByRole("heading", { level: 1, name: "Демо Менеджеров" });
+    await waitFor(() => {
+      expect(
+        queryClient.getQueryState(getGetEmployeeCapabilitiesQueryKey("u-demo-manager"))?.status,
+      ).toBe("success");
+    });
+    const before = queryClient.getQueryState(
+      getGetEmployeeCapabilitiesQueryKey("u-demo-manager"),
+    )?.dataUpdatedAt;
+
+    fireEvent.click(
+      await within(await pageEl()).findByRole("checkbox", { name: /^Менеджер(?!-)/ }),
+    );
+    fireEvent.click(within(await pageEl()).getByRole("checkbox", { name: /^Директор/ }));
+    fireEvent.click(within(await pageEl()).getByRole("button", { name: "Сохранить роли" }));
+
+    await waitFor(() => {
+      const state = queryClient.getQueryState(getGetEmployeeCapabilitiesQueryKey("u-demo-manager"));
+      expect(state?.dataUpdatedAt).toBeGreaterThan(before ?? 0);
+    });
+  });
+
+  it("роли видны директору (только чтение) и у отключённого сотрудника", async () => {
+    signIn("director@demo.example");
+    renderAt("/admin/org/u-demo-manager");
+    const readOnly = await pageEl();
+    await within(readOnly).findByRole("heading", { level: 1, name: "Демо Менеджеров" });
+    expect(await within(readOnly).findByText("Роли")).toBeVisible();
+    expect(within(readOnly).getAllByText("Менеджер").length).toBeGreaterThan(0);
+    cleanup();
+    endSession();
+
+    signIn("admin@demo.example");
+    renderAt("/admin/org/u-demo-disabled");
+    const disabled = await pageEl();
+    await within(disabled).findByRole("heading", { level: 1, name: "Демо Отключённый" });
+    expect(await within(disabled).findByText("Роли")).toBeVisible();
+    expect(within(disabled).getByRole("button", { name: "Включить сотрудника" })).toBeVisible();
   });
 
   it("включённый после отключения, с ещё временным паролем, снова «Приглашён»", async () => {

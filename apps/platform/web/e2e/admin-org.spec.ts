@@ -266,6 +266,15 @@ test.describe("Оргструктура: axe и скриншоты", () => {
       await expectNoViolations(page, `card ${String(width)}`);
       await settledScreenshot(page, "org-card");
 
+      // отключённый: блок «Отключён», пояснение и «Включить сотрудника»
+      await openCard(page, "Демо Отключённый");
+      await expect(
+        page.locator(PERSON).getByRole("button", { name: "Включить сотрудника" }),
+      ).toBeVisible();
+      await expect(page.locator(PERSON).getByText("Роли", { exact: true })).toBeVisible();
+      await expectNoViolations(page, `disabled ${String(width)}`);
+      await settledScreenshot(page, "org-person-disabled");
+
       await spaGoto(page, "/admin/org?invite=open&panel=open");
       await expect(
         page.locator(PANEL).getByRole("heading", { level: 3, name: "Пригласить сотрудника" }),
