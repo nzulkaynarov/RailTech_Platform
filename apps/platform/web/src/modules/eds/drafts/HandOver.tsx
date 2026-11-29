@@ -1,4 +1,4 @@
-import { App, Button, Input, Select } from "antd";
+import { Button, Input, Select } from "antd";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -10,6 +10,7 @@ import { DateField } from "../../../shared/ui/DateField";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { FileField } from "../../../shared/ui/FileField";
 import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
+import { useNotify } from "../../../shared/notify/NotifyProvider";
 import { useRefreshApprovals } from "../decision/errors";
 
 const HOW: readonly QuoteHandOverHow[] = ["in_person", "paper", "messenger", "other"];
@@ -53,7 +54,7 @@ export function HandOverButton({ quote, primary }: { quote: QuoteApprovalCard; p
 
 function HandOverDialog({ quote, onClose }: { quote: QuoteApprovalCard; onClose: () => void }) {
   const { t } = useTranslation("quotes");
-  const { message } = App.useApp();
+  const notify = useNotify();
   const refresh = useRefreshApprovals();
   const today = companyToday();
   const ids = { how: useId(), to: useId(), date: useId(), note: useId(), file: useId() };
@@ -68,7 +69,7 @@ function HandOverDialog({ quote, onClose }: { quote: QuoteApprovalCard; onClose:
     mutation: {
       onSuccess: () => {
         void refresh();
-        void message.success(t("card.delivery.handOver.done"));
+        notify.success(t("card.delivery.handOver.done"));
         onClose();
       },
       onError: (error) => {
