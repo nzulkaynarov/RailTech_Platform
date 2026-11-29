@@ -118,7 +118,9 @@ test.describe("КП на одобрение: директор", () => {
 
     // СОПОСТ-1: слова клиента и расхождение чисел видны согласующему
     const lines = page.getByRole("table", { name: "Состав КП" });
-    await expect(lines.getByText("Слова клиента: Скрепление рельсовое ЖБР-65, шпала 400 мм")).toBeVisible();
+    await expect(
+      lines.getByText("Слова клиента: Скрепление рельсовое ЖБР-65, шпала 400 мм"),
+    ).toBeVisible();
     await expect(lines.getByText("Не совпадает мм: клиент 400, каталог 350")).toBeVisible();
     await settledScreenshot(page, "card-line-mismatch");
 

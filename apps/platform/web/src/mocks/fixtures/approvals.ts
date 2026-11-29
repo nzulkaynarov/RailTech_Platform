@@ -82,7 +82,10 @@ interface QuoteSeed {
   channels: { telegram: boolean; cabinet: boolean; email: boolean };
   lines: [string, number, string, string, number][];
   /** СОПОСТ-1: слова клиента и расхождение чисел по номеру строки (с 0) */
-  asked?: Record<number, { name: string; mismatch: { unit: string; asked: string; card: string }[] }>;
+  asked?: Record<
+    number,
+    { name: string; mismatch: { unit: string; asked: string; card: string }[] }
+  >;
 }
 
 const QUOTE_SEEDS: readonly QuoteSeed[] = [
