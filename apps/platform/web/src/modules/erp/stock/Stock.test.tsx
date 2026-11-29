@@ -1124,7 +1124,7 @@ describe("Склад · заказ без цены и даты не уходит
         name: "Внести ответ партнёра «ООО «Вымышленная Сталь»»",
       }),
     );
-    const form = await screen.findByRole("region", {
+    const form = await screen.findByRole("dialog", {
       name: "Ответ партнёра · ООО «Вымышленная Сталь»",
     });
     fireEvent.change(within(form).getByRole("textbox", { name: "Цена за ед., строка 1" }), {
@@ -1139,6 +1139,11 @@ describe("Склад · заказ без цены и даты не уходит
 
     const result = await within(log).findByRole("list", { name: "Ответ партнёра по строкам" });
     expect(within(result).getByText(/12,50\s*USD/)).toBeVisible();
+    // цены ответа легли в строки черновика: плашка «Партнёр ответил … Внесите в «Изменить»» не остаётся
+    await waitFor(() => {
+      expect(screen.queryByText(/Внесите в «Изменить»/)).not.toBeInTheDocument();
+    });
+    expect(screen.queryByText("Без цены: 1 строка", { exact: false })).not.toBeInTheDocument();
   });
 });
 

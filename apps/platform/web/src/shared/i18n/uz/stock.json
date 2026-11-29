@@ -484,6 +484,7 @@
     "title": "Hamkor javobi · {{name}}",
     "open": "Hamkor javobini kiritiş",
     "openLabel": "«{{name}}» hamkor javobini kiritiş",
+    "item": "Söralgan tovar",
     "lines": "Javob qatorlari",
     "currency": "Valyuta",
     "currencyPlaceholder": "Tanlang",

@@ -1165,6 +1165,16 @@ export const erpStockHandlers = [
       line.answerAvailability = row.no_offer ? null : (row.availability ?? null);
       line.answerAnalogue = row.no_offer ? null : (row.analogue ?? null);
     }
+    // как настоящий ERP: цены ответа ложатся в строки черновика заказа, из которого ушёл запрос
+    const order = entry.order ? findOrder(state, entry.order) : undefined;
+    if (order && order.status === "draft") {
+      for (const row of body.lines) {
+        const price = row.no_offer ? null : (row.unit_price ?? null);
+        const target = order.lines.find((l) => String(l.id) === row.id);
+        if (target && price !== null) target.unitPrice = price;
+      }
+      if (body.currency) order.currency = body.currency;
+    }
     entry.answeredAt = new Date().toISOString();
     entry.answerNote = body.note ?? null;
     entry.answerCurrency = body.currency ?? null;

@@ -520,28 +520,105 @@
 }
 
 /* «Внести ответ партнёра» (ПАРТНЁР-ЗА-1): валюта и срок цены, затем по карточке на строку запроса — как форма ответа в кабинете */
-.pf-answer-head,
-.pf-answer-fields {
+.pf-answer-head {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 12px;
 }
-.pf-answer-lines {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.pf-answer-form {
+  min-width: 0;
 }
-.pf-answer-line {
-  padding: 12px;
-  border: 1px solid var(--rt-color-surface-split);
-  border-radius: 8px;
+.pf-answer-head {
+  max-width: 480px;
+}
+.pf-answer-table {
+  width: 100%;
+}
+.pf-answer-row {
+  display: grid;
+  grid-template-columns: 24% 13% 15% 10% minmax(0, 1fr) 12%;
+  align-items: center;
+  border-bottom: 1px solid var(--rt-color-surface-split);
+}
+.pf-answer-row > * {
+  padding: 6px 8px;
+  min-width: 0;
+}
+.pf-answer-head-row {
+  position: sticky;
+  top: -1px;
+  z-index: 1;
+  background: var(--rt-color-surface, #fff);
+  font-weight: 600;
+  font-size: 13px;
 }
 .pf-answer-name {
-  margin: 0 0 8px;
+  font-weight: 400;
   overflow-wrap: anywhere;
+}
+.pf-answer-bad {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--rt-color-error, #b42318);
+}
+.pf-answer-off-label {
+  display: none;
+}
+.pf-answer-form .pf-calc-proposal .pf-calc-stack {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 12px;
+}
+.pf-answer-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  text-align: start;
+}
+.pf-answer-footer .pf-calc-panel-actions {
+  justify-content: flex-end;
+}
+/* на телефоне — карточка на строку: подпись над каждым полем, шапка таблицы скрыта */
+@media (max-width: 720px) {
+  .pf-answer-head {
+    max-width: none;
+  }
+  .pf-answer-head-row {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .pf-answer-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 12px;
+    margin-bottom: 12px;
+    padding: 12px;
+    border: 1px solid var(--rt-color-surface-split);
+    border-radius: 8px;
+  }
+  .pf-answer-row > * {
+    padding: 4px 0;
+  }
+  .pf-answer-row .pf-answer-name,
+  .pf-answer-row .pf-answer-off {
+    grid-column: 1 / -1;
+  }
+  .pf-answer-row [data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    font-size: 13px;
+  }
+  .pf-answer-off-label {
+    display: inline;
+  }
+  .pf-answer-form .pf-calc-proposal .pf-calc-stack {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .pf-answer-result {
   margin: 8px 0 0;

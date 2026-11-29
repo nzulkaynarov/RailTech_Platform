@@ -16,6 +16,7 @@ import { useFormat } from "../../../shared/lib/useFormat";
 import { useNotify } from "../../../shared/notify/NotifyProvider";
 import { DateField } from "../../../shared/ui/DateField";
 import { DisabledReason } from "../../../shared/ui/DisabledReason";
+import { Dialog } from "../../../shared/ui/Dialog";
 import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { clean, useErrorText, useRefreshStock } from "../stock/api";
 import { emptySource, sourceReady } from "../stock/partnerSource";
@@ -78,6 +79,7 @@ export function AnswerOnBehalfForm({
   const refresh = useRefreshStock();
   const errorText = useErrorText();
   const titleId = useId();
+  const formId = useId();
   const reasonId = useId();
   const ids = { currency: useId(), until: useId(), note: useId() };
   const lookups = useGetCatalogLookups();
@@ -137,13 +139,35 @@ export function AnswerOnBehalfForm({
       },
     });
   };
+  const col = (name: string) => `${titleId}-col-${name}`;
   return (
-    <section className="pf-calc-panel-form" aria-labelledby={titleId}>
-      <h3 className="pf-fp-title" id={titleId}>
-        {t("partnerAnswer.title", { name: request.supplier.name })}
-      </h3>
+    <Dialog
+      open
+      width={1040}
+      title={t("partnerAnswer.title", { name: request.supplier.name })}
+      onCancel={onClose}
+      footer={
+        <div className="pf-answer-footer">
+          <ErrorNote message={error} />
+          <DisabledReason id={reasonId}>{touched ? reason : null}</DisabledReason>
+          <div className="pf-calc-panel-actions">
+            <Button
+              type="primary"
+              htmlType="submit"
+              form={formId}
+              loading={save.isPending}
+              aria-describedby={reasonId}
+            >
+              {t("partnerAnswer.submit")}
+            </Button>
+            <Button onClick={onClose}>{t("partnerAnswer.cancel")}</Button>
+          </div>
+        </div>
+      }
+    >
       <form
-        className="pf-calc-stack"
+        id={formId}
+        className="pf-calc-stack pf-answer-form"
         aria-labelledby={titleId}
         noValidate
         onSubmit={(event) => {
@@ -151,6 +175,9 @@ export function AnswerOnBehalfForm({
           submit();
         }}
       >
+        <span id={titleId} hidden>
+          {t("partnerAnswer.title", { name: request.supplier.name })}
+        </span>
         <div className="pf-answer-head">
           <FormField id={ids.currency} label={t("partnerAnswer.currency")}>
             <Select
@@ -169,46 +196,73 @@ export function AnswerOnBehalfForm({
             <DateField id={ids.until} min={today} value={until} onChange={setUntil} />
           </FormField>
         </div>
-        <ul className="pf-answer-lines" aria-label={t("partnerAnswer.lines")}>
-          {request.lines.map((line, index) => {
-            const row = rowOf(line.id);
-            const base = `${titleId}-${line.id}`;
-            const off = row.noOffer;
-            return (
-              <li key={line.id} className="pf-answer-line">
-                <p className="pf-answer-name">
-                  <strong>{line.name}</strong>
-                  <span className="pf-hint">
-                    {" "}
-                    · {qty(line.quantity)}
-                    {line.unit ? ` ${line.unit}` : ""}
-                  </span>
-                </p>
-                <div className="pf-answer-fields">
-                  <FormField
-                    id={`${base}-price`}
-                    label={t("partnerAnswer.price")}
-                    hint={priceBad(row) ? t("partnerAnswer.reason.price") : undefined}
-                  >
+        <div role="table" className="pf-answer-table" aria-label={t("partnerAnswer.lines")}>
+          <div role="rowgroup" className="pf-answer-head-row">
+            <div role="row" className="pf-answer-row">
+              <div role="columnheader" id={col("name")}>
+                {t("partnerAnswer.item")}
+              </div>
+              <div role="columnheader" id={col("price")}>
+                {t("partnerAnswer.price")}
+              </div>
+              <div role="columnheader" id={col("avail")}>
+                {t("partnerAnswer.availability")}
+              </div>
+              <div role="columnheader" id={col("days")}>
+                {t("partnerAnswer.days")}
+              </div>
+              <div role="columnheader" id={col("analogue")}>
+                {t("partnerAnswer.analogue")}
+              </div>
+              <div role="columnheader" id={col("off")}>
+                {t("partnerAnswer.noOffer")}
+              </div>
+            </div>
+          </div>
+          <div role="rowgroup">
+            {request.lines.map((line, index) => {
+              const row = rowOf(line.id);
+              const base = `${titleId}-${line.id}`;
+              const off = row.noOffer;
+              const bad = priceBad(row);
+              return (
+                <div role="row" className="pf-answer-row" key={line.id}>
+                  <div role="rowheader" className="pf-answer-name">
+                    <strong>{line.name}</strong>
+                    <span className="pf-hint">
+                      {" "}
+                      · {qty(line.quantity)}
+                      {line.unit ? ` ${line.unit}` : ""}
+                    </span>
+                  </div>
+                  <div role="cell" data-label={t("partnerAnswer.price")}>
                     <Input
                       id={`${base}-price`}
                       inputMode="decimal"
                       disabled={off}
-                      status={priceBad(row) ? "error" : undefined}
+                      status={bad ? "error" : undefined}
                       value={row.price}
                       aria-label={t("partnerAnswer.priceOf", { n: index + 1 })}
+                      aria-invalid={bad || undefined}
+                      aria-describedby={bad ? `${base}-price-hint` : undefined}
                       onChange={(event) => {
                         patch(line.id, { price: event.target.value });
                       }}
                     />
-                  </FormField>
-                  <FormField id={`${base}-avail`} label={t("partnerAnswer.availability")}>
+                    {bad ? (
+                      <span id={`${base}-price-hint`} className="pf-answer-bad">
+                        {t("partnerAnswer.reason.price")}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div role="cell" data-label={t("partnerAnswer.availability")}>
                     <Select
                       id={`${base}-avail`}
                       allowClear
                       disabled={off}
                       value={row.availability}
                       placeholder="—"
+                      aria-label={t("partnerAnswer.availability")}
                       onChange={(value: PriceRequestAnswerAvailability | undefined) => {
                         patch(line.id, { availability: value ?? null });
                       }}
@@ -218,47 +272,52 @@ export function AnswerOnBehalfForm({
                       }))}
                       style={{ width: "100%" }}
                     />
-                  </FormField>
-                  <FormField id={`${base}-days`} label={t("partnerAnswer.days")}>
+                  </div>
+                  <div role="cell" data-label={t("partnerAnswer.days")}>
                     <Input
                       id={`${base}-days`}
                       inputMode="numeric"
                       maxLength={4}
                       disabled={off}
                       value={row.days}
+                      aria-labelledby={col("days")}
                       onChange={(event) => {
                         patch(line.id, { days: event.target.value.replace(/\D/g, "") });
                       }}
                     />
-                  </FormField>
-                  <FormField id={`${base}-analogue`} label={t("partnerAnswer.analogue")}>
+                  </div>
+                  <div role="cell" data-label={t("partnerAnswer.analogue")}>
                     <Input
                       id={`${base}-analogue`}
                       maxLength={300}
                       disabled={off}
                       value={row.analogue}
+                      aria-labelledby={col("analogue")}
                       onChange={(event) => {
                         patch(line.id, { analogue: event.target.value });
                       }}
                     />
-                  </FormField>
+                  </div>
+                  <div role="cell" className="pf-answer-off">
+                    <Checkbox
+                      checked={off}
+                      aria-labelledby={col("off")}
+                      onChange={(event) => {
+                        patch(line.id, { noOffer: event.target.checked });
+                      }}
+                    >
+                      <span className="pf-answer-off-label">{t("partnerAnswer.noOffer")}</span>
+                    </Checkbox>
+                  </div>
                 </div>
-                <Checkbox
-                  checked={off}
-                  onChange={(event) => {
-                    patch(line.id, { noOffer: event.target.checked });
-                  }}
-                >
-                  {t("partnerAnswer.noOffer")}
-                </Checkbox>
-              </li>
-            );
-          })}
-        </ul>
+              );
+            })}
+          </div>
+        </div>
         <FormField id={ids.note} label={t("partnerAnswer.note")}>
           <Input.TextArea
             id={ids.note}
-            rows={2}
+            rows={1}
             maxLength={1000}
             value={note}
             lang={i18n.language}
@@ -268,15 +327,7 @@ export function AnswerOnBehalfForm({
           />
         </FormField>
         <SourceFields value={source} touched={touched} onChange={setSource} />
-        <ErrorNote message={error} />
-        <DisabledReason id={reasonId}>{touched ? reason : null}</DisabledReason>
-        <div className="pf-calc-panel-actions">
-          <Button type="primary" htmlType="submit" loading={save.isPending}>
-            {t("partnerAnswer.submit")}
-          </Button>
-          <Button onClick={onClose}>{t("partnerAnswer.cancel")}</Button>
-        </div>
       </form>
-    </section>
+    </Dialog>
   );
 }

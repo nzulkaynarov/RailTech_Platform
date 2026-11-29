@@ -39,31 +39,35 @@ describe("Расчёт · «Внести ответ партнёра» (ПАРТ
     fireEvent.click(
       await within(log).findByRole("button", { name: `Внести ответ партнёра «${PARTNER}»` }),
     );
-    const form = await screen.findByRole("region", { name: `Ответ партнёра · ${PARTNER}` });
+    const form = await screen.findByRole("dialog", { name: `Ответ партнёра · ${PARTNER}` });
     const save = within(form).getByRole("button", { name: "Сохранить ответ" });
+    // пока форма открыта, кнопки под запросом спрятаны
+    expect(
+      within(log).queryByRole("button", { name: /Внести ответ партнёра|Ответ получен: партнёр/ }),
+    ).not.toBeInTheDocument();
 
     // пустая форма не сохраняется, причина названа
     fireEvent.click(save);
-    expect(await within(form).findByText("Заполните хотя бы одну строку.")).toBeVisible();
+    expect(await within(form).findByText("Заполните хотя бы одну строку.")).toBeInTheDocument();
 
     fireEvent.change(within(form).getByRole("textbox", { name: "Цена за ед., строка 1" }), {
       target: { value: "12,50" },
     });
     // цена без валюты не уходит
     fireEvent.click(save);
-    expect(await within(form).findByText("Выберите валюту цен.")).toBeVisible();
+    expect(await within(form).findByText("Выберите валюту цен.")).toBeInTheDocument();
     await chooseOption(within(form).getByRole("combobox", { name: "Валюта" }), "USD");
     await chooseOption(within(form).getByRole("combobox", { name: "Наличие" }), "Под заказ");
     fireEvent.change(within(form).getByRole("textbox", { name: "Срок, дн." }), {
       target: { value: "14" },
     });
     fireEvent.change(within(form).getByRole("textbox", { name: "Аналог" }), {
-      target: { value: "Рельс Р65 аналог" },
+      target: { value: "Контактор КМ-40 аналог" },
     });
 
     // откуда пришёл ответ обязателен
     fireEvent.click(save);
-    expect(await within(form).findByText("Укажите, как пришло")).toBeVisible();
+    expect(await within(form).findByText("Укажите, как пришло")).toBeInTheDocument();
     await chooseOption(within(form).getByRole("combobox", { name: "Как пришло" }), "Звонок");
     fireEvent.change(within(form).getByRole("textbox", { name: "От кого" }), {
       target: { value: "Иванов И." },
@@ -78,7 +82,7 @@ describe("Расчёт · «Внести ответ партнёра» (ПАРТ
     expect(within(result).getByText(/12,50\s*USD/)).toBeVisible();
     expect(within(result).getByText(/14 дн\./)).toBeVisible();
     expect(within(result).getByText(/Под заказ/)).toBeVisible();
-    expect(within(result).getByText(/аналог: Рельс Р65 аналог/)).toBeVisible();
+    expect(within(result).getByText(/аналог: Контактор КМ-40 аналог/)).toBeVisible();
     expect(within(log).getByText(/Внёс Демо Снабженцев · Звонок · Иванов И\./)).toBeVisible();
     expect(
       within(log).queryByRole("button", { name: /Внести ответ партнёра/ }),
@@ -93,7 +97,7 @@ describe("Расчёт · «Внести ответ партнёра» (ПАРТ
           unit_price: "12.50",
           lead_days: 14,
           availability: "to_order",
-          analogue: "Рельс Р65 аналог",
+          analogue: "Контактор КМ-40 аналог",
         },
       ],
     });
@@ -108,7 +112,7 @@ describe("Расчёт · «Внести ответ партнёра» (ПАРТ
     fireEvent.click(
       await within(log).findByRole("button", { name: `Внести ответ партнёра «${PARTNER}»` }),
     );
-    const form = await screen.findByRole("region", { name: `Ответ партнёра · ${PARTNER}` });
+    const form = await screen.findByRole("dialog", { name: `Ответ партнёра · ${PARTNER}` });
     fireEvent.click(within(form).getByRole("checkbox", { name: "Нет предложения" }));
     expect(within(form).getByRole("textbox", { name: "Цена за ед., строка 1" })).toBeDisabled();
     await chooseOption(within(form).getByRole("combobox", { name: "Как пришло" }), "Бумага");
@@ -140,7 +144,7 @@ describe("Расчёт · «Внести ответ партнёра» (ПАРТ
     fireEvent.click(
       await within(log).findByRole("button", { name: `Внести ответ партнёра «${PARTNER}»` }),
     );
-    const form = await screen.findByRole("region", { name: `Ответ партнёра · ${PARTNER}` });
+    const form = await screen.findByRole("dialog", { name: `Ответ партнёра · ${PARTNER}` });
     fireEvent.click(
       within(form).getAllByRole("checkbox", { name: "Нет предложения" })[0] as HTMLElement,
     );
@@ -149,7 +153,7 @@ describe("Расчёт · «Внести ответ партнёра» (ПАРТ
       target: { value: "Отдел продаж" },
     });
     fireEvent.click(within(form).getByRole("button", { name: "Сохранить ответ" }));
-    expect(await within(form).findByText(/уже/i)).toBeVisible();
-    expect(form).toBeVisible();
+    expect(await within(form).findByText(/уже/i)).toBeInTheDocument();
+    expect(form).toBeInTheDocument();
   });
 });

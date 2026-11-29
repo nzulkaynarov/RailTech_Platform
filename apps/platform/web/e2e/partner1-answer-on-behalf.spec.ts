@@ -12,15 +12,42 @@ const PARTNER = "ООО «Вымышленная Сталь»";
 const STORE = "rt-pf-mock-stock-v1";
 const WIDTHS = [1512, 390] as const;
 const NAMES = [
-  "Рельс Р65",
-  "Накладка двухголовая",
-  "Болт путевой М22",
-  "Гайка М22",
-  "Шайба пружинная",
-  "Подкладка КБ65",
-  "Костыль путевой",
-  "Противоугон",
+  "Контактор КМ-40",
+  "Кабель ВВГ 3×2,5",
+  "Насос циркуляционный",
+  "Задвижка стальная DN50",
+  "Датчик давления",
+  "Реле промежуточное",
+  "Автомат защиты 25А",
+  "Клемма пружинная",
 ];
+
+/** Заполняет форму ответа: цена, срок, наличие у каждой строки, «нет предложения» у седьмой, откуда пришло. */
+async function fillAnswer(page: Page, form: Locator, noOffer = true): Promise<void> {
+  const rows = form.locator(".pf-answer-table > [role=rowgroup]").nth(1).getByRole("row");
+  await chooseOption(form.getByLabel("Валюта"), "USD");
+  for (let index = 0; index < NAMES.length; index += 1) {
+    const line = rows.nth(index);
+    if (noOffer && index === 6) {
+      await line.getByRole("checkbox", { name: "Нет предложения" }).check();
+      continue;
+    }
+    await line
+      .getByRole("textbox", { name: `Цена за ед., строка ${String(index + 1)}` })
+      .fill(`${String(10 + index)},50`);
+    await line.getByRole("textbox", { name: "Срок, дн." }).fill(String(7 + index));
+    if (index % 2 === 0)
+      await chooseOption(line.getByRole("combobox", { name: "Наличие" }), "В наличии");
+    if (index === 3)
+      await line.getByRole("textbox", { name: "Аналог" }).fill("Датчик давления 0–10 бар");
+  }
+  await chooseOption(form.getByLabel("Как пришло"), "Письмо");
+  await form.getByLabel("От кого").fill("Отдел продаж завода");
+  // окно открывается с начала: валюта и срок цены в кадре
+  await form.locator(".ant-modal-body").evaluate((node) => {
+    node.scrollTop = 0;
+  });
+}
 
 async function shot(page: Page, name: string): Promise<void> {
   const dir = process.env["E2E_SCREENSHOT_DIR"];
@@ -91,33 +118,16 @@ test.describe("ПАРТНЁР-ЗА-1: ответ партнёра вносит �
       await shot(page, "1-request-waiting");
 
       await journal.getByRole("button", { name: `Внести ответ партнёра «${PARTNER}»` }).click();
-      const form = page.getByRole("region", { name: `Ответ партнёра · ${PARTNER}` });
+      const form = page.getByRole("dialog", { name: `Ответ партнёра · ${PARTNER}` });
       await expect(form.getByRole("textbox", { name: "Цена за ед., строка 8" })).toBeVisible();
-
-      const lines = form.getByRole("list", { name: "Строки ответа" }).getByRole("listitem");
-      await chooseOption(form.getByLabel("Валюта"), "USD");
-      for (let index = 0; index < NAMES.length; index += 1) {
-        const line = lines.nth(index);
-        if (index === 6) {
-          await line.getByRole("checkbox", { name: "Нет предложения" }).check();
-          continue;
-        }
-        await line
-          .getByRole("textbox", { name: `Цена за ед., строка ${String(index + 1)}` })
-          .fill(`${String(10 + index)},50`);
-        await line.getByLabel("Срок, дн.").fill(String(7 + index));
-        if (index % 2 === 0) await chooseOption(line.getByLabel("Наличие"), "В наличии");
-        if (index === 3) await line.getByLabel("Аналог").fill("Гайка М22 класс 8");
-      }
-      await chooseOption(form.getByLabel("Как пришло"), "Письмо");
-      await form.getByLabel("От кого").fill("Отдел продаж завода");
+      // пока форма открыта, кнопки под запросом спрятаны
+      await expect(
+        journal.getByRole("button", { name: `Внести ответ партнёра «${PARTNER}»` }),
+      ).toBeHidden();
+      await fillAnswer(page, form);
       await expectNoViolations(page, `форма ответа ${String(width)}`);
-      // все 8 строк в одном кадре: окно задания прокручивается внутри, поэтому на снимок — высокая страница
-      const height = page.viewportSize()?.height ?? 982;
-      await page.setViewportSize({ width, height: 2300 });
-      await form.getByRole("heading", { level: 3 }).scrollIntoViewIfNeeded();
+      await waitForMotionEnd(page);
       await shot(page, "2-answer-form-filled");
-      await page.setViewportSize({ width, height });
 
       await form.getByRole("button", { name: "Сохранить ответ" }).click();
       const result = journal.getByRole("list", { name: "Ответ партнёра по строкам" });
@@ -152,6 +162,62 @@ test.describe("ПАРТНЁР-ЗА-1: ответ партнёра вносит �
       await expect(dialog).toBeHidden();
       await expectNoViolations(page, `цены партнёра ${String(width)}`);
       await tallShot(page, "6-partner-prices-confirmed", card);
+    });
+  }
+
+  for (const width of WIDTHS) {
+    test(`ответ партнёра с экрана заказа, ${String(width)} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 982 });
+      await loginAndWait(page, "supply@demo.example");
+      await spaGoto(page, "/erp/stock?view=orders");
+      await page.getByRole("link", { name: "Создать заказ" }).click();
+      const create = page.getByRole("main");
+      await chooseOrAddAddressee(page, PARTNER, "Партнёр");
+      await create.getByRole("button", { name: /^Строки/, expanded: false }).click();
+      const product = create.getByRole("combobox", { name: "Товар, строка 1" });
+      await product.click();
+      await product.pressSequentially("перевод");
+      await page.getByTitle(/Перевод стрелочный Р65 марки 1\/11/).click();
+      await create.getByRole("spinbutton", { name: "Количество, строка 1" }).fill("4");
+      await create.getByRole("button", { name: "Создать черновик" }).click();
+      const heading = page.getByRole("heading", { level: 1, name: /^Заказ партнёру / });
+      await expect(heading).toBeVisible();
+      const number = (await heading.innerText()).replace("Заказ партнёру ", "");
+      // в черновике восемь строк без цены, как после большой заявки
+      await page.evaluate(`(() => {
+        const names = ${JSON.stringify(NAMES)};
+        const state = JSON.parse(window.localStorage.getItem(${JSON.stringify(STORE)}) || "{}");
+        const order = state.orders.find((o) => o.number === ${JSON.stringify(number)});
+        const base = order.lines[0];
+        order.lines = names.map((name, index) => ({
+          ...base, id: 9500 + index, lineId: null, name, article: "A-" + (index + 1),
+          quantity: 10 * (index + 1), unit: "шт.", unitPrice: null,
+        }));
+        window.localStorage.setItem(${JSON.stringify(STORE)}, JSON.stringify(state));
+      })()`);
+      await page.reload();
+      await page.getByRole("button", { name: "Запросить цену" }).click();
+      await page
+        .getByRole("dialog", { name: /^Запросить цену/ })
+        .getByRole("button", { name: "Отправить запрос" })
+        .click();
+      await expect(page.getByText(/Запрос цены отправлен .* — ждём ответа\./)).toBeVisible();
+      const journal = page.getByRole("list", { name: "Запросы цены у партнёров" });
+      await journal.scrollIntoViewIfNeeded();
+      await shot(page, "7-order-request");
+
+      await journal.getByRole("button", { name: `Внести ответ партнёра «${PARTNER}»` }).click();
+      const form = page.getByRole("dialog", { name: `Ответ партнёра · ${PARTNER}` });
+      await fillAnswer(page, form, false);
+      await expectNoViolations(page, `форма ответа на экране заказа ${String(width)}`);
+      await waitForMotionEnd(page);
+      await shot(page, "8-order-answer-form");
+      await form.getByRole("button", { name: "Сохранить ответ" }).click();
+      await expect(journal.getByText("Ответ получен")).toBeVisible();
+      // цены легли в строки черновика: просьба внести их руками пропала
+      await expect(page.getByText(/Внесите в «Изменить»/)).toBeHidden();
+      await expectNoViolations(page, `заказ после ответа ${String(width)}`);
+      await shot(page, "9-order-answered");
     });
   }
 });

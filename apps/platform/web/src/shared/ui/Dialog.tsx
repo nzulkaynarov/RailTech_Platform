@@ -22,6 +22,7 @@ export function Dialog({
   danger = false,
   cancelLabel,
   footer,
+  width = DIALOG_WIDTH,
   onCancel,
   children,
 }: {
@@ -35,6 +36,8 @@ export function Dialog({
   danger?: boolean;
   cancelLabel?: string;
   footer?: ReactNode;
+  /** Шире стандартной — только для таблицы в окне (ответ партнёра по строкам); тело прокручивается, подвал на виду */
+  width?: number;
   onCancel: () => void;
   children?: ReactNode;
 }) {
@@ -62,7 +65,7 @@ export function Dialog({
     <Modal
       open={open}
       title={title}
-      width={DIALOG_WIDTH}
+      width={width}
       onCancel={onCancel}
       destroyOnHidden
       maskClosable={false}

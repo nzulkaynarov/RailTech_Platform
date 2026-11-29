@@ -484,6 +484,7 @@
     "title": "Partner reply · {{name}}",
     "open": "Enter partner reply",
     "openLabel": "Enter reply of partner “{{name}}”",
+    "item": "Requested item",
     "lines": "Reply lines",
     "currency": "Currency",
     "currencyPlaceholder": "Choose",

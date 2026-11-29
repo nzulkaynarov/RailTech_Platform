@@ -11,7 +11,6 @@ import {
 import { useFormat } from "../../../shared/lib/useFormat";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { ErrorNote, FormField, QueryState } from "../../../shared/ui/FormParts";
-import { Sheet } from "../../../shared/ui/Sheet";
 import { StatusTag } from "../../../shared/ui/StatusTag";
 import { useErrorText, useRefreshStock, useStateLabels } from "../stock/api";
 import { PriceRequestPartnerLinks } from "../stock/PartnerLinks";
@@ -121,16 +120,7 @@ function AnswerLines({ item }: { item: PriceRequest }) {
   );
 }
 
-export function Entry({
-  item,
-  canAnswer,
-  inline = false,
-}: {
-  item: PriceRequest;
-  canAnswer: boolean;
-  /** Форма ответа прямо в карточке (экран заказа: в его боковом окне нет вкладки под форму), а не в боковом окне */
-  inline?: boolean;
-}) {
+export function Entry({ item, canAnswer }: { item: PriceRequest; canAnswer: boolean }) {
   const { t } = useTranslation("stock");
   const { activity, qty, date } = useFormat();
   const [dialog, setDialog] = useState<"answer" | "received" | null>(null);
@@ -178,7 +168,7 @@ export function Entry({
           })}
         </p>
       ) : null}
-      {open ? (
+      {open && dialog === null ? (
         <div className="pf-calc-row">
           <Button
             size="small"
@@ -202,29 +192,12 @@ export function Entry({
         </div>
       ) : null}
       {dialog === "answer" ? (
-        inline ? (
-          <AnswerOnBehalfForm
-            request={item}
-            onClose={() => {
-              setDialog(null);
-            }}
-          />
-        ) : (
-          <Sheet
-            tab="task"
-            label={t("partnerAnswer.title", { name: item.supplier.name })}
-            onClose={() => {
-              setDialog(null);
-            }}
-          >
-            <AnswerOnBehalfForm
-              request={item}
-              onClose={() => {
-                setDialog(null);
-              }}
-            />
-          </Sheet>
-        )
+        <AnswerOnBehalfForm
+          request={item}
+          onClose={() => {
+            setDialog(null);
+          }}
+        />
       ) : null}
       {dialog === "received" ? (
         <AnswerReceivedDialog
@@ -282,7 +255,7 @@ export function OrderPriceRequests({ number, canAnswer }: { number: string; canA
             aria-label={t("priceRequest.logTitle")}
           >
             {data.items.map((item) => (
-              <Entry key={item.id} item={item} canAnswer={canAnswer} inline />
+              <Entry key={item.id} item={item} canAnswer={canAnswer} />
             ))}
           </ul>
         )}
