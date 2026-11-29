@@ -430,7 +430,7 @@ class ApprovalsFake(EdsFake):
             status, code = self.hand_over_error
             return httpx.Response(status, json={"detail": code})
         if isinstance(self.erp_quote, dict):
-            report = {
+            report: dict[str, Any] = {
                 "requested": [],
                 "sent_via": [],
                 "skipped": [],

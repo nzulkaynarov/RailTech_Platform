@@ -164,16 +164,17 @@ def test_rights_are_the_same_as_for_sending(world):
     [
         ({"how": "phone"}, "HOW_INVALID"),
         ({"to_name": "  "}, "RECIPIENT_NAME_REQUIRED"),
-        (
-            {"occurred_on": (timezone.localdate() + datetime.timedelta(days=1)).isoformat()},
-            "OCCURRED_ON_IN_FUTURE",
-        ),
+        ({"occurred_on": "TOMORROW"}, "OCCURRED_ON_IN_FUTURE"),
         ({"occurred_on": "вчера"}, "OCCURRED_ON_INVALID"),
         ({"file": SimpleUploadedFile("x.exe", b"MZ")}, "FILE_INVALID"),
     ],
 )
 def test_bad_fields_are_refused_before_anything_is_written(world, over, code):
     quote = _ready(world)
+    if (
+        over.get("occurred_on") == "TOMORROW"
+    ):  # дата считается в теле теста, не при сборе (core/tests/test_no_import_time_clock)
+        over = {"occurred_on": (timezone.localdate() + datetime.timedelta(days=1)).isoformat()}
     response = _post(_manager(world), quote, _body(**over))
     assert response.status_code == 400 and response.json()["detail"] == code, response.content
     quote.refresh_from_db()

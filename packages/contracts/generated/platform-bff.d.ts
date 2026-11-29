@@ -2471,6 +2471,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/eds/quotes/{id}/hand-over": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * EDS · «Передано клиенту»: КП отдали клиенту вне системы — лично, на бумаге, в мессенджере
+     * @description КЛИЕНТ-ЗА-1: ERP `POST /crm/quotes/{id}/hand-over/` по КП маршрута (multipart). Канал не нужен — ни почта, ни Telegram, ни кабинет: КП отправляется как обычно (заморозка, номер, срок, публичная ссылка), письмо и сообщение бота не создаются. Записываются способ, кому, дата и необязательный файл; в истории «Передано клиенту: …». Только КП «Готово к отправке» (иначе 409 `invalid_status`); гейты отправки остаются (цена ниже себестоимости, нет курса… — 409, `details.reason`); право отправки КП (раздел `crm.clients` full и право ERP; иначе 403); поля — 422 `VALIDATION_FAILED`, `details.fields`. Дальше работает «Клиент принял / отклонил». Ответ — обновлённая карточка КП.
+     */
+    post: operations["handOverQuoteToClient"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/eds/quotes/{id}/hand-over/file": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * EDS · Файл «Передано клиенту» (скан или фото)
+     * @description Файл потоком всегда как вложение: id файла BFF берёт из записи «передано» КП этого маршрута. Файла нет — 404.
+     */
+    get: operations["downloadQuoteHandOverFile"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/eds/memo-approvals": {
     parameters: {
       query?: never;
@@ -13723,6 +13763,10 @@ export interface components {
     };
     /** @description Отчёт об отправке одобренного КП клиенту (ERP `send_report`, D17G-2): по строке на канал в порядке Telegram, Кабинет, Почта. Есть, пока КП одобрено директором и ERP ответила */
     QuoteDelivery: {
+      /** @description КЛИЕНТ-ЗА-1: можно отметить «Передано клиенту» (КП «Готово к отправке» и у сотрудника есть право отправки). Не зависит от каналов: клиенту без почты, Telegram и кабинета это единственный путь */
+      can_hand_over: boolean;
+      /** @description Кому и как КП передали вне системы; `null` — не передавали */
+      handed_over: components["schemas"]["QuoteHandedOver"] | null;
       /**
        * @description `ready` — «Готово к отправке», клиенту ещё не ушло; `sent` — отправлено; `closed` — клиент ответил, отправлять нечего
        * @enum {string}
@@ -13731,6 +13775,37 @@ export interface components {
       lines: components["schemas"]["QuoteDeliveryLine"][];
       /** @description Гейт или сбой, остановивший автоотправку; `null` — не было */
       error: components["schemas"]["QuoteDeliveryReason"] | null;
+    };
+    /**
+     * @description Как передали: лично, на бумаге, в мессенджере, другим способом
+     * @enum {string}
+     */
+    QuoteHandOverHow: "in_person" | "paper" | "messenger" | "other";
+    /** @description КП передано клиенту вне системы (КЛИЕНТ-ЗА-1): способ, кому, когда, кто записал, файл (скан или фото) */
+    QuoteHandedOver: {
+      how: components["schemas"]["QuoteHandOverHow"];
+      to_name: string;
+      /** Format: date */
+      occurred_on: string | null;
+      note: string | null;
+      staff_name: string | null;
+      file_name: string | null;
+      /** @description Путь скачивания файла `/eds/quotes/{id}/hand-over/file`; `null` — файла нет */
+      file_url: string | null;
+    };
+    /** @description «Передано клиенту». `occurred_on` — не позже сегодняшнего дня, по умолчанию сегодня. Файл необязателен. */
+    QuoteHandOverIn: {
+      how: components["schemas"]["QuoteHandOverHow"];
+      /** @description Контакт клиента или имя */
+      to_name: string;
+      /** Format: date */
+      occurred_on?: string;
+      note?: string;
+      /**
+       * Format: binary
+       * @description Скан или фото (изображение, PDF, doc, docx, xls, xlsx, csv, txt) до 20 МБ
+       */
+      file?: string;
     };
     QuoteSendIn: {
       /**
@@ -25640,6 +25715,78 @@ export interface operations {
     };
   };
   downloadQuoteClientDecisionEvidence: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description UUID маршрута согласования EDS (`id` карточки КП, `approval_id` карточки документа) */
+        id: components["parameters"]["ApprovalIdPath"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Содержимое файла */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/octet-stream": string;
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  handOverQuoteToClient: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description UUID маршрута согласования EDS (`id` карточки КП, `approval_id` карточки документа) */
+        id: components["parameters"]["ApprovalIdPath"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["QuoteHandOverIn"];
+      };
+    };
+    responses: {
+      /** @description Записано, КП отправлено */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["QuoteApprovalCard"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description `CONFLICT` — КП не «Готово к отправке» или гейт отправки; `details.reason` */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      413: components["responses"]["ProjectPayloadTooLarge"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  downloadQuoteHandOverFile: {
     parameters: {
       query?: never;
       header?: never;
