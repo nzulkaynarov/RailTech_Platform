@@ -737,6 +737,9 @@ def publish_delivery_line_decision(line: Any, contact: Any, client_name: Optiona
     }
     if status == "disputed":
         payload["remark"] = (line.remark or "").strip()[:DELIVERY_LINE_REMARK_MAX]
+    elif status == "accepted" and line.resolution:
+        # Итог претензии, закрытой сотрудником: не «клиент принял» (потребитель различает по этому полю).
+        payload["resolution"] = line.resolution
 
     return publish_event(
         event_type,

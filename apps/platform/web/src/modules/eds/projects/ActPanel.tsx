@@ -10,13 +10,14 @@ import {
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { ActionToggle } from "../../../shared/ui/FormParts";
+import { OnBehalfNote } from "../../../shared/ui/OnBehalf";
 import { MoneyText } from "../../../shared/ui/MoneyText";
 import { fileUrl, projectRef } from "./api";
 import { useFailedText } from "./errors";
 import { ActAcceptedButton } from "./ClientRecord";
 import { FileLinks } from "./FileLinks";
 import { ReasonForm, ScanForm } from "./forms";
-import { actStateKey } from "./model";
+import { actAcceptedOnBehalf, actStateKey } from "./model";
 import { SigningButton } from "./SigningButton";
 import { useApplyCard } from "./useProjectMutations";
 
@@ -63,12 +64,18 @@ function ActBody({
   if (!act) return null;
 
   const may = (action: ProjectActActionsItem) => act.actions.includes(action);
+  const stateKey = actStateKey(act);
+  // «Принят» без скана: сам клиент в кабинете или сотрудник записал приёмку заметкой — тексты разные.
+  const staffNote = stateKey === "accepted" ? actAcceptedOnBehalf(card.journal) : null;
   return (
     <div className={`pf-dec-panel pf-dec--${variant}`}>
       <section className="pf-dec-brief" aria-label={t("act.number", { number: act.number })}>
         <p className="pf-dec-note" style={{ margin: 0 }}>
-          {t(`act.state.${actStateKey(act)}`)}
+          {t(staffNote ? "act.state.acceptedNote" : `act.state.${stateKey}`)}
         </p>
+        {staffNote ? (
+          <OnBehalfNote channel={staffNote.channel} person={staffNote.counterparty_person} />
+        ) : null}
         {act.rejection_reason && act.status === "returned" ? (
           <p className="pf-dec-note" style={{ margin: 0 }}>
             {t("act.returnedReason", { reason: act.rejection_reason })}

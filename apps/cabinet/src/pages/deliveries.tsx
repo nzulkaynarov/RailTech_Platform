@@ -141,8 +141,20 @@ export function DeliveriesPage() {
                             {t('pages.deliveries.tracking')}: <span className="font-mono">{line.tracking}</span>
                           </span>
                         ) : null}
-                        {line.status === 'accepted' && line.accepted_at ? (
+                        {line.status === 'accepted' && line.accepted_at && !line.resolution ? (
                           <span className="text-muted-foreground">{t('pages.deliveries.acceptedAt', { date: formatDateTime(line.accepted_at) })}</span>
+                        ) : null}
+                        {line.status === 'accepted' && line.resolution ? (
+                          <span className="flex flex-col gap-0.5 text-muted-foreground">
+                            {line.remark ? <span className="wrap-break-word">{t('pages.deliveries.remark', { remark: line.remark })}</span> : null}
+                            <span className="wrap-break-word">
+                              {t('pages.deliveries.settled', {
+                                resolution: t(`pages.deliveries.resolution.${line.resolution}`),
+                                date: line.accepted_at ? formatDateTime(line.accepted_at) : '',
+                              })}
+                            </span>
+                            {line.resolution_note ? <span className="wrap-break-word">{line.resolution_note}</span> : null}
+                          </span>
                         ) : null}
                         {line.status === 'disputed' ? (
                           <span className="flex flex-col gap-0.5 text-muted-foreground">

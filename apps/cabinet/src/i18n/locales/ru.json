@@ -809,7 +809,14 @@
       "disputeSentToast": "Замечание передано менеджеру",
       "acceptedAt": "Принято {{date}}",
       "disputedAt": "Замечание оставлено {{date}}",
-      "remark": "Замечание: {{remark}}"
+      "remark": "Замечание: {{remark}}",
+      "settled": "Претензия закрыта {{date}}: {{resolution}}",
+      "resolution": {
+        "accepted": "принято как есть",
+        "replaced": "товар заменён",
+        "returned": "возврат",
+        "price_reduced": "цена снижена"
+      }
     },
     "documents": {
       "title": "Документы",

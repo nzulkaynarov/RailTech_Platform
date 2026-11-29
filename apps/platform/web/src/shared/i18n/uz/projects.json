@@ -542,6 +542,7 @@
       "issued": "Dalolatnoma mijozda qabul qilinmoqda. U imzolagaç, skanni biriktiring.",
       "signed": "Dalolatnoma imzolangan, skan saqlangan.",
       "accepted": "Mijoz dalolatnomani kabinetda qabul qildi. Skan yöq.",
+      "acceptedNote": "Mijoz qabul qildi (qayd). Skan yöq.",
       "returned": "Mijoz dalolatnomani sabab bilan qaytardi. Töğrilab, qaytadan çiqaring.",
       "cancelled": "Dalolatnoma bekor qilingan."
     },

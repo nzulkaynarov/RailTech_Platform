@@ -793,7 +793,19 @@
       "disputeSentToast": "Remark sent to the manager",
       "acceptedAt": "Accepted {{date}}",
       "disputedAt": "Remark left {{date}}",
-      "remark": "Remark: {{remark}}"
+      "remark": "Remark: {{remark}}",
+      "settled": "Claim closed {{date}}: {{resolution}}",
+      "resolution": {
+
+        "accepted": "accepted as is",
+
+        "replaced": "goods replaced",
+
+        "returned": "returned",
+
+        "price_reduced": "price reduced"
+
+      }
     },
     "documents": {
       "title": "Documents",

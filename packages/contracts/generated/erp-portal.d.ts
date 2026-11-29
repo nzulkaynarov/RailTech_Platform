@@ -3505,6 +3505,11 @@ export interface components {
       | "delivered"
       | "accepted"
       | "disputed";
+    /**
+     * @description Итог претензии по строке (КЛИЕНТ-ЗА-2) — принято как есть, заменено, возврат, снижена цена
+     * @enum {string}
+     */
+    DeliveryResolution: "accepted" | "replaced" | "returned" | "price_reduced";
     /** @description Строка поставки = строка подтверждённого заказа клиента; `id` — её идентификатор для приёмки */
     DeliveryLine: {
       /** @description Позиция каталога строки (ЕД-4); `null` — строка без карточки */
@@ -3529,6 +3534,10 @@ export interface components {
       accepted_at?: string | null;
       /** @description Замечание клиента при `disputed` */
       remark?: string | null;
+      /** @description Итог претензии, которую закрыл сотрудник (строка при этом `accepted`); `null` — претензии не было или она открыта */
+      resolution?: components["schemas"]["DeliveryResolution"] | null;
+      /** @description Заметка сотрудника к итогу претензии; клиент видит её в кабинете */
+      resolution_note?: string | null;
     };
     /** @enum {string} */
     DocumentKind:

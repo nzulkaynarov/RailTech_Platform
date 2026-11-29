@@ -121,6 +121,15 @@ def test_claim_then_settlement_keeps_both_in_history(storekeeper, delivered):
     record = done.json()["delivery_lines"][0]["client_record"]
     assert record["claim"] == "Скол на корпусе" and record["resolution"] == "replaced" and record["settled_by_name"]
     assert code_of(delivered) == F.ACCEPTED, "претензия закрыта — поставка принята целиком"
+    # Итог претензии виден клиенту в портале и отличим в шине от приёмки самим клиентом.
+    from portal.serializers import DeliveryLineSerializer
+
+    shown = DeliveryLineSerializer(first).data
+    assert shown["resolution"] == "replaced" and shown["resolution_note"] == "Заменили на складе"
+    assert shown["remark"] == "Скол на корпусе" and shown["status"] == "accepted"
+    payloads = [e["data"]["payload"] for e in bus_support.published("delivery.line_accepted")]
+    assert [p.get("resolution") for p in payloads if p["line_no"] == 1] == ["replaced"]
+    assert all("resolution" not in p for p in payloads if p["line_no"] == 2)
     codes = set(ActivityLog.objects.filter(deal=delivered.deal).values_list("event_code", flat=True))
     assert {"delivery.line_disputed", "delivery.line_settled"} <= codes
 

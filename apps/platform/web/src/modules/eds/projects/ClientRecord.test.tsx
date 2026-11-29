@@ -108,5 +108,9 @@ describe("Проект: поставка и акт за клиента", () => {
     expect(
       await screen.findByText("Проект выполнен: акт принят, все счета оплачены."),
     ).toBeVisible();
+    // Клиент в кабинет не входил: на экране акта — «заметка» и источник, а не «в кабинете».
+    expect(await screen.findByText("Клиент принял акт (заметка). Скана нет.")).toBeVisible();
+    expect(screen.queryByText(/в кабинете/)).toBeNull();
+    expect(screen.getAllByText(/Каримов А\./).length).toBeGreaterThan(0);
   });
 });
