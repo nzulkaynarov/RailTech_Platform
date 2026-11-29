@@ -2,6 +2,7 @@
 
 from django.db import transaction
 from django.http import HttpResponse
+from django.utils import timezone
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from parties.models import Company
@@ -21,6 +22,8 @@ from catalog.desk.serializers import (
     DeskItemRow,
     DeskMergeIn,
     DeskOffer,
+    DeskOfferConfirmIn,
+    DeskOfferConfirmOut,
     DeskOfferCreateIn,
     DeskOfferHistoryRow,
     DeskOfferIn,
@@ -409,6 +412,7 @@ class SupplierDeskViewSet(DeskViewSet):
         "partial_update": "supply.manage",
         "create_offer": "supply.manage",
         "partial_update_offer": "supply.manage",
+        "confirm_offers": "supply.manage",
     }
     lookup_value_regex = r"\d+"
     queryset = Company.objects.none()
@@ -514,6 +518,37 @@ class SupplierDeskViewSet(DeskViewSet):
         return Response(
             items.offer_row(offer, show_price=can_view_supplier_prices(request.user)), status=status.HTTP_201_CREATED
         )
+
+    @extend_schema(
+        operation_id="catalog_suppliers_offers_confirm",
+        summary="Confirm supplier prices on the partner's behalf",
+        description=(
+            "Needs `supply.manage` и право на цены поставщиков (403 `SUPPLIER_PRICES_REQUIRED`). Без `offer_ids` — все цены "
+            "поставщика; цена с истёкшим сроком пропускается (`expired`). Канал, от кого и когда — в истории цены."
+        ),
+        request=DeskOfferConfirmIn,
+        responses={200: DeskOfferConfirmOut, 400: REFUSED, 403: FORBIDDEN, 404: NOT_FOUND},
+        tags=["Catalog"],
+    )
+    @action(detail=True, methods=["post"], url_path="offers/confirm", url_name="offers-confirm")
+    def confirm_offers(self, request, pk=None):
+        company = self._supplier(pk)
+        body = DeskOfferConfirmIn(data=request.data)
+        body.is_valid(raise_exception=True)
+        data = body.validated_data
+        if data["occurred_on"] > timezone.localdate() or not data["from_name"].strip():
+            return refuse(items.ItemError("VALIDATION_ERROR", "occurred_on"))
+        source = {
+            "channel": data["channel"],
+            "from": data["from_name"].strip(),
+            "date": data["occurred_on"].isoformat(),
+        }
+        try:
+            with transaction.atomic():
+                result = suppliers.confirm_offers_on_behalf(company, data.get("offer_ids"), request.user, source)
+        except items.ItemError as error:
+            return refuse(error)
+        return Response(result)
 
     @extend_schema(
         operation_id="catalog_suppliers_offer_history",

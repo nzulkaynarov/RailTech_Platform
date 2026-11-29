@@ -301,7 +301,17 @@
         "Yangi hisob-kitoblar yangilangan muddat va kvotadan foydalanadi.",
         "Mijoz narxi qayta hisoblanmaydi."
       ]
-    }
+    },
+    "pick": "Tanlaş: {{name}}",
+    "pickAll": "Barça narxlarni tanlaş",
+    "confirmAll": "Dolzarbligini tasdiqlaş",
+    "confirmPicked": "Tanlanganlarni tasdiqlaş ({{n}})",
+    "confirmTitle": "Narxlar dolzarbligini tasdiqlaş",
+    "confirmScopeAll": "Hamkorning barça narxlari",
+    "confirmScopePicked": "Tanlangan narxlar: {{n}}",
+    "confirmSubmit": "Tasdiqlaş",
+    "confirmed": "Tasdiqlangan narxlar: {{n}}",
+    "confirmedExpired": "Tasdiqlangan narxlar: {{n}}, muddati ötgan: {{expired}}"
   },
   "suppliers": {
     "expired": "Tugagan: {{count}}",

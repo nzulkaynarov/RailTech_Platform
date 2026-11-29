@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Быстрые сторожа перед push: то, на чём CI краснеет чаще всего, но проверяется за секунды–минуты и только по
+# изменённым файлам ветки (оформление, типы, литералы цвета, копия справки, узбекский алфавит, трейлеры коммитов,
+# совместимость контракта). Не заменяет затронутые тесты задачи и не гоняет полные наборы — их гоняет CI.
+# Запуск из корня worktree:  scripts/quick-guards.sh        (база — origin/main)
+#                             BASE=origin/x scripts/quick-guards.sh
+# Каждое замечание — строка «BLOCKER: …»; код выхода 1, если есть хоть одно.
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel)"
+BASE="${BASE:-origin/main}"
+git fetch -q origin "${BASE#origin/}" 2>/dev/null || true
+base=$(git merge-base HEAD "$BASE")
+changed=$(git diff --name-only "$base"...HEAD; git diff --name-only; git diff --name-only --cached)
+changed=$(printf '%s\n' "$changed" | sort -u | while read -r f; do [ -n "$f" ] && [ -e "$f" ] && echo "$f"; done)
+blockers=0
+say() { echo "BLOCKER: $*"; blockers=$((blockers + 1)); }
+has() { printf '%s\n' "$changed" | grep -qE "$1"; }
+pick() { printf '%s\n' "$changed" | grep -E "$1" || true; }
+step() { echo "· $*"; }
+
+behind=$(git rev-list --count HEAD.."$BASE")
+[ "$behind" -gt 0 ] && echo "note: ветка отстаёт от $BASE на $behind коммитов — влейте его перед push"
+
+# Трейлер каждого своего коммита.
+for c in $(git rev-list --no-merges "$base"..HEAD); do
+  git log -1 --format=%B "$c" | grep -q '^Co-Authored-By: ' || say "коммит $(git log -1 --format=%h "$c") без трейлера Co-Authored-By"
+done
+
+# Файлы, которые нельзя трогать.
+has '(^|/)\.env($|\.)' && pick '(^|/)\.env' | grep -v example >/dev/null && say ".env в изменениях"
+has 'openapi-breaking-exceptions\.yaml' && say "openapi-breaking-exceptions.yaml не редактируется"
+
+# Platform web: prettier и eslint по изменённым файлам, типы (с e2e), литералы цвета, копия справки.
+web=$(pick '^apps/platform/web/.*\.(ts|tsx|js|mjs|css|json|md)$' | sed 's#^apps/platform/web/##')
+if [ -n "$web" ] || has '^docs/kb/'; then
+  if [ ! -d apps/platform/web/node_modules ]; then
+    say "apps/platform/web без зависимостей: make -C apps/platform install"
+  else
+    if [ -n "$web" ]; then
+      step "prettier и eslint (Platform web, изменённые файлы)"
+      (cd apps/platform/web && npx --no-install prettier --check $web >/dev/null 2>&1) || say "prettier: make -C apps/platform lint, затем prettier --write по файлам"
+      lintable=$(printf '%s\n' $web | grep -E '\.(ts|tsx|js|mjs)$' || true)
+      [ -n "$lintable" ] && { (cd apps/platform/web && npx --no-install eslint --quiet $lintable >/dev/null 2>&1) || say "eslint: cd apps/platform/web && npx eslint <файлы>"; }
+      if printf '%s\n' $web | grep -qE '\.(ts|tsx)$'; then
+        step "типы (tsc -b, включая e2e)"
+        (cd apps/platform/web && pnpm -s typecheck >/dev/null 2>&1) || say "типы: cd apps/platform/web && pnpm typecheck"
+      fi
+      if printf '%s\n' $web | grep -qE '\.css$'; then
+        step "литералы цвета в CSS"
+        (cd apps/platform/web && npx --no-install vitest run src/shared/ui/colorLiterals.test.ts >/dev/null 2>&1) || say "литералы цвета: замените на переменные --rt-* (vitest run src/shared/ui/colorLiterals.test.ts)"
+      fi
+    fi
+    if has '^docs/kb/|^apps/platform/web/src/generated/help-articles/'; then
+      step "копия справки совпадает с docs/kb/help"
+      (cd apps/platform/web && npx --no-install vitest run src/features/help/articles.test.ts >/dev/null 2>&1) || say "справка: make -C apps/platform kb-sync и закоммитить копию"
+    fi
+  fi
+fi
+
+# Тексты: узбекский — латиница нового алфавита, без запрещённых слов.
+if has 'i18n/(ru|uz|en)/|apps/cabinet/src/i18n/'; then
+  step "сторож текстов (узбекский алфавит)"
+  python3 scripts/tests/test_copy_guard_platform.py >/dev/null 2>&1 || say "тексты: python3 scripts/tests/test_copy_guard_platform.py"
+fi
+
+# Python: ERP — black/isort/flake8 его make-целью; остальные — ruff по изменённым файлам.
+if has '^apps/erp/backend/.*\.py$'; then
+  step "оформление ERP (black, isort, flake8)"
+  make -s -C apps/erp lint-backend >/dev/null 2>&1 || say "ERP: make -C apps/erp format, затем make -C apps/erp lint-backend"
+fi
+for app in crm/backend eds platform/bff; do
+  py=$(pick "^apps/$app/.*\.py$")
+  [ -z "$py" ] && continue
+  step "ruff (apps/$app)"
+  uvx -q ruff check $py >/dev/null 2>&1 || say "ruff check в apps/$app"
+  uvx -q ruff format --check $py >/dev/null 2>&1 || say "ruff format в apps/$app"
+done
+
+# Контракт: совместимость с точкой ответвления (не с самой базой: отставшая ветка иначе «удаляет» чужие добавления).
+if has '^packages/contracts/openapi/'; then
+  step "совместимость контракта с точкой ответвления от $BASE"
+  CONTRACTS_BASE_REF="$base" make -s -C packages/contracts openapi-compat >/dev/null 2>&1 \
+    || say "контракт несовместим с $BASE: поднимите минорную версию на одну выше main и выполните make contracts"
+fi
+
+if [ "$blockers" -eq 0 ]; then echo "quick-guards: OK"; else echo "quick-guards: $blockers BLOCKER"; fi
+[ "$blockers" -eq 0 ]

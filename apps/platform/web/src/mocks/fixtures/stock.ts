@@ -196,7 +196,21 @@ export interface MockPriceRequest {
   answeredAt: string | null;
   answeredBy: string | null;
   answerNote: string | null;
-  lines: { lineId: number; name: string; article: string; quantity: number; unit: string }[];
+  /** ПАРТНЁР-ЗА-1: валюта цен ответа и откуда пришёл ответ, который внёс сотрудник */
+  answerCurrency?: string | null;
+  answerSource?: { channel: string; from: string; occurredOn: string; by: string } | null;
+  lines: {
+    lineId: number;
+    name: string;
+    article: string;
+    quantity: number;
+    unit: string;
+    answerPrice?: string | null;
+    answerLeadDays?: number | null;
+    answerAvailability?: "in_stock" | "to_order" | "out" | null;
+    answerAnalogue?: string | null;
+    answerNoOffer?: boolean;
+  }[];
 }
 
 export interface MockMovement {

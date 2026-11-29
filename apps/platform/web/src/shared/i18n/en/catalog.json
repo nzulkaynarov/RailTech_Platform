@@ -301,7 +301,17 @@
         "New costings use the updated lead time and quota.",
         "The client price is not recalculated."
       ]
-    }
+    },
+    "pick": "Select: {{name}}",
+    "pickAll": "Select all prices",
+    "confirmAll": "Confirm prices are current",
+    "confirmPicked": "Confirm selected ({{n}})",
+    "confirmTitle": "Confirm prices are current",
+    "confirmScopeAll": "All partner prices",
+    "confirmScopePicked": "Prices selected: {{n}}",
+    "confirmSubmit": "Confirm",
+    "confirmed": "Prices confirmed: {{n}}",
+    "confirmedExpired": "Prices confirmed: {{n}}, expired: {{expired}}"
   },
   "suppliers": {
     "expired": "Expired: {{count}}",

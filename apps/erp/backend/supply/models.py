@@ -274,6 +274,21 @@ class PriceRequestStatus(models.TextChoices):
     FAILED = "failed", _("Не отправлен")
 
 
+class AnswerChannel(models.TextChoices):
+    """Как ответ партнёра дошёл до сотрудника, когда его внёс сотрудник («за партнёра»)."""
+
+    EMAIL = "email", _("Письмо")
+    PHONE = "phone", _("Звонок")
+    MESSENGER = "messenger", _("Мессенджер")
+    PAPER = "paper", _("Бумага")
+
+
+class LineAvailability(models.TextChoices):
+    IN_STOCK = "in_stock", _("В наличии")
+    TO_ORDER = "to_order", _("Под заказ")
+    OUT = "out", _("Нет в наличии")
+
+
 class PriceRequest(models.Model):
     """Запрос цены у поставщика из расчёта или из черновика заказа (СЦ-10): письмо и журнал — кто, когда, кому, по каким
     строкам. Ответ поставщика из кабинета вписывает цены в строки черновика заказа; иначе вносится вручную."""
@@ -310,6 +325,14 @@ class PriceRequest(models.Model):
     answer_currency = models.ForeignKey(
         "core.Currency", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
+    # ПАРТНЁР-ЗА-1: ответ внёс сотрудник за партнёра. `answered_by` остаётся пустым, как у ответа из кабинета (там он —
+    # отметка «ответ получен» без цен); кто внёс и откуда пришёл ответ — здесь.
+    answered_on_behalf_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    answer_source = models.CharField(max_length=10, choices=AnswerChannel.choices, blank=True, default="")
+    answer_source_from = models.CharField(max_length=200, blank=True, default="")
+    answer_source_date = models.DateField(null=True, blank=True)
 
     class Meta:
         verbose_name = _("Запрос цены поставщику")
@@ -340,6 +363,9 @@ class PriceRequestLine(models.Model):
     answer_price = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
     # ДК-5: срок поставки по строке в днях — партнёр называет его в ответе по личной ссылке.
     answer_lead_days = models.PositiveIntegerField(null=True, blank=True, verbose_name=_("Срок поставки, дней"))
+    answer_availability = models.CharField(max_length=10, choices=LineAvailability.choices, blank=True, default="")
+    answer_analogue = models.CharField(max_length=300, blank=True, default="")
+    answer_no_offer = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["request_id", "id"]

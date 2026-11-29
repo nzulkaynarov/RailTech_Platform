@@ -7803,6 +7803,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/erp/price-requests/{request_id}/answer-on-behalf": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Расчёт · Внести ответ партнёра на запрос цены
+     * @description ПАРТНЁР-ЗА-1. ERP `POST /stock/price-requests/{id}/answer-on-behalf/`: партнёр ответил письмом, по телефону, в мессенджере или на бумаге — сотрудник вносит ответ за него. Последствия те же, что у ответа из кабинета: цены и сроки в строках, предложение поставщика («ответ на запрос»), цены черновика заказа. Цена на аналог остаётся в строке и предложение запрошенного товара не меняет. В записи — канал, от кого и когда; автор ответа партнёра не подменяется. Цены вносит сотрудник с полем `supplier_prices` (иначе 403). Раздел `erp.stock` — полный.
+     */
+    post: operations["answerPriceRequestOnBehalf"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/erp/price-requests/{request_id}/partner-links": {
     parameters: {
       query?: never;
@@ -7945,6 +7965,26 @@ export interface paths {
      * @description ERP `POST /stock/orders/{id}/send/`: письмо поставщику (почта ERP) и запись в журнале заказа. Нет адреса — 409 `details.reason = supplier_email_required` (можно указать `to_email`); письмо не ушло — 409 `details.reason = email_failed`, статус не меняется. Недопустимый переход — 409 `transition_not_allowed`. Нет цены у строки или ожидаемой даты — 409 `details.reason = order_incomplete`, `details.missing_prices` (строк без цены), `details.missing_date`; статус не меняется (СЦ-10). Раздел `erp.stock` — полный.
      */
     post: operations["sendSupplierOrder"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/stock/orders/{order_number}/price-requests": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Склад · Запросы цены из заказа партнёру
+     * @description ERP `GET /stock/price-requests/?supplier_order_id=`: запросы цены, отправленные из этого заказа, в том числе без сделки (заказ на пополнение склада или по нескольким сделкам) — их нет в журнале расчёта. Ответ партнёра вносится тем же `answerPriceRequest` / `answerPriceRequestOnBehalf`. Раздел `erp.stock` — чтение.
+     */
+    get: operations["listOrderPriceRequests"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -9337,6 +9377,26 @@ export interface paths {
      * @description ERP `POST catalog/suppliers/{id}/offers/` — право `supply.manage` и поле `supplier_prices` (иначе 403). Товар, цена, валюта, Incoterms, MOQ, сроки поставки, действует с/до, источник. Одна цена на пару «поставщик — товар»: вторая — 409 (`OFFER_EXISTS`), её правят. Раздел `erp.stock` — полный.
      */
     post: operations["createSupplierOffer"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/catalog/suppliers/{id}/offers/confirm": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Расчёт · Поставщик: подтвердить актуальность цен за партнёра
+     * @description ПАРТНЁР-ЗА-1. ERP `POST catalog/suppliers/{id}/offers/confirm/` — право `supply.manage` и поле `supplier_prices` (иначе 403). Выбранные цены или все цены поставщика: свежесть считается так же, как после подтверждения в кабинете; цена с истёкшим сроком пропускается (`expired`). Канал, от кого и когда — в истории цены. Раздел `erp.stock` — полный.
+     */
+    post: operations["confirmSupplierOffers"];
     delete?: never;
     options?: never;
     head?: never;
@@ -18982,12 +19042,40 @@ export interface components {
         request: components["schemas"]["StockRequestRef"];
       }[];
     };
+    /**
+     * @description Наличие по строке ответа: в наличии, под заказ, нет в наличии
+     * @enum {string}
+     */
+    PriceRequestAnswerAvailability: "in_stock" | "to_order" | "out";
+    /**
+     * @description Как ответ дошёл до сотрудника: письмо, звонок, мессенджер, бумага
+     * @enum {string}
+     */
+    PriceRequestAnswerChannel: "email" | "phone" | "messenger" | "paper";
     PriceRequestLine: {
+      /** @description Строка запроса — по ней вносится ответ */
+      id: string;
       line_id: string | null;
       name: string;
       article: string;
       quantity: number;
       unit: string;
+      /** @description Цена за единицу из ответа; без поля `supplier_prices` — null */
+      answer_price: string | null;
+      answer_lead_days: number | null;
+      answer_availability: components["schemas"]["PriceRequestAnswerAvailability"] | null;
+      /** @description Аналог, который предложил партнёр; цена на аналог не меняет цену запрошенного товара */
+      answer_analogue: string | null;
+      /** @description Партнёр ответил «нет предложения» по строке */
+      answer_no_offer: boolean;
+    };
+    /** @description Ответ внёс сотрудник за партнёра: как пришёл ответ, от кого, когда и кто записал */
+    PriceRequestAnswerSource: {
+      channel: components["schemas"]["PriceRequestAnswerChannel"];
+      from_name: string;
+      /** Format: date */
+      occurred_on: string | null;
+      recorded_by: components["schemas"]["PersonRef"] | null;
     };
     /** @description Запрос цены у поставщика из расчёта или из черновика заказа — журнал письма */
     PriceRequest: {
@@ -19015,6 +19103,10 @@ export interface components {
       /** @description Сотрудник со ссылкой на справочник (СУЩ-3) */
       answered_by: components["schemas"]["PersonRef"] | null;
       answer_note: string | null;
+      /** @description Валюта цен ответа (код) */
+      answer_currency: string | null;
+      /** @description Ответ внёс сотрудник за партнёра — откуда он пришёл; у ответа из кабинета — null */
+      answer_source: components["schemas"]["PriceRequestAnswerSource"] | null;
       lines: components["schemas"]["PriceRequestLine"][];
     };
     PriceRequestList: {
@@ -19066,6 +19158,49 @@ export interface components {
     PriceRequestAnswerIn: {
       /** @description Что ответил поставщик (цена и срок вносятся в строку расчёта) */
       note?: string;
+    };
+    PriceRequestAnswerLineIn: {
+      id: string;
+      unit_price?: string | null;
+      lead_days?: number | null;
+      availability?: components["schemas"]["PriceRequestAnswerAvailability"] | null;
+      analogue?: string | null;
+      /**
+       * @description Нет предложения: цены у строки быть не может
+       * @default false
+       */
+      no_offer: boolean;
+    };
+    PriceRequestAnswerOnBehalfIn: {
+      lines: components["schemas"]["PriceRequestAnswerLineIn"][];
+      note?: string | null;
+      /** @description Нужна, если у какой-то строки есть цена */
+      currency?: string | null;
+      /**
+       * Format: date
+       * @description Цена действует до
+       */
+      valid_until?: string | null;
+      channel: components["schemas"]["PriceRequestAnswerChannel"];
+      from_name: string;
+      /**
+       * Format: date
+       * @description Когда пришёл ответ; не в будущем
+       */
+      occurred_on: string;
+    };
+    SupplierOffersConfirmIn: {
+      /** @description Выбранные цены; без списка — все цены поставщика */
+      offer_ids?: string[] | null;
+      channel: components["schemas"]["PriceRequestAnswerChannel"];
+      from_name: string;
+      /** Format: date */
+      occurred_on: string;
+    };
+    SupplierOffersConfirmResult: {
+      confirmed: number;
+      /** @description Пропущено: срок цены истёк, нужен новый прайс */
+      expired: number;
     };
     /**
      * @description Статус лида для Платформы (CRM-02): Новый, В диалоге, Просит КП, Без ответа, Клиент, Отказ; подпись — у экрана
@@ -35501,6 +35636,41 @@ export interface operations {
       503: components["responses"]["BackendUnavailable"];
     };
   };
+  answerPriceRequestOnBehalf: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        request_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PriceRequestAnswerOnBehalfIn"];
+      };
+    };
+    responses: {
+      /** @description Ответ внесён */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PriceRequest"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["StockConflict"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
   getPriceRequestPartnerLinks: {
     parameters: {
       query?: never;
@@ -35773,6 +35943,33 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["StockConflict"];
       422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  listOrderPriceRequests: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Номер заказа поставщику `ЗП-ГГГГ-NNN` */
+        order_number: components["parameters"]["StockOrderNumberPath"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Запросы цены из заказа */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PriceRequestList"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
       503: components["responses"]["BackendUnavailable"];
     };
   };
@@ -38430,6 +38627,41 @@ export interface operations {
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
       409: components["responses"]["CatalogConflict"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  confirmSupplierOffers: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Id поставщика */
+        id: components["schemas"]["CompanyItemRef"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SupplierOffersConfirmIn"];
+      };
+    };
+    responses: {
+      /** @description Подтверждено */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SupplierOffersConfirmResult"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
       422: components["responses"]["ValidationFailed"];
       503: components["responses"]["BackendUnavailable"];
     };
