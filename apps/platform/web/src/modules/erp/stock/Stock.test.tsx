@@ -571,7 +571,7 @@ describe("Склад · заказы партнёрам", () => {
     });
     fireEvent.click(submit);
     expect(await screen.findByText("Заказ подтверждён")).toBeVisible();
-    expect(screen.getByText("Передан вручную")).toBeVisible();
+    expect(screen.getByText("Передан вручную · по телефону")).toBeVisible();
     expect(screen.queryByText(/не отправлено/)).not.toBeInTheDocument();
   });
 

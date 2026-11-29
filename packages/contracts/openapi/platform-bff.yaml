@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.130.0
+  version: 0.131.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
@@ -31118,7 +31118,7 @@ components:
     SupplierOrderDetail:
       type: object
       additionalProperties: false
-      required: [number, status, supplier, expected_date, overdue, days_overdue, currency, lines_count, quantity, received_quantity, receipt_state, total, requests, created_at, created_by, actions, path, note, partner_note, send_missing, price_request, sent_at, sent_to, mail, handed_manually, confirmed_at, received_at, cancelled_at, cancel_reason, lines, receipts, log, rights]
+      required: [number, status, supplier, expected_date, overdue, days_overdue, currency, lines_count, quantity, received_quantity, receipt_state, total, requests, created_at, created_by, actions, path, note, partner_note, send_missing, price_request, sent_at, sent_to, mail, handed_manually, handed_note, confirmed_at, received_at, cancelled_at, cancel_reason, lines, receipts, log, rights]
       description: Карточка заказа поставщику
       properties:
         number: {type: string, examples: [ЗП-2026-031], description: 'Номер заказа поставщику ЗП-ГГГГ-NNN'}
@@ -31171,6 +31171,7 @@ components:
             - {$ref: '#/components/schemas/SupplierOrderMail'}
             - {type: 'null'}
         handed_manually: {type: boolean, description: 'ЗАКАЗ-2: письмо не ушло, партнёру заказ передали вручную; карточка пишет «Передан вручную» вместо сбоя почты'}
+        handed_note: {type: [string, 'null'], maxLength: 300, description: 'ЗАКАЗ-2: заметка к «передан вручную» («по телефону»); карточка показывает её рядом'}
         confirmed_at: {type: [string, 'null'], format: date-time}
         received_at: {type: [string, 'null'], format: date-time}
         cancelled_at: {type: [string, 'null'], format: date-time}

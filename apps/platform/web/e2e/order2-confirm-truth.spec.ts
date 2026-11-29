@@ -64,9 +64,14 @@ for (const width of [1512, 390] as const) {
     await submit.click();
     await expect(page.getByText("Заказ подтверждён")).toBeVisible();
     // на 390 «Сведения» свёрнуты в панель — строка «Письмо партнёру» видна на широком экране
-    if (width === 1512) await expect(page.getByText("Передан вручную")).toBeVisible();
+    if (width === 1512) await expect(page.getByText("Передан вручную · по телефону")).toBeVisible();
     await expect(page.getByText(/не отправлено/)).toHaveCount(0);
     await settledScreenshot(page, "card-handed-manually");
+    if (width === 1512) {
+      await page.getByRole("tab", { name: "История" }).click();
+      await expect(page.getByText(/передан вручную: по телефону/)).toBeVisible();
+      await page.getByRole("tab", { name: "Сведения" }).click();
+    }
     await expectNoViolations(page, `карточка, передан вручную, ${String(width)}`);
   });
 

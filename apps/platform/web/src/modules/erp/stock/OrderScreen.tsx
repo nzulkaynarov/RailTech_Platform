@@ -415,11 +415,15 @@ function Content({ order }: { order: SupplierOrderDetail }) {
                 // 0.10 (FR-12): итог письма приходит от почтового сервиса — «отправлено» только после него.
                 {
                   label: t("order.mail.label"),
-                  value: order.handed_manually
-                    ? t("order.mail.manual")
-                    : order.mail
-                      ? mailText(order.mail)
-                      : null,
+                  value: order.handed_manually ? (
+                    <span className="pf-stock-multiline">
+                      {order.handed_note
+                        ? `${t("order.mail.manual")} · ${order.handed_note}`
+                        : t("order.mail.manual")}
+                    </span>
+                  ) : order.mail ? (
+                    mailText(order.mail)
+                  ) : null,
                 },
                 {
                   label: t("order.confirmed"),

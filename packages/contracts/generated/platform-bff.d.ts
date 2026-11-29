@@ -18422,6 +18422,8 @@ export interface components {
       mail: components["schemas"]["SupplierOrderMail"] | null;
       /** @description ЗАКАЗ-2: письмо не ушло, партнёру заказ передали вручную; карточка пишет «Передан вручную» вместо сбоя почты */
       handed_manually: boolean;
+      /** @description ЗАКАЗ-2: заметка к «передан вручную» («по телефону»); карточка показывает её рядом */
+      handed_note: string | null;
       /** Format: date-time */
       confirmed_at: string | null;
       /** Format: date-time */

@@ -583,6 +583,7 @@ function presentOrder(state: MockStock, order: MockOrder, user: Me): SupplierOrd
     sent_to: order.sentTo,
     mail: order.sentAt ? (order.mail ?? { state: "sent", reason: null }) : null,
     handed_manually: order.handedManually === true,
+    handed_note: order.handedNote ?? null,
     confirmed_at: order.confirmedAt,
     received_at: order.receivedAt,
     cancelled_at: order.cancelledAt,
@@ -1397,6 +1398,7 @@ export const erpStockHandlers = [
     order.confirmedAt = new Date().toISOString();
     order.handedManually = manual;
     const note = body.delivery_note?.trim();
+    order.handedNote = manual && note ? note : null;
     log(
       order,
       held.user,

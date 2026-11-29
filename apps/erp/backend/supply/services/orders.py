@@ -712,6 +712,7 @@ def confirm_order(
     if manual and delivery != "manual":
         raise StockError("DELIVERY_REQUIRED", 409)
     order.handed_manually = manual
+    order.handed_note = delivery_note.strip()[:300] if manual else ""
     order.status = OrderStatus.CONFIRMED
     order.confirmed_at = timezone.now()
     order.confirmed_by = user if getattr(user, "pk", None) else None
@@ -723,6 +724,7 @@ def confirm_order(
             "confirmed_by",
             "expected_date",
             "handed_manually",
+            "handed_note",
             "overdue_notified_at",
             "updated_at",
         ]
@@ -990,6 +992,7 @@ def present_order(order: SupplierOrder, user, *, detail: bool = False) -> dict:
             "sent_to": order.sent_to or None,
             "mail": mail,
             "handed_manually": order.handed_manually,
+            "handed_note": order.handed_note or None,
             "confirmed_at": order.confirmed_at.isoformat() if order.confirmed_at else None,
             "received_at": order.received_at.isoformat() if order.received_at else None,
             "cancelled_at": order.cancelled_at.isoformat() if order.cancelled_at else None,

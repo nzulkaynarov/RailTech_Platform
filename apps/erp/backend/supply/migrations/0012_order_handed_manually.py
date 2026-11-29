@@ -15,4 +15,9 @@ class Migration(migrations.Migration):
             name='handed_manually',
             field=models.BooleanField(default=False),
         ),
+        migrations.AddField(
+            model_name='supplierorder',
+            name='handed_note',
+            field=models.CharField(blank=True, default='', max_length=300),
+        ),
     ]

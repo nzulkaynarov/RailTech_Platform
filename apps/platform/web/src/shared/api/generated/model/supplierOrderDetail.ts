@@ -80,6 +80,12 @@ export interface SupplierOrderDetail {
   mail: SupplierOrderMail | null;
   /** ЗАКАЗ-2: письмо не ушло, партнёру заказ передали вручную; карточка пишет «Передан вручную» вместо сбоя почты */
   handed_manually: boolean;
+  /**
+   * ЗАКАЗ-2: заметка к «передан вручную» («по телефону»); карточка показывает её рядом
+   * @maxLength 300
+   * @nullable
+   */
+  handed_note: string | null;
   /** @nullable */
   confirmed_at: string | null;
   /** @nullable */

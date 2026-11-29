@@ -291,6 +291,7 @@ class SupplierOrderDetail(SupplierOrderRow):
     mail: SupplierOrderMail | None
     # ЗАКАЗ-2: письмо не ушло, заказ передали вручную — карточка пишет «Передан вручную»
     handed_manually: bool = False
+    handed_note: str | None = None
     confirmed_at: dt.datetime | None
     received_at: dt.datetime | None
     cancelled_at: dt.datetime | None
@@ -912,6 +913,7 @@ def to_order(raw: Mapping[str, Any], prices: bool) -> SupplierOrderDetail:
         sent_to=raw.get("sent_to"),
         mail=_order_mail(raw.get("mail")),
         handed_manually=bool(raw.get("handed_manually")),
+        handed_note=raw.get("handed_note") or None,
         confirmed_at=raw.get("confirmed_at"),
         received_at=raw.get("received_at"),
         cancelled_at=raw.get("cancelled_at"),

@@ -135,6 +135,7 @@ export interface MockOrder {
   cancelReason: string | null;
   /** ЗАКАЗ-2: письмо не ушло, партнёру передали вручную. */
   handedManually?: boolean;
+  handedNote?: string | null;
   lines: MockOrderLine[];
   log: MockOrderLog[];
 }

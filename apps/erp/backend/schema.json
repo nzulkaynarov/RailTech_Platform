@@ -56494,6 +56494,11 @@
                         "type": "boolean",
                         "description": "ЗАКАЗ-2: письмо не ушло, партнёр получил заказ иначе — подтверждено как «передан вручную»"
                     },
+                    "handed_note": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "ЗАКАЗ-2: заметка к «передан вручную» («по телефону»)"
+                    },
                     "confirmed_at": {
                         "type": "string",
                         "format": "date-time",
@@ -56547,6 +56552,7 @@
                     "days_overdue",
                     "expected_date",
                     "handed_manually",
+                    "handed_note",
                     "id",
                     "lines",
                     "lines_count",

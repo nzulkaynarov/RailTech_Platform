@@ -914,6 +914,7 @@ def test_confirming_an_order_whose_mail_did_not_go_needs_how_the_partner_got_it(
     done = _act(world, order["id"], "confirm", {"delivery": "manual", "delivery_note": "  по телефону  "})
     body = done.json()
     assert done.status_code == 200 and body["status"] == "confirmed" and body["handed_manually"] is True
+    assert body["handed_note"] == "по телефону"
     assert body["log"][-1]["kind"] == "confirmed" and body["log"][-1]["detail"].endswith("передан вручную: по телефону")
 
 
@@ -923,4 +924,5 @@ def test_confirming_an_order_whose_mail_went_asks_nothing_and_is_not_marked_manu
     _mail_result(order["id"], "sent")
     done = _act(world, order["id"], "confirm", {"delivery": "manual"})
     assert done.status_code == 200 and done.json()["handed_manually"] is False, "письмо ушло — «вручную» не ставится"
+    assert done.json()["handed_note"] is None
     assert "вручную" not in done.json()["log"][-1]["detail"]
