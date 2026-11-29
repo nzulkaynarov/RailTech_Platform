@@ -143,7 +143,9 @@ def test_repeat_confirmation_changes_nothing(partner_world):
     assert post(w["client_a"], f"orders/{order.pk}/confirm", {"expected_date": in_days(10)}).status_code == 200
     order.refresh_from_db()
     first_confirmed_at = order.confirmed_at
-    assert post(w["client_a"], f"orders/{order.pk}/confirm", {"expected_date": in_days(10)}).status_code == 409
+    # ПАРТНЁР-ЗА-2: повтор с той же датой — не ошибка и не вторая запись; другая дата по подтверждённому — 409
+    assert post(w["client_a"], f"orders/{order.pk}/confirm", {"expected_date": in_days(10)}).status_code == 200
+    assert post(w["client_a"], f"orders/{order.pk}/confirm", {"expected_date": in_days(20)}).status_code == 409
     order.refresh_from_db()
     assert order.confirmed_at == first_confirmed_at
     assert SupplierOrderLog.objects.filter(order=order, kind=OrderLogKind.CONFIRMED).count() == 1

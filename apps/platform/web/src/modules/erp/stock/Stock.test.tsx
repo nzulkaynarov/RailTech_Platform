@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { patchOrderMock } from "../../../mocks/erpStock";
 import { renderAt, setupCalcTests, signIn } from "../../../test/calcKit";
-import { fillDate, pickCompany, searchCompany } from "../../../test/fields";
+import { chooseOption, fillDate, pickCompany, searchCompany } from "../../../test/fields";
 import { panelEl } from "../../../test/panel";
 import { server } from "../../../test/server";
 import { listSettled } from "../../../test/settled";
@@ -428,8 +428,16 @@ describe("Склад · заказы партнёрам", () => {
     fireEvent.click(screen.getByRole("button", { name: "Партнёр подтвердил" }));
     const confirm = await screen.findByRole("dialog");
     const submit = within(confirm).getByRole("button", { name: "Подтвердить" });
-    // Ожидаемая дата заказа (без неё он не ушёл бы, СЦ-10) подставлена — партнёр подтвердил её или новую.
-    expect(submit).toBeEnabled();
+    // Ожидаемая дата заказа (без неё он не ушёл бы, СЦ-10) подставлена — партнёр подтвердил её или новую;
+    // не хватает только «как партнёр подтвердил» (ПАРТНЁР-ЗА-2).
+    expect(submit).toBeDisabled();
+    await chooseOption(within(confirm).getByLabelText(/Как партнёр/), "телефон");
+    fireEvent.change(within(confirm).getByRole("textbox", { name: "Кто у партнёра" }), {
+      target: { value: "Иванов И." },
+    });
+    await waitFor(() => {
+      expect(submit).toBeEnabled();
+    });
     // Б-2: без даты «Подтвердить» неактивна и говорит почему
     fillDate(within(confirm).getByLabelText("Подтверждённая дата поставки"), "");
     await waitFor(() => {
@@ -557,12 +565,19 @@ describe("Склад · заказы партнёрам", () => {
     fireEvent.click(screen.getByRole("button", { name: "Партнёр подтвердил" }));
     const confirm = await screen.findByRole("dialog");
     const submit = within(confirm).getByRole("button", { name: "Подтвердить" });
-    expect(within(confirm).getByText("Как партнёр получил заказ")).toBeInTheDocument();
+    expect(within(confirm).getByText("Как партнёр получил и подтвердил заказ")).toBeInTheDocument();
     // «по почте» не предлагается; без выбора «Подтвердить» неактивна и говорит почему
     expect(within(confirm).queryByText(/по почте/i)).not.toBeInTheDocument();
     expect(submit).toBeDisabled();
-    expect(submit).toHaveAccessibleDescription("Укажите, как партнёр получил заказ.");
-    fireEvent.click(within(confirm).getByRole("checkbox", { name: "Передан вручную" }));
+    expect(submit).toHaveAccessibleDescription("Укажите, как, кто у партнёра и когда.");
+    // ПАРТНЁР-ЗА-2: канал и человек у партнёра — он же «передан вручную»
+    await chooseOption(
+      within(confirm).getByLabelText("Как партнёр получил и подтвердил заказ"),
+      "телефон",
+    );
+    fireEvent.change(within(confirm).getByRole("textbox", { name: "Кто у партнёра" }), {
+      target: { value: "Иванов И." },
+    });
     await waitFor(() => {
       expect(submit).toBeEnabled();
     });
@@ -575,15 +590,75 @@ describe("Склад · заказы партнёрам", () => {
     expect(screen.queryByText(/не отправлено/)).not.toBeInTheDocument();
   });
 
-  it("ЗАКАЗ-2: письмо ушло — подтверждение без выбора «как получил»", async () => {
+  it("ПАРТНЁР-ЗА-2: партнёр с Кабинетом — «Партнёр подтвердил» и «Партнёр отгрузил» записывает сотрудник, карточка показывает источник и автора", async () => {
+    patchOrderMock(ORDER, {
+      status: "sent",
+      sentAt: "2026-11-20T09:00:00+05:00",
+      cabinetPartner: true,
+    });
+    signIn("supply@demo.example");
+    renderAt(ORDER_PATH);
+    await screen.findByRole("heading", { level: 1, name: `Заказ партнёру ${ORDER}` });
+    expect(screen.queryByRole("button", { name: "Партнёр отгрузил" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Партнёр подтвердил" }));
+    const confirm = await screen.findByRole("dialog");
+    expect(within(confirm).queryByText("Как партнёр получил и подтвердил заказ")).toBeNull();
+    const submit = within(confirm).getByRole("button", { name: "Подтвердить" });
+    expect(submit).toBeDisabled();
+    await chooseOption(within(confirm).getByLabelText("Как партнёр подтвердил"), "почта");
+    fireEvent.change(within(confirm).getByRole("textbox", { name: "Кто у партнёра" }), {
+      target: { value: "Иванов И." },
+    });
+    fireEvent.change(within(confirm).getByRole("textbox", { name: /Комментарий/ }), {
+      target: { value: "обещал к пятнице" },
+    });
+    await waitFor(() => {
+      expect(submit).toBeEnabled();
+    });
+    fireEvent.click(submit);
+    expect(await screen.findByText("Заказ подтверждён")).toBeVisible();
+    expect(screen.getByText(/Почта · сообщил Иванов И\. · записал/)).toBeVisible();
+    expect(screen.getByText(/Комментарий: обещал к пятнице/)).toBeVisible();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Партнёр отгрузил" }));
+    const ship = await screen.findByRole("dialog");
+    const record = within(ship).getByRole("button", { name: "Записать" });
+    expect(record).toBeDisabled();
+    fireEvent.change(within(ship).getByRole("textbox", { name: "Накладная" }), {
+      target: { value: "ТН-77" },
+    });
+    fillDate(within(ship).getByLabelText("Дата отгрузки"), "2099-01-05");
+    await chooseOption(within(ship).getByLabelText("Как партнёр сообщил"), "мессенджер");
+    fireEvent.change(within(ship).getByRole("textbox", { name: "Кто у партнёра" }), {
+      target: { value: "Сидоров С." },
+    });
+    fireEvent.change(within(ship).getByRole("textbox", { name: /Комментарий/ }), {
+      target: { value: "ждёт машину" },
+    });
+    await waitFor(() => {
+      expect(record).toBeEnabled();
+    });
+    fireEvent.click(record);
+    expect(await screen.findByText("Отгрузка записана")).toBeVisible();
+    // дата отгрузки и дата сообщения — разные, в карточке видны обе
+    expect(
+      await screen.findByText(
+        /ТН-77 · 05\.01\.2099 · Мессенджер · сообщил Сидоров С\., \d{2}\.\d{2}\.\d{4} · записал/,
+      ),
+    ).toBeVisible();
+    expect(screen.getByText(/Комментарий: ждёт машину/)).toBeVisible();
+  });
+
+  it("ЗАКАЗ-2: письмо ушло — подтверждение без «передан вручную», только «как подтвердил»", async () => {
     patchOrderMock(ORDER, { status: "sent", sentAt: "2026-11-20T09:00:00+05:00" });
     signIn("supply@demo.example");
     renderAt(ORDER_PATH);
     await screen.findByRole("heading", { level: 1, name: `Заказ партнёру ${ORDER}` });
     fireEvent.click(screen.getByRole("button", { name: "Партнёр подтвердил" }));
     const confirm = await screen.findByRole("dialog");
-    expect(within(confirm).queryByText("Как партнёр получил заказ")).not.toBeInTheDocument();
-    expect(within(confirm).getByRole("button", { name: "Подтвердить" })).toBeEnabled();
+    expect(within(confirm).queryByText("Как партнёр получил и подтвердил заказ")).toBeNull();
+    expect(within(confirm).queryByRole("textbox", { name: "Заметка" })).toBeNull();
+    expect(within(confirm).getByText("Как партнёр подтвердил")).toBeInTheDocument();
   });
 
   it("ЗАКАЗ-2: отмена требует причину, причина видна в плашке и журнале", async () => {

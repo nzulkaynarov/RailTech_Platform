@@ -13,9 +13,11 @@ import type { SupplierOrderDetailReceiptState } from "./supplierOrderDetailRecei
 import type { SupplierOrderLine } from "./supplierOrderLine";
 import type { SupplierOrderLogEntry } from "./supplierOrderLogEntry";
 import type { SupplierOrderMail } from "./supplierOrderMail";
+import type { SupplierOrderPartnerSource } from "./supplierOrderPartnerSource";
 import type { SupplierOrderPriceRequestState } from "./supplierOrderPriceRequestState";
 import type { SupplierOrderReceipt } from "./supplierOrderReceipt";
 import type { SupplierOrderSendMissing } from "./supplierOrderSendMissing";
+import type { SupplierOrderShipment } from "./supplierOrderShipment";
 import type { SupplierOrderStatus } from "./supplierOrderStatus";
 
 /**
@@ -88,6 +90,27 @@ export interface SupplierOrderDetail {
   handed_note: string | null;
   /** @nullable */
   confirmed_at: string | null;
+  /** ПАРТНЁР-ЗА-2: как партнёр подтвердил; `cabinet` — сам в Кабинете */
+  confirm_source: SupplierOrderPartnerSource | null;
+  /** ПАРТНЁР-ЗА-2: сотрудник, записавший подтверждение; из Кабинета — null */
+  confirmed_by: PersonRef | null;
+  /**
+   * Кто у партнёра подтвердил; из Кабинета — null
+   * @nullable
+   */
+  confirm_person?: string | null;
+  /**
+   * Когда партнёр подтвердил (дата события; `confirmed_at` — время записи)
+   * @nullable
+   */
+  confirm_occurred_on?: string | null;
+  /**
+   * Внутренний комментарий сотрудника; партнёру не отдаётся
+   * @nullable
+   */
+  confirm_comment?: string | null;
+  /** ПАРТНЁР-ЗА-2: отгрузки партнёра — из Кабинета или записанные сотрудником */
+  shipments: SupplierOrderShipment[];
   /** @nullable */
   received_at: string | null;
   /** @nullable */

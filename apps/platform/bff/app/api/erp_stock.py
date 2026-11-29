@@ -52,6 +52,7 @@ from app.schemas_erp_stock import (
     SupplierOrderPriceRequestIn,
     SupplierOrderReceiptIn,
     SupplierOrderSendIn,
+    SupplierOrderShipIn,
     prices_visible,
     to_balances,
     to_order,
@@ -86,9 +87,10 @@ _CONFLICTS = {
     "TRANSITION_NOT_ALLOWED": "Заказ уже в другом статусе: обновите экран.",
     "ORDER_NOT_DRAFT": "Состав, поставщика и комментарий партнёру можно менять только в черновике.",
     "ORDER_CLOSED": "Заказ закрыт: изменить его нельзя.",
-    "ORDER_NOT_CONFIRMED": "Принять товар можно по подтверждённому заказу.",
+    "ORDER_NOT_CONFIRMED": "Это возможно только по подтверждённому заказу.",
     "ORDER_HAS_RECEIPTS": "По заказу уже есть приёмка: отменить его нельзя.",
     "DELIVERY_REQUIRED": "Письмо не ушло: укажите, как партнёр получил заказ.",
+    "SHIPMENT_NOTICE_DUPLICATE": "Эта накладная уже записана.",
     "CANCEL_REASON_REQUIRED": "Укажите причину отмены.",
     "EXPECTED_DATE_REQUIRED": "Укажите ожидаемую дату поставки.",
     "SUPPLIER_EMAIL_REQUIRED": "У поставщика нет почты: укажите адрес для письма.",
@@ -619,7 +621,28 @@ async def confirm_order(
     if body is not None and body.delivery:
         payload["delivery"] = body.delivery
         payload["delivery_note"] = body.delivery_note or ""
+    if body is not None and body.source:
+        payload["source"] = body.source
+        payload["person"] = body.person or ""
+        if body.occurred_on is not None:
+            payload["occurred_on"] = body.occurred_on.isoformat()
+        if body.comment:
+            payload["comment"] = body.comment
     return await _transition(authed, order_number, "confirm", payload)
+
+
+@router.post(
+    "/stock/orders/{order_number}/ship",
+    response_model=SupplierOrderDetail,
+    operation_id="shipSupplierOrder",
+)
+async def ship_order(
+    authed: Actor, order_number: OrderNumber, body: SupplierOrderShipIn
+) -> SupplierOrderDetail:
+    """«Партнёр отгрузил»: сотрудник записывает отгрузку за партнёра (ПАРТНЁР-ЗА-2)."""
+    return await _transition(
+        authed, order_number, "ship", body.model_dump(mode="json", exclude_none=True)
+    )
 
 
 @router.post(

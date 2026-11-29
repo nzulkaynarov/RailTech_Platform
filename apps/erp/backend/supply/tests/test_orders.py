@@ -411,7 +411,14 @@ def test_only_allowed_transitions_and_the_expected_date_gate(world):
     assert no_date.status_code == 409 and no_date.json() == {"detail": "EXPECTED_DATE_REQUIRED"}
     confirmed = _act(world, order_id, "confirm", {"expected_date": _tomorrow()})
     assert confirmed.status_code == 200 and confirmed.json()["status"] == "confirmed"
-    assert _act(world, order_id, "confirm", {"expected_date": _tomorrow()}).status_code == 409
+    # ПАРТНЁР-ЗА-2: повтор с той же датой ничего не меняет, другая дата по подтверждённому — 409
+    assert _act(world, order_id, "confirm", {"expected_date": _tomorrow()}).status_code == 200
+    assert (
+        _act(
+            world, order_id, "confirm", {"expected_date": (timezone.localdate() + timedelta(days=5)).isoformat()}
+        ).status_code
+        == 409
+    )
     cancelled = _act(world, order_id, "cancel", {"reason": "Поставщик не успевает"})
     assert cancelled.status_code == 200 and cancelled.json()["cancel_reason"] == "Поставщик не успевает"
     for action in ("send", "confirm"):

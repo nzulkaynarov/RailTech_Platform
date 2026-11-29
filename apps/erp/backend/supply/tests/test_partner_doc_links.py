@@ -348,14 +348,9 @@ def test_a_price_row_from_another_request_is_refused(world):
 # ── Подтверждение заказа: только партнёр сам, права не шире контакта ─────────────────────────────────────────────────
 
 
-def test_order_is_confirmed_only_when_the_partner_confirms_it_himself(world):
+def test_order_is_confirmed_by_the_partner_through_the_link(world):
     contact = _partner(world)
     order = _sent_order(world)
-    staff = _act(world, order.pk, "confirm", {"expected_date": _tomorrow()})
-    assert staff.status_code == 409 and staff.json()["detail"] == "PARTNER_CONFIRMS_IN_CABINET"
-    order.refresh_from_db()
-    assert order.status == OrderStatus.SENT, "сотрудник за партнёра не подтверждает"
-
     _link, raw = _mint("supplier_order", order, contact)
     client = _verified(raw)
     response = client.post(f"{BASE}/act", {"token": raw, "action": "confirm"}, format="json")
