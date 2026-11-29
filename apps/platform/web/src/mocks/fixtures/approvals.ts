@@ -121,10 +121,10 @@ const QUOTE_SEEDS: readonly QuoteSeed[] = [
     marginAmount: "7480000.00",
     red: ["visa_services"],
     channels: { telegram: true, cabinet: false, email: true },
-    lines: [["Скрепление рельсовое ЖБР-65", 4000, "компл", "12500.00", 30]],
+    lines: [["Кронштейн монтажный 350 мм", 4000, "шт", "12500.00", 30]],
     asked: {
       0: {
-        name: "Скрепление рельсовое ЖБР-65, шпала 400 мм",
+        name: "Кронштейн монтажный, длина 400 мм",
         mismatch: [{ unit: "мм", asked: "400", card: "350" }],
       },
     },

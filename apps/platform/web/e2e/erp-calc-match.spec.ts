@@ -7,7 +7,7 @@ import { loginAndWait, settledScreenshot, spaGoto } from "./support/app";
 // предупреждение остаётся у выбранной строки, слова клиента возвращаются; снимки 1440 и 390, axe без нарушений.
 const NUMBER = "ЗВ-2026-097";
 const ASKED = "Насос центробежный 5 кВт";
-const NOTE = "Не совпадает кВт: клиент 5, каталог 7.5";
+const NOTE = "Не совпадает кВт: клиент 5, каталог 7,5";
 
 for (const [width, height] of [
   [1440, 900],

@@ -15,18 +15,40 @@ _UNITS = {
     "W": "Вт", "Гц": "Гц", "Hz": "Гц", "мкФ": "мкФ", "А": "А", "A": "А", "В": "В", "V": "В", "м": "м", "m": "м",
     "т": "т", "л": "л",
 }  # fmt: skip
+# Защита от полиномиального отката: клиентский текст — недоверенный ввод. Все повторы ограничены, пробел — не более трёх
+# подряд, соседних неоднозначных повторов нет, текст перед разбором режется до _MAX_TEXT.
+_MAX_TEXT = 500
+_SP = r"[ \t\u00a0]{0,3}"
+_NUM = r"\d{1,9}(?:[.,]\d{1,9})?"
 _NUMBER_UNIT = re.compile(
-    r"(?<![\w.,])(\d+(?:[.,]\d+)?)\s*("
+    r"(?<![\w.,])("
+    + _NUM
+    + r")"
+    + _SP
+    + "("
     + "|".join(sorted(map(re.escape, _UNITS), key=len, reverse=True))
     + r")(?![^\W\d_²³\d])(?![²³\d])"
 )
 # Сечение: «2,5 мм²», «2,5 мм2», «3х2,5 мм²» (число жил отбрасываем — сечение это последнее число). Отдельная единица, не «мм».
 _SECTION = re.compile(
-    r"(?<![\w.,])(?:\d+\s*[xх×]\s*)*(\d+(?:[.,]\d+)?)\s*(?:мм|mm)\s*(?:²|2|\^2)(?![\w])",
+    r"(?<![\w.,])(?:\d{1,3}"
+    + _SP
+    + r"[xх×]"
+    + _SP
+    + r"){0,3}("
+    + _NUM
+    + r")"
+    + _SP
+    + r"(?:мм|mm)"
+    + _SP
+    + r"(?:²|2|\^2)(?![\w])",
     re.IGNORECASE,
 )
 # Условный проход: «DN100», «DN 100», «Ду 100», «Ду100».
-_DIAMETER = re.compile(r"(?<![^\W\d_])(?:DN|Ду)\s*[:=]?\s*(\d+)(?!\d)", re.IGNORECASE)
+_DIAMETER = re.compile(
+    r"(?<![^\W\d_])(?:DN|Ду)" + _SP + r"(?:[:=]" + _SP + r")?(\d{1,6})(?!\d)",
+    re.IGNORECASE,
+)
 
 
 def key_numbers(text: str) -> dict[str, set[Decimal]]:
@@ -40,7 +62,7 @@ def key_numbers(text: str) -> dict[str, set[Decimal]]:
             return
         found.setdefault(unit, set()).add(value)
 
-    text = text or ""
+    text = (text or "")[:_MAX_TEXT]
     for raw, unit in _NUMBER_UNIT.findall(text):
         add(_UNITS[unit], raw)
     for raw in _SECTION.findall(text):

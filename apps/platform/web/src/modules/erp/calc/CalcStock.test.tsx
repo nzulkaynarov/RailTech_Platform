@@ -367,7 +367,7 @@ describe("Расчёт · похожая позиция каталога (СЦ-1
   it("числа с единицами не совпали: предупреждение до выбора и после, выбор не блокируется, слова клиента возвращаются", async () => {
     await openCalc("supply@demo.example");
     const row = await addLine("Насос центробежный 5 кВт");
-    const note = "Не совпадает кВт: клиент 5, каталог 7.5";
+    const note = "Не совпадает кВт: клиент 5, каталог 7,5";
 
     expect(within(row).getByText(note)).toBeVisible();
     fireEvent.click(
