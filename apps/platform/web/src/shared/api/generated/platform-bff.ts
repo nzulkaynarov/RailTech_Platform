@@ -441,6 +441,7 @@ import type {
   PriceImportUpload,
   PriceRequest,
   PriceRequestAnswerIn,
+  PriceRequestAnswerOnBehalfIn,
   PriceRequestIn,
   PriceRequestList,
   PriceRequestPreview,
@@ -575,6 +576,8 @@ import type {
   SupplierOfferCreate,
   SupplierOfferHistory,
   SupplierOfferUpdate,
+  SupplierOffersConfirmIn,
+  SupplierOffersConfirmResult,
   SupplierOrderCancelIn,
   SupplierOrderConfirmIn,
   SupplierOrderCreate,
@@ -55064,6 +55067,142 @@ export const useAnswerPriceRequest = <
   return useMutation(getAnswerPriceRequestMutationOptions(options), queryClient);
 };
 
+export const getAnswerPriceRequestOnBehalfUrl = (requestId: string) => {
+  return `/api/v1/erp/price-requests/${requestId}/answer-on-behalf`;
+};
+
+/**
+ * ПАРТНЁР-ЗА-1. ERP `POST /stock/price-requests/{id}/answer-on-behalf/`: партнёр ответил письмом, по телефону, в мессенджере или на бумаге — сотрудник вносит ответ за него. Последствия те же, что у ответа из кабинета: цены и сроки в строках, предложение поставщика («ответ на запрос»), цены черновика заказа. Цена на аналог остаётся в строке и предложение запрошенного товара не меняет. В записи — канал, от кого и когда; автор ответа партнёра не подменяется. Цены вносит сотрудник с полем `supplier_prices` (иначе 403). Раздел `erp.stock` — полный.
+ * @summary Расчёт · Внести ответ партнёра на запрос цены
+ */
+export const answerPriceRequestOnBehalf = async (
+  requestId: string,
+  priceRequestAnswerOnBehalfIn: PriceRequestAnswerOnBehalfIn,
+  options?: Parameters<typeof http>[1],
+): Promise<PriceRequest> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<PriceRequest>(getAnswerPriceRequestOnBehalfUrl(requestId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(priceRequestAnswerOnBehalfIn),
+  });
+};
+
+export const getAnswerPriceRequestOnBehalfMutationKey = () =>
+  ["answerPriceRequestOnBehalf"] as const;
+
+export const getAnswerPriceRequestOnBehalfMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | StockConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof answerPriceRequestOnBehalf>>,
+    TError,
+    AnswerPriceRequestOnBehalfMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof answerPriceRequestOnBehalf>>,
+  TError,
+  AnswerPriceRequestOnBehalfMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAnswerPriceRequestOnBehalfMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof answerPriceRequestOnBehalf>>,
+    AnswerPriceRequestOnBehalfMutationVariables
+  > = (props) => {
+    const { requestId, data } = props ?? {};
+
+    return answerPriceRequestOnBehalf(requestId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AnswerPriceRequestOnBehalfMutationResult = NonNullable<
+  Awaited<ReturnType<typeof answerPriceRequestOnBehalf>>
+>;
+export type AnswerPriceRequestOnBehalfMutationBody = PriceRequestAnswerOnBehalfIn;
+export type AnswerPriceRequestOnBehalfMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | StockConflictResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type AnswerPriceRequestOnBehalfMutationVariables = {
+  requestId: string;
+  data: PriceRequestAnswerOnBehalfIn;
+};
+
+/**
+ * @summary Расчёт · Внести ответ партнёра на запрос цены
+ */
+export const useAnswerPriceRequestOnBehalf = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | StockConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof answerPriceRequestOnBehalf>>,
+      TError,
+      AnswerPriceRequestOnBehalfMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof answerPriceRequestOnBehalf>>,
+  TError,
+  AnswerPriceRequestOnBehalfMutationVariables,
+  TContext
+> => {
+  return useMutation(getAnswerPriceRequestOnBehalfMutationOptions(options), queryClient);
+};
+
 export const getGetPriceRequestPartnerLinksUrl = (requestId: string) => {
   return `/api/v1/erp/price-requests/${requestId}/partner-links`;
 };
@@ -56249,6 +56388,155 @@ export const useSendSupplierOrder = <
 > => {
   return useMutation(getSendSupplierOrderMutationOptions(options), queryClient);
 };
+
+export const getListOrderPriceRequestsUrl = (orderNumber: string) => {
+  return `/api/v1/erp/stock/orders/${orderNumber}/price-requests`;
+};
+
+/**
+ * ERP `GET /stock/price-requests/?supplier_order_id=`: запросы цены, отправленные из этого заказа, в том числе без сделки (заказ на пополнение склада или по нескольким сделкам) — их нет в журнале расчёта. Ответ партнёра вносится тем же `answerPriceRequest` / `answerPriceRequestOnBehalf`. Раздел `erp.stock` — чтение.
+ * @summary Склад · Запросы цены из заказа партнёру
+ */
+export const listOrderPriceRequests = async (
+  orderNumber: string,
+  options?: Parameters<typeof http>[1],
+): Promise<PriceRequestList> => {
+  return http<PriceRequestList>(getListOrderPriceRequestsUrl(orderNumber), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListOrderPriceRequestsQueryKey = (orderNumber: string) => {
+  return [`/api/v1/erp/stock/orders/${orderNumber}/price-requests`] as const;
+};
+
+export const getListOrderPriceRequestsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listOrderPriceRequests>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  orderNumber: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listOrderPriceRequests>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListOrderPriceRequestsQueryKey(orderNumber);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listOrderPriceRequests>>> = ({ signal }) =>
+    listOrderPriceRequests(orderNumber, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: orderNumber !== null && orderNumber !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof listOrderPriceRequests>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type ListOrderPriceRequestsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listOrderPriceRequests>>
+>;
+export type ListOrderPriceRequestsQueryError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+>;
+
+export function useListOrderPriceRequests<
+  TData = Awaited<ReturnType<typeof listOrderPriceRequests>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  orderNumber: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listOrderPriceRequests>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listOrderPriceRequests>>,
+          TError,
+          Awaited<ReturnType<typeof listOrderPriceRequests>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListOrderPriceRequests<
+  TData = Awaited<ReturnType<typeof listOrderPriceRequests>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  orderNumber: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listOrderPriceRequests>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listOrderPriceRequests>>,
+          TError,
+          Awaited<ReturnType<typeof listOrderPriceRequests>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListOrderPriceRequests<
+  TData = Awaited<ReturnType<typeof listOrderPriceRequests>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  orderNumber: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listOrderPriceRequests>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Склад · Запросы цены из заказа партнёру
+ */
+
+export function useListOrderPriceRequests<
+  TData = Awaited<ReturnType<typeof listOrderPriceRequests>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  orderNumber: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listOrderPriceRequests>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListOrderPriceRequestsQueryOptions(orderNumber, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getRequestSupplierOrderPriceUrl = (orderNumber: string) => {
   return `/api/v1/erp/stock/orders/${orderNumber}/price-request`;
@@ -67148,6 +67436,138 @@ export const useCreateSupplierOffer = <
   TContext
 > => {
   return useMutation(getCreateSupplierOfferMutationOptions(options), queryClient);
+};
+
+export const getConfirmSupplierOffersUrl = (id: CompanyItemRef) => {
+  return `/api/v1/erp/catalog/suppliers/${id}/offers/confirm`;
+};
+
+/**
+ * ПАРТНЁР-ЗА-1. ERP `POST catalog/suppliers/{id}/offers/confirm/` — право `supply.manage` и поле `supplier_prices` (иначе 403). Выбранные цены или все цены поставщика: свежесть считается так же, как после подтверждения в кабинете; цена с истёкшим сроком пропускается (`expired`). Канал, от кого и когда — в истории цены. Раздел `erp.stock` — полный.
+ * @summary Расчёт · Поставщик: подтвердить актуальность цен за партнёра
+ */
+export const confirmSupplierOffers = async (
+  id: CompanyItemRef,
+  supplierOffersConfirmIn: SupplierOffersConfirmIn,
+  options?: Parameters<typeof http>[1],
+): Promise<SupplierOffersConfirmResult> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<SupplierOffersConfirmResult>(getConfirmSupplierOffersUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(supplierOffersConfirmIn),
+  });
+};
+
+export const getConfirmSupplierOffersMutationKey = () => ["confirmSupplierOffers"] as const;
+
+export const getConfirmSupplierOffersMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof confirmSupplierOffers>>,
+    TError,
+    ConfirmSupplierOffersMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof confirmSupplierOffers>>,
+  TError,
+  ConfirmSupplierOffersMutationVariables,
+  TContext
+> => {
+  const mutationKey = getConfirmSupplierOffersMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof confirmSupplierOffers>>,
+    ConfirmSupplierOffersMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return confirmSupplierOffers(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ConfirmSupplierOffersMutationResult = NonNullable<
+  Awaited<ReturnType<typeof confirmSupplierOffers>>
+>;
+export type ConfirmSupplierOffersMutationBody = SupplierOffersConfirmIn;
+export type ConfirmSupplierOffersMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type ConfirmSupplierOffersMutationVariables = {
+  id: CompanyItemRef;
+  data: SupplierOffersConfirmIn;
+};
+
+/**
+ * @summary Расчёт · Поставщик: подтвердить актуальность цен за партнёра
+ */
+export const useConfirmSupplierOffers = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof confirmSupplierOffers>>,
+      TError,
+      ConfirmSupplierOffersMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof confirmSupplierOffers>>,
+  TError,
+  ConfirmSupplierOffersMutationVariables,
+  TContext
+> => {
+  return useMutation(getConfirmSupplierOffersMutationOptions(options), queryClient);
 };
 
 export const getGetSupplierOfferHistoryUrl = (id: CompanyItemRef, offerId: CompanyItemRef) => {

@@ -14,7 +14,7 @@ from typing import Optional
 
 from django.db import transaction
 from django.utils import timezone
-from inventory.access import StockError, person_name, require_staff, require_supply
+from inventory.access import StockError, can_see_supplier_prices, person_name, require_staff, require_supply
 from supply.models import PriceRequest, PriceRequestLine, PriceRequestStatus
 from supply.services.orders import get_supplier, supplier_email
 
@@ -389,7 +389,97 @@ def mark_answered(user, request_id: int, note: str = "") -> PriceRequest:
     return request
 
 
-def present(request: PriceRequest) -> dict:
+SOURCE_FROM_MAX = 200
+
+
+def answer_on_behalf(
+    user,
+    request_id: int,
+    *,
+    lines: list[dict],
+    note: str = "",
+    currency: Optional[str] = None,
+    valid_until=None,
+    channel: str,
+    from_name: str,
+    occurred_on,
+) -> PriceRequest:
+    """ПАРТНЁР-ЗА-1: сотрудник вносит ответ партнёра на запрос цен — те же последствия, что у ответа из кабинета.
+
+    Партнёр отвечает письмом, звонком, в мессенджере или на бумаге, а кабинетом пользоваться не обязан (правило владельца
+    2026-11-29). Ядро — `portal.services.partner_orders.record_price_answer`, одно на обоих; отличие — запись, кто внёс и
+    откуда пришёл ответ (канал, от кого, когда). Ответ без строк — «Ответ получен» (`mark_answered`)."""
+    from portal.exceptions import PortalConflict, PortalValidationError
+    from portal.services.partner_orders import record_price_answer
+    from supply.models import AnswerChannel
+
+    require_supply(user)
+    if any(row.get("unit_price") is not None for row in lines) and not can_see_supplier_prices(user):
+        raise StockError("PRICES_FORBIDDEN", 403)
+    from_name = (from_name or "").strip()
+    if channel not in AnswerChannel.values or not from_name or len(from_name) > SOURCE_FROM_MAX:
+        raise StockError("VALIDATION_ERROR", 400)
+    if occurred_on is None or occurred_on > timezone.localdate() or not lines:
+        raise StockError("VALIDATION_ERROR", 400)
+    source = {"channel": channel, "from_name": from_name, "occurred_on": occurred_on}
+    with transaction.atomic():
+        request = (
+            PriceRequest.objects.select_for_update(of=("self",))
+            .select_related("supplier", "deal")
+            .filter(pk=request_id)
+            .first()
+        )
+        if request is None:
+            raise StockError("REQUEST_NOT_FOUND", 404)
+        try:
+            record_price_answer(
+                request,
+                request.supplier,
+                None,
+                note or "",
+                lines,
+                currency,
+                valid_until,
+                staff=user,
+                source=source,
+            )
+        except (PortalConflict, PortalValidationError) as exc:
+            raise StockError(str(exc.detail), 409 if isinstance(exc, PortalConflict) else 400) from None
+    return request
+
+
+def reload(request_id: int, user) -> dict:
+    """Запрос после записи — как его отдаёт журнал."""
+    request = (
+        PriceRequest.objects.select_related(
+            "supplier",
+            "deal",
+            "supplier_order",
+            "answer_currency",
+            "requested_by",
+            "answered_by",
+            "answered_on_behalf_by",
+        )
+        .prefetch_related("lines")
+        .get(pk=request_id)
+    )
+    return present(request, prices=can_see_supplier_prices(user))
+
+
+def _present_source(request: PriceRequest) -> Optional[dict]:
+    """Откуда пришёл ответ, который внёс сотрудник за партнёра; у ответа из кабинета — `None`."""
+    if request.answered_on_behalf_by_id is None:
+        return None
+    return {
+        "channel": request.answer_source,
+        "from_name": request.answer_source_from,
+        "occurred_on": request.answer_source_date.isoformat() if request.answer_source_date else None,
+        "recorded_by": person_ref(request.answered_on_behalf_by),
+        "recorded_by_name": person_name(request.answered_on_behalf_by),
+    }
+
+
+def present(request: PriceRequest, *, prices: bool = False) -> dict:
     return {
         "id": request.pk,
         "supplier": {"id": request.supplier_id, "name": request.supplier.name},
@@ -409,8 +499,16 @@ def present(request: PriceRequest) -> dict:
         "answered_by_name": person_name(request.answered_by) if request.answered_by_id else None,
         "answered_by": person_ref(request.answered_by) if request.answered_by_id else None,
         "answer_note": request.answer_note or None,
+        "answer_currency": request.answer_currency.code if request.answer_currency_id else None,
+        "answer_source": _present_source(request),
         "lines": [
             {
+                "id": line.pk,
+                "answer_price": f"{line.answer_price:.2f}" if prices and line.answer_price is not None else None,
+                "answer_lead_days": line.answer_lead_days,
+                "answer_availability": line.answer_availability or None,
+                "answer_analogue": line.answer_analogue or None,
+                "answer_no_offer": line.answer_no_offer,
                 "quote_item_id": line.quote_item_id,
                 "name": line.name,
                 "article": line.article,
@@ -422,13 +520,28 @@ def present(request: PriceRequest) -> dict:
     }
 
 
-def list_requests(user, *, deal_id: Optional[int] = None, supplier_id: Optional[int] = None) -> list[dict]:
+def list_requests(
+    user,
+    *,
+    deal_id: Optional[int] = None,
+    supplier_id: Optional[int] = None,
+    supplier_order_id: Optional[int] = None,
+) -> list[dict]:
     require_staff(user)
     qs = PriceRequest.objects.select_related(
-        "supplier", "deal", "supplier_order", "requested_by__crm_user_mapping", "answered_by__crm_user_mapping"
+        "supplier",
+        "deal",
+        "supplier_order",
+        "answer_currency",
+        "requested_by__crm_user_mapping",
+        "answered_by__crm_user_mapping",
+        "answered_on_behalf_by__crm_user_mapping",
     ).prefetch_related("lines")
     if deal_id:
         qs = qs.filter(deal_id=deal_id)
     if supplier_id:
         qs = qs.filter(supplier_id=supplier_id)
-    return [present(r) for r in qs[:MAX_ROWS]]
+    if supplier_order_id:
+        qs = qs.filter(supplier_order_id=supplier_order_id)
+    prices = can_see_supplier_prices(user)
+    return [present(r, prices=prices) for r in qs[:MAX_ROWS]]

@@ -17900,6 +17900,97 @@
                 }
             }
         },
+        "/api/v1/catalog/suppliers/{id}/offers/confirm/": {
+            "post": {
+                "operationId": "catalog_suppliers_offers_confirm",
+                "description": "Needs `supply.manage` и право на цены поставщиков (403 `SUPPLIER_PRICES_REQUIRED`). Без `offer_ids` — все цены поставщика; цена с истёкшим сроком пропускается (`expired`). Канал, от кого и когда — в истории цены.",
+                "summary": "Confirm supplier prices on the partner's behalf",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\\d+$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "Catalog"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/DeskOfferConfirmInRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/DeskOfferConfirmInRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/DeskOfferConfirmInRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeskOfferConfirmOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "description": "Отказ проверки: код в `detail` или ошибки полей.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BadRequest"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Нет права роли (`ROLE_NOT_PERMITTED`) или закрытое поле (`SUPPLIER_PRICES_REQUIRED`, `CREW_RATES_REQUIRED`).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Объекта нет.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            }
+        },
         "/api/v1/catalog/tech-docs/": {
             "get": {
                 "operationId": "catalog_tech_docs_list",
@@ -40137,6 +40228,13 @@
                         "schema": {
                             "type": "integer"
                         }
+                    },
+                    {
+                        "in": "query",
+                        "name": "supplier_order_id",
+                        "schema": {
+                            "type": "integer"
+                        }
                     }
                 ],
                 "tags": [
@@ -40298,6 +40396,106 @@
                             }
                         }
                     }
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PriceRequest"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StockError"
+                                }
+                            }
+                        },
+                        "description": "Тело не прошло проверку"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StockError"
+                                }
+                            }
+                        },
+                        "description": "Нет права, не сотрудник или нет права на цены поставщиков"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StockError"
+                                }
+                            }
+                        },
+                        "description": "Заказа, строки, поставщика или заявки нет"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StockError"
+                                }
+                            }
+                        },
+                        "description": "Состояние не позволяет (недопустимый переход статуса, нет адреса, письмо не ушло — `EMAIL_FAILED`, мало товара, нет цены или ожидаемой даты — `ORDER_INCOMPLETE`)"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            }
+        },
+        "/api/v1/stock/price-requests/{request_id}/answer-on-behalf/": {
+            "post": {
+                "operationId": "stock_price_request_answer_on_behalf",
+                "description": "POST /api/v1/stock/price-requests/<id>/answer-on-behalf/ — сотрудник вносит ответ партнёра (ПАРТНЁР-ЗА-1).",
+                "summary": "Внести ответ партнёра на запрос цены",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "request_id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "Stock"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PriceRequestAnswerOnBehalfInRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PriceRequestAnswerOnBehalfInRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PriceRequestAnswerOnBehalfInRequest"
+                            }
+                        }
+                    },
+                    "required": true
                 },
                 "security": [
                     {
@@ -41893,6 +42091,16 @@
                 ],
                 "type": "string",
                 "description": "* `value` - По стоимости\n* `quantity` - По количеству\n* `weight` - По весу"
+            },
+            "AnswerChannelEnum": {
+                "enum": [
+                    "email",
+                    "phone",
+                    "messenger",
+                    "paper"
+                ],
+                "type": "string",
+                "description": "* `email` - email\n* `phone` - phone\n* `messenger` - messenger\n* `paper` - paper"
             },
             "ApprovalActRequestDecisionEnum": {
                 "enum": [
@@ -50461,6 +50669,54 @@
                     "validity"
                 ]
             },
+            "DeskOfferConfirmInRequest": {
+                "type": "object",
+                "description": "«Подтвердить актуальность за партнёра»: выбранные цены или все; откуда пришло подтверждение.",
+                "properties": {
+                    "offer_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "nullable": true,
+                        "description": "Без списка — все цены",
+                        "maxItems": 500
+                    },
+                    "channel": {
+                        "$ref": "#/components/schemas/AnswerChannelEnum"
+                    },
+                    "from_name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                    },
+                    "occurred_on": {
+                        "type": "string",
+                        "format": "date"
+                    }
+                },
+                "required": [
+                    "channel",
+                    "from_name",
+                    "occurred_on"
+                ]
+            },
+            "DeskOfferConfirmOut": {
+                "type": "object",
+                "properties": {
+                    "confirmed": {
+                        "type": "integer"
+                    },
+                    "expired": {
+                        "type": "integer",
+                        "description": "Пропущено: срок цены истёк, нужен новый прайс"
+                    }
+                },
+                "required": [
+                    "confirmed",
+                    "expired"
+                ]
+            },
             "DeskOfferCreateInRequest": {
                 "type": "object",
                 "properties": {
@@ -55695,6 +55951,15 @@
                 ],
                 "type": "string",
                 "description": "* `INFO` - Информация\n* `SUCCESS` - Успех\n* `WARNING` - Предупреждение\n* `ERROR` - Ошибка"
+            },
+            "LineAvailabilityEnum": {
+                "enum": [
+                    "in_stock",
+                    "to_order",
+                    "out"
+                ],
+                "type": "string",
+                "description": "* `in_stock` - in_stock\n* `to_order` - to_order\n* `out` - out"
             },
             "Login2faRequired": {
                 "type": "object",
@@ -61938,6 +62203,19 @@
                         "type": "string",
                         "nullable": true
                     },
+                    "answer_currency": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "answer_source": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PriceRequestAnswerSource"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "Ответ внёс сотрудник за партнёра: канал, от кого, когда; у ответа из кабинета — null"
+                    },
                     "lines": {
                         "type": "array",
                         "items": {
@@ -61946,7 +62224,9 @@
                     }
                 },
                 "required": [
+                    "answer_currency",
                     "answer_note",
+                    "answer_source",
                     "answered_at",
                     "answered_by",
                     "answered_by_name",
@@ -61976,6 +62256,129 @@
                         "maxLength": 1000
                     }
                 }
+            },
+            "PriceRequestAnswerLineInRequest": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "description": "Строка запроса"
+                    },
+                    "unit_price": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,12}(?:\\.\\d{0,2})?$",
+                        "nullable": true
+                    },
+                    "lead_days": {
+                        "type": "integer",
+                        "maximum": 3650,
+                        "minimum": 0,
+                        "nullable": true
+                    },
+                    "availability": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/LineAvailabilityEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/BlankEnum"
+                            }
+                        ]
+                    },
+                    "analogue": {
+                        "type": "string",
+                        "maxLength": 300
+                    },
+                    "no_offer": {
+                        "type": "boolean",
+                        "default": false
+                    }
+                },
+                "required": [
+                    "id"
+                ]
+            },
+            "PriceRequestAnswerOnBehalfInRequest": {
+                "type": "object",
+                "description": "Ответ партнёра, который внёс сотрудник: строки, валюта и срок цен, откуда пришёл ответ.",
+                "properties": {
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PriceRequestAnswerLineInRequest"
+                        }
+                    },
+                    "note": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 1000
+                    },
+                    "currency": {
+                        "type": "string",
+                        "nullable": true,
+                        "minLength": 1,
+                        "pattern": "^[A-Z]{3}$"
+                    },
+                    "valid_until": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "channel": {
+                        "$ref": "#/components/schemas/AnswerChannelEnum"
+                    },
+                    "from_name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                    },
+                    "occurred_on": {
+                        "type": "string",
+                        "format": "date"
+                    }
+                },
+                "required": [
+                    "channel",
+                    "from_name",
+                    "lines",
+                    "occurred_on"
+                ]
+            },
+            "PriceRequestAnswerSource": {
+                "type": "object",
+                "properties": {
+                    "channel": {
+                        "$ref": "#/components/schemas/AnswerChannelEnum"
+                    },
+                    "from_name": {
+                        "type": "string"
+                    },
+                    "occurred_on": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "recorded_by": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PersonRef"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "recorded_by_name": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "channel",
+                    "from_name",
+                    "occurred_on",
+                    "recorded_by",
+                    "recorded_by_name"
+                ]
             },
             "PriceRequestInRequest": {
                 "type": "object",
@@ -62032,6 +62435,36 @@
             "PriceRequestLine": {
                 "type": "object",
                 "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "answer_price": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Цена ответа; без права видеть цены поставщиков — null"
+                    },
+                    "answer_lead_days": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "answer_availability": {
+                        "nullable": true,
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/LineAvailabilityEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
+                    },
+                    "answer_analogue": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "answer_no_offer": {
+                        "type": "boolean"
+                    },
                     "quote_item_id": {
                         "type": "integer",
                         "nullable": true
@@ -62051,7 +62484,13 @@
                     }
                 },
                 "required": [
+                    "answer_analogue",
+                    "answer_availability",
+                    "answer_lead_days",
+                    "answer_no_offer",
+                    "answer_price",
                     "article",
+                    "id",
                     "name",
                     "quantity",
                     "quote_item_id",

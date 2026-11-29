@@ -14153,6 +14153,34 @@ paths:
         '422': {$ref: '#/components/responses/ValidationFailed'}
         '503': {$ref: '#/components/responses/BackendUnavailable'}
 
+  /erp/price-requests/{request_id}/answer-on-behalf:
+    post:
+      tags: [calc]
+      operationId: answerPriceRequestOnBehalf
+      summary: 'Расчёт · Внести ответ партнёра на запрос цены'
+      description: >-
+        ПАРТНЁР-ЗА-1. ERP `POST /stock/price-requests/{id}/answer-on-behalf/`: партнёр ответил письмом, по телефону, в мессенджере или на бумаге — сотрудник вносит ответ за него. Последствия те же, что у ответа из кабинета: цены и сроки в строках, предложение поставщика («ответ на запрос»), цены черновика заказа. Цена на аналог остаётся в строке и предложение запрошенного товара не меняет. В записи — канал, от кого и когда; автор ответа партнёра не подменяется. Цены вносит сотрудник с полем `supplier_prices` (иначе 403). Раздел `erp.stock` — полный.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - {name: request_id, in: path, required: true, schema: {type: string, pattern: '^[0-9]+$', maxLength: 12}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PriceRequestAnswerOnBehalfIn'}
+      responses:
+        '200':
+          description: 'Ответ внесён'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PriceRequest'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/StockConflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '503': {$ref: '#/components/responses/BackendUnavailable'}
+
   /erp/price-requests/{request_id}/partner-links:
     get:
       tags: [calc]
@@ -14358,6 +14386,28 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/StockConflict'}
         '422': {$ref: '#/components/responses/ValidationFailed'}
+        '503': {$ref: '#/components/responses/BackendUnavailable'}
+
+  /erp/stock/orders/{order_number}/price-requests:
+    get:
+      tags: [stock]
+      operationId: listOrderPriceRequests
+      summary: 'Склад · Запросы цены из заказа партнёру'
+      description: >-
+        ERP `GET /stock/price-requests/?supplier_order_id=`: запросы цены, отправленные из этого заказа, в том числе без
+        сделки (заказ на пополнение склада или по нескольким сделкам) — их нет в журнале расчёта. Ответ партнёра вносится
+        тем же `answerPriceRequest` / `answerPriceRequestOnBehalf`. Раздел `erp.stock` — чтение.
+      parameters:
+        - {$ref: '#/components/parameters/StockOrderNumberPath'}
+      responses:
+        '200':
+          description: Запросы цены из заказа
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PriceRequestList'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
         '503': {$ref: '#/components/responses/BackendUnavailable'}
 
   /erp/stock/orders/{order_number}/price-request:
@@ -16932,6 +16982,39 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/CatalogConflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+  /erp/catalog/suppliers/{id}/offers/confirm:
+    post:
+      tags: [erp-catalog]
+      operationId: confirmSupplierOffers
+      summary: 'Расчёт · Поставщик: подтвердить актуальность цен за партнёра'
+      description: >-
+        ПАРТНЁР-ЗА-1. ERP `POST catalog/suppliers/{id}/offers/confirm/` — право `supply.manage` и поле `supplier_prices` (иначе 403). Выбранные цены или все цены поставщика: свежесть считается так же, как после подтверждения в кабинете; цена с истёкшим сроком пропускается (`expired`). Канал, от кого и когда — в истории цены. Раздел `erp.stock` — полный.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - {name: id, in: path, required: true, description: Id поставщика, schema: {$ref: '#/components/schemas/CompanyItemRef'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierOffersConfirmIn'
+      responses:
+        '200':
+          description: Подтверждено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierOffersConfirmResult'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/ValidationFailed'
         '503':
@@ -31752,21 +31835,50 @@ components:
               quantity: {type: number, exclusiveMinimum: 0}
               request: {$ref: '#/components/schemas/StockRequestRef'}
 
+    PriceRequestAnswerAvailability:
+      type: string
+      enum: [in_stock, to_order, out]
+      description: 'Наличие по строке ответа: в наличии, под заказ, нет в наличии'
+
+    PriceRequestAnswerChannel:
+      type: string
+      enum: [email, phone, messenger, paper]
+      description: 'Как ответ дошёл до сотрудника: письмо, звонок, мессенджер, бумага'
+
     PriceRequestLine:
       type: object
       additionalProperties: false
-      required: [line_id, name, article, quantity, unit]
+      required: [id, line_id, name, article, quantity, unit, answer_price, answer_lead_days, answer_availability, answer_analogue, answer_no_offer]
       properties:
+        id: {type: string, pattern: '^[0-9]+$', description: 'Строка запроса — по ней вносится ответ'}
         line_id: {type: [string, 'null'], pattern: '^[0-9]+$'}
         name: {type: string}
         article: {type: string}
         quantity: {type: number, exclusiveMinimum: 0}
         unit: {type: string}
+        answer_price: {type: [string, 'null'], description: 'Цена за единицу из ответа; без поля `supplier_prices` — null'}
+        answer_lead_days: {type: [integer, 'null']}
+        answer_availability:
+          oneOf: [{$ref: '#/components/schemas/PriceRequestAnswerAvailability'}, {type: 'null'}]
+        answer_analogue: {type: [string, 'null'], description: 'Аналог, который предложил партнёр; цена на аналог не меняет цену запрошенного товара'}
+        answer_no_offer: {type: boolean, description: 'Партнёр ответил «нет предложения» по строке'}
+
+    PriceRequestAnswerSource:
+      type: object
+      additionalProperties: false
+      required: [channel, from_name, occurred_on, recorded_by]
+      description: 'Ответ внёс сотрудник за партнёра: как пришёл ответ, от кого, когда и кто записал'
+      properties:
+        channel: {$ref: '#/components/schemas/PriceRequestAnswerChannel'}
+        from_name: {type: string}
+        occurred_on: {type: [string, 'null'], format: date}
+        recorded_by:
+          oneOf: [{$ref: '#/components/schemas/PersonRef'}, {type: 'null'}]
 
     PriceRequest:
       type: object
       additionalProperties: false
-      required: [id, supplier, request, order, requested_at, requested_by, to_email, subject, note, status, error, answered_at, answered_by, answer_note, lines]
+      required: [id, supplier, request, order, requested_at, requested_by, to_email, subject, note, status, error, answered_at, answered_by, answer_note, answer_currency, answer_source, lines]
       description: Запрос цены у поставщика из расчёта или из черновика заказа — журнал письма
       properties:
         id: {type: string, pattern: '^[0-9]+$'}
@@ -31787,6 +31899,10 @@ components:
           oneOf: [{$ref: '#/components/schemas/PersonRef'}, {type: 'null'}]
           description: Сотрудник со ссылкой на справочник (СУЩ-3)
         answer_note: {type: [string, 'null']}
+        answer_currency: {type: [string, 'null'], description: 'Валюта цен ответа (код)'}
+        answer_source:
+          oneOf: [{$ref: '#/components/schemas/PriceRequestAnswerSource'}, {type: 'null'}]
+          description: 'Ответ внёс сотрудник за партнёра — откуда он пришёл; у ответа из кабинета — null'
         lines:
           type: array
           items: {$ref: '#/components/schemas/PriceRequestLine'}
@@ -31863,6 +31979,58 @@ components:
       additionalProperties: false
       properties:
         note: {type: string, maxLength: 1000, description: 'Что ответил поставщик (цена и срок вносятся в строку расчёта)'}
+
+    PriceRequestAnswerLineIn:
+      type: object
+      additionalProperties: false
+      required: [id]
+      properties:
+        id: {type: string, pattern: '^[0-9]+$', maxLength: 12}
+        unit_price: {type: [string, 'null'], pattern: '^[0-9]+(\.[0-9]{1,2})?$', maxLength: 16}
+        lead_days: {type: [integer, 'null'], minimum: 0, maximum: 3650}
+        availability:
+          oneOf: [{$ref: '#/components/schemas/PriceRequestAnswerAvailability'}, {type: 'null'}]
+        analogue: {type: [string, 'null'], maxLength: 300}
+        no_offer: {type: boolean, default: false, description: 'Нет предложения: цены у строки быть не может'}
+
+    PriceRequestAnswerOnBehalfIn:
+      type: object
+      additionalProperties: false
+      required: [lines, channel, from_name, occurred_on]
+      properties:
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: {$ref: '#/components/schemas/PriceRequestAnswerLineIn'}
+        note: {type: [string, 'null'], maxLength: 1000}
+        currency: {type: [string, 'null'], pattern: '^[A-Z]{3}$', description: 'Нужна, если у какой-то строки есть цена'}
+        valid_until: {type: [string, 'null'], format: date, description: 'Цена действует до'}
+        channel: {$ref: '#/components/schemas/PriceRequestAnswerChannel'}
+        from_name: {type: string, minLength: 1, maxLength: 200}
+        occurred_on: {type: string, format: date, description: 'Когда пришёл ответ; не в будущем'}
+
+    SupplierOffersConfirmIn:
+      type: object
+      additionalProperties: false
+      required: [channel, from_name, occurred_on]
+      properties:
+        offer_ids:
+          type: [array, 'null']
+          maxItems: 500
+          items: {type: string, pattern: '^[0-9]+$', maxLength: 12}
+          description: 'Выбранные цены; без списка — все цены поставщика'
+        channel: {$ref: '#/components/schemas/PriceRequestAnswerChannel'}
+        from_name: {type: string, minLength: 1, maxLength: 200}
+        occurred_on: {type: string, format: date}
+
+    SupplierOffersConfirmResult:
+      type: object
+      additionalProperties: false
+      required: [confirmed, expired]
+      properties:
+        confirmed: {type: integer}
+        expired: {type: integer, description: 'Пропущено: срок цены истёк, нужен новый прайс'}
 
     LeadPlatformStatus:
       type: string

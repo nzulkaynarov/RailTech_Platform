@@ -601,7 +601,7 @@ def _resolve_currency(code: Optional[str], prices: list[dict]):
     """Валюта цен ответа: без цен не нужна, с ценами обязательна и должна быть в справочнике."""
     from master_data.models import Currency
 
-    if not prices:
+    if not any(row.get("unit_price") is not None and not row.get("no_offer") for row in prices):
         return None
     currency = Currency.objects.filter(code=code).first() if code else None
     if currency is None:
@@ -609,8 +609,13 @@ def _resolve_currency(code: Optional[str], prices: list[dict]):
     return currency
 
 
-def _update_supplier_price(company, user, product_id: int, price: Decimal, currency, valid_until) -> None:
-    """Цена партнёра на товар строки (spec K2) — как при загрузке его прайса: истёкшая цена не подтверждается."""
+def _update_supplier_price(
+    company, user, product_id: int, price: Decimal, currency, valid_until, *, staff=None, source: Optional[dict] = None
+) -> None:
+    """Цена партнёра на товар строки (spec K2) — как при загрузке его прайса: истёкшая цена не подтверждается.
+
+    Ответ внёс сотрудник за партнёра (`staff`): контакт-автор подтверждения остаётся пустым, а в истории цены — кто и откуда.
+    """
     from catalog.models import SupplierOffer
 
     today = timezone.localdate()
@@ -631,13 +636,31 @@ def _update_supplier_price(company, user, product_id: int, price: Decimal, curre
         )
     if until is None or until >= today:
         defaults["confirmed_at"] = timezone.now()
-        defaults["confirmed_by_contact"] = user
-    with pghistory.context(contact=user.pk, source="rfq_reply"):
+        defaults["confirmed_by_contact"] = None if staff is not None else user
+    context: dict[str, Any] = {"contact": getattr(user, "pk", None), "source": "rfq_reply"}
+    if staff is not None and source:
+        context = {
+            "user": staff.pk,  # в истории цены «кто» — сотрудник, а не контакт партнёра
+            "source": "rfq_reply",
+            "on_behalf": True,
+            "channel": source["channel"],
+            "from": source["from_name"],
+            "date": source["occurred_on"].isoformat(),
+        }
+    with pghistory.context(**context):
         SupplierOffer.objects.update_or_create(product_id=product_id, supplier=company, defaults=defaults)
 
 
-def _apply_prices(company, user, req: PriceRequest, prices: list[dict], currency, valid_until) -> int:
-    """Записать цены ответа: строка должна быть строкой этого запроса; вернуть число позиций с ценой."""
+_LINE_ANSWER_FIELDS = ["answer_price", "answer_lead_days", "answer_availability", "answer_analogue", "answer_no_offer"]
+
+
+def _apply_prices(
+    company, user, req: PriceRequest, prices: list[dict], currency, valid_until, *, staff=None, source=None
+) -> int:
+    """Записать ответ по строкам: строка должна быть строкой этого запроса; вернуть число позиций с ценой.
+
+    Цена обновляет предложение поставщика и черновик заказа, только если это цена на запрошенный товар: цена на аналог
+    остаётся в строке ответа (чужой товар не получает цену), «нет предложения» цены не оставляет."""
     if not prices:
         return 0
     ids = [row["id"] for row in prices]
@@ -646,16 +669,29 @@ def _apply_prices(company, user, req: PriceRequest, prices: list[dict], currency
     lines = {line.pk: line for line in req.lines.select_related("quote_item", "order_line").filter(pk__in=ids)}
     if len(lines) != len(ids):
         raise PortalValidationError("VALIDATION_ERROR")
+    priced_lines, priced_rows = [], []
     for row in prices:
         line = lines[row["id"]]
-        line.answer_price = row["unit_price"]
+        no_offer = bool(row.get("no_offer"))
+        price = row.get("unit_price")
+        if no_offer and price is not None:
+            raise PortalValidationError("VALIDATION_ERROR")
+        analogue = (row.get("analogue") or "").strip()[:300]
+        line.answer_price = price
         line.answer_lead_days = row.get("lead_days")  # ДК-5: срок по строке — из ответа по личной ссылке
-        line.save(update_fields=["answer_price", "answer_lead_days"])
+        line.answer_availability = row.get("availability") or ""
+        line.answer_analogue = analogue
+        line.answer_no_offer = no_offer
+        line.save(update_fields=_LINE_ANSWER_FIELDS)
+        if price is None or analogue:
+            continue
         product_id = line.product_id or (line.quote_item.product_id if line.quote_item_id else None)
         if product_id:
-            _update_supplier_price(company, user, product_id, row["unit_price"], currency, valid_until)
-    _price_draft(req, [lines[row["id"]] for row in prices], prices, currency)
-    return len(prices)
+            _update_supplier_price(company, user, product_id, price, currency, valid_until, staff=staff, source=source)
+        priced_lines.append(line)
+        priced_rows.append(row)
+    _price_draft(req, priced_lines, priced_rows, currency)
+    return len(priced_lines)
 
 
 def _price_draft(req: PriceRequest, lines, prices: list[dict], currency) -> int:
@@ -685,6 +721,47 @@ def _price_draft(req: PriceRequest, lines, prices: list[dict], currency) -> int:
     return priced
 
 
+@transaction.atomic
+def record_price_answer(
+    req: PriceRequest,
+    company,
+    user,
+    answer_note: str,
+    prices: list[dict],
+    currency_code: Optional[str],
+    valid_until: Optional[date],
+    *,
+    staff=None,
+    source: Optional[dict] = None,
+) -> int:
+    """Единый ответ на запрос цен — и партнёра из кабинета, и сотрудника за партнёра. `req` уже заблокирован.
+
+    Последствия одни: цены и сроки в строках, предложение поставщика (источник «ответ на запрос»), цены черновика заказа,
+    отметка «отвечено». Сотрудник за партнёра (`staff` и `source`) отличается только записью, кто внёс и откуда пришёл ответ.
+    """
+    if req.status != PriceRequestStatus.SENT:
+        raise PortalConflict("REQUEST_NOT_SENT")
+    if req.answered_at is not None:
+        raise PortalConflict("ALREADY_ANSWERED")
+    if valid_until is not None and valid_until < timezone.localdate():
+        raise PortalValidationError("VALIDATION_ERROR")
+    currency = _resolve_currency(currency_code, prices)
+    priced = _apply_prices(company, user, req, prices, currency, valid_until, staff=staff, source=source)
+    req.answered_at = timezone.now()
+    req.answered_by = None if staff is not None else _custom_user_or_none(user)
+    req.answer_note = answer_note.strip()[:1000]
+    req.answer_currency = currency
+    fields = ["answered_at", "answered_by", "answer_note", "answer_currency"]
+    if staff is not None:
+        req.answered_on_behalf_by = staff
+        req.answer_source = (source or {}).get("channel", "")
+        req.answer_source_from = (source or {}).get("from_name", "")
+        req.answer_source_date = (source or {}).get("occurred_on")
+        fields += ["answered_on_behalf_by", "answer_source", "answer_source_from", "answer_source_date"]
+    req.save(update_fields=fields)
+    return priced
+
+
 def respond_partner_price_request(
     company,
     user,
@@ -705,20 +782,7 @@ def respond_partner_price_request(
         )
         if req is None:
             return None
-        if req.status != PriceRequestStatus.SENT:
-            raise PortalConflict("REQUEST_NOT_SENT")
-        if req.answered_at is not None:
-            raise PortalConflict("ALREADY_ANSWERED")
-        if valid_until is not None and valid_until < timezone.localdate():
-            raise PortalValidationError("VALIDATION_ERROR")
-        currency = _resolve_currency(currency_code, prices)
-
-        priced = _apply_prices(company, user, req, prices, currency, valid_until)
-        req.answered_at = timezone.now()
-        req.answered_by = _custom_user_or_none(user)
-        req.answer_note = answer_note.strip()[:1000]
-        req.answer_currency = currency
-        req.save(update_fields=["answered_at", "answered_by", "answer_note", "answer_currency"])
+        priced = record_price_answer(req, company, user, answer_note, prices, currency_code, valid_until)
 
     _notify_supply(
         company,

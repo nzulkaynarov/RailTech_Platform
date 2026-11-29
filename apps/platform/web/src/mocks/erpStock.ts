@@ -4,6 +4,8 @@ import type {
   CalcSheet,
   Me,
   PriceRequest,
+  PriceRequestAnswerChannel,
+  PriceRequestAnswerOnBehalfIn,
   PriceRequestAnswerIn,
   PriceRequestIn,
   PriceRequestPreview,
@@ -1109,6 +1111,17 @@ export const erpStockHandlers = [
     return HttpResponse.json<PriceRequest>(presentPriceRequest(entry));
   }),
 
+  http.get("*/api/v1/erp/stock/orders/:number/price-requests", ({ params }) => {
+    const held = guard("erp.stock", "read");
+    if ("error" in held) return held.error;
+    const number = decodeURIComponent(String(params["number"]));
+    const items = read()
+      .priceRequests.filter((p) => p.order === number)
+      .map((p) => presentPriceRequest(p))
+      .reverse();
+    return HttpResponse.json<PriceRequestList>({ items });
+  }),
+
   http.post("*/api/v1/erp/stock/orders/:number/price-request", async ({ params, request }) => {
     // СЦ-10: «Запросить цену» из черновика — строки без цены уходят партнёру заказа.
     const held = guard("erp.stock", "full");
@@ -1165,6 +1178,47 @@ export const erpStockHandlers = [
     entry.answeredAt = new Date().toISOString();
     entry.answeredBy = held.user.name;
     entry.answerNote = body.note ?? null;
+    write(state);
+    return HttpResponse.json<PriceRequest>(presentPriceRequest(entry));
+  }),
+
+  http.post("*/api/v1/erp/price-requests/:id/answer-on-behalf", async ({ params, request }) => {
+    // ПАРТНЁР-ЗА-1: ответ партнёра вносит сотрудник; те же последствия, что у ответа из кабинета, плюс откуда он пришёл
+    const held = guard("erp.stock", "full");
+    if ("error" in held) return held.error;
+    const body = (await request.json()) as PriceRequestAnswerOnBehalfIn;
+    const state = read();
+    const entry = state.priceRequests.find((p) => String(p.id) === String(params["id"]));
+    if (!entry) return missing("request_not_found", "Запроса нет.");
+    if (entry.answeredAt) return conflict("already_answered", "Ответ партнёра уже отмечен.");
+    for (const row of body.lines) {
+      const line = entry.lines.find((l) => String(l.lineId) === row.id);
+      if (!line) return missing("request_not_found", "Строки нет.");
+      line.answerNoOffer = row.no_offer ?? false;
+      line.answerPrice = row.no_offer ? null : (row.unit_price ?? null);
+      line.answerLeadDays = row.no_offer ? null : (row.lead_days ?? null);
+      line.answerAvailability = row.no_offer ? null : (row.availability ?? null);
+      line.answerAnalogue = row.no_offer ? null : (row.analogue ?? null);
+    }
+    // как настоящий ERP: цены ответа ложатся в строки черновика заказа, из которого ушёл запрос
+    const order = entry.order ? findOrder(state, entry.order) : undefined;
+    if (order && order.status === "draft") {
+      for (const row of body.lines) {
+        const price = row.no_offer ? null : (row.unit_price ?? null);
+        const target = order.lines.find((l) => String(l.id) === row.id);
+        if (target && price !== null) target.unitPrice = price;
+      }
+      if (body.currency) order.currency = body.currency;
+    }
+    entry.answeredAt = new Date().toISOString();
+    entry.answerNote = body.note ?? null;
+    entry.answerCurrency = body.currency ?? null;
+    entry.answerSource = {
+      channel: body.channel,
+      from: body.from_name,
+      occurredOn: body.occurred_on,
+      by: held.user.name,
+    };
     write(state);
     return HttpResponse.json<PriceRequest>(presentPriceRequest(entry));
   }),
@@ -1894,12 +1948,27 @@ function presentPriceRequest(p: ReturnType<typeof read>["priceRequests"][number]
     answered_at: p.answeredAt,
     answered_by: staffRef(p.answeredBy),
     answer_note: p.answerNote,
+    answer_currency: p.answerCurrency ?? null,
+    answer_source: p.answerSource
+      ? {
+          channel: p.answerSource.channel as PriceRequestAnswerChannel,
+          from_name: p.answerSource.from,
+          occurred_on: p.answerSource.occurredOn,
+          recorded_by: staffRef(p.answerSource.by),
+        }
+      : null,
     lines: p.lines.map((l) => ({
+      id: String(l.lineId),
       line_id: String(l.lineId),
       name: l.name,
       article: l.article,
       quantity: l.quantity,
       unit: l.unit,
+      answer_price: l.answerPrice ?? null,
+      answer_lead_days: l.answerLeadDays ?? null,
+      answer_availability: l.answerAvailability ?? null,
+      answer_analogue: l.answerAnalogue ?? null,
+      answer_no_offer: l.answerNoOffer ?? false,
     })),
   };
 }

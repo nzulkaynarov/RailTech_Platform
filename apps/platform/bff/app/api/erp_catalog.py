@@ -59,6 +59,8 @@ from app.schemas_erp_catalog import (
     ManufacturerUpdate,
     MxikPage,
     Offer,
+    OfferConfirmIn,
+    OfferConfirmResult,
     OfferCreate,
     OfferHistory,
     OfferUpdate,
@@ -375,6 +377,25 @@ async def create_offer(id: ItemId, body: OfferCreate, authed: Writer) -> Offer:
         "POST", f"catalog/suppliers/{id}/offers/", json=offer_create_to_erp(body.sent())
     )
     return to_offer(raw, show_prices=True)
+
+
+@router.post(
+    "/erp/catalog/suppliers/{id}/offers/confirm",
+    response_model=OfferConfirmResult,
+    operation_id="confirmSupplierOffers",
+)
+async def confirm_offers(id: ItemId, body: OfferConfirmIn, authed: Writer) -> OfferConfirmResult:
+    if not show_prices(authed):
+        raise _prices_forbidden()
+    payload: dict[str, Any] = {
+        "channel": body.channel,
+        "from_name": body.from_name,
+        "occurred_on": body.occurred_on.isoformat(),
+    }
+    if body.offer_ids is not None:
+        payload["offer_ids"] = [int(x) for x in body.offer_ids]
+    raw = await _erp(authed).data("POST", f"catalog/suppliers/{id}/offers/confirm/", json=payload)
+    return OfferConfirmResult(confirmed=int(raw["confirmed"]), expired=int(raw["expired"]))
 
 
 @router.get(

@@ -370,6 +370,24 @@ def create_offer(supplier: Company, data: dict, user) -> SupplierOffer:
     return offer
 
 
+def confirm_offers_on_behalf(company: Company, offer_ids, user, source: dict) -> dict:
+    """«Подтвердить актуальность» цен партнёра за него (ПАРТНЁР-ЗА-1): правила и результат те же, что у подтверждения в
+    кабинете (`confirm_offers`), свежесть считается так же. Нужно право на цены поставщиков: подтверждают то, что видят.
+    `source` — канал, от кого и когда пришло подтверждение (в истории цены)."""
+    from portal.services.partner_products import confirm_offers
+
+    if not can_view_supplier_prices(user):
+        raise ItemError("SUPPLIER_PRICES_REQUIRED", "offer_ids")
+    product_ids = None
+    if offer_ids is not None:
+        rows = dict(SupplierOffer.objects.filter(supplier=company, pk__in=offer_ids).values_list("pk", "product_id"))
+        if len(rows) != len(set(offer_ids)):
+            raise ItemError("OFFER_NOT_FOUND", "offer_ids")
+        product_ids = list(rows.values())
+    result = confirm_offers(company=company, ids=product_ids, staff=user, source=source)
+    return {"confirmed": result["confirmed"], "expired": result["expired"]}
+
+
 def offer_history(offer: SupplierOffer, user) -> list[dict]:
     """История цены (pghistory): снимки, где менялись цена, валюта, окно действия, базис или источник; новые сверху.
 
