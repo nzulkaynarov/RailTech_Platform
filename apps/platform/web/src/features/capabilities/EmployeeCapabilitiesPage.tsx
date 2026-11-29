@@ -1,6 +1,6 @@
 import { Alert, Button, Skeleton } from "antd";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 
 import type { EmployeeCapabilities } from "../../shared/api/generated/model";
 import {
@@ -43,6 +43,9 @@ const openTable = () => {
 export function EmployeeCapabilitiesPage({ id }: { id: string }) {
   const { t, i18n } = useTranslation(["capabilities", "modules"]);
   const { me } = useAuth();
+  // «Назад» возвращает в список с теми же фильтрами (ui-standard §15.7): адрес списка приходит в состоянии перехода
+  const listState = useLocation().state as { listSearch?: string } | null;
+  const listSearch = listState?.listSearch ?? "";
   const canEdit = canEditSection(me, "admin");
   const query = useGetEmployeeCapabilities(id);
   const staff = useListEmployees(undefined, {
@@ -162,7 +165,10 @@ export function EmployeeCapabilitiesPage({ id }: { id: string }) {
   return (
     <PageFrame layout="object">
       <div className="pf-cap-page" data-testid="cap-page">
-        <Link to="/admin/org" className="pf-hint">
+        <Link
+          to={`/admin/org${listSearch}`}
+          className="pf-hint"
+        >
           ← {t("card.back")}
         </Link>
         <header className="pf-cap-head">

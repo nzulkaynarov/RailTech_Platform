@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 
 import type { Employee } from "../../../shared/api/generated/model";
 import { PersonAvatar, PersonCell } from "../../../shared/ui/EntityCell";
@@ -32,10 +32,12 @@ function NameLink({
   href: string;
 }) {
   const { t } = useTranslation("modules");
+  const location = useLocation();
   return (
     <>
       <Link
         to={href}
+        state={{ listSearch: location.search }}
         className="pf-org-name pf-focusable"
         aria-current={selected ? "true" : undefined}
         aria-label={t("admin.org.open", { name: employee.name })}

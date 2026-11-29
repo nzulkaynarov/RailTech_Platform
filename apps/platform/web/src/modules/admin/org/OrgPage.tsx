@@ -43,8 +43,24 @@ export function OrgPage() {
   // Таблица или список — по ширине самого блока, с запасом 40 px у порога (useCompactBlock).
   const { ref: blockRef, compact } = useCompactBlock(TABLE_MIN_WIDTH, !wide);
 
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<EmployeeStatus | "all">("all");
+  // Фильтры списка живут в адресе (`q`, `status`): «Назад» со страницы человека возвращает тот же список (ui-standard §15.7)
+  const query = params.get("q") ?? "";
+  const rawStatus = params.get("status");
+  const status: EmployeeStatus | "all" = EMPLOYEE_STATUSES.includes(rawStatus as EmployeeStatus)
+    ? (rawStatus as EmployeeStatus)
+    : "all";
+  const setParam = (key: string, value: string) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    void navigate(`${PATH}?${next.toString()}`, { replace: true });
+  };
+  const setQuery = (value: string) => {
+    setParam("q", value);
+  };
+  const setStatus = (value: EmployeeStatus | "all") => {
+    setParam("status", value === "all" ? "" : value);
+  };
   const list = useListEmployees(undefined, {
     query: {
       // Доступ в ERP выдаёт очередь: пока кто-то «выдаётся», перечитываем, итог приходит без перезагрузки.
@@ -87,7 +103,7 @@ export function OrgPage() {
   const employeeHref = (id: string) => `${PATH}/${encodeURIComponent(id)}`;
   const inviteHref = keep(new URLSearchParams({ invite: "open", panel: "open" }));
   const openCard = (id: string) => {
-    void navigate(employeeHref(id));
+    void navigate(employeeHref(id), { state: { listSearch: location.search } });
   };
   if (legacyId) return <Navigate to={employeeHref(legacyId)} replace />;
   const closeCard = () => {
@@ -129,8 +145,10 @@ export function OrgPage() {
         action={
           <Button
             onClick={() => {
-              setQuery("");
-              setStatus("all");
+              const next = new URLSearchParams(params);
+              next.delete("q");
+              next.delete("status");
+              void navigate(`${PATH}?${next.toString()}`, { replace: true });
             }}
           >
             {t("modules:admin.org.noMatch.action")}
