@@ -63,7 +63,7 @@ function Contact({ contact }: { contact: ClientContactView }) {
           ))}
         </ul>
       ) : (
-        <span className="pf-req-error">{t("card.noChannels")}</span>
+        <span className="pf-hint">{t("card.noChannels")}</span>
       )}
       <EmailProblem problem={contact.email_problem} />
       {contact.preferred_channel ? (
@@ -96,7 +96,7 @@ function RequestItem({ row, canWrite }: { row: ClientRequestRow; canWrite: boole
         )}
         <strong className="pf-crm-wrap">{row.title}</strong>
         {row.urgency === "urgent" ? (
-          <StatusTag kind="handoffPriority" status="hot">
+          <StatusTag kind="urgency" status="urgent">
             {t("card.urgent")}
           </StatusTag>
         ) : null}

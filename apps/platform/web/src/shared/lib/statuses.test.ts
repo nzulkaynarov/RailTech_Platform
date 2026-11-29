@@ -10,6 +10,7 @@ import {
   STATUS_TONES,
   TONE_STYLE,
   isKnownStatus,
+  leadingStatus,
   statusLabelKey,
   statusTone,
 } from "./statuses";
@@ -148,6 +149,28 @@ describe("карты статусов", () => {
 
   it("снимок карты: изменение цвета статуса — осознанное (правится снимок)", () => {
     expect(STATUS_TONE).toMatchSnapshot();
+  });
+
+  it("цвет только для отклонения (ui-standard §17): сведения и состояния канала — нейтральные", () => {
+    // «Срочно» — свойство, не отказ и не просьба к конкретному человеку
+    expect(STATUS_TONE.urgency.urgent).toBe("default");
+    // Канал не пробовали или сообщения не доходят — состояние, не провал
+    expect(STATUS_TONE.check.skipped).toBe("default");
+    expect(STATUS_TONE.access.unreachable).toBe("default");
+    // Письмо ящика: «регистрируется» — идёт работа (синий), «подозрительное» — сведение
+    expect(STATUS_TONE.inboundMail.registering).toBe("blue");
+    expect(STATUS_TONE.inboundMail.spam).toBe("default");
+    // Настоящая просьба — оранжевый, настоящий сбой — красный
+    expect(STATUS_TONE.handoffPriority.hot).toBe("gold");
+    expect(STATUS_TONE.check.fail).toBe("red");
+  });
+
+  it("проблема проекта: «договора ещё нет» нейтральна, шапка берёт первую настоящую проблему", () => {
+    expect(STATUS_TONE.projectProblem.no_contract).toBe("default");
+    expect(STATUS_TONE.projectProblem.invoice_overdue).toBe("red");
+    expect(leadingStatus("projectProblem", ["no_contract"])).toBe("no_contract");
+    expect(leadingStatus("projectProblem", ["no_contract", "invoice_overdue"])).toBe("invoice_overdue");
+    expect(leadingStatus("projectProblem", [])).toBeUndefined();
   });
 
   it("неизвестный код — нейтральный цвет", () => {

@@ -43,6 +43,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { findCountry } from '@/lib/countries';
+import { displayTone } from '@/lib/status';
 import { LOCALES } from '@/i18n/locales';
 import { companyChanges, validateInvite, type CompanyFormDraft, type InviteDraft, type InviteProblem } from '@/lib/company';
 import {
@@ -532,7 +533,7 @@ function BankChangeNotice({ change }: { change: Schemas['BankChangeRequest'] | n
     return (
       <div role="status" aria-label={t('pages.company.bankChange.title')} className="flex flex-col gap-1 text-sm">
         <span>
-          <ToneBadge tone="warning">{t('pages.company.bankChange.pending')}</ToneBadge>
+          <ToneBadge tone={displayTone('review', 'pending')}>{t('pages.company.bankChange.pending')}</ToneBadge>
         </span>
         <span className="text-muted-foreground">{t('pages.company.bankChange.pendingHint')}</span>
         {change.new_bank_details ? <span className="whitespace-pre-line">{change.new_bank_details}</span> : null}

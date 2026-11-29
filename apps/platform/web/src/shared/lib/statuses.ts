@@ -225,7 +225,8 @@ export const STATUS_TONE = {
   /** Запись справочника включена или выключена */
   activity: { active: OK, inactive: OFF },
   /** Доступ сотрудника к системе и привязка Telegram */
-  access: { yes: OK, no: NONE, pending: W, error: NO },
+  /** `unreachable` — канал привязан, но сообщения не доходят: состояние канала, не просьба к человеку */
+  access: { yes: OK, no: NONE, pending: W, unreachable: NONE, error: NO },
   /** Сотрудник */
   employee: { active: OK, invited: W, disabled: OFF },
   /** Обращение к администратору: новое и в работе — синие, решено — зелёное */
@@ -286,7 +287,9 @@ export const STATUS_TONE = {
     act_returned: NO,
     invoice_overdue: NO,
   },
-  /** Важность передачи диалога менеджеру: срочно — ждёт действия (оранжевый), красного нет: срочность — не отказ */
+  /** Срочность письма, поручения, заявки: простое свойство — нейтрально, красного и оранжевого нет (ui-standard §17) */
+  urgency: { urgent: NONE },
+  /** Важность передачи диалога менеджеру (только диалоги CRM): срочно ждёт действия менеджера (оранжевый), красного нет */
   handoffPriority: { hot: W, warm: NONE, info: NONE },
   /** Бейдж срока в «Моих задачах» (SPEC-v3 §7.1): сегодня и просрочено — красный, завтра — золотой, служебка — фиолетовый */
   due: { overdue: NO, today: NO, tomorrow: W, memo: MEMO, later: NONE },
@@ -295,7 +298,8 @@ export const STATUS_TONE = {
   /** Поручение по входящему (P8b): в работе, исполнено; просрочка — отдельный тег `due.overdue` */
   instruction: { in_work: GO, executed: OK, cancelled: OFF },
   /** Пункт чек-листа одобрения КП */
-  check: { ok: OK, fail: NO, pending: W },
+  /** `skipped` — канал не пробовали (нет контакта, не выбран, неизвестно): нейтрально */
+  check: { ok: OK, fail: NO, pending: W, skipped: NONE },
   /** Группа Telegram с клиентом (ТГ-1б): подключена, ждёт кода, нужны права, код истёк, отключена, бота убрали */
   tgGroup: {
     connected: OK,
@@ -350,6 +354,14 @@ export const DICTIONARY_STATUS = {
 export function statusTone(kind: StatusKind, status: string): StatusTone {
   const map: Record<string, StatusTone> = STATUS_TONE[kind];
   return map[status] ?? "default";
+}
+
+/**
+ * Из нескольких кодов одного вида — тот, что показывает шапка одним тегом: первый с цветом (не нейтральный), иначе первый.
+ * Правило «что важнее» живёт в карте, а не на экране: «договора ещё нет» не красит шапку проекта, где есть настоящая проблема.
+ */
+export function leadingStatus(kind: StatusKind, statuses: readonly string[]): string | undefined {
+  return statuses.find((status) => statusTone(kind, status) !== "default") ?? statuses[0];
 }
 
 /** Цвет и фон значка (не тега) по статусу: чип уведомления, значок чек-листа. */

@@ -8,6 +8,7 @@ import { useAuth } from "../../../app/auth/useAuth";
 import { ApiError } from "../../../shared/api/errors";
 import type { ProjectCard, ProjectInvoice } from "../../../shared/api/generated/model";
 import { useGetEdsProject } from "../../../shared/api/generated/platform-bff";
+import { leadingStatus } from "../../../shared/lib/statuses";
 import { useDocumentTitle } from "../../../shared/lib/useDocumentTitle";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
@@ -312,7 +313,7 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
             <div className="pf-dec-row">
               {problems.length > 0 ? (
                 // Один статус в шапке (СЦ-8): проблема важнее слова для клиента; где проект по пути — показывает шкала.
-                <StatusTag kind="check" status="fail">
+                <StatusTag kind="projectProblem" status={leadingStatus("projectProblem", problems) ?? "no_contract"}>
                   {problems.map((p) => t(`problem.${p}`)).join(" · ")}
                 </StatusTag>
               ) : (

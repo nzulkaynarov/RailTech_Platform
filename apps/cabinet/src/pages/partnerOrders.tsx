@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 
 import { apiErrorKey } from '@/api/errors';
+import { displayTone } from '@/lib/status';
 import type {
   PartnerOrderDetail,
   PartnerOrderListItem,
@@ -1071,30 +1072,12 @@ function ScoreCard({
 
 function OrderStatusBadge({ status }: { status: PartnerOrderStatus }) {
   const { t } = useTranslation();
-  switch (status) {
-    case 'sent':
-      return <ToneBadge tone="warning">{t('pages.partnerOrders.status.sent')}</ToneBadge>;
-    case 'confirmed':
-      return <ToneBadge tone="info">{t('pages.partnerOrders.status.confirmed')}</ToneBadge>;
-    case 'received':
-      return <ToneBadge tone="success">{t('pages.partnerOrders.status.received')}</ToneBadge>;
-    case 'cancelled':
-      return <ToneBadge tone="neutral">{t('pages.partnerOrders.status.cancelled')}</ToneBadge>;
-    default:
-      return <ToneBadge tone="neutral">{t('pages.partnerOrders.status.draft')}</ToneBadge>;
-  }
+  return <ToneBadge tone={displayTone('partnerOrder', status)}>{t(`pages.partnerOrders.status.${status}`)}</ToneBadge>;
 }
 
 function RfqStatusBadge({ status }: { status: PartnerPriceRequestStatus }) {
   const { t } = useTranslation();
-  switch (status) {
-    case 'answered':
-      return <ToneBadge tone="success">{t('pages.partnerOrders.rfqStatus.answered')}</ToneBadge>;
-    case 'failed':
-      return <ToneBadge tone="neutral">{t('pages.partnerOrders.rfqStatus.failed')}</ToneBadge>;
-    default:
-      return <ToneBadge tone="info">{t('pages.partnerOrders.rfqStatus.sent')}</ToneBadge>;
-  }
+  return <ToneBadge tone={displayTone('partnerRfq', status)}>{t(`pages.partnerOrders.rfqStatus.${status}`)}</ToneBadge>;
 }
 
 function SearchForm({ initial, onSearch }: { initial: string; onSearch: (val: string) => void }) {

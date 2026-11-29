@@ -30,7 +30,8 @@
   "checklist": {
     "ok": "Выполнено",
     "fail": "Не выполнено",
-    "pending": "Ожидает"
+    "pending": "Ожидает",
+    "skipped": "Не пробовали"
   },
   "definition": {
     "empty": "не указано"

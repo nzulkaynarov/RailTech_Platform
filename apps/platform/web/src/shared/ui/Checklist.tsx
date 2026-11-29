@@ -5,7 +5,7 @@ import { statusStyle } from "../lib/statuses";
 import { CheckIcon, CrossIcon, MinusIcon } from "./icons";
 import "./ui.css";
 
-export type CheckState = "ok" | "fail" | "pending";
+export type CheckState = "ok" | "fail" | "pending" | "skipped";
 
 export interface ChecklistItem {
   state: CheckState;
@@ -19,6 +19,7 @@ const ICON: Record<CheckState, ReactNode> = {
   ok: <CheckIcon />,
   fail: <CrossIcon />,
   pending: <MinusIcon />,
+  skipped: <MinusIcon />,
 };
 
 /**

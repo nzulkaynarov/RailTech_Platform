@@ -56,6 +56,22 @@ const TONES: { [E in StatusEntity]: Record<StatusMaps[E], StatusTone> } = {
   freshness: { fresh: 'success', expiring: 'warning', stale: 'warning', expired: 'danger' },
 };
 
+/**
+ * Тона статусов, подпись которых экран берёт из своего словаря (не из `status.<entity>.<code>`): заказ поставщику и запрос
+ * цены партнёра, проверка нашим сотрудником (документ товара, смена реквизитов). Цвет по смыслу задаётся здесь, не на экране.
+ */
+const DISPLAY_TONES = {
+  // «Отправлен» ждёт подтверждения партнёра — его ход
+  partnerOrder: { draft: 'neutral', sent: 'warning', confirmed: 'info', received: 'success', cancelled: 'neutral' },
+  partnerRfq: { sent: 'info', answered: 'success', failed: 'neutral' },
+  // На проверке у нашего сотрудника — ждём нас, не клиента (как `partner.review`); отклонён — отказ
+  review: { pending: 'info', approved: 'success', rejected: 'danger' },
+} as const satisfies Record<string, Record<string, StatusTone>>;
+
+export function displayTone<K extends keyof typeof DISPLAY_TONES>(kind: K, code: keyof (typeof DISPLAY_TONES)[K]): StatusTone {
+  return (DISPLAY_TONES[kind] as Record<string, StatusTone>)[code as string] ?? 'neutral';
+}
+
 export function statusTone<E extends StatusEntity>(entity: E, code: StatusMaps[E]): StatusTone {
   return (TONES[entity] as Record<string, StatusTone>)[code] ?? 'neutral';
 }

@@ -30,7 +30,8 @@
   "checklist": {
     "ok": "Bajarilgan",
     "fail": "Bajarilmagan",
-    "pending": "Kutilmoqda"
+    "pending": "Kutilmoqda",
+    "skipped": "Urinilmagan"
   },
   "definition": {
     "empty": "körsatilmagan"

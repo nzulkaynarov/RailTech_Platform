@@ -198,7 +198,7 @@ function Rows({ items, selected }: { items: readonly LetterRow[]; selected: stri
           {row.urgent ? (
             <>
               {" "}
-              <StatusTag kind="handoffPriority" status="hot">
+              <StatusTag kind="urgency" status="urgent">
                 {t("list.urgent")}
               </StatusTag>
             </>

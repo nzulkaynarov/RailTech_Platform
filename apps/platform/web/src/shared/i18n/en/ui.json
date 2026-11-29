@@ -30,7 +30,8 @@
   "checklist": {
     "ok": "Passed",
     "fail": "Failed",
-    "pending": "Pending"
+    "pending": "Pending",
+    "skipped": "Not tried"
   },
   "definition": {
     "empty": "not specified"

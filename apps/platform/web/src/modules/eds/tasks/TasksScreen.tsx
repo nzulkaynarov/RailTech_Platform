@@ -129,7 +129,7 @@ function Content({ letter }: { letter: LetterCard }) {
           extra={
             <div className="pf-fp-row">
               {letter.urgent ? (
-                <StatusTag kind="handoffPriority" status="hot">
+                <StatusTag kind="urgency" status="urgent">
                   {t("card.urgent")}
                 </StatusTag>
               ) : null}
