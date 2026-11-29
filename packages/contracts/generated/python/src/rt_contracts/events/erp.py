@@ -684,6 +684,10 @@ class DeliveryLineDecision(BaseModel):
     Замечание клиента; обязательно при disputed
     """
     decided_at: AwareDatetime
+    resolution: Resolution | None = None
+    """
+    Только при status=accepted: строка принята не клиентом, а как итог претензии, которую закрыл сотрудник (КЛИЕНТ-ЗА-2); actor при этом остаётся client без имени, отличие — это поле
+    """
 
 
 class DeliveryLineDisputedV1(BaseModel):
@@ -1851,6 +1855,17 @@ class RequestedSigner(BaseModel):
     crm_user_id: int | None = None
     name: str | None = None
     position: str | None = None
+
+
+class Resolution(StrEnum):
+    """
+    Только при status=accepted: строка принята не клиентом, а как итог претензии, которую закрыл сотрудник (КЛИЕНТ-ЗА-2); actor при этом остаётся client без имени, отличие — это поле
+    """
+
+    accepted = "accepted"
+    replaced = "replaced"
+    returned = "returned"
+    price_reduced = "price_reduced"
 
 
 class SigningRequestedV1(BaseModel):

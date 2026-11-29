@@ -22,6 +22,7 @@ import { StatusTag } from "../../../shared/ui/StatusTag";
 import { SigningButton } from "./SigningButton";
 import { fileUrl, projectRef } from "./api";
 import { FileLinks } from "./FileLinks";
+import { DeliveryClientAccept, LineClientActions, LineRecord } from "./ClientRecord";
 import { DeliveryActions } from "./DeliveryMarks";
 import { useStateLabels } from "./labels";
 import { ActStatusTag, ContractStatusTag, ProjectStatusTag, QuoteAcceptedTag } from "./status";
@@ -259,6 +260,7 @@ function Execution({ card, objectId }: { card: ProjectCard; objectId: string }) 
             <p className="pf-hint">{t("card.execution.awaitingShipment")}</p>
           ) : null}
           {f ? <DeliveryActions objectId={objectId} fulfillment={f} /> : null}
+          <DeliveryClientAccept objectId={objectId} lines={card.delivery_lines} />
         </section>
         <section aria-label={t("card.execution.lines")}>
           <h3 className="pf-dec-subhead">{t("card.execution.lines")}</h3>
@@ -276,6 +278,8 @@ function Execution({ card, objectId }: { card: ProjectCard; objectId: string }) 
                     {t(`card.execution.lineStatus.${line.status}`, { defaultValue: line.status })}
                     {line.eta ? ` · ${t("card.execution.line.eta")} ${date(line.eta)}` : ""}
                   </span>
+                  <LineRecord line={line} />
+                  <LineClientActions objectId={objectId} line={line} />
                 </li>
               ))}
             </ul>

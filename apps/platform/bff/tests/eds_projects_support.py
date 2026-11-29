@@ -71,7 +71,7 @@ def act_card(**over: Any) -> dict[str, Any]:
         "rejection_reason": "",
         "has_pdf": True,
         "has_scan": False,
-        "actions": ["attach_scan", "return"],
+        "actions": ["attach_scan", "mark_accepted", "return"],
         "history": [],
     }
     return {**base, **over}
