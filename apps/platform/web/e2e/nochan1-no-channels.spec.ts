@@ -77,10 +77,10 @@ for (const width of [1512, 390] as const) {
     await page.evaluate("window.__rtMockContractUnreachable?.(111)");
     const panel = page.getByRole("region", { name: "Документы проекта" });
     await panel.getByRole("button", { name: "На согласование клиенту" }).click();
-    await expect(page.getByText(/Договор не ушёл: у клиента нет e-mail/)).toBeVisible();
-    await expect(panel.getByText(/Договор не дошёл до клиента: у него нет e-mail/)).toBeVisible();
+    await expect(page.getByText(/Договор не отправлен: у клиента нет e-mail/)).toBeVisible();
+    await expect(panel.getByText(/Клиенту не отправлено: нет e-mail/)).toBeVisible();
     await expect(page.getByText("Договор на согласовании у клиента.")).toHaveCount(0);
-    await expect(panel.getByText(/Клиент отвечает в Кабинете/)).toHaveCount(0);
+    await expect(panel.getByText(/Ждём ответ/)).toHaveCount(0);
     await expectNoViolations(page, "nochan1 contract");
     await settledScreenshot(page, "nochan1-contract-not-reached");
   });

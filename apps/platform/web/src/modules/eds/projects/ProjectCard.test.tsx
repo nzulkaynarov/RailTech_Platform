@@ -535,10 +535,10 @@ describe("Проект: договор (строка документа)", () =>
     await click(panel, "На согласование клиенту");
 
     // тост и подпись под статусом не говорят «у клиента на согласовании / клиент отвечает в Кабинете»
-    expect(await screen.findByText(/Договор не ушёл: у клиента нет e-mail/)).toBeVisible();
-    expect(within(panel).getByText(/Договор не дошёл до клиента: у него нет e-mail/)).toBeVisible();
+    expect(await screen.findByText(/Договор не отправлен: у клиента нет e-mail/)).toBeVisible();
+    expect(within(panel).getByText(/Клиенту не отправлено: нет e-mail/)).toBeVisible();
     expect(screen.queryByText("Договор на согласовании у клиента.")).toBeNull();
-    expect(within(panel).queryByText(/Клиент отвечает в Кабинете/)).toBeNull();
+    expect(within(panel).queryByText(/Ждём ответ/)).toBeNull();
     // следующий шаг — передать самим и отметить ответ
     expect(
       within(panel).getByRole("button", { name: "Отметить: согласован клиентом" }),
