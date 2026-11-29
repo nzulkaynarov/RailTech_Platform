@@ -45,7 +45,7 @@ function budgetLevel(provider: ProviderToday): { level: IntegrationStatus; ratio
 
 function ProvidersTable({ providers }: { providers: SpendReport["providers"] }) {
   const { t } = useTranslation("integrations");
-  const { percent } = useFormat();
+  const { percent, dash } = useFormat();
   const usd = useUsd();
   if (providers.length === 0) return null;
   return (
@@ -89,7 +89,7 @@ function ProvidersTable({ providers }: { providers: SpendReport["providers"] }) 
               <>
                 <LevelTag level={level} />{" "}
                 <span className="pf-hint">
-                  {ratio === null ? "—" : percent(ratio * 100, { fractionDigits: 0 })}
+                  {ratio === null ? dash : percent(ratio * 100, { fractionDigits: 0 })}
                 </span>
               </>
             );

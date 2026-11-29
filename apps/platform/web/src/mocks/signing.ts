@@ -83,6 +83,8 @@ function seed(): Stored[] {
   const issued = (byId: string): Stored["journal"] => [
     { at: now, action: "issued", byId, comment: null, changes: [], file_name: null },
   ];
+  const todayCase =
+    (globalThis as { __rtMockSigningToday?: boolean }).__rtMockSigningToday === true;
   return [
     {
       ...common,
@@ -193,6 +195,27 @@ function seed(): Stored[] {
         },
       ],
     },
+    // Только для снимков и e2e (`window.__rtMockSigningToday`): полномочие, истекающее сегодня («сегодня», а не «через 0 дн.»)
+    ...(todayCase
+      ? [
+          {
+            // Истекает сегодня: «Состояние» и «Права подписи» говорят «сегодня», а не «через 0 дн.» (§17.8)
+            ...common,
+            id: "80000000-0000-4000-8000-000000000006",
+            holderId: "u-demo-supply",
+            kinds: ["quote"],
+            limit: null,
+            basis: "order",
+            basis_number: "21-к",
+            basis_date: shift(today, -90),
+            valid_from: shift(today, -90),
+            valid_to: today,
+            file: null,
+            revoked: null,
+            journal: issued("u-demo-admin"),
+          },
+        ]
+      : []),
   ];
 }
 

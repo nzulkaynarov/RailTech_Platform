@@ -311,3 +311,14 @@ describe('Заказы на поставку (PO, ASN) и запросы цен 
     expect(screen.queryByText(/%$/)).not.toBeInTheDocument();
   });
 });
+
+describe('Оборот: счётчик заказов склоняется (П-6 п. 70)', () => {
+  it('1 заказ, 2 заказа, 5 заказов', async () => {
+    const { default: i18n } = await import('@/i18n');
+    await i18n.changeLanguage('ru');
+    const key = 'pages.partnerOrders.finance.ordersCount';
+    expect(i18n.t(key, { count: 1 })).toBe('1 заказ');
+    expect(i18n.t(key, { count: 2 })).toBe('2 заказа');
+    expect(i18n.t(key, { count: 5 })).toBe('5 заказов');
+  });
+});

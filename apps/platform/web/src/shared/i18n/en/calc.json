@@ -431,7 +431,7 @@
     "pick": "Another price",
     "pickLabel": "Partner price for “{{name}}”",
     "option": "{{name}} · {{price}} · until {{until}}",
-    "noDate": "no end date",
+    "optionOpen": "{{name}} · {{price}}",
     "expired": "Partner {{name}} price expired on {{until}}.",
     "none": "No partner price.",
     "request": "Request a price",

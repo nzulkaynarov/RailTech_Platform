@@ -345,7 +345,7 @@ function CopyState() {
 
 function Details({ offsite }: { offsite: OffsiteBackup }) {
   const { t } = useTranslation("integrations");
-  const { date } = useFormat();
+  const { date, dash } = useFormat();
   const delivered = {
     label: t("storage.offsite.delivered"),
     value: offsite.delivered_at
@@ -363,11 +363,11 @@ function Details({ offsite }: { offsite: OffsiteBackup }) {
           provider,
           {
             label: t("storage.offsite.yandex.login"),
-            value: offsite.login || t("common.notSet"),
+            value: offsite.login || dash,
           },
           {
             label: t("storage.offsite.yandex.folder"),
-            value: offsite.folder_path || t("common.notSet"),
+            value: offsite.folder_path || dash,
           },
           {
             label: t("storage.offsite.yandex.password"),
@@ -384,11 +384,11 @@ function Details({ offsite }: { offsite: OffsiteBackup }) {
         provider,
         {
           label: t("storage.offsite.folder"),
-          value: offsite.folder_id || t("common.notSet"),
+          value: offsite.folder_id || dash,
         },
         {
           label: t("storage.offsite.account"),
-          value: offsite.client_email || t("common.notSet"),
+          value: offsite.client_email || dash,
         },
         {
           label: t("storage.offsite.key"),

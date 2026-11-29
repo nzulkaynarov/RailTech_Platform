@@ -48,7 +48,6 @@
     },
     "close": "Yopiş",
     "inn": "STIR",
-    "noInn": "STIR körsatilmagan",
     "segment": "Segment",
     "erp": "Hisobga oliş",
     "newRequest": "Mijoz uçun yangi ariza",
@@ -235,7 +234,6 @@
       "title": "Bank hisoblari",
       "default": "asosiy · {{currency}}",
       "mfo": "MFO",
-      "noBank": "Bank körsatilmagan",
       "empty": "Hozirça hisoblar yöq.",
       "masked": "Hisob raqamlari faqat moliyaga ruxsati borlarga körinadi."
     },

@@ -451,7 +451,7 @@ export function ItemsPanel() {
 
 function ItemDrawer({ id, onClose }: { id: string; onClose: () => void }) {
   const { t } = useTranslation("catalog");
-  const { date, number } = useFormat();
+  const { date, number, dash } = useFormat();
   const { me } = useAuth();
   const { mobile } = useViewport();
   const query = useGetCatalogItem(id);
@@ -488,7 +488,7 @@ function ItemDrawer({ id, onClose }: { id: string; onClose: () => void }) {
                       ? `${number(card.vat_rate)} %`
                       : card.vat_effective !== null
                         ? t("items.vatCompany", { rate: number(card.vat_effective) })
-                        : t("items.vatNone"),
+                        : dash,
                 },
                 { label: t("items.fields.category"), value: card.category?.name },
                 {
@@ -520,13 +520,13 @@ function ItemDrawer({ id, onClose }: { id: string; onClose: () => void }) {
                   label: t("items.fields.origin"),
                   value: card.origin.effective
                     ? `${card.origin.effective.name}${card.origin.source === "brand" ? ` ${t("items.originBrand")}` : ""}`
-                    : t("items.originNone"),
+                    : dash,
                 },
                 {
                   label: t("items.fields.warranty"),
                   value:
                     card.warranty.effective_months === null
-                      ? t("items.warrantyNone")
+                      ? dash
                       : `${t("items.warrantyMonths", { months: card.warranty.effective_months })}${card.warranty.source === "company" ? ` ${t("items.warrantyCompany")}` : ""}`,
                 },
                 ...(card.warranty.terms

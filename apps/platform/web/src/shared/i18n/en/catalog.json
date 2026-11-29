@@ -191,7 +191,6 @@
     },
     "vatDefault": "(default)",
     "vatCompany": "{{rate}} % — the company default",
-    "vatNone": "Not set",
     "noOffers": "No offers",
     "offersCount": "Offers: {{count}}",
     "priceUntil": "price until {{date}}",
@@ -261,10 +260,8 @@
       "mxikNone": "Nothing found — type the code by hand"
     },
     "originBrand": "(manufacturer's country)",
-    "originNone": "Not set",
     "warrantyCompany": "(company default)",
     "warrantyMonths": "{{months}} mo.",
-    "warrantyNone": "Not set",
     "warrantyTerms": "Warranty terms",
     "uploadPrice": "Upload price list"
   },

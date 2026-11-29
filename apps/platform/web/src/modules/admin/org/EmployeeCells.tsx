@@ -2,12 +2,13 @@ import { useTranslation } from "react-i18next";
 
 import { erpAttention } from "../../../entities/employee/status";
 import type { Employee } from "../../../shared/api/generated/model";
+import { useFormat } from "../../../shared/lib/useFormat";
 import { StatusTag } from "../../../shared/ui/StatusTag";
 
 /** Роли сотрудника тегами со словом (названия — данные CRM); без ролей — подпись «Нет ролей». */
 export function RoleTags({ roles }: { roles: Employee["roles"] }) {
-  const { t } = useTranslation(["modules", "shell"]);
-  if (roles.length === 0) return <span className="pf-hint">{t("modules:admin.org.noRoles")}</span>;
+  const { dash } = useFormat();
+  if (roles.length === 0) return <span className="pf-hint">{dash}</span>;
   return (
     <span className="pf-org-tags">
       {roles.map((role) => (
@@ -49,6 +50,8 @@ export function ErpTag({ employee }: { employee: Employee }) {
  */
 export function TelegramTag({ state }: { state: Employee["telegram"] }) {
   const { t } = useTranslation("modules");
+  // «не привязан» в каждой строке — шум (§17.8): метка только у привязанного и у «не доходит»; состояние — в карточке
+  if (state === "not_linked") return null;
   if (state === "blocked") {
     return (
       <StatusTag kind="access" status="pending">
@@ -57,8 +60,8 @@ export function TelegramTag({ state }: { state: Employee["telegram"] }) {
     );
   }
   return (
-    <StatusTag kind="access" status={state === "linked" ? "yes" : "no"}>
-      {t(state === "linked" ? "admin.org.access.telegram" : "admin.org.access.telegramNo")}
+    <StatusTag kind="access" status="yes">
+      {t("admin.org.access.telegram")}
     </StatusTag>
   );
 }

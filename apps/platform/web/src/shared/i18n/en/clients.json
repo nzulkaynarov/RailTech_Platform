@@ -48,7 +48,6 @@
     },
     "close": "Close",
     "inn": "TIN",
-    "noInn": "TIN not provided",
     "segment": "Segment",
     "erp": "Records",
     "newRequest": "New request for the client",
@@ -235,7 +234,6 @@
       "title": "Bank accounts",
       "default": "default · {{currency}}",
       "mfo": "Bank code",
-      "noBank": "Bank not specified",
       "empty": "No accounts yet.",
       "masked": "Account numbers are visible only to those with access to finance."
     },

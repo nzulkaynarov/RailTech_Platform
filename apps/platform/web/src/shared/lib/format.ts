@@ -81,6 +81,15 @@ export function daysUntil(date: string, now: number = Date.now()): number {
   return Math.round((utc(date) - utc(companyDate(now))) / 86_400_000);
 }
 
+/** Срок в днях: уже прошёл, истекает сегодня или впереди (ui-standard §17.8: «сегодня», а не «через 0 дн.»). */
+export type DeadlineState = "overdue" | "today" | "upcoming";
+
+/** Состояние срока по числу дней до него (`daysUntil`, `expires_in_days`): отрицательное — просрочен, 0 — сегодня. */
+export function deadlineState(days: number): DeadlineState {
+  if (days < 0) return "overdue";
+  return days === 0 ? "today" : "upcoming";
+}
+
 /** Пустое значение на экране — «—» (ui-standard §3, §17.8): не «0», не «не указано», не пустота. */
 export const EMPTY_VALUE = "—";
 

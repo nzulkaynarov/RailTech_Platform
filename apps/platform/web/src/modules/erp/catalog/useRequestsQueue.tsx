@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 
 import type { CatalogItem } from "../../../shared/api/generated/model";
 import { useListCatalogItems } from "../../../shared/api/generated/platform-bff";
+import { useFormat } from "../../../shared/lib/useFormat";
 import type { Column } from "./common";
 import { MergeButton } from "./RequestsQueue";
 
@@ -14,12 +15,13 @@ export function useRequestsCount(): number | undefined {
 /** Колонки очереди «Новые из заявок»: спрос, где спрашивали, полнота и действие. Название — общая колонка списка. */
 export function useRequestsColumns(): Column<CatalogItem>[] {
   const { t } = useTranslation("catalog");
+  const { positive } = useFormat();
   return [
     {
       key: "demand",
       title: t("queue.columns.demand"),
       num: true,
-      render: (row) => String(row.demand ?? 0),
+      render: (row) => positive(row.demand),
     },
     {
       key: "asked",

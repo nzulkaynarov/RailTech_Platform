@@ -197,7 +197,6 @@
       "placeholder": "Name or tax ID",
       "empty": "Nothing found",
       "inn": "Tax ID {{inn}}",
-      "noInn": "No tax ID",
       "roles": {
         "client": "client",
         "supplier": "supplier",

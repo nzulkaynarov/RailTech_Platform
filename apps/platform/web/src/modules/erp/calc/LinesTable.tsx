@@ -374,11 +374,16 @@ function PartnerSource({
           }}
         >
           <span className="pf-calc-partner-option-main">
-            {t("partner.option", {
-              name: option.supplier,
-              price: money(option.price, { currency: option.currency }),
-              until: option.valid_until ? date(option.valid_until) : t("partner.noDate"),
-            })}
+            {option.valid_until
+              ? t("partner.option", {
+                  name: option.supplier,
+                  price: money(option.price, { currency: option.currency }),
+                  until: date(option.valid_until),
+                })
+              : t("partner.optionOpen", {
+                  name: option.supplier,
+                  price: money(option.price, { currency: option.currency }),
+                })}
             {minQty && option.offer_id === source?.offer_id
               ? ` · ${t("partner.minQty", { qty: minQty })}`
               : ""}

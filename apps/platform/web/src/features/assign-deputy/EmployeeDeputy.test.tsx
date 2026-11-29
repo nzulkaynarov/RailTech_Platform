@@ -72,8 +72,8 @@ describe("Карточка сотрудника · Telegram", () => {
     const linked = await screen.findByRole("row", { name: /Демо Менеджеров/ });
     expect(within(linked).getByText("Telegram")).toBeVisible();
     expect(
-      within(screen.getByRole("row", { name: /Демо Снабженцев/ })).getByText("Telegram: нет"),
-    ).toBeVisible();
+      within(screen.getByRole("row", { name: /Демо Снабженцев/ })).queryByText(/Telegram/),
+    ).toBeNull();
     expect(
       within(screen.getByRole("row", { name: /Демо Бухгалтеров/ })).getByText(
         "Telegram: не доходит",

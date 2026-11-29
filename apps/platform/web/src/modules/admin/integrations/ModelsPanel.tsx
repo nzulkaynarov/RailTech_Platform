@@ -190,7 +190,7 @@ function ResetForm({ model, onDone }: { model: AiModel; onDone: () => void }) {
 
 function ModelRow({ model, editable }: { model: AiModel; editable: boolean }) {
   const { t } = useTranslation("integrations");
-  const { date, money } = useFormat();
+  const { date, money, dash } = useFormat();
   const refresh = useRefreshIntegrations();
   const [form, setForm] = useState<"test" | "change" | "reset" | null>(null);
   const test = useTestAiModel({
@@ -212,7 +212,7 @@ function ModelRow({ model, editable }: { model: AiModel; editable: boolean }) {
       <p className="pf-int-sub">
         {model.provider
           ? `${model.provider} · ${bareModelName(model.provider, model.model) || "—"}`
-          : t("models.notSet")}
+          : dash}
         {" · "}
         {t("models.today", {
           amount: money(model.today_usd, { currency: "USD", fractionDigits: 2 }),

@@ -20,6 +20,7 @@ import { AvatarCropper } from "./AvatarCropper";
 import { profileErrorText } from "./errors";
 import { Section } from "./Section";
 import { timezoneOptions } from "./timezones";
+import { useFormat } from "../../shared/lib/useFormat";
 
 interface Values {
   name: string;
@@ -45,6 +46,7 @@ function baselineOf(profile: Profile): Values {
 export function IdentitySection({ me, profile }: { me: Me; profile: Profile }) {
   const { t } = useTranslation("profile");
   const { t: tShell } = useTranslation("shell");
+  const { orDash } = useFormat();
   const { message } = App.useApp();
   const queryClient = useQueryClient();
   const [form] = Form.useForm<Values>();
@@ -175,7 +177,7 @@ export function IdentitySection({ me, profile }: { me: Me; profile: Profile }) {
             <dt>{t("data.email")}</dt>
             <dd>{profile.email}</dd>
             <dt>{t("data.position")}</dt>
-            <dd>{profile.position ?? t("data.noPosition")}</dd>
+            <dd>{orDash(profile.position)}</dd>
           </dl>
           <Form<Values>
             form={form}

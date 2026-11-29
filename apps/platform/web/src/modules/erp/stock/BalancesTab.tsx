@@ -26,8 +26,8 @@ const COLS = {
 
 function Incoming({ row }: { row: StockRow }) {
   const { t } = useTranslation("stock");
-  const { date, qty } = useFormat();
-  if (row.incoming === 0) return <span className="pf-hint">—</span>;
+  const { date, qty, dash } = useFormat();
+  if (row.incoming === 0) return <span className="pf-hint">{dash}</span>;
   return (
     <span>
       <span className="pf-num">+{qty(row.incoming)}</span>
@@ -40,8 +40,8 @@ function Incoming({ row }: { row: StockRow }) {
 
 function Cells({ row }: { row: StockRow }) {
   const { t } = useTranslation("stock");
-  const { qty } = useFormat();
-  if (row.cells.length === 0) return <span className="pf-hint">—</span>;
+  const { qty, dash } = useFormat();
+  if (row.cells.length === 0) return <span className="pf-hint">{dash}</span>;
   return (
     <span>
       {row.cells
@@ -75,6 +75,7 @@ function Free({ row }: { row: StockRow }) {
 
 function Rows({ items, onOpen }: { items: readonly StockRow[]; onOpen: (row: StockRow) => void }) {
   const { t } = useTranslation("stock");
+  const { dash } = useFormat();
   const { mobile } = useViewport();
   if (mobile) {
     return (
@@ -145,7 +146,7 @@ function Rows({ items, onOpen }: { items: readonly StockRow[]; onOpen: (row: Sto
       header: t("balances.columns.reserved"),
       width: COLS.reserved,
       numeric: true,
-      cell: (row) => (row.reserved ? row.reserved : <span className="pf-hint">—</span>),
+      cell: (row) => (row.reserved ? row.reserved : <span className="pf-hint">{dash}</span>),
     },
     {
       id: "free",

@@ -19,6 +19,7 @@ import { ListTable } from "../company/common";
 import { SettingsPage } from "../settings/SettingsPage";
 import { zoneText } from "./model";
 import { ZoneSheet, type ZoneTarget } from "./ZoneSheet";
+import { useFormat } from "../../../shared/lib/useFormat";
 
 type Filter = "active" | "all";
 
@@ -48,6 +49,7 @@ function PersonCell({ person }: { person: ZonePerson | undefined }) {
  */
 export function ZonesPage() {
   const { t, i18n } = useTranslation("zones");
+  const { dash } = useFormat();
   const { me } = useAuth();
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState<Filter>("active");
@@ -127,9 +129,7 @@ export function ZonesPage() {
       width: null,
       cell: (row) =>
         shownProblems(row).length === 0 ? (
-          <span className="pf-hint">
-            {row.active && row.problems.length === 0 ? t("noProblems") : "—"}
-          </span>
+          <span className="pf-hint">{dash}</span>
         ) : (
           <div>
             {shownProblems(row).map((problem) =>

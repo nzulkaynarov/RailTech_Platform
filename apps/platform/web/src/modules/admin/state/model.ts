@@ -7,6 +7,7 @@ import type {
   SigningAuthority,
   StatusFact,
 } from "../../../shared/api/generated/model";
+import { deadlineState } from "../../../shared/lib/format";
 import { mergeSameCause } from "../integrations/attention";
 
 /**
@@ -112,7 +113,7 @@ export function signingRows(authorities: readonly SigningAuthority[]): Attention
     ) {
       rows.push({
         id: `signing:${a.id}`,
-        kind: a.expires_in_days === 0 ? "signingToday" : "signing",
+        kind: deadlineState(a.expires_in_days) === "today" ? "signingToday" : "signing",
         severity: "warn",
         ...common,
         params,

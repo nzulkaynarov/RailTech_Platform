@@ -78,7 +78,6 @@
     "loadFailed": "Yuklab bölmadi",
     "reasonRequired": "Sababini yozing — şunda nimani tuzatişni tuşunamiz.",
     "dealNumber": "Loyiha {{number}}",
-    "noDeal": "Hali loyihasiz",
     "crashTitle": "Nimadir xato ketdi",
     "crashText": "Sahifa xato tufayli oçilmadi. Uni yangilang; yordam bermasa, menejerga yozing.",
     "reload": "Yangilaş",
@@ -596,7 +595,6 @@
       },
       "resendCode": "Kodni qayta yuboriş",
       "comments": "Izohlar",
-      "commentsEmpty": "Hozirça izoh yöq.",
       "commentsListLabel": "{{number}} taklif böyiça izohlar",
       "commentAuthorYou": "Siz",
       "commentAuthorClient": "Kompaniyangiz",
@@ -632,7 +630,6 @@
         "company": "Bizning imzo",
         "deal": "Loyiha"
       },
-      "notSigned": "Hali yöq",
       "willBeSent": "Şartnoma imzolaşga qöyiladi",
       "sign": "Tahrirni qabul qiliş",
       "signNamed": "{{number}} şartnomasi tahririni qabul qiliş",
@@ -687,7 +684,6 @@
       "toPay": "Tölaş kerak",
       "nothingToPay": "Hammasi tölangan",
       "overdueTitle": "Muddati ötgan",
-      "noOverdue": "Yöq",
       "overdueCount_one": "{{count}} ta hisob-faktura muddati ötgan",
       "overdueCount_other": "{{count}} ta hisob-faktura muddati ötgan",
       "overdueDays_one": "{{count}} kun keçikkan",
@@ -1273,7 +1269,6 @@
     "partnerOrders": {
       "title": "Yetkazib beriş buyurtmalari",
       "viewsLabel": "Bölimlar",
-      "posShort": "poz.",
       "tabsLabel": "Buyurtmalar va narx sörovlari holati",
       "ordersListLabel": "Yetkazib beriş buyurtmalari röyxati",
       "rfqListLabel": "Narx sörovlari röyxati",
@@ -1304,7 +1299,7 @@
       "finance": {
         "balancesTitle": "Valyutalar böyiça buyurtmalar aylanmasi",
         "emptyBalancesText": "Hozirça buyurtmalar yöq.",
-        "ordersCountSuffix": "buyurtma",
+        "ordersCount_other": "{{count}} buyurtma",
         "orderedTotal": "Buyurtma qilingan",
         "receivedTotal": "Ombor qabul qilgan",
         "inTransitTotal": "Jönatilgan, qabul qilinmagan",

@@ -34,7 +34,6 @@
     "nameRequired": "Enter your name",
     "email": "Email",
     "position": "Position",
-    "noPosition": "not set",
     "phone": "Phone",
     "phoneHint": "For example, +998 90 123-45-67",
     "phoneInvalid": "Check the number: add the country code, for example +998 90 123-45-67.",

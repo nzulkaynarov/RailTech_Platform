@@ -125,7 +125,6 @@
     "passwordHint": "Needed for confirmation; never stored.",
     "readOnly": "View only.",
     "secretsOff": "The server has no secrets encryption key: keys and passwords cannot be saved. Set it in the server settings.",
-    "notSet": "not set",
     "set": "set",
     "tableScroll": "{{name}}: table, scrolls horizontally",
     "maskedLast4": "set, last characters {{last4}}"
@@ -501,7 +500,6 @@
       "env": "The key from the server settings is used."
     },
     "empty": "No models configured yet.",
-    "notSet": "not set",
     "today": "today {{amount}}",
     "checkedAt": "Checked: {{date}}",
     "neverChecked": "Not checked yet",

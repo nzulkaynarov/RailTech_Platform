@@ -22,7 +22,7 @@ test.describe("Карточка сотрудника: Telegram и замещен
       await expect(page.getByRole("heading", { level: 1, name: "Сотрудники" })).toBeVisible();
 
       // Список: привязан / не привязан / привязан, но не доходит (на 390 строки — карточки, поэтому поиск по странице)
-      await expect(page.getByText("Telegram: нет").first()).toBeVisible();
+      await expect(page.getByText("Telegram: нет")).toHaveCount(0);
       await expect(page.getByText("Telegram: не доходит").first()).toBeVisible();
       await expectNoViolations(page, `список, ${String(width)} px`);
 

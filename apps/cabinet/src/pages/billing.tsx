@@ -29,7 +29,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useNow } from '@/hooks/useNow';
-import { businessToday, currencyLabel, formatDate, formatDateTime, formatMoney, sumByCurrency } from '@/lib/format';
+import { EMPTY_VALUE, businessToday, currencyLabel, formatDate, formatDateTime, formatMoney, sumByCurrency } from '@/lib/format';
 import { invoiceOpen, invoiceView, parseAmount, PROOF_COMMENT_MAX } from '@/lib/invoice';
 import { dealContext } from '@/lib/messages';
 import { contractAwaitsClient } from '@/lib/status';
@@ -135,12 +135,12 @@ export function ContractsPage() {
               {
                 id: 'client',
                 header: t('pages.contracts.columns.client'),
-                cell: (row) => (row.signed_by_client_at ? formatDateTime(row.signed_by_client_at) : t('pages.contracts.notSigned')),
+                cell: (row) => (row.signed_by_client_at ? formatDateTime(row.signed_by_client_at) : EMPTY_VALUE),
               },
               {
                 id: 'company',
                 header: t('pages.contracts.columns.company'),
-                cell: (row) => (row.signed_by_company_at ? formatDateTime(row.signed_by_company_at) : t('pages.contracts.notSigned')),
+                cell: (row) => (row.signed_by_company_at ? formatDateTime(row.signed_by_company_at) : EMPTY_VALUE),
               },
               { id: 'deal', header: t('pages.contracts.columns.deal'), cell: (row) => <DealLink deal={row.deal} /> },
             ]}
@@ -377,7 +377,7 @@ export function InvoicesPage() {
                 <div>
                   <p className="text-sm text-muted-foreground">{t('pages.invoices.overdueTitle')}</p>
                   <p className="text-lg font-semibold">
-                    {overdue ? t('pages.invoices.overdueCount', { count: overdue }) : t('pages.invoices.noOverdue')}
+                    {overdue ? t('pages.invoices.overdueCount', { count: overdue }) : EMPTY_VALUE}
                   </p>
                 </div>
               </CardContent>

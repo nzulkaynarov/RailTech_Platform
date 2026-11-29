@@ -42,16 +42,16 @@ export function TermsCard({
   onEdit: () => void;
 }) {
   const { t } = useTranslation("calc");
-  const { date } = useFormat();
+  const { date, dash } = useFormat();
   const terms = sheet.quote?.terms ?? EMPTY;
   const delivery =
     terms.delivery_days === null
       ? terms.delivery_days_lines > 0
         ? t("terms.byLines", { count: terms.delivery_days_lines })
-        : "—"
+        : dash
       : terms.delivery_days > 0
         ? t("terms.days", { count: terms.delivery_days })
-        : "—";
+        : dash;
   return (
     <Card
       size="small"

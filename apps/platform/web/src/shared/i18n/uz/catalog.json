@@ -191,7 +191,6 @@
     },
     "vatDefault": "(odatdagi)",
     "vatCompany": "{{rate}} % — kompaniyaning odatdagi stavkasi",
-    "vatNone": "Belgilanmagan",
     "noOffers": "Takliflar yöq",
     "offersCount": "Takliflar: {{count}}",
     "priceUntil": "narx {{date}} gaça",
@@ -261,10 +260,8 @@
       "mxikNone": "Heç narsa topilmadi — kodni qölda kiriting"
     },
     "originBrand": "(işlab çiqaruvçi mamlakati)",
-    "originNone": "Körsatilmagan",
     "warrantyCompany": "(kompaniyaning odatdagisi)",
     "warrantyMonths": "{{months}} oy",
-    "warrantyNone": "Belgilanmagan",
     "warrantyTerms": "Kafolat şartlari",
     "uploadPrice": "Prays yuklaş"
   },

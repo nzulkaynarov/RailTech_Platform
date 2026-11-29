@@ -7,6 +7,7 @@ import { PersonAvatar, PersonCell } from "../../../shared/ui/EntityCell";
 import { AccessTags, EmployeeStatusTag, RoleTags } from "./EmployeeCells";
 import { RegistryTable } from "../../../shared/ui/RegistryTable";
 import { StatusTag } from "../../../shared/ui/StatusTag";
+import { useFormat } from "../../../shared/lib/useFormat";
 
 export interface EmployeeListProps {
   items: readonly Employee[];
@@ -68,6 +69,7 @@ export function EmployeeList({
   toolbar,
 }: EmployeeListProps) {
   const { t } = useTranslation("modules");
+  const { orDash, dash } = useFormat();
   const label = t("admin.org.listLabel");
 
   const list = compact ? (
@@ -88,7 +90,7 @@ export function EmployeeList({
               <EmployeeStatusTag status={employee.status} />
             </div>
             <div className="pf-hint">
-              {employee.position ?? "—"} · {employee.email}
+              {orDash(employee.position)} · {employee.email}
             </div>
             <RoleTags roles={employee.roles} />
             <AccessTags employee={employee} />
@@ -138,7 +140,8 @@ export function EmployeeList({
           width: 150,
           priority: 1,
           truncate: true,
-          cell: (employee) => employee.position ?? <span className="pf-hint">—</span>,
+          cell: (employee) =>
+            employee.position ? employee.position : <span className="pf-hint">{dash}</span>,
         },
         {
           id: "roles",
