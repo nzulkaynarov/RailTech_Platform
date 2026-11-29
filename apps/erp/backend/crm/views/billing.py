@@ -882,6 +882,7 @@ class ActViewSet(
         "remind": "fulfillment.act",
         "attach_scan": "fulfillment.act",  # D2-5: скан подписанного акта
         "record_return": "fulfillment.act",
+        "mark_accepted": "fulfillment.act",  # КЛИЕНТ-ЗА-2: клиент принял акт (заметка или скан)
         "request_signing": "fulfillment.act",
         "signing_status": "fulfillment.act",
         # ДК-3б: ссылки клиента на акт — тот, кто его выпускает

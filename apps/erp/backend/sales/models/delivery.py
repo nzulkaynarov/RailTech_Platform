@@ -56,6 +56,22 @@ class DeliveryLine(models.Model):
         null=True, blank=True, verbose_name=_("Принято или оспорено"), help_text=_("Когда клиент принял или оспорил")
     )
     remark = models.TextField(blank=True, default="", verbose_name=_("Замечание клиента"))
+    decision_meta = models.JSONField(
+        default=dict,
+        blank=True,
+        verbose_name=_("Кто записал решение"),
+        help_text=_(
+            "Приёмка или претензия со слов клиента (КЛИЕНТ-ЗА-2): сотрудник, канал, лицо клиента, дата; пусто — решил сам клиент"
+        ),
+    )
+    resolution = models.CharField(
+        max_length=16,
+        blank=True,
+        default="",
+        verbose_name=_("Итог претензии"),
+        help_text=_("accepted, replaced, returned, price_reduced; пусто — претензии не было или она открыта"),
+    )
+    resolution_note = models.TextField(blank=True, default="", verbose_name=_("Заметка к итогу"))
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

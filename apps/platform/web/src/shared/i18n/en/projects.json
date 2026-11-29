@@ -203,6 +203,56 @@
         "cancel": "Cancel",
         "submit": "Save"
       }
+    },
+    "client": {
+      "btn": {
+        "accept": "Client accepted",
+        "claim": "Client claim",
+        "settle": "Claim closed"
+      },
+      "acceptAll": "Client accepted",
+      "line": {
+        "accept": "Client accepted: {{title}}",
+        "claim": "Client claim: {{title}}",
+        "settle": "Claim closed: {{title}}"
+      },
+      "dialog": {
+        "accept": "Client accepted the delivery",
+        "claim": "Client claim",
+        "settle": "Claim closed",
+        "act": "Client accepted the act"
+      },
+      "date": "When",
+      "dateInvalid": "Date — today or earlier",
+      "claimLabel": "What is wrong",
+      "claimText": "Claim: {{text}}",
+      "noteLabel": "Note",
+      "noteRequired": "Fill in this field",
+      "basisRequired": "A note or a scan is needed",
+      "outcomeLabel": "Outcome",
+      "outcomePlaceholder": "Choose",
+      "outcomeRequired": "Choose an outcome",
+      "outcome": {
+        "accepted": "Accepted",
+        "replaced": "Replaced",
+        "returned": "Returned",
+        "price_reduced": "Price reduced"
+      },
+      "resolved": "Closed: {{outcome}}. {{note}}",
+      "file": "File",
+      "fileHint": "Email, photo or PDF up to 20 MB. Optional",
+      "scan": "Scan",
+      "scanHint": "PDF or photo up to 20 MB",
+      "actAccepted": "Client accepted",
+      "done": {
+        "accept": "Saved: client accepted",
+        "claim": "Claim saved",
+        "settle": "Claim closed",
+        "act": "Act accepted by the client"
+      },
+      "failed": "Could not save. Try again.",
+      "cancel": "Cancel",
+      "submit": "Save"
     }
   },
   "journal": {
@@ -231,7 +281,8 @@
       "scan_attached": "Scan of the signed act attached",
       "signed": "Act accepted by the customer",
       "reissued": "Act issued again",
-      "cancelled": "Act voided"
+      "cancelled": "Act voided",
+      "marked_accepted": "Act accepted by the client (recorded by staff)"
     },
     "project": {
       "done": "Project completed",

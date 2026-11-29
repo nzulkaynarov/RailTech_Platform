@@ -141,6 +141,7 @@ from crm.views import (
     NumberingSchemePreviewView,
     NumberingSchemeView,
     PaymentViewSet,
+    ProjectDeliveryClientView,
     ProjectDeliveryView,
     ProjectDetailView,
     ProjectListView,
@@ -288,6 +289,11 @@ urlpatterns = (
         path("api/v1/dictionaries/<slug:kind>/<str:code>", DictionaryItemView.as_view(), name="dictionary-item"),
         path("api/v1/crm/projects/<int:deal_id>/", ProjectDetailView.as_view(), name="project-detail"),
         path("api/v1/crm/projects/<int:deal_id>/delivery/", ProjectDeliveryView.as_view(), name="project-delivery"),
+        path(
+            "api/v1/crm/projects/<int:deal_id>/delivery-client/",
+            ProjectDeliveryClientView.as_view(),
+            name="project-delivery-client",
+        ),
         path("api/v1/", include(router.urls)),
         path("api/portal/v1/", include("portal.urls")),
         re_path(r"^api/portal/", portal_not_found, name="portal-not-found"),  # FIX-54: JSON 404 вместо HTML Django

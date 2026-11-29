@@ -12,6 +12,7 @@ from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 
 from crm.serializers.projects import (
+    ActAcceptedInSerializer,
     ActFlowSerializer,
     ActReturnInSerializer,
     ActScanInSerializer,
@@ -253,6 +254,33 @@ class ActFlowMixin:
         return Response(ActFlowSerializer(updated, context=self.get_serializer_context()).data)
 
     @extend_schema(
+        summary="Клиент принял акт: заметка или скан и источник (ISSUED → SIGNED)",
+        description=(
+            "Сотрудник записывает приёмку акта клиентом со слов клиента: канал, кто со стороны клиента, дата и заметка "
+            "или скан (одно из двух). Последствия те же, что при приёмке в кабинете. Право `fulfillment.act`."
+        ),
+        request={"multipart/form-data": ActAcceptedInSerializer},
+        responses={200: ActFlowSerializer, **_ERRORS},
+        tags=["CRM"],
+    )
+    @action(detail=True, methods=["post"], url_path="mark-accepted", parser_classes=[MultiPartParser, FormParser])
+    def mark_accepted(self, request, pk=None):
+        act = self.get_object()
+        data = request.data
+        updated, error = act_flow.mark_act_accepted(
+            act.id,
+            request.user,
+            channel=_text(data, "channel"),
+            counterparty_person=_text(data, "counterparty_person"),
+            occurred_on=_text(data, "occurred_on"),
+            note=_text(data, "note"),
+            scan=request.FILES.get("file"),
+        )
+        if error:
+            return _fail(error)
+        return Response(ActFlowSerializer(updated, context=self.get_serializer_context()).data)
+
+    @extend_schema(
         summary="Записать возврат акта заказчиком (ISSUED → DRAFT с причиной)",
         request=ActReturnInSerializer,
         responses={200: ActFlowSerializer, **_ERRORS},
@@ -270,6 +298,11 @@ class ActFlowMixin:
         if error:
             return _fail(error)
         return Response(ActFlowSerializer(updated, context=self.get_serializer_context()).data)
+
+
+def _text(data, name: str) -> str:
+    value = data.get(name)
+    return value if isinstance(value, str) else ""
 
 
 __all__ = ["ActFlowMixin", "ContractFlowMixin"]

@@ -13,6 +13,7 @@ import { ActionToggle } from "../../../shared/ui/FormParts";
 import { MoneyText } from "../../../shared/ui/MoneyText";
 import { fileUrl, projectRef } from "./api";
 import { useFailedText } from "./errors";
+import { ActAcceptedButton } from "./ClientRecord";
 import { FileLinks } from "./FileLinks";
 import { ReasonForm, ScanForm } from "./forms";
 import { actStateKey } from "./model";
@@ -137,6 +138,8 @@ function ActBody({
           />
         </>
       ) : null}
+
+      {may("mark_accepted") ? <ActAcceptedButton objectId={objectId} /> : null}
 
       {may("reissue") ? (
         <div className="pf-fp-form">

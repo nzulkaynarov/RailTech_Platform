@@ -102,6 +102,15 @@ _ERP_REASONS: dict[str, str] = {
     "DELIVERY_DATE_BEFORE_SHIPPED": "Доставка не может быть раньше отправки.",
     "WAYBILL_TOO_LONG": "Номер накладной — не длиннее 128 знаков.",
     "PROOF_INVALID": "Файл не подходит: изображение, PDF или документ до 20 МБ.",
+    # КЛИЕНТ-ЗА-2: приёмка, претензия и акт за клиента.
+    "DELIVERY_LINE_NOT_ACCEPTABLE": "Строка сейчас в другом статусе. Обновите страницу.",
+    "DELIVERY_LINE_NOT_DISPUTED": "Претензия уже закрыта. Обновите страницу.",
+    "LINE_NOT_FOUND": "Строка не найдена. Обновите страницу.",
+    "RECORD_ACTION_INVALID": "Выберите действие.",
+    "REASON_REQUIRED": "Опишите претензию.",
+    "NOTE_REQUIRED": "Напишите заметку.",
+    "RESOLUTION_INVALID": "Выберите итог.",
+    "ACCEPT_BASIS_REQUIRED": "Напишите заметку или приложите скан.",
 }
 _FIELD_OF: dict[str, str] = {
     "REASON_REQUIRED": "reason",
@@ -124,6 +133,10 @@ _FIELD_OF: dict[str, str] = {
     "DELIVERY_DATE_BEFORE_SHIPPED": "on_date",
     "WAYBILL_TOO_LONG": "waybill",
     "PROOF_INVALID": "file",
+    "LINE_NOT_FOUND": "line_nos",
+    "NOTE_REQUIRED": "note",
+    "RESOLUTION_INVALID": "outcome",
+    "ACCEPT_BASIS_REQUIRED": "note",
 }
 
 
@@ -480,6 +493,31 @@ class ErpProjects:
             content_type=content_type,
         )
         return await self._with_logo(present(parse(RawCard, body, "project")))
+
+    async def client_delivery(self, ref: str, content: bytes, content_type: str) -> ProjectCard:
+        """«Клиент принял», «Претензия клиента», «Претензия закрыта» (КЛИЕНТ-ЗА-2): форма
+        multipart как есть; источник, строки, итог и право `fulfillment.manage` проверяет ERP."""
+        card = await self.raw_card(ref)
+        body = await self._json(
+            "POST",
+            f"{API}/projects/{card.deal_id}/delivery-client/",
+            content=content,
+            content_type=content_type,
+        )
+        return await self._with_logo(present(parse(RawCard, body, "project")))
+
+    async def act_accepted(self, ref: str, content: bytes, content_type: str) -> ProjectCard:
+        """«Клиент принял» акт (КЛИЕНТ-ЗА-2): заметка или скан и источник; id акта — из карточки."""
+        card = await self.raw_card(ref)
+        if card.act is None:
+            raise not_found()
+        await self._json(
+            "POST",
+            f"{API}/acts/{card.act.id}/mark-accepted/",
+            content=content,
+            content_type=content_type,
+        )
+        return await self.card(ref)
 
     async def delivery_proof_path(self, ref: str) -> str:
         """Путь файла подтверждения доставки в ERP: id вложения — из карточки этого проекта."""

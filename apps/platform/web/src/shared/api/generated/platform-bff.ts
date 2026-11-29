@@ -446,10 +446,12 @@ import type {
   PriceRequestPreview,
   Profile,
   ProfileUpdate,
+  ProjectActAcceptedIn,
   ProjectActActionIn,
   ProjectCard,
   ProjectConflictResponse,
   ProjectContractActionIn,
+  ProjectDeliveryClientIn,
   ProjectDeliveryMarkIn,
   ProjectFileGenerating,
   ProjectPage,
@@ -13222,6 +13224,277 @@ export const useMarkEdsProjectDelivery = <
   TContext
 > => {
   return useMutation(getMarkEdsProjectDeliveryMutationOptions(options), queryClient);
+};
+
+export const getRecordEdsProjectDeliveryClientUrl = (ref: string) => {
+  return `/api/v1/eds/projects/${ref}/delivery/client`;
+};
+
+/**
+ * ERP `POST /crm/projects/{id}/delivery-client/` (multipart; КЛИЕНТ-ЗА-2). Сотрудник записывает со слов клиента: `accept` — клиент принял поставку (все доставленные строки или названные в `line_nos`), `claim` — претензия по одной строке (текст в `note`), `settle` — претензия закрыта (`outcome` и короткая `note`). Источник для `accept` и `claim`: `channel`, `counterparty_person`, `occurred_on` (пусто — сегодня), файл по желанию. Тот же сервис, что в кабинете: строки, исполнение и сделка закрываются так же, повтор приёмки не ошибка. Строка не в том статусе — 409 `delivery_line_not_acceptable` / `delivery_line_not_disputed`. Право ERP `fulfillment.manage`, раздел `eds.projects` — чтение. BFF читает тело потоком до 20 МБ и multipart не разбирает. Ответ — карточка.
+ * @summary EDS · Проект: поставка за клиента — «Клиент принял», «Претензия клиента», «Претензия закрыта»
+ */
+export const recordEdsProjectDeliveryClient = async (
+  ref: string,
+  projectDeliveryClientIn: ProjectDeliveryClientIn,
+  options?: Parameters<typeof http>[1],
+): Promise<ProjectCard> => {
+  const formData = new FormData();
+  formData.append(`action`, projectDeliveryClientIn.action);
+  if (projectDeliveryClientIn.line_nos !== undefined) {
+    formData.append(`line_nos`, projectDeliveryClientIn.line_nos);
+  }
+  if (projectDeliveryClientIn.channel !== undefined) {
+    formData.append(`channel`, projectDeliveryClientIn.channel);
+  }
+  if (projectDeliveryClientIn.counterparty_person !== undefined) {
+    formData.append(`counterparty_person`, projectDeliveryClientIn.counterparty_person);
+  }
+  if (projectDeliveryClientIn.occurred_on !== undefined) {
+    formData.append(`occurred_on`, projectDeliveryClientIn.occurred_on);
+  }
+  if (projectDeliveryClientIn.note !== undefined) {
+    formData.append(`note`, projectDeliveryClientIn.note);
+  }
+  if (projectDeliveryClientIn.outcome !== undefined) {
+    formData.append(`outcome`, projectDeliveryClientIn.outcome);
+  }
+  if (projectDeliveryClientIn.file !== undefined) {
+    formData.append(`file`, projectDeliveryClientIn.file);
+  }
+
+  return http<ProjectCard>(getRecordEdsProjectDeliveryClientUrl(ref), {
+    ...options,
+    method: "POST",
+    body: formData,
+  });
+};
+
+export const getRecordEdsProjectDeliveryClientMutationKey = () =>
+  ["recordEdsProjectDeliveryClient"] as const;
+
+export const getRecordEdsProjectDeliveryClientMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ProjectConflictResponse
+    | ProjectPayloadTooLargeResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof recordEdsProjectDeliveryClient>>,
+    TError,
+    RecordEdsProjectDeliveryClientMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof recordEdsProjectDeliveryClient>>,
+  TError,
+  RecordEdsProjectDeliveryClientMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRecordEdsProjectDeliveryClientMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof recordEdsProjectDeliveryClient>>,
+    RecordEdsProjectDeliveryClientMutationVariables
+  > = (props) => {
+    const { ref, data } = props ?? {};
+
+    return recordEdsProjectDeliveryClient(ref, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RecordEdsProjectDeliveryClientMutationResult = NonNullable<
+  Awaited<ReturnType<typeof recordEdsProjectDeliveryClient>>
+>;
+export type RecordEdsProjectDeliveryClientMutationBody = ProjectDeliveryClientIn;
+export type RecordEdsProjectDeliveryClientMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ProjectConflictResponse
+  | ProjectPayloadTooLargeResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type RecordEdsProjectDeliveryClientMutationVariables = {
+  ref: string;
+  data: ProjectDeliveryClientIn;
+};
+
+/**
+ * @summary EDS · Проект: поставка за клиента — «Клиент принял», «Претензия клиента», «Претензия закрыта»
+ */
+export const useRecordEdsProjectDeliveryClient = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ProjectConflictResponse
+    | ProjectPayloadTooLargeResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof recordEdsProjectDeliveryClient>>,
+      TError,
+      RecordEdsProjectDeliveryClientMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof recordEdsProjectDeliveryClient>>,
+  TError,
+  RecordEdsProjectDeliveryClientMutationVariables,
+  TContext
+> => {
+  return useMutation(getRecordEdsProjectDeliveryClientMutationOptions(options), queryClient);
+};
+
+export const getAcceptEdsProjectActUrl = (ref: string) => {
+  return `/api/v1/eds/projects/${ref}/act/accepted`;
+};
+
+/**
+ * ERP `POST /crm/acts/{id}/mark-accepted/` (multipart; КЛИЕНТ-ЗА-2). Акт «Выпущен» → «Подписан»: нужна заметка `note` ИЛИ скан `file` (иначе 422 `accept_basis_required`) и источник — `channel`, `counterparty_person`, `occurred_on` (пусто — сегодня). Последствия те же, что при приёмке в кабинете: событие `act.accepted`, уведомления, проект «Выполнено» при оплаченных счетах. Акт не «Выпущен» — 409 `act_sign_not_allowed`. Право `fulfillment.act`. Раздел `eds.projects` — полный.
+ * @summary EDS · Проект: клиент принял акт — заметка или скан
+ */
+export const acceptEdsProjectAct = async (
+  ref: string,
+  projectActAcceptedIn: ProjectActAcceptedIn,
+  options?: Parameters<typeof http>[1],
+): Promise<ProjectCard> => {
+  const formData = new FormData();
+  formData.append(`channel`, projectActAcceptedIn.channel);
+  formData.append(`counterparty_person`, projectActAcceptedIn.counterparty_person);
+  if (projectActAcceptedIn.occurred_on !== undefined) {
+    formData.append(`occurred_on`, projectActAcceptedIn.occurred_on);
+  }
+  if (projectActAcceptedIn.note !== undefined) {
+    formData.append(`note`, projectActAcceptedIn.note);
+  }
+  if (projectActAcceptedIn.file !== undefined) {
+    formData.append(`file`, projectActAcceptedIn.file);
+  }
+
+  return http<ProjectCard>(getAcceptEdsProjectActUrl(ref), {
+    ...options,
+    method: "POST",
+    body: formData,
+  });
+};
+
+export const getAcceptEdsProjectActMutationKey = () => ["acceptEdsProjectAct"] as const;
+
+export const getAcceptEdsProjectActMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ProjectConflictResponse
+    | ProjectPayloadTooLargeResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof acceptEdsProjectAct>>,
+    TError,
+    AcceptEdsProjectActMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof acceptEdsProjectAct>>,
+  TError,
+  AcceptEdsProjectActMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAcceptEdsProjectActMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof acceptEdsProjectAct>>,
+    AcceptEdsProjectActMutationVariables
+  > = (props) => {
+    const { ref, data } = props ?? {};
+
+    return acceptEdsProjectAct(ref, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AcceptEdsProjectActMutationResult = NonNullable<
+  Awaited<ReturnType<typeof acceptEdsProjectAct>>
+>;
+export type AcceptEdsProjectActMutationBody = ProjectActAcceptedIn;
+export type AcceptEdsProjectActMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ProjectConflictResponse
+  | ProjectPayloadTooLargeResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type AcceptEdsProjectActMutationVariables = { ref: string; data: ProjectActAcceptedIn };
+
+/**
+ * @summary EDS · Проект: клиент принял акт — заметка или скан
+ */
+export const useAcceptEdsProjectAct = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ProjectConflictResponse
+    | ProjectPayloadTooLargeResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof acceptEdsProjectAct>>,
+      TError,
+      AcceptEdsProjectActMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof acceptEdsProjectAct>>,
+  TError,
+  AcceptEdsProjectActMutationVariables,
+  TContext
+> => {
+  return useMutation(getAcceptEdsProjectActMutationOptions(options), queryClient);
 };
 
 export const getDownloadEdsProjectDeliveryProofUrl = (ref: string) => {
