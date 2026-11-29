@@ -234,6 +234,7 @@
     },
     "overdueBanner": "Expected by {{date}}, goods not received — {{count}} d. overdue. Contact the partner and update the expected date.",
     "cancelledBanner": "The order is cancelled. Reason: {{reason}}",
+    "cancelledPlain": "The order is cancelled.",
     "supplier": "Partner",
     "email": "Partner email",
     "expected": "Expected date",
@@ -299,12 +300,17 @@
       "date": "Confirmed delivery date",
       "dateHint": "The expected date is needed to track delays.",
       "submit": "Confirm",
-      "reason": "Enter the confirmed delivery date."
+      "reason": "Enter the confirmed delivery date.",
+      "how": "How the partner got the order",
+      "manual": "Handed over manually",
+      "note": "Note",
+      "howReason": "Say how the partner got the order."
     },
     "cancel": {
       "title": "Cancel order {{number}}",
       "reason": "Reason",
-      "submit": "Cancel order"
+      "submit": "Cancel order",
+      "reasonNeeded": "Enter the reason for cancelling."
     },
     "receive": {
       "title": "Receive goods on order {{number}}",
@@ -347,7 +353,8 @@
       "queued": "queued — the result will appear here",
       "sent": "sent",
       "failed": "not sent: {{reason}}",
-      "failedUnknown": "not sent"
+      "failedUnknown": "not sent",
+      "manual": "Handed over manually"
     },
     "missing": {
       "prices_one": "No price: {{count}} line",

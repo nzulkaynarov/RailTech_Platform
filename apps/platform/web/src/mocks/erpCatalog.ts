@@ -239,17 +239,28 @@ function offerOf(offer: MockOffer, prices: boolean): CatalogOffer {
 }
 
 /**
- * Порог публикации мока (X-16, настройки компании по умолчанию): категория, единица, МХИК и — у товара, ввозимого
- * (страна происхождения не Узбекистан или не указана), ТН ВЭД; у услуг ТН ВЭД не требуется, как на сервере.
+ * Порог публикации мока: категория, единица и — у товара, ввозимого (страна происхождения не Узбекистан или не указана),
+ * код товара от 6 цифр; у услуг код не требуется. МХИК и полный код — «к продаже» (МХИК-1), как на сервере.
  */
 function missingOf(item: MockItem): string[] {
-  const isGoods = item.kind === "stock" || item.kind === "on_order";
-  const origin = originOf(item).effective;
-  const imported = isGoods && origin?.id !== "1";
   return [
     ...(item.categoryId ? [] : ["category"]),
     ...(item.unitId ? [] : ["uom"]),
-    ...(!imported || item.hs_code ? [] : ["hs_code"]),
+    ...(!isImported(item) || hsDigits(item).length >= 6 ? [] : ["hs_code"]),
+  ];
+}
+
+function isImported(item: MockItem): boolean {
+  const isGoods = item.kind === "stock" || item.kind === "on_order";
+  return isGoods && originOf(item).effective?.id !== "1";
+}
+
+const hsDigits = (item: MockItem) => item.hs_code.replace(/\D/g, "");
+
+/** К продаже (МХИК-1): МХИК и полный 10-значный код у ввозимого; публикацию не блокирует. */
+function saleMissingOf(item: MockItem): string[] {
+  return [
+    ...(!isImported(item) || hsDigits(item).length >= 10 ? [] : ["hs_full"]),
     ...(item.mxik ? [] : ["mxik_code"]),
   ];
 }
@@ -315,7 +326,11 @@ function detailOf(item: MockItem, who: Caller): CatalogItemDetail {
       supplier: supplierName(p.supplierId),
       created_at: p.created_at,
     })),
-    publish: { publishable: missingOf(item).length === 0, missing: missingOf(item) },
+    publish: {
+      publishable: missingOf(item).length === 0,
+      missing: missingOf(item),
+      sale_missing: saleMissingOf(item),
+    },
     catalog_price: catalogPriceOf(item),
   };
 }

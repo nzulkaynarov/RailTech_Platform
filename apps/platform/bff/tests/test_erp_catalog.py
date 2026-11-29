@@ -107,7 +107,11 @@ ITEM_DETAIL = {
         "source": "company",
     },
     "proposals": [],
-    "publish": {"publishable": False, "missing": ["hs_code"]},
+    "publish": {
+        "publishable": False,
+        "missing": ["hs_code"],
+        "sale_missing": ["hs_full", "mxik_code"],
+    },
 }
 SUPPLIER = {
     "id": 9,
@@ -386,6 +390,37 @@ async def test_item_card_supplier_price_follows_the_role_even_if_erp_sent_it(
     assert [(d["id"], d["title"], d["kind"]) for d in body["tech_docs"]] == [
         ("5", "Паспорт кабеля", "certificate")
     ]
+
+
+async def test_item_card_passes_both_completeness_groups(
+    web: Web, be: Any, check: ContractChecker
+) -> None:
+    """МХИК-1: «для публикации» и «к продаже» — два списка; второй публикацию не закрывает."""
+    await web.login(["SUPPLY"])
+    foreign = {
+        **ITEM_DETAIL,
+        "publish": {"publishable": True, "missing": [], "sale_missing": ["mxik_code"]},
+    }
+    mock(be).get(f"{API}/catalog/items/4/").mock(return_value=httpx.Response(200, json=foreign))
+
+    response = await web.client.get("/api/v1/erp/catalog/items/4")
+
+    check(response, "/erp/catalog/items/{id}", "get")
+    assert response.json()["publish"] == {
+        "publishable": True,
+        "missing": [],
+        "sale_missing": ["mxik_code"],
+    }
+
+
+async def test_item_card_without_sale_list_from_older_erp_is_empty(web: Web, be: Any) -> None:
+    await web.login(["SUPPLY"])
+    older = {**ITEM_DETAIL, "publish": {"publishable": True, "missing": []}}
+    mock(be).get(f"{API}/catalog/items/4/").mock(return_value=httpx.Response(200, json=older))
+
+    response = await web.client.get("/api/v1/erp/catalog/items/4")
+
+    assert response.json()["publish"]["sale_missing"] == []
 
 
 async def test_item_card_hides_price_when_erp_itself_withholds_it(web: Web, be: Any) -> None:

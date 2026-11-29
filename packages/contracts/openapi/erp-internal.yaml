@@ -27430,12 +27430,12 @@ components:
           description: Минимальная полнота карточки, при которой её можно опубликовать.
         catalog_require_mxik:
           type: boolean
-          title: МХИК обязателен для публикации
-          description: 'Карточку без кода МХИК (ИКПУ) опубликовать нельзя: он нужен в счёте-фактуре.'
+          title: Требовать МХИК к продаже
+          description: Показывать МХИК среди недостающего к продаже. Публикацию не блокирует.
         catalog_require_hs_imported:
           type: boolean
-          title: ТН ВЭД обязателен для ввозимого товара
-          description: Товар не из Узбекистана (или страна не указана) без кода ТН ВЭД опубликовать нельзя.
+          title: Требовать код ТН ВЭД у ввозимого товара
+          description: Ввозимый товар публикуется с кодом от 6 цифр; полный код — к продаже.
         fx_rate_max_age_days:
           type: integer
           maximum: 90
@@ -29347,6 +29347,11 @@ components:
       required:
       - code
       - name
+    DeliveryEnum:
+      enum:
+      - manual
+      type: string
+      description: '* `manual` - manual'
     DeliveryLineCard:
       type: object
       properties:
@@ -32305,7 +32310,12 @@ components:
           type: array
           items:
             type: string
-          description: Коды недостающих полей полноты.
+          description: Коды недостающих полей для публикации.
+        sale_missing:
+          type: array
+          items:
+            type: string
+          description: 'Коды недостающего к продаже (МХИК, документ соответствия, полный код ТН ВЭД): публикацию не блокируют.'
       required:
       - missing
       - publishable
@@ -35652,6 +35662,7 @@ components:
         reason:
           type: string
           default: ''
+          description: 'Причина отмены обязательна: пустая или из пробелов — 409 `CANCEL_REASON_REQUIRED`'
           maxLength: 500
     OrderConfirmInRequest:
       type: object
@@ -35660,6 +35671,17 @@ components:
           type: string
           format: date
           nullable: true
+        delivery:
+          allOf:
+          - $ref: '#/components/schemas/DeliveryEnum'
+          description: |-
+            ЗАКАЗ-2: как партнёр получил заказ, если письмо не ушло; обязательно в этом случае (409 `DELIVERY_REQUIRED`)
+
+            * `manual` - manual
+        delivery_note:
+          type: string
+          default: ''
+          maxLength: 300
     OrderCreateInRequest:
       type: object
       properties:
@@ -35785,6 +35807,13 @@ components:
           allOf:
           - $ref: '#/components/schemas/OrderMail'
           nullable: true
+        handed_manually:
+          type: boolean
+          description: 'ЗАКАЗ-2: письмо не ушло, партнёр получил заказ иначе — подтверждено как «передан вручную»'
+        handed_note:
+          type: string
+          nullable: true
+          description: 'ЗАКАЗ-2: заметка к «передан вручную» («по телефону»)'
         confirmed_at:
           type: string
           format: date-time
@@ -35825,6 +35854,8 @@ components:
       - currency
       - days_overdue
       - expected_date
+      - handed_manually
+      - handed_note
       - id
       - lines
       - lines_count
@@ -37820,12 +37851,12 @@ components:
           description: Минимальная полнота карточки, при которой её можно опубликовать.
         catalog_require_mxik:
           type: boolean
-          title: МХИК обязателен для публикации
-          description: 'Карточку без кода МХИК (ИКПУ) опубликовать нельзя: он нужен в счёте-фактуре.'
+          title: Требовать МХИК к продаже
+          description: Показывать МХИК среди недостающего к продаже. Публикацию не блокирует.
         catalog_require_hs_imported:
           type: boolean
-          title: ТН ВЭД обязателен для ввозимого товара
-          description: Товар не из Узбекистана (или страна не указана) без кода ТН ВЭД опубликовать нельзя.
+          title: Требовать код ТН ВЭД у ввозимого товара
+          description: Ввозимый товар публикуется с кодом от 6 цифр; полный код — к продаже.
         fx_rate_max_age_days:
           type: integer
           maximum: 90

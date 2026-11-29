@@ -254,3 +254,10 @@
     padding-inline-start: 24px;
   }
 }
+
+/* ЗАКАЗ-2: «Как партнёр получил заказ» в окне подтверждения неушедшего заказа */
+.pf-confirm-how {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

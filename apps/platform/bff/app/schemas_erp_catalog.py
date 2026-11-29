@@ -312,6 +312,8 @@ class Proposal(Out):
 class PublishState(Out):
     publishable: bool
     missing: list[str]
+    # МХИК-1: что нужно к продаже (МХИК, документ соответствия, полный код); публикацию не блокирует
+    sale_missing: list[str]
 
 
 class Mxik(Out):
@@ -505,6 +507,7 @@ def to_item_detail(raw: Mapping[str, Any], *, show_prices: bool) -> ItemDetail:
         publish=PublishState(
             publishable=bool((raw.get("publish") or {}).get("publishable")),
             missing=[str(m) for m in (raw.get("publish") or {}).get("missing") or []],
+            sale_missing=[str(m) for m in (raw.get("publish") or {}).get("sale_missing") or []],
         ),
         catalog_price=_catalog_price(raw.get("catalog_price")),
     )

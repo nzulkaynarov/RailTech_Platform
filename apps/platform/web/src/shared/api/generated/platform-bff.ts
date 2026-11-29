@@ -56389,7 +56389,7 @@ export const getCancelSupplierOrderUrl = (orderNumber: string) => {
  */
 export const cancelSupplierOrder = async (
   orderNumber: string,
-  supplierOrderCancelIn?: SupplierOrderCancelIn,
+  supplierOrderCancelIn: SupplierOrderCancelIn,
   options?: Parameters<typeof http>[1],
 ): Promise<SupplierOrderDetail> => {
   const getHeaders = (
@@ -56467,7 +56467,7 @@ export const getCancelSupplierOrderMutationOptions = <
 export type CancelSupplierOrderMutationResult = NonNullable<
   Awaited<ReturnType<typeof cancelSupplierOrder>>
 >;
-export type CancelSupplierOrderMutationBody = SupplierOrderCancelIn | undefined;
+export type CancelSupplierOrderMutationBody = SupplierOrderCancelIn;
 export type CancelSupplierOrderMutationError = ErrorType<
   | SessionExpiredResponse
   | ForbiddenResponse
@@ -56478,7 +56478,7 @@ export type CancelSupplierOrderMutationError = ErrorType<
 >;
 export type CancelSupplierOrderMutationVariables = {
   orderNumber: string;
-  data?: SupplierOrderCancelIn;
+  data: SupplierOrderCancelIn;
 };
 
 /**

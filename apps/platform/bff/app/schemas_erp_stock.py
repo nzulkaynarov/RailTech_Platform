@@ -14,7 +14,7 @@ import re
 from collections.abc import Collection, Mapping
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.feeds.models import PersonRef
 from app.feeds.numbers import deal_kind, deal_step
@@ -289,6 +289,9 @@ class SupplierOrderDetail(SupplierOrderRow):
     sent_at: dt.datetime | None
     sent_to: str | None
     mail: SupplierOrderMail | None
+    # ЗАКАЗ-2: письмо не ушло, заказ передали вручную — карточка пишет «Передан вручную»
+    handed_manually: bool = False
+    handed_note: str | None = None
     confirmed_at: dt.datetime | None
     received_at: dt.datetime | None
     cancelled_at: dt.datetime | None
@@ -563,12 +566,16 @@ class SupplierOrderConfirmIn(BaseModel):
     model_config = _STRICT
 
     expected_date: dt.date | None = None
+    # ЗАКАЗ-2: письмо партнёру не ушло — как он получил заказ; «по почте» не предлагается
+    delivery: Literal["manual"] | None = None
+    delivery_note: str | None = Field(default=None, max_length=300)
 
 
 class SupplierOrderCancelIn(BaseModel):
     model_config = _STRICT
 
-    reason: str | None = Field(default=None, max_length=500)
+    # Причина отмены обязательна на сервере (ЗАКАЗ-2): пустая и из пробелов отклоняются
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 
 
 class ReceiptLineIn(BaseModel):
@@ -951,6 +958,8 @@ def to_order(raw: Mapping[str, Any], prices: bool) -> SupplierOrderDetail:
         sent_at=raw.get("sent_at"),
         sent_to=raw.get("sent_to"),
         mail=_order_mail(raw.get("mail")),
+        handed_manually=bool(raw.get("handed_manually")),
+        handed_note=raw.get("handed_note") or None,
         confirmed_at=raw.get("confirmed_at"),
         received_at=raw.get("received_at"),
         cancelled_at=raw.get("cancelled_at"),

@@ -411,7 +411,7 @@ describe("МХИК: поиск по слову и обязательный ко�
     expect(screen.queryByText(/пассажиров|газоснабжение/i)).toBeNull();
   });
 
-  it("нет МХИК — публикация закрыта словами, а «Указать МХИК» открывает форму на этом поле", async () => {
+  it("нет МХИК — карточка публикуется, МХИК в группе «К продаже», а «Указать МХИК» открывает форму на этом поле", async () => {
     const draft = readErpCatalog().items.find((item) => item.id === "5");
     if (!draft) throw new Error("fixture item 5");
     Object.assign(draft, { categoryId: "1", hs_code: "7302100000", mxik: null });
@@ -419,10 +419,9 @@ describe("МХИК: поиск по слову и обязательный ко�
     renderAt("/erp/catalog?item=5");
     const drawer = await screen.findByRole("dialog", { name: "Пусконаладочные работы" });
 
-    expect(
-      await within(drawer).findByText(/Для публикации заполните: код МХИК \(ИКПУ\)\./),
-    ).toBeVisible();
-    expect(within(drawer).getByRole("button", { name: "Опубликовать" })).toBeDisabled();
+    expect(await within(drawer).findByText(/К продаже: код МХИК \(ИКПУ\)\./)).toBeVisible();
+    expect(within(drawer).queryByText(/Для публикации:/)).toBeNull();
+    expect(within(drawer).getByRole("button", { name: "Опубликовать" })).toBeEnabled();
     fireEvent.click(within(drawer).getByRole("button", { name: "Указать МХИК" }));
     const form = await findModal("Изменить позицию");
     await waitFor(() => {

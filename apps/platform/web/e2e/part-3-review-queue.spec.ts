@@ -32,7 +32,7 @@ for (const width of WIDTHS) {
     await expect(drawer.getByText("Проверка карточки")).toBeVisible();
     await expect(drawer.getByText("Цена в каталоге")).toBeVisible();
     await expect(drawer.getByRole("button", { name: "Опубликовать" })).toBeDisabled();
-    await expect(drawer.getByText(/Для публикации заполните: код ТН ВЭД/)).toBeVisible();
+    await expect(drawer.getByText(/Для публикации: код товара от 6 цифр/)).toBeVisible();
     await expectNoViolations(page, "Номенклатура · карточка на проверке");
     await settledScreenshot(page, "review-card");
 

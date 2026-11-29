@@ -866,20 +866,22 @@
   "publish": {
     "publish": "Eʼlon qiliş",
     "unpublish": "Eʼlondan oliş",
-    "missing": "Eʼlon qiliş uçun töldiring: {{fields}}.",
+    "missing": "Eʼlon uçun: {{fields}}.",
     "fields": {
       "name": "nomi",
       "uom": "ölçov birligi",
       "category": "toifa",
-      "hs_code": "TIF TN kodi",
+      "hs_code": "6 raqamdan tovar kodi",
       "list_price": "vitrina narxi",
       "conformity_doc": "raqamli amaldagi muvofiqlik hujjati",
-      "mxik_code": "MXIK (IKPU) kodi"
+      "mxik_code": "MXIK (IKPU) kodi",
+      "hs_full": "töliq TIF TN kodi"
     },
     "fill": {
       "mxik": "MXIK kiritiş",
       "hs": "TIF TN kiritiş"
-    }
+    },
+    "saleMissing": "Sotuv uçun: {{fields}}."
   },
   "import": {
     "noAccess": {
