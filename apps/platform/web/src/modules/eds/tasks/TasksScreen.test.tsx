@@ -223,16 +223,37 @@ describe("Рабочий экран поручения (P8b, SPEC-v3 §3.2a п. 
     });
   });
 
-  it("письмо без резолюции: «Ждёт резолюции» и «Письмо ждёт резолюции», без «Поручение исполнено»", async () => {
+  function setStatus(status: LetterCard["status"]): void {
     writeLetters(
-      readLetters().map((l) =>
-        l.number === "ВХ-108/26" ? { ...l, status: "awaiting_resolution", instructions: [] } : l,
-      ),
+      readLetters().map((l) => (l.number === "ВХ-108/26" ? { ...l, status, instructions: [] } : l)),
     );
+  }
+
+  it("письмо без резолюции у директора: форма резолюции прямо на экране, без «Поручение исполнено»", async () => {
+    setStatus("awaiting_resolution");
+    signIn("director@demo.example");
+    renderAt(PATH);
+
+    expect(await screen.findByRole("button", { name: "Наложить резолюцию" })).toBeVisible();
+    expect(screen.queryByText("Действий от вас по этому письму не ждут")).toBeNull();
+  });
+
+  it("письмо без резолюции у наблюдателя: сказано, у кого оно; кнопки резолюции нет", async () => {
+    setStatus("awaiting_resolution");
     signIn("manager@demo.example");
     renderAt(PATH);
 
-    expect(await screen.findByText("Письмо ждёт резолюции")).toBeVisible();
+    expect(await screen.findByText(/Письмо ждёт резолюции у: .+/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Наложить резолюцию" })).toBeNull();
+    expect(screen.queryByText("Действий от вас по этому письму не ждут")).toBeNull();
+  });
+
+  it("возвращённое письмо: «Письмо возвращено», а не «Поручение исполнено»", async () => {
+    setStatus("returned");
+    signIn("manager@demo.example");
+    renderAt(PATH);
+
+    expect(await screen.findByText("Письмо возвращено")).toBeVisible();
     expect(screen.queryByText("Действий от вас по этому письму не ждут")).toBeNull();
   });
 

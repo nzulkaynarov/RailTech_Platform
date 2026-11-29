@@ -210,6 +210,8 @@ def reconcile(user) -> int:
 
 def clear_after_resend(kind: str, ref_id: str) -> int:
     """Письмо по документу ушло: прежние строки «не доставлено» по нему закрыты."""
+    if kind == "invitation":
+        return 0  # у приглашения «имя» — имя контакта, не уникальное; закрывается вручную, чужие строки не трогаем
     resolver = _RESOLVERS.get(kind)
     found = resolver(ref_id) if resolver is not None else None
     if found is None:

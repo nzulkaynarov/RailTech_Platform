@@ -2,7 +2,7 @@ import { Alert, Button, Card, Skeleton } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { canSee } from "../../../app/access";
+import { canEdit, canSee } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import { ApiError } from "../../../shared/api/errors";
 import type { LetterCard } from "../../../shared/api/generated/model";
@@ -19,6 +19,7 @@ import { letterPath, letterRef } from "../inbox/api";
 import { InstructionsCard, OfficeDecision } from "../inbox/Instructions";
 import { useStateLabels } from "../inbox/labels";
 import { Attachments } from "../inbox/Parts";
+import { ResolutionPanel } from "../inbox/ResolutionPanel";
 import { previewText } from "../mail/frameDoc";
 import { ClosedBanner } from "./LetterOutcomes";
 import { ReplyCard } from "./ReplyBlock";
@@ -72,6 +73,36 @@ function LetterBody({ letter }: { letter: LetterCard }) {
   );
 }
 
+/** Задания нет: письмо ждёт резолюции (форма — у того, за кем действие; остальным — у кого письмо), возвращено или исполнено. */
+function NoTask({ letter }: { letter: LetterCard }) {
+  const { t } = useTranslation("letters");
+  const { me } = useAuth();
+  if (letter.status === "awaiting_resolution") {
+    if (canEdit(me, "eds.inbox")) return <ResolutionPanel letterRef={letterRef(letter.id)} />;
+    return (
+      <EmptyState
+        level={2}
+        compact
+        title={t("tasks.awaitsResolutionAt.title", { name: letter.addressee.name })}
+        text={t("tasks.awaitsResolutionAt.text")}
+      />
+    );
+  }
+  if (letter.status === "returned") {
+    return (
+      <EmptyState
+        level={2}
+        compact
+        title={t("tasks.returnedNoTask.title")}
+        text={t("tasks.returnedNoTask.text")}
+      />
+    );
+  }
+  return (
+    <EmptyState level={2} compact title={t("tasks.noTask.title")} text={t("tasks.noTask.text")} />
+  );
+}
+
 function Content({ letter }: { letter: LetterCard }) {
   const { t } = useTranslation("letters");
   const { me } = useAuth();
@@ -113,22 +144,8 @@ function Content({ letter }: { letter: LetterCard }) {
             {mine ? <MyInstruction letter={letter} instruction={mine} /> : null}
             {acquaint ? <AcquaintAction letter={letter} /> : null}
             {!mine && !acquaint && !waitsAuthor ? (
-              // Письмо ещё без резолюции: «поручение исполнено» было бы неправдой — задания нет, потому что его ждут
-              letter.status === "awaiting_resolution" ? (
-                <EmptyState
-                  level={2}
-                  compact
-                  title={t("tasks.awaitsResolution.title")}
-                  text={t("tasks.awaitsResolution.text")}
-                />
-              ) : (
-                <EmptyState
-                  level={2}
-                  compact
-                  title={t("tasks.noTask.title")}
-                  text={t("tasks.noTask.text")}
-                />
-              )
+              // Состояние — из статуса и права, как в очереди и в колокольчике: действие за директором — форма здесь же
+              <NoTask letter={letter} />
             ) : null}
             <ReplyCard letter={letter} />
             <InstructionsCard letter={letter} />

@@ -653,9 +653,13 @@
       "title": "Bu xat böyiça sizdan amal kutilmayapti",
       "text": "Topşiriq bajarilgan yoki boşqa xodimga berilgan. Ijro holati — «Topşiriqlar» blokida."
     },
-    "awaitsResolution": {
-      "title": "Xat rezolyutsiyani kutmoqda",
-      "text": "Rezolyutsiya xat kartasida qöyiladi; undan keyin topşiriq paydo böladi."
+    "awaitsResolutionAt": {
+      "title": "Xat rezolyutsiyani kutmoqda, kimdan: {{name}}",
+      "text": "Topşiriq rezolyutsiyadan keyin paydo böladi."
+    },
+    "returnedNoTask": {
+      "title": "Xat qaytarildi",
+      "text": "Uning haqida topşiriq kutilmaydi."
     },
     "complete": {
       "title": "Ijroni belgilaş",

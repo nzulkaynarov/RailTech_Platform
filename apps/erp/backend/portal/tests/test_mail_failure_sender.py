@@ -82,6 +82,21 @@ def test_failed_invitation_goes_to_the_one_who_invited(contract_world, author, c
     assert note.link == ""  # экрана контакта по адресу в Платформе нет
 
 
+def test_sent_invitation_does_not_close_the_failure_of_a_namesake_contact(contract_world, author, client_contact):
+    from parties.models import Contact
+
+    log = queued_log("portal_invitation", "invitee@example.org")
+    mail_bus.apply_mail_result(mail_bus.MAIL_FAILED, failed(log, "invitation", f"{client_contact.pk}:{author.pk}"))
+    namesake = Contact.objects.create(
+        company=client_contact.company, name=client_contact.name, email="other@example.org"
+    )
+    ok = queued_log("portal_invitation", "other@example.org")
+    mail_bus.apply_mail_result(mail_bus.MAIL_SENT, failed(ok, "invitation", f"{namesake.pk}:{author.pk}"))
+
+    (note,) = Notification.objects.filter(event_code="invitation.email_failed")
+    assert note.is_read is False
+
+
 def test_failed_mail_without_a_known_sender_stays_in_the_mail_log_only(contract_world):
     contract = contract_world["contracts"]["sent"]
     contract.quote.prepared_by = None
@@ -140,7 +155,7 @@ def _act_failure(contract_world, author):
 def test_failure_stays_open_while_the_cause_is_there(contract_world, author):
     from notifications import mail_failure
 
-    act, note = _act_failure(contract_world, author)
+    _, note = _act_failure(contract_world, author)
     assert mail_failure.reconcile(author) == 0
     note.refresh_from_db()
     assert note.is_read is False
