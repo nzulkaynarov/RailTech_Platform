@@ -256,7 +256,10 @@ def test_completeness_still_tells_the_truth_on_the_cheap_path(world):
 
     missing = {name: {item["code"] for item in row["completeness"]["missing"]} for name, row in rows.items()}
     assert "hs_code" not in missing["С живым кодом"]
-    assert "hs_code" in missing["С мёртвым кодом"], "код, выведенный из редакции, не считается заполненным"
+    assert "hs_code" not in missing["С мёртвым кодом"], "для публикации хватает формата кода (МХИК-1)"
+    sale = {name: {item["code"] for item in row["completeness"]["sale_missing"]} for name, row in rows.items()}
+    assert "hs_full" not in sale["С живым кодом"]
+    assert "hs_full" in sale["С мёртвым кодом"], "код, выведенный из редакции, не закрывает «к продаже»"
 
 
 # ── 5. Карточка товара отдаёт цену так же, как список ─────────────────────────────────────

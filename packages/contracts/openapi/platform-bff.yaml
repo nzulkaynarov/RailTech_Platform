@@ -32782,10 +32782,11 @@ components:
     CatalogPublishState:
       type: object
       additionalProperties: false
-      required: [publishable, missing]
+      required: [publishable, missing, sale_missing]
       properties:
         publishable: {type: boolean, description: Карточка проходит порог полноты}
-        missing: {type: array, items: {type: string}, description: 'Коды недостающих полей полноты: name, category, hs_code, uom…'}
+        missing: {type: array, items: {type: string}, description: 'Коды недостающего для публикации: name, uom, category, hs_code (код от 6 цифр у ввозимого)…'}
+        sale_missing: {type: array, items: {type: string}, description: 'Коды недостающего к продаже: mxik_code, conformity_doc, hs_full; публикацию не блокируют'}
     CatalogItemCreate:
       type: object
       additionalProperties: false

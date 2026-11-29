@@ -146,7 +146,12 @@ class DeskProposal(serializers.Serializer):
 
 class DeskPublishState(serializers.Serializer):
     publishable = serializers.BooleanField()
-    missing = serializers.ListField(child=serializers.CharField(), help_text="Коды недостающих полей полноты.")
+    missing = serializers.ListField(child=serializers.CharField(), help_text="Коды недостающих полей для публикации.")
+    sale_missing = serializers.ListField(
+        child=serializers.CharField(),
+        required=False,
+        help_text="Коды недостающего к продаже (МХИК, документ соответствия, полный код ТН ВЭД): публикацию не блокируют.",
+    )
 
 
 class DeskTechDocRef(serializers.Serializer):

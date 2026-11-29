@@ -310,9 +310,9 @@ def test_threshold_policy_allows_publishing_below_full_completeness(world):
     product = Product.objects.get(pk=product.pk)
     assert completeness(product)["is_publishable"] is False, "по умолчанию нужно всё обязательное"
 
-    set_company_policy(world, catalog_publish_threshold=80)
+    set_company_policy(world, catalog_publish_threshold=75)
     report = completeness(product)
-    assert report["percent"] == 80 and report["threshold"] == 80
+    assert report["percent"] == 75 and report["threshold"] == 75
     assert report["is_publishable"] is True
 
 
@@ -328,7 +328,7 @@ def test_publish_endpoint_honours_threshold(world):
     Product.objects.filter(pk=product.pk).update(category=None)
     url = f"/api/v1/catalog/products/{product.pk}/publish/"
     assert world["staff_client"].post(url).status_code == 400
-    set_company_policy(world, catalog_publish_threshold=80)
+    set_company_policy(world, catalog_publish_threshold=75)
     assert world["staff_client"].post(url).status_code == 200
 
 

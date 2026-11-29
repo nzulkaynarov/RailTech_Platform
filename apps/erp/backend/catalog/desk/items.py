@@ -394,6 +394,7 @@ def item_detail(product, user) -> dict:
     row["publish"] = {
         "publishable": bool(report["is_publishable"]),
         "missing": [item["code"] for item in report["missing"]],
+        "sale_missing": [item["code"] for item in report["sale_missing"]],
     }
     row["completeness"] = report["percent"]
     row["catalog_price"] = catalog_price(product)

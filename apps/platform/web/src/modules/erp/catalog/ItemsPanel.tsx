@@ -456,6 +456,10 @@ function ItemDrawer({ id, onClose }: { id: string; onClose: () => void }) {
   const query = useGetCatalogItem(id);
   const [editing, setEditing] = useState(false);
   const [focusField, setFocusField] = useState<"mxik" | "hs" | null>(null);
+  const fillField = (field: "mxik" | "hs") => {
+    setFocusField(field);
+    setEditing(true);
+  };
   const navigate = useNavigate();
   const item = query.data;
   const openSupplier = (supplierId: string) => {
@@ -544,38 +548,20 @@ function ItemDrawer({ id, onClose }: { id: string; onClose: () => void }) {
                 <ReturnButton card={card} />
               </div>
             ) : null}
-            {card.status !== "PUBLISHED" && card.publish.missing.length > 0 ? (
-              <p className="pf-cat-note">
-                {t("publish.missing", {
-                  fields: card.publish.missing
-                    .map((code) => t(`publish.fields.${code}`, { defaultValue: code }))
-                    .join(", "),
-                })}
-                {canEdit(me, "erp.stock") ? (
-                  <>
-                    {" "}
-                    {[
-                      card.publish.missing.includes("mxik_code") ? ("mxik" as const) : null,
-                      card.publish.missing.includes("hs_code") ? ("hs" as const) : null,
-                    ]
-                      .filter((field) => field !== null)
-                      .map((field) => (
-                        <Button
-                          key={field}
-                          size="small"
-                          type="link"
-                          onClick={() => {
-                            setFocusField(field);
-                            setEditing(true);
-                          }}
-                        >
-                          {t(`publish.fill.${field}`)}
-                        </Button>
-                      ))}
-                  </>
-                ) : null}
-              </p>
+            {card.status !== "PUBLISHED" ? (
+              <MissingNote
+                kind="missing"
+                codes={card.publish.missing}
+                editable={canEdit(me, "erp.stock")}
+                onFill={fillField}
+              />
             ) : null}
+            <MissingNote
+              kind="saleMissing"
+              codes={card.publish.sale_missing}
+              editable={canEdit(me, "erp.stock")}
+              onFill={fillField}
+            />
             <ItemPhotos card={card} editable={canEdit(me, "erp.stock")} />
             <ItemDocs card={card} editable={canEdit(me, "erp.stock")} />
             {card.proposals.length > 0 ? (
@@ -604,6 +590,47 @@ function ItemDrawer({ id, onClose }: { id: string; onClose: () => void }) {
         )}
       </QueryState>
     </Drawer>
+  );
+}
+
+/** Две короткие группы: «Для публикации» (блокирует) и «К продаже» (не блокирует), с переходом к полю. */
+function MissingNote({
+  kind,
+  codes,
+  editable,
+  onFill,
+}: {
+  kind: "missing" | "saleMissing";
+  codes: string[];
+  editable: boolean;
+  onFill: (field: "mxik" | "hs") => void;
+}) {
+  const { t } = useTranslation("catalog");
+  if (codes.length === 0) return null;
+  const fill = [
+    codes.includes("mxik_code") ? ("mxik" as const) : null,
+    codes.includes("hs_code") || codes.includes("hs_full") ? ("hs" as const) : null,
+  ].filter((field) => field !== null);
+  return (
+    <p className="pf-cat-note" data-testid={`catalog-${kind}`}>
+      {t(`publish.${kind}`, {
+        fields: codes.map((code) => t(`publish.fields.${code}`, { defaultValue: code })).join(", "),
+      })}
+      {editable
+        ? fill.map((field) => (
+            <Button
+              key={field}
+              size="small"
+              type="link"
+              onClick={() => {
+                onFill(field);
+              }}
+            >
+              {t(`publish.fill.${field}`)}
+            </Button>
+          ))
+        : null}
+    </p>
   );
 }
 
