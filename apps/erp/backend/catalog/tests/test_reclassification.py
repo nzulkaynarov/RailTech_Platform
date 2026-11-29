@@ -12,6 +12,7 @@
 import datetime
 
 import pytest
+from django.utils import timezone
 
 from accounts.models import Company
 from catalog.completeness import completeness
@@ -23,7 +24,9 @@ from master_data.models import HSCode
 
 pytestmark = pytest.mark.django_db
 
-YESTERDAY = datetime.date.today() - datetime.timedelta(days=1)
+
+def _yesterday() -> datetime.date:
+    return timezone.localdate() - datetime.timedelta(days=1)
 
 
 @pytest.fixture
@@ -31,7 +34,7 @@ def world(db):
     for code, name in (("DRAFT", "Черновик"), ("PUBLISHED", "Опубликован"), ("ARCHIVED", "В архиве")):
         ProductStatus.objects.get_or_create(code=code, defaults={"name": name, "sort_order": 10})
     HSCode.objects.create(code="8482100000", name="Подшипники шариковые прочие", level=10)
-    HSCode.objects.create(code="8607191000", name="Оси в сборе", level=10, valid_until=YESTERDAY)
+    HSCode.objects.create(code="8607191000", name="Оси в сборе", level=10, valid_until=_yesterday())
     company = Company.objects.create(name="ООО Переклассификация", inn="9600000001")
     return {"company": company}
 

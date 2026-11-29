@@ -306,10 +306,12 @@ def test_same_reference_with_another_amount_is_a_conflict(world):
     [
         ({"amount": "0.00"}, 400, "PAYMENT_AMOUNT_MUST_BE_POSITIVE"),
         ({"amount": "-5.00"}, 400, "PAYMENT_AMOUNT_MUST_BE_POSITIVE"),
-        ({"paid_at": (timezone.localdate() + datetime.timedelta(days=1)).isoformat()}, 400, "PAYMENT_DATE_IN_FUTURE"),
+        ({"paid_at": "tomorrow"}, 400, "PAYMENT_DATE_IN_FUTURE"),  # «завтра» считается в теле, не при сборе (ЧАСЫ-1)
     ],
 )
 def test_invalid_amount_or_future_date_is_refused(world, body, status_code, code):
+    if body.get("paid_at") == "tomorrow":
+        body = {"paid_at": (timezone.localdate() + datetime.timedelta(days=1)).isoformat()}
     response = _confirm(world["finance"], world["invoice"].pk, **body)
     assert response.status_code == status_code and response.json()["detail"] == code
 

@@ -1,11 +1,11 @@
 import { type Page, expect, test } from "@playwright/test";
 
-import { loginAndWait, settledScreenshot, spaGoto } from "./support/app";
+import { loginAndWait, settledScreenshot, spaGoto, companyYear } from "./support/app";
 import { expectNoViolations } from "./support/axe";
 
 // ЕД-4: позиция в строке любого документа — миниатюра (или значок типа), название и наш артикул одним компонентом
 // (`ui-standard.md` §12): номенклатура, расчёт, КП на одобрении, склад, заказ партнёру. Миниатюра — `…/thumbnail?v=`.
-const YEAR = String(new Date().getFullYear());
+const YEAR = String(companyYear());
 
 const thumbnail = (page: Page) => page.locator('img[src*="/thumbnail?v="]').first();
 

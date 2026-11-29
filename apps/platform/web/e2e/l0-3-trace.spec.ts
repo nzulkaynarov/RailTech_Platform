@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 
-import { loginAndWait, spaGoto, waitForMotionEnd } from "./support/app";
+import { loginAndWait, spaGoto, waitForMotionEnd, companyYear } from "./support/app";
 import { fillDate } from "./support/fields";
 
 // L0-3 волны L0 «Прослеживаемость-минимум» (ADR-0021) на MSW, 1440 и 390 px, axe WCAG 2.1 AA:
@@ -11,10 +11,10 @@ import { fillDate } from "./support/fields";
 // — «Склад · Прослеживаемость»: поиск по серийному показывает «откуда» (партнёр, заказ, изготовитель, документ) и «куда».
 // Снимки — в E2E_SCREENSHOT_DIR (docs/screens/l0-3), если он задан.
 const WIDTHS = [1440, 390] as const;
-const YEAR = String(new Date().getFullYear());
+const YEAR = String(companyYear());
 const ORDER = `ЗП-${YEAR}-028`;
 const MOTOR = "Электродвигатель асинхронный АИР-100";
-const VALID = `${String(new Date().getFullYear() + 1)}-06-30`;
+const VALID = `${String(companyYear() + 1)}-06-30`;
 
 async function expectNoViolations(page: Page, context: string): Promise<void> {
   await waitForMotionEnd(page);

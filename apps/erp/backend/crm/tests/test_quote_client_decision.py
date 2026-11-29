@@ -201,13 +201,12 @@ def test_admin_may_record(pw):  # noqa: F811
         ({"counterparty_person": "  "}, "COUNTERPARTY_PERSON_REQUIRED"),
         ({"comment": ""}, "COMMENT_REQUIRED"),
         ({"occurred_on": "вчера"}, "OCCURRED_ON_INVALID"),
-        (
-            {"occurred_on": (timezone.localdate() + datetime.timedelta(days=1)).isoformat()},
-            "OCCURRED_ON_IN_FUTURE",
-        ),
+        ({"occurred_on": "TOMORROW"}, "OCCURRED_ON_IN_FUTURE"),  # «завтра» считается в тесте, не при сборе (ЧАСЫ-1)
     ],
 )
 def test_invalid_fields_are_400_and_change_nothing(pw, over, code):  # noqa: F811
+    if over.get("occurred_on") == "TOMORROW":
+        over = {"occurred_on": (timezone.localdate() + datetime.timedelta(days=1)).isoformat()}
     quote = sent_quote(pw)
     response = post(pw.manager, quote, body(**over))
     assert response.status_code == 400 and response.json() == {"detail": code}

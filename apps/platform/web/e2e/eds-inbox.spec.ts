@@ -7,6 +7,7 @@ import {
   spaGoto,
   waitForMotionEnd,
   confirmDialog,
+  companyNoon,
 } from "./support/app";
 import { chooseOption, fillDate } from "./support/fields";
 
@@ -103,7 +104,7 @@ test.describe("Входящие письма: директор", () => {
     await expect(form.getByText("Срок расчёта не может быть в прошлом.")).toBeVisible();
 
     // срок «сегодня плюс два дня» принимает и форма, и EDS
-    const soon = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+    const soon = new Date(companyNoon().getTime() + 2 * 86_400_000).toISOString().slice(0, 10);
     await fillDate(form.getByLabel("Срок расчёта"), soon);
     await form.getByLabel("Маржа не ниже, %").fill("15");
     await form.getByRole("button", { name: SUBMIT }).click();

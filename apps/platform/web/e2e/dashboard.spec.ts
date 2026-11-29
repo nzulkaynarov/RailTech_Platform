@@ -1,7 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 
-import { loginAndWait, settledScreenshot, spaGoto, waitForMotionEnd } from "./support/app";
+import {
+  holdClock,
+  loginAndWait,
+  settledScreenshot,
+  spaGoto,
+  waitForMotionEnd,
+} from "./support/app";
 
 // Dashboard (PLT-14) на MSW: очередь и счётчики, центр уведомлений, поиск ⌘K, опрос. Скриншоты рядом с артбордом
 // «v3 · 1. Dashboard» (`E2E_SCREENSHOT_DIR=<каталог>`).
@@ -151,6 +157,7 @@ test.describe("Задачи", () => {
     page,
   }) => {
     await page.addInitScript(`window.localStorage.setItem("rt-pf-mock-stream-down", "1")`);
+    await holdClock(page);
     await page.clock.install();
     const calls: Record<string, number> = { queue: 0, notifications: 0 };
     page.on("request", (request) => {

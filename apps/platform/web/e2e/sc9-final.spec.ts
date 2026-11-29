@@ -1,6 +1,6 @@
 import { type Page, expect, test } from "@playwright/test";
 
-import { loginAndWait, openAvatarMenu, settledScreenshot } from "./support/app";
+import { loginAndWait, openAvatarMenu, settledScreenshot, companyNoon } from "./support/app";
 import { expectNoViolations } from "./support/axe";
 
 // СЦ-9 на MSW: доска 20 — «Мои задачи» директора с «Подписать договор / счёт», без «Зарегистрировать исходящее»;
@@ -59,7 +59,7 @@ test.describe("СЦ-9: подпись и замещение в «Задачах�
       const pad = (n: number) => String(n).padStart(2, "0");
       const fmt = (d: Date) =>
         `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${String(d.getFullYear())}`;
-      const today = new Date();
+      const today = companyNoon();
       const end = new Date(today.getTime() + 6 * 86_400_000);
       await deputy.getByLabel("С даты").fill(fmt(today));
       await deputy.getByLabel("С даты").press("Enter");

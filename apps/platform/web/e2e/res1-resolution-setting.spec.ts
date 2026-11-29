@@ -34,7 +34,9 @@ for (const { width, height } of SIZES) {
       await page.locator(".ant-select-item-option", { hasText: "Не нужна" }).click();
       await page.getByRole("button", { name: "Сохранить правило" }).click();
       await expect(page.getByText("Сохранено")).toBeVisible();
-      await expect(page.getByText("Не нужна", { exact: true })).toBeVisible();
+      await expect(
+        page.locator(".ant-select-selection-item", { hasText: "Не нужна" }),
+      ).toBeVisible();
       await settledScreenshot(page, "res1-sales-never");
 
       await expectNoViolations(page, "резолюция перед расчётом в настройках продаж");

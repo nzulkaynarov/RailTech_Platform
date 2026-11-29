@@ -1,12 +1,12 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { loginAndWait, settledScreenshot } from "./support/app";
+import { loginAndWait, settledScreenshot, companyNoon } from "./support/app";
 import { expectNoViolations } from "./support/axe";
 
 // Плановое обновление (DECISIONS 2026-11-23): плашка над шапкой по /maintenance.json (на MSW — window.__rtMockMaintenance).
 async function mockNotice(page: Page, startsInMin: number, extra: Record<string, unknown> = {}) {
-  const startsAt = new Date(Date.now() + startsInMin * 60_000).toISOString();
+  const startsAt = new Date(companyNoon().getTime() + startsInMin * 60_000).toISOString();
   await page.addInitScript(
     `window.__rtMockMaintenance = ${JSON.stringify({ starts_at: startsAt, minutes: 3, kind: "planned", ...extra })};`,
   );

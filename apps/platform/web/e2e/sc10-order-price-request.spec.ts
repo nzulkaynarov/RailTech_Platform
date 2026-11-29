@@ -1,12 +1,12 @@
 import { expect, test } from "@playwright/test";
 
 import { chooseOrAddAddressee } from "./support/fields";
-import { loginAndWait, settledScreenshot, spaGoto } from "./support/app";
+import { loginAndWait, settledScreenshot, spaGoto, companyYear } from "./support/app";
 import { expectNoViolations } from "./support/axe";
 
 // СЦ-10: в черновике без цены — «Запросить цену»: строки без цены уходят партнёру, карточка показывает, что запрос
 // отправлен; ответ партнёра из кабинета впишет цены в черновик. Снимки 1440 и 390 и axe — docs/screens/sc10-order-price-request.
-const NEW_ORDER = `ЗП-${String(new Date().getFullYear())}-030`;
+const NEW_ORDER = `ЗП-${String(companyYear())}-030`;
 const WIDTHS = [1440, 390] as const;
 
 for (const width of WIDTHS) {

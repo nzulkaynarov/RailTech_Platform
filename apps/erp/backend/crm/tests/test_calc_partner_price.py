@@ -23,8 +23,6 @@ from master_data.models import Currency
 
 pytestmark = pytest.mark.django_db
 
-TODAY = timezone.localdate()
-
 
 def _vendor(name, inn):
     vendor = Company.objects.create(name=name, inn=inn)
@@ -37,16 +35,26 @@ def prices(calc_world):  # noqa: F811
     world = calc_world
     usd = Currency.objects.get_or_create(code="USD", defaults={"name": "Доллар", "sort_order": 20})[0]
     uzs = Currency.objects.get(code="UZS")
-    ExchangeRate.objects.create(currency=usd, rate_to_uzs=Decimal("12000"), rate_date=TODAY, source="CBU")
+    ExchangeRate.objects.create(
+        currency=usd, rate_to_uzs=Decimal("12000"), rate_date=timezone.localdate(), source="CBU"
+    )
     product = Product.objects.create(name="Крепление рельсовое КБ-65", manufacturer_part_number="КБ-65")
     a, b, c = (_vendor(f"ООО Партнёр {n}", f"770000030{n}") for n in "123")
     # A: 100 млн сум; B: 7000 USD = 84 млн сум (дешевле, чужая валюта); C: 50 млн, но срок истёк.
     SupplierOffer.objects.create(product=product, supplier=a, base_price=Decimal("100000000"), currency=uzs)
     SupplierOffer.objects.create(
-        product=product, supplier=b, base_price=Decimal("7000"), currency=usd, valid_until=TODAY + timedelta(days=30)
+        product=product,
+        supplier=b,
+        base_price=Decimal("7000"),
+        currency=usd,
+        valid_until=timezone.localdate() + timedelta(days=30),
     )
     SupplierOffer.objects.create(
-        product=product, supplier=c, base_price=Decimal("50000000"), currency=uzs, valid_until=TODAY - timedelta(days=1)
+        product=product,
+        supplier=c,
+        base_price=Decimal("50000000"),
+        currency=uzs,
+        valid_until=timezone.localdate() - timedelta(days=1),
     )
     return {**world, "product": product, "usd": usd, "uzs": uzs, "a": a, "b": b, "c": c}
 
@@ -63,7 +71,7 @@ def test_cheapest_valid_price_wins_in_its_own_currency_and_expired_is_ignored(pr
     assert line["purchase_price"] == "7000.00" and line["purchase_currency"] == "USD"
     source = line["partner_price"]["source"]
     assert source["supplier"] == "ООО Партнёр 2" and source["freshness"] == "ok"
-    assert source["valid_until"] == (TODAY + timedelta(days=30)).isoformat()
+    assert source["valid_until"] == (timezone.localdate() + timedelta(days=30)).isoformat()
     options = line["partner_price"]["options"]
     assert [o["supplier"] for o in options] == ["ООО Партнёр 2", "ООО Партнёр 1"], "истёкшая цена не в списке"
     assert line["partner_price"]["can_request"] is False and line["partner_price"]["expired"] is None
@@ -83,7 +91,10 @@ def test_only_expired_price_is_never_used_silently(prices):
     assert line["purchase_price"] == "0.00"
     part = line["partner_price"]
     assert part["source"] is None and part["options"] == [] and part["can_request"] is True
-    assert part["expired"] == {"supplier": "ООО Партнёр 3", "valid_until": (TODAY - timedelta(days=1)).isoformat()}
+    assert part["expired"] == {
+        "supplier": "ООО Партнёр 3",
+        "valid_until": (timezone.localdate() - timedelta(days=1)).isoformat(),
+    }
 
 
 def test_price_without_exchange_rate_is_skipped_not_guessed(prices):

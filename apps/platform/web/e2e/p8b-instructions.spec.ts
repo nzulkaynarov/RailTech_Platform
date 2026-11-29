@@ -1,7 +1,14 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 
-import { loginAndWait, openAvatarMenu, reveal, spaGoto, waitForMotionEnd } from "./support/app";
+import {
+  loginAndWait,
+  openAvatarMenu,
+  reveal,
+  spaGoto,
+  waitForMotionEnd,
+  companyNoon,
+} from "./support/app";
 import { addAddressee, chooseOption, fillDate, openStep, pickFiles } from "./support/fields";
 
 // P8b «Поручения по входящим» на MSW (SPEC-v3 §3.2a п. 1–6): делопроизводитель регистрирует письмо с проектом резолюции,
@@ -20,7 +27,7 @@ function companyDay(offset: number): string {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).format(new Date(Date.now() + offset * 86_400_000));
+  }).format(new Date(companyNoon().getTime() + offset * 86_400_000));
 }
 const ru = (iso: string) => iso.split("-").reverse().join(".");
 

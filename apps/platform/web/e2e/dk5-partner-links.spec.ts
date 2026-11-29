@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 
-import { confirmDialog, loginAndWait, spaGoto, waitForMotionEnd } from "./support/app";
+import { confirmDialog, loginAndWait, spaGoto, waitForMotionEnd, companyYear } from "./support/app";
 import { chooseOrAddAddressee } from "./support/fields";
 
 // ДК-5 на MSW, 1512 и 390 px, axe WCAG 2.1 AA: в карточке отправленного заказа партнёру — «Ссылка партнёра в Кабинете»
@@ -10,7 +10,7 @@ import { chooseOrAddAddressee } from "./support/fields";
 const CALC = "ЗВ-2026-097";
 const WIDTHS = [1512, 390] as const;
 const TITLE = "Ссылка партнёра в Кабинете";
-const ORDER = `ЗП-${String(new Date().getFullYear())}-029`;
+const ORDER = `ЗП-${String(companyYear())}-029`;
 
 async function expectNoViolations(page: Page, context: string): Promise<void> {
   await waitForMotionEnd(page);

@@ -46,7 +46,12 @@ from crm.models import (
 )
 from master_data.models import UnitOfMeasure
 
-TODAY = datetime.date.today()
+
+def today() -> datetime.date:
+    """Business date at call time (`TIME_ZONE`); never a module-level constant, a run may cross midnight."""
+    return timezone.localdate()
+
+
 MAGIC_TOKEN = "magic-token-for-contract-guard-0001"
 
 
@@ -199,8 +204,8 @@ def contract_world(db, client_company, other_company, client_contact, other_cont
     world.update(new_deal=new_deal, in_progress=in_progress, closed=closed, main=main)
 
     # ── КП: sent / viewed / accepted / rejected / expired / closed ────────────────────────────────────
-    past = TODAY - datetime.timedelta(days=3)
-    future = TODAY + datetime.timedelta(days=10)
+    past = today() - datetime.timedelta(days=3)
+    future = today() + datetime.timedelta(days=10)
     # Позиция из каталога (`product`) — путь, на котором `GET /quotes/{id}` падал 500 (P-7): единица берётся из карточки.
     quotes = {
         "sent": make_quote(main, 1, QuoteStatusCode.SENT, uzs=uzs, valid_until=future, product=product),
@@ -289,7 +294,7 @@ def contract_world(db, client_company, other_company, client_contact, other_cont
             number=f"INV-GUARD-{key}",
             status=_status(InvoiceStatus, status_code),
             due_date=due,
-            issued_at=None if key == "not_issued" else TODAY,
+            issued_at=None if key == "not_issued" else today(),
             total_incl_vat=Decimal("84000000"),
             amount_paid=Decimal(paid),
             currency=uzs,
@@ -305,7 +310,7 @@ def contract_world(db, client_company, other_company, client_contact, other_cont
         file=ContentFile(b"%PDF-1.4 order", name="order.pdf"),
         original_name="order.pdf",
         claimed_amount=Decimal("1000000.00"),
-        claimed_date=TODAY,
+        claimed_date=today(),
         note="Оплатили частично",
     )
     PaymentConfirmation.objects.create(
@@ -332,7 +337,7 @@ def contract_world(db, client_company, other_company, client_contact, other_cont
             invoice=invoices["paid"],
             number=f"ACT-GUARD-{key}",
             status=_status(ActStatus, status_code),
-            issued_at=TODAY,
+            issued_at=today(),
             total_amount=Decimal("84000000"),
             **extra,
         )
@@ -425,7 +430,7 @@ def contract_world(db, client_company, other_company, client_contact, other_cont
         code="VERIFY-WORLD-001",
         kind="letter_out",
         number="01-12/34",
-        date=TODAY,
+        date=today(),
         company_name='OOO "RailTech"',
         signatory_name="Иванов Иван Иванович",
         signatory_position="Генеральный директор",
@@ -453,7 +458,7 @@ def contract_world(db, client_company, other_company, client_contact, other_cont
             eds_id=uuid.uuid4(),
             number=number,
             subject=f"Письмо {number}",
-            date=TODAY,
+            date=today(),
             registered_at=timezone.now(),
             reply_number=reply,
         )

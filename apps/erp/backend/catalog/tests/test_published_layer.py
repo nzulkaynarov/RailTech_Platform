@@ -43,7 +43,7 @@ STOCK_QTY = 917317
 DEMAND = 731957
 SENTINELS = (SUPPLIER_NAME, SUPPLIER_SKU, "48213.77", "48213,77", "48 213", str(STOCK_QTY), str(DEMAND))
 
-TODAY = datetime.date.today()
+
 #: Ссылка публичного КП для обхода маршрутов — тестовое значение, не секрет.
 SWEEP_QUOTE_LINK = "tok_M107_SWEEP"
 
@@ -255,9 +255,9 @@ def test_availability_on_order_uses_shortest_order_lead_time(world):
 def test_availability_ignores_inactive_and_lapsed_offers(world):
     product = make_card(world)
     offers = SupplierOffer.objects.filter(product=product)
-    offers.update(valid_until=TODAY - datetime.timedelta(days=1))
+    offers.update(valid_until=timezone.localdate() - datetime.timedelta(days=1))
     assert availability(Product.objects.get(pk=product.pk)) == ("on_order", None), "цена истекла"
-    offers.update(valid_until=None, valid_from=TODAY + datetime.timedelta(days=1))
+    offers.update(valid_until=None, valid_from=timezone.localdate() + datetime.timedelta(days=1))
     assert availability(Product.objects.get(pk=product.pk)) == ("on_order", None), "цена ещё не действует"
     offers.update(valid_from=None, is_active=False)
     assert availability(Product.objects.get(pk=product.pk)) == ("on_order", None), "предложение выключено"
