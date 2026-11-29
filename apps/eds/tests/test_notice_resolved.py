@@ -16,7 +16,8 @@ from tests.domain import Person, deliver_erp, outbox
 from tests.helpers import EVENTS
 from tests.test_commercial_signing import _grant_director, _open_ids, _request
 from tests.test_documents import decide
-from tests.test_gl0_signing import DIRECTOR, REGISTRAR, handed_by_manager
+from tests.test_ed6_signer import DIRECTOR, REGISTRAR
+from tests.test_gl0_signing import handed_by_manager
 from tests.test_letterhead_letters import PAIR, deliver_letterhead
 from tests.test_letters import RESOLUTION, act, register
 from tests.test_quotes import ready

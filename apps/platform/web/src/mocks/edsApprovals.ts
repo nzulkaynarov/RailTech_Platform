@@ -595,7 +595,7 @@ export const edsApprovalsHandlers = [
       ],
     };
     writeMemos(readMemos().map((m) => (m.id === card.id ? next : m)));
-    if (!goesOn) closeMockNotifications(card.number); // КОЛОКОЛ-1: круг решён — «на согласовании» закрыто
+    if (!goesOn && card.number) closeMockNotifications(card.number); // КОЛОКОЛ-1: круг решён
     // Возврат — работа автора: документ становится «Возвращён на доработку» в его документах (строка «Доработать» в очереди).
     const last = next.decisions[next.decisions.length - 1];
     if (body.decision === "return" && last) recordReturn(next, last);
