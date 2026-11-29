@@ -82,6 +82,21 @@ def test_failed_invitation_goes_to_the_one_who_invited(contract_world, author, c
     assert note.link == ""  # экрана контакта по адресу в Платформе нет
 
 
+def test_sent_invitation_does_not_close_the_failure_of_a_namesake_contact(contract_world, author, client_contact):
+    from parties.models import Contact
+
+    log = queued_log("portal_invitation", "invitee@example.org")
+    mail_bus.apply_mail_result(mail_bus.MAIL_FAILED, failed(log, "invitation", f"{client_contact.pk}:{author.pk}"))
+    namesake = Contact.objects.create(
+        company=client_contact.company, name=client_contact.name, email="other@example.org"
+    )
+    ok = queued_log("portal_invitation", "other@example.org")
+    mail_bus.apply_mail_result(mail_bus.MAIL_SENT, failed(ok, "invitation", f"{namesake.pk}:{author.pk}"))
+
+    (note,) = Notification.objects.filter(event_code="invitation.email_failed")
+    assert note.is_read is False
+
+
 def test_failed_mail_without_a_known_sender_stays_in_the_mail_log_only(contract_world):
     contract = contract_world["contracts"]["sent"]
     contract.quote.prepared_by = None
@@ -126,3 +141,44 @@ def test_supplier_order_title_says_letter_with_order():
     from notifications.mail_failure import TITLES
 
     assert TITLES["supplier_order"] == "Письмо с заказом {name} не доставлено"
+
+
+def _act_failure(contract_world, author):
+    act = next(iter(contract_world["acts"].values()))
+    act.deal.manager = author
+    act.deal.save(update_fields=["manager"])
+    log = queued_log("document_link_sent", "client@example.org")
+    mail_bus.apply_mail_result(mail_bus.MAIL_FAILED, failed(log, "act", str(act.pk)))
+    return act, Notification.objects.get(event_code="act.email_failed")
+
+
+def test_failure_stays_open_while_the_cause_is_there(contract_world, author):
+    from notifications import mail_failure
+
+    _, note = _act_failure(contract_world, author)
+    assert mail_failure.reconcile(author) == 0
+    note.refresh_from_db()
+    assert note.is_read is False
+
+
+def test_failure_goes_when_the_act_is_signed(contract_world, author):
+    from finance.models import ActStatus
+
+    from notifications import mail_failure
+
+    act, note = _act_failure(contract_world, author)
+    act.status = ActStatus.objects.get(code="SIGNED")
+    act.save(update_fields=["status"])
+
+    assert mail_failure.reconcile(author) == 1
+    note.refresh_from_db()
+    assert note.is_read is True
+
+
+def test_failure_goes_when_the_mail_is_resent_successfully(contract_world, author):
+    act, note = _act_failure(contract_world, author)
+    log = queued_log("document_link_sent", "client@example.org")
+    mail_bus.apply_mail_result(mail_bus.MAIL_SENT, {**failed(log, "act", str(act.pk))})
+
+    note.refresh_from_db()
+    assert note.is_read is True

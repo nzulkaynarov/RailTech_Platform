@@ -10,7 +10,7 @@ from rest_framework.throttling import UserRateThrottle
 from core.audit import AuditedWriteMixin
 from core.permissions import HasRolePermission, RoleGatedViewMixin
 
-from . import services, services_email_templates
+from . import mail_failure, services, services_email_templates
 from .models import EmailTemplate, Notification
 from .serializers import (
     EmailTemplatePreviewResultSerializer,
@@ -56,6 +56,8 @@ class NotificationViewSet(viewsets.ReadOnlyModelViewSet):
         if getattr(self, "swagger_fake_view", False):
             return Notification.objects.none()
         user = self.request.user
+        if self.action == "list":
+            mail_failure.reconcile(user)  # КОЛОКОЛ-2: «не доставлено» уходит, когда причина снята
         queryset = self._audience(user)
         # ТЕСТ-2: уведомления по сделкам тестовых компаний — только при «Показывать тестовые» (`?test=all` от BFF)
         return test_companies.hide(queryset, "deal__company")

@@ -933,3 +933,21 @@ def test_confirming_an_order_whose_mail_went_asks_nothing_and_is_not_marked_manu
     assert done.status_code == 200 and done.json()["handed_manually"] is False, "письмо ушло — «вручную» не ставится"
     assert done.json()["handed_note"] is None
     assert "вручную" not in done.json()["log"][-1]["detail"]
+
+
+def test_mail_failure_row_leaves_the_bell_once_the_order_is_handed_over(world):
+    """КОЛОКОЛ-2: «Письмо с заказом не доставлено» ждёт действия, пока заказ не передан вручную."""
+    order = _create(world, [_line(world["rail"], 1)], expected_date=_tomorrow()).json()
+    _act(world, order["id"], "send")
+    _mail_result(order["id"], "failed", reason="smtp_not_configured", detail="", attempts=0)
+    sender = SupplierOrder.objects.get(pk=order["id"]).sent_by
+    note = Notification.objects.get(event_code="supplier_order.email_failed")
+
+    api(sender).get("/api/v1/notifications/")
+    note.refresh_from_db()
+    assert note.is_read is False, "заказ не передан — письмо всё ещё нужно отправить"
+
+    _act(world, order["id"], "confirm", {"delivery": "manual", "delivery_note": "лично"})
+    api(sender).get("/api/v1/notifications/")
+    note.refresh_from_db()
+    assert note.is_read is True
