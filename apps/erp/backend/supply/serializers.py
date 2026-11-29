@@ -180,7 +180,9 @@ class OrderDetailSerializer(OrderRowSerializer):
     handed_manually = serializers.BooleanField(
         help_text="ЗАКАЗ-2: письмо не ушло, партнёр получил заказ иначе — подтверждено как «передан вручную»"
     )
-    handed_note = serializers.CharField(allow_null=True, help_text="ЗАКАЗ-2: заметка к «передан вручную» («по телефону»)")
+    handed_note = serializers.CharField(
+        allow_null=True, help_text="ЗАКАЗ-2: заметка к «передан вручную» («по телефону»)"
+    )
     confirmed_at = serializers.DateTimeField(allow_null=True)
     received_at = serializers.DateTimeField(allow_null=True)
     cancelled_at = serializers.DateTimeField(allow_null=True)
