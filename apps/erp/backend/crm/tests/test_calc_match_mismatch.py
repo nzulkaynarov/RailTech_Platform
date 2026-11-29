@@ -25,6 +25,17 @@ pytestmark = pytest.mark.django_db
         ("автомат 250 А, 36 кА", "Автомат 3P 63 А, 10 кА", [("А", "250", "63"), ("кА", "36", "10")]),
         ("контактор 400 A", "Контактор 32 А", [("А", "400", "32")]),
         ("кабель 2,5 мм2", "Кабель 2.5 мм2", []),  # запятая и точка — одно число
+        ("кабель 2,5 мм2", "Кабель 2.5 мм²", []),  # мм2 и мм² — одна единица
+        ("кабель 2,5 мм²", "кабель 1,5 мм²", [("мм²", "2.5", "1.5")]),
+        ("Кабель ВВГ 3х2,5 мм²", "Кабель ВВГ 3х1,5 мм²", [("мм²", "2.5", "1.5")]),
+        ("Кабель ВВГ 3x2,5 мм2", "Кабель ВВГ 3x2,5 мм²", []),
+        ("кабель 2,5 мм2", "труба 50 мм", []),  # сечение не смешивается с диаметром
+        ("труба 50 мм", "труба 80 мм", [("мм", "50", "80")]),
+        ("задвижка DN100", "задвижка DN50", [("DN", "100", "50")]),
+        ("задвижка Ду 100", "задвижка Ду 50", [("DN", "100", "50")]),
+        ("задвижка Ду 100", "задвижка DN100", []),
+        ("реле 24 В", "Реле 48 В", [("В", "24", "48")]),
+        ("шкаф 25 м2", "кабель 25 м", []),  # площадь не длина
         ("Рельс Р65, длина 25 м", "Рельс Р65 ГОСТ Р 51685", []),  # у карточки нет метров — сравнивать нечего
         ("реле 24 В или 48 В", "Реле 48 В", []),  # хотя бы одно число совпало
         ("насос 5 кВт", "Насос 7,5 кВт", [("кВт", "5", "7.5")]),
@@ -70,3 +81,17 @@ def test_restore_client_wording_drops_the_match(world, published):  # noqa: F811
     assert row["catalog_hint"] is None
     assert CalcLine.objects.get(item=item).catalog_hint_dismissed
     assert Product.objects.get(pk=card.pk).name == "Контактор 3P 32 А ГОСТ 2"
+
+
+def test_quote_item_serializer_marks_a_card_with_other_numbers(world, published):  # noqa: F811
+    """Карточка КП сотрудников получает расхождение из ERP: слова клиента остаются в imported_raw_name."""
+    from crm.serializers.item import QuoteItemSerializer
+
+    card = published("Контактор 3P 32 А ГОСТ 2")
+    _request(world, "Контактор 3P 400 А ГОСТ 2", quantity=1)
+    _start(world)
+    item = _item(world, "Контактор 3P 400 А ГОСТ 2")
+    assert QuoteItemSerializer(item).data["match_mismatch"] == []  # карточки ещё нет
+    item.product = card
+    item.save(update_fields=["product"])
+    assert QuoteItemSerializer(item).data["match_mismatch"] == [{"unit": "А", "asked": "400", "card": "32"}]

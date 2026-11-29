@@ -73,6 +73,8 @@
     "noLines": "The quote lines were not received: no data, no access, or the quote already has another revision. The snapshot total is shown.",
     "emptyLines": "The quote has no lines.",
     "optional": "optional",
+    "askedName": "Client wording: {{name}}",
+    "lineMismatch": "{{unit}} differs: client {{asked}}, catalogue {{card}}",
     "days": "{{count}} d.",
     "columns": {
       "position": "No.",

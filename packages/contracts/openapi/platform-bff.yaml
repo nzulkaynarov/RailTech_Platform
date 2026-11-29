@@ -24466,6 +24466,20 @@ components:
       properties:
         position: {type: integer, minimum: 1, description: Номер строки по порядку}
         name: {type: string}
+        asked_name:
+          type: [string, 'null']
+          description: СОПОСТ-1 — слова клиента, если строка сопоставлена с карточкой и название карточки другое; иначе `null`
+        mismatch:
+          type: array
+          description: СОПОСТ-1 — единицы, где числа в словах клиента и в названии карточки расходятся (ток, сечение, DN…); пусто — совпало или нечего сравнивать
+          items:
+            type: object
+            additionalProperties: false
+            required: [unit, asked, card]
+            properties:
+              unit: {type: string}
+              asked: {type: string, description: Число(а) в словах клиента}
+              card: {type: string, description: Число(а) в названии карточки}
         item:
           oneOf: [{$ref: '#/components/schemas/ItemRef'}, {type: 'null'}]
           description: Позиция каталога строки (ЕД-4); `null` — строка без карточки

@@ -223,6 +223,8 @@ async def test_quote_card_collects_route_erp_lines_and_the_internal_block(
         "amount": "102000000.00",
         "lead_time_days": 45,
         "optional": False,
+        "asked_name": None,
+        "mismatch": [],
     }
     assert card["lines"][1]["optional"] is True
     assert card["totals"] == {
@@ -324,6 +326,31 @@ async def test_a_memo_route_is_not_a_quote(web: Web, eds: ApprovalsFake) -> None
     response = await web.client.get(f"{BASE}/quotes/{MEMO_ROUTE}")
 
     assert response.status_code == 404
+
+
+async def test_quote_card_shows_client_wording_and_number_mismatch(
+    web: Web, eds: ApprovalsFake, check: ContractChecker
+) -> None:
+    """СОПОСТ-1: строка на другой ток — согласующий видит слова клиента и расхождение."""
+    base = erp_quote()
+    first = next(i for i in base["items"] if i.get("display_type") == "ITEM")
+    first.update(
+        {
+            "imported_raw_name": "Контактор 400 А",
+            "name_canonical": "Контактор 32 А",
+            "match_mismatch": [{"unit": "А", "asked": "400", "card": "32"}],
+        }
+    )
+    eds.erp_quote = base
+    await _director(web)
+
+    response = await web.client.get(QUOTE)
+
+    check(response, "/eds/quotes/{ref}", "get")
+    line = response.json()["lines"][0]
+    assert line["name"] == "Контактор 32 А"
+    assert line["asked_name"] == "Контактор 400 А"
+    assert line["mismatch"] == [{"unit": "А", "asked": "400", "card": "32"}]
 
 
 async def test_manager_card_has_no_internal_block_and_no_margin_value(

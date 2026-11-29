@@ -13899,6 +13899,18 @@ export const getGetQuoteApprovalResponseMock = (
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       position: faker.number.int({ min: 1 }),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      asked_name: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      mismatch: faker.helpers.arrayElement([
+        Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+          unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        })),
+        undefined,
+      ]),
       item: faker.helpers.arrayElement([{ ...getGetQuoteApprovalResponseItemRefMock() }, null]),
       quantity: faker.number.float({ min: 0, fractionDigits: 2 }),
       unit: faker.helpers.arrayElement([
@@ -14316,6 +14328,18 @@ export const getDecideQuoteApprovalResponseMock = (
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       position: faker.number.int({ min: 1 }),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      asked_name: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      mismatch: faker.helpers.arrayElement([
+        Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+          unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        })),
+        undefined,
+      ]),
       item: faker.helpers.arrayElement([{ ...getDecideQuoteApprovalResponseItemRefMock() }, null]),
       quantity: faker.number.float({ min: 0, fractionDigits: 2 }),
       unit: faker.helpers.arrayElement([
@@ -14736,6 +14760,18 @@ export const getSendQuoteByChannelResponseMock = (
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       position: faker.number.int({ min: 1 }),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      asked_name: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      mismatch: faker.helpers.arrayElement([
+        Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+          unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        })),
+        undefined,
+      ]),
       item: faker.helpers.arrayElement([{ ...getSendQuoteByChannelResponseItemRefMock() }, null]),
       quantity: faker.number.float({ min: 0, fractionDigits: 2 }),
       unit: faker.helpers.arrayElement([
@@ -15153,6 +15189,18 @@ export const getRevokeQuoteClientLinkResponseMock = (
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       position: faker.number.int({ min: 1 }),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      asked_name: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      mismatch: faker.helpers.arrayElement([
+        Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+          unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        })),
+        undefined,
+      ]),
       item: faker.helpers.arrayElement([
         { ...getRevokeQuoteClientLinkResponseItemRefMock() },
         null,
@@ -15576,6 +15624,18 @@ export const getRecordQuoteClientDecisionResponseMock = (
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       position: faker.number.int({ min: 1 }),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      asked_name: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      mismatch: faker.helpers.arrayElement([
+        Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+          unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        })),
+        undefined,
+      ]),
       item: faker.helpers.arrayElement([
         { ...getRecordQuoteClientDecisionResponseItemRefMock() },
         null,
@@ -16002,6 +16062,18 @@ export const getHandOverQuoteToClientResponseMock = (
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       position: faker.number.int({ min: 1 }),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      asked_name: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      mismatch: faker.helpers.arrayElement([
+        Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+          unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          asked: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        })),
+        undefined,
+      ]),
       item: faker.helpers.arrayElement([
         { ...getHandOverQuoteToClientResponseItemRefMock() },
         null,

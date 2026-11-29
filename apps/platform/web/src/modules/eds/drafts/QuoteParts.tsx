@@ -55,6 +55,18 @@ export function QuoteLines({ quote }: { quote: QuoteApprovalCard }) {
                 {line.optional ? (
                   <span className="pf-dec-optional"> · {t("card.optional")}</span>
                 ) : null}
+                {line.asked_name ? (
+                  <div className="pf-hint">{t("card.askedName", { name: line.asked_name })}</div>
+                ) : null}
+                {line.mismatch?.length ? (
+                  <div className="pf-dec-mismatch" role="note">
+                    {line.mismatch
+                      .map((m) =>
+                        t("card.lineMismatch", { unit: m.unit, asked: m.asked, card: m.card }),
+                      )
+                      .join(" · ")}
+                  </div>
+                ) : null}
               </>
             ),
           },

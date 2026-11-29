@@ -13817,6 +13817,16 @@ export interface components {
       /** @description Номер строки по порядку */
       position: number;
       name: string;
+      /** @description СОПОСТ-1 — слова клиента, если строка сопоставлена с карточкой и название карточки другое; иначе `null` */
+      asked_name?: string | null;
+      /** @description СОПОСТ-1 — единицы, где числа в словах клиента и в названии карточки расходятся (ток, сечение, DN…); пусто — совпало или нечего сравнивать */
+      mismatch?: {
+        unit: string;
+        /** @description Число(а) в словах клиента */
+        asked: string;
+        /** @description Число(а) в названии карточки */
+        card: string;
+      }[];
       /** @description Позиция каталога строки (ЕД-4); `null` — строка без карточки */
       item: components["schemas"]["ItemRef"] | null;
       /** @description Дробное, до трёх знаков (ADR-0027 п. 9) */

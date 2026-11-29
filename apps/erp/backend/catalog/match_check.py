@@ -1,6 +1,7 @@
 """СОПОСТ-1: ключевые числа с единицами в словах клиента и в названии карточки — предупреждение, не запрет.
 
 «Автомат 250 А, 36 кА» против «Автомат 3P 63 А, 10 кА»: единицы совпали, числа нет — строка помечается, решает человек.
+Единицы: ток, мощность, напряжение, мм, сечение мм² (в т.ч. «3х2,5 мм²»), DN/Ду и др.
 Единица, которой нет в названии карточки, расхождением не считается (нечего сравнивать).
 """
 
@@ -17,19 +18,35 @@ _UNITS = {
 _NUMBER_UNIT = re.compile(
     r"(?<![\w.,])(\d+(?:[.,]\d+)?)\s*("
     + "|".join(sorted(map(re.escape, _UNITS), key=len, reverse=True))
-    + r")(?![^\W\d_])"
+    + r")(?![^\W\d_²³\d])(?![²³\d])"
 )
+# Сечение: «2,5 мм²», «2,5 мм2», «3х2,5 мм²» (число жил отбрасываем — сечение это последнее число). Отдельная единица, не «мм».
+_SECTION = re.compile(
+    r"(?<![\w.,])(?:\d+\s*[xх×]\s*)*(\d+(?:[.,]\d+)?)\s*(?:мм|mm)\s*(?:²|2|\^2)(?![\w])",
+    re.IGNORECASE,
+)
+# Условный проход: «DN100», «DN 100», «Ду 100», «Ду100».
+_DIAMETER = re.compile(r"(?<![^\W\d_])(?:DN|Ду)\s*[:=]?\s*(\d+)(?!\d)", re.IGNORECASE)
 
 
 def key_numbers(text: str) -> dict[str, set[Decimal]]:
     """Единица → числа, написанные рядом с ней в тексте."""
     found: dict[str, set[Decimal]] = {}
-    for raw, unit in _NUMBER_UNIT.findall(text or ""):
+
+    def add(unit: str, raw: str) -> None:
         try:
             value = Decimal(raw.replace(",", ".")).normalize()
         except InvalidOperation:
-            continue
-        found.setdefault(_UNITS[unit], set()).add(value)
+            return
+        found.setdefault(unit, set()).add(value)
+
+    text = text or ""
+    for raw, unit in _NUMBER_UNIT.findall(text):
+        add(_UNITS[unit], raw)
+    for raw in _SECTION.findall(text):
+        add("мм²", raw)
+    for raw in _DIAMETER.findall(text):
+        add("DN", raw)
     return found
 
 

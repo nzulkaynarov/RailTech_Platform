@@ -1143,6 +1143,7 @@ export * from "./quoteInternal";
 export * from "./quoteInternalMarginBasis";
 export * from "./quoteLetterRef";
 export * from "./quoteLine";
+export * from "./quoteLineMismatchItem";
 export * from "./quoteSendChannel";
 export * from "./quoteSendIn";
 export * from "./quoteSendInChannel";

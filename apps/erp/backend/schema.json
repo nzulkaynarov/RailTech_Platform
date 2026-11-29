@@ -65886,6 +65886,13 @@
                         "description": "Строка из Excel-импорта (для нераспознанных позиций)",
                         "maxLength": 500
                     },
+                    "match_mismatch": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CalcMismatch"
+                        },
+                        "readOnly": true
+                    },
                     "name_canonical": {
                         "type": "string",
                         "title": "Каноническое наименование (RU)",
@@ -66031,6 +66038,7 @@
                     "is_incomplete",
                     "item",
                     "landed_cost",
+                    "match_mismatch",
                     "product_mpn",
                     "product_uom",
                     "quote",
