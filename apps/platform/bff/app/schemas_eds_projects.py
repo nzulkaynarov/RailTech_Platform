@@ -69,7 +69,8 @@ ContractActionCode = Literal[
 RemarkActionCode = Literal["vote", "decide"]
 RemarkKind = Literal["changed", "added", "removed"]
 ActAction = Literal["issue", "return", "reissue"]
-ActActionCode = Literal["attach_scan", "return", "reissue"]
+ActActionCode = Literal["attach_scan", "mark_accepted", "return", "reissue"]
+DeliveryLineAction = Literal["accept", "claim", "settle"]
 ActBlocker = Literal["no_invoice", "act_exists", "forbidden", "not_delivered"]
 DeliveryAction = Literal["in_transit", "delivered"]
 JournalDocument = Literal["contract", "act", "invoice", "quote", "project"]
@@ -395,6 +396,21 @@ class RawFulfillment(BaseModel):
     proof_name: str | None = None
 
 
+class ProjectDeliveryLineRecord(BaseModel):
+    """Кто записал решение клиента по строке и откуда оно; итог претензии (КЛИЕНТ-ЗА-2)."""
+
+    kind: str
+    recorded_by_name: str
+    channel: str
+    counterparty_person: str
+    occurred_on: dt.date | None
+    evidence_name: str
+    claim: str
+    resolution: str
+    resolution_note: str
+    settled_by_name: str
+
+
 class ProjectDeliveryLine(BaseModel):
     line_no: int
     title: str
@@ -404,6 +420,8 @@ class ProjectDeliveryLine(BaseModel):
     eta: dt.date | None
     shipped_at: dt.datetime | None
     tracking: str
+    actions: list[DeliveryLineAction] = Field(default_factory=list)
+    client_record: ProjectDeliveryLineRecord | None = None
 
 
 class ProjectCard(ProjectRow):

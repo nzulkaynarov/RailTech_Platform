@@ -650,7 +650,9 @@ def _fulfillment_card(deal, user) -> Optional[dict]:
     }
 
 
-def _delivery_lines(deal) -> list:
+def _delivery_lines(deal, user=None) -> list:
+    from sales.services.client_record import line_actions, line_record
+
     return [
         {
             "line_no": line.line_no,
@@ -661,6 +663,8 @@ def _delivery_lines(deal) -> list:
             "eta": line.eta,
             "shipped_at": line.shipped_at,
             "tracking": line.tracking,
+            "actions": line_actions(line, user),
+            "client_record": line_record(line),
         }
         for line in deal.delivery_lines.all()
     ]
@@ -706,7 +710,7 @@ def project_card(deal, user) -> dict:
         "act": _act_card(act, user, journal, row["total"]["currency"] if row["total"] else BASE_CURRENCY),
         "act_blocker": _act_blocker(deal, user, acts),
         "fulfillment": _fulfillment_card(deal, user),
-        "delivery_lines": _delivery_lines(deal),
+        "delivery_lines": _delivery_lines(deal, user),
         "journal": journal,
         # Х-8: с компанией не работаем — полоса в карточке; документы в работе не отменяются
         "do_not_work": do_not_work.facts(deal.company) if deal.company_id else None,

@@ -203,6 +203,56 @@
         "cancel": "Bekor qiliş",
         "submit": "Saqlaş"
       }
+    },
+    "client": {
+      "btn": {
+        "accept": "Mijoz qabul qildi",
+        "claim": "Mijoz daʼvosi",
+        "settle": "Daʼvo yopildi"
+      },
+      "acceptAll": "Mijoz qabul qildi",
+      "line": {
+        "accept": "Mijoz qabul qildi: {{title}}",
+        "claim": "Mijoz daʼvosi: {{title}}",
+        "settle": "Daʼvo yopildi: {{title}}"
+      },
+      "dialog": {
+        "accept": "Mijoz yetkazib berişni qabul qildi",
+        "claim": "Mijoz daʼvosi",
+        "settle": "Daʼvo yopildi",
+        "act": "Mijoz dalolatnomani qabul qildi"
+      },
+      "date": "Qaçon",
+      "dateInvalid": "Sana bugundan keç bölmasin",
+      "claimLabel": "Nima notöğri",
+      "claimText": "Daʼvo: {{text}}",
+      "noteLabel": "Izoh",
+      "noteRequired": "Maydonni tölduring",
+      "basisRequired": "Izoh yoki skan kerak",
+      "outcomeLabel": "Natija",
+      "outcomePlaceholder": "Tanlang",
+      "outcomeRequired": "Natijani tanlang",
+      "outcome": {
+        "accepted": "Qabul qilindi",
+        "replaced": "Almaştirildi",
+        "returned": "Qaytarildi",
+        "price_reduced": "Narx pasaytirildi"
+      },
+      "resolved": "Yopildi: {{outcome}}. {{note}}",
+      "file": "Fayl",
+      "fileHint": "Xat, rasm yoki PDF, 20 MB gaça. Majburiy emas",
+      "scan": "Skan",
+      "scanHint": "PDF yoki rasm, 20 MB gaça",
+      "actAccepted": "Mijoz qabul qildi",
+      "done": {
+        "accept": "Yozildi: mijoz qabul qildi",
+        "claim": "Daʼvo yozildi",
+        "settle": "Daʼvo yopildi",
+        "act": "Dalolatnomani mijoz qabul qildi"
+      },
+      "failed": "Saqlab bölmadi. Qaytadan urinib köring.",
+      "cancel": "Bekor qiliş",
+      "submit": "Saqlaş"
     }
   },
   "journal": {
@@ -231,7 +281,8 @@
       "scan_attached": "Imzolangan dalolatnoma skani biriktirildi",
       "signed": "Dalolatnomani buyurtmaçi qabul qildi",
       "reissued": "Dalolatnoma qaytadan çiqarildi",
-      "cancelled": "Dalolatnoma bekor qilindi"
+      "cancelled": "Dalolatnoma bekor qilindi",
+      "marked_accepted": "Dalolatnomani mijoz qabul qildi (xodim yozdi)"
     },
     "project": {
       "done": "Loyiha bajarildi",
@@ -491,6 +542,7 @@
       "issued": "Dalolatnoma mijozda qabul qilinmoqda. U imzolagaç, skanni biriktiring.",
       "signed": "Dalolatnoma imzolangan, skan saqlangan.",
       "accepted": "Mijoz dalolatnomani kabinetda qabul qildi. Skan yöq.",
+      "acceptedNote": "Mijoz qabul qildi (qayd). Skan yöq.",
       "returned": "Mijoz dalolatnomani sabab bilan qaytardi. Töğrilab, qaytadan çiqaring.",
       "cancelled": "Dalolatnoma bekor qilingan."
     },

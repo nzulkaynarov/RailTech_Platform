@@ -330,6 +330,22 @@ def test_feed_note_for_delivery_lines_comes_from_settings(event: str, needle: st
         assert "Часть труб с трещинами" in note
 
 
+def test_feed_note_for_settled_claim_is_not_a_client_acceptance() -> None:
+    note = feed_note(
+        "delivery.line_accepted",
+        {**LINE_PAYLOAD, "resolution": "returned"},
+        contact_name=None,
+        deal_title="Оси",
+        texts=TEXTS,
+    )
+    assert note is not None
+    assert "Претензия" in note
+    assert "возврат" in note
+    assert "Труба 89х4 ст20" in note
+    assert "принял" not in note
+    assert "контакт клиента" not in note
+
+
 def test_feed_note_override_and_missing_contact_name() -> None:
     texts = TextsSettings(
         erp_note_delivery_line_accepted=LocalizedText(

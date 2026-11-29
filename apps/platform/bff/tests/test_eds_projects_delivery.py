@@ -205,3 +205,166 @@ async def test_proof_without_a_file_is_not_found(web: Web, erp: ProjectsFake) ->
     await _as(web, "MANAGER")
     response = await web.client.get(f"{BASE}/{NUMBER}/delivery/proof")
     assert response.status_code == 404
+
+
+# ── КЛИЕНТ-ЗА-2: поставка и акт за клиента ──────────────────────────────────────────────────
+
+
+def _line(**over: Any) -> dict[str, Any]:
+    base: dict[str, Any] = {
+        "line_no": 1,
+        "title": "Светофор",
+        "quantity": 8,
+        "unit": "шт",
+        "status": "disputed",
+        "eta": None,
+        "shipped_at": None,
+        "tracking": "",
+        "actions": ["settle"],
+        "client_record": {
+            "kind": "claim",
+            "recorded_by_name": "Демо Снабженцев",
+            "channel": "phone",
+            "counterparty_person": "Каримов А.",
+            "occurred_on": "2026-11-29",
+            "evidence_name": "",
+            "claim": "Трещина",
+            "resolution": "",
+            "resolution_note": "",
+            "settled_by_name": "",
+        },
+    }
+    return {**base, **over}
+
+
+async def test_lines_carry_actions_and_the_record(
+    web: Web, erp: ProjectsFake, check: ContractChecker
+) -> None:
+    await _as(web, "SUPPLY")
+    erp.cards[DEAL] = card(delivery_lines=[_line()])
+    response = await web.client.get(f"{BASE}/{NUMBER}")
+    check(response, "/eds/projects/{ref}", "get")
+    [line] = response.json()["delivery_lines"]
+    assert line["actions"] == ["settle"]
+    assert line["client_record"]["counterparty_person"] == "Каримов А."
+
+
+async def test_client_record_goes_to_the_erp_as_is_with_the_deal_id_from_the_card(
+    web: Web, erp: ProjectsFake, check: ContractChecker
+) -> None:
+    await _as(web, "SUPPLY")
+    erp.answer(
+        "POST",
+        rf"projects/{DEAL}/delivery-client/",
+        httpx.Response(200, json=card(delivery_lines=[_line(status="accepted", actions=[])])),
+    )
+    response = await web.client.post(
+        f"{BASE}/{NUMBER}/delivery/client",
+        headers={"X-CSRF-Token": web.csrf},
+        **_form(action="accept", channel="phone", counterparty_person="Каримов А."),
+    )
+    check(response, "/eds/projects/{ref}/delivery/client", "post")
+    assert response.json()["delivery_lines"][0]["status"] == "accepted"
+    [call] = erp.calls_to("POST", rf"projects/{DEAL}/delivery-client/")
+    assert call.headers["content-type"].startswith("multipart/form-data; boundary=")
+    assert "Каримов А.".encode() in call.content
+
+
+async def test_client_record_needs_the_section_csrf_and_multipart(
+    web: Web, erp: ProjectsFake
+) -> None:
+    await _as(web, "ADMIN")
+    response = await web.client.post(
+        f"{BASE}/{NUMBER}/delivery/client",
+        headers={"X-CSRF-Token": web.csrf},
+        **_form(action="accept"),
+    )
+    assert response.status_code == 403
+    await _as(web, "SUPPLY")
+    assert (
+        await web.client.post(f"{BASE}/{NUMBER}/delivery/client", **_form(action="accept"))
+    ).status_code == 403
+    response = await web.send("POST", f"{BASE}/{NUMBER}/delivery/client", json={"action": "accept"})
+    assert response.status_code == 422
+    assert erp.posts() == []
+
+
+@pytest.mark.parametrize(
+    ("status", "code", "expected", "field"),
+    [
+        (403, "ROLE_NOT_PERMITTED", 403, None),
+        (409, "DELIVERY_LINE_NOT_ACCEPTABLE", 409, None),
+        (409, "DELIVERY_LINE_NOT_DISPUTED", 409, None),
+        (400, "REASON_REQUIRED", 422, None),
+        (400, "NOTE_REQUIRED", 422, "note"),
+        (400, "RESOLUTION_INVALID", 422, "outcome"),
+        (400, "LINE_NOT_FOUND", 422, "line_nos"),
+        (400, "CHANNEL_INVALID", 422, "channel"),
+        (400, "COUNTERPARTY_PERSON_REQUIRED", 422, "counterparty_person"),
+    ],
+)
+async def test_client_record_refusals_are_translated(
+    web: Web, erp: ProjectsFake, status: int, code: str, expected: int, field: str | None
+) -> None:
+    await _as(web, "SUPPLY")
+    erp.answer("POST", r"projects/\d+/delivery-client/", erp_error(status, code))
+    response = await web.client.post(
+        f"{BASE}/{NUMBER}/delivery/client",
+        headers={"X-CSRF-Token": web.csrf},
+        **_form(action="claim"),
+    )
+    assert response.status_code == expected
+    body = response.json()
+    if field:
+        assert body["details"]["fields"] == [field]
+    if expected != 403:
+        assert body["message"] == _ERP_REASONS[code]
+
+
+async def test_act_accepted_goes_to_the_erp_with_the_act_id_from_the_card(
+    web: Web, erp: ProjectsFake, check: ContractChecker
+) -> None:
+    from tests.eds_projects_support import ACT_ID, act_card
+
+    erp.cards[DEAL] = card(act=act_card())
+    erp.answer("POST", rf"acts/{ACT_ID}/mark-accepted/", httpx.Response(200, json={}))
+    await _as(web, "ACCOUNTANT")
+    response = await web.client.post(
+        f"{BASE}/{NUMBER}/act/accepted",
+        headers={"X-CSRF-Token": web.csrf},
+        data={"channel": "email", "counterparty_person": "Каримов А.", "note": "Письмом"},
+        files={"file": ("a.pdf", PDF, "application/pdf")},
+    )
+    check(response, "/eds/projects/{ref}/act/accepted", "post")
+    [call] = erp.calls_to("POST", rf"acts/{ACT_ID}/mark-accepted/")
+    assert call.headers["content-type"].startswith("multipart/form-data; boundary=")
+    assert "Каримов А.".encode() in call.content
+    assert PDF in call.content
+
+
+@pytest.mark.parametrize("role", ["MANAGER", "SUPPLY", "ENGINEER", "ADMIN"])
+async def test_act_accepted_needs_the_full_section(web: Web, erp: ProjectsFake, role: Role) -> None:
+    await _as(web, role)
+    response = await web.client.post(
+        f"{BASE}/{NUMBER}/act/accepted",
+        headers={"X-CSRF-Token": web.csrf},
+        **_form(channel="email"),
+    )
+    assert response.status_code == 403
+    assert erp.posts() == []
+
+
+async def test_act_accepted_translates_the_basis_refusal(web: Web, erp: ProjectsFake) -> None:
+    from tests.eds_projects_support import ACT_ID, act_card
+
+    erp.cards[DEAL] = card(act=act_card())
+    erp.answer("POST", rf"acts/{ACT_ID}/mark-accepted/", erp_error(400, "ACCEPT_BASIS_REQUIRED"))
+    await _as(web, "ACCOUNTANT")
+    response = await web.client.post(
+        f"{BASE}/{NUMBER}/act/accepted",
+        headers={"X-CSRF-Token": web.csrf},
+        **_form(channel="email"),
+    )
+    assert response.status_code == 422
+    assert response.json()["details"]["fields"] == ["note"]
+    assert response.json()["message"] == _ERP_REASONS["ACCEPT_BASIS_REQUIRED"]

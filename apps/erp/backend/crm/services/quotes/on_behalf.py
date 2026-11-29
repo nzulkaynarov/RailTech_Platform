@@ -86,3 +86,31 @@ class OnBehalf:
     def words(self) -> str:
         """«по подтверждению клиента: Иванов И. (почта)» — для журнала и уведомления на русском."""
         return f"по подтверждению клиента: {self.counterparty_person} ({CHANNEL_WORDS.get(self.channel, self.channel)})"
+
+
+def build_on_behalf(
+    recorded_by, channel: str, person: str, occurred_on_raw: str, comment: str = "", **evidence
+) -> OnBehalf:
+    """Атрибуция из полей формы: канал, лицо клиента, дата (пусто — сегодня). Отказ — `ValueError(код)`:
+    `CHANNEL_INVALID`, `COUNTERPARTY_PERSON_REQUIRED`, `OCCURRED_ON_INVALID`, `OCCURRED_ON_IN_FUTURE`.
+    Общий разбор источника для приёмки поставки, претензии и акта за клиента (КЛИЕНТ-ЗА-2)."""
+    if channel not in CHANNELS:
+        raise ValueError("CHANNEL_INVALID")
+    who = (person or "").strip()
+    if not who or len(who) > PERSON_MAX:
+        raise ValueError("COUNTERPARTY_PERSON_REQUIRED")
+    raw = (occurred_on_raw or "").strip()
+    try:
+        day = datetime.date.fromisoformat(raw) if raw else timezone.localdate()
+    except ValueError:
+        raise ValueError("OCCURRED_ON_INVALID") from None
+    if day > timezone.localdate():
+        raise ValueError("OCCURRED_ON_IN_FUTURE")
+    return OnBehalf(
+        recorded_by=recorded_by,
+        channel=channel,
+        counterparty_person=who,
+        occurred_on=day,
+        comment=(comment or "").strip()[:COMMENT_MAX],
+        **evidence,
+    )

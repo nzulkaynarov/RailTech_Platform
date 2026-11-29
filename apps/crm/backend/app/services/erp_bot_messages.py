@@ -262,6 +262,15 @@ def staff_alert(
     return None
 
 
+#: Итог претензии в ленте (`DeliveryLineDecision.resolution`).
+SETTLEMENT_WORDS = {
+    "accepted": "строка принята как есть",
+    "replaced": "товар заменён",
+    "returned": "возврат",
+    "price_reduced": "цена снижена",
+}
+
+
 def feed_note(
     event: str,
     payload: Mapping[str, Any],
@@ -281,6 +290,14 @@ def feed_note(
     }
     if event not in names:
         return None
+    resolution = payload.get("resolution")
+    if event == "delivery.line_accepted" and resolution:
+        # Итог претензии записал сотрудник ERP: клиент строку не принимал, его имени в событии нет.
+        outcome = SETTLEMENT_WORDS.get(str(resolution), str(resolution))
+        return (
+            f"Претензия по строке {_s(payload.get('line_no'))} «{_s(payload.get('title'))}» "
+            f"по сделке «{deal_title}» закрыта: {outcome}."
+        )
     return _text(
         texts,
         names[event],

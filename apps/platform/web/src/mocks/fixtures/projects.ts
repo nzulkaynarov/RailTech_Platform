@@ -10,6 +10,8 @@ import type {
   ProjectContractTerm,
   ProjectContractSendBlocker,
   ProjectDeliveryAction,
+  ProjectDeliveryLine,
+  ProjectDeliveryLineRecord,
   ProjectFulfillment,
   ProjectInvoice,
   ProjectJournalEntry,
@@ -99,8 +101,13 @@ export interface ProjectState {
   act: MutableAct | null;
   journal: ProjectJournalEntry[];
   fulfillment?: MockFulfillment | null;
-  lines?: ProjectCard["delivery_lines"];
+  lines?: MockLine[];
 }
+
+/** Строка поставки в памяти мока: действия сотрудника считает `toCard` (как ERP по статусу и праву склада). */
+export type MockLine = Omit<ProjectDeliveryLine, "actions" | "client_record"> & {
+  record?: ProjectDeliveryLineRecord | null;
+};
 
 /** Исполнение в памяти мока: отметки и ссылку на файл считает `toCard` (как ERP и BFF). */
 export type MockFulfillment = Omit<
@@ -972,7 +979,7 @@ export function termOf(c: MutableContract, writer: boolean): ProjectContractTerm
 
 export function actActions(a: MutableAct, writer: boolean): ProjectActActionsItem[] {
   if (!writer) return [];
-  if (a.status === "issued") return ["attach_scan", "return"];
+  if (a.status === "issued") return ["attach_scan", "mark_accepted", "return"];
   if (a.status === "returned") return ["reissue"];
   return [];
 }
@@ -1099,7 +1106,17 @@ export function toCard(
             ? null
             : "not_delivered",
     fulfillment: fulfillmentOf(p, marker),
-    delivery_lines: p.lines ?? [],
+    delivery_lines: (p.lines ?? []).map(({ record, ...line }) => ({
+      ...line,
+      actions: !marker
+        ? []
+        : line.status === "delivered"
+          ? ["accept", "claim"]
+          : line.status === "disputed"
+            ? ["settle"]
+            : [],
+      client_record: record ?? null,
+    })),
     journal: p.journal,
   };
 }

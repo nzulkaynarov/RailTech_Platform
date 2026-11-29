@@ -1893,6 +1893,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/eds/projects/{ref}/delivery/client": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * EDS · Проект: поставка за клиента — «Клиент принял», «Претензия клиента», «Претензия закрыта»
+     * @description ERP `POST /crm/projects/{id}/delivery-client/` (multipart; КЛИЕНТ-ЗА-2). Сотрудник записывает со слов клиента: `accept` — клиент принял поставку (все доставленные строки или названные в `line_nos`), `claim` — претензия по одной строке (текст в `note`), `settle` — претензия закрыта (`outcome` и короткая `note`). Источник для `accept` и `claim`: `channel`, `counterparty_person`, `occurred_on` (пусто — сегодня), файл по желанию. Тот же сервис, что в кабинете: строки, исполнение и сделка закрываются так же, повтор приёмки не ошибка. Строка не в том статусе — 409 `delivery_line_not_acceptable` / `delivery_line_not_disputed`. Право ERP `fulfillment.manage`, раздел `eds.projects` — чтение. BFF читает тело потоком до 20 МБ и multipart не разбирает. Ответ — карточка.
+     */
+    post: operations["recordEdsProjectDeliveryClient"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/eds/projects/{ref}/act/accepted": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * EDS · Проект: клиент принял акт — заметка или скан
+     * @description ERP `POST /crm/acts/{id}/mark-accepted/` (multipart; КЛИЕНТ-ЗА-2). Акт «Выпущен» → «Подписан»: нужна заметка `note` ИЛИ скан `file` (иначе 422 `accept_basis_required`) и источник — `channel`, `counterparty_person`, `occurred_on` (пусто — сегодня). Последствия те же, что при приёмке в кабинете: событие `act.accepted`, уведомления, проект «Выполнено» при оплаченных счетах. Акт не «Выпущен» — 409 `act_sign_not_allowed`. Право `fulfillment.act`. Раздел `eds.projects` — полный.
+     */
+    post: operations["acceptEdsProjectAct"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/eds/projects/{ref}/delivery/proof": {
     parameters: {
       query?: never;
@@ -13013,7 +13053,7 @@ export interface components {
       has_pdf: boolean;
       has_scan: boolean;
       /** @description Что можно сделать СЕЙЧАС с актом: прикрепить скан или записать возврат (выпущен), выпустить заново (возвращён) */
-      actions: ("attach_scan" | "return" | "reissue")[];
+      actions: ("attach_scan" | "mark_accepted" | "return" | "reissue")[];
       history: components["schemas"]["ProjectJournalEntry"][];
     };
     ProjectFulfillment: {
@@ -13070,6 +13110,64 @@ export interface components {
       /** Format: date-time */
       shipped_at: string | null;
       tracking: string;
+      /** @description Что сотрудник может записать за клиента по строке сейчас (право ERP `fulfillment.manage`) */
+      actions: ("accept" | "claim" | "settle")[];
+      /** @description Кто записал решение клиента и откуда оно, итог претензии; `null` — клиент решил сам или решения нет */
+      client_record: components["schemas"]["ProjectDeliveryLineRecord"] | null;
+    };
+    ProjectDeliveryLineRecord: {
+      /** @description `accepted` или `claim` — что записал сотрудник; пусто — только итог претензии */
+      kind: string;
+      recorded_by_name: string;
+      channel: components["schemas"]["OnBehalfChannel"];
+      counterparty_person: string;
+      /** Format: date */
+      occurred_on: string | null;
+      evidence_name: string;
+      /** @description Текст претензии (остаётся и после закрытия) */
+      claim: string;
+      /** @description Итог претензии: `accepted`, `replaced`, `returned`, `price_reduced`; пусто — претензия открыта или её не было */
+      resolution: string;
+      resolution_note: string;
+      settled_by_name: string;
+    };
+    ProjectDeliveryClientIn: {
+      /** @enum {string} */
+      action: "accept" | "claim" | "settle";
+      /** @description Номера строк через запятую; для `accept` пусто — вся поставка, для `claim` и `settle` — ровно одна */
+      line_nos?: string;
+      channel?: components["schemas"]["OnBehalfChannel"];
+      counterparty_person?: string;
+      /**
+       * Format: date
+       * @description Когда клиент сообщил; пусто — сегодня, не в будущем
+       */
+      occurred_on?: string;
+      /** @description Текст претензии (`claim`, обязателен) или заметка к итогу (`settle`, обязательна); у `accept` — по желанию */
+      note?: string;
+      /**
+       * @description Итог претензии (`settle`): принято, заменено, возврат, снижена цена
+       * @enum {string}
+       */
+      outcome?: "accepted" | "replaced" | "returned" | "price_reduced";
+      /**
+       * Format: binary
+       * @description Подтверждение клиента — письмо, фото, PDF до 20 МБ (необязательно)
+       */
+      file?: string;
+    };
+    ProjectActAcceptedIn: {
+      channel: components["schemas"]["OnBehalfChannel"];
+      counterparty_person: string;
+      /** Format: date */
+      occurred_on?: string;
+      /** @description Заметка (или скан) */
+      note?: string;
+      /**
+       * Format: binary
+       * @description Скан подписанного акта — PDF, jpg, png, webp до 20 МБ (или заметка)
+       */
+      file?: string;
     };
     ProjectCard: {
       number: string;
@@ -24934,6 +25032,80 @@ export interface operations {
     };
     responses: {
       /** @description Отметка сохранена */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProjectCard"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ProjectConflict"];
+      413: components["responses"]["ProjectPayloadTooLarge"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  recordEdsProjectDeliveryClient: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Номер проекта `ПР-2026-104` (или заявки `ЗВ-2026-104`) либо id сделки ERP цифрами; год номера сверяется с годом создания сделки */
+        ref: components["parameters"]["ProjectRefPath"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["ProjectDeliveryClientIn"];
+      };
+    };
+    responses: {
+      /** @description Записано */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProjectCard"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ProjectConflict"];
+      413: components["responses"]["ProjectPayloadTooLarge"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  acceptEdsProjectAct: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Номер проекта `ПР-2026-104` (или заявки `ЗВ-2026-104`) либо id сделки ERP цифрами; год номера сверяется с годом создания сделки */
+        ref: components["parameters"]["ProjectRefPath"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["ProjectActAcceptedIn"];
+      };
+    };
+    responses: {
+      /** @description Записано */
       200: {
         headers: {
           [name: string]: unknown;
