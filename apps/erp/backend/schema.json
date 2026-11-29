@@ -29599,6 +29599,87 @@
                 }
             }
         },
+        "/api/v1/crm/quotes/{id}/hand-over/": {
+            "post": {
+                "operationId": "crm_quotes_hand_over_create",
+                "description": "Менеджер сам передал одобренное КП клиенту. Канал не нужен: КП отправляется как обычно (гейты цены и курса, заморозка, номер, срок, публичная ссылка, стадия заявки), но письмо и сообщение бота не создаются. Записываются способ, кому, дата и необязательный файл; в журнале «Передано клиенту». Только КП «Готово к отправке»; право — как у «Отправить клиенту» (`quote.send`).",
+                "summary": "Передано клиенту вне системы (лично, на бумаге, в мессенджере)",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this Коммерческое предложение.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "CRM"
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/HandOverInRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Quote"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "description": "HOW_INVALID / RECIPIENT_NAME_REQUIRED / OCCURRED_ON_INVALID / OCCURRED_ON_IN_FUTURE / NOTE_TOO_LONG / FILE_INVALID / INVALID_STATUS / гейты отправки (QUOTE_BELOW_COST, FX_RATE_MISSING, QUOTE_HAS_UNPRICED_LINES, BELOW_FLOOR_JUSTIFICATION_REQUIRED…)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BadRequest"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "ROLE_NOT_PERMITTED",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "QUOTE_NOT_FOUND",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            }
+        },
         "/api/v1/crm/quotes/{id}/pricing-assist/": {
             "get": {
                 "operationId": "crm_quotes_pricing_assist_retrieve",
@@ -55261,6 +55342,53 @@
                 ],
                 "type": "string",
                 "description": "* `stock` - stock\n* `supply` - supply\n* `engineer` - engineer"
+            },
+            "HandOverInRequest": {
+                "type": "object",
+                "properties": {
+                    "how": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/HowEnum"
+                            }
+                        ],
+                        "description": "Как передали: лично, на бумаге, мессенджер, другое\n\n* `in_person` - in_person\n* `paper` - paper\n* `messenger` - messenger\n* `other` - other"
+                    },
+                    "to_name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Кому: контакт клиента или имя",
+                        "maxLength": 200
+                    },
+                    "occurred_on": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "Когда; по умолчанию сегодня, не позже сегодня"
+                    },
+                    "note": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "file": {
+                        "type": "string",
+                        "format": "binary",
+                        "description": "Скан или фото (до 20 МБ)"
+                    }
+                },
+                "required": [
+                    "how",
+                    "to_name"
+                ]
+            },
+            "HowEnum": {
+                "enum": [
+                    "in_person",
+                    "paper",
+                    "messenger",
+                    "other"
+                ],
+                "type": "string",
+                "description": "* `in_person` - in_person\n* `paper` - paper\n* `messenger` - messenger\n* `other` - other"
             },
             "InviteDeliveryEnum": {
                 "enum": [

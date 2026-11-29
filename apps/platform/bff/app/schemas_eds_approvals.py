@@ -145,12 +145,29 @@ class QuoteDeliveryLine(BaseModel):
     can_send: bool
 
 
+HandOverHow = Literal["in_person", "paper", "messenger", "other"]
+
+
+class QuoteHandedOver(BaseModel):
+    """КП передано клиенту вне системы (КЛИЕНТ-ЗА-1): способ, кому, когда, кто записал, файл."""
+
+    how: HandOverHow
+    to_name: str
+    occurred_on: dt.date | None
+    note: str | None
+    staff_name: str | None
+    file_name: str | None
+    file_url: str | None
+
+
 class QuoteDelivery(BaseModel):
     """Отчёт об отправке одобренного КП по каналам (ERP `send_report`, D17G-2)."""
 
     state: DeliveryState
     lines: list[QuoteDeliveryLine]
     error: DeliveryReason | None
+    can_hand_over: bool
+    handed_over: QuoteHandedOver | None
 
 
 class QuoteSendIn(BaseModel):

@@ -212,7 +212,13 @@ export function deliveryAfterApproval(
     if (!ok(channel)) return { channel, status: "skipped", reason, can_send: false };
     return { channel, status: "not_selected", reason: null, can_send: true };
   });
-  return { state: sent ? "sent" : "ready", lines, error: null };
+  return {
+    state: sent ? "sent" : "ready",
+    lines,
+    error: null,
+    can_hand_over: !sent,
+    handed_over: null,
+  };
 }
 
 /** «Отправить» по каналу (ERP `deliver`): Telegram — отправлено, почта — у почтового сервиса; КП — «Отправлено». */
@@ -223,6 +229,8 @@ export function deliveryAfterSend(
   return {
     state: "sent",
     error: null,
+    can_hand_over: false,
+    handed_over: null,
     lines: delivery.lines.map((line) => {
       if (line.channel === channel) {
         return {
@@ -365,6 +373,8 @@ function approvedQuote(): QuoteApprovalCard {
     delivery: {
       state: "sent",
       error: null,
+      can_hand_over: false,
+      handed_over: null,
       lines: [
         { channel: "telegram", status: "not_selected", reason: null, can_send: true },
         { channel: "cabinet", status: "published", reason: null, can_send: false },
@@ -543,8 +553,40 @@ function supersededQuote(): QuoteApprovalCard {
   };
 }
 
+/** КЛИЕНТ-ЗА-1: одобренное КП клиента без почты, Telegram и кабинета — «Передано клиенту» первым способом. */
+function noChannelQuote(): QuoteApprovalCard {
+  const base = quote({
+    n: 119,
+    client: "ООО «Демо-Склад»",
+    request: 108,
+    title: "Шпалы железобетонные",
+    total: "28000000.00",
+    subtotal: "25000000.00",
+    vat: "3000000.00",
+    cost: "21000000.00",
+    marginPct: "16.0",
+    marginAmount: "4000000.00",
+    channels: { telegram: false, cabinet: false, email: false },
+    lines: [["Шпала железобетонная Ш1", 5000, "шт", "5000.00", 30]],
+  });
+  return {
+    ...base,
+    status: "approved",
+    can_decide: false,
+    allowed_decisions: [],
+    outgoing_number: "ИСХ-028/26",
+    delivery: deliveryAfterApproval(base.channels, []),
+    steps: [
+      step("Директор", "approved", {
+        decided_by: DIRECTOR_PERSON,
+        decided_at: "2026-10-27T10:00:00Z",
+      }),
+    ],
+  };
+}
+
 function seedQuotes(): QuoteApprovalCard[] {
-  return [...QUOTE_SEEDS.map(quote), approvedQuote(), supersededQuote()];
+  return [...QUOTE_SEEDS.map(quote), approvedQuote(), noChannelQuote(), supersededQuote()];
 }
 function seedMemos(): MemoApprovalCard[] {
   return MEMO_SEEDS.map(memo);

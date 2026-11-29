@@ -819,7 +819,7 @@ def test_unavailable_channels_are_reported_to_the_request_manager(world):
     assert note.event_params["channels"] == "email"
     # D17G-2: причина словами и куда идти, а не «отправьте вручную» с кодом канала
     assert note.title == f"{quote.number}: не отправлено — Почта"
-    assert note.message == "Почта — у контакта клиента нет e-mail. Отчёт по каналам и отправка — в карточке КП."
+    assert note.message == "Почта — у контакта клиента нет e-mail. Отправка и «Передано клиенту» — в карточке КП."
     assert note.event_params["reasons"] == {"email": "CONTACT_EMAIL_REQUIRED"}
 
 

@@ -267,8 +267,9 @@ def publish_quote_sent(
     public_url: Optional[str] = None,
     actor: Optional[Dict[str, Any]] = None,
     channels: Optional[list[str]] = None,
+    cabinet_only: bool = False,
 ) -> Optional[Event]:
-    """Событие `quote.sent`. `channels` — каналы автоотправки после одобрения директором (ERP-11): CRM пишет клиенту в
+    """Событие `quote.sent`. `cabinet_only` — КП передано вне системы: уведомление только в колокольчике кабинета. `channels` — каналы автоотправки после одобрения директором (ERP-11): CRM пишет клиенту в
     Telegram, только если там есть `telegram`; нет списка — отправка менеджером, все каналы клиента (как прежде)."""
     deal = quote.deal
     company_id = deal.company_id
@@ -310,7 +311,7 @@ def publish_quote_sent(
         actor=actor,
         extra_muted_telegram_user_ids=[personal] if personal else None,
     )
-    notice_sources.quote_sent(quote, channels=channels, bot_reaches=event is not None)
+    notice_sources.quote_sent(quote, channels=channels, bot_reaches=event is not None, cabinet_only=cabinet_only)
     return event
 
 

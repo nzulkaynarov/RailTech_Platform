@@ -50,6 +50,7 @@ from app.schemas_eds_approvals import (
     QuoteClientLink,
     QuoteDelivery,
     QuoteDeliveryLine,
+    QuoteHandedOver,
     QuoteInternal,
     QuoteLetterRef,
     QuoteLine,
@@ -523,6 +524,7 @@ def _delivery(
     erp_quote: dict[str, Any] | None,
     channels: QuoteChannels | None,
     may_send: bool,
+    approval_id: str,
 ) -> QuoteDelivery | None:
     """Отчёт об отправке одобренного КП по каналам (ERP `send_report`, D17G-2)."""
     if route_status != "approved" or erp_quote is None:
@@ -545,7 +547,37 @@ def _delivery(
         )
         lines.append(QuoteDeliveryLine(channel=channel, status=status, reason=reason, can_send=can))
     error = report.get("error")
-    return QuoteDelivery(state=state, lines=lines, error=erp_reason(error) if error else None)
+    return QuoteDelivery(
+        state=state,
+        lines=lines,
+        error=erp_reason(error) if error else None,
+        can_hand_over=may_send and state == "ready",
+        handed_over=_handed_over(report.get("handed_over"), approval_id),
+    )
+
+
+def hand_over_url(approval_id: str) -> str:
+    return f"/api/v1/eds/quotes/{approval_id}/hand-over/file"
+
+
+def _handed_over(raw: Any, approval_id: str) -> QuoteHandedOver | None:
+    """Запись ERP «передано клиенту вне системы» (`send_report.handed_over`) — в контракт."""
+    if not isinstance(raw, dict) or not raw.get("how"):
+        return None
+    try:
+        return QuoteHandedOver.model_validate(
+            {
+                "how": raw.get("how"),
+                "to_name": raw.get("to_name") or "",
+                "occurred_on": raw.get("occurred_on") or None,
+                "note": _text(raw.get("note")),
+                "staff_name": _text(raw.get("recorded_by_name")),
+                "file_name": _text(raw.get("file_name")),
+                "file_url": hand_over_url(approval_id) if raw.get("file_attachment_id") else None,
+            }
+        )
+    except ValidationError:
+        return None
 
 
 _DECISION_STATES: dict[str, Literal["awaiting", "accepted", "rejected", "expired"]] = {
@@ -771,7 +803,7 @@ async def quote_card(authed: Authed, proxy: EdsProxy, body: Any) -> QuoteApprova
         checklist=checklist,
         steps=[route_step(s) for s in raw.steps],
         channels=channels,
-        delivery=_delivery(raw.status, erp_quote, channels, may_send),
+        delivery=_delivery(raw.status, erp_quote, channels, may_send, raw.id),
         client_comments=comments,
         client_decision=_client_decision(
             erp_quote, raw.id, allows(authed.access, "crm.clients", "full")
@@ -806,19 +838,60 @@ async def send_quote(authed: Authed, proxy: EdsProxy, approval_id: str, channel:
         json={"channel": channel},
     )
     if response.status_code == 400:
-        code = backend_code(response) or ""
-        invalid = code in ("INVALID_STATUS", "UNKNOWN_CHANNEL")
-        reason = "invalid_status" if invalid else erp_reason(code)
-        raise PlatformError(
-            "CONFLICT",
-            SEND_FAILED_MESSAGE,
-            status_code=409,
-            source="erp",
-            details={"reason": reason, "backend_code": code},
-        )
+        raise _send_conflict(response)
     if response.status_code >= 400:
         raise from_backend("erp", response)
     return body
+
+
+def _send_conflict(response: Any) -> PlatformError:
+    """ERP 400 при отправке (канал недоступен, гейт, статус) -> 409 с причиной контракта."""
+    code = backend_code(response) or ""
+    invalid = code in ("INVALID_STATUS", "UNKNOWN_CHANNEL")
+    reason = "invalid_status" if invalid else erp_reason(code)
+    return PlatformError(
+        "CONFLICT",
+        SEND_FAILED_MESSAGE,
+        status_code=409,
+        source="erp",
+        details={"reason": reason, "backend_code": code},
+    )
+
+
+async def hand_over_quote(
+    authed: Authed, proxy: EdsProxy, approval_id: str, content: bytes, content_type: str
+) -> Any:
+    """«Передано клиенту» (КЛИЕНТ-ЗА-1): ERP `hand-over` по КП маршрута, форма multipart как есть.
+
+    Поля, файл и право проверяет ERP; ошибки полей — 422, гейт отправки и статус — 409 с причиной.
+    Ответ — маршрут EDS."""
+    from app.eds_projects import project_error
+
+    body, quote_id = await _route_quote_id(authed, proxy, approval_id)
+    response = await authed.call(
+        "erp",
+        "POST",
+        f"/api/v1/crm/quotes/{quote_id}/hand-over/",
+        content=content,
+        content_type=content_type,
+    )
+    if response.status_code == 400 and (backend_code(response) or "") not in HAND_OVER_FIELD_CODES:
+        raise _send_conflict(response)
+    if response.status_code != 200:
+        raise project_error(response)
+    return body
+
+
+HAND_OVER_FIELD_CODES = frozenset(
+    {
+        "HOW_INVALID",
+        "RECIPIENT_NAME_REQUIRED",
+        "OCCURRED_ON_INVALID",
+        "OCCURRED_ON_IN_FUTURE",
+        "NOTE_TOO_LONG",
+        "FILE_INVALID",
+    }
+)
 
 
 async def _route_quote_id(authed: Authed, proxy: EdsProxy, approval_id: str) -> tuple[Any, int]:
@@ -862,18 +935,26 @@ async def revoke_client_link(authed: Authed, proxy: EdsProxy, approval_id: str) 
     return body
 
 
-async def evidence_path(authed: Authed, proxy: EdsProxy, approval_id: str) -> str:
-    """Путь файла подтверждения в ERP: id вложения — из решения клиента КП этого маршрута."""
+async def evidence_path(
+    authed: Authed, proxy: EdsProxy, approval_id: str, *, handed_over: bool = False
+) -> str:
+    """Путь файла в ERP: решение клиента КП или запись «передано» (`handed_over`)."""
     _, quote_id = await _route_quote_id(authed, proxy, approval_id)
     response = await authed.call("erp", "GET", f"/api/v1/crm/quotes/{quote_id}/")
     if response.status_code != 200:
         from app.eds_projects import project_error
 
         raise project_error(response)
-    meta = response.json().get("client_decision") if response.content else None
-    attachment_id = meta.get("evidence_attachment_id") if isinstance(meta, dict) else None
+    quote_body = response.json() if response.content else {}
+    if handed_over:
+        report = quote_body.get("send_report")
+        meta = report.get("handed_over") if isinstance(report, dict) else None
+        attachment_id = meta.get("file_attachment_id") if isinstance(meta, dict) else None
+    else:
+        meta = quote_body.get("client_decision")
+        attachment_id = meta.get("evidence_attachment_id") if isinstance(meta, dict) else None
     if not isinstance(attachment_id, int):
-        raise not_found("Файла подтверждения нет.")
+        raise not_found("Файла нет.")
     return f"/api/v1/sourcing/attachments/{attachment_id}/download/"
 
 

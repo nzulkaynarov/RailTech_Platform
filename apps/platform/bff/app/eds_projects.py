@@ -111,6 +111,11 @@ _ERP_REASONS: dict[str, str] = {
     "NOTE_REQUIRED": "Напишите заметку.",
     "RESOLUTION_INVALID": "Выберите итог.",
     "ACCEPT_BASIS_REQUIRED": "Напишите заметку или приложите скан.",
+    # КЛИЕНТ-ЗА-1: «Передано клиенту».
+    "HOW_INVALID": "Выберите, как передали.",
+    "RECIPIENT_NAME_REQUIRED": "Укажите, кому передали.",
+    "NOTE_TOO_LONG": "Пометка — не длиннее 200 знаков.",
+    "FILE_INVALID": "Файл не подходит: изображение, PDF или документ до 20 МБ.",
 }
 _FIELD_OF: dict[str, str] = {
     "REASON_REQUIRED": "reason",
@@ -137,6 +142,10 @@ _FIELD_OF: dict[str, str] = {
     "NOTE_REQUIRED": "note",
     "RESOLUTION_INVALID": "outcome",
     "ACCEPT_BASIS_REQUIRED": "note",
+    "HOW_INVALID": "how",
+    "RECIPIENT_NAME_REQUIRED": "to_name",
+    "NOTE_TOO_LONG": "note",
+    "FILE_INVALID": "file",
 }
 
 
