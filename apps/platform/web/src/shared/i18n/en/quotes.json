@@ -162,7 +162,8 @@
         "below_floor": "the margin is below the minimum, a justification is needed",
         "not_claimed": "the quote has no seller company",
         "no_recipient": "the request has no client contact",
-        "send_failed": "sending failed"
+        "send_failed": "sending failed",
+        "occurred_on_in_future": "The date cannot be later than today."
       },
       "error": "The system stopped the automatic sending: {{reason}}.",
       "line": "{{channel}} — {{label}}",

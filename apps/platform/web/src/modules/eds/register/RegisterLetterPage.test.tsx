@@ -203,7 +203,7 @@ describe("EDS · Зарегистрировать входящее (P8)", () => 
     type("Исходящий номер отправителя", "01-12/345");
     type("Тема", "Запрос выписки");
     openStep("Срок, адресат и резолюция");
-    fillDate(reveal(screen.getByLabelText("Срок по документу")), "2026-11-30");
+    fillDate(reveal(screen.getByLabelText("Срок по документу")), "2031-03-17");
     openStep("Проверка и регистрация");
     const summary = document.querySelector(".pf-reg-summary") as HTMLElement;
     for (const text of [
@@ -211,7 +211,7 @@ describe("EDS · Зарегистрировать входящее (P8)", () => 
       "ГНИ Сводного района",
       "01-12/345",
       "Запрос выписки",
-      "30.11.2026",
+      "17.03.2031",
     ]) {
       expect(within(summary).getByText(new RegExp(text.replace(/[./]/g, "\\$&")))).toBeVisible();
     }
