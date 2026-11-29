@@ -9,7 +9,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("supply", "0011_supplyorderline_name_by_staff"),
+        ("supply", "0012_order_handed_manually"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
