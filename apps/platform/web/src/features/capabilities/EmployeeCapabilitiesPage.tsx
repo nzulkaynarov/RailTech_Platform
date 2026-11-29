@@ -165,10 +165,7 @@ export function EmployeeCapabilitiesPage({ id }: { id: string }) {
   return (
     <PageFrame layout="object">
       <div className="pf-cap-page" data-testid="cap-page">
-        <Link
-          to={`/admin/org${listSearch}`}
-          className="pf-hint"
-        >
+        <Link to={`/admin/org${listSearch}`} className="pf-hint">
           ← {t("card.back")}
         </Link>
         <header className="pf-cap-head">
