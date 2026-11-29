@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 
 import type { Employee } from "../../../shared/api/generated/model";
 import { PersonAvatar, PersonCell } from "../../../shared/ui/EntityCell";
@@ -11,7 +11,7 @@ import { StatusTag } from "../../../shared/ui/StatusTag";
 export interface EmployeeListProps {
   items: readonly Employee[];
   selectedId: string | null;
-  /** Адрес карточки сотрудника: `?employee=<id>&panel=open` */
+  /** Адрес страницы сотрудника: `/admin/org/<id>` */
   hrefOf: (id: string) => string;
   /** Блок уже таблицы: строки списком, без колонок */
   compact: boolean;
@@ -32,10 +32,12 @@ function NameLink({
   href: string;
 }) {
   const { t } = useTranslation("modules");
+  const location = useLocation();
   return (
     <>
       <Link
         to={href}
+        state={{ listSearch: location.search }}
         className="pf-org-name pf-focusable"
         aria-current={selected ? "true" : undefined}
         aria-label={t("admin.org.open", { name: employee.name })}
@@ -54,7 +56,7 @@ function NameLink({
   );
 }
 
-/** Сотрудники: таблица на широком экране, список строк на узком. Имя — ссылка, открывает карточку в боковом окне. */
+/** Сотрудники: таблица на широком экране, список строк на узком. Имя — ссылка, ведёт на страницу человека. */
 export function EmployeeList({
   items,
   selectedId,

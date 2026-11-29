@@ -76,17 +76,23 @@ test.describe("Общая рамка списка", () => {
     await settledScreenshot(page, "audit-selected");
   });
 
-  test("Сотрудники: выбранная строка закрашена", async ({ page }) => {
+  test("Сотрудники: рамка списка; клик по имени открывает страницу человека, «Назад» возвращает тот же фильтр", async ({
+    page,
+  }) => {
     await loginAndWait(page, "admin@demo.example");
-    await spaGoto(page, "/admin/org?view=list");
+    await spaGoto(page, "/admin/org?view=list&q=демо");
     const table = page.getByRole("table", { name: "Сотрудники" });
     await expect(table.getByRole("row").nth(1)).toBeVisible();
     expect((await look(page)).headAlign).toBe("left");
     await evidence(page, "org");
+    // у списка нет выбранной строки: одна карточка — страница человека (СОТР-3)
     await table.getByRole("link").first().click();
-    await expect(page.locator("table.pf-dt-table tr[data-selected='true']")).toHaveCount(1);
-    expect(await selectedBackground(page)).toBe("rgb(239, 246, 255)");
-    await settledScreenshot(page, "org-selected");
+    await expect(page).toHaveURL(/\/admin\/org\/[^/?]+$/);
+    await expect(page.getByTestId("cap-page")).toBeVisible();
+    await page.getByRole("link", { name: /Все сотрудники/ }).click();
+    await expect(page).toHaveURL(/\/admin\/org\?.*q=/);
+    await expect(table.getByRole("row").nth(1)).toBeVisible();
+    await expect(page.locator("table.pf-dt-table tr[data-selected='true']")).toHaveCount(0);
   });
 
   test("Обращения: рамка со строками и выбранная строка; пустой список — состояние внутри рамки", async ({

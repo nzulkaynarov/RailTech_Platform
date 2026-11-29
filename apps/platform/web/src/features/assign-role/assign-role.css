@@ -53,3 +53,20 @@
   font-size: 12px;
   color: var(--rt-color-text-tertiary);
 }
+
+/* Компактный блок ролей и должности (СОТР-3, ui-standard §16.1): значения — тегами, редактор раскрывается по кнопке */
+.pf-role-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.pf-role-label {
+  flex: 0 0 100%;
+  color: var(--rt-color-text-secondary);
+}
+.pf-role-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

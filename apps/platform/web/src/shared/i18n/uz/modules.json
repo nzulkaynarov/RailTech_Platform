@@ -650,7 +650,11 @@
       "form": {
         "rolesLegend": "Platforma rollari",
         "positionLabel": "Lavozim",
-        "save": "Rollarni saqlaş",
+        "save": "Saqlaş",
+        "edit": "Rollarni özgartiriş",
+        "editPosition": "Lavozimni özgartiriş",
+        "editShort": "Özgartiriş",
+        "cancel": "Bekor qiliş",
         "saved": "Saqlandi",
         "needRole": "Kamida bitta rolni tanlang. Kirişni butunlay yopiş uçun xodimni öçiring.",
         "lastAdmin": "Siz yagona administratorsiz: «Administrator» rolini olib bölmaydi. Avval boşqa xodimni administrator qiling.",

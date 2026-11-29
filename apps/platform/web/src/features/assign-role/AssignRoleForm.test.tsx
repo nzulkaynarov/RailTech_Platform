@@ -37,15 +37,39 @@ beforeEach(() => {
   );
 });
 
-function setup(props: Partial<Parameters<typeof AssignRoleForm>[0]> = {}) {
+function render(props: Partial<Parameters<typeof AssignRoleForm>[0]> = {}) {
   return renderUi(
     <AssignRoleForm employee={employee} selfId="7" otherActiveAdmins={1} {...props} />,
   );
 }
 
-const save = () => screen.getByRole("button", { name: "Сохранить роли" });
+/** Редактор свёрнут по умолчанию (СОТР-3): тесты логики сначала раскрывают его кнопкой «Изменить роли». */
+function setup(props: Partial<Parameters<typeof AssignRoleForm>[0]> = {}) {
+  const view = render(props);
+  fireEvent.click(screen.getByRole("button", { name: "Изменить роли" }));
+  return view;
+}
+
+const save = () => screen.getByRole("button", { name: "Сохранить" });
 
 describe("AssignRoleForm: выдача ролей", () => {
+  it("по умолчанию свёрнуто: роли тегами, должность значением, ни флажков, ни поля; «Отмена» сворачивает и сбрасывает правки", async () => {
+    render();
+    expect(screen.getByText("Менеджер")).toBeVisible();
+    expect(screen.getByText("Менеджер по продажам")).toBeVisible();
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+    expect(screen.queryByLabelText("Должность")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Изменить роли" }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: /^Бухгалтер/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Отмена" }));
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "Изменить должность" }));
+    expect(await screen.findByRole("checkbox", { name: /^Бухгалтер/ })).not.toBeChecked();
+    expect(screen.getByLabelText("Должность")).toHaveValue("Менеджер по продажам");
+  });
+
   it("кнопка неактивна, пока ничего не менялось; роли — из списка ролей компании", async () => {
     setup();
     expect(await screen.findByRole("checkbox", { name: /^Менеджер(?!-)/ })).toBeChecked();

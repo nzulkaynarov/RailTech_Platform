@@ -87,11 +87,14 @@ test.describe("Ролевая матрица: роли — данные", () => 
     // Выдать роль сотруднику в Оргструктуре.
     await spaGoto(page, "/admin/org?view=list");
     await page.getByRole("link", { name: "Открыть карточку: Демо Инженеров" }).click();
-    await expect(panel.getByRole("heading", { level: 3, name: "Демо Инженеров" })).toBeVisible();
-    await panel.getByRole("checkbox", { name: /^Гл\. инженер/ }).uncheck();
-    await panel.getByRole("checkbox", { name: new RegExp(`^${MIXED}`) }).check();
-    await panel.getByRole("button", { name: "Сохранить роли" }).click();
+    const person = page.getByTestId("cap-page");
+    await expect(person.getByRole("heading", { level: 1, name: "Демо Инженеров" })).toBeVisible();
+    await person.getByRole("button", { name: "Изменить роли" }).click();
+    await person.getByRole("checkbox", { name: /^Гл\. инженер/ }).uncheck();
+    await person.getByRole("checkbox", { name: new RegExp(`^${MIXED}`) }).check();
+    await person.getByRole("button", { name: "Сохранить", exact: true }).click();
     await expect(page.getByText("Сохранено")).toBeVisible();
+    await page.getByRole("link", { name: /Все сотрудники/ }).click();
     await expect(page.getByRole("row", { name: /Демо Инженеров/ })).toContainText(MIXED);
 
     // Сотрудник входит: рейл и подменю — ровно разделы роли, Dashboard нет — первый раздел роли.

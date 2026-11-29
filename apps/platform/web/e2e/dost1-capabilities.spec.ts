@@ -81,28 +81,19 @@ test.describe("Кто что может", () => {
 });
 
 test.describe("Что может этот человек", () => {
-  test("окно: короткий итог и «Открыть», выдача — прежняя, ролями; страница человека — таблица и блоки", async ({
-    page,
-  }) => {
+  test("клик по имени — страница человека: таблица, блоки и выдача ролей", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1100 });
     await loginAndWait(page, "admin@demo.example");
     await openMatrix(page);
+    // одна карточка человека: клик по имени в таблице — сразу страница, без бокового окна
     await page.getByRole("link", { name: "Открыть: Демо Менеджеров" }).click();
-    const panel = page.locator(PANEL);
-    const card = panel.getByTestId("cap-card");
-    await expect(
-      card.getByRole("heading", { level: 3, name: "Что может этот человек" }),
-    ).toBeVisible();
-    await expect(card.getByText("Что делает")).toHaveCount(0);
-    await expect(card.getByTestId("cap-warnings")).toHaveCount(0);
-    await expect(card.getByTestId("cap-summary").locator("[data-line]").first()).toBeVisible();
-    await expect(card.getByTestId("cap-rows")).toHaveCount(0);
-    // выдача прав — прежняя: форма ролей в этом же окне
-    await expect(panel.getByRole("button", { name: "Сохранить роли" })).toBeVisible();
-
-    await card.getByRole("link", { name: "Открыть" }).click();
+    await expect(page.locator(PANEL).getByTestId("cap-card")).toHaveCount(0);
     const full = page.getByTestId("cap-page");
     await expect(full.getByRole("heading", { level: 1, name: "Демо Менеджеров" })).toBeVisible();
+    // выдача прав — здесь же, на странице: роли тегами, редактор раскрывается по «Изменить роли»
+    await expect(full.getByRole("checkbox", { name: /^Менеджер(?!-)/ })).toHaveCount(0);
+    await full.getByRole("button", { name: "Изменить роли" }).click();
+    await expect(full.getByRole("button", { name: "Сохранить", exact: true })).toBeVisible();
     // «Договор» у менеджера — смотреть; раскрыть: действия «подготовка» выключены
     const contract = full.locator('[data-capability="contract"]');
     await expect(contract.getByText("Смотреть")).toBeVisible();
@@ -115,15 +106,15 @@ test.describe("Что может этот человек", () => {
     // подпись, «отвечает за», замещение — честные блоки справа
     await expect(full.getByTestId("cap-signing")).toBeVisible();
     await expect(full.getByTestId("cap-zones")).toBeVisible();
-    await expect(full.getByTestId("cap-deputy")).toBeVisible();
+    await expect(full.getByTestId("employee-deputy")).toBeVisible();
   });
 
   for (const width of WIDTHS) {
     test(`axe: карточка ${String(width)}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await loginAndWait(page, "admin@demo.example");
-      await spaGoto(page, "/admin/org?employee=u-demo-manager&panel=open");
-      await expect(page.getByTestId("cap-card")).toBeVisible();
+      await spaGoto(page, "/admin/org/u-demo-manager");
+      await expect(page.getByTestId("cap-page")).toBeVisible();
       await expectNoViolations(page, `card ${String(width)}`);
       await settledScreenshot(page, "card-open");
     });
