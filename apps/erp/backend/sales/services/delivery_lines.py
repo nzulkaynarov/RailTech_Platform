@@ -295,13 +295,13 @@ def _meta(kind: str, on_behalf) -> dict:
 def accept_delivery_line(line_id: int, contact, *, on_behalf=None) -> Tuple[Optional[DeliveryLine], Optional[str]]:
     """Клиент принимает строку: только `delivered` → `accepted`; `on_behalf` — то же со слов клиента, записал сотрудник.
 
-    Повтор по уже принятой строке (клиент в кабинете после сотрудника и наоборот) — не ошибка и не повторное действие.
+    Строку уже принял сотрудник со слов клиента — повтор в кабинете не ошибка и не действие; свой повтор клиента — 409.
     """
     line = DeliveryLine.objects.select_for_update().select_related("deal").get(pk=line_id)
     if not _decision_allowed(contact, line, on_behalf):
         return None, "MEMBER_REQUIRED_FOR_ACTION"
-    if line.status == DeliveryLineStatus.ACCEPTED:
-        return line, None
+    if line.status == DeliveryLineStatus.ACCEPTED and line.decision_meta.get("kind") == "accepted":
+        return line, None  # приёмку уже записал сотрудник со слов клиента: повтор клиентом в кабинете ничего не меняет
     if line.status != DeliveryLineStatus.DELIVERED:
         return None, "DELIVERY_LINE_NOT_ACCEPTABLE"
     who = _decider_log(contact, on_behalf)
