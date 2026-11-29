@@ -294,3 +294,64 @@ describe("ui-guards: confirmation mark and loud colours (ФРОНТ-0)", () => {
     ).toEqual([]);
   });
 });
+
+describe("ui-guards: hostile inputs for confirm-unmarked and warn-tone", () => {
+  const kinds = (source: string) => detectTs(source).map((hit) => hit.kind);
+
+  it("follows an aliased import, a namespace call and a copied alias of useConfirmAction", () => {
+    expect(
+      kinds(`import { useConfirmAction as ask } from "@/shared/ui/useConfirmAction";
+        const c = ask();
+        c({ action: "a", object: "b", onConfirm });`),
+    ).toEqual(["confirm-unmarked"]);
+    expect(
+      kinds(`import * as UI from "@/shared/ui/useConfirmAction";
+        const c = UI.useConfirmAction();
+        c({ action: "a", object: "b", onConfirm });
+        UI.useConfirmAction()({ action: "a", object: "b", onConfirm });`),
+    ).toEqual(["confirm-unmarked", "confirm-unmarked"]);
+    expect(
+      kinds(`const c = useConfirmAction();
+        const d = c;
+        d({ action: "a", object: "b", onConfirm });`),
+    ).toEqual(["confirm-unmarked"]);
+    expect(
+      kinds(`import { useConfirmAction as ask } from "x";
+        const c = ask();
+        c({ action: "a", object: "b", irreversible: "деньги", onConfirm });`),
+    ).toEqual([]);
+  });
+
+  it("follows Tag through an alias, a namespace and destructuring of antd", () => {
+    expect(kinds(`import { Tag as T } from "antd"; const a = <T color="red">x</T>;`)).toEqual([
+      "warn-tone",
+    ]);
+    expect(
+      kinds(`import { StatusTag as S } from "@/shared/ui"; const a = <S tone="orange">x</S>;`),
+    ).toEqual(["warn-tone"]);
+    expect(kinds(`import * as A from "antd"; const a = <A.Tag color="red">x</A.Tag>;`)).toEqual([
+      "warn-tone",
+    ]);
+    expect(
+      kinds(`import antd from "antd"; const { Tag: T } = antd; const a = <T color="gold">x</T>;`),
+    ).toEqual(["warn-tone"]);
+  });
+
+  it("sees a loud colour behind `as const`, `??`, `||`, `satisfies` and `!`", () => {
+    expect(
+      kinds(`const a = <Tag color={"red" as const}>x</Tag>;
+        const b = <Tag color={x ?? "orange"}>x</Tag>;
+        const c = <Tag color={x || "gold"}>x</Tag>;
+        const d = <Tag color={"red" satisfies string}>x</Tag>;
+        const e = <Tag color={(x ? "blue" : "volcano")!}>x</Tag>;`),
+    ).toEqual(["warn-tone", "warn-tone", "warn-tone", "warn-tone", "warn-tone"]);
+    expect(kinds(`const a = <Tag color={x ?? "blue"}>x</Tag>;`)).toEqual([]);
+  });
+
+  it("does not flag a neutral alias or an unrelated component with the same prop", () => {
+    expect(
+      kinds(`import { Tag as T, Button as B } from "antd";
+        const a = <T color="blue">x</T>; const b = <B color="red" />;`),
+    ).toEqual([]);
+  });
+});

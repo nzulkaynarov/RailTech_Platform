@@ -3,3 +3,4 @@
 \b(отлично|замечательно|прекрасно|поздравляем|ура|супер)\b	L	ru	*	назвать факт без оценки	§18 п.4 (ФРОНТ-0)
 \b(unfortunately|are you sure|attention|congratulations|great job|awesome)\b	L	en	*	state the fact without evaluation or pressure	§18 п.4 (ФРОНТ-0)
 !(?=\s|$)(?<![!=]=)	L	*	*	убрать восклицательный знак: сообщение называет факт	§18 п.4 (ФРОНТ-0)
+\b(diqqat|afsuski|afsus|ishonchingiz komilmi|ishonasizmi|ajoyib|tabriklaymiz|zo[‘ʻ’'`]?r)\b	L	uz	*	baho va bosimsiz faktni ayting	§18 п.4 (ФРОНТ-0), три языка — один смысл

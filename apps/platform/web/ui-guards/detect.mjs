@@ -56,7 +56,25 @@ function literalValues(node) {
   if (node === undefined) return [];
   if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return [node.text];
   if (ts.isJsxExpression(node)) return literalValues(node.expression);
-  if (ts.isParenthesizedExpression(node)) return literalValues(node.expression);
+  if (
+    ts.isParenthesizedExpression(node) ||
+    ts.isAsExpression(node) ||
+    ts.isSatisfiesExpression(node) ||
+    ts.isNonNullExpression(node) ||
+    ts.isTypeAssertionExpression(node)
+  ) {
+    return literalValues(node.expression);
+  }
+  if (
+    ts.isBinaryExpression(node) &&
+    [
+      ts.SyntaxKind.QuestionQuestionToken,
+      ts.SyntaxKind.BarBarToken,
+      ts.SyntaxKind.AmpersandAmpersandToken,
+    ].includes(node.operatorToken.kind)
+  ) {
+    return [...literalValues(node.left), ...literalValues(node.right)];
+  }
   if (ts.isConditionalExpression(node)) {
     return [...literalValues(node.whenTrue), ...literalValues(node.whenFalse)];
   }
@@ -75,10 +93,14 @@ function hasIrreversibleMark(arg) {
       prop.initializer.text.trim().length > 0,
   );
 }
+/** Local names of the hook: `useConfirmAction` itself and every `import { useConfirmAction as ask }` (filled per file). */
+let hookNames = new Set(["useConfirmAction"]);
+/** `useConfirmAction()`, `ask()` for an aliased import, `UI.useConfirmAction()` through a namespace import. */
 const isUseConfirmAction = (node) =>
   ts.isCallExpression(node) &&
-  ts.isIdentifier(node.expression) &&
-  node.expression.text === "useConfirmAction";
+  ((ts.isIdentifier(node.expression) && hookNames.has(node.expression.text)) ||
+    (ts.isPropertyAccessExpression(node.expression) &&
+      node.expression.name.text === "useConfirmAction"));
 
 const isUseApp = (node) =>
   ts.isCallExpression(node) &&
@@ -114,9 +136,25 @@ export function detectTs(source, fileName = "file.tsx") {
   const namespaces = new Set(); // identifiers bound to the whole "antd" module
   const modalAliases = new Set(["modal", "Modal"]);
   const appAliases = new Set(); // `const app = App.useApp()`
-  const confirmAliases = new Set(); // `const confirm = useConfirmAction()`
+  const confirmAliases = new Set(); // `const confirm = useConfirmAction()`, `const d = confirm`
+  const toneTags = new Map(); // local tag name -> guarded name: `import { Tag as T } from "antd"`
+  hookNames = new Set(["useConfirmAction"]);
+  const bindTag = (local, imported) => {
+    if (TONE_TAGS.has(imported) || imported === "Alert") toneTags.set(local, imported);
+  };
   // pass 1: aliases
   const collect = (node) => {
+    if (
+      ts.isImportDeclaration(node) &&
+      node.importClause?.namedBindings !== undefined &&
+      ts.isNamedImports(node.importClause.namedBindings)
+    ) {
+      for (const el of node.importClause.namedBindings.elements) {
+        const imported = (el.propertyName ?? el.name).text;
+        if (imported === "useConfirmAction") hookNames.add(el.name.text);
+        bindTag(el.name.text, imported);
+      }
+    }
     if (
       ts.isImportDeclaration(node) &&
       ts.isStringLiteral(node.moduleSpecifier) &&
@@ -143,6 +181,8 @@ export function detectTs(source, fileName = "file.tsx") {
         }
       } else if (ts.isIdentifier(node.name)) {
         if (isUseConfirmAction(init)) confirmAliases.add(node.name.text);
+        if (ts.isIdentifier(init) && confirmAliases.has(init.text))
+          confirmAliases.add(node.name.text);
         if (isUseApp(init)) appAliases.add(node.name.text);
         else if (
           ts.isPropertyAccessExpression(init) &&
@@ -154,9 +194,22 @@ export function detectTs(source, fileName = "file.tsx") {
         }
       }
     }
+    // `const { Tag: T } = antd`
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isObjectBindingPattern(node.name) &&
+      node.initializer !== undefined &&
+      ts.isIdentifier(node.initializer) &&
+      namespaces.has(node.initializer.text)
+    ) {
+      for (const el of node.name.elements) {
+        if (ts.isIdentifier(el.name)) bindTag(el.name.text, (el.propertyName ?? el.name).text);
+      }
+    }
     ts.forEachChild(node, collect);
   };
   collect(file);
+  collect(file); // second sweep: an alias of an alias declared before its source in the text order
   const isModalRef = (expr) =>
     (ts.isIdentifier(expr) && modalAliases.has(expr.text)) ||
     (ts.isPropertyAccessExpression(expr) &&
@@ -224,7 +277,15 @@ export function detectTs(source, fileName = "file.tsx") {
     }
     // a loud colour of a label or an Alert chosen in the module
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
-      const tag = ts.isIdentifier(node.tagName) ? node.tagName.text : "";
+      // `<Tag>`, `<T>` for an aliased import, `<antd.Tag>` / `<A.Tag>` through a namespace
+      const tagName = node.tagName;
+      const tag = ts.isIdentifier(tagName)
+        ? (toneTags.get(tagName.text) ?? tagName.text)
+        : ts.isPropertyAccessExpression(tagName) &&
+            ts.isIdentifier(tagName.expression) &&
+            namespaces.has(tagName.expression.text)
+          ? tagName.name.text
+          : "";
       const attrName =
         tag === "Alert" ? "type" : TONE_TAGS.has(tag) ? ["tone", "color"] : undefined;
       if (attrName !== undefined) {

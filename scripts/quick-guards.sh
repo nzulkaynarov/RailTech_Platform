@@ -61,7 +61,8 @@ fi
 # Тексты: узбекский — латиница нового алфавита, без запрещённых слов.
 if has 'i18n/(ru|uz|en)/|apps/cabinet/src/i18n/'; then
   step "сторож текстов (узбекский алфавит)"
-  python3 scripts/tests/test_copy_guard_platform.py >/dev/null 2>&1 || say "тексты: python3 scripts/tests/test_copy_guard_platform.py"
+  python3 scripts/tests/test_copy_guard_platform.py >/dev/null 2>&1 || say "тексты Платформы: python3 scripts/tests/test_copy_guard_platform.py"
+  python3 scripts/tests/test_copy_guard_cabinet.py >/dev/null 2>&1 || say "тексты Кабинета: python3 scripts/tests/test_copy_guard_cabinet.py"
 fi
 
 # Python: ERP — black/isort/flake8 его make-целью; остальные — ruff по изменённым файлам.

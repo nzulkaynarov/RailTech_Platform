@@ -40,6 +40,7 @@ export function MergeButton({ row }: { row: CatalogItem }) {
       onClick={() => {
         confirm({
           action: t("queue.mergeAction"),
+          irreversible: "удаление дубля",
           object: `«${row.name}»`,
           summary: t("queue.mergeSummary", { name: dup.name }),
           onConfirm: () => {

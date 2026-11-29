@@ -134,6 +134,7 @@ export function PayMemoForm({ memo, variant = "panel", onDone }: PayMemoFormProp
         if (!invalid && !pay.isPending) {
           confirmAction({
             action: t("memo.form.submit"),
+            irreversible: "деньги",
             object: memo.number ?? "",
             onConfirm: () => {
               setFailure(null);

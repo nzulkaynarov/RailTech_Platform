@@ -216,48 +216,6 @@
       "reason": "pf-cat-table / pf-cat-offers: no band; remove when the catalog lists move to RegistryTable"
     }
   ],
-  "confirm-unmarked": [
-    {
-      "path": "src/modules/eds/approvals/AgreeForm.tsx",
-      "count": 2,
-      "reason": "existing confirmation without an irreversible mark; class 1 of the front program (wave 1): reversible → at once with «Undo», irreversible → marked"
-    },
-    {
-      "path": "src/modules/eds/approvals/SigningDecision.tsx",
-      "count": 1,
-      "reason": "existing confirmation without an irreversible mark; class 1 of the front program (wave 1): reversible → at once with «Undo», irreversible → marked"
-    },
-    {
-      "path": "src/modules/eds/drafts/ApprovalForm.tsx",
-      "count": 1,
-      "reason": "existing confirmation without an irreversible mark; class 1 of the front program (wave 1): reversible → at once with «Undo», irreversible → marked"
-    },
-    {
-      "path": "src/modules/eds/inbox/ResolutionForm.tsx",
-      "count": 2,
-      "reason": "existing confirmation without an irreversible mark; class 1 of the front program (wave 1): reversible → at once with «Undo», irreversible → marked"
-    },
-    {
-      "path": "src/modules/eds/payments/ConfirmForm.tsx",
-      "count": 1,
-      "reason": "existing confirmation without an irreversible mark; class 1 of the front program (wave 1): reversible → at once with «Undo», irreversible → marked"
-    },
-    {
-      "path": "src/modules/eds/payments/PayMemoForm.tsx",
-      "count": 1,
-      "reason": "existing confirmation without an irreversible mark; class 1 of the front program (wave 1): reversible → at once with «Undo», irreversible → marked"
-    },
-    {
-      "path": "src/modules/eds/projects/ContractTermBlock.tsx",
-      "count": 1,
-      "reason": "existing confirmation without an irreversible mark; class 1 of the front program (wave 1): reversible → at once with «Undo», irreversible → marked"
-    },
-    {
-      "path": "src/modules/erp/catalog/RequestsQueue.tsx",
-      "count": 1,
-      "reason": "existing confirmation without an irreversible mark; class 1 of the front program (wave 1): reversible → at once with «Undo», irreversible → marked"
-    }
-  ],
   "warn-tone": [
     {
       "path": "src/features/help/HelpDrawer.tsx",

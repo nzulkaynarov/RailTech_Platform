@@ -21,8 +21,8 @@ GUARD = ROOT / "scripts/copy_guard"
 BASELINE = GUARD / "baseline/platform.json"
 ALLOW = GUARD / "allow.tsv"
 # Ceilings only go down: each PR that fixes texts lowers the number (README, «Как работать»).
-# 598 -> 704 on 2026-11-30 (ФРОНТ-0): new classes «path», «tone» and the promise words «получит/свяжется/мы сообщим» start with their present findings, then only down
-BASELINE_CEILING = 704
+# 598 -> 704 -> 761 on 2026-11-30 (ФРОНТ-0, then the uz words of the same classes): new classes «path», «tone» and the promise words «получит/свяжется/мы сообщим» start with their present findings, then only down
+BASELINE_CEILING = 761
 ALLOW_CEILING = 1
 
 
@@ -143,6 +143,16 @@ class PlatformCopyGuard(unittest.TestCase):
         self.assertIn("tone", classes("Вы уверены?"))
         self.assertIn("tone", classes("Готово!"))
         self.assertIn("tone", classes("Unfortunately it failed", "en"))
+        # Uzbek (new Latin): the same classes, one meaning in three languages (ui-standard §18 п. 9)
+        self.assertIn("promise", classes("Imzolangach xabar beramiz", "uz"))
+        self.assertIn("promise", classes("Tez orada bağlanamiz", "uz"))
+        self.assertIn("promise", classes("Siz bilan boğlanamiz", "uz"))
+        self.assertIn("tone", classes("Diqqat: fayl o'chadi", "uz"))
+        self.assertIn("tone", classes("Afsuski, bo'lmadi", "uz"))
+        self.assertIn("tone", classes("Ishonchingiz komilmi?", "uz"))
+        self.assertIn("path", classes("Sozlamalar bölimiga öting", "uz"))
+        self.assertIn("path", classes("Mijozlar bölimni toping", "uz"))
+        self.assertIn("path", classes("«Moliya» bölimida yoqing", "uz"))
 
     def test_front0_rules_do_not_flag_facts(self) -> None:
         guard = _load("copy_guard")
@@ -155,6 +165,8 @@ class PlatformCopyGuard(unittest.TestCase):
             ("Вопрос? Спросите в чате", "ru"),
             ("Open the invoice", "en"),
             ("a != b", "en"),
+            ("Xabar yuborildi", "uz"),
+            ("Bölim mavjud emas", "uz"),
         ):
             found = {f.cls for f in guard.check_row(_row(text, lang), rules, None)} & {"promise", "path", "tone"}
             self.assertEqual(found, set(), text)

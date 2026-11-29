@@ -188,6 +188,7 @@ export function ResolutionForm({ letter, variant = "panel", onDone }: Resolution
     }
     confirmAction({
       action: shortAction(t("form.submit")),
+      irreversible: "резолюция уходит исполнителям",
       object: letter.number,
       onConfirm: () => {
         resolve.mutate({
@@ -429,6 +430,7 @@ export function ResolutionForm({ letter, variant = "panel", onDone }: Resolution
             onClick={() => {
               confirmAction({
                 action: t("form.other.reject"),
+                irreversible: "отказ по письму уходит отправителю",
                 object: letter.number,
                 danger: true,
                 onConfirm: () => {

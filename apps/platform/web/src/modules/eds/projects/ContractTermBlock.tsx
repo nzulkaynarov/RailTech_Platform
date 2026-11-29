@@ -134,6 +134,7 @@ export function ContractTermBlock({
           onClick={() => {
             confirmAction({
               action: t("contract.term.action.decline_renewal"),
+              irreversible: "отказ от продления договора",
               object: "",
               danger: true,
               summary: t("contract.term.declineConfirm", {

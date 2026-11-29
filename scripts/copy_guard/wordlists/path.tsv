@@ -4,3 +4,5 @@
 \bраздел(а|е|у|ом)?\s+[«"]	L	ru	*	ссылка к полю вместо названия раздела текстом	§15 п.5 (ФРОНТ-0)
 \b(go to|open|navigate to)\s+(the\s+)?(section|settings|menu|tab)\b	L	en	*	a link straight to the field or action instead of «go to»	§15 п.5 (ФРОНТ-0)
 \b(in|from) the\s+[«"][^»"]+[»"]\s+(section|tab|menu)\b	L	en	*	a link to the field instead of a section name in text	§15 п.5 (ФРОНТ-0)
+\b(bölim|menyu|sozlama|yorliq|varaq)\w*\s+(öting|oting|kiring|oçing|toping|tanlang)\b	L	uz	*	to'g'ridan-to'g'ri maydon yoki amalga havola	§15 п.5 (ФРОНТ-0), три языка — один смысл
+\b(bölim|menyu|yorliq)\w*\s+[«\"]|[«\"][^»\"]+[»\"]\s+(bölim|menyu|yorliq)\w*	L	uz	*	bo'lim nomi matnda emas, maydonga havola	§15 п.5 (ФРОНТ-0), три языка — один смысл
