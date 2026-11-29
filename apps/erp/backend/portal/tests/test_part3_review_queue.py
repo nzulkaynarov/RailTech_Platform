@@ -385,13 +385,13 @@ class TestPublish:
         detail = desk["supply_api"].get(f"{ITEMS}{card.pk}/").json()
         assert detail["publish"]["publishable"] is False and "hs_code" in detail["publish"]["missing"]
 
-    def test_category_document_is_required_when_the_category_asks_for_it(self, desk):
+    def test_category_document_is_for_sale_and_does_not_block_publishing(self, desk):
         card = publishable(desk["cards"]["review"])
         card.category.requires_conformity_doc = True
         card.category.save()
-        response = self.publish(desk, card)
-        assert response.status_code == 409
-        assert "conformity_doc" in desk["supply_api"].get(f"{ITEMS}{card.pk}/").json()["publish"]["missing"]
+        publish_state = desk["supply_api"].get(f"{ITEMS}{card.pk}/").json()["publish"]
+        assert "conformity_doc" in publish_state["sale_missing"] and "conformity_doc" not in publish_state["missing"]
+        assert self.publish(desk, card).status_code == 200
 
     def test_without_the_publish_right_it_is_403(self, desk):
         card = publishable(desk["cards"]["review"])

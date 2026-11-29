@@ -125,10 +125,9 @@ def requirements_for(product, ctx: "CompletenessContext | None" = None) -> tuple
 
     policy = ctx.policy_for(product) if ctx is not None else None
     partners = ctx.partner_visibility if ctx is not None else None
-    if ctx is not None:
-        # X-16: код товара — у ввозимого (настройка компании). МХИК, документ соответствия и полный код — «к продаже».
-        if not policy.require_hs_imported or not ctx.is_imported(product):
-            requirements = tuple(req for req in requirements if req[0] != "hs_code")
+    # X-16: код товара — у ввозимого (настройка компании). МХИК, документ соответствия и полный код — «к продаже».
+    if ctx is not None and (not policy.require_hs_imported or not ctx.is_imported(product)):
+        requirements = tuple(req for req in requirements if req[0] != "hs_code")
     if effective_price_visibility(product, policy, partners) == PriceVisibility.CABINET:
         requirements = (*requirements, _LIST_PRICE)
     return requirements

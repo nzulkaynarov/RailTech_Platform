@@ -62,20 +62,22 @@ def test_archived_cards_are_not_nagged(world):
     assert list(cards_with_retired_codes(world["company"])) == []
 
 
-def test_retired_code_breaks_completeness_with_a_named_reason(world):
-    """Карточка с мёртвым кодом перестаёт быть «полной» — и подсказка называет причину."""
+def test_retired_code_returns_to_the_sale_list_with_a_named_reason(world):
+    """МХИК-1: код, выведенный из редакции, публикацию не закрывает (формат), но «полный код» снова к продаже."""
     card = _card(world, hs_code="8607191000")
 
     report = completeness(card)
 
-    assert report["is_publishable"] is False
-    assert any(item["code"] == "hs_code" for item in report["missing"])
+    assert not any(item["code"] == "hs_code" for item in report["missing"])
+    assert any(item["code"] == "hs_full" for item in report["sale_missing"])
 
 
 def test_current_code_still_satisfies_completeness(world):
     card = _card(world, hs_code="8482100000")
 
-    assert not any(item["code"] == "hs_code" for item in completeness(card)["missing"])
+    report = completeness(card)
+    assert not any(item["code"] == "hs_code" for item in report["missing"])
+    assert not any(item["code"] == "hs_full" for item in report["sale_missing"])
 
 
 def test_hs_code_change_leaves_a_provenance_trail(world):
