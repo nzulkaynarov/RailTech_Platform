@@ -6,7 +6,7 @@ import type { OnBehalfChannel } from "./onBehalfChannel";
 import type { QuoteClientDecisionInDecision } from "./quoteClientDecisionInDecision";
 
 /**
- * Решение клиента по его подтверждению. `comment` — суть ответа клиента; для `reject` это причина отказа (как у отказа в кабинете). `occurred_on` — не позже сегодняшнего дня. Файл подтверждения обязателен.
+ * Решение клиента по его подтверждению. `comment` — суть ответа клиента; для `reject` это причина отказа (как у отказа в кабинете). `occurred_on` — не позже сегодняшнего дня. Файл подтверждения необязателен (устное «да» по телефону или лично — без файла).
  */
 export interface QuoteClientDecisionIn {
   decision: QuoteClientDecisionInDecision;
@@ -23,5 +23,5 @@ export interface QuoteClientDecisionIn {
    */
   comment: string;
   /** Подтверждение клиента: письмо, переписка, скан (изображение, PDF, doc, docx, xls, xlsx, csv, txt) до 20 МБ */
-  file: Blob | File;
+  file?: Blob | File;
 }

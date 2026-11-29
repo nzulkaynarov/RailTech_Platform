@@ -325,6 +325,14 @@ class ContractCardSerializer(ContractRefSerializer):
     remark = RemarkCardSerializer(
         allow_null=True, required=False, help_text="ДП-1: замечания контрагента на согласовании; `null` — их нет"
     )
+    client_reachable = serializers.BooleanField(
+        allow_null=True,
+        required=False,
+        help_text=(
+            "БЕЗ-КАНАЛА-1: договор отправлен клиенту — есть ли у него адрес, куда дошло письмо с личной ссылкой в Кабинет; "
+            "`false` — клиенту ничего не ушло, договор нужно передать иначе; `null` — договор клиенту не отправлялся"
+        ),
+    )
     history = ProjectJournalEntrySerializer(many=True)
 
 

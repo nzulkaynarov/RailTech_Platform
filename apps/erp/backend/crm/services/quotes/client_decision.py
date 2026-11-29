@@ -1,14 +1,14 @@
 """«Клиент принял / отклонил КП» по подтверждению клиента (A1 волны 18a, «Отметить за контрагента»).
 
 Сотрудник с правом `deal.manage` записывает решение клиента по ОТПРАВЛЕННОМУ КП, которое пришло не через кабинет: канал,
-кто со стороны клиента, когда, комментарий (для отказа — причина) и обязательный файл подтверждения (письмо, переписка,
-скан — решение юриста 2026-11-02). Дальше — то же ядро, что у онлайн-решения (`lifecycle_accept`): стадия, проект,
+кто со стороны клиента, когда, комментарий (для отказа — причина) и необязательный файл подтверждения (письмо, переписка,
+скан; БЕЗ-КАНАЛА-1: устное «да» по телефону или лично записывается без файла). Дальше — то же ядро, что у онлайн-решения (`lifecycle_accept`): стадия, проект,
 договор, резерв, события и уведомления не отличаются; атрибуция — `on_behalf.OnBehalf`.
 
 Коды ошибок (`{"detail": CODE}`): `ROLE_NOT_PERMITTED` (403), `QUOTE_NOT_FOUND` (404), `QUOTE_NOT_SENT` (409 — КП не ждёт
 решения: не отправлено, уже решено, истекло или решили параллельно), `DEAL_STAGE_CONFLICT` (409 — заявка не на стадии КП),
 400: `DECISION_INVALID`, `CHANNEL_INVALID`, `COUNTERPARTY_PERSON_REQUIRED`, `COMMENT_REQUIRED`, `OCCURRED_ON_INVALID`,
-`OCCURRED_ON_IN_FUTURE`, `EVIDENCE_REQUIRED`, `EVIDENCE_INVALID`.
+`OCCURRED_ON_IN_FUTURE`, `EVIDENCE_REQUIRED` (приложен пустой файл), `EVIDENCE_INVALID`.
 """
 
 from __future__ import annotations
@@ -82,7 +82,10 @@ def _occurred_on(raw: str) -> datetime.date:
 
 
 def _evidence(file_obj) -> None:
-    if file_obj is None or not getattr(file_obj, "size", 0):
+    """Файл подтверждения необязателен (клиент мог сказать «да» по телефону или лично); приложенный — проверяется."""
+    if file_obj is None:
+        return
+    if not getattr(file_obj, "size", 0):
         raise _Refused("EVIDENCE_REQUIRED")
     from core.validators import validate_document_upload
 
@@ -142,15 +145,15 @@ def _record(quote_id: int, actor, data: ClientDecisionInput) -> Quote:
             )  # до записи файла-подтверждения; отказ от просроченного КП остаётся возможным
         except QuoteExpiredError:
             raise _Refused("QUOTE_EXPIRED") from None
-    attachment = _store_evidence(quote, actor, data.evidence)
+    attachment = _store_evidence(quote, actor, data.evidence) if data.evidence is not None else None
     on_behalf = OnBehalf(
         recorded_by=actor,
         channel=channel,
         counterparty_person=person,
         occurred_on=occurred_on,
         comment=comment,
-        evidence_attachment_id=attachment.pk,
-        evidence_name=attachment.original_filename,
+        evidence_attachment_id=attachment.pk if attachment else None,
+        evidence_name=attachment.original_filename if attachment else "",
     )
     try:
         if data.decision == "accept":

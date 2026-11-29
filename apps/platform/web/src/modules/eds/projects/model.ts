@@ -16,9 +16,13 @@ export function journalText(t: TFunction<"projects">, entry: ProjectJournalEntry
 
 /** Состояние договора для подписи под статусом: «Проект» делится на не отправленный и уже у клиента. */
 export function contractStateKey(
-  contract: Pick<ProjectContract, "status" | "sent_to_client">,
+  contract: Pick<ProjectContract, "status" | "sent_to_client" | "client_reachable">,
 ): string {
-  if (contract.status === "project") return contract.sent_to_client ? "atClient" : "project";
+  if (contract.status === "project") {
+    if (!contract.sent_to_client) return "project";
+    // БЕЗ-КАНАЛА-1: у клиента нет адреса — договор до него не дошёл, это не «у контрагента»
+    return contract.client_reachable === false ? "atClientUnreached" : "atClient";
+  }
   return contract.status;
 }
 

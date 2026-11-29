@@ -314,7 +314,8 @@
     "toClientNo": "yuborilmagan",
     "state": {
       "project": "Loyiha hali mijozga yuborilmagan.",
-      "atClient": "Şartnoma kontragentda. Javob kutilmoqda: «Tahrirni qabul qiliş» yoki «Izohlarim bor».",
+      "atClient": "Şartnoma kontragentda. Javob kutilmoqda.",
+      "atClientUnreached": "Mijozga yuborilmadi: e-mail yöq.",
       "client_agreed": "Tahrir kelişilgan. Şartnoma imzolaş kutmoqda: imzolangaç, quyida belgilang.",
       "issued_at_operator": "Şartnoma imzolaş kutmoqda: imzolangaç, quyida belgilang.",
       "signed": "Şartnoma imzolangan.",
@@ -354,7 +355,8 @@
     },
     "done": {
       "create": "Şartnoma loyihasi şakllantirildi.",
-      "send_to_client": "Loyiha mijozga yuborildi.",
+      "send_to_client": "Şartnoma mijozda kelişuvda.",
+      "send_to_client_unreached": "Şartnoma yuborilmadi: mijozda e-mail yöq.",
       "client_agreed": "Belgilandi: mijoz matnni kelişdi.",
       "mark_issued": "Belgilandi: şartnoma imzoga qöyildi.",
       "attach_scan": "Şartnoma imzolandi, skan saqlandi.",

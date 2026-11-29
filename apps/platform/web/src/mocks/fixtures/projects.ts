@@ -48,6 +48,8 @@ interface MutableContract {
   number: string;
   status: ContractWord;
   sent_to_client: boolean;
+  /** БЕЗ-КАНАЛА-1: у клиента нет адреса — договор «отправлен», но ничего не ушло; нет поля — адрес есть. */
+  unreachable?: boolean;
   total: ProjectMoney;
   created_at: string;
   client_agreed_at: string | null;
@@ -1076,6 +1078,7 @@ export function toCard(
           term: termOf(c, writer),
           remark: remarkOf(c, writer),
           send_blocker: sendBlockerOf(c),
+          client_reachable: c.sent_to_client ? !c.unreachable : null,
           history: historyOf(p, "contract"),
         }
       : null,
