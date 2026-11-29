@@ -582,6 +582,8 @@ function presentOrder(state: MockStock, order: MockOrder, user: Me): SupplierOrd
     sent_at: order.sentAt,
     sent_to: order.sentTo,
     mail: order.sentAt ? (order.mail ?? { state: "sent", reason: null }) : null,
+    handed_manually: order.handedManually === true,
+    handed_note: order.handedNote ?? null,
     confirmed_at: order.confirmedAt,
     received_at: order.receivedAt,
     cancelled_at: order.cancelledAt,
@@ -1386,10 +1388,23 @@ export const erpStockHandlers = [
     if (order.status !== "sent") return transitionError(order);
     const date = body.expected_date ?? order.expectedDate;
     if (!date) return conflict("expected_date_required", "Укажите ожидаемую дату поставки.");
+    // ЗАКАЗ-2: письмо не ушло — подтверждение только с «передан вручную»
+    const manual = order.mail?.state === "failed";
+    if (manual && body.delivery !== "manual") {
+      return conflict("delivery_required", "Письмо не ушло: укажите, как партнёр получил заказ.");
+    }
     order.status = "confirmed";
     order.expectedDate = date;
     order.confirmedAt = new Date().toISOString();
-    log(order, held.user, "confirmed", date);
+    order.handedManually = manual;
+    const note = body.delivery_note?.trim();
+    order.handedNote = manual && note ? note : null;
+    log(
+      order,
+      held.user,
+      "confirmed",
+      manual ? `${date} · передан вручную${note ? `: ${note}` : ""}` : date,
+    );
     write(state);
     return HttpResponse.json<SupplierOrderDetail>(presentOrder(state, order, held.user));
   }),
@@ -1397,7 +1412,8 @@ export const erpStockHandlers = [
   http.post("*/api/v1/erp/stock/orders/:number/cancel", async ({ params, request }) => {
     const held = guard("erp.stock", "full");
     if ("error" in held) return held.error;
-    const body = (await request.json().catch(() => ({}))) as SupplierOrderCancelIn;
+    const body = (await request.json().catch(() => ({}))) as Partial<SupplierOrderCancelIn>;
+    if (!body.reason?.trim()) return conflict("cancel_reason_required", "Укажите причину отмены.");
     const state = read();
     const order = findOrder(state, String(params["number"]));
     if (!order) return orderMissing();

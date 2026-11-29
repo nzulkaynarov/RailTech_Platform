@@ -148,6 +148,10 @@ describe("Склад · окно отправки заказа: как назв�
     ).not.toHaveAttribute("aria-invalid");
     // назвал — письмо ушло
     fireEvent.change(second, { target: { value: "Кабель ВВГ 3х2,5" } });
+    // ЗАКАЗ-2: все названия вписаны — красная плашка устарела и гаснет
+    expect(
+      within(dialog).queryByText("Укажите, как назвать строки партнёру."),
+    ).not.toBeInTheDocument();
     fireEvent.click(await within(dialog).findByRole("button", { name: "Отправить письмо" }));
     expect(
       await screen.findByText(/^Заказ оформлен\. Письмо партнёру — в очереди почты/),
@@ -538,6 +542,66 @@ describe("Склад · заказы партнёрам", () => {
     expect(screen.queryByText(/Письмо партнёру не ушло/)).not.toBeInTheDocument();
     expect(screen.getByText("Оформлен")).toBeVisible();
     expect(screen.queryByText("Отправлен", { exact: true })).not.toBeInTheDocument();
+  });
+
+  it("ЗАКАЗ-2: письмо не ушло — подтверждение требует «Передан вручную», в карточке «Передан вручную» вместо сбоя", async () => {
+    patchOrderMock(ORDER, {
+      status: "sent",
+      sentAt: "2026-11-20T09:00:00+05:00",
+      sentTo: "sales@steel.example",
+      mail: { state: "failed", reason: "unavailable" },
+    });
+    signIn("supply@demo.example");
+    renderAt(ORDER_PATH);
+    await screen.findByRole("heading", { level: 1, name: `Заказ партнёру ${ORDER}` });
+    fireEvent.click(screen.getByRole("button", { name: "Партнёр подтвердил" }));
+    const confirm = await screen.findByRole("dialog");
+    const submit = within(confirm).getByRole("button", { name: "Подтвердить" });
+    expect(within(confirm).getByText("Как партнёр получил заказ")).toBeInTheDocument();
+    // «по почте» не предлагается; без выбора «Подтвердить» неактивна и говорит почему
+    expect(within(confirm).queryByText(/по почте/i)).not.toBeInTheDocument();
+    expect(submit).toBeDisabled();
+    expect(submit).toHaveAccessibleDescription("Укажите, как партнёр получил заказ.");
+    fireEvent.click(within(confirm).getByRole("checkbox", { name: "Передан вручную" }));
+    await waitFor(() => {
+      expect(submit).toBeEnabled();
+    });
+    fireEvent.change(within(confirm).getByRole("textbox", { name: "Заметка" }), {
+      target: { value: "по телефону" },
+    });
+    fireEvent.click(submit);
+    expect(await screen.findByText("Заказ подтверждён")).toBeVisible();
+    expect(screen.getByText("Передан вручную · по телефону")).toBeVisible();
+    expect(screen.queryByText(/не отправлено/)).not.toBeInTheDocument();
+  });
+
+  it("ЗАКАЗ-2: письмо ушло — подтверждение без выбора «как получил»", async () => {
+    patchOrderMock(ORDER, { status: "sent", sentAt: "2026-11-20T09:00:00+05:00" });
+    signIn("supply@demo.example");
+    renderAt(ORDER_PATH);
+    await screen.findByRole("heading", { level: 1, name: `Заказ партнёру ${ORDER}` });
+    fireEvent.click(screen.getByRole("button", { name: "Партнёр подтвердил" }));
+    const confirm = await screen.findByRole("dialog");
+    expect(within(confirm).queryByText("Как партнёр получил заказ")).not.toBeInTheDocument();
+    expect(within(confirm).getByRole("button", { name: "Подтвердить" })).toBeEnabled();
+  });
+
+  it("ЗАКАЗ-2: отмена требует причину, причина видна в плашке и журнале", async () => {
+    patchOrderMock(ORDER, { status: "sent", sentAt: "2026-11-20T09:00:00+05:00" });
+    signIn("supply@demo.example");
+    renderAt(ORDER_PATH);
+    await screen.findByRole("heading", { level: 1, name: `Заказ партнёру ${ORDER}` });
+    fireEvent.click(screen.getByRole("button", { name: "Отменить заказ" }));
+    const dialog = await screen.findByRole("dialog");
+    const submit = within(dialog).getByRole("button", { name: "Отменить заказ" });
+    expect(submit).toBeDisabled();
+    expect(submit).toHaveAccessibleDescription("Укажите причину отмены.");
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "Причина" }), {
+      target: { value: "Цена выросла" },
+    });
+    fireEvent.click(submit);
+    expect(await screen.findByText("Заказ отменён. Причина: Цена выросла")).toBeVisible();
+    expect(screen.queryByText(/Причина: —/)).not.toBeInTheDocument();
   });
 
   it("письмо ушло: «Отправить ещё раз» не предлагается", async () => {

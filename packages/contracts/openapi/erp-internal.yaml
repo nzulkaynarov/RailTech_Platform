@@ -29218,6 +29218,11 @@ components:
       required:
       - code
       - name
+    DeliveryEnum:
+      enum:
+      - manual
+      type: string
+      description: '* `manual` - manual'
     DeliveryLineCard:
       type: object
       properties:
@@ -35478,6 +35483,7 @@ components:
         reason:
           type: string
           default: ''
+          description: 'Причина отмены обязательна: пустая или из пробелов — 409 `CANCEL_REASON_REQUIRED`'
           maxLength: 500
     OrderConfirmInRequest:
       type: object
@@ -35486,6 +35492,17 @@ components:
           type: string
           format: date
           nullable: true
+        delivery:
+          allOf:
+          - $ref: '#/components/schemas/DeliveryEnum'
+          description: |-
+            ЗАКАЗ-2: как партнёр получил заказ, если письмо не ушло; обязательно в этом случае (409 `DELIVERY_REQUIRED`)
+
+            * `manual` - manual
+        delivery_note:
+          type: string
+          default: ''
+          maxLength: 300
     OrderCreateInRequest:
       type: object
       properties:
@@ -35611,6 +35628,13 @@ components:
           allOf:
           - $ref: '#/components/schemas/OrderMail'
           nullable: true
+        handed_manually:
+          type: boolean
+          description: 'ЗАКАЗ-2: письмо не ушло, партнёр получил заказ иначе — подтверждено как «передан вручную»'
+        handed_note:
+          type: string
+          nullable: true
+          description: 'ЗАКАЗ-2: заметка к «передан вручную» («по телефону»)'
         confirmed_at:
           type: string
           format: date-time
@@ -35651,6 +35675,8 @@ components:
       - currency
       - days_overdue
       - expected_date
+      - handed_manually
+      - handed_note
       - id
       - lines
       - lines_count

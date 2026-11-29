@@ -68,6 +68,9 @@ class SupplierOrder(models.Model):
     confirmed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
+    # ЗАКАЗ-2: письмо не ушло, а партнёр получил заказ иначе (по телефону) — «Передан вручную» вместо предупреждения о почте.
+    handed_manually = models.BooleanField(default=False)
+    handed_note = models.CharField(max_length=300, blank=True, default="")
     received_at = models.DateTimeField(null=True, blank=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)
     cancelled_by = models.ForeignKey(

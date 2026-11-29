@@ -7,6 +7,7 @@ import { ApiError } from "../api/errors";
 import { useFormat } from "../lib/useFormat";
 import type { ClientLinkKind, ClientLinkRow, ClientLinkState } from "./clientLinkState";
 import { useConfirmAction } from "./useConfirmAction";
+import "../../modules/eds/decision/decision.css";
 
 interface Props {
   kind: ClientLinkKind;

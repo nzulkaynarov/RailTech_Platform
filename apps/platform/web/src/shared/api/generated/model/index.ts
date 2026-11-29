@@ -1382,6 +1382,7 @@ export * from "./supplierOfferUpdate";
 export * from "./supplierOrderActions";
 export * from "./supplierOrderCancelIn";
 export * from "./supplierOrderConfirmIn";
+export * from "./supplierOrderConfirmInDelivery";
 export * from "./supplierOrderCreate";
 export * from "./supplierOrderDetail";
 export * from "./supplierOrderDetailMailState";

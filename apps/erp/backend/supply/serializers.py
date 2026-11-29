@@ -177,6 +177,12 @@ class OrderDetailSerializer(OrderRowSerializer):
     sent_at = serializers.DateTimeField(allow_null=True)
     sent_to = serializers.CharField(allow_null=True)
     mail = OrderMailSerializer(allow_null=True)
+    handed_manually = serializers.BooleanField(
+        help_text="ЗАКАЗ-2: письмо не ушло, партнёр получил заказ иначе — подтверждено как «передан вручную»"
+    )
+    handed_note = serializers.CharField(
+        allow_null=True, help_text="ЗАКАЗ-2: заметка к «передан вручную» («по телефону»)"
+    )
     confirmed_at = serializers.DateTimeField(allow_null=True)
     received_at = serializers.DateTimeField(allow_null=True)
     cancelled_at = serializers.DateTimeField(allow_null=True)
@@ -392,10 +398,22 @@ class OrderPriceRequestInSerializer(serializers.Serializer):
 
 class OrderConfirmInSerializer(serializers.Serializer):
     expected_date = serializers.DateField(required=False, allow_null=True)
+    delivery = serializers.ChoiceField(
+        choices=["manual"],
+        required=False,
+        help_text="ЗАКАЗ-2: как партнёр получил заказ, если письмо не ушло; обязательно в этом случае (409 `DELIVERY_REQUIRED`)",
+    )
+    delivery_note = serializers.CharField(required=False, allow_blank=True, max_length=300, default="")
 
 
 class OrderCancelInSerializer(serializers.Serializer):
-    reason = serializers.CharField(required=False, allow_blank=True, max_length=500, default="")
+    reason = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        max_length=500,
+        default="",
+        help_text="Причина отмены обязательна: пустая или из пробелов — 409 `CANCEL_REASON_REQUIRED`",
+    )
 
 
 class ReceiptLineInSerializer(serializers.Serializer):

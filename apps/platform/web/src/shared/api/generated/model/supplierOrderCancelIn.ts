@@ -4,6 +4,10 @@
  */
 
 export interface SupplierOrderCancelIn {
-  /** @maxLength 500 */
-  reason?: string;
+  /**
+   * Причина отмены обязательна: пустая и из пробелов отклоняются (ERP: 409 CANCEL_REASON_REQUIRED)
+   * @minLength 1
+   * @maxLength 500
+   */
+  reason: string;
 }
