@@ -75,8 +75,6 @@ test.describe("КЛИЕНТ-ЗА-1: КП передано клиенту вне 
       await dialog.getByRole("button", { name: "Записать" }).click();
       await expect(dialog).toHaveCount(0);
       await expect(card.getByText("КП передано клиенту.")).toHaveCount(0);
-      await expect(page.getByText("Отправлено", { exact: true })).toBeVisible();
-      await expect(page.getByText("Одобрено", { exact: true })).toHaveCount(0);
       await expect(card.getByText(/^Передано клиенту: на бумаге, Каримов А\., /)).toBeVisible();
       await expect(card.getByRole("link", { name: "Файл: scan.pdf" })).toBeVisible();
       await expect(card.getByRole("button", { name: "Передано клиенту" })).toHaveCount(0);

@@ -136,8 +136,7 @@
         "ready": "The quote is approved and not yet sent to the client.",
         "sent": "The quote is sent to the client.",
         "sentNowhere": "The quote is issued but has not reached the client by any channel.",
-        "closed": "The client answered the quote, there is nothing more to send.",
-        "handedOver": "The quote was handed to the client."
+        "closed": "The client answered the quote, there is nothing more to send."
       },
       "status": {
         "sent": "sent",

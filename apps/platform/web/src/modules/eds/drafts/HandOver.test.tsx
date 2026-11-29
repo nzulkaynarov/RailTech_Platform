@@ -54,9 +54,6 @@ describe("Передано клиенту", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
-    // шапка: КП ушло клиенту — «Отправлено», а не «Одобрено»
-    expect(screen.getByText("Отправлено")).toBeVisible();
-    expect(screen.queryByText("Одобрено")).toBeNull();
     // дальше — «Клиент принял / отклонил»
     const decision = (await screen.findByRole("heading", { name: "Решение клиента" })).closest(
       ".ant-card",

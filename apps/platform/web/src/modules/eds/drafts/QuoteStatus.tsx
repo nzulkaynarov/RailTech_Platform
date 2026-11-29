@@ -11,10 +11,7 @@ import { DocumentStatusTag } from "../documents/status";
 export function QuoteStatusTag({
   quote,
 }: {
-  quote: Pick<QuoteApprovalCard, "status"> & {
-    superseded_by?: number | null;
-    delivery?: QuoteApprovalCard["delivery"];
-  };
+  quote: Pick<QuoteApprovalCard, "status"> & { superseded_by?: number | null };
 }) {
   const { t } = useTranslation("quotes");
   if (quote.superseded_by) return <SupersededTag version={quote.superseded_by} />;
@@ -25,20 +22,7 @@ export function QuoteStatusTag({
       </StatusTag>
     );
   }
-  // Одобренное КП, дошедшее до клиента (канал или «Передано клиенту»), — «Отправлено», как везде в реестре.
-  const sent = quote.status === "approved" && reachedClient(quote.delivery);
-  return <DocumentStatusTag kind="quote" status={sent ? "sent" : quote.status} />;
-}
-
-function reachedClient(delivery: QuoteApprovalCard["delivery"] | undefined): boolean {
-  if (!delivery) return false;
-  if (delivery.handed_over) return true;
-  return (
-    delivery.state === "sent" &&
-    delivery.lines.some(
-      (l) => l.status === "sent" || l.status === "pending" || l.status === "published",
-    )
-  );
+  return <DocumentStatusTag kind="quote" status={quote.status} />;
 }
 
 /** «Заменена версией N»: версия КП в истории, решать по ней нечего (D26G-2). */

@@ -85,11 +85,7 @@ export function DeliveryReport({ quote }: { quote: QuoteApprovalCard }) {
       line.status === "failed" || line.status === "skipped" || line.status === "not_selected",
   );
   const handedOver = delivery.handed_over;
-  const stateKey = handedOver
-    ? "handedOver"
-    : delivery.state === "sent" && sentNowhere
-      ? "sentNowhere"
-      : delivery.state;
+  const stateKey = delivery.state === "sent" && sentNowhere ? "sentNowhere" : delivery.state;
   // Клиент недостижим ни одним способом: «Передано клиенту» — первый способ, а не запасной.
   const ch = quote.channels;
   const unreachable = ch !== null && !ch.telegram && !ch.cabinet && !ch.email;

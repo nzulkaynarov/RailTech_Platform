@@ -136,8 +136,7 @@
         "ready": "TT tasdiqlandi, mijozga hali yuborilmagan.",
         "sent": "TT mijozga yuborildi.",
         "sentNowhere": "TT çiqarildi, lekin mijozga heç bir kanal orqali yetib bormadi.",
-        "closed": "Mijoz TTga javob berdi, boşqa yuboriladigan narsa yöq.",
-        "handedOver": "TT mijozga topşirildi."
+        "closed": "Mijoz TTga javob berdi, boşqa yuboriladigan narsa yöq."
       },
       "status": {
         "sent": "yuborildi",
