@@ -1,4 +1,4 @@
-import { App, Button, Checkbox, Input, Select } from "antd";
+import { Button, Checkbox, Input, Select } from "antd";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -13,6 +13,7 @@ import {
 } from "../../../shared/api/generated/platform-bff";
 import { companyToday } from "../../../shared/lib/dates";
 import { useFormat } from "../../../shared/lib/useFormat";
+import { useNotify } from "../../../shared/notify/NotifyProvider";
 import { DateField } from "../../../shared/ui/DateField";
 import { DisabledReason } from "../../../shared/ui/DisabledReason";
 import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
@@ -73,7 +74,7 @@ export function AnswerOnBehalfForm({
 }) {
   const { t, i18n } = useTranslation("stock");
   const { qty } = useFormat();
-  const { message } = App.useApp();
+  const notify = useNotify();
   const refresh = useRefreshStock();
   const errorText = useErrorText();
   const titleId = useId();
@@ -91,7 +92,7 @@ export function AnswerOnBehalfForm({
     mutation: {
       onSuccess: () => {
         refresh();
-        void message.success(t("partnerAnswer.saved"));
+        notify.success(t("partnerAnswer.saved"));
         onClose();
       },
       onError: (e) => {

@@ -686,6 +686,7 @@ def _price_draft(req: PriceRequest, lines, prices: list[dict], currency) -> int:
     return priced
 
 
+@transaction.atomic
 def record_price_answer(
     req: PriceRequest,
     company,

@@ -104,7 +104,6 @@
     "modules/erp/calc/ParseModal.tsx",
     "modules/erp/calc/PreviousModal.tsx",
     "modules/erp/calc/PriceRequestForm.tsx",
-    "modules/erp/calc/PriceRequests.tsx",
     "modules/erp/calc/Rejection.tsx",
     "modules/erp/calc/Terms.tsx",
     "modules/erp/catalog/ItemDocs.tsx",

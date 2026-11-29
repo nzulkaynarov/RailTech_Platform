@@ -1,4 +1,4 @@
-import { App, Button } from "antd";
+import { Button } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
@@ -7,6 +7,7 @@ import {
   getGetCatalogSupplierQueryKey,
   useConfirmSupplierOffers,
 } from "../../../shared/api/generated/platform-bff";
+import { useNotify } from "../../../shared/notify/NotifyProvider";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { ErrorNote } from "../../../shared/ui/FormParts";
 import { useErrorText } from "../stock/api";
@@ -30,7 +31,7 @@ export function ConfirmOffersDialog({
   onDone: () => void;
 }) {
   const { t } = useTranslation("catalog");
-  const { message } = App.useApp();
+  const notify = useNotify();
   const queryClient = useQueryClient();
   const errorText = useErrorText();
   const [source, setSource] = useState(emptySource());
@@ -40,7 +41,7 @@ export function ConfirmOffersDialog({
     mutation: {
       onSuccess: (result) => {
         void queryClient.invalidateQueries({ queryKey: getGetCatalogSupplierQueryKey(supplierId) });
-        void message.success(
+        notify.success(
           result.expired > 0
             ? t("offers.confirmedExpired", { n: result.confirmed, expired: result.expired })
             : t("offers.confirmed", { n: result.confirmed }),
