@@ -1729,8 +1729,10 @@ async def test_confirm_of_an_unsent_order_names_how_the_partner_got_it(
     assert bad.status_code == 422
 
 
-async def test_cancel_requires_a_reason_and_shows_the_erp_refusal(web: Web, erp: respx.MockRouter) -> None:
-    """ЗАКАЗ-2: пустая причина и причина из пробелов не доходят до ERP; отказ ERP показывается человеку."""
+async def test_cancel_requires_a_reason_and_shows_the_erp_refusal(
+    web: Web, erp: respx.MockRouter
+) -> None:
+    """ЗАКАЗ-2: пустая причина и из пробелов не доходит до ERP; отказ ERP виден человеку."""
     await web.login(["SUPPLY"])
     route = erp.post(f"{STOCK}/orders/31/cancel/")
     for body in ({}, {"reason": ""}, {"reason": "   \n "}):
@@ -1739,7 +1741,9 @@ async def test_cancel_requires_a_reason_and_shows_the_erp_refusal(web: Web, erp:
     assert route.call_count == 0
 
     route.mock(return_value=httpx.Response(409, json={"detail": "CANCEL_REASON_REQUIRED"}))
-    erp_refusal = await call(web, "POST", f"/erp/stock/orders/{ORDER_ENCODED}/cancel", {"reason": "x"})
+    erp_refusal = await call(
+        web, "POST", f"/erp/stock/orders/{ORDER_ENCODED}/cancel", {"reason": "x"}
+    )
     assert erp_refusal.status_code == 409
     assert erp_refusal.json()["details"]["reason"] == "cancel_reason_required"
     assert erp_refusal.json()["message"] == "Укажите причину отмены."
