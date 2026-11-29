@@ -140,3 +140,29 @@ test("цена от маржи: правило под таблицей, «Вру
   await page.getByTestId("price-manual").getByRole("button").click();
   await expect(page.getByTestId("price-manual")).toHaveCount(0);
 });
+
+// ЦЕНА-П на MSW: неподходящая цена остаётся в списке «Другая цена» с причиной; когда цены есть, но ни одна не подходит,
+// подпись не говорит «цены нет».
+test("цены есть, но не подходят строке: причина в списке, подпись честная", async ({ page }) => {
+  await loginAndWait(page, "supply@demo.example");
+  for (const width of [1512, 390] as const) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await spaGoto(page, `/erp/calc/${encodeURIComponent("ЗВ-2026-121")}`);
+    // Как в соседнем тесте: страница прокручена к «Расчёт готов» (подпись «вернуть N %» вне кадра — отдельная находка)
+    await page.getByRole("status").filter({ hasText: "ниже порога" }).scrollIntoViewIfNeeded();
+    const none = page
+      .getByTestId("partner-source")
+      .filter({ hasText: "ни одна не подходит строке" })
+      .first();
+    await expect(none).toBeVisible();
+    await expect(none).not.toContainText("Цены партнёра нет");
+    await expectNoViolations(page, `цены не подходят строке, ${String(width)} px`);
+    await none.scrollIntoViewIfNeeded();
+    await none.getByRole("button", { name: /Другая цена/ }).click();
+    await expect(page.getByTestId("partner-fit-reason").first()).toBeVisible();
+    await expect(
+      page.getByRole("option").filter({ hasText: "цена ещё не действует" }),
+    ).toBeVisible();
+    await settledScreenshot(page, `partner-misfit-${String(width)}`);
+  }
+});

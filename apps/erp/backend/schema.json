@@ -29627,7 +29627,7 @@
                         }
                     },
                     "409": {
-                        "description": "QUOTE_NOT_SENT / DEAL_STAGE_CONFLICT",
+                        "description": "QUOTE_NOT_SENT / QUOTE_EXPIRED / DEAL_STAGE_CONFLICT",
                         "content": {
                             "application/json": {
                                 "schema": {

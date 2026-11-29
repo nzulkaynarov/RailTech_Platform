@@ -148,45 +148,33 @@ def _own_offers(product_ids: Iterable[int]) -> dict[int, Any]:
 
 
 def _supplier_offers(product_ids: Iterable[int]) -> dict[int, Any]:
-    """Лучшее предложение внешнего поставщика (не своей компании): действующее, самое дешёвое."""
-    from catalog.models import SupplierOffer
-
-    ids = [pid for pid in set(product_ids) if pid]
-    if not ids:
-        return {}
-    today = timezone.localdate()
-    offers = list(
-        SupplierOffer.objects.filter(product_id__in=ids, is_active=True)
-        .exclude(supplier_id=_own_company_id())
-        .filter(Q(valid_until__isnull=True) | Q(valid_until__gte=today))
-        .select_related("supplier", "currency")
-        .order_by("product_id", "base_price")
-    )
-    # РАСЧ-1: «самое дешёвое» сравнивается в сумах по курсу, а не по числу в разных валютах (7 000 USD дороже 50 млн сум);
-    # цена без курса в сравнение не попадает, если есть цена с курсом.
-    codes = {calc_partner_price._code(o) for o in offers}
-    rates = calc_partner_price._rates(codes, today)
-
-    def base(offer) -> Decimal:
-        rate = rates.get(calc_partner_price._code(offer))
-        return offer.base_price * rate if rate is not None else Decimal("Infinity")
-
-    found: dict[int, Any] = {}
-    for offer in sorted(offers, key=lambda o: (o.product_id, base(o), o.pk)):
-        found.setdefault(offer.product_id, offer)
-    return found
+    """Лучшее предложение внешнего поставщика по карточке без привязки к строке (поиск позиций каталога): действующее
+    и уже начавшее действовать, самое дешёвое в сумах — то же правило `calc_partner_price` без условий строки."""
+    found = calc_partner_price.candidates(product_ids, own_company_id=_own_company_id(), target=None)
+    return {
+        pid: option.offer
+        for pid, (options, _expired) in found.items()
+        if (option := calc_partner_price.best(options)) is not None
+    }
 
 
-def line_supplier_offer(item: QuoteItem, suppliers: Optional[dict[int, Any]] = None):
-    """Предложение поставщика строки-товара: выбранное в расчёте (`item.offer`, внешний поставщик), иначе лучшее
-    действующее — то же, что колонка «Поставщик · срок». Услуга или строка без карточки — None. `suppliers` — уже
-    подгруженные `_supplier_offers` (экран расчёта), иначе запрос по одной строке."""
+def line_supplier_offer(item: QuoteItem, partners: Optional[dict[tuple[int, Optional[str]], tuple[list, Any]]] = None):
+    """Предложение поставщика строки-товара: выбранное в расчёте (`item.offer`, внешний поставщик), иначе лучшая цена,
+    подходящая строке (`calc_partner_price.best` — то же правило `fit_reason`, что и автовыбор закупки: срок начала,
+    минимальная партия, остаток, базис). Подходящей нет — None: поставщика у строки нет, срок «уточняется», черновик заказа
+    уйдёт «без поставщика». Услуга или строка без карточки — None. `partners` — уже подгруженные цены партнёров
+    (`_Context.partners`, экран расчёта), иначе запрос по одной строке."""
     if item.offer_id and item.offer.supplier_id != _own_company_id():
         return item.offer
     if not item.product_id or zone_of(item) != Zone.GOODS:
         return None
-    found = suppliers if suppliers is not None else _supplier_offers([item.product_id])
-    return found.get(item.product_id)
+    key = (item.product_id, _target_currency(item))
+    if partners is None or key not in partners:
+        found = calc_partner_price.candidates([item.product_id], own_company_id=_own_company_id(), target=key[1])
+        partners = {(pid, key[1]): value for pid, value in found.items()}
+    options, _expired = partners.get(key, ([], None))
+    option = calc_partner_price.best(options, _line_need(item))
+    return option.offer if option is not None else None
 
 
 def supplier_lead_days(offer, quantity: int) -> Optional[int]:
@@ -251,7 +239,6 @@ def _markup(cost: Decimal, price: Decimal) -> Optional[str]:
 @dataclass
 class _Context:
     own: dict[int, Any] = field(default_factory=dict)
-    suppliers: dict[int, Any] = field(default_factory=dict)
     #: Склад (D2-2): остаток, резервы проектов и ячейки по товарам; резерв по строкам расчёта.
     stock: dict[int, Any] = field(default_factory=dict)
     reserved: dict[int, int] = field(default_factory=dict)
@@ -265,7 +252,7 @@ class _Context:
     policy: Optional[Any] = None
 
 
-def _context(items: list[QuoteItem], *, with_partners: bool = False) -> _Context:
+def _context(items: list[QuoteItem], *, with_partners: bool = True) -> _Context:
     from inventory.services import stock
 
     ids = [it.product_id for it in items if it.product_id]
@@ -280,7 +267,6 @@ def _context(items: list[QuoteItem], *, with_partners: bool = False) -> _Context
     return _Context(
         partners=partners,
         own=_own_offers(ids),
-        suppliers=_supplier_offers(ids),
         stock=stock.availability(ids),
         reserved=stock.reserved_by_item(it.pk for it in items),
         photos=main_photos(ids),
@@ -338,7 +324,7 @@ def delivery_lead(item: QuoteItem, ctx: _Context) -> Optional[int]:
     available = max(info["available"], 0) if info is not None else 0
     if available >= item.quantity:
         return current
-    supplier = supplier_lead_days(line_supplier_offer(item, ctx.suppliers), item.quantity - available)
+    supplier = supplier_lead_days(line_supplier_offer(item, ctx.partners), item.quantity - available)
     if supplier:
         return max(current, supplier)
     own = ctx.own.get(item.product_id)
@@ -480,7 +466,7 @@ def line_payload(item: QuoteItem, ctx: _Context, *, show_cost: bool, rights: dic
     zone_cost = show_cost or rights.get(zone, False)
     offer_visible = show_cost or rights.get(Zone.GOODS, False)
     supplier = None
-    offer = line_supplier_offer(item, ctx.suppliers)
+    offer = line_supplier_offer(item, ctx.partners)
     if offer is not None:
         supplier = {
             "name": offer.supplier.name,
@@ -907,7 +893,7 @@ def _sheet(deal: Deal, task: CalcTask, user) -> dict:
 
     quote = calc_quote(deal)
     items = _billable(quote)
-    ctx = _context(items, with_partners=True)
+    ctx = _context(items)
     ctx.threshold = _threshold(task, quote)
     if quote is not None:
         from .quotes.pricing import resolve_price_policy

@@ -430,6 +430,15 @@
     "none": "No partner price.",
     "request": "Request a price",
     "until": "until {{date}}",
-    "minQty": "Quota from {{qty}}"
+    "minQty": "Quota from {{qty}}",
+    "fit": {
+      "FUTURE_START": "price is not in effect yet",
+      "EXPIRES_BEFORE_QUOTE": "price ends before the quote expires",
+      "BELOW_MOQ": "quantity is below the minimum order",
+      "NOT_ENOUGH_STOCK": "supplier does not have this quantity",
+      "BASIS_MISMATCH": "delivery basis differs from the quote"
+    },
+    "noneFit": "Partner prices exist, but none fits this line.",
+    "misfit": "The chosen price does not fit: {{reason}}"
   }
 }

@@ -137,3 +137,21 @@ def test_person_can_still_pick_a_non_fitting_offer(prices):  # noqa: F811
         _url(prices, f"lines/{line['id']}/"), {"offer_id": other["offer_id"]}, format="json"
     )
     assert response.status_code == 200, response.json()
+
+
+def test_line_supplier_follows_the_same_fit_rule(prices):  # noqa: F811
+    """Колонка «Поставщик · срок», срок строки и черновик заказа берут поставщика тем же правилом `fit_reason`:
+    неподходящая цена (партия больше количества) поставщиком строки не становится."""
+    from crm.models import QuoteItem
+    from crm.services.calculation import line_supplier_offer
+
+    SupplierOffer.objects.filter(supplier=prices["a"]).delete()
+    SupplierOffer.objects.filter(supplier=prices["b"]).update(min_order_qty=100)
+    line = _add(prices, product_id=prices["product"].pk, quantity=2)
+    assert line["partner_price"]["source"] is None and line["partner_price"]["can_request"] is True
+    assert line["supplier"] is None, "единственная цена не подходит: поставщика у строки нет"
+    assert line_supplier_offer(QuoteItem.objects.get(pk=line["id"])) is None
+
+    SupplierOffer.objects.filter(supplier=prices["b"]).update(min_order_qty=1)
+    again = _add(prices, product_id=prices["product"].pk, quantity=2)
+    assert again["supplier"]["name"] == "ООО Партнёр 2"
