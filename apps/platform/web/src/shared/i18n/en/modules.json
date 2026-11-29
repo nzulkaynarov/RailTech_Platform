@@ -650,7 +650,11 @@
       "form": {
         "rolesLegend": "Platform roles",
         "positionLabel": "Position",
-        "save": "Save roles",
+        "save": "Save",
+        "edit": "Change roles",
+        "editPosition": "Change position",
+        "editShort": "Change",
+        "cancel": "Cancel",
         "saved": "Saved",
         "needRole": "Pick at least one role. To close access completely, disable the employee.",
         "lastAdmin": "You are the only administrator: the Administrator role cannot be removed. Appoint another administrator first.",

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { resetEmployees } from "../../mocks/fixtures/employees";
@@ -57,7 +57,7 @@ describe("Кто что может", () => {
     expect(within(table).queryByRole("button", { name: "Решать" })).toBeNull();
   });
 
-  it("страница открывается списком; «Кто что может» — вторая вкладка, имя в таблице открывает карточку", async () => {
+  it("страница открывается списком; «Кто что может» — вторая вкладка, имя в таблице открывает страницу человека", async () => {
     signInAs("admin@demo.example");
     renderApp("/admin/org");
     expect(
@@ -67,14 +67,8 @@ describe("Кто что может", () => {
 
     fireEvent.click(screen.getByRole("radio", { name: "Кто что может" }));
     fireEvent.click(await screen.findByRole("link", { name: "Открыть: Демо Менеджеров" }));
-    const panel = await waitFor(() => {
-      const el = document.getElementById("pf-context-panel");
-      if (!el) throw new Error("окно ещё не появилось");
-      return el;
-    });
-    expect(
-      await within(panel).findByRole("heading", { level: 3, name: "Что может этот человек" }),
-    ).toBeVisible();
+    expect(await screen.findByTestId("cap-page")).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 1, name: "Демо Менеджеров" })).toBeVisible();
   });
 
   it("директор видит таблицу без кнопки «Пригласить»", async () => {
@@ -86,20 +80,12 @@ describe("Кто что может", () => {
 });
 
 describe("Что может этот человек", () => {
-  it("боковое окно — короткий итог по областям и «Открыть»; страница человека — таблица, подпись, области, замещение", async () => {
+  it("старый адрес ведёт на страницу; страница человека — таблица, подпись, области, замещение", async () => {
     signInAs("admin@demo.example");
+    // старый адрес с ?employee= ведёт на страницу человека
     renderApp("/admin/org?employee=u-demo-manager&panel=open&view=list");
-
-    const card = await screen.findByTestId("cap-card");
-    const summary = within(card).getByTestId("cap-summary");
-    // не больше четырёх строк, каждая не длиннее 90 знаков вместе с подписью
-    const lines = [...summary.querySelectorAll("[data-line]")];
-    expect(lines.length).toBeGreaterThan(0);
-    expect(lines.length).toBeLessThanOrEqual(4);
-    for (const line of lines) expect(line.textContent.length).toBeLessThanOrEqual(90);
-    expect(within(card).queryByTestId("cap-rows")).toBeNull();
-    // подсказок «изменить через роли» в окне нет: форма ролей ниже и так подписана
-    expect(within(card).queryByText(/Изменить через роли|до следующего шага/)).toBeNull();
+    expect(await screen.findByTestId("cap-page")).toBeVisible();
+    expect(screen.queryByTestId("cap-card")).toBeNull();
     cleanup();
     endSession();
 
@@ -118,7 +104,7 @@ describe("Что может этот человек", () => {
     expect(within(contract).getByText(/Из роли: Менеджер/)).toBeVisible();
     expect(within(page).getByTestId("cap-signing")).toBeVisible();
     expect(within(page).getByTestId("cap-zones")).toBeVisible();
-    expect(within(page).getByTestId("cap-deputy")).toBeVisible();
+    expect(within(page).getByTestId("employee-deputy")).toBeVisible();
   });
 });
 

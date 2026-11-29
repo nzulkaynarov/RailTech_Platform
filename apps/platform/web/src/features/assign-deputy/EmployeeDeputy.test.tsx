@@ -33,12 +33,9 @@ function signIn(email: string) {
   startSession(user);
 }
 
+/** Страница человека (СОТР-3): одна карточка вместо бокового окна. */
 async function panelEl(): Promise<HTMLElement> {
-  return waitFor(() => {
-    const element = document.getElementById("pf-context-panel");
-    if (!element) throw new Error("боковое окно ещё не появилось");
-    return element;
-  });
+  return screen.findByTestId("cap-page");
 }
 
 async function option(label: string): Promise<Element> {
@@ -86,7 +83,7 @@ describe("Карточка сотрудника · Telegram", () => {
 
   it("в карточке — слова: у «не доходит» сказано, что сделать", async () => {
     signIn("admin@demo.example");
-    renderAt("/admin/org?employee=u-demo-accountant&panel=open");
+    renderAt("/admin/org/u-demo-accountant");
 
     const panel = await panelEl();
     expect(await within(panel).findByText(/сообщения не доходят/)).toBeVisible();
@@ -96,7 +93,7 @@ describe("Карточка сотрудника · Telegram", () => {
 describe("Карточка сотрудника · Замещение", () => {
   it("администратор назначает и снимает замещение за сотрудника; в журнале обе записи", async () => {
     signIn("admin@demo.example");
-    renderAt("/admin/org?employee=u-demo-supply&panel=open");
+    renderAt("/admin/org/u-demo-supply");
 
     const deputy = await within(await panelEl()).findByTestId("employee-deputy");
     expect(within(deputy).getByText("Замещение не назначено.")).toBeVisible();
@@ -127,7 +124,7 @@ describe("Карточка сотрудника · Замещение", () => {
 
   it("неполная форма не уходит: сказано, что выбрать", async () => {
     signIn("admin@demo.example");
-    renderAt("/admin/org?employee=u-demo-supply&panel=open");
+    renderAt("/admin/org/u-demo-supply");
 
     const deputy = await within(await panelEl()).findByTestId("employee-deputy");
     fireEvent.mouseDown(within(deputy).getByRole("combobox", { name: "Кто замещает" }));
@@ -155,7 +152,7 @@ describe("Карточка сотрудника · Замещение", () => {
       ),
     );
     signIn("admin@demo.example");
-    renderAt("/admin/org?employee=u-demo-supply&panel=open");
+    renderAt("/admin/org/u-demo-supply");
 
     const deputy = await within(await panelEl()).findByTestId("employee-deputy");
     fireEvent.mouseDown(within(deputy).getByRole("combobox", { name: "Кто замещает" }));
@@ -177,7 +174,7 @@ describe("Карточка сотрудника · Замещение", () => {
     patchProfile("u-demo-supply", {
       deputy: { id: "u-demo-director", date_from: todayIso(), date_to: todayIso() },
     });
-    renderAt("/admin/org?employee=u-demo-supply&panel=open");
+    renderAt("/admin/org/u-demo-supply");
 
     const deputy = await within(await panelEl()).findByTestId("employee-deputy");
     expect(await within(deputy).findByTestId("employee-deputy-sentence")).toHaveTextContent(
@@ -191,11 +188,11 @@ describe("Карточка сотрудника · Замещение", () => {
       deputy: { id: "u-demo-director", date_from: todayIso(), date_to: todayIso() },
     });
     signIn("director@demo.example");
-    renderAt("/admin/org?employee=u-demo-supply&panel=open");
+    renderAt("/admin/org/u-demo-supply");
 
     const panel = await panelEl();
     expect(
-      await within(panel).findByRole("heading", { level: 3, name: "Демо Снабженцев" }),
+      await within(panel).findByRole("heading", { level: 1, name: "Демо Снабженцев" }),
     ).toBeVisible();
     expect(within(panel).queryByTestId("employee-deputy")).toBeNull();
     expect(within(panel).getByText("Демо Директоров", { exact: false })).toBeVisible();

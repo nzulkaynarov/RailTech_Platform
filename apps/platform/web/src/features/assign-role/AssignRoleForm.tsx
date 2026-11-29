@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { employeeErrorText } from "../../entities/employee/errors";
 import { isSystemAdmin } from "../../entities/role/roles";
 import type { Employee } from "../../shared/api/generated/model";
+import { RoleTags } from "../../modules/admin/org/EmployeeCells";
 import { RoleCheckboxes } from "./RoleCheckboxes";
 import { useRoles } from "./useRoles";
 import { hasActiveLeads } from "./leads";
@@ -24,7 +25,7 @@ export interface AssignRoleFormProps {
 
 /**
  * Выдача ролей в карточке сотрудника (SPEC-v3 §7.6, ADR-0012): роли — из списка ролей компании (`GET /admin/roles`),
- * несколько ролей и должность одной кнопкой «Сохранить роли», под ней — «Что произойдёт» из матриц выбранных ролей.
+ * несколько ролей и должность по кнопке «Изменить роли» (свёрнуто по умолчанию, СОТР-3) и «Сохранить», под ней — «Что произойдёт» из матриц выбранных ролей.
  * Сохранение — `PATCH /admin/users/{id}` с полным набором id; запреты («последний администратор», лиды в работе)
  * принадлежат CRM, форма заранее показывает запрет снять последнего администратора и предлагает передать лиды.
  */
@@ -37,11 +38,13 @@ export function AssignRoleForm({ employee, selfId, otherActiveAdmins }: AssignRo
   const [draftRoles, setDraftRoles] = useState<string[] | null>(null);
   const [draftPosition, setDraftPosition] = useState<string | null>(null);
   const [transferTo, setTransferTo] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
   const stepUp = useStepUp();
   const update = useEmployeeUpdate(selfId, () => {
     setDraftRoles(null);
     setDraftPosition(null);
     setTransferTo(null);
+    setOpen(false);
     void message.success(t("admin.org.form.saved"));
   });
 
@@ -81,6 +84,54 @@ export function AssignRoleForm({ employee, selfId, otherActiveAdmins }: AssignRo
       { onError: (error) => stepUp.ask(error, save) },
     );
   };
+
+  const close = () => {
+    setDraftRoles(null);
+    setDraftPosition(null);
+    setTransferTo(null);
+    update.reset();
+    setOpen(false);
+  };
+
+  if (!open) {
+    return (
+      <div className="pf-panel-stack" data-testid="roles-summary">
+        <div className="pf-role-row">
+          <span className="pf-role-label">{t("admin.org.card.roles")}</span>
+          <RoleTags roles={employee.roles} />
+          <Button
+            type="link"
+            size="small"
+            onClick={() => {
+              setOpen(true);
+            }}
+          >
+            {t("admin.org.form.edit")}
+          </Button>
+        </div>
+        <div className="pf-role-row">
+          <span className="pf-role-label">{t("admin.org.form.positionLabel")}</span>
+          {employee.position ? (
+            <span className="pf-nobreak" title={employee.position}>
+              {employee.position}
+            </span>
+          ) : (
+            <span className="pf-hint">—</span>
+          )}
+          <Button
+            type="link"
+            size="small"
+            aria-label={t("admin.org.form.editPosition")}
+            onClick={() => {
+              setOpen(true);
+            }}
+          >
+            {t("admin.org.form.editShort")}
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -123,11 +174,11 @@ export function AssignRoleForm({ employee, selfId, otherActiveAdmins }: AssignRo
         {leads ? (
           <TransferLeads employee={employee} value={transferTo} onChange={setTransferTo} />
         ) : null}
-        <div>
+        <div className="pf-role-actions">
+          <Button onClick={close}>{t("admin.org.form.cancel")}</Button>
           <Button
             type="primary"
             htmlType="submit"
-            block
             loading={update.isPending}
             disabled={!dirty || blocker !== null || (leads && !transferTo)}
           >

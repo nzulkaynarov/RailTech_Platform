@@ -68,7 +68,7 @@ function RoleEmployees({ role, readOnly }: { role: Role; readOnly: boolean }) {
               </span>
               <Link
                 className="pf-focusable"
-                to={`/admin/org?employee=${encodeURIComponent(employee.id)}&panel=open`}
+                to={`/admin/org/${encodeURIComponent(employee.id)}`}
                 aria-label={t(readOnly ? "admin.roles.viewEmployee" : "admin.roles.openEmployee", {
                   name: employee.name,
                 })}

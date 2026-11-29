@@ -8,7 +8,7 @@ import { chooseOption } from "./support/fields";
 // СОТР-1: карточка сотрудника у администратора — Telegram в трёх состояниях (в списке и в карточке) и замещение за сотрудника
 // (назначить, увидеть словами, снять). На MSW; снимки 1512/1440/390 — если задан E2E_SCREENSHOT_DIR; axe на каждой ширине.
 const WIDTHS = [1512, 1440, 390] as const;
-const PANEL = "#pf-context-panel";
+const PERSON = '[data-testid="cap-page"]';
 const HEIGHT = 900;
 
 test.describe("Карточка сотрудника: Telegram и замещение", () => {
@@ -27,10 +27,10 @@ test.describe("Карточка сотрудника: Telegram и замещен
       await expectNoViolations(page, `список, ${String(width)} px`);
 
       // Карточка сотрудника, у которого сообщения не доходят
-      await spaGoto(page, "/admin/org?employee=u-demo-accountant&panel=open");
-      const panel = page.locator(PANEL);
+      await spaGoto(page, "/admin/org/u-demo-accountant");
+      const panel = page.locator(PERSON);
       await expect(
-        panel.getByRole("heading", { level: 3, name: "Демо Бухгалтеров" }),
+        panel.getByRole("heading", { level: 1, name: "Демо Бухгалтеров" }),
       ).toBeVisible();
       await expect(panel.getByText(/сообщения не доходят/)).toBeVisible();
 

@@ -46,6 +46,10 @@ async function panel(): Promise<HTMLElement> {
   });
 }
 
+async function page(): Promise<HTMLElement> {
+  return screen.findByTestId("cap-page");
+}
+
 function fill(label: string, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 }
@@ -138,7 +142,9 @@ describe("Приглашение без почты: временный паро�
     });
     expectGone(issued, queryClient);
     expect(router.state.location.search).not.toContain(issued);
-    expect(router.state.location.search).toContain("employee=u-new-1");
+    // после «Готово» открывается страница нового сотрудника, пароля в адресе нет
+    expect(router.state.location.pathname).toBe("/admin/org/u-new-1");
+    expect(router.state.location.pathname).not.toContain(issued);
   });
 
   it("почта уже есть — ошибка у поля, пароль не показан", async () => {
@@ -168,8 +174,8 @@ describe("Приглашение без почты: временный паро�
       value: { writeText: () => Promise.reject(new Error("denied")) },
     });
     signInAs("admin@demo.example");
-    renderApp("/admin/org?employee=u-demo-invited&panel=open");
-    const side = await panel();
+    renderApp("/admin/org/u-demo-invited");
+    const side = await page();
     await openTemporary(side);
     fireEvent.click(await within(side).findByRole("button", { name: "Выдать пароль" }));
     await within(side).findByLabelText("Временный пароль");
@@ -180,11 +186,11 @@ describe("Приглашение без почты: временный паро�
   });
 });
 
-describe("Карточка сотрудника: «Сбросить пароль» → «Временным паролем»", () => {
+describe("Страница человека: «Сбросить пароль» → «Временным паролем»", () => {
   it("подтверждение с «Что произойдёт», затем пароль один раз", async () => {
     signInAs("admin@demo.example");
-    const { queryClient } = renderApp("/admin/org?employee=u-demo-invited&panel=open");
-    const side = await panel();
+    const { queryClient } = renderApp("/admin/org/u-demo-invited");
+    const side = await page();
 
     await openTemporary(side);
 
@@ -215,8 +221,8 @@ describe("Карточка сотрудника: «Сбросить пароль
       }),
     );
     signInAs("admin@demo.example");
-    renderApp("/admin/org?employee=u-demo-invited&panel=open");
-    const side = await panel();
+    renderApp("/admin/org/u-demo-invited");
+    const side = await page();
     await openTemporary(side);
     fireEvent.click(await within(side).findByRole("button", { name: "Отмена" }));
 
@@ -231,8 +237,8 @@ describe("Карточка сотрудника: «Сбросить пароль
       ),
     );
     signInAs("admin@demo.example");
-    renderApp("/admin/org?employee=u-demo-invited&panel=open");
-    const side = await panel();
+    renderApp("/admin/org/u-demo-invited");
+    const side = await page();
     await openTemporary(side);
     fireEvent.click(await within(side).findByRole("button", { name: "Выдать пароль" }));
 
@@ -242,9 +248,9 @@ describe("Карточка сотрудника: «Сбросить пароль
 
   it("у активного сотрудника способ «временным паролем» тоже есть (W13-A6)", async () => {
     signInAs("admin@demo.example");
-    renderApp("/admin/org?employee=u-demo-manager&panel=open");
-    const side = await panel();
-    await within(side).findByRole("heading", { level: 3, name: "Демо Менеджеров" });
+    renderApp("/admin/org/u-demo-manager");
+    const side = await page();
+    await within(side).findByRole("heading", { level: 1, name: "Демо Менеджеров" });
 
     await openTemporary(side);
 
@@ -253,18 +259,18 @@ describe("Карточка сотрудника: «Сбросить пароль
 
   it("себе временный пароль не выдать: кнопка недоступна", async () => {
     signInAs("admin@demo.example");
-    renderApp("/admin/org?employee=u-demo-admin&panel=open");
-    const side = await panel();
-    await within(side).findByRole("heading", { level: 3, name: "Демо Админов" });
+    renderApp("/admin/org/u-demo-admin");
+    const side = await page();
+    await within(side).findByRole("heading", { level: 1, name: "Демо Админов" });
 
     expect(within(side).getByRole("button", { name: "Сбросить пароль" })).toBeDisabled();
   });
 
   it("директор (admin: чтение) не видит ни кнопки, ни способа «без почты»", async () => {
     signInAs("director@demo.example");
-    renderApp("/admin/org?employee=u-demo-invited&panel=open");
-    const side = await panel();
-    await within(side).findByRole("heading", { level: 3, name: "Демо Приглашённая" });
+    renderApp("/admin/org/u-demo-invited");
+    const side = await page();
+    await within(side).findByRole("heading", { level: 1, name: "Демо Приглашённая" });
 
     expect(within(side).queryByRole("button", { name: "Сбросить пароль" })).toBeNull();
     expect(screen.queryByRole("radio", { name: "Временным паролем" })).toBeNull();

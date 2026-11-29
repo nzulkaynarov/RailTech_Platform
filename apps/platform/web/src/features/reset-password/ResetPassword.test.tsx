@@ -6,7 +6,6 @@ import { usePanelsStore } from "../../app/shell/panelsStore";
 import { readAudit } from "../../mocks/fixtures/audit";
 import { endSession } from "../../mocks/mockSession";
 import i18n from "../../shared/i18n";
-import { panelEl } from "../../test/panel";
 import { renderApp, signInAs } from "../../test/renderApp";
 import { server } from "../../test/server";
 import { setViewportWidth } from "../../test/viewport";
@@ -22,9 +21,9 @@ afterEach(() => {
 });
 
 async function openCard(id: string) {
-  renderApp(`/admin/org?employee=${id}&panel=open`);
-  const side = await panelEl();
-  await within(side).findByRole("heading", { level: 3 });
+  renderApp(`/admin/org/${id}`);
+  const side = await screen.findByTestId("cap-page");
+  await within(side).findByRole("heading", { level: 1 });
   return side;
 }
 
@@ -56,9 +55,9 @@ describe("Сброс пароля сотрудника по почте (карт
 
   it("временным паролем: другие «Что произойдёт», пароль один раз, запись в журнале, пароль не в кэше", async () => {
     signInAs("admin@demo.example");
-    const { queryClient } = renderApp("/admin/org?employee=u-demo-manager&panel=open");
-    const side = await panelEl();
-    await within(side).findByRole("heading", { level: 3, name: "Демо Менеджеров" });
+    const { queryClient } = renderApp("/admin/org/u-demo-manager");
+    const side = await screen.findByTestId("cap-page");
+    await within(side).findByRole("heading", { level: 1, name: "Демо Менеджеров" });
 
     fireEvent.click(within(side).getByRole("button", { name: "Сбросить пароль" }));
     fireEvent.click(within(side).getByRole("radio", { name: "Временным паролем" }));
@@ -97,9 +96,9 @@ describe("Сброс пароля сотрудника по почте (карт
       ),
     );
     signInAs("admin@demo.example");
-    renderApp("/admin/org?employee=u-demo-manager&panel=open");
-    const side = await panelEl();
-    await within(side).findByRole("heading", { level: 3, name: "Демо Менеджеров" });
+    renderApp("/admin/org/u-demo-manager");
+    const side = await screen.findByTestId("cap-page");
+    await within(side).findByRole("heading", { level: 1, name: "Демо Менеджеров" });
     fireEvent.click(within(side).getByRole("button", { name: "Сбросить пароль" }));
     fireEvent.click(within(side).getByRole("radio", { name: "Временным паролем" }));
 
