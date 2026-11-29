@@ -1,4 +1,4 @@
-import { App, Button, Input, Select } from "antd";
+import { Button, Input, Select } from "antd";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -22,6 +22,7 @@ import { FileField } from "../../../shared/ui/FileField";
 import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { OnBehalfFields, OnBehalfNote } from "../../../shared/ui/OnBehalf";
 import { projectRef } from "./api";
+import { useNotify } from "../../../shared/notify/NotifyProvider";
 import { useApplyCard } from "./useProjectMutations";
 
 /** Подтверждение клиента и скан акта: изображение, PDF или документ до 20 МБ (проверяет ERP). */
@@ -157,7 +158,7 @@ function ClientDeliveryDialog({
   onClose: () => void;
 }) {
   const { t } = useTranslation("projects");
-  const { message } = App.useApp();
+  const notify = useNotify();
   const apply = useApplyCard(objectId);
   const today = companyToday();
   const ids = {
@@ -182,7 +183,7 @@ function ClientDeliveryDialog({
     mutation: {
       onSuccess: (card: ProjectCard) => {
         apply(card);
-        void message.success(t(`card.client.done.${mode.kind}`));
+        notify.success(t(`card.client.done.${mode.kind}`));
         onClose();
       },
       onError: (error) => {
@@ -349,7 +350,7 @@ export function ActAcceptedButton({ objectId }: { objectId: string }) {
 
 function ActAcceptedDialog({ objectId, onClose }: { objectId: string; onClose: () => void }) {
   const { t } = useTranslation("projects");
-  const { message } = App.useApp();
+  const notify = useNotify();
   const apply = useApplyCard(objectId);
   const today = companyToday();
   const ids = { channel: useId(), person: useId(), date: useId(), note: useId(), file: useId() };
@@ -364,7 +365,7 @@ function ActAcceptedDialog({ objectId, onClose }: { objectId: string; onClose: (
     mutation: {
       onSuccess: (card: ProjectCard) => {
         apply(card);
-        void message.success(t("card.client.done.act"));
+        notify.success(t("card.client.done.act"));
         onClose();
       },
       onError: (error) => {
