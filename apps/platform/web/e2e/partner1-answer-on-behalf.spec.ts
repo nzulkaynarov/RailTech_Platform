@@ -23,7 +23,7 @@ const NAMES = [
 ];
 
 /** Заполняет форму ответа: цена, срок, наличие у каждой строки, «нет предложения» у седьмой, откуда пришло. */
-async function fillAnswer(page: Page, form: Locator, noOffer = true): Promise<void> {
+async function fillAnswer(form: Locator, noOffer = true): Promise<void> {
   const rows = form.locator(".pf-answer-table > [role=rowgroup]").nth(1).getByRole("row");
   await chooseOption(form.getByLabel("Валюта"), "USD");
   for (let index = 0; index < NAMES.length; index += 1) {
@@ -44,9 +44,7 @@ async function fillAnswer(page: Page, form: Locator, noOffer = true): Promise<vo
   await chooseOption(form.getByLabel("Как пришло"), "Письмо");
   await form.getByLabel("От кого").fill("Отдел продаж завода");
   // окно открывается с начала: валюта и срок цены в кадре
-  await form.locator(".ant-modal-body").evaluate((node) => {
-    node.scrollTop = 0;
-  });
+  await form.locator(".ant-modal-body").evaluate("(node) => { node.scrollTop = 0; }");
 }
 
 async function shot(page: Page, name: string): Promise<void> {
@@ -124,7 +122,7 @@ test.describe("ПАРТНЁР-ЗА-1: ответ партнёра вносит �
       await expect(
         journal.getByRole("button", { name: `Внести ответ партнёра «${PARTNER}»` }),
       ).toBeHidden();
-      await fillAnswer(page, form);
+      await fillAnswer(form);
       await expectNoViolations(page, `форма ответа ${String(width)}`);
       await waitForMotionEnd(page);
       await shot(page, "2-answer-form-filled");
@@ -208,7 +206,7 @@ test.describe("ПАРТНЁР-ЗА-1: ответ партнёра вносит �
 
       await journal.getByRole("button", { name: `Внести ответ партнёра «${PARTNER}»` }).click();
       const form = page.getByRole("dialog", { name: `Ответ партнёра · ${PARTNER}` });
-      await fillAnswer(page, form, false);
+      await fillAnswer(form, false);
       await expectNoViolations(page, `форма ответа на экране заказа ${String(width)}`);
       await waitForMotionEnd(page);
       await shot(page, "8-order-answer-form");
