@@ -160,7 +160,8 @@
         "below_floor": "marja minimaldan past, asoslaş kerak",
         "not_claimed": "TTda sotuvçi kompaniya yöq",
         "no_recipient": "arizada mijoz kontakti yöq",
-        "send_failed": "yuborişda nosozlik"
+        "send_failed": "yuborişda nosozlik",
+        "occurred_on_in_future": "Sana bugungidan keyin bölişi mumkin emas."
       },
       "noChannels": "Kanal yöq: kontaktda poçta va messenjer yöq.",
       "error": "Avtoyuborişni tizim töxtatdi: {{reason}}.",

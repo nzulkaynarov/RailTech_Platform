@@ -8,6 +8,8 @@
 
 from __future__ import annotations
 
+import datetime
+
 import pytest
 from django.core import mail
 from django.utils import timezone
@@ -174,7 +176,9 @@ def test_staff_confirms_for_a_cabinet_partner_with_the_source(world):
     assert body["status"] == "confirmed" and body["confirm_source"] == "phone" and body["confirmed_by"]
     assert body["confirm_person"] == "Петров П." and body["confirm_occurred_on"] == past.isoformat()
     assert body["confirm_comment"] == "обещал к пятнице"
-    assert body["confirmed_at"][:10] == timezone.localdate().isoformat(), "время записи не подменяется датой события"
+    # метка времени приходит в UTC, «сегодня» — по местному поясу: сравнивать в одном поясе
+    confirmed_on = timezone.localtime(datetime.datetime.fromisoformat(body["confirmed_at"])).date()
+    assert confirmed_on == timezone.localdate(), "время записи не подменяется датой события"
     assert body["actions"]["ship"] is True
     entry = [e["detail"] for e in body["log"] if e["kind"] == "confirmed"][0]
     assert "телефон" in entry and "Петров П." in entry and "обещал к пятнице" in entry
