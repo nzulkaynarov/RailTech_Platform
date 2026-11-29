@@ -5,7 +5,16 @@ from sales.models import CalcLine
 
 from catalog.match_check import mismatches
 from catalog.models import Product
-from crm.tests.test_calc_start_catalog import _api, _item, _request, _start, _url, catalog_lookups, published, world  # noqa: F401
+from crm.tests.test_calc_start_catalog import (  # noqa: F401
+    _api,
+    _item,
+    _request,
+    _start,
+    _url,
+    catalog_lookups,
+    published,
+    world,
+)
 
 pytestmark = pytest.mark.django_db
 

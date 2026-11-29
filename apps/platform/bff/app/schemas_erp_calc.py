@@ -171,7 +171,7 @@ class CalcLineVisa(BaseModel):
 
 
 class CalcMismatch(BaseModel):
-    """СОПОСТ-1: единица есть и у клиента, и в карточке, числа разные (предупреждение, не запрет)."""
+    """СОПОСТ-1: единица и у клиента, и в карточке, числа разные (предупреждение, не запрет)."""
 
     unit: str
     asked: str
@@ -596,7 +596,9 @@ def _partner_price(raw: Any) -> CalcPartnerPrice | None:
 def _catalog_hint(raw: Any) -> CalcCatalogHint | None:
     if not isinstance(raw, dict) or raw.get("id") is None or not raw.get("name"):
         return None
-    return CalcCatalogHint(id=str(raw["id"]), name=str(raw["name"]), mismatch=to_mismatches(raw.get("mismatch")))
+    return CalcCatalogHint(
+        id=str(raw["id"]), name=str(raw["name"]), mismatch=to_mismatches(raw.get("mismatch"))
+    )
 
 
 def to_mismatches(raw: Any) -> list[CalcMismatch]:

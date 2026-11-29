@@ -15,7 +15,9 @@ _UNITS = {
     "т": "т", "л": "л",
 }  # fmt: skip
 _NUMBER_UNIT = re.compile(
-    r"(?<![\w.,])(\d+(?:[.,]\d+)?)\s*(" + "|".join(sorted(map(re.escape, _UNITS), key=len, reverse=True)) + r")(?![^\W\d_])"
+    r"(?<![\w.,])(\d+(?:[.,]\d+)?)\s*("
+    + "|".join(sorted(map(re.escape, _UNITS), key=len, reverse=True))
+    + r")(?![^\W\d_])"
 )
 
 
