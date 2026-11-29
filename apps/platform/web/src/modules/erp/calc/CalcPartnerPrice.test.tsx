@@ -101,7 +101,7 @@ describe("Расчёт · закупка по цене партнёра (РАС�
     patchCalcMock(NUMBER, { lines });
     await openCalc("supply@demo.example");
     expect(await screen.findByText(/Маржа .* ниже порога/)).toBeInTheDocument();
-    expect(within(lineRow(RAIL)).getByRole("img", { name: /ниже порога 12\.0 %/ })).toBeVisible();
+    expect(within(lineRow(RAIL)).getByRole("img", { name: /ниже порога 12 %/ })).toBeVisible();
     expect(screen.getAllByText(/ниже порога/).length).toBeGreaterThan(0);
     expect(within(lineRow(RAIL)).getByRole("img", { name: /ниже порога/ })).toBeVisible();
   });

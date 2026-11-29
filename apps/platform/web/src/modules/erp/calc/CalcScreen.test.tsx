@@ -103,7 +103,7 @@ describe("Расчёт по заявке", () => {
     expect(
       screen.getByText(/АО «Пример Логистик» · письмо ВХ-097\/26 · срок расчёта 30\.10\.2026/),
     ).toBeVisible();
-    expect(screen.getByText(/маржа не ниже 15 %/)).toBeVisible();
+    expect(screen.getByText(/маржа не ниже 12 %/)).toBeVisible();
     const rail = lineRow("Перевод стрелочный Р65 марки 1/11");
     expect(within(rail).getByText("Товар под заказ")).toBeVisible();
     expect(within(rail).getByText("На складе · 1")).toBeVisible();
@@ -247,5 +247,17 @@ describe("Расчёт · файлы заявки клиента (СЦ-10)", () 
     expect(
       within(files).getByRole("link", { name: "Скачать файл Ведомость брусьев.xlsx" }),
     ).toHaveAttribute("href", `/api/v1/erp/calc/${encodeURIComponent(number)}/request-files/8`);
+  });
+
+  it("итог: маржа сделки после всех расходов — ниже порога, хотя маржа строк выше него", async () => {
+    await openCalc("supply@demo.example");
+    const totals = screen.getByText("Итого").closest("tr");
+    if (!totals) throw new Error("нет итогов");
+    // строки: (275,3 − 239) / 275,3 = 13,2 % ≥ 12 %; сделка со статьёй доставки — 11,9 % < 12 %
+    expect(within(totals).getByText("Маржа сделки")).toBeVisible();
+    expect(within(totals).getByText(/11,9 %/)).toBeVisible();
+    expect(within(totals).queryByText("13,2")).toBeNull();
+    expect(screen.queryByText(/маржу проверят/)).toBeNull();
+    expect(await screen.findByText(/Маржа сделки 11,9 % ниже порога 12 %/)).toBeVisible();
   });
 });

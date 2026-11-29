@@ -81,6 +81,7 @@ def snapshot(**over: Any) -> dict[str, Any]:
         "cost": "103000000.00",
         "margin_amount": "22000000.00",
         "margin_pct": "17.6",
+        "margin_basis": "deal",
         "min_margin_pct": "15",
         "required_zones": ["goods", "services"],
         "visas": [

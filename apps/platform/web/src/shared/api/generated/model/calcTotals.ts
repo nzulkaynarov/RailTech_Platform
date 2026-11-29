@@ -15,6 +15,8 @@ export interface CalcTotals {
   markup_pct?: DecimalString | null;
   /** Маржа итого на цену, % — только группе `cost_margin` */
   margin_pct?: DecimalString | null;
+  /** РАСЧ-3 (3) — маржа сделки после всех расходов, % (операционная прибыль / выручка со статьями КП); один знак, два — у значения чуть ниже порога, чтобы оно не выглядело равным порогу. По ней считается `margin_below` итога — только группе `cost_margin` */
+  deal_margin_pct?: DecimalString | null;
   /** Порог маржи, % (из задания, иначе из настроек компании) — только группе `cost_margin` */
   threshold_pct?: DecimalString | null;
   /** РАСЧ-3 — целевая маржа компании, %, по ней строки «от маржи» получают цену — только группе `cost_margin` */

@@ -1551,7 +1551,11 @@ class QuoteReadyForApproval(BaseModel):
     margin_amount: Amount | None = None
     margin_pct: Annotated[str, Field(pattern="^-?\\d{1,3}(\\.\\d{1,2})?$")]
     """
-    Маржа КП, % строкой; может быть отрицательной
+    Маржа сделки после всех расходов, % строкой (РАСЧ-3 (3)); может быть отрицательной
+    """
+    margin_basis: Literal["deal"] | None = None
+    """
+    База `margin_pct`/`cost`/`margin_amount`: `deal` — сделка после всех расходов (РАСЧ-3 (3)). Поля нет у снимков, выпущенных до РАСЧ-3 (3): там маржа и себестоимость — только по строкам КП; потребитель читает отсутствие как «строки»
     """
     min_margin_pct: Annotated[
         str | None, Field(pattern="^(100(\\.0{1,2})?|\\d{1,2}(\\.\\d{1,2})?)$")

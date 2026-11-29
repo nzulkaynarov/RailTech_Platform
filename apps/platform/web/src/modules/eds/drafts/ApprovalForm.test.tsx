@@ -260,7 +260,8 @@ describe("Одобрение КП: форма", () => {
 
     const internal = await screen.findByRole("region", { name: "Внутренние данные" });
     expect(within(internal).getByText("Себестоимость")).toBeVisible();
-    expect(within(internal).getByText(/17\.6 %/)).toBeVisible();
+    expect(within(internal).getByText("Маржа сделки")).toBeVisible();
+    expect(within(internal).getByText(/17,6 %/)).toBeVisible();
     expect(within(internal).getByText("Клиент получит PDF без этих полей.")).toBeVisible();
     const lines = screen.getByRole("table", { name: "Состав КП" });
     expect(within(lines).getAllByRole("row")).toHaveLength(1 + 2);

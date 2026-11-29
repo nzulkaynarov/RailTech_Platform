@@ -504,3 +504,9 @@
   margin: 0 0 8px;
   color: var(--rt-color-warning-text);
 }
+
+.pf-calc-deal-caption {
+  display: block;
+  font-weight: 400;
+  white-space: nowrap;
+}

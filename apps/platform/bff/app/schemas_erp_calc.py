@@ -217,6 +217,8 @@ class CalcTotals(BaseModel):
     purchase: str | None = None
     markup_pct: str | None = None
     margin_pct: str | None = None
+    #: РАСЧ-3 (3): маржа сделки после всех расходов, по ней `margin_below`; `cost_margin`
+    deal_margin_pct: str | None = None
     threshold_pct: str | None = None
     #: РАСЧ-3: целевая маржа и шаг округления цены из «Продажи» — только `cost_margin`
     target_pct: str | None = None
@@ -606,7 +608,7 @@ def to_sheet(raw: dict[str, Any], fields: Collection[str], access: Mapping[str, 
         if "margin_pct" in totals:
             totals_model.margin_pct = totals["margin_pct"]
             totals_model.threshold_pct = totals.get("threshold_pct")
-        for key in ("target_pct", "rounding_step"):
+        for key in ("deal_margin_pct", "target_pct", "rounding_step"):
             if key in totals:
                 setattr(totals_model, key, totals[key])
         if "margin_below" in totals:

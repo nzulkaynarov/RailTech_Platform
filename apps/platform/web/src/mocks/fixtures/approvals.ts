@@ -72,6 +72,8 @@ interface QuoteSeed {
   vat: string;
   cost: string;
   marginPct: string;
+  /** Снимок, выпущенный до РАСЧ-3 (3): маржа и себестоимость только по строкам, `margin_basis` в нём нет */
+  linesBasis?: boolean;
   marginAmount: string;
   /** Красные строки чек-листа */
   red?: ("visa_services" | "due")[];
@@ -108,9 +110,10 @@ const QUOTE_SEEDS: readonly QuoteSeed[] = [
     total: "56000000.00",
     subtotal: "50000000.00",
     vat: "6000000.00",
-    cost: "44000000.00",
-    marginPct: "12.0",
-    marginAmount: "6000000.00",
+    // РАСЧ-3 (3): маржа сделки после всех расходов чуть ниже порога — 14,96 %, а не «15»
+    cost: "42520000.00",
+    marginPct: "14.96",
+    marginAmount: "7480000.00",
     red: ["visa_services"],
     channels: { telegram: true, cabinet: false, email: true },
     lines: [["Скрепление рельсовое ЖБР-65", 4000, "компл", "12500.00", 30]],
@@ -124,6 +127,7 @@ const QUOTE_SEEDS: readonly QuoteSeed[] = [
     subtotal: "80000000.00",
     vat: "9600000.00",
     cost: "68000000.00",
+    linesBasis: true,
     marginPct: "15.0",
     marginAmount: "12000000.00",
     red: ["due"],
@@ -257,7 +261,7 @@ function quote(seed: QuoteSeed): QuoteApprovalCard {
   ];
   if (red.includes("visa_services")) {
     // Маржа ниже порога у КП без визы — вторая красная строка (визы и маржа блокируют)
-    checklist[2] = line("margin", false, { at: "2026-10-28T08:55:00Z", value: "12.0 % < 15 %" });
+    checklist[2] = line("margin", false, { at: "2026-10-28T08:55:00Z", value: "14.96 % < 15 %" });
   }
   const blocked = checklist.some((c) => c.blocking && !c.ok);
   return {
@@ -320,6 +324,7 @@ function quote(seed: QuoteSeed): QuoteApprovalCard {
       cost: seed.cost,
       margin_amount: seed.marginAmount,
       margin_pct: seed.marginPct,
+      margin_basis: seed.linesBasis ? null : "deal",
       min_margin_pct: "15",
       payment_terms: null,
       valid_until: "2026-11-27",

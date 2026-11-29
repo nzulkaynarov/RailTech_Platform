@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 
 import type { QuoteApprovalCard } from "../../../shared/api/generated/model";
+import { percentText } from "../../../shared/lib/numberInput";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { DataTable } from "../../../shared/ui/DataTable/DataTable";
@@ -159,11 +160,14 @@ function Totals({ quote }: { quote: QuoteApprovalCard }) {
 
 /** Внутренний блок КП: только роль с группой `cost_margin`; клиент получит PDF без этих полей. */
 export function InternalBlock({ quote }: { quote: QuoteApprovalCard }) {
-  const { t } = useTranslation("quotes");
+  const { t, i18n } = useTranslation("quotes");
   const { date } = useFormat();
   const internal = quote.internal;
   if (!internal) return null;
   const currency = quote.totals?.currency;
+  // Снимок до РАСЧ-3 (3) (`margin_basis` не задан) хранит маржу и себестоимость только по строкам и не пересчитывается:
+  // подпись называет то, что в нём лежит, а не «маржу сделки».
+  const dealBasis = internal.margin_basis === "deal";
   return (
     <Restricted group="cost_margin">
       <section className="pf-dec-internal" aria-labelledby="pf-dec-internal-title">
@@ -174,14 +178,14 @@ export function InternalBlock({ quote }: { quote: QuoteApprovalCard }) {
         <DefinitionList
           items={[
             {
-              label: t("card.internal.cost"),
+              label: t(dealBasis ? "card.internal.cost" : "card.internal.costLines"),
               value: internal.cost ? <MoneyText value={internal.cost} currency={currency} /> : null,
             },
             {
-              label: t("card.internal.margin"),
+              label: t(dealBasis ? "card.internal.margin" : "card.internal.marginLines"),
               value: (
                 <>
-                  {internal.margin_pct} %
+                  {percentText(internal.margin_pct, i18n.language, 2)} %
                   {internal.margin_amount ? (
                     <>
                       {" · "}
@@ -193,7 +197,9 @@ export function InternalBlock({ quote }: { quote: QuoteApprovalCard }) {
             },
             {
               label: t("card.internal.minMargin"),
-              value: internal.min_margin_pct ? `${internal.min_margin_pct} %` : null,
+              value: internal.min_margin_pct
+                ? `${percentText(internal.min_margin_pct, i18n.language, 2)} %`
+                : null,
             },
             { label: t("card.internal.paymentTerms"), value: internal.payment_terms },
             {

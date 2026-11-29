@@ -82,6 +82,8 @@ class QuoteInternal(BaseModel):
     cost: str | None
     margin_amount: str | None
     margin_pct: str
+    # «deal» — маржа сделки после всех расходов; None — снимок до РАСЧ-3 (3): всё по строкам КП.
+    margin_basis: Literal["deal"] | None = None
     min_margin_pct: str | None
     payment_terms: str | None
     valid_until: dt.date | None
@@ -441,6 +443,7 @@ class RawSnapshot(BaseModel):
     cost: str | None = None
     margin_amount: str | None = None
     margin_pct: str | None = None
+    margin_basis: Literal["deal"] | None = None
     min_margin_pct: str | None = None
     visas: list[RawVisa] = []
     due: dt.date | None = None

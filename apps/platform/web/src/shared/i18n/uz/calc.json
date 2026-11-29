@@ -184,6 +184,7 @@
     "signedGroup": "{{group}} ✓",
     "waits": "{{group}} · kutmoqda",
     "empty": "Hozirça qatorlar yöq. Qator qöşing yoki ariza matnini ajrating.",
+    "dealMargin": "Bitim marjasi",
     "totals": "Jami",
     "noVat": "QQSsiz",
     "saved": "Saqlandi",
@@ -291,7 +292,7 @@
     },
     "missingGroups": "Viza kutmoqda: {{groups}}.",
     "marginLow": {
-      "warn": "Marja {{margin}} % — {{threshold}} % çegaradan past. Hisob-kitobni yuborsa bölade: marja KP tasdiqlanayotganda tekşiriladi.",
+      "warn": "Bitim marjasi {{margin}} % — {{threshold}} % çegaradan past.",
       "warnLines": "Çegaradan past: {{count}} qator.",
       "lineLow": "Marja {{margin}} % — {{threshold}} % çegaradan past (marja mijoz narxidan, ustama emas)"
     },

@@ -39,3 +39,4 @@ def test_article_example_numbers():
     assert (eco["gross_margin_percent"], eco["markup_percent"]) == (D("17.0"), D("20.5"))
     assert (eco["charge_cost_total"], eco["operating_profit"]) == (D(1486000), D(3570000))
     assert not eco["below_floor"] and not eco["below_cost"]
+    assert eco["deal_margin_percent"] == D("16.4")  # 3 570 000 / 21 756 000, как в статье

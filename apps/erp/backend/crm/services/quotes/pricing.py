@@ -7,7 +7,8 @@ the lifecycle / bulk / access submodules.
 """
 
 from dataclasses import dataclass
-from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
+from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_UP, Decimal
+from typing import Optional
 
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import transaction
@@ -450,7 +451,33 @@ class QuoteCalculationService:
         return quote
 
 
+def deal_margin_exact(operating_profit: Decimal, revenue: Decimal) -> Decimal:
+    """РАСЧ-3 (3): маржа сделки после всех расходов, % без округления = операционная прибыль / выручка без НДС
+    (строки + статьи). Нулевая выручка → 0. Единственная формула: порог КП и итоги листа расчёта сравнивают её."""
+    if revenue <= 0:
+        return Decimal("0")
+    return operating_profit / revenue * Decimal("100")
+
+
+def deal_margin_display(exact: Decimal, floor: Optional[Decimal]) -> Decimal:
+    """Маржа сделки для показа: один знак; но значение ниже порога, которое при округлении сравнялось бы с порогом
+    (14,96 → 15,0), показывается с двумя знаками вниз (14,96) — «ниже порога» никогда не выглядит равным порогу."""
+    shown = exact.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+    if floor is not None and exact < floor <= shown:
+        return exact.quantize(Decimal("0.01"), rounding=ROUND_FLOOR)
+    return shown
+
+
+def compute_quote_deal_margin(quote) -> Optional[Decimal]:
+    """Точная маржа сделки КП (для сравнения с порогом); None — выручки нет, сравнивать нечего."""
+    return _compute_economics(quote)[1]
+
+
 def compute_quote_economics(quote) -> dict:
+    return _compute_economics(quote)[0]
+
+
+def _compute_economics(quote) -> tuple:
     """Seller-side unit economics for the КП (панель «Экономика сделки»).
 
     Uses the SAME stored values the engine produced (no re-derivation of price): per-line
@@ -458,8 +485,10 @@ def compute_quote_economics(quote) -> dict:
     GROSS MARGIN ON PRICE (profit/price) — the governance metric — plus markup-on-cost for
     reference. operating_profit subtracts the seller's REAL cost of charges (QuoteCharge.
     cost_amount, default = billed), so a КП billed below its true cost shows the loss.
-    `below_cost` is the hard-stop flag; `below_floor` drives the warn+approval path.
-    Returns Decimals (the serializer/JSON layer stringifies)."""
+    `below_cost` is the hard-stop flag; `below_floor` drives the warn+approval path and is checked on
+    the DEAL margin after all costs (РАСЧ-3 (3)): operating_profit / (subtotal + charges), unrounded.
+    `deal_margin_percent` is shown to 0.1 (two decimals when 0.1-rounding would equal the floor), so a value below the floor never displays as the floor.
+    Returns (dict of Decimals — the serializer/JSON layer stringifies, exact deal margin)."""
     # Economics mirror the subtotal filter: only the priced, non-optional ITEM lines count toward
     # COGS / margin / the FX-missing guard. SECTION/NOTE carry no cost; an optional line is quoted
     # outside the totals, so its (real) cost must not drag the seller's margin governance.
@@ -502,6 +531,7 @@ def compute_quote_economics(quote) -> dict:
     charge_cost_total = charge_cost_total.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     selling_expenses = charge_cost_total + in_price_selling_cost
     operating_profit = tax_exclusive - total_landed_cost - selling_expenses
+    deal_margin_exact_pct = deal_margin_exact(operating_profit, tax_exclusive)
 
     # Seller company's margin governance thresholds (gross-margin-on-price). Fall back to the
     # model defaults when the КП has no resolvable owner / settings yet.
@@ -512,7 +542,7 @@ def compute_quote_economics(quote) -> dict:
     min_margin = settings_row.min_margin_percent if settings_row else Decimal("15")
     target_margin = settings_row.target_margin_percent if settings_row else Decimal("25")
 
-    return {
+    economics = {
         "total_landed_cost": total_landed_cost,
         "gross_profit": gross_profit.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP),
         "gross_margin_percent": gross_margin_pct.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP),
@@ -526,8 +556,10 @@ def compute_quote_economics(quote) -> dict:
         # test (tax_exclusive < total_landed_cost) was masked by any buyer-billed +charge (the
         # charge revenue inflated tax_exclusive) → a loss-making КП slipped past the G1 gate.
         "below_cost": tax_exclusive < (total_landed_cost + selling_expenses),
-        "below_floor": subtotal > 0 and gross_margin_pct < min_margin,
+        "deal_margin_percent": deal_margin_display(deal_margin_exact_pct, min_margin),
+        "below_floor": tax_exclusive > 0 and deal_margin_exact_pct < min_margin,
         "min_margin_percent": min_margin,
         "target_margin_percent": target_margin,
         "fx_missing": fx_missing,
     }
+    return economics, (deal_margin_exact_pct if tax_exclusive > 0 else None)
