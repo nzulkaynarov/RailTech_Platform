@@ -62,7 +62,7 @@ for (const width of [1512, 390] as const) {
     await form.getByLabel("Почта").fill("");
     await form.getByRole("button", { name: /^Проверка и отправка/, expanded: false }).click();
     await expect(
-      form.getByText("Клиент ничего не получит: у контакта нет почты и мессенджера."),
+      form.getByText("Клиенту ничего не уйдёт: у контакта нет почты и мессенджера."),
     ).toBeVisible();
     await expectNoViolations(page, "nochan1 wizard");
     await settledScreenshot(page, "nochan1-wizard-review-no-channels");

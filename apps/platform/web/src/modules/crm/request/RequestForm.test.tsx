@@ -299,7 +299,7 @@ describe("«Создать заявку» из лида и из клиента (
     resetCompanyMock();
   });
 
-  it("на проверке не обещано, чего не будет: нет ни Telegram, ни e-mail — «Клиент ничего не получит» (БЕЗ-КАНАЛА-1)", async () => {
+  it("на проверке не обещано, чего не будет: нет ни Telegram, ни e-mail — «Клиенту ничего не уйдёт» (БЕЗ-КАНАЛА-1)", async () => {
     const panel = await openForm("/crm/leads?lead=L-2041&create=1&panel=open&tab=card");
     open(panel, "Проверка");
     expect(await within(panel).findByText(/^Клиент получит:/)).toBeVisible();
@@ -310,7 +310,7 @@ describe("«Создать заявку» из лида и из клиента (
     open(panel, "Проверка");
     expect(
       await within(panel).findByText(
-        "Клиент ничего не получит: у контакта нет почты и мессенджера.",
+        "Клиенту ничего не уйдёт: у контакта нет почты и мессенджера.",
       ),
     ).toBeVisible();
     expect(within(panel).queryByText(/^Клиент получит:/)).toBeNull();
