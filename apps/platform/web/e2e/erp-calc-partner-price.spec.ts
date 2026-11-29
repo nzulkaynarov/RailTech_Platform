@@ -158,6 +158,8 @@ test("цены есть, но не подходят строке: причина
     await expect(none).not.toContainText("Цены партнёра нет");
     await expectNoViolations(page, `цены не подходят строке, ${String(width)} px`);
     await none.scrollIntoViewIfNeeded();
+    // Список закрыт: подпись «ни одна не подходит» видна целиком
+    await settledScreenshot(page, `partner-none-fit-${String(width)}`);
     await none.getByRole("button", { name: /Другая цена/ }).click();
     await expect(page.getByTestId("partner-fit-reason").first()).toBeVisible();
     await expect(

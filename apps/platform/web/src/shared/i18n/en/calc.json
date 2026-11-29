@@ -430,7 +430,7 @@
     "none": "No partner price.",
     "request": "Request a price",
     "until": "until {{date}}",
-    "minQty": "Quota from {{qty}}",
+    "minQty": "from {{qty}} pcs",
     "fit": {
       "FUTURE_START": "price is not in effect yet",
       "EXPIRES_BEFORE_QUOTE": "price ends before the quote expires",

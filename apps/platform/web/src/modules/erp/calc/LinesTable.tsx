@@ -347,20 +347,23 @@ function PartnerSource({
               actions.patch(line, { offer_id: option.offer_id });
           }}
         >
-          {t("partner.option", {
-            name: option.supplier,
-            price: money(option.price, { currency: option.currency }),
-            until: option.valid_until ? date(option.valid_until) : t("partner.noDate"),
-          })}
+          <span className="pf-calc-partner-option-main">
+            {t("partner.option", {
+              name: option.supplier,
+              price: money(option.price, { currency: option.currency }),
+              until: option.valid_until ? date(option.valid_until) : t("partner.noDate"),
+            })}
+            {minQty && option.offer_id === source?.offer_id
+              ? ` · ${t("partner.minQty", { qty: minQty })}`
+              : ""}
+          </span>
           {option.fit_reason ? (
-            <span className="pf-hint" data-testid="partner-fit-reason">
-              {" · "}
+            <span className="pf-calc-partner-option-reason" data-testid="partner-fit-reason">
               {t(`partner.fit.${option.fit_reason}`)}
             </span>
           ) : null}
         </button>
       ))}
-      {minQty ? <span className="pf-hint">{t("partner.minQty", { qty: minQty })}</span> : null}
     </div>
   );
   return (

@@ -430,12 +430,12 @@
     "none": "Hamkor narxi yoq.",
     "request": "Narx söraş",
     "until": "{{date}} gaçha",
-    "minQty": "Kvota: {{qty}} dan",
+    "minQty": "{{qty}} tadan",
     "fit": {
       "FUTURE_START": "narx hali amal qilmaydi",
       "EXPIRES_BEFORE_QUOTE": "narx TT muddatidan oldin tugaydi",
       "BELOW_MOQ": "miqdor minimal partiyadan kam",
-      "NOT_ENOUGH_STOCK": "taʼminotçida bunça miqdor yoq",
+      "NOT_ENOUGH_STOCK": "taʼminotçida bunça miqdor yöq",
       "BASIS_MISMATCH": "yetkazib beriş bazisi TT dagidan boşqa"
     },
     "noneFit": "Hamkor narxlari bor, lekin birortasi qatorga mos kelmaydi.",
