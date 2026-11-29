@@ -14,7 +14,10 @@ import sys
 from pathlib import Path
 
 ERP_APPS = Path("apps/erp/backend")
-ALEMBIC_DIRS = (Path("apps/crm/backend/alembic/versions"), Path("apps/eds/alembic/versions"))
+ALEMBIC_DIRS = (
+    Path("apps/crm/backend/alembic/versions"),
+    Path("apps/eds/alembic/versions"),
+)
 
 
 def _literal(node: ast.AST) -> object:
@@ -45,7 +48,9 @@ def django_leaves(migrations_dir: Path) -> list[str]:
                 isinstance(t, ast.Name) and t.id == "replaces" for t in node.targets
             ):
                 replaced = _literal(node.value) or []
-                parents.update(str(r[1]) for r in replaced if isinstance(r, tuple) and r[0] == app)
+                parents.update(
+                    str(r[1]) for r in replaced if isinstance(r, tuple) and r[0] == app
+                )
     return sorted(names - parents)
 
 
@@ -84,9 +89,13 @@ def main(root: Path) -> int:
         if (root / versions_dir).is_dir():
             heads = alembic_heads(root / versions_dir)
             if len(heads) > 1:
-                problems.append(f"{versions_dir.parts[1].upper()}: несколько голов Alembic {heads}")
+                problems.append(
+                    f"{versions_dir.parts[1].upper()}: несколько голов Alembic {heads}"
+                )
     for problem in problems:
-        print(f"BLOCKER: {problem} — влейте свежий origin/main и сведите их одной миграцией слияния")
+        print(
+            f"BLOCKER: {problem} — влейте свежий origin/main и сведите их одной миграцией слияния"
+        )
     return 1 if problems else 0
 
 
