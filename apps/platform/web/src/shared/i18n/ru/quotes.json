@@ -162,7 +162,7 @@
         "no_recipient": "у заявки нет контакта клиента",
         "send_failed": "сбой отправки"
       },
-      "noChannels": "Каналов нет: у контакта нет e-mail, Telegram и Кабинета.",
+      "noChannels": "Каналов нет: у контакта нет почты и мессенджера.",
       "error": "Автоотправку остановила система: {{reason}}.",
       "line": "{{channel}} — {{label}}",
       "lineReason": "{{channel}} — {{label}}: {{reason}}",

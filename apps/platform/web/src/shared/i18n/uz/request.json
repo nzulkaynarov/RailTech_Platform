@@ -84,7 +84,7 @@
     "chat": "Loyiha çati yaratiladi."
   },
   "clientGets": "Mijoz oladi: «№ … arizasi qabul qilindi, hisoblayapmiz» va «Kabinetni oçiş» tugmasi — Telegramda yoki xat orqali.",
-  "clientGetsNothing": "Mijoz hech narsa olmaydi: kontaktda e-mail va Telegram yöq.",
+  "clientGetsNothing": "Mijozga xabar bormaydi: kontaktda poçta va messenjer yöq.",
   "submit": "Ariza yaratiş",
   "submitting": "Ariza yaratilmoqda…",
   "cancel": "Bekor qiliş",

@@ -162,7 +162,7 @@
         "no_recipient": "the request has no client contact",
         "send_failed": "sending failed"
       },
-      "noChannels": "No channels: the contact has no e-mail, Telegram or Cabinet.",
+      "noChannels": "No channels: the contact has no email or messenger.",
       "error": "The system stopped the automatic sending: {{reason}}.",
       "line": "{{channel}} — {{label}}",
       "lineReason": "{{channel}} — {{label}}: {{reason}}",

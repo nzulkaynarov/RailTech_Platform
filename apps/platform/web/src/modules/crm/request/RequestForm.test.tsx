@@ -309,7 +309,9 @@ describe("«Создать заявку» из лида и из клиента (
     fireEvent.change(within(panel).getByLabelText("Почта"), { target: { value: "" } });
     open(panel, "Проверка");
     expect(
-      await within(panel).findByText("Клиент ничего не получит: у контакта нет e-mail и Telegram."),
+      await within(panel).findByText(
+        "Клиент ничего не получит: у контакта нет почты и мессенджера.",
+      ),
     ).toBeVisible();
     expect(within(panel).queryByText(/^Клиент получит:/)).toBeNull();
   });

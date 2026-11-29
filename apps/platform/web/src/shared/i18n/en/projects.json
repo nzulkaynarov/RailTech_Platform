@@ -263,7 +263,7 @@
     "toClientNo": "not sent",
     "state": {
       "project": "The draft has not been sent to the client yet.",
-      "atClient": "The contract is with the counterparty. The client answers in the Cabinet; answered otherwise — “Mark: agreed by client”.",
+      "atClient": "The contract is with the counterparty. The client answers in the portal; answered otherwise — “Mark: agreed by client”.",
       "client_agreed": "The edition is agreed. The contract awaits signing: mark it below once signed.",
       "issued_at_operator": "The contract awaits signing: mark it below once signed.",
       "signed": "The contract is signed.",

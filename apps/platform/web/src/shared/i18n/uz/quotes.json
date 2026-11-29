@@ -162,7 +162,7 @@
         "no_recipient": "arizada mijoz kontakti yöq",
         "send_failed": "yuborişda nosozlik"
       },
-      "noChannels": "Kanal yöq: kontaktda e-mail, Telegram va Kabinet yöq.",
+      "noChannels": "Kanal yöq: kontaktda poçta va messenjer yöq.",
       "error": "Avtoyuborişni tizim töxtatdi: {{reason}}.",
       "line": "{{channel}} — {{label}}",
       "lineReason": "{{channel}} — {{label}}: {{reason}}",
