@@ -167,10 +167,15 @@ def _cause_gone(kind: str, name: str) -> bool:
         if order is None:
             return False
         sent_ok = order.sent_mail is not None and order.sent_mail.status == "SENT"
-        return order.handed_manually or sent_ok or order.status in (
-            OrderStatus.CONFIRMED,
-            OrderStatus.RECEIVED,
-            OrderStatus.CANCELLED,
+        return (
+            order.handed_manually
+            or sent_ok
+            or order.status
+            in (
+                OrderStatus.CONFIRMED,
+                OrderStatus.RECEIVED,
+                OrderStatus.CANCELLED,
+            )
         )
     if kind in _DONE_CODES:
         from finance.models import Act, Invoice

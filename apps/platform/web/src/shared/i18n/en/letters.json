@@ -655,7 +655,7 @@
     },
     "awaitsResolution": {
       "title": "The letter is waiting for a resolution",
-      "text": "The director gives the resolution in the letter card; the task appears after it."
+      "text": "The resolution is given in the letter card; the task appears after it."
     },
     "complete": {
       "title": "Mark as executed",

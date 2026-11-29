@@ -148,6 +148,7 @@ def test_failure_stays_open_while_the_cause_is_there(contract_world, author):
 
 def test_failure_goes_when_the_act_is_signed(contract_world, author):
     from finance.models import ActStatus
+
     from notifications import mail_failure
 
     act, note = _act_failure(contract_world, author)
