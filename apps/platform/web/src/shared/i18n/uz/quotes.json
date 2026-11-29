@@ -162,6 +162,7 @@
         "no_recipient": "arizada mijoz kontakti yöq",
         "send_failed": "yuborişda nosozlik"
       },
+      "noChannels": "Kanal yöq: kontaktda e-mail, Telegram va Kabinet yöq.",
       "error": "Avtoyuborişni tizim töxtatdi: {{reason}}.",
       "line": "{{channel}} — {{label}}",
       "lineReason": "{{channel}} — {{label}}: {{reason}}",
@@ -226,8 +227,7 @@
         "commentReject": "Rad etiş sababi",
         "commentRequired": "Maydonni töldiring",
         "file": "Mijoz tasdiği",
-        "fileHint": "Mijoz tasdiğini ilova qiling: xat, yozişma yoki skan",
-        "fileRequired": "Mijoz tasdiğini ilova qiling",
+        "fileHint": "Xat yoki skan, bölsa",
         "consequence": {
           "accept": "TT qabul qilingan böladi: kabinetda qabul qilingandagidek loyiha va şartnoma loyihasi oçiladi.",
           "reject": "TT rad etilgan böladi: ariza hisob-kitobga qaytadi, zaxiralar bekor qilinadi."

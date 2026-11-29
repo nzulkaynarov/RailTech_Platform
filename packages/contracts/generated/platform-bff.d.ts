@@ -14029,7 +14029,7 @@ export interface components {
       /** @description Ссылка BFF на файл подтверждения (`GET /eds/quotes/{id}/client-decision/evidence`); `null` — файла нет */
       evidence_url: string | null;
     };
-    /** @description Решение клиента по его подтверждению. `comment` — суть ответа клиента; для `reject` это причина отказа (как у отказа в кабинете). `occurred_on` — не позже сегодняшнего дня. Файл подтверждения обязателен. */
+    /** @description Решение клиента по его подтверждению. `comment` — суть ответа клиента; для `reject` это причина отказа (как у отказа в кабинете). `occurred_on` — не позже сегодняшнего дня. Файл подтверждения необязателен (устное «да» по телефону или лично — без файла). */
     QuoteClientDecisionIn: {
       /** @enum {string} */
       decision: "accept" | "reject";
@@ -14042,7 +14042,7 @@ export interface components {
        * Format: binary
        * @description Подтверждение клиента: письмо, переписка, скан (изображение, PDF, doc, docx, xls, xlsx, csv, txt) до 20 МБ
        */
-      file: string;
+      file?: string;
     };
     QuoteClientComment: {
       /**

@@ -22,7 +22,9 @@ class ClientDecisionInSerializer(drf_serializers.Serializer):
     counterparty_person = drf_serializers.CharField(max_length=PERSON_MAX, help_text="Кто со стороны клиента")
     occurred_on = drf_serializers.DateField(help_text="Когда клиент сообщил решение; не позже сегодня")
     comment = drf_serializers.CharField(max_length=COMMENT_MAX, help_text="Суть ответа клиента; для отказа — причина")
-    file = drf_serializers.FileField(help_text="Подтверждение клиента: письмо, переписка, скан (до 20 МБ)")
+    file = drf_serializers.FileField(
+        required=False, help_text="Подтверждение клиента: письмо, переписка, скан (до 20 МБ); без файла — устное «да»"
+    )
 
 
 class QuoteClientDecisionMixin:
@@ -32,7 +34,7 @@ class QuoteClientDecisionMixin:
         summary="Записать решение клиента по отправленному КП по его подтверждению (A1, «Отметить за контрагента»)",
         description=(
             "Клиент принял или отклонил КП не в кабинете, а письмом, в переписке, по телефону, лично или на бумаге. "
-            "Файл подтверждения обязателен (изображение, PDF, doc, docx, xls, xlsx, csv, txt до 20 МБ). Только КП в "
+            "Файл подтверждения необязателен (изображение, PDF, doc, docx, xls, xlsx, csv, txt до 20 МБ). Только КП в "
             "статусе SENT; дальше — то же ядро, что онлайн-акцепт и отказ клиента (стадия, проект, договор, резерв, "
             "события `quote.accepted` / `quote.rejected` с `recorded_by_staff`, уведомления). Право `deal.manage`."
         ),

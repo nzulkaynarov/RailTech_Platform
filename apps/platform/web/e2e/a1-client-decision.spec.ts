@@ -62,11 +62,9 @@ test.describe("A1: решение клиента по КП по его подт�
       await card.getByRole("button", { name: "Клиент принял" }).click();
       const dialog = page.getByRole("dialog", { name: "Клиент принял КП" });
       await expect(dialog).toBeVisible();
-      // без подтверждения клиента не записывается
+      // файл необязателен: без канала и лица всё равно не записывается
       await dialog.getByRole("button", { name: "Записать" }).click();
-      await expect(
-        dialog.getByText("Приложите подтверждение клиента", { exact: true }),
-      ).toBeVisible();
+      await expect(dialog).toBeVisible();
 
       await chooseOption(dialog.getByLabel("Как клиент сообщил"), "почта");
       await dialog.getByLabel("Кто со стороны клиента").fill("Каримов А., снабженец");

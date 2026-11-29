@@ -162,6 +162,7 @@
         "no_recipient": "the request has no client contact",
         "send_failed": "sending failed"
       },
+      "noChannels": "No channels: the contact has no e-mail, Telegram or Cabinet.",
       "error": "The system stopped the automatic sending: {{reason}}.",
       "line": "{{channel}} — {{label}}",
       "lineReason": "{{channel}} — {{label}}: {{reason}}",
@@ -226,8 +227,7 @@
         "commentReject": "Reason for declining",
         "commentRequired": "Fill in this field",
         "file": "Client confirmation",
-        "fileHint": "Attach the client's confirmation: a letter, a chat or a scan",
-        "fileRequired": "Attach the client's confirmation",
+        "fileHint": "A letter or a scan, if any",
         "consequence": {
           "accept": "The quote becomes accepted: the project and the draft contract open, as with acceptance in the account.",
           "reject": "The quote becomes declined: the request goes back to costing and reservations are released."

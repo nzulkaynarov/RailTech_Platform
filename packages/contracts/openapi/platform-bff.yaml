@@ -24620,10 +24620,10 @@ components:
     QuoteClientDecisionIn:
       type: object
       additionalProperties: false
-      required: [decision, channel, counterparty_person, occurred_on, comment, file]
+      required: [decision, channel, counterparty_person, occurred_on, comment]
       description: >-
         Решение клиента по его подтверждению. `comment` — суть ответа клиента; для `reject` это причина отказа (как у отказа в
-        кабинете). `occurred_on` — не позже сегодняшнего дня. Файл подтверждения обязателен.
+        кабинете). `occurred_on` — не позже сегодняшнего дня. Файл подтверждения необязателен (устное «да» по телефону или лично — без файла).
       properties:
         decision: {type: string, enum: [accept, reject]}
         channel: {$ref: '#/components/schemas/OnBehalfChannel'}

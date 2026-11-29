@@ -30,7 +30,7 @@ function failureText(error: unknown): string | null {
 
 /**
  * Решение клиента по отправленному КП (A1 волны 18a, «Отметить за контрагента»): статус словом; пока КП ждёт решения, у того,
- * кто ведёт клиента, — «Клиент принял» / «Клиент отклонил» (записать по подтверждению клиента: письмо, переписка, скан).
+ * кто ведёт клиента, — «Клиент принял» / «Клиент отклонил» (записать по ответу клиента: письмо, переписка, скан — или устно, без файла).
  * Решение, записанное сотрудником, помечено значком «Отмечено сотрудником» — кто, канал, лицо клиента, файл.
  * Эталоны: Zoho «Mark as Accepted», HubSpot «Mark as signed», Salesforce Quote Status, Odoo Confirm.
  */
@@ -163,7 +163,7 @@ function ClientDecisionDialog({
   const file = files[0];
   const submit = () => {
     setTouched(true);
-    if (!channel || !person.trim() || badDate || noComment || !file) return;
+    if (!channel || !person.trim() || badDate || noComment) return;
     setFailure(null);
     record.mutate({
       id: quoteId,
@@ -173,7 +173,7 @@ function ClientDecisionDialog({
         counterparty_person: person.trim(),
         occurred_on: occurredOn,
         comment: comment.trim(),
-        file,
+        ...(file ? { file } : {}),
       },
     });
   };
@@ -247,11 +247,7 @@ function ClientDecisionDialog({
         <FormField
           id={ids.file}
           label={t("card.clientDecision.dialog.file")}
-          hint={
-            touched && !file
-              ? t("card.clientDecision.dialog.fileRequired")
-              : t("card.clientDecision.dialog.fileHint")
-          }
+          hint={t("card.clientDecision.dialog.fileHint")}
         >
           <FileField
             id={ids.file}
@@ -259,7 +255,6 @@ function ClientDecisionDialog({
             onChange={setFiles}
             accept={EVIDENCE_ACCEPT}
             maxSize={EVIDENCE_MAX}
-            aria-invalid={touched && !file}
             aria-describedby={`${ids.file}-hint`}
           />
         </FormField>

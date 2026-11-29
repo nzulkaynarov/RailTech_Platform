@@ -25,9 +25,10 @@ describe("Передано клиенту", () => {
 
     const button = within(card).getByRole("button", { name: "Передано клиенту" });
     expect(button).toHaveClass("ant-btn-primary");
-    // кнопка раньше списка каналов: первый способ, не запасной
-    const list = within(card).getByRole("list", { name: "Каналы отправки" });
-    expect(button.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // БЕЗ-КАНАЛА-1: отсутствие канала — не провал: красных строк нет, одна заметка и ссылка «Добавить e-mail»
+    expect(within(card).queryByRole("list", { name: "Каналы отправки" })).toBeNull();
+    expect(within(card).getByText(/Каналов нет:/)).toBeVisible();
+    expect(within(card).getByRole("link", { name: "Добавить e-mail" })).toBeVisible();
     expect(within(card).queryByRole("button", { name: /Отправить/ })).toBeNull();
   });
 

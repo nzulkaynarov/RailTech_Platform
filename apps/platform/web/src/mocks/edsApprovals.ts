@@ -431,7 +431,7 @@ export const edsApprovalsHandlers = [
     const file = form.file;
     const invalid = (field: string, reason: string, message: string) =>
       failure(422, "VALIDATION_FAILED", message, "erp", { fields: [field], reason });
-    if (!file || file.size === 0) {
+    if (file && file.size === 0) {
       return invalid(
         "file",
         "evidence_required",
@@ -477,8 +477,8 @@ export const edsApprovalsHandlers = [
           counterparty_person: text("counterparty_person"),
           occurred_on: text("occurred_on") || null,
           comment: text("comment"),
-          evidence_name: file.name,
-          evidence_url: `/api/v1/eds/quotes/${current.id}/client-decision/evidence`,
+          evidence_name: file?.name ?? null,
+          evidence_url: file ? `/api/v1/eds/quotes/${current.id}/client-decision/evidence` : null,
         },
       },
     }));

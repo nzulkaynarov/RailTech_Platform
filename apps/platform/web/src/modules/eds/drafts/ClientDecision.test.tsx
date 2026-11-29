@@ -55,17 +55,17 @@ describe("Решение клиента по отправленному КП", (
     expect(within(card).queryByRole("button", { name: "Клиент принял" })).toBeNull();
   });
 
-  it("без подтверждения клиента не записывается: поле говорит, что приложить", async () => {
+  it("устное «да» записывается без файла: канал и лицо в карточке, ссылки на файл нет", async () => {
     signIn("manager@demo.example");
     renderAt(SENT);
-    const { card, dialog } = await openDialog("Клиент отклонил");
-    expect(within(dialog).getByText("Причина отказа")).toBeInTheDocument();
+    const { card, dialog } = await openDialog("Клиент принял");
 
-    await fill(dialog, "Дорого", false);
+    await fill(dialog, "Сказал по телефону: согласны", false);
     fireEvent.click(within(dialog).getByRole("button", { name: "Записать" }));
 
-    expect(await within(dialog).findByText("Приложите подтверждение клиента")).toBeInTheDocument();
-    expect(within(card).getByText("Ждёт решения клиента.")).toBeVisible();
+    expect(await within(card).findByText(/^Клиент принял КП\./)).toBeVisible();
+    expect(within(card).getByText("Отмечено сотрудником")).toBeVisible();
+    expect(within(card).queryByRole("link", { name: /Подтверждение:/ })).toBeNull();
   });
 
   it("«Клиент отклонил» с причиной — отказ и причина в карточке", async () => {
