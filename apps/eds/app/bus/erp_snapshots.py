@@ -70,6 +70,7 @@ class QuotePayload(_Tolerant):
     cost: str | None = None
     margin_amount: str | None = None
     margin_pct: str
+    margin_basis: Literal["deal"] | None = None
     min_margin_pct: str | None = None
     required_zones: list[Literal["goods", "services"]] = Field(default_factory=list)
     visas: list[Visa] = Field(default_factory=list)

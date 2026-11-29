@@ -1,3 +1,4 @@
+import { percentText } from "../../../shared/lib/numberInput";
 import type { ChecklistItem } from "../../../shared/ui/Checklist";
 import type {
   QuoteApprovalCard,
@@ -50,16 +51,28 @@ export function isOpen(quote: Pick<QuoteApprovalCard, "status">): boolean {
   return quote.status === "open";
 }
 
+/** Числа в тексте сервера («14.96 % < 15 %») — в формате языка интерфейса, как остальные проценты. */
+function localizeNumbers(text: string, language: string): string {
+  return text.replace(/\d+\.\d+/g, (n) => percentText(n, language, 2));
+}
+
 /** Строки чек-листа для показа: готово, не готово (блокирует) или предупреждение (срок). */
 export function checklistItems(
   checklist: readonly QuoteChecklistLine[],
   t: (key: string, options?: Record<string, unknown>) => string,
   date: (value: string, style?: "date" | "datetime") => string,
+  language = "ru",
 ): ChecklistItem[] {
   return checklist.map((line) => {
     const base = t(`form.checklist.${line.code}`);
     const value =
-      line.value && line.code === "due" ? date(line.value) : line.value ? line.value : null;
+      line.value && line.code === "due"
+        ? date(line.value)
+        : line.value && line.code === "margin"
+          ? localizeNumbers(line.value, language)
+          : line.value
+            ? line.value
+            : null;
     const state: ChecklistItem["state"] = line.ok ? "ok" : line.blocking ? "fail" : "pending";
     const label = [
       base,

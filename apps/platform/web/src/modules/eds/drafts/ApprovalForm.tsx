@@ -31,7 +31,7 @@ export interface ApprovalFormProps {
  * проверку чек-листа делает EDS, форма её не дублирует. Строка «срок» — предупреждение, не блок (C1-G-1).
  */
 export function ApprovalForm({ quote, variant = "panel", onDone }: ApprovalFormProps) {
-  const { t } = useTranslation("quotes");
+  const { t, i18n } = useTranslation("quotes");
   const confirmAction = useConfirmAction();
   const { me } = useAuth();
   const { date } = useFormat();
@@ -144,7 +144,7 @@ export function ApprovalForm({ quote, variant = "panel", onDone }: ApprovalFormP
       <fieldset className="pf-dec-fieldset">
         <legend>{t("form.checklist.legend")}</legend>
         <Checklist
-          items={checklistItems(quote.checklist, t, date)}
+          items={checklistItems(quote.checklist, t, date, i18n.language)}
           label={t("form.checklist.legend")}
         />
         {late ? (

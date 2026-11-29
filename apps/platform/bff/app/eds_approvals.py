@@ -722,6 +722,7 @@ async def quote_card(authed: Authed, proxy: EdsProxy, body: Any) -> QuoteApprova
             cost=snap.cost,
             margin_amount=snap.margin_amount,
             margin_pct=snap.margin_pct,
+            margin_basis=snap.margin_basis,
             min_margin_pct=snap.min_margin_pct,
             payment_terms=(erp_quote or {}).get("payment_terms") or None,
             valid_until=snap.valid_until,

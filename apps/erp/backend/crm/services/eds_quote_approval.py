@@ -17,7 +17,7 @@ from __future__ import annotations
 import logging
 from datetime import datetime
 from datetime import timezone as dt_timezone
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal
 from typing import Any, Optional
 
 from django.db import transaction
@@ -103,6 +103,17 @@ def _visas(quote: Quote, task, ready_at: datetime) -> list[dict[str, Any]]:
     return visas
 
 
+def _deal_margin_floor(quote: Quote, economics: dict[str, Any]) -> Decimal:
+    """Маржа сделки для снимка EDS: точная, вниз до сотых — чек-лист EDS сверяет её с порогом резолюции, округление
+    вверх спрятало бы «ниже порога»."""
+    from .quotes.pricing import compute_quote_deal_margin
+
+    exact = compute_quote_deal_margin(quote)
+    if exact is None:
+        return Decimal(str(economics.get("deal_margin_percent") or 0))
+    return exact.quantize(Decimal("0.01"), rounding=ROUND_FLOOR)
+
+
 def build_ready_payload(quote: Quote, *, ready_at: datetime, line_visas: bool = False) -> dict[str, Any]:
     """`payload` события `quote.ready_for_approval` (`QuoteReadyForApproval` в `events/erp/_defs.v1.json`)."""
     from portal import projections
@@ -117,9 +128,11 @@ def build_ready_payload(quote: Quote, *, ready_at: datetime, line_visas: bool = 
         "version": quote.version,
         "total": _amount(quote.total_incl_vat),
         "currency": projections.currency_code(quote.quote_currency).upper(),
-        "cost": _amount(economics.get("total_landed_cost")),
-        "margin_amount": _amount(economics.get("gross_profit")),
-        "margin_pct": _margin(economics.get("gross_margin_percent")),
+        # РАСЧ-3 (3): стоимость и маржа — сделки после всех расходов (порог сверяется с этой маржой).
+        "cost": _amount(economics.get("total_landed_cost") + economics.get("selling_expenses")),
+        "margin_amount": _amount(economics.get("operating_profit")),
+        "margin_pct": _margin(_deal_margin_floor(quote, economics)),
+        "margin_basis": "deal",
         "min_margin_pct": _threshold(task.min_margin_pct) if task else None,
         "required_zones": calc_tasks.required_visa_zones(task),
         "visas": _visas(quote, task, ready_at),

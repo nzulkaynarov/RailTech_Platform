@@ -91,7 +91,9 @@
     "internal": {
       "title": "Içki maʼlumotlar",
       "cost": "Tannarx",
-      "margin": "Marja",
+      "margin": "Bitim marjasi",
+      "costLines": "Qatorlar tannarxi",
+      "marginLines": "Qatorlar marjasi",
       "minMargin": "Rezolyutsiyadagi marja çegarasi",
       "paymentTerms": "Tölov şartlari",
       "validUntil": "TT amal qiladi",

@@ -30,6 +30,11 @@ export function decimalInputProps(language: string) {
 }
 
 /** Процент для подписи: «15», «12,5» — без хвостовых нулей, десятичный знак по языку интерфейса. */
-export function percentText(value: string | number | null | undefined, language: string): string {
-  return Number(value ?? 0).toLocaleString(language, { maximumFractionDigits: 1 });
+/** `digits` 2 — маржа сделки: значение чуть ниже порога приходит с двумя знаками (14,96) и не должно выглядеть порогом. */
+export function percentText(
+  value: string | number | null | undefined,
+  language: string,
+  digits = 1,
+): string {
+  return Number(value ?? 0).toLocaleString(language, { maximumFractionDigits: digits });
 }

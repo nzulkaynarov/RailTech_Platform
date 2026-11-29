@@ -12325,6 +12325,10 @@ export const getGetQuoteApprovalResponseMock = (
         null,
       ]),
       margin_pct: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      margin_basis: faker.helpers.arrayElement([
+        faker.helpers.arrayElement(["deal"] as const),
+        null,
+      ]),
       min_margin_pct: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
@@ -12712,6 +12716,10 @@ export const getDecideQuoteApprovalResponseMock = (
         null,
       ]),
       margin_pct: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      margin_basis: faker.helpers.arrayElement([
+        faker.helpers.arrayElement(["deal"] as const),
+        null,
+      ]),
       min_margin_pct: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
@@ -13096,6 +13104,10 @@ export const getSendQuoteByChannelResponseMock = (
         null,
       ]),
       margin_pct: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      margin_basis: faker.helpers.arrayElement([
+        faker.helpers.arrayElement(["deal"] as const),
+        null,
+      ]),
       min_margin_pct: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
@@ -13486,6 +13498,10 @@ export const getRevokeQuoteClientLinkResponseMock = (
         null,
       ]),
       margin_pct: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      margin_basis: faker.helpers.arrayElement([
+        faker.helpers.arrayElement(["deal"] as const),
+        null,
+      ]),
       min_margin_pct: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
@@ -13876,6 +13892,10 @@ export const getRecordQuoteClientDecisionResponseMock = (
         null,
       ]),
       margin_pct: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      margin_basis: faker.helpers.arrayElement([
+        faker.helpers.arrayElement(["deal"] as const),
+        null,
+      ]),
       min_margin_pct: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
@@ -30401,6 +30421,10 @@ export const getGetCalcSheetResponseMock = (
       faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
       null,
     ]),
+    deal_margin_pct: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
     threshold_pct: faker.helpers.arrayElement([
       faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
       null,
@@ -30791,6 +30815,10 @@ export const getStartCalcResponseMock = (
       faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
       null,
     ]),
+    deal_margin_pct: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
     threshold_pct: faker.helpers.arrayElement([
       faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
       null,
@@ -31178,6 +31206,10 @@ export const getAddCalcLinesResponseMock = (
       null,
     ]),
     margin_pct: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
+    deal_margin_pct: faker.helpers.arrayElement([
       faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
       null,
     ]),
@@ -31574,6 +31606,10 @@ export const getUpdateCalcLineResponseMock = (
       faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
       null,
     ]),
+    deal_margin_pct: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
     threshold_pct: faker.helpers.arrayElement([
       faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
       null,
@@ -31967,6 +32003,10 @@ export const getDeleteCalcLineResponseMock = (
       faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
       null,
     ]),
+    deal_margin_pct: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
     threshold_pct: faker.helpers.arrayElement([
       faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
       null,
@@ -32354,6 +32394,10 @@ export const getSignCalcLineResponseMock = (
       null,
     ]),
     margin_pct: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
+    deal_margin_pct: faker.helpers.arrayElement([
       faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
       null,
     ]),
@@ -32750,6 +32794,10 @@ export const getUpdateCalcTermsResponseMock = (
       faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
       null,
     ]),
+    deal_margin_pct: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
     threshold_pct: faker.helpers.arrayElement([
       faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
       null,
@@ -33137,6 +33185,10 @@ export const getMarkCalcReadyResponseMock = (
       null,
     ]),
     margin_pct: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
+    deal_margin_pct: faker.helpers.arrayElement([
       faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
       null,
     ]),
@@ -33536,6 +33588,10 @@ export const getNewCalcQuoteVersionResponseMock = (
       faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
       null,
     ]),
+    deal_margin_pct: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
     threshold_pct: faker.helpers.arrayElement([
       faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
       null,
@@ -33926,6 +33982,10 @@ export const getLoseCalcRequestResponseMock = (
       null,
     ]),
     margin_pct: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
+    deal_margin_pct: faker.helpers.arrayElement([
       faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
       null,
     ]),
@@ -34450,6 +34510,10 @@ export const getCopyCalcLinesResponseMock = (
         null,
       ]),
       margin_pct: faker.helpers.arrayElement([
+        faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+        null,
+      ]),
+      deal_margin_pct: faker.helpers.arrayElement([
         faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
         null,
       ]),
@@ -35261,6 +35325,10 @@ export const getReserveCalcLineResponseMock = (
       faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
       null,
     ]),
+    deal_margin_pct: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
     threshold_pct: faker.helpers.arrayElement([
       faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
       null,
@@ -35660,6 +35728,10 @@ export const getReleaseCalcLineReservationResponseMock = (
       null,
     ]),
     margin_pct: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
+      null,
+    ]),
+    deal_margin_pct: faker.helpers.arrayElement([
       faker.helpers.fromRegExp("^-?[0-9]+(\\.[0-9]+)?$"),
       null,
     ]),

@@ -613,21 +613,21 @@ function Margin({
   actions: Actions;
   threshold?: string | null;
 }) {
-  const { t } = useTranslation("calc");
+  const { t, i18n } = useTranslation("calc");
+  const lowText = t("ready.marginLow.lineLow", {
+    margin: percentText(line.margin_pct, i18n.language),
+    threshold: percentText(threshold, i18n.language),
+  });
+  const marginText = line.margin_pct ? percentText(line.margin_pct, i18n.language) : "—";
   const low = line.margin_below ? (
-    <span
-      className="pf-calc-low"
-      role="img"
-      aria-label={t("ready.marginLow.lineLow", { margin: line.margin_pct, threshold })}
-      title={t("ready.marginLow.lineLow", { margin: line.margin_pct, threshold })}
-    >
+    <span className="pf-calc-low" role="img" aria-label={lowText} title={lowText}>
       !
     </span>
   ) : null;
   if (!line.can_edit || line.cost === null || line.cost === undefined) {
     return (
       <span className="pf-num">
-        {line.margin_pct ?? "—"}
+        {marginText}
         {low}
       </span>
     );
@@ -694,10 +694,16 @@ function Quantity({ line, actions }: { line: CalcLine; actions: Actions }) {
 }
 
 function Totals({ sheet, mobile }: { sheet: CalcSheet; mobile: boolean }) {
-  const { t } = useTranslation("calc");
+  const { t, i18n } = useTranslation("calc");
   const totals = sheet.totals;
   const purchase = totals.purchase;
-  const margin = totals.margin_pct;
+  // РАСЧ-3 (3): итоговая маржа — сделки после всех расходов, с ней сравнивается порог.
+  const dealMargin = totals.deal_margin_pct
+    ? `${percentText(totals.deal_margin_pct, i18n.language, 2)} %`
+    : null;
+  const margin =
+    dealMargin ??
+    (totals.margin_pct ? `${percentText(totals.margin_pct, i18n.language, 2)} %` : null);
   if (mobile) {
     return (
       <div className="pf-calc-totals-mobile">
@@ -712,9 +718,10 @@ function Totals({ sheet, mobile }: { sheet: CalcSheet; mobile: boolean }) {
         <span>
           {t("lines.columns.client")}: <MoneyText value={totals.client} />
         </span>
-        {margin !== undefined && margin !== null ? (
+        {margin !== null ? (
           <span>
-            {t("lines.columns.margin")}: <span className="pf-num">{margin}</span>
+            {t(dealMargin ? "lines.dealMargin" : "lines.columns.margin")}:{" "}
+            <span className="pf-num">{margin}</span>
           </span>
         ) : null}
       </div>
@@ -731,7 +738,12 @@ function Totals({ sheet, mobile }: { sheet: CalcSheet; mobile: boolean }) {
       <td className="pf-col-num">
         <MoneyText value={totals.client} currency={false} strong />
       </td>
-      <td className="pf-col-num">{margin ?? "—"}</td>
+      <td className="pf-col-num">
+        {dealMargin ? (
+          <span className="pf-hint pf-calc-deal-caption">{t("lines.dealMargin")}</span>
+        ) : null}
+        {margin ?? "—"}
+      </td>
       <td colSpan={2} />
     </tr>
   );

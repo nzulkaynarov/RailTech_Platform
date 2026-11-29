@@ -124,6 +124,7 @@ class QuoteSnapshot(BaseModel):
     cost: Amount | None
     margin_amount: Amount | None
     margin_pct: str
+    margin_basis: Literal["deal"] | None = None
     min_margin_pct: MarginPct | None
     required_zones: list[Literal["goods", "services"]]
     visas: list[QuoteVisa]

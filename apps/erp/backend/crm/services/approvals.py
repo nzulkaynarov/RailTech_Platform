@@ -185,7 +185,7 @@ def build_approval_chain(quote: Quote, company_id: int, economics: Optional[dict
     quote.approval_steps.filter(is_auto=True).exclude(status=StepStatus.APPROVED).delete()
 
     sequential = getattr(quote, "approval_routing_mode", "PARALLEL") == "SEQUENTIAL"
-    margin = (economics or {}).get("gross_margin_percent")
+    margin = (economics or {}).get("deal_margin_percent")
     new_steps = []
     order = 1
     for member in _visa_members(quote, company_id):

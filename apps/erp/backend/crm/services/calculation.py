@@ -228,6 +228,16 @@ def _fmt1(value: Optional[Decimal]) -> Optional[str]:
     return None if value is None else f"{value:.1f}"
 
 
+def _fmt_deal(value: Optional[Decimal], threshold: Optional[Decimal]) -> Optional[str]:
+    """Маржа сделки для показа (правило `deal_margin_display`: ниже порога не выглядит равной порогу)."""
+    if value is None:
+        return None
+    from .quotes.pricing import deal_margin_display
+
+    shown = deal_margin_display(value, threshold)
+    return f"{shown:.2f}" if shown != shown.quantize(Decimal("0.1")) else f"{shown:.1f}"
+
+
 def _below(margin: Optional[Decimal], threshold: Optional[Decimal]) -> bool:
     return margin is not None and threshold is not None and margin < threshold
 
@@ -878,6 +888,7 @@ def sheet(deal_id: int, user) -> dict:
 def _sheet(deal: Deal, task: CalcTask, user) -> dict:
     from .draft_quote import deal_request_files, deal_request_lines_count, deal_request_text
     from .quotes.editable import quote_edit_lock_code
+    from .quotes.pricing import compute_quote_deal_margin
 
     quote = calc_quote(deal)
     items = _billable(quote)
@@ -899,6 +910,8 @@ def _sheet(deal: Deal, task: CalcTask, user) -> dict:
     # Одна точка расчёта: итоги маржи и наценки — от полной себестоимости, как строки и экономика КП.
     purchase = sum(((it.full_cost or Decimal("0")) * it.quantity for it in items), Decimal("0"))
     client = sum((line_amount(it.final_price_excl_vat, it.quantity) for it in items), Decimal("0"))
+    # РАСЧ-3 (3): порог итога — по марже сделки после всех расходов, как в проверке КП; без КП — по строкам.
+    deal_margin = compute_quote_deal_margin(quote) if quote is not None and show_cost else None
     groups = _groups(items, ctx)
     missing = sum(1 for line in lines if line["visa"] is None)
     if quote is None:
@@ -948,10 +961,11 @@ def _sheet(deal: Deal, task: CalcTask, user) -> dict:
             "client": _money(client),
             "markup_pct": _markup(purchase, client) if show_cost else None,
             "margin_pct": _fmt1(_margin(purchase, client)) if show_cost else None,
+            "deal_margin_pct": _fmt_deal(deal_margin, ctx.threshold) if show_cost else None,
             "threshold_pct": (f"{ctx.threshold:.1f}" if ctx.threshold is not None else None) if show_cost else None,
             "target_pct": f"{ctx.policy.target_margin:.1f}" if show_cost and ctx.policy is not None else None,
             "rounding_step": f"{ctx.policy.rounding_step:.0f}" if show_cost and ctx.policy is not None else None,
-            "margin_below": _below(_margin(purchase, client), ctx.threshold) if show_cost else False,
+            "margin_below": _below(deal_margin, ctx.threshold) if show_cost else False,
             "vat_included": False,
         },
         "visas": {name: groups[name] for name in VISA_GROUPS},

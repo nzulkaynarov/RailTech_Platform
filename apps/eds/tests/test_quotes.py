@@ -35,6 +35,21 @@ async def only_route(client: httpx.AsyncClient, who: Person, **params: Any) -> d
     return body
 
 
+async def test_snapshot_keeps_margin_basis_marker_and_old_snapshots_stay_lines_based(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    """РАСЧ-3 (3): `margin_basis` доходит до карточки; без него (снимок до РАСЧ-3) — null, не пересчитывается."""
+    assert await ready(client, container, margin_basis="deal") == "processed"
+    assert (await only_route(client, staff["director"]))["quote"]["margin_basis"] == "deal"
+
+
+async def test_snapshot_without_margin_basis_is_read_as_lines(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    assert await ready(client, container) == "processed"
+    assert (await only_route(client, staff["director"]))["quote"]["margin_basis"] is None
+
+
 async def resolve_letter(client: httpx.AsyncClient, staff: dict[str, Person], margin: str | None) -> dict[str, Any]:
     """Письмо по сделке 905 (как в примере КП) с резолюцией и порогом маржи."""
     created = await client.post(

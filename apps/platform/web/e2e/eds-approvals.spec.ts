@@ -51,7 +51,7 @@ test.describe("КП на одобрение: директор", () => {
     // внутренний блок — только роли с `cost_margin`
     const internal = page.getByRole("region", { name: "Внутренние данные" });
     await expect(internal.getByText("Себестоимость")).toBeVisible();
-    await expect(internal.getByText("17.6 %")).toBeVisible();
+    await expect(internal.getByText("17,6 %")).toBeVisible();
     await expect(internal.getByText("Клиент получит PDF без этих полей.")).toBeVisible();
     await expect(page.getByRole("link", { name: "ВХ-104/26" })).toBeVisible();
 
@@ -222,7 +222,7 @@ test.describe("КП на одобрение: менеджер", () => {
     await expect(page.getByText(/Состав КП не получен/)).toBeVisible();
     await expect(page.getByText("Внутренние данные")).toHaveCount(0);
     await expect(page.getByText("Себестоимость")).toHaveCount(0);
-    await expect(page.getByText("17.6")).toHaveCount(0);
+    await expect(page.getByText(/17[.,]6/)).toHaveCount(0);
     await expect(page.getByRole("button", { name: APPROVE })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Вернуть на доработку" })).toHaveCount(0);
     await expect(page.getByRole("form", { name: "Одобрение КП" })).toHaveCount(0);

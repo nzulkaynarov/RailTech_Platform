@@ -258,7 +258,11 @@ function Ready({ sheet }: { sheet: CalcSheet }) {
       <p className="pf-calc-ready-warn" role="status">
         {sheet.totals.margin_below
           ? t("ready.marginLow.warn", {
-              margin: percentText(sheet.totals.margin_pct, i18n.language),
+              margin: percentText(
+                sheet.totals.deal_margin_pct ?? sheet.totals.margin_pct,
+                i18n.language,
+                2,
+              ),
               threshold: percentText(sheet.totals.threshold_pct, i18n.language),
             })
           : null}

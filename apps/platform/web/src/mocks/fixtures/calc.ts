@@ -92,6 +92,8 @@ export interface MockCalc {
     delivery_days: number | null;
     delivery_note: string | null;
   };
+  /** РАСЧ-3 (3): статьи КП — выручка по ним и их реальная себестоимость (маржа сделки считается с ними) */
+  charges?: { revenue: number; cost: number };
   lines: MockLine[];
 }
 
@@ -435,11 +437,11 @@ function baseCalcs(): MockCalc[] {
       letterNumber: "ВХ-097/26",
       letterSubject: "Запрос КП на стрелочные переводы и монтаж",
       resolution:
-        "Посчитать переводы со склада и под заказ, монтаж — бригадой. Срок — до пятницы, маржа не ниже 15 %.",
+        "Посчитать переводы со склада и под заказ, монтаж — бригадой. Срок — до пятницы, маржа не ниже 12 %.",
       decidedAt: "2026-10-27T05:30:00Z",
       decidedBy: "Демо Директоров",
       due: "2026-10-30",
-      minMargin: "15.00",
+      minMargin: "12.00",
       manager: "Демо Менеджеров",
       assignees: [
         { zone: "goods", name: "Демо Снабженцев" },
@@ -453,6 +455,8 @@ function baseCalcs(): MockCalc[] {
       state: "in_progress",
       quoteNumber: null,
       directorComment: null,
+      // Маржа строк 13,2 % выше порога мока (12 %), маржа сделки после статьи доставки — 11,9 %, ниже порога.
+      charges: { revenue: 5_000_000, cost: 8_000_000 },
       lines: [
         {
           id: 501,

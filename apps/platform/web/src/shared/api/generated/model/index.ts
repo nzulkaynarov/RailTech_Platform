@@ -1124,6 +1124,7 @@ export * from "./quoteDeliveryReason";
 export * from "./quoteDeliveryState";
 export * from "./quoteDeliveryStatus";
 export * from "./quoteInternal";
+export * from "./quoteInternalMarginBasis";
 export * from "./quoteLetterRef";
 export * from "./quoteLine";
 export * from "./quoteSendChannel";

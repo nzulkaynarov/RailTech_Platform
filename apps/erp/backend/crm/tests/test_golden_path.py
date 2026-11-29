@@ -379,6 +379,7 @@ _BELOW_FLOOR_ECON = {
     "total_landed_cost": Decimal("1000.00"),
     "gross_profit": Decimal("50.00"),
     "gross_margin_percent": Decimal("4.8"),
+    "deal_margin_percent": Decimal("4.8"),
     "markup_percent": Decimal("5.0"),
     "charge_cost_total": Decimal("0.00"),
     "operating_profit": Decimal("50.00"),
