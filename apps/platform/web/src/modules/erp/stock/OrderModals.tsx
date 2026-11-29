@@ -453,11 +453,12 @@ export function ShipModal({ order, onClose }: { order: SupplierOrderDetail; onCl
         submit: {
           label: t("order.ship.submit"),
           run: () => {
-            if (source === null) return;
+            const docText = clean(doc);
+            if (source === null || docText === undefined) return;
             ship.mutate({
               orderNumber: ref(order.number),
               data: {
-                supplier_doc: clean(doc),
+                supplier_doc: docText,
                 source,
                 ...(clean(carrier) ? { carrier: clean(carrier) } : {}),
                 ...(clean(track) ? { tracking_number: clean(track) } : {}),
