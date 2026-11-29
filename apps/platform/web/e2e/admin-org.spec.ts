@@ -71,15 +71,18 @@ test.describe("Оргструктура: выдача ролей", () => {
 
     await openCard(page, "Демо Менеджеров");
     const panel = page.locator(PERSON);
+    await panel.getByRole("button", { name: "Изменить роли" }).click();
     await panel.getByRole("checkbox", { name: /^Менеджер(?!-)/ }).uncheck();
     await panel.getByRole("checkbox", { name: /^Снабженец/ }).check();
     // «Что произойдёт» строится из сгенерированной матрицы, а не из текста в коде
     // права ERP вычисляет CRM из разделов ролей (ADR-0012), итог провижининга — в карточке
     await tallScreenshot(page, "org-card-roles");
 
-    await panel.getByRole("button", { name: "Сохранить роли" }).click();
+    await panel.getByRole("button", { name: "Сохранить", exact: true }).click();
     await expect(page.getByText("Сохранено")).toBeVisible();
-    await expect(panel.getByRole("button", { name: "Сохранить роли" })).toBeDisabled();
+    // после сохранения редактор сворачивается, роли — тегами
+    await expect(panel.getByRole("button", { name: "Сохранить", exact: true })).toHaveCount(0);
+    await expect(panel.getByRole("button", { name: "Изменить роли" })).toBeVisible();
     await backToList(page);
     await expect(page.getByRole("row", { name: /Демо Менеджеров/ })).toContainText("Снабженец");
 
@@ -140,19 +143,21 @@ test.describe("Оргструктура: последний администра
 
     // Пока есть второй администратор, роль снять можно
     await openCard(page, "Демо Универсалов");
+    await panel.getByRole("button", { name: "Изменить роли" }).click();
     await panel.getByRole("checkbox", { name: /^Администратор/ }).uncheck();
-    await expect(panel.getByRole("button", { name: "Сохранить роли" })).toBeEnabled();
-    await panel.getByRole("button", { name: "Сохранить роли" }).click();
+    await expect(panel.getByRole("button", { name: "Сохранить", exact: true })).toBeEnabled();
+    await panel.getByRole("button", { name: "Сохранить", exact: true }).click();
     await expect(page.getByText("Сохранено")).toBeVisible();
 
     // Остался один — сам вошедший
     await openCard(page, "Демо Админов");
+    await panel.getByRole("button", { name: "Изменить роли" }).click();
     await panel.getByRole("checkbox", { name: /^Администратор/ }).uncheck();
     const note = panel.getByText(
       "Вы единственный администратор: снять роль «Администратор» нельзя. Сначала назначьте администратором другого сотрудника.",
     );
     await expect(note).toBeVisible();
-    await expect(panel.getByRole("button", { name: "Сохранить роли" })).toBeDisabled();
+    await expect(panel.getByRole("button", { name: "Сохранить", exact: true })).toBeDisabled();
     await expect(panel.getByRole("button", { name: "Отключить сотрудника" })).toBeDisabled();
     await tallScreenshot(page, "org-last-admin");
     await expectNoViolations(page, "last admin");
@@ -237,7 +242,7 @@ test.describe("Оргструктура: директор", () => {
     await openCard(page, "Демо Менеджеров");
     const panel = page.locator(PERSON);
     await expect(panel.getByRole("checkbox")).toHaveCount(0);
-    await expect(panel.getByRole("button", { name: "Сохранить роли" })).toHaveCount(0);
+    await expect(panel.getByRole("button", { name: "Сохранить", exact: true })).toHaveCount(0);
     await settledScreenshot(page, "org-readonly");
     await expectNoViolations(page, "readonly");
   });

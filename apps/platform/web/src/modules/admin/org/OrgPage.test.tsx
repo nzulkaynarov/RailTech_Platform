@@ -203,6 +203,9 @@ describe("Admin · Оргструктура (экран целиком на MSW)
       await within(await pageEl()).findByRole("heading", { level: 1, name: "Демо Менеджеров" }),
     ).toBeVisible();
     expect(router.state.location.pathname).toBe("/admin/org/u-demo-manager");
+    // роли — тегами, редактор свёрнут; раскрывается по «Изменить роли»
+    expect(within(await pageEl()).queryByRole("checkbox", { name: /^Менеджер(?!-)/ })).toBeNull();
+    fireEvent.click(await within(await pageEl()).findByRole("button", { name: "Изменить роли" }));
     expect(
       await within(await pageEl()).findByRole("checkbox", { name: /^Менеджер(?!-)/ }),
     ).toBeChecked();
@@ -213,11 +216,12 @@ describe("Admin · Оргструктура (экран целиком на MSW)
     renderAt("/admin/org/u-demo-manager");
     await within(await pageEl()).findByRole("heading", { level: 1, name: "Демо Менеджеров" });
 
+    fireEvent.click(await within(await pageEl()).findByRole("button", { name: "Изменить роли" }));
     fireEvent.click(
       await within(await pageEl()).findByRole("checkbox", { name: /^Менеджер(?!-)/ }),
     );
     fireEvent.click(within(await pageEl()).getByRole("checkbox", { name: /^Директор/ }));
-    fireEvent.click(within(await pageEl()).getByRole("button", { name: "Сохранить роли" }));
+    fireEvent.click(within(await pageEl()).getByRole("button", { name: "Сохранить" }));
 
     await waitFor(() => {
       expect(readEmployees().find((e) => e.id === "u-demo-manager")?.role_ids).toEqual([
@@ -236,7 +240,7 @@ describe("Admin · Оргструктура (экран целиком на MSW)
     expect(me?.modules).toContain("admin");
   });
 
-  it("после «Сохранить роли» возможности на странице перечитываются", async () => {
+  it("после «Сохранить» возможности на странице перечитываются", async () => {
     signIn("admin@demo.example");
     const { queryClient } = renderAt("/admin/org/u-demo-manager");
     await within(await pageEl()).findByRole("heading", { level: 1, name: "Демо Менеджеров" });
@@ -249,11 +253,12 @@ describe("Admin · Оргструктура (экран целиком на MSW)
       getGetEmployeeCapabilitiesQueryKey("u-demo-manager"),
     )?.dataUpdatedAt;
 
+    fireEvent.click(await within(await pageEl()).findByRole("button", { name: "Изменить роли" }));
     fireEvent.click(
       await within(await pageEl()).findByRole("checkbox", { name: /^Менеджер(?!-)/ }),
     );
     fireEvent.click(within(await pageEl()).getByRole("checkbox", { name: /^Директор/ }));
-    fireEvent.click(within(await pageEl()).getByRole("button", { name: "Сохранить роли" }));
+    fireEvent.click(within(await pageEl()).getByRole("button", { name: "Сохранить" }));
 
     await waitFor(() => {
       const state = queryClient.getQueryState(getGetEmployeeCapabilitiesQueryKey("u-demo-manager"));
@@ -304,7 +309,7 @@ describe("Admin · Оргструктура (экран целиком на MSW)
     await within(await pageEl()).findByRole("heading", { level: 1, name: "Демо Менеджеров" });
     expect(screen.queryByRole("button", { name: "Пригласить сотрудника" })).toBeNull();
     expect(within(await pageEl()).queryAllByRole("checkbox")).toHaveLength(0);
-    expect(within(await pageEl()).queryByRole("button", { name: "Сохранить роли" })).toBeNull();
+    expect(within(await pageEl()).queryByRole("button", { name: "Сохранить" })).toBeNull();
   });
 
   it("сотрудник без раздела Admin видит «Нет доступа»", async () => {

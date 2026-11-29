@@ -109,15 +109,6 @@ export function EmployeeCapabilitiesPage({ id }: { id: string }) {
                 <EmployeeContacts employee={employee} canEdit={canEdit} />
               </div>
             ) : null}
-            {employee && editing ? (
-              <div className="pf-cap-box">
-                <EmployeeRoles
-                  employee={employee}
-                  selfId={me.id}
-                  otherActiveAdmins={otherActiveAdmins}
-                />
-              </div>
-            ) : null}
             <div className="pf-cap-box">
               <ZonesBlock
                 title={t("card.responsibleTitle")}
@@ -143,6 +134,15 @@ export function EmployeeCapabilitiesPage({ id }: { id: string }) {
                 />
               )}
             </div>
+            {employee && editing ? (
+              <div className="pf-cap-box">
+                <EmployeeRoles
+                  employee={employee}
+                  selfId={me.id}
+                  otherActiveAdmins={otherActiveAdmins}
+                />
+              </div>
+            ) : null}
             {employee && canEdit ? (
               <div className="pf-cap-box pf-panel-stack">
                 <EmployeeAccount

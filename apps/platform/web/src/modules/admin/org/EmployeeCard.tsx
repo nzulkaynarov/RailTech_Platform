@@ -35,8 +35,16 @@ export function EmployeeContacts({
   return (
     <>
       <DefinitionList
+        className="pf-dl--stack"
         items={[
-          { label: t("admin.org.card.email"), value: employee.email },
+          {
+            label: t("admin.org.card.email"),
+            value: (
+              <span className="pf-nobreak" title={employee.email}>
+                {employee.email}
+              </span>
+            ),
+          },
           // Роли видны всем; администратору у действующего сотрудника их показывает форма ниже.
           ...(canEdit && employee.status !== "disabled"
             ? []

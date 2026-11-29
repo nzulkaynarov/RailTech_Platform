@@ -89,9 +89,10 @@ test.describe("Ролевая матрица: роли — данные", () => 
     await page.getByRole("link", { name: "Открыть карточку: Демо Инженеров" }).click();
     const person = page.getByTestId("cap-page");
     await expect(person.getByRole("heading", { level: 1, name: "Демо Инженеров" })).toBeVisible();
+    await person.getByRole("button", { name: "Изменить роли" }).click();
     await person.getByRole("checkbox", { name: /^Гл\. инженер/ }).uncheck();
     await person.getByRole("checkbox", { name: new RegExp(`^${MIXED}`) }).check();
-    await person.getByRole("button", { name: "Сохранить роли" }).click();
+    await person.getByRole("button", { name: "Сохранить", exact: true }).click();
     await expect(page.getByText("Сохранено")).toBeVisible();
     await page.getByRole("link", { name: /Все сотрудники/ }).click();
     await expect(page.getByRole("row", { name: /Демо Инженеров/ })).toContainText(MIXED);

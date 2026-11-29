@@ -50,12 +50,13 @@ test.describe("Роли: хвосты QA (R3-D-1, R3-D-3, R3-D-4)", () => {
       const panel = page.locator(PERSON);
       await expect(panel.getByRole("heading", { level: 1, name: "Демо Менеджеров" })).toBeVisible();
 
+      await panel.getByRole("button", { name: "Изменить роли" }).click();
       await panel.getByRole("checkbox", { name: /^Менеджер(?!-)/ }).uncheck();
       await expect(panel.getByText(/Выберите хотя бы одну роль/)).toBeVisible();
-      await expect(panel.getByRole("button", { name: "Сохранить роли" })).toBeDisabled();
+      await expect(panel.getByRole("button", { name: "Сохранить", exact: true })).toBeDisabled();
       await expectNoViolations(page, `no roles ${String(width)}`);
       // В кадре — текст запрета и неактивная кнопка (на 390 они ниже первого экрана панели).
-      await panel.getByRole("button", { name: "Сохранить роли" }).scrollIntoViewIfNeeded();
+      await panel.getByRole("button", { name: "Сохранить", exact: true }).scrollIntoViewIfNeeded();
       await settledScreenshot(page, "org-card-no-roles");
 
       // Прямой вызов с пустым набором (как QA R3-D-1) — 422 ROLES_REQUIRED, роли на месте.
@@ -71,6 +72,7 @@ test.describe("Роли: хвосты QA (R3-D-1, R3-D-3, R3-D-4)", () => {
       })()`);
       expect(refused).toEqual({ status: 422, code: "ROLES_REQUIRED" });
       await page.reload();
+      await panel.getByRole("button", { name: "Изменить роли" }).click();
       await expect(panel.getByRole("checkbox", { name: /^Менеджер(?!-)/ })).toBeChecked();
     });
   }
@@ -165,7 +167,7 @@ test.describe("Роли: хвосты QA (R3-D-1, R3-D-3, R3-D-4)", () => {
       await link.click();
       const person = page.locator(PERSON);
       await expect(person.getByRole("heading", { level: 1, name: "Демо Инженеров" })).toBeVisible();
-      await expect(person.getByRole("button", { name: "Сохранить роли" })).toHaveCount(0);
+      await expect(person.getByRole("button", { name: "Сохранить", exact: true })).toHaveCount(0);
       await expect(person.getByRole("checkbox")).toHaveCount(0);
       await settledScreenshot(page, "org-card-director-read");
     });
