@@ -88,7 +88,9 @@ for (const width of [1512, 390] as const) {
     if (width === 1512) {
       await expect(page.getByText(/Телефон · сообщил Иванов И\. · записал/)).toBeVisible();
       await expect(
-        page.getByText(/ТН-2026-77 · .*Мессенджер · сообщил Сидоров С\. · записал/),
+        page.getByText(
+          /ТН-2026-77 · 05\.01\.2099 · Мессенджер · сообщил Сидоров С\., \d{2}\.\d{2}\.\d{4} · записал/,
+        ),
       ).toBeVisible();
     }
     await settledScreenshot(page, "card-after-both");

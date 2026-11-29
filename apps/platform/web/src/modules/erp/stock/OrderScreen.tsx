@@ -473,15 +473,16 @@ function Content({ order }: { order: SupplierOrderDetail }) {
                             [
                               [
                                 n.supplier_doc,
-                                n.occurred_on
-                                  ? date(n.occurred_on)
-                                  : n.shipped_on
-                                    ? date(n.shipped_on)
-                                    : activity(n.at),
+                                n.shipped_on ? date(n.shipped_on) : activity(n.at),
                                 t(`order.source.${n.source}`),
-                                n.source_person
-                                  ? t("order.attr.told", { person: n.source_person })
-                                  : null,
+                                [
+                                  n.source_person
+                                    ? t("order.attr.told", { person: n.source_person })
+                                    : null,
+                                  n.occurred_on ? date(n.occurred_on) : null,
+                                ]
+                                  .filter(Boolean)
+                                  .join(", "),
                                 n.recorded_by ? t("order.by", { name: n.recorded_by.name }) : null,
                               ]
                                 .filter(Boolean)

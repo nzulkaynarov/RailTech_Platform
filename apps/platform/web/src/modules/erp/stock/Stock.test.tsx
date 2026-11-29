@@ -627,6 +627,7 @@ describe("Склад · заказы партнёрам", () => {
     fireEvent.change(within(ship).getByRole("textbox", { name: "Накладная" }), {
       target: { value: "ТН-77" },
     });
+    fillDate(within(ship).getByLabelText("Дата отгрузки"), "2099-01-05");
     await chooseOption(within(ship).getByLabelText("Как партнёр сообщил"), "мессенджер");
     fireEvent.change(within(ship).getByRole("textbox", { name: "Кто у партнёра" }), {
       target: { value: "Сидоров С." },
@@ -639,7 +640,12 @@ describe("Склад · заказы партнёрам", () => {
     });
     fireEvent.click(record);
     expect(await screen.findByText("Отгрузка записана")).toBeVisible();
-    expect(screen.getByText(/ТН-77 · .*Мессенджер · сообщил Сидоров С\. · записал/)).toBeVisible();
+    // дата отгрузки и дата сообщения — разные, в карточке видны обе
+    expect(
+      await screen.findByText(
+        /ТН-77 · 05\.01\.2099 · Мессенджер · сообщил Сидоров С\., \d{2}\.\d{2}\.\d{4} · записал/,
+      ),
+    ).toBeVisible();
     expect(screen.getByText(/Комментарий: ждёт машину/)).toBeVisible();
   });
 
