@@ -107,6 +107,7 @@ export function SigningDecision({ id, onClose }: { id: string | null; onClose: (
             onClick={() => {
               confirmAction({
                 action: yes,
+                irreversible: "подпись",
                 object: row.title,
                 onConfirm: () => {
                   decide.mutate({ id: row.id, data: { decision: "approve" } });

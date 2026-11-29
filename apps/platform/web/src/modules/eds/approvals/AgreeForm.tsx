@@ -104,6 +104,7 @@ export function AgreeForm({ memo, variant = "panel", onDone }: AgreeFormProps) {
         if (!accountant && may("approve") && !busy) {
           confirmAction({
             action: approveLabel,
+            irreversible: "решение уходит дальше по цепочке",
             object: memo.number ?? "",
             onConfirm: () => {
               decideNow("approve");
@@ -170,6 +171,7 @@ export function AgreeForm({ memo, variant = "panel", onDone }: AgreeFormProps) {
             onClick={() => {
               confirmAction({
                 action: t("form.reject"),
+                irreversible: "отказ уходит автору",
                 object: memo.number ?? "",
                 danger: true,
                 onConfirm: () => {

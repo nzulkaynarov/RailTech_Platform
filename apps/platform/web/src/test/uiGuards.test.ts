@@ -137,6 +137,15 @@ describe("ui-guards: ESLint rule rt-ui/no-raw-ui", () => {
     valid: [
       // a file from the allow-list keeps its existing violation
       { code: drawer, filename: inModule(listed) },
+      // a marked confirmation and a neutral tone are fine anywhere
+      {
+        code: 'const c = useConfirmAction(); c({ action: "Подписать", object: "x", irreversible: "подпись", onConfirm });',
+        filename: inModule("src/modules/admin/New.tsx"),
+      },
+      {
+        code: 'const a = <StatusTag tone="blue">x</StatusTag>;',
+        filename: inModule("src/modules/admin/New.tsx"),
+      },
       // tests are skipped
       { code: drawer, filename: inModule("src/modules/admin/New.test.tsx") },
       // shared/ui is where the shared parts live
@@ -170,6 +179,17 @@ describe("ui-guards: ESLint rule rt-ui/no-raw-ui", () => {
       {
         code: "const { modal: dialogs } = App.useApp(); dialogs.confirm({});",
         filename: inModule("src/features/help/New.tsx"),
+        errors: 1,
+      },
+      // a new confirmation without the irreversible mark and a new loud colour in an unlisted file
+      {
+        code: 'const c = useConfirmAction(); c({ action: "Скрыть", object: "x", onConfirm });',
+        filename: inModule("src/modules/admin/New.tsx"),
+        errors: 1,
+      },
+      {
+        code: 'const a = <StatusTag tone="red">x</StatusTag>;',
+        filename: inModule("src/modules/admin/New.tsx"),
         errors: 1,
       },
     ],
@@ -235,5 +255,103 @@ describe("ui-guards: allow-list only shrinks", () => {
     }
     expect(Object.keys(baseline).sort()).toEqual([...ALL_KINDS].sort());
     expect(CSS_KIND).toBe("css-table");
+  });
+});
+
+describe("ui-guards: confirmation mark and loud colours (ФРОНТ-0)", () => {
+  const kinds = (source: string) => detectTs(source).map((hit) => hit.kind);
+
+  it('useConfirmAction needs `irreversible: "…"` in the object literal', () => {
+    expect(
+      kinds(`const confirm = useConfirmAction();
+        confirm({ action: "Подписать", object: "x", irreversible: "подпись", onConfirm });
+        confirm({ action: "Скрыть", object: "x", onConfirm });
+        confirm({ action: "Скрыть", object: "x", irreversible: "", onConfirm });
+        confirm(options);
+        useConfirmAction()({ action: "a", object: "b", onConfirm });
+        other({ action: "a" });`),
+    ).toEqual(["confirm-unmarked", "confirm-unmarked", "confirm-unmarked", "confirm-unmarked"]);
+  });
+
+  it("finds a warning or red tone chosen in the module, in a literal or a ternary", () => {
+    expect(
+      kinds(`const a = <StatusTag tone="red">x</StatusTag>;
+        const b = <Tag color={"gold"}>x</Tag>;
+        const c = <DataTag color={late ? "orange" : "blue"}>x</DataTag>;
+        const d = <Alert type="warning" message="x" />;
+        const e = <Badge color="error" />;`),
+    ).toEqual(["warn-tone", "warn-tone", "warn-tone", "warn-tone", "warn-tone"]);
+  });
+
+  it("does not flag neutral tones, errors in an Alert, computed tones or other components", () => {
+    expect(
+      kinds(`const a = <StatusTag tone="blue">x</StatusTag>;
+        const b = <StatusTag tone={tone}>x</StatusTag>;
+        const c = <Alert type="error" message="x" />;
+        const d = <Alert type="info" message="x" />;
+        const e = <Button color="red" />;
+        const f = <Tag color="default">x</Tag>;`),
+    ).toEqual([]);
+  });
+});
+
+describe("ui-guards: hostile inputs for confirm-unmarked and warn-tone", () => {
+  const kinds = (source: string) => detectTs(source).map((hit) => hit.kind);
+
+  it("follows an aliased import, a namespace call and a copied alias of useConfirmAction", () => {
+    expect(
+      kinds(`import { useConfirmAction as ask } from "@/shared/ui/useConfirmAction";
+        const c = ask();
+        c({ action: "a", object: "b", onConfirm });`),
+    ).toEqual(["confirm-unmarked"]);
+    expect(
+      kinds(`import * as UI from "@/shared/ui/useConfirmAction";
+        const c = UI.useConfirmAction();
+        c({ action: "a", object: "b", onConfirm });
+        UI.useConfirmAction()({ action: "a", object: "b", onConfirm });`),
+    ).toEqual(["confirm-unmarked", "confirm-unmarked"]);
+    expect(
+      kinds(`const c = useConfirmAction();
+        const d = c;
+        d({ action: "a", object: "b", onConfirm });`),
+    ).toEqual(["confirm-unmarked"]);
+    expect(
+      kinds(`import { useConfirmAction as ask } from "x";
+        const c = ask();
+        c({ action: "a", object: "b", irreversible: "деньги", onConfirm });`),
+    ).toEqual([]);
+  });
+
+  it("follows Tag through an alias, a namespace and destructuring of antd", () => {
+    expect(kinds(`import { Tag as T } from "antd"; const a = <T color="red">x</T>;`)).toEqual([
+      "warn-tone",
+    ]);
+    expect(
+      kinds(`import { StatusTag as S } from "@/shared/ui"; const a = <S tone="orange">x</S>;`),
+    ).toEqual(["warn-tone"]);
+    expect(kinds(`import * as A from "antd"; const a = <A.Tag color="red">x</A.Tag>;`)).toEqual([
+      "warn-tone",
+    ]);
+    expect(
+      kinds(`import antd from "antd"; const { Tag: T } = antd; const a = <T color="gold">x</T>;`),
+    ).toEqual(["warn-tone"]);
+  });
+
+  it("sees a loud colour behind `as const`, `??`, `||`, `satisfies` and `!`", () => {
+    expect(
+      kinds(`const a = <Tag color={"red" as const}>x</Tag>;
+        const b = <Tag color={x ?? "orange"}>x</Tag>;
+        const c = <Tag color={x || "gold"}>x</Tag>;
+        const d = <Tag color={"red" satisfies string}>x</Tag>;
+        const e = <Tag color={(x ? "blue" : "volcano")!}>x</Tag>;`),
+    ).toEqual(["warn-tone", "warn-tone", "warn-tone", "warn-tone", "warn-tone"]);
+    expect(kinds(`const a = <Tag color={x ?? "blue"}>x</Tag>;`)).toEqual([]);
+  });
+
+  it("does not flag a neutral alias or an unrelated component with the same prop", () => {
+    expect(
+      kinds(`import { Tag as T, Button as B } from "antd";
+        const a = <T color="blue">x</T>; const b = <B color="red" />;`),
+    ).toEqual([]);
   });
 });
