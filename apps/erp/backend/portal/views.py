@@ -825,6 +825,8 @@ class QuoteAcceptView(BasePortalView):
         accepted, error = verify_code_and_accept(
             quote, code, request_ip=_client_ip(request), contact=request.portal_contact
         )
+        if error == "QUOTE_EXPIRED":
+            raise PortalConflict("QUOTE_EXPIRED")
         if error == "QUOTE_ALREADY_DECIDED":
             raise PortalConflict("QUOTE_FINALIZED")  # успели решить из другой вкладки
         if error:

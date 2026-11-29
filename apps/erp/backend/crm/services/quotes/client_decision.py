@@ -32,6 +32,7 @@ HTTP_STATUS = {
     "ROLE_NOT_PERMITTED": 403,
     "QUOTE_NOT_FOUND": 404,
     "QUOTE_NOT_SENT": 409,
+    "QUOTE_EXPIRED": 409,
     "DEAL_STAGE_CONFLICT": 409,
 }
 
@@ -121,7 +122,12 @@ def _store_evidence(quote, actor, file_obj):
 
 @transaction.atomic
 def _record(quote_id: int, actor, data: ClientDecisionInput) -> Quote:
-    from .lifecycle_accept import perform_quote_acceptance, perform_quote_rejection
+    from .lifecycle_accept import (
+        QuoteExpiredError,
+        assert_quote_not_expired,
+        perform_quote_acceptance,
+        perform_quote_rejection,
+    )
 
     channel, person, occurred_on, comment = _validated(data)
     quote = Quote.objects.select_related("status").filter(pk=quote_id).first()
@@ -129,6 +135,13 @@ def _record(quote_id: int, actor, data: ClientDecisionInput) -> Quote:
         raise _Refused("QUOTE_NOT_FOUND")
     if not (quote.status_id and quote.status.code == QuoteStatusCode.SENT):
         raise _Refused("QUOTE_NOT_SENT")
+    if data.decision == "accept":
+        try:
+            assert_quote_not_expired(
+                quote
+            )  # до записи файла-подтверждения; отказ от просроченного КП остаётся возможным
+        except QuoteExpiredError:
+            raise _Refused("QUOTE_EXPIRED") from None
     attachment = _store_evidence(quote, actor, data.evidence)
     on_behalf = OnBehalf(
         recorded_by=actor,
@@ -143,6 +156,8 @@ def _record(quote_id: int, actor, data: ClientDecisionInput) -> Quote:
         if data.decision == "accept":
             return perform_quote_acceptance(quote_id, on_behalf=on_behalf)
         return perform_quote_rejection(quote_id, reason=comment, on_behalf=on_behalf)
+    except QuoteExpiredError:
+        raise _Refused("QUOTE_EXPIRED") from None
     except ValueError:
         # Ядро под блокировкой строки КП увидело не SENT (решили параллельно) или стадия заявки не та.
         status = Quote.objects.filter(pk=quote_id).values_list("status__code", flat=True).first()

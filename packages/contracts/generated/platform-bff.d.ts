@@ -17725,6 +17725,17 @@ export interface components {
       freshness: "ok" | "expiring" | "stale";
       /** @description Эта цена стоит в закупке строки */
       chosen: boolean;
+      /**
+       * @description ЦЕНА-П — почему цена не подходит строке (автовыбор её не берёт); null или нет поля — подходит
+       * @enum {string|null}
+       */
+      fit_reason?:
+        | "FUTURE_START"
+        | "EXPIRES_BEFORE_QUOTE"
+        | "BELOW_MOQ"
+        | "NOT_ENOUGH_STOCK"
+        | "BASIS_MISMATCH"
+        | null;
     };
     CalcPartnerExpired: {
       supplier: string;

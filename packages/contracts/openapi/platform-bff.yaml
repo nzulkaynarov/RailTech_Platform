@@ -30182,6 +30182,10 @@ components:
         valid_until: {type: [string, 'null'], format: date}
         freshness: {type: string, enum: [ok, expiring, stale]}
         chosen: {type: boolean, description: Эта цена стоит в закупке строки}
+        fit_reason:
+          type: [string, 'null']
+          enum: [FUTURE_START, EXPIRES_BEFORE_QUOTE, BELOW_MOQ, NOT_ENOUGH_STOCK, BASIS_MISMATCH, null]
+          description: ЦЕНА-П — почему цена не подходит строке (автовыбор её не берёт); null или нет поля — подходит
 
     CalcPartnerExpired:
       type: object

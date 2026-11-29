@@ -397,9 +397,20 @@ def _stock_payload(item: QuoteItem, zone: str, ctx: _Context, on_hand: Optional[
     return {"on_hand": info["on_hand"], "free": info["free"], "cell": info["cell"], "reserved": info["reserved"]}
 
 
-def _option_payload(option, *, chosen: bool) -> dict:
+def _line_need(item: QuoteItem) -> calc_partner_price.LineNeed:
+    """ЦЕНА-П: что строка требует от цены партнёра — количество, базис и срок КП."""
+    quote = item.quote if item.quote_id else None
+    return calc_partner_price.LineNeed(
+        quantity=item.quantity,
+        basis_id=quote.delivery_basis_id if quote is not None else None,
+        quote_valid_until=quote.valid_until if quote is not None else None,
+    )
+
+
+def _option_payload(option, *, chosen: bool, need: Optional[calc_partner_price.LineNeed] = None) -> dict:
     offer = option.offer
     return {
+        "fit_reason": calc_partner_price.fit_reason(offer, need),
         "offer_id": offer.pk,
         "supplier": offer.supplier.name,
         "price": _money(option.price),
@@ -418,6 +429,8 @@ def _partner_payload(item: QuoteItem, ctx: _Context) -> Optional[dict]:
     if not item.product_id:
         return None
     options, expired = ctx.partners.get((item.product_id, _target_currency(item)), ([], None))
+    need = _line_need(item)
+    fitting = calc_partner_price.best(options, need) is not None
     # Источник — по сохранённой связи строки с ценой партнёра (`offer_id`), а не по равенству цены: цена в списке
     # пересчитывается по курсу на сегодня, в строке лежит цена по курсу на день выбора. Ручная правка закупки снимает флаг `partner_priced`, связь с поставщиком (`offer_id`) остаётся.
     calc = getattr(item, "calc", None)
@@ -425,14 +438,16 @@ def _partner_payload(item: QuoteItem, ctx: _Context) -> Optional[dict]:
         (o for o in options if calc is not None and calc.partner_priced and item.offer_id == o.offer.pk), None
     )
     return {
-        "source": _option_payload(current, chosen=True) if current is not None else None,
-        "options": [_option_payload(o, chosen=o is current) for o in options[: calc_partner_price.MAX_OPTIONS]],
+        "source": _option_payload(current, chosen=True, need=need) if current is not None else None,
+        "options": [
+            _option_payload(o, chosen=o is current, need=need) for o in options[: calc_partner_price.MAX_OPTIONS]
+        ],
         "expired": (
             {"supplier": expired.supplier.name, "valid_until": expired.valid_until.isoformat()}
             if expired is not None and not options
             else None
         ),
-        "can_request": not options,
+        "can_request": not fitting,
     }
 
 
@@ -1145,7 +1160,7 @@ def _prefill_from_offer(item: QuoteItem, product, calc: Optional[CalcLine] = Non
         return
     found = calc_partner_price.candidates([product.id], own_company_id=_own_company_id(), target=_target_currency(item))
     options, _expired = found.get(product.id, ([], None))
-    chosen = calc_partner_price.best(options)
+    chosen = calc_partner_price.best(options, _line_need(item))  # ЦЕНА-П: только подходящая строке
     if chosen is not None:
         _apply_option(item, chosen, calc)
 
