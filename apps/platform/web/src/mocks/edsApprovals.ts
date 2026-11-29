@@ -1,5 +1,7 @@
 import { HttpResponse, http } from "msw";
 
+import { companyToday } from "../shared/lib/dates";
+
 import type {
   ApprovalDecision,
   EdsPerson,
@@ -376,13 +378,8 @@ export const edsApprovalsHandlers = [
     if (!text("to_name")) {
       return invalid("to_name", "recipient_name_required", "Укажите, кому передали.");
     }
-    // Локальная дата, как у экрана: UTC-срез ломался между 00:00 и 05:00 по Ташкенту.
-    const now = new Date();
-    const today = [
-      now.getFullYear(),
-      String(now.getMonth() + 1).padStart(2, "0"),
-      String(now.getDate()).padStart(2, "0"),
-    ].join("-");
+    // Тот же «сегодня», что шлёт экран (день компании), не дата runner'а.
+    const today = companyToday();
     if (text("occurred_on") > today) {
       return invalid("occurred_on", "occurred_on_in_future", "Дата не может быть в будущем.");
     }
