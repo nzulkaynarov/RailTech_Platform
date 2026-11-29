@@ -63,6 +63,17 @@ export interface MockOrderLine {
   needsName?: boolean;
 }
 
+export interface MockOrderShipment {
+  id: number;
+  supplierDoc: string;
+  carrier: string | null;
+  trackingNumber: string | null;
+  shippedOn: string | null;
+  source: "cabinet" | "letter" | "call" | "messenger" | "paper";
+  recordedBy: string | null;
+  at: string;
+}
+
 export interface MockOrderLog {
   kind:
     "created" | "edited" | "sent" | "confirmed" | "receipt" | "received" | "cancelled" | "overdue";
@@ -136,6 +147,11 @@ export interface MockOrder {
   /** ЗАКАЗ-2: письмо не ушло, партнёру передали вручную. */
   handedManually?: boolean;
   handedNote?: string | null;
+  /** ПАРТНЁР-ЗА-2: у партнёра открыт Кабинет — сотруднику это не мешает записать подтверждение и отгрузку. */
+  cabinetPartner?: boolean;
+  confirmSource?: "cabinet" | "letter" | "call" | "messenger" | "paper";
+  confirmedBy?: string | null;
+  shipments?: MockOrderShipment[];
   lines: MockOrderLine[];
   log: MockOrderLog[];
 }

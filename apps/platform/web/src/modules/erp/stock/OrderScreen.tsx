@@ -26,6 +26,7 @@ import { OrderPartnerLinks } from "./PartnerLinks";
 import {
   CancelModal,
   ConfirmModal,
+  ShipModal,
   EditModal,
   PriceRequestModal,
   ReceiveModal,
@@ -39,7 +40,7 @@ import { PageFrame } from "../../../shared/ui/PageFrame";
 import "../calc/calc.css";
 import "./stock.css";
 
-type Dialog = "send" | "price" | "confirm" | "receive" | "cancel" | "edit" | null;
+type Dialog = "send" | "price" | "confirm" | "ship" | "receive" | "cancel" | "edit" | null;
 
 /** СНАБ-1: запись «Отправлен партнёру» не врёт, пока письмо в очереди или не ушло (итог письма — `order.mail`). */
 function logKey(kind: string, order: SupplierOrderDetail): string {
@@ -273,6 +274,15 @@ function Content({ order }: { order: SupplierOrderDetail }) {
                   {t("order.action.confirm")}
                 </Button>
               ) : null}
+              {a.ship ? (
+                <Button
+                  onClick={() => {
+                    setDialog("ship");
+                  }}
+                >
+                  {t("order.action.ship")}
+                </Button>
+              ) : null}
               {a.edit && primary !== "setDate" ? (
                 <Button
                   onClick={() => {
@@ -427,7 +437,37 @@ function Content({ order }: { order: SupplierOrderDetail }) {
                 },
                 {
                   label: t("order.confirmed"),
-                  value: order.confirmed_at ? activity(order.confirmed_at) : null,
+                  value: order.confirmed_at
+                    ? [
+                        activity(order.confirmed_at),
+                        order.confirm_source ? t(`order.source.${order.confirm_source}`) : null,
+                        order.confirmed_by
+                          ? t("order.by", { name: order.confirmed_by.name })
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")
+                    : null,
+                },
+                {
+                  label: t("order.shipped"),
+                  value:
+                    order.shipments.length > 0 ? (
+                      <span className="pf-stock-multiline">
+                        {order.shipments
+                          .map((n) =>
+                            [
+                              n.supplier_doc,
+                              n.shipped_on ? date(n.shipped_on) : activity(n.at),
+                              t(`order.source.${n.source}`),
+                              n.recorded_by ? t("order.by", { name: n.recorded_by.name }) : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" · "),
+                          )
+                          .join("\n")}
+                      </span>
+                    ) : null,
                 },
                 {
                   label: t("order.receivedAt"),
@@ -458,6 +498,7 @@ function Content({ order }: { order: SupplierOrderDetail }) {
         {dialog === "send" ? <SendModal order={order} onClose={close} /> : null}
         {dialog === "price" ? <PriceRequestModal order={order} onClose={close} /> : null}
         {dialog === "confirm" ? <ConfirmModal order={order} onClose={close} /> : null}
+        {dialog === "ship" ? <ShipModal order={order} onClose={close} /> : null}
         {dialog === "cancel" ? <CancelModal order={order} onClose={close} /> : null}
         {dialog === "edit" ? <EditModal order={order} onClose={close} /> : null}
         {dialog === "receive" ? <ReceiveModal number={order.number} onClose={close} /> : null}

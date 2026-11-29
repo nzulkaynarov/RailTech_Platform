@@ -23,6 +23,7 @@ from django.db.models import Prefetch, Q
 from django.utils import timezone
 from portal.exceptions import PortalConflict, PortalValidationError
 from supply.models import (
+    SOURCE_WORDS,
     GoodsReceipt,
     GoodsReceiptLine,
     OrderLogKind,
@@ -373,6 +374,8 @@ def confirm_partner_order(company, user, order_id: int, expected_date: date) -> 
         order = _locked_order(company, order_id)
         if order is None:
             return None
+        if order.status == OrderStatus.CONFIRMED and order.expected_date == expected_date:
+            return get_partner_order(company, order.pk)  # уже подтвердил сотрудник за партнёра (ПАРТНЁР-ЗА-2)
         if order.status != OrderStatus.SENT:
             raise PortalConflict("TRANSITION_NOT_ALLOWED")
 
@@ -382,7 +385,10 @@ def confirm_partner_order(company, user, order_id: int, expected_date: date) -> 
         order.status = OrderStatus.CONFIRMED
         order.confirmed_at = timezone.now()
         order.confirmed_by = _custom_user_or_none(user)
-        order.save(update_fields=["status", "confirmed_at", "confirmed_by", "expected_date", "updated_at"])
+        order.confirm_source = "cabinet"
+        order.save(
+            update_fields=["status", "confirmed_at", "confirmed_by", "confirm_source", "expected_date", "updated_at"]
+        )
         SupplierOrderLog.objects.create(
             order=order,
             kind=OrderLogKind.CONFIRMED,
@@ -427,9 +433,21 @@ def request_partner_date_change(company, user, order_id: int, requested_date: da
 
 
 def ship_partner_order(
-    company, user, order_id: int, supplier_doc: str, carrier: str = "", tracking_number: str = "", note: str = ""
+    company,
+    user,
+    order_id: int,
+    supplier_doc: str,
+    carrier: str = "",
+    tracking_number: str = "",
+    note: str = "",
+    *,
+    source: str = "cabinet",
+    shipped_on: Optional[date] = None,
 ) -> Optional[dict]:
-    """Уведомление об отгрузке по подтверждённому заказу; партии — разными накладными, одна накладная — один раз."""
+    """Уведомление об отгрузке по подтверждённому заказу; партии — разными накладными, одна накладная — один раз.
+    `source` не «cabinet» — отгрузку записал сотрудник за партнёра (ПАРТНЁР-ЗА-2): он автор записи, источник и автор
+    остаются внутренними."""
+    by_staff = source != "cabinet"
     supplier_doc = supplier_doc.strip()
     with transaction.atomic():
         order = _locked_order(company, order_id)
@@ -446,9 +464,16 @@ def ship_partner_order(
             carrier=carrier,
             tracking_number=tracking_number,
             note=note,
-            contact=user if getattr(user, "company_id", None) else None,
+            contact=None if by_staff else (user if getattr(user, "company_id", None) else None),
+            source=source,
+            recorded_by=_custom_user_or_none(user) if by_staff else None,
+            shipped_on=shipped_on,
         )
         detail_parts = [f"Накладная: {supplier_doc}"]
+        if shipped_on:
+            detail_parts.append(f"Отгружено: {shipped_on:%d.%m.%Y}")
+        if by_staff:
+            detail_parts.append(f"записал сотрудник, источник: {SOURCE_WORDS.get(source, source)}")
         if carrier:
             detail_parts.append(f"Перевозчик: {carrier}")
         if tracking_number:

@@ -7911,6 +7911,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/erp/stock/orders/{order_number}/ship": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Склад · Партнёр отгрузил (запись сотрудника за партнёра)
+     * @description ERP `POST /stock/orders/{id}/ship/`: то же уведомление об отгрузке, что партнёр отправляет из Кабинета; автор — сотрудник, источник сохраняется. Только у подтверждённого заказа (409 `ORDER_NOT_CONFIRMED`). Раздел `erp.stock` — полный.
+     */
+    post: operations["shipSupplierOrder"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/erp/stock/orders/{order_number}/cancel": {
     parameters: {
       query?: never;
@@ -18244,6 +18264,8 @@ export interface components {
       /** @description Заказ отправлен, но письмо партнёру не ушло: «Отправить ещё раз» — тот же POST …/send (Б-5); только в карточке заказа */
       resend?: boolean;
       confirm: boolean;
+      /** @description ПАРТНЁР-ЗА-2: заказ подтверждён — записать «Партнёр отгрузил» */
+      ship: boolean;
       receive: boolean;
       cancel: boolean;
     };
@@ -18437,6 +18459,12 @@ export interface components {
       handed_note: string | null;
       /** Format: date-time */
       confirmed_at: string | null;
+      /** @description ПАРТНЁР-ЗА-2: как партнёр подтвердил; `cabinet` — сам в Кабинете */
+      confirm_source: components["schemas"]["SupplierOrderPartnerSource"] | null;
+      /** @description ПАРТНЁР-ЗА-2: сотрудник, записавший подтверждение; из Кабинета — null */
+      confirmed_by: components["schemas"]["PersonRef"] | null;
+      /** @description ПАРТНЁР-ЗА-2: отгрузки партнёра — из Кабинета или записанные сотрудником */
+      shipments: components["schemas"]["SupplierOrderShipment"][];
       /** Format: date-time */
       received_at: string | null;
       /** Format: date-time */
@@ -18533,6 +18561,42 @@ export interface components {
        */
       delivery?: "manual" | null;
       delivery_note?: string | null;
+      /** @description ПАРТНЁР-ЗА-2: как партнёр подтвердил; записывает сотрудник и при открытом Кабинете партнёра */
+      source?: components["schemas"]["SupplierOrderStaffSource"] | null;
+    };
+    /**
+     * @description Письмо, звонок, мессенджер, бумага
+     * @enum {string}
+     */
+    SupplierOrderStaffSource: "letter" | "call" | "messenger" | "paper";
+    /**
+     * @description `cabinet` — партнёр сам; остальное записал сотрудник
+     * @enum {string}
+     */
+    SupplierOrderPartnerSource: "cabinet" | "letter" | "call" | "messenger" | "paper";
+    /** @description ПАРТНЁР-ЗА-2: «Партнёр отгрузил» — те же данные, что партнёр вводит в Кабинете, плюс источник */
+    SupplierOrderShipIn: {
+      /** @description Накладная партнёра; одна накладная — один раз (409 SHIPMENT_NOTICE_DUPLICATE) */
+      supplier_doc: string;
+      source: components["schemas"]["SupplierOrderStaffSource"];
+      carrier?: string | null;
+      tracking_number?: string | null;
+      /** Format: date */
+      shipped_on?: string | null;
+      note?: string | null;
+    };
+    SupplierOrderShipment: {
+      id: string;
+      supplier_doc: string;
+      carrier: string | null;
+      tracking_number: string | null;
+      /** Format: date */
+      shipped_on: string | null;
+      source: components["schemas"]["SupplierOrderPartnerSource"];
+      /** @description Сотрудник, записавший за партнёра; из Кабинета — null */
+      recorded_by: components["schemas"]["PersonRef"] | null;
+      /** Format: date-time */
+      at: string;
     };
     SupplierOrderCancelIn: {
       /** @description Причина отмены обязательна: пустая и из пробелов отклоняются (ERP: 409 CANCEL_REASON_REQUIRED) */
@@ -35416,6 +35480,42 @@ export interface operations {
     };
     responses: {
       /** @description Склад · Поставщик подтвердил (отправлен → подтверждён) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SupplierOrderDetail"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["StockConflict"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  shipSupplierOrder: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Номер заказа поставщику `ЗП-ГГГГ-NNN` */
+        order_number: components["parameters"]["StockOrderNumberPath"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SupplierOrderShipIn"];
+      };
+    };
+    responses: {
+      /** @description Склад · Партнёр отгрузил */
       200: {
         headers: {
           [name: string]: unknown;

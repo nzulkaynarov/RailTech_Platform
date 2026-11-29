@@ -70,6 +70,8 @@ class SupplierOrder(models.Model):
     )
     # ЗАКАЗ-2: письмо не ушло, а партнёр получил заказ иначе (по телефону) — «Передан вручную» вместо предупреждения о почте.
     handed_manually = models.BooleanField(default=False)
+    # ПАРТНЁР-ЗА-2: как партнёр подтвердил (Кабинет — его собственное действие; остальное записал сотрудник).
+    confirm_source = models.CharField(max_length=12, blank=True, default="")
     handed_note = models.CharField(max_length=300, blank=True, default="")
     received_at = models.DateTimeField(null=True, blank=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)
@@ -203,6 +205,11 @@ class OrderLogKind(models.TextChoices):
     OVERDUE = "overdue", _("Просрочен")
 
 
+PARTNER_SOURCES = ("cabinet", "letter", "call", "messenger", "paper")
+STAFF_SOURCES = PARTNER_SOURCES[1:]
+SOURCE_WORDS = {"letter": "письмо", "call": "звонок", "messenger": "мессенджер", "paper": "бумага"}
+
+
 class SupplierOrderShipmentNotice(models.Model):
     """Уведомление партнёра об отгрузке (ASN, FX-7): одна накладная — одна запись на заказ."""
 
@@ -212,6 +219,12 @@ class SupplierOrderShipmentNotice(models.Model):
     tracking_number = models.CharField(max_length=120, blank=True, default="")
     note = models.CharField(max_length=500, blank=True, default="")
     contact = models.ForeignKey("parties.Contact", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    # ПАРТНЁР-ЗА-2: отгрузку мог записать сотрудник за партнёра; источник и автор — только для нас, партнёру не отдаются.
+    source = models.CharField(max_length=12, default="cabinet")
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    shipped_on = models.DateField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

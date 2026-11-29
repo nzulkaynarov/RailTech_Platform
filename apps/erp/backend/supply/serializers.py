@@ -37,6 +37,7 @@ class OrderActionsSerializer(serializers.Serializer):
         help_text="Заказ отправлен, но письмо партнёру не ушло: «Отправить ещё раз» — тот же POST …/send/ (Б-5)",
     )
     confirm = serializers.BooleanField()
+    ship = serializers.BooleanField(help_text="ПАРТНЁР-ЗА-2: подтверждённый заказ — записать отгрузку партнёра")
     receive = serializers.BooleanField()
     cancel = serializers.BooleanField()
 
@@ -141,6 +142,19 @@ class OrderLogSerializer(serializers.Serializer):
     detail = serializers.CharField(allow_null=True)
 
 
+class OrderShipmentSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    supplier_doc = serializers.CharField()
+    carrier = serializers.CharField(allow_null=True)
+    tracking_number = serializers.CharField(allow_null=True)
+    shipped_on = serializers.DateField(allow_null=True)
+    source = serializers.CharField(help_text="`cabinet` — партнёр сам; иначе `letter`, `call`, `messenger`, `paper`")
+    recorded_by = PersonRefSerializer(
+        allow_null=True, help_text="Сотрудник, записавший за партнёра; из Кабинета — null"
+    )
+    at = serializers.DateTimeField()
+
+
 class OrderMailSerializer(serializers.Serializer):
     """Итог письма партнёру (0.10, FR-12): в очереди почтового сервиса, отправлено или не отправлено с кодом причины."""
 
@@ -184,6 +198,14 @@ class OrderDetailSerializer(OrderRowSerializer):
         allow_null=True, help_text="ЗАКАЗ-2: заметка к «передан вручную» («по телефону»)"
     )
     confirmed_at = serializers.DateTimeField(allow_null=True)
+    confirm_source = serializers.CharField(
+        allow_null=True,
+        help_text="Как партнёр подтвердил: `cabinet` — сам в Кабинете; `letter`, `call`, `messenger`, `paper`",
+    )
+    confirmed_by = PersonRefSerializer(
+        allow_null=True, help_text="Сотрудник, записавший подтверждение; из Кабинета — null"
+    )
+    shipments = OrderShipmentSerializer(many=True, help_text="Отгрузки партнёра: накладные, перевозчик, трек, источник")
     received_at = serializers.DateTimeField(allow_null=True)
     cancelled_at = serializers.DateTimeField(allow_null=True)
     cancel_reason = serializers.CharField(allow_null=True)
@@ -404,6 +426,22 @@ class OrderConfirmInSerializer(serializers.Serializer):
         help_text="ЗАКАЗ-2: как партнёр получил заказ, если письмо не ушло; обязательно в этом случае (409 `DELIVERY_REQUIRED`)",
     )
     delivery_note = serializers.CharField(required=False, allow_blank=True, max_length=300, default="")
+    source = serializers.CharField(
+        required=False,
+        max_length=12,
+        help_text="ПАРТНЁР-ЗА-2: как партнёр подтвердил: `letter`, `call`, `messenger`, `paper` (иное — 422); подтверждение записывает сотрудник и при открытом Кабинете",
+    )
+
+
+class OrderShipInSerializer(serializers.Serializer):
+    supplier_doc = serializers.CharField(max_length=100, help_text="Накладная партнёра; одна накладная — один раз")
+    source = serializers.CharField(
+        max_length=12, help_text="Как партнёр сообщил об отгрузке: `letter`, `call`, `messenger`, `paper` (иное — 422)"
+    )
+    carrier = serializers.CharField(required=False, allow_blank=True, max_length=120, default="")
+    tracking_number = serializers.CharField(required=False, allow_blank=True, max_length=120, default="")
+    shipped_on = serializers.DateField(required=False, allow_null=True)
+    note = serializers.CharField(required=False, allow_blank=True, max_length=500, default="")
 
 
 class OrderCancelInSerializer(serializers.Serializer):

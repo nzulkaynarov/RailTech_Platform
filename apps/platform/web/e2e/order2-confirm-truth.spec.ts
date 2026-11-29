@@ -52,13 +52,15 @@ for (const width of [1512, 390] as const) {
     await sentOrderWithFailedMail(page, width);
     await page.getByRole("button", { name: "Партнёр подтвердил" }).click();
     const dialog = page.getByRole("dialog", { name: `Партнёр подтвердил заказ ${ORDER}` });
-    await expect(dialog.getByText("Как партнёр получил заказ", { exact: true })).toBeVisible();
+    await expect(
+      dialog.getByText("Как партнёр получил и подтвердил заказ", { exact: true }),
+    ).toBeVisible();
     await expect(dialog.getByText(/по почте/i)).toHaveCount(0);
     const submit = dialog.getByRole("button", { name: "Подтвердить" });
     await expect(submit).toBeDisabled();
     await settledScreenshot(page, "confirm-unsent");
     await expectNoViolations(page, `подтверждение неотправленного заказа, ${String(width)}`);
-    await dialog.getByRole("checkbox", { name: "Передан вручную" }).check();
+    await dialog.getByRole("radio", { name: "Звонок" }).check();
     await dialog.getByRole("textbox", { name: "Заметка" }).fill("по телефону");
     await settledScreenshot(page, "confirm-unsent-manual");
     await submit.click();

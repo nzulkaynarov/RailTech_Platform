@@ -3,6 +3,7 @@
  * RailTech Platform — BFF API (Платформа → CRM и ERP)
  */
 import type { SupplierOrderConfirmInDelivery } from "./supplierOrderConfirmInDelivery";
+import type { SupplierOrderStaffSource } from "./supplierOrderStaffSource";
 
 export interface SupplierOrderConfirmIn {
   /**
@@ -20,4 +21,6 @@ export interface SupplierOrderConfirmIn {
    * @nullable
    */
   delivery_note?: string | null;
+  /** ПАРТНЁР-ЗА-2: как партнёр подтвердил; записывает сотрудник и при открытом Кабинете партнёра */
+  source?: SupplierOrderStaffSource | null;
 }

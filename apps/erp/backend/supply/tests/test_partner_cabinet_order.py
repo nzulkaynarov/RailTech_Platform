@@ -2,7 +2,7 @@
 
 * уходит одно письмо — уведомление со ссылкой на заказ; письмо «подтвердите ответом» тем, кто подтверждает в Кабинете, не шлём;
 * партнёр без Кабинета (или без контакта с правом подтверждать) — прежнее письмо, и сотрудник записывает его подтверждение;
-* с Кабинетом сотрудник не ставит «подтверждён» за партнёра: 409 `PARTNER_CONFIRMS_IN_CABINET`, кнопки в `actions` нет;
+* ПАРТНЁР-ЗА-2: с Кабинетом сотрудник тоже записывает подтверждение и отгрузку партнёра — с источником, автором и тем же эффектом;
 * подтвердил сам партнёр в Кабинете — статус `confirmed` и в журнале «Подтверждён поставщиком».
 """
 
@@ -107,7 +107,7 @@ def test_explicit_foreign_address_never_asks_to_reply_while_the_cabinet_confirms
     letter = next(m for m in mail.outbox if m.to == ["office@vendor.example"])
     assert "ответом на это письмо" not in letter.body
     assert "личном кабинете партнёра" in letter.body
-    assert api(world["supply"]).get(f"{STOCK}orders/{order['id']}/").json()["actions"]["confirm"] is False
+    assert api(world["supply"]).get(f"{STOCK}orders/{order['id']}/").json()["actions"]["confirm"] is True
 
 
 def test_contact_who_turned_order_mail_off_does_not_trigger_the_reply_letter(world):
@@ -119,7 +119,7 @@ def test_contact_who_turned_order_mail_off_does_not_trigger_the_reply_letter(wor
     assert not EmailLog.objects.filter(
         template="supplier_order"
     ).exists(), "письма «ответьте» нет, пока подтверждает Кабинет"
-    assert api(world["supply"]).get(f"{STOCK}orders/{order['id']}/").json()["actions"]["confirm"] is False
+    assert api(world["supply"]).get(f"{STOCK}orders/{order['id']}/").json()["actions"]["confirm"] is True
 
 
 def test_contact_without_the_right_gets_no_confirm_notice(world):
@@ -148,17 +148,113 @@ def test_mail_state_of_a_cabinet_partner_comes_from_the_notice(world):
         assert mail_state and mail_state["state"] == expected, (state, mail_state)
 
 
-def test_staff_cannot_confirm_for_a_partner_who_confirms_in_the_cabinet(world):
+def _cabinet_sent(world):
     _cabinet_partner(world)
     order = _draft(world)
     assert _act(world, order["id"], "send").status_code == 200
+    return order
 
+
+def test_staff_confirms_for_a_cabinet_partner_with_the_source(world):
+    """ПАРТНЁР-ЗА-2: открытый Кабинет — не причина отказа; в карточке и журнале — источник и кто записал."""
+    order = _cabinet_sent(world)
     detail = api(world["supply"]).get(f"{STOCK}orders/{order['id']}/").json()
-    assert detail["actions"]["confirm"] is False
+    assert detail["actions"]["confirm"] is True
 
-    refused = _act(world, order["id"], "confirm", {"expected_date": _tomorrow()})
-    assert refused.status_code == 409 and refused.json()["detail"] == "PARTNER_CONFIRMS_IN_CABINET", refused.json()
-    assert SupplierOrder.objects.get(pk=order["id"]).status == "sent"
+    done = _act(world, order["id"], "confirm", {"expected_date": _tomorrow(), "source": "call"})
+    assert done.status_code == 200, done.json()
+    body = done.json()
+    assert body["status"] == "confirmed" and body["confirm_source"] == "call" and body["confirmed_by"]
+    assert body["actions"]["ship"] is True
+    assert "звонок" in [e["detail"] for e in body["log"] if e["kind"] == "confirmed"][0]
+    assert _act(world, order["id"], "confirm", {"source": "bogus"}).status_code == 422
+
+
+def test_staff_confirm_equals_the_cabinet_confirm_in_effect(world):
+    from portal.services.partner_orders import confirm_partner_order
+
+    first = _cabinet_sent(world)
+    second = _draft(world)
+    assert _act(world, second["id"], "send").status_code == 200
+    day = timezone.localdate() + timezone.timedelta(days=1)
+    assert (
+        _act(world, first["id"], "confirm", {"expected_date": day.isoformat(), "source": "letter"}).status_code == 200
+    )
+    confirm_partner_order(world["vendor"], None, second["id"], day)
+    mine, theirs = SupplierOrder.objects.get(pk=first["id"]), SupplierOrder.objects.get(pk=second["id"])
+    assert (mine.status, mine.expected_date) == (theirs.status, theirs.expected_date)
+    assert mine.confirmed_at and theirs.confirmed_at and theirs.confirm_source == "cabinet"
+    assert mine.log.filter(kind="confirmed").count() == theirs.log.filter(kind="confirmed").count() == 1
+
+
+def test_staff_then_partner_and_partner_then_staff_confirm_is_idempotent(world):
+    from portal.services.partner_orders import confirm_partner_order
+
+    day = timezone.localdate() + timezone.timedelta(days=1)
+    one = _cabinet_sent(world)
+    assert _act(world, one["id"], "confirm", {"expected_date": day.isoformat(), "source": "paper"}).status_code == 200
+    assert confirm_partner_order(world["vendor"], None, one["id"], day)["status"] == "confirmed"
+    two = _draft(world)
+    assert _act(world, two["id"], "send").status_code == 200
+    confirm_partner_order(world["vendor"], None, two["id"], day)
+    again = _act(world, two["id"], "confirm", {"expected_date": day.isoformat(), "source": "call"})
+    assert again.status_code == 200 and again.json()["confirm_source"] == "cabinet"
+    for pk in (one["id"], two["id"]):
+        assert SupplierOrder.objects.get(pk=pk).log.filter(kind="confirmed").count() == 1
+
+
+def _ship(world, order_id, **extra):
+    body = {"supplier_doc": "TN-1", "source": "messenger", "carrier": "DHL", "tracking_number": "X1", **extra}
+    return api(world["supply"]).post(f"{STOCK}orders/{order_id}/ship/", body, format="json")
+
+
+def test_staff_shipment_notice_equals_the_partner_one_and_hides_internals(world):
+    from portal.services.partner_orders import get_partner_order, ship_partner_order
+    from supply.models import SupplierOrderShipmentNotice
+
+    day = (timezone.localdate() + timezone.timedelta(days=1)).isoformat()
+    order = _cabinet_sent(world)
+    assert _ship(world, order["id"]).status_code == 409, "пока не подтверждён — отгрузки нет"
+    assert _act(world, order["id"], "confirm", {"expected_date": day, "source": "call"}).status_code == 200
+
+    shipped = _ship(world, order["id"], shipped_on=day)
+    assert shipped.status_code == 200, shipped.json()
+    row = shipped.json()["shipments"][0]
+    assert row["source"] == "messenger" and row["recorded_by"] and row["shipped_on"] == day
+    assert _ship(world, order["id"]).json()["detail"] == "SHIPMENT_NOTICE_DUPLICATE"
+    assert _ship(world, order["id"], supplier_doc="TN-2", source="cabinet").status_code == 422
+
+    # то же, что партнёр отправил бы сам: запись, журнал и уведомление снабжению
+    other = _draft(world)
+    assert _act(world, other["id"], "send").status_code == 200
+    _act(world, other["id"], "confirm", {"expected_date": day, "source": "call"})
+    ship_partner_order(world["vendor"], None, other["id"], "TN-1", carrier="DHL", tracking_number="X1")
+    a, b = (SupplierOrderShipmentNotice.objects.get(order_id=i) for i in (order["id"], other["id"]))
+    assert (a.supplier_doc, a.carrier, a.tracking_number) == (b.supplier_doc, b.carrier, b.tracking_number)
+    assert b.source == "cabinet" and b.recorded_by_id is None
+
+    seen = get_partner_order(world["vendor"], order["id"])
+    assert all(
+        set(n) == {"id", "supplier_doc", "carrier", "tracking_number", "note", "created_at"}
+        for n in seen["shipment_notices"]
+    )
+    assert "звонок" not in str(seen["logs"]) and "messenger" not in str(seen)
+
+
+def test_confirm_and_shipment_on_behalf_need_the_supply_right(world):
+    order = _cabinet_sent(world)
+    assert (
+        api(world["reader"])
+        .post(f"{STOCK}orders/{order['id']}/confirm/", {"source": "call"}, format="json")
+        .status_code
+        == 403
+    )
+    assert (
+        api(world["reader"])
+        .post(f"{STOCK}orders/{order['id']}/ship/", {"supplier_doc": "A", "source": "call"}, format="json")
+        .status_code
+        == 403
+    )
 
 
 @pytest.mark.parametrize(

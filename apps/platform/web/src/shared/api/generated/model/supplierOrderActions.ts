@@ -15,6 +15,8 @@ export interface SupplierOrderActions {
   /** Заказ отправлен, но письмо партнёру не ушло: «Отправить ещё раз» — тот же POST …/send (Б-5); только в карточке заказа */
   resend?: boolean;
   confirm: boolean;
+  /** ПАРТНЁР-ЗА-2: заказ подтверждён — записать «Партнёр отгрузил» */
+  ship: boolean;
   receive: boolean;
   cancel: boolean;
 }

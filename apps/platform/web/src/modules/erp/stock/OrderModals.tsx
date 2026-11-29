@@ -1,11 +1,11 @@
-import { App, Button, Checkbox, Input, InputNumber, Skeleton } from "antd";
+import { App, Button, Input, InputNumber, Radio, Skeleton } from "antd";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ApiError } from "../../../shared/api/errors";
-import type { SupplierOrderDetail } from "../../../shared/api/generated/model";
+import type { SupplierOrderDetail, SupplierOrderStaffSource } from "../../../shared/api/generated/model";
 import {
   useCancelSupplierOrder,
   useConfirmSupplierOrder,
@@ -13,6 +13,7 @@ import {
   useReceiveSupplierOrder,
   useRequestSupplierOrderPrice,
   useSendSupplierOrder,
+  useShipSupplierOrder,
   useUpdateSupplierOrder,
 } from "../../../shared/api/generated/platform-bff";
 import { DateField } from "../../../shared/ui/DateField";
@@ -305,7 +306,47 @@ export function PriceRequestModal({
   );
 }
 
-/** «Поставщик подтвердил»: ожидаемая дата поставки обязательна. */
+const STAFF_SOURCES = ["letter", "call", "messenger", "paper"] as const;
+
+/** Как партнёр подтвердил или сообщил — один выбор из четырёх (ПАРТНЁР-ЗА-2). */
+function SourcePicker({
+  id,
+  label,
+  value,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: SupplierOrderStaffSource | null;
+  onChange: (value: SupplierOrderStaffSource) => void;
+}) {
+  const { t } = useTranslation("stock");
+  return (
+    <div className="pf-confirm-how" role="group" aria-labelledby={id}>
+      <span className="pf-fp-label" id={id}>
+        {label}
+      </span>
+      <Radio.Group
+        className="pf-confirm-sources"
+        value={value}
+        onChange={(event) => {
+          onChange(event.target.value as SupplierOrderStaffSource);
+        }}
+      >
+        {STAFF_SOURCES.map((source) => (
+          <Radio key={source} value={source}>
+            {t(`order.source.${source}`)}
+          </Radio>
+        ))}
+      </Radio.Group>
+    </div>
+  );
+}
+
+/**
+ * «Партнёр подтвердил»: сотрудник записывает подтверждение и при открытом Кабинете партнёра (ПАРТНЁР-ЗА-2). Одно окно:
+ * дата, как партнёр подтвердил, и (ЗАКАЗ-2) если письмо не ушло — тот же выбор означает «передан вручную» + заметка.
+ */
 export function ConfirmModal({
   order,
   onClose,
@@ -317,11 +358,9 @@ export function ConfirmModal({
   const id = useId();
   const action = useAction("order.notice.confirmed");
   const [date, setDate] = useState(order.expected_date ?? "");
-  // ЗАКАЗ-2: письмо не ушло — «по почте» не предлагается, обязателен один выбор «передан вручную» (+ заметка)
   const unsent = order.mail?.state === "failed";
-  const [manual, setManual] = useState(false);
+  const [source, setSource] = useState<SupplierOrderStaffSource | null>(null);
   const [note, setNote] = useState("");
-  const noHow = unsent && !manual;
   const confirm = useConfirmSupplierOrder({ mutation: action.options(onClose) });
   return (
     <Dialog
@@ -331,16 +370,18 @@ export function ConfirmModal({
       footer={Footer({
         onClose,
         pending: confirm.isPending,
-        disabled: date === "" || noHow,
+        disabled: date === "" || source === null,
         why: `${id}-why`,
         submit: {
           label: t("order.confirm.submit"),
           run: () => {
+            if (source === null) return;
             const text = clean(note);
             confirm.mutate({
               orderNumber: ref(order.number),
               data: {
                 expected_date: date,
+                source,
                 ...(unsent
                   ? { delivery: "manual" as const, ...(text ? { delivery_note: text } : {}) }
                   : {}),
@@ -354,35 +395,123 @@ export function ConfirmModal({
         <FormField id={id} label={t("order.confirm.date")} hint={t("order.confirm.dateHint")}>
           <DateField id={id} value={date} aria-describedby={`${id}-hint`} onChange={setDate} />
         </FormField>
-        {unsent ? (
-          <div className="pf-confirm-how" role="group" aria-labelledby={`${id}-how`}>
-            <span className="pf-fp-label" id={`${id}-how`}>
-              {t("order.confirm.how")}
-            </span>
-            <Checkbox
-              checked={manual}
-              onChange={(event) => {
-                setManual(event.target.checked);
-              }}
-            >
-              {t("order.confirm.manual")}
-            </Checkbox>
-            {manual ? (
-              <Input
-                value={note}
-                maxLength={300}
-                aria-label={t("order.confirm.note")}
-                placeholder={t("order.confirm.note")}
-                onChange={(event) => {
-                  setNote(event.target.value);
-                }}
-              />
-            ) : null}
-          </div>
+        <SourcePicker
+          id={`${id}-how`}
+          label={unsent ? t("order.confirm.howUnsent") : t("order.confirm.how")}
+          value={source}
+          onChange={setSource}
+        />
+        {unsent && source !== null ? (
+          <Input
+            value={note}
+            maxLength={300}
+            aria-label={t("order.confirm.note")}
+            placeholder={t("order.confirm.note")}
+            onChange={(event) => {
+              setNote(event.target.value);
+            }}
+          />
         ) : null}
         <DisabledReason id={`${id}-why`}>
-          {date === "" ? t("order.confirm.reason") : noHow ? t("order.confirm.howReason") : null}
+          {date === ""
+            ? t("order.confirm.reason")
+            : source === null
+              ? t("order.confirm.howReason")
+              : null}
         </DisabledReason>
+        <ErrorNote message={action.error} />
+      </div>
+    </Dialog>
+  );
+}
+
+/** «Партнёр отгрузил»: накладная, перевозчик, трек, дата и как партнёр сообщил (ПАРТНЁР-ЗА-2). */
+export function ShipModal({
+  order,
+  onClose,
+}: {
+  order: SupplierOrderDetail;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation("stock");
+  const id = useId();
+  const action = useAction("order.notice.shipped");
+  const [doc, setDoc] = useState("");
+  const [carrier, setCarrier] = useState("");
+  const [track, setTrack] = useState("");
+  const [date, setDate] = useState("");
+  const [source, setSource] = useState<SupplierOrderStaffSource | null>(null);
+  const ship = useShipSupplierOrder({ mutation: action.options(onClose) });
+  const ready = clean(doc) !== "" && source !== null;
+  return (
+    <Dialog
+      open
+      title={t("order.ship.title", { number: order.number })}
+      onCancel={onClose}
+      footer={Footer({
+        onClose,
+        pending: ship.isPending,
+        disabled: !ready,
+        why: `${id}-why`,
+        submit: {
+          label: t("order.ship.submit"),
+          run: () => {
+            if (source === null) return;
+            ship.mutate({
+              orderNumber: ref(order.number),
+              data: {
+                supplier_doc: clean(doc),
+                source,
+                ...(clean(carrier) ? { carrier: clean(carrier) } : {}),
+                ...(clean(track) ? { tracking_number: clean(track) } : {}),
+                ...(date ? { shipped_on: date } : {}),
+              },
+            });
+          },
+        },
+      })}
+    >
+      <div className="pf-calc-stack">
+        <FormField id={`${id}-doc`} label={t("order.ship.doc")}>
+          <Input
+            id={`${id}-doc`}
+            value={doc}
+            maxLength={100}
+            onChange={(event) => {
+              setDoc(event.target.value);
+            }}
+          />
+        </FormField>
+        <FormField id={`${id}-carrier`} label={t("order.ship.carrier")}>
+          <Input
+            id={`${id}-carrier`}
+            value={carrier}
+            maxLength={120}
+            onChange={(event) => {
+              setCarrier(event.target.value);
+            }}
+          />
+        </FormField>
+        <FormField id={`${id}-track`} label={t("order.ship.track")}>
+          <Input
+            id={`${id}-track`}
+            value={track}
+            maxLength={120}
+            onChange={(event) => {
+              setTrack(event.target.value);
+            }}
+          />
+        </FormField>
+        <FormField id={`${id}-date`} label={t("order.ship.date")}>
+          <DateField id={`${id}-date`} value={date} onChange={setDate} />
+        </FormField>
+        <SourcePicker
+          id={`${id}-how`}
+          label={t("order.ship.how")}
+          value={source}
+          onChange={setSource}
+        />
+        <DisabledReason id={`${id}-why`}>{ready ? null : t("order.ship.reason")}</DisabledReason>
         <ErrorNote message={action.error} />
       </div>
     </Dialog>

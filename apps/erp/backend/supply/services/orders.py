@@ -41,6 +41,8 @@ from inventory.services.overview import present_receipt_line
 from parties import test_companies
 from portal.models import NoticeChannel, NoticeEmailState
 from supply.models import (
+    SOURCE_WORDS,
+    STAFF_SOURCES,
     TRANSITIONS,
     GoodsReceipt,
     GoodsReceiptLine,
@@ -695,24 +697,36 @@ def send_order(
 
 @transaction.atomic
 def confirm_order(
-    user, order_id: int, *, expected_date: Optional[date] = None, delivery: str = "", delivery_note: str = ""
+    user,
+    order_id: int,
+    *,
+    expected_date: Optional[date] = None,
+    delivery: str = "",
+    delivery_note: str = "",
+    source: str = "",
 ) -> SupplierOrder:
+    """Сотрудник записывает подтверждение партнёра (ПАРТНЁР-ЗА-2): и при открытом Кабинете, `source` — как партнёр
+    ответил. Заказ, который партнёр уже подтвердил (сам или через сотрудника), повторно не пишется — вернётся как есть.
+    """
     require_supply(user)
+    if source and source not in STAFF_SOURCES:
+        raise StockError("VALIDATION_ERROR", 422)
     order = _order_or_404(order_id, lock=True)
+    if order.status == OrderStatus.CONFIRMED and expected_date in (None, order.expected_date):
+        return order
     _transition(order, OrderStatus.CONFIRMED)
-    if partner_confirms_in_cabinet(order.supplier):
-        # ДК-5: партнёр с Кабинетом подтверждает сам — статус «подтверждён» не выставляется за него.
-        raise StockError("PARTNER_CONFIRMS_IN_CABINET", 409)
     if expected_date is not None:
         order.expected_date = expected_date
     if order.expected_date is None:
         raise StockError("EXPECTED_DATE_REQUIRED", 409)
-    # ЗАКАЗ-2: письмо не ушло — «подтверждён» не должен молча стирать это; нужно сказать, как партнёр получил заказ.
+    # ЗАКАЗ-2: письмо не ушло — «подтверждён» не должен молча стирать это; ответ партнёра (`source`) говорит, как он
+    # получил заказ, иначе нужен явный выбор «передан вручную».
     manual = mail_failed(order)
-    if manual and delivery != "manual":
+    if manual and delivery != "manual" and not source:
         raise StockError("DELIVERY_REQUIRED", 409)
     order.handed_manually = manual
     order.handed_note = delivery_note.strip()[:300] if manual else ""
+    order.confirm_source = source
     order.status = OrderStatus.CONFIRMED
     order.confirmed_at = timezone.now()
     order.confirmed_by = user if getattr(user, "pk", None) else None
@@ -725,6 +739,7 @@ def confirm_order(
             "expected_date",
             "handed_manually",
             "handed_note",
+            "confirm_source",
             "overdue_notified_at",
             "updated_at",
         ]
@@ -733,8 +748,48 @@ def confirm_order(
     if manual:
         note = delivery_note.strip()
         detail = f"{detail} · передан вручную" + (f": {note}" if note else "")
+    if source:
+        detail += f" · {SOURCE_WORDS[source]}"
     _log(order, OrderLogKind.CONFIRMED, user, detail)
     return order
+
+
+@transaction.atomic
+def record_partner_shipment(
+    user,
+    order_id: int,
+    *,
+    supplier_doc: str,
+    source: str,
+    carrier: str = "",
+    tracking_number: str = "",
+    shipped_on: Optional[date] = None,
+    note: str = "",
+):
+    """«Партнёр отгрузил» записывает сотрудник: тот же сервис, что и уведомление из Кабинета, автор — сотрудник
+    (ПАРТНЁР-ЗА-2). Заказ должен быть подтверждён; накладная записывается один раз."""
+    from portal.exceptions import PortalConflict
+    from portal.services.partner_orders import ship_partner_order
+
+    require_supply(user)
+    if source not in STAFF_SOURCES or not (supplier_doc or "").strip():
+        raise StockError("VALIDATION_ERROR", 422)
+    order = _order_or_404(order_id, lock=True)
+    try:
+        ship_partner_order(
+            order.supplier,
+            user,
+            order.pk,
+            supplier_doc,
+            carrier=carrier,
+            tracking_number=tracking_number,
+            note=note,
+            source=source,
+            shipped_on=shipped_on,
+        )
+    except PortalConflict as exc:
+        raise StockError(str(exc.detail), 409) from exc
+    return SupplierOrder.objects.get(pk=order.pk)
 
 
 @transaction.atomic
@@ -963,7 +1018,8 @@ def present_order(order: SupplierOrder, user, *, detail: bool = False) -> dict:
             "resend": bool(
                 detail and manage and status == OrderStatus.SENT and mail is not None and mail["state"] == "failed"
             ),
-            "confirm": manage and status == OrderStatus.SENT and not partner_confirms_in_cabinet(order.supplier),
+            "confirm": manage and status == OrderStatus.SENT,
+            "ship": manage and status == OrderStatus.CONFIRMED,
             "receive": manage and status == OrderStatus.CONFIRMED,
             "cancel": manage
             and status in (OrderStatus.DRAFT, OrderStatus.SENT, OrderStatus.CONFIRMED)
@@ -994,6 +1050,21 @@ def present_order(order: SupplierOrder, user, *, detail: bool = False) -> dict:
             "handed_manually": order.handed_manually,
             "handed_note": order.handed_note or None,
             "confirmed_at": order.confirmed_at.isoformat() if order.confirmed_at else None,
+            "confirm_source": order.confirm_source or None,
+            "confirmed_by": person_ref(order.confirmed_by) if order.confirmed_by_id else None,
+            "shipments": [
+                {
+                    "id": notice.pk,
+                    "supplier_doc": notice.supplier_doc,
+                    "carrier": notice.carrier or None,
+                    "tracking_number": notice.tracking_number or None,
+                    "shipped_on": notice.shipped_on.isoformat() if notice.shipped_on else None,
+                    "source": notice.source,
+                    "recorded_by": person_ref(notice.recorded_by) if notice.recorded_by_id else None,
+                    "at": notice.created_at.isoformat(),
+                }
+                for notice in order.shipment_notices.select_related("recorded_by__crm_user_mapping")
+            ],
             "received_at": order.received_at.isoformat() if order.received_at else None,
             "cancelled_at": order.cancelled_at.isoformat() if order.cancelled_at else None,
             "cancel_reason": order.cancel_reason or None,

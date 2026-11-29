@@ -14349,6 +14349,35 @@ paths:
         '422': {$ref: '#/components/responses/ValidationFailed'}
         '503': {$ref: '#/components/responses/BackendUnavailable'}
 
+  /erp/stock/orders/{order_number}/ship:
+    post:
+      tags: [stock]
+      operationId: shipSupplierOrder
+      summary: 'Склад · Партнёр отгрузил (запись сотрудника за партнёра)'
+      description: >-
+        ERP `POST /stock/orders/{id}/ship/`: то же уведомление об отгрузке, что партнёр отправляет из Кабинета; автор — сотрудник,
+        источник сохраняется. Только у подтверждённого заказа (409 `ORDER_NOT_CONFIRMED`). Раздел `erp.stock` — полный.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - {$ref: '#/components/parameters/StockOrderNumberPath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SupplierOrderShipIn'}
+      responses:
+        '200':
+          description: 'Склад · Партнёр отгрузил'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SupplierOrderDetail'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/StockConflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '503': {$ref: '#/components/responses/BackendUnavailable'}
+
   /erp/stock/orders/{order_number}/cancel:
     post:
       tags: [stock]
@@ -30950,7 +30979,7 @@ components:
     SupplierOrderActions:
       type: object
       additionalProperties: false
-      required: [edit, send, request_price, confirm, receive, cancel]
+      required: [edit, send, request_price, confirm, ship, receive, cancel]
       description: Что можно сделать с заказом сейчас (статус и права сотрудника)
       properties:
         edit: {type: boolean}
@@ -30958,6 +30987,7 @@ components:
         request_price: {type: boolean, description: 'В черновике есть строки без цены — «Запросить цену» у партнёра (СЦ-10)'}
         resend: {type: boolean, description: 'Заказ отправлен, но письмо партнёру не ушло: «Отправить ещё раз» — тот же POST …/send (Б-5); только в карточке заказа'}
         confirm: {type: boolean}
+        ship: {type: boolean, description: 'ПАРТНЁР-ЗА-2: заказ подтверждён — записать «Партнёр отгрузил»'}
         receive: {type: boolean}
         cancel: {type: boolean}
 
@@ -31122,7 +31152,7 @@ components:
     SupplierOrderDetail:
       type: object
       additionalProperties: false
-      required: [number, status, supplier, expected_date, overdue, days_overdue, currency, lines_count, quantity, received_quantity, receipt_state, total, requests, created_at, created_by, actions, path, note, partner_note, send_missing, price_request, sent_at, sent_to, mail, handed_manually, handed_note, confirmed_at, received_at, cancelled_at, cancel_reason, lines, receipts, log, rights]
+      required: [number, status, supplier, expected_date, overdue, days_overdue, currency, lines_count, quantity, received_quantity, receipt_state, total, requests, created_at, created_by, actions, path, note, partner_note, send_missing, price_request, sent_at, sent_to, mail, handed_manually, handed_note, confirmed_at, confirm_source, confirmed_by, shipments, received_at, cancelled_at, cancel_reason, lines, receipts, log, rights]
       description: Карточка заказа поставщику
       properties:
         number: {type: string, examples: [ЗП-2026-031], description: 'Номер заказа поставщику ЗП-ГГГГ-NNN'}
@@ -31177,6 +31207,16 @@ components:
         handed_manually: {type: boolean, description: 'ЗАКАЗ-2: письмо не ушло, партнёру заказ передали вручную; карточка пишет «Передан вручную» вместо сбоя почты'}
         handed_note: {type: [string, 'null'], maxLength: 300, description: 'ЗАКАЗ-2: заметка к «передан вручную» («по телефону»); карточка показывает её рядом'}
         confirmed_at: {type: [string, 'null'], format: date-time}
+        confirm_source:
+          oneOf: [{$ref: '#/components/schemas/SupplierOrderPartnerSource'}, {type: 'null'}]
+          description: 'ПАРТНЁР-ЗА-2: как партнёр подтвердил; `cabinet` — сам в Кабинете'
+        confirmed_by:
+          oneOf: [{$ref: '#/components/schemas/PersonRef'}, {type: 'null'}]
+          description: 'ПАРТНЁР-ЗА-2: сотрудник, записавший подтверждение; из Кабинета — null'
+        shipments:
+          type: array
+          items: {$ref: '#/components/schemas/SupplierOrderShipment'}
+          description: 'ПАРТНЁР-ЗА-2: отгрузки партнёра — из Кабинета или записанные сотрудником'
         received_at: {type: [string, 'null'], format: date-time}
         cancelled_at: {type: [string, 'null'], format: date-time}
         cancel_reason: {type: [string, 'null']}
@@ -31296,6 +31336,48 @@ components:
         expected_date: {type: [string, 'null'], format: date, description: 'Подтверждённая поставщиком дата поставки; обязательна, если её ещё нет'}
         delivery: {type: [string, 'null'], enum: [manual, null], description: 'ЗАКАЗ-2: как партнёр получил заказ, если письмо не ушло (409 DELIVERY_REQUIRED без этого); «по почте» не предлагается'}
         delivery_note: {type: [string, 'null'], maxLength: 300}
+        source:
+          oneOf: [{$ref: '#/components/schemas/SupplierOrderStaffSource'}, {type: 'null'}]
+          description: 'ПАРТНЁР-ЗА-2: как партнёр подтвердил; записывает сотрудник и при открытом Кабинете партнёра'
+
+    SupplierOrderStaffSource:
+      type: string
+      enum: [letter, call, messenger, paper]
+      description: 'Письмо, звонок, мессенджер, бумага'
+
+    SupplierOrderPartnerSource:
+      type: string
+      enum: [cabinet, letter, call, messenger, paper]
+      description: '`cabinet` — партнёр сам; остальное записал сотрудник'
+
+    SupplierOrderShipIn:
+      type: object
+      additionalProperties: false
+      required: [supplier_doc, source]
+      description: 'ПАРТНЁР-ЗА-2: «Партнёр отгрузил» — те же данные, что партнёр вводит в Кабинете, плюс источник'
+      properties:
+        supplier_doc: {type: string, minLength: 1, maxLength: 100, description: 'Накладная партнёра; одна накладная — один раз (409 SHIPMENT_NOTICE_DUPLICATE)'}
+        source: {$ref: '#/components/schemas/SupplierOrderStaffSource'}
+        carrier: {type: [string, 'null'], maxLength: 120}
+        tracking_number: {type: [string, 'null'], maxLength: 120}
+        shipped_on: {type: [string, 'null'], format: date}
+        note: {type: [string, 'null'], maxLength: 500}
+
+    SupplierOrderShipment:
+      type: object
+      additionalProperties: false
+      required: [id, supplier_doc, carrier, tracking_number, shipped_on, source, recorded_by, at]
+      properties:
+        id: {type: string}
+        supplier_doc: {type: string}
+        carrier: {type: [string, 'null']}
+        tracking_number: {type: [string, 'null']}
+        shipped_on: {type: [string, 'null'], format: date}
+        source: {$ref: '#/components/schemas/SupplierOrderPartnerSource'}
+        recorded_by:
+          oneOf: [{$ref: '#/components/schemas/PersonRef'}, {type: 'null'}]
+          description: 'Сотрудник, записавший за партнёра; из Кабинета — null'
+        at: {type: string, format: date-time}
 
     SupplierOrderCancelIn:
       type: object

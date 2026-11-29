@@ -36,7 +36,7 @@
     "transition_not_allowed": "The order is already in another status: refresh the screen.",
     "order_not_draft": "Lines, partner and the comment to the partner can only be changed in a draft.",
     "order_closed": "The order is closed: it cannot be changed.",
-    "order_not_confirmed": "Goods can be received on a confirmed order.",
+    "order_not_confirmed": "Only a confirmed order allows this.",
     "order_has_receipts": "The order already has receipts: it cannot be cancelled.",
     "expected_date_required": "Enter the expected delivery date.",
     "supplier_email_required": "The partner has no email: enter an address for the letter.",
@@ -230,7 +230,8 @@
       "cancel": "Cancel order",
       "price": "Request a price",
       "setDate": "Set date",
-      "resend": "Send again"
+      "resend": "Send again",
+      "ship": "Partner shipped"
     },
     "overdueBanner": "Expected by {{date}}, goods not received — {{count}} d. overdue. Contact the partner and update the expected date.",
     "cancelledBanner": "The order is cancelled. Reason: {{reason}}",
@@ -301,10 +302,10 @@
       "dateHint": "The expected date is needed to track delays.",
       "submit": "Confirm",
       "reason": "Enter the confirmed delivery date.",
-      "how": "How the partner got the order",
-      "manual": "Handed over manually",
+      "how": "How the partner confirmed",
       "note": "Note",
-      "howReason": "Say how the partner got the order."
+      "howReason": "Say how the partner confirmed.",
+      "howUnsent": "How the partner got and confirmed the order"
     },
     "cancel": {
       "title": "Cancel order {{number}}",
@@ -340,7 +341,8 @@
       "received": "Goods received",
       "cancelled": "Order cancelled",
       "edited": "Order saved",
-      "priceRequested": "Price request sent"
+      "priceRequested": "Price request sent",
+      "shipped": "Shipment saved"
     },
     "offer": {
       "label": "Partner price: {{text}}",
@@ -383,7 +385,26 @@
       "notConfigured": "The letter to the partner was not sent: mail is not configured.",
       "openSettings": "Open mail settings",
       "failed": "The letter to the partner was not sent. Send it again."
-    }
+    },
+    "source": {
+      "letter": "Letter",
+      "call": "Call",
+      "messenger": "Messenger",
+      "paper": "Paper",
+      "cabinet": "The partner"
+    },
+    "ship": {
+      "title": "Partner shipped order {{number}}",
+      "doc": "Waybill",
+      "carrier": "Carrier",
+      "track": "Tracking number",
+      "date": "Shipment date",
+      "submit": "Save",
+      "reason": "Enter the waybill and how the partner told you.",
+      "how": "How the partner told you"
+    },
+    "shipped": "Shipped by partner",
+    "by": "recorded by {{name}}"
   },
   "receipts": {
     "pendingTitle": "Waiting for goods",

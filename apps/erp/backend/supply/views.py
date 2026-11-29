@@ -25,6 +25,7 @@ from supply.serializers import (
     OrderPatchInSerializer,
     OrderPriceRequestInSerializer,
     OrderSendInSerializer,
+    OrderShipInSerializer,
     OverdueListSerializer,
     PriceRequestAnswerInSerializer,
     PriceRequestInSerializer,
@@ -306,9 +307,8 @@ class OrderConfirmView(RoleGatedViewMixin, APIView):
         operation_id="stock_order_confirm",
         summary="Отметить подтверждение поставщика",
         description=(
-            "Подтверждение со слов поставщика, который не работает в Кабинете. Если у партнёра есть приглашённый контакт с "
-            "правом подтверждать и открыт раздел заказов, подтверждает он сам, а здесь — 409 `PARTNER_CONFIRMS_IN_CABINET` "
-            "(`actions.confirm` = false)."
+            "Сотрудник записывает подтверждение партнёра («за партнёра», ПАРТНЁР-ЗА-2) — и при открытом Кабинете; `source` — "
+            "как партнёр ответил. Подтверждённый заказ с той же датой возвращается как есть."
         ),
         tags=TAGS,
         request=OrderConfirmInSerializer,
@@ -325,7 +325,33 @@ class OrderConfirmView(RoleGatedViewMixin, APIView):
                 expected_date=serializer.validated_data.get("expected_date"),
                 delivery=serializer.validated_data.get("delivery", ""),
                 delivery_note=serializer.validated_data.get("delivery_note", ""),
+                source=serializer.validated_data.get("source", ""),
             )
+            return Response(orders.present_detail(request.user, order))
+        except StockError as exc:
+            return fail(exc)
+
+
+class OrderShipView(RoleGatedViewMixin, APIView):
+    """POST /api/v1/stock/orders/<id>/ship/ — сотрудник записывает отгрузку партнёра (то же, что уведомление из Кабинета)."""
+
+    permission_classes = [IsAuthenticated]
+    required_permissions = {"POST": "supply.manage"}
+
+    @extend_schema(
+        operation_id="stock_order_ship",
+        summary="Записать отгрузку партнёра",
+        description="Накладная, перевозчик, трек, дата отгрузки и источник; действие сотрудника «за партнёра» (ПАРТНЁР-ЗА-2).",
+        tags=TAGS,
+        request=OrderShipInSerializer,
+        responses={200: OrderDetailSerializer, **ERRORS},
+    )
+    def post(self, request, order_id: int):
+        serializer = OrderShipInSerializer(data=request.data or {})
+        if not serializer.is_valid():
+            return invalid(serializer)
+        try:
+            order = orders.record_partner_shipment(request.user, order_id, **serializer.validated_data)
             return Response(orders.present_detail(request.user, order))
         except StockError as exc:
             return fail(exc)
