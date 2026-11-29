@@ -557,6 +557,16 @@
         "decided_at": {
           "type": "string",
           "format": "date-time"
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "accepted",
+            "replaced",
+            "returned",
+            "price_reduced"
+          ],
+          "description": "Только при status=accepted: строка принята не клиентом, а как итог претензии, которую закрыл сотрудник (КЛИЕНТ-ЗА-2); actor при этом остаётся client без имени, отличие — это поле"
         }
       },
       "additionalProperties": false,

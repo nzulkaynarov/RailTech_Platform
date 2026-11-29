@@ -715,12 +715,13 @@ DELIVERY_LINE_EVENTS = {"accepted": "delivery.line_accepted", "disputed": "deliv
 DELIVERY_LINE_REMARK_MAX = 2000
 
 
-def publish_delivery_line_decision(line: Any, contact: Any) -> Optional[Event]:
+def publish_delivery_line_decision(line: Any, contact: Any, client_name: Optional[str] = None) -> Optional[Event]:
     """События `delivery.line_accepted` / `delivery.line_disputed`: клиент принял или оспорил строку поставки (FIX-37).
 
     Решение уже записано в `line` (`status` — `accepted`/`disputed`, `accepted_at` — время решения, `remark` — замечание).
     Событие пишется в outbox транзакции решения: откат решения — нет события, ошибка публикации — решение откатывается.
-    Действующее лицо — клиент с именем контакта.
+    Действующее лицо — клиент с именем контакта; решение записал сотрудник со слов клиента (`contact=None`, КЛИЕНТ-ЗА-2) —
+    всё равно клиент (так в схеме события), имя — лицо со стороны клиента из источника, а кто записал — в журнале ERP.
     """
     status = str(line.status)
     event_type = DELIVERY_LINE_EVENTS.get(status)
@@ -736,12 +737,15 @@ def publish_delivery_line_decision(line: Any, contact: Any) -> Optional[Event]:
     }
     if status == "disputed":
         payload["remark"] = (line.remark or "").strip()[:DELIVERY_LINE_REMARK_MAX]
+    elif status == "accepted" and line.resolution:
+        # Итог претензии, закрытой сотрудником: не «клиент принял» (потребитель различает по этому полю).
+        payload["resolution"] = line.resolution
 
     return publish_event(
         event_type,
         erp_company_id=deal.company_id,
         payload=payload,
         deal=deal,
-        actor=client_actor(contact),
+        actor=client_actor(contact) if contact is not None else build_actor(actor_type="client", name=client_name),
         occurred_at=decided_at,
     )

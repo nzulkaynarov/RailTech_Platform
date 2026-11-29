@@ -125,7 +125,7 @@ inline и до БД не доходит (§9.2).
 | `contract.signed` | `by: client|company|both` | лента. ERP публикует `both` (скан) и `company`; `client` — только в старых событиях: согласие клиента в кабинете — `contract.status_changed` (`client_agreed`), DECISIONS 2026-11-22 |
 | `invoice.issued` / `invoice.paid` / `invoice.overdue` | `number, amount, due_date, link` | бот: «счёт выставлен»; напоминание — только ERP-письмо, бот дублирует по политике |
 | `delivery.status_changed` / `delivery.eta_changed` | `line_summary, status, eta, tracking?` | бот: статус/сдвиг по политике «сообщать о сдвигах» |
-| `delivery.line_accepted` / `delivery.line_disputed` | `line_no, title, status, remark?, decided_at` (`actor.type=client`; при `disputed` замечание обязательно) | лента; при `disputed` — уведомление ответственному (FIX-37) |
+| `delivery.line_accepted` / `delivery.line_disputed` | `line_no, title, status, remark?, resolution?, decided_at` (`actor.type=client`; при `disputed` замечание обязательно; `resolution` — только при `accepted`: итог претензии, закрытой сотрудником, а не приёмка клиентом) | лента; при `disputed` — уведомление ответственному (FIX-37) |
 | `act.issued` / `act.accepted` / `act.returned` | `number, reason?` | бот: «акт ждёт подтверждения» |
 | `deal.won` / `deal.lost` | `amount, lost_reason?` | зеркало сделки → `won/lost`; стадия лида не меняется (CRM ADR-0022). `deal.won` — когда проект выполнен (акт принят в Кабинете или скан, счета оплачены; DECISIONS 2026-11-22), `deal.lost` — при закрытии без продажи |
 | `document.created` | `erp_document_id, kind, number` | индекс документов клиента в CRM (без файла) |

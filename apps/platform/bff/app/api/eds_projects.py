@@ -201,6 +201,16 @@ async def act_scan(ref: Ref, request: Request, authed: Writer) -> ProjectCard:
     return await _erp(authed).act_scan(ref, content, content_type)
 
 
+@router.post(
+    "/projects/{ref}/act/accepted", response_model=ProjectCard, operation_id="acceptEdsProjectAct"
+)
+async def act_accepted(ref: Ref, request: Request, authed: Writer) -> ProjectCard:
+    """«Клиент принял» акт (КЛИЕНТ-ЗА-2): раздел — полный; право `fulfillment.act`,
+    источник, заметку или скан решает ERP."""
+    content, content_type = await _scan_body(request)
+    return await _erp(authed).act_accepted(ref, content, content_type)
+
+
 # --- ссылка клиента на документ в Кабинете (ДК-3б) ----------------------------------------------
 
 
@@ -239,6 +249,18 @@ async def mark_delivery(ref: Ref, request: Request, authed: Reader) -> ProjectCa
     """«В пути» / «Доставлено»: раздел — чтение, право `fulfillment.manage` и переход решает ERP."""
     content, content_type = await _scan_body(request)
     return await _erp(authed).mark_delivery(ref, content, content_type)
+
+
+@router.post(
+    "/projects/{ref}/delivery/client",
+    response_model=ProjectCard,
+    operation_id="recordEdsProjectDeliveryClient",
+)
+async def record_delivery_client(ref: Ref, request: Request, authed: Reader) -> ProjectCard:
+    """«Клиент принял» / «Претензия клиента» / «Претензия закрыта» (КЛИЕНТ-ЗА-2): раздел — чтение,
+    право `fulfillment.manage`, источник и строки решает ERP."""
+    content, content_type = await _scan_body(request)
+    return await _erp(authed).client_delivery(ref, content, content_type)
 
 
 @router.get(

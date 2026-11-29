@@ -871,6 +871,8 @@ class DeliveryLineSerializer(DealLinkedSerializer):
     shipped_at = serializers.DateTimeField(read_only=True, allow_null=True)
     accepted_at = serializers.DateTimeField(read_only=True, allow_null=True)
     remark = serializers.SerializerMethodField()
+    resolution = serializers.SerializerMethodField()
+    resolution_note = serializers.SerializerMethodField()
     item = serializers.SerializerMethodField()
 
     @extend_schema_field(ItemRefSerializer(allow_null=True))
@@ -890,6 +892,13 @@ class DeliveryLineSerializer(DealLinkedSerializer):
 
     def get_remark(self, line) -> Optional[str]:
         return projections.blank_to_none(line.remark)
+
+    def get_resolution(self, line) -> Optional[str]:
+        """Итог претензии, закрытой сотрудником: `accepted|replaced|returned|price_reduced`; претензии не было или открыта — `null`."""
+        return projections.blank_to_none(line.resolution)
+
+    def get_resolution_note(self, line) -> Optional[str]:
+        return projections.blank_to_none(line.resolution_note)
 
 
 class PortalDocumentSerializer(serializers.Serializer):

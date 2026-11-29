@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.131.0
+  version: 0.132.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
@@ -3726,6 +3726,90 @@ paths:
       responses:
         '200':
           description: Отметка сохранена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectCard'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ProjectConflict'
+        '413':
+          $ref: '#/components/responses/ProjectPayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
+  /eds/projects/{ref}/delivery/client:
+    post:
+      tags: [eds-projects]
+      operationId: recordEdsProjectDeliveryClient
+      summary: 'EDS · Проект: поставка за клиента — «Клиент принял», «Претензия клиента», «Претензия закрыта»'
+      description: >-
+        ERP `POST /crm/projects/{id}/delivery-client/` (multipart; КЛИЕНТ-ЗА-2). Сотрудник записывает со слов клиента: `accept` — клиент
+        принял поставку (все доставленные строки или названные в `line_nos`), `claim` — претензия по одной строке (текст в `note`),
+        `settle` — претензия закрыта (`outcome` и короткая `note`). Источник для `accept` и `claim`: `channel`, `counterparty_person`,
+        `occurred_on` (пусто — сегодня), файл по желанию. Тот же сервис, что в кабинете: строки, исполнение и сделка закрываются так же,
+        повтор приёмки не ошибка. Строка не в том статусе — 409 `delivery_line_not_acceptable` / `delivery_line_not_disputed`. Право ERP
+        `fulfillment.manage`, раздел `eds.projects` — чтение. BFF читает тело потоком до 20 МБ и multipart не разбирает. Ответ — карточка.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/ProjectRefPath'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProjectDeliveryClientIn'
+      responses:
+        '200':
+          description: Записано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectCard'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ProjectConflict'
+        '413':
+          $ref: '#/components/responses/ProjectPayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
+  /eds/projects/{ref}/act/accepted:
+    post:
+      tags: [eds-projects]
+      operationId: acceptEdsProjectAct
+      summary: 'EDS · Проект: клиент принял акт — заметка или скан'
+      description: >-
+        ERP `POST /crm/acts/{id}/mark-accepted/` (multipart; КЛИЕНТ-ЗА-2). Акт «Выпущен» → «Подписан»: нужна заметка `note` ИЛИ скан `file`
+        (иначе 422 `accept_basis_required`) и источник — `channel`, `counterparty_person`, `occurred_on` (пусто — сегодня). Последствия те же,
+        что при приёмке в кабинете: событие `act.accepted`, уведомления, проект «Выполнено» при оплаченных счетах. Акт не «Выпущен» — 409
+        `act_sign_not_allowed`. Право `fulfillment.act`. Раздел `eds.projects` — полный.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/ProjectRefPath'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProjectActAcceptedIn'
+      responses:
+        '200':
+          description: Записано
           content:
             application/json:
               schema:
@@ -23466,7 +23550,7 @@ components:
         actions:
           description: 'Что можно сделать СЕЙЧАС с актом: прикрепить скан или записать возврат (выпущен), выпустить заново (возвращён)'
           items:
-            enum: [attach_scan, return, reissue]
+            enum: [attach_scan, mark_accepted, return, reissue]
             type: string
           type: array
         history:
@@ -23560,8 +23644,99 @@ components:
           type: [string, 'null']
         tracking:
           type: string
-      required: [line_no, title, quantity, unit, status, eta, shipped_at, tracking]
+        actions:
+          type: array
+          items:
+            enum: [accept, claim, settle]
+            type: string
+          description: Что сотрудник может записать за клиента по строке сейчас (право ERP `fulfillment.manage`)
+        client_record:
+          oneOf:
+            - $ref: '#/components/schemas/ProjectDeliveryLineRecord'
+            - type: 'null'
+          description: Кто записал решение клиента и откуда оно, итог претензии; `null` — клиент решил сам или решения нет
+      required: [line_no, title, quantity, unit, status, eta, shipped_at, tracking, actions, client_record]
       additionalProperties: false
+    ProjectDeliveryLineRecord:
+      type: object
+      properties:
+        kind:
+          type: string
+          description: '`accepted` или `claim` — что записал сотрудник; пусто — только итог претензии'
+        recorded_by_name:
+          type: string
+        channel:
+          $ref: '#/components/schemas/OnBehalfChannel'
+        counterparty_person:
+          type: string
+        occurred_on:
+          format: date
+          type: [string, 'null']
+        evidence_name:
+          type: string
+        claim:
+          type: string
+          description: Текст претензии (остаётся и после закрытия)
+        resolution:
+          type: string
+          description: 'Итог претензии: `accepted`, `replaced`, `returned`, `price_reduced`; пусто — претензия открыта или её не было'
+        resolution_note:
+          type: string
+        settled_by_name:
+          type: string
+      required: [kind, recorded_by_name, channel, counterparty_person, occurred_on, evidence_name, claim, resolution, resolution_note, settled_by_name]
+      additionalProperties: false
+    ProjectDeliveryClientIn:
+      type: object
+      required: [action]
+      properties:
+        action:
+          enum: [accept, claim, settle]
+          type: string
+        line_nos:
+          type: string
+          description: 'Номера строк через запятую; для `accept` пусто — вся поставка, для `claim` и `settle` — ровно одна'
+        channel:
+          $ref: '#/components/schemas/OnBehalfChannel'
+        counterparty_person:
+          type: string
+          maxLength: 200
+        occurred_on:
+          type: string
+          format: date
+          description: Когда клиент сообщил; пусто — сегодня, не в будущем
+        note:
+          type: string
+          maxLength: 2000
+          description: 'Текст претензии (`claim`, обязателен) или заметка к итогу (`settle`, обязательна); у `accept` — по желанию'
+        outcome:
+          enum: [accepted, replaced, returned, price_reduced]
+          type: string
+          description: 'Итог претензии (`settle`): принято, заменено, возврат, снижена цена'
+        file:
+          type: string
+          format: binary
+          description: Подтверждение клиента — письмо, фото, PDF до 20 МБ (необязательно)
+    ProjectActAcceptedIn:
+      type: object
+      required: [channel, counterparty_person]
+      properties:
+        channel:
+          $ref: '#/components/schemas/OnBehalfChannel'
+        counterparty_person:
+          type: string
+          maxLength: 200
+        occurred_on:
+          type: string
+          format: date
+        note:
+          type: string
+          maxLength: 2000
+          description: Заметка (или скан)
+        file:
+          type: string
+          format: binary
+          description: Скан подписанного акта — PDF, jpg, png, webp до 20 МБ (или заметка)
     ProjectCard:
       type: object
       properties:
