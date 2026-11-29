@@ -19,6 +19,10 @@ export const KINDS = {
   spin: "Spin is forbidden in module code: loading is a skeleton shaped like the content — ListSkeleton / Skeleton (ui-standard §7).",
   modal:
     "Raw AntD Modal is forbidden in module code: Dialog (448, 1–3 fields) or FormSheet (ui-standard §6).",
+  "confirm-unmarked":
+    'useConfirmAction without `irreversible: "<why it cannot be undone>"` is forbidden: a reversible action runs at once and offers «Undo»; a question is only for money, signature, sending out, deletion (ui-standard §15 п. 9).',
+  "warn-tone":
+    "A warning or red colour chosen in module code is forbidden: colour means deviation only and a status gets its tone from shared/lib/statuses.ts; information, a draft or the source of a record is a neutral label (ui-standard §17 п. 2, 6).",
 };
 /** CSS kind: table styling in a module stylesheet. */
 export const CSS_KIND = "css-table";
@@ -43,6 +47,38 @@ function deepImportKind(specifier) {
   const match = /^antd\/(?:es\/|lib\/)?([a-z-]+)(?:\/|$)/.exec(specifier);
   return match === null ? undefined : FOLDER_KIND[match[1]];
 }
+
+/** Components whose `tone` / `color` attribute is a colour of a label, and the colours that signal a deviation. */
+const TONE_TAGS = new Set(["StatusTag", "Tag", "Badge", "DataTag"]);
+const LOUD_TONES = new Set(["red", "gold", "orange", "volcano", "yellow", "warning", "error"]);
+/** String literals an attribute can take: `"red"`, `{"red"}`, `{a ? "red" : "blue"}` (nested too). Other expressions give none. */
+function literalValues(node) {
+  if (node === undefined) return [];
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return [node.text];
+  if (ts.isJsxExpression(node)) return literalValues(node.expression);
+  if (ts.isParenthesizedExpression(node)) return literalValues(node.expression);
+  if (ts.isConditionalExpression(node)) {
+    return [...literalValues(node.whenTrue), ...literalValues(node.whenFalse)];
+  }
+  return [];
+}
+/** Has the object literal a non-empty string property `irreversible`? */
+function hasIrreversibleMark(arg) {
+  if (arg === undefined || !ts.isObjectLiteralExpression(arg)) return false;
+  return arg.properties.some(
+    (prop) =>
+      ts.isPropertyAssignment(prop) &&
+      (ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name)) &&
+      prop.name.text === "irreversible" &&
+      (ts.isStringLiteral(prop.initializer) ||
+        ts.isNoSubstitutionTemplateLiteral(prop.initializer)) &&
+      prop.initializer.text.trim().length > 0,
+  );
+}
+const isUseConfirmAction = (node) =>
+  ts.isCallExpression(node) &&
+  ts.isIdentifier(node.expression) &&
+  node.expression.text === "useConfirmAction";
 
 const isUseApp = (node) =>
   ts.isCallExpression(node) &&
@@ -78,6 +114,7 @@ export function detectTs(source, fileName = "file.tsx") {
   const namespaces = new Set(); // identifiers bound to the whole "antd" module
   const modalAliases = new Set(["modal", "Modal"]);
   const appAliases = new Set(); // `const app = App.useApp()`
+  const confirmAliases = new Set(); // `const confirm = useConfirmAction()`
   // pass 1: aliases
   const collect = (node) => {
     if (
@@ -105,6 +142,7 @@ export function detectTs(source, fileName = "file.tsx") {
           modalAliases.add(first.name.text);
         }
       } else if (ts.isIdentifier(node.name)) {
+        if (isUseConfirmAction(init)) confirmAliases.add(node.name.text);
         if (isUseApp(init)) appAliases.add(node.name.text);
         else if (
           ts.isPropertyAccessExpression(init) &&
@@ -174,6 +212,34 @@ export function detectTs(source, fileName = "file.tsx") {
       node.tagName.text === "table"
     ) {
       at(node, "table");
+    }
+    // `confirm({ action, object })` through `useConfirmAction()` — the object must say why it cannot be undone
+    if (
+      ts.isCallExpression(node) &&
+      ((ts.isIdentifier(node.expression) && confirmAliases.has(node.expression.text)) ||
+        isUseConfirmAction(node.expression)) &&
+      !hasIrreversibleMark(node.arguments[0])
+    ) {
+      at(node, "confirm-unmarked");
+    }
+    // a loud colour of a label or an Alert chosen in the module
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      const tag = ts.isIdentifier(node.tagName) ? node.tagName.text : "";
+      const attrName =
+        tag === "Alert" ? "type" : TONE_TAGS.has(tag) ? ["tone", "color"] : undefined;
+      if (attrName !== undefined) {
+        for (const attr of node.attributes.properties) {
+          if (!ts.isJsxAttribute(attr) || !ts.isIdentifier(attr.name)) continue;
+          const wanted = Array.isArray(attrName)
+            ? attrName.includes(attr.name.text)
+            : attr.name.text === attrName;
+          if (!wanted) continue;
+          const values = literalValues(attr.initializer);
+          const loud =
+            tag === "Alert" ? values.includes("warning") : values.some((v) => LOUD_TONES.has(v));
+          if (loud) at(attr, "warn-tone");
+        }
+      }
     }
     if (
       ts.isCallExpression(node) &&

@@ -1,0 +1,6 @@
+# class: path — «go to the section» and section names as text instead of a link to the field or action (ui-standard §15 п. 5).
+\b(перейдите|перейти|откройте|зайдите|выберите|найдите)\s+(в\s+)?(раздел|меню|настройк|вкладк|пункт)\w*	L	ru	*	ссылка ведёт прямо к полю или действию и возвращает обратно	§15 п.5 (ФРОНТ-0)
+\b(в|из)\s+(меню|настройках|вкладке|пункте)\s+[«"]	L	ru	*	ссылка к полю вместо названия раздела текстом	§15 п.5 (ФРОНТ-0)
+\bраздел(а|е|у|ом)?\s+[«"]	L	ru	*	ссылка к полю вместо названия раздела текстом	§15 п.5 (ФРОНТ-0)
+\b(go to|open|navigate to)\s+(the\s+)?(section|settings|menu|tab)\b	L	en	*	a link straight to the field or action instead of «go to»	§15 п.5 (ФРОНТ-0)
+\b(in|from) the\s+[«"][^»"]+[»"]\s+(section|tab|menu)\b	L	en	*	a link to the field instead of a section name in text	§15 п.5 (ФРОНТ-0)
