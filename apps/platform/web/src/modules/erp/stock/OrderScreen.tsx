@@ -363,7 +363,11 @@ function Content({ order }: { order: SupplierOrderDetail }) {
           <Alert
             type="info"
             showIcon
-            message={t("order.cancelledBanner", { reason: order.cancel_reason ?? "—" })}
+            message={
+              order.cancel_reason
+                ? t("order.cancelledBanner", { reason: order.cancel_reason })
+                : t("order.cancelledPlain")
+            }
           />
         ) : null}
         <Card
@@ -409,7 +413,14 @@ function Content({ order }: { order: SupplierOrderDetail }) {
                     : null,
                 },
                 // 0.10 (FR-12): итог письма приходит от почтового сервиса — «отправлено» только после него.
-                { label: t("order.mail.label"), value: order.mail ? mailText(order.mail) : null },
+                {
+                  label: t("order.mail.label"),
+                  value: order.handed_manually
+                    ? t("order.mail.manual")
+                    : order.mail
+                      ? mailText(order.mail)
+                      : null,
+                },
                 {
                   label: t("order.confirmed"),
                   value: order.confirmed_at ? activity(order.confirmed_at) : null,

@@ -88,6 +88,7 @@ _CONFLICTS = {
     "ORDER_CLOSED": "Заказ закрыт: изменить его нельзя.",
     "ORDER_NOT_CONFIRMED": "Принять товар можно по подтверждённому заказу.",
     "ORDER_HAS_RECEIPTS": "По заказу уже есть приёмка: отменить его нельзя.",
+    "DELIVERY_REQUIRED": "Письмо не ушло: укажите, как партнёр получил заказ.",
     "EXPECTED_DATE_REQUIRED": "Укажите ожидаемую дату поставки.",
     "SUPPLIER_EMAIL_REQUIRED": "У поставщика нет почты: укажите адрес для письма.",
     "ORDER_INCOMPLETE": "Не хватает цены или ожидаемой даты.",
@@ -614,6 +615,9 @@ async def confirm_order(
     payload: dict[str, Any] = {}
     if body is not None and body.expected_date is not None:
         payload["expected_date"] = body.expected_date.isoformat()
+    if body is not None and body.delivery:
+        payload["delivery"] = body.delivery
+        payload["delivery_note"] = body.delivery_note or ""
     return await _transition(authed, order_number, "confirm", payload)
 
 

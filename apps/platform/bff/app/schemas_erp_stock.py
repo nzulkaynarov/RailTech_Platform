@@ -289,6 +289,8 @@ class SupplierOrderDetail(SupplierOrderRow):
     sent_at: dt.datetime | None
     sent_to: str | None
     mail: SupplierOrderMail | None
+    # ЗАКАЗ-2: письмо не ушло, заказ передали вручную — карточка пишет «Передан вручную»
+    handed_manually: bool = False
     confirmed_at: dt.datetime | None
     received_at: dt.datetime | None
     cancelled_at: dt.datetime | None
@@ -542,6 +544,9 @@ class SupplierOrderConfirmIn(BaseModel):
     model_config = _STRICT
 
     expected_date: dt.date | None = None
+    # ЗАКАЗ-2: письмо партнёру не ушло — как он получил заказ; «по почте» не предлагается
+    delivery: Literal["manual"] | None = None
+    delivery_note: str | None = Field(default=None, max_length=300)
 
 
 class SupplierOrderCancelIn(BaseModel):
@@ -905,6 +910,7 @@ def to_order(raw: Mapping[str, Any], prices: bool) -> SupplierOrderDetail:
         sent_at=raw.get("sent_at"),
         sent_to=raw.get("sent_to"),
         mail=_order_mail(raw.get("mail")),
+        handed_manually=bool(raw.get("handed_manually")),
         confirmed_at=raw.get("confirmed_at"),
         received_at=raw.get("received_at"),
         cancelled_at=raw.get("cancelled_at"),

@@ -48172,6 +48172,13 @@
                     "name"
                 ]
             },
+            "DeliveryEnum": {
+                "enum": [
+                    "manual"
+                ],
+                "type": "string",
+                "description": "* `manual` - manual"
+            },
             "DeliveryLineCard": {
                 "type": "object",
                 "properties": {
@@ -56292,6 +56299,19 @@
                         "type": "string",
                         "format": "date",
                         "nullable": true
+                    },
+                    "delivery": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/DeliveryEnum"
+                            }
+                        ],
+                        "description": "ЗАКАЗ-2: как партнёр получил заказ, если письмо не ушло; обязательно в этом случае (409 `DELIVERY_REQUIRED`)\n\n* `manual` - manual"
+                    },
+                    "delivery_note": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 300
                     }
                 }
             },
@@ -56469,6 +56489,10 @@
                         ],
                         "nullable": true
                     },
+                    "handed_manually": {
+                        "type": "boolean",
+                        "description": "ЗАКАЗ-2: письмо не ушло, партнёр получил заказ иначе — подтверждено как «передан вручную»"
+                    },
                     "confirmed_at": {
                         "type": "string",
                         "format": "date-time",
@@ -56521,6 +56545,7 @@
                     "currency",
                     "days_overdue",
                     "expected_date",
+                    "handed_manually",
                     "id",
                     "lines",
                     "lines_count",

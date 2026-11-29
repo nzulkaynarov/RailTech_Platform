@@ -133,6 +133,8 @@ export interface MockOrder {
   receivedAt: string | null;
   cancelledAt: string | null;
   cancelReason: string | null;
+  /** ЗАКАЗ-2: письмо не ушло, партнёру передали вручную. */
+  handedManually?: boolean;
   lines: MockOrderLine[];
   log: MockOrderLog[];
 }

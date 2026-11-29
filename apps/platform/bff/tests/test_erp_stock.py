@@ -1695,3 +1695,35 @@ async def test_a_blank_request_never_reaches_the_deal_lookup(
     assert response.status_code == 404
     assert response.json()["details"]["reason"] == "calc_task_not_found"
     assert not deals.called
+
+
+async def test_confirm_of_an_unsent_order_names_how_the_partner_got_it(
+    web: Web, erp: respx.MockRouter, check: ContractChecker
+) -> None:
+    """ЗАКАЗ-2: письмо не ушло — подтверждение идёт с «передан вручную» и заметкой."""
+    await web.login(["SUPPLY"])
+    route = erp.post(f"{STOCK}/orders/31/confirm/")
+    route.mock(return_value=httpx.Response(409, json={"detail": "DELIVERY_REQUIRED"}))
+    refused = await call(web, "POST", f"/erp/stock/orders/{ORDER_ENCODED}/confirm", {})
+    assert refused.status_code == 409
+    assert refused.json()["details"]["reason"] == "delivery_required"
+    assert refused.json()["message"] == "Письмо не ушло: укажите, как партнёр получил заказ."
+
+    route.mock(return_value=httpx.Response(200, json=order_detail(handed_manually=True)))
+    done = await call(
+        web,
+        "POST",
+        f"/erp/stock/orders/{ORDER_ENCODED}/confirm",
+        {"expected_date": "2026-11-30", "delivery": "manual", "delivery_note": "по телефону"},
+    )
+    check(done, "/erp/stock/orders/{order_number}/confirm", "post")
+    assert done.json()["handed_manually"] is True
+    assert json.loads(route.calls.last.request.content) == {
+        "expected_date": "2026-11-30",
+        "delivery": "manual",
+        "delivery_note": "по телефону",
+    }
+    bad = await call(
+        web, "POST", f"/erp/stock/orders/{ORDER_ENCODED}/confirm", {"delivery": "mail"}
+    )
+    assert bad.status_code == 422

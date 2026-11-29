@@ -886,3 +886,28 @@ def test_sent_status_follows_the_mail_result_in_the_row_and_the_card(world):
 def test_mail_state_is_empty_after_the_order_moves_on(world):
     order_id = _confirmed(world)
     assert api(world["supply"]).get(f"{STOCK}orders/{order_id}/").json()["mail_state"] is None
+
+
+def test_confirming_an_order_whose_mail_did_not_go_needs_how_the_partner_got_it(world):
+    """ЗАКАЗ-2: письмо не ушло — «Партнёр подтвердил» остаётся, но только с «передан вручную»; предупреждение не стирается."""
+    order = _create(world, [_line(world["rail"], 1)], expected_date=_tomorrow()).json()
+    _act(world, order["id"], "send")
+    _mail_result(order["id"], "failed", reason="smtp_not_configured", detail="", attempts=0)
+
+    bare = _act(world, order["id"], "confirm")
+    assert bare.status_code == 409 and bare.json() == {"detail": "DELIVERY_REQUIRED"}
+    assert SupplierOrder.objects.get(pk=order["id"]).status == "sent"
+
+    done = _act(world, order["id"], "confirm", {"delivery": "manual", "delivery_note": "  по телефону  "})
+    body = done.json()
+    assert done.status_code == 200 and body["status"] == "confirmed" and body["handed_manually"] is True
+    assert body["log"][-1]["kind"] == "confirmed" and body["log"][-1]["detail"].endswith("передан вручную: по телефону")
+
+
+def test_confirming_an_order_whose_mail_went_asks_nothing_and_is_not_marked_manual(world):
+    order = _create(world, [_line(world["rail"], 1)], expected_date=_tomorrow()).json()
+    _act(world, order["id"], "send")
+    _mail_result(order["id"], "sent")
+    done = _act(world, order["id"], "confirm", {"delivery": "manual"})
+    assert done.status_code == 200 and done.json()["handed_manually"] is False, "письмо ушло — «вручную» не ставится"
+    assert "вручную" not in done.json()["log"][-1]["detail"]

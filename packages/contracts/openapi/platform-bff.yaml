@@ -31118,7 +31118,7 @@ components:
     SupplierOrderDetail:
       type: object
       additionalProperties: false
-      required: [number, status, supplier, expected_date, overdue, days_overdue, currency, lines_count, quantity, received_quantity, receipt_state, total, requests, created_at, created_by, actions, path, note, partner_note, send_missing, price_request, sent_at, sent_to, mail, confirmed_at, received_at, cancelled_at, cancel_reason, lines, receipts, log, rights]
+      required: [number, status, supplier, expected_date, overdue, days_overdue, currency, lines_count, quantity, received_quantity, receipt_state, total, requests, created_at, created_by, actions, path, note, partner_note, send_missing, price_request, sent_at, sent_to, mail, handed_manually, confirmed_at, received_at, cancelled_at, cancel_reason, lines, receipts, log, rights]
       description: Карточка заказа поставщику
       properties:
         number: {type: string, examples: [ЗП-2026-031], description: 'Номер заказа поставщику ЗП-ГГГГ-NNN'}
@@ -31170,6 +31170,7 @@ components:
           oneOf:
             - {$ref: '#/components/schemas/SupplierOrderMail'}
             - {type: 'null'}
+        handed_manually: {type: boolean, description: 'ЗАКАЗ-2: письмо не ушло, партнёру заказ передали вручную; карточка пишет «Передан вручную» вместо сбоя почты'}
         confirmed_at: {type: [string, 'null'], format: date-time}
         received_at: {type: [string, 'null'], format: date-time}
         cancelled_at: {type: [string, 'null'], format: date-time}
@@ -31288,6 +31289,8 @@ components:
       additionalProperties: false
       properties:
         expected_date: {type: [string, 'null'], format: date, description: 'Подтверждённая поставщиком дата поставки; обязательна, если её ещё нет'}
+        delivery: {type: [string, 'null'], enum: [manual, null], description: 'ЗАКАЗ-2: как партнёр получил заказ, если письмо не ушло (409 DELIVERY_REQUIRED без этого); «по почте» не предлагается'}
+        delivery_note: {type: [string, 'null'], maxLength: 300}
 
     SupplierOrderCancelIn:
       type: object

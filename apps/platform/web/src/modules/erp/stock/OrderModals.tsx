@@ -1,4 +1,4 @@
-import { App, Button, Input, InputNumber, Skeleton } from "antd";
+import { App, Button, Checkbox, Input, InputNumber, Skeleton } from "antd";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { useId, useState } from "react";
@@ -122,6 +122,8 @@ export function SendModal({ order, onClose }: { order: SupplierOrderDetail; onCl
     });
   };
   const lacking = (id: string) => refused && clean(nameOf(id)) === undefined;
+  // красная плашка «Укажите, как назвать строки» гаснет, когда все названия вписаны (в том числе «Подставить все»)
+  const namesDone = refused && !unnamed.some((line) => lacking(line.id));
   return (
     <Dialog
       open
@@ -222,7 +224,7 @@ export function SendModal({ order, onClose }: { order: SupplierOrderDetail; onCl
           </section>
         ) : null}
         <DisabledReason id={`${id}-why`}>{missing ? t("order.send.reason") : null}</DisabledReason>
-        <ErrorNote message={action.error} />
+        <ErrorNote message={namesDone ? null : action.error} />
       </div>
     </Dialog>
   );
@@ -315,6 +317,11 @@ export function ConfirmModal({
   const id = useId();
   const action = useAction("order.notice.confirmed");
   const [date, setDate] = useState(order.expected_date ?? "");
+  // ЗАКАЗ-2: письмо не ушло — «по почте» не предлагается, обязателен один выбор «передан вручную» (+ заметка)
+  const unsent = order.mail?.state === "failed";
+  const [manual, setManual] = useState(false);
+  const [note, setNote] = useState("");
+  const noHow = unsent && !manual;
   const confirm = useConfirmSupplierOrder({ mutation: action.options(onClose) });
   return (
     <Dialog
@@ -324,12 +331,21 @@ export function ConfirmModal({
       footer={Footer({
         onClose,
         pending: confirm.isPending,
-        disabled: date === "",
+        disabled: date === "" || noHow,
         why: `${id}-why`,
         submit: {
           label: t("order.confirm.submit"),
           run: () => {
-            confirm.mutate({ orderNumber: ref(order.number), data: { expected_date: date } });
+            const text = clean(note);
+            confirm.mutate({
+              orderNumber: ref(order.number),
+              data: {
+                expected_date: date,
+                ...(unsent
+                  ? { delivery: "manual" as const, ...(text ? { delivery_note: text } : {}) }
+                  : {}),
+              },
+            });
           },
         },
       })}
@@ -338,8 +354,34 @@ export function ConfirmModal({
         <FormField id={id} label={t("order.confirm.date")} hint={t("order.confirm.dateHint")}>
           <DateField id={id} value={date} aria-describedby={`${id}-hint`} onChange={setDate} />
         </FormField>
+        {unsent ? (
+          <div className="pf-confirm-how" role="group" aria-labelledby={`${id}-how`}>
+            <span className="pf-fp-label" id={`${id}-how`}>
+              {t("order.confirm.how")}
+            </span>
+            <Checkbox
+              checked={manual}
+              onChange={(event) => {
+                setManual(event.target.checked);
+              }}
+            >
+              {t("order.confirm.manual")}
+            </Checkbox>
+            {manual ? (
+              <Input
+                value={note}
+                maxLength={300}
+                aria-label={t("order.confirm.note")}
+                placeholder={t("order.confirm.note")}
+                onChange={(event) => {
+                  setNote(event.target.value);
+                }}
+              />
+            ) : null}
+          </div>
+        ) : null}
         <DisabledReason id={`${id}-why`}>
-          {date === "" ? t("order.confirm.reason") : null}
+          {date === "" ? t("order.confirm.reason") : noHow ? t("order.confirm.howReason") : null}
         </DisabledReason>
         <ErrorNote message={action.error} />
       </div>
@@ -369,6 +411,8 @@ export function CancelModal({
         onClose,
         pending: cancel.isPending,
         danger: true,
+        disabled: clean(reason) === undefined,
+        why: `${id}-why`,
         submit: {
           label: t("order.cancel.submit"),
           run: () => {
@@ -389,6 +433,9 @@ export function CancelModal({
             }}
           />
         </FormField>
+        <DisabledReason id={`${id}-why`}>
+          {clean(reason) === undefined ? t("order.cancel.reasonNeeded") : null}
+        </DisabledReason>
         <ErrorNote message={action.error} />
       </div>
     </Dialog>

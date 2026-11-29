@@ -36312,6 +36312,7 @@ export const getCreateSupplierOrderResponseMock = (
     { ...getCreateSupplierOrderResponseSupplierOrderMailMock() },
     null,
   ]),
+  handed_manually: faker.datatype.boolean(),
   confirmed_at: faker.helpers.arrayElement([
     faker.date.past().toISOString().slice(0, 19) + "Z",
     null,
@@ -36588,6 +36589,7 @@ export const getCreateSupplierOrderFromRequestResponseMock = (
     { ...getCreateSupplierOrderFromRequestResponseSupplierOrderMailMock() },
     null,
   ]),
+  handed_manually: faker.datatype.boolean(),
   confirmed_at: faker.helpers.arrayElement([
     faker.date.past().toISOString().slice(0, 19) + "Z",
     null,
@@ -36867,6 +36869,7 @@ export const getGetSupplierOrderResponseMock = (
     { ...getGetSupplierOrderResponseSupplierOrderMailMock() },
     null,
   ]),
+  handed_manually: faker.datatype.boolean(),
   confirmed_at: faker.helpers.arrayElement([
     faker.date.past().toISOString().slice(0, 19) + "Z",
     null,
@@ -37140,6 +37143,7 @@ export const getUpdateSupplierOrderResponseMock = (
     { ...getUpdateSupplierOrderResponseSupplierOrderMailMock() },
     null,
   ]),
+  handed_manually: faker.datatype.boolean(),
   confirmed_at: faker.helpers.arrayElement([
     faker.date.past().toISOString().slice(0, 19) + "Z",
     null,
@@ -37416,6 +37420,7 @@ export const getSendSupplierOrderResponseMock = (
     { ...getSendSupplierOrderResponseSupplierOrderMailMock() },
     null,
   ]),
+  handed_manually: faker.datatype.boolean(),
   confirmed_at: faker.helpers.arrayElement([
     faker.date.past().toISOString().slice(0, 19) + "Z",
     null,
@@ -37750,6 +37755,7 @@ export const getConfirmSupplierOrderResponseMock = (
     { ...getConfirmSupplierOrderResponseSupplierOrderMailMock() },
     null,
   ]),
+  handed_manually: faker.datatype.boolean(),
   confirmed_at: faker.helpers.arrayElement([
     faker.date.past().toISOString().slice(0, 19) + "Z",
     null,
@@ -38026,6 +38032,7 @@ export const getCancelSupplierOrderResponseMock = (
     { ...getCancelSupplierOrderResponseSupplierOrderMailMock() },
     null,
   ]),
+  handed_manually: faker.datatype.boolean(),
   confirmed_at: faker.helpers.arrayElement([
     faker.date.past().toISOString().slice(0, 19) + "Z",
     null,
@@ -38344,6 +38351,7 @@ export const getReceiveSupplierOrderResponseMock = (
     { ...getReceiveSupplierOrderResponseSupplierOrderMailMock() },
     null,
   ]),
+  handed_manually: faker.datatype.boolean(),
   confirmed_at: faker.helpers.arrayElement([
     faker.date.past().toISOString().slice(0, 19) + "Z",
     null,
