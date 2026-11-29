@@ -73,7 +73,9 @@ export function ContractTermBlock({
       ) : null}
       {term.confidentiality_years || term.trade_secret_indefinite ? (
         <p className="pf-hint">
-          {term.confidentiality_years ? t("contract.term.nda", { years: term.confidentiality_years }) : ""}
+          {term.confidentiality_years
+            ? t("contract.term.nda", { years: term.confidentiality_years })
+            : ""}
           {term.trade_secret_indefinite
             ? `${term.confidentiality_years ? " " : ""}${t("contract.term.ndaIndefinite")}`
             : ""}

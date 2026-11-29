@@ -212,15 +212,13 @@ export function PartnerCard({ id, embedded = false }: { id: string; embedded?: b
                     id: "quota",
                     header: t("offers.quota"),
                     width: 130,
-                    cell: (offer) =>
-                      offerQuotaText(t, offer),
+                    cell: (offer) => offerQuotaText(t, offer),
                   },
                   {
                     id: "lead",
                     header: t("offers.lead"),
                     width: 150,
-                    cell: (offer) =>
-                      offerLeadText(t, offer),
+                    cell: (offer) => offerLeadText(t, offer),
                   },
                   {
                     id: "validUntil",

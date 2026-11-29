@@ -136,8 +136,7 @@ export function EmployeeList({
           width: 150,
           priority: 1,
           truncate: true,
-          cell: (employee) =>
-            employee.position ?? <span className="pf-hint">—</span>,
+          cell: (employee) => employee.position ?? <span className="pf-hint">—</span>,
         },
         {
           id: "roles",

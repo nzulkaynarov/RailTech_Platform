@@ -22,7 +22,15 @@ export const SIGNING_WARN_DAYS = 14;
 export type StateOwner = ServiceOwner | "director" | "accountant";
 
 export type AttentionKind =
-  "service" | "signing" | "signingToday" | "signingExpired" | "fx" | "blank" | "tickets" | "unavailable" | "busDead";
+  | "service"
+  | "signing"
+  | "signingToday"
+  | "signingExpired"
+  | "fx"
+  | "blank"
+  | "tickets"
+  | "unavailable"
+  | "busDead";
 
 export interface AttentionRow {
   id: string;
