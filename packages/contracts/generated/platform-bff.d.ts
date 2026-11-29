@@ -18420,6 +18420,8 @@ export interface components {
       sent_to: string | null;
       /** @description Итог письма партнёру; `null` — заказ ещё не отправлялся */
       mail: components["schemas"]["SupplierOrderMail"] | null;
+      /** @description ЗАКАЗ-2: письмо не ушло, партнёру заказ передали вручную; карточка пишет «Передан вручную» вместо сбоя почты */
+      handed_manually: boolean;
       /** Format: date-time */
       confirmed_at: string | null;
       /** Format: date-time */
@@ -18512,6 +18514,12 @@ export interface components {
        * @description Подтверждённая поставщиком дата поставки; обязательна, если её ещё нет
        */
       expected_date?: string | null;
+      /**
+       * @description ЗАКАЗ-2: как партнёр получил заказ, если письмо не ушло (409 DELIVERY_REQUIRED без этого); «по почте» не предлагается
+       * @enum {string|null}
+       */
+      delivery?: "manual" | null;
+      delivery_note?: string | null;
     };
     SupplierOrderCancelIn: {
       reason?: string;
