@@ -5,7 +5,10 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ApiError } from "../../../shared/api/errors";
-import type { SupplierOrderDetail, SupplierOrderStaffSource } from "../../../shared/api/generated/model";
+import type {
+  SupplierOrderDetail,
+  SupplierOrderStaffSource,
+} from "../../../shared/api/generated/model";
 import {
   useCancelSupplierOrder,
   useConfirmSupplierOrder,
@@ -426,13 +429,7 @@ export function ConfirmModal({
 }
 
 /** «Партнёр отгрузил»: накладная, перевозчик, трек, дата и как партнёр сообщил (ПАРТНЁР-ЗА-2). */
-export function ShipModal({
-  order,
-  onClose,
-}: {
-  order: SupplierOrderDetail;
-  onClose: () => void;
-}) {
+export function ShipModal({ order, onClose }: { order: SupplierOrderDetail; onClose: () => void }) {
   const { t } = useTranslation("stock");
   const id = useId();
   const action = useAction("order.notice.shipped");
