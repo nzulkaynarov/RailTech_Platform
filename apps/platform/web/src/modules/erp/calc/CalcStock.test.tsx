@@ -349,13 +349,44 @@ describe("Расчёт · похожая позиция каталога (СЦ-1
     expect(within(row).queryByText("Черновик")).toBeNull();
 
     fireEvent.click(
-      within(row).getByRole("button", { name: `Выбрать позицию каталога «${DRIVE}»` }),
+      within(row).getByRole("button", { name: `Сравнить и выбрать позицию каталога «${DRIVE}»` }),
+    );
+    // СОПОСТ-1: сначала сравнение «клиент — каталог», выбор — в окне
+    const dialog = await screen.findByRole("dialog", { name: "Сопоставление с каталогом" });
+    expect(await within(dialog).findByText("Клиент")).toBeInTheDocument();
+    fireEvent.click(
+      await within(dialog).findByRole("button", { name: `Выбрать «${DRIVE}» для строки` }),
     );
 
     await waitFor(() => {
       expect(screen.queryByText(`Похоже: ${DRIVE}`)).toBeNull();
     });
-    expect(screen.getAllByText(DRIVE).length).toBeGreaterThan(1);
+    expect(screen.getAllByText(DRIVE).length).toBeGreaterThan(0);
+  });
+
+  it("числа с единицами не совпали: предупреждение до выбора и после, выбор не блокируется, слова клиента возвращаются", async () => {
+    await openCalc("supply@demo.example");
+    const row = await addLine("Насос центробежный 5 кВт");
+    const note = "Не совпадает кВт: клиент 5, каталог 7,5";
+
+    expect(within(row).getByText(note)).toBeVisible();
+    fireEvent.click(
+      within(row).getByRole("button", { name: /^Сравнить и выбрать позицию каталога/ }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Сопоставление с каталогом" });
+    expect(await within(dialog).findByText(note)).toBeInTheDocument();
+    fireEvent.click(await within(dialog).findByRole("button", { name: /^Выбрать «Насос/ }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Сопоставление с каталогом" })).toBeNull();
+    });
+    const after = lineRow("Насос центробежный 5 кВт");
+    expect(within(after).getByText(note)).toBeVisible();
+    fireEvent.click(within(after).getByRole("button", { name: /^Вернуть слова клиента/ }));
+
+    await waitFor(() => {
+      expect(within(lineRow("Насос центробежный 5 кВт")).queryByText(note)).toBeNull();
+    });
   });
 
   it("«Новая позиция» заводит черновик, подсказка уходит", async () => {

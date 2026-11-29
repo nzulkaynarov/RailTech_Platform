@@ -10,9 +10,12 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from catalog.item_ref import ItemRefSerializer, item_ref, main_photos
+from catalog.match_check import mismatches
 from core.quantity import QuantityField
 from crm.models import QuoteItem
 from master_data.models import Currency
+
+from .calc import CalcMismatchSerializer
 
 
 class QuoteItemSerializer(serializers.ModelSerializer):
@@ -40,6 +43,15 @@ class QuoteItemSerializer(serializers.ModelSerializer):
             ids = QuoteItem.objects.filter(quote_id=obj.quote_id).values_list("product_id", flat=True)
             photos[obj.quote_id] = main_photos(ids)
         return item_ref(obj.product, photos[obj.quote_id])
+
+    match_mismatch = serializers.SerializerMethodField()
+
+    @extend_schema_field(CalcMismatchSerializer(many=True))
+    def get_match_mismatch(self, obj) -> list[dict]:
+        """СОПОСТ-1: слова клиента и название карточки расходятся в числах с единицами (ток, сечение, DN…) — для карточки КП сотрудников."""
+        if not obj.product_id or not (obj.imported_raw_name or "").strip():
+            return []
+        return mismatches(obj.imported_raw_name, obj.product.name)
 
     def get_product_mpn(self, obj) -> str:
         return obj.product.manufacturer_part_number if obj.product_id else ""
@@ -194,6 +206,7 @@ class QuoteItemSerializer(serializers.ModelSerializer):
             "offer",
             "offer_supplier_name",
             "imported_raw_name",
+            "match_mismatch",
             "name_canonical",
             "quantity",
             "unit",

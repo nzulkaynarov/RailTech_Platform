@@ -2,6 +2,7 @@ import { HttpResponse, http } from "msw";
 
 import type {
   CalcCatalogPage,
+  CalcMismatch,
   CalcLine,
   CalcLinePatch,
   CalcCopyIn,
@@ -79,6 +80,27 @@ export function patchCalcMock(number: string, patch: Partial<MockCalc>): void {
 
 /** Похожая позиция каталога (как `catalog.candidates.suggest_card` в ERP, упрощённо): то же первое слово и общий код с
  * цифрами, но не то же название. */
+const KEY_UNITS = /(\d+(?:[.,]\d+)?)\s*(кВт|кА|кВ|мм|см|кг|Вт|А|В|м|т|л)(?![\p{L}])/gu;
+
+/** Числа с единицами в тексте: единица → числа (как `catalog.match_check` в ERP). */
+function keyNumbers(text: string): Map<string, Set<number>> {
+  const found = new Map<string, Set<number>>();
+  for (const [, raw = "", unit = ""] of text.matchAll(KEY_UNITS)) {
+    found.set(unit, (found.get(unit) ?? new Set<number>()).add(Number(raw.replace(",", "."))));
+  }
+  return found;
+}
+
+function mismatches(asked: string, card: string): CalcMismatch[] {
+  const offered = keyNumbers(card);
+  return [...keyNumbers(asked)].flatMap(([unit, values]) => {
+    const other = offered.get(unit);
+    return other && ![...values].some((v) => other.has(v))
+      ? [{ unit, asked: [...values].join("/"), card: [...other].join("/") }]
+      : [];
+  });
+}
+
 function similarCard(name: string): (typeof CATALOG)[number] | null {
   const words = (text: string) =>
     text.toLowerCase().replace(/[.,]/g, " ").split(/\s+/).filter(Boolean);
@@ -226,18 +248,27 @@ function presentLine(line: MockLine, user: Me, editable: boolean): CalcLine {
     name: line.name,
     article: line.article,
     product_id: line.productId === null ? null : String(line.productId),
-    product_name: line.productId === null ? null : line.name,
+    product_name: line.productId === null ? null : (line.cardName ?? line.name),
+    match_mismatch: line.cardName ? mismatches(line.name, line.cardName) : [],
     // ERP заводит строке без позиции каталога карточку-черновик (ADR-0027); мок показывает такую строку черновиком.
     // Строка с подсказкой похожей позиции (СЦ-10) черновика не получает, пока человек не решит.
     product_draft: line.productId === null && !line.catalogHint,
     catalog_hint:
       line.productId === null && line.catalogHint
-        ? { id: String(line.catalogHint.id), name: line.catalogHint.name }
+        ? {
+            id: String(line.catalogHint.id),
+            name: line.catalogHint.name,
+            mismatch: mismatches(line.name, line.catalogHint.name),
+          }
         : null,
     item:
       line.productId === null
         ? null
-        : itemRefOf(line.productId, line.name, kind === "service" ? "service" : "goods"),
+        : itemRefOf(
+            line.productId,
+            line.cardName ?? line.name,
+            kind === "service" ? "service" : "goods",
+          ),
     kind,
     zone,
     group: GROUP[kind],
@@ -710,6 +741,7 @@ export const erpCalcHandlers = [
   http.get("*/api/v1/erp/calc/catalog", ({ request }) => {
     const held = guard("erp.calc", "read");
     if ("error" in held) return held.error;
+    const asked = new URL(request.url).searchParams.get("asked") ?? "";
     const words = (new URL(request.url).searchParams.get("q") ?? "")
       .toLowerCase()
       .split(/\s+/)
@@ -724,6 +756,7 @@ export const erpCalcHandlers = [
       on_hand: item.onHand,
       supplier_name: item.supplierName,
       lead_days: item.leadDays,
+      mismatch: asked ? mismatches(asked, item.name) : [],
     }));
     return HttpResponse.json<CalcCatalogPage>({ items: words.length ? items : [] });
   }),
@@ -938,11 +971,16 @@ export const erpCalcHandlers = [
       line.crewDays = patch.crew_days === null ? null : Number(patch.crew_days);
     // «Выбрать» или «Новая позиция» (СЦ-10): решение принято, подсказка снимается.
     if (patch.product_id !== undefined) line.catalogHint = null;
+    if (patch.product_id === null && line.cardName) {
+      // «Вернуть слова клиента»: карточка снимается, слова остаются
+      delete line.cardName;
+      line.productId = null;
+    }
     if (patch.product_id !== undefined && patch.product_id !== null) {
       const product = CATALOG.find((p) => String(p.id) === patch.product_id);
       if (product) {
         line.productId = product.id;
-        line.name = product.name;
+        line.cardName = product.name;
         line.article = product.article;
         line.onHand = product.onHand;
         line.leadDays = product.leadDays;

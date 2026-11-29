@@ -7,6 +7,7 @@ import type { CalcLineGroup } from "./calcLineGroup";
 import type { CalcLineKind } from "./calcLineKind";
 import type { CalcLinePriceMode } from "./calcLinePriceMode";
 import type { CalcLineVisa } from "./calcLineVisa";
+import type { CalcMismatch } from "./calcMismatch";
 import type { CalcPartnerPrice } from "./calcPartnerPrice";
 import type { CalcStock } from "./calcStock";
 import type { CalcSupplier } from "./calcSupplier";
@@ -31,6 +32,8 @@ export interface CalcLine {
   product_name: string | null;
   /** Карточка строки — черновик каталога (ADR-0027): строку можно сопоставить с опубликованной позицией */
   product_draft: boolean;
+  /** СОПОСТ-1 — слова клиента и выбранная карточка расходятся в числах с единицами; пусто — совпали */
+  match_mismatch?: CalcMismatch[];
   /** СЦ-10: строка без карточки похожа на карточку каталога и ждёт решения — «Выбрать» (`product_id` карточки) или «Новая позиция» (`product_id: null`); до решения строку не подтвердить. Иначе null. */
   catalog_hint: CalcCatalogHint | null;
   kind: CalcLineKind;

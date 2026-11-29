@@ -81,6 +81,11 @@ interface QuoteSeed {
   erpDown?: boolean;
   channels: { telegram: boolean; cabinet: boolean; email: boolean };
   lines: [string, number, string, string, number][];
+  /** СОПОСТ-1: слова клиента и расхождение чисел по номеру строки (с 0) */
+  asked?: Record<
+    number,
+    { name: string; mismatch: { unit: string; asked: string; card: string }[] }
+  >;
 }
 
 const QUOTE_SEEDS: readonly QuoteSeed[] = [
@@ -116,7 +121,13 @@ const QUOTE_SEEDS: readonly QuoteSeed[] = [
     marginAmount: "7480000.00",
     red: ["visa_services"],
     channels: { telegram: true, cabinet: false, email: true },
-    lines: [["Скрепление рельсовое ЖБР-65", 4000, "компл", "12500.00", 30]],
+    lines: [["Кронштейн монтажный 350 мм", 4000, "шт", "12500.00", 30]],
+    asked: {
+      0: {
+        name: "Кронштейн монтажный, длина 400 мм",
+        mismatch: [{ unit: "мм", asked: "400", card: "350" }],
+      },
+    },
   },
   {
     n: 117,
@@ -310,6 +321,8 @@ function quote(seed: QuoteSeed): QuoteApprovalCard {
       : seed.lines.map(([name, quantity, unit, price, lead], index) => ({
           position: index + 1,
           name,
+          asked_name: seed.asked?.[index]?.name ?? null,
+          mismatch: seed.asked?.[index]?.mismatch ?? [],
           // ЕД-4: строка КП мока — позиция каталога мока по порядку строки (у первой — фото)
           item: itemRefOf(String(index + 1), name),
           quantity,

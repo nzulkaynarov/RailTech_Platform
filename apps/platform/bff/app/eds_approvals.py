@@ -54,6 +54,7 @@ from app.schemas_eds_approvals import (
     QuoteInternal,
     QuoteLetterRef,
     QuoteLine,
+    QuoteLineMismatch,
     QuoteRequestRef,
     QuoteTotals,
     RawApproval,
@@ -359,6 +360,12 @@ def _lines(erp_quote: dict[str, Any]) -> list[QuoteLine]:
             ),
             "—",
         )
+        asked = _text(raw.get("imported_raw_name"))
+        mismatch = [
+            QuoteLineMismatch(unit=str(m["unit"]), asked=str(m["asked"]), card=str(m["card"]))
+            for m in raw.get("match_mismatch") or []
+            if isinstance(m, dict) and {"unit", "asked", "card"} <= m.keys()
+        ]
         # ADR-0027 п. 9: количество дробное (12.5); целым его не считаем — иначе строка «0»
         # и сумма 0
         qty_raw = raw.get("quantity")
@@ -373,6 +380,8 @@ def _lines(erp_quote: dict[str, Any]) -> list[QuoteLine]:
             QuoteLine(
                 position=len(lines) + 1,
                 name=name,
+                asked_name=asked if asked and asked != name and raw.get("item") else None,
+                mismatch=mismatch,
                 item=item_ref(raw.get("item")),
                 quantity=float(qty),
                 unit=_text(raw.get("unit")) or _text(raw.get("product_uom")),

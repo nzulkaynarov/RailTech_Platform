@@ -10889,6 +10889,14 @@
                 "parameters": [
                     {
                         "in": "query",
+                        "name": "asked",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Слова клиента: у карточки — расхождения чисел"
+                    },
+                    {
+                        "in": "query",
                         "name": "q",
                         "schema": {
                             "type": "string"
@@ -43075,10 +43083,17 @@
                     },
                     "name": {
                         "type": "string"
+                    },
+                    "mismatch": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CalcMismatch"
+                        }
                     }
                 },
                 "required": [
                     "id",
+                    "mismatch",
                     "name"
                 ]
             },
@@ -43108,6 +43123,13 @@
                     "lead_days": {
                         "type": "integer",
                         "nullable": true
+                    },
+                    "mismatch": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CalcMismatch"
+                        },
+                        "description": "Пусто, если слова клиента (`asked`) не заданы или совпали"
                     }
                 },
                 "required": [
@@ -43115,6 +43137,7 @@
                     "id",
                     "kind",
                     "lead_days",
+                    "mismatch",
                     "name",
                     "on_hand",
                     "supplier_name"
@@ -43452,6 +43475,13 @@
                         "nullable": true,
                         "description": "СЦ-10: похожая карточка каталога — «Выбрать» или «Новая позиция»; иначе null"
                     },
+                    "match_mismatch": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CalcMismatch"
+                        },
+                        "description": "СОПОСТ-1: числа с единицами в словах клиента и в карточке расходятся; пусто — совпали"
+                    },
                     "item": {
                         "allOf": [
                             {
@@ -43614,6 +43644,7 @@
                     "margin_pct",
                     "margin_target_pct",
                     "markup_pct",
+                    "match_mismatch",
                     "name",
                     "partner_price",
                     "position",
@@ -43802,6 +43833,28 @@
                 },
                 "required": [
                     "reason"
+                ]
+            },
+            "CalcMismatch": {
+                "type": "object",
+                "description": "СОПОСТ-1: единица есть и у клиента, и в карточке, а числа разные (предупреждение, не запрет).",
+                "properties": {
+                    "unit": {
+                        "type": "string"
+                    },
+                    "asked": {
+                        "type": "string",
+                        "description": "Число(а) в словах клиента"
+                    },
+                    "card": {
+                        "type": "string",
+                        "description": "Число(а) в названии карточки"
+                    }
+                },
+                "required": [
+                    "asked",
+                    "card",
+                    "unit"
                 ]
             },
             "CalcParseInRequest": {
@@ -65837,6 +65890,13 @@
                         "description": "Строка из Excel-импорта (для нераспознанных позиций)",
                         "maxLength": 500
                     },
+                    "match_mismatch": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CalcMismatch"
+                        },
+                        "readOnly": true
+                    },
                     "name_canonical": {
                         "type": "string",
                         "title": "Каноническое наименование (RU)",
@@ -65982,6 +66042,7 @@
                     "is_incomplete",
                     "item",
                     "landed_cost",
+                    "match_mismatch",
                     "product_mpn",
                     "product_uom",
                     "quote",

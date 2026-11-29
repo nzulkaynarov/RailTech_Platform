@@ -41,6 +41,7 @@ from sales.services import deal_numbers
 from accounts.constants import Permission
 from accounts.services.permissions import is_seller, member_has_permission
 from catalog.item_ref import item_ref, main_photos
+from catalog.match_check import mismatches
 from core.currency import BASE_CURRENCY, line_amount
 from core.quantity import as_qty, to_qty
 from crm.services._plural import pluralize_ru
@@ -492,9 +493,17 @@ def line_payload(item: QuoteItem, ctx: _Context, *, show_cost: bool, rights: dic
         "product_draft": bool(product is not None and getattr(product.status, "code", None) == "DRAFT"),
         # СЦ-10: строка без карточки похожа на карточку каталога — «Выбрать» или «Новая позиция».
         "catalog_hint": (
-            {"id": calc.catalog_hint_id, "name": calc.catalog_hint.name}
+            {
+                "id": calc.catalog_hint_id,
+                "name": calc.catalog_hint.name,
+                "mismatch": mismatches(item.imported_raw_name, calc.catalog_hint.name),
+            }
             if calc is not None and calc.catalog_hint_id and not item.product_id
             else None
+        ),
+        # СОПОСТ-1: слова клиента и карточка расходятся в числах с единицами — предупреждение, не запрет.
+        "match_mismatch": (
+            mismatches(item.imported_raw_name, product.name) if product and item.imported_raw_name else []
         ),
         "item": item_ref(product, ctx.photos),
         "kind": kind,
@@ -2201,7 +2210,7 @@ def line_zones(quote: Quote) -> list[str]:
 # ── каталог и ИИ-разбор ────────────────────────────────────────────────────────────────────────────────────────────
 
 
-def catalog_search(user, q: str, *, limit: int = 20) -> list[dict]:
+def catalog_search(user, q: str, *, limit: int = 20, asked: str = "") -> list[dict]:
     """Сопоставление строки с каталогом: карточки, у которых в названии, артикуле, коде производителя или ГОСТ есть
     каждое слово запроса. Ничего не нашлось — название с опечатками и в другой письменности (FR-26, `catalog.fuzzy`).
     Детерминированно, без ИИ; человек выбирает карточку сам."""
@@ -2246,6 +2255,7 @@ def catalog_search(user, q: str, *, limit: int = 20) -> list[dict]:
                 ),
                 "supplier_name": offer.supplier.name if offer is not None else None,
                 "lead_days": (offer.order_lead_time_days or offer.in_stock_lead_time_days or None) if offer else None,
+                "mismatch": mismatches(asked, product.name) if asked else [],
             }
         )
     return rows

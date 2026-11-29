@@ -629,3 +629,20 @@
 .pf-answer-result li + li {
   margin-top: 4px;
 }
+
+/* СОПОСТ-1: сравнение «клиент — каталог» и предупреждение о несовпадении чисел */
+.pf-calc-compare {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 8px;
+  overflow-wrap: anywhere;
+}
+.pf-calc-mismatch {
+  color: var(--rt-color-warning-text);
+}
+.pf-calc-hint-quiet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+}
