@@ -58,6 +58,16 @@ if [ -n "$web" ] || has '^docs/kb/'; then
   fi
 fi
 
+# «Сегодня» по UTC: с 00:00 до 05:00 по Ташкенту это вчерашний день (ночные красные тесты 30.11, дата договора
+# по умолчанию). В добавленных строках веба — только companyToday()/companyDayKey() из shared/lib/dates.
+utc_today=$(git diff -U0 "$base"...HEAD -- 'apps/platform/web/src' 'apps/cabinet/src' ':!*generated*' 2>/dev/null \
+  | grep -E '^\+' | grep -vE '^\+\+\+' \
+  | grep -E '(new Date\(\)|Date\.now\(\)\)?)\.toISOString\(\)\.(slice\(0, ?10\)|substring\(0, ?10\)|split\("T"\)\[0\])' || true)
+if [ -n "$utc_today" ]; then
+  printf '%s\n' "$utc_today" | head -3
+  say "«сегодня» по UTC в вебе: используйте companyToday() / companyDayKey() (shared/lib/dates; в Кабинете — местная дата)"
+fi
+
 # Тексты: узбекский — латиница нового алфавита, без запрещённых слов.
 if has 'i18n/(ru|uz|en)/|apps/cabinet/src/i18n/'; then
   step "сторож текстов (узбекский алфавит)"
