@@ -376,9 +376,9 @@ def test_report_counts_unpublishable_cards_and_names_what_is_missing(world, sell
     )
 
     assert result["created"] == 2
-    assert result["unpublishable"] == 2, "в таблице нет колонки МХИК: без него (X-16) не опубликуется и полная карточка"
+    assert result["unpublishable"] == 1, "в таблице нет колонки МХИК, но он «к продаже» (МХИК-1) и публикацию не закрывает"
     missing = {item["code"]: item for item in result["missing_breakdown"]}
-    assert set(missing) == {"uom", "category", "hs_code", "mxik_code"}
+    assert set(missing) == {"uom", "category", "hs_code"}
     assert missing["hs_code"]["count"] == 1, "у полной карточки ТН ВЭД есть"
     assert missing["category"]["count"] == 1
     assert missing["category"]["label"] == "Категория", "подпись берётся из completeness.py, а не заводится заново"
@@ -400,7 +400,7 @@ def test_dry_run_reports_publishability_and_still_persists_nothing(world, seller
     assert result["dry_run"] is True
     assert result["created"] == 1
     assert result["unpublishable"] == 1
-    assert {item["code"] for item in result["missing_breakdown"]} == {"uom", "category", "hs_code", "mxik_code"}
+    assert {item["code"] for item in result["missing_breakdown"]} == {"uom", "category", "hs_code"}
     assert Product.objects.count() == 0, "откат предпросмотра не тронут"
 
 

@@ -473,7 +473,8 @@ def requiring(world):
 
 
 def missing(product):
-    return [m["code"] for m in completeness(product)["missing"]]
+    """Что нужно «к продаже» (МХИК-1): документ соответствия публикацию не блокирует."""
+    return [m["code"] for m in completeness(product)["sale_missing"]]
 
 
 def test_category_without_the_requirement_does_not_ask_for_a_document(world):
@@ -483,7 +484,7 @@ def test_category_without_the_requirement_does_not_ask_for_a_document(world):
 def test_category_with_the_requirement_needs_a_valid_numbered_conformity_document(world):
     product = requiring(world)
     assert "conformity_doc" in missing(product)
-    assert "conformity_doc" in card(world)["publish"]["missing"]
+    assert "conformity_doc" in card(world)["publish"]["sale_missing"]
     today = timezone.localdate()
     # Не тот вид: ТЗ, у него нет срока и это не сертификат.
     doc(world, kind="tz", number="TZ-1")
@@ -497,7 +498,7 @@ def test_category_with_the_requirement_needs_a_valid_numbered_conformity_documen
     # Действующий с номером: требование закрыто.
     doc(world, kind="declaration", number="ДС-1", valid_until=str(today + timedelta(days=100)))
     assert "conformity_doc" not in missing(product)
-    assert "conformity_doc" not in card(world)["publish"]["missing"]
+    assert "conformity_doc" not in card(world)["publish"]["sale_missing"]
 
 
 def test_unlimited_certificate_with_a_number_satisfies_the_requirement(world):
@@ -524,19 +525,19 @@ def test_batch_summary_counts_the_missing_document_with_constant_queries(world, 
     product = requiring(world)
     doc(world, kind="certificate", number="Д-1", product_id=world["cable"].pk)
     summary = summarize_completeness([product])
-    assert {"code": "conformity_doc", "label": "Действующий документ соответствия с номером", "count": 1} in summary[
-        "missing_breakdown"
-    ]
+    assert all(row["code"] != "conformity_doc" for row in summary["missing_breakdown"]), "к продаже, не к публикации"
     ctx = CompletenessContext([product])
     assert ctx.conformity_categories == {product.category_id} and ctx.products_with_conformity_doc == set()
 
 
-def test_publish_is_blocked_until_the_document_exists(world):
+def test_publish_is_not_blocked_by_the_missing_document(world):
     product = requiring(world)
+    Product.objects.filter(pk=product.pk).update(hs_code="730210")  # код товара из 6 цифр — единственное, что нужно ввозимому
     client = world["clients"]["supply"]
-    blocked = client.post(item_url(world, "publish/"))
-    assert blocked.status_code == 409 and blocked.json() == {"detail": "PRODUCT_INCOMPLETE"}
-    assert "conformity_doc" in card(world)["publish"]["missing"]
+    assert "conformity_doc" in card(world)["publish"]["sale_missing"]
+    assert "conformity_doc" not in card(world)["publish"]["missing"]
+    assert card(world)["publish"]["publishable"] is True
+    assert client.post(item_url(world, "publish/")).status_code == 200
     doc(world, kind="certificate", number="OK-1")
     assert "conformity_doc" not in missing(Product.objects.get(pk=product.pk))
 

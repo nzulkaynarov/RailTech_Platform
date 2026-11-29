@@ -54,11 +54,29 @@ def _hs_is_current(product, ctx) -> bool:
     return hs_digits(product) in ctx.current_hs_codes
 
 
-_HS = ("hs_code", _("Код ТН ВЭД (действующий)"), _hs_is_current)
+#: Минимальная длина международного кода товара (ТН ВЭД, 6 цифр): его знает и иностранный поставщик.
+HS_MIN_DIGITS = 6
+#: Полная длина национального кода ТН ВЭД: его выставляет наш сотрудник по классификатору.
+HS_FULL_DIGITS = 10
+
+
+def _hs_has_format(product, ctx) -> bool:
+    """Для публикации — только формат: не меньше 6 цифр. Членство в классификаторе не требуется (МХИК-1)."""
+    return len(hs_digits(product)) >= HS_MIN_DIGITS
+
+
+def _hs_full_confirmed(product, ctx) -> bool:
+    """К продаже: полный 10-значный код есть и действует в классификаторе."""
+    return len(hs_digits(product)) >= HS_FULL_DIGITS and _hs_is_current(product, ctx)
+
+
+_HS = ("hs_code", _("Код товара (от 6 цифр)"), _hs_has_format)
+#: Пункты «к продаже» (МХИК-1): МХИК появляется после растаможки, местный сертификат получаем мы при ввозе, полный
+#: национальный код ставит наш сотрудник. Показываются отдельным списком, публикацию и процент не трогают.
+_HS_FULL = ("hs_full", _("Полный код ТН ВЭД из классификатора"), _hs_full_confirmed)
 _MXIK = ("mxik_code", _("Код МХИК (ИКПУ)"), lambda p, ctx: bool((p.mxik_code or "").strip()))
-#: Коды, без которых публикация закрыта при любом пороге полноты (X-16): их включает политика каталога компании.
-#: ТН ВЭД попадает сюда только у ввозимого товара (см. `CompletenessContext.is_imported`).
-_HARD_CODES = frozenset({"mxik_code"})
+#: Коды, без которых публикация закрыта при любом пороге полноты: код товара ввозимого позиции (включает политика компании).
+_HARD_CODES = frozenset({"hs_code"})
 _IDENTITY = (
     "identity",
     _("Артикул производителя или ГОСТ/чертёж"),
@@ -108,16 +126,26 @@ def requirements_for(product, ctx: "CompletenessContext | None" = None) -> tuple
     policy = ctx.policy_for(product) if ctx is not None else None
     partners = ctx.partner_visibility if ctx is not None else None
     if ctx is not None:
-        # X-16: ТН ВЭД — у ввозимого (настройка компании); МХИК — у любой позиции, которую продаём (настройка компании).
+        # X-16: код товара — у ввозимого (настройка компании). МХИК, документ соответствия и полный код — «к продаже».
         if not policy.require_hs_imported or not ctx.is_imported(product):
             requirements = tuple(req for req in requirements if req[0] != "hs_code")
-        if policy.require_mxik:
-            requirements = (*requirements, _MXIK)
     if effective_price_visibility(product, policy, partners) == PriceVisibility.CABINET:
         requirements = (*requirements, _LIST_PRICE)
-    if ctx is not None and getattr(product, "category_id", None) in ctx.conformity_categories:
-        requirements = (*requirements, _CONFORMITY)
     return requirements
+
+
+def sale_requirements_for(product, ctx: "CompletenessContext") -> tuple:
+    """Пункты «к продаже» (МХИК-1): не блокируют публикацию и не входят в процент полноты."""
+    policy = ctx.policy_for(product)
+    domain_code = getattr(getattr(product, "domain_type", None), "code", None)
+    items: tuple = ()
+    if domain_code != "SERVICES" and policy.require_hs_imported and ctx.is_imported(product):
+        items = (*items, _HS_FULL)
+    if policy.require_mxik:
+        items = (*items, _MXIK)
+    if getattr(product, "category_id", None) in ctx.conformity_categories:
+        items = (*items, _CONFORMITY)
+    return items
 
 
 class CompletenessContext:
@@ -229,9 +257,10 @@ class CompletenessContext:
 
 
 def completeness(product, ctx: CompletenessContext | None = None) -> dict:
-    """`{percent, missing: [{code, label}], threshold, is_publishable}` для одной карточки.
+    """`{percent, missing, sale_missing, threshold, is_publishable}` для одной карточки.
 
-    `missing` — главное поле: процент мотивирует, а список говорит, ЧТО именно сделать.
+    `missing` — главное поле: процент мотивирует, а список говорит, ЧТО именно сделать. `sale_missing` — что нужно
+    дальше, к продаже (МХИК, документ соответствия, полный код): публикацию и процент не трогает.
 
     `ctx` передаёт список: один контекст на страницу вместо справочных запросов на строку.
     Без него (одиночная карточка: детальный сериализатор, публикация) контекст строится сам.
@@ -245,14 +274,17 @@ def completeness(product, ctx: CompletenessContext | None = None) -> dict:
     # обязательное»), ниже — осознанное решение администратора. Без имени не публикуется никогда.
     threshold = ctx.policy_for(product).publish_threshold
     has_name = not any(item["code"] == "name" for item in missing)
-    # X-16: МХИК и ТН ВЭД ввозимого товара не «добираются» процентами полноты — без них публикации нет.
-    hard = set(_HARD_CODES)
-    if ctx.policy_for(product).require_hs_imported and ctx.is_imported(product):
-        hard.add("hs_code")
-    has_hard = any(item["code"] in hard for item in missing)
+    # Код ввозимого товара не «добирается» процентами полноты — без него публикации нет (в списке он лишь когда нужен).
+    has_hard = any(item["code"] in _HARD_CODES for item in missing)
+    sale_missing = [
+        {"code": code, "label": str(label)}
+        for code, label, check in sale_requirements_for(product, ctx)
+        if not check(product, ctx)
+    ]
     return {
         "percent": percent,
         "missing": missing,
+        "sale_missing": sale_missing,
         "threshold": threshold,
         "is_publishable": has_name and not has_hard and percent >= threshold,
     }

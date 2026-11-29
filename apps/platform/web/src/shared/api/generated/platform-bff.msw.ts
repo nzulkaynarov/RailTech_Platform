@@ -40132,6 +40132,10 @@ export const getCreateCatalogItemResponseMock = (
     missing: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => faker.string.alpha({ length: { min: 10, max: 20 } }),
     ),
+    sale_missing: Array.from(
+      { length: faker.number.int({ min: 1, max: 10 }) },
+      (_, i) => i + 1,
+    ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
   },
   review: faker.helpers.arrayElement([
     { ...getCreateCatalogItemResponseCatalogReviewInfoMock() },
@@ -40358,6 +40362,10 @@ export const getGetCatalogItemResponseMock = (
     missing: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => faker.string.alpha({ length: { min: 10, max: 20 } }),
     ),
+    sale_missing: Array.from(
+      { length: faker.number.int({ min: 1, max: 10 }) },
+      (_, i) => i + 1,
+    ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
   },
   review: faker.helpers.arrayElement([
     { ...getGetCatalogItemResponseCatalogReviewInfoMock() },
@@ -40587,6 +40595,10 @@ export const getUpdateCatalogItemResponseMock = (
     missing: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => faker.string.alpha({ length: { min: 10, max: 20 } }),
     ),
+    sale_missing: Array.from(
+      { length: faker.number.int({ min: 1, max: 10 }) },
+      (_, i) => i + 1,
+    ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
   },
   review: faker.helpers.arrayElement([
     { ...getUpdateCatalogItemResponseCatalogReviewInfoMock() },
@@ -40845,6 +40857,10 @@ export const getPublishCatalogItemResponseMock = (
     missing: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => faker.string.alpha({ length: { min: 10, max: 20 } }),
     ),
+    sale_missing: Array.from(
+      { length: faker.number.int({ min: 1, max: 10 }) },
+      (_, i) => i + 1,
+    ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
   },
   review: faker.helpers.arrayElement([
     { ...getPublishCatalogItemResponseCatalogReviewInfoMock() },
@@ -41077,6 +41093,10 @@ export const getMergeCatalogItemResponseMock = (
     missing: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => faker.string.alpha({ length: { min: 10, max: 20 } }),
     ),
+    sale_missing: Array.from(
+      { length: faker.number.int({ min: 1, max: 10 }) },
+      (_, i) => i + 1,
+    ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
   },
   review: faker.helpers.arrayElement([
     { ...getMergeCatalogItemResponseCatalogReviewInfoMock() },
@@ -41306,6 +41326,10 @@ export const getUnpublishCatalogItemResponseMock = (
     missing: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => faker.string.alpha({ length: { min: 10, max: 20 } }),
     ),
+    sale_missing: Array.from(
+      { length: faker.number.int({ min: 1, max: 10 }) },
+      (_, i) => i + 1,
+    ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
   },
   review: faker.helpers.arrayElement([
     { ...getUnpublishCatalogItemResponseCatalogReviewInfoMock() },
@@ -41538,6 +41562,10 @@ export const getReturnCatalogItemResponseMock = (
     missing: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => faker.string.alpha({ length: { min: 10, max: 20 } }),
     ),
+    sale_missing: Array.from(
+      { length: faker.number.int({ min: 1, max: 10 }) },
+      (_, i) => i + 1,
+    ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
   },
   review: faker.helpers.arrayElement([
     { ...getReturnCatalogItemResponseCatalogReviewInfoMock() },
@@ -41776,6 +41804,10 @@ export const getAcceptCatalogProposalResponseMock = (
     missing: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => faker.string.alpha({ length: { min: 10, max: 20 } }),
     ),
+    sale_missing: Array.from(
+      { length: faker.number.int({ min: 1, max: 10 }) },
+      (_, i) => i + 1,
+    ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
   },
   review: faker.helpers.arrayElement([
     { ...getAcceptCatalogProposalResponseCatalogReviewInfoMock() },
@@ -42014,6 +42046,10 @@ export const getRejectCatalogProposalResponseMock = (
     missing: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => faker.string.alpha({ length: { min: 10, max: 20 } }),
     ),
+    sale_missing: Array.from(
+      { length: faker.number.int({ min: 1, max: 10 }) },
+      (_, i) => i + 1,
+    ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
   },
   review: faker.helpers.arrayElement([
     { ...getRejectCatalogProposalResponseCatalogReviewInfoMock() },

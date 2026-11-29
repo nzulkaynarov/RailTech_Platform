@@ -344,7 +344,7 @@ function seedItems(): MockItem[] {
       categoryId: "5",
       description: "Кабель медный с ПВХ-изоляцией, негорючий",
       gost_drawing: "ГОСТ 31996",
-      hs_code: "8544",
+      hs_code: "854449",
       mxik: {
         code: "08544001001000000",
         name: "Кабели силовые с медными жилами",
@@ -369,7 +369,7 @@ function seedItems(): MockItem[] {
       unitId: "1",
       vat_rate: "12.00",
       categoryId: "5",
-      hs_code: "8536",
+      hs_code: "853690",
       mxik: { code: "08536001001000000", name: "Реле защиты", unit: "штука", package: "" },
     },
     {
@@ -382,7 +382,7 @@ function seedItems(): MockItem[] {
       vat_rate: null,
       categoryId: "1",
       gost_drawing: "ГОСТ Р 51685",
-      hs_code: "7302",
+      hs_code: "730210",
       mxik: {
         code: "07302001001000299",
         name: "Рельсы железнодорожные",
@@ -445,8 +445,8 @@ function seedItems(): MockItem[] {
       categoryId: "1",
       status: "REVIEW",
       review: { submitted_at: "2026-10-28T08:00:00+05:00", overdue: false },
-      hs_code: "7318",
-      mxik: { code: "07318001001000000", name: "Шайбы пружинные", unit: "штука", package: "" },
+      // МХИК-1: карточка иностранного поставщика — код товара из 6 цифр, без МХИК и сертификата; публикуется
+      hs_code: "731816",
       brand: "Рельс-Сталь",
       brandId: "2",
       mpn: "SH-20",
@@ -462,7 +462,7 @@ function seedItems(): MockItem[] {
       unitId: "1",
       vat_rate: null,
       categoryId: "5",
-      hs_code: "3926",
+      hs_code: "392690",
       mxik: { code: "03926001001000000", name: "Хомуты кабельные", unit: "штука", package: "" },
       brand: "Электрокабель-Тест",
       brandId: "1",
