@@ -12919,6 +12919,8 @@ export interface components {
       remark?: components["schemas"]["ProjectContractRemark"] | null;
       /** @description Х-1: пока проект договора не ушёл клиенту — что мешает его отправить (визы маршрута подписи не собраны); null — ничего, действие send_to_client в actions. Считает ERP */
       send_blocker?: components["schemas"]["ProjectContractSendBlocker"] | null;
+      /** @description БЕЗ-КАНАЛА-1: договор отправлен клиенту — есть ли у клиента адрес, куда дошло письмо с личной ссылкой в Кабинет; false — клиенту ничего не ушло, договор нужно передать иначе; null — не отправлялся. Считает ERP */
+      client_reachable?: boolean | null;
       history: components["schemas"]["ProjectJournalEntry"][];
     };
     /** @description ДП-1: замечания контрагента к редакции договора. Разбор DOCX («что изменилось») и права считает ERP. */

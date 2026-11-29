@@ -315,6 +315,7 @@
     "state": {
       "project": "The draft has not been sent to the client yet.",
       "atClient": "The contract is with the counterparty. The client answers in the portal; answered otherwise — “Mark: agreed by client”.",
+      "atClientUnreached": "The contract did not reach the client: they have no e-mail, and the portal opens from the link in the letter. Download the PDF, hand the contract over yourself, and when the client answers use “Mark: agreed by client”.",
       "client_agreed": "The edition is agreed. The contract awaits signing: mark it below once signed.",
       "issued_at_operator": "The contract awaits signing: mark it below once signed.",
       "signed": "The contract is signed.",
@@ -355,6 +356,7 @@
     "done": {
       "create": "Contract draft created.",
       "send_to_client": "The contract is with the client for agreement.",
+      "send_to_client_unreached": "The contract was not delivered: the client has no e-mail. Download the PDF and hand it over yourself.",
       "client_agreed": "Marked: the client agreed the wording.",
       "mark_issued": "Marked: the contract is issued for signature.",
       "attach_scan": "The contract is signed, the scan is stored.",

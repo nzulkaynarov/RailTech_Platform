@@ -24,7 +24,8 @@ const STATE: Record<QuoteDeliveryLine["status"], CheckState> = {
   not_selected: "pending",
   unknown: "pending",
   failed: "fail",
-  skipped: "fail",
+  // Канал недоступен и не пробовался (нет контакта, Кабинета, почты): нейтрально, красное — только настоящий сбой (БЕЗ-КАНАЛА-1).
+  skipped: "pending",
 };
 
 /** «Отправить», если по каналу ещё не отправляли; «Отправить повторно», если не сработало. */

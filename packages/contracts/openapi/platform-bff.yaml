@@ -23349,6 +23349,11 @@ components:
           oneOf:
             - $ref: '#/components/schemas/ProjectContractSendBlocker'
             - type: 'null'
+        client_reachable:
+          description: 'БЕЗ-КАНАЛА-1: договор отправлен клиенту — есть ли у клиента адрес, куда дошло письмо с личной ссылкой в Кабинет; false — клиенту ничего не ушло, договор нужно передать иначе; null — не отправлялся. Считает ERP'
+          oneOf:
+            - type: boolean
+            - type: 'null'
         history:
           items:
             $ref: '#/components/schemas/ProjectJournalEntry'

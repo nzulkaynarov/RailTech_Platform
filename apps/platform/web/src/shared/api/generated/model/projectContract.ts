@@ -43,5 +43,7 @@ export interface ProjectContract {
   remark?: ProjectContractRemark | null;
   /** Х-1: пока проект договора не ушёл клиенту — что мешает его отправить (визы маршрута подписи не собраны); null — ничего, действие send_to_client в actions. Считает ERP */
   send_blocker?: ProjectContractSendBlocker | null;
+  /** БЕЗ-КАНАЛА-1: договор отправлен клиенту — есть ли у клиента адрес, куда дошло письмо с личной ссылкой в Кабинет; false — клиенту ничего не ушло, договор нужно передать иначе; null — не отправлялся. Считает ERP */
+  client_reachable?: boolean | null;
   history: ProjectJournalEntry[];
 }

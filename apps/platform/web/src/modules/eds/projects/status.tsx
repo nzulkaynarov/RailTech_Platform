@@ -34,10 +34,13 @@ export function ProjectStatusTag({
 export function ContractStatusTag({
   contract,
 }: {
-  contract: { status: string; sent_to_client?: boolean };
+  contract: { status: string; sent_to_client?: boolean; client_reachable?: boolean | null };
 }) {
   const { t } = useTranslation("projects");
-  const atClient = contract.status === "project" && contract.sent_to_client === true;
+  const atClient =
+    contract.status === "project" &&
+    contract.sent_to_client === true &&
+    contract.client_reachable !== false;
   return (
     <ProjectStatusTag kind="contract" status={contract.status}>
       {atClient ? t("status.contract.at_client") : undefined}

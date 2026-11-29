@@ -182,7 +182,13 @@ function ContractBody({
       { ref, data: { action, ...extra } },
       {
         onSuccess: (next) => {
-          done(next, action);
+          // БЕЗ-КАНАЛА-1: «отправлено», но у клиента нет адреса — тост говорит правду и ведёт к следующему шагу
+          done(
+            next,
+            action === "send_to_client" && next.contract?.client_reachable === false
+              ? "send_to_client_unreached"
+              : action,
+          );
         },
       },
     );

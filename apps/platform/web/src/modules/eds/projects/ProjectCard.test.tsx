@@ -526,6 +526,25 @@ describe("Проект: договор (строка документа)", () =>
     expect(readProjects().find((p) => p.id === 111)?.contract?.sent_to_client).toBe(false);
   });
 
+  it("БЕЗ-КАНАЛА-1: у клиента нет адреса — «На согласование клиенту» говорит, что договор не дошёл, и что делать дальше", async () => {
+    const { panel } = await openCard("accountant@demo.example", 111);
+    const stale = readProjects().find((p) => p.id === 111);
+    if (!stale?.contract) throw new Error("нет проекта 111");
+    writeProject({ ...stale, contract: { ...stale.contract, unreachable: true } });
+
+    await click(panel, "На согласование клиенту");
+
+    // тост и подпись под статусом не говорят «у клиента на согласовании / клиент отвечает в Кабинете»
+    expect(await screen.findByText(/Договор не ушёл: у клиента нет e-mail/)).toBeVisible();
+    expect(within(panel).getByText(/Договор не дошёл до клиента: у него нет e-mail/)).toBeVisible();
+    expect(screen.queryByText("Договор на согласовании у клиента.")).toBeNull();
+    expect(within(panel).queryByText(/Клиент отвечает в Кабинете/)).toBeNull();
+    // следующий шаг — передать самим и отметить ответ
+    expect(
+      within(panel).getByRole("button", { name: "Отметить: согласован клиентом" }),
+    ).toBeVisible();
+  });
+
   it("A2: «Согласован клиентом» — без канала и лица не отмечается; в истории — «Отмечено сотрудником»", async () => {
     const { panel } = await openCard("accountant@demo.example", 111);
     await click(panel, "На согласование клиенту");
