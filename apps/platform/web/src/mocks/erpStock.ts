@@ -1410,7 +1410,8 @@ export const erpStockHandlers = [
   http.post("*/api/v1/erp/stock/orders/:number/cancel", async ({ params, request }) => {
     const held = guard("erp.stock", "full");
     if ("error" in held) return held.error;
-    const body = (await request.json().catch(() => ({}))) as SupplierOrderCancelIn;
+    const body = (await request.json().catch(() => ({}))) as Partial<SupplierOrderCancelIn>;
+    if (!body.reason?.trim()) return conflict("cancel_reason_required", "Укажите причину отмены.");
     const state = read();
     const order = findOrder(state, String(params["number"]));
     if (!order) return orderMissing();

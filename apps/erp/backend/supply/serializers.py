@@ -404,7 +404,13 @@ class OrderConfirmInSerializer(serializers.Serializer):
 
 
 class OrderCancelInSerializer(serializers.Serializer):
-    reason = serializers.CharField(required=False, allow_blank=True, max_length=500, default="")
+    reason = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        max_length=500,
+        default="",
+        help_text="Причина отмены обязательна: пустая или из пробелов — 409 `CANCEL_REASON_REQUIRED`",
+    )
 
 
 class ReceiptLineInSerializer(serializers.Serializer):

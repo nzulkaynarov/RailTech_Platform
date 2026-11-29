@@ -14,7 +14,7 @@ import re
 from collections.abc import Collection, Mapping
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.feeds.models import PersonRef
 from app.feeds.numbers import deal_kind, deal_step
@@ -552,7 +552,8 @@ class SupplierOrderConfirmIn(BaseModel):
 class SupplierOrderCancelIn(BaseModel):
     model_config = _STRICT
 
-    reason: str | None = Field(default=None, max_length=500)
+    # Причина отмены обязательна на сервере (ЗАКАЗ-2): пустая и из пробелов отклоняются
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 
 
 class ReceiptLineIn(BaseModel):

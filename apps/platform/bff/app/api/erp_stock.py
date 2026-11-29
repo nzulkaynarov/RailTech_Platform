@@ -89,6 +89,7 @@ _CONFLICTS = {
     "ORDER_NOT_CONFIRMED": "Принять товар можно по подтверждённому заказу.",
     "ORDER_HAS_RECEIPTS": "По заказу уже есть приёмка: отменить его нельзя.",
     "DELIVERY_REQUIRED": "Письмо не ушло: укажите, как партнёр получил заказ.",
+    "CANCEL_REASON_REQUIRED": "Укажите причину отмены.",
     "EXPECTED_DATE_REQUIRED": "Укажите ожидаемую дату поставки.",
     "SUPPLIER_EMAIL_REQUIRED": "У поставщика нет почты: укажите адрес для письма.",
     "ORDER_INCOMPLETE": "Не хватает цены или ожидаемой даты.",
@@ -629,13 +630,13 @@ async def confirm_order(
 async def cancel_order(
     authed: Actor,
     order_number: OrderNumber,
-    body: Annotated[SupplierOrderCancelIn | None, Body()] = None,
+    body: SupplierOrderCancelIn,
 ) -> SupplierOrderDetail:
     return await _transition(
         authed,
         order_number,
         "cancel",
-        {"reason": body.reason if body is not None and body.reason else ""},
+        {"reason": body.reason},
     )
 
 

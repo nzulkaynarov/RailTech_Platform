@@ -385,6 +385,18 @@ def test_send_needs_an_address_and_a_failed_mail_leaves_the_order_a_draft(world,
     assert SupplierOrder.objects.get(pk=draft["id"]).status == "draft", "статус не сменился"
 
 
+@pytest.mark.parametrize("body", [{}, {"reason": ""}, {"reason": "   \n\t "}])
+def test_cancel_without_a_reason_is_refused_by_the_server(world, body):
+    """ЗАКАЗ-2: причина отмены обязательна на сервере, а не только в экране; заказ остаётся как был."""
+    order_id = _create(world).json()["id"]
+    refused = _act(world, order_id, "cancel", body)
+    assert refused.status_code == 409 and refused.json() == {"detail": "CANCEL_REASON_REQUIRED"}
+    order = SupplierOrder.objects.get(pk=order_id)
+    assert order.status == "draft" and order.cancelled_at is None and order.cancel_reason == ""
+    ok = _act(world, order_id, "cancel", {"reason": "  нужна причина  "})
+    assert ok.status_code == 200 and ok.json()["cancel_reason"] == "нужна причина"
+
+
 def test_only_allowed_transitions_and_the_expected_date_gate(world):
     order_id = _create(world).json()["id"]
     for action in ("confirm",):
@@ -402,8 +414,9 @@ def test_only_allowed_transitions_and_the_expected_date_gate(world):
     assert _act(world, order_id, "confirm", {"expected_date": _tomorrow()}).status_code == 409
     cancelled = _act(world, order_id, "cancel", {"reason": "Поставщик не успевает"})
     assert cancelled.status_code == 200 and cancelled.json()["cancel_reason"] == "Поставщик не успевает"
-    for action in ("send", "confirm", "cancel"):
+    for action in ("send", "confirm"):
         assert _act(world, order_id, action).status_code == 409, action
+    assert _act(world, order_id, "cancel", {"reason": "ещё раз"}).status_code == 409
     assert api(world["supply"]).patch(f"{STOCK}orders/{order_id}/", {"note": "x"}, format="json").status_code == 409
 
 
@@ -440,7 +453,7 @@ def test_partial_then_full_receipt_grows_stock_and_closes_the_order(world):
     assert body["receipts"][0]["supplier_doc"] == "НП-77" and body["receipts"][0]["lines"][0]["cell"] == "B-02"
     assert StockBalance.objects.get(product=world["rail"]).on_hand == 6
     assert body["actions"]["cancel"] is False, "после приёмки отменить нельзя"
-    assert _act(world, order_id, "cancel").json() == {"detail": "ORDER_HAS_RECEIPTS"}
+    assert _act(world, order_id, "cancel", {"reason": "поздно"}).json() == {"detail": "ORDER_HAS_RECEIPTS"}
 
     over = _act(world, order_id, "receipts", {"lines": [{"order_line_id": rail_line, "quantity": 5}]})
     assert over.status_code == 400 and over.json() == {"detail": "QUANTITY_OUT_OF_RANGE", "max": 4}

@@ -14360,7 +14360,7 @@ paths:
         - $ref: '#/components/parameters/CsrfToken'
         - {$ref: '#/components/parameters/StockOrderNumberPath'}
       requestBody:
-        required: false
+        required: true
         content:
           application/json:
             schema: {$ref: '#/components/schemas/SupplierOrderCancelIn'}
@@ -31295,8 +31295,9 @@ components:
     SupplierOrderCancelIn:
       type: object
       additionalProperties: false
+      required: [reason]
       properties:
-        reason: {type: string, maxLength: 500}
+        reason: {type: string, minLength: 1, maxLength: 500, description: 'Причина отмены обязательна: пустая и из пробелов отклоняются (ERP: 409 CANCEL_REASON_REQUIRED)'}
 
     SupplierOrderReceiptIn:
       type: object

@@ -738,6 +738,9 @@ def confirm_order(
 @transaction.atomic
 def cancel_order(user, order_id: int, *, reason: str = "") -> SupplierOrder:
     require_supply(user)
+    reason = (reason or "").strip()
+    if not reason:
+        raise StockError("CANCEL_REASON_REQUIRED", 409)  # причину требует сервер, а не только экран
     order = _order_or_404(order_id, lock=True)
     _transition(order, OrderStatus.CANCELLED)
     if order.receipts.exists():
@@ -745,7 +748,7 @@ def cancel_order(user, order_id: int, *, reason: str = "") -> SupplierOrder:
     order.status = OrderStatus.CANCELLED
     order.cancelled_at = timezone.now()
     order.cancelled_by = user if getattr(user, "pk", None) else None
-    order.cancel_reason = reason.strip()[:500]
+    order.cancel_reason = reason[:500]
     order.save(update_fields=["status", "cancelled_at", "cancelled_by", "cancel_reason", "updated_at"])
     _log(order, OrderLogKind.CANCELLED, user, order.cancel_reason)
     return order

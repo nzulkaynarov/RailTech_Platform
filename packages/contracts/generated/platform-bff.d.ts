@@ -18522,7 +18522,8 @@ export interface components {
       delivery_note?: string | null;
     };
     SupplierOrderCancelIn: {
-      reason?: string;
+      /** @description Причина отмены обязательна: пустая и из пробелов отклоняются (ERP: 409 CANCEL_REASON_REQUIRED) */
+      reason: string;
     };
     SupplierOrderReceiptIn: {
       lines: {
@@ -35431,7 +35432,7 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody?: {
+    requestBody: {
       content: {
         "application/json": components["schemas"]["SupplierOrderCancelIn"];
       };

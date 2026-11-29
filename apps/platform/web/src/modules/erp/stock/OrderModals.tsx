@@ -417,7 +417,7 @@ export function CancelModal({
           label: t("order.cancel.submit"),
           run: () => {
             const text = clean(reason);
-            cancel.mutate({ orderNumber: ref(order.number), data: text ? { reason: text } : {} });
+            if (text) cancel.mutate({ orderNumber: ref(order.number), data: { reason: text } });
           },
         },
       })}
