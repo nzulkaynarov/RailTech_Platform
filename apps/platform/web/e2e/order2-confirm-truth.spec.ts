@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { companyYear, loginAndWait, settledScreenshot, spaGoto } from "./support/app";
 import { expectNoViolations } from "./support/axe";
-import { chooseOrAddAddressee, fillDate } from "./support/fields";
+import { chooseOption, chooseOrAddAddressee, fillDate } from "./support/fields";
 
 // ЗАКАЗ-2: письмо не ушло — «Партнёр подтвердил» просит «Как партнёр получил заказ» (передан вручную), карточка пишет
 // «передан вручную»; отмена просит причину и показывает её. Снимки 1512 и 390 и axe — E2E_SCREENSHOT_DIR.
@@ -52,13 +52,16 @@ for (const width of [1512, 390] as const) {
     await sentOrderWithFailedMail(page, width);
     await page.getByRole("button", { name: "Партнёр подтвердил" }).click();
     const dialog = page.getByRole("dialog", { name: `Партнёр подтвердил заказ ${ORDER}` });
-    await expect(dialog.getByText("Как партнёр получил заказ", { exact: true })).toBeVisible();
+    await expect(
+      dialog.getByText("Как партнёр получил и подтвердил заказ", { exact: true }),
+    ).toBeVisible();
     await expect(dialog.getByText(/по почте/i)).toHaveCount(0);
     const submit = dialog.getByRole("button", { name: "Подтвердить" });
     await expect(submit).toBeDisabled();
     await settledScreenshot(page, "confirm-unsent");
     await expectNoViolations(page, `подтверждение неотправленного заказа, ${String(width)}`);
-    await dialog.getByRole("checkbox", { name: "Передан вручную" }).check();
+    await chooseOption(dialog.getByLabel("Как партнёр получил и подтвердил заказ"), "телефон");
+    await dialog.getByRole("textbox", { name: "Кто у партнёра" }).fill("Иванов И.");
     await dialog.getByRole("textbox", { name: "Заметка" }).fill("по телефону");
     await settledScreenshot(page, "confirm-unsent-manual");
     await submit.click();

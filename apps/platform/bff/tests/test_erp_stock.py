@@ -203,6 +203,16 @@ ACTIONS: list[tuple[str, str, Any]] = [
     ("PATCH", f"/erp/stock/orders/{ORDER}", {"note": "x"}),
     ("POST", f"/erp/stock/orders/{ORDER}/send", {}),
     ("POST", f"/erp/stock/orders/{ORDER}/confirm", {}),
+    (
+        "POST",
+        f"/erp/stock/orders/{ORDER}/ship",
+        {
+            "supplier_doc": "TN-1",
+            "source": "phone",
+            "person": "Петров П.",
+            "occurred_on": "2026-11-29",
+        },
+    ),
     ("POST", f"/erp/stock/orders/{ORDER}/cancel", {"reason": "x"}),
     (
         "POST",
@@ -1727,6 +1737,131 @@ async def test_confirm_of_an_unsent_order_names_how_the_partner_got_it(
         web, "POST", f"/erp/stock/orders/{ORDER_ENCODED}/confirm", {"delivery": "mail"}
     )
     assert bad.status_code == 422
+
+
+async def test_staff_records_confirm_and_shipment_on_behalf_of_the_partner(
+    web: Web, erp: respx.MockRouter, check: ContractChecker
+) -> None:
+    """ПАРТНЁР-ЗА-2: источник и автор доходят до ERP и обратно, лишнее отклоняется."""
+    await web.login(["SUPPLY"])
+    person = {"id": "7", "name": "Демо Снабженцев", "initials": "ДС"}
+    confirm = erp.post(f"{STOCK}/orders/31/confirm/").mock(
+        return_value=httpx.Response(
+            200,
+            json=order_detail(
+                confirm_source="phone",
+                confirmed_by=person,
+                confirm_person="Петров П.",
+                confirm_occurred_on="2026-11-27",
+                confirm_comment="обещал к пятнице",
+            ),
+        )
+    )
+    done = await call(
+        web,
+        "POST",
+        f"/erp/stock/orders/{ORDER_ENCODED}/confirm",
+        {
+            "expected_date": "2026-11-30",
+            "source": "phone",
+            "person": "Петров П.",
+            "occurred_on": "2026-11-27",
+            "comment": "обещал к пятнице",
+        },
+    )
+    check(done, "/erp/stock/orders/{order_number}/confirm", "post")
+    assert done.json()["confirm_source"] == "phone"
+    assert done.json()["confirm_person"] == "Петров П."
+    assert done.json()["confirm_occurred_on"] == "2026-11-27"
+    assert done.json()["confirm_comment"] == "обещал к пятнице"
+    assert done.json()["confirmed_by"]["name"] == person["name"]
+    assert json.loads(confirm.calls.last.request.content) == {
+        "expected_date": "2026-11-30",
+        "source": "phone",
+        "person": "Петров П.",
+        "occurred_on": "2026-11-27",
+        "comment": "обещал к пятнице",
+    }
+    for bad in (
+        {"source": "cabinet", "person": "П", "occurred_on": "2026-11-27"},
+        {"source": "letter", "person": "П", "occurred_on": "2026-11-27"},
+        {"source": "phone"},
+        {"source": "phone", "person": "  ", "occurred_on": "2026-11-27"},
+        {"source": "phone", "person": "П"},
+    ):
+        assert (
+            await call(web, "POST", f"/erp/stock/orders/{ORDER_ENCODED}/confirm", bad)
+        ).status_code == 422
+
+    shipment = {
+        "id": 1,
+        "supplier_doc": "TN-1",
+        "carrier": "DHL",
+        "tracking_number": None,
+        "shipped_on": "2026-11-29",
+        "source": "messenger",
+        "source_person": "Сидоров С.",
+        "occurred_on": "2026-11-28",
+        "comment": "внутреннее",
+        "recorded_by": person,
+        "at": "2026-11-29T10:00:00+00:00",
+    }
+    ship = erp.post(f"{STOCK}/orders/31/ship/").mock(
+        return_value=httpx.Response(200, json=order_detail(shipments=[shipment]))
+    )
+    sent = await call(
+        web,
+        "POST",
+        f"/erp/stock/orders/{ORDER_ENCODED}/ship",
+        {
+            "supplier_doc": " TN-1 ",
+            "source": "messenger",
+            "person": " Сидоров С. ",
+            "occurred_on": "2026-11-28",
+            "comment": "внутреннее",
+            "carrier": "DHL",
+            "shipped_on": "2026-11-29",
+        },
+    )
+    check(sent, "/erp/stock/orders/{order_number}/ship", "post")
+    row = sent.json()["shipments"][0]
+    assert row["source"] == "messenger"
+    assert (row["source_person"], row["occurred_on"], row["comment"]) == (
+        "Сидоров С.",
+        "2026-11-28",
+        "внутреннее",
+    )
+    assert row["recorded_by"]["name"] == person["name"]
+    assert json.loads(ship.calls.last.request.content) == {
+        "supplier_doc": "TN-1",
+        "source": "messenger",
+        "person": "Сидоров С.",
+        "occurred_on": "2026-11-28",
+        "comment": "внутреннее",
+        "carrier": "DHL",
+        "shipped_on": "2026-11-29",
+    }
+    who = {"person": "П", "occurred_on": "2026-11-28"}
+    for bad in (
+        {"supplier_doc": "TN-1"},
+        {"supplier_doc": "TN-1", "source": "cabinet", **who},
+        {"supplier_doc": "TN-1", "source": "call", **who},
+        {"supplier_doc": "TN-1", "source": "phone"},
+        {"supplier_doc": "TN-1", "source": "phone", "person": "П"},
+        {"source": "phone", **who},
+    ):
+        assert (
+            await call(web, "POST", f"/erp/stock/orders/{ORDER_ENCODED}/ship", bad)
+        ).status_code == 422
+    ship.mock(return_value=httpx.Response(409, json={"detail": "SHIPMENT_NOTICE_DUPLICATE"}))
+    again = await call(
+        web,
+        "POST",
+        f"/erp/stock/orders/{ORDER_ENCODED}/ship",
+        {"supplier_doc": "TN-1", "source": "phone", "person": "П", "occurred_on": "2026-11-28"},
+    )
+    assert again.status_code == 409
+    assert again.json()["message"] == "Эта накладная уже записана."
 
 
 async def test_cancel_requires_a_reason_and_shows_the_erp_refusal(

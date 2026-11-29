@@ -22732,9 +22732,8 @@ paths:
   /api/v1/stock/orders/{order_id}/confirm/:
     post:
       operationId: stock_order_confirm
-      description: Подтверждение со слов поставщика, который не работает в Кабинете. Если у партнёра есть приглашённый контакт
-        с правом подтверждать и открыт раздел заказов, подтверждает он сам, а здесь — 409 `PARTNER_CONFIRMS_IN_CABINET` (`actions.confirm`
-        = false).
+      description: Сотрудник записывает подтверждение партнёра («за партнёра», ПАРТНЁР-ЗА-2) — и при открытом Кабинете; `source`
+        — как партнёр ответил. Подтверждённый заказ с той же датой возвращается как есть.
       summary: Отметить подтверждение поставщика
       parameters:
       - in: path
@@ -23012,6 +23011,67 @@ paths:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/OrderSendInRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockError'
+          description: Тело не прошло проверку
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockError'
+          description: Нет права, не сотрудник или нет права на цены поставщиков
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockError'
+          description: Заказа, строки, поставщика или заявки нет
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockError'
+          description: Состояние не позволяет (недопустимый переход статуса, нет адреса, письмо не ушло — `EMAIL_FAILED`,
+            мало товара, нет цены или ожидаемой даты — `ORDER_INCOMPLETE`)
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+  /api/v1/stock/orders/{order_id}/ship/:
+    post:
+      operationId: stock_order_ship
+      description: Накладная, перевозчик, трек, дата отгрузки и источник; действие сотрудника «за партнёра» (ПАРТНЁР-ЗА-2).
+      summary: Записать отгрузку партнёра
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Stock
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderShipInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OrderShipInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OrderShipInRequest'
+        required: true
       security:
       - jwtAuth: []
       responses:
@@ -35820,6 +35880,9 @@ components:
           description: 'Заказ отправлен, но письмо партнёру не ушло: «Отправить ещё раз» — тот же POST …/send/ (Б-5)'
         confirm:
           type: boolean
+        ship:
+          type: boolean
+          description: 'ПАРТНЁР-ЗА-2: подтверждённый заказ — записать отгрузку партнёра'
         receive:
           type: boolean
         cancel:
@@ -35831,6 +35894,7 @@ components:
       - receive
       - request_price
       - send
+      - ship
     OrderCancelInRequest:
       type: object
       properties:
@@ -35857,6 +35921,26 @@ components:
           type: string
           default: ''
           maxLength: 300
+        source:
+          type: string
+          minLength: 1
+          description: 'ПАРТНЁР-ЗА-2: как партнёр подтвердил — канал `OnBehalfChannel` (иное — 422); подтверждение записывает
+            сотрудник и при открытом Кабинете. С `source` обязательны `person` и `occurred_on`'
+          maxLength: 12
+        person:
+          type: string
+          default: ''
+          maxLength: 200
+        occurred_on:
+          type: string
+          format: date
+          nullable: true
+          description: Когда партнёр подтвердил; не позже сегодня
+        comment:
+          type: string
+          default: ''
+          description: Внутренний, партнёру не уходит
+          maxLength: 2000
     OrderCreateInRequest:
       type: object
       properties:
@@ -35993,6 +36077,33 @@ components:
           type: string
           format: date-time
           nullable: true
+        confirm_source:
+          type: string
+          nullable: true
+          description: 'Как партнёр подтвердил: `cabinet` — сам в Кабинете; иначе канал `OnBehalfChannel`'
+        confirm_person:
+          type: string
+          nullable: true
+          description: Кто у партнёра подтвердил; из Кабинета — null
+        confirm_occurred_on:
+          type: string
+          format: date
+          nullable: true
+          description: Когда партнёр подтвердил (дата события; `confirmed_at` — время записи)
+        confirm_comment:
+          type: string
+          nullable: true
+          description: Внутренний комментарий сотрудника; партнёру не отдаётся
+        confirmed_by:
+          allOf:
+          - $ref: '#/components/schemas/PersonRef'
+          nullable: true
+          description: Сотрудник, записавший подтверждение; из Кабинета — null
+        shipments:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderShipment'
+          description: 'Отгрузки партнёра: накладные, перевозчик, трек, источник'
         received_at:
           type: string
           format: date-time
@@ -36022,7 +36133,12 @@ components:
       - actions
       - cancel_reason
       - cancelled_at
+      - confirm_comment
+      - confirm_occurred_on
+      - confirm_person
+      - confirm_source
       - confirmed_at
+      - confirmed_by
       - created_at
       - created_by
       - created_by_name
@@ -36052,6 +36168,7 @@ components:
       - send_missing
       - sent_at
       - sent_to
+      - shipments
       - status
       - supplier
       - total
@@ -36512,6 +36629,108 @@ components:
       required:
       - date
       - prices
+    OrderShipInRequest:
+      type: object
+      properties:
+        supplier_doc:
+          type: string
+          minLength: 1
+          description: Накладная партнёра; одна накладная — один раз
+          maxLength: 100
+        source:
+          type: string
+          minLength: 1
+          description: 'Как партнёр сообщил об отгрузке: канал `OnBehalfChannel` (иное — 422)'
+          maxLength: 12
+        person:
+          type: string
+          minLength: 1
+          description: Кто у партнёра сообщил
+          maxLength: 200
+        occurred_on:
+          type: string
+          format: date
+          description: Когда партнёр сообщил; не позже сегодня
+        comment:
+          type: string
+          default: ''
+          description: Внутренний комментарий; партнёру не уходит (в отличие от `note`)
+          maxLength: 2000
+        carrier:
+          type: string
+          default: ''
+          maxLength: 120
+        tracking_number:
+          type: string
+          default: ''
+          maxLength: 120
+        shipped_on:
+          type: string
+          format: date
+          nullable: true
+        note:
+          type: string
+          default: ''
+          maxLength: 500
+      required:
+      - occurred_on
+      - person
+      - source
+      - supplier_doc
+    OrderShipment:
+      type: object
+      properties:
+        id:
+          type: integer
+        supplier_doc:
+          type: string
+        carrier:
+          type: string
+          nullable: true
+        tracking_number:
+          type: string
+          nullable: true
+        shipped_on:
+          type: string
+          format: date
+          nullable: true
+        source:
+          type: string
+          description: '`cabinet` — партнёр сам; иначе канал `OnBehalfChannel`: `phone`, `email`, `messenger`, `in_person`,
+            `paper`'
+        source_person:
+          type: string
+          nullable: true
+          description: Кто у партнёра сообщил; из Кабинета — null
+        occurred_on:
+          type: string
+          format: date
+          nullable: true
+          description: Когда партнёр сообщил; из Кабинета — null
+        comment:
+          type: string
+          nullable: true
+          description: Внутренний комментарий сотрудника; партнёру не отдаётся
+        recorded_by:
+          allOf:
+          - $ref: '#/components/schemas/PersonRef'
+          nullable: true
+          description: Сотрудник, записавший за партнёра; из Кабинета — null
+        at:
+          type: string
+          format: date-time
+      required:
+      - at
+      - carrier
+      - comment
+      - id
+      - occurred_on
+      - recorded_by
+      - shipped_on
+      - source
+      - source_person
+      - supplier_doc
+      - tracking_number
     OrderSupplier:
       type: object
       properties:

@@ -26,6 +26,7 @@ import type {
   StockTraceUnitRef,
   SupplierOrderCancelIn,
   SupplierOrderConfirmIn,
+  SupplierOrderShipIn,
   SupplierOrderCreate,
   SupplierOrderDetail,
   SupplierOrderFromRequest,
@@ -519,6 +520,7 @@ function actionsOf(order: MockOrder, user: Me) {
     // письмо партнёру отправленного заказа не ушло — «Отправить ещё раз» (Б-5)
     resend: manage && order.status === "sent" && order.mail?.state === "failed",
     confirm: manage && order.status === "sent",
+    ship: manage && order.status === "confirmed",
     receive: manage && order.status === "confirmed",
     cancel: manage && live && !touched,
   };
@@ -585,6 +587,24 @@ function presentOrder(state: MockStock, order: MockOrder, user: Me): SupplierOrd
     handed_manually: order.handedManually === true,
     handed_note: order.handedNote ?? null,
     confirmed_at: order.confirmedAt,
+    confirm_source: order.confirmSource ?? null,
+    confirm_person: order.confirmPerson ?? null,
+    confirm_occurred_on: order.confirmOccurredOn ?? null,
+    confirm_comment: order.confirmComment ?? null,
+    confirmed_by: staffRef(order.confirmedBy ?? null),
+    shipments: (order.shipments ?? []).map((n) => ({
+      id: String(n.id),
+      supplier_doc: n.supplierDoc,
+      carrier: n.carrier,
+      tracking_number: n.trackingNumber,
+      shipped_on: n.shippedOn,
+      source: n.source,
+      source_person: n.sourcePerson ?? null,
+      occurred_on: n.occurredOn ?? null,
+      comment: n.comment ?? null,
+      recorded_by: staffRef(n.recordedBy),
+      at: n.at,
+    })),
     received_at: order.receivedAt,
     cancelled_at: order.cancelledAt,
     cancel_reason: order.cancelReason,
@@ -861,6 +881,21 @@ export function seedDraftOrder(): string {
     cancelReason: null,
     log: [],
   });
+  write(state);
+  return number;
+}
+
+/** Тестам (ПАРТНЁР-ЗА-2): отправленный заказ партнёра, у которого открыт Кабинет. */
+export function seedCabinetPartnerOrder(): string {
+  const number = seedDraftOrder();
+  const state = read();
+  const order = state.orders.find((o) => o.number === number);
+  if (!order) throw new Error("заказ не создан");
+  order.status = "sent";
+  order.expectedDate = "2099-01-10";
+  order.sentAt = new Date().toISOString();
+  order.sentTo = "sales@steel.example";
+  order.cabinetPartner = true;
   write(state);
   return number;
 }
@@ -1396,6 +1431,11 @@ export const erpStockHandlers = [
     order.status = "confirmed";
     order.expectedDate = date;
     order.confirmedAt = new Date().toISOString();
+    order.confirmSource = body.source ?? undefined;
+    order.confirmPerson = body.person?.trim() || null;
+    order.confirmOccurredOn = body.occurred_on ?? null;
+    order.confirmComment = body.comment?.trim() || null;
+    order.confirmedBy = held.user.name;
     order.handedManually = manual;
     const note = body.delivery_note?.trim();
     order.handedNote = manual && note ? note : null;
@@ -1405,6 +1445,42 @@ export const erpStockHandlers = [
       "confirmed",
       manual ? `${date} · передан вручную${note ? `: ${note}` : ""}` : date,
     );
+    write(state);
+    return HttpResponse.json<SupplierOrderDetail>(presentOrder(state, order, held.user));
+  }),
+
+  http.post("*/api/v1/erp/stock/orders/:number/ship", async ({ params, request }) => {
+    const held = guard("erp.stock", "full");
+    if ("error" in held) return held.error;
+    const body = (await request.json().catch(() => ({}))) as Partial<SupplierOrderShipIn>;
+    const state = read();
+    const order = findOrder(state, String(params["number"]));
+    if (!order) return orderMissing();
+    const doc = body.supplier_doc?.trim();
+    const person = body.person?.trim();
+    if (!doc || !body.source || !person || !body.occurred_on) {
+      return missing("validation_error", "Укажите накладную, как, кто у партнёра и когда.");
+    }
+    if (order.status !== "confirmed") {
+      return conflict("order_not_confirmed", "Это возможно только по подтверждённому заказу.");
+    }
+    order.shipments ??= [];
+    if (order.shipments.some((n) => n.supplierDoc.toLowerCase() === doc.toLowerCase())) {
+      return conflict("shipment_notice_duplicate", "Эта накладная уже записана.");
+    }
+    order.shipments.push({
+      id: order.shipments.length + 1,
+      supplierDoc: doc,
+      carrier: body.carrier?.trim() || null,
+      trackingNumber: body.tracking_number?.trim() || null,
+      shippedOn: body.shipped_on ?? null,
+      source: body.source,
+      sourcePerson: person,
+      occurredOn: body.occurred_on,
+      comment: body.comment?.trim() || null,
+      recordedBy: held.user.name,
+      at: new Date().toISOString(),
+    });
     write(state);
     return HttpResponse.json<SupplierOrderDetail>(presentOrder(state, order, held.user));
   }),
@@ -1437,7 +1513,7 @@ export const erpStockHandlers = [
     const order = findOrder(state, String(params["number"]));
     if (!order) return orderMissing();
     if (order.status !== "confirmed") {
-      return conflict("order_not_confirmed", "Принять товар можно по подтверждённому заказу.");
+      return conflict("order_not_confirmed", "Это возможно только по подтверждённому заказу.");
     }
     for (const item of body.lines) {
       const line = order.lines.find((l) => String(l.id) === item.order_line_id);

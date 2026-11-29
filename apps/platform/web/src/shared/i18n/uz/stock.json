@@ -36,7 +36,7 @@
     "transition_not_allowed": "Buyurtma allaqaçon boşqa holatda: ekranni yangilang.",
     "order_not_draft": "Tarkib, hamkor va hamkorga izohni faqat qoralamada özgartiriş mumkin.",
     "order_closed": "Buyurtma yopilgan: uni özgartirib bölmaydi.",
-    "order_not_confirmed": "Tovarni tasdiqlangan buyurtma böyiça qabul qiliş mumkin.",
+    "order_not_confirmed": "Bu faqat tasdiqlangan buyurtma böyiça mumkin.",
     "order_has_receipts": "Buyurtma böyiça qabul bor: uni bekor qilib bölmaydi.",
     "expected_date_required": "Kutilayotgan yetkazib beriş sanasini kiriting.",
     "supplier_email_required": "Hamkorda poçta yöq: xat uçun manzil kiriting.",
@@ -230,7 +230,8 @@
       "cancel": "Buyurtmani bekor qiliş",
       "price": "Narx söraş",
       "setDate": "Sanani kiritiş",
-      "resend": "Qayta yuboriş"
+      "resend": "Qayta yuboriş",
+      "ship": "Hamkor jönatdi"
     },
     "overdueBanner": "{{date}} gaça kutilgan, tovar olinmagan — {{count}} kun keçikiş. Hamkor bilan boğlaning va kutilayotgan sanani yangilang.",
     "cancelledBanner": "Buyurtma bekor qilingan. Sabab: {{reason}}",
@@ -301,10 +302,9 @@
       "dateHint": "Keçikişni kuzatiş uçun kutilayotgan sana kerak.",
       "submit": "Tasdiqlaş",
       "reason": "Tasdiqlangan yetkazib beriş sanasini kiriting.",
-      "how": "Hamkor buyurtmani qanday oldi",
-      "manual": "Qölda topşirilgan",
+      "how": "Hamkor qanday tasdiqladi",
       "note": "Izoh",
-      "howReason": "Hamkor buyurtmani qanday olganini körsating."
+      "howUnsent": "Hamkor buyurtmani qanday oldi va tasdiqladi"
     },
     "cancel": {
       "title": "{{number}} buyurtmasini bekor qiliş",
@@ -340,7 +340,8 @@
       "received": "Tovar qabul qilindi",
       "cancelled": "Buyurtma bekor qilindi",
       "edited": "Buyurtma saqlandi",
-      "priceRequested": "Narx sörovi yuborildi"
+      "priceRequested": "Narx sörovi yuborildi",
+      "shipped": "Jönatiş yozildi"
     },
     "offer": {
       "label": "Hamkor narxi: {{text}}",
@@ -383,7 +384,38 @@
       "notConfigured": "Hamkorga xat ketmadi: poçta sozlanmagan.",
       "openSettings": "Poçta sozlamalarini oçiş",
       "failed": "Hamkorga xat ketmadi. Qayta yuboring."
-    }
+    },
+    "source": {
+      "phone": "Telefon",
+      "email": "Poçta",
+      "messenger": "Messenjer",
+      "in_person": "Yuzma-yuz",
+      "paper": "Qogöz",
+      "cabinet": "Hamkorning özi"
+    },
+    "ship": {
+      "title": "Hamkor {{number}} buyurtmasini jönatdi",
+      "doc": "Yuk xati",
+      "carrier": "Taşuvçi",
+      "track": "Kuzatuv raqami",
+      "date": "Jönatiş sanasi",
+      "submit": "Yozib qöyiş",
+      "reason": "Yuk xatini körsating.",
+      "how": "Hamkor qanday xabar qildi"
+    },
+    "shipped": "Hamkor jönatdi",
+    "attr": {
+      "channelRequired": "Hamkor qanday xabar qilganini körsating",
+      "person": "Hamkorda kim",
+      "personRequired": "Hamkorda kim xabar qilganini körsating",
+      "date": "Hamkor qaçon xabar qildi",
+      "comment": "Izoh",
+      "commentHint": "Faqat xodimlar uçun, hamkorga yuborilmaydi.",
+      "reason": "Qanday, hamkorda kim va qaçon ekanini körsating.",
+      "told": "xabar qildi: {{person}}",
+      "commentLine": "Izoh: {{text}}"
+    },
+    "by": "yozdi: {{name}}"
   },
   "receipts": {
     "pendingTitle": "Tovar kutilmoqda",

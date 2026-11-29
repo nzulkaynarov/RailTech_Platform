@@ -61,6 +61,7 @@ from supply.views import (
     OrderReceiptView,
     OrderRevokePartnerLinksView,
     OrderSendView,
+    OrderShipView,
     OrderView,
     OverdueListView,
     PriceRequestAnswerView,
@@ -414,6 +415,7 @@ urlpatterns = (
             name="stock-order-price-request",
         ),
         path("api/v1/stock/orders/<int:order_id>/confirm/", OrderConfirmView.as_view(), name="stock-order-confirm"),
+        path("api/v1/stock/orders/<int:order_id>/ship/", OrderShipView.as_view(), name="stock-order-ship"),
         path("api/v1/stock/orders/<int:order_id>/cancel/", OrderCancelView.as_view(), name="stock-order-cancel"),
         path("api/v1/stock/orders/<int:order_id>/receipts/", OrderReceiptView.as_view(), name="stock-order-receive"),
         path(
