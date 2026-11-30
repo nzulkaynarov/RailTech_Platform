@@ -23,7 +23,7 @@ DEALS = {
         "number": "PRJ-2026-007",
         "company_name": "ООО Пример Логистик",
         "stage_code": "CALCULATING",
-        "title": "Стрелочные переводы",
+        "title": "Насосные агрегаты",
     }
 }
 
