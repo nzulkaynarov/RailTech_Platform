@@ -4,7 +4,7 @@ E-mail не обязателен — нужен хотя бы один кана�
 `contact_channel_required`).
 """
 
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bus import events as bus_events
@@ -55,6 +55,34 @@ def _email(raw: str | None) -> str | None:
         ) from exc
 
 
+async def _same_person(
+    session: AsyncSession,
+    client: Client,
+    *,
+    phone: str | None,
+    email: str | None,
+    identity: TelegramIdentity | None,
+) -> ClientContact | None:
+    """A contact of this client that already is the given person: same phone (E.164), e-mail
+    (case-insensitive) or Telegram identity. The same comparison as the lead intake uses.
+    """
+    conditions = []
+    if phone:
+        conditions.append(ClientContact.phone_e164 == phone)
+    if email:
+        conditions.append(func.lower(ClientContact.email) == email.lower())
+    if identity is not None:
+        conditions.append(ClientContact.telegram_identity_id == identity.id)
+    if not conditions:
+        return None
+    return await session.scalar(
+        select(ClientContact)
+        .where(ClientContact.client_id == client.id, or_(*conditions))
+        .order_by(ClientContact.is_primary.desc(), ClientContact.id)
+        .limit(1)
+    )
+
+
 async def request_contact(
     session: AsyncSession, client: Client, lead: Lead | None, data: RequestContactIn, who: Principal
 ) -> ClientContact:
@@ -75,12 +103,22 @@ async def request_contact(
         # Same normaliser as the web intake (+998 and 9 digits, other countries E.164): duplicate
         # search by phone, the hand-over and the bus snapshot all expect E.164 (G6).
         phone = _phone(data.phone)
-        contact = ClientContact(
+        email = _email(data.email)
+        # The person is already a contact of the company (a repeat client): reuse it, never a twin.
+        # Its Telegram binding, consent and channels stay on the existing record.
+        existing = await _same_person(
+            session,
+            client,
+            phone=phone or (identity.phone_e164 if identity else None),
+            email=email,
+            identity=identity,
+        )
+        contact = existing or ClientContact(
             client_id=client.id,
             full_name=(data.full_name or "").strip(),
             position=(data.position or "").strip() or None,
             phone_e164=phone or (identity.phone_e164 if identity else None),
-            email=_email(data.email),
+            email=email,
             telegram_identity_id=identity.id if identity else None,
             is_primary=has_primary is None,
         )

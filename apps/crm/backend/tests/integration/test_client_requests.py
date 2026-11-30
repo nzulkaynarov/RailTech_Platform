@@ -380,6 +380,98 @@ async def test_existing_client_and_contact_are_reused(
         assert len((await session.scalars(select(Client))).all()) == 1
 
 
+@pytest.mark.parametrize(
+    ("typed_phone", "typed_email"),
+    [
+        ("+998 90 777-00-00", None),
+        (None, " BAKHTIYOR@Example.TEST "),
+    ],
+    ids=["phone", "email-any-case"],
+)
+async def test_lead_person_who_is_already_a_company_contact_is_reused(
+    sessions: async_sessionmaker[AsyncSession], typed_phone: str | None, typed_email: str | None
+) -> None:
+    """A repeat client: the lead person matches a contact of the company by phone or e-mail —
+    the request takes that contact, no twin appears (its Telegram, consent and channels stay)."""
+    who = await _manager(sessions)
+    async with sessions() as session, session.begin():
+        client = Client(name="ООО Повторный", inn="309999998")
+        session.add(client)
+        await session.flush()
+        contact = ClientContact(
+            client_id=client.id,
+            full_name="Бахтиёр",
+            phone_e164="+998907770000",
+            email="bakhtiyor@example.test",
+            is_primary=True,
+        )
+        session.add(contact)
+        await session.flush()
+        client_id, contact_id = client.id, contact.id
+    lead_id = await _lead(sessions)
+    person: dict[str, object] = {"full_name": "Бахтиёр К."}
+    if typed_phone:
+        person["phone"] = typed_phone
+    if typed_email:
+        person["email"] = typed_email
+
+    created = await _service(sessions).create_from_lead(
+        who, lead_id, _body(client_id=client_id, company=None, contact=person)
+    )
+
+    async with sessions() as session:
+        deal = await session.get(Deal, created.deal_id)
+        assert deal is not None
+        assert deal.request_contact_id == contact_id
+        contacts = (
+            await session.scalars(select(ClientContact).where(ClientContact.client_id == client_id))
+        ).all()
+        assert len(contacts) == 1
+        assert contacts[0].full_name == "Бахтиёр"
+
+
+async def test_lead_person_who_is_not_a_company_contact_is_added(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    who = await _manager(sessions)
+    async with sessions() as session, session.begin():
+        client = Client(name="ООО Другой", inn="309999997")
+        session.add(client)
+        await session.flush()
+        session.add(
+            ClientContact(
+                client_id=client.id,
+                full_name="Бахтиёр",
+                phone_e164="+998907770000",
+                is_primary=True,
+            )
+        )
+        await session.flush()
+        client_id = client.id
+    lead_id = await _lead(sessions)
+
+    created = await _service(sessions).create_from_lead(
+        who,
+        lead_id,
+        _body(
+            client_id=client_id,
+            company=None,
+            contact={"full_name": "Другой Человек", "phone": "+998901112233"},
+        ),
+    )
+
+    async with sessions() as session:
+        deal = await session.get(Deal, created.deal_id)
+        assert deal is not None
+        contacts = (
+            await session.scalars(select(ClientContact).where(ClientContact.client_id == client_id))
+        ).all()
+        assert len(contacts) == 2
+        added = next(c for c in contacts if c.id == deal.request_contact_id)
+        assert added.full_name == "Другой Человек"
+        assert added.is_primary is False
+
+
 async def test_new_request_for_a_client_already_in_erp(
     sessions: async_sessionmaker[AsyncSession],
 ) -> None:

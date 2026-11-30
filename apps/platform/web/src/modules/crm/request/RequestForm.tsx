@@ -77,6 +77,25 @@ function initialState(lead: LeadCard | null, clientId: number | null): RequestFo
   return state;
 }
 
+const digits = (value: string | null | undefined): string => (value ?? "").replace(/\D/g, "");
+
+/** Контакт компании, в котором узнан человек лида: тот же телефон (по цифрам), e-mail (без регистра) или Telegram. */
+function leadContactOf(
+  lead: LeadCard | null,
+  contacts: ClientContactView[],
+): ClientContactView | undefined {
+  if (!lead) return undefined;
+  const phone = digits(lead.contacts.phone);
+  const email = (lead.contacts.email ?? "").trim().toLowerCase();
+  const telegram = (lead.contacts.telegram ?? "").replace(/^@/, "").toLowerCase();
+  return contacts.find(
+    (c) =>
+      (phone !== "" && digits(c.phone) === phone) ||
+      (email !== "" && (c.email ?? "").trim().toLowerCase() === email) ||
+      (telegram !== "" && (c.telegram ?? "").toLowerCase() === telegram),
+  );
+}
+
 function FieldError({ id, text }: { id: string; text: string | undefined }) {
   if (!text) return null;
   return (
@@ -322,9 +341,14 @@ export function RequestForm({
   // Пока сотрудник не выбрал контакт сам — основной контакт клиента (Telegram лида уже привязан к нему).
   const [contactTouched, setContactTouched] = useState(false);
   const primary = contacts.find((c) => c.is_primary) ?? contacts[0];
+  // С лидом без клиента контакт — человек из обращения: совпал с контактом компании — берём его, иначе остаётся новый
+  // контакт (основной контакт компании не подменяет человека). Без лида или с клиентом лида — основной контакт.
+  const leadPerson = leadContactOf(lead, contacts);
+  const keepsLeadPerson = lead !== null && lead.client == null && clientId === null;
+  const defaultContact = leadPerson ?? (keepsLeadPerson ? undefined : primary);
   const form: RequestFormState = contactTouched
     ? state
-    : { ...state, contactId: primary ? primary.id : null };
+    : { ...state, contactId: defaultContact ? defaultContact.id : null };
 
   // Черновик: предлагается кнопками, а не подставляется молча; пока выбор не сделан, прежний не перезаписывается.
   const userId = me.id;
@@ -669,9 +693,8 @@ export function RequestForm({
                       describedBy={describedBy("company")}
                       suggest={suggestedCompany}
                       onChange={(company) => {
-                        // С лидом контакт — человек из обращения: выбор компании его не подменяет основным контактом
-                        // компании, другой контакт выбирается явно на шаге «Контакт». Без лида подставляется основной.
-                        setContactTouched(lead !== null);
+                        // Контакт по умолчанию считается заново: человек лида из контактов компании или основной (см. выше)
+                        setContactTouched(false);
                         setPersonId("");
                         set({
                           company,

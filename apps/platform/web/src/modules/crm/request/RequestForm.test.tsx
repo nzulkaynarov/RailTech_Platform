@@ -541,6 +541,53 @@ describe("выбор компании в мастере не подменяет 
     expect(sent[0]?.consent).toBeDefined();
   });
 
+  it("человек лида уже контакт компании (тот же телефон): выбран он, а не двойник; в заявку уходит contact_id", async () => {
+    const sent: RequestFormIn[] = [];
+    server.use(
+      http.get("*/api/v1/crm/clients/:id", ({ params }) => {
+        const client = readLeads().clients.find((c) => String(c.id) === String(params["id"]));
+        if (!client) return HttpResponse.json({}, { status: 404 });
+        const known = {
+          id: 33,
+          name: "Звонок Знакомый",
+          position: null,
+          phone: "+998 90 000-00-77",
+          email: null,
+          telegram: null,
+          channels: ["phone" as const],
+          preferred_channel: null,
+          is_primary: false,
+        };
+        return HttpResponse.json({
+          ...client,
+          contacts: [...client.contacts, known],
+          do_not_work: null,
+        });
+      }),
+      http.post("*/api/v1/crm/requests", async ({ request }) => {
+        sent.push((await request.clone().json()) as RequestFormIn);
+        return undefined;
+      }),
+    );
+    const panel = await openForm("/crm/leads?lead=L-2077&create=1&panel=open&tab=card", false);
+    await pickCompany(
+      within(panel).getByLabelText("Название компании"),
+      "Рельс",
+      "ООО Рельс-Сервис Демо",
+    );
+    open(panel, "Контакт");
+    const pick = await waitFor(() => within(panel).getByLabelText("Контакт клиента"));
+    await waitFor(() => {
+      expect(selectedLabel(pick)).toContain("Звонок Знакомый");
+    });
+    expect(within(panel).queryByLabelText("Имя")).toBeNull();
+    fireEvent.click(within(panel).getByRole("checkbox", { name: "Согласие получено" }));
+    await attach(panel);
+    fireEvent.click(submitButton(panel));
+    expect(await within(panel).findByText("Заявка создана")).toBeVisible();
+    expect(sent[0]?.contact).toEqual({ contact_id: 33 });
+  });
+
   it("контакт компании выбирается явно: тогда в заявку уходит он", async () => {
     const sent: RequestFormIn[] = [];
     server.use(
