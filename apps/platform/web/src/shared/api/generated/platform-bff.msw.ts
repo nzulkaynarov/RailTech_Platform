@@ -25981,6 +25981,28 @@ export const getDownloadLetterFileResponseMock = (): Blob =>
 export const getDownloadLetterRequestFileResponseMock = (): Blob =>
   new Blob([new Uint8Array(faker.number.int({ min: 1, max: 64 }))]);
 
+export const getListSimilarLettersResponseMock = (
+  overrideResponse: Partial<Extract<LetterDuplicateList, object>> = {},
+): LetterDuplicateList => ({
+  items: Array.from({ length: faker.number.int({ min: 1, max: 5 }) }, (_, i) => i + 1).map(() => ({
+    id: faker.string.uuid(),
+    number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    subject: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    received_at: faker.date.past().toISOString().slice(0, 10),
+    status: faker.helpers.arrayElement(Object.values(LetterStatus)),
+    path: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    registered_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      undefined,
+    ]),
+    match: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["exact", "same_subject", "same_ref", "same_file"] as const),
+      undefined,
+    ]),
+  })),
+  ...overrideResponse,
+});
+
 export const getMarkLetterDuplicateResponsePersonRefMock = (
   overrideResponse: Partial<PersonRef> = {},
 ): PersonRef => ({
@@ -59853,6 +59875,30 @@ export const getDownloadLetterRequestFileMockHandler = (
   );
 };
 
+export const getListSimilarLettersMockHandler = (
+  overrideResponse?:
+    | LetterDuplicateList
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<LetterDuplicateList> | LetterDuplicateList),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/eds/letters/:id/similar",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getListSimilarLettersResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getMarkLetterDuplicateMockHandler = (
   overrideResponse?:
     | LetterCard
@@ -65544,6 +65590,7 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getListResolutionAssigneesMockHandler(),
   getDownloadLetterFileMockHandler(),
   getDownloadLetterRequestFileMockHandler(),
+  getListSimilarLettersMockHandler(),
   getMarkLetterDuplicateMockHandler(),
   getSaveResolutionDraftMockHandler(),
   getResolveOfficeLetterMockHandler(),

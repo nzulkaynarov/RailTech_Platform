@@ -155,7 +155,7 @@
     "dup": {
       "action": "Takror",
       "title": "{{number}} — takror",
-      "original": "Asl xat raqami",
+      "original": "Qaysi xat asl",
       "comment": "Izoh",
       "confirm": "Rezolyutsiya qöyilgan — topşiriqlarni bekor qiliş ({{count}})",
       "what": [
@@ -177,9 +177,27 @@
         "calc_in_progress": "Xat böyiça hisob ketmoqda — uni loyihada yoping",
         "invalid_state": "Xat allaqaçon takror deb belgilangan",
         "letter_has_duplicates": "Bu xatning takrorlari bor — juftlikdagi boşqa xatni belgilang"
-      }
+      },
+      "searchPlaceholder": "Raqam, mavzu yoki yuboruvçi",
+      "searchHint": "Xatni topiş uçun yozişni boşlang",
+      "nothingFound": "Heç narsa topilmadi",
+      "candidates": "Mos xatlar",
+      "similarTag": "öxşaş",
+      "searchError": "İzlaş bajarilmadi"
     },
-    "requestFiles": "{{number}} arizasidan"
+    "requestFiles": "{{number}} arizasidan",
+    "similar": {
+      "title": "Şunga öxşaş",
+      "find": "Boşqa xatni topiş",
+      "duplicate": "Bu {{number}} ning takrori",
+      "match": {
+        "exact": "Öşa xat: öşa yuboruvçi, raqam va sana",
+        "same_ref": "Öşa yuboruvçi va çiqiş raqami",
+        "same_subject": "Öşa yuboruvçi va mavzu",
+        "same_file": "Öşa fayl"
+      },
+      "error": "Öxşaş xatlarni yüklab bölmadi"
+    }
   },
   "panel": {
     "awaitingReadOnly": {

@@ -71,7 +71,6 @@
     "modules/eds/drafts/ClientDecision.tsx",
     "modules/eds/drafts/DeliveryReport.tsx",
     "modules/eds/inbox/Instructions.tsx",
-    "modules/eds/inbox/MarkDuplicate.tsx",
     "modules/eds/inbox/OfficeResolutionForm.tsx",
     "modules/eds/inbox/ResolutionForm.tsx",
     "modules/eds/inbox/ResolutionTemplatePicker.tsx",
