@@ -136,16 +136,24 @@ def notify_act_issued(act) -> int:
     )
 
 
-def notify_act_signed(act, signer, *, accepted_by_client: bool = False) -> int:
+def notify_act_signed(act, signer, *, accepted_by_client: bool = False, on_behalf: bool = False) -> int:
     """Обеим сторонам — что акт принят; себе уведомление не шлём.
 
     Приёмка клиентом в кабинете — не подпись: в тексте «принят клиентом» (решение владельца 2026-11-22); скан,
-    прикреплённый сотрудником, остаётся «подписан»."""
-    title, message = (
-        ("Акт принят клиентом", f"Акт {act.number} по сделке {deal_ref(act.deal)} принят клиентом")
-        if accepted_by_client
-        else ("Акт подписан", f"Акт {act.number} по сделке {deal_ref(act.deal)} подписан")
-    )
+    прикреплённый сотрудником, остаётся «подписан». `on_behalf` — приёмку записал сотрудник со слов клиента: так и
+    сказано (§18.3), клиент сам ничего не нажимал."""
+    if on_behalf:
+        title, message = (
+            "Акт принят: отмечено сотрудником",
+            f"Акт {act.number} по сделке {deal_ref(act.deal)}: сотрудник отметил приёмку со слов клиента",
+        )
+    elif accepted_by_client:
+        title, message = (
+            "Акт принят клиентом",
+            f"Акт {act.number} по сделке {deal_ref(act.deal)} принят клиентом",
+        )
+    else:
+        title, message = ("Акт подписан", f"Акт {act.number} по сделке {deal_ref(act.deal)} подписан")
     deal = act.deal
     recipients = set(buyer_team_user_ids(deal)) | set(seller_team_user_ids(deal))
     recipients.discard(getattr(signer, "id", None))
@@ -157,7 +165,7 @@ def notify_act_signed(act, signer, *, accepted_by_client: bool = False) -> int:
         link="",
         type_code="SUCCESS",
         event_code="act.signed",
-        event_params={"number": act.number, "deal_id": deal.pk},
+        event_params={"number": act.number, "deal_id": deal.pk} | ({"on_behalf": True} if on_behalf else {}),
     )
 
 
@@ -205,11 +213,12 @@ def notify_act_cancelled(act, actor, reason: str) -> int:
     )
 
 
-def notify_fulfillment_status(fulfillment, status_code: str, actor) -> int:
+def notify_fulfillment_status(fulfillment, status_code: str, actor, *, on_behalf_by=None) -> int:
     """Смена статуса отгрузки — противоположной стороне.
 
     Отгружает продавец, принимает покупатель, поэтому адресат зависит от того, кто ходил:
-    иначе человек получал бы уведомление о собственном действии.
+    иначе человек получал бы уведомление о собственном действии. `on_behalf_by` — приёмку записал сотрудник со слов
+    клиента: в тексте «отмечено сотрудником», а не «принята» (§18.3).
     """
     from ..constants import FulfillmentStatusCode
 
@@ -227,6 +236,9 @@ def notify_fulfillment_status(fulfillment, status_code: str, actor) -> int:
     title = titles.get(status_code)
     if title is None:
         return 0
+    marked = on_behalf_by is not None and status_code in (FulfillmentStatusCode.ACCEPTED, FulfillmentStatusCode.DISPUTED)
+    if marked:
+        title = f"{title}: отмечено сотрудником"
     return notify_deal_users(
         recipients,
         deal=deal,
@@ -237,7 +249,7 @@ def notify_fulfillment_status(fulfillment, status_code: str, actor) -> int:
         # Один код на все статусы: сам статус — параметр, клиент печатает его из своего же
         # словаря статусов отгрузки (тот, что уже питает страницу «Отгрузки»).
         event_code="fulfillment.status_changed",
-        event_params={"deal_id": deal.pk, "status_code": status_code},
+        event_params={"deal_id": deal.pk, "status_code": status_code} | ({"on_behalf": True} if marked else {}),
     )
 
 

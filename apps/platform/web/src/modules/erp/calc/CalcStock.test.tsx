@@ -103,7 +103,7 @@ describe("Расчёт · «Запросить цену у партнёра»", 
       expect(submit).toBeEnabled();
     });
     fireEvent.click(submit);
-    expect(await screen.findByText("Запрос ушёл на sales@steel.example")).toBeVisible();
+    expect(await screen.findByText("Запрос передан на отправку: sales@steel.example")).toBeVisible();
 
     const log = await screen.findByRole("list", { name: "Запросы цены у партнёров" });
     expect(within(log).getByText("ООО «Вымышленная Сталь»")).toBeVisible();
@@ -209,7 +209,7 @@ describe("Расчёт · «Запросить цену у партнёра»", 
       expect(submit).toBeEnabled();
     });
     fireEvent.click(submit);
-    expect(await screen.findByText("Запрос ушёл на orders@lumber.example")).toBeVisible();
+    expect(await screen.findByText("Запрос передан на отправку: orders@lumber.example")).toBeVisible();
   });
 });
 

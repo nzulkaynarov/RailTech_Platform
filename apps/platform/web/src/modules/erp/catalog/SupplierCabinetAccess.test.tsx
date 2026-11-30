@@ -157,7 +157,7 @@ describe("Партнёр: блок «Доступ в кабинет»", () => {
 
     expect(await within(section).findByText("Приглашён")).toBeVisible();
     expect(within(section).getByText("В кабинете: Партнёр")).toBeVisible();
-    expect(within(section).getByText("Письмо с кодом входа отправлено.")).toBeVisible();
+    expect(within(section).getByText("Приглашение передано на отправку.")).toBeVisible();
     expect(
       within(section).getByRole("button", { name: "Пригласить ещё раз: Азиз Тошматов" }),
     ).toHaveTextContent("Пригласить ещё раз");

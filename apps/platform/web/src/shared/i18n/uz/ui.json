@@ -250,7 +250,7 @@
       "revoked_partner": "Havola bekor qilindi: hamkor u orqali heç narsani oça olmaydi. Qayta yuborsangiz, yangi havola beriladi."
     },
     "to": "Qabul qiluvçi — {{to}}.",
-    "sent": "Yuborilgan: {{date}}.",
+    "sent": "Havola berildi: {{date}}.",
     "opened": "Mijoz oçgan: {{date}}.",
     "notOpened": "Mijoz hali oçmagan.",
     "rowState": {

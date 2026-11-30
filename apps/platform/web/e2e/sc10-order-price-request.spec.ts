@@ -33,12 +33,12 @@ for (const width of WIDTHS) {
 
     await page.getByRole("button", { name: "Запросить цену" }).click();
     const dialog = page.getByRole("dialog", { name: `Запросить цену · ${NEW_ORDER}` });
-    await expect(dialog.getByText("Партнёр получит запрос по 1 строке без цены.")).toBeVisible();
+    await expect(dialog.getByText("В запрос войдёт 1 строка без цены.")).toBeVisible();
     await expectNoViolations(page, "окно «Запросить цену»");
     await settledScreenshot(page, "price-request-dialog");
 
     await dialog.getByRole("button", { name: "Отправить запрос" }).click();
-    await expect(page.getByText(/Запрос цены отправлен .* — ждём ответа\./)).toBeVisible();
+    await expect(page.getByText(/Запрос цены передан .* — ждём ответа\./)).toBeVisible();
     await expectNoViolations(page, "черновик после запроса цены");
     await settledScreenshot(page, "order-after-price-request");
   });

@@ -340,7 +340,7 @@
       "received": "Tovar qabul qilindi",
       "cancelled": "Buyurtma bekor qilindi",
       "edited": "Buyurtma saqlandi",
-      "priceRequested": "Narx sörovi yuborildi",
+      "priceRequested": "Narx sörovi topşirildi",
       "shipped": "Jönatiş yozildi"
     },
     "offer": {
@@ -375,7 +375,7 @@
       "lines_many": "Hamkor narxsiz {{count}} qator böyiça sörov oladi.",
       "lines_other": "Hamkor narxsiz {{count}} qator böyiça sörov oladi.",
       "state": {
-        "sent": "Narx sörovi {{date}} yuborildi — javob kutilmoqda.",
+        "sent": "Narx sörovi {{date}} topşirildi — javob kutilmoqda.",
         "answered": "Hamkor {{date}} javob berdi.",
         "failed": "Narx sörovi yuborilmadi — qayta urinib köring."
       }
@@ -483,7 +483,7 @@
     "noGoods": "Hisob-kitobda narx söraş mumkin bölgan tovar yöq.",
     "note": "Hamkorga izoh",
     "submit": "Sörovni yuboriş",
-    "sent": "Sörov {{email}} manziliga yuborildi",
+    "sent": "Sörov yuboriş uçun topşirildi: {{email}}",
     "failed": "«{{name}}» ga xat ketmadi: sörov jurnalda «yuborilmagan» holatida qoldi.",
     "preview": {
       "title": "Hamkor nimani köradi",

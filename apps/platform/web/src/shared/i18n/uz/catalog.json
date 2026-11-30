@@ -786,7 +786,7 @@
     "invite": "Taklif qiliş",
     "inviteAgain": "Yana taklif qiliş",
     "inviteNamed": "{{action}}: {{name}}",
-    "inviteSent": "Kiriş kodi bilan xat yuborildi.",
+    "inviteSent": "Taklif yuboriş uçun topşirildi.",
     "inviteForm": {
       "title": "Kabinetga taklif qiliş"
     },

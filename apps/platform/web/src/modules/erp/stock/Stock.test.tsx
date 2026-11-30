@@ -1174,14 +1174,14 @@ describe("Склад · заказ без цены и даты не уходит
     fireEvent.click(screen.getByRole("button", { name: "Запросить цену" }));
     const dialog = await screen.findByRole("dialog");
     expect(
-      await within(dialog).findByText("Партнёр получит запрос по 1 строке без цены."),
+      await within(dialog).findByText("В запрос войдёт 1 строка без цены."),
     ).toBeInTheDocument();
     fireEvent.change(within(dialog).getByLabelText("Комментарий партнёру"), {
       target: { value: "Нужна цена до пятницы" },
     });
     fireEvent.click(within(dialog).getByRole("button", { name: "Отправить запрос" }));
 
-    expect(await screen.findByText(/Запрос цены отправлен .* — ждём ответа\./)).toBeVisible();
+    expect(await screen.findByText(/Запрос цены передан .* — ждём ответа\./)).toBeVisible();
     expect(screen.getByText("Без цены: 1 строка · Нет ожидаемой даты")).toBeVisible();
   });
 
@@ -1190,7 +1190,7 @@ describe("Склад · заказ без цены и даты не уходит
     fireEvent.click(await screen.findByRole("button", { name: "Запросить цену" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(await within(dialog).findByRole("button", { name: "Отправить запрос" }));
-    expect(await screen.findByText(/Запрос цены отправлен .* — ждём ответа\./)).toBeVisible();
+    expect(await screen.findByText(/Запрос цены передан .* — ждём ответа\./)).toBeVisible();
 
     // запрос из заказа не привязан к сделке — журнала расчёта у него нет, ответ вносится здесь
     const log = await screen.findByRole("list", { name: "Запросы цены у партнёров" });

@@ -250,7 +250,7 @@
       "revoked_partner": "The link is revoked: the partner can open nothing with it. Sending again gives a new link."
     },
     "to": "Recipient: {{to}}.",
-    "sent": "Sent: {{date}}.",
+    "sent": "Link issued: {{date}}.",
     "opened": "The client opened it: {{date}}.",
     "notOpened": "The client has not opened it yet.",
     "rowState": {

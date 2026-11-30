@@ -786,7 +786,7 @@
     "invite": "Invite",
     "inviteAgain": "Invite again",
     "inviteNamed": "{{action}}: {{name}}",
-    "inviteSent": "The e-mail with the sign-in code has been sent.",
+    "inviteSent": "The invitation has been handed over for sending.",
     "inviteForm": {
       "title": "Invite to the account"
     },

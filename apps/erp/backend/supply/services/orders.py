@@ -543,25 +543,61 @@ def mail_failed(order: SupplierOrder) -> bool:
 _NOTICE_MAIL_STATES = (NoticeEmailState.SENT, NoticeEmailState.PENDING, NoticeEmailState.FAILED)
 
 
+def _delivered_state(notice) -> tuple[str, str]:
+    """Итог письма, которое ERP передала почте по уведомлению: `SENT` у строки уведомления — только «передано», не
+    «доставлено» (ФРОНТ-1.6, §14.1). Факт — в журнале писем: тот же получатель, письмо по заказу, в минуту передачи."""
+    from datetime import timedelta
+
+    from core.models import EmailLog
+
+    handed = notice.email_sent_at
+    if handed is None:
+        return "queued", ""
+    log = (
+        EmailLog.objects.filter(
+            template="partner_document_sent",
+            to_emails__contains=[notice.contact.email.strip().lower()],
+            created_at__gte=handed - timedelta(minutes=1),
+            created_at__lte=handed + timedelta(minutes=1),
+        )
+        .order_by("-id")
+        .first()
+    )
+    if log is None or log.status == EmailLog.STATUS_QUEUED:
+        return "queued", ""
+    if log.status == EmailLog.STATUS_SENT:
+        return "sent", ""
+    return "failed", (log.error or "").split(":", 1)[0].strip()
+
+
 def _notice_mail_state(order: SupplierOrder) -> Optional[dict]:
-    """Итог письма-уведомления о заказе (ДК-5): `sent` — хоть одно ушло, `queued` — ждёт, `failed` — ни одно не дошло.
-    Уведомления без письма (контакт отключил письма или зашёл в кабинет) состояния не дают."""
+    """Итог письма-уведомления о заказе (ДК-5): `sent` — хоть одно доставлено почтой, `queued` — ждёт или передано без
+    подтверждения, `failed` — ни одно не дошло. Уведомления без письма (контакт отключил письма или зашёл в кабинет)
+    состояния не дают."""
     from portal.models import PortalNotice
 
     rows = list(
         PortalNotice.objects.filter(
             kind="partner_order_sent", object_id=order.pk, email_state__in=_NOTICE_MAIL_STATES
-        ).values_list("email_state", "email_reason")
+        ).select_related("contact")
     )
     if not rows:
         return None
-    states = {state for state, _ in rows}
-    if NoticeEmailState.SENT in states:
+    results = []
+    for notice in rows:
+        if notice.email_state == NoticeEmailState.SENT:
+            results.append(_delivered_state(notice))
+        elif notice.email_state == NoticeEmailState.PENDING:
+            results.append(("queued", ""))
+        else:
+            results.append(("failed", (notice.email_reason or "").split(":", 1)[0].strip()))
+    states = {state for state, _ in results}
+    if "sent" in states:
         return {"state": "sent", "reason": None}
-    if NoticeEmailState.PENDING in states:
+    if "queued" in states:
         return {"state": "queued", "reason": None}
-    reason = next((r for s, r in rows if s == NoticeEmailState.FAILED and r), "")
-    return {"state": "failed", "reason": (reason.split(":", 1)[0].strip() or None)}
+    reason = next((r for _, r in results if r), "")
+    return {"state": "failed", "reason": reason or None}
 
 
 # ── статусы ────────────────────────────────────────────────────────────────────────────────────────────────────────
