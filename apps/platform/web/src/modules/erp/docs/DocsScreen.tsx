@@ -115,9 +115,13 @@ export function DocsScreen() {
           </Button>
           {row.review_state !== "approved" ? (
             row.review_state === "pending" ? (
-              <StatusTag tone="gold">{t("docs.review.state.pending")}</StatusTag>
+              <StatusTag kind="check" status="pending">
+                {t("docs.review.state.pending")}
+              </StatusTag>
             ) : (
-              <StatusTag tone="red">{t("docs.review.state.rejected")}</StatusTag>
+              <StatusTag kind="check" status="fail">
+                {t("docs.review.state.rejected")}
+              </StatusTag>
             )
           ) : null}
           <span className="pf-cat-sub">

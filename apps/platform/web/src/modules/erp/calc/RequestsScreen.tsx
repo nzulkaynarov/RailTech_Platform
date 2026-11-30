@@ -67,7 +67,9 @@ function Due({ due, closed = false }: { due: string; closed?: boolean }) {
     <span className="pf-calc-due">
       <span className="pf-num">{date(due)}</span>
       {isOverdue(due, companyToday()) ? (
-        <StatusTag tone="red">{t("list.overdue")}</StatusTag>
+        <StatusTag kind="due" status="overdue">
+          {t("list.overdue")}
+        </StatusTag>
       ) : (
         <TimeLeft date={due} />
       )}

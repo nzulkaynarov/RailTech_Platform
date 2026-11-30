@@ -98,7 +98,7 @@ function Problems({ row }: { row: ProjectRow }) {
   return (
     <div className="pf-proj-tags">
       {row.problems.map((problem) => (
-        <StatusTag key={problem} tone="red">
+        <StatusTag key={problem} kind="projectProblem" status={problem}>
           {t(`problem.${problem}`)}
         </StatusTag>
       ))}

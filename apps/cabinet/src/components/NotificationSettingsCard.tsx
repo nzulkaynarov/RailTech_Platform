@@ -145,7 +145,7 @@ export function NotificationSettingsCard() {
                                 {isSecurity && <Shield className="size-3.5 text-primary" aria-hidden="true" />}
                                 <span>{t(`profile.notifications.groups.${group}.title`, group)}</span>
                                 {item.required && (
-                                  <ToneBadge tone="warning" className="text-xs py-0 px-1.5">
+                                  <ToneBadge tone="neutral" className="text-xs py-0 px-1.5">
                                     {t('profile.notifications.alwaysOn', 'Обязательно')}
                                   </ToneBadge>
                                 )}

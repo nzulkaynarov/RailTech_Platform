@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Download, PackageOpen, Search, Upload, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Info, Download, PackageOpen, Search, Upload, X } from 'lucide-react';
 
 import { apiErrorKey, rowErrorKey } from '@/api/errors';
 import {
@@ -35,6 +35,7 @@ import { Label } from '@/components/ui/label';
 import { useUrlParams } from '@/hooks/useUrlParams';
 import { countSuffix } from '@/lib/format';
 import { pageCount, parsePage } from '@/lib/catalog';
+import { cn } from '@/lib/utils';
 import { downloadTemplate } from '@/lib/priceList';
 import { toast } from '@/lib/toast';
 import {
@@ -465,10 +466,11 @@ function NoticeBanner({ notice, names, onClose }: { notice: Notice; names: Reado
   const { t } = useTranslation();
   const failed = notice.result.errors;
   const count = notice.kind === 'submitted' ? notice.result.submitted.length : notice.result.confirmed;
+  const clean = count > 0 && failed.length === 0;
   const empty = count === 0 && failed.length === 0 && (notice.kind === 'submitted' || notice.result.expired === 0);
   return (
-    <Alert className="mb-4 border-success/40 bg-success/10" role="status">
-      <CheckCircle2 aria-hidden="true" className="text-success" />
+    <Alert className={cn('mb-4', clean && 'border-success/40 bg-success/10')} role="status">
+      {clean ? <CheckCircle2 aria-hidden="true" className="text-success" /> : <Info aria-hidden="true" />}
       <AlertTitle className="flex items-start justify-between gap-2">
         <span>
           {empty ? t('partner.confirmed.none') : t(notice.kind === 'submitted' ? 'partner.submitted.title' : 'partner.confirmed.title', { count })}

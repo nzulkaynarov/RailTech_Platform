@@ -189,7 +189,11 @@ function NameCell({
       {row.company ? <span className="pf-hint">({row.company})</span> : null}
       <TestTag value={row.is_test} />
       {row.unread ? <StatusTag tone="blue">{t("unread")}</StatusTag> : null}
-      {row.overdue ? <StatusTag tone="red">{t("overdue")}</StatusTag> : null}
+      {row.overdue ? (
+        <StatusTag kind="due" status="overdue">
+          {t("overdue")}
+        </StatusTag>
+      ) : null}
     </span>
   );
 }

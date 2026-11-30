@@ -34,7 +34,12 @@ function ReplyItem({ reply }: { reply: LetterReply }) {
   return (
     <li className="pf-reply-item">
       <p className="pf-reply-text">
-        {failed ? <StatusTag tone="red">{t("reply.failedTag")}</StatusTag> : null} {text(reply)}
+        {failed ? (
+          <StatusTag kind="mail" status="failed">
+            {t("reply.failedTag")}
+          </StatusTag>
+        ) : null}{" "}
+        {text(reply)}
       </p>
       {failed ? <p className="pf-hint">{t("reply.failedHint")}</p> : null}
       <LinkButton

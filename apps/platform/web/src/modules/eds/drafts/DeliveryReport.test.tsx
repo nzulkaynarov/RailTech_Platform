@@ -104,9 +104,9 @@ describe("Отправка клиенту: отчёт по каналам", () =
     const rows = within(report).getAllByRole("listitem");
     expect(rows).toHaveLength(3);
     const [telegram, cabinet, email] = rows as [HTMLElement, HTMLElement, HTMLElement];
-    // Telegram и Кабинет никто не пробовал: «Ожидает», не «Не выполнено»
-    expect(within(telegram).getByText("Ожидает:")).toBeInTheDocument();
-    expect(within(cabinet).getByText("Ожидает:")).toBeInTheDocument();
+    // Telegram и Кабинет никто не пробовал: «Не пробовали» (нейтрально), не «Не выполнено»
+    expect(within(telegram).getByText("Не пробовали:")).toBeInTheDocument();
+    expect(within(cabinet).getByText("Не пробовали:")).toBeInTheDocument();
     expect(within(telegram).queryByText("Не выполнено:")).toBeNull();
     // почта реально не дошла — красная
     expect(within(email).getByText("Не выполнено:")).toBeInTheDocument();

@@ -325,7 +325,7 @@ export function LetterSection({ doc }: { doc: EdsDocument }) {
       <div className="pf-fp-block">
         <h4>{t("panel.letter.title")}</h4>
         <DefinitionList items={definitionItems} />
-        {unmatched ? <Alert type="warning" showIcon message={t("panel.letter.unmatched")} /> : null}
+        {unmatched ? <Alert type="info" showIcon message={t("panel.letter.unmatched")} /> : null}
         <OnSigning doc={doc} letter={letter} />
       </div>
       {letter.body ? (

@@ -21,7 +21,7 @@ import {
 import { invoiceView } from '@/lib/invoice';
 import { normalizeAcceptCode, quoteAwaitsDecision, quoteExpired } from '@/lib/quotes';
 import { normalizeQuantity } from '@/lib/requests';
-import { statusCodes, STATUS_ENTITIES, statusLabelKey } from '@/lib/status';
+import { displayTone, statusCodes, STATUS_ENTITIES, statusLabelKey } from '@/lib/status';
 import i18n from '@/i18n';
 import * as fixtures from '@/mocks/fixtures';
 
@@ -331,6 +331,21 @@ describe('статусы: подпись есть для каждого кода
       }
     });
   }
+});
+
+describe('статусы: тон по смыслу (ui-standard §17)', () => {
+  it('заказ партнёру: оранжевый только «Отправлен» (ход партнёра)', () => {
+    expect(displayTone('partnerOrder', 'sent')).toBe('warning');
+    expect(displayTone('partnerOrder', 'draft')).toBe('neutral');
+    expect(displayTone('partnerOrder', 'confirmed')).toBe('info');
+  });
+  it('запрос цены: сбой — сведение, не красный', () => {
+    expect(displayTone('partnerRfq', 'failed')).toBe('neutral');
+  });
+  it('«На проверке» у нас — синий, не оранжевый', () => {
+    expect(displayTone('review', 'pending')).toBe('info');
+    expect(displayTone('review', 'rejected')).toBe('danger');
+  });
 });
 
 describe('ввод даты ДД.ММ.ГГГГ (components/DateField)', () => {

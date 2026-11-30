@@ -88,7 +88,7 @@ export function PiiPolicyCard() {
           <ErrorNote message={save.isError ? botErrorText(t, save.error) : null} />
           {lagging ? (
             <Alert
-              type="warning"
+              type="info"
               showIcon
               role="status"
               message={t("letters:settings.ai.policy.pending", {
@@ -101,7 +101,7 @@ export function PiiPolicyCard() {
             <div className="pf-pii-actions">
               <span role="status">
                 {dirty ? (
-                  <StatusTag tone="gold">{t("bot:form.unsaved")}</StatusTag>
+                  <StatusTag tone="default">{t("bot:form.unsaved")}</StatusTag>
                 ) : (
                   <span className="pf-hint">{t("bot:form.allSaved")}</span>
                 )}

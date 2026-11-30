@@ -18,7 +18,7 @@ export function BankDetailsNotice() {
   const canFix = canEdit(me, "company.settings");
   return (
     <Alert
-      type="warning"
+      type="info"
       showIcon
       role="status"
       message={t("bankDetails.title")}

@@ -318,7 +318,7 @@ function DealStages({ progress }: { progress: DealProgress }) {
                 stage.state === 'done'
                   ? 'border-success/30 bg-success/10 font-medium text-success'
                   : stage.current
-                    ? 'border-warning/40 bg-warning/10 font-semibold text-warning shadow-2xs'
+                    ? 'border-primary/40 bg-primary/10 font-semibold text-primary shadow-2xs'
                     : stage.state === 'active'
                       ? 'border-border bg-background font-medium text-foreground'
                       : 'border-border/60 bg-background text-muted-foreground',

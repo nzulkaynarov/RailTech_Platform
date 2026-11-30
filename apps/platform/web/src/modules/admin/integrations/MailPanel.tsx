@@ -359,11 +359,11 @@ function MailBody({ smtp, editable }: { smtp: SmtpConnector; editable: boolean }
         ]}
       />
       {!smtp.secrets_enabled ? (
-        <Alert type="warning" showIcon message={t("common.secretsOff")} />
+        <Alert type="info" showIcon message={t("common.secretsOff")} />
       ) : null}
       {editable && smtp.configured && missedCount > 0 ? (
         <Alert
-          type="warning"
+          type="info"
           showIcon
           role="status"
           message={t("mail.missed", { count: missedCount })}
@@ -405,7 +405,7 @@ function MailBody({ smtp, editable }: { smtp: SmtpConnector; editable: boolean }
           </div>
           {check.data ? (
             <Alert
-              type={check.data.authenticated ? "success" : "warning"}
+              type={check.data.authenticated ? "success" : "error"}
               showIcon
               role="status"
               message={t(check.data.authenticated ? "mail.check.ok" : "mail.check.noAuth")}

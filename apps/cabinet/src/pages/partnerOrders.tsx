@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 
 import { apiErrorKey } from '@/api/errors';
+import { displayTone } from '@/lib/status';
 import type {
   PartnerOrderDetail,
   PartnerOrderListItem,
@@ -346,7 +347,7 @@ export function PartnerOrdersPage() {
       id: 'receivedAmount',
       header: t('pages.partnerOrders.finance.receivedTotal'),
       cell: (row) => (
-        <span className="font-medium text-success tabular-nums">
+        <span className="font-medium tabular-nums">
           {orderAmount(row.received_amount, row.currency)}
         </span>
       ),
@@ -355,7 +356,7 @@ export function PartnerOrdersPage() {
       id: 'inTransitAmount',
       header: t('pages.partnerOrders.finance.inTransitTotal'),
       cell: (row) => (
-        <span className="font-medium text-warning tabular-nums">
+        <span className="font-medium tabular-nums">
           {orderAmount(row.in_transit_amount, row.currency)}
         </span>
       ),
@@ -461,13 +462,13 @@ export function PartnerOrdersPage() {
                           </div>
                           <div className="flex justify-between">
                             <span className="text-muted-foreground">{t('pages.partnerOrders.finance.receivedTotal')}</span>
-                            <span className="font-semibold text-success tabular-nums">
+                            <span className="font-semibold tabular-nums">
                               {orderAmount(b.received_total, b.currency)}
                             </span>
                           </div>
                           <div className="flex justify-between">
                             <span className="text-muted-foreground">{t('pages.partnerOrders.finance.inTransitTotal')}</span>
-                            <span className="font-semibold text-warning tabular-nums">
+                            <span className="font-semibold tabular-nums">
                               {orderAmount(b.in_transit_total, b.currency)}
                             </span>
                           </div>
@@ -1070,30 +1071,12 @@ function ScoreCard({
 
 function OrderStatusBadge({ status }: { status: PartnerOrderStatus }) {
   const { t } = useTranslation();
-  switch (status) {
-    case 'sent':
-      return <ToneBadge tone="info">{t('pages.partnerOrders.status.sent')}</ToneBadge>;
-    case 'confirmed':
-      return <ToneBadge tone="warning">{t('pages.partnerOrders.status.confirmed')}</ToneBadge>;
-    case 'received':
-      return <ToneBadge tone="success">{t('pages.partnerOrders.status.received')}</ToneBadge>;
-    case 'cancelled':
-      return <ToneBadge tone="danger">{t('pages.partnerOrders.status.cancelled')}</ToneBadge>;
-    default:
-      return <ToneBadge tone="neutral">{t('pages.partnerOrders.status.draft')}</ToneBadge>;
-  }
+  return <ToneBadge tone={displayTone('partnerOrder', status)}>{t(`pages.partnerOrders.status.${status}`)}</ToneBadge>;
 }
 
 function RfqStatusBadge({ status }: { status: PartnerPriceRequestStatus }) {
   const { t } = useTranslation();
-  switch (status) {
-    case 'answered':
-      return <ToneBadge tone="success">{t('pages.partnerOrders.rfqStatus.answered')}</ToneBadge>;
-    case 'failed':
-      return <ToneBadge tone="danger">{t('pages.partnerOrders.rfqStatus.failed')}</ToneBadge>;
-    default:
-      return <ToneBadge tone="info">{t('pages.partnerOrders.rfqStatus.sent')}</ToneBadge>;
-  }
+  return <ToneBadge tone={displayTone('partnerRfq', status)}>{t(`pages.partnerOrders.rfqStatus.${status}`)}</ToneBadge>;
 }
 
 function SearchForm({ initial, onSearch }: { initial: string; onSearch: (val: string) => void }) {
@@ -1196,7 +1179,7 @@ function OrderDetailDialog({
             </div>
 
             {order.date_change ? (
-              <div className="rounded-md bg-warning/10 p-3 text-sm">
+              <div className="rounded-md bg-muted p-3 text-sm">
                 {t('pages.partnerOrders.dateChangePending', { date: formatDate(order.date_change.requested_date) })}
                 {order.date_change.reason ? (
                   <div className="mt-1 text-xs text-muted-foreground">{order.date_change.reason}</div>

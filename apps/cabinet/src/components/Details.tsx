@@ -7,7 +7,7 @@ import type { DealRef } from '@/api/portal';
 import { cn } from '@/lib/utils';
 import { dealLabelKey } from '@/lib/dealStage';
 import { EMPTY_VALUE } from '@/lib/format';
-import { useHasModule } from '@/session/useMe';
+import { useCanAct, useHasModule } from '@/session/useMe';
 
 /** Пары «подпись — значение» карточки объекта; на телефоне — столбиком, от `sm` — в две колонки. */
 export function DetailList({ items, className }: { items: Array<{ label: string; value: ReactNode } | null | false>; className?: string }) {
@@ -86,8 +86,15 @@ export function DealLink({
 
 /** Плашка-сводка над списком («2 КП ждут вашего решения»). */
 export function SummaryNote({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
+  // Оранжевый — «ждёт вашего решения»: наблюдатель решить не может, ему это сведение (Ш-35).
+  const canAct = useCanAct();
   return (
-    <p className="mb-4 flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-warning">
+    <p
+      className={cn(
+        'mb-4 flex items-start gap-2 rounded-lg border px-3 py-2 text-sm',
+        canAct ? 'border-warning/30 bg-warning/10 text-warning' : 'bg-muted/40 text-muted-foreground',
+      )}
+    >
       <Icon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       <span>{children}</span>
     </p>

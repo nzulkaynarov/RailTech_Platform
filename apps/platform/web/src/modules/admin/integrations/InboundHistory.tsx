@@ -69,7 +69,7 @@ function HistoryState({
         description={t("mail.inbound.history.again")}
       />
       {history.limited ? (
-        <Alert type="warning" showIcon message={t("mail.inbound.history.limited")} />
+        <Alert type="info" showIcon message={t("mail.inbound.history.limited")} />
       ) : null}
     </>
   );

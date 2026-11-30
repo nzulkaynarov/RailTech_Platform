@@ -49,7 +49,7 @@ export function ResetPasswordPage() {
   if (!token) {
     return (
       <AuthLayout title={t("reset.title")}>
-        <Alert type="warning" showIcon role="alert" message={t("reset.noToken")} />
+        <Alert type="error" showIcon role="alert" message={t("reset.noToken")} />
         <div style={{ marginTop: 16 }}>
           <Link to="/forgot-password">{t("reset.requestNew")}</Link>
         </div>

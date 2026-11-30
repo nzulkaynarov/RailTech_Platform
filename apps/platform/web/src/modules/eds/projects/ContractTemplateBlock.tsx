@@ -43,7 +43,9 @@ export function ContractTemplateBlock({
     template.deviation === "none" || template.deviation === "rejected" ? (
       <StatusTag tone="green">{t("contract.template.tag.none")}</StatusTag>
     ) : template.deviation === "requested" ? (
-      <StatusTag tone="gold">{t("contract.template.tag.requested")}</StatusTag>
+      <StatusTag kind="check" status="pending">
+        {t("contract.template.tag.requested")}
+      </StatusTag>
     ) : (
       <StatusTag tone="blue">{t("contract.template.tag.approved")}</StatusTag>
     );

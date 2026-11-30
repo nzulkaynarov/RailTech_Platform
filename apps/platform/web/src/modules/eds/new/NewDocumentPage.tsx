@@ -598,7 +598,7 @@ function DocumentForm({
           )}
           {letter && letterhead.data && !letterhead.data.configured ? (
             <Alert
-              type="warning"
+              type="info"
               showIcon
               message={t("documents:form.letterhead.missing")}
               action={

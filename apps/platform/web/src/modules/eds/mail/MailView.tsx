@@ -79,7 +79,7 @@ function Content({ mail, own, reload }: { mail: InboundMail; own: boolean; reloa
                 { label: t("mail.fields.inns"), value: mail.inns.join(", ") || null },
               ].filter((item) => item.value !== null && item.value !== "")}
             />
-            {mail.too_large ? <Alert type="warning" showIcon message={t("mail.tooLarge")} /> : null}
+            {mail.too_large ? <Alert type="info" showIcon message={t("mail.tooLarge")} /> : null}
             <Thread mail={mail} />
           </Card>
           {held || (own && !mine) ? null : <Reply mail={mail} reload={reload} />}

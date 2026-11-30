@@ -495,7 +495,7 @@ export function RegisterLetterPage() {
         ) : fromMail.state !== "idle" ? (
           <Alert
             type={
-              fromMail.state === "files_failed" || fromMail.state === "failed" ? "warning" : "info"
+              fromMail.state === "files_failed" || fromMail.state === "failed" ? "error" : "info"
             }
             showIcon
             role="status"

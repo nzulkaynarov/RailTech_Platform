@@ -104,7 +104,7 @@ export function HelpDrawer({ open, onClose, sectionKey }: HelpDrawerProps) {
         <div className="pf-help-block">
           {fresh ? (
             <p style={{ margin: 0, display: "flex", gap: 8, alignItems: "center" }}>
-              <StatusTag tone="red">{t("whatsNew.fresh")}</StatusTag>
+              <StatusTag tone="blue">{t("whatsNew.fresh")}</StatusTag>
               <Link to="/help/news" onClick={onClose} className="pf-help-link pf-focusable">
                 {t("whatsNew.open")}
               </Link>

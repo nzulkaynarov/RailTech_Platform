@@ -134,11 +134,11 @@ export function ZonesPage() {
           <div>
             {shownProblems(row).map((problem) =>
               problem.severity === "warning" ? (
-                <StatusTag key={problem.code} tone="gold">
+                <StatusTag key={problem.code} tone="default">
                   {t(`problem.${problem.code}`)}
                 </StatusTag>
               ) : (
-                <StatusTag key={problem.code} tone="red">
+                <StatusTag key={problem.code} kind="check" status="fail">
                   {t(`problem.${problem.code}`)}
                 </StatusTag>
               ),
@@ -166,7 +166,7 @@ export function ZonesPage() {
       ) : null}
       {unassigned > 0 ? (
         <Alert
-          type="warning"
+          type="info"
           showIcon
           role="status"
           message={t("summary.noResponsible", { count: unassigned })}

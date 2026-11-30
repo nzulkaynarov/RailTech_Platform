@@ -16,7 +16,7 @@
   "listLabel": "Clients",
   "open": "Open the card of {{name}}",
   "inErp": "In records",
-  "notInErp": "Not sent to records",
+  "notInErp": "Not in records yet",
   "handoff": {
     "pending": "Being sent to records",
     "failed": "Not sent to records",

@@ -280,7 +280,7 @@ export function RoleEditor({
         {t("admin.roles.matrixHint")}
       </p>
       {access.adminWithoutSystem ? (
-        <Alert type="warning" showIcon message={t("admin.roles.adminNote")} />
+        <Alert type="info" showIcon message={t("admin.roles.adminNote")} />
       ) : null}
       {saveError ? (
         <Alert
