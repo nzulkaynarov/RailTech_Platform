@@ -8581,6 +8581,7 @@ components:
       - lead_exists
       - client_exists
       - contact_required
+      - email_required
       - form_token_invalid
       - form_too_fast
       - form_token_expired
@@ -11573,6 +11574,14 @@ components:
           - type: string
           - type: 'null'
           title: Request Number
+        telegram_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Signed bot link (`https://t.me/<bot>?start=lead_…`, 14 days) for the «open in Telegram» button. Only
+            for a NEW lead of this very request with `reply_to=telegram`; null for repeat requests, known client contacts,
+            dropped requests, `reply_to=email` and when the bot is not configured.
+          title: Telegram Url
       required:
       - lead_id
       title: WebLeadAccepted
@@ -11654,6 +11663,16 @@ components:
             type: string
           - type: 'null'
           title: Referrer
+        reply_to:
+          anyOf:
+          - enum:
+            - email
+            - telegram
+            type: string
+          - type: 'null'
+          description: 'Where to send the answer: `email` or `telegram` (KAN-1). `telegram` makes the 202 carry `telegram_url`;
+            absent — the site did not ask.'
+          title: Reply To
         text:
           maxLength: 10000
           minLength: 1
@@ -11777,7 +11796,7 @@ components:
       type: http
 info:
   title: RailTech CRM API
-  version: 0.33.0
+  version: 0.34.0
 openapi: 3.1.0
 paths:
   /api/v1/admin/ai-spend:
@@ -16751,6 +16770,8 @@ paths:
 
         `form_token_invalid` | `form_too_fast` | `form_token_expired` | `contact_required` |
 
+        `email_required` (пустая почта при включённой «почте обязательна» или при `reply_to=email`) |
+
         `invalid_phone` | `invalid_email`; у несуществующего почтового домена ещё `domain_missing`,
 
         при сбое DNS заявка принимается), 429 `rate_limited` (окно по IP расходуют только запросы,
@@ -16761,7 +16782,13 @@ paths:
 
         об источнике (`form`, `page`, `referrer`, `utm`, `landing_language`) сохраняются в лиде. Ответ
 
-        для экрана «Что дальше»: `request_number` и `first_response_minutes`.'
+        для экрана «Что дальше»: `request_number` и `first_response_minutes`.
+
+        `reply_to` (`email` | `telegram`) — куда прислать ответ; при `telegram` и новой заявке в ответе
+
+        `telegram_url` — подписанная ссылка на бота (14 дней). Повтор известного контакта, контакт
+
+        клиента и отброшенный запрос ссылки не получают.'
       operationId: web_lead
       requestBody:
         content:

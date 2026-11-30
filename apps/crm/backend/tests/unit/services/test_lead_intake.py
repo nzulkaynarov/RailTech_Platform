@@ -142,3 +142,25 @@ async def test_consent_is_required_before_antispam(patch: dict[str, Any]) -> Non
 async def test_honeypot_wins_over_missing_consent() -> None:
     """Бот, заполнивший ловушку, получает «принято», а не подсказку про согласие."""
     assert await service().create_web(body(website="x", consent=False), "1.1.1.1", NOW) is None
+
+
+@pytest.mark.parametrize(
+    ("cfg", "patch"),
+    [
+        ({"require_email": True}, {"email": None}),
+        ({"require_email": True}, {"email": None, "reply_to": "telegram"}),
+        ({}, {"email": None, "reply_to": "email"}),
+    ],
+)
+async def test_email_required_by_setting_or_by_the_email_choice(
+    cfg: dict[str, Any], patch: dict[str, Any]
+) -> None:
+    with pytest.raises(ValidationFailedError) as info:
+        await service(**cfg).create_web(body(**patch), "1.1.1.1", NOW)
+    assert info.value.details == {"reason": "email_required", "field": "email"}
+
+
+async def test_email_is_optional_while_the_setting_is_off() -> None:
+    """Default `require_email=False`: a phone-only request still reaches the database."""
+    with pytest.raises(AssertionError, match="database"):
+        await service().create_web(body(email=None), "1.1.1.1", NOW)

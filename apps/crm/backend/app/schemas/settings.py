@@ -539,6 +539,10 @@ class WebFormSettings(StrictModel):
         le=1440,
         description="За сколько рабочих минут человек должен ответить на запрос с сайта",
     )
+    require_email: bool = Field(
+        default=False,
+        description="Почта обязательна в форме «Запрос»: без неё 422 `email_required` (КАН-1)",
+    )
 
 
 SETTINGS_MODELS: Final[dict[str, type[BaseModel]]] = {

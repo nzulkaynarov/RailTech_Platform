@@ -78,6 +78,48 @@ def facts(**kw: object) -> ReplyFacts:
         ({"source": "referral"}, ReplyVia(None, "no_contact")),
         # Blank e-mail is no e-mail
         ({"email": "  ", "source": "web"}, ReplyVia(None, "no_contact")),
+        # KAN-1: the client chose e-mail — it beats a live Telegram chat ...
+        (
+            {
+                "email": "a@b.uz",
+                "reply_to": "email",
+                "has_telegram": True,
+                "has_consent": True,
+            },
+            ReplyVia("email"),
+        ),
+        # ... but not the channel he last wrote in,
+        (
+            {
+                "email": "a@b.uz",
+                "reply_to": "email",
+                "has_telegram": True,
+                "has_consent": True,
+                "last_inbound": "telegram",
+            },
+            ReplyVia("telegram"),
+        ),
+        # ... not a dead address,
+        (
+            {
+                "email": "a@b.uz",
+                "reply_to": "email",
+                "email_blocked": True,
+                "has_telegram": True,
+                "has_consent": True,
+            },
+            ReplyVia("telegram"),
+        ),
+        # ... and the choice «Telegram» keeps the default order
+        (
+            {
+                "email": "a@b.uz",
+                "reply_to": "telegram",
+                "has_telegram": True,
+                "has_consent": True,
+            },
+            ReplyVia("telegram"),
+        ),
     ],
 )
 def test_reply_via(kw: dict[str, object], expected: ReplyVia) -> None:

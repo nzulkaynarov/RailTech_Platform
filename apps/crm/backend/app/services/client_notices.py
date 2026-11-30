@@ -142,6 +142,17 @@ class ClientNoticeService:
         await session.flush()
         return notice
 
+    async def bot_link(self, lead_id: int, now: datetime | None = None) -> str | None:
+        """Signed `https://t.me/<bot>?start=lead_…` for the request; None — the bot has no username.
+
+        The one place that builds the link (the letter and the form answer use it). The caller
+        decides WHO may get it: only the submitter of a freshly created lead."""
+        username = await self._bot_username()
+        if not username:
+            return None
+        start = issue_lead_link(self._key, lead_id, now or datetime.now(UTC))
+        return f"https://t.me/{username}?start={start}"
+
     # --- отправка: задача очереди ----------------------------------------------------------
 
     async def deliver(self, notice_id: int) -> str:
@@ -224,9 +235,7 @@ class ClientNoticeService:
             await self._finish(notice_id, "skipped", "address_undeliverable", channel="email")
             return "skipped"
         cfg = await self._settings.get()
-        username = await self._bot_username()
-        start = issue_lead_link(self._key, lead.id, datetime.now(UTC))
-        link = f"https://t.me/{username}?start={start}" if username else None
+        link = await self.bot_link(lead.id)
         mail = client_texts.web_confirmation_mail(
             lead.language, lead.display_name, cfg.company.name, link
         )

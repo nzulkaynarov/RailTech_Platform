@@ -286,6 +286,10 @@
         "maximum": 10000,
         "minimum": 100,
         "type": "integer"
+      },
+      "require_email": {
+        "description": "Почта обязательна в форме «Запрос»: без неё 422 `email_required` (КАН-1)",
+        "type": "boolean"
       }
     },
     "type": "object"
