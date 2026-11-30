@@ -206,3 +206,54 @@ def test_shipment_row_leaves_only_when_the_dispute_is_lifted(lookups, deal, sell
     fulfillment.save(update_fields=["status"])
     assert done.reconcile(user) == 1 and not _unread(disputed)
     assert _unread(shipped) and _unread(accepted), "«Отгружен» и «Принят» — сообщения, сверка их не трогает"
+
+
+def _resolve_again(world):  # noqa: F811
+    """Новое письмо по сделке, что уже в расчёте и с КП: КП существовало до назначения."""
+    import uuid
+    from datetime import date, datetime, timezone
+
+    from crm.services import calc_tasks
+
+    calc_tasks.apply_resolution(
+        world["deal"],
+        eds_letter_id=uuid.UUID("0b1f5c0e-9a51-4c43-8a0e-3c1f0a2d5e99"),
+        letter_number="ВХ-300/26",
+        letter_subject="Пересчёт",
+        text="Пересчитать",
+        due=date(2026, 12, 5),
+        min_margin_pct=None,
+        decided_by_crm_user_id=3,
+        decided_by_name="Директор",
+        decided_at=datetime(2026, 11, 30, 6, 30, tzinfo=timezone.utc),
+        assignees=[calc_tasks.Assignment(11, "goods"), calc_tasks.Assignment(12, "services")],
+    )
+    return {
+        u: Notification.objects.filter(user=world[u], event_code="deal.calc_assigned").order_by("-pk").first()
+        for u in ("supply", "engineer")
+    }
+
+
+def test_calc_row_leaves_on_visas_and_ready_when_the_quote_existed_before_the_assignment(world):  # noqa: F811
+    goods_id, service_id = _priced(world)
+    rows = _resolve_again(world)
+    assert done.reconcile(world["supply"]) == 0 and done.reconcile(world["engineer"]) == 0, "старые визы не в счёт"
+    assert _api(world["supply"]).post(_url(world, f"lines/{goods_id}/visa/")).status_code == 200
+    assert done.reconcile(world["supply"]) == 2 and not _unread(rows["supply"]), "визы зоны на месте (и старая строка)"
+    assert _unread(rows["engineer"])
+    assert _api(world["engineer"]).post(_url(world, f"lines/{service_id}/visa/")).status_code == 200
+    assert _api(world["engineer"]).post(_url(world, "ready/")).status_code == 200
+    world["deal"].refresh_from_db()
+    assert world["deal"].stage.code == "CALCULATING"
+    assert done.reconcile(world["engineer"]) == 2 and not _unread(rows["engineer"])
+
+
+def test_calc_row_leaves_on_ready_alone_when_the_quote_existed_before_the_assignment(world):  # noqa: F811
+    goods_id, service_id = _priced(world)
+    api_s, api_e = _api(world["supply"]), _api(world["engineer"])
+    rows = _resolve_again(world)
+    api_s.post(_url(world, f"lines/{goods_id}/visa/"))
+    api_e.post(_url(world, f"lines/{service_id}/visa/"))
+    assert api_e.post(_url(world, "ready/")).status_code == 200
+    assert done.reconcile(world["supply"]) == 2 and not _unread(rows["supply"])
+    assert done.reconcile(world["engineer"]) == 2 and not _unread(rows["engineer"])

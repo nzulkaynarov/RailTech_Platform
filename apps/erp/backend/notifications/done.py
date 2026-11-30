@@ -51,10 +51,10 @@ def _calc_done(row: Notification) -> bool:
         return True  # сделка ушла из расчёта (КП клиенту, договор, закрыта): считать больше нечего
     task = calc_tasks.latest_task(deal.id)
     quote = calc_quote(deal)
-    if task is None or quote is None or quote.created_at < row.created_at:
-        return False  # расчёт по этому заданию ещё не начат (КП прежнего расчёта не в счёт)
-    if quote.status_id and quote.status.code != QuoteStatusCode.DRAFT:
-        return True  # «Расчёт готов»: КП у директора, отправлено клиенту или дальше
+    if task is None or quote is None:
+        return False
+    if quote.status_id and quote.status.code != QuoteStatusCode.DRAFT and _left_draft_after(quote, row):
+        return True  # «Расчёт готов»: КП у директора, отправлено клиенту или дальше — после этого задания
     zones = set(
         task.assignees.filter(user_id=row.user_id, zone__in=["goods", "services"]).values_list("zone", flat=True)
     )
@@ -62,6 +62,21 @@ def _calc_done(row: Notification) -> bool:
     return bool(items) and all(
         is_signed(item) and calc_of(item).visa_at >= row.created_at for item in items  # type: ignore[union-attr]
     )
+
+
+def _left_draft_after(quote, row: Notification) -> bool:
+    """КП вышло из черновика после задания. КП могло существовать до назначения (расчёт взял готовое, «взять в работу»
+    создало его раньше резолюции), поэтому по времени создания КП нельзя: смотрим момент отправки на согласование."""
+    from crm.models import ActivityLog
+
+    if quote.created_at >= row.created_at:
+        return True  # КП создано уже по этому заданию, и оно не черновик
+    return ActivityLog.objects.filter(
+        entity_type="quote",
+        entity_id=quote.id,
+        event_code="quote.submitted_for_review",
+        timestamp__gte=row.created_at,
+    ).exists()
 
 
 def _order_received(row: Notification) -> bool:
