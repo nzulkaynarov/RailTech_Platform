@@ -26,11 +26,9 @@ const slowApi = (setupExtra = 0, othersExtra = 0, overviewExtra = othersExtra) =
     }
     return original(input, init);
   };
-  window.__shifts = [];
   window.__shiftLog = [];
   new PerformanceObserver((list) => {
     for (const entry of list.getEntries()) {
-      window.__shifts.push(entry.value);
       window.__shiftLog.push({ at: entry.startTime, value: entry.value });
     }
   }).observe({ type: "layout-shift", buffered: true });
@@ -60,10 +58,6 @@ async function geometry(page: Page, block: string): Promise<{ height: number; co
   })()`);
 }
 
-const shiftsSince = (page: Page, from: number) =>
-  page.evaluate<number>(
-    `window.__shifts.slice(${String(from)}).reduce((sum, value) => sum + value, 0)`,
-  );
 /**
  * Сдвиги, начавшиеся после момента `from` (`performance.now()` страницы). Записи PerformanceObserver доходят позже кадра,
  * поэтому счётчик записей на момент клика не отделяет сдвиги страницы входа от сдвигов проверяемого экрана (НЕСТАБ-1).
@@ -72,7 +66,8 @@ const shiftsAfter = (page: Page, from: number) =>
   page.evaluate<number>(
     `window.__shiftLog.filter((e) => e.at >= ${String(from)}).reduce((sum, e) => sum + e.value, 0)`,
   );
-const shiftCount = (page: Page) => page.evaluate<number>(`window.__shifts.length`);
+/** Отсчёт для `shiftsAfter`: время страницы сейчас. */
+const frameNow = (page: Page) => page.evaluate<number>(`performance.now()`);
 
 test.describe("Данные без мигания", () => {
   test.skip(({ isMobile }) => isMobile, "ширины задаёт сам сценарий");
@@ -101,7 +96,7 @@ test.describe("Данные без мигания", () => {
       await settledScreenshot(page, "leads-before");
       await expectNoViolations(page, "Лиды до смены фильтра");
       const before = await geometry(page, block);
-      const mark = await shiftCount(page);
+      const since = await frameNow(page);
 
       await page.locator("main .ant-segmented-item", { hasText: /^Просроченные$/ }).click();
       // во время: прежние строки, блок помечен «идёт загрузка», высота та же
@@ -119,7 +114,7 @@ test.describe("Данные без мигания", () => {
       after.columns.forEach((x, index) => {
         expect(Math.abs(x - (before.columns[index] ?? x))).toBeLessThanOrEqual(2);
       });
-      expect(await shiftsSince(page, mark)).toBeLessThanOrEqual(0.01);
+      expect(await shiftsAfter(page, since)).toBeLessThanOrEqual(0.01);
       await settledScreenshot(page, "leads-after");
       await expectNoViolations(page, "Лиды после смены фильтра");
     });
@@ -136,7 +131,7 @@ test.describe("Данные без мигания", () => {
       await expect(page.locator(block).getByText("Итоги недели по заявкам")).toBeVisible();
       await settledScreenshot(page, "documents");
       await expectNoViolations(page, "Документы");
-      const mark = await shiftCount(page);
+      const since = await frameNow(page);
 
       await page.locator("main .ant-segmented-item", { hasText: /^Мои$/ }).click();
       await expect(page.locator(block)).toHaveAttribute("aria-busy", "true");
@@ -159,7 +154,7 @@ test.describe("Данные без мигания", () => {
       after.columns.forEach((x, index) => {
         expect(Math.abs(x - (before.columns[index] ?? x))).toBeLessThanOrEqual(2);
       });
-      expect(await shiftsSince(page, mark)).toBeLessThanOrEqual(0.01);
+      expect(await shiftsAfter(page, since)).toBeLessThanOrEqual(0.01);
       await settledScreenshot(page, "documents-memo");
       await expectNoViolations(page, "Документы, служебные");
     });
@@ -183,14 +178,14 @@ test.describe("Данные без мигания", () => {
       await page.goto("/login");
       await page.getByLabel("Электронная почта").fill("all@demo.example");
       await page.getByLabel("Пароль").fill("demo-pass-1");
-      const mark = await shiftCount(page);
+      const since = await frameNow(page);
       await page.getByRole("button", { name: "Войти" }).click();
       await expect(page).toHaveURL(/\/dashboard\/queue$/);
       await expect(page.getByRole("region", { name: "Настройка Платформы" })).toBeVisible();
       await expect(page.getByRole("heading", { level: 2, name: "Что ждёт вас" })).toBeVisible();
       await expect(page.locator(".pf-counter-skel")).toHaveCount(0);
       await page.waitForTimeout(1500);
-      expect(await shiftsSince(page, mark)).toBeLessThanOrEqual(width === 390 ? 0.05 : 0.01);
+      expect(await shiftsAfter(page, since)).toBeLessThanOrEqual(width === 390 ? 0.05 : 0.01);
       await settledScreenshot(page, "queue-admin");
       await expectNoViolations(page, "Задачи администратора");
     });
@@ -250,7 +245,7 @@ test.describe("Данные без мигания", () => {
     await page.getByLabel("Пароль").fill("demo-pass-1");
     // Меряем только экран после входа: сдвиги страницы входа (карточка растёт при дозагрузке) доходят до наблюдателя
     // позже клика и в счётчик записей не отделяются — отсчёт по времени кадра
-    const since = await page.evaluate<number>(`performance.now()`);
+    const since = await frameNow(page);
     await page.getByRole("button", { name: "Войти" }).click();
     await expect(page).toHaveURL(/\/dashboard\/queue$/);
     await expect(page.getByRole("region", { name: "Настройка Платформы" })).toBeVisible({
@@ -283,13 +278,13 @@ test.describe("Данные без мигания", () => {
     await page.goto("/login");
     await page.getByLabel("Электронная почта").fill("all@demo.example");
     await page.getByLabel("Пароль").fill("demo-pass-1");
-    const mark = await shiftCount(page);
+    const since = await frameNow(page);
     await page.getByRole("button", { name: "Войти" }).click();
     await expect(page).toHaveURL(/\/dashboard\/queue$/);
     const banner = page.getByRole("region", { name: "Настройка Платформы" });
     await expect(banner).toBeVisible({ timeout: 15_000 });
     await page.waitForTimeout(500);
-    expect(await shiftsSince(page, mark)).toBeLessThanOrEqual(0.01);
+    expect(await shiftsAfter(page, since)).toBeLessThanOrEqual(0.01);
     // баннер — последним в рабочей области, после экрана
     expect(
       await page.evaluate(
