@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from app.schemas.settings_base import Language
 
 ManualSource = Literal["phone", "email", "referral"]
+ReplyTo = Literal["email", "telegram"]
 
 
 class WebFormToken(BaseModel):
@@ -44,6 +45,11 @@ class WebLeadIn(BaseModel):
     email: str | None = Field(default=None, max_length=255)
     text: str = Field(min_length=1, max_length=10000)
     language: Language = "ru"
+    reply_to: ReplyTo | None = Field(
+        default=None,
+        description="Where to send the answer: `email` or `telegram` (KAN-1). `telegram` makes the "
+        "202 carry `telegram_url`; absent — the site did not ask.",
+    )
     form_token: str = Field(min_length=1, max_length=64)
     # Не `Literal[True]`: отсутствие и `false` дают один понятный подкод `consent_required`,
     # а не общую ошибку валидации тела.
@@ -77,6 +83,13 @@ class WebLeadAccepted(BaseModel):
     lead_id: int | None
     request_number: str | None = None
     first_response_minutes: int | None = None
+    telegram_url: str | None = Field(
+        default=None,
+        description="Signed bot link (`https://t.me/<bot>?start=lead_…`, 14 days) for the "
+        "«open in Telegram» button. Only for a NEW lead of this very request with "
+        "`reply_to=telegram`; null for repeat requests, known client contacts, dropped requests, "
+        "`reply_to=email` and when the bot is not configured.",
+    )
 
 
 class ManualLeadIn(BaseModel):

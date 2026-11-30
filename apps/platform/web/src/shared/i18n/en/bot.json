@@ -637,7 +637,8 @@
     "extra_emails": "Additional email addresses",
     "repeat_minutes": "At most one service failure alert per",
     "pii_policy": "Data protection policy",
-    "first_response_sla_minutes": "First reply time for website requests"
+    "first_response_sla_minutes": "First reply time for website requests",
+    "require_email": "E-mail is required in the request form"
   },
   "hints": {
     "cabinet_url": "The \"Account\" button under quote and invoice messages; empty — no button.",
@@ -667,7 +668,8 @@
     "email_admins": "To active administrators with an email; the \"Mail\" connector must be connected.",
     "extra_emails": "For example, the engineer on duty; Enter — add.",
     "repeat_minutes": "If a service \"flickers\", a new failure sooner than this is written to the incident log without a message.",
-    "first_response_sla_minutes": "Working minutes within which a person must answer a website request."
+    "first_response_sla_minutes": "Working minutes within which a person must answer a website request.",
+    "require_email": "On — a form without an e-mail is rejected. Turn on once the site form asks for e-mail."
   },
   "units": {
     "repeat_minutes": "min",

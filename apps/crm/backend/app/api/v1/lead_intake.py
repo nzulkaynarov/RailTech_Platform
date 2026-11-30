@@ -46,15 +46,18 @@ async def web_lead(body: WebLeadIn, request: Request, container: ContainerDep) -
     Без аутентификации. Нужны телефон или e-mail и `consent: true` (согласие на обработку ПДн,
     Q-12). Ошибки: 422 `validation_failed` с `details.reason` (`consent_required` |
     `form_token_invalid` | `form_too_fast` | `form_token_expired` | `contact_required` |
+    `email_required` (пустая почта при включённой «почте обязательна» или при `reply_to=email`) |
     `invalid_phone` | `invalid_email`; у несуществующего почтового домена ещё `domain_missing`,
     при сбое DNS заявка принимается), 429 `rate_limited` (окно по IP расходуют только запросы,
     прошедшие проверку контакта). Телефон Узбекистана — `+998` и 9 цифр.
     Повторный запрос известного контакта дополняет существующую карточку. Необязательные факты
     об источнике (`form`, `page`, `referrer`, `utm`, `landing_language`) сохраняются в лиде. Ответ
     для экрана «Что дальше»: `request_number` и `first_response_minutes`.
+    `reply_to` (`email` | `telegram`) — куда прислать ответ; при `telegram` и новой заявке в ответе
+    `telegram_url` — подписанная ссылка на бота (14 дней). Повтор известного контакта, контакт
+    клиента и отброшенный запрос ссылки не получают.
     """
-    lead_id = await container.lead_intake.create_web(body, client_ip(request))
-    return await container.lead_intake.accepted(lead_id)
+    return await container.lead_intake.submit_web(body, client_ip(request))
 
 
 @router.post("/leads", response_model=Created, status_code=status.HTTP_201_CREATED)
