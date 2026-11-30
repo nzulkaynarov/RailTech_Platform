@@ -103,7 +103,7 @@ test.describe("P2-2: старые письма и папка «Спам»", () =
       const spam = page.getByRole("list", { name: "Подозрительные письма" });
       await spam
         .getByRole("link", {
-          name: "Открыть письмо «Приглашение к участию в тендере на поставку шпал»",
+          name: "Открыть письмо «Приглашение к участию в тендере на поставку задвижек»",
         })
         .click();
       await expect(page.getByRole("button", { name: "Не спам" })).toBeVisible();

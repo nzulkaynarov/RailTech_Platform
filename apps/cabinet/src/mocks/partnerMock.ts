@@ -48,7 +48,7 @@ function card(id: number, name: string, over: Partial<Product>): Product {
 
 export function partnerProducts(): Product[] {
   return [
-    card(9001, 'Тормозная колодка композитная', { offer: offer('150.50') }),
+    card(9001, 'Муфта кабельная медная', { offer: offer('150.50') }),
     card(9002, 'Подшипник 6205-2RS', {
       manufacturer_part_number: '6205-2RS',
       brand: 'Норд',
@@ -355,7 +355,7 @@ export function partnerOrders(): Schemas['PartnerOrderDetail'][] {
           id: 8101,
           position: 1,
           product_id: 9001,
-          name: 'Тормозная колодка композитная',
+          name: 'Муфта кабельная медная',
           article: 'AQ-9001',
           quantity: 10,
           received_quantity: 0,
@@ -449,7 +449,7 @@ export function partnerPriceRequests(): Schemas['PartnerPriceRequestDetail'][] {
     {
       id: 8501,
       status: 'sent',
-      subject: 'Запрос цен на тормозные колодки и втулки (Q4)',
+      subject: 'Запрос цен на муфты кабельные и втулки (Q4)',
       requested_at: '2026-11-05T11:00:00+05:00',
       answered_at: null,
       note: 'Укажите срок поставки до Ташкента (FCA/DAP).',
@@ -458,7 +458,7 @@ export function partnerPriceRequests(): Schemas['PartnerPriceRequestDetail'][] {
       lines: [
         {
           id: 8601,
-          name: 'Тормозная колодка композитная',
+          name: 'Муфта кабельная медная',
           article: 'AQ-9001',
           quantity: 50,
           unit: 'шт',

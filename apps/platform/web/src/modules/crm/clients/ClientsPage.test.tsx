@@ -29,7 +29,7 @@ describe("Клиенты · Клиенты (D1-2b)", () => {
     await open("manager@demo.example");
     const table = await screen.findByRole("table", { name: "Клиенты" });
     expect(
-      within(table).getByRole("link", { name: "Открыть карточку ООО Рельс-Сервис Демо" }),
+      within(table).getByRole("link", { name: "Открыть карточку ООО Ровно-Сервис Демо" }),
     ).toBeVisible();
     expect(within(table).getByText("Не передан в учёт")).toBeVisible();
 
@@ -47,7 +47,7 @@ describe("Клиенты · Клиенты (D1-2b)", () => {
     await open("manager@demo.example", "/crm/clients/3?panel=open&tab=card");
     const panel = await panelEl();
     expect(
-      await within(panel).findByRole("heading", { name: "ООО Рельс-Сервис Демо" }),
+      await within(panel).findByRole("heading", { name: "ООО Ровно-Сервис Демо" }),
     ).toBeVisible();
     expect(within(panel).getByText("ИНН 300000003")).toBeVisible();
 
@@ -88,7 +88,7 @@ describe("Клиенты · Клиенты (D1-2b)", () => {
 
     fireEvent.click(
       within(requests).getByRole("button", {
-        name: "Повторить отправку заявки «Заявка: ООО Рельс-Сервис Демо»",
+        name: "Повторить отправку заявки «Заявка: ООО Ровно-Сервис Демо»",
       }),
     );
     await waitFor(() => {
@@ -123,7 +123,7 @@ describe("Клиенты · Клиенты (D1-2b)", () => {
   it("бухгалтер (клиенты — чтение): карточка без «Новой заявки», «Повторить» и повторного приглашения", async () => {
     await open("accountant@demo.example", "/crm/clients/3?panel=open&tab=card");
     const panel = await panelEl();
-    await within(panel).findByRole("heading", { name: "ООО Рельс-Сервис Демо" });
+    await within(panel).findByRole("heading", { name: "ООО Ровно-Сервис Демо" });
     expect(within(panel).queryByRole("link", { name: "Новая заявка для клиента" })).toBeNull();
     expect(within(panel).queryByRole("button", { name: /Повторить отправку/ })).toBeNull();
     expect(within(panel).queryByRole("button", { name: /Отправить ещё раз/ })).toBeNull();
@@ -273,27 +273,27 @@ describe("Контрагенты: тип отношения", () => {
     await open("manager@demo.example");
     const table = await screen.findByRole("table", { name: "Клиенты" });
     const row = within(table)
-      .getByRole("link", { name: "Открыть карточку ООО Рельс-Сервис Демо" })
+      .getByRole("link", { name: "Открыть карточку ООО Ровно-Сервис Демо" })
       .closest("tr") as HTMLElement;
     expect(within(row).queryByText("Клиент")).toBeNull();
     // другие клиенты остались клиентами
     const other = within(table)
-      .getByRole("link", { name: "Открыть карточку ООО Демо-Вагон" })
+      .getByRole("link", { name: "Открыть карточку ООО Демо-Волна" })
       .closest("tr") as HTMLElement;
     expect(within(other).getByText("Клиент")).toBeVisible();
 
     fireEvent.click(screen.getByText("Клиенты", { selector: ".ant-segmented-item-label" }));
     await waitFor(() => {
       expect(
-        screen.queryByRole("link", { name: "Открыть карточку ООО Рельс-Сервис Демо" }),
+        screen.queryByRole("link", { name: "Открыть карточку ООО Ровно-Сервис Демо" }),
       ).toBeNull();
     });
-    expect(screen.getByRole("link", { name: "Открыть карточку ООО Демо-Вагон" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Открыть карточку ООО Демо-Волна" })).toBeVisible();
   });
 
   it("Х-8: компания с отметкой «Не работать» помечена в списке, фильтр «Не работаем» оставляет только такие", async () => {
     // клиент 3 в ERP — компания 1003 (моки: 1000 + id клиента)
-    setMark("1003", "ООО Рельс-Сервис Демо", {
+    setMark("1003", "ООО Ровно-Сервис Демо", {
       reason: "Спор по оплате",
       set_by: "Менеджер Демо",
       set_at: "2026-11-23T09:30:00Z",
@@ -302,7 +302,7 @@ describe("Контрагенты: тип отношения", () => {
     await open("manager@demo.example");
     const table = await screen.findByRole("table", { name: "Клиенты" });
     const marked = within(table)
-      .getByRole("link", { name: "Открыть карточку ООО Рельс-Сервис Демо" })
+      .getByRole("link", { name: "Открыть карточку ООО Ровно-Сервис Демо" })
       .closest("tr");
     expect(marked).not.toBeNull();
     expect(within(marked as HTMLElement).getByText("Не работаем")).toBeVisible();
@@ -314,7 +314,7 @@ describe("Контрагенты: тип отношения", () => {
       ).toHaveLength(2);
     });
     expect(
-      screen.getByRole("link", { name: "Открыть карточку ООО Рельс-Сервис Демо" }),
+      screen.getByRole("link", { name: "Открыть карточку ООО Ровно-Сервис Демо" }),
     ).toBeVisible();
   });
 });
@@ -326,7 +326,7 @@ describe("Клиенты · тестовые компании (ТЕСТ-1)", () 
     await open("manager@demo.example");
     const table = await screen.findByRole("table", { name: "Клиенты" });
     expect(
-      within(table).queryByRole("link", { name: "Открыть карточку ООО Рельс-Сервис Демо" }),
+      within(table).queryByRole("link", { name: "Открыть карточку ООО Ровно-Сервис Демо" }),
     ).toBeNull();
     expect(within(table).getAllByRole("row").length).toBeGreaterThan(1);
 
@@ -337,7 +337,7 @@ describe("Клиенты · тестовые компании (ТЕСТ-1)", () 
       ).toHaveLength(2);
     });
     expect(
-      screen.getByRole("link", { name: "Открыть карточку ООО Рельс-Сервис Демо" }),
+      screen.getByRole("link", { name: "Открыть карточку ООО Ровно-Сервис Демо" }),
     ).toBeVisible();
   });
 });
@@ -350,7 +350,7 @@ describe("Клиенты · логотип в строке (ЕД-5)", () => {
           items: [
             {
               id: 3,
-              name: "ООО Рельс-Сервис Демо",
+              name: "ООО Ровно-Сервис Демо",
               inn: "300000003",
               in_erp: true,
               open_requests: 0,
@@ -373,7 +373,7 @@ describe("Клиенты · логотип в строке (ЕД-5)", () => {
     );
     await open("manager@demo.example");
     const table = await screen.findByRole("table", { name: "Клиенты" });
-    const withLogo = within(table).getByRole("row", { name: /ООО Рельс-Сервис Демо/ });
+    const withLogo = within(table).getByRole("row", { name: /ООО Ровно-Сервис Демо/ });
     expect(withLogo.querySelector("img")).toHaveAttribute(
       "src",
       "/api/v1/people/counterparties/1003/logo?v=v7",

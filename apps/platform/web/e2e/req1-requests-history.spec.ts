@@ -86,10 +86,10 @@ for (const width of WIDTHS) {
     await form.getByRole("button", { name: /^Запрос/, expanded: false }).click();
     await form
       .getByRole("textbox", { name: /Суть запроса/ })
-      .fill("Нужны рельсовые накладки, 300 шт.");
+      .fill("Нужны профильные накладки, 300 шт.");
 
     await spaGoto(page, "/erp/requests?list=drafts");
-    await expect(page.getByText("Нужны рельсовые накладки, 300 шт.")).toBeVisible();
+    await expect(page.getByText("Нужны профильные накладки, 300 шт.")).toBeVisible();
     await expect(page.getByText("Всего: 1", { exact: true })).toBeVisible();
     await shot(page, "drafts", width);
     await expectNoViolations(page, "черновики");
@@ -97,7 +97,7 @@ for (const width of WIDTHS) {
     await page.getByRole("button", { name: /^Удалить черновик/ }).click();
     await expect(page.getByText("Черновиков нет")).toBeVisible();
     await page.getByRole("button", { name: "Вернуть", exact: true }).click();
-    await expect(page.getByText("Нужны рельсовые накладки, 300 шт.")).toBeVisible();
+    await expect(page.getByText("Нужны профильные накладки, 300 шт.")).toBeVisible();
     await page.getByRole("link", { name: /^Продолжить черновик/ }).click();
     await expect(page).toHaveURL(/create=1/);
     await form
@@ -106,7 +106,7 @@ for (const width of WIDTHS) {
       .catch(() => undefined);
     await page.getByRole("button", { name: "Продолжить" }).click();
     await expect(form.getByRole("textbox", { name: /Суть запроса/ })).toHaveValue(
-      "Нужны рельсовые накладки, 300 шт.",
+      "Нужны профильные накладки, 300 шт.",
     );
   });
 }

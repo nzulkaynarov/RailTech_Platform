@@ -54,7 +54,7 @@ afterEach(() => {
 describe('«Я новый клиент»: форма запроса → лид CRM', () => {
   it('успех на почту: тело по контракту CRM, экран «Спасибо» только с текстом, без кнопок', async () => {
     const { user } = await openForm();
-    await user.type(screen.getByLabelText('Компания (необязательно)'), 'ООО Рельс');
+    await user.type(screen.getByLabelText('Компания (необязательно)'), 'ООО Профиль');
     await fill(user);
     await user.click(screen.getByRole('button', { name: 'Отправить заявку' }));
 
@@ -68,7 +68,7 @@ describe('«Я новый клиент»: форма запроса → лид C
     expect(mockCrmForm().submissions).toEqual([
       {
         name: 'Алишер',
-        company: 'ООО Рельс',
+        company: 'ООО Профиль',
         phone: '+998 90 123 45 67',
         email: 'a@rail.uz',
         reply_to: 'email',
@@ -170,7 +170,7 @@ describe('«Я новый клиент»: форма запроса → лид C
 
     expect(await heading('Спасибо! Заявка отправлена')).toBeInTheDocument();
     expect(mockCrmForm().submissions[0].reply_to).toBe('telegram');
-    expect(screen.getByText('Ответим в Telegram. Без Telegram — на a@rail.uz.')).toBeInTheDocument();
+    expect(screen.getByText('Ответим в Telegram. Если не откроете бота — ответим на a@rail.uz.')).toBeInTheDocument();
     const open = screen.getByRole('link', { name: 'Открыть Telegram' });
     expect(open).toHaveAttribute('href', 'https://t.me/railtech_test_bot?start=lead_1001');
     expect(open).toHaveAttribute('target', '_blank');

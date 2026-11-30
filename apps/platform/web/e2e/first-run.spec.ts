@@ -83,7 +83,7 @@ async function toastsGone(page: Page): Promise<void> {
 }
 
 async function createCompany(page: Page): Promise<void> {
-  await page.getByLabel("Название компании").fill("ООО Демо Рельс");
+  await page.getByLabel("Название компании").fill("ООО Демо Профиль");
   await page.getByLabel("ИНН (необязательно)").fill("123456789");
   await page.getByRole("button", { name: "Создать компанию" }).click();
   await expect(page.getByText("Своя компания создана.")).toBeVisible();
@@ -143,7 +143,7 @@ test.describe("Первый запуск: полный путь", () => {
     await expect(page.getByText("Сначала подключите ERP", { exact: true })).toHaveCount(0);
 
     // Своя компания: ошибка поля от ERP, затем создание
-    await page.getByLabel("Название компании").fill("ООО Демо Рельс");
+    await page.getByLabel("Название компании").fill("ООО Демо Профиль");
     await page.getByLabel("ИНН (необязательно)").fill("000");
     await page.getByRole("button", { name: "Создать компанию" }).click();
     await expect(page.getByText("Компания с таким ИНН уже есть.")).toBeVisible();

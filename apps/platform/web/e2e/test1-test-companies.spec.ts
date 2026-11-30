@@ -20,7 +20,7 @@ for (const width of [1440, 390] as const) {
 
       // 1. карточка клиента: действие «Отметить как тестовую»; у компании есть открытая заявка — один вопрос
       await spaGoto(page, "/crm/clients/3?panel=open&tab=card");
-      const name = "ООО Рельс-Сервис Демо";
+      const name = "ООО Ровно-Сервис Демо";
       await page.getByRole("button", { name: "Отметить как тестовую" }).click();
       const ask = page.getByRole("dialog", { name: "Отметить как тестовую?" });
       await expect(ask).toContainText("открытых заявок");

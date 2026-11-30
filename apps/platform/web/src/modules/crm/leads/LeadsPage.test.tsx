@@ -50,7 +50,7 @@ describe("Клиенты · Лиды (D1-2b)", () => {
   it("в строке рядом с именем — компания, а не «клиент» (КОНТР-1а)", async () => {
     await open("manager@demo.example");
     await screen.findByRole("table", { name: "Лиды" });
-    expect(within(table()).getByText("(ООО Рельс-Сервис Демо)")).toBeVisible();
+    expect(within(table()).getByText("(ООО Ровно-Сервис Демо)")).toBeVisible();
   });
 
   it("вкладки по статусу, «Мои / Просроченные» и канал сужают список", async () => {
@@ -138,7 +138,7 @@ describe("Клиенты · Лиды (D1-2b)", () => {
     expect(within(panel).getByText("@aziz_demo")).toBeVisible();
     expect(within(panel).getByText(/дано в боте/)).toBeVisible();
     // СЦ-7 (N5): запрос — тот же текст, что в сообщении лида; второй раз не печатается
-    expect(within(panel).getAllByText("Рельсы Р65, 40 т")).toHaveLength(1);
+    expect(within(panel).getAllByText("Насосы Н65, 40 т")).toHaveLength(1);
     expect(within(panel).getByRole("list", { name: "Последние сообщения" })).toBeVisible();
     expect(within(panel).getByRole("link", { name: "Создать заявку" })).toHaveAttribute(
       "href",
@@ -147,7 +147,7 @@ describe("Клиенты · Лиды (D1-2b)", () => {
   });
 
   it("Х-8: у клиента лида отметка «Не работать» — в карточке лида полоса с причиной", async () => {
-    setMark("1003", "ООО Рельс-Сервис Демо", {
+    setMark("1003", "ООО Ровно-Сервис Демо", {
       reason: "Спор по оплате",
       set_by: "Менеджер Демо",
       set_at: "2026-11-23T09:30:00Z",

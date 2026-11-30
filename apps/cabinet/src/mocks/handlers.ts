@@ -566,8 +566,8 @@ function partnerDocLinkView(
     {
       id: 11,
       position: 1,
-      name: 'Рельс Р65, ГОСТ Р 51685',
-      article: 'Р65-25',
+      name: 'Насос Н65, ГОСТ 8240',
+      article: 'Н65-25',
       unit: 'т',
       quantity: '12',
       unit_price: order ? money('2500000.00') : answered ? money('2480000.00') : null,
@@ -589,7 +589,7 @@ function partnerDocLinkView(
   return {
     ...common,
     kind,
-    number: order ? 'ЗП-2026-031' : 'Рельс Р65 и ещё 1 позиция',
+    number: order ? 'ЗП-2026-031' : 'Насос Н65 и ещё 1 позиция',
     from_name: 'ООО «РейлТех»',
     to_name: 'ООО «Вымышленная Сталь»',
     total: order ? total : money('0.00'),

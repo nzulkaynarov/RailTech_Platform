@@ -23,8 +23,8 @@ for (const width of WIDTHS) {
     await create.getByRole("button", { name: /^Строки/, expanded: false }).click();
     const product = create.getByRole("combobox", { name: "Товар, строка 1" });
     await product.click();
-    await product.pressSequentially("перевод");
-    await page.getByTitle(/Перевод стрелочный Р65 марки 1\/11/).click();
+    await product.pressSequentially("насос");
+    await page.getByTitle(/Насос центробежный Н65 марки 1\/11/).click();
     await create.getByRole("spinbutton", { name: "Количество, строка 1" }).fill("4");
     await create.getByRole("button", { name: "Создать черновик" }).click();
 
@@ -38,7 +38,7 @@ for (const width of WIDTHS) {
 
     await page.getByRole("button", { name: "Изменить" }).click();
     const edit = page.getByRole("dialog");
-    await expect(edit.getByRole("textbox", { name: /^Цена, «Перевод стрелочный/ })).toBeVisible();
+    await expect(edit.getByRole("textbox", { name: /^Цена, «Насос центробежный/ })).toBeVisible();
     await expectNoViolations(page, "«Изменить» с ценой строки");
     await settledScreenshot(page, "order-edit-price");
   });

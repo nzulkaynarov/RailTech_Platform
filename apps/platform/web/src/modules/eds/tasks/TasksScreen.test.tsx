@@ -617,7 +617,7 @@ describe("«Передать в работу» (план 1.9)", () => {
       target: { value: "wheels@example.com" },
     });
     fireEvent.change(within(dialog).getByLabelText("Что предлагает"), {
-      target: { value: "Колёсные пары" },
+      target: { value: "Крепёжные наборы" },
     });
     fireEvent.click(create);
     expect(await screen.findByText(/передано в работу/)).toBeInTheDocument();

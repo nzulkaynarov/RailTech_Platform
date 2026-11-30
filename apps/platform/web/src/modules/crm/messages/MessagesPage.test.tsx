@@ -188,7 +188,7 @@ describe("Клиенты · Ждут ответа: менеджер", () => {
   it("CH-1: передача из кабинета, где ответственный — я: «Забрать» видно", async () => {
     await open("manager@demo.example", "?lead=L-2090");
     const nav = await screen.findByRole("navigation", { name: "Диалоги, которые ждут ответа" });
-    expect(within(nav).getByRole("button", { name: "Забрать: ООО «Пример-Вагон»" })).toBeVisible();
+    expect(within(nav).getByRole("button", { name: "Забрать: ООО «Пример-Волна»" })).toBeVisible();
     expect(
       canTake(
         readMessages().leads.find((l) => l.item.lead === "L-2090")?.item ?? ({} as never),

@@ -92,7 +92,7 @@ describe("Органайзер · Люди", () => {
               channel: "web",
               language: "uz",
               assigned: null,
-              need: "Рельсы Р65, 40 т",
+              need: "Насосы Н65, 40 т",
               has_phone: true,
               has_email: false,
               has_telegram: true,
@@ -126,7 +126,7 @@ describe("Органайзер · Люди", () => {
     await within(card).findByRole("heading", { level: 2, name: "Борис Лид" });
     expect(within(card).getByText("Веб-форма")).toBeVisible();
     expect(within(card).getByText("Özbekça")).toBeVisible();
-    expect(within(card).getByText("Рельсы Р65, 40 т")).toBeVisible();
+    expect(within(card).getByText("Насосы Н65, 40 т")).toBeVisible();
     expect(reveals).toBe(0);
 
     fireEvent.click(within(card).getByRole("button", { name: "Показать контакты" }));

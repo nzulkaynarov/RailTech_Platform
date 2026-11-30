@@ -14,7 +14,7 @@ async function open(email: string) {
   expect(
     await screen.findByRole("heading", { level: 2, name: "Группы с клиентами" }),
   ).toBeVisible();
-  await screen.findByText("Рельс-Сервис · заявки");
+  await screen.findByText("Ровно-Сервис · заявки");
 }
 
 async function pickClient(name: string) {
@@ -37,9 +37,9 @@ describe("Группы с клиентами", () => {
       .filter((li) => li.className.includes("pf-tgg-row"));
     const state = (title: string) =>
       within(rows.find((r) => within(r).queryByText(title)) as HTMLElement);
-    expect(state("Рельс-Сервис · заявки").getByText("Подключена")).toBeVisible();
-    expect(state("Вагоноремонт · поставки").getByText("Ждёт кода")).toBeVisible();
-    expect(state("Вагоноремонт · поставки").getByText("Выберите клиента")).toBeVisible();
+    expect(state("Ровно-Сервис · заявки").getByText("Подключена")).toBeVisible();
+    expect(state("Металлосервис · поставки").getByText("Ждёт кода")).toBeVisible();
+    expect(state("Металлосервис · поставки").getByText("Выберите клиента")).toBeVisible();
     expect(state("Север-Транс · общий чат").getByText("Нужны права администратора")).toBeVisible();
     expect(state("Тест-группа").getByText("Код истёк")).toBeVisible();
   });
@@ -49,7 +49,7 @@ describe("Группы с клиентами", () => {
     const connect = screen.getByRole("button", { name: "Подключить" });
     expect(connect).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Код из группы"), { target: { value: EXPIRED_CODE } });
-    await pickClient("Рельс-Сервис");
+    await pickClient("Ровно-Сервис");
     fireEvent.click(connect);
     expect(await screen.findByRole("alert")).toHaveTextContent("Код истёк или уже использован");
 
@@ -69,7 +69,7 @@ describe("Группы с клиентами", () => {
 
   it("«Отключить» спрашивает один раз и отключает только после подтверждения", async () => {
     await open("all@demo.example");
-    fireEvent.click(screen.getByRole("button", { name: "Отключить группу Рельс-Сервис · заявки" }));
+    fireEvent.click(screen.getByRole("button", { name: "Отключить группу Ровно-Сервис · заявки" }));
     const dialog = await screen.findByRole("dialog", { name: "Отключить группу?" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Отмена" }));
     await waitFor(() => {
@@ -77,7 +77,7 @@ describe("Группы с клиентами", () => {
     });
     expect(screen.getAllByText("Подключена")).toHaveLength(1);
 
-    fireEvent.click(screen.getByRole("button", { name: "Отключить группу Рельс-Сервис · заявки" }));
+    fireEvent.click(screen.getByRole("button", { name: "Отключить группу Ровно-Сервис · заявки" }));
     fireEvent.click(
       within(await screen.findByRole("dialog")).getByRole("button", { name: "Отключить" }),
     );
@@ -91,6 +91,6 @@ describe("Группы с клиентами", () => {
     renderAt("/admin/telegram?tab=groups");
     expect(await screen.findByRole("heading", { name: "Нужен доступ к клиентам" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Подключить" })).toBeNull();
-    expect(screen.queryByText("Рельс-Сервис · заявки")).toBeNull();
+    expect(screen.queryByText("Ровно-Сервис · заявки")).toBeNull();
   });
 });

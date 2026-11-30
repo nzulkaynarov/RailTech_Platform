@@ -14,7 +14,7 @@ const WIDTHS = [
 
 async function fillForm(page: Page, options: { email?: string; text?: string; telegram?: boolean } = {}) {
   await page.getByLabel('Как к вам обращаться').fill('Алишер');
-  await page.getByLabel('Компания (необязательно)').fill('ООО Рельс Демо');
+  await page.getByLabel('Компания (необязательно)').fill('ООО Профиль Демо');
   if (options.email) await page.getByLabel('E-mail').fill(options.email);
   await page.getByLabel('Телефон').fill('+998 90 123 45 67');
   await page.getByLabel('Что нужно').fill(options.text ?? 'Нужен расчёт поставки, 50 тонн');

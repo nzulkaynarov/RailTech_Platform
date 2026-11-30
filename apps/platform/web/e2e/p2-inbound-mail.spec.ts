@@ -64,7 +64,7 @@ test.describe("P2: входящая почта общего ящика", () => {
 
       await spaGoto(page, "/eds/mail/18");
       await expect(
-        page.getByRole("heading", { level: 1, name: "Запрос КП на стрелочные переводы" }),
+        page.getByRole("heading", { level: 1, name: "Запрос КП на насосные агрегаты" }),
       ).toBeVisible();
       await expect(page.getByText(/Покупатель просит КП/)).toHaveCount(0);
       await page.getByRole("button", { name: "Подсказать" }).click();

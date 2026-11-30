@@ -9,7 +9,7 @@ const SIZES = [
   { width: 1512, height: 982 },
   { width: 390, height: 844 },
 ];
-const TEXT = "Нужен прайс на шпалы и сроки поставки";
+const TEXT = "Нужен прайс на задвижки и сроки поставки";
 
 async function openFeed(page: Page): Promise<void> {
   await loginAndWait(page, "manager@demo.example");

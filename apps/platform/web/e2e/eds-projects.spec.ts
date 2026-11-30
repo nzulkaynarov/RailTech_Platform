@@ -211,7 +211,7 @@ test.describe("Проекты: бухгалтер", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Все документы" })).toBeVisible();
     await page.getByRole("tab", { name: "Договоры" }).click();
     const link = page.getByRole("link", {
-      name: /Открыть в проекте: Поставка стрелочных переводов/,
+      name: /Открыть в проекте: Поставка насосных агрегатов/,
     });
     await expect(link).toBeVisible();
     await settledScreenshot(page, "registry-contracts");

@@ -35,10 +35,10 @@ test.describe('публичные экраны кабинета', () => {
     await page.goto('/new-client');
     await expect(page.getByRole('button', { name: 'Отправить заявку' })).toBeEnabled();
     await page.getByLabel('Как к вам обращаться').fill('Алишер');
-    await page.getByLabel('Компания (необязательно)').fill('ООО Рельс Демо');
+    await page.getByLabel('Компания (необязательно)').fill('ООО Профиль Демо');
     await page.getByLabel('E-mail').fill('alisher@example.com');
     await page.getByLabel('Телефон').fill('+998 90 123 45 67');
-    await page.getByLabel('Что нужно').fill('Нужен расчёт поставки рельсов Р65, 50 тонн');
+    await page.getByLabel('Что нужно').fill('Нужен расчёт поставки насосов Н65, 50 тонн');
     await page.getByRole('radio', { name: 'В Telegram' }).check();
     await page.getByRole('checkbox', { name: /Даю согласие/ }).check();
     await snap(page, '04-new-client-filled');

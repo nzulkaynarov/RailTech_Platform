@@ -239,7 +239,7 @@ test.describe("Документация", () => {
     await loginAndWait(page, "engineer@demo.example");
     await openDocs(page);
     await expect(
-      page.getByRole("button", { name: /Открыть файл «Чертёж рельса Р65»/ }),
+      page.getByRole("button", { name: /Открыть файл «Чертёж насоса Н65»/ }),
     ).toBeVisible();
     await expectNoViolations(page, "техдокументация");
     await settledScreenshot(page, "docs-list");
@@ -299,7 +299,7 @@ test.describe("Документация", () => {
     await loginAndWait(page, "manager@demo.example");
     await openDocs(page);
     await expect(
-      page.getByRole("button", { name: /Открыть файл «Чертёж рельса Р65»/ }),
+      page.getByRole("button", { name: /Открыть файл «Чертёж насоса Н65»/ }),
     ).toBeVisible();
     await expect(page.getByRole("button", { name: "Загрузить файл" })).toHaveCount(0);
   });
@@ -334,7 +334,7 @@ test.describe("Номенклатура и техдокументация на �
     await settledScreenshot(page, "catalog-refs");
 
     await openDocs(page, "?doc=2");
-    const drawer = page.getByRole("dialog", { name: "Чертёж рельса Р65" });
+    const drawer = page.getByRole("dialog", { name: "Чертёж насоса Н65" });
     await expect(drawer).toBeVisible();
     await expectPdfDrawn(page);
     await expectNoViolations(page, "просмотр PDF 390");

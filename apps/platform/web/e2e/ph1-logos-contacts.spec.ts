@@ -7,7 +7,7 @@ import { expectNoViolations } from "./support/axe";
 // ЕД-5 и СУЩ-3 на MSW: логотип контрагента и фото контакта грузятся в карточке (нажать на картинку → файл → обрезка →
 // сохранить), видны в списке «Контрагенты»; фото сотрудников — в «Сотрудниках». Снимки 1440 и 390 с axe.
 const dir = process.env["E2E_SCREENSHOT_DIR"];
-/** PNG 120×90 из двух цветов (синий фон, белая «шпала» и рельс) — настоящий файл, который читает обрезка. */
+/** PNG 120×90 из двух цветов (синий фон, белая «задвижека» и профиль) — настоящий файл, который читает обрезка. */
 function makePng(width = 120, height = 90): Buffer {
   const crcTable = Array.from({ length: 256 }, (_, n) => {
     let c = n;
@@ -76,7 +76,7 @@ for (const width of [1440, 390] as const) {
       await loginAndWait(page, "manager@demo.example");
       await spaGoto(page, "/crm/clients/3?panel=open&tab=card");
       const head = page.locator(".pf-cp-head");
-      await expect(head.getByRole("heading", { name: "ООО Рельс-Сервис Демо" })).toBeVisible();
+      await expect(head.getByRole("heading", { name: "ООО Ровно-Сервис Демо" })).toBeVisible();
       await expect(head.locator("img")).toHaveCount(0);
       await waitForMotionEnd(page);
       if (dir) await page.screenshot({ path: `${dir}/card-letters-${String(width)}.png` });

@@ -109,8 +109,8 @@ test.describe("Создать документ: сотрудник", () => {
 
     await openStep(page, ABOUT);
     await page.getByLabel("Связь с проектом").click();
-    await page.getByLabel("Связь с проектом").fill("рельс");
-    await page.getByTitle(/PRJ-2026-104 · Поставка рельсов Р65/).click();
+    await page.getByLabel("Связь с проектом").fill("профиль");
+    await page.getByTitle(/PRJ-2026-104 · Поставка насосов Н65/).click();
     await openStep(page, ROUTE);
     await expect(
       page
@@ -279,14 +279,14 @@ test.describe("Создать документ: директор и реестр
     await loginAndWait(page, "director@demo.example");
     await openDocuments(page, "");
 
-    await expect(page.getByText("Запрос цен на рельсы Р65")).toBeVisible();
+    await expect(page.getByText("Запрос цен на насосы Н65")).toBeVisible();
     await expect(page.getByText("Заказ спецодежды для бригады")).toBeVisible();
     await expect(page.getByRole("columnheader", { name: "Ответственный" })).toBeVisible();
     await settledScreenshot(page, "registry-all");
 
     await page.getByRole("tab", { name: "КП" }).click();
-    await expect(page.getByText("КП · Монтаж стрелочных переводов")).toBeVisible();
-    await expect(page.getByText("Запрос цен на рельсы Р65")).toHaveCount(0);
+    await expect(page.getByText("КП · Монтаж насосных агрегатов")).toBeVisible();
+    await expect(page.getByText("Запрос цен на насосы Н65")).toHaveCount(0);
 
     await page.getByText("Мои", { exact: true }).click();
     await expect(docLink(page, "Итоги недели по заявкам")).toBeVisible();
@@ -374,7 +374,7 @@ test.describe("Создать документ: axe и снимки", () => {
       await settledScreenshot(page, "a11y-my-documents");
 
       await openDocuments(page, "");
-      await expect(page.getByText("Запрос цен на рельсы Р65")).toBeVisible();
+      await expect(page.getByText("Запрос цен на насосы Н65")).toBeVisible();
       await expectNoViolations(page, `реестр ${String(width)}`);
 
       await openDocuments(page, "?scope=mine");

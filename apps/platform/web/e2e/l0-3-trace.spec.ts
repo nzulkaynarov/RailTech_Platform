@@ -78,9 +78,7 @@ test.describe("L0-3: прослеживаемость", () => {
       await page.getByRole("searchbox", { name: "Номер проекта" }).fill("ПР-2026-099");
       await page.getByRole("button", { name: "Найти резервы" }).click();
       await page.getByRole("spinbutton", { name: `Отгрузить, «${MOTOR}»` }).fill("1");
-      await page
-        .getByRole("spinbutton", { name: "Отгрузить, «Скрепление рельсовое КБ-65»" })
-        .fill("0");
+      await page.getByRole("spinbutton", { name: "Отгрузить, «Фланец крепёжный КБ-65»" }).fill("0");
       await page.getByRole("checkbox", { name: "ENG-0002" }).check();
       await expectNoViolations(page, `отгрузка ${String(width)}`);
       await shot(page, "l0-3-shipment");

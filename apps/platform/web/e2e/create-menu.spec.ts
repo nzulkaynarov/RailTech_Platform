@@ -24,7 +24,7 @@ test.describe("Окно «Создать»", () => {
     await expect(form).toBeVisible();
     await form.getByLabel("Имя").fill("Азиз Каримов");
     await form.getByLabel("Телефон").fill("+998 90 555 11 22");
-    await form.getByLabel("Что нужно").fill("Колёсные пары, 10 шт.");
+    await form.getByLabel("Что нужно").fill("Крепёжные наборы, 10 шт.");
     await expectNoViolations(page, "new lead 1440");
     await settledScreenshot(page, "create-new-lead");
     await form.getByRole("button", { name: "Создать лид" }).click();

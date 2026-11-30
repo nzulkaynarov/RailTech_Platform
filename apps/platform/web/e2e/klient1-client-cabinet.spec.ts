@@ -59,7 +59,7 @@ for (const width of [1512, 390]) {
     await spaGoto(page, "/crm/clients/3?panel=open&tab=card");
     const panel =
       width === 390 ? page.getByRole("dialog").last() : page.locator("#pf-context-panel");
-    await expect(panel.getByRole("heading", { name: "ООО Рельс-Сервис Демо" })).toBeVisible();
+    await expect(panel.getByRole("heading", { name: "ООО Ровно-Сервис Демо" })).toBeVisible();
     await panel.getByRole("tab", { name: "Обзор" }).click();
     const switches = panel.getByRole("switch");
     await expect(switches.first()).toBeChecked();

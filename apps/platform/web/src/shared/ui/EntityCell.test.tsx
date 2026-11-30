@@ -14,8 +14,8 @@ describe("initialsOf", () => {
   });
 
   it("drops the legal form and quotes for a company", () => {
-    expect(initialsOf("ООО «Рельс Сервис»", true)).toBe("РС");
-    expect(initialsOf("ООО Демо-Вагон", true)).toBe("ДВ");
+    expect(initialsOf("ООО «Ровно Сервис»", true)).toBe("РС");
+    expect(initialsOf("ООО Демо-Волна", true)).toBe("ДВ");
     expect(initialsOf('"Temir Yo\'l" MCHJ', true)).toBe("TY");
   });
 });
@@ -52,11 +52,11 @@ describe("PersonCell", () => {
 
 describe("CompanyCell", () => {
   it("shows a square with letters and the INN announced with its label", () => {
-    const { container } = render(<CompanyCell name="ООО «Рельс Сервис»" inn="300000777" />);
+    const { container } = render(<CompanyCell name="ООО «Ровно Сервис»" inn="300000777" />);
     const pic = container.querySelector(".pf-entity__pic");
     expect(pic).toHaveClass("pf-entity__pic--square");
     expect(pic).toHaveTextContent("РС");
-    expect(container).toHaveTextContent("ООО «Рельс Сервис»ИНН: 300000777");
+    expect(container).toHaveTextContent("ООО «Ровно Сервис»ИНН: 300000777");
     expect(screen.getByText("300000777")).toHaveClass("pf-code");
   });
 });
@@ -69,14 +69,14 @@ describe("ItemCell", () => {
   });
 
   it("shows the thumbnail when there is a photo", () => {
-    const { container } = render(<ItemCell name="Рельс Р65" photoUrl="/r65.jpg" />);
+    const { container } = render(<ItemCell name="Насос Н65" photoUrl="/r65.jpg" />);
     expect(container.querySelector("img")).toHaveAttribute("src", "/r65.jpg");
   });
 });
 
 describe("title override", () => {
   it("renders the module's own link instead of the plain name", () => {
-    render(<CompanyCell name="ООО «Рельс»" title={<a href="#card">ООО «Рельс»</a>} />);
-    expect(screen.getByRole("link", { name: "ООО «Рельс»" })).toHaveAttribute("href", "#card");
+    render(<CompanyCell name="ООО «Профиль»" title={<a href="#card">ООО «Профиль»</a>} />);
+    expect(screen.getByRole("link", { name: "ООО «Профиль»" })).toHaveAttribute("href", "#card");
   });
 });

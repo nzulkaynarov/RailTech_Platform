@@ -44,7 +44,7 @@ test('отправка на проверку: выбор, диалог, «Рез
   await signIn(page, PARTNER);
   await page.goto('/my-products');
   await h1(page, 'Мои товары');
-  await page.getByRole('checkbox', { name: /Выбрать карточку Тормозная колодка/ }).check();
+  await page.getByRole('checkbox', { name: /Выбрать карточку Муфта кабельная/ }).check();
   await page.getByRole('button', { name: 'Отправить на проверку (1)' }).click();
   await snap(page, 'my-products-submit-dialog');
   await page.getByRole('dialog').getByRole('button', { name: 'Отправить' }).click();

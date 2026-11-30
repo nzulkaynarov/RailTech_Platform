@@ -120,8 +120,8 @@ export interface MockCatalogItem {
 export const CATALOG: readonly MockCatalogItem[] = [
   {
     id: 31,
-    name: "Перевод стрелочный Р65 марки 1/11",
-    article: "СП-Р65-11",
+    name: "Насос центробежный Н65 марки 1/11",
+    article: "ЭП-Н65-11",
     kind: "goods",
     onHand: 1,
     supplierName: "ООО «Вымышленная Сталь»",
@@ -130,8 +130,8 @@ export const CATALOG: readonly MockCatalogItem[] = [
   },
   {
     id: 32,
-    name: "Привод стрелочный электромеханический СП-6М",
-    article: "СП-6М",
+    name: "Привод задвижки электромеханический ЭП-6М",
+    article: "ЭП-6М",
     kind: "goods",
     onHand: 6,
     supplierName: "ООО «Демо Автоматика»",
@@ -140,7 +140,7 @@ export const CATALOG: readonly MockCatalogItem[] = [
   },
   {
     id: 33,
-    name: "Брус переводной деревянный, комплект",
+    name: "Труба стальная, комплект",
     article: "БП-1/11",
     kind: "goods",
     onHand: 0,
@@ -150,7 +150,7 @@ export const CATALOG: readonly MockCatalogItem[] = [
   },
   {
     id: 34,
-    name: "Монтаж и пусконаладка стрелочного перевода",
+    name: "Монтаж и пусконаладка насосного агрегата",
     article: "",
     kind: "service",
     onHand: 0,
@@ -362,7 +362,7 @@ function baseCalcs(): MockCalc[] {
     {
       testCompany: true,
       number: "ЗВ-2026-190",
-      title: "Проверка прохода: рельсовые накладки",
+      title: "Проверка прохода: профильные накладки",
       client: "ООО «Пробная Компания»",
       stage: "CALCULATION",
       letterNumber: "ВХ-190/26",
@@ -410,7 +410,7 @@ function baseCalcs(): MockCalc[] {
     },
     {
       number: "ЗВ-2026-084",
-      title: "Крепёж для стрелочных переводов",
+      title: "Крепёж для насосных агрегатов",
       client: "АО «Пример Логистик»",
       stage: "QUOTE",
       letterNumber: "ВХ-084/26",
@@ -434,7 +434,7 @@ function baseCalcs(): MockCalc[] {
     },
     {
       number: "ЗВ-2026-079",
-      title: "Монтаж стрелочного перевода",
+      title: "Монтаж насосного агрегата",
       client: "ООО «Демо-Депо»",
       stage: "DONE",
       letterNumber: "ВХ-079/26",
@@ -446,7 +446,7 @@ function baseCalcs(): MockCalc[] {
       minMargin: "15.00",
       manager: "Демо Широков",
       assignees: [{ zone: "services", name: "Демо Инженеров" }],
-      requestText: "Монтаж одного стрелочного перевода на станции.",
+      requestText: "Монтаж одного насосного агрегата на станции.",
       requestLines: 1,
       started: true,
       state: "approved",
@@ -457,13 +457,13 @@ function baseCalcs(): MockCalc[] {
     },
     {
       number: "ЗВ-2026-097",
-      title: "Стрелочные переводы Р65 с монтажом",
+      title: "Насосы Н65 с монтажом",
       client: "АО «Пример Логистик»",
       stage: "CALCULATION",
       letterNumber: "ВХ-097/26",
-      letterSubject: "Запрос КП на стрелочные переводы и монтаж",
+      letterSubject: "Запрос КП на насосные агрегаты и монтаж",
       resolution:
-        "Посчитать переводы со склада и под заказ, монтаж — бригадой. Срок — до пятницы, маржа не ниже 12 %.",
+        "Посчитать насосы со склада и под заказ, монтаж — бригадой. Срок — до пятницы, маржа не ниже 12 %.",
       decidedAt: "2026-10-27T05:30:00Z",
       decidedBy: "Демо Директоров",
       due: "2026-10-30",
@@ -474,7 +474,7 @@ function baseCalcs(): MockCalc[] {
         { zone: "services", name: "Демо Инженеров" },
       ],
       requestText:
-        "Просим посчитать 2 стрелочных перевода Р65 марки 1/11, 4 привода СП-6М и монтаж переводов бригадой на станции заказчика.",
+        "Просим посчитать 2 насоса Н65 марки 1/11, 4 привода ЭП-6М и монтаж узлов бригадой на станции заказчика.",
       requestLines: 3,
       requestFiles: [{ id: 7, name: "spec.pdf", uploaded_at: "2026-10-27T05:40:00Z" }],
       started: true,
@@ -486,8 +486,8 @@ function baseCalcs(): MockCalc[] {
       lines: [
         {
           id: 501,
-          name: "Перевод стрелочный Р65 марки 1/11",
-          article: "СП-Р65-11",
+          name: "Насос центробежный Н65 марки 1/11",
+          article: "ЭП-Н65-11",
           productId: 31,
           kind: "goods",
           quantity: 2,
@@ -532,8 +532,8 @@ function baseCalcs(): MockCalc[] {
         },
         {
           id: 502,
-          name: "Привод стрелочный электромеханический СП-6М",
-          article: "СП-6М",
+          name: "Привод задвижки электромеханический ЭП-6М",
+          article: "ЭП-6М",
           productId: 32,
           kind: "goods",
           quantity: 4,
@@ -555,7 +555,7 @@ function baseCalcs(): MockCalc[] {
         },
         {
           id: 503,
-          name: "Монтаж и пусконаладка стрелочного перевода",
+          name: "Монтаж и пусконаладка насосного агрегата",
           article: "",
           productId: 34,
           kind: "service",
@@ -574,19 +574,19 @@ function baseCalcs(): MockCalc[] {
     },
     {
       number: "ЗВ-2026-101",
-      title: "Брус переводной для ремонта путей",
+      title: "Труба стальная для ремонта магистрали",
       client: "ООО «Демо-Рейл»",
       stage: "CALCULATION",
       letterNumber: "ВХ-101/26",
-      letterSubject: "Запрос цены на переводной брус",
-      resolution: "Посчитать брус под заказ, сроки партнёра уточнить.",
+      letterSubject: "Запрос цены на стальную трубу",
+      resolution: "Посчитать трубу под заказ, сроки партнёра уточнить.",
       decidedAt: "2026-10-26T08:00:00Z",
       decidedBy: "Демо Директоров",
       due: "2026-10-29",
       minMargin: null,
       manager: "Демо Менеджеров",
       assignees: [{ zone: "goods", name: "Демо Снабженцев" }],
-      requestText: "Нужен переводной брус на 3 перевода марки 1/11.",
+      requestText: "Нужна стальная труба, 3 партии, марка 1/11.",
       requestLines: 1,
       started: true,
       state: "at_director",
@@ -595,7 +595,7 @@ function baseCalcs(): MockCalc[] {
       lines: [
         {
           id: 511,
-          name: "Брус переводной деревянный, комплект",
+          name: "Труба стальная, комплект",
           article: "БП-1/11",
           productId: 33,
           kind: "goods",
@@ -620,7 +620,7 @@ function baseCalcs(): MockCalc[] {
     },
     {
       number: "ЗВ-2026-103",
-      title: "Обследование стрелочного хозяйства",
+      title: "Обследование насосного хозяйства",
       client: "ГУП «Вымышленная дорога»",
       stage: "CALCULATION",
       letterNumber: "ВХ-103/26",
@@ -638,11 +638,9 @@ function baseCalcs(): MockCalc[] {
         { zone: "goods", name: "Демо Широков" },
       ],
       requestText:
-        "Просим обследовать 6 стрелочных переводов на подъездном пути и предложить ремонт с заменой изношенных деталей.",
+        "Просим обследовать 6 насосных агрегатов на объекте и предложить ремонт с заменой изношенных деталей.",
       requestLines: 0,
-      requestFiles: [
-        { id: 8, name: "Ведомость брусьев.xlsx", uploaded_at: "2026-10-28T07:10:00Z" },
-      ],
+      requestFiles: [{ id: 8, name: "Ведомость труб.xlsx", uploaded_at: "2026-10-28T07:10:00Z" }],
       started: false,
       state: "in_progress",
       quoteNumber: null,
@@ -652,11 +650,11 @@ function baseCalcs(): MockCalc[] {
     {
       // D26G-3: клиент отклонил КП в кабинете — заявка вернулась в расчёт, решение за менеджером
       number: "ЗВ-2026-109",
-      title: "Приводы стрелочные для станции",
+      title: "Приводы задвижек для станции",
       client: "ООО «Демо-Депо»",
       stage: "CALCULATION",
       letterNumber: "ВХ-109/26",
-      letterSubject: "Запрос КП на стрелочные приводы",
+      letterSubject: "Запрос КП на приводы задвижек",
       resolution: "Посчитать приводы со склада, маржа не ниже 15 %.",
       decidedAt: "2026-10-24T06:00:00Z",
       decidedBy: "Демо Директоров",
@@ -664,7 +662,7 @@ function baseCalcs(): MockCalc[] {
       minMargin: "15.00",
       manager: "Демо Широков",
       assignees: [{ zone: "goods", name: "Демо Широков" }],
-      requestText: "Нужны 4 привода СП-6М со склада.",
+      requestText: "Нужны 4 привода ЭП-6М со склада.",
       requestLines: 1,
       started: true,
       state: "rejected",
@@ -676,8 +674,8 @@ function baseCalcs(): MockCalc[] {
       lines: [
         {
           id: 591,
-          name: "Привод стрелочный электромеханический СП-6М",
-          article: "СП-6М",
+          name: "Привод задвижки электромеханический ЭП-6М",
+          article: "ЭП-6М",
           productId: 32,
           kind: "goods",
           quantity: 4,
@@ -699,7 +697,7 @@ function baseCalcs(): MockCalc[] {
 /** Предложение ИИ-разбора для текста заявки (детерминированно: e2e и снимки не плавают). */
 export const PARSE_PROPOSAL = [
   {
-    name: "Обследование стрелочного перевода",
+    name: "Обследование насосного агрегата",
     quantity: 6,
     unit: "шт.",
     unit_code: "H87",
@@ -707,15 +705,15 @@ export const PARSE_PROPOSAL = [
     note: "",
   },
   {
-    name: "Крестовина стрелочная Р65 1/11",
+    name: "Крыльчатка Н65 1/11",
     quantity: 2,
     unit: "шт.",
     unit_code: "H87",
-    article: "КР-Р65-11",
+    article: "КР-Н65-11",
     note: "",
   },
   {
-    name: "Остряк стрелочный Р65",
+    name: "Вал насоса Н65",
     quantity: 4,
     unit: "шт.",
     unit_code: "H87",

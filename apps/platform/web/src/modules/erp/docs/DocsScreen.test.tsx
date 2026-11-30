@@ -54,13 +54,13 @@ describe("Техдокументация: список", () => {
     await open("manager@demo.example");
 
     expect(
-      await screen.findByRole("button", { name: "Открыть файл «ТЗ на стрелочные переводы»" }),
+      await screen.findByRole("button", { name: "Открыть файл «ТЗ на насосные агрегаты»" }),
     ).toBeVisible();
-    const tz = row("ТЗ на стрелочные переводы");
+    const tz = row("ТЗ на насосные агрегаты");
     expect(within(tz).getByText("Техническое задание")).toBeVisible();
-    expect(within(tz).getByText(/ЗВ-2026-905 · Монтаж стрелочных переводов/)).toBeVisible();
-    const drawing = row("Чертёж рельса Р65");
-    expect(within(drawing).getByRole("link", { name: "Рельс Р65, 25 м" })).toHaveAttribute(
+    expect(within(tz).getByText(/ЗВ-2026-905 · Монтаж насосных агрегатов/)).toBeVisible();
+    const drawing = row("Чертёж насоса Н65");
+    expect(within(drawing).getByRole("link", { name: "Насос Н65, 25 м" })).toHaveAttribute(
       "href",
       "/erp/catalog?part=items&item=3",
     );
@@ -91,10 +91,10 @@ describe("Техдокументация: список", () => {
   it("ссылка из карточки позиции (?product_id=) показывает только её файлы и даёт сбросить фильтр", async () => {
     await open("manager@demo.example", "?product_id=3");
 
-    expect(await screen.findByRole("button", { name: /Чертёж рельса/ })).toBeVisible();
-    expect(screen.queryByRole("button", { name: /ТЗ на стрелочные/ })).toBeNull();
+    expect(await screen.findByRole("button", { name: /Чертёж насоса/ })).toBeVisible();
+    expect(screen.queryByRole("button", { name: /ТЗ на насосные/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Показать все файлы" }));
-    expect(await screen.findByRole("button", { name: /ТЗ на стрелочные/ })).toBeVisible();
+    expect(await screen.findByRole("button", { name: /ТЗ на насосные/ })).toBeVisible();
   });
 });
 
@@ -102,12 +102,12 @@ describe("Техдокументация: просмотр", () => {
   it("PDF открывается в боковом окне: байты файла получены, обещания про чат нет, кнопки «Отправить клиенту» нет", async () => {
     await open("manager@demo.example");
     fireEvent.click(
-      await screen.findByRole("button", { name: "Открыть файл «Чертёж рельса Р65»" }),
+      await screen.findByRole("button", { name: "Открыть файл «Чертёж насоса Н65»" }),
     );
 
-    const drawer = await screen.findByRole("dialog", { name: "Чертёж рельса Р65" });
+    const drawer = await screen.findByRole("dialog", { name: "Чертёж насоса Н65" });
     expect(await within(drawer).findByTestId("pdf-stub")).toHaveTextContent(
-      "Чертёж рельса Р65: %PDF-1.4",
+      "Чертёж насоса Н65: %PDF-1.4",
     );
     expect(within(drawer).queryByText(/появится вместе с разделом «Чаты»/)).toBeNull();
     expect(within(drawer).queryByRole("button", { name: /Отправить клиенту/ })).toBeNull();
@@ -225,7 +225,7 @@ describe("Техдокументация: телефон", () => {
     setViewportWidth(390);
     await open("manager@demo.example");
     expect(
-      await screen.findByRole("button", { name: /Открыть файл «ТЗ на стрелочные/ }),
+      await screen.findByRole("button", { name: /Открыть файл «ТЗ на насосные/ }),
     ).toBeVisible();
     expect(screen.queryByRole("table")).toBeNull();
   });

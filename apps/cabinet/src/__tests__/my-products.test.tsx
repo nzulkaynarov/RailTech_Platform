@@ -27,7 +27,7 @@ describe('Мои товары: список', () => {
     for (const name of ['Черновики 3', 'На проверке 1', 'Возвращены 1', 'Опубликованы 2', 'Сопоставлены 1']) {
       expect(within(tabs).getByRole('button', { name })).toBeInTheDocument();
     }
-    const pads = await card('Тормозная колодка композитная');
+    const pads = await card('Муфта кабельная медная');
     expect(within(pads).getByText('Черновик')).toBeInTheDocument();
     expect(within(pads).getByText(/150,50/)).toBeInTheDocument();
     expect(within(pads).getByText(/Подтверждена/)).toBeInTheDocument();
@@ -156,7 +156,7 @@ describe('Мои товары: карточка', () => {
   it('отображает список документов и сертификатов в карточке товара (K3-supply-docs)', async () => {
     const user = userEvent.setup();
     await open();
-    await user.click(within(await card('Тормозная колодка композитная')).getByRole('button', { name: /Открыть карточку/ }));
+    await user.click(within(await card('Муфта кабельная медная')).getByRole('button', { name: /Открыть карточку/ }));
     const dialog = await screen.findByRole('dialog');
     expect(await within(dialog).findByText('Документы и сертификаты')).toBeInTheDocument();
     expect(within(dialog).getByText('Сертификат соответствия на насос CM 50-200')).toBeInTheDocument();
@@ -168,7 +168,7 @@ describe('Мои товары: карточка', () => {
   it('документ, присланный партнёром, помечен «На проверке»; документ сотрудника удалить нельзя (FX-2)', async () => {
     const user = userEvent.setup();
     await open();
-    await user.click(within(await card('Тормозная колодка композитная')).getByRole('button', { name: /Открыть карточку/ }));
+    await user.click(within(await card('Муфта кабельная медная')).getByRole('button', { name: /Открыть карточку/ }));
     const dialog = await screen.findByRole('dialog');
     const pending = (await within(dialog).findByText('Протокол испытаний колодок')).closest('li') as HTMLElement;
     expect(within(pending).getByTestId('doc-status-pending')).toHaveTextContent('На проверке');
@@ -184,7 +184,7 @@ describe('Мои товары: отправка на проверку', () => {
     const user = userEvent.setup();
     await open();
     const log = requestLog();
-    await user.click(within(await card('Тормозная колодка композитная')).getByRole('checkbox'));
+    await user.click(within(await card('Муфта кабельная медная')).getByRole('checkbox'));
     await user.click(await screen.findByRole('button', { name: 'Отправить на проверку (1)' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('Отправляем 1 карточку.')).toBeInTheDocument();
@@ -193,7 +193,7 @@ describe('Мои товары: отправка на проверку', () => {
     expect(screen.getByText(/Результат появится в этой вкладке/)).toBeInTheDocument();
     await waitFor(() => expect(within(screen.getByRole('group', { name: 'Статусы карточек' })).getByRole('button', { name: 'На проверке 2' })).toBeInTheDocument());
     expect(log).toContain('POST /partner/products/submit');
-    expect(within(await card('Тормозная колодка композитная')).getByText('На проверке')).toBeInTheDocument();
+    expect(within(await card('Муфта кабельная медная')).getByText('На проверке')).toBeInTheDocument();
   });
 
   it('«Отправить все черновики» собирает черновики всех страниц', async () => {

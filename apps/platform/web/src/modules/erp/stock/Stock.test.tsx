@@ -234,13 +234,13 @@ describe("Склад · остатки и резервы", () => {
     );
     const row = within(
       drive
-        .getAllByText("Привод стрелочный электромеханический СП-6М")[0]
+        .getAllByText("Привод задвижки электромеханический ЭП-6М")[0]
         ?.closest("tr") as HTMLElement,
     );
     expect(row.getByText("Свободно · 6")).toBeVisible();
     expect(row.getByText("B-04-1: 4 · B-04-2: 2")).toBeVisible();
     const fasteners = within(
-      drive.getAllByText("Скрепление рельсовое КБ-65")[0]?.closest("tr") as HTMLElement,
+      drive.getAllByText("Фланец крепёжный КБ-65")[0]?.closest("tr") as HTMLElement,
     );
     expect(fasteners.getByText("Свободно · 30")).toBeVisible();
     expect(fasteners.getByText("+30")).toBeVisible();
@@ -251,16 +251,14 @@ describe("Склад · остатки и резервы", () => {
     await screen.findByRole("table", { name: "Остатки и резервы по номенклатуре" });
     fireEvent.click(screen.getByRole("checkbox", { name: "Только с резервом" }));
     await listSettled();
-    expect(await screen.findByText("Скрепление рельсовое КБ-65")).toBeVisible();
-    expect(
-      screen.queryByText("Привод стрелочный электромеханический СП-6М"),
-    ).not.toBeInTheDocument();
+    expect(await screen.findByText("Фланец крепёжный КБ-65")).toBeVisible();
+    expect(screen.queryByText("Привод задвижки электромеханический ЭП-6М")).not.toBeInTheDocument();
   });
 
   it("карточка товара: резервы по проектам, ожидаемый приход; оприходовать растит остаток", async () => {
     await openStock("supply@demo.example");
     fireEvent.click(
-      await screen.findByRole("button", { name: "Открыть товар «Скрепление рельсовое КБ-65»" }),
+      await screen.findByRole("button", { name: "Открыть товар «Фланец крепёжный КБ-65»" }),
     );
     const drawer = await screen.findByRole("dialog");
     expect(await within(drawer).findByRole("link", { name: "ПР-2026-099" })).toBeVisible();
@@ -285,7 +283,7 @@ describe("Склад · остатки и резервы", () => {
   it("менеджер читает склад, но «Оприходовать» и «Создать заказ» ему недоступны", async () => {
     await openStock("manager@demo.example");
     fireEvent.click(
-      await screen.findByRole("button", { name: "Открыть товар «Скрепление рельсовое КБ-65»" }),
+      await screen.findByRole("button", { name: "Открыть товар «Фланец крепёжный КБ-65»" }),
     );
     const drawer = await screen.findByRole("dialog");
     await within(drawer).findByRole("link", { name: "ПР-2026-099" });
@@ -386,10 +384,10 @@ describe("Склад · заказы партнёрам", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Строки/, expanded: false }));
     fireEvent.mouseDown(within(modal).getByRole("combobox", { name: "Товар, строка 1" }));
     fireEvent.change(within(modal).getByRole("combobox", { name: "Товар, строка 1" }), {
-      target: { value: "перевод" },
+      target: { value: "насос" },
     });
     fireEvent.click(
-      await screen.findByText(/Перевод стрелочный Р65 марки 1\/11/, {
+      await screen.findByText(/Насос центробежный Н65 марки 1\/11/, {
         selector: ".ant-select-item-option-content",
       }),
     );
@@ -708,10 +706,10 @@ describe("Склад · заказы партнёрам", () => {
     });
     fireEvent.mouseDown(within(page).getByRole("combobox", { name: "Товар, строка 1" }));
     fireEvent.change(within(page).getByRole("combobox", { name: "Товар, строка 1" }), {
-      target: { value: "перевод" },
+      target: { value: "насос" },
     });
     fireEvent.click(
-      await screen.findByText(/Перевод стрелочный Р65 марки 1\/11/, {
+      await screen.findByText(/Насос центробежный Н65 марки 1\/11/, {
         selector: ".ant-select-item-option-content",
       }),
     );
@@ -762,10 +760,10 @@ describe("Склад · заказы партнёрам", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Строки/, expanded: false }));
     fireEvent.mouseDown(within(modal).getByRole("combobox", { name: "Товар, строка 1" }));
     fireEvent.change(within(modal).getByRole("combobox", { name: "Товар, строка 1" }), {
-      target: { value: "брус" },
+      target: { value: "труб" },
     });
     fireEvent.click(
-      await screen.findByText(/Брус переводной/, { selector: ".ant-select-item-option-content" }),
+      await screen.findByText(/Труба стальная/, { selector: ".ant-select-item-option-content" }),
     );
     fireEvent.change(within(modal).getByRole("spinbutton", { name: "Количество, строка 1" }), {
       target: { value: "2" },
@@ -803,7 +801,7 @@ describe("Склад · приёмка и отгрузки", () => {
     const row = within(await rowOf(ORDER));
     expect(row.getByText("Просрочен")).toBeVisible();
     fireEvent.click(
-      row.getByRole("button", { name: `Принять «Скрепление рельсовое КБ-65» по заказу ${ORDER}` }),
+      row.getByRole("button", { name: `Принять «Фланец крепёжный КБ-65» по заказу ${ORDER}` }),
     );
     const modal = await screen.findByRole("dialog");
     expect(await within(modal).findByText("осталось 30 из 30 компл.")).toBeInTheDocument();
@@ -841,7 +839,7 @@ describe("Склад · приёмка и отгрузки", () => {
               supplier_doc: "НКЛ-12",
               quantity: 5,
               lines: [
-                line("Рельс Р65", "RT-00031", "31", 3),
+                line("Насос Н65", "RT-00031", "31", 3),
                 line("Скрепление КБ-65", "RT-00042", "42", 2),
               ],
             },
@@ -867,7 +865,7 @@ describe("Склад · приёмка и отгрузки", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Найти резервы" }));
     const input = await screen.findByRole("spinbutton", {
-      name: "Отгрузить, «Скрепление рельсовое КБ-65»",
+      name: "Отгрузить, «Фланец крепёжный КБ-65»",
     });
     expect(input).toHaveValue("20");
     // Б-2: без количества кнопка неактивна, причина названа
@@ -891,7 +889,7 @@ describe("Склад · приёмка и отгрузки", () => {
       "ПР-2026-099",
     );
     expect(
-      await screen.findByRole("spinbutton", { name: "Отгрузить, «Скрепление рельсовое КБ-65»" }),
+      await screen.findByRole("spinbutton", { name: "Отгрузить, «Фланец крепёжный КБ-65»" }),
     ).toHaveValue("20");
   });
 
@@ -1005,10 +1003,10 @@ describe("Склад · приёмка и отгрузки", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Строки/, expanded: false }));
     fireEvent.mouseDown(within(page).getByRole("combobox", { name: "Товар, строка 1" }));
     fireEvent.change(within(page).getByRole("combobox", { name: "Товар, строка 1" }), {
-      target: { value: "перевод" },
+      target: { value: "насос" },
     });
     fireEvent.click(
-      await screen.findByText(/Перевод стрелочный Р65 марки 1\/11/, {
+      await screen.findByText(/Насос центробежный Н65 марки 1\/11/, {
         selector: ".ant-select-item-option-content",
       }),
     );
@@ -1070,10 +1068,10 @@ async function createUnpricedDraft(options: { price?: string } = {}) {
   fireEvent.click(screen.getByRole("button", { name: /^Строки/, expanded: false }));
   fireEvent.mouseDown(within(page).getByRole("combobox", { name: "Товар, строка 1" }));
   fireEvent.change(within(page).getByRole("combobox", { name: "Товар, строка 1" }), {
-    target: { value: "перевод" },
+    target: { value: "насос" },
   });
   fireEvent.click(
-    await screen.findByText(/Перевод стрелочный Р65 марки 1\/11/, {
+    await screen.findByText(/Насос центробежный Н65 марки 1\/11/, {
       selector: ".ant-select-item-option-content",
     }),
   );
@@ -1105,10 +1103,10 @@ describe("Склад · заказ без цены и даты не уходит
     fireEvent.click(screen.getByRole("button", { name: /^Строки/, expanded: false }));
     fireEvent.mouseDown(within(page).getByRole("combobox", { name: "Товар, строка 1" }));
     fireEvent.change(within(page).getByRole("combobox", { name: "Товар, строка 1" }), {
-      target: { value: "перевод" },
+      target: { value: "насос" },
     });
     fireEvent.click(
-      await screen.findByText(/Перевод стрелочный Р65 марки 1\/11/, {
+      await screen.findByText(/Насос центробежный Н65 марки 1\/11/, {
         selector: ".ant-select-item-option-content",
       }),
     );
@@ -1126,7 +1124,7 @@ describe("Склад · заказ без цены и даты не уходит
 
     fireEvent.click(screen.getByRole("button", { name: "Изменить" }));
     const edit = await screen.findByRole("dialog");
-    const price = within(edit).getByRole("textbox", { name: /^Цена, «Перевод стрелочный/ });
+    const price = within(edit).getByRole("textbox", { name: /^Цена, «Насос центробежный/ });
     fireEvent.change(price, { target: { value: "185000" } });
     fillDate(within(edit).getByLabelText("Ожидаемая дата"), FUTURE);
     fireEvent.click(within(edit).getByRole("button", { name: "Сохранить" }));
@@ -1251,7 +1249,7 @@ describe("Склад · количества с разрядами (СЦ-7)", ()
             {
               id: "9001",
               product_id: "1",
-              product_name: "Рельс Р65",
+              product_name: "Насос Н65",
               request: { number: "ПР-2026-099", client: null, path: "/eds/projects/x" },
               line_id: null,
               quantity: 2500,

@@ -301,7 +301,7 @@
     "unavailableText": "Напишите нам в Telegram.",
     "sentTitle": "Спасибо! Заявка отправлена",
     "sentTextEmail": "Ответим на {{email}}.",
-    "sentTextTelegram": "Ответим в Telegram. Без Telegram — на {{email}}.",
+    "sentTextTelegram": "Ответим в Telegram. Если не откроете бота — ответим на {{email}}.",
     "openTelegram": "Открыть Telegram",
     "form": {
       "name": "Как к вам обращаться",

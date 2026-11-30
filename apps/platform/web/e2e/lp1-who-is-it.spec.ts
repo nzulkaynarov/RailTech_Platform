@@ -44,7 +44,7 @@ for (const width of WIDTHS) {
       await shot(page, "partner-errors", width);
       await expectNoViolations(page, `партнёр, ошибки ${String(width)}`);
 
-      await form.getByLabel("Компания").fill("ООО Рельс-Партнёр");
+      await form.getByLabel("Компания").fill("ООО Ровно-Партнёр");
       await form.getByLabel("ИНН").fill("301234567");
       await form.getByLabel("Почта").fill("partner@demo.example");
       await shot(page, "partner-form", width);
@@ -102,11 +102,11 @@ for (const width of WIDTHS) {
       await page.evaluate(`window.localStorage.setItem("rt-pf-mock-erp-down", "1")`);
       await page.getByRole("radio", { name: "Партнёр" }).check();
       const form = page.getByRole("form", { name: "Партнёр" });
-      await form.getByLabel("Компания").fill("ООО Рельс-Партнёр");
+      await form.getByLabel("Компания").fill("ООО Ровно-Партнёр");
       await form.getByLabel("Почта").fill("partner@demo.example");
       await form.getByRole("button", { name: "Передать как партнёра" }).click();
       await expect(form.getByRole("alert")).toContainText("Учёт не отвечает");
-      await expect(form.getByLabel("Компания")).toHaveValue("ООО Рельс-Партнёр");
+      await expect(form.getByLabel("Компания")).toHaveValue("ООО Ровно-Партнёр");
       await shot(page, "partner-erp-down", width);
       await expectNoViolations(page, `учёт не отвечает ${String(width)}`);
     });

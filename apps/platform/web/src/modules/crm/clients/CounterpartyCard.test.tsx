@@ -43,7 +43,7 @@ describe("Карточка контрагента", () => {
   it("клиент: шапка, роль «Клиент», вкладки; «Обзор» — люди и счета; заявки — та же карточка", async () => {
     const panel = await open("manager@demo.example", "/crm/clients/3?panel=open&tab=card");
     expect(
-      await within(panel).findByRole("heading", { name: "ООО Рельс-Сервис Демо" }),
+      await within(panel).findByRole("heading", { name: "ООО Ровно-Сервис Демо" }),
     ).toBeVisible();
     const roles = within(panel).getByRole("list", { name: "Роли" });
     expect(within(roles).getByText("Клиент")).toBeVisible();
@@ -93,7 +93,7 @@ describe("Карточка контрагента", () => {
       http.get("*/people/clients/3/counterparty", () =>
         HttpResponse.json({
           id: "1",
-          name: "ООО Рельс-Сервис Демо",
+          name: "ООО Ровно-Сервис Демо",
           inn: "300000003",
           registration_number: null,
           country: "Узбекистан",
@@ -120,7 +120,7 @@ describe("Карточка контрагента", () => {
           people: [],
           bank_accounts: [],
           accounts_masked: false,
-          brands: [{ id: "5", name: "PL-Rail" }],
+          brands: [{ id: "5", name: "PL-Flow" }],
         }),
       ),
     );
@@ -132,7 +132,7 @@ describe("Карточка контрагента", () => {
     }
     fireEvent.click(within(panel).getByRole("tab", { name: "Обзор" }));
     expect(await within(panel).findByRole("heading", { name: "Как изготовитель" })).toBeVisible();
-    expect(within(panel).getByText("PL-Rail")).toBeVisible();
+    expect(within(panel).getByText("PL-Flow")).toBeVisible();
   });
 
   it("клиент ещё не передан в ERP: прежняя карточка клиента, без ролей и вкладок", async () => {
@@ -143,7 +143,7 @@ describe("Карточка контрагента", () => {
     );
     const panel = await open("manager@demo.example", "/crm/clients/3?panel=open&tab=card");
     expect(
-      await within(panel).findByRole("heading", { name: "ООО Рельс-Сервис Демо" }),
+      await within(panel).findByRole("heading", { name: "ООО Ровно-Сервис Демо" }),
     ).toBeVisible();
     await waitFor(() => {
       expect(within(panel).queryByRole("tab", { name: "Обзор" })).toBeNull();
@@ -189,7 +189,7 @@ describe("Карточка контрагента", () => {
 
   it("бухгалтер реквизиты не правит: кнопки нет", async () => {
     const panel = await open("accountant@demo.example", "/crm/clients/3?panel=open&tab=card");
-    await within(panel).findByRole("heading", { name: "ООО Рельс-Сервис Демо" });
+    await within(panel).findByRole("heading", { name: "ООО Ровно-Сервис Демо" });
     expect(within(panel).queryByRole("button", { name: "Реквизиты" })).toBeNull();
   });
 });
@@ -226,7 +226,7 @@ describe("Карточка контрагента: «Не работать»", (
 
   it("менеджер клиентов отмечает клиента — отметка видна в списке («Не работаем») и в строке клиента", async () => {
     const panel = await open("manager@demo.example", "/crm/clients/3?panel=open&tab=card");
-    await within(panel).findByRole("heading", { name: "ООО Рельс-Сервис Демо" });
+    await within(panel).findByRole("heading", { name: "ООО Ровно-Сервис Демо" });
     fireEvent.click(within(panel).getByRole("button", { name: "Не работать" }));
     const dialog = await screen.findByRole("dialog", { name: "С компанией не работаем" });
     fireEvent.change(within(dialog).getByLabelText("Причина"), {
@@ -238,7 +238,7 @@ describe("Карточка контрагента: «Не работать»", (
 
   it("бухгалтер отметку видит, но поставить её не может", async () => {
     const panel = await open("accountant@demo.example", "/crm/clients/3?panel=open&tab=card");
-    await within(panel).findByRole("heading", { name: "ООО Рельс-Сервис Демо" });
+    await within(panel).findByRole("heading", { name: "ООО Ровно-Сервис Демо" });
     expect(within(panel).queryByRole("button", { name: "Не работать" })).toBeNull();
     expect(within(panel).queryByRole("button", { name: "Реквизиты" })).toBeNull();
   });
@@ -248,7 +248,7 @@ describe("Карточка контрагента: «Не работать»", (
 describe("Карточка контрагента: «Тестовая»", () => {
   it("у компании есть открытые заявки: один вопрос; потом метка «Тестовая», «Снять отметку» — без вопроса", async () => {
     const panel = await open("manager@demo.example", "/crm/clients/3?panel=open&tab=card");
-    await within(panel).findByRole("heading", { name: "ООО Рельс-Сервис Демо" });
+    await within(panel).findByRole("heading", { name: "ООО Ровно-Сервис Демо" });
     expect(within(panel).queryByText("Тестовая")).toBeNull();
 
     fireEvent.click(within(panel).getByRole("button", { name: "Отметить как тестовую" }));
@@ -287,7 +287,7 @@ describe("Карточка контрагента: «Тестовая»", () => 
       ),
     );
     const panel = await open("manager@demo.example", "/crm/clients/3?panel=open&tab=card");
-    await within(panel).findByRole("heading", { name: "ООО Рельс-Сервис Демо" });
+    await within(panel).findByRole("heading", { name: "ООО Ровно-Сервис Демо" });
     fireEvent.click(within(panel).getByRole("button", { name: "Отметить как тестовую" }));
     expect(await within(panel).findByText("Тестовая")).toBeVisible();
     expect(screen.queryByRole("dialog", { name: "Отметить как тестовую?" })).toBeNull();
@@ -295,7 +295,7 @@ describe("Карточка контрагента: «Тестовая»", () => 
 
   it("бухгалтер метку видит, но поставить её не может", async () => {
     const panel = await open("accountant@demo.example", "/crm/clients/3?panel=open&tab=card");
-    await within(panel).findByRole("heading", { name: "ООО Рельс-Сервис Демо" });
+    await within(panel).findByRole("heading", { name: "ООО Ровно-Сервис Демо" });
     expect(within(panel).queryByRole("button", { name: "Отметить как тестовую" })).toBeNull();
   });
 });
@@ -320,7 +320,7 @@ describe("Карточка контрагента: логотип и фото к
 
   it("логотип: нажать на буквы → файл → квадрат → сохранить; адрес с версией; «Убрать» возвращает буквы", async () => {
     const panel = await open("manager@demo.example", "/crm/clients/3?panel=open&tab=card");
-    await within(panel).findByRole("heading", { name: "ООО Рельс-Сервис Демо" });
+    await within(panel).findByRole("heading", { name: "ООО Ровно-Сервис Демо" });
     const head = panel.querySelector(".pf-cp-head") as HTMLElement;
     expect(head.querySelector("img")).toBeNull();
 
@@ -350,7 +350,7 @@ describe("Карточка контрагента: логотип и фото к
 
   it("не картинка — отказ словами, окно обрезки не открывается", async () => {
     const panel = await open("manager@demo.example", "/crm/clients/3?panel=open&tab=card");
-    await within(panel).findByRole("heading", { name: "ООО Рельс-Сервис Демо" });
+    await within(panel).findByRole("heading", { name: "ООО Ровно-Сервис Демо" });
     const head = panel.querySelector(".pf-cp-head") as HTMLElement;
     fireEvent.change(within(head).getByLabelText("Файл логотипа", { selector: "input" }), {
       target: { files: [new File(["x"], "logo.gif", { type: "image/gif" })] },
@@ -376,7 +376,7 @@ describe("Карточка контрагента: логотип и фото к
       ),
     );
     const panel = await open("manager@demo.example", "/crm/clients/3?panel=open&tab=card");
-    await within(panel).findByRole("heading", { name: "ООО Рельс-Сервис Демо" });
+    await within(panel).findByRole("heading", { name: "ООО Ровно-Сервис Демо" });
     const head = panel.querySelector(".pf-cp-head") as HTMLElement;
     const dialog = await pick(
       "Логотип компании",
@@ -397,7 +397,7 @@ describe("Карточка контрагента: логотип и фото к
       http.get("*/people/clients/3/counterparty", () =>
         HttpResponse.json({
           id: "1003",
-          name: "ООО Рельс-Сервис Демо",
+          name: "ООО Ровно-Сервис Демо",
           inn: "300000003",
           registration_number: null,
           country: null,
@@ -427,7 +427,7 @@ describe("Карточка контрагента: логотип и фото к
       ),
     );
     const panel = await open("accountant@demo.example", "/crm/clients/3?panel=open&tab=card");
-    await within(panel).findByRole("heading", { name: "ООО Рельс-Сервис Демо" });
+    await within(panel).findByRole("heading", { name: "ООО Ровно-Сервис Демо" });
     const head = panel.querySelector(".pf-cp-head") as HTMLElement;
     expect(head.querySelector("img")).toHaveAttribute(
       "src",
@@ -439,7 +439,7 @@ describe("Карточка контрагента: логотип и фото к
 
   it("фото контакта: «Обзор» → файл → круг → сохранить; фото в строке человека", async () => {
     const panel = await open("manager@demo.example", "/crm/clients/3?panel=open&tab=card");
-    await within(panel).findByRole("heading", { name: "ООО Рельс-Сервис Демо" });
+    await within(panel).findByRole("heading", { name: "ООО Ровно-Сервис Демо" });
     fireEvent.click(within(panel).getByRole("tab", { name: "Обзор" }));
     const people = await within(panel).findByRole("heading", { name: "Люди" });
     const list = (people.parentElement as HTMLElement).querySelector("ul") as HTMLElement;
@@ -471,7 +471,7 @@ describe("Роли контрагента и «Не клиент»", () => {
       http.get("*/people/clients/4/counterparty", () =>
         HttpResponse.json({
           id: "1004",
-          name: "ООО Демо-Вагон",
+          name: "ООО Демо-Волна",
           inn: "300000004",
           registration_number: null,
           country: "Узбекистан",
@@ -518,7 +518,7 @@ describe("Роли контрагента и «Не клиент»", () => {
       http.get("*/people/clients/4/counterparty", () =>
         HttpResponse.json({
           id: "1004",
-          name: "ООО Демо-Вагон",
+          name: "ООО Демо-Волна",
           inn: "300000004",
           registration_number: null,
           country: "Узбекистан",

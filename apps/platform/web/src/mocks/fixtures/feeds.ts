@@ -41,7 +41,7 @@ const memo: ObjectRef = {
 const request104: ObjectRef = {
   kind: "request",
   number: "ЗВ-2026-104",
-  title: "Стрелочные приводы",
+  title: "Приводы задвижек",
   path: `/erp/requests?request=${seg("ЗВ-2026-104")}&panel=open&tab=task`,
   step: "CALCULATION",
 };
@@ -49,14 +49,14 @@ const request104: ObjectRef = {
 const request097: ObjectRef = {
   kind: "request",
   number: "ЗВ-2026-097",
-  title: "Стрелочные переводы Р65 с монтажом",
+  title: "Насосы Н65 с монтажом",
   path: `/erp/requests?request=${seg("ЗВ-2026-097")}&panel=open&tab=task`,
   step: "CALCULATION",
 };
 const project99: ObjectRef = {
   kind: "project",
   number: "ПР-2026-097",
-  title: "Рельсовые скрепления",
+  title: "Профильные скрепления",
   path: `/eds/projects/${seg("ПР-2026-097")}`,
   step: "PAYMENT",
 };
@@ -139,7 +139,7 @@ function queueFor(preset: PresetCode, now: number): QueueItem[] {
         role_id,
         kind: "take_lead",
         title: "Взять в работу лида L-2041",
-        subtitle: "ООО «Демо-Депо» · просит КП на стрелочные приводы · 20 мин назад",
+        subtitle: "ООО «Демо-Депо» · просит КП на приводы задвижек · 20 мин назад",
         due_label: "today",
         due_at: new Date(now + 2 * HOUR).toISOString(),
         object: leadDialog(2041, "ООО «Демо-Депо»"),
@@ -492,7 +492,7 @@ const SEARCH_INDEX: readonly SearchEntry[] = [
     resource: "crm.leads",
     object: lead(2041, "ООО «Демо-Депо»"),
     title: "ООО «Демо-Депо»",
-    subtitle: "L-2041 · просит КП на стрелочные приводы",
+    subtitle: "L-2041 · просит КП на приводы задвижек",
   },
   {
     module: "crm",
@@ -511,21 +511,21 @@ const SEARCH_INDEX: readonly SearchEntry[] = [
     // B-UIA-1: заявка открывается в «Заявках в расчёте» — находится у ролей с этим разделом, как в BFF
     resource: "erp.calc",
     object: request104,
-    title: "ЗВ-2026-104 · Стрелочные приводы",
+    title: "ЗВ-2026-104 · Приводы задвижек",
     subtitle: "ООО «Демо-Депо» · Расчёт",
   },
   {
     module: "crm",
     resource: "erp.calc",
     object: request097,
-    title: "ЗВ-2026-097 · Стрелочные переводы Р65 с монтажом",
+    title: "ЗВ-2026-097 · Насосы Н65 с монтажом",
     subtitle: "АО «Пример Логистик» · Расчёт",
   },
   {
     module: "eds",
     resource: "eds.projects",
     object: project99,
-    title: "ПР-2026-099 · Рельсовые скрепления",
+    title: "ПР-2026-099 · Профильные скрепления",
     subtitle: "АО «Демо-Рейл» · Оплата",
   },
   {
@@ -533,14 +533,14 @@ const SEARCH_INDEX: readonly SearchEntry[] = [
     resource: "eds.inbox",
     object: letter,
     title: "Письмо ВХ-104/26",
-    subtitle: "Запрос на стрелочные приводы",
+    subtitle: "Запрос на приводы задвижек",
   },
   {
     module: "eds",
     resource: "eds.drafts",
     object: quote,
     title: "КП-2026/118",
-    subtitle: "Стрелочные приводы",
+    subtitle: "Приводы задвижек",
   },
   {
     module: "eds",
@@ -554,21 +554,21 @@ const SEARCH_INDEX: readonly SearchEntry[] = [
     resource: "eds.payments",
     object: searchInvoice142,
     title: "СЧ-2026/142",
-    subtitle: "Рельсовые скрепления",
+    subtitle: "Профильные скрепления",
   },
   {
     module: "eds",
     resource: "eds.projects",
     object: searchContract91,
     title: "ДОГ-2026/091",
-    subtitle: "Рельсовые скрепления",
+    subtitle: "Профильные скрепления",
   },
   {
     module: "eds",
     resource: "eds.projects",
     object: searchContract97,
     title: "ДОГ-2026/097",
-    subtitle: "Рельсовые скрепления",
+    subtitle: "Профильные скрепления",
   },
 ];
 

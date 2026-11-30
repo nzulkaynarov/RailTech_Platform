@@ -133,7 +133,7 @@ describe("форма «Создать заявку»: правила до отп
       letter: { name: "pismo.pdf", status: "done" as const, id: "f-1" },
     };
     const errors = validateRequest(
-      { ...state, useLeadTelegram: true, summary: "Шпалы" },
+      { ...state, useLeadTelegram: true, summary: "Задвижки" },
       { ...lead, leadChannel: "telegram", leadTelegram: "demo" },
     );
     expect(errors).toEqual({ consent: "consent_via_bot" });
@@ -144,7 +144,7 @@ describe("форма «Создать заявку»: правила до отп
       ...emptyRequestForm(),
       clientId: 4,
       contactId: 41,
-      summary: "Колодки",
+      summary: "Кабели",
       letter: { name: "pismo.pdf", status: "done" as const, id: "f-1" },
     };
     const ctx: RequestContext = {
@@ -176,7 +176,7 @@ describe("форма «Создать заявку»: правила до отп
         company: { id: "9001", name: "ООО Демо", inn: null, crmClientId: null },
         fullName: "Демо",
         phone: "+998900000077",
-        summary: "Колодки",
+        summary: "Кабели",
         urgency: "urgent",
         letter: { name: "pismo.pdf", status: "done", id: "f-1" },
         consentMarked: true,
@@ -196,7 +196,7 @@ describe("форма «Создать заявку»: правила до отп
         email: null,
         use_lead_telegram: false,
       },
-      summary: "Колодки",
+      summary: "Кабели",
       urgency: "urgent",
       letter_file_id: "f-1",
       consent: { method: "paper", comment: null },
@@ -217,7 +217,7 @@ describe("новая компания без лида и без карточки
     company: { id: "9001", name: "ООО Демо", inn: null, crmClientId: null },
     fullName: "Демо",
     phone: "+998900000077",
-    summary: "Колодки",
+    summary: "Кабели",
     letter: { name: "zapiska.pdf", status: "done" as const, id: "f-1", kind: "call_note" as const },
   };
 
@@ -250,7 +250,7 @@ describe("«Создать заявку» из лида и из клиента (
       within(panel).getByRole("checkbox", { name: "Telegram лида (@aziz_demo)" }),
     ).toBeChecked();
     open(panel, "Запрос");
-    expect(within(panel).getByLabelText("Суть запроса")).toHaveValue("Рельсы Р65, 40 т");
+    expect(within(panel).getByLabelText("Суть запроса")).toHaveValue("Насосы Н65, 40 т");
 
     await attach(panel);
     fireEvent.click(within(panel).getByRole("radio", { name: "Срочная" }));
@@ -381,7 +381,7 @@ describe("«Создать заявку» из лида и из клиента (
     const panel = await openForm("/crm/leads?lead=L-2044&create=1&panel=open&tab=card");
     open(panel, "Запрос");
     fireEvent.change(within(panel).getByLabelText("Суть запроса"), {
-      target: { value: "Шпалы, 300 шт, до конца месяца" },
+      target: { value: "Задвижки, 300 шт, до конца месяца" },
     });
     await attach(panel);
     fireEvent.click(submitButton(panel));
@@ -391,7 +391,7 @@ describe("«Создать заявку» из лида и из клиента (
       ),
     ).toBeVisible();
     expect(within(panel).getByLabelText("Суть запроса")).toHaveValue(
-      "Шпалы, 300 шт, до конца месяца",
+      "Задвижки, 300 шт, до конца месяца",
     );
 
     // Текст ошибки появляется раньше, чем AntD снимает с кнопки «загрузку» (отдельная перерисовка после ответа),
@@ -476,11 +476,11 @@ describe("«Создать заявку» из лида и из клиента (
   });
 
   it("из карточки клиента: основной контакт по умолчанию, заявка добавляется к клиенту", async () => {
-    const before = requestsOf("ООО Рельс-Сервис Демо");
+    const before = requestsOf("ООО Ровно-Сервис Демо");
     const panel = await openForm("/crm/clients?client=3&create=1&panel=open&tab=card");
     // клиент уже выбран: форма открыта на «Контакте», клиент — в строке итога первой секции
     expect(
-      await within(panel).findByRole("button", { name: /^Клиент.*ООО Рельс-Сервис Демо/ }),
+      await within(panel).findByRole("button", { name: /^Клиент.*ООО Ровно-Сервис Демо/ }),
     ).toBeVisible();
     expect(within(panel).queryByLabelText("Название компании")).toBeNull();
     expect(within(panel).queryByRole("group", { name: "Согласие на обработку данных" })).toBeNull();
@@ -489,12 +489,12 @@ describe("«Создать заявку» из лида и из клиента (
     });
     open(panel, "Запрос");
     fireEvent.change(within(panel).getByLabelText("Суть запроса"), {
-      target: { value: "Накладки рельсовые" },
+      target: { value: "Накладки профильные" },
     });
     await attach(panel);
     fireEvent.click(submitButton(panel));
     expect(await within(panel).findByText("Заявка создана")).toBeVisible();
-    expect(requestsOf("ООО Рельс-Сервис Демо")).toBe(before + 1);
+    expect(requestsOf("ООО Ровно-Сервис Демо")).toBe(before + 1);
   });
 });
 
@@ -514,8 +514,8 @@ describe("выбор компании в мастере не подменяет 
     open(panel, "Клиент");
     await pickCompany(
       within(panel).getByLabelText("Название компании"),
-      "Рельс",
-      "ООО Рельс-Сервис Демо",
+      "Насос",
+      "ООО Насос-Сервис Демо",
     );
     open(panel, "Контакт");
     // карточка клиента загрузилась — контакты компании доступны для явного выбора
@@ -589,8 +589,8 @@ describe("выбор компании в мастере не подменяет 
     const panel = await openForm("/crm/leads?lead=L-2077&create=1&panel=open&tab=card", false);
     await pickCompany(
       within(panel).getByLabelText("Название компании"),
-      "Рельс",
-      "ООО Рельс-Сервис Демо",
+      "Насос",
+      "ООО Насос-Сервис Демо",
     );
     open(panel, "Контакт");
     const pick = await waitFor(() => within(panel).getByLabelText("Контакт клиента"));
@@ -641,8 +641,8 @@ describe("выбор компании в мастере не подменяет 
     const panel = await openForm("/crm/leads?lead=L-2077&create=1&panel=open&tab=card", false);
     await pickCompany(
       within(panel).getByLabelText("Название компании"),
-      "Рельс",
-      "ООО Рельс-Сервис Демо",
+      "Насос",
+      "ООО Насос-Сервис Демо",
     );
     open(panel, "Контакт");
     await waitFor(() => within(panel).getByLabelText("Контакт клиента"));
@@ -688,8 +688,8 @@ describe("выбор компании в мастере не подменяет 
     const panel = await openForm("/crm/leads?lead=L-2077&create=1&panel=open&tab=card", false);
     await pickCompany(
       within(panel).getByLabelText("Название компании"),
-      "Рельс",
-      "ООО Рельс-Сервис Демо",
+      "Насос",
+      "ООО Насос-Сервис Демо",
     );
     open(panel, "Контакт");
     await waitFor(() => within(panel).getByLabelText("Контакт клиента"));
@@ -831,8 +831,8 @@ describe("выбор компании в мастере не подменяет 
     const panel = await openForm("/crm/leads?lead=L-2077&create=1&panel=open&tab=card", false);
     await pickCompany(
       within(panel).getByLabelText("Название компании"),
-      "Рельс",
-      "ООО Рельс-Сервис Демо",
+      "Насос",
+      "ООО Насос-Сервис Демо",
     );
     open(panel, "Контакт");
     const pick = await waitFor(() => within(panel).getByLabelText("Контакт клиента"));
@@ -854,13 +854,13 @@ describe("«Создать · Заявка» второй раз (Б-6)", () => 
     await within(panel).findByRole("form", { name: "Создать заявку" });
     open(panel, "Запрос");
     fireEvent.change(within(panel).getByLabelText("Суть запроса"), {
-      target: { value: "Накладки рельсовые" },
+      target: { value: "Накладки профильные" },
     });
     await router.navigate("/crm/clients?create=1&panel=open&tab=card", { replace: true });
-    expect(within(panel).getByLabelText("Суть запроса")).toHaveValue("Накладки рельсовые");
+    expect(within(panel).getByLabelText("Суть запроса")).toHaveValue("Накладки профильные");
     await router.navigate("/crm/clients?create=1&panel=open&tab=card", { state: { fresh: 1 } });
     await waitFor(() => {
-      expect(within(panel).queryByDisplayValue("Накладки рельсовые")).toBeNull();
+      expect(within(panel).queryByDisplayValue("Накладки профильные")).toBeNull();
     });
   });
 });
@@ -883,7 +883,7 @@ describe("компания с отметкой «Не работать» (Х-8, 
 
   it("форма: полоса «С компанией не работаем», «Создать заявку» недоступна, в «Осталось» названа причина", async () => {
     resetMarks();
-    setMark("1003", "ООО Рельс-Сервис Демо", {
+    setMark("1003", "ООО Ровно-Сервис Демо", {
       reason: "Спор по оплате",
       set_by: "Менеджер Демо",
       set_at: "2026-11-23T09:30:00Z",
@@ -939,7 +939,9 @@ describe("компания и человек выбираются, а не вп�
     expect(within(panel).getByLabelText("Почта")).toHaveValue("abdullaev@gni.example");
 
     open(panel, "Запрос");
-    fireEvent.change(within(panel).getByLabelText("Суть запроса"), { target: { value: "Шпалы" } });
+    fireEvent.change(within(panel).getByLabelText("Суть запроса"), {
+      target: { value: "Задвижки" },
+    });
     await attach(panel);
     fireEvent.click(submitButton(panel));
     expect(await within(panel).findByText("Заявка создана")).toBeVisible();
@@ -961,7 +963,7 @@ describe("компания и человек выбираются, а не вп�
         clientId: 41,
         clientName: "АО «Демо-Путь»",
         contactId: 5,
-        summary: "Колодки",
+        summary: "Кабели",
         letter: { name: "pismo.pdf", status: "done", id: "f-1" },
       },
       { lead: null, leadChannel: null, leadTelegram: null, consentGiven: true, contacts: [] },
@@ -1053,7 +1055,7 @@ describe("черновик заявки и лид из Telegram без согл�
     const panel = await openForm(PATH);
     open(panel, "Запрос");
     fireEvent.change(within(panel).getByLabelText("Суть запроса"), {
-      target: { value: "Шпалы, 300 шт, до конца месяца" },
+      target: { value: "Задвижки, 300 шт, до конца месяца" },
     });
     await attach(panel, "zapros.pdf");
     const stored = window.sessionStorage.getItem(
@@ -1067,13 +1069,13 @@ describe("черновик заявки и лид из Telegram без согл�
     expect(within(again).getByText(/Есть черновик заявки от/)).toBeVisible();
     open(again, "Запрос");
     expect(within(again).getByLabelText("Суть запроса")).not.toHaveValue(
-      "Шпалы, 300 шт, до конца месяца",
+      "Задвижки, 300 шт, до конца месяца",
     );
 
     fireEvent.click(within(again).getByRole("button", { name: "Продолжить" }));
     expect(within(again).queryByText(/Есть черновик заявки от/)).toBeNull();
     expect(within(again).getByLabelText("Суть запроса")).toHaveValue(
-      "Шпалы, 300 шт, до конца месяца",
+      "Задвижки, 300 шт, до конца месяца",
     );
     expect(within(again).getByText("Загружено: zapros.pdf")).toBeVisible();
     fireEvent.click(submitButton(again));
@@ -1264,7 +1266,7 @@ describe("записка о звонке как основание заявки 
     expect(await within(panel).findByText("Записка о звонке приложена")).toBeVisible();
     expect(notes.bodies).toHaveLength(1);
     expect(notes.bodies[0]).toMatchObject({
-      caller: { name: "Бобур Снабженцев", company: "ООО Рельс-Сервис Демо" },
+      caller: { name: "Бобур Снабженцев", company: "ООО Ровно-Сервис Демо" },
       need: "Повторный заказ накладок",
     });
     expect(notes.bodies[0]).not.toHaveProperty("lead");
@@ -1357,7 +1359,7 @@ describe("записка о звонке как основание заявки 
     open(panel, "Запрос");
     expect(await within(panel).findByText("Записка о звонке приложена")).toBeVisible();
     fireEvent.change(within(panel).getByLabelText("Суть запроса"), {
-      target: { value: "Колодки" },
+      target: { value: "Кабели" },
     });
     cleanup();
 

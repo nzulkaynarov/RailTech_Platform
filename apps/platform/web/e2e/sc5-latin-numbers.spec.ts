@@ -40,10 +40,10 @@ for (const width of WIDTHS) {
         page.getByRole("heading", { level: 1, name: "Внутренний документ" }),
       ).toBeVisible();
       await openStep(page, "О чём");
-      await page.getByLabel("Тема").fill("Закупка рельсов");
+      await page.getByLabel("Тема").fill("Закупка профилей");
       await page.getByLabel("Связь с проектом").click();
-      await page.getByLabel("Связь с проектом").fill("рельс");
-      await page.getByTitle(/PRJ-2026-104 · Поставка рельсов Р65/).click();
+      await page.getByLabel("Связь с проектом").fill("профиль");
+      await page.getByTitle(/PRJ-2026-104 · Поставка насосов Н65/).click();
       await openStep(page, "Текст и вложения");
       await page.getByLabel("Текст", { exact: true }).fill("Прошу согласовать закупку.");
       await openStep(page, "Проверка и отправка");

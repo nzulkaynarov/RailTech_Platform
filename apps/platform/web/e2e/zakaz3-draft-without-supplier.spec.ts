@@ -22,8 +22,8 @@ for (const width of WIDTHS) {
     await create.getByRole("button", { name: /^Строки/, expanded: false }).click();
     const product = create.getByRole("combobox", { name: "Товар, строка 1" });
     await product.click();
-    await product.pressSequentially("перевод");
-    await page.getByTitle(/Перевод стрелочный Р65 марки 1\/11/).click();
+    await product.pressSequentially("насос");
+    await page.getByTitle(/Насос центробежный Н65 марки 1\/11/).click();
     await create.getByRole("spinbutton", { name: "Количество, строка 1" }).fill("4");
     await create
       .getByRole("textbox", { name: "Цена партнёра за единицу, строка 1" })

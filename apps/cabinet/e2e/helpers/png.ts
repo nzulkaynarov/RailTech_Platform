@@ -19,7 +19,7 @@ const chunk = (type: string, data: Buffer): Buffer => {
   return Buffer.concat([head, body, tail]);
 };
 
-/** Фотография-заглушка для проверки картинок каталога: 320×200, рельсовая шпала в полоску (синтетическая, без внешних файлов). */
+/** Фотография-заглушка для проверки картинок каталога: 320×200, насосный агрегат в полоску (синтетическая, без внешних файлов). */
 export function sleeperPng(width = 320, height = 200): Buffer {
   const rows: Buffer[] = [];
   for (let y = 0; y < height; y += 1) {

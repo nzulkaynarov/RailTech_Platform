@@ -9,7 +9,7 @@ import { chooseOption } from "./support/fields";
 // менеджер»), есть «Передать менеджеру» с запиской; клиенту ничего не уходит. Менеджер-универсал видит строку «Новый лид от
 // делопроизводителя» с запиской, открывает диалог, видит «Передано» и тип обращения, забирает и отвечает. Обе ширины, axe.
 const WIDTHS = [1440, 390] as const;
-const NOTE = "Нужен расчёт 40 т рельсов Р65 к пятнице, звонить после обеда";
+const NOTE = "Нужен расчёт 40 т насосов Н65 к пятнице, звонить после обеда";
 
 async function expectNoViolations(page: Page, context: string): Promise<void> {
   await waitForMotionEnd(page);

@@ -386,11 +386,11 @@ describe("CRM · База знаний: песочница", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "Песочница бота" })).toBeVisible();
     expect(screen.getByText("Платно: ответы считаются в «Расходах» как тест.")).toBeVisible();
     const input = screen.getByLabelText("Вопрос клиента");
-    fireEvent.change(input, { target: { value: "Какие сроки поставки рельсов?" } });
+    fireEvent.change(input, { target: { value: "Какие сроки поставки профилей?" } });
     fireEvent.click(screen.getByRole("button", { name: /Отправить боту/ }));
 
     const log = await screen.findByRole("log", { name: "Диалог с ботом" });
-    expect(await within(log).findByText(/Срок поставки рельсов — от 14 дней/)).toBeVisible();
+    expect(await within(log).findByText(/Срок поставки профилей — от 14 дней/)).toBeVisible();
     expect(within(log).getByText("Передать менеджеру")).toBeVisible();
     fireEvent.click(within(log).getByText("Почему бот ответил так"));
     expect(within(log).getByText("ответ по базе знаний")).toBeVisible();

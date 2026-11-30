@@ -316,8 +316,8 @@ describe("formModel", () => {
 describe("ответ на входящее: заготовка формы (EDS-REPLY-1)", () => {
   it("почта — только та, что есть в контакте письма; имя без почты не подставляется как адрес", () => {
     expect(emailIn("Алия Демо <aliya@client.example>")).toBe("aliya@client.example");
-    expect(emailIn("zakaz@rail-client-demo.example, +998 90 000 00 00")).toBe(
-      "zakaz@rail-client-demo.example",
+    expect(emailIn("zakaz@client-demo.example, +998 90 000 00 00")).toBe(
+      "zakaz@client-demo.example",
     );
     expect(emailIn("Алия Демо")).toBe("");
     expect(emailIn(null)).toBe("");

@@ -289,11 +289,11 @@ test.describe("Компания: статьи расхода, шаблоны, с
     await openCompany(page, "templates");
     await pickRowAction(page, "Образец: договор поставки", "Скопировать к себе");
     const copy = page.getByRole("dialog", { name: /Скопировать/ });
-    await copy.getByLabel("Название").fill("Договор поставки (рельсы)");
+    await copy.getByLabel("Название").fill("Договор поставки (профили)");
     await copy.getByRole("button", { name: "Скопировать к себе" }).click();
     await expect(toast(page, "Копия создана")).toBeVisible();
 
-    await pickRowAction(page, "Договор поставки (рельсы)", "Изменить");
+    await pickRowAction(page, "Договор поставки (профили)", "Изменить");
     const editor = page.getByRole("region", { name: "Изменить шаблон документа" });
     // ШАБЛ-1: разметка спрятана, правка текста руками — по «Показать разметку»
     await editor.getByRole("button", { name: "Показать разметку" }).click();
@@ -317,7 +317,7 @@ test.describe("Компания: статьи расхода, шаблоны, с
     ).toBeVisible();
     await confirm.getByRole("button", { name: "Отмена" }).click();
 
-    await pickRowAction(page, "Договор поставки (рельсы)", "Удалить");
+    await pickRowAction(page, "Договор поставки (профили)", "Удалить");
     await page
       .getByRole("dialog", { name: /Удалить шаблон/ })
       .getByRole("button", { name: "Удалить" })
@@ -445,29 +445,29 @@ test.describe("Компания: категории, запросы, платф�
     await loginAndWait(page, "admin@demo.example");
     await openCompany(page, "categories");
     await page.locator(".ant-segmented-item-label", { hasText: "Запросы (2)" }).click();
-    await expect(page.getByRole("row", { name: /Тормозные колодки/ })).toContainText(
+    await expect(page.getByRole("row", { name: /Кабели силовые/ })).toContainText(
       "На рассмотрении",
     );
     await settledScreenshot(page, "company-category-requests");
 
-    await page.getByRole("button", { name: "Отклонить запрос: Тормозные колодки" }).click();
+    await page.getByRole("button", { name: "Отклонить запрос: Кабели силовые" }).click();
     const reject = page.getByRole("dialog", { name: /Отклонить запрос/ });
     await expect(reject.getByText("Причина обязательна")).toBeVisible();
     await reject.getByLabel("Причина отказа").fill("Дубль существующей категории");
     await settledScreenshot(page, "company-category-reject");
     await reject.getByRole("button", { name: "Отклонить" }).click();
     await expect(toast(page, "Запрос отклонён")).toBeVisible();
-    await expect(page.getByRole("row", { name: /Тормозные колодки/ })).toContainText("Отклонён");
-    await expect(page.getByRole("row", { name: /Тормозные колодки/ })).toContainText(
+    await expect(page.getByRole("row", { name: /Кабели силовые/ })).toContainText("Отклонён");
+    await expect(page.getByRole("row", { name: /Кабели силовые/ })).toContainText(
       "Дубль существующей категории",
     );
 
-    await page.getByRole("button", { name: "Одобрить запрос: Стрелочные переводы" }).click();
+    await page.getByRole("button", { name: "Одобрить запрос: Насосные агрегаты" }).click();
     const approve = page.getByRole("dialog", { name: /Одобрить запрос/ });
     await choose(page, approve.getByLabel("Категория, которую вы завели для запроса"), "Крепёж");
     await approve.getByRole("button", { name: "Одобрить" }).click();
     await expect(toast(page, "Запрос одобрен")).toBeVisible();
-    await expect(page.getByRole("row", { name: /Стрелочные переводы/ })).toContainText("Одобрен");
+    await expect(page.getByRole("row", { name: /Насосные агрегаты/ })).toContainText("Одобрен");
   });
 
   test("запросы: директору ERP решение не доверяет — отказ словами, запрос остаётся", async ({
@@ -476,7 +476,7 @@ test.describe("Компания: категории, запросы, платф�
     await loginAndWait(page, "director@demo.example");
     await openCompany(page, "categories");
     await page.locator(".ant-segmented-item-label", { hasText: "Запросы (2)" }).click();
-    await page.getByRole("button", { name: "Одобрить запрос: Тормозные колодки" }).click();
+    await page.getByRole("button", { name: "Одобрить запрос: Кабели силовые" }).click();
     const approve = page.getByRole("dialog", { name: /Одобрить запрос/ });
     await choose(page, approve.getByLabel("Категория, которую вы завели для запроса"), "Крепёж");
     await approve.getByRole("button", { name: "Одобрить" }).click();
@@ -619,10 +619,10 @@ test.describe("Компания: axe и снимки", () => {
 
       await openCompany(page, "categories");
       await page.locator(".ant-segmented-item-label", { hasText: "Запросы (2)" }).click();
-      await expect(page.getByRole("row", { name: /Тормозные колодки/ })).toBeVisible();
+      await expect(page.getByRole("row", { name: /Кабели силовые/ })).toBeVisible();
       await expectNoViolations(page, `requests ${String(width)}`);
       await settledScreenshot(page, "company-category-requests-list");
-      await page.getByRole("button", { name: "Отклонить запрос: Тормозные колодки" }).click();
+      await page.getByRole("button", { name: "Отклонить запрос: Кабели силовые" }).click();
       await expect(page.getByRole("dialog", { name: /Отклонить запрос/ })).toBeVisible();
       await expectNoViolations(page, `reject modal ${String(width)}`);
       await settledScreenshot(page, "company-category-reject-modal");

@@ -402,10 +402,10 @@ function seed(): CompanyMock {
     },
     categories: [
       // ADR-0021: учёт единиц — данные категории (серийный, партия, только количество).
-      { id: "1", name: "Рельсы и скрепления", parent_id: null, ...noTracking },
+      { id: "1", name: "Профили и скрепления", parent_id: null, ...noTracking },
       { id: "2", name: "Крепёж", parent_id: "1", tracking: "lot", requires_conformity_doc: false },
       { id: "3", name: "Подвижной состав", parent_id: null, ...noTracking },
-      { id: "4", name: "Запчасти вагонов", parent_id: "3", ...noTracking },
+      { id: "4", name: "Запчасти станков", parent_id: "3", ...noTracking },
       {
         id: "5",
         name: "Электрооборудование",
@@ -417,9 +417,9 @@ function seed(): CompanyMock {
     requests: [
       {
         id: "1",
-        proposed_name: "Стрелочные переводы",
-        parent_name: "Рельсы и скрепления",
-        justification: "Нужна отдельная категория для нового каталога стрелочных переводов",
+        proposed_name: "Насосные агрегаты",
+        parent_name: "Профили и скрепления",
+        justification: "Нужна отдельная категория для нового каталога насосных агрегатов",
         status: "pending",
         company_name: "ООО «Демо Рейл»",
         requested_by: "manager@demo.example",
@@ -427,7 +427,7 @@ function seed(): CompanyMock {
       },
       {
         id: "2",
-        proposed_name: "Тормозные колодки",
+        proposed_name: "Кабели силовые",
         justification: "Часто запрашивают клиенты",
         status: "pending",
         company_name: "ООО «Демо Рейл»",
@@ -436,12 +436,12 @@ function seed(): CompanyMock {
       },
       {
         id: "3",
-        proposed_name: "Запчасти вагонов",
+        proposed_name: "Запчасти станков",
         status: "approved",
         company_name: "ООО «Демо Рейл»",
         requested_by: "engineer@demo.example",
         resulting_category_id: "4",
-        resulting_category_name: "Запчасти вагонов",
+        resulting_category_name: "Запчасти станков",
         reviewed_at: "2026-10-22T09:00:00.000Z",
         created_at: "2026-10-21T08:00:00.000Z",
       },

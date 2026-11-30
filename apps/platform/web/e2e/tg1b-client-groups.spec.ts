@@ -26,7 +26,7 @@ for (const width of WIDTHS) {
     await size(page, width);
     await loginAndWait(page, "all@demo.example");
     await spaGoto(page, "/admin/telegram?tab=groups");
-    const list = page.getByRole("list").filter({ hasText: "Рельс-Сервис · заявки" });
+    const list = page.getByRole("list").filter({ hasText: "Ровно-Сервис · заявки" });
     await expect(list.getByText("Подключена", { exact: true })).toBeVisible();
     await expect(list.getByText("Ждёт кода", { exact: true })).toBeVisible();
     await expect(list.getByText("Нужны права администратора", { exact: true })).toBeVisible();
@@ -48,7 +48,7 @@ for (const width of WIDTHS) {
     await expect(page.getByText("Ждёт кода", { exact: true })).toBeHidden();
 
     // Отключение — с подтверждением
-    await page.getByRole("button", { name: "Отключить группу Рельс-Сервис · заявки" }).click();
+    await page.getByRole("button", { name: "Отключить группу Ровно-Сервис · заявки" }).click();
     const dialog = page.getByRole("dialog", { name: "Отключить группу?" });
     await expect(dialog).toBeVisible();
     await waitForMotionEnd(page);
@@ -67,7 +67,7 @@ for (const width of WIDTHS) {
       await spaGoto(page, "/crm/clients/3?panel=open&tab=card");
       await page.getByRole("tab", { name: "Заявки и проекты" }).click();
       const section = page.getByRole("region", { name: "Группа с клиентом" });
-      await expect(section.getByText("Рельс-Сервис · заявки")).toBeVisible();
+      await expect(section.getByText("Ровно-Сервис · заявки")).toBeVisible();
       await expect(section.getByText("Подключена", { exact: true })).toBeVisible();
       // Лента скрыта, пока её не открыли; ответа из Платформы нет
       await expect(page.getByRole("textbox", { name: /Ответ/ })).toHaveCount(0);
@@ -79,7 +79,7 @@ for (const width of WIDTHS) {
       ).toBeVisible();
       await expect(section.getByText("Ответить можно в самой группе.")).toBeVisible();
       // Карточка прокручивается внутри окна: снимок — на разделе с лентой
-      const feed = section.getByRole("region", { name: "Переписка с Рельс-Сервис · заявки" });
+      const feed = section.getByRole("region", { name: "Переписка с Ровно-Сервис · заявки" });
       await feed.scrollIntoViewIfNeeded();
       await expect(feed).toBeInViewport();
       await waitForMotionEnd(page);

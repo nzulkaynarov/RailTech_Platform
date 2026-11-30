@@ -48,7 +48,7 @@ export interface Attachment {
 
 export interface DealChoice {
   erp_deal_id: number;
-  /** Подпись в поле: «RQ-2026-104 · Поставка рельсов» (только для показа) */
+  /** Подпись в поле: «RQ-2026-104 · Поставка профилей» (только для показа) */
   label: string;
   /** Номер сделки как отдал ERP; из подписи не выделяется */
   number?: string;

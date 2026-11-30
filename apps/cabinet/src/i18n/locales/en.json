@@ -299,7 +299,7 @@
     "unavailableText": "Message us in Telegram.",
     "sentTitle": "Thank you! Your request has been sent",
     "sentTextEmail": "We will reply to {{email}}.",
-    "sentTextTelegram": "We will reply in Telegram. Without Telegram — to {{email}}.",
+    "sentTextTelegram": "We will reply in Telegram. If you don't open the bot, we will reply to {{email}}.",
     "openTelegram": "Open Telegram",
     "form": {
       "name": "Your name",

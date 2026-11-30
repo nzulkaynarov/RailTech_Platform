@@ -29,7 +29,7 @@ for (const width of [1440, 390] as const) {
     await expect(page.getByRole("heading", { name: "Люди" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Как изготовитель" })).toBeVisible();
     await expect(
-      page.getByRole("list", { name: "Как изготовитель" }).getByText("Рельс-Сталь"),
+      page.getByRole("list", { name: "Как изготовитель" }).getByText("Ровно-Сталь"),
     ).toBeVisible();
     await waitForMotionEnd(page);
     if (dir)

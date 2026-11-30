@@ -20,7 +20,7 @@ for (const width of [1440, 390] as const) {
     if (dir) await page.screenshot({ path: `${dir}/brands-${String(width)}.png`, fullPage: true });
     await expectNoViolations(page, "бренды");
 
-    await page.getByRole("button", { name: "Изменить: Рельс-Сталь" }).click();
+    await page.getByRole("button", { name: "Изменить: Ровно-Сталь" }).click();
     await expect(page.getByLabel("Изготовитель — компания")).toBeVisible();
     // ЕД-6: изготовитель — любая компания базы; страна подставляется из её карточки
     await pickAddressee(page, "Локо", "Lokotrans GmbH", "Изготовитель — компания");
@@ -34,8 +34,8 @@ for (const width of [1440, 390] as const) {
     await page.keyboard.press("Escape");
 
     await spaGoto(page, "/erp/catalog");
-    await page.getByRole("button", { name: /Открыть позицию Рельс Р65/ }).click();
-    const card = page.getByRole("dialog", { name: "Рельс Р65, 25 м" });
+    await page.getByRole("button", { name: /Открыть позицию Насос Н65/ }).click();
+    const card = page.getByRole("dialog", { name: "Насос Н65, 25 м" });
     await expect(card.getByRole("link", { name: "АО «Южный Металл»" })).toBeVisible();
     await waitForMotionEnd(page);
     if (dir)

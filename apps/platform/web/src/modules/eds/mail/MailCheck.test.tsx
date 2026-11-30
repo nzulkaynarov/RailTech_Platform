@@ -14,7 +14,7 @@ beforeEach(() => {
 });
 
 const REGISTRAR = "registrar@demo.example";
-const NEW_LETTER = "Срочно: подтвердите наличие шпал на этой неделе";
+const NEW_LETTER = "Срочно: подтвердите наличие задвижек на этой неделе";
 
 async function open() {
   signIn(REGISTRAR);

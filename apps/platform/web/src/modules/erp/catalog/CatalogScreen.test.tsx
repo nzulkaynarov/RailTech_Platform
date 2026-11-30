@@ -43,7 +43,7 @@ describe("Номенклатура: позиции", () => {
     expect(within(cable).getByText("м")).toBeVisible();
     expect(within(cable).getByText(/12 % \(по умолчанию\)/)).toBeVisible();
     expect(within(cable).getByText("Предложений: 2")).toBeVisible();
-    expect(within(row("Монтаж стрелочного")).getByText("Услуга: фикс")).toBeVisible();
+    expect(within(row("Монтаж насосного")).getByText("Услуга: фикс")).toBeVisible();
     expect(within(row("Пусконаладочные")).getByText("Услуга: по времени")).toBeVisible();
 
     fireEvent.change(screen.getByLabelText("Поиск по названию, артикулу и чертежу"), {
@@ -84,10 +84,10 @@ describe("Номенклатура: позиции", () => {
 
   it("карточка: бренд и изготовитель — компания бренда ссылкой (ADR-0028 п. 4)", async () => {
     await open("supply@demo.example");
-    fireEvent.click(await screen.findByRole("button", { name: /Открыть позицию Рельс Р65/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Открыть позицию Насос Н65/ }));
 
-    const drawer = await screen.findByRole("dialog", { name: "Рельс Р65, 25 м" });
-    expect(await within(drawer).findByText("Рельс-Сталь")).toBeVisible();
+    const drawer = await screen.findByRole("dialog", { name: "Насос Н65, 25 м" });
+    expect(await within(drawer).findByText("Ровно-Сталь")).toBeVisible();
     expect(within(drawer).getByRole("link", { name: "АО «Южный Металл»" })).toHaveAttribute(
       "href",
       "/crm/clients?partner=2&panel=open&tab=card",
@@ -218,12 +218,12 @@ describe("Номенклатура: бригады", () => {
     fireEvent.click(screen.getByRole("button", { name: "Добавить бригаду" }));
     const form = await findModal("Добавить бригаду");
     fireEvent.change(await within(form).findByLabelText("Название"), {
-      target: { value: "Бригада путейцев" },
+      target: { value: "Бригада монтажников" },
     });
     fireEvent.change(within(form).getByLabelText(/Ставка, /), { target: { value: "1100000" } });
     fireEvent.click(await within(form).findByRole("button", { name: "Добавить" }));
 
-    const added = (await screen.findByRole("button", { name: /Бригада путейцев/ })).closest(
+    const added = (await screen.findByRole("button", { name: /Бригада монтажников/ })).closest(
       "tr",
     ) as HTMLElement;
     expect(within(added).getByText(/1\s*100\s*000/)).toBeVisible();
@@ -261,7 +261,7 @@ describe("Номенклатура: справочники", () => {
     fireEvent.click(screen.getByRole("button", { name: "Добавить код" }));
     const form = await findModal("Добавить код ТН ВЭД");
     fireEvent.change(await within(form).findByLabelText("Код"), { target: { value: "7302" } });
-    fireEvent.change(within(form).getByLabelText("Наименование"), { target: { value: "Рельсы" } });
+    fireEvent.change(within(form).getByLabelText("Наименование"), { target: { value: "Профили" } });
     fireEvent.click(await within(form).findByRole("button", { name: "Добавить" }));
     expect(await within(form).findByRole("alert")).toHaveTextContent("Такой код ТН ВЭД уже есть");
   });
@@ -389,7 +389,7 @@ describe("Номенклатура: запросы на категории", () 
   it("директор видит кнопки решения и одобряет запрос, привязав категорию", async () => {
     await open("director@demo.example", "?part=requests");
     fireEvent.click(
-      await screen.findByRole("button", { name: "Одобрить запрос «Тормозные колодки»" }),
+      await screen.findByRole("button", { name: "Одобрить запрос «Кабели силовые»" }),
     );
     await findModal(/Одобрить запрос/);
   });
@@ -399,7 +399,7 @@ describe("Номенклатура: запросы на категории", () 
     fireEvent.click(await screen.findByRole("button", { name: "Запросить категорию" }));
     const form = await findModal("Запросить новую категорию");
     fireEvent.change(await within(form).findByLabelText("Название категории"), {
-      target: { value: "Тормозные колодки" },
+      target: { value: "Кабели силовые" },
     });
     fireEvent.click(await within(form).findByRole("button", { name: "Отправить запрос" }));
     expect(await within(form).findByRole("alert")).toHaveTextContent("уже на рассмотрении");

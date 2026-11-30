@@ -121,9 +121,9 @@ test.describe("Лиды → «Создать заявку» → карточка
     await loginAndWait(page, "manager@demo.example");
     await spaGoto(page, "/crm/clients");
     await expect(page.getByRole("heading", { level: 1, name: "Контрагенты" })).toBeVisible();
-    await page.getByRole("link", { name: "Открыть карточку ООО Рельс-Сервис Демо" }).click();
+    await page.getByRole("link", { name: "Открыть карточку ООО Ровно-Сервис Демо" }).click();
     const panel = page.locator("#pf-context-panel");
-    await expect(panel.getByRole("heading", { name: "ООО Рельс-Сервис Демо" })).toBeVisible();
+    await expect(panel.getByRole("heading", { name: "ООО Ровно-Сервис Демо" })).toBeVisible();
     await expect(panel.getByRole("region", { name: "Контакты" })).toContainText("основной");
     await expect(panel.getByRole("region", { name: "Документы" })).toContainText(
       "Договор поставки",
