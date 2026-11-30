@@ -28,9 +28,10 @@ OUTPUT = REPO / "apps" / "platform" / "bff" / "app" / "capabilities_generated.py
 
 LEVELS = ("view", "work", "decide")
 BACKENDS = ("crm", "erp", "eds")
-HEADER = '''"""Каталог «что может человек» (ДОСТ-1). ГЕНЕРИРУЕТСЯ — не править руками.
+HEADER = '''# ruff: noqa: E501
+"""Каталог «что может человек» (ДОСТ-1). ГЕНЕРИРУЕТСЯ — не править руками.
 
-Источник: packages/contracts/platform-capabilities.yaml (version 1) и platform-rbac.yaml.
+Источник: packages/contracts/platform-capabilities.yaml (version 2) и platform-rbac.yaml.
 Пересоздание: `make -C apps/platform rbac`; `make check-platform` сверяет файл с контрактом.
 Логика — `app/capabilities.py`.
 """
@@ -55,6 +56,44 @@ def _tables(rbac: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def _write(spec: dict[str, Any], resources: dict[str, tuple[str, ...]], fields: set[str]) -> dict[str, Any]:
+    """Таблица записи (ДОСТ-2): строка → уровень → разделы и поля; проверка ссылок на разделы, поля и строки."""
+    rows: dict[str, Any] = {}
+    reach: set[str] = set()
+    for cap in spec["capabilities"]:
+        key, write = cap["key"], dict(cap["write"])
+        readonly = write.pop("readonly", None)
+        keeps = bool(write.pop("keeps_sections", False))
+        if readonly and write:
+            raise SystemExit(f"{key}: у строки readonly нет уровней записи")
+        if not readonly and set(write) != set(cap["levels"]):
+            raise SystemExit(f"{key}: уровни записи {sorted(write)} не совпадают с уровнями каталога {sorted(cap['levels'])}")
+        for level, step in write.items():
+            for resource, need in step["sections"].items():
+                if need not in resources.get(resource, ()):
+                    raise SystemExit(f"{key}.{level}: нет раздела {resource}:{need}")
+                reach.add(resource)
+            missing = set(step.get("fields", [])) - fields
+            if missing:
+                raise SystemExit(f"{key}.{level}: нет полей {sorted(missing)}")
+        rows[key] = {"readonly": readonly, "keeps_sections": keeps, "levels": write}
+    rows_keys = set(rows)
+    for kind in ("couplings", "lifts", "sticky"):
+        for item in spec[kind]:
+            names = [item["row"], *item.get("with", []), *item.get("kept_by", [])]
+            if not set(names) <= rows_keys:
+                raise SystemExit(f"{kind}: нет строк {sorted(set(names) - rows_keys)}")
+    return {
+        "rows": rows,
+        "flags": [f["field"] for f in spec["flags"]],
+        "flag_names": {f["field"]: f["name"] for f in spec["flags"]},
+        "outside": spec["outside"],
+        "couplings": spec["couplings"],
+        "lifts": spec["lifts"],
+        "sticky": spec["sticky"],
+    }
+
+
 def build() -> dict[str, Any]:
     spec = yaml.safe_load(SOURCE.read_text(encoding="utf-8"))
     jsonschema.Draft202012Validator(json.loads(SCHEMA.read_text(encoding="utf-8"))).validate(spec)
@@ -71,7 +110,7 @@ def build() -> dict[str, Any]:
         if cap["group"] not in group_keys:
             raise SystemExit(f"capability {cap['key']}: нет группы {cap['group']}")
         keys: set[str] = set()
-        for level, actions in cap["levels"].items():
+        for actions in cap["levels"].values():
             for action in actions:
                 if action["key"] in keys:
                     raise SystemExit(f"{cap['key']}.{action['key']}: повтор ключа действия")
@@ -84,10 +123,11 @@ def build() -> dict[str, Any]:
                 missing = set(action.get("fields", [])) - fields
                 if missing:
                     raise SystemExit(f"{cap['key']}.{action['key']}: нет полей {sorted(missing)}")
+    write = _write(spec, resources, fields)
     # Порядок уровней фиксирован: смотреть → работать → решать.
     capabilities = [
         {
-            **{k: v for k, v in cap.items() if k != "levels"},
+            **{k: v for k, v in cap.items() if k not in ("levels", "write")},
             "levels": [
                 {"level": lv, "actions": cap["levels"][lv]} for lv in LEVELS if lv in cap["levels"]
             ],
@@ -99,6 +139,7 @@ def build() -> dict[str, Any]:
         "free_for_all": spec["free_for_all"],
         "groups": spec["groups"],
         "capabilities": capabilities,
+        "write": write,
         "section_codes": _tables(rbac),
         "field_erp": {
             name: list(f["backend"].get("erp", [])) for name, f in rbac["restricted_fields"].items()

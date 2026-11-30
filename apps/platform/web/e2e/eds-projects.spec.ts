@@ -93,8 +93,12 @@ test.describe("Проекты: бухгалтер", () => {
     // визы собраны (проект 111): договор уходит клиенту
     await openProject(page, 111);
     const panel = page.getByRole(DOCS.role, { name: DOCS.name });
-    await expect(panel.getByText("Проект ещё не отправлен клиенту.")).toBeVisible();
+    // ДОГОВОР-ПОДПИСЬ: визы собраны — слово называет настоящий шаг, повторной «На подпись» нет
+    await expect(panel.getByText(/Визы собраны\. Договор ждёт подписи/)).toBeVisible();
+    await expect(panel.getByRole("button", { name: "На подпись" })).toHaveCount(0);
     await expect(panel.getByTestId("contract-send-blocker")).toHaveCount(0);
+    await settledScreenshot(page, "contract-visas-done");
+    await expectNoViolations(page, "договор: визы собраны, ждёт подписи");
     await panel.getByRole("button", { name: "На согласование клиенту" }).click();
     await expect(panel.getByText(/Договор у контрагента\./)).toBeVisible();
     // A2: согласие клиента — как сообщил и кто со стороны клиента

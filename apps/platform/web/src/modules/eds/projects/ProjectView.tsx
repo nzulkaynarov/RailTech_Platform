@@ -29,6 +29,7 @@ import { FileLinks } from "./FileLinks";
 import { DeliveryClientAccept, LineClientActions, LineRecord } from "./ClientRecord";
 import { DeliveryActions } from "./DeliveryMarks";
 import { useStateLabels } from "./labels";
+import { signingStep } from "./model";
 import { ActStatusTag, ContractStatusTag, ProjectStatusTag, QuoteAcceptedTag } from "./status";
 import { ActIssueButton, ActPanel } from "./ActPanel";
 import { ContractCreateButton, ContractPanel } from "./ContractPanel";
@@ -334,6 +335,19 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
   // Действия по договору и акту — директор и бухгалтер (`eds.projects` полный); что именно сейчас можно, решает ERP.
   const writer = canEdit(me, "eds.projects");
   const problems = card.problems;
+  // ДОГОВОР-ПОДПИСЬ: пока проект договора не ушёл клиенту, шапка называет шаг пути подписи (тот же `signing_state`, что строка
+  // договора и слово в карточке), а не «Готовим договор»; для клиента слово остаётся прежним (его считает ERP).
+  const signingStepNow =
+    card.client_status === "contract_preparing" &&
+    card.contract &&
+    !card.contract.sent_to_client &&
+    card.contract.status === "project"
+      ? signingStep(card.contract.signing_state)
+      : null;
+  const headerWord = (): string =>
+    signingStepNow === null
+      ? t(`clientStatus.${card.client_status}`)
+      : t(`signingStatus.${signingStepNow}`);
   const note: ReactNode =
     card.step === "DONE" ? (
       <p className="pf-proj-done">{t("card.doneNote")}</p>
@@ -358,7 +372,7 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
                 </StatusTag>
               ) : (
                 <StatusTag kind="stage" status={card.step}>
-                  {t(`clientStatus.${card.client_status}`)}
+                  {headerWord()}
                 </StatusTag>
               )}
               {writer ? null : <StatusTag tone="default">{t("card.readOnly")}</StatusTag>}
