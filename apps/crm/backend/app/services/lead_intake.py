@@ -175,16 +175,35 @@ class LeadIntakeService:
             first_response_minutes=cfg.first_response_sla_minutes,
         )
 
+    async def submit_web(
+        self, body: WebLeadIn, ip: str | None, now: datetime | None = None
+    ) -> WebLeadAccepted:
+        """Whole 202 answer. The signed bot link goes only to the submitter of a NEW lead who asked
+        for Telegram: a repeat request (the card belongs to someone whose phone/e-mail matched), a
+        known client contact and a dropped request get none — otherwise anyone who knows a phone
+        number could bind their own Telegram to another person's card."""
+        lead_id, is_new = await self._create_web(body, ip, now)
+        accepted = await self.accepted(lead_id)
+        if lead_id is not None and is_new and body.reply_to == "telegram" and self._notices:
+            accepted.telegram_url = await self._notices.bot_link(lead_id, now)
+        return accepted
+
     async def create_web(
         self, body: WebLeadIn, ip: str | None, now: datetime | None = None
     ) -> int | None:
         """202: id лида; None — honeypot (запрос молча отброшен). Ошибки антиспама — 422/429."""
+        return (await self._create_web(body, ip, now))[0]
+
+    async def _create_web(
+        self, body: WebLeadIn, ip: str | None, now: datetime | None
+    ) -> tuple[int | None, bool]:
+        """(id лида или None, лид создан этим запросом)."""
         moment = now or datetime.now(UTC)
         full_cfg = await self._settings.get()
         cfg = full_cfg.web_form
         if is_honeypot_filled(body.website):
             logger.info("web_lead_honeypot", ip=ip)
-            return None
+            return None, False
         if not body.consent:
             # До антиспама: забытая галочка не расходует окно запросов по IP.
             raise ValidationFailedError(
@@ -194,6 +213,10 @@ class LeadIntakeService:
             )
         self._check_token(body, cfg, ip, moment)
         phone, email = _phone(body.phone), contact_email(body.email)
+        if email is None and (cfg.require_email or body.reply_to == "email"):
+            raise ValidationFailedError(
+                "email is required", reason=Reason.EMAIL_REQUIRED, field="email"
+            )
         if phone is None and email is None:
             raise ValidationFailedError(
                 "phone or email is required", reason=Reason.CONTACT_REQUIRED, field="phone"
@@ -220,7 +243,7 @@ class LeadIntakeService:
                 if kind == "client_contact":
                     # The anonymous answer must not reveal the client's lead: neutral receipt.
                     await self._follow_up(follow_up)
-                    return None
+                    return None, False
             else:
                 lead = await _new_web_lead(session, body, phone, email, text, ip, moment, full_cfg)
                 if clients:
@@ -230,7 +253,8 @@ class LeadIntakeService:
                     lead.id, notice, lead.first_response_due_at, repeat=False
                 )
         await self._follow_up(follow_up)
-        return follow_up.lead_id
+        # A lead flagged as a possible duplicate of a client matched that client's contact: no link.
+        return follow_up.lead_id, not follow_up.repeat and not clients
 
     async def _plan(self, session: AsyncSession, lead: Lead, request_id: int | None) -> int | None:
         """Подтверждение клиенту: id строки на отправку; None — слать нечем или уже подтверждено."""
@@ -337,6 +361,7 @@ async def _new_web_lead(
         consent_given_at=moment,
         consent_version=WEB_CONSENT_VERSION,
         first_response_due_at=web_lead_sla.due_at(cfg, moment),
+        reply_to=body.reply_to,
     )
     origin = build_origin(
         form=body.form,

@@ -93,6 +93,9 @@ class Lead(TimestampMixin, Base):
     source_referrer: Mapped[str | None] = mapped_column(String(512))
     source_utm: Mapped[dict[str, str] | None] = mapped_column(JSONB)
     source_lang: Mapped[str | None] = mapped_column(String(8))
+    # Where the submitter asked to be answered (KAN-1): `email` | `telegram`; NULL — no choice made
+    # (older leads, other channels). Read by `domain/reply_channel.py`.
+    reply_to: Mapped[str | None] = mapped_column(String(16))
     notes_count: Mapped[int] = mapped_column(Integer, server_default=sql("0"))
     # «Спам» | «тест» | «дубль» (LH-1): лид закрыт отказом и скрыт из активных списков; у дубля —
     # лид, на который он указывает (простая ссылка, без склейки).

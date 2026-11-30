@@ -30,6 +30,7 @@ class ReplyFacts:
     last_inbound: str | None  # канал последнего сообщения клиента
     inbound_mail: bool = False  # у лида есть настоящее входящее письмо клиента
     email_blocked: bool = False  # адрес не доставляет (отчёт о недоставке)
+    reply_to: str | None = None  # выбор клиента в форме: `email` | `telegram` (КАН-1)
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,6 +46,15 @@ def reply_via(facts: ReplyFacts) -> ReplyVia:
         return ReplyVia("telegram")
     if facts.last_inbound == "cabinet" and cabinet:
         return ReplyVia("cabinet")
+    # The client's own choice beats the default order, but never the channel he last wrote in and
+    # never a dead address: «e-mail» on a live address answers by e-mail even if a chat exists.
+    if (
+        facts.reply_to == "email"
+        and (facts.email or "").strip()
+        and not facts.email_blocked
+        and facts.source in EMAIL_INITIATED_SOURCES
+    ):
+        return ReplyVia("email")
     if telegram:
         return ReplyVia("telegram")
     if cabinet:
