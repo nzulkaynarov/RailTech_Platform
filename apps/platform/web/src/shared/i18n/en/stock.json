@@ -191,7 +191,7 @@
     "modeManual": "By hand",
     "modeShortage": "For a request shortage",
     "request": "Request or project number",
-    "requestHint": "The order gets what the request is still missing. Prices are the purchase price from the calculation, however it was set; no calculation - the partner price.",
+    "requestHint": "The order gets what the request is still missing. Prices come from the calculation, however they were set; no calculation - the partner price.",
     "requestRequired": "Enter the request number",
     "expected": "Expected date",
     "note": "Internal note",

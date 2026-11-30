@@ -11,7 +11,7 @@ test("ЗАКАЗ-3: «На дефицит заявки» говорит, что 
   await expect(page.getByRole("radio", { name: "На дефицит заявки" })).toBeChecked();
   for (const width of [1512, 390]) {
     await page.setViewportSize({ width, height: 900 });
-    await expect(page.getByText("Цены — закупка из расчёта", { exact: false })).toBeVisible();
+    await expect(page.getByText("Цены — из расчёта", { exact: false })).toBeVisible();
     if (dir)
       await page.screenshot({ path: `${dir}/order-shortage-${String(width)}.png`, fullPage: true });
     await expectNoViolations(page, `Новый заказ, на дефицит, ${String(width)} px`);

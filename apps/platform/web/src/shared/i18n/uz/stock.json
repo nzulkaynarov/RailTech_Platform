@@ -144,7 +144,7 @@
   "orders": {
     "search": "Buyurtmani toping: raqam, hamkor, pozitsiya",
     "statusFilter": "Holat",
-    "noSupplier": "Ta'minotçi tanlanmagan",
+    "noSupplier": "Taʼminotçi tanlanmagan",
     "overdueOnly": "Faqat muddati ötganlar",
     "create": "Buyurtma yaratiş",
     "caption": "Hamkorlarga buyurtmalar",
@@ -191,7 +191,7 @@
     "modeManual": "Qölda",
     "modeShortage": "Ariza taqçilligi uçun",
     "request": "Ariza yoki loyiha raqami",
-    "requestHint": "Buyurtmaga arizada yetişmayotgani kiradi. Narxlar hisob-kitobdagi xarid narxi, u qanday qöyilganidan qat'i nazar; hisob-kitob yöq bölsa - hamkor narxi.",
+    "requestHint": "Buyurtmaga arizada yetişmayotgani kiradi. Narxlar hisob-kitobdagi xarid narxi, u qanday qöyilganidan qatʼi nazar; hisob-kitob yöq bölsa - hamkor narxi.",
     "requestRequired": "Ariza raqamini kiriting",
     "expected": "Kutilayotgan sana",
     "note": "Içki izoh",
@@ -221,7 +221,7 @@
     "expectedHint": "Sana va narxsiz buyurtma hamkorga ketmaydi: ularni keyinroq «Özgartiriş»da kiritiş mumkin."
   },
   "order": {
-    "noSupplier": "Ta'minotçi tanlanmagan",
+    "noSupplier": "Taʼminotçi tanlanmagan",
     "title": "Hamkorga buyurtma {{number}}",
     "back": "Buyurtmalarga",
     "action": {
@@ -231,7 +231,7 @@
       "edit": "Özgartiriş",
       "cancel": "Buyurtmani bekor qiliş",
       "price": "Narx söraş",
-      "setSupplier": "Ta'minotçini tanlaş",
+      "setSupplier": "Taʼminotçini tanlaş",
       "setDate": "Sanani kiritiş",
       "resend": "Qayta yuboriş",
       "ship": "Hamkor jönatdi"
@@ -327,7 +327,7 @@
       "submit": "Qabul qiliş"
     },
     "edit": {
-      "supplier": "Ta'minotçi",
+      "supplier": "Taʼminotçi",
       "title": "{{number}} buyurtmasini özgartiriş",
       "date": "Kutilayotgan sana",
       "note": "Içki izoh",
@@ -363,7 +363,7 @@
       "manual": "Qölda topşirilgan"
     },
     "missing": {
-      "supplier": "Ta'minotçi tanlanmagan: qabul qilingan TK'ning hamkor taklifi yöq qatorlari şu qoralamaga yiğilgan. \"Ta'minotçini tanlaş\" orqali ta'minotçini tanlang - u bölmasa buyurtmani yuborib bölmaydi.",
+      "supplier": "Taʼminotçi tanlanmagan: qabul qilingan TK'ning hamkor taklifi yöq qatorlari şu qoralamaga yiğilgan. \"Taʼminotçini tanlaş\" orqali taʼminotçini tanlang - u bölmasa buyurtmani yuborib bölmaydi.",
       "prices_one": "Narxsiz: {{count}} qator",
       "prices_few": "Narxsiz: {{count}} qator",
       "prices_many": "Narxsiz: {{count}} qator",
