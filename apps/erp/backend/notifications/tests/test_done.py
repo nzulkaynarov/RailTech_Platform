@@ -257,3 +257,33 @@ def test_calc_row_leaves_on_ready_alone_when_the_quote_existed_before_the_assign
     assert api_e.post(_url(world, "ready/")).status_code == 200
     assert done.reconcile(world["supply"]) == 2 and not _unread(rows["supply"])
     assert done.reconcile(world["engineer"]) == 2 and not _unread(rows["engineer"])
+
+
+def test_calc_row_leaves_on_ready_when_quote_and_visas_were_before_the_assignment(world):  # noqa: F811
+    """КП и визы были до назначения, после назначения «Расчёт готов» без новых виз: строки закрыты (журнал КП)."""
+    from crm.models import ActivityLog
+
+    goods_id, service_id = _priced(world)
+    api_s, api_e = _api(world["supply"]), _api(world["engineer"])
+    api_s.post(_url(world, f"lines/{goods_id}/visa/"))
+    api_e.post(_url(world, f"lines/{service_id}/visa/"))
+    rows = _resolve_again(world)
+    assert api_e.post(_url(world, "ready/")).status_code == 200
+    assert not ActivityLog.objects.filter(event_code="quote.submitted_for_review").exists()
+    assert ActivityLog.objects.filter(event_code="quote.sent_to_director").exists()
+    world["deal"].refresh_from_db()
+    assert world["deal"].stage.code == "CALCULATING"
+    assert done.reconcile(world["supply"]) >= 1 and not _unread(rows["supply"])
+    assert done.reconcile(world["engineer"]) >= 1 and not _unread(rows["engineer"])
+
+
+def test_calc_row_leaves_on_ready_when_the_executor_zone_has_no_lines(world):  # noqa: F811
+    """У исполнителя в КП нет строк своей зоны: строка закрывается, когда расчёт готов (КП ушло директору)."""
+    goods_id, service_id = _priced(world)
+    QuoteItem.objects.filter(pk=goods_id).delete()  # зона снабженца пуста
+    api_e = _api(world["engineer"])
+    api_e.post(_url(world, f"lines/{service_id}/visa/"))
+    rows = _resolve_again(world)
+    assert done.reconcile(world["supply"]) == 0 and _unread(rows["supply"]), "расчёт не готов — ждёт"
+    assert api_e.post(_url(world, "ready/")).status_code == 200
+    assert done.reconcile(world["supply"]) >= 1 and not _unread(rows["supply"])

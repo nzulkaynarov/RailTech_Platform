@@ -64,17 +64,29 @@ def _calc_done(row: Notification) -> bool:
     )
 
 
+# События журнала, которыми КП выходит из черновика (проверено по коду, все пути к директору):
+# - «Расчёт готов» (`calculation.mark_ready`) → `request_director_approval` → `quote.sent_to_director` (журнал КП)
+#   и `calc.ready` (журнал сделки);
+# - отправка на согласование без проверяющих (`QuoteLifecycle.submit_for_review`) → `quote.submitted_for_review`,
+#   затем `request_director_approval` → `quote.sent_to_director`;
+# - последняя виза цепочки (`approvals`) → `request_director_approval` → `quote.sent_to_director`;
+# - отправка на согласование с проверяющими → `quote.submitted_for_review` (директор позже, но КП уже не черновик).
+_QUOTE_LEFT_DRAFT = ("quote.submitted_for_review", "quote.sent_to_director")
+
+
 def _left_draft_after(quote, row: Notification) -> bool:
     """КП вышло из черновика после задания. КП могло существовать до назначения (расчёт взял готовое, «взять в работу»
-    создало его раньше резолюции), поэтому по времени создания КП нельзя: смотрим момент отправки на согласование."""
+    создало его раньше резолюции), поэтому по времени создания КП нельзя: смотрим журнал — отправку на согласование,
+    передачу директору в КП и «Расчёт готов» в сделке."""
+    from django.db.models import Q
+
     from crm.models import ActivityLog
 
     if quote.created_at >= row.created_at:
         return True  # КП создано уже по этому заданию, и оно не черновик
     return ActivityLog.objects.filter(
-        entity_type="quote",
-        entity_id=quote.id,
-        event_code="quote.submitted_for_review",
+        Q(entity_type="quote", entity_id=quote.id, event_code__in=_QUOTE_LEFT_DRAFT)
+        | Q(entity_type="deal", entity_id=quote.deal_id, event_code="calc.ready"),
         timestamp__gte=row.created_at,
     ).exists()
 
