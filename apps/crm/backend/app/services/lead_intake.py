@@ -45,7 +45,7 @@ from app.domain.lead_repeat import (
     is_customer_form,
 )
 from app.domain.lead_sources import WEB_NOTE_MARK, LeadSource, normalize_phone_e164
-from app.domain.stages import OwnerMode, Stage, TransitionSource
+from app.domain.stages import STAGE_LABEL_RU, OwnerMode, Stage, TransitionSource, lead_number
 from app.domain.web_form import (
     SlidingWindowLimiter,
     TokenVerdict,
@@ -453,7 +453,10 @@ async def _link_previous(
         LeadNote(
             lead_id=lead.id,
             user_id=None,
-            text=f"Этот человек уже обращался: прежний лид №{prior.id} (стадия «{prior.stage}»).",
+            text=(
+                f"Этот человек уже обращался: прежний лид {lead_number(prior.id)} "
+                f"(стадия «{STAGE_LABEL_RU.get(prior.stage, prior.stage)}»)."
+            ),
             visible_to_bot=False,
         )
     )
