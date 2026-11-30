@@ -6965,6 +6965,11 @@ components:
     MeOut:
       description: Свой профиль + флаги развёртывания, по которым SPA прячет кнопки (истина — на сервере).
       properties:
+        applied_set_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Applied Set Id
         avatar_version:
           anyOf:
           - type: integer
@@ -7034,6 +7039,10 @@ components:
           type: integer
         is_active:
           title: Is Active
+          type: boolean
+        is_platform_owner:
+          default: false
+          title: Is Platform Owner
           type: boolean
         is_service:
           default: false
@@ -11239,6 +11248,11 @@ components:
       type: object
     UserOut:
       properties:
+        applied_set_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Applied Set Id
         avatar_version:
           anyOf:
           - type: integer
@@ -11303,6 +11317,10 @@ components:
           type: integer
         is_active:
           title: Is Active
+          type: boolean
+        is_platform_owner:
+          default: false
+          title: Is Platform Owner
           type: boolean
         is_service:
           default: false

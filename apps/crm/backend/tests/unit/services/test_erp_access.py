@@ -187,6 +187,7 @@ async def test_provision_by_platform_role_sends_computed_permissions_and_no_role
 ) -> None:
     """R-1: права ERP — вычисленный набор роли-данных, `role_codes` пусты (ручные игнорируются)."""
     wired["user"] = _user(erp_roles=["CALCULATION"])
+    wired["user"].is_platform_owner = platform_role == "ADMIN"  # суперпользователь — по пометке
     wired["platform"] = [make_role(platform_role)]
     client = FakeClient()
 

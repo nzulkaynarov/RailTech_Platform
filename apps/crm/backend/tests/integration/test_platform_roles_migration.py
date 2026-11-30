@@ -69,7 +69,8 @@ def _seed(conn: psycopg.Connection) -> dict[str, int]:
 
 def _roles_of(conn: psycopg.Connection, user_id: int) -> list[str]:
     rows = conn.execute(
-        "SELECT r.code FROM user_platform_roles up JOIN platform_roles r ON r.id = up.role_id "
+        "SELECT r.code FROM user_platform_roles_reserve up "
+        "JOIN platform_roles r ON r.id = up.role_id "
         "WHERE up.user_id = %s ORDER BY r.id",
         (user_id,),
     ).fetchall()
@@ -96,7 +97,7 @@ def test_codes_become_roles_the_column_goes_and_downgrade_brings_the_codes_back(
         # Системные роли и шаблоны — снимок каталога; id по порядку вставки.
         roles = conn.execute(
             "SELECT code, name, is_system, access, restricted_fields "
-            "FROM platform_roles ORDER BY id"
+            "FROM platform_roles WHERE kind = 'set' ORDER BY id"
         ).fetchall()
         assert [
             {"code": c, "name": n, "is_system": s, "access": a, "restricted_fields": f}
@@ -338,7 +339,7 @@ def test_pilot_roles_appear_and_the_resolution_holders_keep_registering(
         assert rows["Менеджер-универсал"] == {"crm.leads": "full"}
         assert rows["Канцелярия и резолюция"]["eds.inbox.register"] == "full"
         assert rows["DIRECTOR"]["eds.inbox.register"] == "full"
-        conn.execute("DELETE FROM platform_roles WHERE code IS NULL")
+        conn.execute("DELETE FROM platform_roles WHERE code IS NULL AND kind = 'set'")
 
     command.downgrade(alembic_config, before)
     with psycopg.connect(live_settings.libpq_dsn, autocommit=True) as conn:

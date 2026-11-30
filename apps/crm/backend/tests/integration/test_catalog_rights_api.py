@@ -188,6 +188,10 @@ async def _staff_with(
             else:
                 ids.append(_custom_role(admin, client, access, f"Матрица {email} {number}"))
     await UserService(sessions).update(Actor.system(), account.id, UserPatch(platform_role_ids=ids))
+    # Правила личной строки (`pr:<id>`) новые; API перечитывает их сам (`rbac.safe_reload()`).
+    rbac = getattr(client.app.state, "rbac", None)
+    if rbac is not None:
+        await rbac.reload()
     return login(client, account.email, PASSWORD)
 
 

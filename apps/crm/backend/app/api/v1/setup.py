@@ -7,7 +7,7 @@ from typing import Annotated, Any, cast
 import structlog
 from fastapi import APIRouter, Depends, Request, Response
 
-from app.api.deps import ContainerDep, client_ip, require
+from app.api.deps import ContainerDep, client_ip, get_rbac, require
 from app.api.health import get_readiness
 from app.api.v1.auth import respond_with_session
 from app.api.v1.system_status import collect_components
@@ -25,6 +25,7 @@ from app.schemas.setup import (
     SetupState,
 )
 from app.security.principal import Principal
+from app.security.rbac import Rbac
 from app.services import setup_checklist as checks
 from app.services.auth import ClientInfo, Session
 from app.services.readiness import ReadinessService
@@ -58,7 +59,11 @@ async def get_setup_state(container: ContainerDep) -> SetupState:
 
 @router.post("/admin", response_model=TokenResponse)
 async def create_first_admin(
-    body: SetupAdminRequest, request: Request, response: Response, container: ContainerDep
+    body: SetupAdminRequest,
+    request: Request,
+    response: Response,
+    container: ContainerDep,
+    rbac: Annotated[Rbac, Depends(get_rbac)],
 ) -> TokenResponse:
     """Публично, один раз: код из логов api (`setup_code_issued`) → первый админ и вход.
 
@@ -69,6 +74,7 @@ async def create_first_admin(
     await container.setup_service.create_admin(
         body.code, body.email, body.full_name, body.password, ip
     )
+    await rbac.safe_reload()  # правила личной строки нового администратора (`pr:<id>`)
     client = ClientInfo(ip=ip, user_agent=request.headers.get("user-agent"))
     session = await container.auth_service.login(body.email, body.password, client)
     if not isinstance(session, Session):  # у только что созданного администратора фактора нет

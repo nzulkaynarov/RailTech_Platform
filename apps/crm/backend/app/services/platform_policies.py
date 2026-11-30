@@ -23,7 +23,7 @@ async def sync_policies(sessions: async_sessionmaker[AsyncSession]) -> int:
     """Привести правила `pr:*` в БД к таблице ролей; возвращает число исправленных ролей."""
     changed = 0
     async with sessions() as session, session.begin():
-        roles = await repo.list_roles(session)
+        roles = await repo.list_roles(session, include_personal=True)
         current = await repo.policy_rows(session)
         wanted = {role_subject(r.id): crm_policies(r.access) for r in roles}
         stale = [subject for subject in current if subject not in wanted]

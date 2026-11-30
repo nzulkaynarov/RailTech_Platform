@@ -29,6 +29,8 @@ class UserView:
     erp_role_codes: list[str] = field(default_factory=list)
     platform_role_ids: list[int] = field(default_factory=list)
     platform_role_refs: list[RoleRef] = field(default_factory=list)
+    is_platform_owner: bool = False
+    applied_set_id: int | None = None
     position: str | None = None
     is_service: bool = False
     language: str = "ru"
@@ -97,6 +99,8 @@ def view_of(
         erp_role_codes=list(user.erp_role_codes or []),
         platform_role_ids=[r.id for r in platform],
         platform_role_refs=role_refs(platform),
+        is_platform_owner=bool(user.is_platform_owner),
+        applied_set_id=user.applied_set_id,
         position=user.position,
         is_service=user.is_service,
         language=user.language,

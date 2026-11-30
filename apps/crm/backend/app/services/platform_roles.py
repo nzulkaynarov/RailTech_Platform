@@ -204,6 +204,8 @@ class PlatformRoleService:
             )
             if access_changed:
                 await write_role_policies(session, role_id, role.access)
+                for holder in holders:
+                    await repo.materialize_personal(session, holder, actor.user_id)
                 await _recompute_holders(session, actor, holders)
                 await _publish_changes(session, actor, holders, published_before)
             if before != after:
@@ -297,7 +299,7 @@ async def _recompute_holders(session: AsyncSession, actor: Actor, holders: Seque
         user = await users_repo.get(session, user_id, for_update=True)
         if user is None:
             continue
-        roles = await repo.roles_of_user(session, user_id)
+        roles = await repo.sets_of_user(session, user_id)
         derived = derive_access(grants_of(roles))
         current = await users_repo.roles_of(session, user_id)
         if current == [derived.crm_role]:
@@ -321,7 +323,7 @@ async def _published_of(
         user = await users_repo.get(session, user_id)
         if user is None:
             continue
-        roles = await repo.roles_of_user(session, user_id)
+        roles = await repo.sets_of_user(session, user_id)
         active = bool(user.is_active)
         result[user_id] = {
             "eds": snapshots.eds_permissions(roles, is_active=active),
@@ -369,7 +371,7 @@ async def _impact(session: AsyncSession, role: PlatformRole, draft: RoleGrant) -
         user = await users_repo.get(session, user_id)
         if user is None:
             continue
-        roles = await repo.roles_of_user(session, user_id)
+        roles = await repo.sets_of_user(session, user_id)
         now = derive_access(grants_of(roles))
         after_grants = [draft if r.id == role.id else grants_of([r])[0] for r in roles]
         then = derive_access(after_grants)
