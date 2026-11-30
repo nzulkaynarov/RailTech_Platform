@@ -12,7 +12,11 @@ import { SETTINGS, entryAt, settingsInMenuOrder } from "../../modules/admin/sett
 import type { SectionConfig } from "../../modules/types";
 import { SetupBanner } from "../../features/first-run/SetupBanner";
 import { MaintenanceBanner } from "../../features/maintenance/MaintenanceBanner";
-import { useLateSetupBanner, useSetupKnown } from "../../features/first-run/useSetupKnown";
+import {
+  useLateSetupBanner,
+  useScreenSettled,
+  useSetupKnown,
+} from "../../features/first-run/useSetupKnown";
 import { GlobalSearch } from "../../features/global-search/GlobalSearch";
 import { HelpDrawer } from "../../features/help/HelpDrawer";
 import { WhatsNewNotice } from "../../features/help/WhatsNewNotice";
@@ -128,6 +132,7 @@ export function AppShell() {
   };
   const setupKnown = useSetupKnown();
   const setupBannerLate = useLateSetupBanner(setupKnown);
+  const screenSettled = useScreenSettled(setupBannerLate);
   const { attach: attachPanelSlot, claimed: panelClaimed } = usePanelSlotHost(panels.tab);
   const panelWidthPx = panels.panelWidth === "wide" ? PANEL_WIDE : PANEL_DEFAULT;
   const dockFits = useDockFits(!viewport.mobile && panels.menuOpen, panelWidthPx);
@@ -623,7 +628,7 @@ export function AppShell() {
               <Outlet />
             </PageTabsSlotContext.Provider>
             {/* Чек-лист ответил после показа экрана — баннер под экраном, готовый экран не сдвигается (UX-2b) */}
-            {setupBannerLate ? <SetupBanner /> : null}
+            {setupBannerLate && screenSettled ? <SetupBanner /> : null}
           </Layout.Content>
           {!viewport.mobile && hasPanel ? (
             <ContextPanel open={panels.panelOpen} docked={panelDocked} {...panelProps} />

@@ -12,20 +12,27 @@ import { loginAndWait, screenshot, settledScreenshot, waitForMotionEnd } from ".
 const SETUP_KEY = "rt-pf-mock-setup";
 
 /** Ответы API задержаны на 600 мс; чек-лист настройки — ещё на `setupExtra` (поздний ответ после показа экрана, UX-2b). */
-const slowApi = (setupExtra = 0) => `(() => {
+const slowApi = (setupExtra = 0, othersExtra = 0, overviewExtra = othersExtra) => `(() => {
   const original = window.fetch.bind(window);
   window.fetch = (input, init) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     const path = new URL(url, location.href).pathname;
     if (path.startsWith("/api")) {
-      const delay = 600 + (path.startsWith("/api/v1/setup/checklist") ? ${String(setupExtra)} : 0);
+      const setup = path.startsWith("/api/v1/setup/checklist");
+      // остальные запросы баннера (обзор «Сервисов», адрес кабинета, права подписи) — отдельная группа
+      const banner = path === "/api/v1/integrations/overview" || path === "/api/v1/setup/cabinet" || path === "/api/v1/eds/signing/setup-hint";
+      const delay = 600 + (setup ? ${String(setupExtra)} : banner ? ${String(overviewExtra)} : ${String(othersExtra)});
       return new Promise((resolve) => setTimeout(resolve, delay)).then(() => original(input, init));
     }
     return original(input, init);
   };
   window.__shifts = [];
+  window.__shiftLog = [];
   new PerformanceObserver((list) => {
-    for (const entry of list.getEntries()) window.__shifts.push(entry.value);
+    for (const entry of list.getEntries()) {
+      window.__shifts.push(entry.value);
+      window.__shiftLog.push({ at: entry.startTime, value: entry.value });
+    }
   }).observe({ type: "layout-shift", buffered: true });
 })();`;
 const SLOW_API = slowApi();
@@ -57,10 +64,27 @@ const shiftsSince = (page: Page, from: number) =>
   page.evaluate<number>(
     `window.__shifts.slice(${String(from)}).reduce((sum, value) => sum + value, 0)`,
   );
+/**
+ * Сдвиги, начавшиеся после момента `from` (`performance.now()` страницы). Записи PerformanceObserver доходят позже кадра,
+ * поэтому счётчик записей на момент клика не отделяет сдвиги страницы входа от сдвигов проверяемого экрана (НЕСТАБ-1).
+ */
+const shiftsAfter = (page: Page, from: number) =>
+  page.evaluate<number>(
+    `window.__shiftLog.filter((e) => e.at >= ${String(from)}).reduce((sum, e) => sum + e.value, 0)`,
+  );
 const shiftCount = (page: Page) => page.evaluate<number>(`window.__shifts.length`);
 
 test.describe("Данные без мигания", () => {
   test.skip(({ isMobile }) => isMobile, "ширины задаёт сам сценарий");
+
+  // E2E_CPU_THROTTLE=4 — замедление процессора (CDP) для проверки устойчивости: `--repeat-each=20` под 4× обязан быть зелёным
+  test.beforeEach(async ({ page }) => {
+    const rate = Number(process.env.E2E_CPU_THROTTLE ?? "1");
+    if (rate > 1) {
+      const session = await page.context().newCDPSession(page);
+      await session.send("Emulation.setCPUThrottlingRate", { rate });
+    }
+  });
 
   for (const width of [1440, 390] as const) {
     test(`Лиды на ${String(width)}: фильтр меняется на месте — прежние строки и полоса загрузки, без скелетона, axe 0`, async ({
@@ -172,6 +196,74 @@ test.describe("Данные без мигания", () => {
     });
   }
 
+  // Снимки для PR (`E2E_SCREENSHOT_DIR=docs/screens/nestab`): «Задачи» администратора до и после загрузки; без папки — пропуск
+  for (const width of [1512, 390] as const) {
+    test(`Снимки «Задач» администратора на ${String(width)}: рабочая область держится до ответа всех запросов баннера`, async ({
+      page,
+    }) => {
+      test.skip(!process.env["E2E_SCREENSHOT_DIR"], "только для снимков PR");
+      await page.setViewportSize({ width, height: 900 });
+      const fresh = JSON.stringify({
+        needsAdmin: false,
+        code: "",
+        fresh: true,
+        companyCreated: false,
+        done: {},
+      });
+      await page.addInitScript(
+        `if (!window.localStorage.getItem(${JSON.stringify(SETUP_KEY)})) window.localStorage.setItem(${JSON.stringify(SETUP_KEY)}, ${JSON.stringify(fresh)});`,
+      );
+      await page.addInitScript({ content: slowApi(-500, -200) });
+      await page.goto("/login");
+      await page.getByLabel("Электронная почта").fill("all@demo.example");
+      await page.getByLabel("Пароль").fill("demo-pass-1");
+      await page.getByRole("button", { name: "Войти" }).click();
+      await expect(page).toHaveURL(/\/dashboard\/queue$/);
+      await screenshot(page, "queue-admin-loading");
+      await expect(page.getByRole("region", { name: "Настройка Платформы" })).toBeVisible({
+        timeout: 15_000,
+      });
+      await settledScreenshot(page, "queue-admin-loaded");
+    });
+  }
+
+  test("чек-лист ответил раньше остального для баннера, но в пределах ожидания: экран не открывается без баннера и не сдвигается (НЕСТАБ-1)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    const fresh = JSON.stringify({
+      needsAdmin: false,
+      code: "",
+      fresh: true,
+      companyCreated: false,
+      done: {},
+    });
+    await page.addInitScript(
+      `if (!window.localStorage.getItem(${JSON.stringify(SETUP_KEY)})) window.localStorage.setItem(${JSON.stringify(SETUP_KEY)}, ${JSON.stringify(fresh)});`,
+    );
+    // чек-лист — через 0,1 с, обзор «Сервисов» и остальное баннера — через 0,6 с, данные экрана — через 0,3 с: чек-лист
+    // ответил, а баннер ещё нет — без ожидания всех его запросов экран открылся бы раньше и баннер вставился бы над ним
+    // (запас до ожидания 1,2 с — 0,6 с); тест ждёт состояния «баннер виден», а не времени
+    await page.addInitScript({ content: slowApi(-500, -300, 0) });
+    await page.goto("/login");
+    await page.getByLabel("Электронная почта").fill("all@demo.example");
+    await page.getByLabel("Пароль").fill("demo-pass-1");
+    // Меряем только экран после входа: сдвиги страницы входа (карточка растёт при дозагрузке) доходят до наблюдателя
+    // позже клика и в счётчик записей не отделяются — отсчёт по времени кадра
+    const since = await page.evaluate<number>(`performance.now()`);
+    await page.getByRole("button", { name: "Войти" }).click();
+    await expect(page).toHaveURL(/\/dashboard\/queue$/);
+    await expect(page.getByRole("region", { name: "Настройка Платформы" })).toBeVisible({
+      timeout: 15_000,
+    });
+    // кадр после появления баннера отрисован, записи о сдвигах доставлены
+    await waitForMotionEnd(page);
+    await page.evaluate(
+      `new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))`,
+    );
+    expect(await shiftsAfter(page, since)).toBeLessThanOrEqual(0.01);
+  });
+
   test("чек-лист ответил после показа экрана: баннер под экраном, готовый экран не сдвигается (UX-2b)", async ({
     page,
   }) => {
@@ -186,7 +278,7 @@ test.describe("Данные без мигания", () => {
     await page.addInitScript(
       `if (!window.localStorage.getItem(${JSON.stringify(SETUP_KEY)})) window.localStorage.setItem(${JSON.stringify(SETUP_KEY)}, ${JSON.stringify(fresh)});`,
     );
-    // чек-лист отвечает через 2,1 с — позже предела ожидания 800 мс: экран уже показан
+    // чек-лист отвечает через 2,1 с — позже предела ожидания 1200 мс: экран уже показан
     await page.addInitScript({ content: slowApi(1500) });
     await page.goto("/login");
     await page.getByLabel("Электронная почта").fill("all@demo.example");
