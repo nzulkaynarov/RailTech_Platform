@@ -95,7 +95,7 @@ def build_quote_terms(
     add("Базис поставки", incoterm)
     if warranty_months:
         add("Гарантия", f"{warranty_months} мес.")
-    add("Срок действия КП", valid_until)
+    add("Срок действия предложения", valid_until)
     add("Прочие условия", other)
     return rows
 

@@ -82,7 +82,7 @@ def test_build_quote_terms_skips_empties_and_orders():
         "Условия оплаты",
         "Базис поставки",
         "Гарантия",
-        "Срок действия КП",
+        "Срок действия предложения",
         "Прочие условия",
     ]
     assert rows[1]["value"] == "до 60 дн."
@@ -92,7 +92,7 @@ def test_build_quote_terms_skips_empties_and_orders():
 def test_build_quote_terms_omits_blank_rows():
     rows = build_quote_terms(payment="", warranty_months=None, valid_until="30.06.2026")
     labels = [r["label"] for r in rows]
-    assert labels == ["Срок действия КП"]  # everything else blank → skipped
+    assert labels == ["Срок действия предложения"]  # everything else blank → skipped
 
 
 def test_build_quote_terms_lead_with_delivery_note():

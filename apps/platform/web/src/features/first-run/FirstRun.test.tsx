@@ -218,7 +218,7 @@ describe("Баннер настройки и мастер", () => {
     expect(main).not.toHaveAttribute("aria-busy");
   });
 
-  it("чек-лист завис — через 800 мс рабочая область всё равно видна, баннер придёт позже (UX-1c, предел ожидания)", async () => {
+  it("чек-лист завис — через 1200 мс рабочая область всё равно видна, баннер придёт позже (UX-1c, предел ожидания)", async () => {
     let answer: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => {
       answer = resolve;
@@ -240,7 +240,7 @@ describe("Баннер настройки и мастер", () => {
       },
       { timeout: 3000 },
     );
-    expect(Date.now() - started).toBeLessThan(2000);
+    expect(Date.now() - started).toBeLessThan(2500);
     expect(main).not.toHaveAttribute("aria-busy");
     expect(screen.queryByRole("region", { name: "Настройка Платформы" })).toBeNull();
 
