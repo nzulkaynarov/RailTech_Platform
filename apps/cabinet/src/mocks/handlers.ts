@@ -2264,9 +2264,11 @@ export const handlers = [
       const validity =
         code === 'quote-expired'
           ? 'expired'
-          : code === 'quote-superseded' || code === 'quote-superseded-nodate'
+          : code === 'quote-superseded' || code === 'quote-superseded-nodate' || code === 'quote-declined-superseded'
             ? 'superseded'
-            : code === 'quote-withdrawn'
+            : code === 'quote-declined'
+              ? 'declined'
+              : code === 'quote-withdrawn'
               ? 'withdrawn'
               : 'valid';
       return HttpResponse.json({
@@ -2282,11 +2284,11 @@ export const handlers = [
         signatory_basis: '',
         sha256_hash: null,
         ...(validity === 'withdrawn'
-          ? { status: 'revoked', revoked_at: '2026-11-25T09:00:00Z', revocation_reason: 'quote_rejected' }
+          ? { status: 'revoked', revoked_at: '2026-11-25T09:00:00Z', revocation_reason: 'quote_closed' }
           : {}),
         validity,
         valid_until: validity === 'expired' ? '2026-11-20' : '2026-12-20',
-        superseded_at: code === 'quote-superseded' ? '2026-11-24' : null,
+        superseded_at: code === 'quote-superseded' || code === 'quote-declined-superseded' ? '2026-11-24' : null,
         version: validity === 'superseded' ? 1 : 2,
       });
     }

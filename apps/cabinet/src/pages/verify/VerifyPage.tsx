@@ -152,7 +152,9 @@ export function VerifyPage() {
             <>
               {/* Статус подлинности / отзыва */}
               {query.data.status === 'valid' &&
-              (query.data.validity === 'expired' || query.data.validity === 'superseded') ? (
+              (query.data.validity === 'expired' ||
+                query.data.validity === 'superseded' ||
+                query.data.validity === 'declined') ? (
                 <div
                   data-testid={`status-${query.data.validity}`}
                   className="flex items-start gap-3.5 rounded-lg border border-warning/40 bg-warning/10 p-4 text-foreground"
