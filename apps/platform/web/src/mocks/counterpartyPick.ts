@@ -33,6 +33,16 @@ const COMPANIES: CounterpartyPick[] = [
     email: "office@demo-put.example",
   },
   {
+    // Клиент CRM с карточкой в моках лидов (id 3, три контакта): выбор компании с готовыми контактами в мастере заявки
+    id: "70",
+    name: "ООО Рельс-Сервис Демо",
+    inn: "300000003",
+    country: "Узбекистан",
+    roles: roles({ client: true }),
+    crm_client_id: 3,
+    email: null,
+  },
+  {
     id: "9",
     name: "ООО «Поставщик Север»",
     inn: null,

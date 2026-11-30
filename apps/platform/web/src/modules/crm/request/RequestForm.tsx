@@ -669,7 +669,9 @@ export function RequestForm({
                       describedBy={describedBy("company")}
                       suggest={suggestedCompany}
                       onChange={(company) => {
-                        setContactTouched(false);
+                        // С лидом контакт — человек из обращения: выбор компании его не подменяет основным контактом
+                        // компании, другой контакт выбирается явно на шаге «Контакт». Без лида подставляется основной.
+                        setContactTouched(lead !== null);
                         setPersonId("");
                         set({
                           company,

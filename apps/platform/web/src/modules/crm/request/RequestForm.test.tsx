@@ -498,6 +498,75 @@ describe("«Создать заявку» из лида и из клиента (
   });
 });
 
+describe("выбор компании в мастере не подменяет контакт лида (находка 10)", () => {
+  it("лид со звонка: после выбора компании контакт лида остаётся, согласие не снимается, контакт компании выбирается явно", async () => {
+    const sent: RequestFormIn[] = [];
+    server.use(
+      http.post("*/api/v1/crm/requests", async ({ request }) => {
+        sent.push((await request.clone().json()) as RequestFormIn);
+        return undefined;
+      }),
+    );
+    const panel = await openForm("/crm/leads?lead=L-2077&create=1&panel=open&tab=card", false);
+    open(panel, "Контакт");
+    // согласие отмечено до выбора компании
+    fireEvent.click(within(panel).getByRole("checkbox", { name: "Согласие получено" }));
+    open(panel, "Клиент");
+    await pickCompany(
+      within(panel).getByLabelText("Название компании"),
+      "Рельс",
+      "ООО Рельс-Сервис Демо",
+    );
+    open(panel, "Контакт");
+    // карточка клиента загрузилась — контакты компании доступны для явного выбора
+    await waitFor(() => {
+      expect(within(panel).getByLabelText("Контакт клиента")).toBeInTheDocument();
+    });
+    // выбран «Новый контакт» с данными лида, а не основной контакт компании
+    expect(selectedLabel(within(panel).getByLabelText("Контакт клиента"))).toBe("Новый контакт");
+    expect(within(panel).getByLabelText("Имя")).toHaveValue("Звонок Демо");
+    expect(within(panel).getByLabelText("Телефон")).toHaveValue("+998900000077");
+    expect(within(panel).getByRole("checkbox", { name: "Согласие получено" })).toBeChecked();
+
+    await attach(panel);
+    open(panel, "Запрос");
+    fireEvent.click(submitButton(panel));
+    expect(await within(panel).findByText("Заявка создана")).toBeVisible();
+    expect(sent[0]?.client_id).toBe(3);
+    expect(sent[0]?.contact).toMatchObject({
+      full_name: "Звонок Демо",
+      phone: "+998900000077",
+    });
+    expect(sent[0]?.contact).not.toHaveProperty("contact_id");
+    expect(sent[0]?.consent).toBeDefined();
+  });
+
+  it("контакт компании выбирается явно: тогда в заявку уходит он", async () => {
+    const sent: RequestFormIn[] = [];
+    server.use(
+      http.post("*/api/v1/crm/requests", async ({ request }) => {
+        sent.push((await request.clone().json()) as RequestFormIn);
+        return undefined;
+      }),
+    );
+    const panel = await openForm("/crm/leads?lead=L-2077&create=1&panel=open&tab=card", false);
+    await pickCompany(
+      within(panel).getByLabelText("Название компании"),
+      "Рельс",
+      "ООО Рельс-Сервис Демо",
+    );
+    open(panel, "Контакт");
+    const pick = await waitFor(() => within(panel).getByLabelText("Контакт клиента"));
+    await chooseOption(pick, "Лола Бухгалтерова, Бухгалтер — Почта");
+    expect(within(panel).queryByLabelText("Имя")).toBeNull();
+    fireEvent.click(within(panel).getByRole("checkbox", { name: "Согласие получено" }));
+    await attach(panel);
+    fireEvent.click(submitButton(panel));
+    expect(await within(panel).findByText("Заявка создана")).toBeVisible();
+    expect(sent[0]?.contact).toEqual({ contact_id: 32 });
+  });
+});
+
 describe("«Создать · Заявка» второй раз (Б-6)", () => {
   it("при открытой форме метка `fresh` начинает форму заново, а смена адреса окном — нет", async () => {
     signIn("manager@demo.example");
