@@ -1437,6 +1437,7 @@ class LeadDetail(BaseModel):
     assigned_user_name: Annotated[str | None, Field(title="Assigned User Name")] = None
     backoffice_mode: Annotated[str | None, Field(title="Backoffice Mode")] = "local"
     can_return_to_bot: Annotated[bool | None, Field(title="Can Return To Bot")] = None
+    client_contact_id: Annotated[int | None, Field(title="Client Contact Id")] = None
     client_handoff_error: Annotated[str | None, Field(title="Client Handoff Error")] = (
         None
     )

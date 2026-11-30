@@ -43380,6 +43380,7 @@ export const getGetCrmLeadResponseMock = (
     }),
   ),
   client: faker.helpers.arrayElement([{ ...getGetCrmLeadResponseClientShortMock() }, null]),
+  client_contact: faker.helpers.arrayElement([faker.number.int(), null]),
   confirmation: faker.helpers.arrayElement([{ ...getGetCrmLeadResponseLeadNoticeMock() }, null]),
   first_response: {
     due_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),

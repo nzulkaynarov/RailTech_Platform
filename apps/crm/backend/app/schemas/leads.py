@@ -130,6 +130,9 @@ class LeadDetail(LeadOut):
     email: str | None = None
     # Телефон основного контакта клиента, если лид привязан к клиенту (Q-011).
     client_phone_e164: str | None = None
+    # Контакт клиента лида, в котором сервер узнал самого лида (телефон, почта или Telegram); null —
+    # лид для компании новый человек. Основной контакт компании не подставляется.
+    client_contact_id: int | None = None
     notes_count: int
     snoozed_until: datetime | None
     # Открытый сервисный запрос лида или его клиента — ссылка из карточки (Q-017).

@@ -24,6 +24,7 @@ from app.domain.errors import (
     UpstreamUnavailableError,
     ValidationFailedError,
 )
+from app.domain.lead_sources import normalize_phone_e164
 from app.integrations.erp import HandoffPayload, HandoffResult, InviteResult
 from app.integrations.erp_requests import ClientRequestPayload, ClientRequestResult
 from app.models.clients import Client, ClientContact
@@ -36,6 +37,7 @@ from app.security.principal import Principal
 from app.services.client_requests import ClientRequestService
 from app.services.erp_handoff import ErpHandoffService
 from app.services.erp_requests import ErpRequestService
+from app.services.request_contacts import lead_person_contact
 from tests.integration.crm_helpers import make_user
 from tests.integration.roles_helpers import audit_rows
 
@@ -517,6 +519,82 @@ async def test_new_person_creates_a_contact_even_when_a_channel_matches(
             )
         ).all()
         assert sorted(names) == ["Азиз Каримов", "Иван Новый"]
+
+
+@pytest.mark.parametrize(
+    ("lead_phone", "expected"),
+    [("+998 90 123-00-99", "Малика"), ("+998909990000", None)],
+    ids=["phone-of-a-non-primary-contact", "phone-of-nobody"],
+)
+async def test_server_names_the_contact_that_is_the_leads_person_never_the_primary(
+    sessions: async_sessionmaker[AsyncSession], lead_phone: str, expected: str | None
+) -> None:
+    """A lead linked to a client: the server says which contact is the lead's person (the one
+    matcher). The company's primary contact is never the answer by default."""
+    client_id, (main, malika) = await _company_with(
+        sessions,
+        "309999994",
+        [
+            {"full_name": "Азиз Каримов", "phone_e164": "+998712000000", "is_primary": True},
+            {"full_name": "Малика", "phone_e164": "+998901230099"},
+        ],
+    )
+    assert main != malika
+    async with sessions() as session, session.begin():
+        lead = Lead(
+            display_name="Малика Тестова",
+            stage="handoff",
+            owner_mode="paused",
+            need_summary="x",
+            product_interest=[],
+            language="ru",
+            source="web",
+            client_id=client_id,
+            phone_e164=normalize_phone_e164(lead_phone),
+        )
+        session.add(lead)
+        await session.flush()
+        client = await session.get(Client, client_id)
+        assert client is not None
+        found = await lead_person_contact(session, client, lead)
+    assert (found.full_name if found else None) == expected
+
+
+async def test_lead_person_ignores_another_clients_contact_and_a_broken_lead_email(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    """A contact of ANOTHER client with the same phone is not returned; a broken lead e-mail does
+    not drop the phone match."""
+    mine, _ = await _company_with(
+        sessions, "309999993", [{"full_name": "Главный", "phone_e164": "+998712000000"}]
+    )
+    other, (stranger,) = await _company_with(
+        sessions, "309999992", [{"full_name": "Чужая", "phone_e164": "+998901230099"}]
+    )
+    async with sessions() as session, session.begin():
+        lead = Lead(
+            display_name="Малика",
+            stage="handoff",
+            owner_mode="paused",
+            need_summary="x",
+            product_interest=[],
+            language="ru",
+            source="web",
+            client_id=mine,
+            phone_e164="+998901230099",
+            email="not an e-mail",
+        )
+        session.add(lead)
+        await session.flush()
+        client = await session.get(Client, mine)
+        assert client is not None
+        assert await lead_person_contact(session, client, lead) is None
+        lead.phone_e164 = "+998712000000"
+        found = await lead_person_contact(session, client, lead)
+        assert found is not None
+        assert found.full_name == "Главный"
+    assert other != mine
+    assert stranger
 
 
 async def test_lead_person_who_is_not_a_company_contact_is_added(

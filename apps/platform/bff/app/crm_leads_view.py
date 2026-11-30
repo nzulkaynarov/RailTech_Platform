@@ -202,6 +202,7 @@ def lead_card(
         handoff=handoff(lead.escalation, names),
         last_messages=[preview(m) for m in messages[-LAST_MESSAGES:]],
         client=client,
+        client_contact=lead.client_contact_id,
         confirmation=notice(lead.confirmation),
         first_response=LeadFirstResponse(
             due_at=lead.first_response_due_at, overdue=bool(lead.first_response_overdue)

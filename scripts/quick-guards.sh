@@ -84,8 +84,8 @@ for app in crm/backend eds platform/bff; do
   py=$(pick "^apps/$app/.*\.py$")
   [ -z "$py" ] && continue
   step "ruff (apps/$app)"
-  uvx -q ruff check $py >/dev/null 2>&1 || say "ruff check в apps/$app"
-  uvx -q ruff format --check $py >/dev/null 2>&1 || say "ruff format в apps/$app"
+  uvx -q ruff check --force-exclude $py >/dev/null 2>&1 || say "ruff check в apps/$app"
+  uvx -q ruff format --force-exclude --check $py >/dev/null 2>&1 || say "ruff format в apps/$app"
 done
 
 # Миграции: один лист (Django) и одна голова (Alembic) на результате слияния с базой — две зелёные ветки,

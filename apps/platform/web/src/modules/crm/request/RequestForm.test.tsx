@@ -778,6 +778,48 @@ describe("выбор компании в мастере не подменяет 
     expect(stepHead(panel, "Контакт")).toHaveTextContent("Новый контакт: Звонок Демо");
   });
 
+  it("лид привязан к клиенту, телефон равен неосновному контакту: выбран он, а не основной контакт компании", async () => {
+    const sent: RequestFormIn[] = [];
+    server.use(
+      http.post("*/api/v1/crm/requests", async ({ request }) => {
+        sent.push((await request.clone().json()) as RequestFormIn);
+        return undefined;
+      }),
+    );
+    const panel = await openForm("/crm/leads?lead=L-2100&create=1&panel=open&tab=card", false);
+    open(panel, "Контакт");
+    const pick = await waitFor(() => within(panel).getByLabelText("Контакт клиента"));
+    await waitFor(() => {
+      expect(selectedLabel(pick)).toContain("Малика Тестова");
+    });
+    expect(selectedLabel(pick)).not.toContain("Бобур");
+    await attach(panel);
+    fireEvent.click(submitButton(panel));
+    expect(await within(panel).findByText("Заявка создана")).toBeVisible();
+    expect(sent[0]?.contact).toEqual({ contact_id: 33 });
+  });
+
+  it("лид привязан к клиенту, телефон не равен ни одному контакту: человек лида — новый контакт, основной контакт не подставляется", async () => {
+    const sent: RequestFormIn[] = [];
+    server.use(
+      http.post("*/api/v1/crm/requests", async ({ request }) => {
+        sent.push((await request.clone().json()) as RequestFormIn);
+        return undefined;
+      }),
+    );
+    const panel = await openForm("/crm/leads?lead=L-2101&create=1&panel=open&tab=card", false);
+    open(panel, "Контакт");
+    const pick = await waitFor(() => within(panel).getByLabelText("Контакт клиента"));
+    expect(selectedLabel(pick)).toBe("Новый контакт");
+    expect(within(panel).getByLabelText("Имя")).toHaveValue("Новый Человек");
+    expect(within(panel).getByLabelText("Телефон")).toHaveValue("+998909990000");
+    await attach(panel);
+    fireEvent.click(submitButton(panel));
+    expect(await within(panel).findByText("Заявка создана")).toBeVisible();
+    expect(sent[0]?.contact).toMatchObject({ full_name: "Новый Человек", phone: "+998909990000" });
+    expect(sent[0]?.contact).not.toHaveProperty("contact_id");
+  });
+
   it("контакт компании выбирается явно: тогда в заявку уходит он", async () => {
     const sent: RequestFormIn[] = [];
     server.use(
