@@ -57,6 +57,27 @@ function seedEmployees(): MockEmployee[] {
     };
     return [employee];
   });
+  // СОТР-3б: самое длинное имя и должность — страница сотрудника обязана помещаться в окно (e2e sotr3b-person-width)
+  const longName: MockEmployee = {
+    id: "u-demo-longname",
+    name: "Абдурахмонходжаев-Мирзаалиев Шахзодбек Нуриддинович",
+    initials: "АШ",
+    email: "long.name@demo.example",
+    position:
+      "Заместитель генерального директора по коммерческим вопросам и работе с ключевыми клиентами",
+    role_ids: [
+      ROLE_ID.MANAGER,
+      ROLE_ID.DIRECTOR,
+      ROLE_ID.SUPPLY,
+      ROLE_ID.ENGINEER,
+      ROLE_ID.ACCOUNTANT,
+    ],
+    access: { crm: true, erp: true },
+    status: "active",
+    telegram_linked: false,
+    telegram: "not_linked",
+    erp_sync: "ok",
+  };
   const invited: MockEmployee = {
     id: "u-demo-invited",
     name: "Демо Приглашённая",
@@ -70,7 +91,7 @@ function seedEmployees(): MockEmployee[] {
     telegram: "not_linked",
     erp_sync: "pending",
   };
-  return [...fromUsers, invited];
+  return [...fromUsers, invited, longName];
 }
 
 let memory: MockEmployee[] | null = null;
