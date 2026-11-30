@@ -4,7 +4,7 @@
 окно по IP — пороги из `settings.web_form`), источник `web`, попадает во «Входящие» в «Без
 ответственного» (`owner_mode=paused`, бот ему написать не может — Telegram-идентичности нет).
 Повторный запрос с тем же номером/почтой не плодит карточек: текст уходит заметкой в существующую
-открытую (закрытый лид — «Потерян»/«Не отвечает» — заявку не принимает: приходит новый лид в
+открытую (закрытый лид — «Отказ»/«Без ответа»/«Клиент» — заявку не принимает: приходит новый лид в
 «Новые» с фактом `qualification.previous_leads` — ссылкой на прежний);
 почта и телефон карточки анонимным запросом не пишутся (второй канал не проверен — он в факте
 `new_contacts`). Запрос от контакта клиента (точное совпадение всех контактов, роль покупателя)
@@ -33,6 +33,7 @@ import structlog
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.bus import events as bus_events
+from app.domain.client_requests import platform_status_label
 from app.domain.contacts import contact_email
 from app.domain.errors import ConflictError, RateLimitedError, Reason, ValidationFailedError
 from app.domain.lead_origin import build_origin
@@ -45,7 +46,7 @@ from app.domain.lead_repeat import (
     is_customer_form,
 )
 from app.domain.lead_sources import WEB_NOTE_MARK, LeadSource, normalize_phone_e164
-from app.domain.stages import OwnerMode, Stage, TransitionSource
+from app.domain.stages import OwnerMode, Stage, TransitionSource, lead_number
 from app.domain.web_form import (
     SlidingWindowLimiter,
     TokenVerdict,
@@ -455,7 +456,10 @@ async def _link_previous(
         LeadNote(
             lead_id=lead.id,
             user_id=None,
-            text=f"Этот человек уже обращался: прежний лид №{prior.id} (стадия «{prior.stage}»).",
+            text=(
+                f"Этот человек уже обращался: прежний лид {lead_number(prior.id)} "
+                f"(стадия «{platform_status_label(prior.stage)}»)."
+            ),
             visible_to_bot=False,
         )
     )
@@ -562,17 +566,26 @@ def _repeat_origin(body: WebLeadIn) -> dict[str, object]:
 
 async def _inbound_web_message(
     session: AsyncSession, lead: Lead, body: WebLeadIn, text: str, moment: datetime
-) -> None:
+) -> int:
     """A repeat web request is an incoming message of the lead's feed (channel `web`): the lead
-    rises in the lists and waits for a reply (`last_lead_msg_at` is the one source of both)."""
+    rises in the lists and waits for a reply (`last_lead_msg_at` is the one source of both).
+
+    A bot-mode lead nobody leads has no list ("Mine" needs a manager, "No manager" needs `paused`)
+    and the bot does not answer the web channel, so it goes to `paused` like a new web lead."""
+    handed_over = lead.owner_mode == "bot" and lead.assigned_user_id is None
+    if handed_over:
+        lead.owner_mode = "paused"
     conversation = await leads_repo.open_conversation(session, lead.id, WEB_CHANNEL)
     if conversation is None:
         conversation = Conversation(lead_id=lead.id, channel=WEB_CHANNEL, tg_chat_id=None)
         session.add(conversation)
         await session.flush()
     meta: dict[str, object] = {"channel": WEB_CHANNEL, "author_name": body.name.strip()[:255]}
-    await message_log.add(session, conversation, role="lead", text=text, meta=meta)
+    message = await message_log.add(session, conversation, role="lead", text=text, meta=meta)
     lead.last_lead_msg_at = moment
+    if handed_over:
+        await events.publish(session, "lead.updated", lead_id=lead.id, owner_mode="paused")
+    return message.id
 
 
 async def _repeat_request(
@@ -585,7 +598,7 @@ async def _repeat_request(
     *,
     kind: str = "repeat",
 ) -> tuple[int, int]:
-    """Повторный запрос с сайта от известного контакта — заметкой в существующую карточку.
+    """Повторный запрос с сайта от известного контакта — входящее сообщение в существующую карточку.
 
     Анонимная форма не доказывает владение второй почтой или телефоном: почта и телефон карточки
     НЕ пишутся никогда (совпал один канал — он уже записан, другой не проверен). Пустая компания
@@ -611,20 +624,21 @@ async def _repeat_request(
     )
     for name, value in merge.filled.items():
         setattr(lead, name, value)
-    mark = WEB_NOTE_MARK + text
+    # The text lives once, as the incoming message of the feed; a note is only for contacts that
+    # differ from the card (the manager decides), and carries no copy of the text.
     if merge.differing:
         listed = "; ".join(f"{k}: {v}" for k, v in merge.differing.items())
-        mark = f"{WEB_NOTE_MARK}[new contacts — {listed}] {text}"
-    note = LeadNote(
-        lead_id=lead.id,
-        user_id=None,
-        text=mark[:4000],
-        visible_to_bot=kind == "repeat" and not merge.differing,
-    )
-    session.add(note)
-    await session.flush()
-    lead.notes_count += 1
-    await _inbound_web_message(session, lead, body, text, moment)
+        session.add(
+            LeadNote(
+                lead_id=lead.id,
+                user_id=None,
+                text=f"{WEB_NOTE_MARK}[new contacts — {listed}]"[:4000],
+                visible_to_bot=False,
+            )
+        )
+        await session.flush()
+        lead.notes_count += 1
+    message_id = await _inbound_web_message(session, lead, body, text, moment)
     if kind == "repeat" and not lead.need_summary:
         lead.need_summary = text[:_SUMMARY_MAX]
     fact: dict[str, object] = {
@@ -657,4 +671,4 @@ async def _repeat_request(
         await bus_events.lead_updated(session, lead, audit.Actor.system(), merge.filled)
     await events.publish(session, "lead.updated", lead_id=lead.id)
     logger.info("web_lead_repeat", lead_id=lead.id, kind=kind, filled=sorted(merge.filled))
-    return lead.id, note.id
+    return lead.id, message_id

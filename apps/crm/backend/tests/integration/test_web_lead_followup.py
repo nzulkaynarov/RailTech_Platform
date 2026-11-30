@@ -572,9 +572,9 @@ async def test_repeat_request_notifies_only_the_owner_when_a_human_leads_the_lea
     await StaffNotifier(sessions, bot).web_lead(lead_id, OLD_CRM, 15, repeat=True)
 
     assert [chat for chat, _ in bot.sent] == [8201]
+    assert "Ещё вопрос" in bot.sent[0][1]  # the text comes from the incoming message
     async with sessions() as session:
-        notes = (await session.scalars(select(LeadNote.text))).all()
-    assert any("Ещё вопрос" in note for note in notes)
+        assert (await session.scalars(select(LeadNote.text))).all() == []
 
 
 async def test_erasing_the_lead_removes_the_confirmation_and_its_letter(
