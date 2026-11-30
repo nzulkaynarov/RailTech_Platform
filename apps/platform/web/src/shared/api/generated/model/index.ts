@@ -1050,6 +1050,7 @@ export * from "./projectContractRemarkSummary";
 export * from "./projectContractRemarkVotesItem";
 export * from "./projectContractSendBlocker";
 export * from "./projectContractSendBlockerCode";
+export * from "./projectContractSigningState";
 export * from "./projectContractStatus";
 export * from "./projectContractTemplate";
 export * from "./projectContractTemplateActionsItem";

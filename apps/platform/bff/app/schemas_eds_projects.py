@@ -337,6 +337,9 @@ class ProjectContract(ProjectContractRef):
     actions: list[ContractActionCode]
     # ERP до Х-1 поля не присылает: нет причины — действие решают `actions`.
     send_blocker: ProjectContractSendBlocker | None = None
+    # ДОГОВОР-ПОДПИСЬ: путь подписи нашей стороны: `requested` — запрос открыт,
+    # `signed` — подписал уполномоченный; `None` — запроса нет или старый ERP.
+    signing_state: Literal["requested", "signed"] | None = None
     # БЕЗ-КАНАЛА-1: договор отправлен — дошёл ли он до клиента (есть адрес);
     # `False` — клиенту ничего не ушло; `None` — не отправлялся или старый ERP.
     client_reachable: bool | None = None

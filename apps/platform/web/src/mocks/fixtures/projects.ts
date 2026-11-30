@@ -875,6 +875,15 @@ export function sendBlockerOf(c: MutableContract): ProjectContractSendBlocker | 
   return tpl.signed_ours_at === null ? templateBlocker("CONTRACT_NEEDS_OUR_SIGNATURE") : null;
 }
 
+/** ДОГОВОР-ПОДПИСЬ: запрос подписи по редакции открыт, пока визы собираются или собраны (как `contract_visas.signing_state` ERP). */
+export function signingStateOf(c: MutableContract): "requested" | "signed" | null {
+  if (c.sent_to_client || c.status !== "project") return null;
+  const visas = c.visas ?? (c.template ? undefined : "collected");
+  return visas === "pending" || visas === "collecting" || visas === "collected"
+    ? "requested"
+    : null;
+}
+
 /** ДП-1: замечания контрагента как их отдаёт ERP: «ждём ответ» и разногласие считаются из ответов, действия — по правам. */
 export function remarkOf(c: MutableContract, writer: boolean): ProjectContractRemark | null {
   if (!c.remark || c.status !== "project") return null;
@@ -1078,6 +1087,7 @@ export function toCard(
           term: termOf(c, writer),
           remark: remarkOf(c, writer),
           send_blocker: sendBlockerOf(c),
+          signing_state: signingStateOf(c),
           client_reachable: c.sent_to_client ? !c.unreachable : null,
           history: historyOf(p, "contract"),
         }

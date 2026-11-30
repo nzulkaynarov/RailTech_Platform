@@ -355,7 +355,7 @@ describe("Проект: договор (строка документа)", () =>
     const { panel } = await openCard("accountant@demo.example", 111);
 
     // проект не отправлен клиенту
-    expect(await within(panel).findByText("Проект ещё не отправлен клиенту.")).toBeVisible();
+    expect(await within(panel).findByText(/Визы собраны\. Договор ждёт подписи/)).toBeVisible();
     expect(within(panel).queryByTestId("contract-send-blocker")).toBeNull();
     fireEvent.click(within(panel).getByRole("button", { name: "На согласование клиенту" }));
 
@@ -474,6 +474,17 @@ describe("Проект: договор (строка документа)", () =>
       "Нужны визы: финансы, право",
     );
     expect(within(panel).queryByRole("button", { name: "На подпись" })).toBeNull();
+  });
+
+  it("ДОГОВОР-ПОДПИСЬ: визы собраны — называем настоящий шаг, «На подпись» нет, «На согласование клиенту» есть", async () => {
+    const found = readProjects().find((p) => p.id === 111);
+    if (!found?.contract) throw new Error("нет проекта 111");
+    writeProject({ ...found, contract: { ...found.contract, visas: "collected" } });
+    const { panel } = await openCard("accountant@demo.example", 111);
+    expect(await within(panel).findByText(/Визы собраны\. Договор ждёт подписи/)).toBeVisible();
+    expect(within(panel).queryByText("Проект ещё не отправлен клиенту.")).toBeNull();
+    expect(within(panel).queryByRole("button", { name: "На подпись" })).toBeNull();
+    expect(within(panel).getByRole("button", { name: "На согласование клиенту" })).toBeVisible();
   });
 
   it("Х-1: визы возвращены — запроса по текущей редакции нет, «На подпись» можно повторить", async () => {
@@ -615,7 +626,8 @@ describe("Проект: договор (строка документа)", () =>
     const side = await sideTab("История");
     expect(await within(side).findByText(/Срок оплаты 5 дней/)).toBeVisible();
     fireEvent.click(within(panel).getByRole("button", { name: "Вернуть в проект" }));
-    expect(await within(panel).findByText("Проект ещё не отправлен клиенту.")).toBeVisible();
+    // редакция та же — визы остались собранными (ADR-0025), слово — настоящий шаг
+    expect(await within(panel).findByText(/Визы собраны\. Договор ждёт подписи/)).toBeVisible();
   });
 
   it("недопустимый переход (кто-то опередил): слова вместо кода, карточка остаётся", async () => {

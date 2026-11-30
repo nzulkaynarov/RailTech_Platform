@@ -264,8 +264,11 @@ function ContractBody({
     );
   }
 
-  // «На подпись» не предлагается, пока по текущей редакции запрос открыт (визы собираются): повтор — `ALREADY_REQUESTED`
-  const requestOpen = !contract.sent_to_client && contract.send_blocker?.code === "visas_pending";
+  // «На подпись» не предлагается, пока по текущей редакции запрос открыт (визы собираются, подпись у уполномоченного) или
+  // подписан: повтор — `ALREADY_REQUESTED` (ДОГОВОР-ПОДПИСЬ). Старый ERP без поля — по причине «визы собираются».
+  const requestOpen =
+    contract.signing_state != null ||
+    (!contract.sent_to_client && contract.send_blocker?.code === "visas_pending");
   const canReject = may("reject");
   const stateKey = contractStateKey(contract);
   return (

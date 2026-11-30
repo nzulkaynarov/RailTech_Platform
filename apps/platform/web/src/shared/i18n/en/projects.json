@@ -317,6 +317,8 @@
       "project": "The draft has not been sent to the client yet.",
       "atClient": "The contract is with the counterparty. Awaiting a reply.",
       "atClientUnreached": "Not sent to the client: no e-mail.",
+      "projectVisasDone": "Visas collected. The contract awaits the authorised signer; the draft can already be sent to the client.",
+      "projectSigned": "Signed on our side. Only sending it to the client for agreement is left.",
       "client_agreed": "The edition is agreed. The contract awaits signing: mark it below once signed.",
       "issued_at_operator": "The contract awaits signing: mark it below once signed.",
       "signed": "The contract is signed.",

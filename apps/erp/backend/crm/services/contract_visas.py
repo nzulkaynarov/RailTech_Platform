@@ -52,6 +52,25 @@ def _blocker(
     }
 
 
+def signing_state(contract) -> Optional[str]:
+    """ДОГОВОР-ПОДПИСЬ: где договор на пути подписи нашей стороны — `requested` (запрос открыт: визы и подпись у уполномоченного),
+    `signed` (подписал уполномоченный) или `None` (запроса по этой редакции нет, закрыт отказом или устарел). По нему
+    Платформа не предлагает «На подпись» повторно и называет настоящий шаг."""
+    from integration.models import CommercialSigningRequest as Request
+
+    from .signing_outbound import fingerprint
+
+    request = (
+        Request.objects.filter(kind="contract", object_id=contract.pk, fingerprint=fingerprint("contract", contract))
+        .exclude(status=Request.Status.STALE)
+        .order_by("-created_at", "-id")
+        .first()
+    )
+    if request is None:
+        return None
+    return {Request.Status.PENDING: "requested", Request.Status.SIGNED: "signed"}.get(request.status)
+
+
 def send_blocker(contract) -> Optional[dict]:
     """`None` — визы собраны, договор можно отправлять; иначе `{code, message, missing, missing_permissions, remark, settings_link}`.
 

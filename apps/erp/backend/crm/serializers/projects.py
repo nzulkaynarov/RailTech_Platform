@@ -322,6 +322,15 @@ class ContractCardSerializer(ContractRefSerializer):
         required=False,
         help_text="Х-1: пока проект не ушёл клиенту — что мешает его отправить; `null` — ничего (действие `send_to_client` в `actions`)",
     )
+    signing_state = serializers.ChoiceField(
+        choices=["requested", "signed"],
+        allow_null=True,
+        required=False,
+        help_text=(
+            "ДОГОВОР-ПОДПИСЬ: путь подписи нашей стороны по этой редакции — `requested` (запрос открыт: визы и подпись "
+            "уполномоченного), `signed` (подписал уполномоченный), `null` — запроса нет; «На подпись» повторно не предлагают"
+        ),
+    )
     remark = RemarkCardSerializer(
         allow_null=True, required=False, help_text="ДП-1: замечания контрагента на согласовании; `null` — их нет"
     )

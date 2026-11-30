@@ -28332,6 +28332,16 @@ components:
           nullable: true
           description: 'Х-1: пока проект не ушёл клиенту — что мешает его отправить; `null` — ничего (действие `send_to_client`
             в `actions`)'
+        signing_state:
+          nullable: true
+          description: |-
+            ДОГОВОР-ПОДПИСЬ: путь подписи нашей стороны по этой редакции — `requested` (запрос открыт: визы и подпись уполномоченного), `signed` (подписал уполномоченный), `null` — запроса нет; «На подпись» повторно не предлагают
+
+            * `requested` - requested
+            * `signed` - signed
+          oneOf:
+          - $ref: '#/components/schemas/SigningStateEnum'
+          - $ref: '#/components/schemas/NullEnum'
         remark:
           allOf:
           - $ref: '#/components/schemas/RemarkCard'
@@ -44370,6 +44380,14 @@ components:
       - mark_signed
       type: string
       description: '* `mark_signed` - mark_signed'
+    SigningStateEnum:
+      enum:
+      - requested
+      - signed
+      type: string
+      description: |-
+        * `requested` - requested
+        * `signed` - signed
     SourceEnum:
       enum:
       - CABINET

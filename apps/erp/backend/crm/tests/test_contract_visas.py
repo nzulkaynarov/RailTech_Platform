@@ -182,6 +182,24 @@ def test_card_says_whether_the_sent_contract_reached_the_client(pw, monkeypatch)
     assert card["client_reachable"] is True
 
 
+def test_card_says_where_the_signature_of_our_side_is(pw):  # noqa: F811
+    """ДОГОВОР-ПОДПИСЬ: запрос открыт (визы собраны, подпись у уполномоченного) — `requested`, подписан — `signed`, иначе `null`."""
+    contract = contract_in(pw, S.DRAFT)
+
+    def state():
+        card = api(pw.accountant).get(f"/api/v1/crm/projects/{pw.deal.pk}/").json()["contract"]
+        return card["signing_state"]
+
+    assert state() is None  # «На подпись» ещё не нажимали
+    collect_visas(contract)
+    assert state() == "requested"
+    CommercialSigningRequest.objects.update(status=CommercialSigningRequest.Status.SIGNED)
+    assert state() == "signed"
+    contract.notes = "Новый пункт о неустойке"  # другая редакция — запроса по ней нет
+    contract.save()
+    assert state() is None
+
+
 def test_list_row_says_why_the_unsent_project_waits(pw):  # noqa: F811
     """«Мои задачи» и «Главная» берут слово шага из строки списка: код причины там же, где `sent_to_client`."""
     contract = contract_in(pw, S.DRAFT)

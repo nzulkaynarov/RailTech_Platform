@@ -317,6 +317,8 @@
       "project": "Loyiha hali mijozga yuborilmagan.",
       "atClient": "Şartnoma kontragentda. Javob kutilmoqda.",
       "atClientUnreached": "Mijozga yuborilmadi: e-mail yöq.",
+      "projectVisasDone": "Vizalar tayyor. Şartnoma vakolatli şaxs imzosini kutmoqda; loyihani mijozga hoziroq yuborış mumkin.",
+      "projectSigned": "Şartnoma bizning tomondan imzolandi. Uni mijozga kelişuvga yuborış qoldi.",
       "client_agreed": "Tahrir kelişilgan. Şartnoma imzolaş kutmoqda: imzolangaç, quyida belgilang.",
       "issued_at_operator": "Şartnoma imzolaş kutmoqda: imzolangaç, quyida belgilang.",
       "signed": "Şartnoma imzolangan.",

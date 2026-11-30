@@ -6,6 +6,7 @@ import type { ProjectContractActionsItem } from "./projectContractActionsItem";
 import type { ProjectContractRemark } from "./projectContractRemark";
 import type { ProjectContractSendBlocker } from "./projectContractSendBlocker";
 import type { ProjectContractSendBlockerCode } from "./projectContractSendBlockerCode";
+import type { ProjectContractSigningState } from "./projectContractSigningState";
 import type { ProjectContractStatus } from "./projectContractStatus";
 import type { ProjectContractTemplate } from "./projectContractTemplate";
 import type { ProjectContractTerm } from "./projectContractTerm";
@@ -43,6 +44,8 @@ export interface ProjectContract {
   remark?: ProjectContractRemark | null;
   /** Х-1: пока проект договора не ушёл клиенту — что мешает его отправить (визы маршрута подписи не собраны); null — ничего, действие send_to_client в actions. Считает ERP */
   send_blocker?: ProjectContractSendBlocker | null;
+  /** ДОГОВОР-ПОДПИСЬ: путь подписи нашей стороны по этой редакции — requested (запрос открыт: визы и подпись уполномоченного), signed (подписал уполномоченный); null — запроса нет. Считает ERP */
+  signing_state?: ProjectContractSigningState;
   /** БЕЗ-КАНАЛА-1: договор отправлен клиенту — есть ли у клиента адрес, куда дошло письмо с личной ссылкой в Кабинет; false — клиенту ничего не ушло, договор нужно передать иначе; null — не отправлялся. Считает ERP */
   client_reachable?: boolean | null;
   history: ProjectJournalEntry[];

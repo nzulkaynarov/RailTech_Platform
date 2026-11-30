@@ -23354,6 +23354,12 @@ components:
           oneOf:
             - $ref: '#/components/schemas/ProjectContractSendBlocker'
             - type: 'null'
+        signing_state:
+          description: 'ДОГОВОР-ПОДПИСЬ: путь подписи нашей стороны по этой редакции — requested (запрос открыт: визы и подпись уполномоченного), signed (подписал уполномоченный); null — запроса нет. Считает ERP'
+          oneOf:
+            - type: string
+              enum: [requested, signed]
+            - type: 'null'
         client_reachable:
           description: 'БЕЗ-КАНАЛА-1: договор отправлен клиенту — есть ли у клиента адрес, куда дошло письмо с личной ссылкой в Кабинет; false — клиенту ничего не ушло, договор нужно передать иначе; null — не отправлялся. Считает ERP'
           oneOf:
