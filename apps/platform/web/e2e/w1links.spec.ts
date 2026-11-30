@@ -53,7 +53,9 @@ for (const width of WIDTHS) {
       await axeClean(page);
     });
 
-    test("поиск: договор открывается своей строкой в проекте и подсвечивает её", async ({ page }) => {
+    test("поиск: договор открывается своей строкой в проекте и подсвечивает её", async ({
+      page,
+    }) => {
       const hit = await searchFor(page, "ДОГ-2026/097");
       await hit.click();
       await expect(page).toHaveURL(/\/eds\/projects\/.+\?focus=contract:301$/);

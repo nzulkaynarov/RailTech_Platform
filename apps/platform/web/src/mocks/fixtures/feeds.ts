@@ -84,7 +84,10 @@ const searchContract97: ObjectRef = {
   title: "ДОГ-2026/097",
   path: `${contract91.path}?focus=contract:301`,
 };
-const searchContract91: ObjectRef = { ...contract91, path: `${contract91.path}?focus=contract:299` };
+const searchContract91: ObjectRef = {
+  ...contract91,
+  path: `${contract91.path}?focus=contract:299`,
+};
 const lead = (id: number, title: string): ObjectRef => ({
   kind: "lead",
   number: `L-${String(id)}`,
