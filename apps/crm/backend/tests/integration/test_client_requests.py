@@ -11,7 +11,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.domain.backoffice import BackofficeMode
@@ -378,6 +378,187 @@ async def test_existing_client_and_contact_are_reused(
         assert deal is not None
         assert deal.request_contact_id == contact_id
         assert len((await session.scalars(select(Client))).all()) == 1
+
+
+async def _company_with(
+    sessions: async_sessionmaker[AsyncSession], inn: str, contacts: list[dict[str, object]]
+) -> tuple[int, list[int]]:
+    async with sessions() as session, session.begin():
+        client = Client(name="ООО Офис", inn=inn, erp_company_id=502)
+        session.add(client)
+        await session.flush()
+        rows = [ClientContact(client_id=client.id, **c) for c in contacts]
+        session.add_all(rows)
+        await session.flush()
+        return client.id, [r.id for r in rows]
+
+
+async def _matched(
+    sessions: async_sessionmaker[AsyncSession],
+    who: Principal,
+    client_id: int,
+    contact: dict[str, object],
+) -> dict[str, object]:
+    """The 409 the server answers for a typed person that is already a contact of the company."""
+    with pytest.raises(ConflictError) as raised:
+        await _service(sessions).create_for_client(
+            who, client_id, _body(client_id=client_id, company=None, contact=contact)
+        )
+    assert raised.value.details["reason"] == "contact_matches_existing"
+    details = raised.value.details
+    return {
+        "id": details["contact_id"],
+        "name": details["contact_name"],
+        "channel": details["contact_channel"],
+    }
+
+
+@pytest.mark.parametrize(
+    ("typed", "channel"),
+    [
+        ({"phone": "+998 90 777-00-00"}, "phone"),
+        ({"phone": "00998 90 777-00-00"}, "phone"),
+        ({"email": " BAKHTIYOR@Example.TEST "}, "email"),
+    ],
+    ids=["phone", "phone-00-prefix", "email-any-case"],
+)
+async def test_typed_person_who_is_a_company_contact_is_a_409_not_a_substitution(
+    sessions: async_sessionmaker[AsyncSession], typed: dict[str, str], channel: str
+) -> None:
+    """The server's own matcher decides: it names the contact and the channel and creates nothing —
+    the form shows it and the manager chooses (contact_id or new_person)."""
+    client_id, (contact_id,) = await _company_with(
+        sessions,
+        "309999998",
+        [
+            {
+                "full_name": "Бахтиёр",
+                "phone_e164": "+998907770000",
+                "email": "bakhtiyor@example.test",
+                "is_primary": True,
+            }
+        ],
+    )
+
+    who = await _manager(sessions)
+    found = await _matched(sessions, who, client_id, {"full_name": "Бахтиёр К.", **typed})
+
+    assert found == {"id": contact_id, "name": "Бахтиёр", "channel": channel}
+    async with sessions() as session:
+        count = await session.scalar(
+            select(func.count())
+            .select_from(ClientContact)
+            .where(ClientContact.client_id == client_id)
+        )
+        assert count == 1
+
+
+async def test_two_non_primary_contacts_with_one_office_number_match_by_id(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    """Review case (b): the same office number on two non-primary contacts — the server names the
+    lower id, whatever the name order is; explicit `contact_id` of the other one is respected."""
+    client_id, (first, second, other) = await _company_with(
+        sessions,
+        "309999996",
+        [
+            {"full_name": "Яков", "phone_e164": "+998712000000"},
+            {"full_name": "Азиз", "phone_e164": "+998712000000"},
+            {"full_name": "Главный", "phone_e164": "+998901110000", "is_primary": True},
+        ],
+    )
+    assert other  # the primary has another number and does not match
+
+    who = await _manager(sessions)
+    found = await _matched(
+        sessions, who, client_id, {"full_name": "Иван Новый", "phone": "00998 71 200-00-00"}
+    )
+    assert found["id"] == first
+
+    created = await _service(sessions).create_for_client(
+        who,
+        client_id,
+        _body(client_id=client_id, company=None, contact={"contact_id": second}),
+    )
+    async with sessions() as session:
+        deal = await session.get(Deal, created.deal_id)
+        assert deal is not None
+        assert deal.request_contact_id == second
+
+
+async def test_new_person_creates_a_contact_even_when_a_channel_matches(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    """«Another person» is an explicit choice: the contact is created, the existing one stays."""
+    client_id, (aziz_id,) = await _company_with(
+        sessions,
+        "309999995",
+        [{"full_name": "Азиз Каримов", "phone_e164": "+998712000000", "is_primary": True}],
+    )
+    who = await _manager(sessions)
+
+    created = await _service(sessions).create_for_client(
+        who,
+        client_id,
+        _body(
+            client_id=client_id,
+            company=None,
+            contact={"full_name": "Иван Новый", "phone": "+998 71 200-00-00", "new_person": True},
+        ),
+    )
+
+    async with sessions() as session:
+        deal = await session.get(Deal, created.deal_id)
+        assert deal is not None
+        assert deal.request_contact_id != aziz_id
+        names = (
+            await session.scalars(
+                select(ClientContact.full_name).where(ClientContact.client_id == client_id)
+            )
+        ).all()
+        assert sorted(names) == ["Азиз Каримов", "Иван Новый"]
+
+
+async def test_lead_person_who_is_not_a_company_contact_is_added(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    who = await _manager(sessions)
+    async with sessions() as session, session.begin():
+        client = Client(name="ООО Другой", inn="309999997")
+        session.add(client)
+        await session.flush()
+        session.add(
+            ClientContact(
+                client_id=client.id,
+                full_name="Бахтиёр",
+                phone_e164="+998907770000",
+                is_primary=True,
+            )
+        )
+        await session.flush()
+        client_id = client.id
+    lead_id = await _lead(sessions)
+
+    created = await _service(sessions).create_from_lead(
+        who,
+        lead_id,
+        _body(
+            client_id=client_id,
+            company=None,
+            contact={"full_name": "Другой Человек", "phone": "+998901112233"},
+        ),
+    )
+
+    async with sessions() as session:
+        deal = await session.get(Deal, created.deal_id)
+        assert deal is not None
+        contacts = (
+            await session.scalars(select(ClientContact).where(ClientContact.client_id == client_id))
+        ).all()
+        assert len(contacts) == 2
+        added = next(c for c in contacts if c.id == deal.request_contact_id)
+        assert added.full_name == "Другой Человек"
+        assert added.is_primary is False
 
 
 async def test_new_request_for_a_client_already_in_erp(

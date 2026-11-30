@@ -20,6 +20,7 @@ from app.config import Settings
 from app.domain.backoffice import BackofficeMode
 from app.domain.contacts import partner_email
 from app.domain.errors import (
+    ConflictError,
     InvalidTransitionError,
     Reason,
     UpstreamUnavailableError,
@@ -32,7 +33,7 @@ from app.models.clients import Client
 from app.models.deals import Deal
 from app.models.leads import Lead
 from app.models.qualification import Escalation
-from app.schemas.client_requests import RequestCreate
+from app.schemas.client_requests import RequestCreate, RequestCreated
 from app.schemas.partner_handoff import PartnerHandoffIn
 from app.security.principal import Principal
 from app.services import dashboard
@@ -467,6 +468,16 @@ async def test_concurrent_presses_with_different_keys_make_one_company_and_one_r
     assert deals == 1
 
 
+async def _same_person(
+    sessions: async_sessionmaker[AsyncSession], created: RequestCreated
+) -> dict[str, object]:
+    """The explicit choice «this is the same person» for a repeat request of the company."""
+    async with sessions() as session:
+        deal = await session.get(Deal, created.deal_id)
+    assert deal is not None
+    return {"contact_id": deal.request_contact_id}
+
+
 async def test_company_is_found_by_inn_then_by_normalised_name_and_country(
     sessions: async_sessionmaker[AsyncSession],
 ) -> None:
@@ -475,17 +486,28 @@ async def test_company_is_found_by_inn_then_by_normalised_name_and_country(
     first_lead = await _lead(sessions)
     first = await service.create_from_lead(who, first_lead, _request())
 
-    # другая запись названия, тот же ИНН
+    same = await _same_person(sessions, first)
+    # the same person typed again is not saved silently: the server names the contact (409)
+    with pytest.raises(ConflictError) as raised:
+        await service.create_from_lead(
+            who,
+            await _lead(sessions),
+            _request(company={"name": "Пример-Логистик LLC", "inn": "301234567"}),
+        )
+    assert raised.value.details["reason"] == "contact_matches_existing"
+    # другая запись названия, тот же ИНН; человек выбран явно
     by_inn = await service.create_from_lead(
         who,
         await _lead(sessions),
-        _request(company={"name": "Пример-Логистик LLC", "inn": "301234567"}),
+        _request(company={"name": "Пример-Логистик LLC", "inn": "301234567"}, contact=same),
     )
     # без ИНН, то же название иначе записанное
     by_name = await service.create_from_lead(
         who,
         await _lead(sessions),
-        _request(company={"name": "  ооо  пример логистик ", "inn": None, "country": "uz"}),
+        _request(
+            company={"name": "  ооо  пример логистик ", "inn": None, "country": "uz"}, contact=same
+        ),
     )
 
     assert by_inn.client_id == first.client_id
@@ -518,7 +540,11 @@ async def test_a_different_text_from_the_same_lead_is_a_new_request_of_the_same_
     who, lead_id, queue = await _manager(sessions), await _lead(sessions), Queue()
     service = _client_service(sessions, queue)
     first = await service.create_from_lead(who, lead_id, _request())
-    second = await service.create_from_lead(who, lead_id, _request(summary="Ещё 5 комплектов"))
+    second = await service.create_from_lead(
+        who,
+        lead_id,
+        _request(summary="Ещё 5 комплектов", contact=await _same_person(sessions, first)),
+    )
     assert second.created
     assert second.deal_id != first.deal_id
     assert second.client_id == first.client_id

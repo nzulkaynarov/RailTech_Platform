@@ -31,4 +31,6 @@ export interface RequestContactFormIn {
   email?: string | null;
   /** Telegram лида — канал нового контакта */
   use_lead_telegram?: boolean;
+  /** Это другой человек: контакт создаётся, даже если канал совпал с контактом компании (иначе 409 contact_matches_existing) */
+  new_person?: boolean;
 }

@@ -8808,6 +8808,10 @@ components:
             type: string
           - type: 'null'
           title: Full Name
+        new_person:
+          default: false
+          title: New Person
+          type: boolean
         phone:
           anyOf:
           - maxLength: 32

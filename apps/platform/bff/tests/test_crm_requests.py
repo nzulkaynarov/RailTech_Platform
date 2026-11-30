@@ -291,6 +291,38 @@ async def test_state_refusal_is_a_conflict_with_the_reason(
     assert response.json()["details"]["reason"] == "request_not_allowed"
 
 
+async def test_matched_contact_of_the_company_reaches_the_form_and_the_choice_goes_back(
+    web: Web, crm: CrmLeadsFake, check: ContractChecker
+) -> None:
+    """409 `contact_matches_existing`: the form gets the contact the CRM matched (it matches
+    nothing itself) and sends the manager's choice `new_person` back as is."""
+    crm.error(
+        "POST",
+        "leads/2041/actions/create_request",
+        409,
+        "conflict",
+        reason="contact_matches_existing",
+        contact_id=51,
+        contact_name="Азиз Каримов",
+        contact_channel="phone",
+    )
+    await web.login(["MANAGER"])
+    form = request_form(
+        contact={"full_name": "Иван", "phone": "00998712000000", "new_person": True}
+    )
+    response = check(await web.send("POST", BASE, json=form), "/crm/requests", "post")
+
+    assert response.status_code == 409
+    details = response.json()["details"]
+    assert details["reason"] == "contact_matches_existing"
+    assert (details["contact_id"], details["contact_name"], details["contact_channel"]) == (
+        51,
+        "Азиз Каримов",
+        "phone",
+    )
+    assert crm.body("POST", "leads/2041/actions/create_request")["contact"]["new_person"] is True
+
+
 # --- повторить отправку в ERP ---------------------------------------------------------------------
 
 

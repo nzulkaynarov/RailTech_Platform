@@ -18,3 +18,15 @@ export function reasonError(t: TFunction, prefix: string, error: unknown): strin
   }
   return t(`${prefix}.generic`);
 }
+
+/** Контакт компании, который сервер узнал в человеке заявки (409 `contact_matches_existing`); иначе `null`. */
+export function matchedContactOf(
+  error: unknown,
+): { id: number; name: string; channel: string } | null {
+  if (!(error instanceof ApiError) || error.details["reason"] !== "contact_matches_existing") {
+    return null;
+  }
+  const { contact_id: id, contact_name: name, contact_channel: channel } = error.details;
+  if (typeof id !== "number" || typeof name !== "string") return null;
+  return { id, name, channel: typeof channel === "string" ? channel : "" };
+}

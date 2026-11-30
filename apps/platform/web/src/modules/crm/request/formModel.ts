@@ -31,6 +31,10 @@ export interface RequestFormState {
   email: string;
   /** Telegram лида — канал нового контакта */
   useLeadTelegram: boolean;
+  /** Контакт компании, который узнал сервер (409 `contact_matches_existing`): форма его только показывает, не ищет */
+  matched: { id: number; name: string; channel: string } | null;
+  /** «Это другой человек»: сотрудник сам выбрал создать новый контакт при совпадении */
+  newPerson: boolean;
   summary: string;
   urgency: RequestFormInUrgency;
   letter: LetterFile | null;
@@ -55,7 +59,8 @@ export interface RequestContext {
   doNotWork?: boolean;
 }
 
-export type RequestField = "company" | "contact" | "channel" | "summary" | "letter" | "consent";
+export type RequestField =
+  "company" | "contact" | "match" | "channel" | "summary" | "letter" | "consent";
 
 /** Ключ текста ошибки `request:errors.*` по полю. */
 export type RequestErrors = Partial<Record<RequestField, string>>;
@@ -71,6 +76,8 @@ export function emptyRequestForm(): RequestFormState {
     phone: "",
     email: "",
     useLeadTelegram: false,
+    matched: null,
+    newPerson: false,
     summary: "",
     urgency: "normal",
     letter: null,
@@ -98,10 +105,15 @@ export function validateRequest(state: RequestFormState, ctx: RequestContext): R
     if (!state.fullName.trim()) errors.contact = "contact";
     const telegram = state.useLeadTelegram && ctx.leadTelegram !== null;
     if (!state.phone.trim() && !state.email.trim() && !telegram) errors.channel = "channel";
+    // Сервер узнал человека среди контактов компании: пока сотрудник не выбрал, заявку не отправляем
+    if (state.matched && !state.newPerson) errors.match = "contact_choice";
   } else {
     const contact = ctx.contacts.find((c) => c.id === state.contactId);
-    if (!contact) errors.contact = "contact";
-    else if (contact.channels.length === 0) errors.channel = "contact_channel_required";
+    // Контакт, который назвал сервер (компания без карточки в форме, клиент найден по ИНН или названию), в списке не ищем
+    const named = state.matched?.id === state.contactId;
+    if (!contact) {
+      if (!named) errors.contact = "contact";
+    } else if (contact.channels.length === 0) errors.channel = "contact_channel_required";
   }
   if (!state.summary.trim()) errors.summary = "summary";
   // Основание обязательно (план 0.4, FR-9): без письма или файла запроса заявка не создаётся.
@@ -146,6 +158,7 @@ export function toRequestPayload(
             phone: text(state.phone),
             email: text(state.email),
             use_lead_telegram: ctx.leadTelegram !== null && state.useLeadTelegram,
+            ...(state.newPerson ? { new_person: true } : {}),
           },
     summary: state.summary.trim(),
     urgency: state.urgency,

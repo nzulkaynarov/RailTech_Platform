@@ -25,8 +25,19 @@ Call = Callable[..., Awaitable[httpx.Response]]
 
 # Что из `details` ошибки CRM нужно экрану: правило формата документа, тексты «что исправить» на
 # трёх языках, предел размера, пути невалидных полей настроек («greeting.uz»). Остальное (тексты
-# исключений CRM) наружу не идёт.
-_EXTRA = ("rule", "messages", "max_bytes", "paths", "missing", "detail")
+# исключений CRM) наружу не идёт. `contact_*` — контакт компании, уже совпавший с человеком заявки
+# (409 `contact_matches_existing`): номер, имя и канал, который совпал.
+_EXTRA = (
+    "rule",
+    "messages",
+    "max_bytes",
+    "paths",
+    "missing",
+    "detail",
+    "contact_id",
+    "contact_name",
+    "contact_channel",
+)
 
 
 def _extra_details(response: httpx.Response) -> dict[str, Any]:
