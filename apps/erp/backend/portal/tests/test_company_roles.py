@@ -127,6 +127,42 @@ def test_partner_states_follow_the_relationship(world):
     assert states(card(world))[1][1] == "invited"
 
 
+@pytest.mark.parametrize(
+    ("mail", "logged_in", "expected"),
+    [
+        ("failed", False, True),  # письмо не ушло — «приглашён» писать нельзя
+        ("queued", False, False),
+        ("sent", False, False),
+        ("failed", True, False),  # человек вошёл: ждущих контактов нет, письмо уже не причина
+    ],
+)
+def test_invited_partner_is_unsent_only_when_the_letter_did_not_go(world, mail, logged_in, expected):
+    """Тег «приглашён» в шапке карточки и в списках — по тому же факту, что блок «Доступ в кабинет»."""
+    from core.models import EmailLog
+
+    company = world["company"]
+    world["app"].status = PartnerApplicationStatus.APPROVED
+    world["app"].save()
+    CompanyRelationship.objects.create(
+        company=company, role=RelationshipRole.PARTNER, status=RelationshipStatus.INVITED, kind="supplier"
+    )
+    Contact.objects.filter(company=company).update(
+        email="invitee@example.org", invited_at=timezone.now(), last_login_at=timezone.now() if logged_in else None
+    )
+    status = {"failed": EmailLog.STATUS_FAILED, "queued": EmailLog.STATUS_QUEUED, "sent": EmailLog.STATUS_SENT}[mail]
+    EmailLog.objects.create(
+        template="portal_invitation",
+        channel="transactional",
+        subject="s",
+        to_emails=["invitee@example.org"],
+        status=status,
+        error="smtp_not_configured: no host" if mail == "failed" else "",
+    )
+    partner = card(world).json()["role_states"][1]
+    assert partner["state"] == "invited" and partner.get("invite_unsent", False) is expected
+    assert company_roles.role_states(company)[1].get("invite_unsent", False) is expected
+
+
 def test_not_client_dry_run_changes_nothing_and_names_no_one(world):
     plan = world["clients"]["supply"].get(f"{ORG}{world['company'].pk}/not-client/")
     assert plan.status_code == 200, plan.content

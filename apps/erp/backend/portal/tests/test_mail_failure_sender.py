@@ -188,9 +188,9 @@ def test_failure_goes_when_the_mail_is_resent_successfully(contract_world, autho
 @pytest.mark.parametrize(
     ("reason", "says", "silent"),
     [
-        ("smtp_not_configured", "Подключите почту", "Проверьте адрес"),
-        ("secrets_key_missing", "Подключите почту", "Проверьте адрес"),
-        ("domain_not_found", "Проверьте адрес", "Подключите почту"),
+        ("smtp_not_configured", "Сообщите администратору", "Проверьте адрес"),
+        ("secrets_key_missing", "Сообщите администратору", "Проверьте адрес"),
+        ("domain_not_found", "Проверьте адрес", "Сообщите администратору"),
         ("mailbox_full", "позже", "Проверьте адрес"),
         ("mailbox_unavailable", "журнале писем", "Проверьте адрес"),
     ],
@@ -203,3 +203,20 @@ def test_advice_follows_the_reason(contract_world, author, reason, says, silent)
     note = Notification.objects.get(event_code="contract.email_failed")
     assert says in note.message
     assert silent not in note.message
+
+
+@pytest.mark.parametrize("reason", ["smtp_not_configured", "secrets_key_missing", "auth_failed"])
+def test_settings_advice_only_for_who_can_open_settings(contract_world, author, reason):
+    """«Подключите почту в Настройках» — администратору; остальным — «Сообщите администратору», экран им закрыт."""
+    contract = contract_world["contracts"]["sent"]
+    for admin, says, silent in ((False, "Сообщите администратору", "Настройках"), (True, "Настройках", "Сообщите")):
+        Notification.objects.all().delete()
+        author.is_superuser = admin
+        author.save(update_fields=["is_superuser"])
+        log = queued_log("document_link_sent", "client@example.org")
+        mail_bus.apply_mail_result(
+            mail_bus.MAIL_FAILED, {**failed(log, "contract", str(contract.pk)), "reason": reason}
+        )
+        note = Notification.objects.get(event_code="contract.email_failed")
+        assert says in note.message
+        assert silent not in note.message

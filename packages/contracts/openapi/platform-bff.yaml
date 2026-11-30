@@ -1,12 +1,16 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.133.0
+  version: 0.134.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
     сессия, профиль, счётчики меню, «Моя очередь», лента «Сегодня», уведомления, поиск. Экраны фаз P2–P4 добавляются
     в этот файл до кода (`docs/architecture/integration-map.md` §1).
+
+    **0.134.0 (ПОЧТА-ПРАВДА) — ломающее по oasdiff (до 1.0 допустимо): новое значение `CounterpartyRoleState.state = invite_unsent`** —
+    партнёр приглашён, но письмо-приглашение не ушло (отказ почты, почта не настроена); «приглашён» остаётся только пока письмо
+    не отвергнуто. Тег в шапке карточки контрагента и блок «Доступ в кабинет» читают один факт — журнал писем ERP.
 
     **0.133.0 (ЗАКАЗ-3) — ломающее по oasdiff (до 1.0 допустимо): `SupplierOrderRow.supplier` и `SupplierOrderDetail.supplier`
     могут быть `null`** — черновик «Поставщик не выбран»: строки принятого КП без предложения партнёра (закупка введена
@@ -33656,11 +33660,11 @@ components:
     CounterpartyRoleState:
       type: object
       additionalProperties: false
-      description: 'Роль компании и её состояние (КОНТР-1б): клиент — `active`; партнёр — заявка рассматривается, приглашён, действует, приостановлен'
+      description: 'Роль компании и её состояние (КОНТР-1б): клиент — `active`; партнёр — заявка рассматривается, приглашён, приглашён без ушедшего письма (`invite_unsent`), действует, приостановлен'
       required: [role, state, kind]
       properties:
         role: {type: string, enum: [client, partner]}
-        state: {type: string, enum: [active, application, invited, suspended]}
+        state: {type: string, enum: [active, application, invited, invite_unsent, suspended]}
         kind: {type: [string, 'null'], description: 'Вид партнёра (manufacturer, supplier, principal, other); у клиента null'}
     CabinetTruth:
       type: object

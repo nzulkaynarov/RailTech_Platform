@@ -10,5 +10,6 @@ export const CounterpartyRoleStateState = {
   active: "active",
   application: "application",
   invited: "invited",
+  invite_unsent: "invite_unsent",
   suspended: "suspended",
 } as const;

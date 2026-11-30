@@ -1,6 +1,7 @@
 import { HttpResponse, http } from "msw";
 
 import type {
+  CounterpartyRoleState,
   SupplierCabinetAccess,
   SupplierCabinetContact,
   SupplierCabinetCrmClient,
@@ -126,6 +127,23 @@ export function partnerPriceVisibility(
   supplierId: string,
 ): SupplierCabinetRelationship["catalog_price_visibility"] {
   return state[supplierId]?.relationship?.catalog_price_visibility ?? "";
+}
+
+/**
+ * Роль «партнёр» в карточке контрагента (`role_states` ERP): «приглашён» — только пока письмо-приглашение не отвергнуто
+ * или человек вошёл; не ушло — `invite_unsent` (тот же факт, что тег блока «Доступ в кабинет»).
+ */
+export function partnerRoleStates(supplierId: string): CounterpartyRoleState[] {
+  const rel = state[supplierId]?.relationship;
+  if (!rel) return [];
+  const waiting = state[supplierId].contacts.filter((c) => c.invited_at && !c.last_login_at);
+  const unsent =
+    rel.status === "invited" &&
+    waiting.length > 0 &&
+    waiting.every((c) => c.invite_mail?.state === "failed");
+  return [
+    { role: "partner", state: unsent ? "invite_unsent" : rel.status, kind: rel.kind || null },
+  ];
 }
 
 export function resetSupplierAccess(): void {

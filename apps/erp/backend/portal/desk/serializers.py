@@ -106,6 +106,13 @@ class DeskRoleState(serializers.Serializer):
     kind = serializers.CharField(
         allow_null=True, help_text="Вид партнёра (`manufacturer`, `supplier`, `principal`, `other`); у клиента `null`"
     )
+    invite_unsent = serializers.BooleanField(
+        required=False,
+        help_text=(
+            "Только у `partner` в состоянии `invited`: `true` — письмо-приглашение не ушло (отказ почты, почта не настроена), "
+            "«приглашён» об этом контакте сказать нельзя; нет поля — письмо не отвергнуто"
+        ),
+    )
 
 
 class DeskCabinetTruth(serializers.Serializer):

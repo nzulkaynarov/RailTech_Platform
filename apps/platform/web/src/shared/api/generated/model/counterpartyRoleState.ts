@@ -6,7 +6,7 @@ import type { CounterpartyRoleStateRole } from "./counterpartyRoleStateRole";
 import type { CounterpartyRoleStateState } from "./counterpartyRoleStateState";
 
 /**
- * Роль компании и её состояние (КОНТР-1б): клиент — `active`; партнёр — заявка рассматривается, приглашён, действует, приостановлен
+ * Роль компании и её состояние (КОНТР-1б): клиент — `active`; партнёр — заявка рассматривается, приглашён, приглашён без ушедшего письма (`invite_unsent`), действует, приостановлен
  */
 export interface CounterpartyRoleState {
   role: CounterpartyRoleStateRole;

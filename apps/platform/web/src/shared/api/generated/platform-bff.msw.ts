@@ -43410,6 +43410,7 @@ export const getListCrmClientsResponseMock = (
           "active",
           "application",
           "invited",
+          "invite_unsent",
           "suspended",
         ] as const),
         kind: faker.helpers.arrayElement([
@@ -46477,7 +46478,13 @@ export const getGetCounterpartyResponseMock = (
   role_states: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       role: faker.helpers.arrayElement(["client", "partner"] as const),
-      state: faker.helpers.arrayElement(["active", "application", "invited", "suspended"] as const),
+      state: faker.helpers.arrayElement([
+        "active",
+        "application",
+        "invited",
+        "invite_unsent",
+        "suspended",
+      ] as const),
       kind: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
@@ -46610,7 +46617,13 @@ export const getUpdateCounterpartyRequisitesResponseMock = (
   role_states: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       role: faker.helpers.arrayElement(["client", "partner"] as const),
-      state: faker.helpers.arrayElement(["active", "application", "invited", "suspended"] as const),
+      state: faker.helpers.arrayElement([
+        "active",
+        "application",
+        "invited",
+        "invite_unsent",
+        "suspended",
+      ] as const),
       kind: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
@@ -46749,7 +46762,13 @@ export const getUploadCounterpartyLogoResponseMock = (
   role_states: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       role: faker.helpers.arrayElement(["client", "partner"] as const),
-      state: faker.helpers.arrayElement(["active", "application", "invited", "suspended"] as const),
+      state: faker.helpers.arrayElement([
+        "active",
+        "application",
+        "invited",
+        "invite_unsent",
+        "suspended",
+      ] as const),
       kind: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
@@ -46885,7 +46904,13 @@ export const getDeleteCounterpartyLogoResponseMock = (
   role_states: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       role: faker.helpers.arrayElement(["client", "partner"] as const),
-      state: faker.helpers.arrayElement(["active", "application", "invited", "suspended"] as const),
+      state: faker.helpers.arrayElement([
+        "active",
+        "application",
+        "invited",
+        "invite_unsent",
+        "suspended",
+      ] as const),
       kind: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
@@ -47067,7 +47092,13 @@ export const getGetCounterpartyByClientResponseMock = (
   role_states: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       role: faker.helpers.arrayElement(["client", "partner"] as const),
-      state: faker.helpers.arrayElement(["active", "application", "invited", "suspended"] as const),
+      state: faker.helpers.arrayElement([
+        "active",
+        "application",
+        "invited",
+        "invite_unsent",
+        "suspended",
+      ] as const),
       kind: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
@@ -47203,7 +47234,13 @@ export const getSetCounterpartyDoNotWorkResponseMock = (
   role_states: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       role: faker.helpers.arrayElement(["client", "partner"] as const),
-      state: faker.helpers.arrayElement(["active", "application", "invited", "suspended"] as const),
+      state: faker.helpers.arrayElement([
+        "active",
+        "application",
+        "invited",
+        "invite_unsent",
+        "suspended",
+      ] as const),
       kind: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
@@ -47339,7 +47376,13 @@ export const getClearCounterpartyDoNotWorkResponseMock = (
   role_states: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       role: faker.helpers.arrayElement(["client", "partner"] as const),
-      state: faker.helpers.arrayElement(["active", "application", "invited", "suspended"] as const),
+      state: faker.helpers.arrayElement([
+        "active",
+        "application",
+        "invited",
+        "invite_unsent",
+        "suspended",
+      ] as const),
       kind: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
@@ -47475,7 +47518,13 @@ export const getSetCounterpartyTestResponseMock = (
   role_states: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       role: faker.helpers.arrayElement(["client", "partner"] as const),
-      state: faker.helpers.arrayElement(["active", "application", "invited", "suspended"] as const),
+      state: faker.helpers.arrayElement([
+        "active",
+        "application",
+        "invited",
+        "invite_unsent",
+        "suspended",
+      ] as const),
       kind: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
@@ -47611,7 +47660,13 @@ export const getClearCounterpartyTestResponseMock = (
   role_states: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       role: faker.helpers.arrayElement(["client", "partner"] as const),
-      state: faker.helpers.arrayElement(["active", "application", "invited", "suspended"] as const),
+      state: faker.helpers.arrayElement([
+        "active",
+        "application",
+        "invited",
+        "invite_unsent",
+        "suspended",
+      ] as const),
       kind: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
@@ -47711,7 +47766,13 @@ export const getGetCounterpartyNotClientPlanResponseMock = (
     (_, i) => i + 1,
   ).map(() => ({
     role: faker.helpers.arrayElement(["client", "partner"] as const),
-    state: faker.helpers.arrayElement(["active", "application", "invited", "suspended"] as const),
+    state: faker.helpers.arrayElement([
+      "active",
+      "application",
+      "invited",
+      "invite_unsent",
+      "suspended",
+    ] as const),
     kind: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   })),
   requests_closed: Array.from(
@@ -47784,7 +47845,13 @@ export const getSetCounterpartyNotClientResponseMock = (
       (_, i) => i + 1,
     ).map(() => ({
       role: faker.helpers.arrayElement(["client", "partner"] as const),
-      state: faker.helpers.arrayElement(["active", "application", "invited", "suspended"] as const),
+      state: faker.helpers.arrayElement([
+        "active",
+        "application",
+        "invited",
+        "invite_unsent",
+        "suspended",
+      ] as const),
       kind: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
@@ -47831,6 +47898,7 @@ export const getSetCounterpartyNotClientResponseMock = (
           "active",
           "application",
           "invited",
+          "invite_unsent",
           "suspended",
         ] as const),
         kind: faker.helpers.arrayElement([
@@ -47976,7 +48044,13 @@ export const getSetCounterpartyRoleResponseMock = (
   role_states: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       role: faker.helpers.arrayElement(["client", "partner"] as const),
-      state: faker.helpers.arrayElement(["active", "application", "invited", "suspended"] as const),
+      state: faker.helpers.arrayElement([
+        "active",
+        "application",
+        "invited",
+        "invite_unsent",
+        "suspended",
+      ] as const),
       kind: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
