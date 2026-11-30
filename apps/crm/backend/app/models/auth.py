@@ -102,7 +102,13 @@ class User(TimestampMixin, Base):
     # Набор, которым заполнена личная строка (запоминается, живой связи нет); NULL — набор не
     # один или строка заполнена вручную.
     applied_set_id: Mapped[int | None] = mapped_column(
-        BigInteger, ForeignKey("platform_roles.id", ondelete="SET NULL")
+        BigInteger,
+        ForeignKey(
+            "platform_roles.id",
+            ondelete="SET NULL",
+            use_alter=True,
+            name="fk_users_applied_set_id_platform_roles",
+        ),
     )
     # Язык интерфейса сотрудника ru|uz|en (CRM-01b); меняет сам себе или админ.
     language: Mapped[str] = mapped_column(String(2), server_default=sql("'ru'"))
