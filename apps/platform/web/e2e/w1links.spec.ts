@@ -20,7 +20,9 @@ async function searchFor(page: Page, text: string) {
   const search = page.getByRole("combobox", { name: "Глобальный поиск" });
   await search.click();
   await search.fill(text);
-  return page.getByRole("option", { name: new RegExp(text.replace(/[/]/g, "\\/")) });
+  return page.getByRole("option", {
+    name: new RegExp(text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")),
+  });
 }
 
 for (const width of WIDTHS) {
