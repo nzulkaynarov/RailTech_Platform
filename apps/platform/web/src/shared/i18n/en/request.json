@@ -12,6 +12,10 @@
   "contact": {
     "legend": "Contact",
     "existing": "Client contact",
+    "matchLegend": "Already a contact of the company",
+    "matchSame": "Same person — {{name}}",
+    "newSummary": "New contact: {{value}}",
+    "matchOther": "A different person",
     "newContact": "New contact",
     "name": "Name",
     "position": "Position",
@@ -100,6 +104,7 @@
   "errors": {
     "company": "Pick the company",
     "contact": "Pick a contact or enter a name",
+    "contact_choice": "Choose: same person or a different one",
     "channel": "At least one channel is required: Telegram, phone or email",
     "summary": "Describe the request",
     "consent": "A request cannot be created without the client's consent",
