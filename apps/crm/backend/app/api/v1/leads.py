@@ -61,7 +61,7 @@ from app.schemas.leads import (
 )
 from app.schemas.notices import NoticeOut
 from app.security.principal import Principal
-from app.services import bounces, handoff_notes, web_lead_sla
+from app.services import bounces, handoff_notes, request_contacts, web_lead_sla
 from app.services import team as team_service
 from app.services.bounces import undeliverable_out
 
@@ -384,6 +384,11 @@ async def get_lead(lead_id: int, _: Reader, container: ContainerDep) -> LeadDeta
         request_id = await service_requests.open_request_id(session, lead)
         client = await session.get(Client, lead.client_id) if lead.client_id is not None else None
         erp_company_id = client.erp_company_id if client is not None else None
+        person = (
+            await request_contacts.lead_person_contact(session, client, lead)
+            if client is not None
+            else None
+        )
         confirmation = await container.client_notice_service.latest(
             session, lead_id, "web_confirmation"
         )
@@ -415,6 +420,7 @@ async def get_lead(lead_id: int, _: Reader, container: ContainerDep) -> LeadDeta
         phone_e164=lead.phone_e164 or phone,
         email=lead.email,
         client_phone_e164=client_phone,
+        client_contact_id=person.id if person is not None else None,
         notes_count=lead.notes_count,
         snoozed_until=lead.snoozed_until,
         open_service_request_id=request_id,

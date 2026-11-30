@@ -49,6 +49,11 @@ export interface LeadCard {
   /** @maxItems 5 */
   last_messages: LeadMessagePreview[];
   client: ClientShort | null;
+  /**
+   * Контакт клиента, в котором CRM узнала самого лида (телефон, почта, Telegram); null — лид для компании новый человек
+   * @nullable
+   */
+  client_contact?: number | null;
   confirmation: LeadNotice | null;
   /** Срок первого ответа на запрос с сайта (D1-9) */
   first_response: LeadCardFirstResponse;

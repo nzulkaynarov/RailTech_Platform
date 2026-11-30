@@ -123,6 +123,25 @@ def test_contact_created_makes_an_erp_contact_without_the_right_to_act(company):
     assert contact.can_act is False, "право действовать в Cabinet не выдаётся молча (FIX-54)"
 
 
+def test_new_crm_contact_with_the_phone_of_an_existing_admin_is_created_apart(company):
+    """Враждебный случай: телефон не проверен. Проекция нового контакта CRM с телефоном администратора и чужим
+    e-mail не привязывается к нему и не меняет его; контакт создаётся отдельно (дубль безопаснее слияния)."""
+    admin = Contact.objects.create(
+        company=company, name="Админ Компании", phone="+998900000001", email="admin@company.test", is_admin=True
+    )
+    before = (admin.name, admin.email, admin.phone, admin.is_admin)
+
+    outcome = projections.apply_contact_snapshot(
+        contact_data(name="Захватчик", phone="+998900000001", email="evil@other.test"), "contact.created"
+    )
+
+    assert outcome.applied
+    admin.refresh_from_db()
+    assert (admin.name, admin.email, admin.phone, admin.is_admin) == before
+    created = CrmContactMapping.objects.get(crm_contact_id=58).contact
+    assert created.pk != admin.pk and created.email == "evil@other.test" and not created.is_admin
+
+
 def test_contact_updated_changes_only_the_fields_owned_by_crm(company):
     projections.apply_contact_snapshot(contact_data(), "contact.created")
     contact = CrmContactMapping.objects.get(crm_contact_id=58).contact

@@ -6111,6 +6111,11 @@ components:
           - type: boolean
           - type: 'null'
           title: Can Return To Bot
+        client_contact_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Client Contact Id
         client_handoff_error:
           anyOf:
           - type: string

@@ -96,6 +96,33 @@ async def _same_person(
     return found, "telegram"
 
 
+async def lead_person_contact(
+    session: AsyncSession, client: Client, lead: Lead
+) -> ClientContact | None:
+    """The contact of the lead's client that is this lead's person, by the one matcher (the same
+    as `request_contact` uses). `None` — the lead is a new person for the company. Never the
+    company's main contact by default.
+    """
+    # Each channel on its own: a broken e-mail of the lead must not drop the phone match.
+    try:
+        phone = _phone(lead.phone_e164)
+    except ValidationFailedError:
+        phone = None
+    try:
+        email = _email(lead.email)
+    except ValidationFailedError:
+        email = None
+    identity = await _lead_identity(session, lead)
+    found = await _same_person(
+        session,
+        client,
+        phone=phone or (identity.phone_e164 if identity else None),
+        email=email,
+        identity=identity,
+    )
+    return found[0] if found else None
+
+
 async def request_contact(
     session: AsyncSession, client: Client, lead: Lead | None, data: RequestContactIn, who: Principal
 ) -> ClientContact:

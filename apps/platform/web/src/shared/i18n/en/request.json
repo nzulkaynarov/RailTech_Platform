@@ -69,6 +69,7 @@
   "consent": {
     "legend": "Consent to data processing",
     "given": "Given in the bot on {{date}}",
+    "givenWeb": "Given in the website form on {{date}}",
     "givenStaff": "Recorded by staff on {{date}}",
     "newCompany": "Company without a client card: mark how the consent to data processing was received.",
     "missing": "The client has not given consent yet.",
