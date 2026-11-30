@@ -17,6 +17,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import i18n from '@/i18n';
 import {
+  botLinkOf,
   currentOrigin,
   EMPTY_LEAD_FORM,
   LEAD_FORM_LIMITS,
@@ -26,17 +27,27 @@ import {
   type LeadFormField,
   type LeadFormProblem,
   type LeadFormValues,
+  type ReplyChannel,
 } from '@/lib/leadForm';
 import { AuthLayout } from './AuthLayout';
 
 /** Токен формы CRM — один на показ формы; обновляется только при `form_token_expired`/`invalid`. */
 const FORM_TOKEN_KEY = ['crm', 'lead-form-token'] as const;
+const REPLY_CHANNELS: ReplyChannel[] = ['email', 'telegram'];
+/** Что показать после отправки: ответ клиента, его адрес и выбранный канал. */
+interface Sent {
+  accepted: WebLeadAccepted;
+  email: string;
+  replyTo: ReplyChannel;
+}
 const FIELDS: LeadFormField[] = ['name', 'company', 'phone', 'email', 'text', 'consent'];
 
 /** Ошибка CRM → проблема формы: код `details.reason` и поле, если CRM его назвала. */
 function problemOf(error: unknown): LeadFormProblem {
   if (!isCrmFormError(error)) return { code: 'unknown', field: null };
-  const field = FIELDS.find((name) => name === error.field) ?? null;
+  // Сервер до обновления отвечает `contact_required`: для формы это та же «нужна почта».
+  if (error.code === 'contact_required' || error.code === 'email_required') return { code: 'email_required', field: 'email' };
+  const field = error.code === 'invalid_phone' ? 'phone' : error.code === 'invalid_email' ? 'email' : (FIELDS.find((name) => name === error.field) ?? null);
   if (i18n.exists(`newClient.errors.${error.code}`)) return { code: error.code, field };
   if (error.status === 422) return { code: 'validation_failed', field };
   return { code: error.status === 0 ? 'network' : 'unknown', field: null };
@@ -46,19 +57,19 @@ function problemOf(error: unknown): LeadFormProblem {
  * «Я новый клиент» (ARCHITECTURE §17, M2-CAB-03): форма «Запрос» → лид CRM с источником `web`
  * (`GET /api/v1/leads/web/token` при показе, `POST /api/v1/leads/web` при отправке). Согласие на
  * обработку ПДн обязательно (DECISIONS Q-12), вложений нет — файлы клиент загрузит в кабинете после
- * приглашения. Рядом всегда «Написать в Telegram» (`start=web`). Адрес CRM не задан — только Telegram.
+ * приглашения. Канал ответа клиент выбирает в форме. Адрес CRM не задан — только «Написать в Telegram» (`start=web`).
  */
 export function NewClientPage() {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const initialEmail = searchParams.get('email') ?? '';
   const telegramLink = useBotLink('web');
-  const [sent, setSent] = useState<WebLeadAccepted | null>(null);
+  const [sent, setSent] = useState<Sent | null>(null);
   const formAvailable = crmBaseUrl() !== null;
 
   let body;
-  if (sent) body = <SentCard telegramLink={telegramLink} accepted={sent} />;
-  else if (formAvailable) body = <LeadForm telegramLink={telegramLink} onSent={setSent} initialEmail={initialEmail} />;
+  if (sent) body = <SentCard sent={sent} />;
+  else if (formAvailable) body = <LeadForm onSent={setSent} initialEmail={initialEmail} />;
   else {
     body = (
       <>
@@ -86,12 +97,10 @@ export function NewClientPage() {
 }
 
 function LeadForm({
-  telegramLink,
   onSent,
   initialEmail = '',
 }: {
-  telegramLink: string | null;
-  onSent: (accepted: WebLeadAccepted) => void;
+  onSent: (sent: Sent) => void;
   initialEmail?: string;
 }) {
   const { t } = useTranslation();
@@ -99,7 +108,7 @@ function LeadForm({
   const baseId = useId();
   const id = (field: string) => `${baseId}-${field}`;
   const errorId = id('error');
-  const contactHintId = id('contact-hint');
+  const fieldErrorId = (field: LeadFormField) => id(`${field}-error`);
   const [values, setValues] = useState<LeadFormValues>(() => ({
     ...EMPTY_LEAD_FORM,
     email: initialEmail,
@@ -125,15 +134,13 @@ function LeadForm({
         submit: submitWebLead,
       });
     },
-    onSuccess: onSent,
+    onSuccess: (accepted, form) => onSent({ accepted, email: form.email.trim(), replyTo: form.replyTo }),
     onError: (error) => setProblem(problemOf(error)),
   });
 
   const set = <K extends keyof LeadFormValues>(field: K, value: LeadFormValues[K]) => {
     setValues((current) => ({ ...current, [field]: value }));
-    if (problem?.field === field || (problem?.code === 'contact_required' && (field === 'phone' || field === 'email'))) {
-      setProblem(null);
-    }
+    if (problem?.field === field) setProblem(null);
   };
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -148,11 +155,17 @@ function LeadForm({
     submit.mutate(values);
   };
 
-  /** Поле с ошибкой: `aria-invalid` и ссылка на текст ошибки; «телефон или e-mail» — на оба поля. */
-  const invalid = (field: LeadFormField) =>
-    problem !== null && (problem.field === field || (problem.code === 'contact_required' && (field === 'phone' || field === 'email')));
+  /** Поле с ошибкой: `aria-invalid` и ссылка на текст ошибки. */
+  const invalid = (field: LeadFormField) => problem !== null && problem.field === field;
   const describedBy = (field: LeadFormField, ...extra: string[]) =>
-    [...extra, invalid(field) ? errorId : null].filter(Boolean).join(' ') || undefined;
+    [...extra, invalid(field) ? fieldErrorId(field) : null].filter(Boolean).join(' ') || undefined;
+  /** Текст ошибки сразу под полем, к которому она относится. */
+  const fieldError = (field: LeadFormField) =>
+    invalid(field) && problem ? (
+      <p id={fieldErrorId(field)} role="alert" className="text-sm text-destructive">
+        {t(`newClient.errors.${problem.code}`)}
+      </p>
+    ) : null;
 
   const tokenFailed = token.isError;
   const busy = submit.isPending;
@@ -167,35 +180,51 @@ function LeadForm({
           <CardDescription>{t('newClient.intro')}</CardDescription>
         </CardHeader>
         <CardContent>
-          <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate aria-describedby={problem ? errorId : undefined}>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor={id('name')}>{t('newClient.form.name')}</Label>
-              <Input
-                id={id('name')}
-                autoComplete="name"
-                maxLength={LEAD_FORM_LIMITS.name}
-                aria-required="true"
-                value={values.name}
-                onChange={(event) => set('name', event.target.value)}
-                aria-invalid={invalid('name') || undefined}
-                aria-describedby={describedBy('name')}
-              />
+          <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate aria-describedby={problem && !problem.field ? errorId : undefined}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-2">
+                <Label htmlFor={id('name')}>{t('newClient.form.name')}</Label>
+                <Input
+                  id={id('name')}
+                  autoComplete="name"
+                  maxLength={LEAD_FORM_LIMITS.name}
+                  aria-required="true"
+                  value={values.name}
+                  onChange={(event) => set('name', event.target.value)}
+                  aria-invalid={invalid('name') || undefined}
+                  aria-describedby={describedBy('name')}
+                />
+                {fieldError('name')}
+              </div>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor={id('company')}>{t('newClient.form.company')}</Label>
+                <Input
+                  id={id('company')}
+                  autoComplete="organization"
+                  maxLength={LEAD_FORM_LIMITS.company}
+                  value={values.company}
+                  onChange={(event) => set('company', event.target.value)}
+                />
+              </div>
             </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor={id('company')}>{t('newClient.form.company')}</Label>
-              <Input
-                id={id('company')}
-                autoComplete="organization"
-                maxLength={LEAD_FORM_LIMITS.company}
-                value={values.company}
-                onChange={(event) => set('company', event.target.value)}
-              />
-            </div>
-            <fieldset className="flex flex-col gap-3">
-              <legend className="mb-1 text-sm font-medium">{t('newClient.form.contacts')}</legend>
-              <p id={contactHintId} className="text-xs text-muted-foreground">
-                {t('newClient.form.contactsHint')}
-              </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-2">
+                <Label htmlFor={id('email')}>{t('newClient.form.email')}</Label>
+                <Input
+                  id={id('email')}
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  maxLength={LEAD_FORM_LIMITS.email}
+                  placeholder={t('newClient.form.emailPlaceholder')}
+                  aria-required="true"
+                  value={values.email}
+                  onChange={(event) => set('email', event.target.value)}
+                  aria-invalid={invalid('email') || undefined}
+                  aria-describedby={describedBy('email')}
+                />
+                {fieldError('email')}
+              </div>
               <div className="flex flex-col gap-2">
                 <Label htmlFor={id('phone')}>{t('newClient.form.phone')}</Label>
                 <Input
@@ -208,25 +237,11 @@ function LeadForm({
                   value={values.phone}
                   onChange={(event) => set('phone', event.target.value)}
                   aria-invalid={invalid('phone') || undefined}
-                  aria-describedby={describedBy('phone', contactHintId)}
+                  aria-describedby={describedBy('phone')}
                 />
+                {fieldError('phone')}
               </div>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor={id('email')}>{t('newClient.form.email')}</Label>
-                <Input
-                  id={id('email')}
-                  type="email"
-                  inputMode="email"
-                  autoComplete="email"
-                  maxLength={LEAD_FORM_LIMITS.email}
-                  placeholder={t('newClient.form.emailPlaceholder')}
-                  value={values.email}
-                  onChange={(event) => set('email', event.target.value)}
-                  aria-invalid={invalid('email') || undefined}
-                  aria-describedby={describedBy('email', contactHintId)}
-                />
-              </div>
-            </fieldset>
+            </div>
             <div className="flex flex-col gap-2">
               <Label htmlFor={id('text')}>{t('newClient.form.text')}</Label>
               <Textarea
@@ -240,7 +255,31 @@ function LeadForm({
                 aria-invalid={invalid('text') || undefined}
                 aria-describedby={describedBy('text')}
               />
+              {fieldError('text')}
             </div>
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-1 text-sm font-medium">{t('newClient.form.replyTo.legend')}</legend>
+              <div className="grid grid-cols-2 gap-2">
+                {REPLY_CHANNELS.map((channel) => (
+                  <label
+                    key={channel}
+                    htmlFor={id(`reply-${channel}`)}
+                    className="flex min-h-9 flex-1 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50"
+                  >
+                    <input
+                      id={id(`reply-${channel}`)}
+                      type="radio"
+                      name={id('reply-to')}
+                      value={channel}
+                      className="size-4 accent-primary"
+                      checked={values.replyTo === channel}
+                      onChange={() => set('replyTo', channel)}
+                    />
+                    {t(`newClient.form.replyTo.${channel}`)}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             {/* Honeypot: невидим и недоступен с клавиатуры и для дикторов; заполнит только бот. */}
             <div aria-hidden="true" className="sr-only">
               <label htmlFor={id('website')}>{t('newClient.form.website')}</label>
@@ -268,7 +307,8 @@ function LeadForm({
                 {t('newClient.form.consent')}
               </Label>
             </div>
-            {problem ? (
+            {fieldError('consent')}
+            {problem && !problem.field ? (
               <Alert variant="destructive" id={errorId}>
                 <AlertDescription>{t(`newClient.errors.${problem.code}`)}</AlertDescription>
               </Alert>
@@ -290,23 +330,19 @@ function LeadForm({
           </form>
         </CardContent>
       </Card>
-      {telegramLink ? (
-        <div className="flex flex-col items-center gap-2 text-center">
-          <p className="text-sm text-muted-foreground">{t('newClient.orTelegram')}</p>
-          <TelegramLinkButton href={telegramLink} variant="outline">
-            <Send aria-hidden="true" />
-            {t('newClient.writeTelegram')}
-          </TelegramLinkButton>
-        </div>
-      ) : null}
     </>
   );
 }
 
-/** «Что дальше» (LID-5): номер заявки и общий текст. Срок ответа клиенту не называем (решение владельца 2026-11-24): внутренний срок — не обещание. */
-function SentCard({ telegramLink, accepted }: { telegramLink: string | null; accepted: WebLeadAccepted }) {
+/**
+ * «Что дальше» (LID-5, КАН-2): номер заявки и куда придёт ответ. Срок ответа клиенту не называем (решение
+ * владельца 2026-11-24): внутренний срок — не обещание. Кнопка «Открыть Telegram» — только при выборе
+ * Telegram и ссылке в ответе CRM; ссылки нет (известный контакт, защита от спама, старый сервер) — только текст, кнопок нет.
+ */
+function SentCard({ sent }: { sent: Sent }) {
   const { t } = useTranslation();
-  const number = accepted.request_number ?? null;
+  const number = sent.accepted.request_number ?? null;
+  const botLink = sent.replyTo === 'telegram' ? botLinkOf(sent.accepted) : null;
   return (
     <section className="flex flex-col items-center gap-3 rounded-lg border bg-card px-4 py-8 text-center" aria-live="polite">
       <CheckCircle2 className="size-10 text-success" aria-hidden="true" />
@@ -317,12 +353,12 @@ function SentCard({ telegramLink, accepted }: { telegramLink: string | null; acc
         </p>
       ) : null}
       <p className="max-w-md text-sm text-muted-foreground">
-        {t('newClient.sentText')}
+        {t(botLink ? 'newClient.sentTextTelegram' : 'newClient.sentTextEmail', { email: sent.email })}
       </p>
-      {telegramLink ? (
-        <TelegramLinkButton href={telegramLink}>
+      {botLink ? (
+        <TelegramLinkButton href={botLink}>
           <Send aria-hidden="true" />
-          {t('newClient.writeTelegram')}
+          {t('newClient.openTelegram')}
         </TelegramLinkButton>
       ) : null}
     </section>
