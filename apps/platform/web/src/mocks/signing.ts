@@ -205,7 +205,7 @@ function seed(): Stored[] {
             holderId: "u-demo-supply",
             kinds: ["quote"],
             limit: null,
-            basis: "order",
+            basis: "order" as const,
             basis_number: "21-к",
             basis_date: shift(today, -90),
             valid_from: shift(today, -90),

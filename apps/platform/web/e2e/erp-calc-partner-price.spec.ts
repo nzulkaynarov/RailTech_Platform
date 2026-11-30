@@ -37,6 +37,7 @@ test("закупка берёт цену партнёра, другую цену
       await page.getByTestId("partner-source").first().getByRole("button").click();
       await page.getByRole("option", { name: /ООО «Демо Металл» · / }).click();
       await expect(page.getByTestId("partner-source").first()).toContainText("ООО «Демо Металл»");
+      await expect(page.getByTestId("partner-source").first()).not.toContainText("partner.");
       await showPurchaseColumn(page);
       await settledScreenshot(page, "partner-price-picked-1440");
     }

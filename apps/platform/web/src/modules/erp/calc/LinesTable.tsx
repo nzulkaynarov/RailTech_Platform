@@ -328,9 +328,7 @@ function PartnerSource({
   const short = source
     ? [
         source.supplier,
-        source.valid_until
-          ? t("partner.until", { date: date(source.valid_until) })
-          : t("partner.noDate"),
+        source.valid_until ? t("partner.until", { date: date(source.valid_until) }) : null,
         days,
       ]
         .filter(Boolean)

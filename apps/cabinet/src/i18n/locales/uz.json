@@ -1299,6 +1299,7 @@
       "finance": {
         "balancesTitle": "Valyutalar böyiça buyurtmalar aylanmasi",
         "emptyBalancesText": "Hozirça buyurtmalar yöq.",
+        "ordersCount_one": "{{count}} buyurtma",
         "ordersCount_other": "{{count}} buyurtma",
         "orderedTotal": "Buyurtma qilingan",
         "receivedTotal": "Ombor qabul qilgan",

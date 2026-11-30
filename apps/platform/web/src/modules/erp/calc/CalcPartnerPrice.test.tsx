@@ -42,10 +42,13 @@ describe("Расчёт · закупка по цене партнёра (РАС�
     await openCalc("supply@demo.example");
     const row = within(lineRow(RAIL));
     fireEvent.click(within(row.getByTestId("partner-source")).getByRole("button"));
-    fireEvent.click(await screen.findByRole("option", { name: /ООО «Демо Металл» · .*до/ }));
+    fireEvent.click(await screen.findByRole("option", { name: /ООО «Демо Металл» · \d/ }));
     await waitFor(() => {
       expect(within(lineRow(RAIL)).getByTestId("partner-source")).toHaveTextContent(
-        /ООО «Демо Металл» · до/,
+        /ООО «Демо Металл»/,
+      );
+      expect(within(lineRow(RAIL)).getByTestId("partner-source")).not.toHaveTextContent(
+        /partner\./,
       );
     });
     const purchase = within(lineRow(RAIL)).getByRole("spinbutton", {
@@ -88,7 +91,7 @@ describe("Расчёт · закупка по цене партнёра (РАС�
     const source = within(lineRow(RAIL)).getByTestId("partner-source");
     fireEvent.click(within(source).getByRole("button", { name: /Другая цена/ }));
     expect(
-      await screen.findByRole("option", { name: /ООО «Демо Металл» · .*до/ }),
+      await screen.findByRole("option", { name: /ООО «Демо Металл» · \d/ }),
     ).toBeInTheDocument();
   });
 

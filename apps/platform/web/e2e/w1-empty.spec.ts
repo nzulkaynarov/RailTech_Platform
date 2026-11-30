@@ -78,6 +78,13 @@ test.describe("Состав КП: срок", () => {
       await expect(page.getByText("Шефмонтаж и наладка").first()).toBeVisible();
       await expect(page.getByText(/0 дн/)).toHaveCount(0);
       await page.getByText("Шефмонтаж и наладка").first().scrollIntoViewIfNeeded();
+      // Таблица прокручивается вбок: показываем колонку «Срок», а не только левые колонки
+      const serviceRow = page.getByRole("row").filter({ hasText: "Шефмонтаж и наладка" }).first();
+      const termCell = serviceRow.getByRole("cell").last();
+      await termCell.scrollIntoViewIfNeeded();
+      await expect(page.getByRole("columnheader", { name: "Срок" })).toBeInViewport();
+      await expect(termCell).toHaveText("—");
+      await expect(termCell).toBeInViewport();
       await settledScreenshot(page, "quote-term");
       await expectNoViolations(page, `состав КП ${String(width)}`);
     });
