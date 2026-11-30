@@ -721,15 +721,17 @@ outside:
   - admin.system      # служебная панель и принудительные действия — только владелец платформы (строка `exceptional`)
 
 couplings:
-  # Строка → строки, которые меняются вместе с ней, потому что делят раздел (в любую сторону правки). Остальные строки — без связок.
+  # Строка → строки, которые меняются вместе с ней, потому что делят раздел (в любую сторону правки), от любой исходной матрицы: пустой, полной, встроенных шаблонов и их состояний «одна строка снята». Остальные строки — без связок.
+  # Поля `cost_margin` и `supplier_prices` могут остаться в матрице при «нет» в строках расчёта и заявок (поля правит только их строка), поэтому «Себестоимость» и «Цены партнёров» связаны друг с другом через раздел `erp.calc`.
+  # «Журнал: нет» снимает `admin` целиком, а на нём держится «Закупки: решать» у администратора, поэтому `audit` связан и с `purchases`.
   - { row: leads, with: [bot] }
   - { row: lead_triage, with: [leads, mail] }
   - { row: mail, with: [lead_triage, leads] }
   - { row: clients, with: [quote, requests] }
   - { row: requests, with: [calc, clients, cost_margin, letters, partner_prices, quote, registry] }
   - { row: calc, with: [cost_margin, partner_prices, requests] }
-  - { row: cost_margin, with: [calc, requests] }
-  - { row: partner_prices, with: [calc, requests] }
+  - { row: cost_margin, with: [calc, partner_prices, requests] }
+  - { row: partner_prices, with: [calc, cost_margin, requests] }
   - { row: quote, with: [clients, requests] }
   - { row: contract, with: [acts, contract_templates, invoices, purchases, registry] }
   - { row: contract_templates, with: [company, contract, purchases] }
@@ -745,7 +747,7 @@ couplings:
   - { row: channels, with: [articles, audit, bot, purchases, staff, tickets] }
   - { row: bot, with: [articles, audit, channels, purchases, staff, tickets] }
   - { row: articles, with: [audit, bot, channels, purchases, staff, tickets] }
-  - { row: audit, with: [articles, bot, channels, staff, tickets] }
+  - { row: audit, with: [articles, bot, channels, purchases, staff, tickets] }
   - { row: tickets, with: [articles, audit, bot, channels, purchases, staff] }
 
 lifts:

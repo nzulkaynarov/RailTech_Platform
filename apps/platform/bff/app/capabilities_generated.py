@@ -2491,6 +2491,7 @@ DATA: Final[dict[str, Any]] = json.loads(
     "row": "cost_margin",
     "with": [
      "calc",
+     "partner_prices",
      "requests"
     ]
    },
@@ -2498,6 +2499,7 @@ DATA: Final[dict[str, Any]] = json.loads(
     "row": "partner_prices",
     "with": [
      "calc",
+     "cost_margin",
      "requests"
     ]
    },
@@ -2636,6 +2638,7 @@ DATA: Final[dict[str, Any]] = json.loads(
      "articles",
      "bot",
      "channels",
+     "purchases",
      "staff",
      "tickets"
     ]
