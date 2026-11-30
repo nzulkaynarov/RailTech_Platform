@@ -363,7 +363,6 @@
       "manual": "Handed over manually"
     },
     "missing": {
-      "supplier": "Supplier not chosen: lines of the accepted quote without a partner offer are collected in this draft. Choose the supplier with \"Choose supplier\" - the order cannot be sent without one.",
       "prices_one": "No price: {{count}} line",
       "prices_few": "No price: {{count}} lines",
       "prices_many": "No price: {{count}} lines",
