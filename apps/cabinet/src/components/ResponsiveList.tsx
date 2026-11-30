@@ -91,6 +91,13 @@ function TitleLink({ href, children, stretched }: { href?: string; children: Rea
   );
 }
 
+/**
+ * КАБ-ДЕЙСТВИЯ · действия строки всегда видны целиком (ui-standard §16.3): ячейка прижата к правому краю и не уезжает
+ * при горизонтальной прокрутке таблицы, кнопки при нехватке места переносятся на вторую строку, а не обрезаются.
+ */
+const ACTIONS_CELL = 'sticky right-0 z-10 bg-card text-right whitespace-normal shadow-[-8px_0_8px_-8px_rgb(0_0_0/0.12)]';
+const ACTIONS_CELL_HEAD = 'sticky right-0 z-10 bg-card text-right';
+
 function DesktopTable<T>({ label, rows, getRowId, title, rowHref, columns, actions, rowClassName }: ResponsiveListProps<T>) {
   const navigate = useNavigate();
   const focus = useFocusedRow();
@@ -105,7 +112,7 @@ function DesktopTable<T>({ label, rows, getRowId, title, rowHref, columns, actio
                 {column.header}
               </TableHead>
             ))}
-            {actions ? <TableHead className="text-right">{actions.header}</TableHead> : null}
+            {actions ? <TableHead className={ACTIONS_CELL_HEAD}>{actions.header}</TableHead> : null}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -128,8 +135,10 @@ function DesktopTable<T>({ label, rows, getRowId, title, rowHref, columns, actio
                   </TableCell>
                 ))}
                 {actions ? (
-                  <TableCell className="text-right">
-                    <div className="flex flex-nowrap items-center justify-end gap-2">{actions.cell(row)}</div>
+                  <TableCell className={ACTIONS_CELL}>
+                    <div data-slot="row-actions" className="ml-auto flex max-w-80 flex-wrap items-center justify-end gap-2">
+                      {actions.cell(row)}
+                    </div>
                   </TableCell>
                 ) : null}
               </TableRow>
