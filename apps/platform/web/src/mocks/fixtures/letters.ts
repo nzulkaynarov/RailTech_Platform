@@ -93,6 +93,37 @@ function taxNotice(): LetterCard {
 }
 
 /**
+ * Пара похожих писем одного отправителя с одной темой (ПОХ-1): «Похоже на» у ВХ-98/26 и ВХ-99/26. Длинные название
+ * компании (93 знака) и тема — проверка, что блок и окно поиска не ломаются.
+ */
+const SIMILAR_SENDER =
+  "Общество с ограниченной ответственностью «Демонстрационная Промышленно-Транспортная Группа 1»";
+const SIMILAR_SUBJECT =
+  "Повторный запрос коммерческого предложения на поставку насосного оборудования, запорной арматуры и кабельной продукции для объекта";
+
+function similarPair(): LetterCard[] {
+  const base = taxNotice();
+  const make = (n: number, day: string, ref: string): LetterCard => ({
+    ...base,
+    id: `20000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+    number: `ВХ-${String(n)}/26`,
+    subject: SIMILAR_SUBJECT,
+    summary: "Просим ускорить ответ на запрос от 12.11.",
+    urgent: false,
+    received_at: day,
+    registered_at: `${day}T09:10:00Z`,
+    sender: { ...base.sender, name: SIMILAR_SENDER },
+    sender_ref: { number: ref, date: day },
+    // «Возвращено» — письмо открыто (дубль закрывает его без подтверждения), но не попадает в очередь директора и бейджи
+    status: "returned",
+    journal: [
+      { at: `${day}T09:10:00Z`, action: "letter.registered", by: REGISTRAR, comment: null },
+    ],
+  });
+  return [make(98, "2026-10-29", "142/СЭ"), make(99, "2026-10-30", "151/СЭ")];
+}
+
+/**
  * Письмо банка «Для сведения» (P8b, SPEC-v3 §3.2a п. 2): директор принял к сведению и отметил бухгалтера в «Ознакомить»,
  * бухгалтер ознакомился. Путь делопроизводства — у письма есть вид документа.
  */
@@ -319,6 +350,7 @@ function seedLetters(): LetterCard[] {
       reject_reason: "Не наш профиль.",
     }),
     taxNotice(),
+    ...similarPair(),
     bankNoted(),
   ];
 }

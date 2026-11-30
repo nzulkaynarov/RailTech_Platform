@@ -183,3 +183,25 @@ async def test_only_the_register_section_marks_duplicates(web: Web, eds: EdsFake
         )
         assert denied.status_code == 403
     assert eds.made("POST", f"letters/{LETTER_ID}/duplicate") == []
+
+
+async def test_similar_for_a_letter_returns_matches_with_links_and_needs_reading(
+    web: Web, eds: EdsFake, check: ContractChecker
+) -> None:
+    eds.answer(
+        "GET",
+        f"letters/{LETTER_ID}/similar",
+        httpx.Response(200, json={"items": [{**FOUND, "match": "same_subject"}]}),
+    )
+    assert (await web.login(["REGISTRAR"])).status_code == 200
+
+    response = await web.client.get(f"{BASE}/letters/{LETTER_ID}/similar")
+
+    check(response, "/eds/letters/{id}/similar", "get")
+    assert response.status_code == 200, response.text
+    assert [(i["number"], i["match"], i["path"]) for i in response.json()["items"]] == [
+        ("ВХ-104/26", "same_subject", PATH)
+    ]
+    assert len(eds.made("GET", f"letters/{LETTER_ID}/similar")) == 1
+    assert (await web.login(["SUPPLY"])).status_code == 200
+    assert (await web.client.get(f"{BASE}/letters/{LETTER_ID}/similar")).status_code == 403

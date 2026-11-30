@@ -300,6 +300,17 @@ def _duplicates(raw: Any) -> LetterDuplicateList:
     return LetterDuplicateList(items=found)
 
 
+@router.get(
+    "/letters/{id}/similar",
+    response_model=LetterDuplicateList,
+    response_model_exclude_none=True,
+    operation_id="listSimilarLetters",
+)
+async def list_similar_letters(id: LetterId, authed: Reader) -> LetterDuplicateList:
+    """ПОХ-1: блок «Похоже на» карточки входящего; правила — EDS (`letter_dedup`)."""
+    return _duplicates(await _letters(authed).similar(str(id)))
+
+
 @router.post(
     "/letters/{id}/duplicate",
     response_model=LetterCard,
