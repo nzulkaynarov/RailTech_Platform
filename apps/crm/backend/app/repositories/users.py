@@ -77,6 +77,16 @@ async def count_active_admins(
     return int(await session.scalar(stmt) or 0)
 
 
+async def count_active_owners(session: AsyncSession, *, excluding: int | None = None) -> int:
+    """Активные неслужебные владельцы платформы (пометка на человеке, ДОСТ-2)."""
+    stmt = select(func.count()).where(
+        User.is_platform_owner.is_(True), User.is_active.is_(True), User.is_service.is_(False)
+    )
+    if excluding is not None:
+        stmt = stmt.where(User.id != excluding)
+    return int(await session.scalar(stmt) or 0)
+
+
 async def lock_admin_set(session: AsyncSession) -> None:
     """Сериализует изменения ролей/активности админов (инвариант «≥ 1 админ»)."""
     await session.execute(select(Role.id).where(Role.name == "admin").with_for_update())

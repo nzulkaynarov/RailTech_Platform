@@ -5,9 +5,21 @@ from collections.abc import Iterable, Sequence
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domain.platform_roles import POLICY_DOMAIN, SUBJECT_PREFIX, role_subject
+from app.domain.platform_roles import (
+    POLICY_DOMAIN,
+    SUBJECT_PREFIX,
+    RoleGrant,
+    crm_policies,
+    merge_access,
+    role_subject,
+)
+from app.domain.platform_roles_generated import (
+    ROLE_ACCESS,
+    ROLE_RESTRICTED_FIELDS,
+    SYSTEM_ROLE_CODES,
+)
 from app.models.auth import CasbinRule, User
-from app.models.platform_roles import PlatformRole, UserPlatformRole
+from app.models.platform_roles import PlatformRole, UserPlatformRole, UserPlatformRoleReserve
 
 
 async def get(
@@ -20,7 +32,11 @@ async def get(
 
 
 async def by_ids(session: AsyncSession, role_ids: Iterable[int]) -> list[PlatformRole]:
-    stmt = select(PlatformRole).where(PlatformRole.id.in_(list(role_ids))).order_by(PlatformRole.id)
+    stmt = (
+        select(PlatformRole)
+        .where(PlatformRole.id.in_(list(role_ids)), PlatformRole.kind == "set")
+        .order_by(PlatformRole.id)
+    )
     return list((await session.scalars(stmt)).all())
 
 
@@ -29,8 +45,14 @@ async def by_codes(session: AsyncSession, codes: Iterable[str]) -> list[Platform
     return list((await session.scalars(stmt)).all())
 
 
-async def list_roles(session: AsyncSession) -> list[PlatformRole]:
-    return list((await session.scalars(select(PlatformRole).order_by(PlatformRole.id))).all())
+async def list_roles(
+    session: AsyncSession, *, include_personal: bool = False
+) -> list[PlatformRole]:
+    """Наборы (бывшие роли); личные строки сотрудников — только с `include_personal`."""
+    stmt = select(PlatformRole).order_by(PlatformRole.id)
+    if not include_personal:
+        stmt = stmt.where(PlatformRole.kind == "set")
+    return list((await session.scalars(stmt)).all())
 
 
 async def name_taken(session: AsyncSession, name: str, *, excluding: int | None = None) -> bool:
@@ -41,7 +63,9 @@ async def name_taken(session: AsyncSession, name: str, *, excluding: int | None 
 
 
 async def member_counts(session: AsyncSession) -> dict[int, int]:
-    stmt = select(UserPlatformRole.role_id, func.count()).group_by(UserPlatformRole.role_id)
+    stmt = select(UserPlatformRoleReserve.role_id, func.count()).group_by(
+        UserPlatformRoleReserve.role_id
+    )
     return {rid: int(n) for rid, n in (await session.execute(stmt)).all()}
 
 
@@ -68,45 +92,141 @@ async def roles_by_user(session: AsyncSession) -> dict[int, list[PlatformRole]]:
 
 
 async def role_ids_of_user(session: AsyncSession, user_id: int) -> list[int]:
+    """Id наборов сотрудника (резерв), не его личной строки."""
+    stmt = select(UserPlatformRoleReserve.role_id).where(UserPlatformRoleReserve.user_id == user_id)
+    return sorted((await session.scalars(stmt)).all())
+
+
+async def personal_ids_of_user(session: AsyncSession, user_id: int) -> list[int]:
     stmt = select(UserPlatformRole.role_id).where(UserPlatformRole.user_id == user_id)
     return sorted((await session.scalars(stmt)).all())
 
 
+async def sets_of_user(session: AsyncSession, user_id: int) -> list[PlatformRole]:
+    """Наборы, которыми сотрудник заполнен (показ карточки, коды в событии, держатели набора)."""
+    stmt = (
+        select(PlatformRole)
+        .join(UserPlatformRoleReserve, UserPlatformRoleReserve.role_id == PlatformRole.id)
+        .where(UserPlatformRoleReserve.user_id == user_id)
+        .order_by(PlatformRole.id)
+    )
+    return list((await session.scalars(stmt)).all())
+
+
+async def sets_by_user(session: AsyncSession) -> dict[int, list[PlatformRole]]:
+    stmt = (
+        select(UserPlatformRoleReserve.user_id, PlatformRole)
+        .join(PlatformRole, PlatformRole.id == UserPlatformRoleReserve.role_id)
+        .order_by(PlatformRole.id)
+    )
+    result: dict[int, list[PlatformRole]] = {}
+    for user_id, role in (await session.execute(stmt)).all():
+        result.setdefault(user_id, []).append(role)
+    return result
+
+
 async def rbac_identity(session: AsyncSession, user_id: int) -> tuple[int, ...]:
     """Роли Платформы для проверки прав — их id (субъекты casbin `pr:<id>`)."""
-    return tuple(await role_ids_of_user(session, user_id))
+    return tuple(await personal_ids_of_user(session, user_id))
 
 
 async def user_ids_of_role(session: AsyncSession, role_id: int) -> list[int]:
-    stmt = select(UserPlatformRole.user_id).where(UserPlatformRole.role_id == role_id)
+    stmt = select(UserPlatformRoleReserve.user_id).where(UserPlatformRoleReserve.role_id == role_id)
     return sorted((await session.scalars(stmt)).all())
 
 
 async def set_user_roles(
     session: AsyncSession, user_id: int, role_ids: Sequence[int], granted_by: int | None
 ) -> None:
+    """Выдать сотруднику наборы: резерв и личная строка (матрица — копия наборов, ADR-0033 п. 4)."""
     keep = set(role_ids)
     held = set(await role_ids_of_user(session, user_id))
     if held - keep:
         await session.execute(
-            delete(UserPlatformRole).where(
-                UserPlatformRole.user_id == user_id, UserPlatformRole.role_id.in_(held - keep)
+            delete(UserPlatformRoleReserve).where(
+                UserPlatformRoleReserve.user_id == user_id,
+                UserPlatformRoleReserve.role_id.in_(held - keep),
             )
         )
     for role_id in sorted(keep - held):
-        session.add(UserPlatformRole(user_id=user_id, role_id=role_id, granted_by=granted_by))
+        session.add(
+            UserPlatformRoleReserve(user_id=user_id, role_id=role_id, granted_by=granted_by)
+        )
     await session.flush()
+    await materialize_personal(session, user_id, granted_by)
+
+
+def sets_matrix(sets: Iterable[PlatformRole]) -> tuple[dict[str, str], list[str]]:
+    """Матрица и поля по наборам: у системных — из каталога (неизменна), у прочих — данные."""
+    grants = [
+        RoleGrant(dict(ROLE_ACCESS[r.code]), tuple(ROLE_RESTRICTED_FIELDS[r.code]), r.code)
+        if r.is_system and r.code in SYSTEM_ROLE_CODES
+        else RoleGrant(dict(r.access), tuple(r.restricted_fields), r.code)
+        for r in sets
+    ]
+    fields = list(dict.fromkeys(f for g in grants for f in g.restricted_fields))
+    return merge_access(grants), fields
+
+
+async def materialize_personal(session: AsyncSession, user_id: int, granted_by: int | None) -> None:
+    """Привести личную строку сотрудника, правила casbin, пометку владельца и `applied_set_id` к
+    его наборам (копия, живой связи нет). Нет наборов — личной строки нет."""
+    from app.models.auth import User
+
+    sets = await sets_of_user(session, user_id)
+    personal_ids = await personal_ids_of_user(session, user_id)
+    user = await session.get(User, user_id)
+    if not sets:
+        if personal_ids:
+            await session.execute(
+                delete(UserPlatformRole).where(UserPlatformRole.user_id == user_id)
+            )
+            await delete_policies(session, [role_subject(i) for i in personal_ids])
+            await session.execute(delete(PlatformRole).where(PlatformRole.id.in_(personal_ids)))
+        if user is not None:
+            user.is_platform_owner = False
+            user.applied_set_id = None
+        await session.flush()
+        return
+    access, fields = sets_matrix(sets)
+    personal = await get(session, personal_ids[0]) if personal_ids else None
+    if personal is None:
+        personal = PlatformRole(
+            code=None,
+            name=f"personal:{user_id}",
+            description="",
+            is_system=False,
+            kind="personal",
+            owner_user_id=user_id,
+            access=access,
+            restricted_fields=fields,
+            created_by=granted_by,
+            updated_by=granted_by,
+        )
+        session.add(personal)
+        await session.flush()
+        session.add(UserPlatformRole(user_id=user_id, role_id=personal.id, granted_by=granted_by))
+    elif (personal.access, personal.restricted_fields) != (access, fields):
+        personal.access, personal.restricted_fields = access, fields
+        personal.version += 1
+        personal.updated_by = granted_by
+    await session.flush()
+    await replace_policies(session, personal.id, crm_policies(access))
+    if user is not None:
+        user.is_platform_owner = any(r.code == "ADMIN" for r in sets)
+        user.applied_set_id = sets[0].id if len(sets) == 1 else None
+        await session.flush()
 
 
 async def count_active_holders(
     session: AsyncSession, role_id: int, *, excluding: int | None = None
 ) -> int:
-    """Активные не служебные сотрудники с ролью (для инварианта «≥ 1 администратор и директор»)."""
+    """Активные не служебные держатели набора (для инварианта «≥ 1 директор»)."""
     stmt = (
         select(func.count(func.distinct(User.id)))
-        .join(UserPlatformRole, UserPlatformRole.user_id == User.id)
+        .join(UserPlatformRoleReserve, UserPlatformRoleReserve.user_id == User.id)
         .where(
-            UserPlatformRole.role_id == role_id,
+            UserPlatformRoleReserve.role_id == role_id,
             User.is_active.is_(True),
             User.is_service.is_(False),
         )

@@ -8,7 +8,6 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.models.auth import User
-from app.models.platform_roles import UserPlatformRole
 from app.repositories import platform_roles as platform_repo
 from app.repositories import users as repo
 from app.services.users import UserService
@@ -26,7 +25,7 @@ async def _state(
     async with sessions() as session:
         user = await repo.by_email(session, email)
         assert user is not None
-        held = await platform_repo.roles_of_user(session, user.id)
+        held = await platform_repo.sets_of_user(session, user.id)
         return (
             user.id,
             [r.code or r.name for r in held],
@@ -55,7 +54,7 @@ async def test_restoring_existing_user_keeps_platform_roles_and_adds_admin(
     user, _ = await make_user(sessions, "dilshod@railtech.uz", ["manager"])
     async with sessions() as session, session.begin():
         (manager,) = await platform_repo.by_codes(session, ["tpl:MANAGER"])
-        session.add(UserPlatformRole(user_id=user.id, role_id=manager.id))
+        await platform_repo.set_user_roles(session, user.id, [manager.id], None)
     service = UserService(sessions, erp_sync=queue)
 
     await service.bootstrap_admin("dilshod@railtech.uz", "Дилшод", PASSWORD)

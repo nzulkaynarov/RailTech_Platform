@@ -13,6 +13,7 @@ import yaml
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
+from psycopg.types.json import Jsonb
 
 from app.config import Settings
 from app.domain.platform_roles import RoleGrant, default_roles, derive_access
@@ -29,6 +30,27 @@ CASBIN_DIR = REPO / "apps" / "crm" / "infra" / "casbin"
 # Снимок матрицы версии 1 (из контракта удалена в R-2).
 V1 = Path(__file__).resolve().parents[1] / "fixtures" / "platform_rbac_v1_matrix.yaml"
 BEFORE = "0034_user_language"
+
+
+PERSONAL_ROWS_BEFORE = "b3c91f6a4d28"
+
+
+def _upgrade_head_with_catalog(alembic_config: Config, live_settings: Settings) -> None:
+    """Соседние тесты стирают и урезают системные роли; перенос в личные строки (ДОСТ-2 ср. 3)
+    сверяет ADMIN и DIRECTOR с каталогом и иначе останавливается, поэтому перед ним — каталог."""
+    command.upgrade(alembic_config, PERSONAL_ROWS_BEFORE)
+    with psycopg.connect(live_settings.libpq_dsn, autocommit=True) as conn:
+        for row in default_roles():
+            if row["code"] not in ("ADMIN", "DIRECTOR"):
+                continue
+            conn.execute(
+                "INSERT INTO platform_roles (code, name, description, is_system, access,"
+                " restricted_fields) VALUES (%s, %s, '', true, %s, %s)"
+                " ON CONFLICT (code) DO UPDATE SET access = excluded.access,"
+                " restricted_fields = excluded.restricted_fields",
+                (row["code"], row["name"], Jsonb(row["access"]), Jsonb(row["restricted_fields"])),
+            )
+    command.upgrade(alembic_config, "head")
 
 
 def _v1_union(codes: list[str]) -> dict[str, str]:
@@ -69,7 +91,8 @@ def _seed(conn: psycopg.Connection) -> dict[str, int]:
 
 def _roles_of(conn: psycopg.Connection, user_id: int) -> list[str]:
     rows = conn.execute(
-        "SELECT r.code FROM user_platform_roles up JOIN platform_roles r ON r.id = up.role_id "
+        "SELECT r.code FROM user_platform_roles_reserve up "
+        "JOIN platform_roles r ON r.id = up.role_id "
         "WHERE up.user_id = %s ORDER BY r.id",
         (user_id,),
     ).fetchall()
@@ -96,7 +119,7 @@ def test_codes_become_roles_the_column_goes_and_downgrade_brings_the_codes_back(
         # Системные роли и шаблоны — снимок каталога; id по порядку вставки.
         roles = conn.execute(
             "SELECT code, name, is_system, access, restricted_fields "
-            "FROM platform_roles ORDER BY id"
+            "FROM platform_roles WHERE kind = 'set' ORDER BY id"
         ).fetchall()
         assert [
             {"code": c, "name": n, "is_system": s, "access": a, "restricted_fields": f}
@@ -338,7 +361,7 @@ def test_pilot_roles_appear_and_the_resolution_holders_keep_registering(
         assert rows["Менеджер-универсал"] == {"crm.leads": "full"}
         assert rows["Канцелярия и резолюция"]["eds.inbox.register"] == "full"
         assert rows["DIRECTOR"]["eds.inbox.register"] == "full"
-        conn.execute("DELETE FROM platform_roles WHERE code IS NULL")
+        conn.execute("DELETE FROM platform_roles WHERE code IS NULL AND kind = 'set'")
 
     command.downgrade(alembic_config, before)
     with psycopg.connect(live_settings.libpq_dsn, autocommit=True) as conn:
@@ -364,7 +387,7 @@ def test_registrar_template_triages_leads_and_downgrade_returns_full(
     признак базовой роли — `viewer`; «Менеджер-универсал» и роль, которую администратор уже
     поменял, не трогаются; у передачи есть «кто передал» и «тип обращения»; downgrade — обратно."""
     before = "bf63b9342895"
-    command.upgrade(alembic_config, "head")
+    _upgrade_head_with_catalog(alembic_config, live_settings)
     with psycopg.connect(live_settings.libpq_dsn, autocommit=True) as conn:
         # TRUNCATE users каскадом чистит и роли; шаблоны пилота вернёт миграция P8.
         conn.execute("TRUNCATE users, audit_log, procrastinate_jobs RESTART IDENTITY CASCADE")
@@ -402,7 +425,7 @@ def test_registrar_template_triages_leads_and_downgrade_returns_full(
         assert registrar["crm.leads"] == "full"
         manager_all = role(conn, "tpl:MANAGER_ALL")
 
-    command.upgrade(alembic_config, "head")
+    _upgrade_head_with_catalog(alembic_config, live_settings)
     with psycopg.connect(live_settings.libpq_dsn, autocommit=True) as conn:
         after, after_version = role(conn, "tpl:REGISTRAR")
         assert after == {**registrar, "crm.leads": "read", "crm.leads.triage": "full"}
@@ -422,7 +445,7 @@ def test_registrar_template_triages_leads_and_downgrade_returns_full(
         }
         assert {"handed_by_user_id", "request_type"} <= columns
 
-    command.upgrade(alembic_config, "head")  # повтор — без изменений
+    _upgrade_head_with_catalog(alembic_config, live_settings)  # повтор — без изменений
     with psycopg.connect(live_settings.libpq_dsn, autocommit=True) as conn:
         assert role(conn, "tpl:REGISTRAR") == (after, after_version)
 
@@ -439,7 +462,7 @@ def test_registrar_template_triages_leads_and_downgrade_returns_full(
             'UPDATE platform_roles SET access = access || \'{"crm.leads": "read"}\'::jsonb '
             "WHERE code = 'tpl:REGISTRAR'"
         )
-    command.upgrade(alembic_config, "head")
+    _upgrade_head_with_catalog(alembic_config, live_settings)
     with psycopg.connect(live_settings.libpq_dsn, autocommit=True) as conn:
         edited, _ = role(conn, "tpl:REGISTRAR")
         assert edited["crm.leads"] == "read"
@@ -468,7 +491,7 @@ def test_admin_signing_manage_and_downgrade_removes(
             "ON CONFLICT (code) DO NOTHING"
         )
 
-    command.upgrade(alembic_config, "head")
+    _upgrade_head_with_catalog(alembic_config, live_settings)
     command.downgrade(alembic_config, "5d5089811bac")
     level, version = admin()
     assert level is None

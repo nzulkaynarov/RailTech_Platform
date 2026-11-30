@@ -71,7 +71,7 @@ class ErpAccessService:
             if held:
                 # Роли Платформы (R-1): права ERP — объединение матриц ролей по каталогу,
                 # вычисляются при каждом провижининге; системные роли ERP (`role_codes`) пусты.
-                access = erp_access_for(grants_of(held))
+                access = erp_access_for(grants_of(held), is_owner=bool(user.is_platform_owner))
                 role_codes: tuple[str, ...] = ()
             else:
                 access = erp_access(await repo.roles_of(session, user_id))
