@@ -63,6 +63,15 @@ const shiftCount = (page: Page) => page.evaluate<number>(`window.__shifts.length
 test.describe("Данные без мигания", () => {
   test.skip(({ isMobile }) => isMobile, "ширины задаёт сам сценарий");
 
+  // E2E_CPU_THROTTLE=4 — замедление процессора (CDP) для проверки устойчивости: `--repeat-each=20` под 4× обязан быть зелёным
+  test.beforeEach(async ({ page }) => {
+    const rate = Number(process.env.E2E_CPU_THROTTLE ?? "1");
+    if (rate > 1) {
+      const session = await page.context().newCDPSession(page);
+      await session.send("Emulation.setCPUThrottlingRate", { rate });
+    }
+  });
+
   for (const width of [1440, 390] as const) {
     test(`Лиды на ${String(width)}: фильтр меняется на месте — прежние строки и полоса загрузки, без скелетона, axe 0`, async ({
       page,
@@ -173,6 +182,37 @@ test.describe("Данные без мигания", () => {
     });
   }
 
+  // Снимки для PR (`E2E_SCREENSHOT_DIR=docs/screens/nestab`): «Задачи» администратора до и после загрузки; без папки — пропуск
+  for (const width of [1512, 390] as const) {
+    test(`Снимки «Задач» администратора на ${String(width)}: рабочая область держится до ответа всех запросов баннера`, async ({
+      page,
+    }) => {
+      test.skip(!process.env["E2E_SCREENSHOT_DIR"], "только для снимков PR");
+      await page.setViewportSize({ width, height: 900 });
+      const fresh = JSON.stringify({
+        needsAdmin: false,
+        code: "",
+        fresh: true,
+        companyCreated: false,
+        done: {},
+      });
+      await page.addInitScript(
+        `if (!window.localStorage.getItem(${JSON.stringify(SETUP_KEY)})) window.localStorage.setItem(${JSON.stringify(SETUP_KEY)}, ${JSON.stringify(fresh)});`,
+      );
+      await page.addInitScript({ content: slowApi(-500, -200) });
+      await page.goto("/login");
+      await page.getByLabel("Электронная почта").fill("all@demo.example");
+      await page.getByLabel("Пароль").fill("demo-pass-1");
+      await page.getByRole("button", { name: "Войти" }).click();
+      await expect(page).toHaveURL(/\/dashboard\/queue$/);
+      await screenshot(page, "queue-admin-loading");
+      await expect(page.getByRole("region", { name: "Настройка Платформы" })).toBeVisible({
+        timeout: 15_000,
+      });
+      await settledScreenshot(page, "queue-admin-loaded");
+    });
+  }
+
   test("чек-лист ответил раньше остального для баннера, но в пределах ожидания: экран не открывается без баннера и не сдвигается (НЕСТАБ-1)", async ({
     page,
   }) => {
@@ -187,8 +227,9 @@ test.describe("Данные без мигания", () => {
     await page.addInitScript(
       `if (!window.localStorage.getItem(${JSON.stringify(SETUP_KEY)})) window.localStorage.setItem(${JSON.stringify(SETUP_KEY)}, ${JSON.stringify(fresh)});`,
     );
-    // чек-лист — через 0,5 с, остальное — через 1 с (с запасом до ожидания 1,2 с): экран ждёт всех
-    await page.addInitScript({ content: slowApi(-100, 400) });
+    // чек-лист — через 0,1 с, остальное — через 0,4 с (запас до ожидания 1,2 с — 0,8 с, а не 0,2: под замедлением
+    // процессора таймер не обгоняет ответы); тест ждёт состояния «баннер виден», а не времени
+    await page.addInitScript({ content: slowApi(-500, -200) });
     await page.goto("/login");
     await page.getByLabel("Электронная почта").fill("all@demo.example");
     await page.getByLabel("Пароль").fill("demo-pass-1");
@@ -198,7 +239,11 @@ test.describe("Данные без мигания", () => {
     await expect(page.getByRole("region", { name: "Настройка Платформы" })).toBeVisible({
       timeout: 15_000,
     });
-    await page.waitForTimeout(1000);
+    // кадр после появления баннера отрисован, записи о сдвигах доставлены
+    await waitForMotionEnd(page);
+    await page.evaluate(
+      `new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))`,
+    );
     expect(await shiftsSince(page, mark)).toBeLessThanOrEqual(0.01);
   });
 

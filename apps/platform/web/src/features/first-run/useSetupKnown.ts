@@ -62,3 +62,47 @@ export function useLateSetupBanner(shown: boolean): boolean {
   }
   return latePath === pathname;
 }
+
+/** Признаки «экран ещё грузится» внутри рабочей области: скелетон блока данных, скелетон счётчика, блок с `aria-busy`. */
+const BUSY_SELECTOR = '[data-pf-skeleton], .pf-counter-skel, [aria-busy="true"]';
+/** Предел ожидания, пока экран под поздним баннером доедет: дольше — баннер всё равно показывается. */
+export const LATE_BANNER_SETTLE_MS = 5000;
+
+/**
+ * Поздний баннер (под экраном) показывается, когда экран над ним перестал грузиться: пока блоки данных выше показывают
+ * скелетон, их рост по ответам API сдвигал бы баннер вниз (layout-shift, НЕСТАБ-1: при медленном устройстве чек-лист
+ * отвечает позже предела, а данные экрана — ещё позже). `active` — баннер вообще нужен в конце экрана.
+ */
+export function useScreenSettled(active: boolean): boolean {
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    if (!active) return;
+    const root = document.getElementById("main-content");
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      if (root === null || root.querySelector(BUSY_SELECTOR) === null) setSettled(true);
+    };
+    const schedule = () => {
+      if (frame === 0) frame = window.requestAnimationFrame(check);
+    };
+    const observer = new MutationObserver(schedule);
+    if (root)
+      observer.observe(root, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["aria-busy"],
+      });
+    const cap = window.setTimeout(() => {
+      setSettled(true);
+    }, LATE_BANNER_SETTLE_MS);
+    schedule();
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(cap);
+      if (frame !== 0) window.cancelAnimationFrame(frame);
+    };
+  }, [active]);
+  return settled;
+}
