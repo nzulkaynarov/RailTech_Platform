@@ -1067,7 +1067,7 @@ def portal_message_data(message, contact_id: int, stages: Optional[dict] = None)
     }
 
 
-_QUOTE_WITHDRAWN = {"REJECTED": "Предложение отклонено", "CLOSED": "Предложение закрыто вместе с заявкой"}
+_QUOTE_WITHDRAWN = {"REJECTED": "quote_rejected", "CLOSED": "quote_closed"}  # коды причин: текст переводит Cabinet
 
 
 class DocumentVerificationSerializer(serializers.ModelSerializer):

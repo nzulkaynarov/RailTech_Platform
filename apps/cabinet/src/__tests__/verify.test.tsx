@@ -64,6 +64,18 @@ describe('публичная проверка документа (/v/:code)', ()
     expect(screen.getByTestId('quote-state')).toHaveTextContent('Документ отозван');
   });
 
+  it('причина отзыва КП приходит кодом и показывается на языке клиента (uz/en)', async () => {
+    const { default: i18n } = await import('@/i18n');
+    try {
+      await i18n.changeLanguage('en');
+      renderApp('/v/quote-withdrawn');
+      expect(await screen.findByText('Proposal declined', { exact: false })).toBeInTheDocument();
+      expect(screen.queryByText('Предложение отклонено', { exact: false })).not.toBeInTheDocument();
+    } finally {
+      await i18n.changeLanguage('ru');
+    }
+  });
+
   it('неизвестный код: 404 экран «Документ не найден»', async () => {
     const { container } = renderApp('/v/unknown-code-999');
 

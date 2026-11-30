@@ -45,6 +45,12 @@ def quote_verify_label(url: Optional[str]) -> Optional[str]:
     return url.split("://", 1)[-1] if url else None
 
 
+def _issue_date(quote):
+    """Дата выпуска КП — день отправки клиенту (`frozen_at` в локальной зоне), а не день создания записи проверки."""
+    frozen = getattr(quote, "frozen_at", None)
+    return timezone.localtime(frozen).date() if frozen else timezone.localdate()
+
+
 def ensure_quote_verification(quote) -> str:
     """Выдать КП код проверки и запись для страницы `/v/<код>`; повторный вызов ничего не меняет. Возвращает код."""
     from portal.models import PortalDocumentVerification
@@ -66,7 +72,7 @@ def ensure_quote_verification(quote) -> str:
             "kind": "quote",
             "object_id": quote.pk,
             "number": quote.number or f"{quote.deal_id}-{quote.version}",
-            "date": timezone.localdate(),
+            "date": _issue_date(quote),
             "company_name": seller.name if seller else "",
             "signatory_name": "",
             "status": "valid",

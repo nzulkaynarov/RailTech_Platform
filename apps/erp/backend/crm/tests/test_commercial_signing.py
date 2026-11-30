@@ -234,3 +234,29 @@ def test_signed_draft_contract_is_no_longer_a_project(lookups, deal, seller_comp
     assert contract_is_draft(contract) is True
     contract.verification_code = "ABCDEF1234"
     assert contract_is_draft(contract) is False
+
+
+@pytest.mark.django_db
+def test_quote_signature_keeps_the_issue_date_on_the_verification_record(lookups, deal, seller_company):  # noqa: F811
+    """IQ-1: «Выпущено» на /v/<код> — день отправки КП клиенту; ни поздняя выдача записи, ни подпись его не двигают."""
+    import datetime
+
+    from django.utils import timezone
+
+    from crm.services.quotes.verification import ensure_quote_verification
+    from integration.services.eds_inbound import apply_signing_decided
+
+    seller = _seller(seller_company, "quote_signer@seller.test")
+    quote = _sent_quote(deal, prepared_by=seller)
+    sent_at = timezone.now() - datetime.timedelta(days=20)
+    type(quote).objects.filter(pk=quote.pk).update(frozen_at=sent_at, number="KP-2026/007")
+    quote.refresh_from_db()
+    issued = ensure_quote_verification(quote)  # запись заводится позже отправки (первое открытие после выкладки)
+    sent_day = timezone.localtime(sent_at).date()
+    assert PortalDocumentVerification.objects.get(code=issued).date == sent_day
+
+    _pending("quote", quote, seller)
+    with patch("integration.services.eds_inbound._render_signed_pdf"):
+        apply_signing_decided(_signed("quote", quote, "QSIGN12345"))
+    assert PortalDocumentVerification.objects.get(code="QSIGN12345").date == sent_day
+    assert PortalDocumentVerification.objects.get(code=issued).date == sent_day

@@ -304,6 +304,10 @@ def apply_signing_decided(data: dict[str, Any], event_id: Optional[UUID] = None)
         doc.refresh_from_db()
 
         company = own_company()
+        # «Выпущено» у КП — день отправки клиенту, подпись его не двигает.
+        issued_date = signed_at.date()
+        if kind == "quote" and doc.frozen_at:
+            issued_date = timezone.localtime(doc.frozen_at).date()
         # Напечатанный до подписи QR ведёт на прежний код: он остаётся рабочим и показывает ту же подпись.
         for verified_code in {code, issued_code} - {""}:
             PortalDocumentVerification.objects.update_or_create(
@@ -312,7 +316,7 @@ def apply_signing_decided(data: dict[str, Any], event_id: Optional[UUID] = None)
                     "kind": kind,
                     "object_id": object_id,
                     "number": obj.get("number") or "",
-                    "date": signed_at.date(),
+                    "date": issued_date,
                     "company_name": company.name if company else "",
                     "signatory_name": signer_name,
                     "signatory_position": signer_position,

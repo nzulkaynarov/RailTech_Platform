@@ -2282,7 +2282,7 @@ export const handlers = [
         signatory_basis: '',
         sha256_hash: null,
         ...(validity === 'withdrawn'
-          ? { status: 'revoked', revoked_at: '2026-11-25T09:00:00Z', revocation_reason: 'Предложение отклонено' }
+          ? { status: 'revoked', revoked_at: '2026-11-25T09:00:00Z', revocation_reason: 'quote_rejected' }
           : {}),
         validity,
         valid_until: validity === 'expired' ? '2026-11-20' : '2026-12-20',

@@ -209,7 +209,8 @@ export function VerifyPage() {
                     </p>
                     {query.data.revocation_reason && (
                       <p className="mt-2 text-sm font-medium text-foreground">
-                        {t('verify.revokedReason')}: {query.data.revocation_reason}
+                        {t('verify.revokedReason')}:{' '}
+                        {isQuote ? t(`verify.quote.reason.${query.data.revocation_reason}`) : query.data.revocation_reason}
                       </p>
                     )}
                     {query.data.revoked_at && (

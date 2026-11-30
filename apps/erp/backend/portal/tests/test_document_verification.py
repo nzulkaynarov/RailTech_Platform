@@ -194,8 +194,8 @@ class TestQuoteValidity:
         from sales.models import Deal, DealStage
 
         for code, quote_status, reason in (
-            ("qrejected1", "REJECTED", "Предложение отклонено"),
-            ("qclosed123", "CLOSED", "Предложение закрыто вместе с заявкой"),
+            ("qrejected1", "REJECTED", "quote_rejected"),
+            ("qclosed123", "CLOSED", "quote_closed"),
         ):
             other = Deal.objects.create(title=code, stage=DealStage.objects.get(code="QUOTE_SENT"))
             self._quote(other, 1, code, status=quote_status, valid_until=date(2999, 1, 1))
