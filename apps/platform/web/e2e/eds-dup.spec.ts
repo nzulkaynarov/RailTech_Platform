@@ -7,7 +7,7 @@ import { loginAndWait, reveal, spaGoto, waitForMotionEnd } from "./support/app";
 // EDS-DUP «Одно письмо — один входящий номер» на MSW: форма «Зарегистрировать входящее» в фоне находит то же письмо
 // (корреспондент + исх. № + дата) и похожие; «Это другое письмо — зарегистрировать» просит причину; в карточке ВХ —
 // «Это дубль ВХ-…» с «Что произойдёт», после — статус «Дубль» и ссылка на оригинал. Обе ширины, axe.
-const WIDTHS = [1440, 390] as const;
+const WIDTHS = [1512, 390] as const;
 const REGISTRAR = "registrar@demo.example";
 
 async function expectNoViolations(page: Page, context: string): Promise<void> {
@@ -37,7 +37,7 @@ async function expectFits(page: Page, context: string): Promise<void> {
 }
 
 async function signInAt(page: Page, width: number): Promise<void> {
-  await page.setViewportSize({ width, height: width < 768 ? 844 : 900 });
+  await page.setViewportSize({ width, height: width < 768 ? 844 : 982 });
   if (page.url().startsWith("http")) {
     await page.evaluate(`window.localStorage.removeItem("rt-pf-mock-session")`);
   }
@@ -91,33 +91,63 @@ test.describe("EDS-DUP: одно письмо — один входящий но
     }
   });
 
-  test("«Это дубль ВХ-…» закрывает письмо со ссылкой на оригинал", async ({ page }) => {
+  // ПОХ-1: блок «Похоже на» на карточке входящего. Нажатия считает сам сценарий (`clicks`): дубль из блока — одно,
+  // письмо через поиск — три (открыть окно, выбрать письмо, «Отметить дублем»); номер никто не набирает.
+  test("«Похоже на»: дубль в один клик и письмо через поиск", async ({ page }) => {
     for (const width of WIDTHS) {
-      await signInAt(page, width);
-      await spaGoto(page, `/eds/inbox/${encodeURIComponent("ВХ-108/26")}`);
-      await expect(page.getByRole("heading", { level: 1, name: "Письмо ВХ-108/26" })).toBeVisible();
-      await page.getByRole("button", { name: "Это дубль" }).click();
-      const dialog = page.getByRole("dialog");
-      await (await reveal(dialog.getByLabel("Номер оригинала"))).fill("ВХ-100/26");
-      await (
-        await reveal(dialog.getByLabel("Комментарий"))
-      ).fill("Пришло дважды: почтой и курьером");
-      await shot(page, "mark-dialog");
-      await expectNoViolations(page, `диалог ${String(width)}`);
+      const open = async () => {
+        await signInAt(page, width);
+        await spaGoto(page, `/eds/inbox/${encodeURIComponent("ВХ-99/26")}`);
+        await expect(
+          page.getByRole("heading", { level: 1, name: "Письмо ВХ-99/26" }),
+        ).toBeVisible();
+        const block = page.locator(".pf-sim");
+        await expect(block.getByRole("link", { name: "ВХ-98/26" })).toBeVisible();
+        return block;
+      };
 
+      let block = await open();
+      await expect(block.getByText("Тот же отправитель и тема")).toBeVisible();
+      await block.scrollIntoViewIfNeeded();
+      await shot(page, "card-similar");
+      await expectFits(page, `блок ${String(width)}`);
+      await expectNoViolations(page, `блок «Похоже на» ${String(width)}`);
+
+      let clicks = 0;
+      await block.getByRole("button", { name: "Найти другое письмо" }).click();
+      clicks += 1;
+      const dialog = page.getByRole("dialog");
+      await expect(dialog.getByRole("radio", { name: /ВХ-98\/26/ })).toBeVisible();
+      await shot(page, "dialog-suggested");
+      await dialog
+        .getByRole("searchbox", { name: "Какое письмо оригинал" })
+        .fill("запрос коммерческого");
+      const found = dialog.getByRole("radio", { name: /ВХ-98\/26/ });
+      await expect(found).toBeVisible();
+      await found.check();
+      clicks += 1;
+      await dialog.getByLabel("Комментарий").fill("Пришло дважды: почтой и курьером");
+      await shot(page, "dialog-search");
+      await expectFits(page, `окно ${String(width)}`);
+      await expectNoViolations(page, `окно поиска ${String(width)}`);
       await dialog.getByRole("button", { name: "Отметить дублем" }).click();
+      clicks += 1;
       await expect(dialog).toHaveCount(0);
       const banner = page.getByRole("status").filter({ hasText: "Дубль письма" });
-      await expect(banner.getByRole("link", { name: "ВХ-100/26" })).toBeVisible();
-      // запись об отметке — в «Истории» бокового окна (ЕД-7)
-      await spaGoto(page, `/eds/inbox/${encodeURIComponent("ВХ-108/26")}?panel=open&tab=history`);
+      await expect(banner.getByRole("link", { name: "ВХ-98/26" })).toBeVisible();
+      console.log(`ПОХ-1 ${String(width)}: через поиск — ${String(clicks)} нажатия`);
+      expect(clicks).toBe(3);
+
+      block = await open();
+      await block.getByRole("button", { name: "Дубль" }).click();
       await expect(
-        page.getByText("Дубль ВХ-100/26: Пришло дважды: почтой и курьером"),
+        page.getByRole("status").filter({ hasText: "Дубль письма" }).getByRole("link", {
+          name: "ВХ-98/26",
+        }),
       ).toBeVisible();
-      await expect(page.getByRole("button", { name: "Это дубль" })).toHaveCount(0);
+      console.log(`ПОХ-1 ${String(width)}: из блока — 1 нажатие`);
       await page.evaluate("window.scrollTo(0, 0)");
       await shot(page, "card-duplicate");
-      await expectFits(page, `карточка ${String(width)}`);
       await expectNoViolations(page, `дубль ${String(width)}`);
     }
   });

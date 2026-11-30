@@ -11640,6 +11640,34 @@ paths:
         '503':
           $ref: '#/components/responses/BackendUnavailable'
 
+  /eds/letters/{id}/similar:
+    get:
+      tags: [letters]
+      operationId: listSimilarLetters
+      summary: 'EDS · «Похоже на» — похожие письма для зарегистрированного входящего (ПОХ-1)'
+      description: >-
+        EDS `GET /letters/{id}/similar`. Блок «Похоже на» карточки входящего: тот же корреспондент и исх. №, или тот же
+        корреспондент и тема за ±3 дня (`match`: `exact`, `same_ref`, `same_subject`). Само письмо и дубли не
+        возвращаются; до пяти, точные первыми. Ничего не меняет. Раздел `eds.inbox` — чтение. Выбрать письмо вручную —
+        `GET /eds/letters?q=…`; закрыть дублем — `POST /eds/letters/{id}/duplicate`.
+      parameters:
+        - $ref: '#/components/parameters/LetterIdPath'
+      responses:
+        '200':
+          description: Похожие письма (может быть пусто)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LetterDuplicateList'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
   /eds/letters/{id}/duplicate:
     post:
       tags: [letters]

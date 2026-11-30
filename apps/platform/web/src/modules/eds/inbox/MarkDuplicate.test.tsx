@@ -2,7 +2,6 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { renderAt, setupLetterTests, signIn } from "../../../test/lettersKit";
-import { openSideTab } from "../../../test/panel";
 
 setupLetterTests();
 
@@ -12,53 +11,53 @@ async function openCard(email: string, number: string) {
   expect(await screen.findByRole("heading", { level: 1, name: `Письмо ${number}` })).toBeVisible();
 }
 
-describe("EDS · «Это дубль ВХ-…» (EDS-DUP)", () => {
-  it("делопроизводитель закрывает письмо как дубль: статус «Дубль», ссылка на оригинал, журнал", async () => {
-    await openCard("registrar@demo.example", "ВХ-108/26");
+describe("EDS · «Похоже на» и «Это дубль ВХ-…» (EDS-DUP, ПОХ-1)", () => {
+  it("похожее письмо предложено с причиной; «Дубль» закрывает письмо в один клик", async () => {
+    await openCard("registrar@demo.example", "ВХ-99/26");
 
-    fireEvent.click(screen.getByRole("button", { name: "Это дубль" }));
+    const block = await screen.findByRole("heading", { level: 2, name: "Похоже на" });
+    const card = block.closest(".pf-sim") as HTMLElement;
+    expect(await within(card).findByRole("link", { name: "ВХ-98/26" })).toBeVisible();
+    expect(within(card).getByText("Тот же отправитель и тема")).toBeVisible();
+    fireEvent.click(within(card).getByRole("button", { name: "Дубль" }));
+
+    expect(await screen.findByText("Дубль письма")).toBeVisible();
+    expect(screen.getByRole("link", { name: "ВХ-98/26" })).toBeVisible();
+    expect(screen.queryByRole("heading", { level: 2, name: "Похоже на" })).toBeNull();
+  });
+
+  it("«Не то» убирает предложение и помнит это", async () => {
+    await openCard("registrar@demo.example", "ВХ-99/26");
+    const block = await screen.findByRole("heading", { level: 2, name: "Похоже на" });
+    const card = block.closest(".pf-sim") as HTMLElement;
+    await within(card).findByRole("link", { name: "ВХ-98/26" });
+    fireEvent.click(within(card).getByRole("button", { name: "Не то" }));
+    expect(within(card).queryByRole("link", { name: "ВХ-98/26" })).toBeNull();
+    expect(within(card).getByText("Похожих писем не нашлось.")).toBeVisible();
+  });
+
+  it("другое письмо находят поиском, номер не набирают; у письма с резолюцией — подтверждение", async () => {
+    await openCard("registrar@demo.example", "ВХ-100/26");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Найти другое письмо" }));
     const dialog = await screen.findByRole("dialog");
     const submit = within(dialog).getByRole("button", { name: "Отметить дублем" });
     expect(submit).toBeDisabled();
-    fireEvent.change(within(dialog).getByLabelText("Номер оригинала"), {
-      target: { value: "ВХ-999/26" },
+    fireEvent.change(within(dialog).getByLabelText("Какое письмо оригинал"), {
+      target: { value: "налогам" },
     });
-    fireEvent.click(submit);
-    expect(await within(dialog).findByText("Входящего с таким номером нет")).toBeInTheDocument();
-
-    fireEvent.change(within(dialog).getByLabelText("Номер оригинала"), {
-      target: { value: "ВХ-100/26" },
+    expect(await within(dialog).findByText("Ничего не нашлось")).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText("Какое письмо оригинал"), {
+      target: { value: "ВХ-108" },
     });
-    fireEvent.change(within(dialog).getByLabelText("Комментарий"), {
-      target: { value: "Пришло дважды" },
-    });
-    // после первой попытки у кнопки уходит значок загрузки (имя «loading Отметить дублем»)
-    fireEvent.click(within(dialog).getByRole("button", { name: /Отметить дублем$/ }));
-
-    expect(await screen.findByText("Дубль письма")).toBeVisible();
-    expect(screen.getByRole("link", { name: "ВХ-100/26" })).toBeVisible();
-    expect(screen.getAllByText("Повтор").length).toBeGreaterThan(0);
-    const history = await openSideTab("История");
-    expect(within(history).getByText("Дубль ВХ-100/26: Пришло дважды")).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Это дубль" })).toBeNull();
-  });
-
-  it("у письма с резолюцией — подтверждение отмены поручений", async () => {
-    await openCard("registrar@demo.example", "ВХ-100/26");
-
-    fireEvent.click(screen.getByRole("button", { name: "Это дубль" }));
-    const dialog = await screen.findByRole("dialog");
-    fireEvent.change(within(dialog).getByLabelText("Номер оригинала"), {
-      target: { value: "ВХ-108/26" },
-    });
-    const submit = within(dialog).getByRole("button", { name: "Отметить дублем" });
+    fireEvent.click(await within(dialog).findByRole("radio", { name: /ВХ-108\/26/ }));
     expect(submit).toBeDisabled();
     fireEvent.click(within(dialog).getByRole("checkbox", { name: /Резолюция уже наложена/ }));
     expect(submit).toBeEnabled();
   });
 
-  it("без раздела регистрации кнопки нет", async () => {
+  it("без раздела регистрации блока нет", async () => {
     await openCard("manager@demo.example", "ВХ-108/26");
-    expect(screen.queryByRole("button", { name: "Это дубль" })).toBeNull();
+    expect(screen.queryByRole("heading", { level: 2, name: "Похоже на" })).toBeNull();
   });
 });

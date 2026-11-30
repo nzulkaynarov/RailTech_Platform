@@ -267,6 +267,41 @@ async def test_duplicates_check_needs_reading_or_registering(
     assert await check(client, staff["manager"]) == []
 
 
+async def similar(client: httpx.AsyncClient, who: Person, letter_id: str) -> httpx.Response:
+    return await client.get(f"/api/v1/letters/{letter_id}/similar", headers=who.headers)
+
+
+async def test_similar_for_a_registered_letter_skips_itself_and_duplicates(
+    client: httpx.AsyncClient, staff: dict[str, Person]
+) -> None:
+    """ПОХ-1: «Похоже на» — те же правила, что у проверки формы, пробой служит само письмо."""
+    registrar = staff["registrar"]
+    first = (await register(client, registrar, SUPPLIER)).json()
+    repeat = await register(client, registrar, SUPPLIER, sender_ref=None, received_at="2026-10-27")
+    assert repeat.status_code == 201, repeat.text
+    other = await register(client, registrar, SUPPLIER, sender={"name": "Другой поставщик"}, sender_ref=None)
+    assert other.status_code == 201, other.text
+
+    found = await similar(client, registrar, repeat.json()["id"])
+    assert found.status_code == 200, found.text
+    validate("LetterDuplicateCheck", found.json())
+    assert [(i["number"], i["match"]) for i in found.json()["items"]] == [(first["number"], "same_subject")]
+    back = await similar(client, registrar, first["id"])
+    assert [(i["number"], i["match"]) for i in back.json()["items"]] == [(repeat.json()["number"], "same_subject")]
+    assert (await similar(client, registrar, other.json()["id"])).json() == {"items": []}
+
+    closed = await mark(client, registrar, repeat.json()["id"], original_number=first["number"])
+    assert closed.status_code == 200, closed.text
+    assert (await similar(client, registrar, first["id"])).json() == {"items": []}  # дубли не предлагаются
+
+
+async def test_similar_needs_reading_and_a_known_letter(client: httpx.AsyncClient, staff: dict[str, Person]) -> None:
+    first = (await register(client, staff["registrar"], SUPPLIER)).json()
+    assert_error(await similar(client, staff["nobody"], first["id"]), 403, "FORBIDDEN")
+    assert_error(await similar(client, staff["manager"], "00000000-0000-4000-8000-000000000000"), 404, "NOT_FOUND")
+    assert (await similar(client, staff["manager"], first["id"])).status_code == 200
+
+
 def test_no_number_is_an_empty_number_and_original_number_is_forgiving() -> None:
     for empty in ("б/н", "Б/Н", "бн", "b/n", "-", "—", "нет", "без номера", "№", " / ", "..."):
         assert ref_key(empty) == "", empty

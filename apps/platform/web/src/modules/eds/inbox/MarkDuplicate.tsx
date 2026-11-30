@@ -1,15 +1,14 @@
-import { Alert, App, Button, Checkbox, Input } from "antd";
-import { Dialog } from "../../../shared/ui/Dialog";
-import { useState } from "react";
+import { Alert, Checkbox, Input, Radio } from "antd";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { useQuery } from "@tanstack/react-query";
 
-import { ApiError } from "../../../shared/api/errors";
-import type { LetterCard } from "../../../shared/api/generated/model";
-import { markLetterDuplicate } from "../../../shared/api/generated/platform-bff";
-import { useRefreshLetters } from "./api";
-
-const OPEN = new Set(["awaiting_resolution", "returned"]);
+import type { LetterCard, LetterDuplicate } from "../../../shared/api/generated/model";
+import { getListLettersQueryKey, listLetters } from "../../../shared/api/generated/platform-bff";
+import { useFormat } from "../../../shared/lib/useFormat";
+import { Dialog } from "../../../shared/ui/Dialog";
+import { useMarkDuplicate } from "./useMarkDuplicate";
 
 /** Плашка закрытого дубля (EDS-DUP): ссылка на оригинал. */
 export function DuplicateBanner({ letter }: { letter: LetterCard }) {
@@ -38,112 +37,152 @@ export function DuplicateBanner({ letter }: { letter: LetterCard }) {
   );
 }
 
+function useDebounced(value: string, ms = 250): string {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebounced(value);
+    }, ms);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [value, ms]);
+  return debounced;
+}
+
 /**
- * «Это дубль ВХ-…» (EDS-DUP, ГОСТ Р 7.0.97: документ регистрируется один раз) — у делопроизводителя: письмо закрывается
- * со ссылкой на оригинал, поручения и ознакомления отменяются, номер не освобождается. Резолюция уже есть — подтверждение.
+ * Окно «Найти другое письмо»: оригинал выбирают поиском (номер, тема, отправитель), номер не набирают. Пока запрос
+ * пуст — предложенные «Похоже на».
  */
-export function MarkDuplicateAction({ letter }: { letter: LetterCard }) {
+export function MarkDuplicateDialog({
+  letter,
+  suggested,
+  initial,
+  onClose,
+}: {
+  letter: LetterCard;
+  suggested: readonly LetterDuplicate[];
+  initial?: string;
+  onClose: () => void;
+}) {
   const { t } = useTranslation("letters");
-  const { message } = App.useApp();
-  const refresh = useRefreshLetters();
-  const [open, setOpen] = useState(false);
-  const [number, setNumber] = useState("");
+  const { date } = useFormat();
+  const { run, pending, needsConfirm } = useMarkDuplicate(letter);
+  const [query, setQuery] = useState("");
+  const [picked, setPicked] = useState(initial ?? "");
   const [comment, setComment] = useState("");
   const [confirm, setConfirm] = useState(false);
-  const [pending, setPending] = useState(false);
+  const [confirmRequired, setConfirmRequired] = useState(needsConfirm);
   const [error, setError] = useState<string | null>(null);
-  const [needConfirm, setNeedConfirm] = useState(!OPEN.has(letter.status));
-  if (letter.status === "duplicate") return null;
+  const q = useDebounced(query.trim());
+  const params = { q, limit: 8 };
+  const found = useQuery({
+    queryKey: getListLettersQueryKey(params),
+    queryFn: () => listLetters(params),
+    enabled: q.length > 0,
+  });
   const work = (letter.instructions ?? []).filter((i) => i.status === "in_work").length;
-  const close = () => {
-    setOpen(false);
+  const options =
+    q.length > 0
+      ? (found.data?.items ?? [])
+          .filter((row) => row.id !== letter.id && row.status !== "duplicate")
+          .map((row) => ({
+            number: row.number,
+            subject: row.subject,
+            received_at: row.received_at,
+          }))
+      : suggested.map((row) => ({
+          number: row.number,
+          subject: row.subject,
+          received_at: row.received_at,
+        }));
+  const submit = async () => {
     setError(null);
-  };
-  const run = async () => {
-    setPending(true);
-    setError(null);
-    try {
-      await markLetterDuplicate(letter.id, {
-        original_number: number.trim(),
-        comment: comment.trim() || null,
-        confirm,
-      });
-      void message.success(t("card.dup.done", { number: number.trim() }));
-      close();
-      await refresh();
-    } catch (failure) {
-      if (failure instanceof ApiError && failure.details["reason"] === "resolution_exists") {
-        setNeedConfirm(true);
-      }
-      const reason = failure instanceof ApiError ? failure.details["reason"] : undefined;
-      setError(
-        typeof reason === "string"
-          ? t(`card.dup.errors.${reason}`, {
-              defaultValue: failure instanceof ApiError ? failure.message : String(failure),
-            })
-          : failure instanceof ApiError
-            ? failure.message
-            : String(failure),
-      );
-    } finally {
-      setPending(false);
+    const result = await run(picked, comment, confirm);
+    if (result.ok) {
+      onClose();
+      return;
     }
+    if (result.reason === "resolution_exists") setConfirmRequired(true);
+    setError(result.text);
   };
   return (
-    <>
-      <Button
-        onClick={() => {
-          setOpen(true);
-        }}
-      >
-        {t("card.dup.action")}
-      </Button>
-      <Dialog
-        open={open}
-        title={t("card.dup.title", { number: letter.number })}
-        onCancel={close}
-        okLabel={t("card.dup.submit")}
-        danger
-        loading={pending}
-        okDisabled={!number.trim() || (needConfirm && !confirm)}
-        onOk={() => void run()}
-        cancelLabel={t("card.dup.cancel")}
-      >
-        <div className="pf-mail-actions">
-          <label htmlFor="dup-original">{t("card.dup.original")}</label>
-          <Input
-            id="dup-original"
-            value={number}
-            maxLength={32}
-            placeholder="IN-101/26"
-            autoComplete="off"
+    <Dialog
+      title={t("card.dup.title", { number: letter.number })}
+      onCancel={onClose}
+      okLabel={t("card.dup.submit")}
+      danger
+      loading={pending}
+      okDisabled={!picked || (confirmRequired && !confirm)}
+      onOk={() => void submit()}
+      cancelLabel={t("card.dup.cancel")}
+    >
+      <div className="pf-sim-dialog">
+        <label htmlFor="dup-search">{t("card.dup.original")}</label>
+        <Input.Search
+          id="dup-search"
+          value={query}
+          maxLength={200}
+          allowClear
+          loading={found.isFetching}
+          placeholder={t("card.dup.searchPlaceholder")}
+          autoComplete="off"
+          onChange={(event) => {
+            setQuery(event.target.value);
+          }}
+        />
+        {options.length > 0 ? (
+          <Radio.Group
+            className="pf-sim-options"
+            aria-label={t("card.dup.candidates")}
+            value={picked}
             onChange={(event) => {
-              setNumber(event.target.value);
+              setPicked(String(event.target.value));
             }}
-          />
-          <label htmlFor="dup-comment">{t("card.dup.comment")}</label>
-          <Input
-            id="dup-comment"
-            value={comment}
-            maxLength={2000}
-            autoComplete="off"
+          >
+            {options.map((option) => (
+              <Radio key={option.number} value={option.number} className="pf-sim-option">
+                <span className="pf-sim-option-text">
+                  <strong>{option.number}</strong>
+                  <span className="pf-sim-subject" title={option.subject}>
+                    {option.subject}
+                  </span>
+                  <span className="pf-hint">{date(option.received_at)}</span>
+                </span>
+              </Radio>
+            ))}
+          </Radio.Group>
+        ) : (
+          <p className="pf-hint" role="status">
+            {q.length > 0 && !found.isFetching
+              ? t("card.dup.nothingFound")
+              : q.length > 0
+                ? null
+                : t("card.dup.searchHint")}
+          </p>
+        )}
+        <label htmlFor="dup-comment">{t("card.dup.comment")}</label>
+        <Input
+          id="dup-comment"
+          value={comment}
+          maxLength={2000}
+          autoComplete="off"
+          onChange={(event) => {
+            setComment(event.target.value);
+          }}
+        />
+        {confirmRequired ? (
+          <Checkbox
+            checked={confirm}
             onChange={(event) => {
-              setComment(event.target.value);
+              setConfirm(event.target.checked);
             }}
-          />
-          {needConfirm ? (
-            <Checkbox
-              checked={confirm}
-              onChange={(event) => {
-                setConfirm(event.target.checked);
-              }}
-            >
-              {t("card.dup.confirm", { count: work })}
-            </Checkbox>
-          ) : null}
-          {error ? <Alert type="error" showIcon role="alert" message={error} /> : null}
-        </div>
-      </Dialog>
-    </>
+          >
+            {t("card.dup.confirm", { count: work })}
+          </Checkbox>
+        ) : null}
+        {error ? <Alert type="error" showIcon role="alert" message={error} /> : null}
+      </div>
+    </Dialog>
   );
 }

@@ -6250,6 +6250,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/eds/letters/{id}/similar": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * EDS · «Похоже на» — похожие письма для зарегистрированного входящего (ПОХ-1)
+     * @description EDS `GET /letters/{id}/similar`. Блок «Похоже на» карточки входящего: тот же корреспондент и исх. №, или тот же корреспондент и тема за ±3 дня (`match`: `exact`, `same_ref`, `same_subject`). Само письмо и дубли не возвращаются; до пяти, точные первыми. Ничего не меняет. Раздел `eds.inbox` — чтение. Выбрать письмо вручную — `GET /eds/letters?q=…`; закрыть дублем — `POST /eds/letters/{id}/duplicate`.
+     */
+    get: operations["listSimilarLetters"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/eds/letters/{id}/duplicate": {
     parameters: {
       query?: never;
@@ -33008,6 +33028,33 @@ export interface operations {
         };
         content: {
           "application/octet-stream": string;
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  listSimilarLetters: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description UUID входящего письма (EDS) */
+        id: components["parameters"]["LetterIdPath"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Похожие письма (может быть пусто) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LetterDuplicateList"];
         };
       };
       401: components["responses"]["SessionExpired"];

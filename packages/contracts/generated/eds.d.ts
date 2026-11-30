@@ -406,6 +406,29 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/letters/{letter_id}/similar": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * «Похоже на» — похожие письма для уже зарегистрированного входящего
+     * @description ПОХ-1. Те же правила, что у `POST /letters/duplicates-check`, но пробой служит само письмо: корреспондент, исходящий
+     *     номер и его дата, тема и дата получения. Ответ — `LetterDuplicateCheck`: `match` — `exact`, `same_ref`, `same_subject`
+     *     (`same_file` здесь не вычисляется). Само письмо и письма со статусом `duplicate` не возвращаются; не больше пяти,
+     *     точные первыми. Ничего не меняет. Закрыть найденное как дубль — `POST /letters/{id}/duplicate`.
+     */
+    get: operations["listSimilarLetters"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/letters/{letter_id}/duplicate": {
     parameters: {
       query?: never;
@@ -4787,6 +4810,31 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["Conflict"];
       422: components["responses"]["ValidationFailed"];
+    };
+  };
+  listSimilarLetters: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        letter_id: components["parameters"]["LetterId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Похожие письма (может быть пусто) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LetterDuplicateCheck"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
     };
   };
   markLetterDuplicate: {

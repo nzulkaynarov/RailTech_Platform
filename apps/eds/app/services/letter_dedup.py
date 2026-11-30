@@ -275,6 +275,25 @@ async def check(session: AsyncSession, probe: Probe, *, actor_id: int) -> Letter
     return LetterDuplicateCheck(items=list(found.values())[:LIMIT])
 
 
+async def similar_to(session: AsyncSession, letter_id: uuid.UUID, *, actor_id: int) -> LetterDuplicateCheck:
+    """ПОХ-1: «Похоже на» для зарегистрированного письма — то же правило `check`, пробой служит само письмо; без самого
+    письма (и без дублей — их отсекает `check`). Файлы не сравниваются."""
+    letter = (await session.execute(select(Letter).where(Letter.id == letter_id))).scalar_one_or_none()
+    if letter is None:
+        raise not_found("Письмо не найдено.")
+    probe = Probe(
+        name=letter.sender_name,
+        inn=letter.sender_inn,
+        client=letter.crm_client_id,
+        ref=letter.sender_ref_number,
+        ref_date=letter.sender_ref_date,
+        subject=letter.subject,
+        received_at=letter.received_at,
+    )
+    found = await check(session, probe, actor_id=actor_id)
+    return LetterDuplicateCheck(items=[item for item in found.items if item.id != letter.id])
+
+
 # --- «Это дубль ВХ-…» ---------------------------------------------------------------------------------------------
 
 

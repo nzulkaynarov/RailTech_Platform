@@ -155,7 +155,7 @@
     "dup": {
       "action": "Duplicate",
       "title": "{{number}} is a duplicate",
-      "original": "Original number",
+      "original": "Which letter is the original",
       "comment": "Comment",
       "confirm": "Resolution already made — cancel instructions ({{count}})",
       "what": [
@@ -177,9 +177,26 @@
         "calc_in_progress": "Calculation is under way — close it in the project",
         "invalid_state": "The letter is already marked as duplicate",
         "letter_has_duplicates": "This letter already has duplicates — mark the other letter of the pair"
-      }
+      },
+      "searchPlaceholder": "Number, subject or sender",
+      "searchHint": "Start typing to find the letter",
+      "nothingFound": "Nothing found",
+      "candidates": "Matching letters"
     },
-    "requestFiles": "From request {{number}}"
+    "requestFiles": "From request {{number}}",
+    "similar": {
+      "title": "Similar to",
+      "duplicate": "Duplicate",
+      "notThat": "Not it",
+      "find": "Find another letter",
+      "none": "No similar letters found.",
+      "match": {
+        "exact": "The same letter: same sender, number and date",
+        "same_ref": "Same sender and outgoing number",
+        "same_subject": "Same sender and subject",
+        "same_file": "Same file"
+      }
+    }
   },
   "panel": {
     "awaitingReadOnly": {
