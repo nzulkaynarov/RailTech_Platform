@@ -91,9 +91,13 @@ def test_a_failed_mail_stays_in_the_journal(world, monkeypatch):
     assert response.status_code == 201 and response.json()["status"] == "failed"
     assert response.json()["error"] == "OSError"
     assert PriceRequest.objects.get().status == "failed"
-    assert api(world["supply"]).post(f"{URL}{response.json()['id']}/answer/", {}, format="json").json() == {
-        "detail": "REQUEST_NOT_SENT"
-    }
+    # ответ партнёра (по телефону) вносится и при неотправленном письме; статус письма не меняется
+    answered = api(world["supply"]).post(
+        f"{URL}{response.json()['id']}/answer/", {"note": "Ответил по телефону"}, format="json"
+    )
+    assert answered.status_code == 200
+    assert answered.json()["answered_at"] and answered.json()["status"] == "failed"
+    assert PriceRequest.objects.get().status == "failed"
 
 
 def test_supplier_must_be_reachable_and_lines_must_be_goods_of_this_deal(world):
@@ -664,6 +668,32 @@ def test_mail_result_is_found_for_an_address_with_capitals(world, linked):
         },
     )
     row = api(world["supply"]).get(URL, {"deal_id": deal.pk}).json()["results"][0]
+    assert (row["status"], row["error"]) == ("failed", "smtp_not_configured")
+
+
+def test_mail_failure_stays_visible_after_the_staff_answer(world):
+    """Письмо не ушло (итог пришёл из журнала писем), партнёр ответил по телефону: после ответа «не отправлено» с причиной остаётся."""
+    from notifications import mail_bus
+
+    deal, _q, items = make_deal(world, [(world["rail"], 2)])
+    created = _ask(world, deal, items)
+    assert created.status_code == 201, created.json()
+    log = EmailLog.objects.get(template="price_request")
+    mail_bus.apply_mail_result(
+        mail_bus.MAIL_FAILED,
+        {
+            "requester": "erp",
+            "request_key": f"erp:email_log:{log.pk}",
+            "purpose": "price_request",
+            "reason": "smtp_not_configured",
+            "detail": "",
+            "attempts": 0,
+        },
+    )
+    answered = api(world["supply"]).post(f"{URL}{created.json()['id']}/answer/", {"note": "По телефону"}, format="json")
+    assert answered.status_code == 200, answered.json()
+    row = api(world["supply"]).get(URL, {"deal_id": deal.pk}).json()["results"][0]
+    assert row["answered_at"] is not None
     assert (row["status"], row["error"]) == ("failed", "smtp_not_configured")
 
 
