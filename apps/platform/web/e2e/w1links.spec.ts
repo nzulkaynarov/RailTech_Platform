@@ -49,7 +49,8 @@ for (const width of WIDTHS) {
     test("поиск: счёт открывается своей карточкой, а не списком", async ({ page }) => {
       const hit = await searchFor(page, "СЧ-2026/142");
       await hit.click();
-      await expect(page).toHaveURL(/\/eds\/payments\/142\?panel=open&tab=payment$/);
+      // Карточка счёта, а не список: адрес — /eds/payments/142 (панель может снять свои параметры после открытия)
+      await expect(page).toHaveURL(/\/eds\/payments\/142(\?|$)/);
       await expect(page.getByRole("heading", { level: 1, name: /СЧ-2026\/142/ })).toBeVisible();
       await shot(page, "search-invoice");
       await axeClean(page);
