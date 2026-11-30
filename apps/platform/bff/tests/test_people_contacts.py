@@ -704,3 +704,15 @@ async def test_not_client_needs_the_full_section_and_a_csrf_token(web: Web) -> N
     assert no_csrf.status_code in (401, 403)
     wrong_id = await web.client.get("/api/v1/people/counterparties/x/not-client")
     assert wrong_id.status_code == 422
+
+
+def test_role_states_pass_the_unsent_invitation_through() -> None:
+    """ERP: `invited` + `invite_unsent` (письмо не ушло) — BFF отдаёт состояние `invite_unsent`."""
+    from app.schemas_supplier_access import role_states_of
+
+    (state,) = role_states_of(
+        [{"role": "partner", "state": "invited", "invite_unsent": True, "kind": "supplier"}]
+    )
+    assert (state.role, state.state, state.kind) == ("partner", "invite_unsent", "supplier")
+    (plain,) = role_states_of([{"role": "partner", "state": "invited", "kind": "supplier"}])
+    assert plain.state == "invited"

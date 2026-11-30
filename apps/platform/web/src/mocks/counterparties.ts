@@ -10,6 +10,7 @@ import { clearMark, markOf, setMark } from "./doNotWorkMarks";
 import { clearTest, isTest, setTest } from "./testMarks";
 import { cabinetOf, isNotClient, markNotClient, planOf, roleStatesOf } from "./notClient";
 import { failure } from "./adminUsers";
+import { partnerRoleStates } from "./erpSupplierAccess";
 import { readErpCatalog } from "./fixtures/erpCatalog";
 import { readLeads } from "./fixtures/leads";
 import { buildMe, currentActor, readSession } from "./mockSession";
@@ -60,7 +61,7 @@ function baseCardOf(id: string): CounterpartyCard | null {
         partner: false,
         organization: false,
       },
-      role_states: [],
+      role_states: partnerRoleStates(id),
       cabinet: {
         opened: false,
         roles: [],

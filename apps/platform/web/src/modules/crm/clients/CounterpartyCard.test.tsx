@@ -510,6 +510,50 @@ describe("Роли контрагента и «Не клиент»", () => {
     ).toBeVisible();
   });
 
+  it.each([
+    ["invited", "Партнёр, поставщик — приглашён"],
+    ["invite_unsent", "Партнёр, поставщик — приглашение не отправлено"],
+  ] as const)("партнёр %s: тег в шапке говорит по факту письма", async (state, text) => {
+    server.use(
+      http.get("*/people/clients/4/counterparty", () =>
+        HttpResponse.json({
+          id: "1004",
+          name: "ООО Демо-Вагон",
+          inn: "300000004",
+          registration_number: null,
+          country: "Узбекистан",
+          legal_address: null,
+          crm_client_id: 4,
+          roles: {
+            client: false,
+            supplier: true,
+            manufacturer: false,
+            partner: true,
+            organization: false,
+          },
+          role_states: [{ role: "partner", state, kind: "supplier" }],
+          cabinet: {
+            opened: false,
+            roles: [],
+            sees: "none",
+            last_login_at: null,
+            logged_in_contacts: 0,
+          },
+          people: [],
+          bank_accounts: [],
+          accounts_masked: false,
+          brands: [],
+        }),
+      ),
+    );
+    const panel = await open("director@demo.example", "/crm/clients/4?panel=open&tab=card");
+    const roles = await within(panel).findByRole("list", { name: "Роли" });
+    expect(within(roles).getByText(text)).toBeVisible();
+    // «приглашён» без пояснения — только пока письмо не отвергнуто
+    if (state === "invite_unsent")
+      expect(within(roles).queryByText(/^Партнёр, поставщик — приглашён$/)).toBeNull();
+  });
+
   it("«Не клиент» с открытой заявкой: подтверждение со списком заявок (необратимо); роль и вкладка клиента уходят, компания выходит из «Клиентов»", async () => {
     const panel = await open("director@demo.example", "/crm/clients/4?panel=open&tab=card");
     const roles = await within(panel).findByRole("list", { name: "Роли" });

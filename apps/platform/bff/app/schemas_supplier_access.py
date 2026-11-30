@@ -29,7 +29,8 @@ class Out(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-RoleState = Literal["active", "application", "invited", "suspended"]
+RoleState = Literal["active", "application", "invited", "invite_unsent", "suspended"]
+INVITED, INVITE_UNSENT = "invited", "invite_unsent"
 CabinetSees = Literal["none", "client", "partner", "both", "application"]
 
 
@@ -55,7 +56,12 @@ class CabinetTruth(Out):
 def role_states_of(raw: Any) -> list[CounterpartyRoleState]:
     rows = raw if isinstance(raw, list) else []
     return [
-        CounterpartyRoleState(role=r["role"], state=r["state"], kind=text(r.get("kind")) or None)
+        CounterpartyRoleState(
+            role=r["role"],
+            # ERP: `invited` + `invite_unsent` — письмо не ушло, «приглашён» сказать нельзя
+            state=INVITE_UNSENT if r["state"] == INVITED and r.get("invite_unsent") else r["state"],
+            kind=text(r.get("kind")) or None,
+        )
         for r in rows
         if isinstance(r, Mapping) and r.get("role") in ("client", "partner")
     ]

@@ -44,6 +44,11 @@ const KINDS = ["manufacturer", "supplier", "principal", "other"] as const;
  * Право решает ERP (`supply.manage`): без него блок только показывает состояние. Эталоны — SAP Business Network и Coupa
  * (права поставщика задаёт покупатель), портал Odoo (доступ по партнёру).
  */
+/** Письмо-приглашение не ушло (отказ или почта не настроена): сказать «приглашён» об этом контакте нельзя. */
+function invitationLetterGone(contact: SupplierCabinetContact): boolean {
+  return contact.invite_mail?.state === "failed";
+}
+
 export function SupplierCabinetAccess({ supplierId }: { supplierId: string }) {
   const { t } = useTranslation("catalog");
   const query = useGetSupplierCabinetAccess(supplierId);
@@ -125,7 +130,13 @@ function AccessBody({ supplierId, data }: { supplierId: string; data: AccessData
   const roles = data.cabinet_roles.map((r) => t(`cabinetAccess.roles.${r}`)).join(" · ");
   const suspended = relationship?.status === "suspended";
   // КОНТР-1б: статус говорит правду о кабинете: открыт клиентской ролью — «Открыт», а не «Не открыт»
-  const tagStatus = relationship?.status ?? (data.cabinet.opened ? "opened" : "none");
+  const rawStatus = relationship?.status ?? (data.cabinet.opened ? "opened" : "none");
+  // «Приглашён» — только пока письмо не отвергнуто: все приглашённые контакты с итогом «не ушло» → «Приглашение не отправлено»
+  const waiting = data.contacts.filter((c) => c.invited_at && !c.last_login_at);
+  const tagStatus =
+    rawStatus === "invited" && waiting.length > 0 && waiting.every(invitationLetterGone)
+      ? "inviteUnsent"
+      : rawStatus;
   const truth = [
     {
       label: t("cabinetAccess.seesLabel"),
@@ -261,7 +272,11 @@ function AccessBody({ supplierId, data }: { supplierId: string; data: AccessData
                         date: dateTime(contact.last_login_at),
                       })
                     : contact.invited_at
-                      ? t("cabinetAccess.contact.invitedAt", { date: dateTime(contact.invited_at) })
+                      ? invitationLetterGone(contact)
+                        ? t("cabinetAccess.contact.inviteUnsent")
+                        : t("cabinetAccess.contact.invitedAt", {
+                            date: dateTime(contact.invited_at),
+                          })
                       : t("cabinetAccess.contact.notInvited")}
                 </span>
                 {contact.invite_mail && !contact.last_login_at ? (

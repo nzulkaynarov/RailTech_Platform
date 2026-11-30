@@ -49,6 +49,7 @@ exports[`карты статусов > снимок карты: изменени
   },
   "cabinetAccess": {
     "active": "green",
+    "inviteUnsent": "default",
     "invited": "gold",
     "none": "default",
     "opened": "green",

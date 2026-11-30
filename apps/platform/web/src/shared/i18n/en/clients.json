@@ -177,6 +177,7 @@
         "label": "Partner",
         "application": "connection request under review",
         "invited": "invited",
+        "invite_unsent": "invitation not sent",
         "active": "partnership in effect",
         "suspended": "suspended"
       }

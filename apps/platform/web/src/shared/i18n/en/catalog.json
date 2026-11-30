@@ -683,6 +683,7 @@
       "none": "Not opened",
       "opened": "Open",
       "invited": "Invited",
+      "inviteUnsent": "Invitation not sent",
       "active": "Active",
       "suspended": "Suspended"
     },
@@ -774,6 +775,7 @@
       "editNamed": "Edit contact {{name}}",
       "lastLoginAt": "signed in {{date}}",
       "notInvited": "not invited",
+      "inviteUnsent": "invitation not sent",
       "canAct": "Can approve",
       "canActNamed": "Can approve: {{name}}",
       "inviteLetter": "Invitation letter"

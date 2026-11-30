@@ -4,7 +4,8 @@
 систему:
 
 * `client` — состояние `active`, когда компания клиент по фактам (`accounts.services.clients.client_book_q`);
-* `partner` — `application` (заявка на подключение рассматривается), `invited`, `active`, `suspended`; плюс вид партнёра
+* `partner` — `application` (заявка на подключение рассматривается), `invited` (+ `invite_unsent: true`, если письмо-приглашение не ушло:
+  «приглашён» — только пока письмо не отвергнуто, ui-standard §18), `active`, `suspended`; плюс вид партнёра
   (`kind`: изготовитель, поставщик, принципал…) — метка, на права не влияет.
 
 Карточка контрагента, список «Контрагенты», «Люди» и блок «Доступ в кабинет» читают роли отсюда. Здесь же — действие «Не клиент»
@@ -46,6 +47,20 @@ PENDING_APPLICATION = (
 MISTAKE_REASON = "ERROR"
 
 
+def invitation_unsent(company_id: int) -> bool:
+    """Все ждущие входа контакты компании приглашены письмом, которое не ушло (отказ почты, почта не настроена).
+
+    Тот же факт, что в блоке «Доступ в кабинет» (`portal.desk.service.contact_row`, `invite_mail`): тег в шапке карточки и
+    блок не расходятся. Нет ждущих контактов (вход кандидата без письма) — не «не ушло»."""
+    from portal.desk.service import _invite_mail
+
+    waiting = Contact.objects.filter(
+        active_contact_q(), company_id=company_id, invited_at__isnull=False, last_login_at__isnull=True
+    )
+    letters = [_invite_mail(c) for c in waiting]
+    return bool(letters) and all(m is not None and m["state"] == "failed" for m in letters)
+
+
 def role_states_for(ids) -> dict[int, list[dict[str, Any]]]:
     """Роли пачки компаний: `[{role, state, kind}]`, порядок — клиент, партнёр; пустой список — ролей нет.
 
@@ -77,7 +92,10 @@ def role_states_for(ids) -> dict[int, list[dict[str, Any]]]:
         elif pk in pending:
             states.append({"role": "partner", "state": "application", "kind": kind})
         elif rel is not None:
-            states.append({"role": "partner", "state": "invited", "kind": kind})
+            state: dict[str, Any] = {"role": "partner", "state": "invited", "kind": kind}
+            if invitation_unsent(pk):
+                state["invite_unsent"] = True
+            states.append(state)
         out[pk] = states
     return out
 

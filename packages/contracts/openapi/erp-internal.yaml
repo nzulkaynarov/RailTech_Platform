@@ -32904,6 +32904,10 @@ components:
           type: string
           nullable: true
           description: Вид партнёра (`manufacturer`, `supplier`, `principal`, `other`); у клиента `null`
+        invite_unsent:
+          type: boolean
+          description: 'Только у `partner` в состоянии `invited`: `true` — письмо-приглашение не ушло (отказ почты, почта
+            не настроена), «приглашён» об этом контакте сказать нельзя; нет поля — письмо не отвергнуто'
       required:
       - kind
       - role

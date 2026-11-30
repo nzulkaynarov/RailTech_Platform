@@ -20435,12 +20435,12 @@ export interface components {
       /** @description ДС-1: срок действующего или последнего подписанного договора; null — подписанных договоров со сроком нет */
       contract_term?: components["schemas"]["CounterpartyContractTerm"] | null;
     };
-    /** @description Роль компании и её состояние (КОНТР-1б): клиент — `active`; партнёр — заявка рассматривается, приглашён, действует, приостановлен */
+    /** @description Роль компании и её состояние (КОНТР-1б): клиент — `active`; партнёр — заявка рассматривается, приглашён, приглашён без ушедшего письма (`invite_unsent`), действует, приостановлен */
     CounterpartyRoleState: {
       /** @enum {string} */
       role: "client" | "partner";
       /** @enum {string} */
-      state: "active" | "application" | "invited" | "suspended";
+      state: "active" | "application" | "invited" | "invite_unsent" | "suspended";
       /** @description Вид партнёра (manufacturer, supplier, principal, other); у клиента null */
       kind: string | null;
     };
