@@ -337,6 +337,11 @@ class ContractCardSerializer(ContractRefSerializer):
         required=False,
         help_text="ДОГОВОР-ПОДПИСЬ: кто подписал от компании (имя из EDS) при `signing_state=signed`; иначе пусто",
     )
+    signing_signed_at = serializers.DateTimeField(
+        allow_null=True,
+        required=False,
+        help_text="ДОГОВОР-ПОДПИСЬ: когда подписала наша сторона (при `signing_state=signed`, любой порядок с согласованием клиента); иначе `null`",
+    )
     remark = RemarkCardSerializer(
         allow_null=True, required=False, help_text="ДП-1: замечания контрагента на согласовании; `null` — их нет"
     )

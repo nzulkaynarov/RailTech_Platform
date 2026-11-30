@@ -364,9 +364,7 @@ describe("Проект: договор (строка документа)", () =>
     expect(await within(panel).findByText(/Договор у контрагента\./)).toBeVisible();
     await agree(panel);
 
-    expect(
-      await within(panel).findByText(/Редакция согласована\. Договор ожидает подписания/),
-    ).toBeVisible();
+    expect(await within(panel).findByText(/Ждёт нашей подписи\./)).toBeVisible();
     expect(within(panel).getAllByText("Ожидает подписания").length).toBeGreaterThan(0);
     // отметка: пока нет ни скана, ни заметки — кнопка неактивна
     const submit = within(panel).getByRole("button", { name: "Отметить: подписан" });
@@ -540,41 +538,155 @@ describe("Проект: договор (строка документа)", () =>
       expect(within(panel).queryByRole("button", { name: "На подпись" })).toBeNull();
     });
 
-    it("любой порядок: клиент согласовал редакцию, подпись нашей стороны уже есть — «Подписан нами», ждём подписи клиента", async () => {
+    // Любой порядок подписи нашей стороны и согласования клиента: однострочное состояние называет, чего не хватает,
+    // обе строки полей («Согласован клиентом», «Подписан нами») говорят только факты.
+    const SIGNED_AT = "21.11.2026";
+    const agreedAt = "2026-11-20T10:00:00Z";
+    const cabinetEntry = {
+      at: agreedAt,
+      code: "contract.client_agreed",
+      text: "Редакция договора согласована клиентом",
+      actor_name: "",
+      document: "contract" as const,
+      number: "ДОГ-2026/001",
+      reason: "",
+      on_behalf: null,
+    };
+    const staffEntry = {
+      ...cabinetEntry,
+      actor_name: "Демо Бухгалтеров",
+      on_behalf: { channel: "phone" as const, counterparty_person: "Каримов А., снабженец" },
+    };
+    const orders = [
+      {
+        name: "только визы собираются",
+        contract: { visas: "pending" as const },
+        line: null,
+        ours: null,
+        agreed: null,
+      },
+      {
+        name: "визы собраны, подписи ещё нет",
+        contract: { visas: "collected" as const },
+        line: /Визы собраны\. Договор ждёт подписи уполномоченного/,
+        ours: null,
+        agreed: null,
+      },
+      {
+        name: "визы и наша подпись, клиенту не отправлено (одной строкой)",
+        contract: { visas: "signed" as const },
+        line: /Договор подписан от компании: Рахимов А\., директор\. Осталось отправить/,
+        ours: "Рахимов А., директор",
+        agreed: null,
+      },
+      {
+        name: "наша подпись, отправлено клиенту — ждёт согласования клиента",
+        contract: { visas: "signed" as const, sent_to_client: true },
+        line: /Подписан нами\. Ждёт согласования клиента\./,
+        ours: "Рахимов А., директор",
+        agreed: null,
+      },
+      {
+        name: "клиент согласовал в Кабинете, нашей подписи нет — ждёт нашей подписи",
+        contract: {
+          visas: "collected" as const,
+          status: "client_agreed" as const,
+          sent_to_client: true,
+          client_agreed_at: agreedAt,
+        },
+        journal: [cabinetEntry],
+        line: /Ждёт нашей подписи\./,
+        ours: null,
+        agreed: /20\.11\.2026.*в Кабинете/,
+      },
+      {
+        name: "клиент согласовал и мы подписали (клиент первым)",
+        contract: {
+          visas: "signed" as const,
+          status: "client_agreed" as const,
+          sent_to_client: true,
+          client_agreed_at: agreedAt,
+        },
+        journal: [cabinetEntry],
+        line: /наша подпись уже есть\. Ждём подписи клиента/,
+        ours: "Рахимов А., директор",
+        agreed: /в Кабинете/,
+      },
+      {
+        name: "согласование записал сотрудник, нашей подписи нет",
+        contract: {
+          visas: "collected" as const,
+          status: "client_agreed" as const,
+          sent_to_client: true,
+          client_agreed_at: agreedAt,
+        },
+        journal: [staffEntry],
+        line: /Ждёт нашей подписи\./,
+        ours: null,
+        agreed: /Отмечено сотрудником/,
+      },
+      {
+        name: "согласование записал сотрудник, и мы подписали",
+        contract: {
+          visas: "signed" as const,
+          status: "client_agreed" as const,
+          sent_to_client: true,
+          client_agreed_at: agreedAt,
+        },
+        journal: [staffEntry],
+        line: /наша подпись уже есть\. Ждём подписи клиента/,
+        ours: "Рахимов А., директор",
+        agreed: /Каримов А\., снабженец/,
+      },
+    ];
+
+    it.each(orders)("любой порядок: $name", async (o) => {
+      const found = readProjects().find((p) => p.id === 111);
+      if (!found?.contract) throw new Error("нет проекта 111");
+      writeProject({
+        ...found,
+        contract: { ...found.contract, ...o.contract },
+        journal: [...found.journal, ...(o.journal ?? [])],
+      });
+      const { panel } = await openCard("accountant@demo.example", 111);
+      const agreed = await within(panel).findByText("Согласован клиентом", { selector: "dt" });
+      if (o.line) expect(within(panel).getByText(o.line)).toBeVisible();
+      // строка «Согласован клиентом»: дата и как пришло, либо «—»
+      if (o.agreed) expect(agreed.nextElementSibling).toHaveTextContent(o.agreed);
+      else expect(agreed.nextElementSibling).toHaveTextContent("—");
+      // строка «Подписан нами»: подписант и дата, либо её нет (до подписи)
+      const ours = within(panel).queryByText("Подписан нами", { selector: "dt" });
+      if (o.ours) {
+        expect(ours?.nextElementSibling).toHaveTextContent(o.ours);
+        expect(ours?.nextElementSibling).toHaveTextContent(SIGNED_AT);
+      } else {
+        expect(ours).toBeNull();
+      }
+      // ни одного состояния, которое называет не ту сторону: «Ожидает подписания» как единственное слово без подписанта
+      if (!o.ours) expect(within(panel).queryByText(/Подписан нами\./)).toBeNull();
+    });
+
+    it("оба события до «Подписан»: договор подписан обеими сторонами — состояние «Договор подписан», одна строка", async () => {
       const found = readProjects().find((p) => p.id === 111);
       if (!found?.contract) throw new Error("нет проекта 111");
       writeProject({
         ...found,
         contract: {
           ...found.contract,
-          status: "client_agreed",
-          sent_to_client: true,
           visas: "signed",
-          client_agreed_at: "2026-11-20T10:00:00Z",
+          status: "signed",
+          sent_to_client: true,
+          client_agreed_at: agreedAt,
+          signed_at: "2026-11-22T10:00:00Z",
         },
+        journal: [...found.journal, cabinetEntry],
       });
       const { panel } = await openCard("accountant@demo.example", 111);
-      expect(
-        await within(panel).findByText(/наша подпись уже есть\. Ждём подписи клиента/),
-      ).toBeVisible();
-      expect(within(panel).getAllByText("Подписан нами").length).toBeGreaterThan(1);
-      expect(within(panel).queryByText("Ожидает подписания")).toBeNull();
-      const ours = within(panel).getByText("Подписан нами", { selector: "dt" });
-      expect(ours.nextElementSibling).toHaveTextContent("Рахимов А., директор");
-      expect(within(panel).getByRole("button", { name: "Отметить: подписан" })).toBeVisible();
-    });
-
-    it("любой порядок: подписали первыми и отправили клиенту — «Подписан нами», договор у контрагента", async () => {
-      const found = readProjects().find((p) => p.id === 111);
-      if (!found?.contract) throw new Error("нет проекта 111");
-      writeProject({
-        ...found,
-        contract: { ...found.contract, sent_to_client: true, visas: "signed" },
-      });
-      const { panel } = await openCard("accountant@demo.example", 111);
-      expect(await within(panel).findByText(/Подписан нами\. Договор у контрагента/)).toBeVisible();
-      const ours = within(panel).getByText("Подписан нами", { selector: "dt" });
-      expect(ours.nextElementSibling).toHaveTextContent("Рахимов А., директор");
+      expect(await within(panel).findByText("Договор подписан.")).toBeVisible();
+      const both = within(panel).getByText("Подписан обеими сторонами", { selector: "dt" });
+      expect(both.nextElementSibling).toHaveTextContent("22.11.2026");
+      expect(within(panel).queryByText("Подписан нами", { selector: "dt" })).toBeNull();
+      expect(within(panel).queryByText(/Ждёт/)).toBeNull();
     });
 
     it("без запроса подписи — «Черновик» и «Готовим договор», «На подпись» есть", async () => {
@@ -704,7 +816,7 @@ describe("Проект: договор (строка документа)", () =>
     expect(within(panel).getByText(/Договор у контрагента\./)).toBeVisible();
 
     await agree(panel, "Юсупова Н., юрист");
-    expect(await within(panel).findByText(/Редакция согласована/)).toBeVisible();
+    expect(await within(panel).findByText(/Ждёт нашей подписи\./)).toBeVisible();
     const side = await sideTab("История");
     const history = await within(side).findByRole("list", { name: "История проекта" });
     const last = within(history).getAllByRole("listitem")[0];
@@ -876,7 +988,7 @@ describe("Проект: договор — «Ожидает подписания
     fireEvent.click(within(block).getByRole("button", { name: "Не согласен" }));
     expect(await within(block).findByText("Напишите, с чем не согласны.")).toBeVisible();
     fireEvent.click(within(block).getByRole("button", { name: "Согласен" }));
-    expect(await within(panel).findByText(/Редакция согласована/)).toBeVisible();
+    expect(await within(panel).findByText(/Ждёт нашей подписи\./)).toBeVisible();
     expect(readProjects().find((p) => p.id === 105)?.contract?.status).toBe("client_agreed");
   });
 

@@ -343,6 +343,8 @@ class ProjectContract(ProjectContractRef):
     send_blocker: ProjectContractSendBlocker | None = None
     # Кто подписал от компании (имя из EDS) при `signing_state=signed`; иначе пусто.
     signing_signer: str = ""
+    # Когда подписала наша сторона (при `signing_state=signed`); иначе `None`.
+    signing_signed_at: dt.datetime | None = None
     # БЕЗ-КАНАЛА-1: договор отправлен — дошёл ли он до клиента (есть адрес);
     # `False` — клиенту ничего не ушло; `None` — не отправлялся или старый ERP.
     client_reachable: bool | None = None

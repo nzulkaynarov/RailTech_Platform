@@ -4675,6 +4675,10 @@ export const getGetEdsProjectResponseProjectContractMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       undefined,
     ]),
+    signing_signed_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
     client_reachable: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
@@ -5326,6 +5330,10 @@ export const getCreateEdsProjectContractResponseProjectContractMock = (
     signing_signer: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       undefined,
+    ]),
+    signing_signed_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
     ]),
     client_reachable: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -6009,6 +6017,10 @@ export const getActEdsProjectContractResponseProjectContractMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       undefined,
     ]),
+    signing_signed_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
     client_reachable: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
@@ -6688,6 +6700,10 @@ export const getScanEdsProjectContractResponseProjectContractMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       undefined,
     ]),
+    signing_signed_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
     client_reachable: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
@@ -7366,6 +7382,10 @@ export const getRequestEdsProjectSigningResponseProjectContractMock = (
     signing_signer: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       undefined,
+    ]),
+    signing_signed_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
     ]),
     client_reachable: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -8069,6 +8089,10 @@ export const getActEdsProjectActResponseProjectContractMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       undefined,
     ]),
+    signing_signed_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
     client_reachable: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
@@ -8735,6 +8759,10 @@ export const getScanEdsProjectActResponseProjectContractMock = (
     signing_signer: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       undefined,
+    ]),
+    signing_signed_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
     ]),
     client_reachable: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -9405,6 +9433,10 @@ export const getMarkEdsProjectDeliveryResponseProjectContractMock = (
     signing_signer: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       undefined,
+    ]),
+    signing_signed_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
     ]),
     client_reachable: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -10084,6 +10116,10 @@ export const getRecordEdsProjectDeliveryClientResponseProjectContractMock = (
     signing_signer: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       undefined,
+    ]),
+    signing_signed_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
     ]),
     client_reachable: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -10766,6 +10802,10 @@ export const getAcceptEdsProjectActResponseProjectContractMock = (
     signing_signer: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       undefined,
+    ]),
+    signing_signed_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
     ]),
     client_reachable: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(

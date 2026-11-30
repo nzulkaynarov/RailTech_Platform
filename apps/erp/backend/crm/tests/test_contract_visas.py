@@ -11,6 +11,7 @@
 
 import pytest
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from integration.models import CommercialSigningRequest
 from integration.tests import bus_support
 
@@ -197,9 +198,17 @@ def test_card_says_where_the_signature_of_our_side_is(pw):  # noqa: F811
     request.save()
     assert card()["signing_state"] == "on_signature"
     assert card()["signing_signer"] == ""
-    CommercialSigningRequest.objects.update(status=CommercialSigningRequest.Status.SIGNED, signer_name="Директор Демо")
+    assert card()["signing_signed_at"] is None
+    signed_at = timezone.now()
+    CommercialSigningRequest.objects.update(
+        status=CommercialSigningRequest.Status.SIGNED, signer_name="Директор Демо", decided_at=signed_at
+    )
     assert card()["signing_state"] == "signed"
     assert card()["signing_signer"] == "Директор Демо"
+    assert card()["signing_signed_at"] is not None  # дата нашей подписи отдаётся при любом статусе договора
+    contract.manager_signed_at = signed_at
+    contract.save(update_fields=["manager_signed_at"])
+    assert parse_datetime(card()["signing_signed_at"]) == signed_at
     contract.notes = "Новый пункт о неустойке"  # другая редакция — запроса по ней нет
     contract.save()
     assert card()["signing_state"] is None

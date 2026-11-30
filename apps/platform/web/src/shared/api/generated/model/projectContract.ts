@@ -48,6 +48,8 @@ export interface ProjectContract {
   signing_state?: ProjectContractSigningState;
   /** ДОГОВОР-ПОДПИСЬ: кто подписал от компании (имя из EDS) при signing_state=signed; иначе пусто. Считает ERP */
   signing_signer?: string;
+  /** ДОГОВОР-ПОДПИСЬ: когда подписала наша сторона (при signing_state=signed, при любом порядке с согласованием клиента); иначе null. Считает ERP */
+  signing_signed_at?: string | null;
   /** БЕЗ-КАНАЛА-1: договор отправлен клиенту — есть ли у клиента адрес, куда дошло письмо с личной ссылкой в Кабинет; false — клиенту ничего не ушло, договор нужно передать иначе; null — не отправлялся. Считает ERP */
   client_reachable?: boolean | null;
   history: ProjectJournalEntry[];

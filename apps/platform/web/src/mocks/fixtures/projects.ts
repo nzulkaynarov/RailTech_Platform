@@ -876,6 +876,8 @@ export function sendBlockerOf(c: MutableContract): ProjectContractSendBlocker | 
 }
 
 /** Подписант компании в моке: имя приходит из EDS вместе с подписью (`signer_name` запроса). */
+/** Время подписи нашей стороны в моках (`signing_signed_at`). */
+export const MOCK_SIGNED_AT = "2026-11-21T09:30:00Z";
 export const MOCK_SIGNER = "Рахимов А., директор";
 
 /**
@@ -1044,7 +1046,8 @@ export function toRow(p: ProjectState): ProjectRow {
             number: c.number,
             status: c.status,
             sent_to_client: c.sent_to_client,
-            signing_state: signingStateOf(c),
+            // как `_contract_ref` ERP: в списке шаг подписи только у ещё не отправленных клиенту, в карточке — всегда
+            signing_state: c.sent_to_client ? null : signingStateOf(c),
             send_blocker_code: sendBlockerOf(c)?.code ?? null,
           }
         : null,
@@ -1105,6 +1108,7 @@ export function toCard(
           send_blocker: sendBlockerOf(c),
           signing_state: signingStateOf(c),
           signing_signer: signingStateOf(c) === "signed" ? MOCK_SIGNER : "",
+          signing_signed_at: signingStateOf(c) === "signed" ? MOCK_SIGNED_AT : null,
           client_reachable: c.sent_to_client ? !c.unreachable : null,
           history: historyOf(p, "contract"),
         }
