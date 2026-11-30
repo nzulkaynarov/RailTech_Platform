@@ -68,7 +68,7 @@ function seedEmployees(): MockEmployee[] {
     role_ids: [
       ROLE_ID.MANAGER,
       ROLE_ID.DIRECTOR,
-      ROLE_ID.SUPPLY,
+      ROLE_ID.REGISTRAR,
       ROLE_ID.ENGINEER,
       ROLE_ID.ACCOUNTANT,
     ],
