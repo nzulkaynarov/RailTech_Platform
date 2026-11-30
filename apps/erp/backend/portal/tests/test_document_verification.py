@@ -187,6 +187,19 @@ class TestQuoteValidity:
         assert body["validity"] == "superseded"
         assert body["superseded_at"] == timezone.localtime(newer.frozen_at).date().isoformat()
 
+    @pytest.mark.parametrize("status", ["SENT", "REJECTED"])
+    def test_newer_version_of_another_deal_does_not_supersede(self, api_client, deal, status):
+        """Новая версия ищется только в своей сделке: выпущенная v5 чужой сделки старый код не заменяет."""
+        from sales.models import Deal, DealStage
+
+        self._quote(deal, 1, "qdeal12345", status=status, valid_until=date(2999, 1, 1))
+        self._doc("qdeal12345")
+        other = Deal.objects.create(title="Чужая", stage=DealStage.objects.get(code="QUOTE_SENT"))
+        self._quote(other, 5, status="SENT")
+        body = self._get(api_client, "qdeal12345")
+        assert body["validity"] == ("valid" if status == "SENT" else "declined")
+        assert body["superseded_at"] is None
+
     def test_superseded_at_is_empty_while_not_superseded(self, api_client, deal):
         self._quote(deal, 1, "qnosuper12", valid_until=date(2999, 1, 1))
         self._doc("qnosuper12")
