@@ -775,7 +775,8 @@
       "lastLoginAt": "вход {{date}}",
       "notInvited": "не приглашён",
       "canAct": "Может подтверждать",
-      "canActNamed": "Может подтверждать: {{name}}"
+      "canActNamed": "Может подтверждать: {{name}}",
+      "inviteLetter": "Письмо-приглашение"
     },
     "languages": {
       "ru": "Русский",

@@ -5,7 +5,11 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ApiError } from "../../../shared/api/errors";
-import type { OnBehalfChannel, SupplierOrderDetail } from "../../../shared/api/generated/model";
+import type {
+  OnBehalfChannel,
+  PriceRequest,
+  SupplierOrderDetail,
+} from "../../../shared/api/generated/model";
 import {
   useCancelSupplierOrder,
   useConfirmSupplierOrder,
@@ -39,11 +43,14 @@ function useAction(done: string) {
   const [error, setError] = useState<string | null>(null);
   return {
     error,
-    options: (onClose: () => void) => ({
-      onSuccess: () => {
+    // `failure` — сервер ответил 200, но письмо не ушло: «готово» не пишем (ФРОНТ-1.6, §14.1)
+    options: <T,>(onClose: () => void, failure?: (data: T) => string | null) => ({
+      onSuccess: (data: T) => {
         setError(null);
         refresh();
-        void message.success(t(done));
+        const failed = failure?.(data) ?? null;
+        if (failed) void message.warning(failed);
+        else void message.success(t(done));
         onClose();
       },
       onError: (e: unknown) => {
@@ -247,7 +254,11 @@ export function PriceRequestModal({
   const action = useAction("order.notice.priceRequested");
   const [email, setEmail] = useState(order.supplier.email ?? "");
   const [note, setNote] = useState("");
-  const ask = useRequestSupplierOrderPrice({ mutation: action.options(onClose) });
+  const ask = useRequestSupplierOrderPrice({
+    mutation: action.options(onClose, (request: PriceRequest) =>
+      request.status === "failed" ? t("order.notice.priceRequestFailed") : null,
+    ),
+  });
   const missing = !order.supplier.email && email.trim() === "";
   const unpriced = order.lines.filter((l) => l.unit_price === null).length;
   return (

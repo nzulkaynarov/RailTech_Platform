@@ -5,13 +5,13 @@ import { loginAndWait, settledScreenshot, spaGoto, companyYear } from "./support
 import { expectNoViolations } from "./support/axe";
 
 // СЦ-10: в черновике без цены — «Запросить цену»: строки без цены уходят партнёру, карточка показывает, что запрос
-// отправлен; ответ партнёра из кабинета впишет цены в черновик. Снимки 1440 и 390 и axe — docs/screens/sc10-order-price-request.
+// отправлен; ответ партнёра из кабинета впишет цены в черновик. Снимки 1512 и 390 и axe — docs/screens/sc10-order-price-request.
 const NEW_ORDER = `ЗП-${String(companyYear())}-030`;
-const WIDTHS = [1440, 390] as const;
+const WIDTHS = [1512, 390] as const;
 
 for (const width of WIDTHS) {
   test(`запрос цены из черновика заказа (${String(width)})`, async ({ page }) => {
-    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 982 });
     await loginAndWait(page, "supply@demo.example");
     await spaGoto(page, "/erp/stock?view=orders");
     await page.getByRole("link", { name: "Создать заказ" }).click();

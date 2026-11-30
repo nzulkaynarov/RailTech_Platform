@@ -28,6 +28,7 @@ import { DateField } from "../../../shared/ui/DateField";
 import { ContactRightSwitch } from "../../../shared/ui/ContactRightSwitch";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { ErrorNote, FormField, QueryState } from "../../../shared/ui/FormParts";
+import { MailFact } from "../../../shared/ui/MailFact";
 import { StatusTag } from "../../../shared/ui/StatusTag";
 import { FormPanel } from "./common";
 import { catalogErrorText, errorFields } from "./errors";
@@ -71,6 +72,8 @@ function AccessBody({ supplierId, data }: { supplierId: string; data: AccessData
   const [contactForm, setContactForm] = useState<SupplierCabinetContact | "new" | null>(null);
   const [suspending, setSuspending] = useState(false);
   const [inviting, setInviting] = useState<string | null>(null);
+  // кого приглашали последним: итог письма берётся из ответа сервера, а не из того, что запрос «прошёл»
+  const [invitedId, setInvitedId] = useState<string | null>(null);
   // Контакту без права подтверждать приглашающий выбирает право в момент приглашения (ДК-5)
   const [askRight, setAskRight] = useState<SupplierCabinetContact | null>(null);
   const refresh = (next: AccessData) => {
@@ -82,6 +85,7 @@ function AccessBody({ supplierId, data }: { supplierId: string; data: AccessData
       onSuccess: (next) => {
         refresh(next);
         setInviting(null);
+        setInvitedId(inviting);
       },
       onError: () => {
         setInviting(null);
@@ -117,6 +121,7 @@ function AccessBody({ supplierId, data }: { supplierId: string; data: AccessData
     contact.invited_at || relationship?.status === "suspended"
       ? t("cabinetAccess.inviteAgain")
       : t("cabinetAccess.invite");
+  const invitedMail = data.contacts.find((c) => c.id === invitedId)?.invite_mail ?? null;
   const roles = data.cabinet_roles.map((r) => t(`cabinetAccess.roles.${r}`)).join(" · ");
   const suspended = relationship?.status === "suspended";
   // КОНТР-1б: статус говорит правду о кабинете: открыт клиентской ролью — «Открыт», а не «Не открыт»
@@ -259,6 +264,18 @@ function AccessBody({ supplierId, data }: { supplierId: string; data: AccessData
                       ? t("cabinetAccess.contact.invitedAt", { date: dateTime(contact.invited_at) })
                       : t("cabinetAccess.contact.notInvited")}
                 </span>
+                {contact.invite_mail && !contact.last_login_at ? (
+                  <span
+                    className="pf-cat-sub"
+                    role={contact.invite_mail.state === "failed" ? "alert" : "note"}
+                  >
+                    <MailFact
+                      subject={t("cabinetAccess.contact.inviteLetter")}
+                      state={contact.invite_mail.state}
+                      reason={contact.invite_mail.reason}
+                    />
+                  </span>
+                ) : null}
               </div>
               <ContactRight supplierId={supplierId} contact={contact} editable={editable} />
               {editable ? (
@@ -295,9 +312,19 @@ function AccessBody({ supplierId, data }: { supplierId: string; data: AccessData
       )}
       <ErrorNote message={invite.error ? catalogErrorText(t, invite.error) : null} />
       {invite.isSuccess ? (
-        <p className="pf-cat-note" role="status">
-          {t("cabinetAccess.inviteSent")}
-        </p>
+        invitedMail?.state === "failed" ? (
+          <p className="pf-cat-note" role="alert">
+            <MailFact
+              subject={t("cabinetAccess.contact.inviteLetter")}
+              state="failed"
+              reason={invitedMail.reason}
+            />
+          </p>
+        ) : (
+          <p className="pf-cat-note" role="status">
+            {t("cabinetAccess.inviteSent")}
+          </p>
+        )
       ) : null}
       {editable ? (
         <div className="pf-cat-actions">

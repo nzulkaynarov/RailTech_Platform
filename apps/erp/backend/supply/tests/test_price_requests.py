@@ -195,9 +195,25 @@ def test_request_from_an_order_asks_the_unpriced_lines(world):
     order.refresh_from_db()
     assert order.status == "draft"
     detail = api(world["supply"]).get(f"{STOCK}orders/{order.pk}/").json()
-    assert detail["price_request"]["status"] == "sent"
+    assert detail["price_request"]["status"] == "sent" and detail["price_request"]["reason"] is None
     assert detail["actions"]["request_price"] is True
     assert order.lines.get(unit_price__isnull=False).unit_price == Decimal("10.00")
+
+
+def test_order_card_carries_the_reason_when_the_price_request_did_not_go(world, monkeypatch):
+    """ФРОНТ-1.6: карточка заказа говорит причину («почта не настроена»), а не «передано»; ушедший запрос причины не имеет."""
+    from supply.models import SupplierOrder
+
+    from core.models import EmailLog as Log
+
+    order = SupplierOrder.objects.get(pk=_draft(world, [{"product_id": world["rail"].pk, "quantity": 2}])["id"])
+    monkeypatch.setattr(
+        "notifications.emails.send_templated_email",
+        lambda *a, **k: Log(status=Log.STATUS_FAILED, error="smtp_not_configured: no server"),
+    )
+    assert api(world["supply"]).post(f"{STOCK}orders/{order.pk}/price-request/", {}, format="json").status_code == 201
+    state = api(world["supply"]).get(f"{STOCK}orders/{order.pk}/").json()["price_request"]
+    assert (state["status"], state["reason"]) == ("failed", "smtp_not_configured")
 
 
 def test_journal_filters_requests_by_supplier_order(world):

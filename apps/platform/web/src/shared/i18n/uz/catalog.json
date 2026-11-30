@@ -775,7 +775,8 @@
       "lastLoginAt": "kirgan {{date}}",
       "notInvited": "taklif qilinmagan",
       "canAct": "Tasdiqlay oladi",
-      "canActNamed": "Tasdiqlay oladi: {{name}}"
+      "canActNamed": "Tasdiqlay oladi: {{name}}",
+      "inviteLetter": "Taklif xati"
     },
     "languages": {
       "ru": "Русский",

@@ -35,7 +35,7 @@ test('«Принять»: диалог кода, верный код — вхо�
   await page.goto(LIVE);
   await page.getByRole('button', { name: 'Принять предложение' }).click();
   const dialog = page.getByRole('dialog', { name: 'Подтвердите, что это вы' });
-  await expect(dialog.getByText(/Отправили код на p\*\*\*@vostok-trans\.uz/)).toBeVisible();
+  await expect(dialog.getByText(/Код передан на p\*\*\*@vostok-trans\.uz/)).toBeVisible();
   await snap(page, 'code-dialog');
 
   await dialog.getByLabel('Код из письма').fill('000000');
@@ -54,7 +54,7 @@ test('ДК-4: код ушёл и в Telegram — диалог говорит, к
   await page.goto('/d/tg-token-0123456789');
   await page.getByRole('button', { name: 'Принять предложение' }).click();
   const dialog = page.getByRole('dialog', { name: 'Подтвердите, что это вы' });
-  await expect(dialog.getByText(/Отправили код на p\*\*\*@vostok-trans\.uz и в Telegram/)).toBeVisible();
+  await expect(dialog.getByText(/Код передан на p\*\*\*@vostok-trans\.uz и в Telegram/)).toBeVisible();
   await expect(dialog.getByText('Не пришло на почту? Код есть и в Telegram.')).toBeVisible();
   await snap(page, 'code-dialog-telegram');
 });

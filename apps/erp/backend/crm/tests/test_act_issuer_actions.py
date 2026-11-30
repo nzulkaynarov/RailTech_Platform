@@ -258,3 +258,40 @@ def test_reminder_hint_goes_dark_during_the_cooldown(world):
 
     assert view["viewer_can_remind"] is False
     assert view["reminder_sent_at"] is not None
+
+
+# ── Колокольчик: кто на самом деле принял акт (ФРОНТ-1.6, находка стенда 12) ──
+
+
+def test_bell_says_the_staff_marked_the_act_not_that_the_client_accepted_it(world, django_capture_on_commit_callbacks):
+    """Приёмку акта записал сотрудник со слов клиента — колокольчик клиентской стороны не выдаёт это за действие клиента."""
+    from crm.services.act_flow import mark_act_accepted
+    from notifications.models import Notification
+
+    with django_capture_on_commit_callbacks(execute=True):
+        act, error = mark_act_accepted(
+            world["act"].pk,
+            world["seller_user"],
+            channel="phone",
+            counterparty_person="Бухгалтер клиента",
+            note="Подтвердили по телефону",
+        )
+    assert error is None and act is not None
+    rows = Notification.objects.filter(event_code="act.signed", deal=world["deal"])
+    assert rows.exists()
+    assert {n.title for n in rows} == {"Акт принят: отмечено сотрудником"}
+    assert all("принят клиентом" not in n.message for n in rows)
+
+
+def test_bell_keeps_the_client_wording_when_the_client_accepted_the_act_himself(
+    world, django_capture_on_commit_callbacks
+):
+    """Контроль: приёмка самим клиентом в кабинете остаётся «принят клиентом», без пометки «отмечено сотрудником»."""
+    from crm.services.deal_notifications import notify_act_signed
+    from notifications.models import Notification
+
+    with django_capture_on_commit_callbacks(execute=True):
+        notify_act_signed(world["act"], world["buyer_user"], accepted_by_client=True)
+    rows = Notification.objects.filter(event_code="act.signed", deal=world["deal"])
+    assert rows.exists()
+    assert {n.title for n in rows} == {"Акт принят клиентом"}

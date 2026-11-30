@@ -25,11 +25,11 @@ test('договор: диалог кода и подпись', async ({ page })
   await page.goto('/d/contract-token-0123456789');
   await page.getByRole('button', { name: 'Принять редакцию' }).click();
   const dialog = page.getByRole('dialog', { name: 'Подтвердите, что это вы' });
-  await expect(dialog.getByText(/Отправили код на p\*\*\*@vostok-trans\.uz/)).toBeVisible();
+  await expect(dialog.getByText(/Код передан на p\*\*\*@vostok-trans\.uz/)).toBeVisible();
   await snap(page, 'contract-code-dialog');
   await dialog.getByLabel('Код из письма').fill('123456');
   await dialog.getByRole('button', { name: 'Принять редакцию' }).click();
-  await expect(page.getByText('Договор согласован. Он будет выставлен на подписание — сообщим.')).toBeVisible();
+  await expect(page.getByText('Договор согласован. Он будет выставлен на подписание.')).toBeVisible();
   await snap(page, 'contract-signed');
 });
 

@@ -43,7 +43,7 @@ describe('договор по ссылке', () => {
     await user.type(await within(dialog).findByLabelText('Код из письма'), '123456');
     await user.click(within(dialog).getByRole('button', { name: 'Принять редакцию' }));
 
-    expect(await screen.findByText('Договор согласован. Он будет выставлен на подписание — сообщим.')).toBeInTheDocument();
+    expect(await screen.findByText('Договор согласован. Он будет выставлен на подписание.')).toBeInTheDocument();
     expect(calls.filter((path) => path === 'act')).toHaveLength(1);
   });
 

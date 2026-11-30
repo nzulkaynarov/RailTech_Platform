@@ -149,7 +149,7 @@ describe("КП", () => {
     // Шаг 2: ERP ответил каналом — показываем его и поле ввода.
     expect(
       await within(dialog).findByText(
-        "Код отправлен в Telegram. Действует 15 мин.",
+        "Код передан в Telegram. Действует 15 мин.",
       ),
     ).toBeInTheDocument();
     expect(log).toContain("POST /quotes/301/request-code");
@@ -293,7 +293,7 @@ describe("КП", () => {
     );
     expect(
       await within(dialog).findByText(
-        "Код отправлен в Telegram (@a***). Действует 10 мин.",
+        "Код передан в Telegram (@a***). Действует 10 мин.",
       ),
     ).toBeInTheDocument();
   });
@@ -347,7 +347,7 @@ describe("КП", () => {
       within(dialog).getByLabelText("Код подтверждения"),
     ).toBeInTheDocument();
     expect(
-      within(dialog).getByText("Код отправлен в Telegram. Действует 15 мин."),
+      within(dialog).getByText("Код передан в Telegram. Действует 15 мин."),
     ).toBeInTheDocument();
 
     await user.type(

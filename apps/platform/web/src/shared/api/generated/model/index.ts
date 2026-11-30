@@ -1374,6 +1374,8 @@ export * from "./supplierCabinetCrmClient";
 export * from "./supplierCabinetCrmClientStatus";
 export * from "./supplierCabinetInvite";
 export * from "./supplierCabinetInviteKind";
+export * from "./supplierCabinetInviteMail";
+export * from "./supplierCabinetInviteMailState";
 export * from "./supplierCabinetInviteModulesItem";
 export * from "./supplierCabinetModules";
 export * from "./supplierCabinetModulesAllowedItem";

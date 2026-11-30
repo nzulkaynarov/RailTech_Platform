@@ -306,5 +306,15 @@
   "testTag": {
     "label": "Sinov",
     "hint": "Sinov kompaniyasi: profilingizda sinov kompaniyalarini körsatiş yoqilgani üçün sizga körinadi."
+  },
+  "mailFact": {
+    "queued": "{{subject}}: poçta navbatida, natija hali yöq",
+    "sent": "{{subject}}: yuborildi",
+    "failed": "{{subject}}: yuborilmadi — {{reason}}",
+    "openSettings": "Poçta sozlamalarini oçiş",
+    "reasons": {
+      "smtp_not_configured": "poçta sozlanmagan",
+      "other": "xat ketmadi"
+    }
   }
 }

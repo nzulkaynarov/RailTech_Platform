@@ -497,6 +497,7 @@ function priceRequestState(order: MockOrder) {
         id: String(last.id),
         requested_at: last.requestedAt,
         status: last.status,
+        reason: last.status === "failed" ? "smtp_not_configured" : null,
         answered_at: last.answeredAt,
       }
     : null;
@@ -1150,7 +1151,8 @@ export const erpStockHandlers = [
       toEmail: email,
       subject: `Запрос цены и срока поставки — ${lines[0]?.name ?? ""}`,
       note: body.note ?? null,
-      status: "sent" as const,
+      // стенд: комментарий с меткой [mail-down] имитирует «почта не настроена» — письмо не ушло (ФРОНТ-1.6)
+      status: (body.note ?? "").includes("[mail-down]") ? ("failed" as const) : ("sent" as const),
       answeredAt: null,
       answeredBy: null,
       answerNote: null,

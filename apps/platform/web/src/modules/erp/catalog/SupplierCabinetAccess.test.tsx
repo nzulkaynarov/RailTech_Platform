@@ -158,6 +158,10 @@ describe("Партнёр: блок «Доступ в кабинет»", () => {
     expect(await within(section).findByText("Приглашён")).toBeVisible();
     expect(within(section).getByText("В кабинете: Партнёр")).toBeVisible();
     expect(within(section).getByText("Приглашение передано на отправку.")).toBeVisible();
+    // итог письма — по журналу почты: пока его нет, не «отправлено»
+    expect(
+      within(section).getByText("Письмо-приглашение: в очереди почты, итога пока нет"),
+    ).toBeVisible();
     expect(
       within(section).getByRole("button", { name: "Пригласить ещё раз: Азиз Тошматов" }),
     ).toHaveTextContent("Пригласить ещё раз");
@@ -189,6 +193,51 @@ describe("Партнёр: блок «Доступ в кабинет»", () => {
     expect(await within(section).findByText("Активен")).toBeVisible();
     expect(within(section).getByText("В кабинете: Клиент · Партнёр")).toBeVisible();
     expect(within(section).getByRole("switch", { name: /Каталог и заявки/ })).not.toBeChecked();
+  });
+
+  it("письмо-приглашение не ушло (почта не настроена): «не отправлено» с причиной, а не «передано» (ФРОНТ-1.6)", async () => {
+    server.use(
+      http.get("*/erp/catalog/suppliers/1/cabinet-access", () =>
+        HttpResponse.json({
+          company_id: "1",
+          company_name: "ООО «Поставщик Север»",
+          crm_client: { status: "none", crm_client_id: null },
+          relationship: null,
+          contacts: [
+            {
+              id: "501",
+              name: "Азиз Тошматов",
+              email: "aziz@sever-supply.example",
+              phone: "",
+              language: "ru",
+              can_act: true,
+              invited_at: "2026-11-25T07:00:00+05:00",
+              last_login_at: null,
+              invite_mail: { state: "failed", reason: "smtp_not_configured" },
+            },
+          ],
+          partner_modules: {
+            allowed: ["my_products", "catalog_requests"],
+            default: ["my_products"],
+          },
+          cabinet_roles: [],
+          cabinet_modules: [],
+          cabinet: {
+            opened: false,
+            roles: [],
+            sees: "none",
+            last_login_at: null,
+            logged_in_contacts: 0,
+          },
+          can_manage: true,
+        }),
+      ),
+    );
+    const drawer = await openSupplier("supply@demo.example", "1", "ООО «Поставщик Север»");
+    const section = await block(drawer);
+    const note = await within(section).findByRole("alert");
+    expect(note).toHaveTextContent("Письмо-приглашение: не отправлено — почта не настроена");
+    expect(within(section).queryByText(/в очереди почты/)).toBeNull();
   });
 
   it("КОНТР-1б: вошёл клиентом, партнёрского отношения нет — «Открыт», последний вход и что видит; не «Не открыт»", async () => {

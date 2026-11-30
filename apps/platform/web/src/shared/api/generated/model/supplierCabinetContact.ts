@@ -4,6 +4,7 @@
  */
 import type { CompanyItemRef } from "./companyItemRef";
 import type { SupplierCabinetContactLanguage } from "./supplierCabinetContactLanguage";
+import type { SupplierCabinetInviteMail } from "./supplierCabinetInviteMail";
 
 export interface SupplierCabinetContact {
   id: CompanyItemRef;
@@ -18,4 +19,6 @@ export interface SupplierCabinetContact {
   invited_at: string | null;
   /** @nullable */
   last_login_at: string | null;
+  /** Итог письма-приглашения; `null` — письмом не приглашали */
+  invite_mail: SupplierCabinetInviteMail | null;
 }

@@ -18804,6 +18804,8 @@ export interface components {
       requested_at: string;
       /** @enum {string} */
       status: "sent" | "failed";
+      /** @description Код причины при `failed`: smtp_not_configured, rejected, …; иначе null (ФРОНТ-1.6) */
+      reason: string | null;
       /** Format: date-time */
       answered_at: string | null;
     };
@@ -20578,6 +20580,16 @@ export interface components {
       id: components["schemas"]["CompanyItemRef"];
       name: string;
     };
+    /** @description Итог письма-приглашения по журналу писем ERP (ФРОНТ-1.6, ui-standard §14.1): «передано почте» не значит «отправлено». */
+    SupplierCabinetInviteMail: {
+      /**
+       * @description `queued` — передано почте, итога ещё нет; `sent` — почта подтвердила; `failed` — не ушло
+       * @enum {string}
+       */
+      state: "queued" | "sent" | "failed";
+      /** @description Код причины при `failed`: smtp_not_configured, rejected, … */
+      reason: string | null;
+    };
     SupplierCabinetContact: {
       id: components["schemas"]["CompanyItemRef"];
       name: string;
@@ -20594,6 +20606,8 @@ export interface components {
       invited_at: string | null;
       /** Format: date-time */
       last_login_at: string | null;
+      /** @description Итог письма-приглашения; `null` — письмом не приглашали */
+      invite_mail: components["schemas"]["SupplierCabinetInviteMail"] | null;
     };
     SupplierCabinetRelationship: {
       /** @enum {string} */

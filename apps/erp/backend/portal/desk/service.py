@@ -9,6 +9,8 @@ Telegram партнёрам на срезе не нужен: приглашен�
 
 from __future__ import annotations
 
+from typing import Optional
+
 import pghistory
 from django.db import transaction
 from django.utils import timezone
@@ -64,6 +66,19 @@ def get_relationship(company: Company) -> CompanyRelationship | None:
     )
 
 
+def _invite_mail(contact: Contact) -> Optional[dict]:
+    """Итог письма-приглашения по журналу писем (ФРОНТ-1.6): `queued` — передано почте, итога нет; `sent` — почта
+    подтвердила; `failed` — не ушло, `reason` — код (`smtp_not_configured`, `rejected`…). Не приглашали письмом — `None`.
+    """
+    from notifications.mail_fact import logged_fact
+
+    found = logged_fact("portal_invitation", contact.email, contact.invited_at)
+    if found is None:
+        return None
+    state, reason = found
+    return {"state": state, "reason": reason or None}
+
+
 def contact_row(contact: Contact) -> dict:
     return {
         "id": contact.pk,
@@ -74,6 +89,7 @@ def contact_row(contact: Contact) -> dict:
         "can_act": contact.can_act,
         "invited_at": contact.invited_at,
         "last_login_at": contact.last_login_at,
+        "invite_mail": _invite_mail(contact),
     }
 
 

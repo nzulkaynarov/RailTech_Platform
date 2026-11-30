@@ -1185,6 +1185,22 @@ describe("Склад · заказ без цены и даты не уходит
     expect(screen.getByText("Без цены: 1 строка · Нет ожидаемой даты")).toBeVisible();
   });
 
+  it("«Запросить цену» без почты: не «передан», а «не отправлено — почта не настроена» со ссылкой на настройки (ФРОНТ-1.6)", async () => {
+    await createUnpricedDraft();
+    fireEvent.click(await screen.findByRole("button", { name: "Запросить цену" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(await within(dialog).findByLabelText("Комментарий партнёру"), {
+      target: { value: "[mail-down]" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Отправить запрос" }));
+
+    expect(
+      await screen.findByText(/Запрос цены партнёру: не отправлено — почта не настроена/),
+    ).toBeVisible();
+    expect(screen.queryByText(/Запрос цены передан .* — ждём ответа\./)).toBeNull();
+    expect(screen.queryByText("Запрос цены передан")).toBeNull();
+  });
+
   it("запрос без сделки: ответ партнёра вносится с экрана заказа (ПАРТНЁР-ЗА-1)", async () => {
     await createUnpricedDraft();
     fireEvent.click(await screen.findByRole("button", { name: "Запросить цену" }));

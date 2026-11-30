@@ -775,7 +775,8 @@
       "lastLoginAt": "signed in {{date}}",
       "notInvited": "not invited",
       "canAct": "Can approve",
-      "canActNamed": "Can approve: {{name}}"
+      "canActNamed": "Can approve: {{name}}",
+      "inviteLetter": "Invitation letter"
     },
     "languages": {
       "ru": "Русский",

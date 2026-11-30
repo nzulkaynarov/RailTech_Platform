@@ -306,5 +306,15 @@
   "testTag": {
     "label": "Test",
     "hint": "A test company: shown to you because showing test companies is on in your profile."
+  },
+  "mailFact": {
+    "queued": "{{subject}}: in the mail queue, no result yet",
+    "sent": "{{subject}}: sent",
+    "failed": "{{subject}}: not sent — {{reason}}",
+    "openSettings": "Open mail settings",
+    "reasons": {
+      "smtp_not_configured": "mail is not configured",
+      "other": "the letter did not go"
+    }
   }
 }
