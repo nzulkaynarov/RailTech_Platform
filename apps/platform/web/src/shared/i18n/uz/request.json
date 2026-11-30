@@ -12,7 +12,7 @@
   "contact": {
     "legend": "Kontakt",
     "existing": "Mijoz kontakti",
-    "sameCompanyPerson": "Bu odam kompaniya kontaktlarida allaqachon bor: {{name}}. Ariza unga boradi, yangi kontakt oçilmaydi.",
+    "sameCompanyPerson": "Bu odam kompaniya kontaktlarida allaqaçon bor: {{name}}. Ariza unga boradi, yangi kontakt oçilmaydi.",
     "newContact": "Yangi kontakt",
     "name": "Ism",
     "position": "Lavozim",
