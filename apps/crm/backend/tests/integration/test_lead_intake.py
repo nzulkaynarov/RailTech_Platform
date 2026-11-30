@@ -84,15 +84,17 @@ async def test_web_form_creates_lead_in_inbox_without_auth(
     assert detail["owner_mode"] == "paused"
     assert detail["tg_username"] is None
 
-    # Повторный запрос того же человека — не вторая карточка, а заметка в первой.
+    # Повторный запрос того же человека — не вторая карточка, а входящее сообщение в первой.
     again = client.post("/api/v1/leads/web", json=web_body(live_settings, text="Ещё: сроки?"))
     assert again.status_code == 202
     assert again.json()["lead_id"] == lead_id
     async with sessions() as session:
         notes = (await session.scalars(select(LeadNote.text))).all()
         leads = (await session.scalars(select(Lead.id))).all()
-    assert notes == ["[web] Ещё: сроки?"]
+    assert notes == []  # the text lives once, in the feed
     assert leads == [lead_id]
+    feed = client.get(f"/api/v1/leads/{lead_id}/messages", headers=auth).json()
+    assert [(m["channel"], m["text"]) for m in feed] == [("web", "Ещё: сроки?")]
 
     # Honeypot: принято, но лида нет.
     trap = client.post("/api/v1/leads/web", json=web_body(live_settings, website="http://spam"))

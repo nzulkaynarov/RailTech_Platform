@@ -97,6 +97,16 @@ def signing_signer(contract) -> str:
     return request.signer_name if request is not None and request.status == Request.Status.SIGNED else ""
 
 
+def signing_signed_at(contract):
+    """Когда подписала наша сторона — у подписанного запроса: `manager_signed_at` договора, иначе `decided_at` запроса; пока не подписано — `None`."""
+    from integration.models import CommercialSigningRequest as Request
+
+    request = _current_request(contract)
+    if request is None or request.status != Request.Status.SIGNED:
+        return None
+    return contract.manager_signed_at or request.decided_at
+
+
 def send_blocker(contract) -> Optional[dict]:
     """`None` — визы собраны, договор можно отправлять; иначе `{code, message, missing, missing_permissions, remark, settings_link}`.
 

@@ -18,7 +18,7 @@ from app.domain.stages import lead_number
 from app.main import create_app
 from app.models.auth import AuditLog
 from app.models.clients import Client, ClientContact
-from app.models.leads import Lead, LeadNote, TelegramIdentity
+from app.models.leads import Conversation, Lead, LeadNote, TelegramIdentity
 from app.models.notices import ClientNotice
 from app.services.client_bot import ClientBotService
 from app.services.settings import SettingsService
@@ -99,7 +99,7 @@ async def test_repeat_request_never_writes_contacts_and_keeps_them_as_unverified
             )
         ).all()
     assert "other@rail.uz" in notes[-1].text
-    assert "Ещё раз" in notes[-1].text
+    assert "Ещё раз" not in notes[-1].text  # the text is the message, not repeated in the note
     assert notes[-1].visible_to_bot is False
     assert audit[0].after is not None
     assert audit[0].after["filled"] == {"company_name": "ООО Рельс"}
@@ -289,7 +289,16 @@ async def test_web_request_from_client_contact_attaches_to_open_lead(
     assert "possible_duplicates" not in lead.qualification
     async with sessions() as session:
         notes = (await session.scalars(select(LeadNote).where(LeadNote.lead_id == lead_id))).all()
-    assert len(notes) == 1
+    # Only the contacts new to the card are noted, not a second copy of the request text.
+    assert [n.text for n in notes] == ["[web] [new contacts — email: buyer@client.uz]"]
+    manager, password = await make_user(sessions, "client-msg-mgr@railtech.uz", ["manager"])
+    me = login(client, manager.email, password)
+    feed = client.get(f"/api/v1/leads/{lead_id}/messages", headers=me).json()
+    assert [(m["role"], m["channel"]) for m in feed] == [("lead", "web")]  # bot/manager sent none
+    # Nobody leads this client's lead: it waits in "No manager", not nowhere.
+    inbox = client.get("/api/v1/inbox", headers=me).json()
+    assert [row["id"] for row in inbox["unassigned"]] == [lead_id]
+    assert (await one_lead(sessions, lead_id)).last_lead_msg_at is not None
 
 
 async def test_web_request_from_client_contact_not_attached_when_not_exact(
@@ -386,8 +395,8 @@ async def test_web_request_goes_to_open_lead_even_when_older_one_is_closed(
 
     assert again == open_lead
     assert await lead_count(sessions) == 2
-    # The link note to the closed lead + the repeat request note.
-    assert (await one_lead(sessions, open_lead)).notes_count == 2
+    # Only the link note to the closed lead: the repeat request is a message, not a note.
+    assert (await one_lead(sessions, open_lead)).notes_count == 1
 
 
 async def test_web_request_to_open_lead_has_no_previous_link(
@@ -451,3 +460,74 @@ async def test_web_request_from_client_contact_skips_closed_lead_of_client(
     )
     assert new_id != lead_id
     assert (await one_lead(sessions, lead_id)).notes_count == 0
+
+
+async def test_repeat_web_request_is_an_incoming_message_and_lead_waits_for_reply(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    lead_id = post_web(client, live_settings)
+    manager, password = await make_user(sessions, "repeat-msg-mgr@railtech.uz", ["manager"])
+    me = login(client, manager.email, password)
+    # The manager took the lead and answered: nothing waits for a reply.
+    async with sessions() as session, session.begin():
+        await session.execute(
+            text(
+                "UPDATE leads SET owner_mode = 'human', assigned_user_id = :u,"
+                " last_lead_msg_at = now() - interval '2 hours',"
+                " last_human_msg_at = now() - interval '1 hour' WHERE id = :i"
+            ),
+            {"u": manager.id, "i": lead_id},
+        )
+    assert client.get("/api/v1/inbox", headers=me).json()["mine"][0]["unread"] is False
+
+    assert post_web(client, live_settings, text="Нужна ещё партия") == lead_id
+    assert post_web(client, live_settings, text="И третий вопрос") == lead_id
+
+    mine = client.get("/api/v1/inbox", headers=me).json()["mine"]
+    assert [row["id"] for row in mine] == [lead_id]
+    assert mine[0]["unread"] is True
+    lead = await one_lead(sessions, lead_id)
+    assert lead.last_human_msg_at is not None
+    assert lead.last_lead_msg_at is not None
+    assert lead.last_lead_msg_at > lead.last_human_msg_at
+    feed = client.get(f"/api/v1/leads/{lead_id}/messages", headers=me).json()
+    assert [(m["role"], m["channel"], m["text"]) for m in feed] == [
+        ("lead", "web", "Нужна ещё партия"),
+        ("lead", "web", "И третий вопрос"),
+    ]
+    async with sessions() as session:
+        web_chats = (
+            await session.scalars(select(Conversation).where(Conversation.lead_id == lead_id))
+        ).all()
+    assert [(c.channel, c.tg_chat_id) for c in web_chats] == [("web", None)]
+
+
+async def test_repeat_web_request_to_bot_lead_without_manager_goes_to_no_manager(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    lead_id = post_web(client, live_settings)
+    manager, password = await make_user(sessions, "bot-lead-mgr@railtech.uz", ["manager"])
+    me = login(client, manager.email, password)
+    # Telegram-like lead: the bot leads, nobody is assigned.
+    async with sessions() as session, session.begin():
+        await session.execute(
+            text("UPDATE leads SET owner_mode = 'bot', assigned_user_id = NULL WHERE id = :i"),
+            {"i": lead_id},
+        )
+    empty: dict[str, list[object]] = {"escalations": [], "mine": [], "unassigned": []}
+    assert client.get("/api/v1/inbox", headers=me).json() == empty
+
+    assert post_web(client, live_settings, text="Повтор для бота") == lead_id
+
+    inbox = client.get("/api/v1/inbox", headers=me).json()
+    assert [row["id"] for row in inbox["unassigned"]] == [lead_id]
+    lead = await one_lead(sessions, lead_id)
+    assert lead.owner_mode == "paused"
+    assert lead.last_lead_msg_at is not None
+    assert lead.last_human_msg_at is None
+    feed = client.get(f"/api/v1/leads/{lead_id}/messages", headers=me).json()
+    assert [(m["role"], m["channel"], m["text"]) for m in feed] == [
+        ("lead", "web", "Повтор для бота")
+    ]  # the bot did not answer the web channel
+    notes = client.get(f"/api/v1/leads/{lead_id}/notes", headers=me).json()
+    assert notes == []  # no second copy of the text

@@ -311,6 +311,7 @@
       "total": "Amount",
       "created": "Created",
       "agreed": "Agreed by client",
+      "agreedCabinet": "in the client's account",
       "signedBoth": "Signed by both sides",
       "signedOurs": "Signed by us",
       "toClient": "At the client"
@@ -320,9 +321,11 @@
     "state": {
       "project": "The draft has not been sent to the client yet.",
       "atClient": "The contract is with the counterparty. Awaiting a reply.",
+      "atClientSigned": "Signed by us. Awaiting the client's agreement.",
+      "agreedSignedOurs": "The client agreed the wording and our signature is already in. Awaiting the client's signature: mark it below once signed.",
       "atClientUnreached": "Not sent to the client: no e-mail.",
-      "client_agreed": "The edition is agreed. The contract awaits signing: mark it below once signed.",
-      "issued_at_operator": "The contract awaits signing: mark it below once signed.",
+      "client_agreed": "Awaiting our signature. Mark it below once signed.",
+      "issued_at_operator": "Awaiting our signature. Mark it below once signed.",
       "signed": "The contract is signed.",
       "rejected": "The client rejected the contract. Fix the draft and send it for agreement again.",
       "cancelled": "The contract is cancelled.",

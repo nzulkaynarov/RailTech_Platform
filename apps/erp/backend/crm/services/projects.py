@@ -514,6 +514,7 @@ def _contract_card(contract, user, journal: list) -> Optional[dict]:
         # Х-1: пока проект не ушёл клиенту — что мешает его отправить (визы словами); `null` — ничего.
         "send_blocker": contract_flow.send_blocker(contract) if _awaits_send(contract) else None,
         "signing_signer": contract_visas.signing_signer(contract),
+        "signing_signed_at": contract_visas.signing_signed_at(contract),
         # БЕЗ-КАНАЛА-1: дошёл ли договор до клиента — письмо уходит по адресам сделки (`email_document`).
         "client_reachable": _client_reachable(contract),
         "history": _history_for(journal, "contract", contract.number),

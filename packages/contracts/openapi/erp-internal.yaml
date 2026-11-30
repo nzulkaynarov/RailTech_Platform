@@ -28346,6 +28346,12 @@ components:
         signing_signer:
           type: string
           description: 'ДОГОВОР-ПОДПИСЬ: кто подписал от компании (имя из EDS) при `signing_state=signed`; иначе пусто'
+        signing_signed_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: 'ДОГОВОР-ПОДПИСЬ: когда подписала наша сторона (при `signing_state=signed`, любой порядок с согласованием
+            клиента); иначе `null`'
         remark:
           allOf:
           - $ref: '#/components/schemas/RemarkCard'

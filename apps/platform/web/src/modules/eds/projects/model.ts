@@ -44,7 +44,15 @@ export function contractStateKey(
       return step === null ? "project" : SIGNING_STATE_KEY[step];
     }
     // БЕЗ-КАНАЛА-1: у клиента нет адреса — договор до него не дошёл, это не «у контрагента»
-    return contract.client_reachable === false ? "atClientUnreached" : "atClient";
+    if (contract.client_reachable === false) return "atClientUnreached";
+    return signingStep(contract.signing_state) === "signed" ? "atClientSigned" : "atClient";
+  }
+  // Порядок подписи и согласования клиента любой: клиент согласовал первым, а мы подписали после (или наоборот) — слово одно, по факту `signing_state`
+  if (
+    (contract.status === "client_agreed" || contract.status === "issued_at_operator") &&
+    signingStep(contract.signing_state) === "signed"
+  ) {
+    return "agreedSignedOurs";
   }
   return contract.status;
 }
@@ -65,6 +73,21 @@ export function actAcceptedOnBehalf(
   journal: readonly ProjectJournalEntry[],
 ): ProjectJournalEntry["on_behalf"] {
   return journal.find((e) => e.code === "act.marked_accepted" && e.on_behalf)?.on_behalf ?? null;
+}
+
+/**
+ * Как пришло согласование редакции договора: `onBehalf` — его записал сотрудник (запись журнала `contract.client_agreed` с
+ * источником), `cabinet` — клиент в Кабинете (запись без источника), `null` — записи нет (прежний договор), способ не называем.
+ */
+export function contractAgreedVia(
+  history: readonly ProjectJournalEntry[],
+):
+  | { kind: "onBehalf"; onBehalf: NonNullable<ProjectJournalEntry["on_behalf"]> }
+  | { kind: "cabinet" }
+  | null {
+  const entry = history.find((e) => e.code === "contract.client_agreed");
+  if (!entry) return null;
+  return entry.on_behalf ? { kind: "onBehalf", onBehalf: entry.on_behalf } : { kind: "cabinet" };
 }
 
 /** Последняя запись истории документа (в ответе новые первыми). */
