@@ -5,13 +5,14 @@ import type { WebFormToken, WebLeadAccepted, WebLeadIn } from '@/api/crm';
 /**
  * Мок публичной формы CRM «Запрос» (`/api/v1/leads/web*`, M3-CRM-05) — для `make dev` и тестов.
  * Поведение — как у CRM: honeypot `website` → 202 `{lead_id: null}`; без `consent: true` → 422
- * `consent_required`; без телефона и e-mail → `contact_required`; телефон короче 9 цифр →
+ * `consent_required`; без e-mail → `email_required` (КАН-1); телефон короче 9 цифр →
  * `invalid_phone`; неизвестный токен → `form_token_invalid`. Ошибки — формат CRM (ADR-0017 CRM):
  * `{"code", "message", "details": {"reason", "field"}}`.
  *
  * Сценарии по тексту запроса (для проверки глазами): `#expired` — первая отправка получает
  * `form_token_expired` (форма тихо берёт новый токен и повторяет), `#fast` — `form_too_fast`,
- * `#limit` — 429 `rate_limited`.
+ * `#limit` — 429 `rate_limited`, `#nolink` — заявка с `reply_to=telegram` без `telegram_url` (контакт уже известен).
+ * Для `reply_to=telegram` новой заявки мок отдаёт `telegram_url` (подписанная ссылка на бота).
  */
 const API = '*/api/v1/leads/web';
 /** У CRM по умолчанию 3 с; в моке — 1 с, чтобы повтор с новым токеном не тянул тесты. */
@@ -85,13 +86,16 @@ export const crmFormHandlers = [
     if (text.includes('#fast')) return invalid('form_too_fast', 'form_token');
     if (text.includes('#limit')) return crmError(429, 'rate_limited', 'rate_limited');
     const phone = body.phone?.trim() ?? '';
-    if (!phone && !body.email?.trim()) return invalid('contact_required', 'phone');
+    if (!body.email?.trim()) return invalid('email_required', 'email');
     if (phone && !validPhone(phone)) return invalid('invalid_phone', 'phone');
     const accepted: WebLeadAccepted = {
       lead_id: state.nextLeadId,
       request_number: `L-${String(state.nextLeadId).padStart(4, '0')}`,
       first_response_minutes: 15,
     };
+    if (body.reply_to === 'telegram' && !text.includes('#nolink')) {
+      accepted.telegram_url = `https://t.me/railtech_test_bot?start=lead_${accepted.lead_id}`;
+    }
     state.nextLeadId += 1;
     return HttpResponse.json(accepted, { status: 202 });
   }),

@@ -1,11 +1,12 @@
 import { CrmFormError, type WebFormToken, type WebLeadIn } from '@/api/crm';
-import { EMPTY_LEAD_FORM, submitWithFreshToken, toWebLead, validateLeadForm, type LeadFormValues } from '@/lib/leadForm';
+import { botLinkOf, EMPTY_LEAD_FORM, submitWithFreshToken, toWebLead, validateLeadForm, type LeadFormValues } from '@/lib/leadForm';
 
 /** Форма «Я новый клиент» без React: проверка, тело для CRM, повтор с новым токеном (M2-CAB-03). */
 const filled: LeadFormValues = {
   ...EMPTY_LEAD_FORM,
   name: '  Алишер ',
   phone: '+998 90 123 45 67',
+  email: ' a@rail.uz ',
   text: ' Нужна интеграция ',
   consent: true,
 };
@@ -17,17 +18,17 @@ function token(value: string, minFill = 3): WebFormToken {
 describe('validateLeadForm', () => {
   it.each<[Partial<LeadFormValues>, string, string | null]>([
     [{ name: ' ' }, 'name_required', 'name'],
-    [{ phone: '', email: '' }, 'contact_required', 'phone'],
-    [{ phone: '', email: 'not-an-email' }, 'invalid_email', 'email'],
+    [{ email: ' ' }, 'email_required', 'email'],
+    [{ email: 'not-an-email' }, 'invalid_email', 'email'],
     [{ text: '   ' }, 'text_required', 'text'],
     [{ consent: false }, 'consent_required', 'consent'],
   ])('%o → %s', (patch, code, field) => {
     expect(validateLeadForm({ ...filled, ...patch })).toEqual({ code, field });
   });
 
-  it('достаточно одного контакта', () => {
+  it('телефон необязателен, почта — да', () => {
     expect(validateLeadForm(filled)).toBeNull();
-    expect(validateLeadForm({ ...filled, phone: '', email: 'a@rail.uz' })).toBeNull();
+    expect(validateLeadForm({ ...filled, phone: '' })).toBeNull();
   });
 });
 
@@ -51,7 +52,8 @@ describe('toWebLead', () => {
       name: 'Алишер',
       company: null,
       phone: '+998 90 123 45 67',
-      email: null,
+      email: 'a@rail.uz',
+      reply_to: 'email',
       text: 'Нужна интеграция',
       language: 'uz',
       consent: true,
@@ -65,6 +67,25 @@ describe('toWebLead', () => {
     });
     expect(toWebLead(filled, 'de', 't1').language).toBe('ru');
     expect(toWebLead({ ...filled, website: 'http://spam' }, 'en', 't1').website).toBe('http://spam');
+  });
+});
+
+describe('toWebLead reply channel and botLinkOf', () => {
+  it('reply_to — выбор клиента; пустой телефон уходит null', () => {
+    const body = toWebLead({ ...filled, phone: ' ', replyTo: 'telegram' }, 'ru', 't1');
+    expect(body).toMatchObject({ reply_to: 'telegram', phone: null, email: 'a@rail.uz' });
+  });
+
+  it.each<[string | null | undefined, string | null]>([
+    ['https://t.me/railtech_test_bot?start=lead_abc', 'https://t.me/railtech_test_bot?start=lead_abc'],
+    [null, null],
+    [undefined, null],
+    ['http://t.me/bot?start=x', null],
+    ['https://t.me.evil.example/bot', null],
+    ['javascript:alert(1)', null],
+    ['не ссылка', null],
+  ])('telegram_url %s → %s', (url, expected) => {
+    expect(botLinkOf({ lead_id: 1, telegram_url: url })).toBe(expected);
   });
 });
 
