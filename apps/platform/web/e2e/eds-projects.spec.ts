@@ -105,7 +105,7 @@ test.describe("Проекты: бухгалтер", () => {
     await chooseOption(panel.getByLabel("Как клиент сообщил"), "почта");
     await panel.getByLabel("Кто со стороны клиента").fill("Каримов А., снабженец");
     await panel.getByRole("button", { name: "Отметить: согласован клиентом" }).click();
-    await expect(panel.getByText(/Редакция согласована/)).toBeVisible(); // «Отмечено сотрудником» — в «Истории»
+    await expect(panel.getByText(/Ждёт нашей подписи\./)).toBeVisible(); // «Отмечено сотрудником» — в «Истории»
     await settledScreenshot(page, "contract-issued");
     await expectNoViolations(page, "договор: ожидает подписания");
 

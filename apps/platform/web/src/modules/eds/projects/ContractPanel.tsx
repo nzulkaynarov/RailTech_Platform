@@ -9,6 +9,7 @@ import { settingByKey } from "../../admin/settingsRegistry";
 import type {
   OnBehalfChannel,
   ProjectCard,
+  ProjectContract,
   ProjectContractActionInAction,
   ProjectContractActionsItem,
   ProjectContractSendBlocker,
@@ -23,7 +24,7 @@ import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { ActionToggle } from "../../../shared/ui/FormParts";
 import { LinkButton } from "../../../shared/ui/LinkButton";
 import { MoneyText } from "../../../shared/ui/MoneyText";
-import { OnBehalfFields } from "../../../shared/ui/OnBehalf";
+import { OnBehalfFields, OnBehalfNote } from "../../../shared/ui/OnBehalf";
 import { fileUrl, projectRef } from "./api";
 import { useFailedText } from "./errors";
 import { FileLinks } from "./FileLinks";
@@ -32,7 +33,7 @@ import { ContractTemplateBlock } from "./ContractTemplateBlock";
 import { ContractTermBlock } from "./ContractTermBlock";
 import { RemarkBlock } from "./RemarkBlock";
 import { SignedMark } from "./SignedMark";
-import { contractStateKey, signingStep } from "./model";
+import { contractAgreedVia, contractStateKey, signingStep } from "./model";
 import { SigningButton } from "./SigningButton";
 import { useApplyCard } from "./useProjectMutations";
 
@@ -107,6 +108,24 @@ function SendBlocker({ blocker }: { blocker: ProjectContractSendBlocker }) {
         )
       ) : null}
     </div>
+  );
+}
+
+/** Дата согласования редакции и как оно пришло: в Кабинете или его записал сотрудник (с каналом и лицом клиента). */
+function ContractAgreedValue({ at, history }: { at: string; history: ProjectContract["history"] }) {
+  const { t } = useTranslation("projects");
+  const via = contractAgreedVia(history);
+  return (
+    <>
+      {at}
+      {via?.kind === "cabinet" ? <> · {t("contract.fields.agreedCabinet")}</> : null}
+      {via?.kind === "onBehalf" ? (
+        <>
+          {" "}
+          <OnBehalfNote channel={via.onBehalf.channel} person={via.onBehalf.counterparty_person} />
+        </>
+      ) : null}
+    </>
   );
 }
 
@@ -298,15 +317,31 @@ function ContractBody({
             { label: t("contract.fields.created"), value: date(contract.created_at) },
             {
               label: t("contract.fields.agreed"),
-              value: contract.client_agreed_at ? date(contract.client_agreed_at, "datetime") : null,
+              value: contract.client_agreed_at ? (
+                <ContractAgreedValue
+                  at={date(contract.client_agreed_at, "datetime")}
+                  history={contract.history}
+                />
+              ) : null,
             },
-            // `signed_at` заполнен только когда подписали обе стороны; наша подпись до отправки клиенту — отдельная строка с подписантом
-            contract.signed_at || stateKey !== "projectSigned" || !contract.signing_signer
+            // `signed_at` заполнен только когда подписали обе стороны; наша подпись при любом порядке (до отправки клиенту, до или после его согласования) — отдельная строка с подписантом
+            contract.signed_at || signingStep(contract.signing_state) !== "signed"
               ? {
                   label: t("contract.fields.signedBoth"),
                   value: contract.signed_at ? date(contract.signed_at, "datetime") : null,
                 }
-              : { label: t("contract.fields.signedOurs"), value: contract.signing_signer },
+              : {
+                  label: t("contract.fields.signedOurs"),
+                  value:
+                    [
+                      contract.signing_signer,
+                      contract.signing_signed_at
+                        ? date(contract.signing_signed_at, "datetime")
+                        : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || null,
+                },
           ]}
         />
         <FileLinks
