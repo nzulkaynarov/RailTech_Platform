@@ -514,7 +514,7 @@ async def test_repeat_web_request_to_bot_lead_without_manager_goes_to_no_manager
             text("UPDATE leads SET owner_mode = 'bot', assigned_user_id = NULL WHERE id = :i"),
             {"i": lead_id},
         )
-    empty = {"escalations": [], "mine": [], "unassigned": []}
+    empty: dict[str, list[object]] = {"escalations": [], "mine": [], "unassigned": []}
     assert client.get("/api/v1/inbox", headers=me).json() == empty
 
     assert post_web(client, live_settings, text="Повтор для бота") == lead_id
