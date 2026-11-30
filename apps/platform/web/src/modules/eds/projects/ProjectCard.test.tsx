@@ -554,7 +554,9 @@ describe("Проект: договор (строка документа)", () =>
         },
       });
       const { panel } = await openCard("accountant@demo.example", 111);
-      expect(await within(panel).findByText(/наша подпись уже есть\. Ждём подписи клиента/)).toBeVisible();
+      expect(
+        await within(panel).findByText(/наша подпись уже есть\. Ждём подписи клиента/),
+      ).toBeVisible();
       expect(within(panel).getAllByText("Подписан нами").length).toBeGreaterThan(1);
       expect(within(panel).queryByText("Ожидает подписания")).toBeNull();
       const ours = within(panel).getByText("Подписан нами", { selector: "dt" });

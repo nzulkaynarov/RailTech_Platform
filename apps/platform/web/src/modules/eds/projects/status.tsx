@@ -62,8 +62,8 @@ export function ContractStatusTag({
         : atClient
           ? t("status.contract.at_client")
           : step === null
-          ? undefined
-          : t(`status.contract.${step === "signed" ? "signed_ours" : step}`)}
+            ? undefined
+            : t(`status.contract.${step === "signed" ? "signed_ours" : step}`)}
     </ProjectStatusTag>
   );
 }
