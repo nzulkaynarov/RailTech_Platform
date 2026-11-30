@@ -430,6 +430,49 @@ async def test_lead_person_who_is_already_a_company_contact_is_reused(
         assert contacts[0].full_name == "Бахтиёр"
 
 
+async def test_typed_contact_with_a_phone_of_another_company_person_goes_to_that_person(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    """A manager types «Ivan» with the shared office phone of «Aziz»: the request goes to Aziz, no
+    twin is created. The form shows this match before sending (RequestForm, same rule)."""
+    who = await _manager(sessions)
+    async with sessions() as session, session.begin():
+        client = Client(name="ООО Офис", inn="309999996", erp_company_id=502)
+        session.add(client)
+        await session.flush()
+        aziz = ClientContact(
+            client_id=client.id,
+            full_name="Азиз Каримов",
+            phone_e164="+998712000000",
+            email="aziz@example.test",
+            is_primary=True,
+        )
+        session.add(aziz)
+        await session.flush()
+        client_id, aziz_id = client.id, aziz.id
+
+    created = await _service(sessions).create_for_client(
+        who,
+        client_id,
+        _body(
+            client_id=client_id,
+            company=None,
+            contact={"full_name": "Иван Новый", "phone": "+998 71 200-00-00"},
+        ),
+    )
+
+    async with sessions() as session:
+        deal = await session.get(Deal, created.deal_id)
+        assert deal is not None
+        assert deal.request_contact_id == aziz_id
+        names = (
+            await session.scalars(
+                select(ClientContact.full_name).where(ClientContact.client_id == client_id)
+            )
+        ).all()
+        assert list(names) == ["Азиз Каримов"]
+
+
 async def test_lead_person_who_is_not_a_company_contact_is_added(
     sessions: async_sessionmaker[AsyncSession],
 ) -> None:

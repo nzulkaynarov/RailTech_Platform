@@ -1209,3 +1209,46 @@ describe("записка о звонке как основание заявки 
     expect(within(again).queryByText(/Есть черновик заявки от/)).toBeNull();
   });
 });
+
+describe("введённый контакт совпал с другим человеком компании (находка 10, класс)", () => {
+  it("«Новый контакт» с телефоном существующего: форма показывает, кому уйдёт заявка, на «Контакте» и на «Проверке»", async () => {
+    server.use(
+      http.get("*/api/v1/crm/clients/:id", ({ params }) => {
+        const client = readLeads().clients.find((c) => String(c.id) === String(params["id"]));
+        if (!client) return HttpResponse.json({}, { status: 404 });
+        const known = {
+          id: 34,
+          name: "Азиз Каримов",
+          position: null,
+          phone: "+998712000000",
+          email: "aziz@example.test",
+          telegram: null,
+          channels: ["phone" as const, "email" as const],
+          preferred_channel: null,
+          is_primary: true,
+        };
+        return HttpResponse.json({ ...client, contacts: [known], do_not_work: null });
+      }),
+    );
+    const panel = await openForm("/crm/leads?lead=L-2077&create=1&panel=open&tab=card", false);
+    await pickCompany(
+      within(panel).getByLabelText("Название компании"),
+      "Рельс",
+      "ООО Рельс-Сервис Демо",
+    );
+    open(panel, "Контакт");
+    const pick = await waitFor(() => within(panel).getByLabelText("Контакт клиента"));
+    await chooseOption(pick, "Новый контакт");
+    fireEvent.change(within(panel).getByLabelText("Имя"), { target: { value: "Иван Новый" } });
+    fireEvent.change(within(panel).getByLabelText("Телефон"), {
+      target: { value: "+998 71 200-00-00" },
+    });
+    fireEvent.change(within(panel).getByLabelText("Почта"), { target: { value: "" } });
+    expect(
+      await within(panel).findByText(/уже есть в контактах компании: Азиз Каримов/),
+    ).toBeVisible();
+    // сводка и статус отправки строятся по тому, кому заявка уйдёт на самом деле
+    open(panel, "Проверка и отправка");
+    expect(within(panel).queryByText(/Клиенту ничего не уйдёт/)).toBeNull();
+  });
+});

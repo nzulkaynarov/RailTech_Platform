@@ -12,6 +12,7 @@
   "contact": {
     "legend": "Contact",
     "existing": "Client contact",
+    "sameCompanyPerson": "This person is already a contact of the company: {{name}}. The request goes to them, no new contact is created.",
     "newContact": "New contact",
     "name": "Name",
     "position": "Position",
