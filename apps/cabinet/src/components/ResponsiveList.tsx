@@ -107,8 +107,8 @@ const ACTIONS_CELL_HEAD = 'text-right';
  * все ячейки данных делят оставшуюся ширину (`max-w-0`), длинное уходит в многоточие (суммы и даты — тоже). Ступень сбрасывается при смене
  * ширины области и набора строк — и измеряется заново.
  */
-function useSqueeze(rows: unknown): { ref: RefObject<HTMLDivElement | null>; level: 0 | 1 | 2 } {
-  const ref = useRef<HTMLDivElement | null>(null);
+function useSqueeze(rows: unknown): { ref: RefObject<HTMLDivElement>; level: 0 | 1 | 2 } {
+  const ref = useRef<HTMLDivElement>(null);
   const [level, setLevel] = useState<0 | 1 | 2>(0);
   const width = useRef(0);
   const [tick, setTick] = useState(0);
