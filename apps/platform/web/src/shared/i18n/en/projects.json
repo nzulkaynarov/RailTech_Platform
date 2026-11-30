@@ -313,6 +313,7 @@
       "agreed": "Agreed by client",
       "signedBoth": "Signed by both sides",
       "signedOurs": "Signed by us",
+      "signedOursYes": "Yes",
       "toClient": "At the client"
     },
     "toClientYes": "wording under agreement",
@@ -320,6 +321,8 @@
     "state": {
       "project": "The draft has not been sent to the client yet.",
       "atClient": "The contract is with the counterparty. Awaiting a reply.",
+      "atClientSigned": "Signed by us. The contract is with the counterparty, awaiting a reply.",
+      "agreedSignedOurs": "The client agreed the wording and our signature is already in. Awaiting the client's signature: mark it below once signed.",
       "atClientUnreached": "Not sent to the client: no e-mail.",
       "client_agreed": "The edition is agreed. The contract awaits signing: mark it below once signed.",
       "issued_at_operator": "The contract awaits signing: mark it below once signed.",

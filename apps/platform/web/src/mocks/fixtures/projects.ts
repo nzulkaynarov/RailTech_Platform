@@ -884,7 +884,7 @@ export const MOCK_SIGNER = "Рахимов А., директор";
  * визы возвращены или некому поставить (запрос закрыт отказом) — шаг «черновик».
  */
 export function signingStateOf(c: MutableContract): "visas" | "on_signature" | "signed" | null {
-  if (c.status !== "project") return null;
+  // Факт запроса не зависит от статуса: клиент мог согласовать редакцию до или после нашей подписи (любой порядок)
   // прежние проекты без поля: у отправленных запроса нет, у не отправленных вне шаблона визы собраны (как `sendBlockerOf`)
   switch (c.visas ?? (c.template || c.sent_to_client ? "none" : "collected")) {
     case "pending":

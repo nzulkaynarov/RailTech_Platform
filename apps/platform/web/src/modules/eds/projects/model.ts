@@ -44,7 +44,15 @@ export function contractStateKey(
       return step === null ? "project" : SIGNING_STATE_KEY[step];
     }
     // БЕЗ-КАНАЛА-1: у клиента нет адреса — договор до него не дошёл, это не «у контрагента»
-    return contract.client_reachable === false ? "atClientUnreached" : "atClient";
+    if (contract.client_reachable === false) return "atClientUnreached";
+    return signingStep(contract.signing_state) === "signed" ? "atClientSigned" : "atClient";
+  }
+  // Порядок подписи и согласования клиента любой: клиент согласовал первым, а мы подписали после (или наоборот) — слово одно, по факту `signing_state`
+  if (
+    (contract.status === "client_agreed" || contract.status === "issued_at_operator") &&
+    signingStep(contract.signing_state) === "signed"
+  ) {
+    return "agreedSignedOurs";
   }
   return contract.status;
 }

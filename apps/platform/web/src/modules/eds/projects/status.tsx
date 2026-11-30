@@ -47,15 +47,21 @@ export function ContractStatusTag({
     contract.status === "project" && !contract.sent_to_client
       ? signingStep(contract.signing_state)
       : null;
+  // Клиент согласовал редакцию, а подпись нашей стороны уже есть: «Ожидает подписания» было бы неправдой — ждём подписи клиента
+  const agreedSigned =
+    (contract.status === "client_agreed" || contract.status === "issued_at_operator") &&
+    signingStep(contract.signing_state) === "signed";
   const atClient =
     contract.status === "project" &&
     contract.sent_to_client === true &&
     contract.client_reachable !== false;
   return (
     <ProjectStatusTag kind="contract" status={contract.status}>
-      {atClient
-        ? t("status.contract.at_client")
-        : step === null
+      {agreedSigned
+        ? t("status.contract.signed_ours")
+        : atClient
+          ? t("status.contract.at_client")
+          : step === null
           ? undefined
           : t(`status.contract.${step === "signed" ? "signed_ours" : step}`)}
     </ProjectStatusTag>

@@ -540,6 +540,41 @@ describe("Проект: договор (строка документа)", () =>
       expect(within(panel).queryByRole("button", { name: "На подпись" })).toBeNull();
     });
 
+    it("любой порядок: клиент согласовал редакцию, подпись нашей стороны уже есть — «Подписан нами», ждём подписи клиента", async () => {
+      const found = readProjects().find((p) => p.id === 111);
+      if (!found?.contract) throw new Error("нет проекта 111");
+      writeProject({
+        ...found,
+        contract: {
+          ...found.contract,
+          status: "client_agreed",
+          sent_to_client: true,
+          visas: "signed",
+          client_agreed_at: "2026-11-20T10:00:00Z",
+        },
+      });
+      const { panel } = await openCard("accountant@demo.example", 111);
+      expect(await within(panel).findByText(/наша подпись уже есть\. Ждём подписи клиента/)).toBeVisible();
+      expect(within(panel).getAllByText("Подписан нами").length).toBeGreaterThan(1);
+      expect(within(panel).queryByText("Ожидает подписания")).toBeNull();
+      const ours = within(panel).getByText("Подписан нами", { selector: "dt" });
+      expect(ours.nextElementSibling).toHaveTextContent("Рахимов А., директор");
+      expect(within(panel).getByRole("button", { name: "Отметить: подписан" })).toBeVisible();
+    });
+
+    it("любой порядок: подписали первыми и отправили клиенту — «Подписан нами», договор у контрагента", async () => {
+      const found = readProjects().find((p) => p.id === 111);
+      if (!found?.contract) throw new Error("нет проекта 111");
+      writeProject({
+        ...found,
+        contract: { ...found.contract, sent_to_client: true, visas: "signed" },
+      });
+      const { panel } = await openCard("accountant@demo.example", 111);
+      expect(await within(panel).findByText(/Подписан нами\. Договор у контрагента/)).toBeVisible();
+      const ours = within(panel).getByText("Подписан нами", { selector: "dt" });
+      expect(ours.nextElementSibling).toHaveTextContent("Рахимов А., директор");
+    });
+
     it("без запроса подписи — «Черновик» и «Готовим договор», «На подпись» есть", async () => {
       const found = readProjects().find((p) => p.id === 111);
       if (!found?.contract) throw new Error("нет проекта 111");

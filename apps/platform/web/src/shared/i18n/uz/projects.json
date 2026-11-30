@@ -313,6 +313,7 @@
       "agreed": "Mijoz bilan kelişilgan",
       "signedBoth": "Ikki tomon imzolagan",
       "signedOurs": "Biz imzoladik",
+      "signedOursYes": "Ha",
       "toClient": "Mijozda"
     },
     "toClientYes": "matn kelişuvda",
@@ -320,6 +321,8 @@
     "state": {
       "project": "Loyiha hali mijozga yuborilmagan.",
       "atClient": "Şartnoma kontragentda. Javob kutilmoqda.",
+      "atClientSigned": "Biz imzoladik. Şartnoma kontragentda, javob kutilmoqda.",
+      "agreedSignedOurs": "Tahrirni mijoz kelişdi, bizning imzomiz bor. Mijoz imzosi kutilmoqda: imzolangaç, quyida belgilang.",
       "atClientUnreached": "Mijozga yuborilmadi: e-mail yöq.",
       "client_agreed": "Tahrir kelişilgan. Şartnoma imzolaş kutmoqda: imzolangaç, quyida belgilang.",
       "issued_at_operator": "Şartnoma imzolaş kutmoqda: imzolangaç, quyida belgilang.",

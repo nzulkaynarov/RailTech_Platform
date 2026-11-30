@@ -300,13 +300,16 @@ function ContractBody({
               label: t("contract.fields.agreed"),
               value: contract.client_agreed_at ? date(contract.client_agreed_at, "datetime") : null,
             },
-            // `signed_at` заполнен только когда подписали обе стороны; наша подпись до отправки клиенту — отдельная строка с подписантом
-            contract.signed_at || stateKey !== "projectSigned" || !contract.signing_signer
+            // `signed_at` заполнен только когда подписали обе стороны; наша подпись при любом порядке (до отправки клиенту, до или после его согласования) — отдельная строка с подписантом
+            contract.signed_at || signingStep(contract.signing_state) !== "signed"
               ? {
                   label: t("contract.fields.signedBoth"),
                   value: contract.signed_at ? date(contract.signed_at, "datetime") : null,
                 }
-              : { label: t("contract.fields.signedOurs"), value: contract.signing_signer },
+              : {
+                  label: t("contract.fields.signedOurs"),
+                  value: contract.signing_signer || t("contract.fields.signedOursYes"),
+                },
           ]}
         />
         <FileLinks
