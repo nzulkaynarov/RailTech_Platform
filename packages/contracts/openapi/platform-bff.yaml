@@ -32852,6 +32852,7 @@ components:
         phone: {type: [string, 'null'], maxLength: 32}
         email: {type: [string, 'null'], maxLength: 255}
         use_lead_telegram: {type: boolean, default: false, description: 'Telegram лида — канал нового контакта'}
+        new_person: {type: boolean, default: false, description: 'Это другой человек: контакт создаётся, даже если канал совпал с контактом компании (иначе 409 contact_matches_existing)'}
 
     RequestFormIn:
       type: object

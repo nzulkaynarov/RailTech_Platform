@@ -31,7 +31,7 @@ import {
   StepSections,
 } from "../../../shared/ui/StepSections/StepSections";
 import { useLeftSteps } from "../../../shared/ui/StepSections/useLeftSteps";
-import { reasonError } from "../common/errors";
+import { matchedContactOf, reasonError } from "../common/errors";
 import { calcPath } from "../../erp/calc/api";
 import { clientPath, useRefreshCrm } from "../common/params";
 import { noteContext, noteLanguage, useCallNote, type NoteKind } from "./callNote";
@@ -77,40 +77,6 @@ function initialState(lead: LeadCard | null, clientId: number | null): RequestFo
   return state;
 }
 
-const digits = (value: string | null | undefined): string => (value ?? "").replace(/\D/g, "");
-
-/** Телефон как на сервере (E.164 без «+»): девять цифр — местный номер Узбекистана. */
-const phoneKey = (value: string | null | undefined): string => {
-  const d = digits(value);
-  return d.length === 9 ? `998${d}` : d;
-};
-
-/**
- * Контакт компании, в котором узнан человек по этим данным: тот же телефон (по цифрам), e-mail (без регистра) или
- * Telegram. Правило то же, что на сервере (`request_contacts._same_person`): форма показывает, кому уйдёт заявка.
- */
-function sameContactOf(
-  who: { phone?: string | null; email?: string | null; telegram?: string | null },
-  contacts: ClientContactView[],
-): ClientContactView | undefined {
-  const phone = phoneKey(who.phone);
-  const email = (who.email ?? "").trim().toLowerCase();
-  const telegram = (who.telegram ?? "").replace(/^@/, "").toLowerCase();
-  return contacts.find(
-    (c) =>
-      (phone !== "" && phoneKey(c.phone) === phone) ||
-      (email !== "" && (c.email ?? "").trim().toLowerCase() === email) ||
-      (telegram !== "" && (c.telegram ?? "").toLowerCase() === telegram),
-  );
-}
-
-function leadContactOf(
-  lead: LeadCard | null,
-  contacts: ClientContactView[],
-): ClientContactView | undefined {
-  return lead ? sameContactOf(lead.contacts, contacts) : undefined;
-}
-
 function FieldError({ id, text }: { id: string; text: string | undefined }) {
   if (!text) return null;
   return (
@@ -131,6 +97,7 @@ type SectionKey = "client" | "contact" | "request" | "review";
 const SECTION_OF: Record<keyof RequestErrors, SectionKey> = {
   company: "client",
   contact: "contact",
+  match: "contact",
   channel: "contact",
   summary: "request",
   letter: "request",
@@ -141,6 +108,7 @@ const SECTION_OF: Record<keyof RequestErrors, SectionKey> = {
 const FIELD_ORDER: readonly (keyof RequestErrors)[] = [
   "company",
   "contact",
+  "match",
   "channel",
   "consent",
   "summary",
@@ -356,11 +324,11 @@ export function RequestForm({
   // Пока сотрудник не выбрал контакт сам — основной контакт клиента (Telegram лида уже привязан к нему).
   const [contactTouched, setContactTouched] = useState(false);
   const primary = contacts.find((c) => c.is_primary) ?? contacts[0];
-  // С лидом без клиента контакт — человек из обращения: совпал с контактом компании — берём его, иначе остаётся новый
-  // контакт (основной контакт компании не подменяет человека). Без лида или с клиентом лида — основной контакт.
-  const leadPerson = leadContactOf(lead, contacts);
+  // С лидом без клиента контакт — человек из обращения (новый контакт): основной контакт компании его не подменяет.
+  // Узнаёт ли компания этого человека, решает только сервер (409 `contact_matches_existing`), форма не угадывает.
+  // Без лида или с клиентом лида — основной контакт.
   const keepsLeadPerson = lead !== null && lead.client == null && clientId === null;
-  const defaultContact = leadPerson ?? (keepsLeadPerson ? undefined : primary);
+  const defaultContact = keepsLeadPerson ? undefined : primary;
   const form: RequestFormState = contactTouched
     ? state
     : { ...state, contactId: defaultContact ? defaultContact.id : null };
@@ -409,20 +377,7 @@ export function RequestForm({
   // Основание строится из лида любого канала (Х-18): звонок — «Записка о звонке», сайт, Кабинет, Telegram — «о запросе».
   const noteKind: NoteKind = lead !== null && lead.channel !== "phone" ? "request" : "call";
   const callBasis = !incomingLetter;
-  // «Новый контакт» с телефоном, почтой или Telegram человека, который уже есть в компании, сервер не заводит заново:
-  // заявка уходит этому контакту. Форма показывает его до отправки (на «Контакте» и на «Проверке»).
-  const enteredPerson =
-    form.contactId === null
-      ? sameContactOf(
-          {
-            phone: state.phone,
-            email: state.email,
-            telegram: state.useLeadTelegram ? lead?.contacts.telegram : null,
-          },
-          contacts,
-        )
-      : undefined;
-  const caller = contacts.find((c) => c.id === form.contactId) ?? enteredPerson;
+  const caller = contacts.find((c) => c.id === form.contactId);
   const callerName = caller ? caller.name : state.fullName.trim();
   // «Клиент получит» — только если есть куда: e-mail или Telegram (БЕЗ-КАНАЛА-1).
   const clientReachable = caller
@@ -521,7 +476,15 @@ export function RequestForm({
   const err = (field: keyof RequestErrors) =>
     errors[field] ? t(`request:errors.${errors[field]}`) : undefined;
   const set = (change: Partial<RequestFormState>) => {
-    setState((prev) => ({ ...prev, ...change }));
+    // Совпадение контакта относилось к прежним данным: сменили канал или компанию — сервер спросит заново.
+    const stale = ["phone", "email", "useLeadTelegram", "clientId", "company"].some(
+      (k) => k in change,
+    );
+    setState((prev) => ({
+      ...prev,
+      ...change,
+      ...(stale ? { matched: null, newPerson: false } : {}),
+    }));
   };
   const clientSummary =
     state.clientId !== null
@@ -563,6 +526,13 @@ export function RequestForm({
           onCreated?.(result);
         },
         onError: (error) => {
+          const matched = matchedContactOf(error);
+          if (matched) {
+            // Решает сервер: человек уже есть среди контактов компании. Выбор — на шаге «Контакт».
+            set({ matched, newPerson: false });
+            setActive("contact");
+            return;
+          }
           setServerError(reasonError(t, "request:errors", error));
         },
       },
@@ -750,6 +720,34 @@ export function RequestForm({
                 {state.clientId !== null && client.isPending ? (
                   <Skeleton active paragraph={{ rows: 1 }} title={false} />
                 ) : null}
+                {state.matched &&
+                (form.contactId === null || form.contactId === state.matched.id) ? (
+                  <FormField id={id("match")} label={t("request:contact.matchLegend")}>
+                    <Radio.Group
+                      id={id("match")}
+                      value={
+                        form.contactId === null ? (state.newPerson ? "other" : undefined) : "same"
+                      }
+                      onChange={(event) => {
+                        const matched = state.matched;
+                        if (!matched) return;
+                        setContactTouched(true);
+                        set(
+                          event.target.value === "same"
+                            ? { contactId: matched.id, newPerson: false }
+                            : { contactId: null, newPerson: true },
+                        );
+                      }}
+                    >
+                      <Space direction="vertical">
+                        <Radio value="same">
+                          {t("request:contact.matchSame", { name: state.matched.name })}
+                        </Radio>
+                        <Radio value="other">{t("request:contact.matchOther")}</Radio>
+                      </Space>
+                    </Radio.Group>
+                  </FormField>
+                ) : null}
                 {contacts.length > 0 ? (
                   <FormField id={id("contact-pick")} label={t("request:contact.existing")}>
                     <Select
@@ -851,15 +849,6 @@ export function RequestForm({
                       />
                     </FormField>
                   </>
-                ) : null}
-                {enteredPerson ? (
-                  <Alert
-                    type="info"
-                    showIcon
-                    message={t("request:contact.sameCompanyPerson", {
-                      name: contactLabel(enteredPerson, t),
-                    })}
-                  />
                 ) : null}
                 <FieldError id={`${id("channel")}-error`} text={err("channel")} />
                 {lead ? (

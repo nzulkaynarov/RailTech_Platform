@@ -12,7 +12,9 @@
   "contact": {
     "legend": "Kontakt",
     "existing": "Mijoz kontakti",
-    "sameCompanyPerson": "Bu odam kompaniya kontaktlarida allaqaçon bor: {{name}}. Ariza unga boradi, yangi kontakt oçilmaydi.",
+    "matchLegend": "Kompaniyada bu kontakt allaqaçon bor",
+    "matchSame": "Bu öşa odam — {{name}}",
+    "matchOther": "Bu boşqa odam",
     "newContact": "Yangi kontakt",
     "name": "Ism",
     "position": "Lavozim",
@@ -101,6 +103,7 @@
   "errors": {
     "company": "Kompaniyani tanlang",
     "contact": "Kontaktni tanlang yoki ismni kiriting",
+    "contact_choice": "Tanlang: bu öşa odam yoki boşqa odam",
     "channel": "Kamida bitta kanal kerak: Telegram, telefon yoki poçta",
     "summary": "Sörov mazmunini yozing",
     "consent": "Mijoz roziligisiz ariza yaratib bölmaydi",

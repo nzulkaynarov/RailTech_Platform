@@ -445,6 +445,31 @@ export const crmLeadsHandlers = [
       };
       state.clients.push(client);
     }
+    if (!body.contact.contact_id && !body.contact.new_person && client.contacts.length > 0) {
+      // Как CRM: человек уже контакт компании (телефон по цифрам, почта без регистра) — 409 с этим контактом.
+      const digits = (v: string | null | undefined) =>
+        (v ?? "").replace(/\D/g, "").replace(/^00/, "");
+      const phone = digits(body.contact.phone);
+      const email = (body.contact.email ?? "").trim().toLowerCase();
+      const known = client.contacts.find(
+        (c) =>
+          (phone !== "" && digits(c.phone) === phone) ||
+          (email !== "" && (c.email ?? "").toLowerCase() === email),
+      );
+      if (known) {
+        return rejected(
+          409,
+          "contact_matches_existing",
+          "Контакт уже есть в компании.",
+          undefined,
+          {
+            contact_id: known.id,
+            contact_name: known.name,
+            contact_channel: phone !== "" && digits(known.phone) === phone ? "phone" : "email",
+          },
+        );
+      }
+    }
     if (!body.contact.contact_id && body.contact.full_name) {
       const telegram = body.contact.use_lead_telegram
         ? (lead?.card.contacts.telegram ?? null)

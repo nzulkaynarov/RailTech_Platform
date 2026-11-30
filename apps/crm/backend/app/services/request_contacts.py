@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.bus import events as bus_events
 from app.domain.client_requests import contact_channels
 from app.domain.contacts import contact_email
-from app.domain.errors import Reason, ValidationFailedError
+from app.domain.errors import ConflictError, Reason, ValidationFailedError
 from app.domain.lead_sources import normalize_phone_e164
 from app.models.clients import Client, ClientContact
 from app.models.leads import Lead, TelegramIdentity
@@ -55,6 +55,11 @@ def _email(raw: str | None) -> str | None:
         ) from exc
 
 
+# `details.reason` of the 409 «this person already is a contact of the company». A string outside
+# `Reason`, like the second-factor codes: the response enum stays as it is, the contract additive.
+CONTACT_MATCHES_EXISTING = "contact_matches_existing"
+
+
 async def _same_person(
     session: AsyncSession,
     client: Client,
@@ -62,9 +67,10 @@ async def _same_person(
     phone: str | None,
     email: str | None,
     identity: TelegramIdentity | None,
-) -> ClientContact | None:
-    """A contact of this client that already is the given person: same phone (E.164), e-mail
-    (case-insensitive) or Telegram identity. The same comparison as the lead intake uses.
+) -> tuple[ClientContact, str] | None:
+    """The only matcher: a contact of this client that already is the given person (same phone
+    E.164, e-mail case-insensitive or Telegram identity) and the channel that matched. Several
+    matches: the primary one, then the lowest id. The form never repeats these rules.
     """
     conditions = []
     if phone:
@@ -75,18 +81,27 @@ async def _same_person(
         conditions.append(ClientContact.telegram_identity_id == identity.id)
     if not conditions:
         return None
-    return await session.scalar(
+    found = await session.scalar(
         select(ClientContact)
         .where(ClientContact.client_id == client.id, or_(*conditions))
         .order_by(ClientContact.is_primary.desc(), ClientContact.id)
         .limit(1)
     )
+    if found is None:
+        return None
+    if phone and found.phone_e164 == phone:
+        return found, "phone"
+    if email and (found.email or "").lower() == email.lower():
+        return found, "email"
+    return found, "telegram"
 
 
 async def request_contact(
     session: AsyncSession, client: Client, lead: Lead | None, data: RequestContactIn, who: Principal
 ) -> ClientContact:
-    """Контакт заявки: существующий контакт клиента или новый; хотя бы один канал — иначе 422."""
+    """Контакт заявки: существующий контакт клиента (`contact_id`) или новый; хотя бы один канал —
+    иначе 422. Новый контакт с каналом человека, уже известного компании, — 409
+    `contact_matches_existing` (`details.contact_*`), если сотрудник не сказал `new_person`."""
     if data.contact_id is not None:
         contact = await session.get(ClientContact, data.contact_id)
         if contact is None or contact.client_id != client.id:
@@ -104,16 +119,31 @@ async def request_contact(
         # search by phone, the hand-over and the bus snapshot all expect E.164 (G6).
         phone = _phone(data.phone)
         email = _email(data.email)
-        # The person is already a contact of the company (a repeat client): reuse it, never a twin.
-        # Its Telegram binding, consent and channels stay on the existing record.
-        existing = await _same_person(
-            session,
-            client,
-            phone=phone or (identity.phone_e164 if identity else None),
-            email=email,
-            identity=identity,
+        # The person is already a contact of the company: the server never substitutes silently and
+        # never makes a twin — it answers 409 with the match; the manager then picks the existing
+        # contact (`contact_id`) or «another person» (`new_person`). Explicit choice only.
+        match = (
+            None
+            if data.new_person
+            else await _same_person(
+                session,
+                client,
+                phone=phone or (identity.phone_e164 if identity else None),
+                email=email,
+                identity=identity,
+            )
         )
-        contact = existing or ClientContact(
+        if match is not None:
+            found, channel = match
+            raise ConflictError(
+                "the person already is a contact of the company",
+                reason=CONTACT_MATCHES_EXISTING,
+                field="contact",
+                contact_id=found.id,
+                contact_name=found.full_name,
+                contact_channel=channel,
+            )
+        contact = ClientContact(
             client_id=client.id,
             full_name=(data.full_name or "").strip(),
             position=(data.position or "").strip() or None,

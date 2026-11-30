@@ -541,7 +541,7 @@ describe("выбор компании в мастере не подменяет 
     expect(sent[0]?.consent).toBeDefined();
   });
 
-  it("человек лида уже контакт компании (тот же телефон): выбран он, а не двойник; в заявку уходит contact_id", async () => {
+  it("человек лида — контакт компании: форма не угадывает, сервер отвечает 409, сотрудник выбирает «Это он же» или «Другой человек»", async () => {
     const sent: RequestFormIn[] = [];
     server.use(
       http.get("*/api/v1/crm/clients/:id", ({ params }) => {
@@ -565,7 +565,24 @@ describe("выбор компании в мастере не подменяет 
         });
       }),
       http.post("*/api/v1/crm/requests", async ({ request }) => {
-        sent.push((await request.clone().json()) as RequestFormIn);
+        const body = (await request.clone().json()) as RequestFormIn;
+        sent.push(body);
+        // Правило совпадения — только на сервере: он называет контакт, форма его не выбирает
+        if (body.contact.contact_id === undefined && !body.contact.new_person) {
+          return HttpResponse.json(
+            {
+              code: "CONFLICT",
+              message: "match",
+              details: {
+                reason: "contact_matches_existing",
+                contact_id: 33,
+                contact_name: "Звонок Знакомый",
+                contact_channel: "phone",
+              },
+            },
+            { status: 409 },
+          );
+        }
         return undefined;
       }),
     );
@@ -577,15 +594,68 @@ describe("выбор компании в мастере не подменяет 
     );
     open(panel, "Контакт");
     const pick = await waitFor(() => within(panel).getByLabelText("Контакт клиента"));
-    await waitFor(() => {
-      expect(selectedLabel(pick)).toContain("Звонок Знакомый");
-    });
-    expect(within(panel).queryByLabelText("Имя")).toBeNull();
+    // телефон лида совпадает с контактом компании, но форма сама ничего не подменяет и не подсказывает
+    expect(selectedLabel(pick)).toBe("Новый контакт");
+    expect(within(panel).queryByText(/Это он же/)).toBeNull();
     fireEvent.click(within(panel).getByRole("checkbox", { name: "Согласие получено" }));
     await attach(panel);
     fireEvent.click(submitButton(panel));
+    expect(await within(panel).findByText(/Это он же — Звонок Знакомый/)).toBeVisible();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.contact).not.toHaveProperty("contact_id");
+    // выбор не сделан — заявка не уходит, причина названа
+    expect(submitButton(panel)).toBeDisabled();
+
+    open(panel, "Контакт");
+    fireEvent.click(within(panel).getByRole("radio", { name: /Это он же/ }));
+    fireEvent.click(submitButton(panel));
     expect(await within(panel).findByText("Заявка создана")).toBeVisible();
-    expect(sent[0]?.contact).toEqual({ contact_id: 33 });
+    expect(sent[1]?.contact).toEqual({ contact_id: 33 });
+    expect(sent[1]?.consent).toBeDefined();
+  });
+
+  it("«Это другой человек»: в заявку уходит новый контакт с new_person, сервер его создаёт", async () => {
+    const sent: RequestFormIn[] = [];
+    server.use(
+      http.post("*/api/v1/crm/requests", async ({ request }) => {
+        const body = (await request.clone().json()) as RequestFormIn;
+        sent.push(body);
+        if (!body.contact.new_person) {
+          return HttpResponse.json(
+            {
+              code: "CONFLICT",
+              message: "match",
+              details: {
+                reason: "contact_matches_existing",
+                contact_id: 32,
+                contact_name: "Лола Бухгалтерова",
+                contact_channel: "email",
+              },
+            },
+            { status: 409 },
+          );
+        }
+        return undefined;
+      }),
+    );
+    const panel = await openForm("/crm/leads?lead=L-2077&create=1&panel=open&tab=card", false);
+    await pickCompany(
+      within(panel).getByLabelText("Название компании"),
+      "Рельс",
+      "ООО Рельс-Сервис Демо",
+    );
+    open(panel, "Контакт");
+    await waitFor(() => within(panel).getByLabelText("Контакт клиента"));
+    fireEvent.click(within(panel).getByRole("checkbox", { name: "Согласие получено" }));
+    await attach(panel);
+    fireEvent.click(submitButton(panel));
+    await within(panel).findByText(/Лола Бухгалтерова/);
+    open(panel, "Контакт");
+    fireEvent.click(await within(panel).findByRole("radio", { name: "Это другой человек" }));
+    fireEvent.click(submitButton(panel));
+    expect(await within(panel).findByText("Заявка создана")).toBeVisible();
+    expect(sent[1]?.contact).toMatchObject({ full_name: "Звонок Демо", new_person: true });
+    expect(sent[1]?.contact).not.toHaveProperty("contact_id");
   });
 
   it("контакт компании выбирается явно: тогда в заявку уходит он", async () => {
@@ -1207,48 +1277,5 @@ describe("записка о звонке как основание заявки 
     cleanup();
     const again = await openForm(PHONE, false);
     expect(within(again).queryByText(/Есть черновик заявки от/)).toBeNull();
-  });
-});
-
-describe("введённый контакт совпал с другим человеком компании (находка 10, класс)", () => {
-  it("«Новый контакт» с телефоном существующего: форма показывает, кому уйдёт заявка, на «Контакте» и на «Проверке»", async () => {
-    server.use(
-      http.get("*/api/v1/crm/clients/:id", ({ params }) => {
-        const client = readLeads().clients.find((c) => String(c.id) === String(params["id"]));
-        if (!client) return HttpResponse.json({}, { status: 404 });
-        const known = {
-          id: 34,
-          name: "Азиз Каримов",
-          position: null,
-          phone: "+998712000000",
-          email: "aziz@example.test",
-          telegram: null,
-          channels: ["phone" as const, "email" as const],
-          preferred_channel: null,
-          is_primary: true,
-        };
-        return HttpResponse.json({ ...client, contacts: [known], do_not_work: null });
-      }),
-    );
-    const panel = await openForm("/crm/leads?lead=L-2077&create=1&panel=open&tab=card", false);
-    await pickCompany(
-      within(panel).getByLabelText("Название компании"),
-      "Рельс",
-      "ООО Рельс-Сервис Демо",
-    );
-    open(panel, "Контакт");
-    const pick = await waitFor(() => within(panel).getByLabelText("Контакт клиента"));
-    await chooseOption(pick, "Новый контакт");
-    fireEvent.change(within(panel).getByLabelText("Имя"), { target: { value: "Иван Новый" } });
-    fireEvent.change(within(panel).getByLabelText("Телефон"), {
-      target: { value: "+998 71 200-00-00" },
-    });
-    fireEvent.change(within(panel).getByLabelText("Почта"), { target: { value: "" } });
-    expect(
-      await within(panel).findByText(/уже есть в контактах компании: Азиз Каримов/),
-    ).toBeVisible();
-    // сводка и статус отправки строятся по тому, кому заявка уйдёт на самом деле
-    open(panel, "Проверка и отправка");
-    expect(within(panel).queryByText(/Клиенту ничего не уйдёт/)).toBeNull();
   });
 });
