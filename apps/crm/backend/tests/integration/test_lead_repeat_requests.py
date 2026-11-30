@@ -360,7 +360,7 @@ async def test_web_request_after_closed_lead_creates_new_lead_linked_to_previous
     labels = {
         "lost": "Отказ",
         "unresponsive": "Без ответа",
-        "won": "Сделка выиграна",
+        "won": "Клиент",
         "customer": "Клиент",
     }
     note = await _last_note_text(sessions, second)
@@ -412,6 +412,19 @@ async def test_web_request_goes_to_newest_of_two_open_leads(
     assert (await one_lead(sessions, older)).notes_count == 0
 
 
+async def test_web_request_goes_to_younger_of_two_open_leads(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    older = post_web(client, live_settings)
+    await _set_stage(sessions, older, "customer")
+    younger = post_web(client, live_settings)  # a new lead: the older one is closed
+    assert younger != older
+    await _set_stage(sessions, older, "new")  # both open now: older `new`, younger `engaged`
+    await _set_stage(sessions, younger, "engaged")
+    assert post_web(client, live_settings) == younger
+    assert (await one_lead(sessions, older)).notes_count == 0
+
+
 async def test_web_request_after_closed_lead_leaves_a_note_with_the_link(
     client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
 ) -> None:
@@ -422,7 +435,7 @@ async def test_web_request_after_closed_lead_leaves_a_note_with_the_link(
     async with sessions() as session:
         notes = (await session.scalars(select(LeadNote).where(LeadNote.lead_id == second))).all()
     assert lead.notes_count == len(notes) == 1
-    assert f"{lead_number(closed)} (стадия «Сделка выиграна»)" in notes[0].text
+    assert f"{lead_number(closed)} (стадия «Клиент»)" in notes[0].text
     assert notes[0].user_id is None
     assert notes[0].visible_to_bot is False
 

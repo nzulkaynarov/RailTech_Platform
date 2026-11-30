@@ -4,7 +4,7 @@
 окно по IP — пороги из `settings.web_form`), источник `web`, попадает во «Входящие» в «Без
 ответственного» (`owner_mode=paused`, бот ему написать не может — Telegram-идентичности нет).
 Повторный запрос с тем же номером/почтой не плодит карточек: текст уходит заметкой в существующую
-открытую (закрытый лид — «Потерян»/«Не отвечает» — заявку не принимает: приходит новый лид в
+открытую (закрытый лид — «Отказ»/«Без ответа»/«Клиент» — заявку не принимает: приходит новый лид в
 «Новые» с фактом `qualification.previous_leads` — ссылкой на прежний);
 почта и телефон карточки анонимным запросом не пишутся (второй канал не проверен — он в факте
 `new_contacts`). Запрос от контакта клиента (точное совпадение всех контактов, роль покупателя)
@@ -33,6 +33,7 @@ import structlog
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.bus import events as bus_events
+from app.domain.client_requests import platform_status_label
 from app.domain.contacts import contact_email
 from app.domain.errors import ConflictError, RateLimitedError, Reason, ValidationFailedError
 from app.domain.lead_origin import build_origin
@@ -45,7 +46,7 @@ from app.domain.lead_repeat import (
     is_customer_form,
 )
 from app.domain.lead_sources import WEB_NOTE_MARK, LeadSource, normalize_phone_e164
-from app.domain.stages import STAGE_LABEL_RU, OwnerMode, Stage, TransitionSource, lead_number
+from app.domain.stages import OwnerMode, Stage, TransitionSource, lead_number
 from app.domain.web_form import (
     SlidingWindowLimiter,
     TokenVerdict,
@@ -455,7 +456,7 @@ async def _link_previous(
             user_id=None,
             text=(
                 f"Этот человек уже обращался: прежний лид {lead_number(prior.id)} "
-                f"(стадия «{STAGE_LABEL_RU.get(prior.stage, prior.stage)}»)."
+                f"(стадия «{platform_status_label(prior.stage)}»)."
             ),
             visible_to_bot=False,
         )
