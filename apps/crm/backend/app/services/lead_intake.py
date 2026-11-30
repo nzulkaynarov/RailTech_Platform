@@ -253,7 +253,8 @@ class LeadIntakeService:
                     lead.id, notice, lead.first_response_due_at, repeat=False
                 )
         await self._follow_up(follow_up)
-        return follow_up.lead_id, not follow_up.repeat
+        # A lead flagged as a possible duplicate of a client matched that client's contact: no link.
+        return follow_up.lead_id, not follow_up.repeat and not clients
 
     async def _plan(self, session: AsyncSession, lead: Lead, request_id: int | None) -> int | None:
         """Подтверждение клиенту: id строки на отправку; None — слать нечем или уже подтверждено."""

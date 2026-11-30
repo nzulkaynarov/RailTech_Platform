@@ -112,6 +112,36 @@ async def test_known_client_contact_gets_a_neutral_answer_without_link(
     assert receipt["telegram_url"] is None
 
 
+@pytest.mark.parametrize(
+    ("form", "open_lead", "second_client"),
+    [
+        ("site-customer", False, False),
+        ("site-partner", True, False),
+        ("site-customer", True, True),
+    ],
+)
+async def test_new_lead_flagged_as_client_duplicate_gets_no_link(
+    client: TestClient,
+    sessions: async_sessionmaker[AsyncSession],
+    live_settings: Settings,
+    form: str,
+    open_lead: bool,
+    second_client: bool,
+) -> None:
+    await seed_client(sessions, "ООО Клиент", email="buyer@client.uz", open_lead=open_lead)
+    if second_client:
+        await seed_client(sessions, "ООО Второй", email="buyer@client.uz", open_lead=open_lead)
+    receipt = post(
+        client,
+        live_settings,
+        email="buyer@client.uz",
+        phone=None,
+        form=form,
+        reply_to="telegram",
+    )
+    assert receipt["telegram_url"] is None
+
+
 def test_honeypot_gets_no_link(client: TestClient, live_settings: Settings) -> None:
     receipt = post(client, live_settings, website="http://spam", reply_to="telegram")
     assert receipt["lead_id"] is None

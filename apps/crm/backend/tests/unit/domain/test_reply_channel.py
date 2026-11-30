@@ -110,6 +110,11 @@ def facts(**kw: object) -> ReplyFacts:
             },
             ReplyVia("telegram"),
         ),
+        # ... a chosen Telegram without a bound chat falls back to the default order
+        (
+            {"email": "a@b.uz", "source": "web", "reply_to": "telegram", "has_telegram": False},
+            ReplyVia("email"),
+        ),
         # ... and the choice «Telegram» keeps the default order
         (
             {
