@@ -131,6 +131,16 @@ async def test_snoozed_handoff_is_open_but_not_overdue(web: Web, crm: CrmLeadsFa
     assert (row["handoff_open"], row["overdue"]) == (True, False)
 
 
+async def test_card_names_the_contact_of_the_client_that_crm_recognised_as_the_lead(
+    web: Web, crm: CrmLeadsFake, check: ContractChecker
+) -> None:
+    """CRM decides who the lead's person is among the client contacts; the BFF only passes it on."""
+    crm.answer("GET", "leads/2041", body=lead_detail(2041, client_contact_id=51))
+    await web.login(["DIRECTOR"])
+    card = check(await web.client.get(f"{BASE}/l2041"), "/crm/leads/{lead}", "get").json()
+    assert card["client_contact"] == 51
+
+
 async def test_card_collects_contacts_facts_messages_and_d1_9_notices(
     web: Web, crm: CrmLeadsFake, check: ContractChecker
 ) -> None:

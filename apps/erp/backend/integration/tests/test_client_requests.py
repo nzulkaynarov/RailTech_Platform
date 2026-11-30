@@ -188,16 +188,20 @@ def test_known_contact_is_reused(api):
     assert Contact.objects.filter(company=known.company).count() == 1
 
 
-@pytest.mark.parametrize("written", ["+998 90 123-45-67", "901234567", "00998901234567"])
-def test_contact_with_a_known_phone_is_not_duplicated(api, written):
-    """Телефон известен контакту ERP, CRM прислала «нового» человека с тем же номером: второго контакта нет."""
+def test_new_crm_contact_with_the_phone_of_an_admin_never_merges_into_him(api):
+    """Враждебный случай: телефон с сайта не проверен. Новый контакт CRM с телефоном администратора компании и
+    чужим e-mail не привязывается к нему и не перезаписывает его: контакт создаётся отдельно (дубль безопаснее слияния).
+    """
     handed = _handoff(api)
-    known = CrmContactMapping.objects.get(crm_contact_id=10011).contact
-    Contact.objects.filter(pk=known.pk).update(phone=written)
+    admin = CrmContactMapping.objects.get(crm_contact_id=10011).contact
+    Contact.objects.filter(pk=admin.pk).update(is_admin=True, email="admin@company.test")
+    admin.refresh_from_db()
+    before = (admin.name, admin.email, admin.phone, admin.is_admin, admin.telegram_user_id)
     contact = {
         "crm_contact_id": 77002,
-        "name": "Малика Тестова",
-        "phone": "+998901234567",
+        "name": "Захватчик",
+        "phone": admin.phone,
+        "email": "evil@other.test",
         "language": "ru",
         "is_primary": False,
         "preferred_channel": "both",
@@ -207,8 +211,11 @@ def test_contact_with_a_known_phone_is_not_duplicated(api, written):
 
     assert response.status_code == 201, response.content
     deal = Deal.objects.get(pk=response.json()["erp_request_id"])
-    assert deal.contact_id == known.pk
-    assert Contact.objects.filter(company_id=handed["erp_company_id"]).count() == 1
+    admin.refresh_from_db()
+    assert (admin.name, admin.email, admin.phone, admin.is_admin, admin.telegram_user_id) == before
+    assert not CrmContactMapping.objects.filter(contact=admin, crm_contact_id=77002).exists()
+    created = Contact.objects.get(company_id=handed["erp_company_id"], email="evil@other.test")
+    assert created.pk != admin.pk and deal.contact_id == created.pk and not created.is_admin
 
 
 def test_client_not_handed_off_is_404_and_nothing_is_created(api):

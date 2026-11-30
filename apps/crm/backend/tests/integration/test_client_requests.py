@@ -560,6 +560,43 @@ async def test_server_names_the_contact_that_is_the_leads_person_never_the_prima
     assert (found.full_name if found else None) == expected
 
 
+async def test_lead_person_ignores_another_clients_contact_and_a_broken_lead_email(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    """A contact of ANOTHER client with the same phone is not returned; a broken lead e-mail does
+    not drop the phone match."""
+    mine, _ = await _company_with(
+        sessions, "309999993", [{"full_name": "Главный", "phone_e164": "+998712000000"}]
+    )
+    other, (stranger,) = await _company_with(
+        sessions, "309999992", [{"full_name": "Чужая", "phone_e164": "+998901230099"}]
+    )
+    async with sessions() as session, session.begin():
+        lead = Lead(
+            display_name="Малика",
+            stage="handoff",
+            owner_mode="paused",
+            need_summary="x",
+            product_interest=[],
+            language="ru",
+            source="web",
+            client_id=mine,
+            phone_e164="+998901230099",
+            email="not an e-mail",
+        )
+        session.add(lead)
+        await session.flush()
+        client = await session.get(Client, mine)
+        assert client is not None
+        assert await lead_person_contact(session, client, lead) is None
+        lead.phone_e164 = "+998712000000"
+        found = await lead_person_contact(session, client, lead)
+        assert found is not None
+        assert found.full_name == "Главный"
+    assert other != mine
+    assert stranger
+
+
 async def test_lead_person_who_is_not_a_company_contact_is_added(
     sessions: async_sessionmaker[AsyncSession],
 ) -> None:

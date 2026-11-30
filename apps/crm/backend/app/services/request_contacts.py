@@ -103,11 +103,15 @@ async def lead_person_contact(
     as `request_contact` uses). `None` — the lead is a new person for the company. Never the
     company's main contact by default.
     """
+    # Each channel on its own: a broken e-mail of the lead must not drop the phone match.
     try:
         phone = _phone(lead.phone_e164)
+    except ValidationFailedError:
+        phone = None
+    try:
         email = _email(lead.email)
     except ValidationFailedError:
-        phone, email = None, None
+        email = None
     identity = await _lead_identity(session, lead)
     found = await _same_person(
         session,

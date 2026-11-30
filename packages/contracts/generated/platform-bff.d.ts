@@ -19421,6 +19421,8 @@ export interface components {
       handoff: components["schemas"]["HandoffInfo"] | null;
       last_messages: components["schemas"]["LeadMessagePreview"][];
       client: components["schemas"]["ClientShort"] | null;
+      /** @description Контакт клиента, в котором CRM узнала самого лида (телефон, почта, Telegram); null — лид для компании новый человек */
+      client_contact?: number | null;
       confirmation: components["schemas"]["LeadNotice"] | null;
       /** @description Срок первого ответа на запрос с сайта (D1-9) */
       first_response: {

@@ -190,25 +190,6 @@ def _map_contact(contact: Contact, crm_contact_id: int) -> None:
     CrmContactMapping.objects.get_or_create(crm_contact_id=crm_contact_id, defaults={"contact": contact})
 
 
-def _phone_key(raw: str) -> str:
-    """Телефон для сравнения: цифры, без «00» международного выхода; девять цифр — местный номер Узбекистана."""
-    digits = "".join(ch for ch in (raw or "") if ch.isdigit())
-    if digits.startswith("00"):
-        digits = digits[2:]
-    return f"998{digits}" if len(digits) == 9 else digits
-
-
-def _contact_by_phone(company: Company, phone: str) -> Optional[Contact]:
-    """Контакт компании с тем же телефоном (в любой записи: «+998 90 123-45-67», «901234567», «00998…»)."""
-    key = _phone_key(phone)
-    if not key:
-        return None
-    for contact in Contact.objects.filter(company=company).exclude(phone="").order_by("id"):
-        if _phone_key(contact.phone) == key:
-            return contact
-    return None
-
-
 def _create_contacts(
     company: Company, data: Dict[str, Any], *, can_act: bool = True
 ) -> Tuple[List[Contact], Optional[Contact]]:
@@ -224,9 +205,6 @@ def _create_contacts(
         email = (item.get("email") or "").strip().lower()
         is_primary = item.get("is_primary", False)
         contact = Contact.objects.filter(company=company, email__iexact=email).first() if email else None
-        if contact is None:
-            # Один телефон — один человек компании: второй контакт с тем же номером не заводим (иначе дубль, находка 1)
-            contact = _contact_by_phone(company, item.get("phone") or "")
         if contact is None:
             telegram_user_id = item.get("telegram_user_id")
             if telegram_user_id and Contact.objects.filter(telegram_user_id=telegram_user_id).exists():
