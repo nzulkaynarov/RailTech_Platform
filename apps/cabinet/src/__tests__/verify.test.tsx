@@ -38,7 +38,7 @@ describe('публичная проверка документа (/v/:code)', ()
   it.each([
     ['quote-valid', 'status-valid', 'Документ подлинный', /действует до/, 'Действует'],
     ['quote-expired', 'status-expired', 'Срок истёк', /закончился/, 'Срок истёк'],
-    ['quote-superseded', 'status-superseded', 'Заменено новой версией', /заменено новой версией/, 'Заменено новой версией'],
+    ['quote-superseded', 'status-superseded', 'Заменено новой версией', /^Заменено новой версией от 24 нояб\. 2026 г\.$/, 'Заменено новой версией'],
   ])('коммерческое предложение %s: показывает своё состояние', async (code, testId, badge, sub, state) => {
     const { container } = renderApp(`/v/${code}`);
 
@@ -52,7 +52,20 @@ describe('публичная проверка документа (/v/:code)', ()
     // Неподписанное КП: ни подписанта, ни хеша, ни проверки файла.
     expect(screen.queryByText('Подписант')).not.toBeInTheDocument();
     expect(screen.queryByText('SHA-256')).not.toBeInTheDocument();
+    expect(screen.queryByText('Основание полномочий')).not.toBeInTheDocument();
+    expect(screen.queryByText('Дата и время подписи')).not.toBeInTheDocument();
+    expect(screen.queryByText('Проверка целостности файла')).not.toBeInTheDocument();
+    expect(screen.getByText('Кому')).toBeInTheDocument();
+    expect(screen.getByText('Итого')).toBeInTheDocument();
+    expect(screen.queryByText(/уточните у менеджера/)).not.toBeInTheDocument();
     expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it('заменённое предложение без известной даты: «Заменено новой версией.»', async () => {
+    renderApp('/v/quote-superseded-nodate');
+
+    expect(await screen.findByTestId('status-superseded')).toBeInTheDocument();
+    expect(screen.getByText('Заменено новой версией.')).toBeInTheDocument();
   });
 
   it('отозванное (отклонённое) предложение не показывает «Действует»', async () => {

@@ -24,6 +24,16 @@ for (const size of SIZES) {
       await page.goto(`/v/${code}`);
       await expect(page.getByText(badge, { exact: true }).first()).toBeVisible();
       await expect(page.getByText('QT-2026/014').first()).toBeVisible();
+      // Реквизиты как на макете: кому и итого есть; подписи, хеша и проверки файла у предложения нет.
+      await expect(page.getByText('Кому', { exact: true })).toBeVisible();
+      await expect(page.getByText('Итого', { exact: true })).toBeVisible();
+      for (const absent of ['Подписант', 'Основание полномочий', 'Дата и время подписи', 'SHA-256', 'Проверка целостности файла']) {
+        await expect(page.getByText(absent, { exact: false })).toHaveCount(0);
+      }
+      if (code === 'quote-superseded') {
+        await expect(page.getByText(/^Заменено новой версией от /)).toBeVisible();
+        await expect(page.getByText(/уточните у менеджера/)).toHaveCount(0);
+      }
       await snap(page, shot, { widths: [size] });
     });
   }

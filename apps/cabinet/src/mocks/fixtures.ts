@@ -1531,6 +1531,7 @@ export const mockDocumentVerification: Schemas["DocumentVerification"] = {
   revocation_reason: null,
   validity: null,
   valid_until: null,
+  superseded_at: null,
   version: null,
   recipient: null,
   total: null,

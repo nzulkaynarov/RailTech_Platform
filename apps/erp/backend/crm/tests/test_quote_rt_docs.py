@@ -78,6 +78,10 @@ def test_quote_is_a_letter_with_sections_notes_and_optional_lines(world):  # noq
     assert meta.kind_label == "Коммерческое предложение"
     assert meta.addressee[0] == "Buyer LLC" and meta.addressee_strong == 0
     assert [row.role for row in meta.info[:2]] == ["number", "date"]
+    # Клиенту без сокращений: строка номера — «Номер», заголовок — «Коммерческое предложение № …».
+    assert meta.info[0].label == "Номер"
+    assert meta.title.startswith("Коммерческое предложение № ")
+    assert "КП" not in meta.title and all("КП" not in row.label for row in meta.info)
     assert seen["kwargs"]["draft"] is True, "КП до отправки — проект, не оферта"
 
 

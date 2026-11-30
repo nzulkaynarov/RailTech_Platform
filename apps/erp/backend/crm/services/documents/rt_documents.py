@@ -885,7 +885,7 @@ def _contract_meta(contract, quote, *, draft: bool, grid: bool, code: str, cabin
         InfoRow(_("Место"), _("г. Ташкент")),
     ]
     if frame.supply and quote is not None and quote.number:
-        info.append(InfoRow(_("Основание"), _("КП № %(number)s") % {"number": quote.number}))
+        info.append(InfoRow(_("Основание"), _("Коммерческое предложение № %(number)s") % {"number": quote.number}))
     if getattr(contract.deal, "number", ""):
         info.append(InfoRow(_("Проект"), contract.deal.number, code=True))
     return DocumentMeta(
@@ -1224,7 +1224,7 @@ def _quote_grid_pdf(quote, *, items, optional_items, extras, brand, draft: bool,
     manager = quote.prepared_by
 
     info = [
-        InfoRow(_("КП №"), number, code=True, role="number"),
+        InfoRow(_("Номер"), number, code=True, role="number"),
         InfoRow(_("Дата"), _date_text(quote.created_at), role="date"),
     ]
     if quote.valid_until:
@@ -1274,7 +1274,7 @@ def _quote_grid_pdf(quote, *, items, optional_items, extras, brand, draft: bool,
         letterhead=letterhead_of(seller, profile),
         layout=Layout.COMMERCIAL,
         meta=DocumentMeta(
-            title=_("КП № %(number)s") % {"number": _("без номера") if draft else number},
+            title=_("Коммерческое предложение № %(number)s") % {"number": _("без номера") if draft else number},
             kind_label=_("Коммерческое предложение"),
             number=number,
             date=_local_date(quote.created_at),

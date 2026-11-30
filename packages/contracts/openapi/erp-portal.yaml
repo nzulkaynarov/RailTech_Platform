@@ -7131,6 +7131,10 @@ components:
           type: [string, 'null']
           format: date
           description: Дата окончания действия предложения (только kind=quote)
+        superseded_at:
+          type: [string, 'null']
+          format: date
+          description: День, когда клиент получил новую версию предложения (только kind=quote, validity=superseded)
         version:
           type: [integer, 'null']
           description: Номер версии предложения (только kind=quote)

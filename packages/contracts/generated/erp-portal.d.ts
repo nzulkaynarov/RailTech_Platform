@@ -3650,6 +3650,11 @@ export interface components {
        * @description Дата окончания действия предложения (только kind=quote)
        */
       valid_until?: string | null;
+      /**
+       * Format: date
+       * @description День, когда клиент получил новую версию предложения (только kind=quote, validity=superseded)
+       */
+      superseded_at?: string | null;
       /** @description Номер версии предложения (только kind=quote) */
       version?: number | null;
       /** @description Кому адресовано предложение (только kind=quote) */

@@ -182,8 +182,15 @@ class TestQuoteValidity:
         self._doc("qsuper1234")
         self._quote(deal, 2, status="DRAFT")
         assert self._get(api_client, "qsuper1234")["validity"] == "expired"
-        self._quote(deal, 3, status="SENT")
-        assert self._get(api_client, "qsuper1234")["validity"] == "superseded"
+        newer = self._quote(deal, 3, status="SENT")
+        body = self._get(api_client, "qsuper1234")
+        assert body["validity"] == "superseded"
+        assert body["superseded_at"] == timezone.localtime(newer.frozen_at).date().isoformat()
+
+    def test_superseded_at_is_empty_while_not_superseded(self, api_client, deal):
+        self._quote(deal, 1, "qnosuper12", valid_until=date(2999, 1, 1))
+        self._doc("qnosuper12")
+        assert self._get(api_client, "qnosuper12")["superseded_at"] is None
 
     def test_non_quote_has_no_validity(self, api_client, valid_doc):
         body = self._get(api_client, valid_doc.code)
@@ -212,6 +219,10 @@ class TestQuoteValidity:
 
     def test_unsigned_quote_is_verifiable(self, api_client, deal):
         """Код выдан при отправке, подписи ЭЦП нет: страница всё равно отвечает с получателем и итогом."""
+        from parties.models import Company
+
+        deal.company = Company.objects.create(name="ООО «Вектор»")
+        deal.save(update_fields=["company"])
         quote = self._quote(deal, 1, "qunsigned1", valid_until=date(2999, 1, 1))
         quote.total_incl_vat = Decimal("1234.50")
         quote.save(update_fields=["total_incl_vat"])
@@ -225,7 +236,8 @@ class TestQuoteValidity:
         )
         body = self._get(api_client, "qunsigned1")
         assert (body["validity"], body["total"], body["currency"]) == ("valid", "1234.50", "UZS")
-        assert body["signatory_name"] == ""
+        assert body["recipient"] == "ООО «Вектор»"
+        assert (body["signatory_name"], body["sha256_hash"], body["signed_at"]) == ("", None, None)
 
     def test_quote_response_leaks_no_internal_fields(self, api_client, deal):
         """Страница видна без входа: себестоимости, маржи, партнёра и токена доступа в ответе нет."""
@@ -238,7 +250,7 @@ class TestQuoteValidity:
         assert set(res.json()) == {
             "code", "kind", "number", "date", "company_name", "signatory_name", "signatory_position",
             "signatory_basis", "status", "sha256_hash", "signed_at", "revoked_at", "revocation_reason",
-            "validity", "valid_until", "version", "recipient", "total", "currency",
+            "validity", "valid_until", "superseded_at", "version", "recipient", "total", "currency",
         }  # fmt: skip
         raw = res.content.decode().lower()
         for secret in ("37.77", "secret-token-xyz", "margin", "cost", "supplier", "partner"):
