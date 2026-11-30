@@ -89,7 +89,9 @@ test.describe("Склад и закупки: снабженец", () => {
     await chooseOrAddAddressee(page, "ООО «Вымышленная Сталь»", "Партнёр");
     await settledScreenshot(page, "calc-price-request");
     await request.getByRole("button", { name: "Отправить запрос" }).click();
-    await expect(page.getByText("Запрос цены партнёру: в очереди почты, итога пока нет")).toBeVisible();
+    await expect(
+      page.getByText("Запрос цены партнёру: в очереди почты, итога пока нет"),
+    ).toBeVisible();
     const journal = page.getByRole("list", { name: "Запросы цены у партнёров" });
     await expect(journal.getByText("Ждёт ответа")).toBeVisible();
     await expect(journal.getByText(/Демо Снабженцев → sales@steel\.example/)).toBeVisible();
