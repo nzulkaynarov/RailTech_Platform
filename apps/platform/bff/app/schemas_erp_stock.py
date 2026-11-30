@@ -176,7 +176,10 @@ class SupplierOrderRow(BaseModel):
         ),
     )
     supplier: StockSupplierRef | None = Field(
-        description="Черновик «Поставщик не выбран» (строки принятого КП без предложения партнёра): null; отправить его нельзя, пока поставщик не выбран"
+        description=(
+            "Черновик «Поставщик не выбран» (строки принятого КП без предложения партнёра): null; "
+            "отправить его нельзя, пока поставщик не выбран"
+        )
     )
     expected_date: dt.date | None
     overdue: bool
@@ -945,7 +948,9 @@ def _row_data(raw: Mapping[str, Any], prices: bool) -> dict[str, Any]:
         "status": raw["status"],
         "mail_state": raw.get("mail_state") if raw.get("mail_state") in _MAIL_STATES else None,
         "supplier": (
-            StockSupplierRef(id=str(supplier["id"]), name=supplier["name"], email=supplier.get("email"))
+            StockSupplierRef(
+                id=str(supplier["id"]), name=supplier["name"], email=supplier.get("email")
+            )
             if supplier
             else None
         ),

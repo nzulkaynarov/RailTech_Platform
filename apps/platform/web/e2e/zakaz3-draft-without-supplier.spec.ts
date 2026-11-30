@@ -37,7 +37,10 @@ for (const width of WIDTHS) {
     await page.evaluate(`(() => {
       const key = "rt-pf-mock-stock-v1";
       const state = JSON.parse(window.localStorage.getItem(key));
-      for (const order of state.orders) if (order.number === ${JSON.stringify(NEW_ORDER)}) order.supplierId = 0;
+      for (const order of state.orders) if (order.number === ${JSON.stringify(NEW_ORDER)}) {
+        order.supplierId = 0;
+        for (const line of order.lines) line.lineId = 1; // цена строки — закупка из расчёта
+      }
       window.localStorage.setItem(key, JSON.stringify(state));
     })()`);
     await page.reload(); // кэш запросов не должен помнить заказ с поставщиком
