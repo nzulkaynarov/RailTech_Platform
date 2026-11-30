@@ -44329,7 +44329,7 @@ export const getListSimilarLettersUrl = (id: string) => {
 };
 
 /**
- * EDS `GET /letters/{id}/similar`. Блок «Похоже на» карточки входящего: тот же корреспондент и исх. №, или тот же корреспондент и тема за ±3 дня (`match`: `exact`, `same_ref`, `same_subject`). Само письмо и дубли не возвращаются; до пяти, точные первыми. Ничего не меняет. Раздел `eds.inbox` — чтение. Выбрать письмо вручную — `GET /eds/letters?q=…`; закрыть дублем — `POST /eds/letters/{id}/duplicate`.
+ * EDS `GET /letters/{id}/similar`. Блок «Похоже на» карточки входящего: тот же корреспондент и исх. №, или тот же корреспондент и тема за ±3 дня, или тот же файл (SHA-256) среди файлов письма (`match`: `exact`, `same_ref`, `same_subject`, `same_file`). Само письмо и дубли не возвращаются; до пяти, точные первыми. Ничего не меняет. Раздел `eds.inbox` — чтение. Выбрать письмо вручную — `GET /eds/letters?q=…`; закрыть дублем — `POST /eds/letters/{id}/duplicate`.
  * @summary EDS · «Похоже на» — похожие письма для зарегистрированного входящего (ПОХ-1)
  */
 export const listSimilarLetters = async (

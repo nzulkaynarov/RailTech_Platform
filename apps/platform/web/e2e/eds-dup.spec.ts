@@ -114,7 +114,7 @@ test.describe("EDS-DUP: одно письмо — один входящий но
       await expectNoViolations(page, `блок «Похоже на» ${String(width)}`);
 
       let clicks = 0;
-      await block.getByRole("button", { name: "Найти другое письмо" }).click();
+      await page.getByRole("button", { name: "Это дубль", exact: true }).click();
       clicks += 1;
       const dialog = page.getByRole("dialog");
       await expect(dialog.getByRole("radio", { name: /ВХ-98\/26/ })).toBeVisible();
@@ -139,7 +139,7 @@ test.describe("EDS-DUP: одно письмо — один входящий но
       expect(clicks).toBe(3);
 
       block = await open();
-      await block.getByRole("button", { name: "Дубль" }).click();
+      await block.getByRole("button", { name: "Это дубль ВХ-98/26" }).click();
       await expect(
         page.getByRole("status").filter({ hasText: "Дубль письма" }).getByRole("link", {
           name: "ВХ-98/26",

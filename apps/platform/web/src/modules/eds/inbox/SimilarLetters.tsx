@@ -1,4 +1,4 @@
-import { App, Button, Card } from "antd";
+import { Alert, App, Button, Card } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -10,30 +10,19 @@ import { StatusTag } from "../../../shared/ui/StatusTag";
 import { MarkDuplicateDialog } from "./MarkDuplicate";
 import { useMarkDuplicate } from "./useMarkDuplicate";
 
-const storageKey = (id: string) => `rt.similar.dismissed.${id}`;
-
-/** «Не то» помнится в этом браузере (удобство одного человека, не данные): ошибки хранилища не мешают экрану. */
-function readDismissed(id: string): string[] {
-  try {
-    const raw = window.localStorage.getItem(storageKey(id));
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string") : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeDismissed(id: string, value: string[]) {
-  try {
-    window.localStorage.setItem(storageKey(id), JSON.stringify(value));
-  } catch {
-    /* хранилище недоступно — «Не то» действует до перезагрузки */
-  }
+/**
+ * Оригинал — письмо, зарегистрированное раньше текущего (ГОСТ Р 7.0.97: документ регистрируется первым один раз).
+ * Только к нему «Это дубль» действует в один клик; позднее письмо закрывается дублем с его карточки.
+ */
+function isEarlier(item: LetterDuplicate, letter: LetterCard): boolean {
+  if (!item.registered_at) return false;
+  return new Date(item.registered_at).getTime() < new Date(letter.registered_at).getTime();
 }
 
 /**
- * «Похоже на» (ПОХ-1): у делопроизводителя на карточке входящего — похожие письма с причиной и двумя ответами:
- * «Дубль» (закрыть в один клик) и «Не то» (больше не предлагать). Другое письмо находится поиском в окне, номер не набирают.
+ * «Похоже на» (ПОХ-1): у делопроизводителя на карточке входящего — похожие письма с причиной. Для более раннего письма
+ * — «Это дубль ВХ-…» в один клик (направление названо на кнопке). Нет кандидатов — блока нет; другое письмо
+ * находится поиском в окне «Это дубль».
  */
 export function SimilarLetters({ letter }: { letter: LetterCard }) {
   const { t } = useTranslation("letters");
@@ -41,17 +30,14 @@ export function SimilarLetters({ letter }: { letter: LetterCard }) {
   const { message } = App.useApp();
   const { run, pending } = useMarkDuplicate(letter);
   const similar = useListSimilarLetters(letter.id);
-  const [dismissed, setDismissed] = useState(() => readDismissed(letter.id));
-  const [dialog, setDialog] = useState<{ initial?: string } | null>(null);
+  const [dialog, setDialog] = useState<{ initial: string } | null>(null);
   if (letter.status === "duplicate") return null;
-  const all: LetterDuplicate[] = similar.data?.items ?? [];
-  const items = all.filter((item) => !dismissed.includes(item.id));
+  if (similar.isError) {
+    return <Alert type="error" showIcon role="alert" message={t("card.similar.error")} />;
+  }
+  const items: LetterDuplicate[] = similar.data?.items ?? [];
+  if (items.length === 0) return null;
 
-  const notThat = (item: LetterDuplicate) => {
-    const next = [...dismissed, item.id];
-    setDismissed(next);
-    writeDismissed(letter.id, next);
-  };
   const duplicate = async (item: LetterDuplicate) => {
     const result = await run(item.number, "", false);
     if (result.ok) return;
@@ -66,25 +52,25 @@ export function SimilarLetters({ letter }: { letter: LetterCard }) {
       className="pf-sim"
       title={<h2 className="pf-letters-title">{t("card.similar.title")}</h2>}
     >
-      {items.length > 0 ? (
-        <ul className="pf-sim-list">
-          {items.map((item) => (
-            <li key={item.id} className="pf-sim-item">
-              <div className="pf-sim-main">
-                <div className="pf-sim-head">
-                  <Link className="pf-focusable" to={item.path}>
-                    {item.number}
-                  </Link>
-                  <span className="pf-hint">{date(item.received_at)}</span>
-                  <StatusTag kind="incoming" status={item.status} />
-                </div>
-                <div className="pf-sim-subject" title={item.subject}>
-                  {item.subject}
-                </div>
-                <div className="pf-hint">
-                  {t(`card.similar.match.${item.match ?? "same_subject"}`)}
-                </div>
+      <ul className="pf-sim-list">
+        {items.map((item) => (
+          <li key={item.id} className="pf-sim-item">
+            <div className="pf-sim-main">
+              <div className="pf-sim-head">
+                <Link className="pf-focusable" to={item.path}>
+                  {item.number}
+                </Link>
+                <span className="pf-hint">{date(item.received_at)}</span>
+                <StatusTag kind="incoming" status={item.status} />
               </div>
+              <div className="pf-sim-subject" title={item.subject}>
+                {item.subject}
+              </div>
+              <div className="pf-hint">
+                {t(`card.similar.match.${item.match ?? "same_subject"}`)}
+              </div>
+            </div>
+            {isEarlier(item, letter) ? (
               <div className="pf-sim-actions">
                 <Button
                   danger
@@ -93,36 +79,18 @@ export function SimilarLetters({ letter }: { letter: LetterCard }) {
                     void duplicate(item);
                   }}
                 >
-                  {t("card.similar.duplicate")}
-                </Button>
-                <Button
-                  onClick={() => {
-                    notThat(item);
-                  }}
-                >
-                  {t("card.similar.notThat")}
+                  {t("card.similar.duplicate", { number: item.number })}
                 </Button>
               </div>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="pf-hint">{t("card.similar.none")}</p>
-      )}
-      <Button
-        type="link"
-        className="pf-sim-find"
-        onClick={() => {
-          setDialog({});
-        }}
-      >
-        {t("card.similar.find")}
-      </Button>
+            ) : null}
+          </li>
+        ))}
+      </ul>
       {dialog ? (
         <MarkDuplicateDialog
           letter={letter}
           suggested={items}
-          {...(dialog.initial ? { initial: dialog.initial } : {})}
+          initial={dialog.initial}
           onClose={() => {
             setDialog(null);
           }}

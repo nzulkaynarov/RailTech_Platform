@@ -1,11 +1,15 @@
-import { Alert, Checkbox, Input, Radio } from "antd";
+import { Alert, Button, Checkbox, Input, Radio } from "antd";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 
 import type { LetterCard, LetterDuplicate } from "../../../shared/api/generated/model";
-import { getListLettersQueryKey, listLetters } from "../../../shared/api/generated/platform-bff";
+import {
+  getListLettersQueryKey,
+  listLetters,
+  useListSimilarLetters,
+} from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { useMarkDuplicate } from "./useMarkDuplicate";
@@ -34,6 +38,37 @@ export function DuplicateBanner({ letter }: { letter: LetterCard }) {
       }
       description={t("card.dup.bannerText")}
     />
+  );
+}
+
+/**
+ * «Это дубль» (EDS-DUP): прежнее место действия у делопроизводителя. Открывает окно поиска оригинала; предложенные
+ * «Похоже на» — в списке окна, пока запрос пуст.
+ */
+export function MarkDuplicateAction({ letter }: { letter: LetterCard }) {
+  const { t } = useTranslation("letters");
+  const similar = useListSimilarLetters(letter.id);
+  const [open, setOpen] = useState(false);
+  if (letter.status === "duplicate") return null;
+  return (
+    <>
+      <Button
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
+        {t("card.dup.action")}
+      </Button>
+      {open ? (
+        <MarkDuplicateDialog
+          letter={letter}
+          suggested={similar.data?.items ?? []}
+          onClose={() => {
+            setOpen(false);
+          }}
+        />
+      ) : null}
+    </>
   );
 }
 
@@ -152,6 +187,8 @@ export function MarkDuplicateDialog({
               </Radio>
             ))}
           </Radio.Group>
+        ) : found.isError ? (
+          <Alert type="error" showIcon role="alert" message={t("card.dup.searchError")} />
         ) : (
           <p className="pf-hint" role="status">
             {q.length > 0 && !found.isFetching

@@ -181,21 +181,20 @@
       "searchPlaceholder": "Number, subject or sender",
       "searchHint": "Start typing to find the letter",
       "nothingFound": "Nothing found",
-      "candidates": "Matching letters"
+      "candidates": "Matching letters",
+      "searchError": "Search failed"
     },
     "requestFiles": "From request {{number}}",
     "similar": {
       "title": "Similar to",
-      "duplicate": "Duplicate",
-      "notThat": "Not it",
-      "find": "Find another letter",
-      "none": "No similar letters found.",
+      "duplicate": "This is a duplicate of {{number}}",
       "match": {
         "exact": "The same letter: same sender, number and date",
         "same_ref": "Same sender and outgoing number",
         "same_subject": "Same sender and subject",
         "same_file": "Same file"
-      }
+      },
+      "error": "Could not load similar letters"
     }
   },
   "panel": {

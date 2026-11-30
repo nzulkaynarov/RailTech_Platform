@@ -447,10 +447,6 @@
   display: flex;
   gap: 8px;
 }
-.pf-sim-find {
-  padding-inline: 0;
-  margin-top: 8px;
-}
 .pf-sim-dialog {
   display: flex;
   flex-direction: column;

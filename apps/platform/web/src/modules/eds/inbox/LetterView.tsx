@@ -29,7 +29,7 @@ import { useStateLabels } from "./labels";
 import { ReplyCard } from "../tasks/ReplyBlock";
 import { InstructionsCard, OfficeDecision } from "./Instructions";
 import { ClosedBanner } from "../tasks/LetterOutcomes";
-import { DuplicateBanner } from "./MarkDuplicate";
+import { DuplicateBanner, MarkDuplicateAction } from "./MarkDuplicate";
 import { SimilarLetters } from "./SimilarLetters";
 import { Attachments, RequestAttachments } from "./Parts";
 import { LetterIntake } from "./LetterIntake";
@@ -189,8 +189,15 @@ function Content({
             />
           </section>
         )}
-        {/* ПОХ-1: «Похоже на» — дубль в один клик, другое письмо — поиском */}
-        {canRegister && letter.status !== "duplicate" ? <SimilarLetters letter={letter} /> : null}
+        {/* ПОХ-1: «Похоже на» — оригинал раньше текущего закрывается в один клик; другое письмо — поиском в «Это дубль» */}
+        {canRegister && letter.status !== "duplicate" ? (
+          <>
+            <SimilarLetters letter={letter} />
+            <div>
+              <MarkDuplicateAction letter={letter} />
+            </div>
+          </>
+        ) : null}
         <Card size="small" title={<h2 className="pf-letters-title">{t("card.summary")}</h2>}>
           <p className="pf-letters-summary">{letter.summary}</p>
         </Card>
