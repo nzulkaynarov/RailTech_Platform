@@ -131,6 +131,9 @@ class Probe:
     subject: str | None = None
     received_at: date | None = None
     file_ids: list[uuid.UUID] = field(default_factory=list)
+    letter_id: uuid.UUID | None = (
+        None  # пробой служит уже зарегистрированное письмо: его файлы, его самого не предлагаем
+    )
 
     @classmethod
     def of(cls, data: LetterDuplicateCheckIn) -> "Probe":
@@ -228,10 +231,15 @@ def duplicate_error(letter: Letter) -> EdsError:
 
 
 async def _by_files(session: AsyncSession, probe: Probe, actor_id: int) -> list[Letter]:
-    if not probe.file_ids:
+    """Письма с тем же файлом (SHA-256): файлы формы — только загруженные самим сотрудником; у зарегистрированного
+    письма — его собственные файлы."""
+    hashes = select(FileVersion.sha256).join(StoredFile, StoredFile.id == FileVersion.file_id)
+    if probe.letter_id is not None:
+        hashes = hashes.where(StoredFile.letter_id == probe.letter_id)
+    elif probe.file_ids:
+        hashes = hashes.where(StoredFile.id.in_(probe.file_ids), StoredFile.created_by == actor_id)
+    else:
         return []
-    own = select(FileVersion.sha256).join(StoredFile, StoredFile.id == FileVersion.file_id)
-    hashes = own.where(StoredFile.id.in_(probe.file_ids), StoredFile.created_by == actor_id)
     stmt = (
         select(Letter)
         .join(StoredFile, StoredFile.letter_id == Letter.id)
@@ -240,6 +248,8 @@ async def _by_files(session: AsyncSession, probe: Probe, actor_id: int) -> list[
         .order_by(Letter.registered_at.desc())
         .limit(LIMIT)
     )
+    if probe.letter_id is not None:
+        stmt = stmt.where(Letter.id != probe.letter_id)
     return list((await session.execute(stmt)).scalars().unique())
 
 
@@ -272,7 +282,27 @@ async def check(session: AsyncSession, probe: Probe, *, actor_id: int) -> Letter
                 found[letter.id] = as_item(letter, DuplicateMatch.SAME_SUBJECT)
     for letter in await _by_files(session, probe, actor_id):
         found.setdefault(letter.id, as_item(letter, DuplicateMatch.SAME_FILE))
-    return LetterDuplicateCheck(items=list(found.values())[:LIMIT])
+    items = [item for item in found.values() if item.id != probe.letter_id]
+    return LetterDuplicateCheck(items=items[:LIMIT])
+
+
+async def similar_to(session: AsyncSession, letter_id: uuid.UUID, *, actor_id: int) -> LetterDuplicateCheck:
+    """ПОХ-1: «Похоже на» для зарегистрированного письма — то же правило `check`, пробой служит само письмо; без самого
+    письма (и без дублей — их отсекает `check`). Файл сравнивается по SHA-256 с файлами самого письма."""
+    letter = (await session.execute(select(Letter).where(Letter.id == letter_id))).scalar_one_or_none()
+    if letter is None:
+        raise not_found("Письмо не найдено.")
+    probe = Probe(
+        name=letter.sender_name,
+        inn=letter.sender_inn,
+        client=letter.crm_client_id,
+        ref=letter.sender_ref_number,
+        ref_date=letter.sender_ref_date,
+        subject=letter.subject,
+        received_at=letter.received_at,
+        letter_id=letter.id,
+    )
+    return await check(session, probe, actor_id=actor_id)
 
 
 # --- «Это дубль ВХ-…» ---------------------------------------------------------------------------------------------

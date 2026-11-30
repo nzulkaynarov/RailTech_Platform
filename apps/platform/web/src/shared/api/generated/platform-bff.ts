@@ -44324,6 +44324,147 @@ export function useDownloadLetterRequestFile<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getListSimilarLettersUrl = (id: string) => {
+  return `/api/v1/eds/letters/${id}/similar`;
+};
+
+/**
+ * EDS `GET /letters/{id}/similar`. Блок «Похоже на» карточки входящего: тот же корреспондент и исх. №, или тот же корреспондент и тема за ±3 дня, или тот же файл (SHA-256) среди файлов письма (`match`: `exact`, `same_ref`, `same_subject`, `same_file`). Само письмо и дубли не возвращаются; до пяти, точные первыми. Ничего не меняет. Раздел `eds.inbox` — чтение. Выбрать письмо вручную — `GET /eds/letters?q=…`; закрыть дублем — `POST /eds/letters/{id}/duplicate`.
+ * @summary EDS · «Похоже на» — похожие письма для зарегистрированного входящего (ПОХ-1)
+ */
+export const listSimilarLetters = async (
+  id: string,
+  options?: Parameters<typeof http>[1],
+): Promise<LetterDuplicateList> => {
+  return http<LetterDuplicateList>(getListSimilarLettersUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListSimilarLettersQueryKey = (id: string) => {
+  return [`/api/v1/eds/letters/${id}/similar`] as const;
+};
+
+export const getListSimilarLettersQueryOptions = <
+  TData = Awaited<ReturnType<typeof listSimilarLetters>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listSimilarLetters>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListSimilarLettersQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listSimilarLetters>>> = ({ signal }) =>
+    listSimilarLetters(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof listSimilarLetters>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type ListSimilarLettersQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listSimilarLetters>>
+>;
+export type ListSimilarLettersQueryError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+>;
+
+export function useListSimilarLetters<
+  TData = Awaited<ReturnType<typeof listSimilarLetters>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof listSimilarLetters>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSimilarLetters>>,
+          TError,
+          Awaited<ReturnType<typeof listSimilarLetters>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListSimilarLetters<
+  TData = Awaited<ReturnType<typeof listSimilarLetters>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listSimilarLetters>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSimilarLetters>>,
+          TError,
+          Awaited<ReturnType<typeof listSimilarLetters>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListSimilarLetters<
+  TData = Awaited<ReturnType<typeof listSimilarLetters>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listSimilarLetters>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary EDS · «Похоже на» — похожие письма для зарегистрированного входящего (ПОХ-1)
+ */
+
+export function useListSimilarLetters<
+  TData = Awaited<ReturnType<typeof listSimilarLetters>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listSimilarLetters>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListSimilarLettersQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getMarkLetterDuplicateUrl = (id: string) => {
   return `/api/v1/eds/letters/${id}/duplicate`;
 };

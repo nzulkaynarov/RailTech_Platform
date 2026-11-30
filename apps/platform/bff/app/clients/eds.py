@@ -183,6 +183,11 @@ class EdsLetters:
         )
         return found
 
+    async def similar(self, letter_id: str) -> dict[str, Any]:
+        """ПОХ-1: «Похоже на» у зарегистрированного письма (`/letters/{id}/similar`)."""
+        found: dict[str, Any] = await self._json("GET", f"/api/v1/letters/{letter_id}/similar")
+        return found
+
     async def mark_duplicate(self, letter_id: str, body: dict[str, Any]) -> dict[str, Any]:
         """«Это дубль ВХ-…» (EDS-DUP)."""
         letter: dict[str, Any] = await self._json(
