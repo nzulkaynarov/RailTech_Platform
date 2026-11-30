@@ -3641,7 +3641,7 @@ export interface components {
       /** @description Причина отзыва документа. Для коммерческого предложения (kind=quote) — код `quote_closed`, текст по коду показывает клиентское приложение на языке клиента. */
       revocation_reason?: string | null;
       /**
-       * @description Только для коммерческого предложения (kind=quote), считается на момент запроса: по приоритету: вышла новая версия (superseded, даже если эту отклонил клиент) / клиент отклонил (declined) / срок истёк (expired) / закрыто нами (withdrawn, только оно отзыв) / действует (valid). У остальных видов — null.
+       * @description Только для коммерческого предложения (kind=quote), считается на момент запроса: по приоритету: вышла новая версия (superseded, даже если эту отклонил клиент) / клиент отклонил (declined) / закрыто нами (withdrawn, только оно отзыв) / срок истёк (expired) / действует (valid). У остальных видов — null.
        * @enum {string|null}
        */
       validity?: "valid" | "expired" | "superseded" | "declined" | "withdrawn" | null;

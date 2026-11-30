@@ -1115,16 +1115,16 @@ class DocumentVerificationSerializer(serializers.ModelSerializer):
         from sales.models import Quote
 
         # Приоритет по фактам: вышла новая версия (даже если эту отклонил клиент) -> клиент отказал ->
-        # срок истёк -> закрыто нами. Версии одной сделки — строки `Quote` с `version` +1 (связи-родителя нет).
+        # закрыто нами -> срок истёк. Версии одной сделки — строки `Quote` с `version` +1 (связи-родителя нет).
         if Quote.objects.filter(deal_id=quote.deal_id, version__gt=quote.version, frozen_at__isnull=False).exists():
             return "superseded"
         code = quote.status.code if quote.status is not None else None
         if code == "REJECTED":
             return "declined"
-        if quote.valid_until is not None and quote.valid_until < timezone.localdate():
-            return "expired"
         if code in _QUOTE_WITHDRAWN:
             return "withdrawn"
+        if quote.valid_until is not None and quote.valid_until < timezone.localdate():
+            return "expired"
         return "valid"
 
     @extend_schema_field(serializers.DateField(allow_null=True))

@@ -207,11 +207,12 @@ class TestQuoteValidity:
             ("REJECTED", date(2999, 1, 1), "DRAFT", "declined", "valid", None),  # черновик v2 ещё не заменяет
             ("SENT", date(2020, 1, 1), "SENT", "superseded", "valid", None),  # замена сильнее срока
             ("CLOSED", date(2999, 1, 1), None, "withdrawn", "revoked", "quote_closed"),  # закрыто нами
+            ("CLOSED", date(2020, 1, 1), None, "withdrawn", "revoked", "quote_closed"),  # закрыто нами сильнее срока
             ("CLOSED", date(2999, 1, 1), "SENT", "superseded", "valid", None),
         ],
     )
     def test_state_by_facts(self, api_client, deal, quote_status, valid_until, newer, validity, status, reason):
-        """Состояние страницы проверки из фактов: новая версия > отказ клиента > срок > закрыто нами."""
+        """Состояние страницы проверки из фактов: новая версия > отказ клиента > закрыто нами > срок."""
         code = "qstate" + str(abs(hash((quote_status, str(valid_until), newer))) % 10**4).zfill(4)
         self._quote(deal, 1, code, status=quote_status, valid_until=valid_until)
         self._doc(code)
