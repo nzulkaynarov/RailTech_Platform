@@ -242,9 +242,9 @@ def test_quote_signature_keeps_the_issue_date_on_the_verification_record(lookups
     import datetime
 
     from django.utils import timezone
+    from integration.services.eds_inbound import apply_signing_decided
 
     from crm.services.quotes.verification import ensure_quote_verification
-    from integration.services.eds_inbound import apply_signing_decided
 
     seller = _seller(seller_company, "quote_signer@seller.test")
     quote = _sent_quote(deal, prepared_by=seller)
