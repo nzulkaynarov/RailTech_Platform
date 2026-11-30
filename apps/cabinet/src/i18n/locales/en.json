@@ -294,12 +294,11 @@
     "title": "I am a new client",
     "intro": "Tell us what you need — the request goes to a manager.",
     "writeTelegram": "Message us in Telegram",
-    "orTelegram": "Prefer chatting? Message us in Telegram.",
     "backToLogin": "I already have access",
     "unavailableTitle": "The request form is unavailable",
     "unavailableText": "Message us in Telegram.",
     "sentTitle": "Thank you! Your request has been sent",
-    "sentTextEmail": "We will reply to {{email}} during business hours.",
+    "sentTextEmail": "We will reply to {{email}}.",
     "sentTextTelegram": "We will reply in Telegram. Without Telegram — to {{email}}.",
     "openTelegram": "Open Telegram",
     "form": {

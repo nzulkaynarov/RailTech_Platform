@@ -47,7 +47,7 @@ function problemOf(error: unknown): LeadFormProblem {
   if (!isCrmFormError(error)) return { code: 'unknown', field: null };
   // Сервер до обновления отвечает `contact_required`: для формы это та же «нужна почта».
   if (error.code === 'contact_required' || error.code === 'email_required') return { code: 'email_required', field: 'email' };
-  const field = FIELDS.find((name) => name === error.field) ?? null;
+  const field = error.code === 'invalid_phone' ? 'phone' : error.code === 'invalid_email' ? 'email' : (FIELDS.find((name) => name === error.field) ?? null);
   if (i18n.exists(`newClient.errors.${error.code}`)) return { code: error.code, field };
   if (error.status === 422) return { code: 'validation_failed', field };
   return { code: error.status === 0 ? 'network' : 'unknown', field: null };
@@ -57,7 +57,7 @@ function problemOf(error: unknown): LeadFormProblem {
  * «Я новый клиент» (ARCHITECTURE §17, M2-CAB-03): форма «Запрос» → лид CRM с источником `web`
  * (`GET /api/v1/leads/web/token` при показе, `POST /api/v1/leads/web` при отправке). Согласие на
  * обработку ПДн обязательно (DECISIONS Q-12), вложений нет — файлы клиент загрузит в кабинете после
- * приглашения. Рядом всегда «Написать в Telegram» (`start=web`). Адрес CRM не задан — только Telegram.
+ * приглашения. Канал ответа клиент выбирает в форме. Адрес CRM не задан — только «Написать в Telegram» (`start=web`).
  */
 export function NewClientPage() {
   const { t } = useTranslation();
@@ -68,8 +68,8 @@ export function NewClientPage() {
   const formAvailable = crmBaseUrl() !== null;
 
   let body;
-  if (sent) body = <SentCard telegramLink={telegramLink} sent={sent} />;
-  else if (formAvailable) body = <LeadForm telegramLink={telegramLink} onSent={setSent} initialEmail={initialEmail} />;
+  if (sent) body = <SentCard sent={sent} />;
+  else if (formAvailable) body = <LeadForm onSent={setSent} initialEmail={initialEmail} />;
   else {
     body = (
       <>
@@ -97,11 +97,9 @@ export function NewClientPage() {
 }
 
 function LeadForm({
-  telegramLink,
   onSent,
   initialEmail = '',
 }: {
-  telegramLink: string | null;
   onSent: (sent: Sent) => void;
   initialEmail?: string;
 }) {
@@ -110,6 +108,7 @@ function LeadForm({
   const baseId = useId();
   const id = (field: string) => `${baseId}-${field}`;
   const errorId = id('error');
+  const fieldErrorId = (field: LeadFormField) => id(`${field}-error`);
   const [values, setValues] = useState<LeadFormValues>(() => ({
     ...EMPTY_LEAD_FORM,
     email: initialEmail,
@@ -159,7 +158,14 @@ function LeadForm({
   /** Поле с ошибкой: `aria-invalid` и ссылка на текст ошибки. */
   const invalid = (field: LeadFormField) => problem !== null && problem.field === field;
   const describedBy = (field: LeadFormField, ...extra: string[]) =>
-    [...extra, invalid(field) ? errorId : null].filter(Boolean).join(' ') || undefined;
+    [...extra, invalid(field) ? fieldErrorId(field) : null].filter(Boolean).join(' ') || undefined;
+  /** Текст ошибки сразу под полем, к которому она относится. */
+  const fieldError = (field: LeadFormField) =>
+    invalid(field) && problem ? (
+      <p id={fieldErrorId(field)} role="alert" className="text-sm text-destructive">
+        {t(`newClient.errors.${problem.code}`)}
+      </p>
+    ) : null;
 
   const tokenFailed = token.isError;
   const busy = submit.isPending;
@@ -174,7 +180,7 @@ function LeadForm({
           <CardDescription>{t('newClient.intro')}</CardDescription>
         </CardHeader>
         <CardContent>
-          <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate aria-describedby={problem ? errorId : undefined}>
+          <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate aria-describedby={problem && !problem.field ? errorId : undefined}>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-2">
                 <Label htmlFor={id('name')}>{t('newClient.form.name')}</Label>
@@ -188,6 +194,7 @@ function LeadForm({
                   aria-invalid={invalid('name') || undefined}
                   aria-describedby={describedBy('name')}
                 />
+                {fieldError('name')}
               </div>
               <div className="flex flex-col gap-2">
                 <Label htmlFor={id('company')}>{t('newClient.form.company')}</Label>
@@ -216,6 +223,7 @@ function LeadForm({
                   aria-invalid={invalid('email') || undefined}
                   aria-describedby={describedBy('email')}
                 />
+                {fieldError('email')}
               </div>
               <div className="flex flex-col gap-2">
                 <Label htmlFor={id('phone')}>{t('newClient.form.phone')}</Label>
@@ -231,6 +239,7 @@ function LeadForm({
                   aria-invalid={invalid('phone') || undefined}
                   aria-describedby={describedBy('phone')}
                 />
+                {fieldError('phone')}
               </div>
             </div>
             <div className="flex flex-col gap-2">
@@ -246,10 +255,11 @@ function LeadForm({
                 aria-invalid={invalid('text') || undefined}
                 aria-describedby={describedBy('text')}
               />
+              {fieldError('text')}
             </div>
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-1 text-sm font-medium">{t('newClient.form.replyTo.legend')}</legend>
-              <div className="flex flex-col gap-2 sm:flex-row">
+              <div className="grid grid-cols-2 gap-2">
                 {REPLY_CHANNELS.map((channel) => (
                   <label
                     key={channel}
@@ -297,7 +307,8 @@ function LeadForm({
                 {t('newClient.form.consent')}
               </Label>
             </div>
-            {problem ? (
+            {fieldError('consent')}
+            {problem && !problem.field ? (
               <Alert variant="destructive" id={errorId}>
                 <AlertDescription>{t(`newClient.errors.${problem.code}`)}</AlertDescription>
               </Alert>
@@ -319,15 +330,6 @@ function LeadForm({
           </form>
         </CardContent>
       </Card>
-      {telegramLink ? (
-        <div className="flex flex-col items-center gap-2 text-center">
-          <p className="text-sm text-muted-foreground">{t('newClient.orTelegram')}</p>
-          <TelegramLinkButton href={telegramLink} variant="outline">
-            <Send aria-hidden="true" />
-            {t('newClient.writeTelegram')}
-          </TelegramLinkButton>
-        </div>
-      ) : null}
     </>
   );
 }
@@ -335,9 +337,9 @@ function LeadForm({
 /**
  * «Что дальше» (LID-5, КАН-2): номер заявки и куда придёт ответ. Срок ответа клиенту не называем (решение
  * владельца 2026-11-24): внутренний срок — не обещание. Кнопка «Открыть Telegram» — только при выборе
- * Telegram и ссылке в ответе CRM; ссылки нет (известный контакт, защита от спама, старый сервер) — экран «на почту».
+ * Telegram и ссылке в ответе CRM; ссылки нет (известный контакт, защита от спама, старый сервер) — только текст, кнопок нет.
  */
-function SentCard({ telegramLink, sent }: { telegramLink: string | null; sent: Sent }) {
+function SentCard({ sent }: { sent: Sent }) {
   const { t } = useTranslation();
   const number = sent.accepted.request_number ?? null;
   const botLink = sent.replyTo === 'telegram' ? botLinkOf(sent.accepted) : null;
@@ -357,11 +359,6 @@ function SentCard({ telegramLink, sent }: { telegramLink: string | null; sent: S
         <TelegramLinkButton href={botLink}>
           <Send aria-hidden="true" />
           {t('newClient.openTelegram')}
-        </TelegramLinkButton>
-      ) : telegramLink ? (
-        <TelegramLinkButton href={telegramLink} variant="outline">
-          <Send aria-hidden="true" />
-          {t('newClient.writeTelegram')}
         </TelegramLinkButton>
       ) : null}
     </section>

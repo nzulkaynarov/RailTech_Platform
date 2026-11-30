@@ -296,12 +296,11 @@
     "title": "Я новый клиент",
     "intro": "Расскажите, что нужно, — заявка попадёт менеджеру.",
     "writeTelegram": "Написать в Telegram",
-    "orTelegram": "Удобнее переписываться? Напишите нам в Telegram.",
     "backToLogin": "У меня уже есть доступ",
     "unavailableTitle": "Форма заявки недоступна",
     "unavailableText": "Напишите нам в Telegram.",
     "sentTitle": "Спасибо! Заявка отправлена",
-    "sentTextEmail": "Ответим на {{email}} в рабочее время.",
+    "sentTextEmail": "Ответим на {{email}}.",
     "sentTextTelegram": "Ответим в Telegram. Без Telegram — на {{email}}.",
     "openTelegram": "Открыть Telegram",
     "form": {

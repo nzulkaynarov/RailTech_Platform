@@ -294,12 +294,11 @@
     "title": "Men yangi mijozman",
     "intro": "Nima kerakligini ayting — ariza menejerga tuşadi.",
     "writeTelegram": "Telegramda yoziş",
-    "orTelegram": "Yozişmalar qulayroqmi? Bizga Telegramda yozing.",
     "backToLogin": "Menda allaqaçon kiriş bor",
     "unavailableTitle": "Ariza şakli mavjud emas",
     "unavailableText": "Bizga Telegramda yozing.",
     "sentTitle": "Rahmat! Ariza yuborildi",
-    "sentTextEmail": "Iş vaqtida {{email}} manziliga javob beramiz.",
+    "sentTextEmail": "{{email}} manziliga javob beramiz.",
     "sentTextTelegram": "Telegramda javob beramiz. Telegramsiz — {{email}} manziliga.",
     "openTelegram": "Telegramni oçiş",
     "form": {

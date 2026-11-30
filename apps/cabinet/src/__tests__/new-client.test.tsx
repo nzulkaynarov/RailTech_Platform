@@ -52,17 +52,17 @@ afterEach(() => {
 });
 
 describe('«Я новый клиент»: форма запроса → лид CRM', () => {
-  it('успех: тело по контракту CRM, экран «Спасибо» и «Написать в Telegram» с меткой web', async () => {
+  it('успех на почту: тело по контракту CRM, экран «Спасибо» только с текстом, без кнопок', async () => {
     const { user } = await openForm();
     await user.type(screen.getByLabelText('Компания (необязательно)'), 'ООО Рельс');
     await fill(user);
     await user.click(screen.getByRole('button', { name: 'Отправить заявку' }));
 
     expect(await heading('Спасибо! Заявка отправлена')).toBeInTheDocument();
-    expect(screen.getByText('Ответим на a@rail.uz в рабочее время.')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Открыть Telegram' })).not.toBeInTheDocument();
-    const telegram = await screen.findByRole('link', { name: 'Написать в Telegram' });
-    expect(telegram).toHaveAttribute('href', 'https://t.me/railtech_test_bot?start=web');
+    expect(screen.getByText('Ответим на a@rail.uz.')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Telegram/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Telegram/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/рабочее время/)).not.toBeInTheDocument();
 
     expect(mockCrmForm().tokenRequests).toBe(1);
     expect(mockCrmForm().submissions).toEqual([
@@ -129,6 +129,30 @@ describe('«Я новый клиент»: форма запроса → лид C
     expect(mockCrmForm().submissions[0]).toMatchObject({ email: 'a@rail.uz', phone: null, reply_to: 'email' });
   });
 
+  it.each([
+    ['email_required', 'Укажите e-mail.', 'E-mail', { email: '' }],
+    ['invalid_email', 'E-mail указан с ошибкой.', 'E-mail', { email: 'abc' }],
+    ['invalid_phone', 'Номер не распознан — укажите его с кодом страны, например +998 90 123 45 67.', 'Телефон (необязательно)', { phone: '12345' }],
+  ])('%s: текст ошибки стоит у своего поля и привязан к нему, общей плашки нет', async (_code, message, label, values) => {
+    const { user } = await openForm();
+    await fill(user, values);
+    await user.click(screen.getByRole('button', { name: 'Отправить заявку' }));
+    const message_ = await screen.findByText(message);
+    const input = screen.getByLabelText(label);
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input.getAttribute('aria-describedby')).toBe(message_.id);
+    // Ошибка — в той же ячейке формы, что и поле, а не плашкой над кнопкой.
+    expect(message_.parentElement).toBe(input.parentElement);
+    expect(message_.closest('[role="alert"]')).toBe(message_);
+    await expectNoAxeViolations();
+  });
+
+  it('под формой нет второй кнопки «Написать в Telegram»: выбор канала — единственный путь', async () => {
+    await openForm();
+    expect(screen.queryByRole('link', { name: 'Написать в Telegram' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Удобнее переписываться/)).not.toBeInTheDocument();
+  });
+
   it('«Куда прислать ответ»: группа с подписью, по умолчанию «На почту»', async () => {
     const { user } = await openForm();
     const group = screen.getByRole('group', { name: 'Куда прислать ответ' });
@@ -161,8 +185,9 @@ describe('«Я новый клиент»: форма запроса → лид C
     await user.click(screen.getByRole('button', { name: 'Отправить заявку' }));
 
     expect(await heading('Спасибо! Заявка отправлена')).toBeInTheDocument();
-    expect(screen.getByText('Ответим на a@rail.uz в рабочее время.')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Открыть Telegram' })).not.toBeInTheDocument();
+    expect(screen.getByText('Ответим на a@rail.uz.')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Telegram/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Telegram/ })).not.toBeInTheDocument();
   });
 
   it('чужая ссылка в ответе не становится кнопкой', async () => {

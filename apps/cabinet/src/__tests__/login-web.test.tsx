@@ -307,12 +307,11 @@ describe('вход с веба', () => {
     expect(await screen.findByText('Слишком много попыток входа. Повторите через 45 сек.')).toBeInTheDocument();
   });
 
-  it('«Я новый клиент»: форма запроса и рядом «Написать в Telegram» с меткой web (форма — new-client.test)', async () => {
+  it('«Я новый клиент»: форма запроса, отдельной кнопки Telegram под ней нет (форма — new-client.test)', async () => {
     renderApp('/new-client');
     expect(await screen.findByRole('heading', { level: 1, name: 'Я новый клиент' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Отправить заявку' })).toBeInTheDocument();
-    const link = await screen.findByRole('link', { name: 'Написать в Telegram' });
-    expect(link.getAttribute('href')).toMatch(/^https:\/\/t\.me\/[^/?]+\?start=web$/);
+    expect(screen.queryByRole('link', { name: 'Написать в Telegram' })).not.toBeInTheDocument();
   });
 
   describe('путь нового клиента на странице входа (D1-9)', () => {
