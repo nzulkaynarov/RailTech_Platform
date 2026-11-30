@@ -53,14 +53,15 @@ from app.domain.web_form import (
     is_honeypot_filled,
     issue_form_token,
 )
-from app.models.leads import Lead, LeadNote
+from app.models.leads import Conversation, Lead, LeadNote
 from app.repositories import events
 from app.repositories import lead_intake as repo
+from app.repositories import leads as leads_repo
 from app.schemas.lead_intake import ManualLeadIn, WebFormToken, WebLeadAccepted, WebLeadIn
 from app.schemas.settings import AppSettings, WebFormSettings
 from app.security import audit
 from app.security.principal import Principal
-from app.services import known_contact, stages, web_lead_sla
+from app.services import known_contact, message_log, stages, web_lead_sla
 from app.services.client_notices import ClientNoticeService
 from app.services.mail_domain import DomainVerdict, MailDomainChecker
 from app.services.settings import SettingsService
@@ -72,6 +73,7 @@ _SUMMARY_MAX = 2000
 # Версия согласия из формы «Запрос» — не версия текста бота (`settings.texts.consent_version`):
 # согласие формы — на обработку ПДн для связи, согласие бота — ещё и на обработку диалога ИИ.
 WEB_CONSENT_VERSION = "web-form"
+WEB_CHANNEL = LeadSource.WEB.value
 _TOKEN_REASONS = {
     TokenVerdict.INVALID: Reason.FORM_TOKEN_INVALID,
     TokenVerdict.TOO_FAST: Reason.FORM_TOO_FAST,
@@ -558,6 +560,21 @@ def _repeat_origin(body: WebLeadIn) -> dict[str, object]:
     return {k: v for k, v in facts.items() if v}
 
 
+async def _inbound_web_message(
+    session: AsyncSession, lead: Lead, body: WebLeadIn, text: str, moment: datetime
+) -> None:
+    """A repeat web request is an incoming message of the lead's feed (channel `web`): the lead
+    rises in the lists and waits for a reply (`last_lead_msg_at` is the one source of both)."""
+    conversation = await leads_repo.open_conversation(session, lead.id, WEB_CHANNEL)
+    if conversation is None:
+        conversation = Conversation(lead_id=lead.id, channel=WEB_CHANNEL, tg_chat_id=None)
+        session.add(conversation)
+        await session.flush()
+    meta: dict[str, object] = {"channel": WEB_CHANNEL, "author_name": body.name.strip()[:255]}
+    await message_log.add(session, conversation, role="lead", text=text, meta=meta)
+    lead.last_lead_msg_at = moment
+
+
 async def _repeat_request(
     session: AsyncSession,
     lead: Lead,
@@ -607,6 +624,7 @@ async def _repeat_request(
     session.add(note)
     await session.flush()
     lead.notes_count += 1
+    await _inbound_web_message(session, lead, body, text, moment)
     if kind == "repeat" and not lead.need_summary:
         lead.need_summary = text[:_SUMMARY_MAX]
     fact: dict[str, object] = {

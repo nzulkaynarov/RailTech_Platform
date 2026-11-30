@@ -17,7 +17,7 @@ from app.config import Settings
 from app.main import create_app
 from app.models.auth import AuditLog
 from app.models.clients import Client, ClientContact
-from app.models.leads import Lead, LeadNote, TelegramIdentity
+from app.models.leads import Conversation, Lead, LeadNote, TelegramIdentity
 from app.models.notices import ClientNotice
 from app.services.client_bot import ClientBotService
 from app.services.settings import SettingsService
@@ -413,3 +413,43 @@ async def test_web_request_from_client_contact_skips_closed_lead_of_client(
     )
     assert new_id != lead_id
     assert (await one_lead(sessions, lead_id)).notes_count == 0
+
+
+async def test_repeat_web_request_is_an_incoming_message_and_lead_waits_for_reply(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    lead_id = post_web(client, live_settings)
+    manager, password = await make_user(sessions, "repeat-msg-mgr@railtech.uz", ["manager"])
+    me = login(client, manager.email, password)
+    # The manager took the lead and answered: nothing waits for a reply.
+    async with sessions() as session, session.begin():
+        await session.execute(
+            text(
+                "UPDATE leads SET owner_mode = 'human', assigned_user_id = :u,"
+                " last_lead_msg_at = now() - interval '2 hours',"
+                " last_human_msg_at = now() - interval '1 hour' WHERE id = :i"
+            ),
+            {"u": manager.id, "i": lead_id},
+        )
+    assert client.get("/api/v1/inbox", headers=me).json()["mine"][0]["unread"] is False
+
+    assert post_web(client, live_settings, text="Нужна ещё партия") == lead_id
+    assert post_web(client, live_settings, text="И третий вопрос") == lead_id
+
+    mine = client.get("/api/v1/inbox", headers=me).json()["mine"]
+    assert [row["id"] for row in mine] == [lead_id]
+    assert mine[0]["unread"] is True
+    lead = await one_lead(sessions, lead_id)
+    assert lead.last_human_msg_at is not None
+    assert lead.last_lead_msg_at is not None
+    assert lead.last_lead_msg_at > lead.last_human_msg_at
+    feed = client.get(f"/api/v1/leads/{lead_id}/messages", headers=me).json()
+    assert [(m["role"], m["channel"], m["text"]) for m in feed] == [
+        ("lead", "web", "Нужна ещё партия"),
+        ("lead", "web", "И третий вопрос"),
+    ]
+    async with sessions() as session:
+        web_chats = (
+            await session.scalars(select(Conversation).where(Conversation.lead_id == lead_id))
+        ).all()
+    assert [(c.channel, c.tg_chat_id) for c in web_chats] == [("web", None)]
