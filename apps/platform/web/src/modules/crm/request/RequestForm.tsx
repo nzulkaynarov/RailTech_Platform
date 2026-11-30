@@ -324,11 +324,14 @@ export function RequestForm({
   // Пока сотрудник не выбрал контакт сам — основной контакт клиента (Telegram лида уже привязан к нему).
   const [contactTouched, setContactTouched] = useState(false);
   const primary = contacts.find((c) => c.is_primary) ?? contacts[0];
-  // С лидом без клиента контакт — человек из обращения (новый контакт): основной контакт компании его не подменяет.
-  // Узнаёт ли компания этого человека, решает только сервер (409 `contact_matches_existing`), форма не угадывает.
-  // Без лида или с клиентом лида — основной контакт.
-  const keepsLeadPerson = lead !== null && lead.client == null && clientId === null;
-  const defaultContact = keepsLeadPerson ? undefined : primary;
+  // С лидом контакт — никогда не основной контакт компании и не догадка формы: это контакт, в котором CRM узнала самого лида
+  // (`lead.client_contact`, только у клиента лида), иначе человек из обращения как новый контакт. Совпадение с другим
+  // контактом компании решает сервер (409 `contact_matches_existing`). Без лида — основной контакт.
+  const leadContact =
+    lead !== null && lead.client != null && state.clientId === lead.client.id
+      ? contacts.find((c) => c.id === lead.client_contact)
+      : undefined;
+  const defaultContact = lead !== null ? leadContact : primary;
   const form: RequestFormState = contactTouched
     ? state
     : { ...state, contactId: defaultContact ? defaultContact.id : null };
@@ -878,9 +881,11 @@ export function RequestForm({
                     {lead.consent.given_at ? (
                       <p className="pf-fp-sub">
                         {t(
-                          lead.consent.method === null
-                            ? "request:consent.given"
-                            : "request:consent.givenStaff",
+                          lead.consent.method !== null
+                            ? "request:consent.givenStaff"
+                            : lead.channel === "web"
+                              ? "request:consent.givenWeb"
+                              : "request:consent.given",
                           {
                             date: fmt.date(lead.consent.given_at),
                           },

@@ -32510,6 +32510,7 @@ components:
           oneOf:
             - $ref: '#/components/schemas/ClientShort'
             - type: 'null'
+        client_contact: {type: [integer, 'null'], description: 'Контакт клиента, в котором CRM узнала самого лида (телефон, почта, Telegram); null — лид для компании новый человек'}
         confirmation:
           oneOf:
             - $ref: '#/components/schemas/LeadNotice'

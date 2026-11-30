@@ -109,6 +109,8 @@ export interface Spec {
   overdue?: boolean;
   unread?: boolean;
   clientId?: number;
+  /** Лид уже привязан к клиенту (веб-лид по телефону): карточка называет клиента и контакт клиента, в котором CRM узнала лида */
+  linked?: { client: { id: number; name: string; inn: string | null }; contact: number | null };
   interest?: string[];
   origin?: LeadCard["origin"];
   emailProblem?: LeadCard["email_problem"];
@@ -182,7 +184,8 @@ export function lead(base: number, spec: Spec): LeadMockRow {
           { author: "lead", text: "Сколько это будет стоить?", at: lastAt },
         ]
       : [],
-    client: null,
+    client: spec.linked?.client ?? null,
+    client_contact: spec.linked?.contact ?? null,
     confirmation: null,
     first_response: { due_at: null, overdue: false },
     invitation: null,
@@ -238,6 +241,17 @@ function clientCards(base: number): ClientCard[] {
           channels: ["email"],
           preferred_channel: "email",
           email_problem: { reason: "mailbox_not_found", at: "2026-10-27T09:30:00Z" },
+          is_primary: false,
+        },
+        {
+          id: 33,
+          name: "Малика Тестова",
+          position: null,
+          phone: "+998 90 123-00-99",
+          email: null,
+          telegram: null,
+          channels: ["phone"],
+          preferred_channel: null,
           is_primary: false,
         },
       ],
@@ -549,6 +563,41 @@ function initial(): LeadsMock {
         sla_due_at: ago(base, 35),
       },
       overdue: true,
+    }),
+    // Веб-лид уже привязан к клиенту по телефону; его телефон совпал с НЕосновным контактом клиента (WIZ-CONTACT-2)
+    lead(base, {
+      id: 2100,
+      name: "Малика Тестова",
+      status: "dialog",
+      channel: "web",
+      need: "Подшипники буксовые, 40 шт",
+      minutes: 40,
+      consent: true,
+      phone: "+998901230099",
+      email: "malika@example.test",
+      company: "ООО Рельс-Сервис Демо",
+      clientId: 3,
+      linked: {
+        client: { id: 3, name: "ООО Рельс-Сервис Демо", inn: "300000003" },
+        contact: 33,
+      },
+    }),
+    // Тот же клиент, но телефон лида не совпал ни с одним контактом: лид для компании новый человек
+    lead(base, {
+      id: 2101,
+      name: "Новый Человек",
+      status: "dialog",
+      channel: "web",
+      need: "Колёсные пары",
+      minutes: 41,
+      consent: true,
+      phone: "+998909990000",
+      company: "ООО Рельс-Сервис Демо",
+      clientId: 3,
+      linked: {
+        client: { id: 3, name: "ООО Рельс-Сервис Демо", inn: "300000003" },
+        contact: null,
+      },
     }),
     lead(base, {
       id: 2033,

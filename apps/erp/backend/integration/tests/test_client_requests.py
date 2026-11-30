@@ -188,6 +188,29 @@ def test_known_contact_is_reused(api):
     assert Contact.objects.filter(company=known.company).count() == 1
 
 
+@pytest.mark.parametrize("written", ["+998 90 123-45-67", "901234567", "00998901234567"])
+def test_contact_with_a_known_phone_is_not_duplicated(api, written):
+    """Телефон известен контакту ERP, CRM прислала «нового» человека с тем же номером: второго контакта нет."""
+    handed = _handoff(api)
+    known = CrmContactMapping.objects.get(crm_contact_id=10011).contact
+    Contact.objects.filter(pk=known.pk).update(phone=written)
+    contact = {
+        "crm_contact_id": 77002,
+        "name": "Малика Тестова",
+        "phone": "+998901234567",
+        "language": "ru",
+        "is_primary": False,
+        "preferred_channel": "both",
+    }
+
+    response = _create(api, _body(contact=contact))
+
+    assert response.status_code == 201, response.content
+    deal = Deal.objects.get(pk=response.json()["erp_request_id"])
+    assert deal.contact_id == known.pk
+    assert Contact.objects.filter(company_id=handed["erp_company_id"]).count() == 1
+
+
 def test_client_not_handed_off_is_404_and_nothing_is_created(api):
     response = _create(api, _body(), crm_client_id=4242)
 

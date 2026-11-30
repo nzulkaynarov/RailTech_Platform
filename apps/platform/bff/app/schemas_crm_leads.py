@@ -170,6 +170,8 @@ class LeadCard(TestTagged):
     handoff: HandoffInfo | None
     last_messages: list[LeadMessagePreview]
     client: ClientShort | None
+    # Контакт клиента, в котором CRM узнала самого лида; None — лид для компании новый человек
+    client_contact: int | None = None
     confirmation: LeadNotice | None
     first_response: LeadFirstResponse
     invitation: ClientInvitation | None
