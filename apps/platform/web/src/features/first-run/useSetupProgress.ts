@@ -48,5 +48,9 @@ export function useSetupProgress(enabled: boolean, options: { fresh?: boolean } 
           facts,
         })
       : [];
-  return { checklist, overview, steps, ...progress(steps) };
+  // Баннер строится из всех четырёх ответов (UX-1c, НЕСТАБ-1): «ждём» — пока хоть один запрос идёт. `isLoading`, а не
+  // `isPending`: у выключенного запроса (нет права подписи) статус «pending» остаётся навсегда.
+  const pending =
+    checklist.isLoading || overview.isLoading || cabinet.isLoading || signing.isLoading;
+  return { checklist, overview, steps, pending, ...progress(steps) };
 }
