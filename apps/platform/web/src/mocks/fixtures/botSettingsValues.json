@@ -477,7 +477,8 @@
     "token_ttl_minutes": 60,
     "rate_limit_per_hour": 5,
     "max_text_chars": 4000,
-    "first_response_sla_minutes": 15
+    "first_response_sla_minutes": 15,
+    "require_email": false
   },
   "service_alerts": {
     "telegram_admins": true,

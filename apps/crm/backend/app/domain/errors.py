@@ -128,6 +128,8 @@ class Reason(StrEnum):
     LEAD_EXISTS = "lead_exists"
     CLIENT_EXISTS = "client_exists"
     CONTACT_REQUIRED = "contact_required"
+    # Web form with `settings.web_form.require_email` on: the e-mail field is empty (KAN-1).
+    EMAIL_REQUIRED = "email_required"
     FORM_TOKEN_INVALID = "form_token_invalid"  # noqa: S105 — подкод ошибки, не секрет
     FORM_TOO_FAST = "form_too_fast"
     FORM_TOKEN_EXPIRED = "form_token_expired"  # noqa: S105 — подкод ошибки, не секрет

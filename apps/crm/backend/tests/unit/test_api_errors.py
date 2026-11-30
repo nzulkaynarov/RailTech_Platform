@@ -302,4 +302,5 @@ def test_reason_values_are_a_stable_contract() -> None:
         "second_factor_not_started",
         "second_factor_already_enabled",
         "second_factor_not_enabled",
+        "email_required",
     }

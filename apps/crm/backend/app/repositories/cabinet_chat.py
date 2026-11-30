@@ -262,6 +262,7 @@ async def reply_vias(session: AsyncSession, leads: Sequence[Lead]) -> dict[int, 
                 last_inbound=last.get(lead.id),
                 inbound_mail=lead.id in mailed,
                 email_blocked=(lead.email or "").strip().lower() in blocked,
+                reply_to=lead.reply_to,
             )
         )
         for lead in leads
