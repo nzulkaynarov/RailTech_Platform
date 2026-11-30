@@ -5,6 +5,8 @@ import { localeFor } from '@/i18n/locales';
  * Форма «Я новый клиент» (ARCHITECTURE §17, M2-CAB-03): значения, проверка до отправки, тело
  * `POST /api/v1/leads/web` и повтор с новым токеном. Без React — проверяется юнит-тестами.
  */
+export type ReplyChannel = 'email' | 'telegram';
+
 export interface LeadFormValues {
   name: string;
   company: string;
@@ -12,6 +14,8 @@ export interface LeadFormValues {
   email: string;
   text: string;
   consent: boolean;
+  /** Куда прислать ответ (КАН-2): по умолчанию на почту. */
+  replyTo: ReplyChannel;
   /** Honeypot: человек поле не видит; заполнено — CRM отвечает 202 без лида. */
   website: string;
 }
@@ -23,6 +27,7 @@ export const EMPTY_LEAD_FORM: LeadFormValues = {
   email: '',
   text: '',
   consent: false,
+  replyTo: 'email',
   website: '',
 };
 
@@ -42,10 +47,9 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Проверка до отправки: то же, что потом проверит CRM, — без лишнего запроса и расхода лимита по IP. */
 export function validateLeadForm(values: LeadFormValues): LeadFormProblem | null {
   if (!values.name.trim()) return { code: 'name_required', field: 'name' };
-  const phone = values.phone.trim();
   const email = values.email.trim();
-  if (!phone && !email) return { code: 'contact_required', field: 'phone' };
-  if (email && !EMAIL_RE.test(email)) return { code: 'invalid_email', field: 'email' };
+  if (!email) return { code: 'email_required', field: 'email' };
+  if (!EMAIL_RE.test(email)) return { code: 'invalid_email', field: 'email' };
   if (!values.text.trim()) return { code: 'text_required', field: 'text' };
   if (!values.consent) return { code: 'consent_required', field: 'consent' };
   return null;
@@ -100,13 +104,29 @@ export function toWebLead(
     name: values.name.trim(),
     company: optional(values.company),
     phone: optional(values.phone),
-    email: optional(values.email),
+    email: values.email.trim(),
+    reply_to: values.replyTo,
     text: values.text.trim(),
     language: localeFor(language).code,
     consent: values.consent,
     form_token: formToken,
     website: optional(values.website),
   };
+}
+
+/**
+ * Ссылка на бота из ответа CRM (КАН-2): одноразовая, выдаётся только сервером. Берём, только если это
+ * https-адрес Telegram; иначе — как будто её нет (экран «на почту»). В журнал и адрес страницы не пишется.
+ */
+export function botLinkOf(accepted: WebLeadAccepted): string | null {
+  const raw = accepted.telegram_url;
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    return url.protocol === 'https:' && (url.hostname === 't.me' || url.hostname === 'telegram.me') ? url.href : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Ошибка токена, после которой форма тихо берёт новый токен и отправляет ещё раз (один раз). */
