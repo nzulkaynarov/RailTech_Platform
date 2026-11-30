@@ -171,3 +171,27 @@ def test_every_capability_has_a_level_with_actions(cap: str) -> None:
     levels = next(c for c in CAPS["capabilities"] if c["key"] == cap)["levels"]
     assert levels
     assert all(items for items in levels.values())
+
+
+def test_write_table_levels_match_the_catalog_and_point_at_real_sections() -> None:
+    """ДОСТ-2: таблица записи покрывает уровни строки; разделы, поля и строки связок существуют."""
+    levels = {r["key"]: set(r.get("levels", ("read", "full"))) for r in RBAC["resources"]}
+    rows = {c["key"]: c for c in CAPS["capabilities"]}
+    for key, cap in rows.items():
+        write = {k: v for k, v in cap["write"].items() if k not in ("readonly", "keeps_sections")}
+        if "readonly" in cap["write"]:
+            assert not write, key
+            continue
+        assert set(write) == set(cap["levels"]), key
+        for step in write.values():
+            for section, need in step["sections"].items():
+                assert need in levels[section], (key, section, need)
+            assert set(step.get("fields", [])) <= set(RBAC["restricted_fields"]), key
+    named = [
+        name
+        for kind in ("couplings", "lifts", "sticky")
+        for item in CAPS[kind]
+        for name in (item["row"], *item.get("with", []), *item.get("kept_by", []))
+    ]
+    assert set(named) <= set(rows)
+    assert {f["field"] for f in CAPS["flags"]} <= set(RBAC["restricted_fields"])
