@@ -1,12 +1,18 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.132.0
+  version: 0.133.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
     сессия, профиль, счётчики меню, «Моя очередь», лента «Сегодня», уведомления, поиск. Экраны фаз P2–P4 добавляются
     в этот файл до кода (`docs/architecture/integration-map.md` §1).
+
+    **0.133.0 (ЗАКАЗ-3) — ломающее по oasdiff (до 1.0 допустимо): `SupplierOrderRow.supplier` и `SupplierOrderDetail.supplier`
+    могут быть `null`** — черновик «Поставщик не выбран»: строки принятого КП без предложения партнёра (закупка введена
+    вручную) собраны в заказ, поставщика выбирает снабженец (`PATCH /erp/stock/orders/{order}` с `supplier_id`); отправить
+    такой заказ нельзя (`SUPPLIER_REQUIRED`, `actions.send` = false). Аддитивно: `SupplierOrderLine.price_from_calc` — цена
+    строки взята из расчёта проекта.
 
     **0.129.0 (НАСТ-П1) — ломающее по oasdiff (до 1.0 допустимо): одна модель статуса `StatusFact {state, checked_at, source, live}`
     для «Состояния», карточек «Сервисов», шагов мастера и счётчика готовности. `IntegrationCard.fact` и `BusJournal.fact` —
@@ -31428,7 +31434,9 @@ components:
           type: [string, 'null']
           enum: [queued, sent, failed, null]
           description: 'СНАБ-1: итог письма у отправленного заказа — в очереди, ушло или не ушло; у остальных статусов null. «Отправлен поставщику» показывают только при sent (или null: уведомление в Кабинете без письма)'
-        supplier: {$ref: '#/components/schemas/StockSupplierRef'}
+        supplier:
+          oneOf: [{$ref: '#/components/schemas/StockSupplierRef'}, {type: 'null'}]
+          description: 'Черновик «Поставщик не выбран» (строки принятого КП без предложения партнёра): null; отправить его нельзя, пока поставщик не выбран'
         expected_date: {type: [string, 'null'], format: date}
         overdue: {type: boolean, description: 'Ожидаемая дата прошла, заказ отправлен или подтверждён, но не получен'}
         days_overdue: {type: [integer, 'null'], minimum: 1}
@@ -31466,7 +31474,7 @@ components:
     SupplierOrderLine:
       type: object
       additionalProperties: false
-      required: [id, position, product_id, item, name, article, unit, quantity, received_quantity, unit_price, line_total, request, line_id, offer, tracking, requires_doc, needs_partner_name]
+      required: [id, position, product_id, item, name, article, unit, quantity, received_quantity, unit_price, line_total, request, line_id, offer, price_from_calc, tracking, requires_doc, needs_partner_name]
       properties:
         id: {type: string, pattern: '^[0-9]+$'}
         position: {type: integer, minimum: 1}
@@ -31498,6 +31506,7 @@ components:
           oneOf:
             - {$ref: '#/components/schemas/SupplierOrderLineOffer'}
             - {type: 'null'}
+        price_from_calc: {type: boolean, description: 'Цена строки — закупка из расчёта проекта, а не цена партнёра из каталога'}
         tracking: {$ref: '#/components/schemas/TrackingClass'}
         requires_doc: {type: boolean, description: 'Категория требует документ соответствия на приёмке'}
         needs_partner_name: {type: boolean, description: 'Название строки — слова клиента: чтобы отправить заказ, его назвать для партнёра (`name` — подсказка)'}
@@ -31587,7 +31596,9 @@ components:
           type: [string, 'null']
           enum: [queued, sent, failed, null]
           description: 'СНАБ-1: итог письма у отправленного заказа — в очереди, ушло или не ушло; у остальных статусов null. «Отправлен поставщику» показывают только при sent (или null: уведомление в Кабинете без письма)'
-        supplier: {$ref: '#/components/schemas/StockSupplierRef'}
+        supplier:
+          oneOf: [{$ref: '#/components/schemas/StockSupplierRef'}, {type: 'null'}]
+          description: 'Черновик «Поставщик не выбран» (строки принятого КП без предложения партнёра): null; отправить его нельзя, пока поставщик не выбран'
         expected_date: {type: [string, 'null'], format: date}
         overdue: {type: boolean, description: 'Ожидаемая дата прошла, заказ отправлен или подтверждён, но не получен'}
         days_overdue: {type: [integer, 'null'], minimum: 1}

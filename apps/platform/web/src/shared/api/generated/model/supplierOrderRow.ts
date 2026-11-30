@@ -20,7 +20,8 @@ export interface SupplierOrderRow {
    * @nullable
    */
   mail_state?: SupplierOrderRowMailState;
-  supplier: StockSupplierRef;
+  /** Черновик «Поставщик не выбран» (строки принятого КП без предложения партнёра): null; отправить его нельзя, пока поставщик не выбран */
+  supplier: StockSupplierRef | null;
   /** @nullable */
   expected_date: string | null;
   /** Ожидаемая дата прошла, заказ отправлен или подтверждён, но не получен */

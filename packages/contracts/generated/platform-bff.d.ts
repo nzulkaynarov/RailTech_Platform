@@ -18545,7 +18545,8 @@ export interface components {
        * @enum {string|null}
        */
       mail_state?: "queued" | "sent" | "failed" | null;
-      supplier: components["schemas"]["StockSupplierRef"];
+      /** @description Черновик «Поставщик не выбран» (строки принятого КП без предложения партнёра): null; отправить его нельзя, пока поставщик не выбран */
+      supplier: components["schemas"]["StockSupplierRef"] | null;
       /** Format: date */
       expected_date: string | null;
       /** @description Ожидаемая дата прошла, заказ отправлен или подтверждён, но не получен */
@@ -18592,6 +18593,8 @@ export interface components {
       line_id: string | null;
       /** @description Цена поставщика, из которой создана строка (ADR-0021 п. 6) — базис и срок цены; сама цена — в `unit_price` */
       offer: components["schemas"]["SupplierOrderLineOffer"] | null;
+      /** @description Цена строки — закупка из расчёта проекта, а не цена партнёра из каталога */
+      price_from_calc: boolean;
       tracking: components["schemas"]["TrackingClass"];
       /** @description Категория требует документ соответствия на приёмке */
       requires_doc: boolean;
@@ -18680,7 +18683,8 @@ export interface components {
        * @enum {string|null}
        */
       mail_state?: "queued" | "sent" | "failed" | null;
-      supplier: components["schemas"]["StockSupplierRef"];
+      /** @description Черновик «Поставщик не выбран» (строки принятого КП без предложения партнёра): null; отправить его нельзя, пока поставщик не выбран */
+      supplier: components["schemas"]["StockSupplierRef"] | null;
       /** Format: date */
       expected_date: string | null;
       /** @description Ожидаемая дата прошла, заказ отправлен или подтверждён, но не получен */

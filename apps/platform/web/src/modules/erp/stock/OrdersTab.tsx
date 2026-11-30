@@ -109,7 +109,10 @@ function Rows({ items, prices }: { items: readonly SupplierOrderRow[]; prices: b
               <OrderStatusTag status={row.status} mailState={row.mail_state} />
             </div>
             <p className="pf-calc-card-title">
-              <CompanyCell name={row.supplier.name} logoUrl={row.supplier.logo_url ?? null} />
+              <CompanyCell
+                name={row.supplier?.name ?? t("orders.noSupplier")}
+                logoUrl={row.supplier?.logo_url ?? null}
+              />
             </p>
             <p className="pf-hint">
               <Expected row={row} />
@@ -147,9 +150,12 @@ function Rows({ items, prices }: { items: readonly SupplierOrderRow[]; prices: b
       header: t("orders.columns.supplier"),
       width: null,
       cellClassName: "pf-ell",
-      cellTitle: (row) => row.supplier.name,
+      cellTitle: (row) => row.supplier?.name ?? t("orders.noSupplier"),
       cell: (row) => (
-        <CompanyCell name={row.supplier.name} logoUrl={row.supplier.logo_url ?? null} />
+        <CompanyCell
+          name={row.supplier?.name ?? t("orders.noSupplier")}
+          logoUrl={row.supplier?.logo_url ?? null}
+        />
       ),
     },
     {

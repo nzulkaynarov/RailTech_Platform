@@ -60,7 +60,8 @@ function OrderLog({ order }: { order: SupplierOrderDetail }) {
     by: entry.by?.name ?? null,
     action: t(`order.log.${logKey(entry.kind, order)}`),
     // «Заказ создан» несёт название поставщика, которое уже стоит в шапке: повтор не выводим.
-    comment: entry.kind === "created" && entry.detail === order.supplier.name ? null : entry.detail,
+    comment:
+      entry.kind === "created" && entry.detail === order.supplier?.name ? null : entry.detail,
   }));
   return <RecordHistory entries={entries} label={t("order.log.label")} timeStyle="activity" />;
 }
@@ -136,7 +137,14 @@ function Lines({ order }: { order: SupplierOrderDetail }) {
             header: t("order.lines.price"),
             width: 140,
             numeric: true,
-            cell: (l: Line) => <MoneyText value={l.unit_price} currency={order.currency} />,
+            cell: (l: Line) => (
+              <>
+                <MoneyText value={l.unit_price} currency={order.currency} />
+                {l.price_from_calc ? (
+                  <div className="pf-hint">{t("order.lines.priceFromCalc")}</div>
+                ) : null}
+              </>
+            ),
           },
           {
             id: "total",
@@ -240,16 +248,22 @@ function Content({ order }: { order: SupplierOrderDetail }) {
           ? ("confirm" as const)
           : a.receive
             ? ("receive" as const)
-            : // Черновик с ценами, но без даты: главное действие — указать дату (Б-4), а не искать «Изменить»
-              a.edit && order.send_missing?.date
-              ? ("setDate" as const)
-              : null;
+            : // Черновик «Поставщик не выбран» (автозаказ принятого КП): сначала поставщик
+              a.edit && !order.supplier
+              ? ("setSupplier" as const)
+              : // Черновик с ценами, но без даты: главное действие — указать дату (Б-4), а не искать «Изменить»
+                a.edit && order.send_missing?.date
+                ? ("setDate" as const)
+                : null;
   return (
     <PageFrame layout="object">
       <div className="pf-calc pf-stock pf-overlay-aware">
         <PageHeader
           title={t("order.title", { number: order.number })}
-          subtitle={[order.supplier.name, order.requests.map((r) => r.number).join(", ")]
+          subtitle={[
+            order.supplier?.name ?? t("order.noSupplier"),
+            order.requests.map((r) => r.number).join(", "),
+          ]
             .filter(Boolean)
             .join(" · ")}
           extra={
@@ -260,7 +274,11 @@ function Content({ order }: { order: SupplierOrderDetail }) {
                   type="primary"
                   onClick={() => {
                     setDialog(
-                      primary === "setDate" ? "edit" : primary === "resend" ? "send" : primary,
+                      primary === "setDate" || primary === "setSupplier"
+                        ? "edit"
+                        : primary === "resend"
+                          ? "send"
+                          : primary,
                     );
                   }}
                 >
@@ -285,7 +303,7 @@ function Content({ order }: { order: SupplierOrderDetail }) {
                   {t("order.action.ship")}
                 </Button>
               ) : null}
-              {a.edit && primary !== "setDate" ? (
+              {a.edit && primary !== "setDate" && primary !== "setSupplier" ? (
                 <Button
                   onClick={() => {
                     setDialog("edit");
@@ -344,7 +362,14 @@ function Content({ order }: { order: SupplierOrderDetail }) {
                       })
                 : null,
               order.actions.edit
-                ? t(primary === "setDate" ? "order.missing.hintDate" : "order.missing.hint")
+                ? t(
+                    // подсказка называет только то, чего правда не хватает: цену, дату или и то и другое
+                    order.send_missing.prices === 0
+                      ? "order.missing.hintDate"
+                      : order.send_missing.date
+                        ? "order.missing.hint"
+                        : "order.missing.hintPrices",
+                  )
                 : null,
             ]
               .filter(Boolean)
@@ -425,7 +450,7 @@ function Content({ order }: { order: SupplierOrderDetail }) {
           <div className="pf-calc-task">
             <DefinitionList
               items={[
-                { label: t("order.email"), value: order.supplier.email },
+                { label: t("order.email"), value: order.supplier?.email },
                 {
                   label: t("order.expected"),
                   value: order.expected_date ? date(order.expected_date) : null,

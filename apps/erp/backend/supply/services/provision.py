@@ -6,11 +6,12 @@
 2. на то, чего на складе нет и что ещё не заказано в живых заказах (черновик, отправлен, подтверждён — за вычетом
    принятого), заводит черновики ЗП — по одному на поставщика. Поставщик строки — выбранный в расчёте (`item.offer`),
    иначе лучшее действующее предложение, как в колонке «Поставщик · срок» расчёта
-   (`crm.services.calculation.line_supplier_offer`). Цена строки — цена этого предложения, если у всех строк заказа одна
-   валюта;
-3. строки дефицита без предложения поставщика заказом не становятся (у ЗП поставщик обязателен): запись в журнале
-   проекта «Дефицит без поставщика» и колокольчик снабженцу задания — он выбирает поставщика в «Закупки · Новый заказ ·
-   На дефицит заявки» (`orders.create_from_deal` считает тот же дефицит).
+   (`crm.services.calculation.line_supplier_offer`). Цена строки — закупка из расчёта, как бы она там ни появилась
+   (`orders.line_cost`: цена партнёра, ручная правка при известном поставщике, ручной ввод), если у всех строк заказа
+   одна валюта;
+3. строки дефицита без предложения поставщика (закупка введена вручную) идут в один черновик «Поставщик не выбран»
+   (`supplier=None`, отправить его нельзя): запись в журнале проекта «Дефицит без поставщика» и колокольчик снабженцу
+   задания — он открывает черновик и выбирает поставщика.
 
 Идемпотентно: повторный вызов (повтор события, ручной перезапуск) не создаёт дублей — резерв строки один и не больше её
 количества, а заказывается только незаказанный остаток. Снабженцу задания уходит одно уведомление о созданных черновиках.
@@ -47,9 +48,12 @@ def _supplier_or_none(offer) -> Optional[Any]:
         return None  # поставщик в архиве или это своя компания — заказ не на кого завести
 
 
-def _create_draft(deal, quote, supplier, rows: list[tuple[Any, int, Any]]) -> SupplierOrder:
-    """Черновик ЗП от имени системы (прав не проверяет — их проверил акцепт КП)."""
-    currencies = {offer.currency_id for _item, _qty, offer in rows}
+def _create_draft(deal, quote, supplier, rows: list[tuple[Any, int, Any]], *, extra_note: str = "") -> SupplierOrder:
+    """Черновик ЗП от имени системы (прав не проверяет — их проверил акцепт КП). `supplier=None` — «Поставщик не выбран»:
+    строки без предложения партнёра (закупка введена вручную) дошли до заказа, поставщика выберет снабженец."""
+    # Цена строки — закупка из расчёта, как бы она там ни появилась (`orders.line_cost`); нет расчёта — цена предложения.
+    costs = {item.pk: orders.line_cost(item, offer) for item, _qty, offer in rows}
+    currencies = {cost[0] for cost in costs.values() if cost is not None}
     one_currency = len(currencies) == 1 and None not in currencies
     lines = [
         orders.LineInput(
@@ -57,11 +61,11 @@ def _create_draft(deal, quote, supplier, rows: list[tuple[Any, int, Any]]) -> Su
             product_id=item.product_id,
             deal_id=deal.pk,
             quote_item_id=item.pk,
-            unit_price=offer.base_price if one_currency and offer.base_price else None,
+            unit_price=costs[item.pk][1] if one_currency and costs[item.pk] is not None else None,
             price_given=True,
             link_given=True,
         )
-        for item, quantity, offer in rows
+        for item, quantity, _offer in rows
     ]
     resolved = orders._resolve_lines(lines)
     number, year, seq = stock.next_number("PO")
@@ -74,12 +78,17 @@ def _create_draft(deal, quote, supplier, rows: list[tuple[Any, int, Any]]) -> Su
         number_seq=seq,
         supplier=supplier,
         currency_id=next(iter(currencies)) if one_currency else None,
-        note=note.strip(),
+        note=(note.strip() + extra_note).strip(),
         created_by=None,
     )
     orders._write_lines(order, resolved, None)
     orders._expect_by_lead_time(order)  # СЦ-10: дата — сегодня плюс самый долгий срок партнёра, как обещает помощь
-    orders._log(order, OrderLogKind.CREATED, None, f"{supplier.name} · автоматически при принятии КП")
+    orders._log(
+        order,
+        OrderLogKind.CREATED,
+        None,
+        f"{supplier.name if supplier else 'Поставщик не выбран'} · автоматически при принятии КП",
+    )
     return order
 
 
@@ -134,6 +143,8 @@ def provision_accepted_quote(quote) -> dict:
     ordered = ordered_by_item(shortage)
     groups: dict[int, tuple[Any, list[tuple[Any, int, Any]]]] = {}
     without: list[Any] = []
+    without_rows: list[tuple[Any, int, Any]] = []
+    no_supplier_number = ""
     refused: dict[int, Any] = {}  # поставщики с отметкой «Не работать» (Х-8): строка идёт «без поставщика», резерв цел
     for item_id, missing in shortage.items():
         quantity = missing - ordered.get(item_id, 0)
@@ -147,11 +158,17 @@ def provision_accepted_quote(quote) -> dict:
             supplier = None
         if supplier is None:
             without.append((item, quantity))
+            without_rows.append((item, quantity, None))
             continue
         groups.setdefault(supplier.pk, (supplier, []))[1].append((item, quantity, offer))
     for supplier, rows in groups.values():
         order = _create_draft(deal, quote, supplier, rows)
         summary["orders"].append(order.number)
+    if without_rows:
+        refusal = "".join(f" С поставщиком {supplier.name} не работаем." for supplier in refused.values())
+        order = _create_draft(deal, quote, None, without_rows, extra_note=refusal)
+        summary["orders"].append(order.number)
+        no_supplier_number = order.number
     summary["without_supplier"] = [item.pk for item, _qty in without]
     if summary["orders"]:
         stock._log_deal(
@@ -184,8 +201,8 @@ def provision_accepted_quote(quote) -> dict:
         _notify_supply(
             deal,
             "Дефицит без поставщика",
-            f"Проект {deal.number}: КП принято, у позиций нет предложения поставщика ({names}). Выберите поставщика: "
-            "Закупки · Новый заказ · На дефицит заявки." + refusal_note,
+            f"Проект {deal.number}: КП принято, у позиций нет предложения поставщика ({names}). "
+            f"Заведён черновик {no_supplier_number} без поставщика: откройте его и выберите поставщика." + refusal_note,
             "supply.shortage_without_supplier",
             {"deal_id": deal.pk, "lines": len(without)},
         )

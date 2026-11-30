@@ -511,6 +511,9 @@ function sendGaps(order: MockOrder): { prices: number; date: boolean } {
   };
 }
 
+/** Автозаказ принятого КП «Поставщик не выбран» (supplier в ответе — null): у такого черновика `supplierId` равен 0. */
+const NO_SUPPLIER = 0;
+
 function actionsOf(order: MockOrder, user: Me) {
   const manage = level(user, "erp.stock") === "full";
   const live = order.status === "draft" || order.status === "sent" || order.status === "confirmed";
@@ -518,8 +521,16 @@ function actionsOf(order: MockOrder, user: Me) {
   return {
     edit: manage && order.status === "draft",
     send:
-      manage && order.status === "draft" && sendGaps(order).prices === 0 && !sendGaps(order).date,
-    request_price: manage && order.status === "draft" && sendGaps(order).prices > 0,
+      manage &&
+      order.status === "draft" &&
+      order.supplierId !== NO_SUPPLIER &&
+      sendGaps(order).prices === 0 &&
+      !sendGaps(order).date,
+    request_price:
+      manage &&
+      order.status === "draft" &&
+      order.supplierId !== NO_SUPPLIER &&
+      sendGaps(order).prices > 0,
     // письмо партнёру отправленного заказа не ушло — «Отправить ещё раз» (Б-5)
     resend: manage && order.status === "sent" && order.mail?.state === "failed",
     confirm: manage && order.status === "sent",
@@ -544,12 +555,15 @@ function orderRow(order: MockOrder, user: Me): SupplierOrderRow {
     status: order.status,
     // СНАБ-1: итог письма у отправленного заказа — в строке списка и в карточке
     mail_state: order.status === "sent" ? (order.mail?.state ?? "sent") : null,
-    supplier: {
-      id: String(order.supplierId),
-      name: supplier?.name ?? "Партнёр",
-      email: null,
-      logo_url: clientRefOf(supplier?.name).client_logo_url,
-    },
+    supplier:
+      order.supplierId === NO_SUPPLIER
+        ? null
+        : {
+            id: String(order.supplierId),
+            name: supplier?.name ?? "Партнёр",
+            email: null,
+            logo_url: clientRefOf(supplier?.name).client_logo_url,
+          },
     expected_date: order.expectedDate,
     overdue: days !== null,
     days_overdue: days,
@@ -576,7 +590,7 @@ function presentOrder(state: MockStock, order: MockOrder, user: Me): SupplierOrd
   const row = orderRow(order, user);
   return {
     ...row,
-    supplier: { ...row.supplier, email: supplier?.email ?? null },
+    supplier: row.supplier ? { ...row.supplier, email: supplier?.email ?? null } : null,
     note: order.note,
     partner_note: order.partnerNote ?? "",
     price_request: priceRequestState(order),
@@ -632,6 +646,7 @@ function presentOrder(state: MockStock, order: MockOrder, user: Me): SupplierOrd
             expired: l.offer.validUntil !== null && l.offer.validUntil < today(),
           }
         : null,
+      price_from_calc: l.lineId !== null && l.unitPrice !== null && !l.offer,
       tracking: state.products.find((p) => p.id === l.productId)?.tracking ?? "none",
       requires_doc: state.products.find((p) => p.id === l.productId)?.requiresDoc ?? false,
       needs_partner_name: order.status === "draft" && l.needsName === true,
@@ -2091,7 +2106,7 @@ function shortageLines(state: MockStock, number: string): NewLine[] | null {
   const lines: NewLine[] = [];
   for (const lineId of calcLineIds(known.number)) {
     const line = lookupCalcLine(known.number, lineId);
-    if (!line || line.productId === null) continue;
+    if (!line || line.productId === null || line.kind === "service") continue;
     const held = state.reservations
       .filter((r) => r.lineId === lineId && r.status === "active")
       .reduce((sum, r) => sum + remaining(r), 0);
@@ -2111,9 +2126,11 @@ function shortageLines(state: MockStock, number: string): NewLine[] | null {
       unit: line.unit,
       quantity: shortage,
       received: 0,
-      unitPrice: null,
+      // ЗАКАЗ-3: закупка из расчёта переходит в черновик; цена партнёра — с пометкой предложения, цена руками — «из расчёта»
+      unitPrice: line.unitCost > 0 ? line.unitCost.toFixed(2) : null,
       request: known.number,
       lineId,
+      offer: line.offered ? { incoterms: null, validUntil: line.offerValidUntil } : null,
       needsName: true,
     });
   }
