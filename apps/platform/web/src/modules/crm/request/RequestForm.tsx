@@ -377,7 +377,22 @@ export function RequestForm({
   // Основание строится из лида любого канала (Х-18): звонок — «Записка о звонке», сайт, Кабинет, Telegram — «о запросе».
   const noteKind: NoteKind = lead !== null && lead.channel !== "phone" ? "request" : "call";
   const callBasis = !incomingLetter;
-  const caller = contacts.find((c) => c.id === form.contactId);
+  // Контакт из списка компании; если списка нет (клиент найден сервером по ИНН или названию) — контакт, названный сервером
+  const named: ClientContactView | undefined =
+    state.matched && form.contactId === state.matched.id
+      ? {
+          id: state.matched.id,
+          name: state.matched.name,
+          position: null,
+          phone: null,
+          email: null,
+          telegram: null,
+          channels: [state.matched.channel as ClientContactView["channels"][number]],
+          preferred_channel: null,
+          is_primary: false,
+        }
+      : undefined;
+  const caller = contacts.find((c) => c.id === form.contactId) ?? named;
   const callerName = caller ? caller.name : state.fullName.trim();
   // «Клиент получит» — только если есть куда: e-mail или Telegram (БЕЗ-КАНАЛА-1).
   const clientReachable = caller
@@ -493,7 +508,13 @@ export function RequestForm({
   const picked = caller;
   const contactSummary = picked
     ? contactLabel(picked, t)
-    : [state.fullName.trim(), state.phone.trim() || state.email.trim()].filter(Boolean).join(" · ");
+    : (state.newPerson
+        ? (value: string) => t("request:contact.newSummary", { value })
+        : (v: string) => v)(
+        [state.fullName.trim(), state.phone.trim() || state.email.trim()]
+          .filter(Boolean)
+          .join(" · "),
+      );
   const describedBy = (field: keyof RequestErrors, hint = false) =>
     [hint ? `${id(field)}-hint` : null, errors[field] ? `${id(field)}-error` : null]
       .filter(Boolean)

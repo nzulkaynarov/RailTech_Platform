@@ -14,6 +14,7 @@
     "existing": "Контакт клиента",
     "matchLegend": "Контакт уже есть в компании",
     "matchSame": "Это он же — {{name}}",
+    "newSummary": "Новый контакт: {{value}}",
     "matchOther": "Это другой человек",
     "newContact": "Новый контакт",
     "name": "Имя",

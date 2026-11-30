@@ -14,6 +14,7 @@
     "existing": "Mijoz kontakti",
     "matchLegend": "Kompaniyada bu kontakt allaqaçon bor",
     "matchSame": "Bu öşa odam — {{name}}",
+    "newSummary": "Yangi kontakt: {{value}}",
     "matchOther": "Bu boşqa odam",
     "newContact": "Yangi kontakt",
     "name": "Ism",

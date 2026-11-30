@@ -387,7 +387,7 @@ async def _company_with(
         client = Client(name="ООО Офис", inn=inn, erp_company_id=502)
         session.add(client)
         await session.flush()
-        rows = [ClientContact(client_id=client.id, **c) for c in contacts]  # type: ignore[arg-type]
+        rows = [ClientContact(client_id=client.id, **c) for c in contacts]
         session.add_all(rows)
         await session.flush()
         return client.id, [r.id for r in rows]

@@ -109,8 +109,11 @@ export function validateRequest(state: RequestFormState, ctx: RequestContext): R
     if (state.matched && !state.newPerson) errors.match = "contact_choice";
   } else {
     const contact = ctx.contacts.find((c) => c.id === state.contactId);
-    if (!contact) errors.contact = "contact";
-    else if (contact.channels.length === 0) errors.channel = "contact_channel_required";
+    // Контакт, который назвал сервер (компания без карточки в форме, клиент найден по ИНН или названию), в списке не ищем
+    const named = state.matched?.id === state.contactId;
+    if (!contact) {
+      if (!named) errors.contact = "contact";
+    } else if (contact.channels.length === 0) errors.channel = "contact_channel_required";
   }
   if (!state.summary.trim()) errors.summary = "summary";
   // Основание обязательно (план 0.4, FR-9): без письма или файла запроса заявка не создаётся.

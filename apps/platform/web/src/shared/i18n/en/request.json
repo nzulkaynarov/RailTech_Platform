@@ -14,6 +14,7 @@
     "existing": "Client contact",
     "matchLegend": "Already a contact of the company",
     "matchSame": "Same person — {{name}}",
+    "newSummary": "New contact: {{value}}",
     "matchOther": "A different person",
     "newContact": "New contact",
     "name": "Name",
