@@ -448,6 +448,16 @@ async def _link_previous(
         lead.id,
         after={"previous_lead_id": prior.id, "previous_stage": prior.stage},
     )
+    # The card shows notes only: a service note carries the link to the earlier lead.
+    session.add(
+        LeadNote(
+            lead_id=lead.id,
+            user_id=None,
+            text=f"Этот человек уже обращался: прежний лид №{prior.id} (стадия «{prior.stage}»).",
+            visible_to_bot=False,
+        )
+    )
+    lead.notes_count += 1
 
 
 async def _reject_duplicates(session: AsyncSession, phone: str | None, email: str | None) -> None:

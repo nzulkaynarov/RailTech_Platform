@@ -13,8 +13,8 @@ from app.models.system import LlmUsage
 
 # Та же пара, что `services/escalation.OPEN_STATUSES` (репозиторий не импортирует сервисы).
 OPEN_STATUSES = ("open", "snoozed")
-# Stages after which a lead is closed for new requests (same pair as `open_lead_of_client`).
-CLOSED_STAGES = ("lost", "unresponsive")
+# Stages after which a lead is closed for new requests: a new request opens a new lead.
+CLOSED_STAGES = ("lost", "unresponsive", "won", "customer")
 
 
 async def lead_by_phone(
@@ -45,9 +45,13 @@ async def lead_by_phone(
 
 
 def _by_stage(stmt: Select[Any], open_only: bool, closed_only: bool) -> Select[Any]:
-    """`open_only`: oldest still-open lead; `closed_only`: the latest closed one (to link to)."""
+    """`open_only`: the newest open lead; `closed_only`: the latest closed one (to link to)."""
     if open_only:
-        return stmt.where(Lead.stage.notin_(CLOSED_STAGES))
+        return (
+            stmt.where(Lead.stage.notin_(CLOSED_STAGES))
+            .order_by(None)
+            .order_by(Lead.created_at.desc(), Lead.id.desc())
+        )
     if closed_only:
         return stmt.where(Lead.stage.in_(CLOSED_STAGES)).order_by(None).order_by(Lead.id.desc())
     return stmt
@@ -148,13 +152,13 @@ async def clients_by_contact(
 
 
 async def open_lead_of_client(session: AsyncSession, client_id: int) -> Lead | None:
-    """The latest living lead of the client that is still in play (not lost / unresponsive)."""
+    """The latest living lead of the client that is still in play (not in `CLOSED_STAGES`)."""
     stmt = (
         select(Lead)
         .where(
             Lead.client_id == client_id,
             Lead.erased_at.is_(None),
-            Lead.stage.notin_(("lost", "unresponsive")),
+            Lead.stage.notin_(CLOSED_STAGES),
         )
         .order_by(Lead.id.desc())
         .limit(1)
