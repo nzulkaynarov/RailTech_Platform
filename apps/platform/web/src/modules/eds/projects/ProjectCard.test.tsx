@@ -520,11 +520,21 @@ describe("Проект: договор (строка документа)", () =>
       if (!found?.contract) throw new Error("нет проекта 111");
       writeProject({ ...found, contract: { ...found.contract, visas: step.visas } });
       const { panel } = await openCard("accountant@demo.example", 111);
-      await within(panel).findByText(step.label, { exact: true });
+      await within(panel).findAllByText(step.label, { exact: true });
       expect(screen.getByText(step.header, { exact: true })).toBeVisible();
       expect(screen.queryByText("Готовим договор")).toBeNull();
       expect(within(panel).queryByText("Черновик", { exact: true })).toBeNull();
       if (step.note) expect(within(panel).getByText(step.note)).toBeVisible();
+      // строка полей не спорит со словом шага: «Подписан нами» с подписантом только на шаге «подписан нами», иначе «обеими сторонами» — «—»
+      if (step.label === "Подписан нами") {
+        const ours = within(panel).getByText("Подписан нами", { selector: "dt" });
+        expect(ours.nextElementSibling).toHaveTextContent("Рахимов А., директор");
+        expect(within(panel).queryByText("Подписан обеими сторонами")).toBeNull();
+      } else {
+        const both = within(panel).getByText("Подписан обеими сторонами");
+        expect(both.nextElementSibling).toHaveTextContent("—");
+        expect(within(panel).queryByText("Подписан нами", { selector: "dt" })).toBeNull();
+      }
       if (step.blocker)
         expect(within(panel).getByTestId("contract-send-blocker")).toHaveTextContent(step.blocker);
       expect(within(panel).queryByRole("button", { name: "На подпись" })).toBeNull();

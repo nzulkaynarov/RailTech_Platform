@@ -99,7 +99,9 @@ test.describe("Договор: путь подписи нашей стороны
     // подписал уполномоченный: имя подписанта, дальше — клиенту
     await page.setViewportSize({ width: 1512, height: 900 });
     await edsStep(page, 104, "signed");
-    await expect(panel.getByText("Подписан нами", { exact: true })).toBeVisible();
+    await expect(panel.getByText("Подписан нами", { exact: true }).first()).toBeVisible();
+    await expect(panel.locator("dt", { hasText: "Подписан нами" })).toBeVisible();
+    await expect(panel.getByText("Подписан обеими сторонами")).toHaveCount(0);
     await expect(
       page.getByText("Договор подписан, отправьте клиенту", { exact: true }),
     ).toBeVisible();
