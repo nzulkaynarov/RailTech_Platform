@@ -437,8 +437,8 @@ async def test_search_finds_letters_memos_and_documents_in_the_eds_registry(
     assert hits["СЗ-2026/031"]["path"].startswith("/eds/approvals/%D0%A1%D0%97-2026%2F031")
     assert hits["СЗ-2026/031"]["path"].endswith("?panel=open&tab=agree")
     doc = "doc=70000000-0000-4000-8000-000000000001"
-    assert hits["ЗЯ-2026/003"]["path"] == f"/eds/documents?box=internal&{doc}"
-    assert hits["ИСХ-027/26"]["path"] == f"/eds/documents?box=outgoing&{doc}"
+    assert hits["ЗЯ-2026/003"]["path"] == f"/eds/documents?box=internal&scope=all&{doc}&panel=open"
+    assert hits["ИСХ-027/26"]["path"] == f"/eds/documents?box=outgoing&scope=all&{doc}&panel=open"
     assert hits["КП-2026/118"]["path"].endswith("tab=approve")
     assert "None" not in hits
     # EDS получил запрос как набран (префикс не переписывается, СЦ-5) и токен сотрудника

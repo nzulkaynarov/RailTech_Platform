@@ -18,6 +18,7 @@ from app.feeds.numbers import (
     deal_ref,
     deal_step,
     deal_title,
+    invoice_ref,
     lead_id_of,
     lead_number,
     lead_ref,
@@ -123,11 +124,27 @@ def _doc_hit(doc: dict[str, Any], deals: dict[int, dict[str, Any]]) -> SearchHit
             title=label,
             subtitle=context,
         )
-    if deal is not None:
-        project = deal_ref(deal)
-        path = project.path
+    if kind == "invoice" and isinstance(doc.get("id"), int):
+        # Счёт — его карточка в «Счетах и оплатах», с проектом и без
+        return SearchHit(
+            object=invoice_ref(doc["id"], label, context).model_copy(update={"is_test": of_test}),
+            title=label,
+            subtitle=context,
+        )
+    if deal is not None and (project := deal_ref(deal)).kind == "project":
+        # Договор и акт — их строка в карточке проекта: экран подсвечивает её по `?focus=<вид>:<id>`
+        # и только если это текущий договор/акт проекта (у сделки их несколько — по КП и по счёту)
+        record = doc.get("id")
+        path = (
+            f"{project.path}?focus={kind}:{record}"
+            if kind in ("contract", "act") and isinstance(record, int)
+            else project.path
+        )
+    elif deal is not None:
+        path = deal_ref(deal).path
     else:
-        path = f"/eds/documents?type={kind}&q={segment(label)}"
+        # Без проекта открыть запись нечем: вкладка вида в «Все документы»
+        path = f"/eds/documents?scope=all&kind={kind}"
     ref = ObjectRef(kind=kind, number=label, title=context, path=path, is_test=of_test)
     return SearchHit(object=ref, title=label, subtitle=context)
 
@@ -160,7 +177,7 @@ def _registry_hit(item: dict[str, Any]) -> SearchHit | None:
         return None
     # Ящик документа: служебки, заявления, отчёты — «Внутренние», остальное — «Исходящие»
     box = "internal" if kind in ("memo", "application", "report") else "outgoing"
-    path = f"/eds/documents?box={box}&doc={segment(document_id)}"
+    path = f"/eds/documents?box={box}&scope=all&doc={segment(document_id)}&panel=open"
     ref = ObjectRef(
         kind="memo" if kind in ("memo", "application", "report") else "letter",
         number=number,

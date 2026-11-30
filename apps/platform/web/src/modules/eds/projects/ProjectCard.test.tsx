@@ -858,3 +858,51 @@ describe("Проект: акт (строка документа)", () => {
     ).toBeVisible();
   });
 });
+
+describe("Проект: ссылки на записи и подсветка строки (ФРОНТ-1.9)", () => {
+  it("последняя крошка называет проект номером, а «Финансы» из строки счёта ведёт к этому счёту", async () => {
+    const { panel } = await openCard("accountant@demo.example", 97);
+    const crumbs = screen.getByRole("navigation", { name: "Хлебные крошки" });
+    expect(await within(crumbs).findByText("ПР-2026-097")).toBeVisible();
+    const link = within(panel).getAllByRole("link", { name: "Финансы" })[0];
+    expect(link).toHaveAttribute("href", "/eds/payments/4401?panel=open&tab=payment");
+  });
+
+  it("«Счёт пока не выставлен» ведёт в «Финансы» — «К выставлению»", async () => {
+    const { panel } = await openCard("accountant@demo.example", 105);
+    const text = await within(panel).findByText(/Счёт пока не выставлен — выставьте его/);
+    expect(within(text).getByRole("link", { name: "«Финансы»" })).toHaveAttribute(
+      "href",
+      "/eds/payments?show=to_issue",
+    );
+  });
+
+  it.each([
+    ["contract:301", "ДОГ-2026/097"],
+    ["act:510", "АКТ-2026/051"],
+  ])("?focus=%s из поиска выделяет строку документа и только её", async (focus, number) => {
+    signIn("accountant@demo.example");
+    renderAt(`${PR(97)}?focus=${focus}`);
+    const docs = await screen.findByRole("region", { name: "Документы проекта" });
+    await waitFor(() => {
+      expect(within(docs).getByText(number).closest("li")).toHaveAttribute("aria-current", "true");
+    });
+    expect(docs.querySelectorAll("[data-focused-row]")).toHaveLength(1);
+  });
+
+  it.each(["contract:299", "act:1", "contract", "act:301"])(
+    "?focus=%s — запись не текущая в проекте: ничего не выделено",
+    async (focus) => {
+      signIn("accountant@demo.example");
+      renderAt(`${PR(97)}?focus=${focus}`);
+      const docs = await screen.findByRole("region", { name: "Документы проекта" });
+      await within(docs).findByText("ДОГ-2026/097");
+      expect(docs.querySelectorAll("[data-focused-row]")).toHaveLength(0);
+    },
+  );
+
+  it("без ?focus= ни одна строка не выделена", async () => {
+    const { panel } = await openCard("accountant@demo.example", 97);
+    expect(panel.querySelectorAll("[data-focused-row]")).toHaveLength(0);
+  });
+});

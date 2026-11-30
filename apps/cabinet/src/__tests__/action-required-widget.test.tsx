@@ -25,7 +25,7 @@ describe('виджет «Требует вашего решения»', () => {
 
   it('счета — только просроченные: срок прошёл и не оплачен; остальные неоплаченные не показываются', async () => {
     const region = await widget();
-    expect(within(region).getByRole('link', { name: 'S-2026-0124' })).toHaveAttribute('href', '/invoices'); // due 2026-10-07
+    expect(within(region).getByRole('link', { name: 'S-2026-0124' })).toHaveAttribute('href', expect.stringMatching(/^\/invoices\?focus=\d+$/)); // due 2026-10-07
     expect(within(region).getByText('просрочен на 7 дней')).toBeInTheDocument();
     expect(within(region).queryByRole('link', { name: 'S-2026-0130' })).not.toBeInTheDocument(); // срок 28 окт
     expect(within(region).queryByRole('link', { name: 'S-2026-0118' })).not.toBeInTheDocument(); // частично оплачен, срок 30 окт

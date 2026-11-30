@@ -7,6 +7,7 @@ import { ApiError } from "../../../shared/api/errors";
 import type { InboundMail } from "../../../shared/api/generated/model";
 import { markInboundMailRead, useGetInboundMail } from "../../../shared/api/generated/platform-bff";
 import { useDocumentTitle } from "../../../shared/lib/useDocumentTitle";
+import { useCrumbTitle } from "../../../shared/lib/crumbTitle";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { EmptyState } from "../../../shared/ui/EmptyState";
@@ -105,6 +106,7 @@ export function MailView({ id, own = false }: { id: number; own?: boolean }) {
   const marked = useRef<number | null>(null);
   const mail = query.data;
   useDocumentTitle(mail?.subject || t("modules:eds.sections.mail"));
+  useCrumbTitle(mail?.subject);
   // Открыл карточку — прочитано (один раз на письмо; отметка на человека).
   useEffect(() => {
     if (!mail || marked.current === mail.id) return;

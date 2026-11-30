@@ -72,7 +72,7 @@ describe('«Сообщения»', () => {
     expect(within(items[0]).getByRole('link', { name: 'Предложение KP-2026-0042' })).toHaveAttribute('href', '/quotes/301');
     expect(items[1]).toHaveTextContent('Илья Смирнов, менеджер');
     expect(items[2]).toHaveTextContent('Dilnoza Yusupova');
-    expect(within(items[2]).getByRole('link', { name: 'Счёт S-2026-0124' })).toHaveAttribute('href', '/invoices');
+    expect(within(items[2]).getByRole('link', { name: 'Счёт S-2026-0124' })).toHaveAttribute('href', '/invoices?focus=603');
 
     await waitFor(() => expect(read.current).toEqual({ last_id: 504 }));
     const side = screen.getByRole('navigation', { name: 'Разделы кабинета' });

@@ -1,8 +1,10 @@
 import { Card, Skeleton } from "antd";
 import { Fragment, type ReactNode } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
+import { Link, useSearchParams } from "react-router";
 import type { TFunction } from "i18next";
 
+import { INVOICES_TO_ISSUE_PATH, invoiceCardPath } from "../../objectLinks";
 import { canEdit, canSee } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import { ApiError } from "../../../shared/api/errors";
@@ -10,6 +12,7 @@ import type { ProjectCard, ProjectInvoice } from "../../../shared/api/generated/
 import { useGetEdsProject } from "../../../shared/api/generated/platform-bff";
 import { leadingStatus } from "../../../shared/lib/statuses";
 import { useDocumentTitle } from "../../../shared/lib/useDocumentTitle";
+import { useCrumbTitle } from "../../../shared/lib/crumbTitle";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { DoNotWorkStrip } from "../../../shared/ui/DoNotWorkStrip";
@@ -55,7 +58,7 @@ function InvoiceRows({ card, objectId }: { card: ProjectCard; objectId: string }
         />
       ) : null}
       {linkable ? (
-        <LinkButton size="small" to="/eds/payments">
+        <LinkButton size="small" to={invoiceCardPath(invoice.id)}>
           {t("card.documents.payments")}
         </LinkButton>
       ) : null}
@@ -75,6 +78,13 @@ function InvoiceRows({ card, objectId }: { card: ProjectCard; objectId: string }
                 : "card.documents.invoiceMissing",
             )}
           </span>
+        }
+        action={
+          card.contract?.status === "signed" && linkable ? (
+            <LinkButton size="small" to={INVOICES_TO_ISSUE_PATH}>
+              {t("card.documents.issueInvoice")}
+            </LinkButton>
+          ) : undefined
         }
       />
     );
@@ -116,6 +126,9 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
   const canOpenQuote = quote !== null && canSee(me, { resource: "eds.drafts" });
   const canCreate = card.can_create_contract;
   const canIssueAct = act === null && card.act_blocker === null;
+  // Поиск ведёт к договору или акту его строкой в проекте: `?focus=contract:<id>|act:<id>`. Строка текущего договора/акта
+  // выделяется только при совпадении id: у сделки их несколько, старый не должен подсветить текущий.
+  const focus = useSearchParams()[0].get("focus");
 
   return (
     <DocList title={t("card.documents.title")}>
@@ -149,6 +162,7 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
             number={contract.number}
             type={t("card.documents.contractType")}
             status={<ContractStatusTag contract={contract} />}
+            focused={focus === `contract:${String(contract.id)}`}
           />
           <li className="pf-doc pf-doc--detail">
             <ContractPanel card={card} objectId={objectId} />
@@ -172,6 +186,7 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
             number={act.number}
             type={t("card.documents.actType")}
             status={<ActStatusTag act={act} />}
+            focused={focus === `act:${String(act.id)}`}
           />
           <li className="pf-doc pf-doc--detail">
             <ActPanel card={card} objectId={objectId} />
@@ -183,7 +198,14 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
           number="—"
           type={t("card.documents.act")}
           status={
-            <span className="pf-hint">{actHint(card.act_blocker, t, contract !== null)}</span>
+            <span className="pf-hint">
+              {actHint(
+                card.act_blocker,
+                t,
+                contract !== null,
+                canSee(me, { resource: "eds.payments" }),
+              )}
+            </span>
           }
           action={canIssueAct ? <ActIssueButton objectId={objectId} /> : null}
         />
@@ -197,11 +219,26 @@ function actHint(
   blocker: ProjectCard["act_blocker"],
   t: TFunction<"projects">,
   hasContract: boolean,
-): string {
+  canOpenFinance: boolean,
+): ReactNode {
   switch (blocker) {
     case "no_invoice":
       // До договора счёта не будет и просить его выставить нельзя (ui-standard §14.2)
-      return hasContract ? t("act.none.noInvoice") : t("card.documents.actMissing");
+      return hasContract ? (
+        <Trans
+          t={t}
+          i18nKey="act.none.noInvoice"
+          components={{
+            finance: canOpenFinance ? (
+              <Link className="pf-focusable" to={INVOICES_TO_ISSUE_PATH} />
+            ) : (
+              <span />
+            ),
+          }}
+        />
+      ) : (
+        t("card.documents.actMissing")
+      );
     case "forbidden":
       return t("act.none.forbidden");
     case "not_delivered":
@@ -348,6 +385,7 @@ export function ProjectView({ objectId }: { objectId: string }) {
   const query = useGetEdsProject(projectRef(objectId));
   const labels = useStateLabels();
   useDocumentTitle(t("card.title", { number: query.data?.number ?? objectId }));
+  useCrumbTitle(query.data?.number);
 
   const error = query.error;
   if (error instanceof ApiError && error.status === 404) {

@@ -118,7 +118,7 @@
       "none": "—",
       "contractMissing": "No contract draft yet.",
       "invoiceMissing": "No invoice yet.",
-      "invoiceMissingSigned": "The contract is signed, no invoice yet: issue it in “Finance”.",
+      "invoiceMissingSigned": "The contract is signed, no invoice yet.",
       "actMissing": "No act yet.",
       "actAfterDelivery": "Act — after delivery",
       "invoiceDue": "due {{date}}",
@@ -137,6 +137,7 @@
       "scanLabel": "Download scan {{number}}",
       "openQuote": "Open",
       "openQuoteLabel": "Open quote {{number}}",
+      "issueInvoice": "To issue",
       "payments": "Finance",
       "paymentsLater": "Issuing and payment live in “Finance” (the section is connected separately)",
       "invoiceHint": "Issuing and confirming payment are in “Finance”."
@@ -527,7 +528,7 @@
     "number": "Act {{number}}",
     "none": {
       "title": "No act yet",
-      "noInvoice": "No invoice issued yet — issue it in “Finance”.",
+      "noInvoice": "No invoice issued yet — issue it in <finance>“Finance”</finance>.",
       "notDelivered": "The act comes after delivery: it can be issued once the goods are delivered to the client.",
       "forbidden": "Insufficient permissions.",
       "ready": "The invoice is issued: you can issue the act.",

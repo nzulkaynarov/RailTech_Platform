@@ -86,6 +86,16 @@ describe("Настройки · «Состояние» (ЕВ-2а, доска 37)
     expect(within(services).queryByText("Резервные копии")).toBeNull();
   });
 
+  it("«Модели ИИ» не проверены — в строке службы кнопка «Открыть «Сервисы»» к карточке", async () => {
+    await openState("admin@demo.example");
+    const services = await screen.findByRole("region", { name: "Службы" });
+    const ai = (await within(services).findByText("Модели ИИ")).closest("li") as HTMLElement;
+    expect(within(ai).getByRole("link", { name: "Открыть «Сервисы»" })).toHaveAttribute(
+      "href",
+      "/admin/integrations?card=models&panel=open",
+    );
+  });
+
   it("строка «Требует внимания» — из факта: полномочие подписи истекает → строка; нет такого полномочия → строки нет", async () => {
     await openState("admin@demo.example");
     const list = within(await attention());

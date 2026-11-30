@@ -91,3 +91,11 @@ export function objectLink(object: { kind: ObjectKind; number: string; path: str
   if (!params.has("tab")) params.set("tab", native.tab);
   return `${base}?${params.toString()}`;
 }
+
+/** Карточка счёта по его id с окном «Оплата» — одна запись адреса и у BFF (`invoice_ref`), и у экранов. */
+export function invoiceCardPath(id: number | string): string {
+  return `/eds/payments/${encodeURIComponent(String(id))}?panel=open&tab=payment`;
+}
+
+/** «Счета и оплаты», вкладка «К выставлению» — там выставляется счёт по подписанному договору. */
+export const INVOICES_TO_ISSUE_PATH = "/eds/payments?show=to_issue";

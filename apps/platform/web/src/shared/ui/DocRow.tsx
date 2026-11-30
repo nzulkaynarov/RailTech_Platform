@@ -1,4 +1,4 @@
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useEffect, useId, useRef } from "react";
 
 import { DocNumber } from "./DocNumber";
 import "./ui.css";
@@ -16,6 +16,8 @@ export interface DocRowProps {
   action?: ReactNode;
   /** Базовый адрес для ссылки на номер */
   base?: string;
+  /** Строка из адреса (`?focus=`): выделена и прокручена в видимую область один раз */
+  focused?: boolean;
 }
 
 /**
@@ -23,9 +25,20 @@ export interface DocRowProps {
  * история · действие. На узкой ширине колонки идут друг под другом. Рендерит `li`: использовать только внутри
  * `DocList` (или своего `ul`).
  */
-export function DocRow({ number, type, status, note, action, base }: DocRowProps) {
+export function DocRow({ number, type, status, note, action, base, focused }: DocRowProps) {
+  const ref = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    const row = ref.current;
+    // jsdom не знает scrollIntoView
+    if (focused && row && typeof row.scrollIntoView === "function")
+      row.scrollIntoView({ block: "center" });
+  }, [focused]);
   return (
-    <li className="pf-doc">
+    <li
+      ref={ref}
+      className={focused ? "pf-doc pf-doc--focused" : "pf-doc"}
+      {...(focused ? { "aria-current": "true", "data-focused-row": "true" } : {})}
+    >
       <div>
         <div className="pf-doc-number">
           <DocNumber number={number} base={base} copyable={false} />
