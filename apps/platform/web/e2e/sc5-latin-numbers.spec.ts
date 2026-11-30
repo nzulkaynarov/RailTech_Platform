@@ -43,7 +43,7 @@ for (const width of WIDTHS) {
       await page.getByLabel("Тема").fill("Закупка профилей");
       await page.getByLabel("Связь с проектом").click();
       await page.getByLabel("Связь с проектом").fill("профиль");
-      await page.getByTitle(/PRJ-2026-104 · Поставка профилей Р65/).click();
+      await page.getByTitle(/PRJ-2026-104 · Поставка насосов Н65/).click();
       await openStep(page, "Текст и вложения");
       await page.getByLabel("Текст", { exact: true }).fill("Прошу согласовать закупку.");
       await openStep(page, "Проверка и отправка");

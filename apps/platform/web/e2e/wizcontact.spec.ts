@@ -29,8 +29,8 @@ for (const width of [1512, 390] as const) {
     await form.getByRole("button", { name: /^Клиент/, expanded: false }).click();
     const company = form.getByLabel("Название компании");
     await company.click();
-    await company.fill("Рельс");
-    await page.getByTitle("ООО Рельс-Сервис Демо").click();
+    await company.fill("Насос");
+    await page.getByTitle("ООО Насос-Сервис Демо").click();
     await form.getByRole("button", { name: /^Контакт/, expanded: false }).click();
     await expect(form.getByLabel("Контакт клиента")).toBeAttached();
     await expect(form.getByLabel("Имя")).toHaveValue("Звонок Демо");
@@ -45,7 +45,7 @@ for (const width of [1512, 390] as const) {
     await expect(contactStep).toContainText("Звонок Демо");
     await expect(contactStep).toContainText("+998900000077");
     await expect(form.getByRole("button", { name: /^Клиент/ })).toContainText(
-      "ООО Рельс-Сервис Демо",
+      "ООО Насос-Сервис Демо",
     );
     await expectNoViolations(page, "wizcontact-review");
     await settledScreenshot(page, "wizcontact-review");

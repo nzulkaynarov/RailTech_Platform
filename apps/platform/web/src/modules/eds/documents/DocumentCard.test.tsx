@@ -32,7 +32,7 @@ function seed(overrides: Partial<MockDocument>): void {
     status: "draft",
     version: 1,
     subject: "Сверка поставок за октябрь",
-    text: "Просим сверить поставки.\n\nПозиция | Кол-во\nПрофиль Р65 | 12",
+    text: "Просим сверить поставки.\n\nПозиция | Кол-во\nНасос Н65 | 12",
     ownerId: "u-demo-universal",
     amount: null,
     due_date: null,
@@ -65,7 +65,7 @@ function seed(overrides: Partial<MockDocument>): void {
               attrs: { variant: "grid" },
               content: [
                 { type: "tableRow", content: [cell("Позиция", true), cell("Кол-во", true)] },
-                { type: "tableRow", content: [cell("Профиль Р65"), cell("12")] },
+                { type: "tableRow", content: [cell("Насос Н65"), cell("12")] },
               ],
             },
           ],
@@ -110,7 +110,7 @@ describe("EDS · карточка письма: текст блоками, бе�
       const table = card.getByRole("table", { name: "Таблица в тексте письма" });
       expect(within(table).getByRole("columnheader", { name: "Позиция" })).toBeVisible();
       expect(within(table).getByRole("columnheader", { name: "Кол-во" })).toBeVisible();
-      expect(within(table).getByRole("cell", { name: "Профиль Р65" })).toBeVisible();
+      expect(within(table).getByRole("cell", { name: "Насос Н65" })).toBeVisible();
       expect(card.queryByText(/Позиция \| Кол-во/)).toBeNull();
     },
   );

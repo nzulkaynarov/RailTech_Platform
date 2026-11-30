@@ -69,7 +69,7 @@ describe("ItemCell", () => {
   });
 
   it("shows the thumbnail when there is a photo", () => {
-    const { container } = render(<ItemCell name="Профиль Р65" photoUrl="/r65.jpg" />);
+    const { container } = render(<ItemCell name="Насос Н65" photoUrl="/r65.jpg" />);
     expect(container.querySelector("img")).toHaveAttribute("src", "/r65.jpg");
   });
 });

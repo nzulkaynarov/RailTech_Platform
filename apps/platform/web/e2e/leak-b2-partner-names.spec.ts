@@ -45,7 +45,7 @@ for (const width of WIDTHS) {
     await settledScreenshot(page, `leak3-b2-preview-missing-${String(width)}`);
     await expectNoViolations(page, "запрос цены: строка без названия для партнёра");
 
-    await field.fill("Опорный узел");
+    await field.fill("Насосный агрегат");
     await expect(request.getByRole("button", { name: "Отправить запрос" })).toBeEnabled();
     await settledScreenshot(page, `leak3-b2-preview-named-${String(width)}`);
     await expectNoViolations(page, "запрос цены: название подтверждено");
@@ -55,7 +55,7 @@ for (const width of WIDTHS) {
     ).toBeVisible();
     // в журнале — подтверждённое название, слов клиента нет
     const journal = page.getByRole("list", { name: "Запросы цены у партнёров" });
-    await expect(journal.getByText(/Опорный узел/)).toBeVisible();
+    await expect(journal.getByText(/Насосный агрегат/)).toBeVisible();
     await expect(journal.getByText(/Чиланзар/)).toHaveCount(0);
   });
 }

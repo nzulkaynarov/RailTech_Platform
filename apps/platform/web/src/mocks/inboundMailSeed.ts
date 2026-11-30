@@ -149,10 +149,10 @@ export function arrival(id: number): StoredMail {
     id,
     from_email: "zakaz@klient-demo.example",
     from_name: "ООО «Демо-Клиент»",
-    subject: "Срочно: подтвердите наличие шпал на этой неделе",
+    subject: "Срочно: подтвердите наличие задвижек на этой неделе",
     received_at: minutesAgo(0),
     text:
-      "Добрый день! Звонили вам час назад. Подтвердите, пожалуйста, наличие 200 шпал на этой неделе и " +
+      "Добрый день! Звонили вам час назад. Подтвердите, пожалуйста, наличие 200 задвижек на этой неделе и " +
       "срок отгрузки.\n\nС уважением,\nснабжение ООО «Демо-Клиент»",
   });
 }
@@ -193,12 +193,12 @@ export function seed(): StoredMail[] {
     }),
     make({
       id: 18,
-      from_email: "zakaz@rail-client-demo.example",
+      from_email: "zakaz@client-demo.example",
       from_name: "Алия Демо",
-      subject: "Запрос КП на опорные узлы",
+      subject: "Запрос КП на насосные агрегаты",
       received_at: minutesAgo(70),
       text:
-        "Здравствуйте.\n\nПросим направить коммерческое предложение на 6 опорных узлов Р65 с поставкой " +
+        "Здравствуйте.\n\nПросим направить коммерческое предложение на 6 насосов Н65 с поставкой " +
         "в Ташкент до конца года.\n\nАлия Демо, отдел снабжения",
       unread: false,
     }),
@@ -227,10 +227,10 @@ export function seed(): StoredMail[] {
       status: "spam",
       from_email: "tender@zavod-demo.example",
       from_name: "АО «Демо-Завод»",
-      subject: "Приглашение к участию в тендере на поставку шпал",
+      subject: "Приглашение к участию в тендере на поставку задвижек",
       received_at: minutesAgo(240),
       text:
-        "Добрый день!\n\nПриглашаем принять участие в закупке железобетонных шпал. Документация во вложении, " +
+        "Добрый день!\n\nПриглашаем принять участие в закупке стальных задвижек. Документация во вложении, " +
         "приём заявок до 20 ноября.\n\nОтдел закупок АО «Демо-Завод»",
     }),
     make({
@@ -240,7 +240,7 @@ export function seed(): StoredMail[] {
       from_name: "Демо-Масла",
       subject: "Счёт на смазку для стрелок",
       received_at: minutesAgo(95),
-      text: "Выставляем счёт на смазку для опорных узлов, оплата в течение 5 дней.",
+      text: "Выставляем счёт на смазку для насосных агрегатов, оплата в течение 5 дней.",
       tail: "Иван Демо <ivan@railtech.example> пишет:\n> Добрый день! Подскажите цену смазки на партию из 40 канистр.\n\n--\nДемо-Масла, отдел продаж\n+998 00 000 00 00",
       assignee: COLLEAGUE,
       assigned_at: minutesAgo(40),
@@ -314,7 +314,7 @@ export function seed(): StoredMail[] {
       status: "in_work",
       from_email: "service@depot-demo.example",
       from_name: "Депо Демо",
-      subject: "Вопрос по гарантии на опорный привод",
+      subject: "Вопрос по гарантии на привод задвижки",
       received_at: minutesAgo(50),
       text: "Подскажите, действует ли гарантия на привод после замены контроллера?",
       to: [addr("shirokov@railtech.example", STAFF_UNIVERSAL)],
@@ -341,9 +341,9 @@ export function seed(): StoredMail[] {
       id: 25,
       from_email: "buyer@lead-demo.example",
       from_name: "Покупатель Демо",
-      subject: "Нужна партия профилей Р65",
+      subject: "Нужна партия насосов Н65",
       received_at: minutesAgo(700),
-      text: "Интересует партия профилей Р65, 120 тонн.",
+      text: "Интересует партия насосов Н65, 120 тонн.",
       unread: false,
       ...done("lead", 600, {
         lead: { id: 2075, number: "L-2075", name: "Покупатель Демо" },
@@ -371,7 +371,7 @@ export function seed(): StoredMail[] {
     }),
     make({
       id: 28,
-      from_email: "sales@rail-parts-demo.example",
+      from_email: "sales@pump-parts-demo.example",
       from_name: "ООО «Демо-Скрепления»",
       subject: "Коммерческое предложение на скрепления КБ-65",
       received_at: minutesAgo(8),

@@ -84,10 +84,10 @@ describe("Договор кандидата в партнёры (ПД-1)", () =>
     await openApplications("supply@demo.example");
     // Zhengzhou: свой файл ждёт решения; у снабжения кнопки решения нет
     expect(
-      within(rowOf("Zhengzhou Rail Parts")).queryByRole("button", { name: "Решить по договору" }),
+      within(rowOf("Zhengzhou Pump Parts")).queryByRole("button", { name: "Решить по договору" }),
     ).toBeNull();
     expect(
-      within(rowOf("Zhengzhou Rail Parts")).getByText("Ждёт решения: Анвар Юристов"),
+      within(rowOf("Zhengzhou Pump Parts")).getByText("Ждёт решения: Анвар Юристов"),
     ).toBeVisible();
   });
 
@@ -95,9 +95,9 @@ describe("Договор кандидата в партнёры (ПД-1)", () =>
     window.localStorage.setItem("rt-pf-mock-legal-holder", "1");
     await openApplications("supply@demo.example");
     fireEvent.click(
-      within(rowOf("Zhengzhou Rail Parts")).getByRole("button", { name: "Решить по договору" }),
+      within(rowOf("Zhengzhou Pump Parts")).getByRole("button", { name: "Решить по договору" }),
     );
-    const modal = await findModal(/Решение по договору: Zhengzhou Rail Parts/);
+    const modal = await findModal(/Решение по договору: Zhengzhou Pump Parts/);
     fireEvent.click(within(modal).getByText("Вернуть", { selector: ".ant-segmented-item-label" }));
     const ok = within(modal).getByRole("button", { name: "Вернуть на доработку" });
     expect(ok).toBeDisabled();
@@ -108,7 +108,7 @@ describe("Договор кандидата в партнёры (ПД-1)", () =>
     await modalClosed(/Решение по договору/);
     await waitFor(() => {
       expect(
-        within(rowOf("Zhengzhou Rail Parts")).getByText(/Возвращён: Нет пункта об ответственности/),
+        within(rowOf("Zhengzhou Pump Parts")).getByText(/Возвращён: Нет пункта об ответственности/),
       ).toBeVisible();
     });
   });
@@ -143,7 +143,7 @@ describe("Договор кандидата в партнёры (ПД-1)", () =>
   it("держатель «Право» без раздела снабжения видит заявки и решает, но не готовит договор", async () => {
     window.localStorage.setItem("rt-pf-mock-legal-holder", "1");
     await openApplications("lawyer@demo.example");
-    const row = rowOf("Zhengzhou Rail Parts");
+    const row = rowOf("Zhengzhou Pump Parts");
     expect(within(row).getByRole("button", { name: "Решить по договору" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Подготовить договор" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Отклонить" })).toBeNull();
@@ -154,9 +154,9 @@ describe("Договор кандидата в партнёры (ПД-1)", () =>
     window.localStorage.setItem("rt-pf-mock-sole-holder", "1");
     await openApplications("supply@demo.example");
     fireEvent.click(
-      within(rowOf("Zhengzhou Rail Parts")).getByRole("button", { name: "Решить по договору" }),
+      within(rowOf("Zhengzhou Pump Parts")).getByRole("button", { name: "Решить по договору" }),
     );
-    const modal = await findModal(/Решение по договору: Zhengzhou Rail Parts/);
+    const modal = await findModal(/Решение по договору: Zhengzhou Pump Parts/);
     const ok = within(modal).getByRole("button", { name: "Согласовать договор" });
     expect(ok).toBeDisabled();
     fireEvent.click(within(modal).getByLabelText(/Других держателей нет/));

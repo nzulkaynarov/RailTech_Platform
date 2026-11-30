@@ -109,7 +109,7 @@ test.describe("D26G: жизненный цикл КП — доработка, о
 
       await spaGoto(page, `/eds/drafts/${encodeURIComponent("КП-2026/115")}`);
       await expect(page.getByText("Версия 2").first()).toBeVisible();
-      await expect(page.getByText("Привод опорный СП-6").first()).toBeVisible();
+      await expect(page.getByText("Привод задвижки ЭП-6").first()).toBeVisible();
       await expect(page.getByText(/Это версия/)).toHaveCount(0);
       await shot(page, "quote-v2-current");
       await expectNoViolations(page, `версия 2 ${String(width)}`);
@@ -132,7 +132,7 @@ test.describe("D26G: жизненный цикл КП — доработка, о
     }) => {
       await signInAt(page, "supply@demo.example", width);
       await spaGoto(page, `/erp/calc/${encodeURIComponent("ЗВ-2026-097")}`);
-      const name = "Перевод опорный Р65 марки 1/11";
+      const name = "Насос центробежный Н65 марки 1/11";
       const margin = page.getByLabel(`Маржа, %: ${name}`);
       await margin.fill("20");
       await margin.press("Enter");

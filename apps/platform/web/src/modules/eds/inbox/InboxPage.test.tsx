@@ -36,7 +36,7 @@ describe("EDS · Входящие письма: список", () => {
     expect(screen.getByRole("columnheader", { name: "Корреспондент" })).toBeVisible();
     const first = row("ВХ-104/26");
     expect(
-      within(first).getByText("Запрос коммерческого предложения на опорные приводы"),
+      within(first).getByText("Запрос коммерческого предложения на приводы задвижек"),
     ).toBeVisible();
     expect(within(first).getByText("ООО «Демо-Рейл»")).toBeVisible();
     expect(within(first).getByText("ЗВ-2026-104")).toBeVisible();
@@ -218,7 +218,9 @@ describe("EDS · Входящие письма: боковое окно из с�
       await within(panel).findByRole("heading", { level: 3, name: "ВХ-105/26" }),
     ).toBeVisible();
     expect(
-      within(panel).getByText("Нужен расчёт на 4 000 комплектов скреплений для участка пути."),
+      within(panel).getByText(
+        "Нужен расчёт на 4 000 комплектов скреплений для участка трубопровода.",
+      ),
     ).toBeVisible();
     expect(await within(panel).findByRole("form", { name: "Резолюция" })).toBeVisible();
     expect(router.state.location.pathname).toBe("/eds/inbox");
@@ -261,7 +263,7 @@ describe("EDS · Входящие письма: карточка", () => {
     expect(screen.getAllByText("Клиент", { selector: "dt" })).toHaveLength(1);
     expect(screen.getByText("ИНН 300123456")).toBeVisible();
     expect(screen.getByText("исх-24 · 22.10.2026")).toBeVisible();
-    expect(screen.getByText(/Просим рассмотреть поставку 12 опорных приводов/)).toBeVisible();
+    expect(screen.getByText(/Просим рассмотреть поставку 12 приводов задвижек/)).toBeVisible();
     expect(screen.getByRole("link", { name: "Скачать файл запрос-на-кп.pdf" })).toHaveAttribute(
       "href",
       "/api/v1/eds/letter-files/30000000-0000-4000-8000-000000000001",

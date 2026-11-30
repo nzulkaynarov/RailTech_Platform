@@ -16,9 +16,9 @@ import {
 const NUMBER = "ЗВ-2026-097";
 const PANEL = "#pf-context-panel";
 const READY = "Расчёт готов";
-const RAIL = "Перевод опорный Р65 марки 1/11";
-const DRIVE = "Привод опорный электромеханический СП-6М";
-const MOUNTING = "Монтаж и пусконаладка опорного узла";
+const RAIL = "Насос центробежный Н65 марки 1/11";
+const DRIVE = "Привод задвижки электромеханический ЭП-6М";
+const MOUNTING = "Монтаж и пусконаладка насосного агрегата";
 
 async function expectNoViolations(page: Page, context: string): Promise<void> {
   await waitForMotionEnd(page);
@@ -69,7 +69,7 @@ test.describe("Расчёт по заявке: снабженец и гл. ин�
     // Клик по строке — «Задание» в боковом окне без перехода.
     await row.getByText("АО «Пример Логистик»").click();
     const panel = page.locator(PANEL);
-    await expect(panel.getByText(/Посчитать переводы со склада и под заказ/)).toBeVisible();
+    await expect(panel.getByText(/Посчитать насосы со склада и под заказ/)).toBeVisible();
     await expect(panel.getByRole("heading", { name: "Визы по заявке" })).toBeVisible();
     await settledScreenshot(page, "requests-task");
 
@@ -203,16 +203,16 @@ test.describe("Расчёт по заявке: снабженец и гл. ин�
     await page.getByRole("button", { name: "Разобрать заявку" }).click();
     const dialog = page.getByRole("dialog", { name: "Разбор заявки" });
     await dialog.getByRole("button", { name: "Разобрать" }).click();
-    await expect(dialog.getByText("Обследование опорного узла · 6 шт.")).toBeVisible();
+    await expect(dialog.getByText("Обследование насосного агрегата · 6 шт.")).toBeVisible();
     await expect(page.getByRole("row")).toHaveCount(0);
     await settledScreenshot(page, "calc-parse");
     await expectNoViolations(page, "ИИ-разбор");
     // Гл. инженер добавляет только услугу: товарные строки снять, тип первой — «Услуга».
-    await dialog.getByRole("checkbox", { name: /Крестовина/ }).uncheck();
-    await dialog.getByRole("checkbox", { name: /Остряк/ }).uncheck();
+    await dialog.getByRole("checkbox", { name: /Крыльчатка/ }).uncheck();
+    await dialog.getByRole("checkbox", { name: /Вал насоса/ }).uncheck();
     await dialog.getByRole("button", { name: "Добавить выбранные (1)" }).click();
     await expect(dialog).toBeHidden();
-    await expect(line(page, "Обследование опорного узла").getByText("Услуга")).toBeVisible();
+    await expect(line(page, "Обследование насосного агрегата").getByText("Услуга")).toBeVisible();
   });
 });
 
@@ -236,7 +236,7 @@ test.describe("План 1.1: расчёт из окна «Создать» — �
       mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       buffer: Buffer.from("PK\u0003\u0004"),
     });
-    await expect(dialog.getByText("Обследование опорного узла · 6 шт.")).toBeVisible();
+    await expect(dialog.getByText("Обследование насосного агрегата · 6 шт.")).toBeVisible();
     await settledScreenshot(page, "calc-parse-file");
     await expectNoViolations(page, "разбор файла заявки");
 
@@ -300,7 +300,7 @@ test.describe("Расчёт на телефоне @mobile", () => {
 
     await page.getByRole("button", { name: "Задание и визы" }).click();
     const sheet = page.getByRole("dialog", { name: "Задание" });
-    await expect(sheet.getByText(/Посчитать переводы со склада и под заказ/)).toBeVisible();
+    await expect(sheet.getByText(/Посчитать насосы со склада и под заказ/)).toBeVisible();
     await expect(sheet.getByRole("button", { name: "Закрыть" })).toBeVisible();
     await settledScreenshot(page, "calc-task");
     await expectNoViolations(page, "задание листом");

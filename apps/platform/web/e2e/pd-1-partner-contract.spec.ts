@@ -54,7 +54,7 @@ for (const width of WIDTHS) {
 
     await list.getByRole("button", { name: "Решить по договору" }).click();
     const decision = page.getByRole("dialog", {
-      name: /Решение по договору: Zhengzhou Rail Parts/,
+      name: /Решение по договору: Zhengzhou Pump Parts/,
     });
     await expect(decision.getByText("Сотрудник загрузил свой файл договора.")).toBeVisible();
     await expect(decision.getByRole("button", { name: "Договор", exact: true })).toBeVisible();

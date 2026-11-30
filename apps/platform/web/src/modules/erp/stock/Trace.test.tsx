@@ -82,7 +82,7 @@ describe("Склад · прослеживаемость", () => {
     const qty = await screen.findByRole("spinbutton", { name: `Отгрузить, «${MOTOR}»` });
     fireEvent.change(qty, { target: { value: "1" } });
     fireEvent.change(
-      screen.getByRole("spinbutton", { name: "Отгрузить, «Скрепление профильное КБ-65»" }),
+      screen.getByRole("spinbutton", { name: "Отгрузить, «Фланец крепёжный КБ-65»" }),
       { target: { value: "0" } },
     );
     fireEvent.click(screen.getByRole("button", { name: "Отгрузить" }));

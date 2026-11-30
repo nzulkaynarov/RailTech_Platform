@@ -58,9 +58,7 @@ describe("Расчёт · Заявки в расчёте", () => {
     });
     fireEvent.click(select);
     const panel = await panelEl();
-    expect(
-      await within(panel).findByText(/Посчитать переводы со склада и под заказ/),
-    ).toBeVisible();
+    expect(await within(panel).findByText(/Посчитать насосы со склада и под заказ/)).toBeVisible();
     expect(within(panel).getByRole("link", { name: "Открыть расчёт" })).toHaveAttribute(
       "href",
       PATH,
@@ -84,7 +82,7 @@ describe("Расчёт · без резолюции (РЕЗ-1)", () => {
         "Резолюция не требовалась — расчёт поставлен ответственному сразу.",
       ),
     ).toBeVisible();
-    expect(within(panel).queryByText(/Посчитать переводы со склада и под заказ/)).toBeNull();
+    expect(within(panel).queryByText(/Посчитать насосы со склада и под заказ/)).toBeNull();
     expect(within(panel).queryByText(/Письмо /)).toBeNull();
     expect(within(panel).getByText("Срок расчёта")).toBeVisible();
     expect(within(panel).getByText("Файл заявки загружается…")).toBeVisible();
@@ -104,36 +102,38 @@ describe("Расчёт по заявке", () => {
       screen.getByText(/АО «Пример Логистик» · письмо ВХ-097\/26 · срок расчёта 30\.10\.2026/),
     ).toBeVisible();
     expect(screen.getByText(/маржа не ниже 12 %/)).toBeVisible();
-    const rail = lineRow("Перевод опорный Р65 марки 1/11");
+    const rail = lineRow("Насос центробежный Н65 марки 1/11");
     expect(within(rail).getByText("Товар под заказ")).toBeVisible();
     expect(within(rail).getByText("На складе · 1")).toBeVisible();
     expect(
       within(rail).getByText(/ООО «Вымышленная Сталь» · до 31\.12\.2026 · 45 дн\./),
     ).toBeVisible();
     expect(
-      within(rail).getByLabelText("Закупка за единицу для «Перевод опорный Р65 марки 1/11»"),
+      within(rail).getByLabelText("Закупка за единицу для «Насос центробежный Н65 марки 1/11»"),
     ).toBeEnabled();
     // Валюта закупки строки видна рядом с суммой (прод, ЗВ-2026-002: сумма в сумах у строки в USD).
     expect(
       within(rail).getByRole("combobox", {
-        name: "Валюта закупки для «Перевод опорный Р65 марки 1/11»",
+        name: "Валюта закупки для «Насос центробежный Н65 марки 1/11»",
       }),
     ).toBeEnabled();
     expect(within(rail).getByText("сум")).toBeVisible();
     expect(
-      within(rail).getByLabelText<HTMLInputElement>("Маржа, %: Перевод опорный Р65 марки 1/11")
+      within(rail).getByLabelText<HTMLInputElement>("Маржа, %: Насос центробежный Н65 марки 1/11")
         .value,
     ).toMatch(/^13([.,]0+)?$/);
     expect(
       within(rail).getByRole("button", {
-        name: "Подтвердить строку «Перевод опорный Р65 марки 1/11»",
+        name: "Подтвердить строку «Насос центробежный Н65 марки 1/11»",
       }),
     ).toBeVisible();
 
-    const mounting = lineRow("Монтаж и пусконаладка опорного узла");
+    const mounting = lineRow("Монтаж и пусконаладка насосного агрегата");
     expect(within(mounting).getByText("Услуги · ждёт")).toBeVisible();
     expect(
-      within(mounting).getByLabelText("Ставка бригады для «Монтаж и пусконаладка опорного узла»"),
+      within(mounting).getByLabelText(
+        "Ставка бригады для «Монтаж и пусконаладка насосного агрегата»",
+      ),
     ).toBeDisabled();
 
     const ready = screen.getByRole("button", { name: READY });
@@ -144,13 +144,15 @@ describe("Расчёт по заявке", () => {
 
   it("гл. инженер не видит закупку и наценку, правит ставку бригады и дни у услуги", async () => {
     await openCalc("engineer@demo.example");
-    const rail = lineRow("Перевод опорный Р65 марки 1/11");
+    const rail = lineRow("Насос центробежный Н65 марки 1/11");
     expect(within(rail).queryByLabelText(/Закупка за единицу/)).toBeNull();
     expect(within(rail).getByText("Снабжение · ждёт")).toBeVisible();
     expect(screen.queryByText("90 000 000")).toBeNull();
-    const mounting = lineRow("Монтаж и пусконаладка опорного узла");
+    const mounting = lineRow("Монтаж и пусконаладка насосного агрегата");
     expect(
-      within(mounting).getByLabelText("Ставка бригады для «Монтаж и пусконаладка опорного узла»"),
+      within(mounting).getByLabelText(
+        "Ставка бригады для «Монтаж и пусконаладка насосного агрегата»",
+      ),
     ).toBeEnabled();
     expect(
       within(mounting).getByRole("button", { name: /Подтвердить строку «Монтаж/ }),
@@ -198,12 +200,14 @@ describe("Расчёт по заявке", () => {
     await openCalc("supply@demo.example");
     fireEvent.click(
       screen.getByRole("button", {
-        name: "Подтвердить строку «Перевод опорный Р65 марки 1/11»",
+        name: "Подтвердить строку «Насос центробежный Н65 марки 1/11»",
       }),
     );
     await waitFor(() => {
       expect(
-        within(lineRow("Перевод опорный Р65 марки 1/11")).getByText("Снабжение ✓ Демо Снабженцев"),
+        within(lineRow("Насос центробежный Н65 марки 1/11")).getByText(
+          "Снабжение ✓ Демо Снабженцев",
+        ),
       ).toBeVisible();
     });
     fireEvent.click(screen.getByRole("button", { name: /Подтвердить строку «Привод/ }));
@@ -239,7 +243,7 @@ describe("Расчёт · файлы заявки клиента (СЦ-10)", () 
     expect(await screen.findByRole("heading", { name: "Расчёт ещё не начат" })).toBeVisible();
     const files = screen.getByRole("list", { name: "Файлы заявки" });
     expect(
-      within(files).getByRole("link", { name: "Скачать файл Ведомость брусьев.xlsx" }),
+      within(files).getByRole("link", { name: "Скачать файл Ведомость труб.xlsx" }),
     ).toHaveAttribute("href", `/api/v1/erp/calc/${encodeURIComponent(number)}/request-files/8`);
   });
 

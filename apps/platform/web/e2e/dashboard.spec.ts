@@ -324,7 +324,7 @@ test.describe("Поиск ⌘K", () => {
 
       await search.fill("ЗВ-2026-104");
 
-      const option = page.getByRole("option", { name: /ЗВ-2026-104 · Опорные приводы/ });
+      const option = page.getByRole("option", { name: /ЗВ-2026-104 · Приводы задвижек/ });
       await expect(option).toBeVisible();
       await expect(page.getByRole("group", { name: "Контакты" })).toBeVisible();
       await settledScreenshot(page, "dashboard-search");

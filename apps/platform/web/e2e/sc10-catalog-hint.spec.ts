@@ -6,7 +6,7 @@ import { expectNoViolations } from "./support/axe";
 // СЦ-10: строка расчёта, похожая на позицию каталога, показывает «Похоже: …» с «Выбрать» и «Новая позиция»; подтвердить её
 // до решения нельзя (макет — доска 18 холста ключевых экранов, принят владельцем). Снимки — docs/screens/sc10-catalog-hint.
 const NUMBER = "ЗВ-2026-097";
-const DRIVE = "Привод опорный электромеханический СП-6М";
+const DRIVE = "Привод задвижки электромеханический ЭП-6М";
 const WIDTHS = [1440, 390] as const;
 
 for (const width of WIDTHS) {
@@ -20,14 +20,14 @@ for (const width of WIDTHS) {
 
     await page.getByRole("button", { name: "Добавить строку" }).click();
     const form = page.getByRole("region", { name: "Новая строка расчёта" });
-    await form.getByLabel("Наименование").fill("Привод СП-6М");
+    await form.getByLabel("Наименование").fill("Привод ЭП-6М");
     await form.getByRole("button", { name: "Добавить" }).click();
     await expect(form).toHaveCount(0);
 
     const hint = page.getByText(`Похоже: ${DRIVE}`).first();
     await expect(hint).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Подтвердить строку «Привод СП-6М»" }).first(),
+      page.getByRole("button", { name: "Подтвердить строку «Привод ЭП-6М»" }).first(),
     ).toBeDisabled();
     await hint.scrollIntoViewIfNeeded();
     await expectNoViolations(page, "строка с подсказкой похожей позиции");

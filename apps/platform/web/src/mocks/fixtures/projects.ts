@@ -174,7 +174,7 @@ function seed(): ProjectState[] {
     {
       id: 104,
       year: 2026,
-      title: "Опорные приводы",
+      title: "Приводы задвижек",
       client: "ООО «Демо-Рейл»",
       created_at: "2026-10-20T09:20:00+05:00",
       manager: MANAGER,
@@ -196,7 +196,7 @@ function seed(): ProjectState[] {
       // Х-1: проект договора готов и визы собраны — его можно отправить клиенту
       id: 111,
       year: 2026,
-      title: "Опорные узлы",
+      title: "Насосные агрегаты",
       client: "ООО «Демо-Рейл»",
       created_at: "2026-10-23T09:00:00+05:00",
       manager: MANAGER,

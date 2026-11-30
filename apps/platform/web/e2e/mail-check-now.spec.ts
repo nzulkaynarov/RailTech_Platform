@@ -15,7 +15,7 @@ const KEYS = [
   "rt-pf-mock-imap-off",
   "rt-pf-mock-mail-check",
 ];
-const NEW_LETTER = "Срочно: подтвердите наличие шпал на этой неделе";
+const NEW_LETTER = "Срочно: подтвердите наличие задвижек на этой неделе";
 
 async function settledShot(page: Page, name: string): Promise<void> {
   const dir = process.env["E2E_SCREENSHOT_DIR"];

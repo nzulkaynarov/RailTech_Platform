@@ -114,7 +114,7 @@ function initial(): MessagesMock {
         recommendation: "Уточнить объём и прислать КП сегодня",
       }),
       note: {
-        request: "Профили Р65, 40 т, доставка до станции",
+        request: "Насосы Н65, 40 т, доставка до станции",
         facts: {
           interest: ["Профили"],
           timeline: "<3m",
@@ -154,14 +154,14 @@ function initial(): MessagesMock {
         company_size: null,
         region: "Ташкентская область",
       },
-      request: "Профили Р65, 40 т, доставка до станции",
+      request: "Насосы Н65, 40 т, доставка до станции",
       handoff: null,
       client_in_erp: false,
     },
     messages: thread(base, "L-2041", [
       ...history(),
-      ["lead", "Здравствуйте! Нужны профили Р65, 40 тонн."],
-      ["bot", "Здравствуйте! Профили Р65 есть в каталоге. Уточните, пожалуйста, станцию доставки."],
+      ["lead", "Здравствуйте! Нужны насосы Н65, 40 тонн."],
+      ["bot", "Здравствуйте! Насосы Н65 есть в каталоге. Уточните, пожалуйста, станцию доставки."],
       ["lead", "Станция Демо-Сортировочная. Заявку прикладываю."],
       ["lead", "Сколько будет стоить 40 тонн с доставкой?"],
       ["bot", "Цену и условия назовёт менеджер — передаю ему ваш вопрос."],
@@ -199,9 +199,9 @@ function initial(): MessagesMock {
         sla_due_at: ago(base, 10),
       }),
       note: {
-        request: "Шпалы деревянные, партия на ремонт пути",
+        request: "Задвижки чугунные, партия на ремонт насосной станции",
         facts: {
-          interest: ["Шпалы"],
+          interest: ["Задвижки"],
           timeline: "<1m",
           decision_role: "influencer",
           budget_hint: null,
@@ -226,7 +226,7 @@ function initial(): MessagesMock {
       consent_given_at: ago(base, 90),
       contacts: { telegram: "nigora_example", phone: null, email: null, company: null },
       facts: {
-        interest: ["Шпалы"],
+        interest: ["Задвижки"],
         timeline: "<1m",
         decision_role: "influencer",
         budget_hint: null,
@@ -234,7 +234,7 @@ function initial(): MessagesMock {
         company_size: null,
         region: null,
       },
-      request: "Шпалы деревянные, партия на ремонт пути",
+      request: "Задвижки чугунные, партия на ремонт насосной станции",
       handoff: null,
       client_in_erp: false,
     },
@@ -559,7 +559,7 @@ function channelLeads(base: number): LeadMock[] {
           company: "ООО «Демо-Депо»",
         },
       },
-      "Нужны тормозные колодки, 200 шт",
+      "Нужны кабели силовые, 200 шт",
     ),
     row(
       "L-2081",
@@ -575,7 +575,7 @@ function channelLeads(base: number): LeadMock[] {
           company: null,
         },
       },
-      "Нужен прайс на шпалы",
+      "Нужен прайс на задвижки",
     ),
     row(
       "L-2090",
@@ -590,7 +590,7 @@ function channelLeads(base: number): LeadMock[] {
         contacts: {
           telegram: null,
           phone: null,
-          email: "vagon@example.org",
+          email: "cargo@example.org",
           company: "ООО «Пример-Волна»",
         },
       },

@@ -58,7 +58,7 @@ describe('Онбординг партнёров (PART-ONBOARD-1)', () => {
       // Заполняем описание категорий
       await user.type(
         screen.getByLabelText('Поставляемая продукция и категории'),
-        'Профильные накладки и опорные узлы',
+        'Профильные накладки и насосные агрегаты',
       );
       await user.click(screen.getByRole('button', { name: 'Отправить заявку' }));
       expect(screen.getByText('Необходимо согласие на обработку персональных данных.')).toBeInTheDocument();
@@ -130,7 +130,7 @@ describe('Онбординг партнёров (PART-ONBOARD-1)', () => {
       await user.type(screen.getByLabelText(/БИН/), '123456789012');
       await user.type(
         screen.getByLabelText('Поставляемая продукция и категории'),
-        'Высокопрочные строительные профили Р65',
+        'Высокопрочные строительные насосы Н65',
       );
       await user.type(screen.getByLabelText('Контактное лицо'), 'Нурлан Сапаров');
       await user.type(screen.getByLabelText('Телефон'), '+77011234567');

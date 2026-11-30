@@ -34,8 +34,8 @@ for (const width of [1440, 390] as const) {
     await page.keyboard.press("Escape");
 
     await spaGoto(page, "/erp/catalog");
-    await page.getByRole("button", { name: /Открыть позицию Профиль Р65/ }).click();
-    const card = page.getByRole("dialog", { name: "Профиль Р65, 25 м" });
+    await page.getByRole("button", { name: /Открыть позицию Насос Н65/ }).click();
+    const card = page.getByRole("dialog", { name: "Насос Н65, 25 м" });
     await expect(card.getByRole("link", { name: "АО «Южный Металл»" })).toBeVisible();
     await waitForMotionEnd(page);
     if (dir)

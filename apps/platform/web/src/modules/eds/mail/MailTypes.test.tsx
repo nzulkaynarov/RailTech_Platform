@@ -139,7 +139,7 @@ describe("Типы входящих писем: тег, фильтр, основ
   it("бухгалтер (без первой линии) закрывает переданный ему счёт: «Готово — убрать из очереди»", async () => {
     signIn(REGISTRAR);
     renderAt("/eds/mail/18");
-    await heading("Запрос КП на опорные узлы");
+    await heading("Запрос КП на насосные агрегаты");
     fireEvent.mouseDown(screen.getByRole("combobox", { name: "Сменить тип" }));
     fireEvent.click(await screen.findByTitle("Счёт партнёра"));
     fireEvent.click(await screen.findByRole("button", { name: "Передать на оплату" }));
@@ -151,14 +151,14 @@ describe("Типы входящих писем: тег, фильтр, основ
 
     signIn(ACCOUNTANT);
     renderAt("/eds/my-mail/18");
-    await heading("Запрос КП на опорные узлы");
+    await heading("Запрос КП на насосные агрегаты");
     expect(screen.queryByRole("link", { name: "Открыть загрузку прайса" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Готово — убрать из очереди" }));
     expect(await screen.findByText("Письмо убрано из очереди")).toBeVisible();
     fireEvent.click(await screen.findByRole("tab", { name: /Все мои/ }));
     const all = await listOf("Все письма");
     expect(
-      (await within(all).findByText("Запрос КП на опорные узлы")).closest("li"),
+      (await within(all).findByText("Запрос КП на насосные агрегаты")).closest("li"),
     ).toHaveTextContent("Обработано");
   });
 
@@ -180,7 +180,7 @@ describe("Типы входящих писем: тег, фильтр, основ
   it("счёт партнёра: «Передать на оплату» — письмо уходит выбранному сотруднику, из «Новых» пропадает", async () => {
     signIn(REGISTRAR);
     renderAt("/eds/mail/18");
-    await heading("Запрос КП на опорные узлы");
+    await heading("Запрос КП на насосные агрегаты");
     fireEvent.mouseDown(screen.getByRole("combobox", { name: "Сменить тип" }));
     fireEvent.click(await screen.findByTitle("Счёт партнёра"));
     fireEvent.click(await screen.findByRole("button", { name: "Передать на оплату" }));
@@ -189,7 +189,7 @@ describe("Типы входящих писем: тег, фильтр, основ
     fireEvent.click(confirm ?? screen.getByRole("button", { name: "Передать" }));
     expect(await screen.findByText("Письмо передано: Демо Бухгалтеров")).toBeVisible();
     const list = await listOf("Письма, ждущие разбора");
-    expect(within(list).queryByText("Запрос КП на опорные узлы")).toBeNull();
+    expect(within(list).queryByText("Запрос КП на насосные агрегаты")).toBeNull();
   });
 
   it("письмо с неподтверждённым отправителем: пометка в карточке, тип по правилу не поставлен", async () => {
@@ -264,12 +264,12 @@ describe("Правило отправителя из карточки (MAIL-TYPE
     await heading("Коммерческое предложение на скрепления КБ-65");
     fireEvent.click(
       await screen.findByRole("button", {
-        name: "Всегда считать письма от rail-parts-demo.example — «КП или прайс партнёра»",
+        name: "Всегда считать письма от pump-parts-demo.example — «КП или прайс партнёра»",
       }),
     );
     expect((await screen.findAllByText(/Правило создано/)).length).toBeGreaterThan(0);
     expect(readRules().map((r) => [r.pattern, r.type_code])).toEqual([
-      ["rail-parts-demo.example", "supplier_price"],
+      ["pump-parts-demo.example", "supplier_price"],
     ]);
     // тип письма теперь «по правилу отправителя», второго правила из карточки не создать
     expect(await screen.findByText("по правилу отправителя")).toBeVisible();

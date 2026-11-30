@@ -417,9 +417,9 @@ function seed(): CompanyMock {
     requests: [
       {
         id: "1",
-        proposed_name: "Опорные узлы",
+        proposed_name: "Насосные агрегаты",
         parent_name: "Профили и скрепления",
-        justification: "Нужна отдельная категория для нового каталога опорных узлов",
+        justification: "Нужна отдельная категория для нового каталога насосных агрегатов",
         status: "pending",
         company_name: "ООО «Демо Рейл»",
         requested_by: "manager@demo.example",
@@ -427,7 +427,7 @@ function seed(): CompanyMock {
       },
       {
         id: "2",
-        proposed_name: "Тормозные колодки",
+        proposed_name: "Кабели силовые",
         justification: "Часто запрашивают клиенты",
         status: "pending",
         company_name: "ООО «Демо Рейл»",

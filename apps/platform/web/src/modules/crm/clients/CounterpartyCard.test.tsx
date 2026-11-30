@@ -120,7 +120,7 @@ describe("Карточка контрагента", () => {
           people: [],
           bank_accounts: [],
           accounts_masked: false,
-          brands: [{ id: "5", name: "PL-Rail" }],
+          brands: [{ id: "5", name: "PL-Flow" }],
         }),
       ),
     );
@@ -132,7 +132,7 @@ describe("Карточка контрагента", () => {
     }
     fireEvent.click(within(panel).getByRole("tab", { name: "Обзор" }));
     expect(await within(panel).findByRole("heading", { name: "Как изготовитель" })).toBeVisible();
-    expect(within(panel).getByText("PL-Rail")).toBeVisible();
+    expect(within(panel).getByText("PL-Flow")).toBeVisible();
   });
 
   it("клиент ещё не передан в ERP: прежняя карточка клиента, без ролей и вкладок", async () => {

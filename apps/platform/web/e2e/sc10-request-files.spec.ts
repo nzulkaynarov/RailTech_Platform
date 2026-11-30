@@ -30,7 +30,7 @@ for (const width of WIDTHS) {
     await expect(
       page
         .getByRole("list", { name: "Файлы заявки" })
-        .getByRole("link", { name: "Скачать файл Ведомость брусьев.xlsx" }),
+        .getByRole("link", { name: "Скачать файл Ведомость труб.xlsx" }),
     ).toBeVisible();
     await expectNoViolations(page, "расчёт до начала с файлом заявки");
     await settledScreenshot(page, "calc-request-files");

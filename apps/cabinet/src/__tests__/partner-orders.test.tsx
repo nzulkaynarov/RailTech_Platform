@@ -79,7 +79,7 @@ describe('Заказы на поставку (PO, ASN) и запросы цен 
     await user.click(screen.getByRole('button', { name: /Запросы цены/ }));
 
     expect(
-      await screen.findByText('Запрос цен на тормозные колодки и втулки (Q4)'),
+      await screen.findByText('Запрос цен на муфты кабельные и втулки (Q4)'),
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Ответить' }));
@@ -88,7 +88,7 @@ describe('Заказы на поставку (PO, ASN) и запросы цен 
     expect(within(dialog).getByText('Ответ на запрос цены')).toBeInTheDocument();
 
     const noteTextarea = within(dialog).getByLabelText(/Коммерческие условия и цены/);
-    await user.type(noteTextarea, 'Колодки по 145 000 сум, в наличии на складе Ташкент.');
+    await user.type(noteTextarea, 'Кабели по 145 000 сум, в наличии на складе Ташкент.');
 
     await user.click(within(dialog).getByRole('button', { name: 'Отправить ответ' }));
 
@@ -183,10 +183,10 @@ describe('Заказы на поставку (PO, ASN) и запросы цен 
     const user = userEvent.setup();
     renderApp('/partner/orders?view=rfq');
 
-    await screen.findByText('Запрос цен на тормозные колодки и втулки (Q4)');
+    await screen.findByText('Запрос цен на муфты кабельные и втулки (Q4)');
     await user.click(screen.getByRole('button', { name: 'Ответить' }));
     const dialog = await screen.findByRole('dialog');
-    await user.type(within(dialog).getByLabelText(/Коммерческие условия и цены/), 'Колодки в наличии');
+    await user.type(within(dialog).getByLabelText(/Коммерческие условия и цены/), 'Кабели в наличии');
     await user.type(await within(dialog).findByLabelText('Втулка резиновая'), 'абв');
     await user.click(within(dialog).getByRole('button', { name: 'Отправить ответ' }));
     expect(await within(dialog).findByText(/Цена — положительное число/)).toBeInTheDocument();
@@ -196,7 +196,7 @@ describe('Заказы на поставку (PO, ASN) и запросы цен 
     await user.click(within(dialog).getByRole('button', { name: 'Отправить ответ' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
-    await user.click(await screen.findByRole('button', { name: 'Запрос цен на тормозные колодки и втулки (Q4)' }));
+    await user.click(await screen.findByRole('button', { name: 'Запрос цен на муфты кабельные и втулки (Q4)' }));
     const card = await screen.findByRole('dialog');
     expect(await within(card).findByText(/1\s250,50/)).toBeInTheDocument();
     expect(within(card).queryByRole('button', { name: 'Ответить' })).not.toBeInTheDocument();

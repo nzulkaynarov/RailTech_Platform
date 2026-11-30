@@ -41,7 +41,7 @@ const memo: ObjectRef = {
 const request104: ObjectRef = {
   kind: "request",
   number: "ЗВ-2026-104",
-  title: "Опорные приводы",
+  title: "Приводы задвижек",
   path: `/erp/requests?request=${seg("ЗВ-2026-104")}&panel=open&tab=task`,
   step: "CALCULATION",
 };
@@ -49,7 +49,7 @@ const request104: ObjectRef = {
 const request097: ObjectRef = {
   kind: "request",
   number: "ЗВ-2026-097",
-  title: "Опорные узлы Р65 с монтажом",
+  title: "Насосы Н65 с монтажом",
   path: `/erp/requests?request=${seg("ЗВ-2026-097")}&panel=open&tab=task`,
   step: "CALCULATION",
 };
@@ -139,7 +139,7 @@ function queueFor(preset: PresetCode, now: number): QueueItem[] {
         role_id,
         kind: "take_lead",
         title: "Взять в работу лида L-2041",
-        subtitle: "ООО «Демо-Депо» · просит КП на опорные приводы · 20 мин назад",
+        subtitle: "ООО «Демо-Депо» · просит КП на приводы задвижек · 20 мин назад",
         due_label: "today",
         due_at: new Date(now + 2 * HOUR).toISOString(),
         object: leadDialog(2041, "ООО «Демо-Депо»"),
@@ -492,7 +492,7 @@ const SEARCH_INDEX: readonly SearchEntry[] = [
     resource: "crm.leads",
     object: lead(2041, "ООО «Демо-Депо»"),
     title: "ООО «Демо-Депо»",
-    subtitle: "L-2041 · просит КП на опорные приводы",
+    subtitle: "L-2041 · просит КП на приводы задвижек",
   },
   {
     module: "crm",
@@ -511,14 +511,14 @@ const SEARCH_INDEX: readonly SearchEntry[] = [
     // B-UIA-1: заявка открывается в «Заявках в расчёте» — находится у ролей с этим разделом, как в BFF
     resource: "erp.calc",
     object: request104,
-    title: "ЗВ-2026-104 · Опорные приводы",
+    title: "ЗВ-2026-104 · Приводы задвижек",
     subtitle: "ООО «Демо-Депо» · Расчёт",
   },
   {
     module: "crm",
     resource: "erp.calc",
     object: request097,
-    title: "ЗВ-2026-097 · Опорные узлы Р65 с монтажом",
+    title: "ЗВ-2026-097 · Насосы Н65 с монтажом",
     subtitle: "АО «Пример Логистик» · Расчёт",
   },
   {
@@ -533,14 +533,14 @@ const SEARCH_INDEX: readonly SearchEntry[] = [
     resource: "eds.inbox",
     object: letter,
     title: "Письмо ВХ-104/26",
-    subtitle: "Запрос на опорные приводы",
+    subtitle: "Запрос на приводы задвижек",
   },
   {
     module: "eds",
     resource: "eds.drafts",
     object: quote,
     title: "КП-2026/118",
-    subtitle: "Опорные приводы",
+    subtitle: "Приводы задвижек",
   },
   {
     module: "eds",

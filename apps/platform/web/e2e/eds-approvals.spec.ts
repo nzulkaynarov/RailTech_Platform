@@ -46,7 +46,7 @@ test.describe("КП на одобрение: директор", () => {
     await expect(steps.locator('[aria-current="step"]')).toContainText("КП");
     const lines = page.getByRole("table", { name: "Состав КП" });
     await expect(lines.getByRole("row")).toHaveCount(1 + 2);
-    await expect(lines.getByText("Привод опорный СП-6")).toBeVisible();
+    await expect(lines.getByText("Привод задвижки ЭП-6")).toBeVisible();
     await expect(page.getByText("Итого с НДС")).toBeVisible();
     // внутренний блок — только роли с `cost_margin`
     const internal = page.getByRole("region", { name: "Внутренние данные" });

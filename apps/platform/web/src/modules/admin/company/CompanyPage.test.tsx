@@ -1091,9 +1091,9 @@ describe("Категории и запросы", () => {
     fireEvent.click(
       await screen.findByText("Запросы (2)", { selector: ".ant-segmented-item-label" }),
     );
-    expect(await screen.findByText("Тормозные колодки")).toBeInTheDocument();
+    expect(await screen.findByText("Кабели силовые")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Отклонить запрос: Тормозные колодки" }));
+    fireEvent.click(screen.getByRole("button", { name: "Отклонить запрос: Кабели силовые" }));
     const dialog = await screen.findByRole("dialog", { name: /Отклонить запрос/ });
     expect(within(dialog).getByRole("button", { name: "Отклонить" })).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole("button", { name: "Отклонить" }));
@@ -1118,7 +1118,9 @@ describe("Категории и запросы", () => {
     fireEvent.click(
       await screen.findByText("Запросы (2)", { selector: ".ant-segmented-item-label" }),
     );
-    fireEvent.click(await screen.findByRole("button", { name: "Одобрить запрос: Опорные узлы" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Одобрить запрос: Насосные агрегаты" }),
+    );
     const dialog = await screen.findByRole("dialog", { name: /Одобрить запрос/ });
 
     fireEvent.mouseDown(within(dialog).getByLabelText("Категория, которую вы завели для запроса"));
@@ -1140,7 +1142,7 @@ describe("Категории и запросы", () => {
       await screen.findByText("Запросы (2)", { selector: ".ant-segmented-item-label" }),
     );
     fireEvent.click(
-      await screen.findByRole("button", { name: "Отклонить запрос: Тормозные колодки" }),
+      await screen.findByRole("button", { name: "Отклонить запрос: Кабели силовые" }),
     );
     const dialog = await screen.findByRole("dialog", { name: /Отклонить запрос/ });
     fireEvent.change(within(dialog).getByLabelText("Причина отказа"), { target: { value: "Нет" } });

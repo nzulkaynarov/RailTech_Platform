@@ -272,7 +272,7 @@ test.describe("Счета и оплаты: чтение и закрытые ро
     await spaGoto(page, "/eds/payments/144");
     const lines = page.getByRole("table", { name: "Позиции счёта" });
     await expect(
-      lines.getByRole("row", { name: /Профиль Р65/ }).getByText("12,5 т", { exact: true }),
+      lines.getByRole("row", { name: /Насос Н65/ }).getByText("12,5 т", { exact: true }),
     ).toBeVisible();
     await settledScreenshot(page, "invoice-lines");
     await expectNoViolations(page, "карточка счёта: позиции");

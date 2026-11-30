@@ -94,7 +94,7 @@ const QUOTE_SEEDS: readonly QuoteSeed[] = [
     version: 2,
     client: "ООО «Демо-Рейл»",
     request: 104,
-    title: "Опорные приводы",
+    title: "Приводы задвижек",
     total: "125000000.00",
     subtotal: "111607142.86",
     vat: "13392857.14",
@@ -103,7 +103,7 @@ const QUOTE_SEEDS: readonly QuoteSeed[] = [
     marginAmount: "22000000.00",
     channels: { telegram: true, cabinet: true, email: true },
     lines: [
-      ["Привод опорный СП-6", 12, "шт", "8500000.00", 45],
+      ["Привод задвижки ЭП-6", 12, "шт", "8500000.00", 45],
       ["Шефмонтаж и наладка", 1, "усл", "9607142.86", 0],
     ],
   },
@@ -572,7 +572,7 @@ function noChannelQuote(): QuoteApprovalCard {
     n: 119,
     client: "ООО «Демо-Склад»",
     request: 108,
-    title: "Шпалы железобетонные",
+    title: "Задвижки стальные",
     total: "28000000.00",
     subtotal: "25000000.00",
     vat: "3000000.00",
@@ -580,7 +580,7 @@ function noChannelQuote(): QuoteApprovalCard {
     marginPct: "16.0",
     marginAmount: "4000000.00",
     channels: { telegram: false, cabinet: false, email: false },
-    lines: [["Шпала железобетонная Ш1", 5000, "шт", "5000.00", 30]],
+    lines: [["Задвижка стальная Ш1", 5000, "шт", "5000.00", 30]],
   });
   return {
     ...base,

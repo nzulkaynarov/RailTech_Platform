@@ -170,7 +170,7 @@ describe('«Я новый клиент»: форма запроса → лид C
 
     expect(await heading('Спасибо! Заявка отправлена')).toBeInTheDocument();
     expect(mockCrmForm().submissions[0].reply_to).toBe('telegram');
-    expect(screen.getByText('Ответим в Telegram. Если не откроете бота — ответим на почту a@rail.uz.')).toBeInTheDocument();
+    expect(screen.getByText('Ответим в Telegram. Если не откроете бота — ответим на a@rail.uz.')).toBeInTheDocument();
     const open = screen.getByRole('link', { name: 'Открыть Telegram' });
     expect(open).toHaveAttribute('href', 'https://t.me/railtech_test_bot?start=lead_1001');
     expect(open).toHaveAttribute('target', '_blank');

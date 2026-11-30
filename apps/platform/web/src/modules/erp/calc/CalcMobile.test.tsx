@@ -19,9 +19,7 @@ describe("Расчёт по заявке на телефоне (B-020)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Задание и визы" }));
     const sheet = await screen.findByRole("dialog", { name: "Задание" });
-    expect(
-      await within(sheet).findByText(/Посчитать переводы со склада и под заказ/),
-    ).toBeVisible();
+    expect(await within(sheet).findByText(/Посчитать насосы со склада и под заказ/)).toBeVisible();
     expect(within(sheet).getByText("Визы по заявке")).toBeVisible();
     fireEvent.click(within(sheet).getByRole("button", { name: "Закрыть" }));
     await waitFor(() => {

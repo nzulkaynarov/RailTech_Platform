@@ -9,7 +9,7 @@ setupCalcTests();
 
 const NUMBER = "ЗВ-2026-097";
 const PATH = `/erp/calc/${encodeURIComponent(NUMBER)}`;
-const RAIL = "Перевод опорный Р65 марки 1/11";
+const RAIL = "Насос центробежный Н65 марки 1/11";
 
 async function openCalc(email: string) {
   signIn(email);

@@ -138,7 +138,7 @@ describe("Клиенты · Лиды (D1-2b)", () => {
     expect(within(panel).getByText("@aziz_demo")).toBeVisible();
     expect(within(panel).getByText(/дано в боте/)).toBeVisible();
     // СЦ-7 (N5): запрос — тот же текст, что в сообщении лида; второй раз не печатается
-    expect(within(panel).getAllByText("Профили Р65, 40 т")).toHaveLength(1);
+    expect(within(panel).getAllByText("Насосы Н65, 40 т")).toHaveLength(1);
     expect(within(panel).getByRole("list", { name: "Последние сообщения" })).toBeVisible();
     expect(within(panel).getByRole("link", { name: "Создать заявку" })).toHaveAttribute(
       "href",

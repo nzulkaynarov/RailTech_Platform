@@ -11,8 +11,8 @@ setupCalcTests();
 
 const NUMBER = "ЗВ-2026-097";
 const PATH = `/erp/calc/${encodeURIComponent(NUMBER)}`;
-const RAIL = "Перевод опорный Р65 марки 1/11";
-const DRIVE = "Привод опорный электромеханический СП-6М";
+const RAIL = "Насос центробежный Н65 марки 1/11";
+const DRIVE = "Привод задвижки электромеханический ЭП-6М";
 
 async function openCalc(email: string) {
   signIn(email);
@@ -343,11 +343,11 @@ describe("Расчёт · похожая позиция каталога (СЦ-1
 
   it("строка показывает «Похоже: …», подтвердить нельзя, «Выбрать» берёт позицию каталога", async () => {
     await openCalc("supply@demo.example");
-    const row = await addLine("Привод СП-6М");
+    const row = await addLine("Привод ЭП-6М");
 
     expect(within(row).getByText(`Похоже: ${DRIVE}`)).toBeVisible();
     expect(
-      within(row).getByRole("button", { name: "Подтвердить строку «Привод СП-6М»" }),
+      within(row).getByRole("button", { name: "Подтвердить строку «Привод ЭП-6М»" }),
     ).toBeDisabled();
     expect(within(row).getByText("сначала выберите позицию")).toBeVisible();
     expect(within(row).queryByText("Черновик")).toBeNull();
@@ -395,14 +395,14 @@ describe("Расчёт · похожая позиция каталога (СЦ-1
 
   it("«Новая позиция» заводит черновик, подсказка уходит", async () => {
     await openCalc("supply@demo.example");
-    const row = await addLine("Привод СП-6М");
+    const row = await addLine("Привод ЭП-6М");
 
-    fireEvent.click(within(row).getByRole("button", { name: "Новая позиция: «Привод СП-6М»" }));
+    fireEvent.click(within(row).getByRole("button", { name: "Новая позиция: «Привод ЭП-6М»" }));
 
     await waitFor(() => {
       expect(screen.queryByText(`Похоже: ${DRIVE}`)).toBeNull();
     });
-    expect(within(lineRow("Привод СП-6М")).getByText("Черновик")).toBeVisible();
+    expect(within(lineRow("Привод ЭП-6М")).getByText("Черновик")).toBeVisible();
   });
 });
 
@@ -458,7 +458,7 @@ describe("Расчёт · «Запросить цену» · слова клие
     expect(within(modal).getByText(/Партнёру эти слова не уходят/)).toBeVisible();
     expect(input).toHaveValue("");
     expect(send).toBeDisabled();
-    fireEvent.change(input, { target: { value: "Опорный узел" } });
+    fireEvent.change(input, { target: { value: "Насосный агрегат" } });
     await waitFor(() => {
       expect(send).toBeEnabled();
     });
@@ -466,7 +466,7 @@ describe("Расчёт · «Запросить цену» · слова клие
     await waitFor(() => {
       expect(sent).toHaveLength(1);
     });
-    expect(sent[0]?.partner_names?.map((row) => row.name)).toEqual(["Опорный узел"]);
+    expect(sent[0]?.partner_names?.map((row) => row.name)).toEqual(["Насосный агрегат"]);
     expect(JSON.stringify(sent[0])).not.toContain("Чиланзар");
   });
 

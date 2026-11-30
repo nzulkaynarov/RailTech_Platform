@@ -150,7 +150,7 @@ export function initialKb(): KbMock {
         description: "Болты, клеммы, подкладки",
         is_active: true,
       },
-      { key: "switches", name: "Опорные узлы", description: null, is_active: true },
+      { key: "switches", name: "Насосные агрегаты", description: null, is_active: true },
     ],
     templates: [
       {

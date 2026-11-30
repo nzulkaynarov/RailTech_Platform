@@ -53,7 +53,7 @@ test.describe("Входящие письма: директор", () => {
     // список: ВХ-номер · тема · клиент · заявка · получено · статус словом · «Открыть»
     const first = row(page, "ВХ-104/26");
     await expect(
-      first.getByText("Запрос коммерческого предложения на опорные приводы"),
+      first.getByText("Запрос коммерческого предложения на приводы задвижек"),
     ).toBeVisible();
     await expect(first.getByText("ООО «Демо-Рейл»")).toBeVisible();
     await expect(first.getByText("ЗВ-2026-104")).toBeVisible();
@@ -78,7 +78,7 @@ test.describe("Входящие письма: директор", () => {
     const steps = page.getByRole("list", { name: "Путь заявки ЗВ-2026-104" });
     await expect(steps.getByRole("listitem")).toHaveCount(7);
     await expect(steps.locator('[aria-current="step"]')).toContainText("Резолюция");
-    await expect(page.getByText("Просим рассмотреть поставку 12 опорных приводов")).toBeVisible();
+    await expect(page.getByText("Просим рассмотреть поставку 12 приводов задвижек")).toBeVisible();
     await expect(page.getByRole("link", { name: "Скачать файл запрос-на-кп.pdf" })).toBeVisible();
     await expect(page.getByRole("link", { name: "ЗВ-2026-104" })).toBeVisible();
 

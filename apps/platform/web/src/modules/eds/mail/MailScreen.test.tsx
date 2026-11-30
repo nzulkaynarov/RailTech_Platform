@@ -46,7 +46,7 @@ describe("Документы · Входящая почта: список (W18A-
       name: "Открыть письмо «Акт сверки за октябрь»",
     });
     const read = within(list).getByRole("link", {
-      name: "Открыть письмо «Запрос КП на опорные узлы»",
+      name: "Открыть письмо «Запрос КП на насосные агрегаты»",
     });
     expect(unread).toHaveClass("pf-mail-unread");
     expect(read).not.toHaveClass("pf-mail-unread");
@@ -179,7 +179,7 @@ describe("Своя почта сотрудника без первой лини�
     expect(within(list).getAllByRole("listitem")).toHaveLength(1);
     expect(
       within(list).getByRole("link", {
-        name: "Открыть письмо «Вопрос по гарантии на опорный привод»",
+        name: "Открыть письмо «Вопрос по гарантии на привод задвижки»",
       }),
     ).toHaveAttribute("href", "/eds/my-mail/23");
     expect(screen.getByRole("tab", { name: "Мои в работе · 1" })).toBeVisible();
@@ -195,12 +195,12 @@ describe("Входящая почта: «Подозрительные» и «и�
     signIn(REGISTRAR);
     renderAt("/eds/mail");
     const queue = await listOf("Письма, ждущие разбора");
-    expect(within(queue).queryByText(/тендере на поставку шпал/)).toBeNull();
+    expect(within(queue).queryByText(/тендере на поставку задвижек/)).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "Подозрительные · 1" }));
     const spam = await listOf("Подозрительные письма");
     fireEvent.click(
       await within(spam).findByRole("link", {
-        name: "Открыть письмо «Приглашение к участию в тендере на поставку шпал»",
+        name: "Открыть письмо «Приглашение к участию в тендере на поставку задвижек»",
       }),
     );
     expect(
