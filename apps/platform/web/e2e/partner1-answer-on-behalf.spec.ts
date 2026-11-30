@@ -81,7 +81,7 @@ async function sendRequestWithEightLines(page: Page): Promise<void> {
   await chooseOrAddAddressee(page, PARTNER, "Партнёр");
   await request.getByRole("button", { name: "Отправить запрос" }).click();
   await expect(
-    page.getByText("Запрос цены партнёру: в очереди почты, итога пока нет"),
+    page.getByText("Запрос цены создан. Итог письма — в журнале запросов."),
   ).toBeVisible();
   await page.evaluate(`(() => {
     const names = ${JSON.stringify(NAMES)};

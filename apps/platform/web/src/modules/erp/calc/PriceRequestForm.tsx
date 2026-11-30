@@ -61,8 +61,8 @@ export function PriceRequestForm({ sheet, onClose }: { sheet: CalcSheet; onClose
     mutation: {
       onSuccess: (request) => {
         refresh();
-        // Одно честное сообщение (ui-standard §17.3, §18.2): письмо передано почте — «в очереди», не «ушло»;
-        // не ушло — причина словами и что делать дальше, как в журнале (MailFact).
+        // Одно честное сообщение (ui-standard §17.3, §18.2): итог письма приходит позже и живёт в журнале (MailFact), тост
+        // о нём не говорит; не ушло сразу — причина словами и что делать дальше, как в журнале.
         const subject = t("order.price.letter");
         if (request.status === "failed") {
           const code = request.error ?? "";
@@ -76,7 +76,7 @@ export function PriceRequestForm({ sheet, onClose }: { sheet: CalcSheet; onClose
             `${t("ui:mailFact.failed", { subject, reason })}. ${t("priceRequest.failedHint")}`,
           );
         } else {
-          void message.success(t("ui:mailFact.queued", { subject }));
+          void message.success(t("priceRequest.created"));
         }
         onClose();
       },

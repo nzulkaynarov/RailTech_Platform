@@ -496,8 +496,8 @@ function priceRequestState(order: MockOrder) {
     ? {
         id: String(last.id),
         requested_at: last.requestedAt,
-        status: last.mailDown && !last.answeredAt ? "failed" : last.status,
-        reason: last.mailDown && !last.answeredAt ? "smtp_not_configured" : null,
+        status: last.mailDown ? "failed" : last.status,
+        reason: last.mailDown ? "smtp_not_configured" : null,
         answered_at: last.answeredAt,
       }
     : null;
@@ -1966,8 +1966,8 @@ function presentPriceRequest(
     to_email: p.toEmail,
     subject: p.subject,
     note: p.note,
-    status: p.mailDown && !p.answeredAt && !fresh ? "failed" : p.status,
-    error: p.mailDown && !p.answeredAt && !fresh ? "smtp_not_configured" : null,
+    status: p.mailDown && !fresh ? "failed" : p.status,
+    error: p.mailDown && !fresh ? "smtp_not_configured" : null,
     answered_at: p.answeredAt,
     answered_by: staffRef(p.answeredBy),
     answer_note: p.answerNote,

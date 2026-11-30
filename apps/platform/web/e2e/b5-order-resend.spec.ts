@@ -34,7 +34,7 @@ for (const width of [1512, 1440, 390] as const) {
     const first = page.getByRole("dialog", { name: `Отправить заказ ${ORDER} партнёру` });
     await first.getByRole("button", { name: "Отправить письмо" }).click();
     await expect(
-      page.getByText(/^Заказ оформлен\. Письмо партнёру — в очереди почты/),
+      page.getByText(/^Заказ оформлен\. Итог письма партнёру — в карточке заказа/),
     ).toBeVisible();
     // почтовый сервис вернул отказ: «Письмо партнёру: не отправлено»
     await page.evaluate(

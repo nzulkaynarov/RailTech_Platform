@@ -29,7 +29,9 @@ async function sentOrderOfCabinetPartner(page: Page, width: number): Promise<voi
     .getByRole("dialog", { name: `Отправить заказ ${ORDER} партнёру` })
     .getByRole("button", { name: "Отправить письмо" })
     .click();
-  await expect(page.getByText(/^Заказ оформлен\. Письмо партнёру — в очереди почты/)).toBeVisible();
+  await expect(
+    page.getByText(/^Заказ оформлен\. Итог письма партнёру — в карточке заказа/),
+  ).toBeVisible();
   await page.evaluate(
     `(() => {
       const key = "rt-pf-mock-stock-v1";

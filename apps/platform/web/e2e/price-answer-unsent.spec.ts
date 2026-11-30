@@ -16,6 +16,13 @@ async function shot(page: Page, name: string): Promise<void> {
   if (!dir) return;
   await expect(page.locator(".ant-message-notice")).toHaveCount(0, { timeout: 15_000 });
   await waitForMotionEnd(page);
+  // панель задания на 1512 закрывает метку строки журнала: на снимке её нет
+  const hide = page.getByRole("button", { name: "Скрыть панель" });
+  if (await hide.isVisible()) {
+    await hide.click();
+    await waitForMotionEnd(page);
+  }
+  await page.getByRole("list", { name: "Запросы цены у партнёров" }).scrollIntoViewIfNeeded();
   const width = page.viewportSize()?.width ?? 0;
   await page.screenshot({ path: `${dir}/${name}-${String(width)}.png`, fullPage: true });
 }
@@ -34,7 +41,7 @@ test.describe("Запрос цены: ответ партнёра при нео�
       await request.getByLabel("Комментарий партнёру").fill("[mail-down]");
       await request.getByRole("button", { name: "Отправить запрос" }).click();
       await expect(
-        page.getByText("Запрос цены партнёру: в очереди почты, итога пока нет"),
+        page.getByText("Запрос цены создан. Итог письма — в журнале запросов."),
       ).toBeVisible();
 
       const journal = page.getByRole("list", { name: "Запросы цены у партнёров" });
@@ -49,11 +56,18 @@ test.describe("Запрос цены: ответ партнёра при нео�
       await form.getByRole("checkbox", { name: "Нет предложения" }).first().check();
       await chooseOption(form.getByLabel("Как пришло"), "Звонок");
       await form.getByLabel("От кого").fill("Отдел продаж завода");
+      await form.scrollIntoViewIfNeeded();
+      await shot(page, "2-answer-form");
       await form.getByRole("button", { name: "Сохранить ответ" }).click();
       await expect(journal.getByText("Ответ получен", { exact: true })).toBeVisible();
       await expect(journal.getByText("Не отправлен", { exact: true })).toBeHidden();
+      // письмо так и не ушло: строка со сбоем остаётся и после ответа, ссылки партнёра в Кабинете нет
+      await expect(journal.getByText(/не отправлено — почта не настроена/)).toBeVisible();
+      await expect(journal.getByText(/Ссылка партнёра в Кабинете/)).toBeHidden();
+      // кто внёс, как пришло, от кого и когда
+      await expect(journal.getByText(/Внёс .*Звонок.*Отдел продаж завода/)).toBeVisible();
       await expectNoViolations(page, `ответ внесён ${String(width)}`);
-      await shot(page, "2-answered");
+      await shot(page, "3-answered");
     });
   }
 });

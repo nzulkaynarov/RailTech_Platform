@@ -671,6 +671,32 @@ def test_mail_result_is_found_for_an_address_with_capitals(world, linked):
     assert (row["status"], row["error"]) == ("failed", "smtp_not_configured")
 
 
+def test_mail_failure_stays_visible_after_the_staff_answer(world):
+    """Письмо не ушло (итог пришёл из журнала писем), партнёр ответил по телефону: после ответа «не отправлено» с причиной остаётся."""
+    from notifications import mail_bus
+
+    deal, _q, items = make_deal(world, [(world["rail"], 2)])
+    created = _ask(world, deal, items)
+    assert created.status_code == 201, created.json()
+    log = EmailLog.objects.get(template="price_request")
+    mail_bus.apply_mail_result(
+        mail_bus.MAIL_FAILED,
+        {
+            "requester": "erp",
+            "request_key": f"erp:email_log:{log.pk}",
+            "purpose": "price_request",
+            "reason": "smtp_not_configured",
+            "detail": "",
+            "attempts": 0,
+        },
+    )
+    answered = api(world["supply"]).post(f"{URL}{created.json()['id']}/answer/", {"note": "По телефону"}, format="json")
+    assert answered.status_code == 200, answered.json()
+    row = api(world["supply"]).get(URL, {"deal_id": deal.pk}).json()["results"][0]
+    assert row["answered_at"] is not None
+    assert (row["status"], row["error"]) == ("failed", "smtp_not_configured")
+
+
 def test_list_query_count_does_not_grow_with_rows(world):
     """Журнал запросов: итог письма читается по связанной строке в той же выборке (без запроса на каждую строку)."""
     from django.db import connection

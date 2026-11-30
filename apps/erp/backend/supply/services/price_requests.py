@@ -492,12 +492,12 @@ def delivery_outcome(request: PriceRequest) -> tuple[str, str]:
     """(статус, код причины) запроса с итогом письма из журнала писем (ФРОНТ-1.6): «передано почте» не значит «ушло».
 
     `status` запроса фиксирует только синхронную передачу почте; итог (`smtp_not_configured`, `rejected`…) CRM возвращает
-    событием позже и пишет в `EmailLog`. Письмо не ушло — запрос «не отправлен» с причиной; ответ уже получен или письма
+    событием позже и пишет в `EmailLog`. Письмо не ушло — запрос «не отправлен» с причиной, и после ответа сотрудника за партнёра тоже; письма
     по шаблону нет (запрос ушёл ссылкой в Кабинет партнёра) — прежний статус."""
     from notifications.mail_fact import FAILED, fact_of_log, logged_fact
 
     code = (request.error or "").split(":", 1)[0].strip()
-    if request.status != PriceRequestStatus.SENT or request.answered_at:
+    if request.status != PriceRequestStatus.SENT:
         return request.status, code if request.status == PriceRequestStatus.FAILED else ""
     if request.email_log_id:
         fact = fact_of_log(request.email_log)

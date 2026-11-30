@@ -166,7 +166,7 @@ describe("Расчёт · «Внести ответ партнёра» (ПАРТ
 describe("Расчёт · ответ партнёра при неотправленном письме", () => {
   it("письмо не ушло: ответ вносится, метка меняется на «Ответ получен», причина письма остаётся", async () => {
     const log = await openJournal("[mail-down]");
-    expect(await screen.findByText(/Запрос цены партнёру: в очереди почты/)).toBeVisible();
+    expect(await screen.findByText(/Запрос цены создан. Итог письма/)).toBeVisible();
     // итог письма — «не отправлен»; кнопки ответа всё равно есть
     await waitFor(() => {
       expect(within(log).getByText("Не отправлен")).toBeVisible();
@@ -190,6 +190,11 @@ describe("Расчёт · ответ партнёра при неотправл�
     await waitFor(() => {
       expect(within(log).queryByText("Не отправлен")).not.toBeInTheDocument();
     });
+    // ответ внесён, а письмо так и не ушло: строка со сбоем остаётся, ссылки партнёра в Кабинете нет
+    expect(
+      within(log).getByText(/Запрос цены партнёру: не отправлено — почта не настроена/),
+    ).toBeVisible();
+    expect(within(log).queryByText(/Ссылка партнёра в Кабинете/)).not.toBeInTheDocument();
   });
 
   it("письмо не ушло сразу: одно сообщение с причиной и подсказкой, что ответ можно внести", async () => {

@@ -340,7 +340,7 @@
       "priceLabel": "Price, “{{name}}”"
     },
     "notice": {
-      "sent": "Order placed. The e-mail to the partner is queued; the result will be on the order card.",
+      "sent": "Order placed. The result of the e-mail to the partner is on the order card.",
       "confirmed": "Order confirmed",
       "received": "Goods received",
       "cancelled": "Order cancelled",
@@ -489,6 +489,7 @@
     "noGoods": "The costing has no goods to request a price for.",
     "note": "Comment to the partner",
     "submit": "Send request",
+    "created": "Price request created. The result of the letter is in the request log.",
     "failedHint": "The partner’s answer can still be entered in the request log.",
     "preview": {
       "title": "What the partner will see",

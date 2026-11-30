@@ -340,7 +340,7 @@
       "priceLabel": "Narx, «{{name}}»"
     },
     "notice": {
-      "sent": "Buyurtma rasmiylaştirildi. Hamkorga xat poçta navbatida, natija — buyurtma kartasida.",
+      "sent": "Buyurtma rasmiylaştirildi. Hamkorga xat natijasi — buyurtma kartasida.",
       "confirmed": "Buyurtma tasdiqlandi",
       "received": "Tovar qabul qilindi",
       "cancelled": "Buyurtma bekor qilindi",
@@ -489,6 +489,7 @@
     "noGoods": "Hisob-kitobda narx söraş mumkin bölgan tovar yöq.",
     "note": "Hamkorga izoh",
     "submit": "Sörovni yuboriş",
+    "created": "Narx sörovi yaratildi. Xat natijasi — sörovlar jurnalida.",
     "failedHint": "Hamkor javobini sörovlar jurnaliga kiritiş mumkin.",
     "preview": {
       "title": "Hamkor nimani köradi",

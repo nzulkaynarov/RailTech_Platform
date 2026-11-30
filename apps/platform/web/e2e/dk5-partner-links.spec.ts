@@ -84,7 +84,7 @@ test.describe("ДК-5: ссылка партнёра на заказ", () => {
       await chooseOrAddAddressee(page, "ООО «Вымышленная Сталь»", "Партнёр");
       await request.getByRole("button", { name: "Отправить запрос" }).click();
       await expect(
-        page.getByText("Запрос цены партнёру: в очереди почты, итога пока нет"),
+        page.getByText("Запрос цены создан. Итог письма — в журнале запросов."),
       ).toBeVisible();
 
       const journal = page.getByRole("list", { name: "Запросы цены у партнёров" });

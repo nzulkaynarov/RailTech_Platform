@@ -90,7 +90,7 @@ test.describe("Склад и закупки: снабженец", () => {
     await settledScreenshot(page, "calc-price-request");
     await request.getByRole("button", { name: "Отправить запрос" }).click();
     await expect(
-      page.getByText("Запрос цены партнёру: в очереди почты, итога пока нет"),
+      page.getByText("Запрос цены создан. Итог письма — в журнале запросов."),
     ).toBeVisible();
     const journal = page.getByRole("list", { name: "Запросы цены у партнёров" });
     await expect(journal.getByText("Ждёт ответа")).toBeVisible();
@@ -147,7 +147,7 @@ test.describe("Склад и закупки: снабженец", () => {
     const send = page.getByRole("dialog", { name: `Отправить заказ ${NEW_ORDER} партнёру` });
     await send.getByRole("button", { name: "Отправить письмо" }).click();
     await expect(
-      page.getByText(/^Заказ оформлен\. Письмо партнёру — в очереди почты/),
+      page.getByText(/^Заказ оформлен\. Итог письма партнёру — в карточке заказа/),
     ).toBeVisible();
     await expect(
       (await orderHistory(page)).getByText("Заказ оформлен, письмо партнёру в очереди"),

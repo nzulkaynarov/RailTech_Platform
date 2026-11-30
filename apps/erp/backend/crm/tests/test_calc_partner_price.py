@@ -230,3 +230,45 @@ def test_cheapest_supplier_is_compared_in_soums_not_by_the_raw_number(prices):
     )
     edited = next(entry for entry in response.json()["lines"] if entry["id"] == line["id"])
     assert edited["supplier"]["name"] == "ООО Партнёр 3"
+
+
+def test_answer_to_an_unsent_request_gives_the_calc_line_the_partner_price_and_term(prices):
+    """Письмо не ушло, партнёр ответил по телефону: сотрудник вносит ответ, и в строке расчёта — цена партнёра, а срок партнёра сохранён в строке запроса."""
+    from inventory.tests.support import SUPPLY, api
+    from inventory.tests.support import staff as make_staff
+    from supply.models import PriceRequest, PriceRequestLine, PriceRequestStatus
+
+    SupplierOffer.objects.all().delete()
+    line = _add(prices, product_id=prices["product"].pk)
+    assert line["partner_price"]["source"] is None and line["partner_price"]["can_request"] is True
+    request = PriceRequest.objects.create(
+        supplier=prices["a"],
+        to_email="sales@plant.example",
+        subject="Запрос цен",
+        status=PriceRequestStatus.FAILED,
+        deal=prices["deal"],
+    )
+    row = PriceRequestLine.objects.create(
+        request=request, product=prices["product"], name="Крепление", quantity=1, unit="шт"
+    )
+    buyer = make_staff(prices["seller"], "buyer@staff.example", SUPPLY)
+    response = api(buyer).post(
+        f"/api/v1/stock/price-requests/{request.pk}/answer-on-behalf/",
+        {
+            "currency": "UZS",
+            "valid_until": (timezone.localdate() + timedelta(days=30)).isoformat(),
+            "lines": [{"id": row.pk, "unit_price": "90000000", "lead_days": 21}],
+            "channel": "phone",
+            "from_name": "Иванов И.",
+            "occurred_on": timezone.localdate().isoformat(),
+        },
+        format="json",
+    )
+    assert response.status_code == 200, response.json()
+    request.refresh_from_db()
+    assert request.status == PriceRequestStatus.FAILED and request.answered_at is not None
+    found = _add(prices, product_id=prices["product"].pk)
+    assert found["partner_price"]["source"]["supplier"] == "ООО Партнёр 1"
+    assert found["purchase_price"] == "90000000.00"
+    row.refresh_from_db()
+    assert (row.answer_price, row.answer_lead_days) == (Decimal("90000000.00"), 21), "срок партнёра сохранён в запросе"

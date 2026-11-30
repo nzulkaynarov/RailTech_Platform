@@ -51,7 +51,7 @@ for (const width of WIDTHS) {
     await expectNoViolations(page, "запрос цены: название подтверждено");
     await request.getByRole("button", { name: "Отправить запрос" }).click();
     await expect(
-      page.getByText("Запрос цены партнёру: в очереди почты, итога пока нет"),
+      page.getByText("Запрос цены создан. Итог письма — в журнале запросов."),
     ).toBeVisible();
     // в журнале — подтверждённое название, слов клиента нет
     const journal = page.getByRole("list", { name: "Запросы цены у партнёров" });
