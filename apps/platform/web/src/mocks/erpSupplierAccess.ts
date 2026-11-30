@@ -134,9 +134,10 @@ export function partnerPriceVisibility(
  * или человек вошёл; не ушло — `invite_unsent` (тот же факт, что тег блока «Доступ в кабинет»).
  */
 export function partnerRoleStates(supplierId: string): CounterpartyRoleState[] {
-  const rel = state[supplierId]?.relationship;
-  if (!rel) return [];
-  const waiting = state[supplierId].contacts.filter((c) => c.invited_at && !c.last_login_at);
+  const entry = state[supplierId];
+  const rel = entry?.relationship;
+  if (!entry || !rel) return [];
+  const waiting = entry.contacts.filter((c) => c.invited_at && !c.last_login_at);
   const unsent =
     rel.status === "invited" &&
     waiting.length > 0 &&
