@@ -274,7 +274,9 @@ function AccessBody({ supplierId, data }: { supplierId: string; data: AccessData
                     : contact.invited_at
                       ? invitationLetterGone(contact)
                         ? t("cabinetAccess.contact.inviteUnsent")
-                        : t("cabinetAccess.contact.invitedAt", { date: dateTime(contact.invited_at) })
+                        : t("cabinetAccess.contact.invitedAt", {
+                            date: dateTime(contact.invited_at),
+                          })
                       : t("cabinetAccess.contact.notInvited")}
                 </span>
                 {contact.invite_mail && !contact.last_login_at ? (

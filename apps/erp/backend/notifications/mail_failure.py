@@ -48,7 +48,9 @@ REASON_TEXT = {
 _SETTINGS_CODES = frozenset({"smtp_not_configured", "secrets_key_missing", "auth_failed"})
 _ADDRESS_CODES = frozenset({"domain_not_found", "mailbox_not_found"})
 _LATER_CODES = frozenset({"mailbox_full", "rejected"})
-ADVICE_SETTINGS = "Подключите почту в Настройках (Подключения · Почта) или сообщите администратору, затем отправьте снова."
+ADVICE_SETTINGS = (
+    "Подключите почту в Настройках (Подключения · Почта) или сообщите администратору, затем отправьте снова."
+)
 ADVICE_ADDRESS = "Проверьте адрес и отправьте снова."
 ADVICE_LATER = "Отправьте снова позже или на другой адрес."
 ADVICE_OTHER = "Отправьте снова позже; причина — в журнале писем."
