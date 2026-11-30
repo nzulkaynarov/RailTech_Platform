@@ -1876,13 +1876,12 @@
   "verify": {
     "quote": {
       "validBadge": "Valid",
-      "validSub": "This proposal was issued by our company and is valid until {{date}}",
-      "validSubOpen": "This proposal was issued by our company and is valid",
+      "validSub": "This proposal is valid until {{date}}",
+      "validSubOpen": "This proposal is valid",
       "expiredBadge": "Expired",
       "expiredSub": "This proposal expired on {{date}}. Ask your manager for a new one.",
       "supersededBadge": "Replaced by a newer version",
-      "supersededSub": "Replaced by a newer version on {{date}}",
-      "supersededSubNoDate": "Replaced by a newer version.",
+      "supersededSub": "New version issued on {{date}}",
       "version": "Proposal version",
       "authenticBadge": "Document is authentic",
       "recipient": "To",

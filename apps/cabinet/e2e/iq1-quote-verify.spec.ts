@@ -31,7 +31,7 @@ for (const size of SIZES) {
         await expect(page.getByText(absent, { exact: false })).toHaveCount(0);
       }
       if (code === 'quote-superseded') {
-        await expect(page.getByText(/^Заменено новой версией от /)).toBeVisible();
+        await expect(page.getByText(/^Новая версия выпущена /)).toBeVisible();
         await expect(page.getByText(/уточните у менеджера/)).toHaveCount(0);
       }
       await snap(page, shot, { widths: [size] });

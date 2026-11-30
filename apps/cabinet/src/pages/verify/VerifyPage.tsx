@@ -162,13 +162,13 @@ export function VerifyPage() {
                     <ToneBadge tone="warning" className="font-semibold">
                       {t(`verify.quote.${query.data.validity}Badge`)}
                     </ToneBadge>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {query.data.validity === 'superseded'
-                        ? query.data.superseded_at
+                    {(query.data.validity === 'expired' || query.data.superseded_at) && (
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        {query.data.validity === 'superseded'
                           ? t('verify.quote.supersededSub', { date: formatDate(query.data.superseded_at) })
-                          : t('verify.quote.supersededSubNoDate')
-                        : t('verify.quote.expiredSub', { date: formatDate(query.data.valid_until) })}
-                    </p>
+                          : t('verify.quote.expiredSub', { date: formatDate(query.data.valid_until) })}
+                      </p>
+                    )}
                   </div>
                 </div>
               ) : query.data.status === 'valid' ? (

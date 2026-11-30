@@ -36,9 +36,9 @@ describe('публичная проверка документа (/v/:code)', ()
   });
 
   it.each([
-    ['quote-valid', 'status-valid', 'Документ подлинный', /действует до/, 'Действует'],
+    ['quote-valid', 'status-valid', 'Документ подлинный', /^Предложение действует до 20 дек\. 2026 г\.$/, 'Действует'],
     ['quote-expired', 'status-expired', 'Срок истёк', /закончился/, 'Срок истёк'],
-    ['quote-superseded', 'status-superseded', 'Заменено новой версией', /^Заменено новой версией от 24 нояб\. 2026 г\.$/, 'Заменено новой версией'],
+    ['quote-superseded', 'status-superseded', 'Заменено новой версией', /^Новая версия выпущена 24 нояб\. 2026 г\.$/, 'Заменено новой версией'],
   ])('коммерческое предложение %s: показывает своё состояние', async (code, testId, badge, sub, state) => {
     const { container } = renderApp(`/v/${code}`);
 
@@ -61,11 +61,12 @@ describe('публичная проверка документа (/v/:code)', ()
     expect((await axe(container)).violations).toEqual([]);
   });
 
-  it('заменённое предложение без известной даты: «Заменено новой версией.»', async () => {
+  it('заменённое предложение без известной даты: под бейджем нет строки', async () => {
     renderApp('/v/quote-superseded-nodate');
 
     expect(await screen.findByTestId('status-superseded')).toBeInTheDocument();
-    expect(screen.getByText('Заменено новой версией.')).toBeInTheDocument();
+    expect(screen.queryByText(/Новая версия выпущена/)).not.toBeInTheDocument();
+    expect(screen.getByTestId('status-superseded').querySelector('p')).toBeNull();
   });
 
   it('отозванное (отклонённое) предложение не показывает «Действует»', async () => {

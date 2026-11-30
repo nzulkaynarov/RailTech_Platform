@@ -1871,13 +1871,12 @@
   "verify": {
     "quote": {
       "validBadge": "Amal qiladi",
-      "validSub": "Taklif kompaniyamiz tomonidan berilgan va {{date}} gaçha amal qiladi",
-      "validSubOpen": "Taklif kompaniyamiz tomonidan berilgan va amal qiladi",
+      "validSub": "Taklif {{date}} gaçha amal qiladi",
+      "validSubOpen": "Taklif amal qiladi",
       "expiredBadge": "Muddati tugagan",
       "expiredSub": "Taklifning amal qiliş muddati {{date}} da tugagan. Menejerdan yangi taklif sörang.",
       "supersededBadge": "Yangi versiya bilan almaştirilgan",
-      "supersededSub": "{{date}} sanasida yangi versiya bilan almaştirilgan",
-      "supersededSubNoDate": "Yangi versiya bilan almaştirilgan.",
+      "supersededSub": "Yangi versiya {{date}} sanasida berilgan",
       "version": "Taklif versiyasi",
       "authenticBadge": "Hujjat haqiqiy",
       "recipient": "Kimga",
