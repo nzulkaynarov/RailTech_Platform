@@ -16,6 +16,22 @@
     "violations": []
   },
   {
+    "screen": "form-telegram",
+    "width": 1512,
+    "axe": true,
+    "rulesPassed": 39,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "form-telegram",
+    "width": 390,
+    "axe": true,
+    "rulesPassed": 39,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
     "screen": "form-email-error",
     "width": 1512,
     "axe": true,
