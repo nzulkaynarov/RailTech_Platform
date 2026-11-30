@@ -6,6 +6,7 @@
 и трогает только непрочитанное; прочитанное человеком не возвращается.
 """
 
+from datetime import timedelta
 from typing import Callable
 
 from notifications.models import Notification
@@ -20,11 +21,47 @@ def _invoice_issued(row: Notification) -> bool:
     return invoice is not None and getattr(invoice.status, "code", "") != InvoiceStatusCode.DRAFT
 
 
+def _calc_stage_kept(row: Notification) -> bool:
+    """Сделка при назначении не стояла в «Расчёте» (стадия «не изменена резолюцией»: ушла дальше или переход не вышел)."""
+    from crm.models import ActivityLog
+
+    if "calc_open" in (row.event_params or {}):  # новые строки: признак записан при назначении
+        return not row.event_params["calc_open"]
+    # Старые строки: по журналу сделки — запись «стадия не изменена» в те же минуты, что и задание.
+    return ActivityLog.objects.filter(
+        deal_id=row.deal_id,
+        event_code="deal.calc_stage_kept",
+        timestamp__gte=row.created_at,
+        timestamp__lte=row.created_at + timedelta(minutes=5),
+    ).exists()
+
+
 def _calc_done(row: Notification) -> bool:
-    from crm.constants import DealStageCode
+    """Задание на расчёт выполнено по факту, а не по стадии сделки: расчёт сдан директору (КП вышло из черновика) или
+    визы зон исполнителя на месте. Сделка, что при назначении стояла не в «Расчёте», стадией не закрывается."""
+    from crm.constants import DealStageCode, QuoteStatusCode
+    from crm.services import calc_tasks
+    from crm.services.calculation import calc_of, calc_quote, is_signed, zone_of
 
     deal = row.deal
-    return deal is not None and deal.stage_id is not None and deal.stage.code != DealStageCode.CALCULATING
+    if deal is None or deal.stage_id is None:
+        return False
+    kept = _calc_stage_kept(row)
+    if not kept and deal.stage.code != DealStageCode.CALCULATING:
+        return True  # сделка ушла из расчёта (КП клиенту, договор, закрыта): считать больше нечего
+    task = calc_tasks.latest_task(deal.id)
+    quote = calc_quote(deal)
+    if task is None or quote is None or quote.created_at < row.created_at:
+        return False  # расчёт по этому заданию ещё не начат (КП прежнего расчёта не в счёт)
+    if quote.status_id and quote.status.code != QuoteStatusCode.DRAFT:
+        return True  # «Расчёт готов»: КП у директора, отправлено клиенту или дальше
+    zones = set(
+        task.assignees.filter(user_id=row.user_id, zone__in=["goods", "services"]).values_list("zone", flat=True)
+    )
+    items = [item for item in quote.items.billable().select_related("product", "calc") if zone_of(item) in zones]
+    return bool(items) and all(
+        is_signed(item) and calc_of(item).visa_at >= row.created_at for item in items  # type: ignore[union-attr]
+    )
 
 
 def _order_received(row: Notification) -> bool:

@@ -8,7 +8,8 @@ from integration.models import CommercialSigningRequest as Request
 from rest_framework.test import APIClient
 from sales.models import DeliveryLine, DeliveryLineStatus
 
-from crm.models import DealStage, Invoice, InvoiceStatus, QuoteItem
+from crm.models import Deal, DealStage, Invoice, InvoiceStatus, QuoteItem
+from crm.tests.test_calc import _api, _priced, _url, world  # noqa: F401
 from crm.tests.test_commercial_signing import _contract, _pending, _seller, _signed
 from crm.tests.test_permission_guards import _sent_quote, buyer_company, deal, lookups, seller_company  # noqa: F401
 from notifications import done
@@ -109,3 +110,99 @@ def test_signed_notice_goes_only_to_somebody_else_than_the_signer(
         assert apply_signing_decided(data).applied
     assert Notification.objects.filter(user=author, title__startswith="Подписан:").count() == told
     assert Request.objects.get(object_id=contract.pk).status == "signed"
+
+
+def _calc_rows(world):  # noqa: F811
+    return {u: Notification.objects.get(user=world[u], event_code="deal.calc_assigned") for u in ("supply", "engineer")}
+
+
+def test_calc_row_stays_when_the_deal_was_not_in_calculation_at_assignment(world):  # noqa: F811
+    """Пересчёт по новому письму при сделке на «КП отправлено»: стадия не меняется, расчёт не сделан — строка ждёт."""
+    import uuid
+    from datetime import date, datetime, timezone
+
+    from crm.services import calc_tasks
+
+    other = Deal.objects.create(
+        title="Пересчёт", company=world["deal"].company, stage=DealStage.objects.get(code="QUOTE_SENT")
+    )
+    calc_tasks.apply_resolution(
+        other,
+        eds_letter_id=uuid.UUID("0b1f5c0e-9a51-4c43-8a0e-3c1f0a2d5e77"),
+        letter_number="ВХ-205/26",
+        letter_subject="Пересчёт",
+        text="Пересчитать",
+        due=date(2026, 11, 30),
+        min_margin_pct=None,
+        decided_by_crm_user_id=3,
+        decided_by_name="Директор",
+        decided_at=datetime(2026, 11, 29, 6, 30, tzinfo=timezone.utc),
+        assignees=[calc_tasks.Assignment(11, "goods")],
+    )
+    row = Notification.objects.get(user=world["supply"], deal=other, event_code="deal.calc_assigned")
+    assert row.event_params["calc_open"] is False
+    assert done.reconcile(world["supply"]) == 0 and _unread(
+        row
+    ), "стадия при назначении не «Расчёт» — строку не снимаем"
+    # старая строка без признака: тот же ответ по записи журнала «стадия не изменена резолюцией»
+    row.event_params = {k: v for k, v in row.event_params.items() if k != "calc_open"}
+    row.save(update_fields=["event_params"])
+    assert done.reconcile(world["supply"]) == 0 and _unread(row)
+
+
+def test_calc_row_leaves_on_visas_and_on_ready_not_on_sending_the_quote(world):  # noqa: F811
+    goods_id, service_id = _priced(world)
+    rows = _calc_rows(world)
+    assert done.reconcile(world["supply"]) == 0 and done.reconcile(world["engineer"]) == 0, "расчёт идёт"
+    assert _api(world["supply"]).post(_url(world, f"lines/{goods_id}/visa/")).status_code == 200
+    assert done.reconcile(world["supply"]) == 1 and not _unread(rows["supply"]), "визы зоны снабженца стоят"
+    assert _unread(rows["engineer"]), "виза услуг ещё не стоит"
+    assert _api(world["engineer"]).post(_url(world, f"lines/{service_id}/visa/")).status_code == 200
+    assert _api(world["engineer"]).post(_url(world, "ready/")).status_code == 200
+    world["deal"].refresh_from_db()
+    assert world["deal"].stage.code == "CALCULATING", "КП директору, клиенту не отправлено"
+    assert done.reconcile(world["engineer"]) == 1 and not _unread(rows["engineer"])
+
+
+def test_calc_row_stays_while_a_visa_is_withdrawn(world):  # noqa: F811
+    goods_id, _ = _priced(world)
+    row = _calc_rows(world)["supply"]
+    _api(world["supply"]).post(_url(world, f"lines/{goods_id}/visa/"))
+    _api(world["supply"]).patch(
+        _url(world, f"lines/{goods_id}/"), {"quantity": 3}, format="json"
+    )  # правка снимает визу
+    assert done.reconcile(world["supply"]) == 0 and _unread(row)
+
+
+def test_partner_shipment_row_leaves_when_the_order_is_received_or_cancelled(
+    lookups, deal, seller_company  # noqa: F811
+):  # noqa: F811
+    from supply.models import OrderStatus, SupplierOrder
+
+    user = _seller(seller_company, "po@seller.test")
+    order = SupplierOrder.objects.create(
+        supplier=seller_company, number="PO-B3-1", number_year=2026, number_seq=1, status=OrderStatus.CONFIRMED
+    )
+    row = _row(user, deal, "supplier_order.partner_shipped", number=order.number)
+    unknown = _row(user, deal, "supplier_order.partner_shipped", number="PO-NONE")  # заказа нет: причину не снимаем
+    assert done.reconcile(user) == 0 and _unread(row), "заказ ещё в пути — ждёт приёмки"
+    for status in (OrderStatus.RECEIVED, OrderStatus.CANCELLED):
+        Notification.objects.filter(pk=row.pk).update(is_read=False)
+        SupplierOrder.objects.filter(pk=order.pk).update(status=status)
+        assert done.reconcile(user) == 1 and not _unread(row), status
+    assert _unread(unknown)
+
+
+def test_shipment_row_leaves_only_when_the_dispute_is_lifted(lookups, deal, seller_company):  # noqa: F811
+    from sales.models import Fulfillment, FulfillmentStatus
+
+    user = _seller(seller_company, "ful@seller.test")
+    fulfillment = Fulfillment.objects.create(deal=deal, status=FulfillmentStatus.objects.get(code="DISPUTED"))
+    disputed = _row(user, deal, "fulfillment.status_changed", status_code="DISPUTED")
+    shipped = _row(user, deal, "fulfillment.status_changed", status_code="SHIPPED")
+    accepted = _row(user, deal, "fulfillment.status_changed", status_code="ACCEPTED")
+    assert done.reconcile(user) == 0 and _unread(disputed), "спор идёт — ждёт"
+    fulfillment.status = FulfillmentStatus.objects.get(code="ACCEPTED")
+    fulfillment.save(update_fields=["status"])
+    assert done.reconcile(user) == 1 and not _unread(disputed)
+    assert _unread(shipped) and _unread(accepted), "«Отгружен» и «Принят» — сообщения, сверка их не трогает"
