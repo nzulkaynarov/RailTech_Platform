@@ -114,6 +114,8 @@ function similarPair(): LetterCard[] {
     registered_at: `${day}T09:10:00Z`,
     sender: { ...base.sender, name: SIMILAR_SENDER },
     sender_ref: { number: ref, date: day },
+    // «Возвращено» — письмо открыто (дубль закрывает его без подтверждения), но не попадает в очередь директора и бейджи
+    status: "returned",
     journal: [
       { at: `${day}T09:10:00Z`, action: "letter.registered", by: REGISTRAR, comment: null },
     ],

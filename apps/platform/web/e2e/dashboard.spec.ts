@@ -36,7 +36,7 @@ test.describe("Задачи", () => {
   }) => {
     await loginAndWait(page, "director@demo.example");
     await expect(
-      page.getByRole("main").getByText(/^[^·]+ · 12 решений · просрочено: 1$/),
+      page.getByRole("main").getByText(/^[^·]+ · 10 решений · просрочено: 1$/),
     ).toBeVisible();
     // Поток подключается вместе с каркасом: ждём, пока MSW примет соединение.
     await expect
@@ -65,7 +65,7 @@ test.describe("Задачи", () => {
     const main = page.getByRole("main");
 
     // D26G-4: «Одобрить КП» — все четыре КП на шаге директора в «КП на одобрение» (EDS)
-    await expect(main.getByText(/^[^·]+ · 12 решений · просрочено: 1$/)).toBeVisible();
+    await expect(main.getByText(/^[^·]+ · 10 решений · просрочено: 1$/)).toBeVisible();
     const cards = main.getByRole("region", { name: "Счётчики очереди" }).getByRole("link");
     await expect(cards).toHaveCount(4);
     // ЕВ-З: сигнал «Зоны без ответственного» — первой карточкой, остальные идут по порядку
@@ -77,7 +77,7 @@ test.describe("Задачи", () => {
     const queue = main.getByRole("region", { name: "Что ждёт вас" });
     const rows = queue.getByRole("listitem");
     // D2-8: в очереди директора только решения — строк исполнения ERP нет
-    await expect(rows).toHaveCount(12);
+    await expect(rows).toHaveCount(10);
     // D2-2: просроченный заказ партнёру (erp.stock: полный) — первым
     await expect(rows.nth(0)).toContainText("Просрочен заказ");
     // ВХ-104 — со сроком сегодня; у ВХ-108 срока нет: «сегодня» не выдумывается (ГЛ-1)

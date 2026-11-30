@@ -58,7 +58,7 @@ test.describe("Входящие письма: директор", () => {
     await expect(first.getByText("ООО «Демо-Рейл»")).toBeVisible();
     await expect(first.getByText("ЗВ-2026-104")).toBeVisible();
     await expect(first.getByText("Ждёт резолюции")).toBeVisible();
-    await expect(page.getByRole("row")).toHaveCount(1 + 7); // + ВХ-108/26 от делопроизводителя (P8) + пара похожих ВХ-98, ВХ-99 (ПОХ-1)
+    await expect(page.getByRole("row")).toHaveCount(1 + 5); // + ВХ-108/26 от делопроизводителя (P8)
     await settledScreenshot(page, "list");
     await expectNoViolations(page, "список");
 
@@ -119,7 +119,7 @@ test.describe("Входящие письма: директор", () => {
 
     // письма больше нет в «Ждёт резолюции», зато есть в «Резолюция наложена»
     await openInbox(page);
-    await expect(page.getByRole("row")).toHaveCount(1 + 6);
+    await expect(page.getByRole("row")).toHaveCount(1 + 4);
     await chooseOption(page.getByLabel("Другой статус"), "Резолюция наложена");
     await expect(row(page, "ВХ-104/26").getByText("Резолюция наложена")).toBeVisible();
   });
