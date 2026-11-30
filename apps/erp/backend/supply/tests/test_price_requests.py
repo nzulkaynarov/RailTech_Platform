@@ -89,7 +89,7 @@ def test_a_failed_mail_stays_in_the_journal(world, monkeypatch):
     monkeypatch.setattr("notifications.emails.send_templated_email", failed)
     response = _ask(world, deal, items)
     assert response.status_code == 201 and response.json()["status"] == "failed"
-    assert response.json()["error"] == "OSError: smtp down (test)"
+    assert response.json()["error"] == "OSError"
     assert PriceRequest.objects.get().status == "failed"
     assert api(world["supply"]).post(f"{URL}{response.json()['id']}/answer/", {}, format="json").json() == {
         "detail": "REQUEST_NOT_SENT"
@@ -195,9 +195,65 @@ def test_request_from_an_order_asks_the_unpriced_lines(world):
     order.refresh_from_db()
     assert order.status == "draft"
     detail = api(world["supply"]).get(f"{STOCK}orders/{order.pk}/").json()
-    assert detail["price_request"]["status"] == "sent"
+    assert detail["price_request"]["status"] == "sent" and detail["price_request"]["reason"] is None
     assert detail["actions"]["request_price"] is True
     assert order.lines.get(unit_price__isnull=False).unit_price == Decimal("10.00")
+
+
+def test_order_card_and_journal_carry_the_reason_from_the_mail_result_event(world):
+    """ФРОНТ-1.6: на настоящем сервере передача почте проходит (QUEUED), а «почта не настроена» приходит позже событием
+    `crm.mail.failed` — карточка заказа и журнал говорят причину, а не «передано, ждём ответа»."""
+    from supply.models import SupplierOrder
+
+    from notifications import mail_bus
+
+    order = SupplierOrder.objects.get(pk=_draft(world, [{"product_id": world["rail"].pk, "quantity": 2}])["id"])
+    created = api(world["supply"]).post(f"{STOCK}orders/{order.pk}/price-request/", {}, format="json")
+    assert created.status_code == 201 and created.json()["status"] == "sent"
+    log = EmailLog.objects.get(template="price_request")
+    assert log.status == "QUEUED"
+    state = api(world["supply"]).get(f"{STOCK}orders/{order.pk}/").json()["price_request"]
+    assert (state["status"], state["reason"]) == ("sent", None), "до итога — «передан», не «не отправлен»"
+
+    mail_bus.apply_mail_result(
+        mail_bus.MAIL_FAILED,
+        {
+            "requester": "erp",
+            "request_key": f"erp:email_log:{log.pk}",
+            "purpose": "price_request",
+            "reason": "smtp_not_configured",
+            "detail": "",
+            "attempts": 0,
+        },
+    )
+    state = api(world["supply"]).get(f"{STOCK}orders/{order.pk}/").json()["price_request"]
+    assert (state["status"], state["reason"]) == ("failed", "smtp_not_configured")
+    row = api(world["supply"]).get(URL, {"supplier_order_id": order.pk}).json()["results"][0]
+    assert (row["status"], row["error"]) == ("failed", "smtp_not_configured")
+
+    # письмо ушло повторной доставкой — снова «передан»
+    mail_bus.apply_mail_result(
+        mail_bus.MAIL_SENT,
+        {"requester": "erp", "request_key": f"erp:email_log:{log.pk}", "purpose": "price_request"},
+    )
+    state = api(world["supply"]).get(f"{STOCK}orders/{order.pk}/").json()["price_request"]
+    assert (state["status"], state["reason"]) == ("sent", None)
+
+
+def test_order_card_carries_the_reason_when_the_hand_over_itself_failed(world, monkeypatch):
+    """Передать почте не удалось сразу (MAIL_*): причина — из самого запроса."""
+    from supply.models import SupplierOrder
+
+    from core.models import EmailLog as Log
+
+    order = SupplierOrder.objects.get(pk=_draft(world, [{"product_id": world["rail"].pk, "quantity": 2}])["id"])
+    monkeypatch.setattr(
+        "notifications.emails.send_templated_email",
+        lambda *a, **k: Log(status=Log.STATUS_FAILED, error="MAIL_PAIR_SECRET_MISSING: no pair"),
+    )
+    assert api(world["supply"]).post(f"{STOCK}orders/{order.pk}/price-request/", {}, format="json").status_code == 201
+    state = api(world["supply"]).get(f"{STOCK}orders/{order.pk}/").json()["price_request"]
+    assert (state["status"], state["reason"]) == ("failed", "MAIL_PAIR_SECRET_MISSING")
 
 
 def test_journal_filters_requests_by_supplier_order(world):
@@ -581,3 +637,54 @@ def test_price_request_from_an_order_takes_the_published_card_name(world):
     seen = _everything_partner_sees(response.json()["id"])
     for secret in ("Чиланзар", "МетроСтрой", "МС-КОД-77"):
         assert secret not in seen
+
+
+@pytest.mark.parametrize("linked", [True, False], ids=["by_log_link", "old_row_by_address"])
+def test_mail_result_is_found_for_an_address_with_capitals(world, linked):
+    """ФРОНТ-1.6: адрес «Sales@Steel.Example» хранится в журнале как передан; отказ почты не теряется из-за регистра."""
+    from notifications import mail_bus
+
+    deal, _q, items = make_deal(world, [(world["rail"], 2)])
+    created = _ask(world, deal, items, to_email="Sales@Steel.Example")
+    assert created.status_code == 201, created.json()
+    request = PriceRequest.objects.get(pk=created.json()["id"])
+    log = EmailLog.objects.get(template="price_request")
+    assert log.to_emails == ["Sales@Steel.Example"] and request.email_log_id == log.pk
+    if not linked:
+        PriceRequest.objects.filter(pk=request.pk).update(email_log=None)
+    mail_bus.apply_mail_result(
+        mail_bus.MAIL_FAILED,
+        {
+            "requester": "erp",
+            "request_key": f"erp:email_log:{log.pk}",
+            "purpose": "price_request",
+            "reason": "smtp_not_configured",
+            "detail": "",
+            "attempts": 0,
+        },
+    )
+    row = api(world["supply"]).get(URL, {"deal_id": deal.pk}).json()["results"][0]
+    assert (row["status"], row["error"]) == ("failed", "smtp_not_configured")
+
+
+def test_list_query_count_does_not_grow_with_rows(world):
+    """Журнал запросов: итог письма читается по связанной строке в той же выборке (без запроса на каждую строку)."""
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    deal, _q, items = make_deal(world, [(world["rail"], 2)])
+
+    def count() -> int:
+        with CaptureQueriesContext(connection) as ctx:
+            response = api(world["supply"]).get(URL, {"deal_id": deal.pk})
+        assert response.status_code == 200
+        assert not any("body_text" in q["sql"] for q in ctx if "emaillog" in q["sql"])
+        return len(ctx)
+
+    for _ in range(2):
+        assert _ask(world, deal, items).status_code == 201
+    few = count()
+    for _ in range(4):
+        assert _ask(world, deal, items).status_code == 201
+    assert PriceRequest.objects.filter(deal=deal).count() == 6
+    assert count() == few

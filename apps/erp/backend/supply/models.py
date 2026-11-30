@@ -324,6 +324,10 @@ class PriceRequest(models.Model):
     note = models.CharField(max_length=1000, blank=True, default="")
     status = models.CharField(max_length=8, choices=PriceRequestStatus.choices, db_index=True)
     error = models.CharField(max_length=500, blank=True, default="")
+    # ФРОНТ-1.6: строка журнала писем этого запроса — итог письма читается по ней, а не по адресу и времени
+    email_log = models.ForeignKey(
+        "core.EmailLog", null=True, blank=True, on_delete=models.SET_NULL, related_name="+", verbose_name=_("Письмо")
+    )
     answered_at = models.DateTimeField(null=True, blank=True)
     answered_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"

@@ -20,7 +20,7 @@ BASELINE = GUARD / "baseline/cabinet.json"
 ALLOW = GUARD / "allow.tsv"
 # Ceilings only go down: each PR that fixes texts lowers the number (README, «Как работать»).
 # 46 -> 89 on 2026-11-30 (ФРОНТ-0): new classes «path», «tone» and the promise words start with their present findings, then only down
-BASELINE_CEILING = 106
+BASELINE_CEILING = 92
 ALLOW_CEILING = 3  # the two «languages.*» lines went: the tool itself treats a language named in its own language as fine
 
 

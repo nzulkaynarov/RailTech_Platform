@@ -5,7 +5,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
     dependencies = [
         ("parties", "0008_contact_archived_at"),
-        ("supply", "0014_merge_partner_on_behalf_and_rfq_answer"),
+        ("supply", "0015_price_request_email_log"),
     ]
 
     operations = [

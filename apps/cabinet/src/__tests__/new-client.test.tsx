@@ -59,7 +59,7 @@ describe('«Я новый клиент»: форма запроса → лид C
     await user.click(screen.getByRole('button', { name: 'Отправить заявку' }));
 
     expect(await heading('Спасибо! Заявка отправлена')).toBeInTheDocument();
-    expect(screen.getByText(/Менеджер ответит в рабочее время/)).toBeInTheDocument();
+    expect(screen.getByText(/Если удобнее переписываться — напишите нам в Telegram/)).toBeInTheDocument();
     const telegram = await screen.findByRole('link', { name: 'Написать в Telegram' });
     expect(telegram).toHaveAttribute('href', 'https://t.me/railtech_test_bot?start=web');
 
@@ -107,7 +107,7 @@ describe('«Я новый клиент»: форма запроса → лид C
     // «Что дальше»: номер заявки; срок ответа клиенту не называем, даже если CRM его прислала.
     expect(screen.getByText('L-1001')).toBeInTheDocument();
     expect(screen.queryByText(/минут/)).not.toBeInTheDocument();
-    expect(screen.getByText(/Менеджер ответит в рабочее время/)).toBeInTheDocument();
+    expect(screen.getByText(/Если удобнее переписываться — напишите нам в Telegram/)).toBeInTheDocument();
   });
 
   it('телефон или e-mail — хотя бы одно (проверка до отправки)', async () => {

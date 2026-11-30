@@ -39,6 +39,7 @@ CONTACT = {
     "can_act": True,
     "invited_at": None,
     "last_login_at": None,
+    "invite_mail": None,
 }
 STATE = {
     "company_id": 9,
@@ -124,6 +125,28 @@ async def test_write_without_csrf_is_rejected(web: Web, be: Any) -> None:
     assert response.status_code == 403
     assert response.json()["code"] == "CSRF_FAILED"
     assert erp_data_calls(be.router) == []
+
+
+async def test_invite_mail_outcome_reaches_the_screen_as_a_fact(
+    web: Web, be: Any, check: ContractChecker
+) -> None:
+    """ФРОНТ-1.6: итог письма-приглашения из журнала ERP доходит до экрана."""
+    await web.login(["SUPPLY"])
+    failed = {
+        **CONTACT,
+        "invited_at": "2026-11-04T10:00:00Z",
+        "invite_mail": {"state": "failed", "reason": "smtp_not_configured"},
+    }
+    odd = {**CONTACT, "id": 22, "invite_mail": {"state": "delivered", "reason": None}}
+    mock(be).get(f"{API}/catalog/supplier-access/9/").mock(
+        return_value=httpx.Response(200, json={**STATE, "contacts": [failed, odd]})
+    )
+    response = await call(web, "GET", BASE)
+    assert response.status_code == 200
+    contacts = response.json()["contacts"]
+    assert contacts[0]["invite_mail"] == {"state": "failed", "reason": "smtp_not_configured"}
+    assert contacts[1]["invite_mail"] is None
+    check(response, "/erp/catalog/suppliers/{id}/cabinet-access", "get")
 
 
 async def test_state_translates_ids_and_matches_the_contract(

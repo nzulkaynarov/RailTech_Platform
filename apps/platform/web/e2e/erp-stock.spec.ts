@@ -63,6 +63,7 @@ test.describe("Склад и закупки: снабженец", () => {
   test("резерв из расчёта и запрос цены → заказ ЗП → приёмка → отгрузка по проекту", async ({
     page,
   }) => {
+    await page.setViewportSize({ width: 1512, height: 982 });
     await loginAndWait(page, "supply@demo.example");
 
     // Расчёт: колонка «Склад» — ячейка, свободное, резерв; «Зарезервировать» и «Запросить цену у партнёра».
@@ -88,7 +89,7 @@ test.describe("Склад и закупки: снабженец", () => {
     await chooseOrAddAddressee(page, "ООО «Вымышленная Сталь»", "Партнёр");
     await settledScreenshot(page, "calc-price-request");
     await request.getByRole("button", { name: "Отправить запрос" }).click();
-    await expect(page.getByText("Запрос ушёл на sales@steel.example")).toBeVisible();
+    await expect(page.getByText("Запрос передан на отправку: sales@steel.example")).toBeVisible();
     const journal = page.getByRole("list", { name: "Запросы цены у партнёров" });
     await expect(journal.getByText("Ждёт ответа")).toBeVisible();
     await expect(journal.getByText(/Демо Снабженцев → sales@steel\.example/)).toBeVisible();

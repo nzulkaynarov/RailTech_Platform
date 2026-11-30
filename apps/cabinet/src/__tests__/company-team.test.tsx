@@ -214,7 +214,7 @@ describe('Команда', () => {
     await user.type(within(dialog).getByLabelText('E-mail'), 'delivery-fail@toshlog.example');
     await user.click(within(dialog).getByRole('button', { name: 'Отправить приглашение' }));
     expect(
-      await within(dialog).findByText('Письмо с приглашением не ушло, коллега не добавлен. Повторите попытку — можно сразу.'),
+      await within(dialog).findByText('Письмо с приглашением не ушло, коллега не добавлен. Повторите попытку.'),
     ).toBeInTheDocument();
     expect(within(dialog).getByLabelText('Имя и фамилия')).toHaveValue('Дилшод Раҳимов');
     expect(screen.queryByText(/Приглашение для .* отправлено/)).not.toBeInTheDocument();

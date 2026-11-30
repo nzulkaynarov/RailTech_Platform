@@ -193,6 +193,8 @@ export interface MockPriceRequest {
   subject: string;
   note: string | null;
   status: "sent" | "failed";
+  /** ФРОНТ-1.6: письмо передано, но почта вернула отказ (мок итога из журнала писем) */
+  mailDown?: boolean;
   answeredAt: string | null;
   answeredBy: string | null;
   answerNote: string | null;

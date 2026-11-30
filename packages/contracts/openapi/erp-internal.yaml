@@ -30503,6 +30503,25 @@ components:
           description: Сделать главным; первое фото товара главное само.
       required:
       - image
+    DeskInviteMail:
+      type: object
+      properties:
+        state:
+          allOf:
+          - $ref: '#/components/schemas/InviteDeliveryEnum'
+          description: |-
+            `queued` — передано почте, итога нет; `sent` — почта подтвердила; `failed` — не ушло.
+
+            * `queued` - queued
+            * `sent` - sent
+            * `failed` - failed
+        reason:
+          type: string
+          nullable: true
+          description: 'Код причины при `failed`: smtp_not_configured, rejected…'
+      required:
+      - reason
+      - state
     DeskItemDetail:
       type: object
       properties:
@@ -32950,10 +32969,16 @@ components:
           type: string
           format: date-time
           nullable: true
+        invite_mail:
+          allOf:
+          - $ref: '#/components/schemas/DeskInviteMail'
+          nullable: true
+          description: Итог письма-приглашения по журналу писем; `null` — письмом не приглашали (ФРОНТ-1.6).
       required:
       - can_act
       - email
       - id
+      - invite_mail
       - invited_at
       - language
       - last_login_at
@@ -36681,6 +36706,10 @@ components:
           format: date-time
         status:
           $ref: '#/components/schemas/PriceRequestStatusEnum'
+        reason:
+          type: string
+          nullable: true
+          description: 'Код причины при `failed`: smtp_not_configured, rejected…; иначе null'
         answered_at:
           type: string
           format: date-time
@@ -36688,6 +36717,7 @@ components:
       required:
       - answered_at
       - id
+      - reason
       - requested_at
       - status
     OrderReceipt:

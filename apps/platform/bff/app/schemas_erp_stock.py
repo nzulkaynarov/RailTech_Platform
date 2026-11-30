@@ -281,6 +281,7 @@ class SupplierOrderPriceRequestState(BaseModel):
     id: str
     requested_at: dt.datetime
     status: Literal["sent", "failed"]
+    reason: str | None = None
     answered_at: dt.datetime | None
 
 
@@ -1018,6 +1019,7 @@ def _price_request_state(raw: Any) -> SupplierOrderPriceRequestState | None:
         id=str(raw["id"]),
         requested_at=raw["requested_at"],
         status=raw["status"],
+        reason=raw.get("reason") or None,
         answered_at=raw.get("answered_at"),
     )
 

@@ -362,7 +362,7 @@ def dispute_delivery_line(
         company_id=line.deal.company_id,
     )
     _publish_decision(line, contact)
-    transaction.on_commit(lambda: _notify_dispute(line, clean_reason))
+    transaction.on_commit(lambda: _notify_dispute(line, clean_reason, recorded_by=on_behalf is not None))
     return line, None
 
 
@@ -412,22 +412,38 @@ def settle_delivery_line(line_id: int, actor, outcome: str, note: str) -> Tuple[
         company_id=line.deal.company_id,
     )
     _publish_decision(line, None)
+    _close_dispute_notices(line)
     close_fulfillment_if_all_accepted(line.deal_id, None, actor)
     return line, None
 
 
-def _notify_dispute(line: DeliveryLine, reason: str) -> None:
-    """Задача менеджеру сделки: уведомление ERP с разбором причины (центр уведомлений бэк-офиса)."""
+def _close_dispute_notices(line: DeliveryLine) -> None:
+    """Претензия закрыта — её уведомление менеджеру ничего больше не ждёт и из колокольчика уходит (§17.5)."""
+    from notifications.models import Notification
+
+    Notification.objects.filter(
+        deal_id=line.deal_id,
+        event_code="delivery.line_disputed",
+        event_params__line_no=line.line_no,
+        is_read=False,
+    ).update(is_read=True)
+
+
+def _notify_dispute(line: DeliveryLine, reason: str, *, recorded_by: bool = False) -> None:
+    """Задача менеджеру сделки: уведомление ERP с разбором причины (центр уведомлений бэк-офиса).
+
+    `recorded_by` — претензию записал сотрудник со слов клиента: так и сказано (§18.3)."""
     from crm.services.deal_notifications import notify_deal_users
     from notifications.services import spa_link
 
     notify_deal_users(
         _manager_recipient_ids(line.deal),
         deal=line.deal,
-        title="Клиент оспорил поставку",
+        title="Поставка оспорена: отмечено сотрудником" if recorded_by else "Клиент оспорил поставку",
         message=f"Сделка {deal_ref(line.deal)}, строка {line.line_no} «{line.title}»: {reason}",
         link=spa_link("fulfillments"),
         type_code="WARNING",
         event_code="delivery.line_disputed",
-        event_params={"deal_id": line.deal_id, "line_no": line.line_no, "title": line.title, "reason": reason},
+        event_params={"deal_id": line.deal_id, "line_no": line.line_no, "title": line.title, "reason": reason}
+        | ({"on_behalf": True} if recorded_by else {}),
     )

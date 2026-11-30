@@ -64,7 +64,7 @@ describe('Договоры', () => {
     await user.keyboard('{Escape}');
     await user.click(within(pending).getByRole('button', { name: 'Принять редакцию договора D-2026-0029' }));
     const dialog = await screen.findByRole('dialog', { name: 'Принять редакцию договора D-2026-0029' });
-    expect(within(dialog).getByText(/выставим договор на подписание/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/договор выставляется на подписание/)).toBeInTheDocument();
     await expectNoAxeViolations();
     await user.click(within(dialog).getByRole('button', { name: 'Принять редакцию' }));
 

@@ -49970,6 +49970,28 @@
                     "image"
                 ]
             },
+            "DeskInviteMail": {
+                "type": "object",
+                "properties": {
+                    "state": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/InviteDeliveryEnum"
+                            }
+                        ],
+                        "description": "`queued` — передано почте, итога нет; `sent` — почта подтвердила; `failed` — не ушло.\n\n* `queued` - queued\n* `sent` - sent\n* `failed` - failed"
+                    },
+                    "reason": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Код причины при `failed`: smtp_not_configured, rejected…"
+                    }
+                },
+                "required": [
+                    "reason",
+                    "state"
+                ]
+            },
             "DeskItemDetail": {
                 "type": "object",
                 "properties": {
@@ -53222,12 +53244,22 @@
                         "type": "string",
                         "format": "date-time",
                         "nullable": true
+                    },
+                    "invite_mail": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/DeskInviteMail"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "Итог письма-приглашения по журналу писем; `null` — письмом не приглашали (ФРОНТ-1.6)."
                     }
                 },
                 "required": [
                     "can_act",
                     "email",
                     "id",
+                    "invite_mail",
                     "invited_at",
                     "language",
                     "last_login_at",
@@ -57950,6 +57982,11 @@
                     "status": {
                         "$ref": "#/components/schemas/PriceRequestStatusEnum"
                     },
+                    "reason": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Код причины при `failed`: smtp_not_configured, rejected…; иначе null"
+                    },
                     "answered_at": {
                         "type": "string",
                         "format": "date-time",
@@ -57959,6 +57996,7 @@
                 "required": [
                     "answered_at",
                     "id",
+                    "reason",
                     "requested_at",
                     "status"
                 ]

@@ -17,6 +17,7 @@ import { EmptyState } from "../../../shared/ui/EmptyState";
 import { QueryState } from "../../../shared/ui/FormParts";
 import { DataTable, type DataColumn } from "../../../shared/ui/DataTable/DataTable";
 import { RecordHistory, type RecordHistoryEntry } from "../../../shared/ui/RecordHistory";
+import { MailFact } from "../../../shared/ui/MailFact";
 import { LinkButton } from "../../../shared/ui/LinkButton";
 import { PageHeader } from "../../../shared/ui/PageHeader";
 import { OrderPriceRequests } from "../calc/PriceRequests";
@@ -359,7 +360,7 @@ function Content({ order }: { order: SupplierOrderDetail }) {
                       date: activity(order.price_request.answered_at),
                     })
                   : order.price_request.status === "failed"
-                    ? t("order.price.state.failed")
+                    ? null // причину и действие показывает строка ниже, дважды не пишем
                     : t("order.price.state.sent", {
                         date: activity(order.price_request.requested_at),
                       })
@@ -370,6 +371,23 @@ function Content({ order }: { order: SupplierOrderDetail }) {
             ]
               .filter(Boolean)
               .join(" ")}
+          />
+        ) : null}
+        {order.status === "draft" &&
+        order.price_request?.status === "failed" &&
+        !order.price_request.answered_at ? (
+          <Alert
+            type="error"
+            showIcon
+            role="alert"
+            message={
+              <MailFact
+                subject={t("order.price.letter")}
+                state="failed"
+                reason={order.price_request.reason}
+              />
+            }
+            className="pf-stock-mailbanner"
           />
         ) : null}
         {order.price_request ? (

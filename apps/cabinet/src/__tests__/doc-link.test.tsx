@@ -88,7 +88,7 @@ describe('документ по ссылке: гость', () => {
 
     await user.click(screen.getByRole('button', { name: 'Принять предложение' }));
     const dialog = await screen.findByRole('dialog', { name: 'Подтвердите, что это вы' });
-    expect(await within(dialog).findByText(/Отправили код на p\*\*\*@vostok-trans\.uz\. Он действует 10 минут\./)).toBeInTheDocument();
+    expect(await within(dialog).findByText(/Код передан на p\*\*\*@vostok-trans\.uz\. Он действует 10 минут\./)).toBeInTheDocument();
     // адрес нельзя ввести или изменить
     expect(within(dialog).queryByRole('textbox', { name: /почт|e-?mail|адрес/i })).not.toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: /Отправить ещё раз через 0:4\d/ })).toBeDisabled();
@@ -116,7 +116,7 @@ describe('документ по ссылке: гость', () => {
     open('tg-token-0123456789');
     await user.click(await screen.findByRole('button', { name: 'Принять предложение' }));
     const dialog = await screen.findByRole('dialog', { name: 'Подтвердите, что это вы' });
-    expect(await within(dialog).findByText(/Отправили код на p\*\*\*@vostok-trans\.uz и в Telegram\. Он действует 10 минут\./)).toBeInTheDocument();
+    expect(await within(dialog).findByText(/Код передан на p\*\*\*@vostok-trans\.uz и в Telegram\. Он действует 10 минут\./)).toBeInTheDocument();
     expect(within(dialog).getByLabelText('Код из письма или Telegram')).toBeInTheDocument();
     expect(within(dialog).getByText('Не пришло на почту? Код есть и в Telegram.')).toBeInTheDocument();
     expect(within(dialog).queryByText(/Спам/)).not.toBeInTheDocument();
@@ -128,7 +128,7 @@ describe('документ по ссылке: гость', () => {
     open();
     await user.click(await screen.findByRole('button', { name: 'Принять предложение' }));
     const dialog = await screen.findByRole('dialog', { name: 'Подтвердите, что это вы' });
-    expect(await within(dialog).findByText(/Отправили код на p\*\*\*@vostok-trans\.uz\. Он действует/)).toBeInTheDocument();
+    expect(await within(dialog).findByText(/Код передан на p\*\*\*@vostok-trans\.uz\. Он действует/)).toBeInTheDocument();
     expect(within(dialog).queryByText(/Telegram/)).not.toBeInTheDocument();
     expect(within(dialog).getByText('Не пришло? Проверьте «Спам».')).toBeInTheDocument();
   });

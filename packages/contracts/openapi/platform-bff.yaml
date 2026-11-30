@@ -31733,12 +31733,13 @@ components:
     SupplierOrderPriceRequestState:
       type: object
       additionalProperties: false
-      required: [id, requested_at, status, answered_at]
+      required: [id, requested_at, status, reason, answered_at]
       description: Последний запрос цены из черновика заказа (СЦ-10)
       properties:
         id: {type: string, pattern: '^[0-9]+$'}
         requested_at: {type: string, format: date-time}
         status: {type: string, enum: [sent, failed]}
+        reason: {type: [string, 'null'], description: 'Код причины при `failed`: smtp_not_configured, rejected, …; иначе null (ФРОНТ-1.6)'}
         answered_at: {type: [string, 'null'], format: date-time}
 
     SupplierOrderSendIn:
@@ -33791,10 +33792,19 @@ components:
       properties:
         id: {$ref: '#/components/schemas/CompanyItemRef'}
         name: {type: string}
+    SupplierCabinetInviteMail:
+      type: object
+      additionalProperties: false
+      required: [state, reason]
+      description: >-
+        Итог письма-приглашения по журналу писем ERP (ФРОНТ-1.6, ui-standard §14.1): «передано почте» не значит «отправлено».
+      properties:
+        state: {type: string, enum: [queued, sent, failed], description: '`queued` — передано почте, итога ещё нет; `sent` — почта подтвердила; `failed` — не ушло'}
+        reason: {type: [string, 'null'], description: 'Код причины при `failed`: smtp_not_configured, rejected, …'}
     SupplierCabinetContact:
       type: object
       additionalProperties: false
-      required: [id, name, email, phone, language, can_act, invited_at, last_login_at]
+      required: [id, name, email, phone, language, can_act, invited_at, last_login_at, invite_mail]
       properties:
         id: {$ref: '#/components/schemas/CompanyItemRef'}
         name: {type: string}
@@ -33804,6 +33814,9 @@ components:
         can_act: {type: boolean, description: 'Может подтверждать (участник); иначе — только просмотр'}
         invited_at: {type: [string, 'null'], format: date-time}
         last_login_at: {type: [string, 'null'], format: date-time}
+        invite_mail:
+          oneOf: [{$ref: '#/components/schemas/SupplierCabinetInviteMail'}, {type: 'null'}]
+          description: 'Итог письма-приглашения; `null` — письмом не приглашали'
     SupplierCabinetRelationship:
       type: object
       additionalProperties: false

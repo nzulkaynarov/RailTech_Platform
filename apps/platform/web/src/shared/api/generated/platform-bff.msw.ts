@@ -443,6 +443,7 @@ import type {
   StockTraceList,
   SupplierCabinetAccess,
   SupplierCabinetContact,
+  SupplierCabinetInviteMail,
   SupplierCabinetPerson,
   SupplierCabinetRelationship,
   SupplierDetail,
@@ -39107,6 +39108,10 @@ export const getCreateSupplierOrderResponseSupplierOrderPriceRequestStateMock = 
     id: faker.helpers.fromRegExp("^[0-9]+$"),
     requested_at: faker.date.past().toISOString().slice(0, 19) + "Z",
     status: faker.helpers.arrayElement(["sent", "failed"] as const),
+    reason: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     answered_at: faker.helpers.arrayElement([
       faker.date.past().toISOString().slice(0, 19) + "Z",
       null,
@@ -39450,6 +39455,10 @@ export const getCreateSupplierOrderFromRequestResponseSupplierOrderPriceRequestS
     id: faker.helpers.fromRegExp("^[0-9]+$"),
     requested_at: faker.date.past().toISOString().slice(0, 19) + "Z",
     status: faker.helpers.arrayElement(["sent", "failed"] as const),
+    reason: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     answered_at: faker.helpers.arrayElement([
       faker.date.past().toISOString().slice(0, 19) + "Z",
       null,
@@ -39799,6 +39808,10 @@ export const getGetSupplierOrderResponseSupplierOrderPriceRequestStateMock = (
     id: faker.helpers.fromRegExp("^[0-9]+$"),
     requested_at: faker.date.past().toISOString().slice(0, 19) + "Z",
     status: faker.helpers.arrayElement(["sent", "failed"] as const),
+    reason: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     answered_at: faker.helpers.arrayElement([
       faker.date.past().toISOString().slice(0, 19) + "Z",
       null,
@@ -40136,6 +40149,10 @@ export const getUpdateSupplierOrderResponseSupplierOrderPriceRequestStateMock = 
     id: faker.helpers.fromRegExp("^[0-9]+$"),
     requested_at: faker.date.past().toISOString().slice(0, 19) + "Z",
     status: faker.helpers.arrayElement(["sent", "failed"] as const),
+    reason: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     answered_at: faker.helpers.arrayElement([
       faker.date.past().toISOString().slice(0, 19) + "Z",
       null,
@@ -40479,6 +40496,10 @@ export const getSendSupplierOrderResponseSupplierOrderPriceRequestStateMock = (
     id: faker.helpers.fromRegExp("^[0-9]+$"),
     requested_at: faker.date.past().toISOString().slice(0, 19) + "Z",
     status: faker.helpers.arrayElement(["sent", "failed"] as const),
+    reason: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     answered_at: faker.helpers.arrayElement([
       faker.date.past().toISOString().slice(0, 19) + "Z",
       null,
@@ -41024,6 +41045,10 @@ export const getConfirmSupplierOrderResponseSupplierOrderPriceRequestStateMock =
     id: faker.helpers.fromRegExp("^[0-9]+$"),
     requested_at: faker.date.past().toISOString().slice(0, 19) + "Z",
     status: faker.helpers.arrayElement(["sent", "failed"] as const),
+    reason: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     answered_at: faker.helpers.arrayElement([
       faker.date.past().toISOString().slice(0, 19) + "Z",
       null,
@@ -41367,6 +41392,10 @@ export const getShipSupplierOrderResponseSupplierOrderPriceRequestStateMock = (
     id: faker.helpers.fromRegExp("^[0-9]+$"),
     requested_at: faker.date.past().toISOString().slice(0, 19) + "Z",
     status: faker.helpers.arrayElement(["sent", "failed"] as const),
+    reason: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     answered_at: faker.helpers.arrayElement([
       faker.date.past().toISOString().slice(0, 19) + "Z",
       null,
@@ -41710,6 +41739,10 @@ export const getCancelSupplierOrderResponseSupplierOrderPriceRequestStateMock = 
     id: faker.helpers.fromRegExp("^[0-9]+$"),
     requested_at: faker.date.past().toISOString().slice(0, 19) + "Z",
     status: faker.helpers.arrayElement(["sent", "failed"] as const),
+    reason: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     answered_at: faker.helpers.arrayElement([
       faker.date.past().toISOString().slice(0, 19) + "Z",
       null,
@@ -42095,6 +42128,10 @@ export const getReceiveSupplierOrderResponseSupplierOrderPriceRequestStateMock =
     id: faker.helpers.fromRegExp("^[0-9]+$"),
     requested_at: faker.date.past().toISOString().slice(0, 19) + "Z",
     status: faker.helpers.arrayElement(["sent", "failed"] as const),
+    reason: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     answered_at: faker.helpers.arrayElement([
       faker.date.past().toISOString().slice(0, 19) + "Z",
       null,
@@ -48330,6 +48367,19 @@ export const getGetSupplierCabinetAccessResponseSupplierCabinetRelationshipMock 
   ...overrideResponse,
 });
 
+export const getGetSupplierCabinetAccessResponseSupplierCabinetInviteMailMock = (
+  overrideResponse: Partial<SupplierCabinetInviteMail> = {},
+): SupplierCabinetInviteMail => ({
+  ...{
+    state: faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
+    reason: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
+  ...overrideResponse,
+});
+
 export const getGetSupplierCabinetAccessResponseMock = (
   overrideResponse: Partial<Extract<SupplierCabinetAccess, object>> = {},
 ): SupplierCabinetAccess => ({
@@ -48372,6 +48422,10 @@ export const getGetSupplierCabinetAccessResponseMock = (
         faker.date.past().toISOString().slice(0, 19) + "Z",
         null,
       ]),
+      invite_mail: faker.helpers.arrayElement([
+        { ...getGetSupplierCabinetAccessResponseSupplierCabinetInviteMailMock() },
+        null,
+      ]),
     }),
   ),
   partner_modules: {
@@ -48397,6 +48451,19 @@ export const getGetSupplierCabinetAccessResponseMock = (
   ...overrideResponse,
 });
 
+export const getCreateSupplierCabinetContactResponseSupplierCabinetInviteMailMock = (
+  overrideResponse: Partial<SupplierCabinetInviteMail> = {},
+): SupplierCabinetInviteMail => ({
+  ...{
+    state: faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
+    reason: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
+  ...overrideResponse,
+});
+
 export const getCreateSupplierCabinetContactResponseMock = (
   overrideResponse: Partial<Extract<SupplierCabinetContact, object>> = {},
 ): SupplierCabinetContact => ({
@@ -48414,6 +48481,23 @@ export const getCreateSupplierCabinetContactResponseMock = (
     faker.date.past().toISOString().slice(0, 19) + "Z",
     null,
   ]),
+  invite_mail: faker.helpers.arrayElement([
+    { ...getCreateSupplierCabinetContactResponseSupplierCabinetInviteMailMock() },
+    null,
+  ]),
+  ...overrideResponse,
+});
+
+export const getUpdateSupplierCabinetContactResponseSupplierCabinetInviteMailMock = (
+  overrideResponse: Partial<SupplierCabinetInviteMail> = {},
+): SupplierCabinetInviteMail => ({
+  ...{
+    state: faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
+    reason: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
   ...overrideResponse,
 });
 
@@ -48432,6 +48516,10 @@ export const getUpdateSupplierCabinetContactResponseMock = (
   ]),
   last_login_at: faker.helpers.arrayElement([
     faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
+  invite_mail: faker.helpers.arrayElement([
+    { ...getUpdateSupplierCabinetContactResponseSupplierCabinetInviteMailMock() },
     null,
   ]),
   ...overrideResponse,
@@ -48488,6 +48576,19 @@ export const getUpdateSupplierCabinetRightsResponseSupplierCabinetRelationshipMo
   ...overrideResponse,
 });
 
+export const getUpdateSupplierCabinetRightsResponseSupplierCabinetInviteMailMock = (
+  overrideResponse: Partial<SupplierCabinetInviteMail> = {},
+): SupplierCabinetInviteMail => ({
+  ...{
+    state: faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
+    reason: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
+  ...overrideResponse,
+});
+
 export const getUpdateSupplierCabinetRightsResponseMock = (
   overrideResponse: Partial<Extract<SupplierCabinetAccess, object>> = {},
 ): SupplierCabinetAccess => ({
@@ -48528,6 +48629,10 @@ export const getUpdateSupplierCabinetRightsResponseMock = (
       ]),
       last_login_at: faker.helpers.arrayElement([
         faker.date.past().toISOString().slice(0, 19) + "Z",
+        null,
+      ]),
+      invite_mail: faker.helpers.arrayElement([
+        { ...getUpdateSupplierCabinetRightsResponseSupplierCabinetInviteMailMock() },
         null,
       ]),
     }),
@@ -48606,6 +48711,19 @@ export const getInviteSupplierToCabinetResponseSupplierCabinetRelationshipMock =
   ...overrideResponse,
 });
 
+export const getInviteSupplierToCabinetResponseSupplierCabinetInviteMailMock = (
+  overrideResponse: Partial<SupplierCabinetInviteMail> = {},
+): SupplierCabinetInviteMail => ({
+  ...{
+    state: faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
+    reason: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
+  ...overrideResponse,
+});
+
 export const getInviteSupplierToCabinetResponseMock = (
   overrideResponse: Partial<Extract<SupplierCabinetAccess, object>> = {},
 ): SupplierCabinetAccess => ({
@@ -48646,6 +48764,10 @@ export const getInviteSupplierToCabinetResponseMock = (
       ]),
       last_login_at: faker.helpers.arrayElement([
         faker.date.past().toISOString().slice(0, 19) + "Z",
+        null,
+      ]),
+      invite_mail: faker.helpers.arrayElement([
+        { ...getInviteSupplierToCabinetResponseSupplierCabinetInviteMailMock() },
         null,
       ]),
     }),
@@ -48724,6 +48846,19 @@ export const getSuspendSupplierCabinetAccessResponseSupplierCabinetRelationshipM
   ...overrideResponse,
 });
 
+export const getSuspendSupplierCabinetAccessResponseSupplierCabinetInviteMailMock = (
+  overrideResponse: Partial<SupplierCabinetInviteMail> = {},
+): SupplierCabinetInviteMail => ({
+  ...{
+    state: faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
+    reason: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
+  ...overrideResponse,
+});
+
 export const getSuspendSupplierCabinetAccessResponseMock = (
   overrideResponse: Partial<Extract<SupplierCabinetAccess, object>> = {},
 ): SupplierCabinetAccess => ({
@@ -48764,6 +48899,10 @@ export const getSuspendSupplierCabinetAccessResponseMock = (
       ]),
       last_login_at: faker.helpers.arrayElement([
         faker.date.past().toISOString().slice(0, 19) + "Z",
+        null,
+      ]),
+      invite_mail: faker.helpers.arrayElement([
+        { ...getSuspendSupplierCabinetAccessResponseSupplierCabinetInviteMailMock() },
         null,
       ]),
     }),
@@ -48842,6 +48981,19 @@ export const getConfirmSupplierCrmClientResponseSupplierCabinetRelationshipMock 
   ...overrideResponse,
 });
 
+export const getConfirmSupplierCrmClientResponseSupplierCabinetInviteMailMock = (
+  overrideResponse: Partial<SupplierCabinetInviteMail> = {},
+): SupplierCabinetInviteMail => ({
+  ...{
+    state: faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
+    reason: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
+  ...overrideResponse,
+});
+
 export const getConfirmSupplierCrmClientResponseMock = (
   overrideResponse: Partial<Extract<SupplierCabinetAccess, object>> = {},
 ): SupplierCabinetAccess => ({
@@ -48882,6 +49034,10 @@ export const getConfirmSupplierCrmClientResponseMock = (
       ]),
       last_login_at: faker.helpers.arrayElement([
         faker.date.past().toISOString().slice(0, 19) + "Z",
+        null,
+      ]),
+      invite_mail: faker.helpers.arrayElement([
+        { ...getConfirmSupplierCrmClientResponseSupplierCabinetInviteMailMock() },
         null,
       ]),
     }),
@@ -48960,6 +49116,19 @@ export const getRejectSupplierCrmClientResponseSupplierCabinetRelationshipMock =
   ...overrideResponse,
 });
 
+export const getRejectSupplierCrmClientResponseSupplierCabinetInviteMailMock = (
+  overrideResponse: Partial<SupplierCabinetInviteMail> = {},
+): SupplierCabinetInviteMail => ({
+  ...{
+    state: faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
+    reason: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
+  ...overrideResponse,
+});
+
 export const getRejectSupplierCrmClientResponseMock = (
   overrideResponse: Partial<Extract<SupplierCabinetAccess, object>> = {},
 ): SupplierCabinetAccess => ({
@@ -49000,6 +49169,10 @@ export const getRejectSupplierCrmClientResponseMock = (
       ]),
       last_login_at: faker.helpers.arrayElement([
         faker.date.past().toISOString().slice(0, 19) + "Z",
+        null,
+      ]),
+      invite_mail: faker.helpers.arrayElement([
+        { ...getRejectSupplierCrmClientResponseSupplierCabinetInviteMailMock() },
         null,
       ]),
     }),
