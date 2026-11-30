@@ -14,6 +14,8 @@ const STATES = [
   ['quote-expired', 'Срок истёк', 'quote-verify-expired'],
   ['quote-superseded', 'Заменено новой версией', 'quote-verify-superseded'],
   ['quote-withdrawn', 'Документ отозван', 'quote-verify-withdrawn'],
+  ['quote-declined', 'Клиент отклонил предложение', 'quote-verify-declined'],
+  ['quote-declined-superseded', 'Заменено новой версией', 'quote-verify-superseded-after-decline'],
 ] as const;
 
 for (const size of SIZES) {
@@ -30,7 +32,8 @@ for (const size of SIZES) {
       for (const absent of ['Подписант', 'Основание полномочий', 'Дата и время подписи', 'SHA-256', 'Проверка целостности файла']) {
         await expect(page.getByText(absent, { exact: false })).toHaveCount(0);
       }
-      if (code === 'quote-superseded') {
+      if (code.startsWith('quote-declined')) await expect(page.getByText('Документ отозван')).toHaveCount(0);
+      if (code === 'quote-superseded' || code === 'quote-declined-superseded') {
         await expect(page.getByText(/^Новая версия выпущена /)).toBeVisible();
         await expect(page.getByText(/уточните у менеджера/)).toHaveCount(0);
       }

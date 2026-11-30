@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform ERP — Portal API (Cabinet → ERP)
-  version: 0.25.0
+  version: 0.26.0
   summary: Пространство `/api/portal/v1/` — вызывает Cabinet SPA от имени клиента.
   description: |
     Контракт по `docs/architecture/CONTRACTS.md` §4 и ADR-0004 (Cabinet без бэкенда). Версия 0 (M0-INF-02):
@@ -7118,15 +7118,14 @@ components:
         revocation_reason:
           type: [string, 'null']
           description: >-
-            Причина отзыва документа. Для коммерческого предложения (kind=quote) — код `quote_rejected` или
-            `quote_closed`, текст по коду показывает клиентское приложение на языке клиента.
+            Причина отзыва документа. Для коммерческого предложения (kind=quote) — код `quote_closed`, текст по коду показывает клиентское приложение на языке клиента.
         validity:
           type: [string, 'null']
-          enum: [valid, expired, superseded, withdrawn, null]
+          enum: [valid, expired, superseded, declined, withdrawn, null]
           description: >-
             Только для коммерческого предложения (kind=quote), считается на момент запроса:
-            действует / срок истёк / заменено новой версией (новая версия сильнее истёкшего срока).
-            У остальных видов — null.
+            по приоритету: вышла новая версия (superseded, даже если эту отклонил клиент) / клиент отклонил (declined) /
+            закрыто нами (withdrawn, только оно отзыв) / срок истёк (expired) / действует (valid). У остальных видов — null.
         valid_until:
           type: [string, 'null']
           format: date

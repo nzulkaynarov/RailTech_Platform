@@ -1067,15 +1067,15 @@ def portal_message_data(message, contact_id: int, stages: Optional[dict] = None)
     }
 
 
-_QUOTE_WITHDRAWN = {"REJECTED": "quote_rejected", "CLOSED": "quote_closed"}  # коды причин: текст переводит Cabinet
+_QUOTE_WITHDRAWN = {"CLOSED": "quote_closed"}  # коды причин: текст переводит Cabinet
 
 
 class DocumentVerificationSerializer(serializers.ModelSerializer):
     """`DocumentVerification` контракта (ADR-0024 §6, SIGN-VERIFY-1).
 
     Для коммерческого предложения (IQ-1) считает живое состояние на момент запроса: действует / срок истёк / заменено
-    новой версией / отозвано (клиент отказался или предложение закрыто вместе с заявкой). Отдаёт только то, что видит
-    клиент: получатель, итог, срок. Себестоимость, маржа и партнёр сюда не попадают. Остальные виды — `validity = null`.
+    новой версией / клиент отклонил / отозвано (только если предложение закрыто нами вместе с заявкой). Отдаёт только
+    то, что видит клиент: получатель, итог, срок. Себестоимость, маржа и партнёр сюда не попадают. Остальные виды — `validity = null`.
     """
 
     validity = serializers.SerializerMethodField()
@@ -1106,7 +1106,7 @@ class DocumentVerificationSerializer(serializers.ModelSerializer):
         return cache[obj.pk]
 
     @extend_schema_field(
-        serializers.ChoiceField(choices=["valid", "expired", "superseded", "withdrawn"], allow_null=True)
+        serializers.ChoiceField(choices=["valid", "expired", "superseded", "declined", "withdrawn"], allow_null=True)
     )
     def get_validity(self, obj):
         quote = self._quote(obj)
@@ -1114,11 +1114,15 @@ class DocumentVerificationSerializer(serializers.ModelSerializer):
             return None
         from sales.models import Quote
 
-        if quote.status is not None and quote.status.code in _QUOTE_WITHDRAWN:
-            return "withdrawn"
-        # Новая версия заменяет старую, когда она вышла к клиенту (заморожена при отправке), что бы с ней ни стало потом.
+        # Приоритет по фактам: вышла новая версия (даже если эту отклонил клиент) -> клиент отказал ->
+        # закрыто нами -> срок истёк. Версии одной сделки — строки `Quote` с `version` +1 (связи-родителя нет).
         if Quote.objects.filter(deal_id=quote.deal_id, version__gt=quote.version, frozen_at__isnull=False).exists():
             return "superseded"
+        code = quote.status.code if quote.status is not None else None
+        if code == "REJECTED":
+            return "declined"
+        if code in _QUOTE_WITHDRAWN:
+            return "withdrawn"
         if quote.valid_until is not None and quote.valid_until < timezone.localdate():
             return "expired"
         return "valid"

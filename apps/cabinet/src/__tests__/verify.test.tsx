@@ -69,12 +69,26 @@ describe('публичная проверка документа (/v/:code)', ()
     expect(screen.getByTestId('status-superseded').querySelector('p')).toBeNull();
   });
 
-  it('отозванное (отклонённое) предложение не показывает «Действует»', async () => {
+  it.each(['quote-declined', 'quote-declined-superseded'])('%s: отказ клиента — не «отозван»', async (code) => {
+    const { container } = renderApp(`/v/${code}`);
+    const superseded = code === 'quote-declined-superseded';
+
+    expect(await screen.findByTestId(superseded ? 'status-superseded' : 'status-declined')).toBeInTheDocument();
+    expect(screen.queryByTestId('status-revoked')).not.toBeInTheDocument();
+    expect(screen.queryByText('Документ отозван')).not.toBeInTheDocument();
+    expect(screen.getByTestId('quote-state')).toHaveTextContent(
+      superseded ? 'Заменено новой версией' : 'Клиент отклонил предложение',
+    );
+    if (superseded) expect(screen.getByText(/^Новая версия выпущена 24 нояб\. 2026 г\.$/)).toBeInTheDocument();
+    expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it('закрытое нами предложение отозвано и не показывает «Действует»', async () => {
     renderApp('/v/quote-withdrawn');
 
     expect(await screen.findByTestId('status-revoked')).toBeInTheDocument();
     expect(screen.queryByTestId('status-valid')).not.toBeInTheDocument();
-    expect(screen.getByText('Предложение отклонено', { exact: false })).toBeInTheDocument();
+    expect(screen.getByText('Предложение закрыто вместе с заявкой', { exact: false })).toBeInTheDocument();
     expect(screen.getByTestId('quote-state')).toHaveTextContent('Документ отозван');
   });
 
@@ -83,8 +97,8 @@ describe('публичная проверка документа (/v/:code)', ()
     try {
       await i18n.changeLanguage('en');
       renderApp('/v/quote-withdrawn');
-      expect(await screen.findByText('Proposal declined', { exact: false })).toBeInTheDocument();
-      expect(screen.queryByText('Предложение отклонено', { exact: false })).not.toBeInTheDocument();
+      expect(await screen.findByText('Proposal closed together with the request', { exact: false })).toBeInTheDocument();
+      expect(screen.queryByText('Предложение закрыто вместе с заявкой', { exact: false })).not.toBeInTheDocument();
     } finally {
       await i18n.changeLanguage('ru');
     }
