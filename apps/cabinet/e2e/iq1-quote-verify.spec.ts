@@ -10,9 +10,10 @@ const SIZES = [
   { width: 390, height: 844 },
 ] as const;
 const STATES = [
-  ['quote-valid', 'Действует', 'quote-verify-valid'],
+  ['quote-valid', 'Документ подлинный', 'quote-verify-valid'],
   ['quote-expired', 'Срок истёк', 'quote-verify-expired'],
   ['quote-superseded', 'Заменено новой версией', 'quote-verify-superseded'],
+  ['quote-withdrawn', 'Документ отозван', 'quote-verify-withdrawn'],
 ] as const;
 
 for (const size of SIZES) {

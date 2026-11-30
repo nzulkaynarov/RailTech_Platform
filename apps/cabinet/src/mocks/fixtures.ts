@@ -1532,4 +1532,7 @@ export const mockDocumentVerification: Schemas["DocumentVerification"] = {
   validity: null,
   valid_until: null,
   version: null,
+  recipient: null,
+  total: null,
+  currency: null,
 };

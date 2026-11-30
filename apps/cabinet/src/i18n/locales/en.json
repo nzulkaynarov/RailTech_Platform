@@ -1882,7 +1882,17 @@
       "expiredSub": "This proposal expired on {{date}}. Ask your manager for a new one.",
       "supersededBadge": "Replaced by a newer version",
       "supersededSub": "This proposal has been replaced by a newer version. Ask your manager or check your account for the current one.",
-      "version": "Proposal version"
+      "version": "Proposal version",
+      "authenticBadge": "Document is authentic",
+      "recipient": "To",
+      "total": "Total",
+      "issued": "Issued",
+      "validUntil": "Valid until",
+      "state": "Status",
+      "stateValid": "Valid",
+      "stateExpired": "Expired",
+      "withdrawnSub": "This proposal has been withdrawn and is no longer valid",
+      "stateSuperseded": "Replaced by a newer version"
     },
     "pageTitle": "Document Verification",
     "verifiedBadge": "Authenticity Confirmed",

@@ -7120,7 +7120,7 @@ components:
           description: Причина отзыва документа
         validity:
           type: [string, 'null']
-          enum: [valid, expired, superseded, null]
+          enum: [valid, expired, superseded, withdrawn, null]
           description: >-
             Только для коммерческого предложения (kind=quote), считается на момент запроса:
             действует / срок истёк / заменено новой версией (новая версия сильнее истёкшего срока).
@@ -7132,6 +7132,15 @@ components:
         version:
           type: [integer, 'null']
           description: Номер версии предложения (только kind=quote)
+        recipient:
+          type: [string, 'null']
+          description: Кому адресовано предложение (только kind=quote)
+        total:
+          type: [string, 'null']
+          description: Итог предложения с НДС, десятичная строка (только kind=quote)
+        currency:
+          type: [string, 'null']
+          description: Валюта итога (только kind=quote)
       additionalProperties: false
 
     Availability:

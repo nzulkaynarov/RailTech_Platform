@@ -1877,7 +1877,17 @@
       "expiredSub": "Taklifning amal qiliş muddati {{date}} da tugagan. Menejerdan yangi taklif sörang.",
       "supersededBadge": "Yangi versiya bilan almaştirilgan",
       "supersededSub": "Bu taklif yangi versiya bilan almaştirilgan. Joriy versiyani menejerdan yoki şaxsiy kabinetdan aniqlang.",
-      "version": "Taklif versiyasi"
+      "version": "Taklif versiyasi",
+      "authenticBadge": "Hujjat haqiqiy",
+      "recipient": "Kimga",
+      "total": "Jami",
+      "issued": "Berilgan",
+      "validUntil": "Amal qiladi (gaçha)",
+      "state": "Holati",
+      "stateValid": "Amal qiladi",
+      "stateExpired": "Muddati tugagan",
+      "withdrawnSub": "Taklif bekor qilingan va endi amal qilmaydi",
+      "stateSuperseded": "Yangi versiya bilan almaştirilgan"
     },
     "pageTitle": "Hujjat haqiqiyligini tekşiriş",
     "verifiedBadge": "Haqiqiyligi tasdiqlandi",

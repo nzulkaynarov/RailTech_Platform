@@ -1067,45 +1067,58 @@ def portal_message_data(message, contact_id: int, stages: Optional[dict] = None)
     }
 
 
+_QUOTE_WITHDRAWN = {"REJECTED": "Предложение отклонено", "CLOSED": "Предложение закрыто вместе с заявкой"}
+
+
 class DocumentVerificationSerializer(serializers.ModelSerializer):
     """`DocumentVerification` контракта (ADR-0024 §6, SIGN-VERIFY-1).
 
-    Для коммерческого предложения (МКП-1) добавляет живую пригодность: действует / срок истёк / заменено новой версией.
-    Остальные виды — `validity = null`.
+    Для коммерческого предложения (IQ-1) считает живое состояние на момент запроса: действует / срок истёк / заменено
+    новой версией / отозвано (клиент отказался или предложение закрыто вместе с заявкой). Отдаёт только то, что видит
+    клиент: получатель, итог, срок. Себестоимость, маржа и партнёр сюда не попадают. Остальные виды — `validity = null`.
     """
 
     validity = serializers.SerializerMethodField()
     valid_until = serializers.SerializerMethodField()
     version = serializers.SerializerMethodField()
+    recipient = serializers.SerializerMethodField()
+    total = serializers.SerializerMethodField()
+    currency = serializers.SerializerMethodField()
 
     def _quote(self, obj):
         if obj.kind != "quote":
             return None
         cache = self.__dict__.setdefault("_quote_cache", {})
         if obj.pk not in cache:
+            from django.db.models import Q
             from sales.models import Quote
 
-            cache[obj.pk] = Quote.objects.filter(verification_code=obj.code).select_related("status").first()
+            query = Q(verification_code=obj.code)
+            if obj.object_id:
+                query |= Q(pk=obj.object_id)
+            cache[obj.pk] = (
+                Quote.objects.filter(query)
+                .select_related("status", "deal__company", "deal__contact", "quote_currency")
+                .order_by("-version")
+                .first()
+            )
         return cache[obj.pk]
 
-    @extend_schema_field(serializers.ChoiceField(choices=["valid", "expired", "superseded"], allow_null=True))
+    @extend_schema_field(
+        serializers.ChoiceField(choices=["valid", "expired", "superseded", "withdrawn"], allow_null=True)
+    )
     def get_validity(self, obj):
         quote = self._quote(obj)
         if quote is None:
             return None
-        from django.db.models import Q
         from sales.models import Quote
 
-        # Новая версия заменяет старую, только когда она вышла к клиенту (подписана или отправлена), а не черновик.
-        newer = (
-            Quote.objects.filter(deal_id=quote.deal_id, version__gt=quote.version)
-            .filter(~Q(verification_code="") | Q(status__code__in=["SENT", "APPROVED"]))
-            .exists()
-        )
-        if newer:
+        if quote.status is not None and quote.status.code in _QUOTE_WITHDRAWN:
+            return "withdrawn"
+        # Новая версия заменяет старую, когда она вышла к клиенту (заморожена при отправке), что бы с ней ни стало потом.
+        if Quote.objects.filter(deal_id=quote.deal_id, version__gt=quote.version, frozen_at__isnull=False).exists():
             return "superseded"
-        expired = quote.valid_until is not None and quote.valid_until < timezone.localdate()
-        if expired or (quote.status is not None and quote.status.code == "EXPIRED"):
+        if quote.valid_until is not None and quote.valid_until < timezone.localdate():
             return "expired"
         return "valid"
 
@@ -1118,6 +1131,37 @@ class DocumentVerificationSerializer(serializers.ModelSerializer):
     def get_version(self, obj):
         quote = self._quote(obj)
         return quote.version if quote else None
+
+    @extend_schema_field(serializers.CharField(allow_null=True))
+    def get_recipient(self, obj):
+        quote = self._quote(obj)
+        if quote is None:
+            return None
+        deal = quote.deal
+        if deal.company_id:
+            return deal.company.name
+        return getattr(deal.contact, "name", None) or None
+
+    @extend_schema_field(serializers.CharField(allow_null=True))
+    def get_total(self, obj):
+        quote = self._quote(obj)
+        return f"{quote.total_incl_vat:.2f}" if quote else None
+
+    @extend_schema_field(serializers.CharField(allow_null=True))
+    def get_currency(self, obj):
+        quote = self._quote(obj)
+        if quote is None:
+            return None
+        return quote.quote_currency.code if quote.quote_currency_id else "UZS"
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if data["validity"] == "withdrawn":
+            quote = self._quote(instance)
+            data["status"] = "revoked"
+            data["revoked_at"] = serializers.DateTimeField().to_representation(quote.updated_at)
+            data["revocation_reason"] = _QUOTE_WITHDRAWN[quote.status.code]
+        return data
 
     class Meta:
         from portal.models import PortalDocumentVerification
@@ -1140,6 +1184,9 @@ class DocumentVerificationSerializer(serializers.ModelSerializer):
             "validity",
             "valid_until",
             "version",
+            "recipient",
+            "total",
+            "currency",
         ]
 
 

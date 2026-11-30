@@ -96,7 +96,29 @@ def test_signed_quote_prints_the_stamp_and_verification(world):  # noqa: F811
     assert "Директор Иванов И. И." in seen["text"] and "Подписано электронной подписью" in seen["text"]
     meta = seen["kwargs"]["meta"]
     assert (meta.verification_code, meta.verification_url) == ("QT12CD34", "https://cabinet.example.test/v/QT12CD34")
-    assert "не заменено ли новой версией" in meta.qr_caption
+    assert meta.qr_caption == "Проверить подлинность: cabinet.example.test/v/QT12CD34"
+    assert meta.qr_caption == "Проверить подлинность: cabinet.example.test/v/QT12CD34"
+
+
+@pytest.mark.django_db
+def test_sent_unsigned_quote_gets_a_verification_code_and_qr(world):  # noqa: F811
+    """IQ-1: отправленное КП без ЭЦП тоже проверяется по QR: код, запись для /v/<код>, подпись «Проверить подлинность»."""
+    from portal.models import PortalDocumentVerification
+
+    quote = world["quote"]
+    Quote.objects.filter(pk=quote.pk).update(frozen_at=timezone.now(), number="KP-2026/001")
+    quote.refresh_from_db()
+    _lines(quote)
+    seen = _render(quote)
+    quote.refresh_from_db()
+    code = quote.verification_code
+    assert len(code) == 10
+    meta = seen["kwargs"]["meta"]
+    assert meta.verification_url == f"https://cabinet.example.test/v/{code}"
+    assert meta.qr_caption == f"Проверить подлинность: cabinet.example.test/v/{code}"
+    assert "Подписано электронной подписью" not in seen["text"]
+    record = PortalDocumentVerification.objects.get(code=code)
+    assert (record.kind, record.object_id, record.number, record.status) == ("quote", quote.pk, "KP-2026/001", "valid")
 
 
 @pytest.mark.django_db

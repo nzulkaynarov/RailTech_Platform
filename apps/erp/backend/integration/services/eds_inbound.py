@@ -273,6 +273,7 @@ def apply_signing_decided(data: dict[str, Any], event_id: Optional[UUID] = None)
         signer_name = signer.get("full_name") or signer.get("name") or ""
         signer_position = signer.get("position") or ""
 
+        issued_code = doc.verification_code if kind == "quote" else ""  # КП выпущено с кодом проверки до подписи (IQ-1)
         doc.verification_code = code
         doc.signatory_name = signer_name
         doc.signatory_position = signer_position
@@ -293,22 +294,25 @@ def apply_signing_decided(data: dict[str, Any], event_id: Optional[UUID] = None)
         doc.refresh_from_db()
 
         company = own_company()
-        PortalDocumentVerification.objects.update_or_create(
-            code=code,
-            defaults={
-                "kind": kind,
-                "number": obj.get("number") or "",
-                "date": signed_at.date(),
-                "company_name": company.name if company else "",
-                "signatory_name": signer_name,
-                "signatory_position": signer_position,
-                "signatory_basis": basis_text,
-                "status": "valid",
-                "sha256_hash": _pdf_sha256(doc),
-                "signed_at": signed_at,
-                "eds_document_id": None,
-            },
-        )
+        # Напечатанный до подписи QR ведёт на прежний код: он остаётся рабочим и показывает ту же подпись.
+        for verified_code in {code, issued_code} - {""}:
+            PortalDocumentVerification.objects.update_or_create(
+                code=verified_code,
+                defaults={
+                    "kind": kind,
+                    "object_id": object_id,
+                    "number": obj.get("number") or "",
+                    "date": signed_at.date(),
+                    "company_name": company.name if company else "",
+                    "signatory_name": signer_name,
+                    "signatory_position": signer_position,
+                    "signatory_basis": basis_text,
+                    "status": "valid",
+                    "sha256_hash": _pdf_sha256(doc),
+                    "signed_at": signed_at,
+                    "eds_document_id": None,
+                },
+            )
         request.status, request.decided_at, request.signer_name = Request.Status.SIGNED, now, signer_name
         request.save(update_fields=["status", "decided_at", "signer_name"])
         _notify_author(request, f"Подписан: {label}", f"Подписал {signer_name}. Код проверки {code}.")

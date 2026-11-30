@@ -36,17 +36,32 @@ describe('публичная проверка документа (/v/:code)', ()
   });
 
   it.each([
-    ['quote-valid', 'status-valid', 'Действует', /действует до/],
-    ['quote-expired', 'status-expired', 'Срок истёк', /закончился/],
-    ['quote-superseded', 'status-superseded', 'Заменено новой версией', /заменено новой версией/],
-  ])('коммерческое предложение %s: показывает своё состояние', async (code, testId, badge, sub) => {
+    ['quote-valid', 'status-valid', 'Документ подлинный', /действует до/, 'Действует'],
+    ['quote-expired', 'status-expired', 'Срок истёк', /закончился/, 'Срок истёк'],
+    ['quote-superseded', 'status-superseded', 'Заменено новой версией', /заменено новой версией/, 'Заменено новой версией'],
+  ])('коммерческое предложение %s: показывает своё состояние', async (code, testId, badge, sub, state) => {
     const { container } = renderApp(`/v/${code}`);
 
     expect(await screen.findByTestId(testId)).toBeInTheDocument();
     expect(screen.getAllByText(badge).length).toBeGreaterThan(0);
     expect(screen.getByText(sub)).toBeInTheDocument();
     expect(screen.getByText('QT-2026/014')).toBeInTheDocument();
+    expect(screen.getByTestId('quote-recipient')).toHaveTextContent('ООО «Вектор»');
+    expect(screen.getByTestId('quote-total')).toHaveTextContent('48');
+    expect(screen.getByTestId('quote-state')).toHaveTextContent(state);
+    // Неподписанное КП: ни подписанта, ни хеша, ни проверки файла.
+    expect(screen.queryByText('Подписант')).not.toBeInTheDocument();
+    expect(screen.queryByText('SHA-256')).not.toBeInTheDocument();
     expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it('отозванное (отклонённое) предложение не показывает «Действует»', async () => {
+    renderApp('/v/quote-withdrawn');
+
+    expect(await screen.findByTestId('status-revoked')).toBeInTheDocument();
+    expect(screen.queryByTestId('status-valid')).not.toBeInTheDocument();
+    expect(screen.getByText('Предложение отклонено', { exact: false })).toBeInTheDocument();
+    expect(screen.getByTestId('quote-state')).toHaveTextContent('Документ отозван');
   });
 
   it('неизвестный код: 404 экран «Документ не найден»', async () => {

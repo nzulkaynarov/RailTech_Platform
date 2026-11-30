@@ -184,8 +184,10 @@ class PublicQuoteView(_PublicQuoteBase):
 
         from crm.services.documents import public_quote_page_context
         from crm.services.quotes._shared import resolve_quote_recipient
+        from crm.services.quotes.verification import quote_verify_context
 
         context = public_quote_page_context(quote)
+        context.update(quote_verify_context(quote))
         recipient = resolve_quote_recipient(quote)
         status_code = quote.status.code if quote.status else None
         context.update(

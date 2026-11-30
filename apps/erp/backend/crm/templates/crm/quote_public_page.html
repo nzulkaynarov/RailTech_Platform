@@ -338,6 +338,13 @@
       {% endif %}
     </div>
 
+    {% if quote_verify_url %}
+    <div class="card" style="display:flex;gap:14px;align-items:center">
+      {% if quote_verify_qr %}<img src="{{ quote_verify_qr }}" alt="QR — проверка подлинности" width="88" height="88">{% endif %}
+      <p style="margin:0"><strong>Проверить подлинность:</strong> <a href="{{ quote_verify_url }}">{{ quote_verify_label }}</a></p>
+    </div>
+    {% endif %}
+
     <!-- ── CTA (Т4: контакты менеджера переехали в мета-блок шапки — дубль убран) ── -->
     <div class="card">
       <div id="already-decided" class="panel" {% if is_open %}hidden{% endif %}>

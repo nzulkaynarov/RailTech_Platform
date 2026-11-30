@@ -3,7 +3,7 @@
     "screen": "quote-verify-valid",
     "width": 1512,
     "axe": true,
-    "rulesPassed": 38,
+    "rulesPassed": 34,
     "overflowPx": 0,
     "violations": []
   },
@@ -11,7 +11,7 @@
     "screen": "quote-verify-expired",
     "width": 1512,
     "axe": true,
-    "rulesPassed": 38,
+    "rulesPassed": 34,
     "overflowPx": 0,
     "violations": []
   },
@@ -19,7 +19,15 @@
     "screen": "quote-verify-superseded",
     "width": 1512,
     "axe": true,
-    "rulesPassed": 38,
+    "rulesPassed": 34,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "quote-verify-withdrawn",
+    "width": 1512,
+    "axe": true,
+    "rulesPassed": 34,
     "overflowPx": 0,
     "violations": []
   },
@@ -27,7 +35,7 @@
     "screen": "quote-verify-valid",
     "width": 390,
     "axe": true,
-    "rulesPassed": 38,
+    "rulesPassed": 34,
     "overflowPx": 0,
     "violations": []
   },
@@ -35,7 +43,7 @@
     "screen": "quote-verify-expired",
     "width": 390,
     "axe": true,
-    "rulesPassed": 38,
+    "rulesPassed": 34,
     "overflowPx": 0,
     "violations": []
   },
@@ -43,7 +51,15 @@
     "screen": "quote-verify-superseded",
     "width": 390,
     "axe": true,
-    "rulesPassed": 38,
+    "rulesPassed": 34,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "quote-verify-withdrawn",
+    "width": 390,
+    "axe": true,
+    "rulesPassed": 34,
     "overflowPx": 0,
     "violations": []
   }

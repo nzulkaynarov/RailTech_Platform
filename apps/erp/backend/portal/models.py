@@ -419,6 +419,13 @@ class PortalDocumentVerification(models.Model):
         verbose_name=_("Вид документа"),
         help_text=_("letter_out, quote, contract, invoice, act, memo, other"),
     )
+    object_id = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        db_index=True,
+        verbose_name=_("Объект ERP"),
+        help_text=_("Для коммерческого предложения — id КП: по нему страница проверки считает живое состояние"),
+    )
     number = models.CharField(
         max_length=128,
         verbose_name=_("Номер документа"),

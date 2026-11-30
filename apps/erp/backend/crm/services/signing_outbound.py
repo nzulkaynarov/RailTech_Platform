@@ -102,7 +102,8 @@ _CLOSED_STATUSES = {
 
 
 def _check_can_be_signed(kind: str, doc: Any) -> None:
-    if doc.verification_code:
+    # У КП код проверки выдаётся при отправке (IQ-1) и подписью не является — признак подписи: подписант.
+    if doc.signatory_name if kind == "quote" else doc.verification_code:
         raise SigningRequestError("ALREADY_SIGNED", "Документ уже подписан. Исправление — новый документ.")
     status = getattr(doc, "status_code", None)
     if status in _CLOSED_STATUSES.get(kind, set()):

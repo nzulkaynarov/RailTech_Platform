@@ -2261,12 +2261,29 @@ export const handlers = [
       });
     }
     if (code.startsWith('quote-')) {
-      const validity = code === 'quote-expired' ? 'expired' : code === 'quote-superseded' ? 'superseded' : 'valid';
+      const validity =
+        code === 'quote-expired'
+          ? 'expired'
+          : code === 'quote-superseded'
+            ? 'superseded'
+            : code === 'quote-withdrawn'
+              ? 'withdrawn'
+              : 'valid';
       return HttpResponse.json({
         ...fixtures.mockDocumentVerification,
         code,
         kind: 'quote',
         number: 'QT-2026/014',
+        recipient: 'ООО «Вектор»',
+        total: '48600000.00',
+        currency: 'UZS',
+        signatory_name: '',
+        signatory_position: '',
+        signatory_basis: '',
+        sha256_hash: null,
+        ...(validity === 'withdrawn'
+          ? { status: 'revoked', revoked_at: '2026-11-25T09:00:00Z', revocation_reason: 'Предложение отклонено' }
+          : {}),
         validity,
         valid_until: validity === 'expired' ? '2026-11-20' : '2026-12-20',
         version: validity === 'superseded' ? 1 : 2,
