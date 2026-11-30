@@ -951,3 +951,69 @@ def test_mail_failure_row_leaves_the_bell_once_the_order_is_handed_over(world):
     api(sender).get("/api/v1/notifications/")
     note.refresh_from_db()
     assert note.is_read is True
+
+
+# ── ЗАКАЗ-3: строка с закупкой «вручную» попадает в заказ на дефицит с ценой из расчёта ───────────────────────────────
+
+
+def _from_deal_order(world, deal):
+    response = api(world["supply"]).post(
+        f"{STOCK}orders/from-deal/", {"deal_id": deal.pk, "supplier_id": world["vendor"].pk}, format="json"
+    )
+    assert response.status_code == 201, response.json()
+    return SupplierOrder.objects.get(pk=response.json()["id"])
+
+
+def test_shortage_order_takes_the_manual_calc_price_for_lines_without_a_partner_offer(world):
+    """Стенд 2026-11-30: 6 строк с закупкой вручную пришли в «На дефицит» «Без цены» — цена из расчёта не переносилась."""
+    from sales.models import QuoteItem
+
+    from master_data.models import Currency
+
+    deal, _q, (rail, bolt) = make_deal(world, [(world["rail"], 2), (world["bolt"], 3)])
+    QuoteItem.objects.filter(pk=rail.pk).update(frozen_base_price=Decimal("1250.00"))
+    QuoteItem.objects.filter(pk=bolt.pk).update(frozen_base_price=Decimal("40.50"))
+    order = _from_deal_order(world, deal)
+    assert [line.unit_price for line in order.lines.order_by("position")] == [Decimal("1250.00"), Decimal("40.50")]
+    assert order.currency == Currency.objects.get(code="UZS"), "валюта не задана в расчёте — валюта компании"
+
+
+def test_shortage_order_keeps_the_partner_price_over_the_calc_price(world):
+    from sales.models import QuoteItem
+
+    from catalog.models import SupplierOffer
+    from master_data.models import Currency
+
+    deal, _q, (rail, bolt) = make_deal(world, [(world["rail"], 2), (world["bolt"], 3)])
+    QuoteItem.objects.filter(pk=bolt.pk).update(frozen_base_price=Decimal("40.50"))
+    SupplierOffer.objects.update_or_create(
+        product=world["rail"],
+        supplier=world["vendor"],
+        defaults={"base_price": Decimal("900.00"), "currency": Currency.objects.get(code="UZS"), "is_active": True},
+    )
+    order = _from_deal_order(world, deal)
+    assert [line.unit_price for line in order.lines.order_by("position")] == [Decimal("900.00"), Decimal("40.50")]
+
+
+def test_shortage_order_without_any_calc_price_stays_without_price(world):
+    """Закупки в расчёте нет — цену не выдумываем: заказ ждёт цену от сотрудника."""
+    from sales.models import QuoteItem
+
+    deal, _q, (rail,) = make_deal(world, [(world["rail"], 2)])
+    QuoteItem.objects.filter(pk=rail.pk).update(frozen_base_price=Decimal("0"))
+    order = _from_deal_order(world, deal)
+    assert [line.unit_price for line in order.lines.all()] == [None]
+    assert order.currency_id is None
+
+
+def test_shortage_order_with_calc_prices_in_two_currencies_keeps_prices_empty(world):
+    from sales.models import QuoteItem
+
+    from master_data.models import Currency
+
+    usd, _ = Currency.objects.get_or_create(code="USD", defaults={"name": "USD", "sort_order": 30})
+    deal, _q, (rail, bolt) = make_deal(world, [(world["rail"], 2), (world["bolt"], 3)])
+    QuoteItem.objects.filter(pk=bolt.pk).update(frozen_currency=usd, frozen_base_price=Decimal("2.50"))
+    order = _from_deal_order(world, deal)
+    assert [line.unit_price for line in order.lines.order_by("position")] == [None, None]
+    assert order.currency_id is None

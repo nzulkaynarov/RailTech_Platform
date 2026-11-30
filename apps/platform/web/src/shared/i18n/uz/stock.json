@@ -190,7 +190,7 @@
     "modeManual": "Qölda",
     "modeShortage": "Ariza taqçilligi uçun",
     "request": "Ariza yoki loyiha raqami",
-    "requestHint": "Buyurtmaga arizada yetişmayotgani kiradi.",
+    "requestHint": "Buyurtmaga arizada yetişmayotgani kiradi. Narxlar hamkordan, u yoksa hisob-kitobdan olinadi.",
     "requestRequired": "Ariza raqamini kiriting",
     "expected": "Kutilayotgan sana",
     "note": "Içki izoh",

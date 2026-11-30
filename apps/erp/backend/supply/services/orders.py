@@ -397,21 +397,47 @@ def create_order(user, data: OrderInput) -> SupplierOrder:
     return order
 
 
+def _calc_price(item) -> Optional[tuple[int, Decimal]]:
+    """Закупка строки из расчёта — цена, введённая сотрудником («вручную», поставщика у неё нет): id валюты и цена за единицу
+    (в расчёте валюта не задана — валюта компании). Нет цены — None. Заказ по такой строке берёт эту цену,
+    а не остаётся «без цены» (ЗАКАЗ-3)."""
+    if item is None or not item.frozen_base_price or item.frozen_base_price <= 0:
+        return None
+    if item.frozen_currency_id:
+        return item.frozen_currency_id, item.frozen_base_price
+    from core.currency import BASE_CURRENCY
+    from master_data.models import Currency
+
+    base = Currency.objects.filter(code=BASE_CURRENCY).values_list("pk", flat=True).first()
+    return (base, item.frozen_base_price) if base else None
+
+
 def _price_from_offers(order: SupplierOrder) -> None:
-    """Черновик на дефицит берёт цену партнёра своих строк, если у всех предложений одна валюта (как
-    `provision._create_draft`, СЦ-10): заказ без цены партнёру не уходит."""
-    lines = list(order.lines.select_related("supplier_offer"))
-    offers = [line.supplier_offer for line in lines if line.supplier_offer_id and line.unit_price is None]
-    currencies = {offer.currency_id for offer in offers}
-    if not offers or len(currencies) != 1 or None in currencies:
+    """Черновик на дефицит берёт цену своих строк: партнёра, если есть его предложение, иначе — закупку из расчёта
+    (цена «вручную»). Цену ставим, только если у всех строк одна валюта (как `provision._create_draft`, СЦ-10): заказ
+    без цены партнёру не уходит."""
+    lines = list(order.lines.select_related("supplier_offer", "quote_item__frozen_currency"))
+    costs: dict[int, tuple[Optional[int], Decimal]] = {}
+    for line in lines:
+        if line.unit_price is not None:
+            continue
+        offer = line.supplier_offer
+        if offer is not None:
+            costs[line.pk] = (offer.currency_id, offer.base_price)
+            continue
+        manual = _calc_price(line.quote_item)
+        if manual is not None:
+            costs[line.pk] = manual
+    currencies = {currency for currency, _price in costs.values()}
+    if not costs or len(currencies) != 1 or None in currencies:
         return
     currency_id = next(iter(currencies))
     if order.currency_id not in (None, currency_id):
         return
     for line in lines:
-        offer = line.supplier_offer
-        if line.unit_price is None and offer is not None and offer.base_price:
-            line.unit_price = offer.base_price
+        cost = costs.get(line.pk)
+        if cost is not None and cost[1]:
+            line.unit_price = cost[1]
             line.save(update_fields=["unit_price"])
     if order.currency_id is None:
         order.currency_id = currency_id

@@ -190,7 +190,7 @@
     "modeManual": "By hand",
     "modeShortage": "For a request shortage",
     "request": "Request or project number",
-    "requestHint": "The order gets what the request is still missing.",
+    "requestHint": "The order gets what the request is still missing. Prices come from the partner, or from the calculation if there are none.",
     "requestRequired": "Enter the request number",
     "expected": "Expected date",
     "note": "Internal note",
