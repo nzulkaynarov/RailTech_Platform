@@ -58,9 +58,11 @@ for (const width of WIDTHS) {
     // метка стенда: письмо не ушло — почта не настроена
     await dialog.getByLabel("Комментарий партнёру").fill("[mail-down]");
     await dialog.getByRole("button", { name: "Отправить запрос" }).click();
+    // и в плашке заказа, и в журнале запросов — словами, без кода причины
     await expect(
       page.getByText("Запрос цены партнёру: не отправлено — почта не настроена"),
-    ).toBeVisible();
+    ).toHaveCount(2);
+    await expect(page.getByText("smtp_not_configured")).toHaveCount(0);
     await expect(page.getByText(/Запрос цены передан .* — ждём ответа\./)).toHaveCount(0);
     await expectNoViolations(page, `запрос цены не отправлен, ${String(width)}`);
     await settledScreenshot(page, "price-request-not-sent");

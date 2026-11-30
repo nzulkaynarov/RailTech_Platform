@@ -1195,8 +1195,10 @@ describe("Склад · заказ без цены и даты не уходит
     fireEvent.click(within(dialog).getByRole("button", { name: "Отправить запрос" }));
 
     expect(
-      await screen.findByText(/Запрос цены партнёру: не отправлено — почта не настроена/),
-    ).toBeVisible();
+      (await screen.findAllByText(/Запрос цены партнёру: не отправлено — почта не настроена/))
+        .length,
+    ).toBeGreaterThan(0);
+    expect(screen.queryByText("smtp_not_configured")).toBeNull();
     expect(screen.queryByText(/Запрос цены передан .* — ждём ответа\./)).toBeNull();
     expect(screen.queryByText("Запрос цены передан")).toBeNull();
   });

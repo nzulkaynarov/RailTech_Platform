@@ -89,7 +89,7 @@ def test_a_failed_mail_stays_in_the_journal(world, monkeypatch):
     monkeypatch.setattr("notifications.emails.send_templated_email", failed)
     response = _ask(world, deal, items)
     assert response.status_code == 201 and response.json()["status"] == "failed"
-    assert response.json()["error"] == "OSError: smtp down (test)"
+    assert response.json()["error"] == "OSError"
     assert PriceRequest.objects.get().status == "failed"
     assert api(world["supply"]).post(f"{URL}{response.json()['id']}/answer/", {}, format="json").json() == {
         "detail": "REQUEST_NOT_SENT"
@@ -637,3 +637,31 @@ def test_price_request_from_an_order_takes_the_published_card_name(world):
     seen = _everything_partner_sees(response.json()["id"])
     for secret in ("Чиланзар", "МетроСтрой", "МС-КОД-77"):
         assert secret not in seen
+
+
+@pytest.mark.parametrize("linked", [True, False], ids=["by_log_link", "old_row_by_address"])
+def test_mail_result_is_found_for_an_address_with_capitals(world, linked):
+    """ФРОНТ-1.6: адрес «Sales@Steel.Example» хранится в журнале как передан; отказ почты не теряется из-за регистра."""
+    from notifications import mail_bus
+
+    deal, _q, items = make_deal(world, [(world["rail"], 2)])
+    created = _ask(world, deal, items, to_email="Sales@Steel.Example")
+    assert created.status_code == 201, created.json()
+    request = PriceRequest.objects.get(pk=created.json()["id"])
+    log = EmailLog.objects.get(template="price_request")
+    assert log.to_emails == ["Sales@Steel.Example"] and request.email_log_id == log.pk
+    if not linked:
+        PriceRequest.objects.filter(pk=request.pk).update(email_log=None)
+    mail_bus.apply_mail_result(
+        mail_bus.MAIL_FAILED,
+        {
+            "requester": "erp",
+            "request_key": f"erp:email_log:{log.pk}",
+            "purpose": "price_request",
+            "reason": "smtp_not_configured",
+            "detail": "",
+            "attempts": 0,
+        },
+    )
+    row = api(world["supply"]).get(URL, {"deal_id": deal.pk}).json()["results"][0]
+    assert (row["status"], row["error"]) == ("failed", "smtp_not_configured")
