@@ -12,6 +12,11 @@ export interface SupplierOrderPriceRequestState {
   id: string;
   requested_at: string;
   status: SupplierOrderPriceRequestStateStatus;
+  /**
+   * Код причины при `failed`: smtp_not_configured, rejected, …; иначе null (ФРОНТ-1.6)
+   * @nullable
+   */
+  reason: string | null;
   /** @nullable */
   answered_at: string | null;
 }

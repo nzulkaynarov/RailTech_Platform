@@ -775,7 +775,8 @@
       "lastLoginAt": "signed in {{date}}",
       "notInvited": "not invited",
       "canAct": "Can approve",
-      "canActNamed": "Can approve: {{name}}"
+      "canActNamed": "Can approve: {{name}}",
+      "inviteLetter": "Invitation letter"
     },
     "languages": {
       "ru": "Русский",
@@ -786,7 +787,7 @@
     "invite": "Invite",
     "inviteAgain": "Invite again",
     "inviteNamed": "{{action}}: {{name}}",
-    "inviteSent": "The e-mail with the sign-in code has been sent.",
+    "inviteSent": "The invitation has been handed over for sending.",
     "inviteForm": {
       "title": "Invite to the account"
     },

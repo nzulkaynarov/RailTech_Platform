@@ -275,3 +275,26 @@ def test_full_chain_without_a_portal_user(storekeeper, pw):  # noqa: F811
     deal = projects.project_queryset().get(pk=pw.deal.pk)
     assert projects.project_is_done(deal) and projects.project_step(deal) == "DONE"
     assert not PortalSession.objects.exists()  # клиент в кабинет не входил
+
+
+def test_bell_texts_say_the_staff_recorded_it_and_the_settled_claim_leaves_the_bell(
+    storekeeper, delivered, django_capture_on_commit_callbacks
+):
+    """ФРОНТ-1.6 (находка стенда 12): приёмку и претензию записал сотрудник — колокольчик не выдаёт это за действие клиента;
+    закрытая претензия больше не ждёт решения."""
+    from notifications.models import Notification
+
+    with django_capture_on_commit_callbacks(execute=True):
+        post(storekeeper, delivered.deal_id, action="claim", line_nos="1", note="Скол на корпусе", **SOURCE)
+        post(storekeeper, delivered.deal_id, action="accept", line_nos="2", **SOURCE)
+    disputes = Notification.objects.filter(deal=delivered.deal, event_code="delivery.line_disputed")
+    assert disputes.exists(), "предпосылка: менеджер получил уведомление о претензии"
+    assert {n.title for n in disputes} == {"Поставка оспорена: отмечено сотрудником"}
+    assert not disputes.filter(is_read=True).exists()
+
+    with django_capture_on_commit_callbacks(execute=True):
+        post(storekeeper, delivered.deal_id, action="settle", line_nos="1", outcome="replaced", note="Заменили")
+    assert not disputes.filter(is_read=False).exists(), "претензия закрыта, а уведомление всё ещё ждёт решения"
+    accepted = Notification.objects.filter(deal=delivered.deal, event_code="fulfillment.status_changed")
+    titles = {n.title for n in accepted}
+    assert titles == {"Поставка принята: отмечено сотрудником"}, titles

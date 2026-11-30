@@ -7,6 +7,16 @@ from rest_framework import serializers
 from catalog.desk.serializers import DeskRef
 
 
+class DeskInviteMail(serializers.Serializer):
+    state = serializers.ChoiceField(
+        choices=["queued", "sent", "failed"],
+        help_text="`queued` — передано почте, итога нет; `sent` — почта подтвердила; `failed` — не ушло.",
+    )
+    reason = serializers.CharField(
+        allow_null=True, help_text="Код причины при `failed`: smtp_not_configured, rejected…"
+    )
+
+
 class DeskSupplierAccessContact(serializers.Serializer):
     id = serializers.IntegerField()
     name = serializers.CharField()
@@ -16,6 +26,10 @@ class DeskSupplierAccessContact(serializers.Serializer):
     can_act = serializers.BooleanField(help_text="Может подтверждать (участник); иначе — просмотр.")
     invited_at = serializers.DateTimeField(allow_null=True)
     last_login_at = serializers.DateTimeField(allow_null=True)
+    invite_mail = DeskInviteMail(
+        allow_null=True,
+        help_text="Итог письма-приглашения по журналу писем; `null` — письмом не приглашали (ФРОНТ-1.6).",
+    )
 
 
 class DeskSupplierAccessRelationship(serializers.Serializer):

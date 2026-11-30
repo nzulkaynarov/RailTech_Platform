@@ -142,12 +142,46 @@ def test_mail_state_of_a_cabinet_partner_comes_from_the_notice(world):
     notice = PortalNotice.objects.get(kind="partner_order_sent", object_id=order["id"])
     for state, expected in (
         (NoticeEmailState.PENDING, "queued"),
-        (NoticeEmailState.SENT, "sent"),
         (NoticeEmailState.FAILED, "failed"),
     ):
         PortalNotice.objects.filter(pk=notice.pk).update(email_state=state, email_reason="rejected: no mailbox")
         mail_state = api(world["supply"]).get(url).json()["mail"]
         assert mail_state and mail_state["state"] == expected, (state, mail_state)
+
+
+def test_handed_to_the_mail_service_is_not_reported_as_sent(world):
+    """ФРОНТ-1.6 (находка стенда 4): строка уведомления «передано» не значит «доставлено» — «отправлено» только по итогу почты."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+    from portal.models import NoticeEmailState
+
+    _cabinet_partner(world)
+    order = _draft(world)
+    assert _act(world, order["id"], "send").status_code == 200
+    url = f"{STOCK}orders/{order['id']}/"
+    notice = PortalNotice.objects.select_related("contact").get(kind="partner_order_sent", object_id=order["id"])
+    handed = timezone.now()
+    PortalNotice.objects.filter(pk=notice.pk).update(email_state=NoticeEmailState.SENT, email_sent_at=handed)
+
+    def state() -> dict:
+        return api(world["supply"]).get(url).json()["mail"]
+
+    assert state()["state"] == "queued", "передано почте, итога нет — не «отправлено»"
+    log = EmailLog.objects.create(
+        template="partner_document_sent",
+        subject="Заказ",
+        from_email="x@x.test",
+        to_emails=[notice.contact.email.strip().lower()],
+        status=EmailLog.STATUS_FAILED,
+        error="smtp_not_configured: no server",
+        created_at=handed,
+    )
+    assert state() == {"state": "failed", "reason": "smtp_not_configured"}
+    EmailLog.objects.filter(pk=log.pk).update(status=EmailLog.STATUS_SENT, error="")
+    assert state()["state"] == "sent"
+    EmailLog.objects.filter(pk=log.pk).update(created_at=handed - timedelta(hours=1))
+    assert state()["state"] == "queued", "письмо другого времени не считается итогом этой передачи"
 
 
 def _cabinet_sent(world):

@@ -79,6 +79,14 @@ class CabinetPerson(Out):
     name: str
 
 
+class SupplierCabinetInviteMail(Out):
+    """Итог письма-приглашения по журналу писем ERP (ФРОНТ-1.6): `queued` — передано почте,
+    итога нет, `sent` — почта подтвердила, `failed` — не ушло, `reason` — код причины."""
+
+    state: Literal["queued", "sent", "failed"]
+    reason: str | None
+
+
 class SupplierCabinetContact(Out):
     id: str
     name: str
@@ -88,6 +96,7 @@ class SupplierCabinetContact(Out):
     can_act: bool
     invited_at: str | None
     last_login_at: str | None
+    invite_mail: SupplierCabinetInviteMail | None
 
 
 class SupplierCabinetRelationship(Out):
@@ -180,8 +189,16 @@ def to_contact(raw: Mapping[str, Any]) -> SupplierCabinetContact:
             "can_act": bool(raw.get("can_act")),
             "invited_at": raw.get("invited_at"),
             "last_login_at": raw.get("last_login_at"),
+            "invite_mail": _invite_mail(raw.get("invite_mail")),
         }
     )
+
+
+def _invite_mail(raw: Any) -> dict[str, Any] | None:
+    """Итог письма-приглашения; ответ ERP без поля или с неизвестным состоянием — «итога нет»."""
+    if not isinstance(raw, Mapping) or raw.get("state") not in ("queued", "sent", "failed"):
+        return None
+    return {"state": raw["state"], "reason": raw.get("reason") or None}
 
 
 def _crm_client(raw: Any) -> dict[str, Any]:

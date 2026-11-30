@@ -224,3 +224,28 @@ def test_schema_accepts_a_valid_body_and_rejects_broken_ones():
     wrong_status = _valid_disputed()
     wrong_status["payload"]["status"] = "delivered"
     assert data_errors(wrong_status)
+
+
+def test_a_claim_filed_by_the_client_himself_keeps_the_client_wording_in_the_managers_bell(
+    contract_world, portal_client, listed, mapped, client_contact, django_capture_on_commit_callbacks
+):
+    """ФРОНТ-1.6 (находка стенда 12), негатив: «отмечено сотрудником» — только когда претензию записал сотрудник; поданная
+    клиентом в Кабинете остаётся «Клиент оспорил поставку», без пометки и без `on_behalf`."""
+    from accounts.models import CustomUser
+    from notifications.models import Notification
+
+    line = delivered_lines(contract_world)[0]
+    manager = CustomUser.objects.create_user(
+        email="mgr@own.test", username="mgr@own.test", password="x", is_active=True
+    )
+    line.deal.assigned_to = manager
+    line.deal.save(update_fields=["assigned_to"])
+    with django_capture_on_commit_callbacks(execute=True):
+        assert (
+            post(portal_client, f"/deliveries/{line.pk}/dispute", {"reason": "Часть труб с трещинами"}).status_code
+            == 200
+        )
+    rows = Notification.objects.filter(deal=line.deal, event_code="delivery.line_disputed")
+    assert rows.exists(), "предпосылка: менеджер получил уведомление о претензии"
+    assert {n.title for n in rows} == {"Клиент оспорил поставку"}
+    assert not any((n.event_params or {}).get("on_behalf") for n in rows)

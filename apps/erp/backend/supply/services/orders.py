@@ -543,25 +543,43 @@ def mail_failed(order: SupplierOrder) -> bool:
 _NOTICE_MAIL_STATES = (NoticeEmailState.SENT, NoticeEmailState.PENDING, NoticeEmailState.FAILED)
 
 
+def _delivered_state(notice) -> tuple[str, str]:
+    """Итог письма, которое ERP передала почте по уведомлению: `SENT` у строки уведомления — только «передано», не
+    «доставлено» (ФРОНТ-1.6, §14.1). Факт — в журнале писем: тот же получатель, письмо по заказу, в минуту передачи."""
+    from notifications.mail_fact import delivery_fact
+
+    handed = notice.email_sent_at
+    return delivery_fact("partner_document_sent", notice.contact.email, handed, until=handed)
+
+
 def _notice_mail_state(order: SupplierOrder) -> Optional[dict]:
-    """Итог письма-уведомления о заказе (ДК-5): `sent` — хоть одно ушло, `queued` — ждёт, `failed` — ни одно не дошло.
-    Уведомления без письма (контакт отключил письма или зашёл в кабинет) состояния не дают."""
+    """Итог письма-уведомления о заказе (ДК-5): `sent` — хоть одно доставлено почтой, `queued` — ждёт или передано без
+    подтверждения, `failed` — ни одно не дошло. Уведомления без письма (контакт отключил письма или зашёл в кабинет)
+    состояния не дают."""
     from portal.models import PortalNotice
 
     rows = list(
         PortalNotice.objects.filter(
             kind="partner_order_sent", object_id=order.pk, email_state__in=_NOTICE_MAIL_STATES
-        ).values_list("email_state", "email_reason")
+        ).select_related("contact")
     )
     if not rows:
         return None
-    states = {state for state, _ in rows}
-    if NoticeEmailState.SENT in states:
+    results = []
+    for notice in rows:
+        if notice.email_state == NoticeEmailState.SENT:
+            results.append(_delivered_state(notice))
+        elif notice.email_state == NoticeEmailState.PENDING:
+            results.append(("queued", ""))
+        else:
+            results.append(("failed", (notice.email_reason or "").split(":", 1)[0].strip()))
+    states = {state for state, _ in results}
+    if "sent" in states:
         return {"state": "sent", "reason": None}
-    if NoticeEmailState.PENDING in states:
+    if "queued" in states:
         return {"state": "queued", "reason": None}
-    reason = next((r for s, r in rows if s == NoticeEmailState.FAILED and r), "")
-    return {"state": "failed", "reason": (reason.split(":", 1)[0].strip() or None)}
+    reason = next((r for _, r in results if r), "")
+    return {"state": "failed", "reason": reason or None}
 
 
 # ── статусы ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1012,10 +1030,16 @@ def _price_request_state(order: SupplierOrder) -> Optional[dict]:
     latest = order.price_requests.order_by("-requested_at", "-id").first()
     if latest is None:
         return None
+    from supply.services.price_requests import delivery_outcome
+
+    # итог — из журнала писем: CRM возвращает его событием позже передачи (ФРОНТ-1.6)
+    status, reason = delivery_outcome(latest)
     return {
         "id": latest.pk,
         "requested_at": latest.requested_at.isoformat(),
-        "status": latest.status,
+        "status": status,
+        # код причины, если письмо не ушло (`smtp_not_configured`, `rejected`…): экран говорит её словами
+        "reason": (reason or None) if status == "failed" else None,
         "answered_at": latest.answered_at.isoformat() if latest.answered_at else None,
     }
 

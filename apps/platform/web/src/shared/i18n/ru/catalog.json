@@ -775,7 +775,8 @@
       "lastLoginAt": "вход {{date}}",
       "notInvited": "не приглашён",
       "canAct": "Может подтверждать",
-      "canActNamed": "Может подтверждать: {{name}}"
+      "canActNamed": "Может подтверждать: {{name}}",
+      "inviteLetter": "Письмо-приглашение"
     },
     "languages": {
       "ru": "Русский",
@@ -786,7 +787,7 @@
     "invite": "Пригласить",
     "inviteAgain": "Пригласить ещё раз",
     "inviteNamed": "{{action}}: {{name}}",
-    "inviteSent": "Письмо с кодом входа отправлено.",
+    "inviteSent": "Приглашение передано на отправку.",
     "inviteForm": {
       "title": "Пригласить в кабинет"
     },

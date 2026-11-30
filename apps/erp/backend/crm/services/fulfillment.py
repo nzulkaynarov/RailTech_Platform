@@ -279,7 +279,7 @@ def update_fulfillment_status(
 
     from .deal_notifications import notify_fulfillment_status
 
-    transaction.on_commit(lambda: notify_fulfillment_status(obj, status_code, actor))
+    transaction.on_commit(lambda: notify_fulfillment_status(obj, status_code, actor, on_behalf_by=on_behalf_by))
     return obj, None
 
 

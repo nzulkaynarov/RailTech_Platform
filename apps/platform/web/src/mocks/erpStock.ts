@@ -496,7 +496,8 @@ function priceRequestState(order: MockOrder) {
     ? {
         id: String(last.id),
         requested_at: last.requestedAt,
-        status: last.status,
+        status: last.mailDown && !last.answeredAt ? "failed" : last.status,
+        reason: last.mailDown && !last.answeredAt ? "smtp_not_configured" : null,
         answered_at: last.answeredAt,
       }
     : null;
@@ -1108,7 +1109,7 @@ export const erpStockHandlers = [
     };
     state.priceRequests.push(entry);
     write(state);
-    return HttpResponse.json<PriceRequest>(presentPriceRequest(entry));
+    return HttpResponse.json<PriceRequest>(presentPriceRequest(entry, true));
   }),
 
   http.get("*/api/v1/erp/stock/orders/:number/price-requests", ({ params }) => {
@@ -1150,7 +1151,10 @@ export const erpStockHandlers = [
       toEmail: email,
       subject: `Запрос цены и срока поставки — ${lines[0]?.name ?? ""}`,
       note: body.note ?? null,
+      // как на сервере: передача почте проходит (`sent`), итог «почта не настроена» приходит позже событием CRM и виден
+      // на следующем чтении карточки. Метка [mail-down] в комментарии имитирует этот итог (ФРОНТ-1.6)
       status: "sent" as const,
+      mailDown: (body.note ?? "").includes("[mail-down]"),
       answeredAt: null,
       answeredBy: null,
       answerNote: null,
@@ -1931,7 +1935,10 @@ function partnerLines(number: string, body: PriceRequestIn): PriceRequestPreview
   return rows;
 }
 
-function presentPriceRequest(p: ReturnType<typeof read>["priceRequests"][number]): PriceRequest {
+function presentPriceRequest(
+  p: ReturnType<typeof read>["priceRequests"][number],
+  fresh = false,
+): PriceRequest {
   const supplier = SUPPLIERS.find((s) => s.id === p.supplierId);
   return {
     id: String(p.id),
@@ -1943,8 +1950,8 @@ function presentPriceRequest(p: ReturnType<typeof read>["priceRequests"][number]
     to_email: p.toEmail,
     subject: p.subject,
     note: p.note,
-    status: p.status,
-    error: null,
+    status: p.mailDown && !p.answeredAt && !fresh ? "failed" : p.status,
+    error: p.mailDown && !p.answeredAt && !fresh ? "smtp_not_configured" : null,
     answered_at: p.answeredAt,
     answered_by: staffRef(p.answeredBy),
     answer_note: p.answerNote,

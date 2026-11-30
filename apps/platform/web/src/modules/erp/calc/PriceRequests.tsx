@@ -11,6 +11,7 @@ import {
 import { useFormat } from "../../../shared/lib/useFormat";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { ErrorNote, FormField, QueryState } from "../../../shared/ui/FormParts";
+import { MailFact } from "../../../shared/ui/MailFact";
 import { StatusTag } from "../../../shared/ui/StatusTag";
 import { useErrorText, useRefreshStock, useStateLabels } from "../stock/api";
 import { PriceRequestPartnerLinks } from "../stock/PartnerLinks";
@@ -152,7 +153,11 @@ export function Entry({ item, canAnswer }: { item: PriceRequest; canAnswer: bool
         })}
       </p>
       <p>{priceRequestLinesText(item.lines, qty)}</p>
-      {item.error ? <p className="pf-hint">{item.error}</p> : null}
+      {item.status === "failed" ? (
+        <p className="pf-hint">
+          <MailFact subject={t("order.price.letter")} state="failed" reason={item.error} />
+        </p>
+      ) : null}
       {item.status !== "failed" ? <PriceRequestPartnerLinks requestId={item.id} /> : null}
       {item.answer_note ? (
         <p className="pf-hint">{t("priceRequest.answerNote", { note: item.answer_note })}</p>

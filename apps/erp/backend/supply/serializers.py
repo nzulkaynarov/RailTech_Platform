@@ -180,6 +180,9 @@ class OrderPriceRequestStateSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     requested_at = serializers.DateTimeField()
     status = serializers.ChoiceField(choices=("sent", "failed"))
+    reason = serializers.CharField(
+        allow_null=True, help_text="Код причины при `failed`: smtp_not_configured, rejected…; иначе null"
+    )
     answered_at = serializers.DateTimeField(allow_null=True)
 
 

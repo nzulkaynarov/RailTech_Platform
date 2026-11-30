@@ -340,7 +340,7 @@
       "received": "Tovar qabul qilindi",
       "cancelled": "Buyurtma bekor qilindi",
       "edited": "Buyurtma saqlandi",
-      "priceRequested": "Narx sörovi yuborildi",
+      "priceRequested": "Narx sörovi topşirildi",
       "shipped": "Jönatiş yozildi"
     },
     "offer": {
@@ -370,15 +370,15 @@
       "title": "Narx söraş · {{number}}",
       "submit": "Sörovni yuboriş",
       "note": "Hamkorga izoh",
-      "lines_one": "Hamkor narxsiz {{count}} qator böyiça sörov oladi.",
-      "lines_few": "Hamkor narxsiz {{count}} qator böyiça sörov oladi.",
-      "lines_many": "Hamkor narxsiz {{count}} qator böyiça sörov oladi.",
-      "lines_other": "Hamkor narxsiz {{count}} qator böyiça sörov oladi.",
+      "lines_one": "Sörovga narxsiz {{count}} qator kiradi.",
+      "lines_few": "Sörovga narxsiz {{count}} qator kiradi.",
+      "lines_many": "Sörovga narxsiz {{count}} qator kiradi.",
+      "lines_other": "Sörovga narxsiz {{count}} qator kiradi.",
       "state": {
-        "sent": "Narx sörovi {{date}} yuborildi — javob kutilmoqda.",
-        "answered": "Hamkor {{date}} javob berdi.",
-        "failed": "Narx sörovi yuborilmadi — qayta urinib köring."
-      }
+        "sent": "Narx sörovi {{date}} topşirildi — javob kutilmoqda.",
+        "answered": "Hamkor {{date}} javob berdi."
+      },
+      "letter": "Hamkorga narx sörovi"
     },
     "mailBanner": {
       "notConfigured": "Hamkorga xat ketmadi: poçta sozlanmagan.",
@@ -483,7 +483,7 @@
     "noGoods": "Hisob-kitobda narx söraş mumkin bölgan tovar yöq.",
     "note": "Hamkorga izoh",
     "submit": "Sörovni yuboriş",
-    "sent": "Sörov {{email}} manziliga yuborildi",
+    "sent": "Sörov yuboriş uçun topşirildi: {{email}}",
     "failed": "«{{name}}» ga xat ketmadi: sörov jurnalda «yuborilmagan» holatida qoldi.",
     "preview": {
       "title": "Hamkor nimani köradi",

@@ -36,6 +36,11 @@ def call(world, who, method, suffix="", body=None):
     return getattr(world["clients"][who], method)(url(world, suffix), body, format="json")
 
 
+def add_contact_row(world, contact_id):
+    state = call(world, "supply", "get").json()
+    return next(c for c in state["contacts"] if c["id"] == contact_id)
+
+
 CONTACT = {
     "name": "Dilshod Supplier",
     "email": "Dilshod@Supplier-North.example.uz",
@@ -162,6 +167,23 @@ class TestInvite:
         message = mail.outbox[0]
         assert message.to == ["dilshod@supplier-north.example.uz"]
         assert re.search(r"\b\d{6}\b", message.body) and "mahsulotlaringiz" in message.body  # uz, текст партнёра
+
+    def test_invite_mail_is_reported_by_the_mail_journal_not_by_the_hand_over(self, world):
+        """ФРОНТ-1.6 (находка стенда 4): приглашение «передано» ≠ «отправлено» — итог берётся из журнала писем."""
+        from core.models import EmailLog
+
+        contact_id = add_contact(world)["id"]
+        assert add_contact_row(world, contact_id)["invite_mail"] is None, "не приглашали — итога нет"
+        body = call(world, "supply", "post", "invite/", {"contact_id": contact_id}).json()
+        row = next(c for c in body["contacts"] if c["id"] == contact_id)
+        log = EmailLog.objects.filter(template="portal_invitation").latest("id")
+        EmailLog.objects.filter(pk=log.pk).update(status=EmailLog.STATUS_QUEUED, error="")
+        assert add_contact_row(world, contact_id)["invite_mail"] == {"state": "queued", "reason": None}
+        EmailLog.objects.filter(pk=log.pk).update(status=EmailLog.STATUS_FAILED, error="smtp_not_configured: no host")
+        assert add_contact_row(world, contact_id)["invite_mail"] == {"state": "failed", "reason": "smtp_not_configured"}
+        EmailLog.objects.filter(pk=log.pk).update(status=EmailLog.STATUS_SENT, error="")
+        assert add_contact_row(world, contact_id)["invite_mail"] == {"state": "sent", "reason": None}
+        assert row["id"] == contact_id
 
     @pytest.mark.parametrize(
         ("sent", "stored", "expected"),

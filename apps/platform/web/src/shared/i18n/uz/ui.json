@@ -250,7 +250,7 @@
       "revoked_partner": "Havola bekor qilindi: hamkor u orqali heç narsani oça olmaydi. Qayta yuborsangiz, yangi havola beriladi."
     },
     "to": "Qabul qiluvçi — {{to}}.",
-    "sent": "Yuborilgan: {{date}}.",
+    "sent": "Havola berildi: {{date}}.",
     "opened": "Mijoz oçgan: {{date}}.",
     "notOpened": "Mijoz hali oçmagan.",
     "rowState": {
@@ -306,5 +306,15 @@
   "testTag": {
     "label": "Sinov",
     "hint": "Sinov kompaniyasi: profilingizda sinov kompaniyalarini körsatiş yoqilgani üçün sizga körinadi."
+  },
+  "mailFact": {
+    "queued": "{{subject}}: poçta navbatida, natija hali yöq",
+    "sent": "{{subject}}: yuborildi",
+    "failed": "{{subject}}: yuborilmadi — {{reason}}",
+    "openSettings": "Poçta sozlamalarini oçiş",
+    "reasons": {
+      "smtp_not_configured": "poçta sozlanmagan",
+      "other": "xat ketmadi"
+    }
   }
 }

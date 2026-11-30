@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import timedelta
 from typing import Optional
 
 from django.db import transaction
@@ -152,6 +153,9 @@ def _dispatch(user, request: PriceRequest, supplier, recipient: str, reference: 
         # W18A-P1: письмо передано почтовому сервису CRM — «В очереди» (QUEUED), итог придёт событием; не ушло —
         # только если передать не удалось (FAILED).
         failed = log is None or log.status == "FAILED"
+        if log is not None and log.pk:
+            request.email_log = log
+            request.save(update_fields=["email_log"])
         error = (log.error or "")[:500] if failed else ""
     except Exception as exc:  # noqa: BLE001 — журнал запроса важнее исключения почты
         logger.exception("Запрос цены %s не отправлен", request.pk)
@@ -459,7 +463,9 @@ def reload(request_id: int, user) -> dict:
             "requested_by",
             "answered_by",
             "answered_on_behalf_by",
+            "email_log",
         )
+        .defer("email_log__body_text", "email_log__body_html")
         .prefetch_related("lines")
         .get(pk=request_id)
     )
@@ -479,7 +485,30 @@ def _present_source(request: PriceRequest) -> Optional[dict]:
     }
 
 
+def delivery_outcome(request: PriceRequest) -> tuple[str, str]:
+    """(статус, код причины) запроса с итогом письма из журнала писем (ФРОНТ-1.6): «передано почте» не значит «ушло».
+
+    `status` запроса фиксирует только синхронную передачу почте; итог (`smtp_not_configured`, `rejected`…) CRM возвращает
+    событием позже и пишет в `EmailLog`. Письмо не ушло — запрос «не отправлен» с причиной; ответ уже получен или письма
+    по шаблону нет (запрос ушёл ссылкой в Кабинет партнёра) — прежний статус."""
+    from notifications.mail_fact import FAILED, fact_of_log, logged_fact
+
+    code = (request.error or "").split(":", 1)[0].strip()
+    if request.status != PriceRequestStatus.SENT or request.answered_at:
+        return request.status, code if request.status == PriceRequestStatus.FAILED else ""
+    if request.email_log_id:
+        fact = fact_of_log(request.email_log)
+    else:  # запись до связи со строкой журнала: адрес без учёта регистра и окно по времени
+        fact = logged_fact(
+            "price_request", request.to_email, request.requested_at, until=request.requested_at + timedelta(minutes=2)
+        )
+    if fact is not None and fact[0] == FAILED:
+        return PriceRequestStatus.FAILED, fact[1] or "failed"
+    return request.status, ""
+
+
 def present(request: PriceRequest, *, prices: bool = False) -> dict:
+    status, reason = delivery_outcome(request)
     return {
         "id": request.pk,
         "supplier": {"id": request.supplier_id, "name": request.supplier.name},
@@ -493,8 +522,8 @@ def present(request: PriceRequest, *, prices: bool = False) -> dict:
         "to_email": request.to_email,
         "subject": request.subject,
         "note": request.note or None,
-        "status": request.status,
-        "error": request.error or None,
+        "status": status,
+        "error": reason or None,  # код причины; слова — на экране (MailFact)
         "answered_at": request.answered_at.isoformat() if request.answered_at else None,
         "answered_by_name": person_name(request.answered_by) if request.answered_by_id else None,
         "answered_by": person_ref(request.answered_by) if request.answered_by_id else None,
@@ -536,7 +565,9 @@ def list_requests(
         "requested_by__crm_user_mapping",
         "answered_by__crm_user_mapping",
         "answered_on_behalf_by__crm_user_mapping",
-    ).prefetch_related("lines")
+        "email_log",
+    )
+    qs = qs.defer("email_log__body_text", "email_log__body_html").prefetch_related("lines")
     if deal_id:
         qs = qs.filter(deal_id=deal_id)
     if supplier_id:

@@ -46,6 +46,7 @@ function seed(): Record<string, Entry> {
           can_act: false,
           invited_at: null,
           last_login_at: null,
+          invite_mail: null,
         },
       ],
     },
@@ -77,6 +78,7 @@ function seed(): Record<string, Entry> {
           can_act: true,
           invited_at: "2026-10-30T09:00:00+05:00",
           last_login_at: "2026-11-03T08:15:00+05:00",
+          invite_mail: null,
         },
       ],
     },
@@ -109,6 +111,7 @@ function seed(): Record<string, Entry> {
           can_act: true,
           invited_at: "2026-11-04T09:00:00+05:00",
           last_login_at: null,
+          invite_mail: { state: "failed", reason: "smtp_not_configured" },
         },
       ],
     },
@@ -273,6 +276,7 @@ export const erpSupplierAccessHandlers = [
       can_act: data.can_act ?? true,
       invited_at: null,
       last_login_at: null,
+      invite_mail: null,
     };
     found[1].contacts = [...found[1].contacts, contact];
     return HttpResponse.json(contact, { status: 201 });
@@ -380,6 +384,7 @@ export const erpSupplierAccessHandlers = [
       invited_by: person,
     };
     contact.invited_at = MOCK_NOW;
+    contact.invite_mail = { state: "queued", reason: null };
     if (data.can_act !== undefined) contact.can_act = data.can_act;
     // Приглашение партнёра с разделом покупателя просит CRM завести клиента; только продающий партнёр клиентом не становится
     // (ДК-5); клиент, уже заведённый или в конфликте, остаётся как есть.

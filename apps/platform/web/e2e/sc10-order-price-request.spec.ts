@@ -5,13 +5,13 @@ import { loginAndWait, settledScreenshot, spaGoto, companyYear } from "./support
 import { expectNoViolations } from "./support/axe";
 
 // СЦ-10: в черновике без цены — «Запросить цену»: строки без цены уходят партнёру, карточка показывает, что запрос
-// отправлен; ответ партнёра из кабинета впишет цены в черновик. Снимки 1440 и 390 и axe — docs/screens/sc10-order-price-request.
+// отправлен; ответ партнёра из кабинета впишет цены в черновик. Снимки 1512 и 390 и axe — docs/screens/sc10-order-price-request.
 const NEW_ORDER = `ЗП-${String(companyYear())}-030`;
-const WIDTHS = [1440, 390] as const;
+const WIDTHS = [1512, 390] as const;
 
 for (const width of WIDTHS) {
   test(`запрос цены из черновика заказа (${String(width)})`, async ({ page }) => {
-    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 982 });
     await loginAndWait(page, "supply@demo.example");
     await spaGoto(page, "/erp/stock?view=orders");
     await page.getByRole("link", { name: "Создать заказ" }).click();
@@ -33,12 +33,12 @@ for (const width of WIDTHS) {
 
     await page.getByRole("button", { name: "Запросить цену" }).click();
     const dialog = page.getByRole("dialog", { name: `Запросить цену · ${NEW_ORDER}` });
-    await expect(dialog.getByText("Партнёр получит запрос по 1 строке без цены.")).toBeVisible();
+    await expect(dialog.getByText("В запрос войдёт 1 строка без цены.")).toBeVisible();
     await expectNoViolations(page, "окно «Запросить цену»");
     await settledScreenshot(page, "price-request-dialog");
 
     await dialog.getByRole("button", { name: "Отправить запрос" }).click();
-    await expect(page.getByText(/Запрос цены отправлен .* — ждём ответа\./)).toBeVisible();
+    await expect(page.getByText(/Запрос цены передан .* — ждём ответа\./)).toBeVisible();
     await expectNoViolations(page, "черновик после запроса цены");
     await settledScreenshot(page, "order-after-price-request");
   });

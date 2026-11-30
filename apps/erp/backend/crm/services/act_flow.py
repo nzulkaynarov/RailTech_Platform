@@ -185,7 +185,7 @@ def mark_act_accepted(
     )
     from .deal_notifications import notify_act_signed
 
-    transaction.on_commit(lambda: notify_act_signed(act, actor, accepted_by_client=True))
+    transaction.on_commit(lambda: notify_act_signed(act, actor, accepted_by_client=True, on_behalf=True))
     from .projects import log_project_done_once
 
     log_project_done_once(act.deal, actor)

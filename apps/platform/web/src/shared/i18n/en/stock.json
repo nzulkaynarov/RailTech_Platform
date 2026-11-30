@@ -340,7 +340,7 @@
       "received": "Goods received",
       "cancelled": "Order cancelled",
       "edited": "Order saved",
-      "priceRequested": "Price request sent",
+      "priceRequested": "Price request handed over",
       "shipped": "Shipment saved"
     },
     "offer": {
@@ -370,15 +370,15 @@
       "title": "Request a price · {{number}}",
       "submit": "Send request",
       "note": "Comment to the partner",
-      "lines_one": "The partner gets a request for {{count}} line without a price.",
-      "lines_few": "The partner gets a request for {{count}} lines without a price.",
-      "lines_many": "The partner gets a request for {{count}} lines without a price.",
-      "lines_other": "The partner gets a request for {{count}} lines without a price.",
+      "lines_one": "The request will include {{count}} line without a price.",
+      "lines_few": "The request will include {{count}} lines without a price.",
+      "lines_many": "The request will include {{count}} lines without a price.",
+      "lines_other": "The request will include {{count}} lines without a price.",
       "state": {
-        "sent": "Price request sent {{date}} — awaiting the answer.",
-        "answered": "The partner answered {{date}}.",
-        "failed": "The price request was not sent — try again."
-      }
+        "sent": "Price request handed over {{date}} — awaiting the answer.",
+        "answered": "The partner answered {{date}}."
+      },
+      "letter": "Price request to the partner"
     },
     "mailBanner": {
       "notConfigured": "The letter to the partner was not sent: mail is not configured.",
@@ -483,7 +483,7 @@
     "noGoods": "The costing has no goods to request a price for.",
     "note": "Comment to the partner",
     "submit": "Send request",
-    "sent": "Request sent to {{email}}",
+    "sent": "Request handed over for sending: {{email}}",
     "failed": "The letter to “{{name}}” was not sent: the request stays in the log as “not sent”.",
     "preview": {
       "title": "What the partner will see",

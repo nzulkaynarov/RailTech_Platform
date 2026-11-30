@@ -80,7 +80,7 @@ async function sendRequestWithEightLines(page: Page): Promise<void> {
   const request = page.getByRole("region", { name: `Запросить цену у партнёра · ${CALC}` });
   await chooseOrAddAddressee(page, PARTNER, "Партнёр");
   await request.getByRole("button", { name: "Отправить запрос" }).click();
-  await expect(page.getByText("Запрос ушёл на sales@steel.example")).toBeVisible();
+  await expect(page.getByText("Запрос передан на отправку: sales@steel.example")).toBeVisible();
   await page.evaluate(`(() => {
     const names = ${JSON.stringify(NAMES)};
     const state = JSON.parse(window.localStorage.getItem(${JSON.stringify(STORE)}) || "{}");
@@ -199,7 +199,7 @@ test.describe("ПАРТНЁР-ЗА-1: ответ партнёра вносит �
         .getByRole("dialog", { name: /^Запросить цену/ })
         .getByRole("button", { name: "Отправить запрос" })
         .click();
-      await expect(page.getByText(/Запрос цены отправлен .* — ждём ответа\./)).toBeVisible();
+      await expect(page.getByText(/Запрос цены передан .* — ждём ответа\./)).toBeVisible();
       const journal = page.getByRole("list", { name: "Запросы цены у партнёров" });
       await journal.scrollIntoViewIfNeeded();
       await shot(page, "7-order-request");

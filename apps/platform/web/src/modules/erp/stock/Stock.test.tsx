@@ -1174,15 +1174,34 @@ describe("Склад · заказ без цены и даты не уходит
     fireEvent.click(screen.getByRole("button", { name: "Запросить цену" }));
     const dialog = await screen.findByRole("dialog");
     expect(
-      await within(dialog).findByText("Партнёр получит запрос по 1 строке без цены."),
+      await within(dialog).findByText("В запрос войдёт 1 строка без цены."),
     ).toBeInTheDocument();
     fireEvent.change(within(dialog).getByLabelText("Комментарий партнёру"), {
       target: { value: "Нужна цена до пятницы" },
     });
     fireEvent.click(within(dialog).getByRole("button", { name: "Отправить запрос" }));
 
-    expect(await screen.findByText(/Запрос цены отправлен .* — ждём ответа\./)).toBeVisible();
+    expect(await screen.findByText(/Запрос цены передан .* — ждём ответа\./)).toBeVisible();
     expect(screen.getByText("Без цены: 1 строка · Нет ожидаемой даты")).toBeVisible();
+  });
+
+  it("«Запросить цену» без почты: не «передан», а «не отправлено — почта не настроена» со ссылкой на настройки (ФРОНТ-1.6)", async () => {
+    await createUnpricedDraft();
+    fireEvent.click(await screen.findByRole("button", { name: "Запросить цену" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(await within(dialog).findByLabelText("Комментарий партнёру"), {
+      target: { value: "[mail-down]" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Отправить запрос" }));
+
+    expect(
+      (await screen.findAllByText(/Запрос цены партнёру: не отправлено — почта не настроена/))
+        .length,
+    ).toBeGreaterThan(0);
+    expect(screen.queryByText("smtp_not_configured")).toBeNull();
+    expect(screen.queryByText(/Запрос цены не отправлен/)).toBeNull(); // тост не дублирует плашку карточки
+    expect(screen.queryByText(/Запрос цены передан .* — ждём ответа\./)).toBeNull();
+    expect(screen.queryByText("Запрос цены передан")).toBeNull();
   });
 
   it("запрос без сделки: ответ партнёра вносится с экрана заказа (ПАРТНЁР-ЗА-1)", async () => {
@@ -1190,7 +1209,7 @@ describe("Склад · заказ без цены и даты не уходит
     fireEvent.click(await screen.findByRole("button", { name: "Запросить цену" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(await within(dialog).findByRole("button", { name: "Отправить запрос" }));
-    expect(await screen.findByText(/Запрос цены отправлен .* — ждём ответа\./)).toBeVisible();
+    expect(await screen.findByText(/Запрос цены передан .* — ждём ответа\./)).toBeVisible();
 
     // запрос из заказа не привязан к сделке — журнала расчёта у него нет, ответ вносится здесь
     const log = await screen.findByRole("list", { name: "Запросы цены у партнёров" });
