@@ -125,7 +125,6 @@
     "passwordHint": "Tasdiqlaş uçun kerak; heç qayerda saqlanmaydi.",
     "readOnly": "Faqat köriş.",
     "secretsOff": "Serverda sirlarni şifrlaş kaliti kiritilmagan: kalit va parollarni saqlab bölmaydi. Uni server sozlamalarida kiriting.",
-    "notSet": "kiritilmagan",
     "set": "kiritilgan",
     "tableScroll": "{{name}}: jadval, gorizontal aylantiriladi",
     "maskedLast4": "kiritilgan, oxirgi belgilar {{last4}}"
@@ -501,7 +500,6 @@
       "env": "Server sozlamalaridagi kalitdan foydalaniladi."
     },
     "empty": "Modellar hali sozlanmagan.",
-    "notSet": "kiritilmagan",
     "today": "bugun {{amount}}",
     "checkedAt": "Tekşirildi: {{date}}",
     "neverChecked": "Hali tekşirilmagan",

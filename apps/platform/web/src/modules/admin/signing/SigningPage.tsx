@@ -11,6 +11,7 @@ import {
   useListDictionaryItems,
   useListSigningAuthorities,
 } from "../../../shared/api/generated/platform-bff";
+import { deadlineState } from "../../../shared/lib/format";
 import { MoneyText } from "../../../shared/ui/MoneyText";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { localName } from "../../eds/dictionaries";
@@ -132,7 +133,7 @@ export function SigningPage() {
           <div>{termText(row)}</div>
           {row.status === "expiring" && row.expires_in_days !== null ? (
             <div className="pf-hint pf-sign-expires">
-              {row.expires_in_days === 0
+              {deadlineState(row.expires_in_days) === "today"
                 ? t("term.today")
                 : t("term.expires", { count: row.expires_in_days })}
             </div>

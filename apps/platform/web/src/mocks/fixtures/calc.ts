@@ -519,7 +519,7 @@ function baseCalcs(): MockCalc[] {
                 price: 7_900,
                 currency: "USD",
                 priceDate: "2026-11-24",
-                validUntil: "2026-12-15",
+                validUntil: null,
                 freshness: "ok",
               },
             ],

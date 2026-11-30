@@ -6,6 +6,7 @@ import type { LucideIcon } from 'lucide-react';
 import type { DealRef } from '@/api/portal';
 import { cn } from '@/lib/utils';
 import { dealLabelKey } from '@/lib/dealStage';
+import { EMPTY_VALUE } from '@/lib/format';
 import { useCanAct, useHasModule } from '@/session/useMe';
 
 /** Пары «подпись — значение» карточки объекта; на телефоне — столбиком, от `sm` — в две колонки. */
@@ -46,7 +47,7 @@ export function DealLink({
   const { t } = useTranslation();
   // Страница проекта собирает КП, договоры, счета и акты: без модуля `quotes` (партнёр) номер — просто текст
   const canOpen = useHasModule('quotes');
-  if (!deal) return <>{t('common.noDeal')}</>;
+  if (!deal) return <>{EMPTY_VALUE}</>;
   const label = keepNumber ? (
     t(dealLabelKey(deal.stage), { number: '\u0001' })
       .split('\u0001')

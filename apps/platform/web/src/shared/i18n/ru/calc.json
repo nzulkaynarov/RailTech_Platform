@@ -431,7 +431,7 @@
     "pick": "Другая цена",
     "pickLabel": "Цена партнёра для «{{name}}»",
     "option": "{{name}} · {{price}} · до {{until}}",
-    "noDate": "без срока",
+    "optionOpen": "{{name}} · {{price}}",
     "expired": "Цена партнёра {{name}} истекла {{until}}.",
     "none": "Цены партнёра нет.",
     "request": "Запросить цену",

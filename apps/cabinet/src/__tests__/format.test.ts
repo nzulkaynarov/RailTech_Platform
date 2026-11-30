@@ -2,6 +2,9 @@ import type { Invoice } from '@/api/portal';
 import { validateInvite, companyChanges } from '@/lib/company';
 import { bankDraft, defaultAccount, validateBank } from '@/lib/bankAccount';
 import {
+  countSuffix,
+  positiveOrDash,
+  textOrDash,
   amountToCents,
   businessToday,
   centsToAmount,
@@ -357,5 +360,21 @@ describe('ввод даты ДД.ММ.ГГГГ (components/DateField)', () => {
     expect(textToIso('31.02.2026')).toBeNull();
     expect(isoToText('2026-10-14')).toBe('14.10.2026');
     expect(isoToText(null)).toBe('');
+  });
+});
+
+describe('пустое и нули (§17.8)', () => {
+  it('countSuffix: ноль и пусто не печатаются', () => {
+    expect(countSuffix(0)).toBe('');
+    expect(countSuffix(undefined)).toBe('');
+    expect(countSuffix(4)).toBe(' · 4');
+    expect(countSuffix(4, ' ')).toBe(' 4');
+  });
+  it('positiveOrDash и textOrDash', () => {
+    expect(positiveOrDash(0)).toBe('—');
+    expect(positiveOrDash(null)).toBe('—');
+    expect(positiveOrDash(5, 'en')).toBe('5');
+    expect(textOrDash('')).toBe('—');
+    expect(textOrDash('ИНН 1')).toBe('ИНН 1');
   });
 });

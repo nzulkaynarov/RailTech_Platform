@@ -75,7 +75,8 @@ interface PriceTerms {
 
 function PriceTermsTag({ terms }: { terms: PriceTerms | undefined }) {
   const { t } = useTranslation("catalog");
-  if (!terms) return <span aria-hidden="true">—</span>;
+  const { dash } = useFormat();
+  if (!terms) return <span aria-hidden="true">{dash}</span>;
   if (terms.expired_count > 0)
     return (
       <StatusTag kind="validity" status="expired">
@@ -163,7 +164,7 @@ function Activity({ row }: { row: ClientRow }) {
   return row.last_activity_at ? (
     <span>{fmt.listDate(row.last_activity_at)}</span>
   ) : (
-    <span aria-hidden="true">—</span>
+    <span aria-hidden="true">{fmt.dash}</span>
   );
 }
 
@@ -173,6 +174,7 @@ function Activity({ row }: { row: ClientRow }) {
  * открывают карточку.
  */
 export function ClientsPage({ objectId }: { objectId?: string | undefined }) {
+  const fmt = useFormat();
   const { t } = useTranslation(["clients", "modules", "request"]);
   const { mobile } = useViewport();
   const navigate = useNavigate();
@@ -366,7 +368,7 @@ export function ClientsPage({ objectId }: { objectId?: string | undefined }) {
       header: t("clients:columns.requests"),
       width: COLS.requests,
       numeric: true,
-      cell: (row) => (isPartnerOnly(row) ? "—" : row.open_requests),
+      cell: (row) => (isPartnerOnly(row) ? fmt.dash : fmt.positive(row.open_requests)),
     },
     {
       id: "erp",
@@ -462,9 +464,11 @@ export function ClientsPage({ objectId }: { objectId?: string | undefined }) {
                           title={<NameLink row={row} params={params} selected={isOpen(row)} />}
                         />
                         <div className="pf-crm-item-meta">
-                          <span>
-                            {t("clients:columns.requests")}: {row.open_requests}
-                          </span>
+                          {isPartnerOnly(row) || !row.open_requests ? null : (
+                            <span>
+                              {t("clients:columns.requests")}: {fmt.positive(row.open_requests)}
+                            </span>
+                          )}
                           <Activity row={row} />
                         </div>
                       </li>

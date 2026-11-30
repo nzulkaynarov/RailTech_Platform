@@ -82,7 +82,7 @@ import {
 } from "@/lib/quotes";
 import { cn } from "@/lib/utils";
 import { CanAct } from "@/session/CanAct";
-import { useMe } from "@/session/useMe";
+import { useCanAct, useMe } from "@/session/useMe";
 
 /**
  * КП (B2B `QuotesPage`, `BuyerAcceptedPanel`, `RejectQuoteDialog`): список всех версий, карточка со
@@ -907,6 +907,7 @@ function QuoteComments({
   const { t } = useTranslation();
   const id = useId();
   const add = useAddQuoteComment(quote.id);
+  const canAct = useCanAct();
   const [text, setText] = useState("");
   const [missing, setMissing] = useState(false);
 
@@ -931,6 +932,9 @@ function QuoteComments({
       ? t(apiErrorKey(add.error))
       : null;
 
+  // Ни комментариев, ни формы — блока нет, а не «Комментариев пока нет» (§17.8)
+  if (!quote.comments.length && !(awaiting && canAct)) return null;
+
   return (
     <section aria-labelledby={`${id}-title`}>
       <SectionTitle>
@@ -949,11 +953,7 @@ function QuoteComments({
                 <CommentItem key={comment.id} comment={comment} />
               ))}
             </ol>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              {t("pages.quoteDetail.commentsEmpty")}
-            </p>
-          )}
+          ) : null}
           {awaiting ? (
             <CanAct>
               <form

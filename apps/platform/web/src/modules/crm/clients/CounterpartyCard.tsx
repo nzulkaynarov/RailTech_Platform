@@ -110,6 +110,7 @@ function Loaded({
   onClose: () => void;
 }) {
   const { t } = useTranslation("clients");
+  const { dash } = useFormat();
   const { me } = useAuth();
   const queryClient = useQueryClient();
   const seesClients = canSee(me, { resource: "crm.clients" });
@@ -358,7 +359,7 @@ function Loaded({
         <span className="pf-hint">
           {[card.inn ? `${t("card.inn")} ${card.inn}` : null, card.legal_address]
             .filter(Boolean)
-            .join(" · ") || t("card.noInn")}
+            .join(" · ") || dash}
         </span>
       </div>
       <DoNotWorkStrip mark={card.do_not_work} />
@@ -530,7 +531,7 @@ function Overview({
   onChanged: (next: Card) => void;
 }) {
   const { t } = useTranslation("clients");
-  const { date: formatDate } = useFormat();
+  const { date: formatDate, dash } = useFormat();
   // СУЩ-3: фото контакта — тот же запрос и то же право, что у реквизитов; карточка получает новый адрес с версией
   const upload = useUploadContactPhoto();
   const remove = useDeleteContactPhoto();
@@ -708,7 +709,7 @@ function Overview({
             {card.bank_accounts.map((account) => (
               <li key={account.id}>
                 <div>
-                  {account.bank_name || t("counterparty.accounts.noBank")}{" "}
+                  {account.bank_name || dash}{" "}
                   {account.is_default ? (
                     <Tag>
                       {t("counterparty.accounts.default", { currency: account.currency ?? "" })}

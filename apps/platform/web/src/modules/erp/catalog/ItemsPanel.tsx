@@ -65,6 +65,7 @@ import { ItemCell } from "../../../shared/ui/EntityCell";
 import { FilterBar, FilterField } from "../../../shared/ui/FilterBar";
 import { UnitLabel } from "../../../shared/ui/UnitLabel";
 import { unitOf } from "../../../shared/lib/unit";
+import { offerLeadText, offerQuotaText } from "./offerText";
 import { useSortParam } from "../../../shared/ui/DataTable/sort";
 
 /** Порядок щелчком по шапке (Х-15): ключи, которые принимает BFF `sort` */
@@ -450,7 +451,7 @@ export function ItemsPanel() {
 
 function ItemDrawer({ id, onClose }: { id: string; onClose: () => void }) {
   const { t } = useTranslation("catalog");
-  const { date, number } = useFormat();
+  const { date, number, dash } = useFormat();
   const { me } = useAuth();
   const { mobile } = useViewport();
   const query = useGetCatalogItem(id);
@@ -487,7 +488,7 @@ function ItemDrawer({ id, onClose }: { id: string; onClose: () => void }) {
                       ? `${number(card.vat_rate)} %`
                       : card.vat_effective !== null
                         ? t("items.vatCompany", { rate: number(card.vat_effective) })
-                        : t("items.vatNone"),
+                        : dash,
                 },
                 { label: t("items.fields.category"), value: card.category?.name },
                 {
@@ -519,13 +520,13 @@ function ItemDrawer({ id, onClose }: { id: string; onClose: () => void }) {
                   label: t("items.fields.origin"),
                   value: card.origin.effective
                     ? `${card.origin.effective.name}${card.origin.source === "brand" ? ` ${t("items.originBrand")}` : ""}`
-                    : t("items.originNone"),
+                    : dash,
                 },
                 {
                   label: t("items.fields.warranty"),
                   value:
                     card.warranty.effective_months === null
-                      ? t("items.warrantyNone")
+                      ? dash
                       : `${t("items.warrantyMonths", { months: card.warranty.effective_months })}${card.warranty.source === "company" ? ` ${t("items.warrantyCompany")}` : ""}`,
                 },
                 ...(card.warranty.terms
@@ -789,18 +790,13 @@ function OffersTable({
           id: "quota",
           header: t("offers.quota"),
           width: 130,
-          cell: (offer) =>
-            t("offers.quotaValue", { qty: offer.quota_qty, min: offer.min_order_qty }),
+          cell: (offer) => offerQuotaText(t, offer),
         },
         {
           id: "lead",
           header: t("offers.lead"),
           width: 150,
-          cell: (offer) =>
-            t("offers.leadValue", {
-              stock: offer.in_stock_lead_days,
-              order: offer.order_lead_days,
-            }),
+          cell: (offer) => offerLeadText(t, offer),
         },
         {
           id: "validUntil",

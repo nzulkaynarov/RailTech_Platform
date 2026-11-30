@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { QuoteApprovalCard } from "../../../shared/api/generated/model";
 import { formatMismatchValues } from "../../../shared/lib/mismatchValues";
 import { percentText } from "../../../shared/lib/numberInput";
+import { positiveOrNull } from "../../../shared/lib/format";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { DataTable } from "../../../shared/ui/DataTable/DataTable";
@@ -15,7 +16,7 @@ type QuoteLine = NonNullable<QuoteApprovalCard["lines"]>[number];
 
 /** Состав КП из ERP: № · наименование · кол-во · цена · сумма · срок; итоги без НДС / НДС / с НДС (SPEC-v3 §7.3). */
 export function QuoteLines({ quote }: { quote: QuoteApprovalCard }) {
-  const { qty } = useFormat();
+  const { qty, dash } = useFormat();
   const { t } = useTranslation("quotes");
   const currency = quote.totals?.currency;
   const money = (value: string) => <MoneyText value={value} currency={currency} />;
@@ -102,7 +103,9 @@ export function QuoteLines({ quote }: { quote: QuoteApprovalCard }) {
             width: 110,
             numeric: true,
             cell: (line) =>
-              line.lead_time_days !== null ? t("card.days", { count: line.lead_time_days }) : "—",
+              positiveOrNull(line.lead_time_days) === null
+                ? dash
+                : t("card.days", { count: line.lead_time_days }),
           },
         ]}
       />

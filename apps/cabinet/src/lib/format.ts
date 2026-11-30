@@ -14,6 +14,25 @@ import type { Money } from '@/api/portal';
  */
 export const BUSINESS_TIME_ZONE = 'Asia/Tashkent';
 const EMPTY = '—';
+
+/** Пустое значение на экране — «—» (ui-standard §3, §17.8): не «0», не «Не указано», не пустота. */
+export const EMPTY_VALUE = EMPTY;
+
+/** Счётчик вкладки: « · 3» только при ненулевом числе — «Новые · 0» шум (§17.8). */
+export function countSuffix(count: number | null | undefined, separator = ' · '): string {
+  return count && count > 0 ? `${separator}${count}` : '';
+}
+
+/** Число больше нуля или «—»: нулевой срок и количество без данных не показываются как «0». */
+export function positiveOrDash(value: number | null | undefined, language?: string): string {
+  return value && value > 0 ? formatDecimal(value, language) : EMPTY;
+}
+
+/** Текст или «—», если значения нет. */
+export function textOrDash(value: string | null | undefined): string {
+  const text = value?.trim();
+  return text ? text : EMPTY;
+}
 const AMOUNT_RE = /^(-?)(\d+)\.(\d{2})$/;
 const DATE_ONLY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 

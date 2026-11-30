@@ -34,6 +34,7 @@ import "./catalog.css";
 import { NameCode } from "../../../shared/ui/NameCode";
 import { UnitLabel } from "../../../shared/ui/UnitLabel";
 import { unitOf } from "../../../shared/lib/unit";
+import { offerLeadText, offerQuotaText } from "./offerText";
 
 /**
  * Карточка партнёра: реквизиты, доступ в кабинет, цены и сроки. Живёт в «Контакты · Контрагенты» (`?partner=<id>`), в том же
@@ -211,18 +212,13 @@ export function PartnerCard({ id, embedded = false }: { id: string; embedded?: b
                     id: "quota",
                     header: t("offers.quota"),
                     width: 130,
-                    cell: (offer) =>
-                      t("offers.quotaValue", { qty: offer.quota_qty, min: offer.min_order_qty }),
+                    cell: (offer) => offerQuotaText(t, offer),
                   },
                   {
                     id: "lead",
                     header: t("offers.lead"),
                     width: 150,
-                    cell: (offer) =>
-                      t("offers.leadValue", {
-                        stock: offer.in_stock_lead_days,
-                        order: offer.order_lead_days,
-                      }),
+                    cell: (offer) => offerLeadText(t, offer),
                   },
                   {
                     id: "validUntil",

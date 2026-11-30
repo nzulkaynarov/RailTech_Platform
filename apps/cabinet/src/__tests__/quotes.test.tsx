@@ -497,8 +497,8 @@ describe("КП", () => {
     await heading("Коммерческое предложение KP-2026-0057");
     const section = screen.getByRole("region", { name: "Комментарии" });
     expect(
-      within(section).getByText("Комментариев пока нет."),
-    ).toBeInTheDocument();
+      within(section).queryByText("Комментариев пока нет."),
+    ).not.toBeInTheDocument();
     expect(
       within(section).getByText(/Предложение при этом не меняется/),
     ).toBeInTheDocument();
@@ -574,7 +574,8 @@ describe("КП", () => {
     window.localStorage.setItem("cabinet.language", "ru");
     renderApp("/quotes/310");
     await heading("Коммерческое предложение KP-2026-0057");
-    expect(screen.getByText("Комментариев пока нет.")).toBeInTheDocument();
+    expect(screen.queryByText("Комментариев пока нет.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Комментарии" })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Ваш комментарий")).not.toBeInTheDocument();
   });
 

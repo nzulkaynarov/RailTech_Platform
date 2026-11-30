@@ -7,6 +7,7 @@ import type {
   SigningAuthority,
   StatusFact,
 } from "../../../shared/api/generated/model";
+import { deadlineState } from "../../../shared/lib/format";
 import { mergeSameCause } from "../integrations/attention";
 
 /**
@@ -22,7 +23,15 @@ export const SIGNING_WARN_DAYS = 14;
 export type StateOwner = ServiceOwner | "director" | "accountant";
 
 export type AttentionKind =
-  "service" | "signing" | "signingExpired" | "fx" | "blank" | "tickets" | "unavailable" | "busDead";
+  | "service"
+  | "signing"
+  | "signingToday"
+  | "signingExpired"
+  | "fx"
+  | "blank"
+  | "tickets"
+  | "unavailable"
+  | "busDead";
 
 export interface AttentionRow {
   id: string;
@@ -104,7 +113,7 @@ export function signingRows(authorities: readonly SigningAuthority[]): Attention
     ) {
       rows.push({
         id: `signing:${a.id}`,
-        kind: "signing",
+        kind: deadlineState(a.expires_in_days) === "today" ? "signingToday" : "signing",
         severity: "warn",
         ...common,
         params,

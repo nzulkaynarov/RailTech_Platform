@@ -396,7 +396,7 @@ function Body({
         <div className="pf-fp-stack" style={{ gap: 4 }}>
           <h3 className="pf-fp-title">{card.name}</h3>
           <span className="pf-hint">
-            {card.inn ? `${t("clients:card.inn")} ${card.inn}` : t("clients:card.noInn")}
+            {card.inn ? `${t("clients:card.inn")} ${card.inn}` : fmt.dash}
           </span>
         </div>
       )}

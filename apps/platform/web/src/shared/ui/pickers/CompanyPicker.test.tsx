@@ -98,7 +98,7 @@ describe("CompanyPicker (ЕД-6)", () => {
     );
     renderUi(<Harness onChange={() => undefined} role="supplier" />);
     searchCompany(screen.getByLabelText("Организация"), "Север");
-    expect(await screen.findByText(/ИНН не указан · поставщик · Узбекистан/)).toBeInTheDocument();
+    expect(await screen.findByText(/поставщик · Узбекистан/)).toBeInTheDocument();
     expect(await screen.findByText("Завести «Север»")).toBeInTheDocument();
     const rows = document.querySelectorAll(".ant-select-dropdown .ant-select-item-option");
     expect(rows[rows.length - 1]).toHaveTextContent("Завести «Север»");

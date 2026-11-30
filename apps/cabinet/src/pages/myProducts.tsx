@@ -33,6 +33,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useUrlParams } from '@/hooks/useUrlParams';
+import { countSuffix } from '@/lib/format';
 import { pageCount, parsePage } from '@/lib/catalog';
 import { cn } from '@/lib/utils';
 import { downloadTemplate } from '@/lib/priceList';
@@ -202,7 +203,16 @@ export function MyProductsPage() {
               <AlertTriangle aria-hidden="true" className="text-warning" />
               <AlertTitle>{t('partner.attention.title')}</AlertTitle>
               <AlertDescription>
-                <p>{t('partner.attention.text', attention)}</p>
+                <p>
+                  {[
+                    attention.stale > 0 ? t('partner.attention.stale', { count: attention.stale }) : null,
+                    attention.expired > 0 ? t('partner.attention.expired', { count: attention.expired }) : null,
+                    attention.expiring > 0 ? t('partner.attention.expiring', { count: attention.expiring }) : null,
+                    t('partner.attention.confirm'),
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                </p>
                 {attention.expired > 0 ? <p>{t('partner.attention.expiredHint')}</p> : null}
               </AlertDescription>
             </Alert>
@@ -212,7 +222,7 @@ export function MyProductsPage() {
             filterLabel={t('partner.tabsLabel')}
             options={PARTNER_TABS.filter((name) => name !== 'matched' || name === tab || (data?.counts.matched ?? 0) > 0).map((name) => ({
               value: name,
-              label: `${t(`partner.tabs.${name}`)} ${data?.counts[name] ?? 0}`,
+              label: `${t(`partner.tabs.${name}`)}${countSuffix(data?.counts[name], ' ')}`,
             }))}
             value={tab}
             display="pills"

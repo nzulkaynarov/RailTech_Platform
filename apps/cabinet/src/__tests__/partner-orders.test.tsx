@@ -277,7 +277,7 @@ describe('Заказы на поставку (PO, ASN) и запросы цен 
     expect(screen.getByText('PO-2026-0042')).toBeInTheDocument();
   });
 
-  it('нет данных — пишет «Нет данных», без процента и оценки (FX-8)', async () => {
+  it('нет данных — «—», без процента, оценки и слов «Нет данных» (FX-8, §17.8)', async () => {
     portalServer.use(
       http.get('*/partner/finance', () =>
         HttpResponse.json({
@@ -305,8 +305,20 @@ describe('Заказы на поставку (PO, ASN) и запросы цен 
     await screen.findByRole('heading', { level: 1, name: 'Заказы на поставку' });
     await user.click(screen.getByRole('button', { name: /Оборот и показатели/ }));
 
-    expect(await screen.findAllByText('Нет данных')).toHaveLength(3);
+    expect(await screen.findAllByText('—')).toHaveLength(3);
+    expect(screen.queryByText('Нет данных')).not.toBeInTheDocument();
     expect(screen.queryByText('Отлично')).not.toBeInTheDocument();
     expect(screen.queryByText(/%$/)).not.toBeInTheDocument();
+  });
+});
+
+describe('Оборот: счётчик заказов склоняется (П-6 п. 70)', () => {
+  it('1 заказ, 2 заказа, 5 заказов', async () => {
+    const { default: i18n } = await import('@/i18n');
+    await i18n.changeLanguage('ru');
+    const key = 'pages.partnerOrders.finance.ordersCount';
+    expect(i18n.t(key, { count: 1 })).toBe('1 заказ');
+    expect(i18n.t(key, { count: 2 })).toBe('2 заказа');
+    expect(i18n.t(key, { count: 5 })).toBe('5 заказов');
   });
 });

@@ -60,7 +60,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useUrlParams } from '@/hooks/useUrlParams';
 import { pageCount, parsePage } from '@/lib/catalog';
-import { formatDate, formatDateTime, formatDecimal, formatMoney, formatQuantity } from '@/lib/format';
+import { EMPTY_VALUE, countSuffix, formatDate, formatDateTime, formatDecimal, formatMoney, formatQuantity } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { CanAct } from '@/session/CanAct';
 
@@ -298,7 +298,7 @@ export function PartnerOrdersPage() {
     {
       id: 'linesCount',
       header: t('pages.partnerOrders.columns.positions'),
-      cell: (row) => `${row.lines_count} ${t('pages.partnerOrders.posShort')}`,
+      cell: (row) => row.lines_count,
     },
     {
       id: 'totalAmount',
@@ -318,7 +318,7 @@ export function PartnerOrdersPage() {
     {
       id: 'positions',
       header: t('pages.partnerOrders.columns.positions'),
-      cell: (row) => `${row.lines_count} ${t('pages.partnerOrders.posShort')}`,
+      cell: (row) => row.lines_count,
     },
     {
       id: 'answeredAt',
@@ -366,7 +366,7 @@ export function PartnerOrdersPage() {
       header: t('pages.partnerOrders.finance.receiptsCount'),
       cell: (row) => (
         <ToneBadge tone={row.receipts_count > 0 ? 'info' : 'neutral'}>
-          {row.receipts_count}
+          {row.receipts_count > 0 ? row.receipts_count : EMPTY_VALUE}
         </ToneBadge>
       ),
     },
@@ -408,12 +408,12 @@ export function PartnerOrdersPage() {
                 {view === 'orders'
                   ? ORDER_TABS.map((statusName) => (
                       <SelectItem key={statusName} value={statusName}>
-                        {t(`pages.partnerOrders.orderTabs.${statusName}`)} · {ordersQuery.data?.counts[statusName] ?? 0}
+                        {t(`pages.partnerOrders.orderTabs.${statusName}`)}{countSuffix(ordersQuery.data?.counts[statusName])}
                       </SelectItem>
                     ))
                   : RFQ_TABS.map((statusName) => (
                       <SelectItem key={statusName} value={statusName}>
-                        {t(`pages.partnerOrders.rfqTabs.${statusName}`)} · {rfqQuery.data?.counts[statusName] ?? 0}
+                        {t(`pages.partnerOrders.rfqTabs.${statusName}`)}{countSuffix(rfqQuery.data?.counts[statusName])}
                       </SelectItem>
                     ))}
               </SelectContent>
@@ -440,8 +440,7 @@ export function PartnerOrdersPage() {
               {financeQuery.data.balances.length === 0 ? (
                 <EmptyState
                   icon={SearchX}
-                  title={t('pages.partnerOrders.emptyTitle')}
-                  text={t('pages.partnerOrders.finance.emptyBalancesText')}
+                  title={t('pages.partnerOrders.finance.emptyBalancesText')}
                 />
               ) : (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -451,7 +450,7 @@ export function PartnerOrdersPage() {
                         <div className="flex items-center justify-between pb-3 border-b border-border/40">
                           <span className="font-bold text-lg">{b.currency ?? '—'}</span>
                           <ToneBadge tone="neutral">
-                            {b.orders_count} {t('pages.partnerOrders.finance.ordersCountSuffix')}
+                            {t('pages.partnerOrders.finance.ordersCount', { count: b.orders_count })}
                           </ToneBadge>
                         </div>
                         <div className="mt-4 space-y-2 text-sm">
@@ -530,7 +529,8 @@ export function PartnerOrdersPage() {
               </div>
             </div>
 
-            {/* Settlements Table */}
+            {/* Settlements Table: без заказов пустой блок уже показан выше, второй такой же не нужен */}
+            {financeQuery.data.balances.length === 0 && financeQuery.data.settlements.length === 0 ? null : (
             <div className="mb-8">
               <h2 className="mb-4 text-base font-semibold text-foreground flex items-center gap-2">
                 <Scale className="size-5 text-primary" />
@@ -539,8 +539,7 @@ export function PartnerOrdersPage() {
               {financeQuery.data.settlements.length === 0 ? (
                 <EmptyState
                   icon={SearchX}
-                  title={t('pages.partnerOrders.emptyTitle')}
-                  text={t('pages.partnerOrders.finance.emptySettlementsText')}
+                  title={t('pages.partnerOrders.finance.emptySettlementsText')}
                 />
               ) : (
                 <ResponsiveList<PartnerSettlementLine>
@@ -591,6 +590,7 @@ export function PartnerOrdersPage() {
                 </div>
               ) : null}
             </div>
+            )}
           </div>
         )
       ) : view === 'orders' ? (
@@ -601,8 +601,8 @@ export function PartnerOrdersPage() {
         ) : (ordersQuery.data?.items ?? []).length === 0 ? (
           <EmptyState
             icon={SearchX}
-            title={t('pages.partnerOrders.emptyTitle')}
-            text={q ? t('pages.partnerOrders.notFoundText') : t('pages.partnerOrders.emptyOrdersText')}
+            title={q || tab !== 'all' ? t('pages.partnerOrders.emptyTitle') : t('pages.partnerOrders.emptyOrdersText')}
+            text={q || tab !== 'all' ? t('pages.partnerOrders.notFoundText') : undefined}
           />
         ) : (
           <div>
@@ -711,8 +711,8 @@ export function PartnerOrdersPage() {
       ) : (rfqQuery.data?.items ?? []).length === 0 ? (
         <EmptyState
           icon={SearchX}
-          title={t('pages.partnerOrders.emptyTitle')}
-          text={q ? t('pages.partnerOrders.notFoundText') : t('pages.partnerOrders.emptyRfqText')}
+          title={q || tab !== 'all' ? t('pages.partnerOrders.emptyTitle') : t('pages.partnerOrders.emptyRfqText')}
+          text={q || tab !== 'all' ? t('pages.partnerOrders.notFoundText') : undefined}
         />
       ) : (
         <div>
@@ -1045,7 +1045,6 @@ function ScoreCard({
   badLabel: string;
   caption: string;
 }) {
-  const { t } = useTranslation();
   return (
     <Card className="border-border/60">
       <CardContent className="p-5">
@@ -1053,7 +1052,7 @@ function ScoreCard({
         <div className="mt-2 flex items-baseline gap-2">
           {rate === null ? (
             <span className="text-lg font-semibold text-muted-foreground">
-              {t('pages.partnerOrders.finance.noData')}
+              {EMPTY_VALUE}
             </span>
           ) : (
             <>

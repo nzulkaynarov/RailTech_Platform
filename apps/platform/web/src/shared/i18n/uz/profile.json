@@ -34,7 +34,6 @@
     "nameRequired": "Ismni kiriting",
     "email": "Elektron poçta",
     "position": "Lavozim",
-    "noPosition": "körsatilmagan",
     "phone": "Telefon",
     "phoneHint": "Masalan, +998 90 123-45-67",
     "phoneInvalid": "Raqamni tekşiring: mamlakat kodini kiriting, masalan +998 90 123-45-67.",

@@ -198,7 +198,6 @@
       "placeholder": "Nomi yoki STIR",
       "empty": "Heç narsa topilmadi",
       "inn": "STIR {{inn}}",
-      "noInn": "STIR körsatilmagan",
       "roles": {
         "client": "mijoz",
         "supplier": "yetkazib beruvçi",

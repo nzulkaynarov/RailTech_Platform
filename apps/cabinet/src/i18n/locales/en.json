@@ -78,7 +78,6 @@
     "loadFailed": "Could not load",
     "reasonRequired": "Give a reason so we know what to fix.",
     "dealNumber": "Project {{number}}",
-    "noDeal": "No project yet",
     "crashTitle": "Something went wrong",
     "crashText": "The page failed to open because of an error. Reload it; if that does not help, contact your manager.",
     "reload": "Reload",
@@ -596,7 +595,6 @@
       },
       "resendCode": "Send the code again",
       "comments": "Comments",
-      "commentsEmpty": "No comments yet.",
       "commentsListLabel": "Comments on quote {{number}}",
       "commentAuthorYou": "You",
       "commentAuthorClient": "Your company",
@@ -632,7 +630,6 @@
         "company": "Our signature",
         "deal": "Project"
       },
-      "notSigned": "Not yet",
       "willBeSent": "The contract will be sent for signing",
       "sign": "Accept the edition",
       "signNamed": "Accept the edition of contract {{number}}",
@@ -687,7 +684,6 @@
       "toPay": "To pay",
       "nothingToPay": "All paid",
       "overdueTitle": "Overdue",
-      "noOverdue": "None",
       "overdueCount_one": "{{count}} invoice overdue",
       "overdueCount_other": "{{count}} invoices overdue",
       "overdueDays_one": "{{count}} day overdue",
@@ -931,7 +927,6 @@
     "company": {
       "title": "Company",
       "edit": "Edit",
-      "notSet": "Not set",
       "saved": "Company profile saved",
       "nameRequired": "Enter the company name.",
       "toTeam": "Team",
@@ -1279,7 +1274,6 @@
     "partnerOrders": {
       "title": "Purchase orders",
       "viewsLabel": "Sections",
-      "posShort": "items",
       "tabsLabel": "Order and price request statuses",
       "ordersListLabel": "Purchase orders list",
       "rfqListLabel": "Price requests list",
@@ -1310,7 +1304,8 @@
       "finance": {
         "balancesTitle": "Order turnover by currency",
         "emptyBalancesText": "No orders yet.",
-        "ordersCountSuffix": "orders",
+        "ordersCount_one": "{{count}} order",
+        "ordersCount_other": "{{count}} orders",
         "orderedTotal": "Ordered",
         "receivedTotal": "Received",
         "inTransitTotal": "Shipped, not received",
@@ -1321,7 +1316,6 @@
         "freshnessRate": "Price Freshness in Catalog",
         "otifOrdersCount": "Orders measured: {{count}}",
         "avgResponse": "Average reply: {{hours}} h",
-        "noData": "No data",
         "totalRfqsCount": "Price requests received: {{count}}",
         "activeOffersCount": "Active offers: {{count}}",
         "excellent": "Excellent",
@@ -1626,7 +1620,10 @@
     "reset": "Clear search",
     "attention": {
       "title": "Prices need attention",
-      "text": "Outdated: {{stale}}. Expired: {{expired}}. Expiring soon: {{expiring}}. Confirm that your prices are current.",
+      "stale": "Outdated: {{count}}.",
+      "expired": "Expired: {{count}}.",
+      "expiring": "Expiring soon: {{count}}.",
+      "confirm": "Confirm that your prices are current.",
       "expiredHint": "Expired prices cannot be confirmed — upload a new price list."
     },
     "empty": {

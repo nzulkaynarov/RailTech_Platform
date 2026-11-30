@@ -45,6 +45,12 @@ describe("полномочие подписи", () => {
     });
   });
 
+  it("истекает сегодня — отдельная строка «сегодня», а не «через 0 дн.»", () => {
+    const [row] = signingRows([authority({ expires_in_days: 0 })]);
+    expect(row).toMatchObject({ kind: "signingToday", params: { days: 0 } });
+    expect(signingRows([authority({ expires_in_days: 1 })])[0]?.kind).toBe("signing");
+  });
+
   it("действующее, отозванное, отключённого держателя и срок дальше 14 дней — строки нет", () => {
     expect(signingRows([authority({ status: "active", expires_in_days: 90 })])).toEqual([]);
     expect(signingRows([authority({ status: "revoked", expires_in_days: null })])).toEqual([]);

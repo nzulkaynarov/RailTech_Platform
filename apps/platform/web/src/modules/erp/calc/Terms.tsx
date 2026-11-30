@@ -42,12 +42,16 @@ export function TermsCard({
   onEdit: () => void;
 }) {
   const { t } = useTranslation("calc");
-  const { date } = useFormat();
+  const { date, dash } = useFormat();
   const terms = sheet.quote?.terms ?? EMPTY;
   const delivery =
     terms.delivery_days === null
-      ? t("terms.byLines", { count: terms.delivery_days_lines })
-      : t("terms.days", { count: terms.delivery_days });
+      ? terms.delivery_days_lines > 0
+        ? t("terms.byLines", { count: terms.delivery_days_lines })
+        : dash
+      : terms.delivery_days > 0
+        ? t("terms.days", { count: terms.delivery_days })
+        : dash;
   return (
     <Card
       size="small"
@@ -130,7 +134,11 @@ export function TermsForm({ sheet, onClose }: { sheet: CalcSheet; onClose: () =>
         <Form.Item
           name="delivery_days"
           label={<UnitLabel label={t("terms.deliveryDays")} />}
-          extra={t("terms.byLines", { count: terms.delivery_days_lines })}
+          extra={
+            terms.delivery_days_lines > 0
+              ? t("terms.byLines", { count: terms.delivery_days_lines })
+              : undefined
+          }
         >
           <InputNumber suffix={unitOf(t("terms.deliveryDays"))} min={0} max={3650} precision={0} />
         </Form.Item>

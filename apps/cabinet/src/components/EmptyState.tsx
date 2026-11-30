@@ -13,7 +13,7 @@ export function EmptyState({
 }: {
   icon: LucideIcon;
   title: string;
-  text: string;
+  text?: string | undefined;
   children?: ReactNode;
 }) {
   return (
@@ -22,7 +22,7 @@ export function EmptyState({
         <Icon className="size-6 text-primary" aria-hidden="true" />
       </div>
       <h2 className="text-base font-semibold text-foreground">{title}</h2>
-      <p className="max-w-md text-sm text-muted-foreground">{text}</p>
+      {text ? <p className="max-w-md text-sm text-muted-foreground">{text}</p> : null}
       {children}
     </section>
   );

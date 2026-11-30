@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
+import { EMPTY_VALUE, positiveOrNull, textOrDash } from "./format";
 import {
   type DateInput,
   type DateStyle,
@@ -37,6 +38,15 @@ export function useFormat() {
       currency: (code?: string | null) => currencyLabel(code, language),
       percent: (value: NumberInput, options?: NumberFormatOptions) =>
         formatPercent(value, { language, ...options }),
+      /** Пустое значение — «—» (§17.8). */
+      dash: EMPTY_VALUE,
+      /** Текст или «—». */
+      orDash: textOrDash,
+      /** Число больше нуля или «—»: нулевой срок, количество и счётчик без данных не показываются как «0». */
+      positive: (value: NumberInput, options?: NumberFormatOptions) => {
+        const n = positiveOrNull(value);
+        return n === null ? EMPTY_VALUE : formatNumber(n, { language, ...options });
+      },
       date: (value: DateInput, style: DateStyle = "date") => formatDate(value, { language, style }),
       activity: (value: DateInput, now?: Date) => formatActivityTime(value, { language, now }),
       /** Время в колонке таблицы: «сегодня 10:12», «вчера 09:24», «24.10.2026 11:50». */

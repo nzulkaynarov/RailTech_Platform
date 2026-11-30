@@ -41,7 +41,7 @@ describe('Мои товары: список', () => {
     expect(within(await card('Гайка М12')).getByText('Срок цены истёк')).toBeInTheDocument();
     expect(within(await card('Болт М12×60 оцинкованный')).getByText('Есть изменение на проверке')).toBeInTheDocument();
     const alert = await screen.findByText('Цены требуют внимания');
-    expect(alert.closest('[role="alert"]')).toHaveTextContent('Устарело: 1. Срок истёк: 1. Скоро истекает: 1.');
+    expect(alert.closest('[role="alert"]')).toHaveTextContent('Устарело: 1. Срок истёк: 1. Скоро истекает: 1. Подтвердите, что цены действуют.');
   });
 
   it('возвращённая карточка: причина и подсвеченные поля', async () => {

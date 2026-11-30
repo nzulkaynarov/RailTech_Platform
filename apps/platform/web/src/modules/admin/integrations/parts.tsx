@@ -11,6 +11,7 @@ import { StatusTag } from "../../../shared/ui/StatusTag";
 import { integrationErrorText, isForbidden, isWrongPassword } from "./errors";
 
 import "./integrations.css";
+import { useFormat } from "../../../shared/lib/useFormat";
 
 export function LevelTag({ level }: { level: IntegrationStatus }) {
   const { t } = useTranslation("integrations");
@@ -283,7 +284,8 @@ export function ReportTable<Row extends RowData>({
 /** Маска секрета: «задан» и последние четыре символа, сам секрет сюда не приходит никогда. */
 export function Masked({ configured, last4 }: { configured: boolean; last4: string | null }) {
   const { t } = useTranslation("integrations");
-  if (!configured) return <>{t("common.notSet")}</>;
+  const { dash } = useFormat();
+  if (!configured) return <>{dash}</>;
   return (
     <>
       <span aria-hidden="true">{`•••• ${last4 ?? ""}`.trim()}</span>

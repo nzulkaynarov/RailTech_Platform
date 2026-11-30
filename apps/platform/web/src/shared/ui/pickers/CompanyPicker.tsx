@@ -150,11 +150,7 @@ export function CompanyPicker({
     const roles = ROLE_KEYS.filter((key) => row.roles[key]).map((key) =>
       t(`picker.company.roles.${key}`),
     );
-    const sub = [
-      row.inn ? t("picker.company.inn", { inn: row.inn }) : t("picker.company.noInn"),
-      ...roles,
-      row.country,
-    ]
+    const sub = [row.inn ? t("picker.company.inn", { inn: row.inn }) : null, ...roles, row.country]
       .filter(Boolean)
       .join(" · ");
     return {

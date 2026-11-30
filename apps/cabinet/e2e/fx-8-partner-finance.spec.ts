@@ -1,5 +1,5 @@
 /**
- * FX-8 · оборот и оценка партнёра: подписи без слова «взаиморасчёты» и пустое состояние «Нет данных». 1440 и 390 px, снимок,
+ * FX-8 · оборот и оценка партнёра: подписи без слова «взаиморасчёты» и пустое состояние без «Нет данных». 1440 и 390 px, снимок,
  * axe (serious/critical = 0) и отсутствие горизонтальной прокрутки (`snap`).
  */
 import { expect, test } from '@playwright/test';
@@ -26,12 +26,13 @@ test('оборот и оценка', async ({ page }) => {
   await snap(page, 'finance');
 });
 
-test('нечем измерить — «Нет данных»', async ({ page }) => {
+test('нечем измерить — один пустой блок и прочерки, без «Нет данных»', async ({ page }) => {
   await page.addInitScript(
     ([session]) => window.sessionStorage.setItem('cabinet.mock.session', session),
     [JSON.stringify({ role: 'actor', auth_method: 'magic_link', dataset: 'empty', access: PARTNER })] as const,
   );
   await page.goto('/partner/orders?view=finance');
-  await expect(page.getByText('Нет данных').first()).toBeVisible();
+  await expect(page.getByText('Заказов пока нет.')).toHaveCount(1);
+  await expect(page.getByText('Нет данных')).toHaveCount(0);
   await snap(page, 'finance-empty');
 });

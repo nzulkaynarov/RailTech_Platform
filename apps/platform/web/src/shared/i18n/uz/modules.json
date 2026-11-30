@@ -599,7 +599,6 @@
         "erpPending": "Kiriş berilmoqda",
         "erpError": "Kiriş berilmagan",
         "telegram": "Telegram",
-        "telegramNo": "Telegram: yöq",
         "telegramBlocked": "Telegram: yetib bormaydi"
       },
       "telegram": {
@@ -607,8 +606,6 @@
         "notLinked": "Ulanmagan",
         "blocked": "Ulangan, lekin xabarlar yetib bormaydi: xodim botda «Start» tugmasini bosişi yoki botni blokdan çiqarişi kerak"
       },
-      "noRoles": "Rollar yöq",
-      "noPosition": "körsatilmagan",
       "open": "Kartoçkani oçiş: {{name}}",
       "empty": {
         "title": "Hozirça xodimlar yöq",
@@ -906,6 +903,11 @@
       "row": {
         "signing": {
           "title": "Imzo huquqi {{days}} kundan keyin tugaydi",
+          "what": "{{name}}, {{basis}}, muddat: {{until}}",
+          "ifNot": "muddatdan keyin hujjatlarni imzolaydigan odam bölmaydi"
+        },
+        "signingToday": {
+          "title": "Imzo vakolati bugun tugaydi",
           "what": "{{name}}, {{basis}}, muddat: {{until}}",
           "ifNot": "muddatdan keyin hujjatlarni imzolaydigan odam bölmaydi"
         },

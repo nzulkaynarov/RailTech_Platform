@@ -14,7 +14,7 @@ describe('Заявки', () => {
     expect(within(list).getAllByRole('listitem')).toHaveLength(7);
     expect(within(list).getByText('Новая')).toBeInTheDocument();
     expect(within(list).getAllByText('Есть предложение')).toHaveLength(3);
-    expect(within(list).getByText('Ещё без проекта')).toBeInTheDocument();
+    expect(within(list).queryByText('Ещё без проекта')).not.toBeInTheDocument();
 
     const link = within(list).getByRole('link', { name: /^ЗВ-2026-042/ });
     link.focus();

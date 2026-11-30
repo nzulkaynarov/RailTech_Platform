@@ -80,3 +80,28 @@ export function daysUntil(date: string, now: number = Date.now()): number {
   };
   return Math.round((utc(date) - utc(companyDate(now))) / 86_400_000);
 }
+
+/** Срок в днях: уже прошёл, истекает сегодня или впереди (ui-standard §17.8: «сегодня», а не «через 0 дн.»). */
+export type DeadlineState = "overdue" | "today" | "upcoming";
+
+/** Состояние срока по числу дней до него (`daysUntil`, `expires_in_days`): отрицательное — просрочен, 0 — сегодня. */
+export function deadlineState(days: number): DeadlineState {
+  if (days < 0) return "overdue";
+  return days === 0 ? "today" : "upcoming";
+}
+
+/** Пустое значение на экране — «—» (ui-standard §3, §17.8): не «0», не «не указано», не пустота. */
+export const EMPTY_VALUE = "—";
+
+/** Положительное число или `null`: «0 дн.», «0 шт.» и «0 лет» без данных не показываем (§17.8). */
+export function positiveOrNull(value: number | string | null | undefined): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  const n = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/** Текст или «—», если значения нет (`null`, `undefined`, пустая строка, пробелы). */
+export function textOrDash(value: string | null | undefined): string {
+  const text = value?.trim();
+  return text ? text : EMPTY_VALUE;
+}
