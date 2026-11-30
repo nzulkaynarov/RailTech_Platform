@@ -1,7 +1,7 @@
 /**
  * КАН-2 · форма «Я новый клиент»: e-mail обязателен, «Куда прислать ответ», экран «Спасибо» без лишних кнопок.
  * Dev-сборка с моком портального API и формы CRM (MSW), без стенда: `npm run test:e2e:kan2`.
- * Снимки 1512 и 390 px и axe — в docs/screens/kan2 (E2E_SCREENS_DIR): пустая форма, ошибка у поля «E-mail»,
+ * Снимки 1512 и 390 px и axe — в docs/screens/kan2 (E2E_SCREENS_DIR): пустая форма, заполненная форма с выбранным Telegram, ошибка у поля «E-mail»,
  * успех для почты (только текст), успех для Telegram (одна кнопка «Открыть Telegram»), Telegram без ссылки (только текст).
  */
 import { expect, test, type Page } from '@playwright/test';
@@ -38,6 +38,13 @@ test.describe('КАН-2: форма и ответ', () => {
       expect(Math.abs((email?.y ?? 0) - (telegram?.y ?? 99))).toBeLessThan(4);
     }
     await snap(page, 'form-empty', { widths: WIDTHS });
+  });
+
+  test('заполненная форма, выбран Telegram: сегмент «В Telegram» выделен', async ({ page }) => {
+    await openForm(page);
+    await fillForm(page, { email: 'alisher@example.com', telegram: true });
+    await expect(page.getByRole('radio', { name: 'В Telegram' })).toBeChecked();
+    await snap(page, 'form-telegram', { widths: WIDTHS });
   });
 
   test('e-mail не указан: ошибка стоит у поля «E-mail»', async ({ page }) => {
