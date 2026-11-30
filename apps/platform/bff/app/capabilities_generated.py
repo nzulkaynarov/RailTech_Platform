@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """Каталог «что может человек» (ДОСТ-1). ГЕНЕРИРУЕТСЯ — не править руками.
 
 Источник: packages/contracts/platform-capabilities.yaml (version 2) и platform-rbac.yaml.

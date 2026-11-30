@@ -28,7 +28,8 @@ OUTPUT = REPO / "apps" / "platform" / "bff" / "app" / "capabilities_generated.py
 
 LEVELS = ("view", "work", "decide")
 BACKENDS = ("crm", "erp", "eds")
-HEADER = '''"""Каталог «что может человек» (ДОСТ-1). ГЕНЕРИРУЕТСЯ — не править руками.
+HEADER = '''# ruff: noqa: E501
+"""Каталог «что может человек» (ДОСТ-1). ГЕНЕРИРУЕТСЯ — не править руками.
 
 Источник: packages/contracts/platform-capabilities.yaml (version 2) и platform-rbac.yaml.
 Пересоздание: `make -C apps/platform rbac`; `make check-platform` сверяет файл с контрактом.
@@ -109,7 +110,7 @@ def build() -> dict[str, Any]:
         if cap["group"] not in group_keys:
             raise SystemExit(f"capability {cap['key']}: нет группы {cap['group']}")
         keys: set[str] = set()
-        for level, actions in cap["levels"].items():
+        for actions in cap["levels"].values():
             for action in actions:
                 if action["key"] in keys:
                     raise SystemExit(f"{cap['key']}.{action['key']}: повтор ключа действия")
