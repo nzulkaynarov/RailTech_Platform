@@ -12,7 +12,7 @@ const NUMBER = "ЗВ-2026-097";
 const PATH = `/erp/calc/${encodeURIComponent(NUMBER)}`;
 const PARTNER = "ООО «Вымышленная Сталь»";
 
-async function openJournal(): Promise<HTMLElement> {
+async function openJournal(note?: string): Promise<HTMLElement> {
   signIn("supply@demo.example");
   renderAt(PATH);
   expect(
@@ -21,6 +21,11 @@ async function openJournal(): Promise<HTMLElement> {
   fireEvent.click(screen.getByRole("button", { name: "Запросить цену у партнёра" }));
   const request = await screen.findByRole("region", { name: /^Запросить цену у партнёра/ });
   await pickCompany(within(request).getByRole("combobox", { name: "Партнёр" }), "Сталь", PARTNER);
+  if (note) {
+    fireEvent.change(within(request).getByRole("textbox", { name: "Комментарий партнёру" }), {
+      target: { value: note },
+    });
+  }
   const send = within(request).getByRole("button", { name: "Отправить запрос" });
   await waitFor(() => {
     expect(send).toBeEnabled();
@@ -155,5 +160,69 @@ describe("Расчёт · «Внести ответ партнёра» (ПАРТ
     fireEvent.click(within(form).getByRole("button", { name: "Сохранить ответ" }));
     expect(await within(form).findByText(/уже/i)).toBeInTheDocument();
     expect(form).toBeInTheDocument();
+  });
+});
+
+describe("Расчёт · ответ партнёра при неотправленном письме", () => {
+  it("письмо не ушло: ответ вносится, метка меняется на «Ответ получен», причина письма остаётся", async () => {
+    const log = await openJournal("[mail-down]");
+    expect(await screen.findByText(/Запрос цены партнёру: в очереди почты/)).toBeVisible();
+    // итог письма — «не отправлен»; кнопки ответа всё равно есть
+    await waitFor(() => {
+      expect(within(log).getByText("Не отправлен")).toBeVisible();
+    });
+    expect(within(log).getByText(/не отправлено — почта не настроена/)).toBeVisible();
+    fireEvent.click(
+      within(log).getByRole("button", { name: `Внести ответ партнёра «${PARTNER}»` }),
+    );
+    const form = await screen.findByRole("dialog", { name: `Ответ партнёра · ${PARTNER}` });
+    fireEvent.click(
+      within(form).getAllByRole("checkbox", { name: "Нет предложения" })[0] as HTMLElement,
+    );
+    await chooseOption(within(form).getByRole("combobox", { name: "Как пришло" }), "Звонок");
+    fireEvent.change(within(form).getByRole("textbox", { name: "От кого" }), {
+      target: { value: "Иванов И." },
+    });
+    fireEvent.click(within(form).getByRole("button", { name: "Сохранить ответ" }));
+    await waitFor(() => {
+      expect(within(log).getByText("Ответ получен")).toBeVisible();
+    });
+    await waitFor(() => {
+      expect(within(log).queryByText("Не отправлен")).not.toBeInTheDocument();
+    });
+  });
+
+  it("письмо не ушло сразу: одно сообщение с причиной и подсказкой, что ответ можно внести", async () => {
+    const failed = {
+      id: "900",
+      supplier: { id: "6", name: PARTNER },
+      request: NUMBER,
+      order: null,
+      requested_at: new Date().toISOString(),
+      requested_by: null,
+      to_email: "sales@steel.example",
+      subject: "Запрос цены",
+      note: null,
+      status: "failed",
+      error: "smtp_not_configured",
+      answered_at: null,
+      answered_by: null,
+      answer_note: null,
+      answer_currency: null,
+      answer_source: null,
+      lines: [],
+    };
+    server.use(
+      http.post("*/api/v1/erp/calc/:number/price-requests", () => HttpResponse.json(failed)),
+      http.get("*/api/v1/erp/calc/:number/price-requests", () =>
+        HttpResponse.json({ items: [failed] }),
+      ),
+    );
+    await openJournal();
+    expect(
+      await screen.findByText(
+        "Запрос цены партнёру: не отправлено — почта не настроена. Ответ партнёра можно внести в журнале запросов.",
+      ),
+    ).toBeVisible();
   });
 });

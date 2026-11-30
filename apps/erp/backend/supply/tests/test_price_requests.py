@@ -91,9 +91,13 @@ def test_a_failed_mail_stays_in_the_journal(world, monkeypatch):
     assert response.status_code == 201 and response.json()["status"] == "failed"
     assert response.json()["error"] == "OSError"
     assert PriceRequest.objects.get().status == "failed"
-    assert api(world["supply"]).post(f"{URL}{response.json()['id']}/answer/", {}, format="json").json() == {
-        "detail": "REQUEST_NOT_SENT"
-    }
+    # ответ партнёра (по телефону) вносится и при неотправленном письме; статус письма не меняется
+    answered = api(world["supply"]).post(
+        f"{URL}{response.json()['id']}/answer/", {"note": "Ответил по телефону"}, format="json"
+    )
+    assert answered.status_code == 200
+    assert answered.json()["answered_at"] and answered.json()["status"] == "failed"
+    assert PriceRequest.objects.get().status == "failed"
 
 
 def test_supplier_must_be_reachable_and_lines_must_be_goods_of_this_deal(world):

@@ -384,7 +384,8 @@ def mark_answered(user, request_id: int, note: str = "") -> PriceRequest:
     request = PriceRequest.objects.select_for_update().filter(pk=request_id).first()
     if request is None:
         raise StockError("REQUEST_NOT_FOUND", 404)
-    if request.status != PriceRequestStatus.SENT:
+    # Сотрудник отмечает ответ и при неотправленном письме: партнёр мог ответить по телефону
+    if request.status not in (PriceRequestStatus.SENT, PriceRequestStatus.FAILED):
         raise StockError("REQUEST_NOT_SENT", 409)
     if request.answered_at is not None:
         raise StockError("ALREADY_ANSWERED", 409)

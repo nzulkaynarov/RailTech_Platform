@@ -489,8 +489,7 @@
     "noGoods": "The costing has no goods to request a price for.",
     "note": "Comment to the partner",
     "submit": "Send request",
-    "sent": "Request handed over for sending: {{email}}",
-    "failed": "The letter to “{{name}}” was not sent: the request stays in the log as “not sent”.",
+    "failedHint": "The partner’s answer can still be entered in the request log.",
     "preview": {
       "title": "What the partner will see",
       "subject": "Subject",

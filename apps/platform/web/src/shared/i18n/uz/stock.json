@@ -489,8 +489,7 @@
     "noGoods": "Hisob-kitobda narx söraş mumkin bölgan tovar yöq.",
     "note": "Hamkorga izoh",
     "submit": "Sörovni yuboriş",
-    "sent": "Sörov yuboriş uçun topşirildi: {{email}}",
-    "failed": "«{{name}}» ga xat ketmadi: sörov jurnalda «yuborilmagan» holatida qoldi.",
+    "failedHint": "Hamkor javobini sörovlar jurnaliga kiritiş mumkin.",
     "preview": {
       "title": "Hamkor nimani köradi",
       "subject": "Mavzu",

@@ -50,7 +50,7 @@ for (const width of WIDTHS) {
     await settledScreenshot(page, `leak3-b2-preview-named-${String(width)}`);
     await expectNoViolations(page, "запрос цены: название подтверждено");
     await request.getByRole("button", { name: "Отправить запрос" }).click();
-    await expect(page.getByText("Запрос передан на отправку: sales@steel.example")).toBeVisible();
+    await expect(page.getByText("Запрос цены партнёру: в очереди почты, итога пока нет")).toBeVisible();
     // в журнале — подтверждённое название, слов клиента нет
     const journal = page.getByRole("list", { name: "Запросы цены у партнёров" });
     await expect(journal.getByText(/Стрелочный перевод/)).toBeVisible();

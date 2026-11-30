@@ -1108,6 +1108,7 @@ export const erpStockHandlers = [
       subject: `Запрос цены и срока поставки — ${number}`,
       note: body.note ?? null,
       status: "sent" as const,
+      mailDown: (body.note ?? "").includes("[mail-down]"),
       answeredAt: null,
       answeredBy: null,
       answerNote: null,

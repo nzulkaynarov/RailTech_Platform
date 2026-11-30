@@ -83,7 +83,7 @@ test.describe("ДК-5: ссылка партнёра на заказ", () => {
       const request = page.getByRole("region", { name: `Запросить цену у партнёра · ${CALC}` });
       await chooseOrAddAddressee(page, "ООО «Вымышленная Сталь»", "Партнёр");
       await request.getByRole("button", { name: "Отправить запрос" }).click();
-      await expect(page.getByText("Запрос передан на отправку: sales@steel.example")).toBeVisible();
+      await expect(page.getByText("Запрос цены партнёру: в очереди почты, итога пока нет")).toBeVisible();
 
       const journal = page.getByRole("list", { name: "Запросы цены у партнёров" });
       const card = journal

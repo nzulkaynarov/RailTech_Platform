@@ -13,6 +13,7 @@ import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { CompanyPicker, useApplyCompanyRole, type PickedCompany } from "../../../shared/ui/pickers";
 import { clean, useErrorText, useRefreshStock } from "../stock/api";
 import { calcRef } from "./api";
+import { bounceReason } from "../../../shared/lib/bounceReason";
 import { useFormat } from "../../../shared/lib/useFormat";
 
 /**
@@ -60,10 +61,22 @@ export function PriceRequestForm({ sheet, onClose }: { sheet: CalcSheet; onClose
     mutation: {
       onSuccess: (request) => {
         refresh();
+        // Одно честное сообщение (ui-standard §17.3, §18.2): письмо передано почте — «в очереди», не «ушло»;
+        // не ушло — причина словами и что делать дальше, как в журнале (MailFact).
+        const subject = t("order.price.letter");
         if (request.status === "failed") {
-          void message.warning(t("priceRequest.failed", { name: request.supplier.name }));
+          const code = request.error ?? "";
+          const reason =
+            code === ""
+              ? t("ui:mailFact.reasons.other")
+              : code === "smtp_not_configured"
+                ? t("ui:mailFact.reasons.smtp_not_configured")
+                : bounceReason(t, code);
+          void message.warning(
+            `${t("ui:mailFact.failed", { subject, reason })}. ${t("priceRequest.failedHint")}`,
+          );
         } else {
-          void message.success(t("priceRequest.sent", { email: request.to_email }));
+          void message.success(t("ui:mailFact.queued", { subject }));
         }
         onClose();
       },
