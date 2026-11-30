@@ -16,7 +16,7 @@
   "listLabel": "Mijozlar",
   "open": "{{name}} kartasini oçiş",
   "inErp": "Hisobga olingan",
-  "notInErp": "Hisobga olinmagan",
+  "notInErp": "Hali hisobga olinmagan",
   "handoff": {
     "pending": "Hisobga olinmoqda",
     "failed": "Hisobga olinmadi",

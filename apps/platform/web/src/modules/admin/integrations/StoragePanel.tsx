@@ -103,7 +103,7 @@ function BackupsBody({ backups, editable }: { backups: BackupsStatus; editable: 
       />
       {backups.error ? (
         <Alert
-          type="warning"
+          type="error"
           showIcon
           role="status"
           message={t(`storage.backups.error.${backups.error}`)}
@@ -111,7 +111,7 @@ function BackupsBody({ backups, editable }: { backups: BackupsStatus; editable: 
       ) : null}
       {backups.requested_at ? (
         <Alert
-          type={backups.request_stuck ? "warning" : "info"}
+          type={backups.request_stuck ? "error" : "info"}
           showIcon
           role="status"
           message={t(

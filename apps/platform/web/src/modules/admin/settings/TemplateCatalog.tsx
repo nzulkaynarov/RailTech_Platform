@@ -89,7 +89,7 @@ export function TemplateCatalog() {
 
   return (
     <div className="pf-fp-stack">
-      {down.length > 0 ? <Alert type="warning" showIcon message={t("catalog.partial")} /> : null}
+      {down.length > 0 ? <Alert type="error" showIcon message={t("catalog.partial")} /> : null}
       <RegistryTable<TemplateRow>
         tableId="admin.templates"
         caption={t("catalog.caption")}

@@ -20,7 +20,7 @@ export function ErpStep({ step }: { step: SetupStep | undefined }) {
       ) : state === "todo" ? (
         <p style={{ margin: 0 }}>{t("admin.setup.erpLead")}</p>
       ) : (
-        <Alert type="warning" showIcon message={t("admin.setup.erpUnknown")} />
+        <Alert type="info" showIcon message={t("admin.setup.erpUnknown")} />
       )}
       <div>
         <LinkButton type={state === "todo" ? "primary" : "default"} to={STEP_TARGET.erp}>

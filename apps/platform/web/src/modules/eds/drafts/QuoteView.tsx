@@ -126,7 +126,9 @@ function Content({
           extra={
             <div className="pf-dec-row">
               <QuoteStatusTag quote={quote} />
-              {quote.approved_late ? <StatusTag tone="gold">{t("card.lateTag")}</StatusTag> : null}
+              {quote.approved_late ? (
+                <StatusTag tone="default">{t("card.lateTag")}</StatusTag>
+              ) : null}
               {mayDecide ? null : (
                 <StatusTag tone="default">
                   <span className="pf-dec-lock">

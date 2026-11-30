@@ -148,7 +148,7 @@ export function DictionaryFile({
             {error ? <Alert type="error" showIcon role="alert" message={error} /> : null}
             {result ? (
               <Alert
-                type={result.failed > 0 ? "warning" : "info"}
+                type={result.failed > 0 ? "error" : "info"}
                 showIcon
                 role="status"
                 message={t("settings.dict.file.summary", {

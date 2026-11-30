@@ -32,7 +32,11 @@ export function DocumentStatusTag({
     return <ProjectStatusTag kind={kind} status={status} />;
   }
   if (kind === "letter_out" && status === "sent" && undelivered) {
-    return <StatusTag tone="red">{t("documents:panel.mailFailed")}</StatusTag>;
+    return (
+      <StatusTag kind="mail" status="failed">
+        {t("documents:panel.mailFailed")}
+      </StatusTag>
+    );
   }
   const entry = statusEntry(kind, status, awaitingSignature);
   return (

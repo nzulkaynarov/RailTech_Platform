@@ -153,7 +153,7 @@ export function TelegramSection({ profile }: { profile: Profile }) {
             <p style={{ margin: 0 }}>{t("telegram.step1")}</p>
             {expired ? (
               <>
-                <Alert type="warning" showIcon message={t("telegram.expired")} />
+                <Alert type="info" showIcon message={t("telegram.expired")} />
                 <Button
                   loading={create.isPending}
                   onClick={() => {

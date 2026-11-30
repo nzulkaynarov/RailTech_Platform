@@ -363,7 +363,7 @@ function Loaded({
       </div>
       <DoNotWorkStrip mark={card.do_not_work} />
       {clearTest.isError || markTest.isError ? (
-        <Alert type="warning" showIcon role="alert" message={t("counterparty.test.failed")} />
+        <Alert type="error" showIcon role="alert" message={t("counterparty.test.failed")} />
       ) : null}
       {testAsk !== null ? (
         <Dialog
@@ -382,7 +382,7 @@ function Loaded({
         </Dialog>
       ) : null}
       {clearMark.isError ? (
-        <Alert type="warning" showIcon role="alert" message={t("counterparty.doNotWork.failed")} />
+        <Alert type="error" showIcon role="alert" message={t("counterparty.doNotWork.failed")} />
       ) : null}
       {marking ? (
         <DoNotWorkDialog
@@ -446,7 +446,7 @@ function Loaded({
         })}
       </ul>
       {notClientPlan.isError || notClient.isError ? (
-        <Alert type="warning" showIcon role="alert" message={t("counterparty.notClient.failed")} />
+        <Alert type="error" showIcon role="alert" message={t("counterparty.notClient.failed")} />
       ) : null}
       {warn ? (
         <Dialog
@@ -487,7 +487,7 @@ function Loaded({
       ) : null}
       {setRole.isError ? (
         <Alert
-          type="warning"
+          type="error"
           showIcon
           role="alert"
           message={t(conflict ? "counterparty.roles.inUse" : "counterparty.roles.failed")}
@@ -510,8 +510,13 @@ function TermTag({ state }: { state: "open" | "renews" | "ends" | "expired" }) {
   const { t } = useTranslation("clients");
   const label = t(`counterparty.term.state.${state}`);
   if (state === "renews") return <StatusTag tone="green">{label}</StatusTag>;
-  if (state === "ends") return <StatusTag tone="gold">{label}</StatusTag>;
-  if (state === "expired") return <StatusTag tone="red">{label}</StatusTag>;
+  if (state === "ends") return <StatusTag tone="default">{label}</StatusTag>;
+  if (state === "expired")
+    return (
+      <StatusTag kind="due" status="overdue">
+        {label}
+      </StatusTag>
+    );
   return <StatusTag tone="default">{label}</StatusTag>;
 }
 

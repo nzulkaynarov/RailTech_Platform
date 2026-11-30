@@ -169,7 +169,7 @@ export function NotificationSettings({ me }: { me: Me }) {
         {!linked ? <Alert type="info" showIcon message={t("profile.linkHint")} /> : null}
         {linked && data.delivery_failed_at ? (
           <Alert
-            type="warning"
+            type="error"
             showIcon
             message={t("profile.failed", {
               time: format.date(data.delivery_failed_at, "datetime"),

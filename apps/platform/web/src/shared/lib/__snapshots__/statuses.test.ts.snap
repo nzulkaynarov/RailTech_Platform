@@ -6,6 +6,7 @@ exports[`карты статусов > снимок карты: изменени
     "error": "red",
     "no": "default",
     "pending": "gold",
+    "unreachable": "default",
     "yes": "green",
   },
   "act": {
@@ -66,6 +67,7 @@ exports[`карты статусов > снимок карты: изменени
     "fail": "red",
     "ok": "green",
     "pending": "gold",
+    "skipped": "default",
   },
   "contract": {
     "agreed": "blue",
@@ -104,16 +106,16 @@ exports[`карты статусов > снимок карты: изменени
     "invited": "gold",
   },
   "handoffPriority": {
-    "hot": "red",
+    "hot": "gold",
     "info": "default",
-    "warm": "gold",
+    "warm": "default",
   },
   "inboundMail": {
     "done": "green",
     "in_work": "blue",
     "new": "blue",
-    "registering": "gold",
-    "spam": "gold",
+    "registering": "blue",
+    "spam": "default",
   },
   "incoming": {
     "awaiting_resolution": "gold",
@@ -242,6 +244,12 @@ exports[`карты статусов > снимок карты: изменени
     "failed": "red",
     "sent": "blue",
   },
+  "projectProblem": {
+    "act_returned": "red",
+    "contract_rejected": "red",
+    "invoice_overdue": "red",
+    "no_contract": "default",
+  },
   "proof": {
     "CONFIRMED": "green",
     "EXTRA": "default",
@@ -319,6 +327,9 @@ exports[`карты статусов > снимок карты: изменени
     "in_progress": "blue",
     "new": "blue",
     "resolved": "green",
+  },
+  "urgency": {
+    "urgent": "default",
   },
   "validity": {
     "expired": "red",

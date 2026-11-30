@@ -150,7 +150,7 @@ export function CompanyStep({
     return <p style={{ margin: 0 }}>{t("admin.setup.companyDone")}</p>;
   }
   if (!company.can_setup) {
-    return <Alert type="warning" showIcon message={t("admin.setup.companyNoRights")} />;
+    return <Alert type="info" showIcon message={t("admin.setup.companyNoRights")} />;
   }
 
   return (

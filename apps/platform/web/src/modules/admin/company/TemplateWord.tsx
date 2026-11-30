@@ -136,9 +136,7 @@ function CheckSheet({
         {check.from_elsewhere ? (
           <p className="pf-co-hint">{t("templates.word.fromElsewhere")}</p>
         ) : null}
-        {check.locked ? (
-          <Alert type="warning" showIcon message={t("templates.word.locked")} />
-        ) : null}
+        {check.locked ? <Alert type="info" showIcon message={t("templates.word.locked")} /> : null}
         {check.missing_blocks.length > 0 ? (
           <Alert
             type="error"
@@ -156,7 +154,7 @@ function CheckSheet({
         ) : null}
         {check.unknown_placeholders.length > 0 ? (
           <Alert
-            type="warning"
+            type="info"
             showIcon
             message={t("templates.word.unknown", { count: check.unknown_placeholders.length })}
             description={
@@ -196,7 +194,7 @@ function CheckSheet({
         ) : null}
         {loses ? (
           <Alert
-            type="warning"
+            type="info"
             showIcon
             message={t("templates.word.loses")}
             description={

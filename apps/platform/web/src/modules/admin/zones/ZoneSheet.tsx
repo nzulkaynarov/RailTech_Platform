@@ -217,7 +217,7 @@ function EditSheet({
       {zone.problems.map((problem) => (
         <Alert
           key={problem.code}
-          type={problem.severity === "warning" ? "warning" : "error"}
+          type={problem.severity === "warning" ? "info" : "error"}
           showIcon
           message={t(`problem.${problem.code}`)}
           description={t(`problemText.${problem.code}`, {

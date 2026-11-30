@@ -77,7 +77,7 @@ function Incoming({
         {message.new_participant ? (
           <>
             {" "}
-            <StatusTag tone="gold">{t("mail.thread.newParticipant")}</StatusTag>
+            <StatusTag tone="default">{t("mail.thread.newParticipant")}</StatusTag>
           </>
         ) : null}
       </p>

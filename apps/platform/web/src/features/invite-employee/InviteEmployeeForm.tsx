@@ -244,7 +244,7 @@ export function InviteEmployeeForm({
         />
         {notSent !== null ? (
           <Alert
-            type="warning"
+            type="error"
             showIcon
             role="alert"
             message={t(

@@ -75,9 +75,9 @@ export function MailRow({
             <span className="pf-hint">{t("mail.previous", { name: mail.assignee.name })}</span>
           ) : null}
           {mail.status !== "new" && mail.status !== "done" && mail.thread_reply ? (
-            <StatusTag tone="gold">{t("mail.replyTag")}</StatusTag>
+            <StatusTag tone="default">{t("mail.replyTag")}</StatusTag>
           ) : null}
-          {mail.eds_waiting ? <StatusTag tone="gold">{t("mail.waiting")}</StatusTag> : null}
+          {mail.eds_waiting ? <StatusTag tone="default">{t("mail.waiting")}</StatusTag> : null}
           {mail.personal ? <StatusTag tone="blue">{personalLabel}</StatusTag> : null}
           {mail.messages_count > 1 ? (
             <span className="pf-hint">{t("mail.messages", { count: mail.messages_count })}</span>

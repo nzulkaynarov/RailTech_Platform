@@ -29,7 +29,7 @@ export type StatusCode<E extends StatusEntity> = StatusMaps[E];
 
 const TONES: { [E in StatusEntity]: Record<StatusMaps[E], StatusTone> } = {
   request: { new: 'info', in_progress: 'info', quoted: 'warning', closed: 'neutral' },
-  quote: { sent: 'warning', viewed: 'warning', accepted: 'success', rejected: 'danger', expired: 'neutral', closed: 'neutral' },
+  quote: { sent: 'warning', viewed: 'warning', accepted: 'success', rejected: 'neutral', expired: 'neutral', closed: 'neutral' },
   contract: {
     sent: 'warning',
     signed_by_client: 'info',
@@ -39,7 +39,8 @@ const TONES: { [E in StatusEntity]: Record<StatusMaps[E], StatusTone> } = {
   },
   invoice: { issued: 'info', partially_paid: 'warning', paid: 'success', overdue: 'danger', cancelled: 'neutral' },
   proof: { pending: 'info', confirmed: 'success', rejected: 'danger' },
-  act: { issued: 'warning', accepted: 'success', returned: 'danger' },
+  // Решения самого клиента («Отклонено», «Возвращён с замечаниями», «Есть замечания») — его выбор, не сбой: нейтрально
+  act: { issued: 'warning', accepted: 'success', returned: 'neutral' },
   delivery: {
     assembling: 'neutral',
     in_transit: 'info',
@@ -47,13 +48,29 @@ const TONES: { [E in StatusEntity]: Record<StatusMaps[E], StatusTone> } = {
     shipped: 'info',
     delivered: 'success',
     accepted: 'success',
-    disputed: 'danger',
+    disputed: 'neutral',
   },
-  availability: { in_stock: 'success', on_order: 'warning', expected: 'info' },
+  availability: { in_stock: 'success', on_order: 'neutral', expected: 'info' },
   // Черновик — серый (ничего не ждём), на проверке — синий (ждём нас), возвращена — оранжевый (нужно исправить), опубликована — зелёный
   partner: { draft: 'neutral', review: 'info', returned: 'warning', published: 'success', matched: 'neutral' },
   freshness: { fresh: 'success', expiring: 'warning', stale: 'warning', expired: 'danger' },
 };
+
+/**
+ * Тона статусов, подпись которых экран берёт из своего словаря (не из `status.<entity>.<code>`): заказ поставщику и запрос
+ * цены партнёра, проверка нашим сотрудником (документ товара, смена реквизитов). Цвет по смыслу задаётся здесь, не на экране.
+ */
+const DISPLAY_TONES = {
+  // «Отправлен» ждёт подтверждения партнёра — его ход
+  partnerOrder: { draft: 'neutral', sent: 'warning', confirmed: 'info', received: 'success', cancelled: 'neutral' },
+  partnerRfq: { sent: 'info', answered: 'success', failed: 'neutral' },
+  // На проверке у нашего сотрудника — ждём нас, не клиента (как `partner.review`); отклонён — отказ
+  review: { pending: 'info', approved: 'success', rejected: 'danger' },
+} as const satisfies Record<string, Record<string, StatusTone>>;
+
+export function displayTone<K extends keyof typeof DISPLAY_TONES>(kind: K, code: keyof (typeof DISPLAY_TONES)[K]): StatusTone {
+  return (DISPLAY_TONES[kind] as Record<string, StatusTone>)[code as string] ?? 'neutral';
+}
 
 export function statusTone<E extends StatusEntity>(entity: E, code: StatusMaps[E]): StatusTone {
   return (TONES[entity] as Record<string, StatusTone>)[code] ?? 'neutral';

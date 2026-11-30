@@ -106,7 +106,7 @@ function YandexSteps() {
 /** Предупреждение у Google Drive: сервисному аккаунту нужен общий диск Workspace (прод 2026-10-29). */
 function WorkspaceOnly() {
   const { t } = useTranslation("integrations");
-  return <Alert type="warning" showIcon role="note" message={t("storage.offsite.gdriveWarning")} />;
+  return <Alert type="info" showIcon role="note" message={t("storage.offsite.gdriveWarning")} />;
 }
 
 /** Поле, названное в 422 (`details.fields`): подсветка и связь с текстом ошибки формы для скринридера. */
@@ -420,7 +420,7 @@ function OffsiteBody({ offsite, editable }: { offsite: OffsiteBackup; editable: 
       {offsite.provider === "gdrive" ? <WorkspaceOnly /> : null}
       {last ? (
         <Alert
-          type={last.ok ? "success" : "warning"}
+          type={last.ok ? "success" : "error"}
           showIcon
           role="status"
           message={t(
@@ -435,7 +435,7 @@ function OffsiteBody({ offsite, editable }: { offsite: OffsiteBackup; editable: 
         />
       ) : null}
       {!offsite.secrets_enabled ? (
-        <Alert type="warning" showIcon message={t("common.secretsOff")} />
+        <Alert type="info" showIcon message={t("common.secretsOff")} />
       ) : null}
       {editable ? (
         <>

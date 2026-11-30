@@ -128,7 +128,7 @@ export function DictionariesPage() {
     <SettingsPage sectionKey="dictionaries" editable={editable}>
       {unavailable.length > 0 ? (
         <Alert
-          type="warning"
+          type="error"
           showIcon
           role="status"
           style={{ marginBottom: 16 }}

@@ -34,7 +34,7 @@ export function ClientRejection({ sheet }: { sheet: CalcSheet }) {
   const reason = quote.reject_reason;
   return (
     <Alert
-      type={closed ? "info" : "warning"}
+      type="info"
       showIcon
       message={
         reason

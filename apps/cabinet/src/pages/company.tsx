@@ -43,6 +43,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { findCountry } from '@/lib/countries';
+import { displayTone } from '@/lib/status';
 import { LOCALES } from '@/i18n/locales';
 import { companyChanges, validateInvite, type CompanyFormDraft, type InviteDraft, type InviteProblem } from '@/lib/company';
 import {
@@ -183,8 +184,8 @@ export function CompanyPage() {
             </Alert>
           )}
           {company.data.relationship_status === 'terminated' && (
-            <Alert variant="destructive" className="border-destructive/50 bg-destructive/10">
-              <AlertTriangle className="size-4 text-destructive" aria-hidden="true" />
+            <Alert>
+              <AlertTriangle className="size-4 text-muted-foreground" aria-hidden="true" />
               <AlertDescription>
                 {t(
                   'pages.company.relationship.terminatedAlert',
@@ -438,7 +439,7 @@ function CompanyForm({
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-medium">{t('pages.company.fields.bankDetails')}</span>
               {!isAdmin && (
-                <ToneBadge tone="warning" className="text-xs py-0 px-1.5">
+                <ToneBadge tone="neutral" className="text-xs py-0 px-1.5">
                   <Shield className="size-3 mr-1 inline" aria-hidden="true" />
                   {t('pages.company.fields.bankAdminOnlyBadge', 'Только администратор')}
                 </ToneBadge>
@@ -532,7 +533,7 @@ function BankChangeNotice({ change }: { change: Schemas['BankChangeRequest'] | n
     return (
       <div role="status" aria-label={t('pages.company.bankChange.title')} className="flex flex-col gap-1 text-sm">
         <span>
-          <ToneBadge tone="warning">{t('pages.company.bankChange.pending')}</ToneBadge>
+          <ToneBadge tone={displayTone('review', 'pending')}>{t('pages.company.bankChange.pending')}</ToneBadge>
         </span>
         <span className="text-muted-foreground">{t('pages.company.bankChange.pendingHint')}</span>
         {change.new_bank_details ? <span className="whitespace-pre-line">{change.new_bank_details}</span> : null}
@@ -597,10 +598,6 @@ function SecurityLogCard() {
                       tone={
                         event.event_type === 'login'
                           ? 'info'
-                          : event.event_type === 'bank_details_changed' ||
-                              event.event_type === 'member_deactivated' ||
-                              event.event_type === 'login_new_device'
-                          ? 'warning'
                           : 'neutral'
                       }
                       className="text-xs"
@@ -784,7 +781,7 @@ function MemberCard({
         <h2 className="text-sm font-semibold break-words">{member.name}</h2>
         {isMe ? <ToneBadge tone="info">{t('pages.team.you')}</ToneBadge> : null}
         {member.is_primary ? <ToneBadge tone="neutral">{t('pages.team.primary')}</ToneBadge> : null}
-        {member.is_admin ? <ToneBadge tone="warning">{t('pages.team.admin')}</ToneBadge> : null}
+        {member.is_admin ? <ToneBadge tone="neutral">{t('pages.team.admin')}</ToneBadge> : null}
         {isMeAdmin && !isMe && !member.is_primary ? (
           <div className="ml-auto">
             <RowMenu name={member.name}>

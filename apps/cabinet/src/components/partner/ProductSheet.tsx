@@ -33,6 +33,8 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { downloadPartnerProductDocument } from '@/lib/download';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { fieldLabelKey } from '@/lib/partnerProducts';
+import { ToneBadge } from '@/components/StatusBadge';
+import { displayTone } from '@/lib/status';
 import { toast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import { CanAct } from '@/session/CanAct';
@@ -185,13 +187,8 @@ function ProductBody({ product }: { product: PartnerProductDetail }) {
                       <span
                         data-testid={`doc-status-${doc.status}`}
                         title={doc.status === 'pending' ? t('partner.sheet.docStatus.pendingHint') : undefined}
-                        className={
-                          doc.status === 'rejected'
-                            ? 'rounded bg-destructive/10 px-1.5 py-0.5 text-xs text-destructive'
-                            : 'rounded border border-warning/30 bg-warning/10 px-1.5 py-0.5 text-xs text-warning'
-                        }
                       >
-                        {t(`partner.sheet.docStatus.${doc.status}`)}
+                        <ToneBadge tone={displayTone('review', doc.status)}>{t(`partner.sheet.docStatus.${doc.status}`)}</ToneBadge>
                       </span>
                     ) : null}
                   </div>

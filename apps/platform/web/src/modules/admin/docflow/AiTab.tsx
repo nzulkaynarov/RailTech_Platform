@@ -48,7 +48,7 @@ export function AiTab() {
       {settings.data ? (
         <>
           {settings.data.ai_available ? null : (
-            <Alert type="warning" showIcon message={t("settings.ai.off")} />
+            <Alert type="info" showIcon message={t("settings.ai.off")} />
           )}
           <p className="pf-hint" style={{ margin: 0 }}>
             {t("settings.ai.text")}

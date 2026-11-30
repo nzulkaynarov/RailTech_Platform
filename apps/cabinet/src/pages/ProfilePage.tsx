@@ -89,7 +89,7 @@ export function ProfilePage() {
                 <dt className="text-muted-foreground">{t('profile.rights')}</dt>
                 <dd className="flex flex-wrap items-center gap-2">
                   <span>{me.can_act ? t('profile.canAct') : t('profile.viewOnly')}</span>
-                  {contact.is_admin ? <ToneBadge tone="warning">{t('profile.admin')}</ToneBadge> : null}
+                  {contact.is_admin ? <ToneBadge tone="neutral">{t('profile.admin')}</ToneBadge> : null}
                 </dd>
               </div>
             </dl>

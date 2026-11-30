@@ -123,7 +123,7 @@ function IntegrationTile({
       {outcome ? (
         <Alert
           type={
-            outcome.state === "error" ? "error" : outcome.state === "works" ? "success" : "warning"
+            outcome.state === "error" ? "error" : outcome.state === "works" ? "success" : "info"
           }
           showIcon
           role={outcome.state === "error" ? "alert" : "status"}

@@ -45,13 +45,13 @@ export function ErpTag({ employee }: { employee: Employee }) {
 
 /**
  * Telegram для уведомлений сотруднику, три состояния (СОТР-1): привязан — зелёный тег; не привязан — серый «Telegram: нет»;
- * привязан, но сообщения не доходят («Старт» не нажат или бот заблокирован) — жёлтый «Telegram: не доходит».
+ * привязан, но сообщения не доходят («Старт» не нажат или бот заблокирован) — серый «Telegram: не доходит» (состояние канала).
  */
 export function TelegramTag({ state }: { state: Employee["telegram"] }) {
   const { t } = useTranslation("modules");
   if (state === "blocked") {
     return (
-      <StatusTag kind="access" status="pending">
+      <StatusTag kind="access" status="unreachable">
         {t("admin.org.access.telegramBlocked")}
       </StatusTag>
     );
