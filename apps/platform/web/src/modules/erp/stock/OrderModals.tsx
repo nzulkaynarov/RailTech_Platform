@@ -22,6 +22,7 @@ import { DisabledReason } from "../../../shared/ui/DisabledReason";
 import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { FormSheet } from "../../../shared/ui/FormSheet";
 import { OnBehalfFields } from "../../../shared/ui/OnBehalf";
+import { CompanyPicker, useApplyCompanyRole, type PickedCompany } from "../../../shared/ui/pickers";
 import { clean, useErrorText, useRefreshStock, withUnit } from "./api";
 import { EMPTY_TRACE, type TraceDraft, needsTracking, traceFields, traceProblem } from "./trace";
 import { ReceiveTracking } from "./Tracking";
@@ -93,7 +94,7 @@ export function SendModal({ order, onClose }: { order: SupplierOrderDetail; onCl
   const { t } = useTranslation("stock");
   const id = useId();
   const action = useAction("order.notice.sent");
-  const [email, setEmail] = useState(order.supplier.email ?? "");
+  const [email, setEmail] = useState(order.supplier?.email ?? "");
   // СНАБ-2: строки, чьё название — слова клиента, называют для партнёра прямо здесь; поле пустое, слова клиента — подсказка
   // с кнопкой «Подставить» (человек видит их в поле и правит); партнёру уходит ровно то, что в полях, и только по «Отправить»
   const unnamed = order.lines.filter((line) => line.needs_partner_name);
@@ -109,7 +110,7 @@ export function SendModal({ order, onClose }: { order: SupplierOrderDetail; onCl
       },
     },
   });
-  const missing = !order.supplier.email && email.trim() === "";
+  const missing = !order.supplier?.email && email.trim() === "";
   const nameOf = (id: string) => names[id] ?? "";
   const setName = (lineId: string, value: string) => {
     setNames((current) => ({ ...current, [lineId]: value }));
@@ -148,7 +149,7 @@ export function SendModal({ order, onClose }: { order: SupplierOrderDetail; onCl
             send.mutate({
               orderNumber: ref(order.number),
               data: {
-                ...(to && to !== order.supplier.email ? { to_email: to } : {}),
+                ...(to && to !== order.supplier?.email ? { to_email: to } : {}),
                 ...(partnerNames.length ? { partner_names: partnerNames } : {}),
               },
             });
@@ -160,7 +161,7 @@ export function SendModal({ order, onClose }: { order: SupplierOrderDetail; onCl
         <FormField
           id={id}
           label={t("order.send.email")}
-          hint={order.supplier.email ? t("order.send.emailKnown") : t("order.send.emailMissing")}
+          hint={order.supplier?.email ? t("order.send.emailKnown") : t("order.send.emailMissing")}
         >
           <Input
             id={id}
@@ -245,10 +246,10 @@ export function PriceRequestModal({
   const emailId = useId();
   const noteId = useId();
   const action = useAction("order.notice.priceRequested");
-  const [email, setEmail] = useState(order.supplier.email ?? "");
+  const [email, setEmail] = useState(order.supplier?.email ?? "");
   const [note, setNote] = useState("");
   const ask = useRequestSupplierOrderPrice({ mutation: action.options(onClose) });
-  const missing = !order.supplier.email && email.trim() === "";
+  const missing = !order.supplier?.email && email.trim() === "";
   const unpriced = order.lines.filter((l) => l.unit_price === null).length;
   return (
     <Dialog
@@ -267,7 +268,7 @@ export function PriceRequestModal({
             ask.mutate({
               orderNumber: ref(order.number),
               data: {
-                ...(to && to !== order.supplier.email ? { to_email: to } : {}),
+                ...(to && to !== order.supplier?.email ? { to_email: to } : {}),
                 ...(text ? { note: text } : {}),
               },
             });
@@ -277,7 +278,7 @@ export function PriceRequestModal({
     >
       <div className="pf-calc-stack">
         <p className="pf-hint">{t("order.price.lines", { count: unpriced })}</p>
-        {order.supplier.email ? null : (
+        {order.supplier?.email ? null : (
           <FormField id={emailId} label={t("order.send.email")} hint={t("order.send.emailMissing")}>
             <Input
               id={emailId}
@@ -794,6 +795,10 @@ export function EditModal({ order, onClose }: { order: SupplierOrderDetail; onCl
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [prices, setPrices] = useState<Record<string, string>>({});
   const [removed, setRemoved] = useState<Set<string>>(new Set());
+  const [supplier, setSupplier] = useState<PickedCompany | null>(null);
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const applyRole = useApplyCompanyRole();
+  const supplierId = useId();
   const update = useUpdateSupplierOrder({ mutation: action.options(onClose) });
   const kept = order.lines.filter((l) => !removed.has(l.id));
   return (
@@ -806,23 +811,41 @@ export function EditModal({ order, onClose }: { order: SupplierOrderDetail; onCl
       submitDisabled={kept.length === 0}
       onCancel={onClose}
       onSubmit={() => {
-        update.mutate({
-          orderNumber: ref(order.number),
-          data: {
-            expected_date: date === "" ? null : date,
-            note,
-            partner_note: partnerNote,
-            lines: kept.map((l) => ({
-              id: l.id,
-              product_id: l.product_id ?? "",
-              quantity: quantities[l.id] ?? l.quantity,
-              ...(l.id in prices ? { unit_price: clean(prices[l.id]) ?? null } : {}),
-            })),
-          },
-        });
+        void (async () => {
+          // роль поставщика — в момент сохранения (как в «Новом заказе»)
+          const refused = await applyRole(supplier);
+          setRefusal(refused);
+          if (refused) return;
+          update.mutate({
+            orderNumber: ref(order.number),
+            data: {
+              ...(supplier ? { supplier_id: supplier.id } : {}),
+              expected_date: date === "" ? null : date,
+              note,
+              partner_note: partnerNote,
+              lines: kept.map((l) => ({
+                id: l.id,
+                product_id: l.product_id ?? "",
+                quantity: quantities[l.id] ?? l.quantity,
+                ...(l.id in prices ? { unit_price: clean(prices[l.id]) ?? null } : {}),
+              })),
+            },
+          });
+        })();
       }}
     >
       <div className="pf-calc-stack">
+        {order.supplier ? null : (
+          <FormField id={supplierId} label={t("order.edit.supplier")} hint={refusal ?? undefined}>
+            <CompanyPicker
+              id={supplierId}
+              role="supplier"
+              assignRole
+              value={supplier}
+              onChange={setSupplier}
+            />
+          </FormField>
+        )}
         <FormField id={dateId} label={t("order.edit.date")}>
           <DateField id={dateId} value={date} onChange={setDate} />
         </FormField>

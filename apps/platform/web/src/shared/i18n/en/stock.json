@@ -144,6 +144,7 @@
   "orders": {
     "search": "Find an order: number, partner, item",
     "statusFilter": "Status",
+    "noSupplier": "Supplier not chosen",
     "overdueOnly": "Overdue only",
     "create": "Create order",
     "caption": "Partner orders",
@@ -190,7 +191,7 @@
     "modeManual": "By hand",
     "modeShortage": "For a request shortage",
     "request": "Request or project number",
-    "requestHint": "The order gets what the request is still missing. Prices come from the partner, or from the calculation if there are none.",
+    "requestHint": "The order gets what the request is still missing. Prices are the purchase price from the calculation, however it was set; no calculation - the partner price.",
     "requestRequired": "Enter the request number",
     "expected": "Expected date",
     "note": "Internal note",
@@ -220,6 +221,7 @@
     "expectedHint": "Without a date and prices the order will not go to the partner: add them later in “Edit”."
   },
   "order": {
+    "noSupplier": "Supplier not chosen",
     "title": "Partner order {{number}}",
     "back": "To orders",
     "action": {
@@ -229,6 +231,7 @@
       "edit": "Edit",
       "cancel": "Cancel order",
       "price": "Request a price",
+      "setSupplier": "Choose supplier",
       "setDate": "Set date",
       "resend": "Send again",
       "ship": "Partner shipped"
@@ -254,6 +257,7 @@
       "action": "To partner orders"
     },
     "lines": {
+      "priceFromCalc": "from the calculation",
       "scroll": "Order lines table",
       "caption": "Lines of order {{number}}",
       "position": "Item",
@@ -323,6 +327,7 @@
       "submit": "Receive"
     },
     "edit": {
+      "supplier": "Supplier",
       "title": "Edit order {{number}}",
       "date": "Expected date",
       "note": "Internal note",
@@ -358,6 +363,7 @@
       "manual": "Handed over manually"
     },
     "missing": {
+      "supplier": "Supplier not chosen: lines of the accepted quote without a partner offer are collected in this draft. Choose the supplier with \"Choose supplier\" - the order cannot be sent without one.",
       "prices_one": "No price: {{count}} line",
       "prices_few": "No price: {{count}} lines",
       "prices_many": "No price: {{count}} lines",

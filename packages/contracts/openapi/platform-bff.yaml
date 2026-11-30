@@ -31413,7 +31413,9 @@ components:
           type: [string, 'null']
           enum: [queued, sent, failed, null]
           description: 'СНАБ-1: итог письма у отправленного заказа — в очереди, ушло или не ушло; у остальных статусов null. «Отправлен поставщику» показывают только при sent (или null: уведомление в Кабинете без письма)'
-        supplier: {$ref: '#/components/schemas/StockSupplierRef'}
+        supplier:
+          oneOf: [{$ref: '#/components/schemas/StockSupplierRef'}, {type: 'null'}]
+          description: 'Черновик «Поставщик не выбран» (строки принятого КП без предложения партнёра): null; отправить его нельзя, пока поставщик не выбран'
         expected_date: {type: [string, 'null'], format: date}
         overdue: {type: boolean, description: 'Ожидаемая дата прошла, заказ отправлен или подтверждён, но не получен'}
         days_overdue: {type: [integer, 'null'], minimum: 1}
@@ -31451,7 +31453,7 @@ components:
     SupplierOrderLine:
       type: object
       additionalProperties: false
-      required: [id, position, product_id, item, name, article, unit, quantity, received_quantity, unit_price, line_total, request, line_id, offer, tracking, requires_doc, needs_partner_name]
+      required: [id, position, product_id, item, name, article, unit, quantity, received_quantity, unit_price, line_total, request, line_id, offer, price_from_calc, tracking, requires_doc, needs_partner_name]
       properties:
         id: {type: string, pattern: '^[0-9]+$'}
         position: {type: integer, minimum: 1}
@@ -31483,6 +31485,7 @@ components:
           oneOf:
             - {$ref: '#/components/schemas/SupplierOrderLineOffer'}
             - {type: 'null'}
+        price_from_calc: {type: boolean, description: 'Цена строки — закупка из расчёта проекта, а не цена партнёра из каталога'}
         tracking: {$ref: '#/components/schemas/TrackingClass'}
         requires_doc: {type: boolean, description: 'Категория требует документ соответствия на приёмке'}
         needs_partner_name: {type: boolean, description: 'Название строки — слова клиента: чтобы отправить заказ, его назвать для партнёра (`name` — подсказка)'}
@@ -31572,7 +31575,9 @@ components:
           type: [string, 'null']
           enum: [queued, sent, failed, null]
           description: 'СНАБ-1: итог письма у отправленного заказа — в очереди, ушло или не ушло; у остальных статусов null. «Отправлен поставщику» показывают только при sent (или null: уведомление в Кабинете без письма)'
-        supplier: {$ref: '#/components/schemas/StockSupplierRef'}
+        supplier:
+          oneOf: [{$ref: '#/components/schemas/StockSupplierRef'}, {type: 'null'}]
+          description: 'Черновик «Поставщик не выбран» (строки принятого КП без предложения партнёра): null; отправить его нельзя, пока поставщик не выбран'
         expected_date: {type: [string, 'null'], format: date}
         overdue: {type: boolean, description: 'Ожидаемая дата прошла, заказ отправлен или подтверждён, но не получен'}
         days_overdue: {type: [integer, 'null'], minimum: 1}

@@ -309,6 +309,8 @@ def _source_offer(supplier_id: int, product_id: int, quote_item) -> Optional[Any
     поставщика; иначе — действующая цена этого поставщика на этот товар (самая свежая). Нет — без ссылки."""
     from catalog.models import SupplierOffer
 
+    if supplier_id is None:
+        return None
     offer = getattr(quote_item, "offer", None)
     if offer is not None and offer.supplier_id == supplier_id and offer.product_id == product_id:
         return offer
@@ -412,22 +414,30 @@ def _calc_price(item) -> Optional[tuple[int, Decimal]]:
     return (base, item.frozen_base_price) if base else None
 
 
+def line_cost(item, offer=None) -> Optional[tuple[Optional[int], Decimal]]:
+    """Закупка строки заказа: валюта и цена за единицу. Первым берётся расчёт (`frozen_base_price` строки КП) — как бы
+    цена в нём ни появилась (из цены партнёра, вручную при известном поставщике или без него): это та закупка, на которой
+    посчитано КП. Расчёта нет — цена предложения `offer` (его валюта). Ни того, ни другого — None. Единое правило для
+    авточерновика при принятии КП и ручного заказа «На дефицит»."""
+    calc = _calc_price(item)
+    if calc is not None:
+        return calc
+    if offer is not None and offer.base_price:
+        return offer.currency_id, offer.base_price
+    return None
+
+
 def _price_from_offers(order: SupplierOrder) -> None:
-    """Черновик на дефицит берёт цену своих строк: партнёра, если есть его предложение, иначе — закупку из расчёта
-    (цена «вручную»). Цену ставим, только если у всех строк одна валюта (как `provision._create_draft`, СЦ-10): заказ
-    без цены партнёру не уходит."""
+    """Черновик на дефицит берёт цену строк из расчёта (`line_cost`: закупка расчёта, иначе цена партнёра). Цену ставим,
+    только если у всех строк одна валюта (как `provision._create_draft`, СЦ-10): заказ без цены партнёру не уходит."""
     lines = list(order.lines.select_related("supplier_offer", "quote_item__frozen_currency"))
     costs: dict[int, tuple[Optional[int], Decimal]] = {}
     for line in lines:
         if line.unit_price is not None:
             continue
-        offer = line.supplier_offer
-        if offer is not None:
-            costs[line.pk] = (offer.currency_id, offer.base_price)
-            continue
-        manual = _calc_price(line.quote_item)
-        if manual is not None:
-            costs[line.pk] = manual
+        cost = line_cost(line.quote_item, line.supplier_offer)
+        if cost is not None:
+            costs[line.pk] = cost
     currencies = {currency for currency, _price in costs.values()}
     if not costs or len(currencies) != 1 or None in currencies:
         return
@@ -500,6 +510,16 @@ def create_from_deal(user, deal_id: int, supplier_id: int) -> SupplierOrder:
     return order
 
 
+def _relink_offers(order: SupplierOrder) -> None:
+    """Поставщика сменили: строки черновика ссылаются на цену нового поставщика (ADR-0021 п. 6), чужая ссылка снимается.
+    Цену строки не трогаем — она уже стоит (из расчёта или введена сотрудником)."""
+    for line in order.lines.select_related("quote_item"):
+        offer = _source_offer(order.supplier_id, line.product_id, line.quote_item) if line.product_id else None
+        if (offer.pk if offer else None) != line.supplier_offer_id:
+            line.supplier_offer = offer
+            line.save(update_fields=["supplier_offer"])
+
+
 @transaction.atomic
 def update_order(user, order_id: int, data: OrderInput) -> SupplierOrder:
     require_supply(user)
@@ -518,6 +538,7 @@ def update_order(user, order_id: int, data: OrderInput) -> SupplierOrder:
     if data.supplier_id is not None and data.supplier_id != order.supplier_id:
         order.supplier = get_supplier(data.supplier_id)
         changed.append("поставщик")
+        _relink_offers(order)
     if data.expected_given and data.expected_date != order.expected_date:
         order.expected_date = data.expected_date
         order.overdue_notified_at = None  # новая дата — о просрочке можно сообщить заново
@@ -647,6 +668,8 @@ def send_order(
     order = _order_or_404(order_id, lock=True)
     # Б-5: повтор письма — только у отправленного заказа, письмо которого не ушло; статус остаётся «Отправлен».
     resend = order.status == OrderStatus.SENT and mail_failed(order)
+    if order.supplier_id is None:
+        raise StockError("SUPPLIER_REQUIRED", 409)  # автозаказ «Поставщик не выбран»: сначала выбрать поставщика
     if not resend:
         _transition(order, OrderStatus.SENT)
     lines = list(order.lines.select_related("product__status"))
@@ -1046,10 +1069,16 @@ def _price_request_state(order: SupplierOrder) -> Optional[dict]:
     }
 
 
+def _price_from_calc(line) -> bool:
+    """Цена строки — закупка из расчёта (`line_cost`): карточка черновика говорит, откуда цена, а не оставляет гадать."""
+    calc = _calc_price(line.quote_item) if line.quote_item_id else None
+    return calc is not None and line.unit_price is not None and calc[1] == line.unit_price
+
+
 def present_order(order: SupplierOrder, user, *, detail: bool = False) -> dict:
     prices = can_see_supplier_prices(user)
     manage = can_manage_supply(user)
-    lines = list(order.lines.all())
+    lines = list(order.lines.select_related("quote_item") if detail else order.lines.all())
     overdue = is_overdue(order)
     total = sum((line.unit_price * line.quantity for line in lines if line.unit_price is not None), Decimal("0"))
     deals: dict[int, Any] = {}
@@ -1066,7 +1095,7 @@ def present_order(order: SupplierOrder, user, *, detail: bool = False) -> dict:
         "number": order.number,
         "status": status,
         "mail_state": mail["state"] if mail and status == OrderStatus.SENT else None,
-        "supplier": {"id": order.supplier_id, "name": order.supplier.name},
+        "supplier": {"id": order.supplier_id, "name": order.supplier.name} if order.supplier_id else None,
         "expected_date": order.expected_date.isoformat() if order.expected_date else None,
         "overdue": overdue,
         "days_overdue": (today() - order.expected_date).days if overdue else None,
@@ -1082,8 +1111,11 @@ def present_order(order: SupplierOrder, user, *, detail: bool = False) -> dict:
         "created_by": person_ref(order.created_by) if order.created_by_id else None,
         "actions": {
             "edit": manage and status == OrderStatus.DRAFT,
-            "send": manage and status == OrderStatus.DRAFT and complete,
-            "request_price": manage and status == OrderStatus.DRAFT and missing_prices > 0,
+            "send": manage and status == OrderStatus.DRAFT and complete and order.supplier_id is not None,
+            "request_price": manage
+            and status == OrderStatus.DRAFT
+            and missing_prices > 0
+            and order.supplier_id is not None,
             "resend": bool(
                 detail and manage and status == OrderStatus.SENT and mail is not None and mail["state"] == "failed"
             ),
@@ -1101,11 +1133,11 @@ def present_order(order: SupplierOrder, user, *, detail: bool = False) -> dict:
     needing = unconfirmed_lines(lines)
     row.update(
         {
-            "supplier": {
-                "id": order.supplier_id,
-                "name": order.supplier.name,
-                "email": supplier_email(order.supplier) or None,
-            },
+            "supplier": (
+                {"id": order.supplier_id, "name": order.supplier.name, "email": supplier_email(order.supplier) or None}
+                if order.supplier_id
+                else None
+            ),
             "note": order.note,
             "partner_note": order.partner_note,
             # СЦ-10: чего не хватает черновику для отправки — число строк без цены (не суммы) и нет ли даты.
@@ -1163,6 +1195,7 @@ def present_order(order: SupplierOrder, user, *, detail: bool = False) -> dict:
                     "deal": _deal_ref(line.deal),
                     "quote_item_id": line.quote_item_id,
                     "offer": _offer_ref(line.supplier_offer),
+                    "price_from_calc": _price_from_calc(line),
                     "tracking": trace.tracking_of(line.product),
                     "requires_doc": trace.requires_doc(line.product),
                 }
@@ -1225,13 +1258,7 @@ def _offer_ref(offer) -> Optional[dict]:
 
 
 def list_orders(
-    user,
-    *,
-    status: str = "",
-    supplier_id: Optional[int] = None,
-    q: str = "",
-    number: str = "",
-    overdue: bool = False,
+    user, *, status: str = "", supplier_id: Optional[int] = None, q: str = "", number: str = "", overdue: bool = False
 ) -> dict:
     require_staff(user)
     qs = _list_queryset(working=True)
@@ -1246,10 +1273,7 @@ def list_orders(
     if q:
         qs = qs.filter(Q(number__icontains=q) | Q(supplier__name__icontains=q) | Q(lines__name__icontains=q)).distinct()
     rows = list(qs.order_by("-created_at", "-id")[:MAX_ROWS])
-    return {
-        "results": [present_order(order, user) for order in rows],
-        "rights": order_rights(user),
-    }
+    return {"results": [present_order(order, user) for order in rows], "rights": order_rights(user)}
 
 
 def order_rights(user) -> dict:

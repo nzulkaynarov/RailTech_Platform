@@ -57330,7 +57330,13 @@
                         ]
                     },
                     "supplier": {
-                        "$ref": "#/components/schemas/OrderSupplier"
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/OrderSupplier"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "Черновик «Поставщик не выбран» (строки без предложения партнёра при принятии КП) — null"
                     },
                     "expected_date": {
                         "type": "string",
@@ -57664,6 +57670,10 @@
                         "nullable": true,
                         "description": "Цена поставщика, из которой создана строка"
                     },
+                    "price_from_calc": {
+                        "type": "boolean",
+                        "description": "Цена строки — закупка из расчёта проекта (а не цена партнёра из каталога и не введённая в заказе)"
+                    },
                     "tracking": {
                         "allOf": [
                             {
@@ -57687,6 +57697,7 @@
                     "needs_partner_name",
                     "offer",
                     "position",
+                    "price_from_calc",
                     "product_id",
                     "quantity",
                     "quote_item_id",
@@ -58048,7 +58059,13 @@
                         ]
                     },
                     "supplier": {
-                        "$ref": "#/components/schemas/OrderSupplier"
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/OrderSupplier"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "Черновик «Поставщик не выбран» (строки без предложения партнёра при принятии КП) — null"
                     },
                     "expected_date": {
                         "type": "string",
