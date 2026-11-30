@@ -236,7 +236,10 @@ def notify_fulfillment_status(fulfillment, status_code: str, actor, *, on_behalf
     title = titles.get(status_code)
     if title is None:
         return 0
-    marked = on_behalf_by is not None and status_code in (FulfillmentStatusCode.ACCEPTED, FulfillmentStatusCode.DISPUTED)
+    marked = on_behalf_by is not None and status_code in (
+        FulfillmentStatusCode.ACCEPTED,
+        FulfillmentStatusCode.DISPUTED,
+    )
     if marked:
         title = f"{title}: отмечено сотрудником"
     return notify_deal_users(

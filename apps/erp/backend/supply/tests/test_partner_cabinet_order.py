@@ -154,7 +154,6 @@ def test_handed_to_the_mail_service_is_not_reported_as_sent(world):
     from datetime import timedelta
 
     from django.utils import timezone
-
     from portal.models import NoticeEmailState
 
     _cabinet_partner(world)
