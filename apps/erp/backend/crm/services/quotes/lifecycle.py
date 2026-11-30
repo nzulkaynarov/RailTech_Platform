@@ -86,6 +86,7 @@ class QuoteLifecycleService:
             quote_document_extras,
             quote_is_draft,
         )
+        from crm.services.quotes.verification import quote_verify_context
 
         projected_items = client_projection_items(quote)
 
@@ -139,6 +140,8 @@ class QuoteLifecycleService:
                 # seller-facing draft PDF has no CTA while the sent/public КП does (F-09).
                 "public_quote_url": public_quote_url(quote),
                 "public_quote_qr": public_quote_qr(quote),
+                # IQ-1: QR под КП ведёт на страницу проверки, а не на онлайн-копию.
+                **quote_verify_context(quote),
                 # brand_context_for_pdf: inline the logo as a data: URI — WeasyPrint can't resolve
                 # the relative /media/… URL prod storage yields (broken-image box on every PDF).
                 **brand_context_for_pdf(document_brand_context(seller_company)),
@@ -218,6 +221,11 @@ class QuoteLifecycleService:
 
             quote.number = next_document_number("KP", company=seller_company)
 
+        # IQ-1: у каждого выпущенного КП есть код проверки и запись для страницы /v/<код> — подпись ЭЦП не нужна.
+        from crm.services.quotes.verification import ensure_quote_verification
+
+        ensure_quote_verification(quote)
+
         # Default offer validity (Odoo Default Validity): a sent КП should carry an expiry. If
         # valid_until is still unset and the ISSUING company configured default_offer_validity_days,
         # populate it now — the create-time pre-fill may not have run, or the setting was added
@@ -254,6 +262,7 @@ class QuoteLifecycleService:
                 "number",
                 "frozen_at",
                 "public_access_token",
+                "verification_code",
                 "pdf_file",
                 *validity_fields,
                 "updated_at",

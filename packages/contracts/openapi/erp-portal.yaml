@@ -7117,7 +7117,36 @@ components:
           description: Дата и время отзыва документа
         revocation_reason:
           type: [string, 'null']
-          description: Причина отзыва документа
+          description: >-
+            Причина отзыва документа. Для коммерческого предложения (kind=quote) — код `quote_rejected` или
+            `quote_closed`, текст по коду показывает клиентское приложение на языке клиента.
+        validity:
+          type: [string, 'null']
+          enum: [valid, expired, superseded, withdrawn, null]
+          description: >-
+            Только для коммерческого предложения (kind=quote), считается на момент запроса:
+            действует / срок истёк / заменено новой версией (новая версия сильнее истёкшего срока).
+            У остальных видов — null.
+        valid_until:
+          type: [string, 'null']
+          format: date
+          description: Дата окончания действия предложения (только kind=quote)
+        superseded_at:
+          type: [string, 'null']
+          format: date
+          description: День, когда клиент получил новую версию предложения (только kind=quote, validity=superseded)
+        version:
+          type: [integer, 'null']
+          description: Номер версии предложения (только kind=quote)
+        recipient:
+          type: [string, 'null']
+          description: Кому адресовано предложение (только kind=quote)
+        total:
+          type: [string, 'null']
+          description: Итог предложения с НДС, десятичная строка (только kind=quote)
+        currency:
+          type: [string, 'null']
+          description: Валюта итога (только kind=quote)
       additionalProperties: false
 
     Availability:

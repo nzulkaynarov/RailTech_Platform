@@ -8,6 +8,7 @@ ADR-0024 §6, SIGN-VERIFY-1:
 """
 
 from datetime import date
+from decimal import Decimal
 
 import pytest
 from django.utils import timezone
@@ -122,3 +123,135 @@ def test_verify_document_rate_limit(api_client, valid_doc, monkeypatch):
     assert res3.status_code == status.HTTP_429_TOO_MANY_REQUESTS
     assert res3.json() == {"detail": "TOO_MANY_REQUESTS"}
     assert "Retry-After" in res3.headers
+
+
+@pytest.mark.django_db
+class TestQuoteValidity:
+    """МКП-1: проверка коммерческого предложения показывает «действует / срок истёк / заменено новой версией»."""
+
+    def _quote(self, deal, version, code="", status="SENT", valid_until=None):
+        from sales.models import Quote, QuoteStatus
+
+        return Quote.objects.create(
+            deal=deal,
+            version=version,
+            status=QuoteStatus.objects.get(code=status),
+            verification_code=code,
+            valid_until=valid_until,
+            # Заморожена только вышедшая к клиенту версия: по ней видно, что она заменяет прежнюю.
+            frozen_at=None if status == "DRAFT" else timezone.now(),
+        )
+
+    def _doc(self, code):
+        return PortalDocumentVerification.objects.create(
+            code=code,
+            kind="quote",
+            number="QT-2026/001",
+            date=date(2026, 11, 5),
+            company_name="OOO",
+            signatory_name="Иванов",
+            signed_at=timezone.now(),
+        )
+
+    @pytest.fixture
+    def deal(self):
+        from sales.models import Deal, DealStage
+
+        return Deal.objects.create(title="Сделка", stage=DealStage.objects.get(code="QUOTE_SENT"))
+
+    def _get(self, api_client, code):
+        return api_client.get(f"/api/portal/v1/verify/{code}").json()
+
+    def test_valid(self, api_client, deal):
+        self._quote(deal, 1, "qvalid1234", valid_until=date(2999, 1, 1))
+        self._doc("qvalid1234")
+        body = self._get(api_client, "qvalid1234")
+        assert (body["validity"], body["version"], body["valid_until"]) == (
+            "valid",
+            1,
+            "2999-01-01",
+        )
+
+    def test_expired(self, api_client, deal):
+        self._quote(deal, 1, "qexpired12", valid_until=date(2020, 1, 1))
+        self._doc("qexpired12")
+        assert self._get(api_client, "qexpired12")["validity"] == "expired"
+
+    def test_superseded_beats_expired_but_draft_does_not_supersede(self, api_client, deal):
+        self._quote(deal, 1, "qsuper1234", valid_until=date(2020, 1, 1))
+        self._doc("qsuper1234")
+        self._quote(deal, 2, status="DRAFT")
+        assert self._get(api_client, "qsuper1234")["validity"] == "expired"
+        newer = self._quote(deal, 3, status="SENT")
+        body = self._get(api_client, "qsuper1234")
+        assert body["validity"] == "superseded"
+        assert body["superseded_at"] == timezone.localtime(newer.frozen_at).date().isoformat()
+
+    def test_superseded_at_is_empty_while_not_superseded(self, api_client, deal):
+        self._quote(deal, 1, "qnosuper12", valid_until=date(2999, 1, 1))
+        self._doc("qnosuper12")
+        assert self._get(api_client, "qnosuper12")["superseded_at"] is None
+
+    def test_non_quote_has_no_validity(self, api_client, valid_doc):
+        body = self._get(api_client, valid_doc.code)
+        assert body["validity"] is None and body["version"] is None
+
+    def test_withdrawn_when_rejected_or_closed(self, api_client):
+        """Отклонённое или закрытое вместе с заявкой КП не «действует»: страница показывает «отозвано» с причиной."""
+        from sales.models import Deal, DealStage
+
+        for code, quote_status, reason in (
+            ("qrejected1", "REJECTED", "quote_rejected"),
+            ("qclosed123", "CLOSED", "quote_closed"),
+        ):
+            other = Deal.objects.create(title=code, stage=DealStage.objects.get(code="QUOTE_SENT"))
+            self._quote(other, 1, code, status=quote_status, valid_until=date(2999, 1, 1))
+            self._doc(code)
+            body = self._get(api_client, code)
+            assert (body["status"], body["validity"], body["revocation_reason"]) == ("revoked", "withdrawn", reason)
+            assert body["revoked_at"]
+
+    def test_newer_sent_version_supersedes_even_when_it_was_rejected_later(self, api_client, deal):
+        self._quote(deal, 1, "qold123456", valid_until=date(2999, 1, 1))
+        self._doc("qold123456")
+        self._quote(deal, 2, status="REJECTED")
+        assert self._get(api_client, "qold123456")["validity"] == "superseded"
+
+    def test_unsigned_quote_is_verifiable(self, api_client, deal):
+        """Код выдан при отправке, подписи ЭЦП нет: страница всё равно отвечает с получателем и итогом."""
+        from parties.models import Company
+
+        deal.company = Company.objects.create(name="ООО «Вектор»")
+        deal.save(update_fields=["company"])
+        quote = self._quote(deal, 1, "qunsigned1", valid_until=date(2999, 1, 1))
+        quote.total_incl_vat = Decimal("1234.50")
+        quote.save(update_fields=["total_incl_vat"])
+        PortalDocumentVerification.objects.create(
+            code="qunsigned1",
+            kind="quote",
+            object_id=quote.pk,
+            number="QT-1",
+            date=date(2026, 11, 5),
+            company_name="OOO",
+        )
+        body = self._get(api_client, "qunsigned1")
+        assert (body["validity"], body["total"], body["currency"]) == ("valid", "1234.50", "UZS")
+        assert body["recipient"] == "ООО «Вектор»"
+        assert (body["signatory_name"], body["sha256_hash"], body["signed_at"]) == ("", None, None)
+
+    def test_quote_response_leaks_no_internal_fields(self, api_client, deal):
+        """Страница видна без входа: себестоимости, маржи, партнёра и токена доступа в ответе нет."""
+        quote = self._quote(deal, 1, "qleak12345", valid_until=date(2999, 1, 1))
+        quote.margin_percent = Decimal("37.77")
+        quote.public_access_token = "secret-token-xyz"
+        quote.save(update_fields=["margin_percent", "public_access_token"])
+        self._doc("qleak12345")
+        res = api_client.get("/api/portal/v1/verify/qleak12345")
+        assert set(res.json()) == {
+            "code", "kind", "number", "date", "company_name", "signatory_name", "signatory_position",
+            "signatory_basis", "status", "sha256_hash", "signed_at", "revoked_at", "revocation_reason",
+            "validity", "valid_until", "superseded_at", "version", "recipient", "total", "currency",
+        }  # fmt: skip
+        raw = res.content.decode().lower()
+        for secret in ("37.77", "secret-token-xyz", "margin", "cost", "supplier", "partner"):
+            assert secret not in raw, secret
