@@ -260,6 +260,23 @@ export const edsLettersHandlers = [
     return HttpResponse.json(found);
   }),
 
+  // ПОХ-1: «Похоже на» у зарегистрированного письма — те же правила, пробой служит само письмо.
+  http.get("*/eds/letters/:id/similar", ({ params }) => {
+    const held = guard("read");
+    if (held.error) return held.error;
+    const letter = findLetter(String(params["id"]));
+    if (!letter) return failure(404, "NOT_FOUND", "Письмо не найдено.", "eds");
+    const found = findDuplicates(readLetters(), {
+      sender_name: letter.sender.name,
+      sender_inn: letter.sender.inn ?? null,
+      sender_ref_number: letter.sender_ref.number,
+      sender_ref_date: letter.sender_ref.date,
+      subject: letter.subject,
+      received_at: letter.received_at,
+    }).filter((item) => item.id !== letter.id);
+    return HttpResponse.json({ items: found } satisfies LetterDuplicateList);
+  }),
+
   // EDS-DUP: «Это дубль ВХ-…» — закрыть письмо со ссылкой на оригинал.
   http.post("*/eds/letters/:id/duplicate", async ({ request, params }) => {
     const held = guardRegister();

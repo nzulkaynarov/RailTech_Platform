@@ -218,6 +218,12 @@ async def resubmit_letter(
         return await letters_read.present(session, letter, employee)
 
 
+@router.get("/letters/{letter_id}/similar", response_model=LetterDuplicateCheck, operation_id="listSimilarLetters")
+async def list_similar_letters(letter_id: uuid.UUID, employee: Reader, session: Session) -> LetterDuplicateCheck:
+    """ПОХ-1: «Похоже на» у зарегистрированного входящего; ничего не меняет."""
+    return await letter_dedup.similar_to(session, letter_id, actor_id=employee.crm_user_id)
+
+
 @router.post("/letters/{letter_id}/duplicate", response_model=Letter, operation_id="markLetterDuplicate")
 async def mark_letter_duplicate(
     letter_id: uuid.UUID, body: LetterMarkDuplicateIn, employee: Registrar, session: Session
