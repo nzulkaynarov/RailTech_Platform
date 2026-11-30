@@ -3,7 +3,9 @@
 Веб-лид: без аутентификации, антиспам по `domain/web_form.py` (honeypot, подписанный токен,
 окно по IP — пороги из `settings.web_form`), источник `web`, попадает во «Входящие» в «Без
 ответственного» (`owner_mode=paused`, бот ему написать не может — Telegram-идентичности нет).
-Повторный запрос с тем же номером/почтой не плодит карточек: текст уходит заметкой в существующую;
+Повторный запрос с тем же номером/почтой не плодит карточек: текст уходит заметкой в существующую
+открытую (закрытый лид — «Потерян»/«Не отвечает» — заявку не принимает: приходит новый лид в
+«Новые» с фактом `qualification.previous_leads` — ссылкой на прежний);
 почта и телефон карточки анонимным запросом не пишутся (второй канал не проверен — он в факте
 `new_contacts`). Запрос от контакта клиента (точное совпадение всех контактов, роль покупателя)
 уходит заметкой в открытый лид клиента, ответ 202 при этом нейтральный (`lead_id=null`).
@@ -36,6 +38,7 @@ from app.domain.errors import ConflictError, RateLimitedError, Reason, Validatio
 from app.domain.lead_origin import build_origin
 from app.domain.lead_repeat import (
     DUPLICATES_KEY,
+    PREVIOUS_KEY,
     REPEAT_KEY,
     append_fact,
     compare_contacts,
@@ -227,7 +230,7 @@ class LeadIntakeService:
         self._check_rate(cfg, ip, moment)
         text = body.text.strip()[: cfg.max_text_chars]
         async with self._sessions() as session, session.begin():
-            existing = await _find_existing(session, phone, email)
+            existing = await _find_existing(session, phone, email, open_only=True)
             kind = "repeat"
             clients: list[tuple[int, str]] = []
             if existing is None:
@@ -246,6 +249,7 @@ class LeadIntakeService:
                     return None, False
             else:
                 lead = await _new_web_lead(session, body, phone, email, text, ip, moment, full_cfg)
+                await _link_previous(session, lead, phone, email, moment)
                 if clients:
                     await _note_possible_duplicate(session, lead, body, clients, moment)
                 notice = await self._plan(session, lead, None)
@@ -409,12 +413,51 @@ def _require_contact(source: LeadSource, phone: str | None, email: str | None) -
 
 
 async def _find_existing(
-    session: AsyncSession, phone: str | None, email: str | None
+    session: AsyncSession, phone: str | None, email: str | None, *, open_only: bool = False
 ) -> Lead | None:
-    lead = await repo.lead_by_phone(session, phone) if phone else None
+    lead = await repo.lead_by_phone(session, phone, open_only=open_only) if phone else None
     if lead is None and email:
-        lead = await repo.lead_by_email(session, email)
+        lead = await repo.lead_by_email(session, email, open_only=open_only)
     return lead
+
+
+async def _link_previous(
+    session: AsyncSession, lead: Lead, phone: str | None, email: str | None, moment: datetime
+) -> None:
+    """The earlier lead of this person is closed: the new one links to it, nothing is merged."""
+    prior = (
+        await repo.lead_by_phone(session, phone, exclude_lead_id=lead.id, closed_only=True)
+        if phone
+        else None
+    )
+    if prior is None and email:
+        prior = await repo.lead_by_email(session, email, closed_only=True)
+    if prior is None or prior.id == lead.id:
+        return
+    lead.qualification = append_fact(
+        dict(lead.qualification or {}),
+        PREVIOUS_KEY,
+        {"lead_id": prior.id, "stage": prior.stage},
+        now=moment,
+    )
+    await audit.record(
+        session,
+        audit.Actor.system(),
+        "lead.previous_linked",
+        "lead",
+        lead.id,
+        after={"previous_lead_id": prior.id, "previous_stage": prior.stage},
+    )
+    # The card shows notes only: a service note carries the link to the earlier lead.
+    session.add(
+        LeadNote(
+            lead_id=lead.id,
+            user_id=None,
+            text=f"Этот человек уже обращался: прежний лид №{prior.id} (стадия «{prior.stage}»).",
+            visible_to_bot=False,
+        )
+    )
+    lead.notes_count += 1
 
 
 async def _reject_duplicates(session: AsyncSession, phone: str | None, email: str | None) -> None:

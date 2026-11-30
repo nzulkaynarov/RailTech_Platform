@@ -36,6 +36,7 @@ from app.models.deals import Deal
 from app.models.leads import Lead, LeadNote, TelegramIdentity
 from app.repositories import events
 from app.repositories import leads as repo
+from app.repositories.lead_intake import CLOSED_STAGES
 from app.security import audit
 from app.services.lead_merge import merge_with_lead
 
@@ -203,6 +204,21 @@ class StartLinkService:
         )
         if target is None or target.erased_at is not None or taken is not None or lead.client_id:
             return stale  # одноразово: у запроса уже есть Telegram; клиента к запросу не приклеить
+        if lead.stage in CLOSED_STAGES and target.stage not in CLOSED_STAGES:
+            # The person's earlier card is closed and the request is live: merging would drop the
+            # request into the closed card. The Telegram follows the new lead; the old one stays.
+            identity.lead_id = target.id
+            await audit.record(
+                session,
+                audit.Actor.system(),
+                "lead.start_link_rebound",
+                "lead",
+                target.id,
+                after={"from_lead_id": lead.id},
+            )
+            await events.publish(session, "lead.updated", lead_id=target.id)
+            await events.publish(session, "lead.updated", lead_id=lead.id)
+            return StartLinkResult([client_texts.start_lead_bound(target.language)])
         outcome = await merge_with_lead(session, identity, target_id)
         if outcome is None:
             return stale

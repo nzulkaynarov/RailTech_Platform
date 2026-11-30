@@ -82,6 +82,7 @@ STAGE_RANK: Final[dict[Stage, int]] = {
     Stage.WON: 6,
     Stage.CUSTOMER: 7,
 }
+_DROPPED_STAGES: Final = frozenset({Stage.LOST, Stage.UNRESPONSIVE})
 _OWNER_RANK: Final[dict[str, int]] = {
     OwnerMode.BOT.value: 0,
     OwnerMode.PAUSED.value: 1,
@@ -196,7 +197,8 @@ def merge_plan(existing: LeadFacts, incoming: LeadFacts) -> MergePlan:
     """Правило склейки двух лидов с одним номером.
 
     - Остаётся **более ранняя** карточка (`created_at`, затем `id`): источник — первый.
-    - Стадия — дальняя по воронке (`STAGE_RANK`), не понижается ни у одного.
+    - Стадия — дальняя по воронке (`STAGE_RANK`), не понижается ни у одного; закрытая (lost,
+      unresponsive) карточка, склеенная с живой, получает стадию живой.
     - Ведущий: менеджер важнее паузы, пауза важнее бота; ответственный — у кого он есть
       (у выжившего приоритет).
     - Оценка — максимум; согласие — самое раннее; интересы — объединение;
@@ -219,6 +221,10 @@ def merge_plan(existing: LeadFacts, incoming: LeadFacts) -> MergePlan:
     )
     stages = (Stage(first.stage), Stage(second.stage))
     stage = max(stages, key=lambda s: STAGE_RANK[s])
+    dropped = [s for s in stages if s in _DROPPED_STAGES]
+    if len(dropped) == 1:
+        # A lost / unresponsive card merged with a live one comes back to play: the live stage wins.
+        stage = stages[1] if stages[0] in _DROPPED_STAGES else stages[0]
     owner_mode = max((first.owner_mode, second.owner_mode), key=lambda m: _OWNER_RANK.get(m, 0))
     assigned = first.assigned_user_id if first.assigned_user_id is not None else None
     if assigned is None:

@@ -170,6 +170,18 @@ TG = facts(
             id="lost lead that wrote again comes back to engaged",
         ),
         pytest.param(
+            facts(id=1, stage="unresponsive"),
+            facts(id=2, created_at=T1, source="web", stage="new"),
+            {"stage": Stage.NEW, "stage_changed": True},
+            id="closed card merged with a live new one takes the live stage",
+        ),
+        pytest.param(
+            facts(id=1, stage="lost"),
+            facts(id=2, created_at=T1, source="web", stage="new"),
+            {"stage": Stage.NEW, "stage_changed": True},
+            id="lost card does not outrank a new live one",
+        ),
+        pytest.param(
             facts(id=1, stage="customer", client_id=9),
             facts(id=2, created_at=T1, source="telegram", stage="engaged"),
             {"stage": Stage.CUSTOMER, "stage_changed": False, "client_id": 9},

@@ -317,3 +317,99 @@ async def test_web_request_from_client_contact_not_attached_when_not_exact(
     assert mixed not in (a_lead, b_lead)
     dup3 = (await one_lead(sessions, mixed)).qualification["possible_duplicates"][-1]
     assert (dup3["reason"], dup3["client_ids"]) == ("ambiguous", [a, b])
+
+
+async def _set_stage(sessions: async_sessionmaker[AsyncSession], lead_id: int, stage: str) -> None:
+    async with sessions() as session, session.begin():
+        await session.execute(
+            text("UPDATE leads SET stage = :s WHERE id = :i"), {"s": stage, "i": lead_id}
+        )
+
+
+@pytest.mark.parametrize("stage", ["lost", "unresponsive", "won", "customer"])
+async def test_web_request_after_closed_lead_creates_new_lead_linked_to_previous(
+    client: TestClient,
+    sessions: async_sessionmaker[AsyncSession],
+    live_settings: Settings,
+    stage: str,
+) -> None:
+    closed = post_web(client, live_settings)
+    await _set_stage(sessions, closed, stage)
+
+    second = post_web(client, live_settings, email=None)
+
+    assert second != closed
+    lead = await one_lead(sessions, second)
+    assert (lead.stage, lead.owner_mode) == ("new", "paused")
+    fact = lead.qualification["previous_leads"][-1]
+    assert (fact["lead_id"], fact["stage"]) == (closed, stage)
+    # The closed card gets no note and no repeat fact: the request is not lost in it.
+    old = await one_lead(sessions, closed)
+    assert old.notes_count == 0
+    assert "repeat_requests" not in (old.qualification or {})
+
+
+async def test_web_request_goes_to_open_lead_even_when_older_one_is_closed(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    closed = post_web(client, live_settings)
+    await _set_stage(sessions, closed, "lost")
+    open_lead = post_web(client, live_settings)
+    assert open_lead != closed
+
+    again = post_web(client, live_settings)
+
+    assert again == open_lead
+    assert await lead_count(sessions) == 2
+    # The link note to the closed lead + the repeat request note.
+    assert (await one_lead(sessions, open_lead)).notes_count == 2
+
+
+async def test_web_request_to_open_lead_has_no_previous_link(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    first = post_web(client, live_settings)
+    assert post_web(client, live_settings) == first
+    assert "previous_leads" not in ((await one_lead(sessions, first)).qualification or {})
+
+
+async def test_web_request_goes_to_newest_of_two_open_leads(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    older = post_web(client, live_settings)
+    await _set_stage(sessions, older, "customer")
+    newer = post_web(client, live_settings)
+    await _set_stage(sessions, newer, "engaged")
+    newest = post_web(client, live_settings)  # goes to the open one, not to the old customer
+    assert newest == newer
+    third_old = post_web(client, live_settings)
+    assert third_old == newer
+    assert (await one_lead(sessions, older)).notes_count == 0
+
+
+async def test_web_request_after_closed_lead_leaves_a_note_with_the_link(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    closed = post_web(client, live_settings)
+    await _set_stage(sessions, closed, "won")
+    second = post_web(client, live_settings)
+    lead = await one_lead(sessions, second)
+    async with sessions() as session:
+        notes = (await session.scalars(select(LeadNote).where(LeadNote.lead_id == second))).all()
+    assert lead.notes_count == len(notes) == 1
+    assert f"№{closed}" in notes[0].text
+    assert notes[0].user_id is None
+    assert notes[0].visible_to_bot is False
+
+
+async def test_web_request_from_client_contact_skips_closed_lead_of_client(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    _, lead_id = await seed_client(sessions, "ООО Клиент", email="buyer@client.uz")
+    assert lead_id is not None
+    await _set_stage(sessions, lead_id, "customer")
+    new_id = post_web(
+        client, live_settings, email="buyer@client.uz", phone=None, form="site-customer"
+    )
+    assert new_id != lead_id
+    assert (await one_lead(sessions, lead_id)).notes_count == 0
