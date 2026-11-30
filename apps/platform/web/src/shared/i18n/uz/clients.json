@@ -177,7 +177,7 @@
         "label": "Hamkor",
         "application": "ulaniş arizasi körib çiqilmoqda",
         "invited": "taklif qilingan",
-        "invite_unsent": "taklif qilingan, xat yuborilmagan",
+        "invite_unsent": "taklif yuborilmadi",
         "active": "faol",
         "suspended": "töxtatilgan"
       }

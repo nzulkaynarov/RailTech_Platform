@@ -242,9 +242,9 @@ describe("Партнёр: блок «Доступ в кабинет»", () => {
   });
 
   // Тег «Доступ в кабинет» — по факту письма (тот же факт, что тег в шапке карточки, ERP `role_states`): «Приглашён» только
-  // пока письмо не отвергнуто или человек вошёл; не ушло — «Письмо не отправлено». Точные строки: регистр различается.
+  // пока письмо не отвергнуто или человек вошёл; не ушло — «Приглашение не отправлено». Точные строки: регистр различается.
   it.each([
-    ["не ушло", { state: "failed", reason: "smtp_not_configured" }, null, "Письмо не отправлено"],
+    ["не ушло", { state: "failed", reason: "smtp_not_configured" }, null, "Приглашение не отправлено"],
     ["передано почте", { state: "queued", reason: null }, null, "Приглашён"],
     ["ушло", { state: "sent", reason: null }, null, "Приглашён"],
     [
@@ -309,7 +309,7 @@ describe("Партнёр: блок «Доступ в кабинет»", () => {
       const drawer = await openSupplier("supply@demo.example", "1", "ООО «Поставщик Север»");
       const section = await block(drawer);
       expect(await within(section).findByText(tag)).toBeVisible();
-      for (const other of ["Письмо не отправлено", "Приглашён"].filter((x) => x !== tag)) {
+      for (const other of ["Приглашение не отправлено", "Приглашён"].filter((x) => x !== tag)) {
         expect(within(section).queryByText(other)).toBeNull();
       }
     },

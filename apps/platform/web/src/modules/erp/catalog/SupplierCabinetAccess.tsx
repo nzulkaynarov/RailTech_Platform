@@ -131,7 +131,7 @@ function AccessBody({ supplierId, data }: { supplierId: string; data: AccessData
   const suspended = relationship?.status === "suspended";
   // КОНТР-1б: статус говорит правду о кабинете: открыт клиентской ролью — «Открыт», а не «Не открыт»
   const rawStatus = relationship?.status ?? (data.cabinet.opened ? "opened" : "none");
-  // «Приглашён» — только пока письмо не отвергнуто: все приглашённые контакты с итогом «не ушло» → «Письмо не отправлено»
+  // «Приглашён» — только пока письмо не отвергнуто: все приглашённые контакты с итогом «не ушло» → «Приглашение не отправлено»
   const waiting = data.contacts.filter((c) => c.invited_at && !c.last_login_at);
   const tagStatus =
     rawStatus === "invited" && waiting.length > 0 && waiting.every(invitationLetterGone)

@@ -28,11 +28,11 @@ test.describe("ПОЧТА-ПРАВДА", () => {
       await loginAndWait(page, "supply@demo.example");
       await spaGoto(page, "/crm/clients?partner=3&panel=open&tab=card");
       const roles = page.getByRole("list", { name: "Роли" });
-      await expect(roles.getByText("Партнёр, поставщик — приглашён, письмо не ушло")).toBeVisible();
+      await expect(roles.getByText("Партнёр, поставщик — приглашение не отправлено")).toBeVisible();
       const block = page
         .locator("section")
         .filter({ has: page.getByRole("heading", { name: "Доступ в кабинет" }) });
-      await expect(block.getByText("Письмо не отправлено", { exact: true })).toBeVisible();
+      await expect(block.getByText("Приглашение не отправлено", { exact: true })).toBeVisible();
       await expect(block.getByText("Приглашён", { exact: true })).toHaveCount(0);
       await roles.scrollIntoViewIfNeeded();
       await shot(page, "partner-card-header-unsent");
