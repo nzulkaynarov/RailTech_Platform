@@ -39,6 +39,8 @@ export interface SupplierOrderLine {
   line_id: string | null;
   /** Цена поставщика, из которой создана строка (ADR-0021 п. 6) — базис и срок цены; сама цена — в `unit_price` */
   offer: SupplierOrderLineOffer | null;
+  /** Цена строки — закупка из расчёта проекта, а не цена партнёра из каталога */
+  price_from_calc: boolean;
   tracking: TrackingClass;
   /** Категория требует документ соответствия на приёмке */
   requires_doc: boolean;

@@ -510,9 +510,10 @@ async def list_orders(
         params["overdue"] = 1
     data = await _erp(authed).stock("GET", "orders/", params=params or None)
     orders = to_order_list(data, _prices(authed))
-    logos = await company_logos(authed, [int(o.supplier.id) for o in orders.items])
+    logos = await company_logos(authed, [int(o.supplier.id) for o in orders.items if o.supplier])
     for order in orders.items:
-        order.supplier.logo_url = logos.get(int(order.supplier.id))
+        if order.supplier:
+            order.supplier.logo_url = logos.get(int(order.supplier.id))
     return orders
 
 

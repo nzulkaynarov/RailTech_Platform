@@ -541,7 +541,7 @@ def test_order_for_a_project_keeps_the_calc_unit_and_expects_the_partner_lead_ti
     from master_data.models import Currency
 
     deal, _q, (rail,) = make_deal(world, [(world["rail"], 2)])
-    QuoteItem.objects.filter(pk=rail.pk).update(unit="компл.")
+    QuoteItem.objects.filter(pk=rail.pk).update(unit="компл.", frozen_base_price=Decimal("900.00"))
     SupplierOffer.objects.update_or_create(
         product=world["rail"],
         supplier=world["vendor"],
@@ -561,7 +561,7 @@ def test_order_for_a_project_keeps_the_calc_unit_and_expects_the_partner_lead_ti
     order = SupplierOrder.objects.get(pk=response.json()["id"])
     assert [line.unit for line in order.lines.all()] == ["компл."]
     assert order.expected_date == timezone.localdate() + timedelta(days=30)
-    # СЦ-10: черновик на дефицит сразу с ценой партнёра и его валютой — без них заказ партнёру не уходит.
+    # СЦ-10: черновик на дефицит сразу с ценой расчёта (здесь она равна цене партнёра) и валютой — без них заказ партнёру не уходит.
     assert [line.unit_price for line in order.lines.all()] == [Decimal("900.00")]
     assert order.currency.code == "UZS"
 
@@ -574,7 +574,7 @@ def test_order_for_a_project_keeps_the_calc_unit_and_expects_the_partner_lead_ti
 
 def test_role_matrix_on_orders(world):
     order_id = _create(world).json()["id"]
-    reader, shipper, outsider = api(world["reader"]), api(world["shipper"]), api(world["outsider"])
+    reader, shipper, outsider = (api(world["reader"]), api(world["shipper"]), api(world["outsider"]))
     for client in (reader, shipper, outsider):
         assert (
             client.post(
@@ -617,7 +617,10 @@ def test_shortage_draft_with_mixed_currencies_keeps_prices_empty(world):
     from catalog.models import SupplierOffer
     from master_data.models import Currency
 
-    deal, _q, _items = make_deal(world, [(world["rail"], 2), (world["bolt"], 3)])
+    deal, _q, items = make_deal(world, [(world["rail"], 2), (world["bolt"], 3)])
+    for item in items:  # закупки в расчёте нет — цена только из предложений партнёра
+        item.frozen_base_price = Decimal("0")
+        item.save(skip_recalculate=True)
     usd, _ = Currency.objects.get_or_create(code="USD", defaults={"name": "USD", "sort_order": 30})
     for product, currency, price in ((world["rail"], "UZS", "900.00"), (world["bolt"], "USD", "2.50")):
         SupplierOffer.objects.update_or_create(
@@ -793,9 +796,7 @@ def test_partner_with_the_supplier_role_by_any_mark_is_orderable(world, path):
     for partner in (maker, offered):
         if path == "manual":
             response = api(world["supply"]).post(
-                f"{STOCK}orders/",
-                {"supplier_id": partner.pk, "lines": [_line(world["rail"], 1)]},
-                format="json",
+                f"{STOCK}orders/", {"supplier_id": partner.pk, "lines": [_line(world["rail"], 1)]}, format="json"
             )
         else:
             response = _from_deal(world, partner.pk)
@@ -951,3 +952,72 @@ def test_mail_failure_row_leaves_the_bell_once_the_order_is_handed_over(world):
     api(sender).get("/api/v1/notifications/")
     note.refresh_from_db()
     assert note.is_read is True
+
+
+# ── ЗАКАЗ-3: строка с закупкой «вручную» попадает в заказ на дефицит с ценой из расчёта ───────────────────────────────
+
+
+def _from_deal_order(world, deal):
+    response = api(world["supply"]).post(
+        f"{STOCK}orders/from-deal/", {"deal_id": deal.pk, "supplier_id": world["vendor"].pk}, format="json"
+    )
+    assert response.status_code == 201, response.json()
+    return SupplierOrder.objects.get(pk=response.json()["id"])
+
+
+def test_shortage_order_takes_the_manual_calc_price_for_lines_without_a_partner_offer(world):
+    """Стенд 2026-11-30: 6 строк с закупкой вручную пришли в «На дефицит» «Без цены» — цена из расчёта не переносилась."""
+    from sales.models import QuoteItem
+
+    from master_data.models import Currency
+
+    deal, _q, (rail, bolt) = make_deal(world, [(world["rail"], 2), (world["bolt"], 3)])
+    QuoteItem.objects.filter(pk=rail.pk).update(frozen_base_price=Decimal("1250.00"))
+    QuoteItem.objects.filter(pk=bolt.pk).update(frozen_base_price=Decimal("40.50"))
+    order = _from_deal_order(world, deal)
+    assert [line.unit_price for line in order.lines.order_by("position")] == [Decimal("1250.00"), Decimal("40.50")]
+    assert order.currency == Currency.objects.get(code="UZS"), "валюта не задана в расчёте — валюта компании"
+
+
+def test_shortage_order_takes_the_calc_price_even_when_the_partner_has_another(world):
+    """Закупку ввели вручную (850), у партнёра в каталоге 900: заказ берёт расчёт, а не каталог."""
+    from sales.models import QuoteItem
+
+    from catalog.models import SupplierOffer
+    from master_data.models import Currency
+
+    deal, _q, (rail, bolt) = make_deal(world, [(world["rail"], 2), (world["bolt"], 3)])
+    QuoteItem.objects.filter(pk=bolt.pk).update(frozen_base_price=Decimal("40.50"))
+    QuoteItem.objects.filter(pk=rail.pk).update(frozen_base_price=Decimal("850.00"))
+    SupplierOffer.objects.update_or_create(
+        product=world["rail"],
+        supplier=world["vendor"],
+        defaults={"base_price": Decimal("900.00"), "currency": Currency.objects.get(code="UZS"), "is_active": True},
+    )
+    order = _from_deal_order(world, deal)
+    assert [line.unit_price for line in order.lines.order_by("position")] == [Decimal("850.00"), Decimal("40.50")]
+    assert order.lines.get(quote_item=rail).supplier_offer is not None, "связь с предложением поставщика остаётся"
+
+
+def test_shortage_order_without_any_calc_price_stays_without_price(world):
+    """Закупки в расчёте нет — цену не выдумываем: заказ ждёт цену от сотрудника."""
+    from sales.models import QuoteItem
+
+    deal, _q, (rail,) = make_deal(world, [(world["rail"], 2)])
+    QuoteItem.objects.filter(pk=rail.pk).update(frozen_base_price=Decimal("0"))
+    order = _from_deal_order(world, deal)
+    assert [line.unit_price for line in order.lines.all()] == [None]
+    assert order.currency_id is None
+
+
+def test_shortage_order_with_calc_prices_in_two_currencies_keeps_prices_empty(world):
+    from sales.models import QuoteItem
+
+    from master_data.models import Currency
+
+    usd, _ = Currency.objects.get_or_create(code="USD", defaults={"name": "USD", "sort_order": 30})
+    deal, _q, (rail, bolt) = make_deal(world, [(world["rail"], 2), (world["bolt"], 3)])
+    QuoteItem.objects.filter(pk=bolt.pk).update(frozen_currency=usd, frozen_base_price=Decimal("2.50"))
+    order = _from_deal_order(world, deal)
+    assert [line.unit_price for line in order.lines.order_by("position")] == [None, None]
+    assert order.currency_id is None

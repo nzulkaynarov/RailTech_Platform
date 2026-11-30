@@ -278,4 +278,5 @@ def test_shortage_notice_links_the_project_and_names_the_purchase_screen(world):
 
     note = Notification.objects.get(user=world["supply"], event_code="supply.shortage_without_supplier")
     assert note.deal_id == deal.pk
-    assert "Закупки · Новый заказ · На дефицит заявки" in note.message and "Склад · Создать заказ" not in note.message
+    assert "черновик" in note.message and "выберите поставщика" in note.message
+    assert "Склад · Создать заказ" not in note.message

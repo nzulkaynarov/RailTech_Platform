@@ -184,9 +184,13 @@ def test_accepting_a_quote_with_a_marked_supplier_keeps_the_reservation_and_the_
     summary = provision_accepted_quote(quote)
 
     assert Reservation.objects.get(quote_item=rail, status=ReservationStatus.ACTIVE).quantity == 15
-    (order,) = SupplierOrder.objects.all()
-    assert order.supplier == world["silent"] and order.status == OrderStatus.DRAFT
-    assert summary["without_supplier"] == [rail.pk] and summary["orders"] == [order.number]
+    order = SupplierOrder.objects.get(supplier=world["silent"])
+    open_order = SupplierOrder.objects.get(supplier__isnull=True)
+    assert order.status == OrderStatus.DRAFT and open_order.lines.get().quote_item_id == rail.pk
+    assert "С поставщиком ООО Вымышленный Поставщик не работаем" in open_order.note
+    assert summary["without_supplier"] == [rail.pk] and sorted(summary["orders"]) == sorted(
+        [order.number, open_order.number]
+    )
     log = ActivityLog.objects.get(deal=deal, event_code="supply.shortage_without_supplier")
     assert "С поставщиком ООО Вымышленный Поставщик не работаем" in log.detail
 

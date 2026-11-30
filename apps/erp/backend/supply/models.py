@@ -34,8 +34,15 @@ class SupplierOrder(models.Model):
     number = models.CharField(max_length=32, unique=True, verbose_name=_("Номер заказа поставщику"))
     number_year = models.PositiveIntegerField(editable=False)
     number_seq = models.PositiveIntegerField(editable=False)
+    # Только у черновика может быть пустым: автозаказ при принятии КП заводит «Поставщик не выбран» для строк без партнёра
+    # (цена вручную), снабженец выбирает поставщика в черновике; отправить заказ без поставщика нельзя.
     supplier = models.ForeignKey(
-        "parties.Company", on_delete=models.PROTECT, related_name="supplier_orders", verbose_name=_("Поставщик")
+        "parties.Company",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="supplier_orders",
+        verbose_name=_("Поставщик"),
     )
     status = models.CharField(max_length=10, choices=OrderStatus.choices, default=OrderStatus.DRAFT, db_index=True)
     expected_date = models.DateField(null=True, blank=True, db_index=True, verbose_name=_("Ожидаемая дата"))
