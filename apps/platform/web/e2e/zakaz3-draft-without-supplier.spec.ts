@@ -51,7 +51,8 @@ for (const width of WIDTHS) {
     await settledScreenshot(page, "orders-list-no-supplier");
 
     await spaGoto(page, `/erp/stock/${NEW_ORDER}`);
-    await expect(page.getByText(/Поставщик не выбран: строки принятого КП/)).toBeVisible();
+    await expect(page.getByText("Поставщик не выбран").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Выбрать поставщика" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Отправить партнёру" })).toHaveCount(0);
     await expect(page.getByText("из расчёта").first()).toBeVisible();
     await expectNoViolations(page, "черновик без поставщика");
@@ -63,7 +64,7 @@ for (const width of WIDTHS) {
     await expectNoViolations(page, "«Выбрать поставщика»");
     await settledScreenshot(page, "order-choose-supplier");
     await edit.getByRole("button", { name: "Сохранить" }).click();
-    await expect(page.getByText(/Поставщик не выбран: строки принятого КП/)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Выбрать поставщика" })).toHaveCount(0);
     await expect(page.getByText("ООО «Вымышленная Сталь»").first()).toBeVisible();
     await settledScreenshot(page, "order-supplier-chosen");
   });

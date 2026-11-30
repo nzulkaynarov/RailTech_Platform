@@ -336,10 +336,6 @@ function Content({ order }: { order: SupplierOrderDetail }) {
             })}
           />
         ) : null}
-        {order.supplier ? null : (
-          // Автозаказ принятого КП: строки без предложения партнёра собраны в черновик, поставщика выбирает снабженец.
-          <Alert type="info" showIcon message={t("order.missing.supplier")} />
-        )}
         {order.send_missing ? (
           // СЦ-10: без цены и даты заказ партнёру не уходит — карточка говорит, чего не хватает.
           <Alert
@@ -366,7 +362,14 @@ function Content({ order }: { order: SupplierOrderDetail }) {
                       })
                 : null,
               order.actions.edit
-                ? t(primary === "setDate" ? "order.missing.hintDate" : "order.missing.hint")
+                ? t(
+                    // подсказка называет только то, чего правда не хватает: цену, дату или и то и другое
+                    order.send_missing.prices === 0
+                      ? "order.missing.hintDate"
+                      : order.send_missing.date
+                        ? "order.missing.hint"
+                        : "order.missing.hintPrices",
+                  )
                 : null,
             ]
               .filter(Boolean)
