@@ -136,7 +136,7 @@ def _users_by_crm_id(crm_user_ids: Iterable[int]) -> dict[int, int]:
     return dict(rows.values_list("crm_user_id", "user_id"))
 
 
-def _notify_assignee(user_id: int, deal: Deal, task: CalcTask, *, resolution: bool = True) -> None:
+def _notify_assignee(user_id: int, deal: Deal, task: CalcTask, *, resolution: bool = True) -> int:
     from notifications.models import Notification, NotificationType
     from notifications.services import push_notification_ws
 
@@ -155,6 +155,19 @@ def _notify_assignee(user_id: int, deal: Deal, task: CalcTask, *, resolution: bo
         event_params={"deal_id": deal.id, "letter_number": task.letter_number, "due": task.due.isoformat()},
     )
     push_notification_ws(notification)
+    return notification.pk
+
+
+def _stamp_calc_open(notification_ids: Iterable[int], deal: Deal) -> None:
+    """КОЛОКОЛ-3: записывает в строки задания, стоит ли сделка в «Расчёте» после резолюции (`calc_open`).
+    Нет — расчёт ждёт человека при любой стадии сделки, и уход сделки со стадии строку не снимает."""
+    from notifications.models import Notification
+
+    deal.refresh_from_db(fields=["stage"])
+    opened = bool(deal.stage_id) and deal.stage.code == DealStageCode.CALCULATING
+    for row in Notification.objects.filter(pk__in=list(notification_ids)):
+        row.event_params = {**(row.event_params or {}), "calc_open": opened}
+        row.save(update_fields=["event_params"])
 
 
 def _move_to_calculation(deal: Deal, letter_number: str, reason: Optional[str] = None) -> None:
@@ -250,6 +263,7 @@ def apply_resolution(
     task.assignees.exclude(pk__in=[a.pk for key, a in existing.items() if key in wanted]).delete()
     users = _users_by_crm_id({crm_user_id for crm_user_id, _ in wanted})
     notified: set[int] = set()
+    notification_ids: list[int] = []
     unknown: list[int] = []
     for crm_user_id, zone in sorted(wanted):
         user_id = users.get(crm_user_id)
@@ -257,7 +271,7 @@ def apply_resolution(
         if row is None:
             CalcTaskAssignee.objects.create(task=task, crm_user_id=crm_user_id, zone=zone, user_id=user_id)
             if user_id and user_id not in notified:
-                _notify_assignee(user_id, deal, task)
+                notification_ids.append(_notify_assignee(user_id, deal, task))
                 notified.add(user_id)
         elif row.user_id != user_id:
             row.user_id = user_id
@@ -288,6 +302,7 @@ def apply_resolution(
             level="WARNING",
         )
     _move_to_calculation(deal, letter_number)
+    _stamp_calc_open(notification_ids, deal)
     return ResolutionOutcome(task=task, created=created, changed=True, unknown_crm_user_ids=unknown)
 
 
@@ -315,7 +330,7 @@ def apply_without_resolution(deal: Deal, *, crm_user_id: int, due: date, file_pe
     user_id = _users_by_crm_id({crm_user_id})[crm_user_id]
     for zone in (Zone.GOODS, Zone.SERVICES):
         CalcTaskAssignee.objects.create(task=task, crm_user_id=crm_user_id, zone=zone, user_id=user_id)
-    _notify_assignee(user_id, deal, task, resolution=False)
+    notification_id = _notify_assignee(user_id, deal, task, resolution=False)
     deal_log(
         deal,
         "Расчёт без резолюции: задание ответственному",
@@ -324,6 +339,7 @@ def apply_without_resolution(deal: Deal, *, crm_user_id: int, due: date, file_pe
         event_params={"due": due.isoformat(), "crm_user_id": crm_user_id},
     )
     _move_to_calculation(deal, number, reason=f"Расчёт без резолюции {number}")
+    _stamp_calc_open([notification_id], deal)
     return task
 
 

@@ -1,0 +1,106 @@
+[
+  {
+    "who": "accountant@demo.example",
+    "shot": "bell-draft-invoice",
+    "number": "PRJ-2026-007",
+    "item": {
+      "tab": "decisions",
+      "title": "Счёт создан черновиком",
+      "subtitle": "PRJ-2026-007 · ООО Пример Логистик",
+      "object": {
+        "kind": "request",
+        "number": "PRJ-2026-007",
+        "title": "Стрелочные переводы",
+        "path": "/erp/requests?request=PRJ-2026-007&panel=open&tab=task",
+        "step": "CALCULATION"
+      },
+      "read": false,
+      "needs_action": true
+    }
+  },
+  {
+    "who": "engineer@demo.example",
+    "shot": "bell-calc-task",
+    "number": "PRJ-2026-007",
+    "item": {
+      "tab": "decisions",
+      "title": "Задание на расчёт",
+      "subtitle": "PRJ-2026-007 · ООО Пример Логистик",
+      "object": {
+        "kind": "request",
+        "number": "PRJ-2026-007",
+        "title": "Стрелочные переводы",
+        "path": "/erp/requests?request=PRJ-2026-007&panel=open&tab=task",
+        "step": "CALCULATION"
+      },
+      "read": false,
+      "needs_action": true
+    }
+  },
+  {
+    "who": "supply@demo.example",
+    "shot": "bell-partner-shipped",
+    "number": "ЗП-2026/012",
+    "item": {
+      "tab": "decisions",
+      "title": "Партнёр отгрузил заказ ЗП-2026/012",
+      "subtitle": "«ООО Партнёр»: накладная 55.",
+      "object": {
+        "kind": "supplier_order",
+        "number": "ЗП-2026/012",
+        "title": "ООО Партнёр",
+        "path": "/erp/stock/%D0%97%D0%9F-2026%2F012"
+      },
+      "read": false,
+      "needs_action": true
+    }
+  },
+  {
+    "who": "manager@demo.example",
+    "shot": "bell-dispute",
+    "number": "PRJ-2026-007",
+    "item": {
+      "tab": "decisions",
+      "title": "Клиент оспорил поставку",
+      "subtitle": "PRJ-2026-007 · ООО Пример Логистик",
+      "object": {
+        "kind": "request",
+        "number": "PRJ-2026-007",
+        "title": "Стрелочные переводы",
+        "path": "/erp/requests?request=PRJ-2026-007&panel=open&tab=task",
+        "step": "CALCULATION"
+      },
+      "read": false,
+      "needs_action": true
+    }
+  },
+  {
+    "who": "director@demo.example",
+    "shot": "bell-signed-notice",
+    "number": "",
+    "item": {
+      "tab": "system",
+      "title": "Подписан: договор CT-2026/001",
+      "subtitle": "Подписал Юрист. Код проверки AB12.",
+      "read": false,
+      "needs_action": false
+    }
+  },
+  {
+    "who": "lawyer@demo.example",
+    "shot": "bell-visa",
+    "number": "CT-2026/002",
+    "item": {
+      "tab": "decisions",
+      "title": "Нужна виза: Договор CT-2026/002",
+      "subtitle": "Шаг юриста",
+      "object": {
+        "kind": "contract",
+        "number": "CT-2026/002",
+        "path": "/dashboard/queue?signing=0b1f5c0e-9a51-4c43-8a0e-3c1f0a2d5e01"
+      },
+      "read": false,
+      "needs_action": true
+    }
+  }
+]
