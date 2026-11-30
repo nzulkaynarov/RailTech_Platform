@@ -6,6 +6,7 @@ import type { ProjectContractActionsItem } from "./projectContractActionsItem";
 import type { ProjectContractRemark } from "./projectContractRemark";
 import type { ProjectContractSendBlocker } from "./projectContractSendBlocker";
 import type { ProjectContractSendBlockerCode } from "./projectContractSendBlockerCode";
+import type { ProjectContractSigningState } from "./projectContractSigningState";
 import type { ProjectContractStatus } from "./projectContractStatus";
 import type { ProjectContractTemplate } from "./projectContractTemplate";
 import type { ProjectContractTerm } from "./projectContractTerm";
@@ -43,6 +44,10 @@ export interface ProjectContract {
   remark?: ProjectContractRemark | null;
   /** Х-1: пока проект договора не ушёл клиенту — что мешает его отправить (визы маршрута подписи не собраны); null — ничего, действие send_to_client в actions. Считает ERP */
   send_blocker?: ProjectContractSendBlocker | null;
+  /** ДОГОВОР-ПОДПИСЬ: шаг пути подписи нашей стороны по этой редакции, из запроса подписи и его виз — visas (визы маршрута ещё собираются), on_signature (визы собраны, ждём подписи уполномоченного), signed (подписал); null — запроса нет (черновик). Считает ERP */
+  signing_state?: ProjectContractSigningState;
+  /** ДОГОВОР-ПОДПИСЬ: кто подписал от компании (имя из EDS) при signing_state=signed; иначе пусто. Считает ERP */
+  signing_signer?: string;
   /** БЕЗ-КАНАЛА-1: договор отправлен клиенту — есть ли у клиента адрес, куда дошло письмо с личной ссылкой в Кабинет; false — клиенту ничего не ушло, договор нужно передать иначе; null — не отправлялся. Считает ERP */
   client_reachable?: boolean | null;
   history: ProjectJournalEntry[];

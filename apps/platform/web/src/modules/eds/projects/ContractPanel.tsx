@@ -32,7 +32,7 @@ import { ContractTemplateBlock } from "./ContractTemplateBlock";
 import { ContractTermBlock } from "./ContractTermBlock";
 import { RemarkBlock } from "./RemarkBlock";
 import { SignedMark } from "./SignedMark";
-import { contractStateKey } from "./model";
+import { contractStateKey, signingStep } from "./model";
 import { SigningButton } from "./SigningButton";
 import { useApplyCard } from "./useProjectMutations";
 
@@ -264,19 +264,29 @@ function ContractBody({
     );
   }
 
-  // «На подпись» не предлагается, пока по текущей редакции запрос открыт (визы собираются): повтор — `ALREADY_REQUESTED`
-  const requestOpen = !contract.sent_to_client && contract.send_blocker?.code === "visas_pending";
+  // «На подпись» не предлагается, пока по текущей редакции есть запрос (визы, подпись или уже подписан): повтор — `ALREADY_REQUESTED`.
+  // Один факт `signing_state` решает и это, и слово шага (ДОГОВОР-ПОДПИСЬ).
+  const requestOpen = signingStep(contract.signing_state) !== null;
   const canReject = may("reject");
   const stateKey = contractStateKey(contract);
+  // Шаг «на визах» договора по визам маршрута назван блокировкой с ролями («Нужны визы: …»): одно слово, а не два
+  const stateNote =
+    stateKey === "projectVisas" && contract.send_blocker && !contract.sent_to_client
+      ? null
+      : stateKey === "projectSigned" && contract.signing_signer
+        ? t("contract.state.projectSignedBy", { signer: contract.signing_signer })
+        : t(`contract.state.${stateKey}`);
   return (
     <div className={`pf-dec-panel pf-dec--${variant}`}>
       <section
         className="pf-dec-brief"
         aria-label={t("contract.number", { number: contract.number })}
       >
-        <p className="pf-dec-note" style={{ margin: 0 }}>
-          {t(`contract.state.${stateKey}`)}
-        </p>
+        {stateNote === null ? null : (
+          <p className="pf-dec-note" style={{ margin: 0 }}>
+            {stateNote}
+          </p>
+        )}
         <DefinitionList
           items={[
             {
@@ -290,10 +300,13 @@ function ContractBody({
               label: t("contract.fields.agreed"),
               value: contract.client_agreed_at ? date(contract.client_agreed_at, "datetime") : null,
             },
-            {
-              label: t("contract.fields.signed"),
-              value: contract.signed_at ? date(contract.signed_at, "datetime") : null,
-            },
+            // `signed_at` заполнен только когда подписали обе стороны; наша подпись до отправки клиенту — отдельная строка с подписантом
+            contract.signed_at || stateKey !== "projectSigned" || !contract.signing_signer
+              ? {
+                  label: t("contract.fields.signedBoth"),
+                  value: contract.signed_at ? date(contract.signed_at, "datetime") : null,
+                }
+              : { label: t("contract.fields.signedOurs"), value: contract.signing_signer },
           ]}
         />
         <FileLinks

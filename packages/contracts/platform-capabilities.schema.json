@@ -1,57 +1,199 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://railtech.uz/contracts/platform-capabilities.schema.json",
-  "title": "Каталог «что может человек» (platform-capabilities.yaml, ДОСТ-1)",
+  "title": "Каталог «что может человек» (platform-capabilities.yaml, ДОСТ-1; таблица записи — ДОСТ-2)",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "free_for_all", "groups", "capabilities"],
+  "required": [
+    "version",
+    "free_for_all",
+    "groups",
+    "capabilities",
+    "flags",
+    "outside",
+    "couplings",
+    "lifts",
+    "sticky"
+  ],
   "$defs": {
     "i18n": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["ru", "uz", "en"],
+      "required": [
+        "ru",
+        "uz",
+        "en"
+      ],
       "properties": {
-        "ru": { "type": "string", "minLength": 1 },
-        "uz": { "type": "string", "minLength": 1 },
-        "en": { "type": "string", "minLength": 1 }
+        "ru": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uz": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
       }
     },
-    "codes": { "type": "array", "items": { "type": "string", "pattern": "^[a-z_]+[.:][a-z_.]+$" }, "uniqueItems": true },
+    "codes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z_]+[.:][a-z_.]+$"
+      },
+      "uniqueItems": true
+    },
     "action": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["key", "text", "gates"],
+      "required": [
+        "key",
+        "text",
+        "gates"
+      ],
       "properties": {
-        "key": { "type": "string", "pattern": "^[a-z][a-z_]*$" },
-        "text": { "$ref": "#/$defs/i18n" },
+        "key": {
+          "type": "string",
+          "pattern": "^[a-z][a-z_]*$"
+        },
+        "text": {
+          "$ref": "#/$defs/i18n"
+        },
         "gates": {
           "type": "array",
           "minItems": 1,
-          "items": { "type": "string", "pattern": "^[a-z.]+:(read|full)(\\|[a-z.]+:(read|full))*$" }
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z.]+:(read|full)(\\|[a-z.]+:(read|full))*$"
+          }
         },
-        "crm": { "$ref": "#/$defs/codes" },
-        "erp": { "$ref": "#/$defs/codes" },
-        "eds": { "$ref": "#/$defs/codes" },
-        "fields": { "type": "array", "items": { "enum": ["cost_margin", "supplier_prices", "totals_only"] } },
-        "erp_superuser": { "type": "boolean" }
+        "crm": {
+          "$ref": "#/$defs/codes"
+        },
+        "erp": {
+          "$ref": "#/$defs/codes"
+        },
+        "eds": {
+          "$ref": "#/$defs/codes"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "cost_margin",
+              "supplier_prices",
+              "totals_only"
+            ]
+          }
+        },
+        "erp_superuser": {
+          "type": "boolean"
+        }
       }
     },
-    "actions": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/action" } }
+    "actions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/action"
+      }
+    },
+    "sections": {
+      "type": "object",
+      "additionalProperties": {
+        "enum": [
+          "read",
+          "full"
+        ]
+      }
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sections"
+      ],
+      "properties": {
+        "sections": {
+          "$ref": "#/$defs/sections"
+        },
+        "fields": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "cost_margin",
+              "supplier_prices",
+              "totals_only"
+            ]
+          }
+        }
+      }
+    },
+    "write": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "readonly": {
+          "enum": [
+            "derived",
+            "owner"
+          ]
+        },
+        "keeps_sections": {
+          "const": true
+        },
+        "view": {
+          "$ref": "#/$defs/step"
+        },
+        "work": {
+          "$ref": "#/$defs/step"
+        },
+        "decide": {
+          "$ref": "#/$defs/step"
+        }
+      }
+    },
+    "level": {
+      "enum": [
+        "view",
+        "work",
+        "decide"
+      ]
+    }
   },
   "properties": {
-    "version": { "const": 1 },
-    "free_for_all": { "$ref": "#/$defs/i18n" },
+    "version": {
+      "const": 2
+    },
+    "free_for_all": {
+      "$ref": "#/$defs/i18n"
+    },
     "groups": {
       "type": "array",
       "minItems": 1,
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["key", "step", "name"],
+        "required": [
+          "key",
+          "step",
+          "name"
+        ],
         "properties": {
-          "key": { "type": "string" },
-          "step": { "$ref": "#/$defs/i18n" },
-          "name": { "$ref": "#/$defs/i18n" }
+          "key": {
+            "type": "string"
+          },
+          "step": {
+            "$ref": "#/$defs/i18n"
+          },
+          "name": {
+            "$ref": "#/$defs/i18n"
+          }
         }
       }
     },
@@ -61,19 +203,147 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["key", "group", "name", "levels"],
+        "required": [
+          "key",
+          "group",
+          "name",
+          "write",
+          "levels"
+        ],
         "properties": {
-          "key": { "type": "string", "pattern": "^[a-z][a-z_]*$" },
-          "group": { "type": "string" },
-          "name": { "$ref": "#/$defs/i18n" },
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z_]*$"
+          },
+          "group": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/$defs/i18n"
+          },
           "levels": {
             "type": "object",
             "additionalProperties": false,
             "minProperties": 1,
             "properties": {
-              "view": { "$ref": "#/$defs/actions" },
-              "work": { "$ref": "#/$defs/actions" },
-              "decide": { "$ref": "#/$defs/actions" }
+              "view": {
+                "$ref": "#/$defs/actions"
+              },
+              "work": {
+                "$ref": "#/$defs/actions"
+              },
+              "decide": {
+                "$ref": "#/$defs/actions"
+              }
+            }
+          },
+          "write": {
+            "$ref": "#/$defs/write"
+          }
+        }
+      }
+    },
+    "flags": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "field",
+          "name"
+        ],
+        "properties": {
+          "field": {
+            "enum": [
+              "totals_only"
+            ]
+          },
+          "name": {
+            "$ref": "#/$defs/i18n"
+          }
+        }
+      }
+    },
+    "outside": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "couplings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "row",
+          "with"
+        ],
+        "properties": {
+          "row": {
+            "type": "string"
+          },
+          "with": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "lifts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "row",
+          "level",
+          "reaches"
+        ],
+        "properties": {
+          "row": {
+            "type": "string"
+          },
+          "level": {
+            "$ref": "#/$defs/level"
+          },
+          "reaches": {
+            "$ref": "#/$defs/level"
+          }
+        }
+      }
+    },
+    "sticky": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "row",
+          "level",
+          "kept_by"
+        ],
+        "properties": {
+          "row": {
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "none",
+              "view",
+              "work"
+            ]
+          },
+          "kept_by": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
             }
           }
         }

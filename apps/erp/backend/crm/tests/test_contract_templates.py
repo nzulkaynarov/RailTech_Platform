@@ -572,3 +572,22 @@ def test_a_contract_held_by_send_blocker_is_not_mailed(pw, django_capture_on_com
         with django_capture_on_commit_callbacks(execute=True):
             contract, _ = generate(pw)
     assert contract.status.code == S.DRAFT and letter.delay.call_count == 0
+
+
+def test_template_contract_with_pending_visas_is_on_visas_not_on_signature(pw):  # noqa: F811
+    """Договор по шаблону без отступления: `send_blocker` визы не проверяет (`null`), но запрос подписи идёт через визы EDS —
+    шаг на карточке берётся из виз запроса, а не из отсутствия блокировки (иначе ложное «Визы собраны»)."""
+    from crm.services import contract_visas
+    from crm.tests.projects_world import VISAS_APPROVED
+
+    rules(pw, contract_sign_before_send=False)
+    make_template(pw)
+    contract, error = generate(pw)
+    assert error is None and contract.template_id is not None
+    assert contract_flow.send_blocker(contract) is None
+    request = collect_visas(contract, [{**VISAS_APPROVED[0], "status": "pending"}, VISAS_APPROVED[1]])
+    assert contract_flow.send_blocker(contract) is None
+    assert contract_visas.signing_state(contract) == "visas"
+    request.visas = VISAS_APPROVED
+    request.save()
+    assert contract_visas.signing_state(contract) == "on_signature"
