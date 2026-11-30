@@ -1,6 +1,70 @@
 [
   {
-    "screen": "contracts-1280",
+    "screen": "contracts-before",
+    "width": 1280,
+    "axe": true,
+    "rulesPassed": 42,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "contracts-before",
+    "width": 1512,
+    "axe": true,
+    "rulesPassed": 42,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "contracts-long-before",
+    "width": 1512,
+    "axe": true,
+    "rulesPassed": 41,
+    "overflowPx": 0,
+    "violations": [
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "help": "Elements must have their visible text as part of their accessible name",
+        "nodes": 5,
+        "sample": "tr:nth-child(1) > .text-right > .flex-nowrap.justify-end.gap-2 > .dark\\:border-input.dark\\:bg-input\\/30.dark\\:hover\\:bg-"
+      }
+    ]
+  },
+  {
+    "screen": "invoices-before",
+    "width": 1280,
+    "axe": true,
+    "rulesPassed": 42,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "invoices-before",
+    "width": 1512,
+    "axe": true,
+    "rulesPassed": 41,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "invoices-long-before",
+    "width": 1512,
+    "axe": true,
+    "rulesPassed": 41,
+    "overflowPx": 0,
+    "violations": [
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "help": "Elements must have their visible text as part of their accessible name",
+        "nodes": 3,
+        "sample": "button[aria-label=\"Я оплатил: счёт S-2026-0124\"]"
+      }
+    ]
+  },
+  {
+    "screen": "acts-before",
     "width": 1280,
     "axe": true,
     "rulesPassed": 41,
@@ -8,23 +72,15 @@
     "violations": []
   },
   {
-    "screen": "invoices-1280",
-    "width": 1280,
+    "screen": "acts-before",
+    "width": 1512,
     "axe": true,
     "rulesPassed": 41,
     "overflowPx": 0,
     "violations": []
   },
   {
-    "screen": "acts-1280",
-    "width": 1280,
-    "axe": true,
-    "rulesPassed": 41,
-    "overflowPx": 0,
-    "violations": []
-  },
-  {
-    "screen": "documents-1280",
+    "screen": "documents-before",
     "width": 1280,
     "axe": true,
     "rulesPassed": 45,
@@ -32,7 +88,15 @@
     "violations": []
   },
   {
-    "screen": "partner-orders-1280",
+    "screen": "documents-before",
+    "width": 1512,
+    "axe": true,
+    "rulesPassed": 45,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "partner-orders-before",
     "width": 1280,
     "axe": true,
     "rulesPassed": 43,
@@ -40,7 +104,39 @@
     "violations": []
   },
   {
-    "screen": "contracts-390",
+    "screen": "partner-orders-before",
+    "width": 1512,
+    "axe": true,
+    "rulesPassed": 43,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "partner-orders-long-before",
+    "width": 1512,
+    "axe": true,
+    "rulesPassed": 44,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "quotes-before",
+    "width": 1280,
+    "axe": true,
+    "rulesPassed": 40,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "quotes-before",
+    "width": 1512,
+    "axe": true,
+    "rulesPassed": 40,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "contracts-before",
     "width": 390,
     "axe": true,
     "rulesPassed": 37,
@@ -48,10 +144,162 @@
     "violations": []
   },
   {
-    "screen": "partner-orders-390",
+    "screen": "contracts",
+    "width": 1280,
+    "axe": true,
+    "rulesPassed": 41,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "contracts",
+    "width": 1512,
+    "axe": true,
+    "rulesPassed": 41,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "contracts-long",
+    "width": 1512,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "invoices",
+    "width": 1280,
+    "axe": true,
+    "rulesPassed": 41,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "invoices",
+    "width": 1512,
+    "axe": true,
+    "rulesPassed": 41,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "invoices-long",
+    "width": 1512,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "acts",
+    "width": 1280,
+    "axe": true,
+    "rulesPassed": 41,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "acts",
+    "width": 1512,
+    "axe": true,
+    "rulesPassed": 41,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "documents",
+    "width": 1280,
+    "axe": true,
+    "rulesPassed": 45,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "documents",
+    "width": 1512,
+    "axe": true,
+    "rulesPassed": 45,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "partner-orders",
+    "width": 1280,
+    "axe": true,
+    "rulesPassed": 43,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "partner-orders",
+    "width": 1512,
+    "axe": true,
+    "rulesPassed": 43,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "partner-orders-long",
+    "width": 1512,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "quotes",
+    "width": 1280,
+    "axe": true,
+    "rulesPassed": 40,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "quotes",
+    "width": 1512,
+    "axe": true,
+    "rulesPassed": 40,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "contracts",
+    "width": 390,
+    "axe": true,
+    "rulesPassed": 37,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "invoices",
+    "width": 390,
+    "axe": true,
+    "rulesPassed": 37,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "acts",
+    "width": 390,
+    "axe": true,
+    "rulesPassed": 37,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "partner-orders",
     "width": 390,
     "axe": true,
     "rulesPassed": 39,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "quotes",
+    "width": 390,
+    "axe": true,
+    "rulesPassed": 36,
     "overflowPx": 0,
     "violations": []
   }

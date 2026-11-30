@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -92,23 +92,93 @@ function TitleLink({ href, children, stretched }: { href?: string; children: Rea
 }
 
 /**
- * КАБ-ДЕЙСТВИЯ · действия строки всегда видны целиком (ui-standard §16.3): ячейка прижата к правому краю и не уезжает
- * при горизонтальной прокрутке таблицы, кнопки при нехватке места переносятся на вторую строку, а не обрезаются.
+ * КАБ-ДЕЙСТВИЯ · таблица всегда укладывается в ширину области (без прокрутки вбок), ничего не лежит под соседней
+ * колонкой. Обычные ячейки переносятся по словам (не больше трёх строк, дальше — многоточие), ячейки с
+ * `whitespace-nowrap` (даты, суммы) остаются в одну строку с потолком ширины и многоточием; полное значение обрезанной
+ * ячейки — в подсказке при наведении (`title`). Заголовки колонок не обрезаются. Колонка «Действия» — обычная, кнопки
+ * при нехватке места переносятся на вторую строку (ui-standard §16.3).
  */
-const ACTIONS_CELL = 'sticky right-0 z-10 bg-card text-right whitespace-normal shadow-[-8px_0_8px_-8px_rgb(0_0_0/0.12)]';
-const ACTIONS_CELL_HEAD = 'sticky right-0 z-10 bg-card text-right';
+const ACTIONS_CELL = 'text-right whitespace-normal';
+const ACTIONS_CELL_HEAD = 'text-right';
+
+/**
+ * Таблица сначала раскладывается по содержимому (демо и обычные данные видны целиком). Если она всё же шире области —
+ * ступень 1: ячейки «в одну строку» (даты, суммы) переносятся по пробелам (число внутри не рвётся); если и этого мало — ступень 2:
+ * все ячейки данных делят оставшуюся ширину (`max-w-0`), длинное уходит в многоточие (суммы и даты — тоже). Ступень сбрасывается при смене
+ * ширины области и набора строк — и измеряется заново.
+ */
+function useSqueeze(rows: unknown): { ref: RefObject<HTMLDivElement | null>; level: 0 | 1 | 2 } {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [level, setLevel] = useState<0 | 1 | 2>(0);
+  const width = useRef(0);
+  const [tick, setTick] = useState(0);
+  const [measure, setMeasure] = useState(0);
+  // новые строки или другая ширина области — измерять с нуля (состояние подправляется при рендере, не в эффекте)
+  const [seen, setSeen] = useState({ rows, tick });
+  if (seen.rows !== rows || seen.tick !== tick) {
+    setSeen({ rows, tick });
+    setLevel(0);
+  }
+  useLayoutEffect(() => {
+    const container = ref.current?.querySelector<HTMLElement>('[data-slot="table-container"]');
+    if (level < 2 && container && container.scrollWidth > container.clientWidth + 1) setLevel(level === 0 ? 1 : 2);
+  }, [level, measure, seen]);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || typeof ResizeObserver === 'undefined') return undefined;
+    // ширина области изменилась — раскладка заново с нулевой ступени; таблица выросла от нового содержимого — только измерить
+    const area = new ResizeObserver(([entry]) => {
+      const next = Math.round(entry.contentRect.width);
+      if (next !== width.current) {
+        width.current = next;
+        setTick((t) => t + 1);
+      }
+    });
+    const table = new ResizeObserver(() => setMeasure((m) => m + 1));
+    area.observe(node);
+    const tableNode = node.querySelector('table');
+    if (tableNode) table.observe(tableNode);
+    return () => {
+      area.disconnect();
+      table.disconnect();
+    };
+  }, []);
+  return { ref, level };
+}
+
+/** Обрезанное значение (многоточие или `line-clamp`) получает подсказку с полным текстом — только когда оно реально обрезано. */
+function showFullText(event: MouseEvent<HTMLElement>): void {
+  const el = event.currentTarget;
+  const clipped = el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1;
+  if (clipped) el.title = (el.textContent ?? '').trim();
+  else el.removeAttribute('title');
+}
+
+function Clip({ wrap, children }: { wrap: boolean; children: ReactNode }) {
+  return (
+    <div
+      data-slot="clip"
+      onMouseEnter={showFullText}
+      className={cn('min-w-0', wrap ? 'line-clamp-3 break-words' : 'truncate')}
+    >
+      {children}
+    </div>
+  );
+}
 
 function DesktopTable<T>({ label, rows, getRowId, title, rowHref, columns, actions, rowClassName }: ResponsiveListProps<T>) {
   const navigate = useNavigate();
   const focus = useFocusedRow();
+  const { ref, level } = useSqueeze(rows);
+  const shrink = level === 2 ? 'max-w-0' : undefined;
   return (
-    <div className="rounded-lg border bg-card">
+    <div ref={ref} className="rounded-lg border bg-card">
       <Table aria-label={label}>
         <TableHeader>
           <TableRow>
-            <TableHead>{title.header}</TableHead>
+            <TableHead className="whitespace-normal">{title.header}</TableHead>
             {columns.map((column) => (
-              <TableHead key={column.id} className={column.className}>
+              <TableHead key={column.id} className={cn('whitespace-normal', column.className)}>
                 {column.header}
               </TableHead>
             ))}
@@ -126,17 +196,23 @@ function DesktopTable<T>({ label, rows, getRowId, title, rowHref, columns, actio
                 className={cn(href && 'cursor-pointer', rowClassName?.(row), focus === String(getRowId(row)) && FOCUSED_ROW)}
                 onClick={href ? (event) => !fromControl(event) && navigate(href) : undefined}
               >
-                <TableCell className={cn('min-w-48 whitespace-normal', title.className)}>
-                  <TitleLink href={href}>{title.cell(row)}</TitleLink>
+                <TableCell className={cn('min-w-40 whitespace-normal', title.className, shrink)}>
+                  <Clip wrap>
+                    <TitleLink href={href}>{title.cell(row)}</TitleLink>
+                  </Clip>
                 </TableCell>
-                {columns.map((column) => (
-                  <TableCell key={column.id} className={column.className}>
-                    {column.cell(row)}
-                  </TableCell>
-                ))}
+                {columns.map((column) => {
+                  const nowrapColumn = /whitespace-nowrap/.test(column.className ?? '');
+                  const wrap = level === 1 || !nowrapColumn;
+                  return (
+                    <TableCell key={column.id} className={cn(column.className, wrap && 'whitespace-normal', shrink)}>
+                      <Clip wrap={wrap}>{column.cell(row)}</Clip>
+                    </TableCell>
+                  );
+                })}
                 {actions ? (
                   <TableCell className={ACTIONS_CELL}>
-                    <div data-slot="row-actions" className="ml-auto flex max-w-80 flex-wrap items-center justify-end gap-2">
+                    <div data-slot="row-actions" className="ml-auto flex max-w-80 flex-wrap items-center justify-end gap-2 [&>div]:flex-wrap [&>div]:justify-end">
                       {actions.cell(row)}
                     </div>
                   </TableCell>
@@ -168,7 +244,7 @@ function MobileCards<T>({ label, rows, getRowId, title, rowHref, columns, action
               focus === String(getRowId(row)) && FOCUSED_ROW,
             )}
           >
-            <div className="min-w-0 text-sm break-words">
+            <div className="min-w-0 text-sm [overflow-wrap:anywhere] [&_*]:whitespace-normal">
               <TitleLink href={href} stretched>
                 {title.cell(row)}
               </TitleLink>
@@ -178,7 +254,7 @@ function MobileCards<T>({ label, rows, getRowId, title, rowHref, columns, action
               .map((column) => (
                 <div key={column.id} className="flex min-w-0 items-baseline justify-between gap-3">
                   <span className="shrink-0 text-xs text-muted-foreground">{column.header}</span>
-                  <span className="min-w-0 text-right text-sm break-words">{column.cell(row)}</span>
+                  <span className="min-w-0 text-right text-sm [overflow-wrap:anywhere] [&_*]:whitespace-normal">{column.cell(row)}</span>
                 </div>
               ))}
             {actionNodes ? (
