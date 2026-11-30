@@ -885,7 +885,7 @@ def _contract_meta(contract, quote, *, draft: bool, grid: bool, code: str, cabin
         InfoRow(_("Место"), _("г. Ташкент")),
     ]
     if frame.supply and quote is not None and quote.number:
-        info.append(InfoRow(_("Основание"), _("КП № %(number)s") % {"number": quote.number}))
+        info.append(InfoRow(_("Основание"), _("Коммерческое предложение № %(number)s") % {"number": quote.number}))
     if getattr(contract.deal, "number", ""):
         info.append(InfoRow(_("Проект"), contract.deal.number, code=True))
     return DocumentMeta(
@@ -1089,7 +1089,7 @@ def quote_pdf(quote, *, items, optional_items, extras: dict[str, Any], brand: di
     from rt_docs.commercial import totals_block
     from rt_docs.pdf import render_pdf
 
-    from crm.services.documents import public_quote_url
+    from crm.services.quotes.verification import ensure_quote_verification, quote_is_signed
 
     lang = "ru"
     seller, profile = brand.get("seller"), brand.get("seller_profile")
@@ -1153,8 +1153,8 @@ def quote_pdf(quote, *, items, optional_items, extras: dict[str, Any], brand: di
             ),
         ]
 
-    public_url = None if draft else public_quote_url(quote)
-    code = "" if draft else (quote.verification_code or "")
+    code = "" if draft else ensure_quote_verification(quote)
+    signed = quote_is_signed(quote)
 
     terms = extras.get("quote_terms") or []
     if terms:
@@ -1163,7 +1163,7 @@ def quote_pdf(quote, *, items, optional_items, extras: dict[str, Any], brand: di
             _label_rows([(str(row["label"]), str(row["value"])) for row in terms]),
         ]
 
-    if code:
+    if signed:
         content += [
             _para(_text(_("Подписано"), bold=True)),
             _para(f"{quote.signatory_name} ({quote.signatory_position})"),
@@ -1173,7 +1173,7 @@ def quote_pdf(quote, *, items, optional_items, extras: dict[str, Any], brand: di
         ]
 
     cabinet = (getattr(django_settings, "CABINET_URL", "") or "").rstrip("/")
-    verify_url = (f"{cabinet}/v/{code}" if cabinet else None) if code else public_url
+    verify_url = f"{cabinet}/v/{code}" if cabinet and code else None
     number = quote.number or f"{quote.deal_id}-{quote.version}"
     body = _template_body("", scalars={}, blocks={}, lang=lang)  # пустое тело по контракту (версия, язык, поля)
     body["doc"]["content"] = content
@@ -1187,20 +1187,21 @@ def quote_pdf(quote, *, items, optional_items, extras: dict[str, Any], brand: di
             date=_local_date(quote.created_at),
             verification_code=code or None,
             verification_url=verify_url or None,
-            # QR отправленного КП ведёт на онлайн-версию, а не на проверку: своя подпись, ссылка с токеном не печатается.
-            qr_caption=(
-                _(
-                    "Онлайн-версия предложения: отсканируйте QR-код, чтобы посмотреть актуальную версию КП; для "
-                    "подтверждения свяжитесь с вашим менеджером."
-                )
-                if verify_url and not code
-                else None
-            ),
+            qr_caption=_quote_verify_caption(verify_url),
         ),
         draft=draft,
         highlight_missing=False,
     )
     return result.pdf
+
+
+def _quote_verify_caption(verify_url: str | None) -> str | None:
+    """IQ-1: подпись у QR КП — адрес страницы проверки без схемы; QR ведёт туда у каждого выпущенного КП."""
+    from crm.services.quotes.verification import quote_verify_label
+
+    if not verify_url:
+        return None
+    return _("Проверить подлинность: %(url)s") % {"url": quote_verify_label(verify_url)}
 
 
 def _quote_grid_pdf(quote, *, items, optional_items, extras, brand, draft: bool, lead: bool) -> bytes:
@@ -1211,7 +1212,7 @@ def _quote_grid_pdf(quote, *, items, optional_items, extras, brand, draft: bool,
     from rt_docs.commercial import conditions_block, grid_totals_block
     from rt_docs.pdf import render_pdf
 
-    from crm.services.documents import public_quote_url
+    from crm.services.quotes.verification import ensure_quote_verification, quote_is_signed
 
     lang = "ru"
     seller, profile = brand.get("seller"), brand.get("seller_profile")
@@ -1223,7 +1224,7 @@ def _quote_grid_pdf(quote, *, items, optional_items, extras, brand, draft: bool,
     manager = quote.prepared_by
 
     info = [
-        InfoRow(_("КП №"), number, code=True, role="number"),
+        InfoRow(_("Номер"), number, code=True, role="number"),
         InfoRow(_("Дата"), _date_text(quote.created_at), role="date"),
     ]
     if quote.valid_until:
@@ -1253,9 +1254,9 @@ def _quote_grid_pdf(quote, *, items, optional_items, extras, brand, draft: bool,
     terms = extras.get("quote_terms") or []
     content += conditions_block([(str(row["label"]), str(row["value"])) for row in terms])
 
-    public_url = None if draft else public_quote_url(quote)
-    code = "" if draft else (quote.verification_code or "")
-    if code:
+    code = "" if draft else ensure_quote_verification(quote)
+    signed = quote_is_signed(quote)
+    if signed:
         content += [
             _para(_text(f"{quote.signatory_position} {quote.signatory_name}".strip(), bold=True)),
             _note_para(
@@ -1264,7 +1265,7 @@ def _quote_grid_pdf(quote, *, items, optional_items, extras, brand, draft: bool,
             ),
         ]
     cabinet = (getattr(django_settings, "CABINET_URL", "") or "").rstrip("/")
-    verify_url = (f"{cabinet}/v/{code}" if cabinet else None) if code else public_url
+    verify_url = f"{cabinet}/v/{code}" if cabinet and code else None
     addressee, strong = window_of(company, contact)
     body = _template_body("", scalars={}, blocks={}, lang=lang)
     body["doc"]["content"] = content
@@ -1273,7 +1274,7 @@ def _quote_grid_pdf(quote, *, items, optional_items, extras, brand, draft: bool,
         letterhead=letterhead_of(seller, profile),
         layout=Layout.COMMERCIAL,
         meta=DocumentMeta(
-            title=_("КП № %(number)s") % {"number": _("без номера") if draft else number},
+            title=_("Коммерческое предложение № %(number)s") % {"number": _("без номера") if draft else number},
             kind_label=_("Коммерческое предложение"),
             number=number,
             date=_local_date(quote.created_at),
@@ -1283,11 +1284,7 @@ def _quote_grid_pdf(quote, *, items, optional_items, extras, brand, draft: bool,
             contact=contact_rows(company, contact),
             verification_code=code or None,
             verification_url=verify_url or None,
-            qr_caption=(
-                _("Онлайн-версия КП: отсканируйте QR-код, чтобы посмотреть актуальную версию и принять предложение.")
-                if verify_url and not code
-                else None
-            ),
+            qr_caption=_quote_verify_caption(verify_url),
         ),
         draft=draft,
         highlight_missing=False,

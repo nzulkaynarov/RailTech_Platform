@@ -26,7 +26,9 @@ import { ToneBadge } from '@/components/StatusBadge';
 import { FileField } from '@/components/FileField';
 import { StatusScreen } from '@/components/StatusScreen';
 import { usePageTitle } from '@/hooks/usePageTitle';
-import { formatDate, formatDateTime } from '@/lib/format';
+import { formatDate, formatDateTime, formatMoney } from '@/lib/format';
+
+const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 
 export function VerifyPage() {
   const { code = '' } = useParams<{ code: string }>();
@@ -35,6 +37,7 @@ export function VerifyPage() {
   usePageTitle(t('verify.pageTitle'));
 
   const query = useVerifyDocument(code);
+  const isQuote = query.data?.kind === 'quote';
   const [copied, setCopied] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileHashState, setFileHashState] = useState<{
@@ -89,7 +92,7 @@ export function VerifyPage() {
           </div>
           <div>
             <p className="text-sm font-semibold leading-tight">{appName}</p>
-            <p className="text-xs text-muted-foreground">{t('verify.pageTitle')}</p>
+            <h1 className="text-xs font-normal text-muted-foreground">{t('verify.pageTitle')}</h1>
           </div>
         </div>
         <LanguageSwitcher />
@@ -148,7 +151,27 @@ export function VerifyPage() {
           {query.data && (
             <>
               {/* Статус подлинности / отзыва */}
-              {query.data.status === 'valid' ? (
+              {query.data.status === 'valid' &&
+              (query.data.validity === 'expired' || query.data.validity === 'superseded') ? (
+                <div
+                  data-testid={`status-${query.data.validity}`}
+                  className="flex items-start gap-3.5 rounded-lg border border-warning/40 bg-warning/10 p-4 text-foreground"
+                >
+                  <Clock className="size-6 shrink-0 text-warning" />
+                  <div>
+                    <ToneBadge tone="warning" className="font-semibold">
+                      {t(`verify.quote.${query.data.validity}Badge`)}
+                    </ToneBadge>
+                    {(query.data.validity === 'expired' || query.data.superseded_at) && (
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        {query.data.validity === 'superseded'
+                          ? t('verify.quote.supersededSub', { date: formatDate(query.data.superseded_at) })
+                          : t('verify.quote.expiredSub', { date: formatDate(query.data.valid_until) })}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ) : query.data.status === 'valid' ? (
                 <div
                   data-testid="status-valid"
                   className="flex items-start gap-3.5 rounded-lg border border-success/30 bg-success/10 p-4 text-foreground"
@@ -157,11 +180,17 @@ export function VerifyPage() {
                   <div>
                     <div className="flex items-center gap-2">
                       <ToneBadge tone="success" className="font-semibold">
-                        {t('verify.verifiedBadge')}
+                        {query.data.validity === 'valid'
+                          ? t('verify.quote.authenticBadge')
+                          : t('verify.verifiedBadge')}
                       </ToneBadge>
                     </div>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      {t('verify.verifiedSub')}
+                      {query.data.validity === 'valid'
+                        ? t(query.data.valid_until ? 'verify.quote.validSub' : 'verify.quote.validSubOpen', {
+                            date: formatDate(query.data.valid_until),
+                          })
+                        : t('verify.verifiedSub')}
                     </p>
                   </div>
                 </div>
@@ -173,14 +202,17 @@ export function VerifyPage() {
                   <AlertTriangle className="size-6 shrink-0 text-destructive" />
                   <div>
                     <div className="flex items-center gap-2">
-                      <ToneBadge tone="danger" className="font-semibold">
+                      <ToneBadge tone="danger" className="bg-background font-semibold">
                         {t('verify.revokedBadge')}
                       </ToneBadge>
                     </div>
-                    <p className="mt-1 text-sm text-muted-foreground">{t('verify.revokedSub')}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {t(isQuote ? 'verify.quote.withdrawnSub' : 'verify.revokedSub')}
+                    </p>
                     {query.data.revocation_reason && (
-                      <p className="mt-2 text-sm font-medium text-destructive">
-                        {t('verify.revokedReason')}: {query.data.revocation_reason}
+                      <p className="mt-2 text-sm font-medium text-foreground">
+                        {t('verify.revokedReason')}:{' '}
+                        {isQuote ? t(`verify.quote.reason.${query.data.revocation_reason}`) : query.data.revocation_reason}
                       </p>
                     )}
                     {query.data.revoked_at && (
@@ -220,8 +252,48 @@ export function VerifyPage() {
                       <dd className="font-medium font-mono">{query.data.number}</dd>
                     </div>
 
+                    {query.data.version != null && (
+                      <div>
+                        <dt className="text-xs text-muted-foreground">{t('verify.quote.version')}</dt>
+                        <dd className="font-medium">{query.data.version}</dd>
+                      </div>
+                    )}
+
+                    {isQuote && (
+                      <>
+                        <div>
+                          <dt className="text-xs text-muted-foreground">{t('verify.quote.recipient')}</dt>
+                          <dd className="font-medium" data-testid="quote-recipient">
+                            {query.data.recipient || '—'}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs text-muted-foreground">{t('verify.quote.total')}</dt>
+                          <dd className="font-medium tabular-nums" data-testid="quote-total">
+                            {query.data.total
+                              ? formatMoney({ amount: query.data.total, currency: query.data.currency ?? '' })
+                              : '—'}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs text-muted-foreground">{t('verify.quote.validUntil')}</dt>
+                          <dd className="font-medium">{formatDate(query.data.valid_until)}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs text-muted-foreground">{t('verify.quote.state')}</dt>
+                          <dd className="font-medium" data-testid="quote-state">
+                            {query.data.validity === 'withdrawn'
+                              ? t('verify.revokedBadge')
+                              : t(`verify.quote.state${capitalize(query.data.validity ?? 'valid')}`)}
+                          </dd>
+                        </div>
+                      </>
+                    )}
+
                     <div>
-                      <dt className="text-xs text-muted-foreground">{t('verify.date')}</dt>
+                      <dt className="text-xs text-muted-foreground">
+                        {t(isQuote ? 'verify.quote.issued' : 'verify.date')}
+                      </dt>
                       <dd className="font-medium">{formatDate(query.data.date)}</dd>
                     </div>
 
@@ -230,6 +302,8 @@ export function VerifyPage() {
                       <dd className="font-medium">{query.data.company_name}</dd>
                     </div>
 
+                    {(!isQuote || query.data.signatory_name) && (
+                    <>
                     <div>
                       <dt className="text-xs text-muted-foreground">{t('verify.signatory')}</dt>
                       <dd className="font-medium">
@@ -251,6 +325,8 @@ export function VerifyPage() {
                       <dt className="text-xs text-muted-foreground">{t('verify.signedAt')}</dt>
                       <dd className="font-medium">{formatDateTime(query.data.signed_at)}</dd>
                     </div>
+                    </>
+                    )}
 
                     <div>
                       <dt className="text-xs text-muted-foreground">{t('verify.code')}</dt>

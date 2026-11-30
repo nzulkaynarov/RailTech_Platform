@@ -81,33 +81,46 @@ def test_manager_falls_back_to_email_and_seller_phone():
 
 
 # ── online-accept CTA ────────────────────────────────────────────────
-def test_cta_renders_when_public_url_present():
-    url = "https://erp.example.com/api/v1/public/quotes/tok123/"
-    html = render_to_string("crm/quote_pdf.html", _ctx(public_quote_url=url))
-    assert "Онлайн-версия предложения" in html
-    assert url in html
+def test_cta_renders_verify_caption_with_address():
+    html = render_to_string(
+        "crm/quote_pdf.html",
+        _ctx(
+            quote_verify_url="https://cabinet.example.com/v/AB12CD34EF",
+            quote_verify_label="cabinet.example.com/v/AB12CD34EF",
+        ),
+    )
+    assert "Проверить подлинность:" in html
+    assert "cabinet.example.com/v/AB12CD34EF" in html
+    assert "свяжитесь с вашим менеджером" not in html
 
 
 def test_cta_absent_without_public_url():
     html = render_to_string("crm/quote_pdf.html", _ctx())
-    assert "Онлайн-версия предложения" not in html
+    assert "Проверить подлинность" not in html
 
 
 # ── online-accept QR (F-09) ──────────────────────────────────────────
 def test_cta_qr_img_renders_when_qr_present():
-    url = "https://erp.example.com/api/v1/public/quotes/tok123/"
     qr = "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4="
-    html = render_to_string("crm/quote_pdf.html", _ctx(public_quote_url=url, public_quote_qr=qr))
+    html = render_to_string(
+        "crm/quote_pdf.html",
+        _ctx(
+            quote_verify_url="https://cabinet.example.com/v/AB12",
+            quote_verify_label="cabinet.example.com/v/AB12",
+            quote_verify_qr=qr,
+        ),
+    )
     assert 'class="cta-qr"' in html
     assert qr in html
-    assert "Отсканируйте QR" in html
 
 
-def test_cta_qr_img_absent_when_no_qr_but_link_stays():
-    url = "https://erp.example.com/api/v1/public/quotes/tok123/"
-    html = render_to_string("crm/quote_pdf.html", _ctx(public_quote_url=url))
+def test_cta_qr_img_absent_when_no_qr_but_address_stays():
+    html = render_to_string(
+        "crm/quote_pdf.html",
+        _ctx(quote_verify_url="https://cabinet.example.com/v/AB12", quote_verify_label="cabinet.example.com/v/AB12"),
+    )
     assert 'class="cta-qr"' not in html
-    assert url in html  # the text-link CTA still renders without the QR
+    assert "cabinet.example.com/v/AB12" in html
 
 
 # ── public_quote_qr helper ───────────────────────────────────────────
@@ -141,7 +154,7 @@ def test_preview_has_no_cta_or_leaked_token():
     """The settings preview renders a sample КП with no real token → no CTA (F-09 stays post-send)."""
     seller = Company.objects.create(name="Seller LLC", inn="3000000003")
     html = render_document_profile_preview_html(seller)
-    assert "Онлайн-версия предложения" not in html
+    assert "Проверить подлинность" not in html
 
 
 # ── public_quote_url helper ──────────────────────────────────────────

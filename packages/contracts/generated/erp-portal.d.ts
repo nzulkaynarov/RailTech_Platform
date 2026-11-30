@@ -3638,8 +3638,31 @@ export interface components {
        * @description Дата и время отзыва документа
        */
       revoked_at?: string | null;
-      /** @description Причина отзыва документа */
+      /** @description Причина отзыва документа. Для коммерческого предложения (kind=quote) — код `quote_rejected` или `quote_closed`, текст по коду показывает клиентское приложение на языке клиента. */
       revocation_reason?: string | null;
+      /**
+       * @description Только для коммерческого предложения (kind=quote), считается на момент запроса: действует / срок истёк / заменено новой версией (новая версия сильнее истёкшего срока). У остальных видов — null.
+       * @enum {string|null}
+       */
+      validity?: "valid" | "expired" | "superseded" | "withdrawn" | null;
+      /**
+       * Format: date
+       * @description Дата окончания действия предложения (только kind=quote)
+       */
+      valid_until?: string | null;
+      /**
+       * Format: date
+       * @description День, когда клиент получил новую версию предложения (только kind=quote, validity=superseded)
+       */
+      superseded_at?: string | null;
+      /** @description Номер версии предложения (только kind=quote) */
+      version?: number | null;
+      /** @description Кому адресовано предложение (только kind=quote) */
+      recipient?: string | null;
+      /** @description Итог предложения с НДС, десятичная строка (только kind=quote) */
+      total?: string | null;
+      /** @description Валюта итога (только kind=quote) */
+      currency?: string | null;
     };
     /** @enum {string} */
     Availability: "in_stock" | "on_order" | "expected";

@@ -35,6 +35,61 @@ describe('публичная проверка документа (/v/:code)', ()
     ).toBeInTheDocument();
   });
 
+  it.each([
+    ['quote-valid', 'status-valid', 'Документ подлинный', /^Предложение действует до 20 дек\. 2026 г\.$/, 'Действует'],
+    ['quote-expired', 'status-expired', 'Срок истёк', /закончился/, 'Срок истёк'],
+    ['quote-superseded', 'status-superseded', 'Заменено новой версией', /^Новая версия выпущена 24 нояб\. 2026 г\.$/, 'Заменено новой версией'],
+  ])('коммерческое предложение %s: показывает своё состояние', async (code, testId, badge, sub, state) => {
+    const { container } = renderApp(`/v/${code}`);
+
+    expect(await screen.findByTestId(testId)).toBeInTheDocument();
+    expect(screen.getAllByText(badge).length).toBeGreaterThan(0);
+    expect(screen.getByText(sub)).toBeInTheDocument();
+    expect(screen.getByText('QT-2026/014')).toBeInTheDocument();
+    expect(screen.getByTestId('quote-recipient')).toHaveTextContent('ООО «Вектор»');
+    expect(screen.getByTestId('quote-total')).toHaveTextContent('48');
+    expect(screen.getByTestId('quote-state')).toHaveTextContent(state);
+    // Неподписанное КП: ни подписанта, ни хеша, ни проверки файла.
+    expect(screen.queryByText('Подписант')).not.toBeInTheDocument();
+    expect(screen.queryByText('SHA-256')).not.toBeInTheDocument();
+    expect(screen.queryByText('Основание полномочий')).not.toBeInTheDocument();
+    expect(screen.queryByText('Дата и время подписи')).not.toBeInTheDocument();
+    expect(screen.queryByText('Проверка целостности файла')).not.toBeInTheDocument();
+    expect(screen.getByText('Кому')).toBeInTheDocument();
+    expect(screen.getByText('Итого')).toBeInTheDocument();
+    expect(screen.queryByText(/уточните у менеджера/)).not.toBeInTheDocument();
+    expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it('заменённое предложение без известной даты: под бейджем нет строки', async () => {
+    renderApp('/v/quote-superseded-nodate');
+
+    expect(await screen.findByTestId('status-superseded')).toBeInTheDocument();
+    expect(screen.queryByText(/Новая версия выпущена/)).not.toBeInTheDocument();
+    expect(screen.getByTestId('status-superseded').querySelector('p')).toBeNull();
+  });
+
+  it('отозванное (отклонённое) предложение не показывает «Действует»', async () => {
+    renderApp('/v/quote-withdrawn');
+
+    expect(await screen.findByTestId('status-revoked')).toBeInTheDocument();
+    expect(screen.queryByTestId('status-valid')).not.toBeInTheDocument();
+    expect(screen.getByText('Предложение отклонено', { exact: false })).toBeInTheDocument();
+    expect(screen.getByTestId('quote-state')).toHaveTextContent('Документ отозван');
+  });
+
+  it('причина отзыва КП приходит кодом и показывается на языке клиента (uz/en)', async () => {
+    const { default: i18n } = await import('@/i18n');
+    try {
+      await i18n.changeLanguage('en');
+      renderApp('/v/quote-withdrawn');
+      expect(await screen.findByText('Proposal declined', { exact: false })).toBeInTheDocument();
+      expect(screen.queryByText('Предложение отклонено', { exact: false })).not.toBeInTheDocument();
+    } finally {
+      await i18n.changeLanguage('ru');
+    }
+  });
+
   it('неизвестный код: 404 экран «Документ не найден»', async () => {
     const { container } = renderApp('/v/unknown-code-999');
 
