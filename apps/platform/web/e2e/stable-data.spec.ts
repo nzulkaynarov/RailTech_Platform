@@ -12,21 +12,27 @@ import { loginAndWait, screenshot, settledScreenshot, waitForMotionEnd } from ".
 const SETUP_KEY = "rt-pf-mock-setup";
 
 /** Ответы API задержаны на 600 мс; чек-лист настройки — ещё на `setupExtra` (поздний ответ после показа экрана, UX-2b). */
-const slowApi = (setupExtra = 0, othersExtra = 0) => `(() => {
+const slowApi = (setupExtra = 0, othersExtra = 0, overviewExtra = othersExtra) => `(() => {
   const original = window.fetch.bind(window);
   window.fetch = (input, init) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     const path = new URL(url, location.href).pathname;
     if (path.startsWith("/api")) {
       const setup = path.startsWith("/api/v1/setup/checklist");
-      const delay = 600 + (setup ? ${String(setupExtra)} : ${String(othersExtra)});
+      // остальные запросы баннера (обзор «Сервисов», адрес кабинета, права подписи) — отдельная группа
+      const banner = path === "/api/v1/integrations/overview" || path === "/api/v1/setup/cabinet" || path === "/api/v1/eds/signing/setup-hint";
+      const delay = 600 + (setup ? ${String(setupExtra)} : banner ? ${String(overviewExtra)} : ${String(othersExtra)});
       return new Promise((resolve) => setTimeout(resolve, delay)).then(() => original(input, init));
     }
     return original(input, init);
   };
   window.__shifts = [];
+  window.__shiftLog = [];
   new PerformanceObserver((list) => {
-    for (const entry of list.getEntries()) window.__shifts.push(entry.value);
+    for (const entry of list.getEntries()) {
+      window.__shifts.push(entry.value);
+      window.__shiftLog.push({ at: entry.startTime, value: entry.value });
+    }
   }).observe({ type: "layout-shift", buffered: true });
 })();`;
 const SLOW_API = slowApi();
@@ -57,6 +63,14 @@ async function geometry(page: Page, block: string): Promise<{ height: number; co
 const shiftsSince = (page: Page, from: number) =>
   page.evaluate<number>(
     `window.__shifts.slice(${String(from)}).reduce((sum, value) => sum + value, 0)`,
+  );
+/**
+ * Сдвиги, начавшиеся после момента `from` (`performance.now()` страницы). Записи PerformanceObserver доходят позже кадра,
+ * поэтому счётчик записей на момент клика не отделяет сдвиги страницы входа от сдвигов проверяемого экрана (НЕСТАБ-1).
+ */
+const shiftsAfter = (page: Page, from: number) =>
+  page.evaluate<number>(
+    `window.__shiftLog.filter((e) => e.at >= ${String(from)}).reduce((sum, e) => sum + e.value, 0)`,
   );
 const shiftCount = (page: Page) => page.evaluate<number>(`window.__shifts.length`);
 
@@ -227,13 +241,16 @@ test.describe("Данные без мигания", () => {
     await page.addInitScript(
       `if (!window.localStorage.getItem(${JSON.stringify(SETUP_KEY)})) window.localStorage.setItem(${JSON.stringify(SETUP_KEY)}, ${JSON.stringify(fresh)});`,
     );
-    // чек-лист — через 0,1 с, остальное — через 0,4 с (запас до ожидания 1,2 с — 0,8 с, а не 0,2: под замедлением
-    // процессора таймер не обгоняет ответы); тест ждёт состояния «баннер виден», а не времени
-    await page.addInitScript({ content: slowApi(-500, -200) });
+    // чек-лист — через 0,1 с, обзор «Сервисов» и остальное баннера — через 0,6 с, данные экрана — через 0,3 с: чек-лист
+    // ответил, а баннер ещё нет — без ожидания всех его запросов экран открылся бы раньше и баннер вставился бы над ним
+    // (запас до ожидания 1,2 с — 0,6 с); тест ждёт состояния «баннер виден», а не времени
+    await page.addInitScript({ content: slowApi(-500, -300, 0) });
     await page.goto("/login");
     await page.getByLabel("Электронная почта").fill("all@demo.example");
     await page.getByLabel("Пароль").fill("demo-pass-1");
-    const mark = await shiftCount(page);
+    // Меряем только экран после входа: сдвиги страницы входа (карточка растёт при дозагрузке) доходят до наблюдателя
+    // позже клика и в счётчик записей не отделяются — отсчёт по времени кадра
+    const since = await page.evaluate<number>(`performance.now()`);
     await page.getByRole("button", { name: "Войти" }).click();
     await expect(page).toHaveURL(/\/dashboard\/queue$/);
     await expect(page.getByRole("region", { name: "Настройка Платформы" })).toBeVisible({
@@ -244,7 +261,7 @@ test.describe("Данные без мигания", () => {
     await page.evaluate(
       `new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))`,
     );
-    expect(await shiftsSince(page, mark)).toBeLessThanOrEqual(0.01);
+    expect(await shiftsAfter(page, since)).toBeLessThanOrEqual(0.01);
   });
 
   test("чек-лист ответил после показа экрана: баннер под экраном, готовый экран не сдвигается (UX-2b)", async ({
