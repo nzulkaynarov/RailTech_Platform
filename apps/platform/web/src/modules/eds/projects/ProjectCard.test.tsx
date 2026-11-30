@@ -878,8 +878,8 @@ describe("Проект: ссылки на записи и подсветка с�
   });
 
   it.each([
-    ["contract", "ДОГ-2026/097"],
-    ["act", "АКТ-2026/051"],
+    ["contract:301", "ДОГ-2026/097"],
+    ["act:510", "АКТ-2026/051"],
   ])("?focus=%s из поиска выделяет строку документа и только её", async (focus, number) => {
     signIn("accountant@demo.example");
     renderAt(`${PR(97)}?focus=${focus}`);
@@ -889,6 +889,17 @@ describe("Проект: ссылки на записи и подсветка с�
     });
     expect(docs.querySelectorAll("[data-focused-row]")).toHaveLength(1);
   });
+
+  it.each(["contract:299", "act:1", "contract", "act:301"])(
+    "?focus=%s — запись не текущая в проекте: ничего не выделено",
+    async (focus) => {
+      signIn("accountant@demo.example");
+      renderAt(`${PR(97)}?focus=${focus}`);
+      const docs = await screen.findByRole("region", { name: "Документы проекта" });
+      await within(docs).findByText("ДОГ-2026/097");
+      expect(docs.querySelectorAll("[data-focused-row]")).toHaveLength(0);
+    },
+  );
 
   it("без ?focus= ни одна строка не выделена", async () => {
     const { panel } = await openCard("accountant@demo.example", 97);

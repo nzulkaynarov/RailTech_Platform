@@ -53,10 +53,10 @@ for (const width of WIDTHS) {
       await axeClean(page);
     });
 
-    test("поиск: договор открывается строкой в проекте, строка выделена", async ({ page }) => {
-      const hit = await searchFor(page, "ДОГ-2026/091");
+    test("поиск: договор открывается своей строкой в проекте и подсвечивает её", async ({ page }) => {
+      const hit = await searchFor(page, "ДОГ-2026/097");
       await hit.click();
-      await expect(page).toHaveURL(/\/eds\/projects\/.+\?focus=contract$/);
+      await expect(page).toHaveURL(/\/eds\/projects\/.+\?focus=contract:301$/);
       const row = page.locator('[data-focused-row="true"]');
       await expect(row).toHaveCount(1);
       await expect(row).toContainText("ДОГ-2026/097");
@@ -64,12 +64,30 @@ for (const width of WIDTHS) {
       await axeClean(page);
     });
 
-    test("КП: в крошке номер, а не идентификатор из адреса", async ({ page }) => {
-      test.skip(width < 600, "на телефоне крошек нет");
-      await spaGoto(page, `/eds/drafts/${encodeURIComponent("КП-2026/115")}`);
-      const crumbs = page.getByRole("navigation", { name: "Хлебные крошки" });
-      await expect(crumbs.getByText("КП-2026/115")).toBeVisible();
-      await shot(page, "quote-crumb");
+    test("поиск: прежний договор сделки не подсвечивает чужую строку проекта", async ({ page }) => {
+      const hit = await searchFor(page, "ДОГ-2026/091");
+      await hit.click();
+      await expect(page).toHaveURL(/\/eds\/projects\/.+\?focus=contract:299$/);
+      await expect(page.getByText("ДОГ-2026/097").first()).toBeVisible();
+      await expect(page.locator('[data-focused-row="true"]')).toHaveCount(0);
     });
   });
 }
+
+// Реестр и список открывают КП по id маршрута (UUID), а не по номеру: крошка обязана назвать его номером.
+const QUOTE_BY_ID = "/eds/drafts/40000000-0000-4000-8000-000000000115";
+
+test.describe("КП по id: номер в крошке", () => {
+  test.skip(({ isMobile }) => isMobile, "на телефоне крошек нет");
+
+  test("директор открывает КП по UUID — в крошке номер, не идентификатор", async ({ page }) => {
+    await page.setViewportSize({ width: 1512, height: 900 });
+    await loginAndWait(page, "director@demo.example");
+    await spaGoto(page, QUOTE_BY_ID);
+    await expect(page.getByRole("heading", { level: 1, name: "КП-2026/115" })).toBeVisible();
+    const crumbs = page.getByRole("navigation", { name: "Хлебные крошки" });
+    await expect(crumbs.getByText("КП-2026/115")).toBeVisible();
+    await expect(crumbs.getByText(/40000000-0000-4000/)).toHaveCount(0);
+    await shot(page, "quote-crumb");
+  });
+});

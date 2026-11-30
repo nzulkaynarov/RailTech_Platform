@@ -126,7 +126,8 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
   const canOpenQuote = quote !== null && canSee(me, { resource: "eds.drafts" });
   const canCreate = card.can_create_contract;
   const canIssueAct = act === null && card.act_blocker === null;
-  // Поиск ведёт к договору или акту строкой проекта: `?focus=contract|act`
+  // Поиск ведёт к договору или акту его строкой в проекте: `?focus=contract:<id>|act:<id>`. Строка текущего договора/акта
+  // выделяется только при совпадении id: у сделки их несколько, старый не должен подсветить текущий.
   const focus = useSearchParams()[0].get("focus");
 
   return (
@@ -161,7 +162,7 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
             number={contract.number}
             type={t("card.documents.contractType")}
             status={<ContractStatusTag contract={contract} />}
-            focused={focus === "contract"}
+            focused={focus === `contract:${String(contract.id)}`}
           />
           <li className="pf-doc pf-doc--detail">
             <ContractPanel card={card} objectId={objectId} />
@@ -185,7 +186,7 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
             number={act.number}
             type={t("card.documents.actType")}
             status={<ActStatusTag act={act} />}
-            focused={focus === "act"}
+            focused={focus === `act:${String(act.id)}`}
           />
           <li className="pf-doc pf-doc--detail">
             <ActPanel card={card} objectId={objectId} />

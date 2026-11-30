@@ -951,8 +951,8 @@ async def test_search_opens_the_document_itself_not_the_section(web: Web, fb: Fe
     assert paths["СЧ-2026/142"] == "/eds/payments/2?panel=open&tab=payment"
     assert paths["СЧ-2026/150"] == "/eds/payments/6?panel=open&tab=payment"
     project = next(h["object"]["path"] for h in groups["eds"] if h["object"]["kind"] == "project")
-    assert paths["ДОГ-2026/091"] == f"{project}?focus=contract"
-    assert paths["АКТ-2026/007"] == f"{project}?focus=act"
+    assert paths["ДОГ-2026/091"] == f"{project}?focus=contract:3"
+    assert paths["АКТ-2026/007"] == f"{project}?focus=act:5"
     assert paths["ДОГ-2026/099"] == "/eds/documents?scope=all&kind=contract"
 
 

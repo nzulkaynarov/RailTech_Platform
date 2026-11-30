@@ -132,8 +132,14 @@ def _doc_hit(doc: dict[str, Any], deals: dict[int, dict[str, Any]]) -> SearchHit
             subtitle=context,
         )
     if deal is not None and (project := deal_ref(deal)).kind == "project":
-        # Договор и акт — их строка в карточке проекта (экран подсвечивает её по ?focus=)
-        path = f"{project.path}?focus={kind}"
+        # Договор и акт — их строка в карточке проекта: экран подсвечивает её по `?focus=<вид>:<id>`
+        # и только если это текущий договор/акт проекта (у сделки их несколько — по КП и по счёту)
+        record = doc.get("id")
+        path = (
+            f"{project.path}?focus={kind}:{record}"
+            if kind in ("contract", "act") and isinstance(record, int)
+            else project.path
+        )
     elif deal is not None:
         path = deal_ref(deal).path
     else:
