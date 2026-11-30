@@ -683,6 +683,7 @@
       "none": "Oçilmagan",
       "opened": "Oçiq",
       "invited": "Taklif qilingan",
+      "inviteUnsent": "Xat yuborilmadi",
       "active": "Faol",
       "suspended": "Töxtatilgan"
     },
@@ -774,6 +775,7 @@
       "editNamed": "{{name}} kontaktini özgartiriş",
       "lastLoginAt": "kirgan {{date}}",
       "notInvited": "taklif qilinmagan",
+      "inviteUnsent": "taklif yuborilmadi",
       "canAct": "Tasdiqlay oladi",
       "canActNamed": "Tasdiqlay oladi: {{name}}",
       "inviteLetter": "Taklif xati"

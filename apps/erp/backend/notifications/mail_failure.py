@@ -38,7 +38,31 @@ REASON_TEXT = {
     "mailbox_full": "ящик получателя переполнен",
     "rejected": "почта получателя отклонила письмо",
     "smtp_not_configured": "почта не настроена",
+    "secrets_key_missing": "почта не настроена",
+    "auth_failed": "почта не приняла логин или пароль",
 }
+
+#: Совет по классу причины: «проверьте адрес» — только когда виноват адрес. Почта не настроена или не приняла вход —
+#: чинится в настройках, и адрес тут ни при чём; ящик занят или отклонил письмо — повтор позже; причина неизвестна —
+#: не гадаем, что чинить.
+_SETTINGS_CODES = frozenset({"smtp_not_configured", "secrets_key_missing", "auth_failed"})
+_ADDRESS_CODES = frozenset({"domain_not_found", "mailbox_not_found"})
+_LATER_CODES = frozenset({"mailbox_full", "rejected"})
+ADVICE_SETTINGS = "Подключите почту в Настройках (Подключения · Почта) или сообщите администратору, затем отправьте снова."
+ADVICE_ADDRESS = "Проверьте адрес и отправьте снова."
+ADVICE_LATER = "Отправьте снова позже или на другой адрес."
+ADVICE_OTHER = "Отправьте снова позже; причина — в журнале писем."
+
+
+def advice_for(code: str) -> str:
+    """Совет отправителю по коду причины отказа."""
+    if code in _SETTINGS_CODES:
+        return ADVICE_SETTINGS
+    if code in _ADDRESS_CODES:
+        return ADVICE_ADDRESS
+    if code in _LATER_CODES:
+        return ADVICE_LATER
+    return ADVICE_OTHER
 
 
 def notify_sender(kind: str, ref_id: str, to: list[str], reason: str) -> bool:
@@ -61,7 +85,7 @@ def notify_sender(kind: str, ref_id: str, to: list[str], reason: str) -> bool:
     notify_user(
         user=sender,
         title=TITLES[kind].format(name=name)[:200],
-        message=f"{address}: {reason}. Проверьте адрес и отправьте снова.",
+        message=f"{address}: {reason}. {advice_for(code)}",
         link=link,
         deal=deal,
         type_code="WARNING",

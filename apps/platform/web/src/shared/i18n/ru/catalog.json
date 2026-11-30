@@ -683,6 +683,7 @@
       "none": "Не открыт",
       "opened": "Открыт",
       "invited": "Приглашён",
+      "inviteUnsent": "Письмо не отправлено",
       "active": "Активен",
       "suspended": "Приостановлен"
     },
@@ -774,6 +775,7 @@
       "editNamed": "Изменить контакт {{name}}",
       "lastLoginAt": "вход {{date}}",
       "notInvited": "не приглашён",
+      "inviteUnsent": "приглашение не отправлено",
       "canAct": "Может подтверждать",
       "canActNamed": "Может подтверждать: {{name}}",
       "inviteLetter": "Письмо-приглашение"

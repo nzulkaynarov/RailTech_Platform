@@ -238,6 +238,9 @@ describe("Партнёр: блок «Доступ в кабинет»", () => {
     const note = await within(section).findByRole("alert");
     expect(note).toHaveTextContent("Письмо-приглашение: не отправлено — почта не настроена");
     expect(within(section).queryByText(/в очереди почты/)).toBeNull();
+    // почта не настроена: контакт не «приглашён», письмо не ушло
+    expect(within(section).queryByText(/приглашён/)).toBeNull();
+    expect(within(section).getByText(/приглашение не отправлено/)).toBeVisible();
   });
 
   it("КОНТР-1б: вошёл клиентом, партнёрского отношения нет — «Открыт», последний вход и что видит; не «Не открыт»", async () => {

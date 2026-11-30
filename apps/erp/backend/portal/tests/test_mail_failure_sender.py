@@ -135,6 +135,7 @@ def test_bounce_after_sent_marks_the_mail_failed_and_tells_the_sender_once(contr
     (note,) = Notification.objects.filter(event_code="contract.email_failed")
     assert note.user_id == author.pk
     assert "такого ящика нет" in note.message
+    assert "Проверьте адрес" in note.message
 
 
 def test_supplier_order_title_says_letter_with_order():
@@ -182,3 +183,23 @@ def test_failure_goes_when_the_mail_is_resent_successfully(contract_world, autho
 
     note.refresh_from_db()
     assert note.is_read is True
+
+
+@pytest.mark.parametrize(
+    ("reason", "says", "silent"),
+    [
+        ("smtp_not_configured", "Подключите почту", "Проверьте адрес"),
+        ("secrets_key_missing", "Подключите почту", "Проверьте адрес"),
+        ("domain_not_found", "Проверьте адрес", "Подключите почту"),
+        ("mailbox_full", "позже", "Проверьте адрес"),
+        ("mailbox_unavailable", "журнале писем", "Проверьте адрес"),
+    ],
+)
+def test_advice_follows_the_reason(contract_world, author, reason, says, silent):
+    """Совет «проверьте адрес» — только когда виноват адрес; не настроена почта — совет про настройки."""
+    contract = contract_world["contracts"]["sent"]
+    log = queued_log("document_link_sent", "client@example.org")
+    mail_bus.apply_mail_result(mail_bus.MAIL_FAILED, {**failed(log, "contract", str(contract.pk)), "reason": reason})
+    note = Notification.objects.get(event_code="contract.email_failed")
+    assert says in note.message
+    assert silent not in note.message
