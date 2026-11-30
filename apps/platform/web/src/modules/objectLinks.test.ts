@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { DECISION_TABS, objectIdOf, objectLink, routeTarget } from "./objectLinks";
+import {
+  DECISION_TABS,
+  INVOICES_TO_ISSUE_PATH,
+  invoiceCardPath,
+  objectIdOf,
+  objectLink,
+  routeTarget,
+} from "./objectLinks";
 
 const seg = encodeURIComponent;
 const UUID = "5f0c7a52-3b1e-4c53-9d0a-1c6a1f0e2b77";
@@ -126,5 +133,12 @@ describe("ЕД-7: метки блока решения в ссылках сов�
       "eds.drafts": "approve",
       "eds.approvals": "agree",
     });
+  });
+});
+
+describe("адреса записей: один помощник на сторону", () => {
+  it("карточка счёта по id и «К выставлению» — те же адреса, что отдаёт BFF (`invoice_ref`)", () => {
+    expect(invoiceCardPath(4401)).toBe("/eds/payments/4401?panel=open&tab=payment");
+    expect(INVOICES_TO_ISSUE_PATH).toBe("/eds/payments?show=to_issue");
   });
 });

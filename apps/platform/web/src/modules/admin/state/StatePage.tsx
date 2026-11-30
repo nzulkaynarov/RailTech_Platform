@@ -30,6 +30,7 @@ import {
   blankRows,
   busLine,
   busRows,
+  cardTarget,
   fxRows,
   ordered,
   serviceRows,
@@ -121,6 +122,7 @@ function ServiceLine({
   onCheck,
   checking,
   service,
+  open,
 }: {
   label: string;
   fact: StatusFact;
@@ -129,7 +131,10 @@ function ServiceLine({
   onCheck?: () => void;
   checking?: boolean;
   service: string;
+  /** Куда вести, когда служба не работает: страница и её название в кнопке */
+  open?: { to: string; page: string };
 }) {
+  const { t } = useTranslation("modules");
   const { t: tInt } = useTranslation("integrations");
   return (
     <li data-service={service}>
@@ -140,6 +145,11 @@ function ServiceLine({
         {...(onCheck ? { onCheck, checking, checkAria: tInt("checkAria", { title: label }) } : {})}
       />
       {text ? <span className="pf-set-state-detail">{text}</span> : null}
+      {open ? (
+        <LinkButton size="small" to={open.to}>
+          {t("admin.state.open", { page: t(`admin.sections.${open.page}`) })}
+        </LinkButton>
+      ) : null}
     </li>
   );
 }
@@ -294,6 +304,9 @@ function StateBody() {
                       ? t(`integrations:notes.${found.note}`, { count: found.count ?? 0 })
                       : null
                   }
+                  {...(found && found.fact.state !== "works" && canOpen(cardTarget(card).page)
+                    ? { open: cardTarget(card) }
+                    : {})}
                   {...(admin
                     ? {
                         onCheck: () => {

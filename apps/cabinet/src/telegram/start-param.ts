@@ -9,12 +9,14 @@
  * - `product_<id>` — карточка «Моих товаров» партнёра (`?card=`), `products` — раздел целиком;
  * - `chat` — чат с менеджером (ADR-0023).
  */
+import { recordPath } from '@/lib/recordLinks';
+
 const ID_ROUTES = new Map<string, (id: string) => string>(Object.entries({
   deal: (id: string) => `/deals/${id}`,
   delivery: (id: string) => `/deals/${id}`,
   quote: (id: string) => `/quotes/${id}`,
-  invoice: (id: string) => `/invoices?focus=${id}`,
-  act: (id: string) => `/acts?focus=${id}`,
+  invoice: (id: string) => recordPath('invoice', id),
+  act: (id: string) => recordPath('act', id),
   product: (id: string) => `/my-products?card=${id}`,
   po: (id: string) => `/partner/orders?orderId=${id}`,
   rfq: (id: string) => `/partner/orders?view=rfq&rfqId=${id}`,

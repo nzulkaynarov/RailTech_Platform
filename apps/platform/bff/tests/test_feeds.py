@@ -913,6 +913,49 @@ async def test_search_merges_crm_and_erp_into_module_groups(
     assert len(groups["eds"]) == 3 + 1  # и проект ПР-… (сделка с совпавшей компанией)
 
 
+async def test_search_opens_the_document_itself_not_the_section(web: Web, fb: FeedBackends) -> None:
+    """Счёт открывает свою карточку (с проектом и без), договор и акт — свою строку в проекте."""
+    search_data(fb)
+    fb.state["documents"]["results"] += [
+        {
+            "type": "act",
+            "id": 5,
+            "label": "АКТ-2026/007",
+            "status_code": "X",
+            "date": "x",
+            "deal": 99,
+        },
+        {
+            "type": "invoice",
+            "id": 6,
+            "label": "СЧ-2026/150",
+            "status_code": "X",
+            "date": "x",
+            "deal": None,
+        },
+        {
+            "type": "contract",
+            "id": 7,
+            "label": "ДОГ-2026/099",
+            "status_code": "X",
+            "date": "x",
+            "deal": None,
+        },
+    ]
+    await web.login(["MANAGER", "DIRECTOR"])
+
+    response = await web.client.get("/api/v1/search", params={"q": "Демо"})
+
+    groups = {g["module"]: g["items"] for g in response.json()["groups"]}
+    paths = {h["object"]["number"]: h["object"]["path"] for h in groups["eds"]}
+    assert paths["СЧ-2026/142"] == "/eds/payments/2?panel=open&tab=payment"
+    assert paths["СЧ-2026/150"] == "/eds/payments/6?panel=open&tab=payment"
+    project = next(h["object"]["path"] for h in groups["eds"] if h["object"]["kind"] == "project")
+    assert paths["ДОГ-2026/091"] == f"{project}?focus=contract"
+    assert paths["АКТ-2026/007"] == f"{project}?focus=act"
+    assert paths["ДОГ-2026/099"] == "/eds/documents?scope=all&kind=contract"
+
+
 async def test_search_finds_catalog_products_by_name_for_roles_with_the_catalog(
     web: Web, fb: FeedBackends, check: ContractChecker
 ) -> None:
@@ -1047,7 +1090,7 @@ async def test_search_gets_the_deal_of_a_document_by_id_when_search_did_not_find
     hits = {
         h["object"]["number"]: h["object"] for g in response.json()["groups"] for h in g["items"]
     }
-    assert hits["СЧ-2026/142"]["path"].startswith("/eds/projects/")  # вкладка «Документы» проекта
+    assert hits["СЧ-2026/142"]["path"] == "/eds/payments/2?panel=open&tab=payment"  # карточка счёта
     assert fb.calls(fb.deal_by_id) >= 1
     assert fb.calls(fb.erp["deals"]) == 1  # и один поиск, без перебора 100 сделок
     assert fb.query(fb.erp["deals"])["page_size"] == "10"

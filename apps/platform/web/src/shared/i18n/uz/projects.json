@@ -528,7 +528,7 @@
     "number": "{{number}} dalolatnomasi",
     "none": {
       "title": "Dalolatnoma hali yöq",
-      "noInvoice": "Hisob hali rasmiylaştirilmagan — uni «Moliya» bölimida rasmiylaştiring.",
+      "noInvoice": "Hisob hali rasmiylaştirilmagan — uni <finance>«Moliya»</finance> orqali rasmiylaştiring.",
       "notDelivered": "Dalolatnoma yetkazib berilgandan keyin: tovar mijozga yetkazilgaç çiqariladi.",
       "forbidden": "Ruxsat yetarli emas.",
       "ready": "Hisob rasmiylaştirilgan: dalolatnoma çiqariş mumkin.",

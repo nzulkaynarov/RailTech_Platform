@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils';
 import { CanAct } from '@/session/CanAct';
 import { useCanAct } from '@/session/useMe';
 import { dealContext } from '@/lib/messages';
+import { recordPath } from '@/lib/recordLinks';
 
 /**
  * Сделка — цель deep-link бота (`start_param=deal_<id>`): всё по сделке на одном экране, собрано из
@@ -165,7 +166,7 @@ export function DealPage() {
           {dealContracts.map((item) => (
             <DealRow
               key={item.id}
-              to={`/contracts?focus=${item.id}`}
+              to={recordPath('contract', item.id)}
               title={item.number}
               action={contractAwaitsClient(item.status) && !item.signed_by_client_at ? t('pages.contracts.sign') : undefined}
             >
@@ -182,7 +183,7 @@ export function DealPage() {
           {dealInvoices.map((item) => (
             <DealRow
               key={item.id}
-              to={`/invoices?focus=${item.id}`}
+              to={recordPath('invoice', item.id)}
               title={item.number}
               meta={formatMoney(item.total)}
               action={invoiceView(item, now).overdueDays ? t('pages.invoices.payButton') : undefined}
@@ -193,7 +194,7 @@ export function DealPage() {
         </DealSection>
         <DealSection title={t('pages.deal.acts')} count={dealActs.length}>
           {dealActs.map((item) => (
-            <DealRow key={item.id} to={`/acts?focus=${item.id}`} title={item.number} meta={formatDate(item.issued_at)}>
+            <DealRow key={item.id} to={recordPath('act', item.id)} title={item.number} meta={formatDate(item.issued_at)}>
               <StatusBadge entity="act" code={item.status} />
             </DealRow>
           ))}

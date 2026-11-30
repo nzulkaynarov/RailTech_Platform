@@ -400,6 +400,9 @@ tr > td.pf-col-num {
 .pf-doc:last-child {
   border-bottom: 0;
 }
+.pf-doc--focused {
+  background: var(--rt-color-primary-bg);
+}
 .pf-doc-number {
   font-weight: 500;
 }

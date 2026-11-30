@@ -18,6 +18,7 @@ from app.feeds.numbers import (
     deal_ref,
     deal_step,
     deal_title,
+    invoice_ref,
     lead_id_of,
     lead_number,
     lead_ref,
@@ -123,16 +124,21 @@ def _doc_hit(doc: dict[str, Any], deals: dict[int, dict[str, Any]]) -> SearchHit
             title=label,
             subtitle=context,
         )
-    if deal is not None:
-        project = deal_ref(deal)
-        path = project.path
-    else:
-        # Параметры читают сами экраны: счёт — «Оплата» с поиском, остальное — вкладка вида
-        path = (
-            f"/eds/payments?q={segment(label)}"
-            if kind == "invoice"
-            else f"/eds/documents?scope=all&kind={kind}"
+    if kind == "invoice" and isinstance(doc.get("id"), int):
+        # Счёт — его карточка в «Счетах и оплатах», с проектом и без
+        return SearchHit(
+            object=invoice_ref(doc["id"], label, context).model_copy(update={"is_test": of_test}),
+            title=label,
+            subtitle=context,
         )
+    if deal is not None and (project := deal_ref(deal)).kind == "project":
+        # Договор и акт — их строка в карточке проекта (экран подсвечивает её по ?focus=)
+        path = f"{project.path}?focus={kind}"
+    elif deal is not None:
+        path = deal_ref(deal).path
+    else:
+        # Без проекта открыть запись нечем: вкладка вида в «Все документы»
+        path = f"/eds/documents?scope=all&kind={kind}"
     ref = ObjectRef(kind=kind, number=label, title=context, path=path, is_test=of_test)
     return SearchHit(object=ref, title=label, subtitle=context)
 
