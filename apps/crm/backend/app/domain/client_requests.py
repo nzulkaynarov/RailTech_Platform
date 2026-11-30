@@ -35,6 +35,18 @@ class PlatformStatus(StrEnum):
     LOST = "lost"
 
 
+# Подписи статусов — те же слова, что видит сотрудник на экране «Лиды»
+# (`dictionary.status.lead` в Платформе); сверяет `tests/unit/domain/test_client_requests.py`.
+PLATFORM_STATUS_RU: Final[dict[PlatformStatus, str]] = {
+    PlatformStatus.NEW: "Новый",
+    PlatformStatus.DIALOG: "В диалоге",
+    PlatformStatus.WANTS_QUOTE: "Просит КП",
+    PlatformStatus.NO_ANSWER: "Без ответа",
+    PlatformStatus.CLIENT: "Клиент",
+    PlatformStatus.LOST: "Отказ",
+}
+
+
 def may_create_request(stage: str) -> bool:
     return stage in REQUEST_FROM
 
@@ -61,3 +73,8 @@ def platform_status(stage: str, *, asks_price: bool, sla_overdue: bool) -> Platf
     if stage == S.UNRESPONSIVE or (stage == S.HANDOFF and sla_overdue):
         return PlatformStatus.NO_ANSWER
     return PlatformStatus.DIALOG
+
+
+def platform_status_label(stage: str) -> str:
+    """Подпись стадии словами Платформы (для текстов, которые видят сотрудники)."""
+    return PLATFORM_STATUS_RU[platform_status(stage, asks_price=False, sla_overdue=False)]
