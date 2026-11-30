@@ -47137,6 +47137,18 @@
                         "nullable": true,
                         "description": "Х-1: пока проект не ушёл клиенту — код причины, по которой его нельзя отправить (визы маршрута подписи); `null` — ничего не мешает (визы Х-1 и правила шаблона ДОК-10 — одна проверка). Открытое множество кодов: см. `send_blocker.code`. Слова и роли — `send_blocker` карточки"
                     },
+                    "signing_state": {
+                        "nullable": true,
+                        "description": "ДОГОВОР-ПОДПИСЬ: шаг пути подписи нашей стороны по этой редакции, из запроса подписи и его виз — `visas` (визы маршрута ещё собираются), `on_signature` (визы собраны, ждём подписи уполномоченного), `signed` (подписал), `null` — запроса нет (черновик); «На подпись» повторно не предлагают\n\n* `visas` - visas\n* `on_signature` - on_signature\n* `signed` - signed",
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/SigningStateEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
+                    },
                     "template": {
                         "allOf": [
                             {
@@ -47204,6 +47216,10 @@
                         ],
                         "nullable": true,
                         "description": "Х-1: пока проект не ушёл клиенту — что мешает его отправить; `null` — ничего (действие `send_to_client` в `actions`)"
+                    },
+                    "signing_signer": {
+                        "type": "string",
+                        "description": "ДОГОВОР-ПОДПИСЬ: кто подписал от компании (имя из EDS) при `signing_state=signed`; иначе пусто"
                     },
                     "remark": {
                         "allOf": [
@@ -47491,6 +47507,18 @@
                         "type": "string",
                         "nullable": true,
                         "description": "Х-1: пока проект не ушёл клиенту — код причины, по которой его нельзя отправить (визы маршрута подписи); `null` — ничего не мешает (визы Х-1 и правила шаблона ДОК-10 — одна проверка). Открытое множество кодов: см. `send_blocker.code`. Слова и роли — `send_blocker` карточки"
+                    },
+                    "signing_state": {
+                        "nullable": true,
+                        "description": "ДОГОВОР-ПОДПИСЬ: шаг пути подписи нашей стороны по этой редакции, из запроса подписи и его виз — `visas` (визы маршрута ещё собираются), `on_signature` (визы собраны, ждём подписи уполномоченного), `signed` (подписал), `null` — запроса нет (черновик); «На подпись» повторно не предлагают\n\n* `visas` - visas\n* `on_signature` - on_signature\n* `signed` - signed",
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/SigningStateEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
                     }
                 },
                 "required": [
@@ -67823,6 +67851,15 @@
                 ],
                 "type": "string",
                 "description": "* `mark_signed` - mark_signed"
+            },
+            "SigningStateEnum": {
+                "enum": [
+                    "visas",
+                    "on_signature",
+                    "signed"
+                ],
+                "type": "string",
+                "description": "* `visas` - visas\n* `on_signature` - on_signature\n* `signed` - signed"
             },
             "SourceEnum": {
                 "enum": [

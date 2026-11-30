@@ -65,7 +65,10 @@
       "issued_at_operator": "Imzolaşni kutmoqda",
       "signed": "Imzolangan",
       "rejected": "Mijoz rad etgan",
-      "cancelled": "Bekor qilingan"
+      "cancelled": "Bekor qilingan",
+      "visas": "Vizada",
+      "on_signature": "Imzoda",
+      "signed_ours": "Biz imzoladik"
     },
     "invoice": {
       "to_issue": "Rasmiylaştirilişi kerak",
@@ -308,7 +311,8 @@
       "total": "Summa",
       "created": "Yaratilgan",
       "agreed": "Mijoz bilan kelişilgan",
-      "signed": "Imzolangan",
+      "signedBoth": "Ikki tomon imzolagan",
+      "signedOurs": "Biz imzoladik",
       "toClient": "Mijozda"
     },
     "toClientYes": "matn kelişuvda",
@@ -321,7 +325,11 @@
       "issued_at_operator": "Şartnoma imzolaş kutmoqda: imzolangaç, quyida belgilang.",
       "signed": "Şartnoma imzolangan.",
       "rejected": "Mijoz şartnomani rad etdi. Loyihani töğrilab, qaytadan kelişuvga yuboring.",
-      "cancelled": "Şartnoma bekor qilingan."
+      "cancelled": "Şartnoma bekor qilingan.",
+      "projectVisas": "Şartnoma vizada: vakolatli şaxs imzosi ulardan keyin.",
+      "projectOnSignature": "Vizalar tayyor. Şartnoma kompaniyaning vakolatli şaxsi imzosini kutmoqda.",
+      "projectSigned": "Şartnoma kompaniya nomidan imzolandi. Uni mijozga kelişuvga yuboriş qoldi.",
+      "projectSignedBy": "Şartnomani kompaniya nomidan {{signer}} imzoladi. Uni mijozga kelişuvga yuboriş qoldi."
     },
     "action": {
       "send_to_client": "Mijozga kelişuvga yuboriş",
@@ -654,5 +662,10 @@
     "action": "Imzoga yuboriş",
     "sent": "Hujjat imzoga yuborildi",
     "failed": "Imzoga yuborib bölmadi"
+  },
+  "signingStatus": {
+    "visas": "Şartnoma vizada",
+    "on_signature": "Şartnoma imzoda",
+    "signed": "Şartnoma imzolandi, mijozga yuboring"
   }
 }

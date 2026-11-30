@@ -139,6 +139,10 @@ class ProjectContractRef(BaseModel):
     sent_to_client: bool
     # Х-1/ДОК-10: why the unsent project cannot go to the client; older ERP omits it.
     send_blocker_code: SendBlockerCode | None = None
+    # ДОГОВОР-ПОДПИСЬ: шаг пути подписи нашей стороны (считает ERP из запроса и его виз):
+    # `visas` — визы собираются, `on_signature` — визы собраны, ждём подписи,
+    # `signed` — подписал; `None` — черновик или старый ERP.
+    signing_state: Literal["visas", "on_signature", "signed"] | None = None
 
 
 class ProjectInvoiceRef(BaseModel):
@@ -337,6 +341,8 @@ class ProjectContract(ProjectContractRef):
     actions: list[ContractActionCode]
     # ERP до Х-1 поля не присылает: нет причины — действие решают `actions`.
     send_blocker: ProjectContractSendBlocker | None = None
+    # Кто подписал от компании (имя из EDS) при `signing_state=signed`; иначе пусто.
+    signing_signer: str = ""
     # БЕЗ-КАНАЛА-1: договор отправлен — дошёл ли он до клиента (есть адрес);
     # `False` — клиенту ничего не ушло; `None` — не отправлялся или старый ERP.
     client_reachable: bool | None = None

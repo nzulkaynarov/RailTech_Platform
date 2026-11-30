@@ -712,11 +712,20 @@ export const edsProjectsHandlers = [
     const body = (await request.json()) as { kind: string };
     const c = p.contract;
     const next =
-      body.kind === "contract" && c && c.visas === "none"
+      body.kind === "contract" && c && (c.visas === "none" || (c.template && c.visas === undefined))
         ? { ...p, contract: { ...c, visas: "pending" as const } }
         : p;
     writeProject(next);
     return HttpResponse.json(toCard(next, ok.writer, ok.marker));
+  }),
+
+  // Только мок: ход дел в EDS без участия экрана — визы поставлены (`collected`) или подписал уполномоченный (`signed`).
+  http.post("*/eds/projects/:ref/mock/signing-step", async ({ request }) => {
+    const p = findProject(refOf(request));
+    if (!p?.contract) return notFound();
+    const body = (await request.json()) as { visas: "pending" | "collected" | "signed" };
+    writeProject({ ...p, contract: { ...p.contract, visas: body.visas } });
+    return HttpResponse.json({ ok: true });
   }),
 
   http.post("*/eds/projects/:ref/contract/scan", async ({ request }) => {

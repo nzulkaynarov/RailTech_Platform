@@ -65,7 +65,10 @@
       "issued_at_operator": "Awaiting signature",
       "signed": "Signed",
       "rejected": "Rejected by client",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "visas": "Awaiting visas",
+      "on_signature": "Awaiting signature",
+      "signed_ours": "Signed by us"
     },
     "invoice": {
       "to_issue": "To be issued",
@@ -308,7 +311,8 @@
       "total": "Amount",
       "created": "Created",
       "agreed": "Agreed by client",
-      "signed": "Signed",
+      "signedBoth": "Signed by both sides",
+      "signedOurs": "Signed by us",
       "toClient": "At the client"
     },
     "toClientYes": "wording under agreement",
@@ -321,7 +325,11 @@
       "issued_at_operator": "The contract awaits signing: mark it below once signed.",
       "signed": "The contract is signed.",
       "rejected": "The client rejected the contract. Fix the draft and send it for agreement again.",
-      "cancelled": "The contract is cancelled."
+      "cancelled": "The contract is cancelled.",
+      "projectVisas": "Contract awaiting visas; the authorised signer signs after them.",
+      "projectOnSignature": "Visas collected. The contract awaits the company's authorised signer.",
+      "projectSigned": "Signed on behalf of the company. Only sending it to the client for agreement is left.",
+      "projectSignedBy": "Signed on behalf of the company by {{signer}}. Only sending it to the client for agreement is left."
     },
     "action": {
       "send_to_client": "Send to client for agreement",
@@ -654,5 +662,10 @@
     "action": "Send for signature",
     "sent": "Sent for signature",
     "failed": "Could not send for signature"
+  },
+  "signingStatus": {
+    "visas": "Contract awaiting visas",
+    "on_signature": "Contract awaiting signature",
+    "signed": "Contract signed, send it to the client"
   }
 }
