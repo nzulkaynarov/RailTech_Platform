@@ -72,7 +72,7 @@ describe("Admin · Оргструктура (экран целиком на MSW)
     expect(
       await screen.findByRole("link", { name: "Открыть карточку: Демо Менеджеров" }),
     ).toBeVisible();
-    expect(screen.getByText("Сотрудников: 10")).toBeVisible();
+    expect(screen.getByText("Сотрудников: 11")).toBeVisible();
     const row = screen.getByRole("row", { name: /Демо Новичков/ });
     expect(within(row).getByText("Приглашён")).toBeVisible();
     expect(
@@ -339,7 +339,7 @@ describe("Admin · Оргструктура (экран целиком на MSW)
       await screen.findByRole("heading", { level: 2, name: "Никого не найдено" }),
     ).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Сбросить фильтры" }));
-    expect(await screen.findByText("Сотрудников: 10")).toBeVisible();
+    expect(await screen.findByText("Сотрудников: 11")).toBeVisible();
   });
 
   it("неизвестный сотрудник в адресе — «Сотрудник не найден»", async () => {

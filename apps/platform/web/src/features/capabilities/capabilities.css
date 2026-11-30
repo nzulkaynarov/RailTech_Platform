@@ -322,6 +322,8 @@
 /* Страница человека и «Мои возможности»: слева таблица по областям, справа три блока */
 .pf-cap-page {
   display: grid;
+  /* Одна дорожка по ширине рамки: без minmax(0, …) дорожка растёт до min-content самой длинной строки (СОТР-3б) */
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 .pf-cap-box {
@@ -336,9 +338,17 @@
   gap: 16px;
   align-items: start;
 }
+.pf-cap-cols > * {
+  min-width: 0;
+}
 .pf-cap-side {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
+}
+.pf-cap-side > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .pf-cap-side .pf-cap-block {
   margin-top: 0;
