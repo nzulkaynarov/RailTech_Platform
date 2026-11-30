@@ -413,3 +413,20 @@ def test_lead_entered_by_supply_counts_as_data(world):
     pending, leads = _leads(world, quote)
 
     assert pending == [] and leads[world["rail"].pk] == 21
+
+
+def test_a_draft_without_supplier_keeps_the_task_list_and_refuses_price_request(world):
+    """Draft «Поставщик не выбран» is a row of the officer's queue (not a 500) and cannot be sent to a partner for a price."""
+    _deal, quote, (bolt,) = _sent_quote(world, [(world["bolt"], 5)])
+    QuoteItem.objects.filter(pk=bolt.pk).update(frozen_base_price=Decimal("40.50"))
+    provision_accepted_quote(quote)
+    order = SupplierOrder.objects.get()
+    supply = api(world["supply"])
+
+    tasks = supply.get(f"{STOCK}tasks/")
+    assert tasks.status_code == 200, tasks.content
+    rows = [r for r in tasks.json()["results"] if r["kind"] == "send_order" and r["id"] == order.pk]
+    assert rows and rows[0]["supplier_name"] == "Поставщик не выбран"
+
+    refused = supply.post(f"{STOCK}orders/{order.pk}/price-request/", {"to_email": "x@example.com"}, format="json")
+    assert refused.status_code == 409 and refused.json() == {"detail": "SUPPLIER_REQUIRED"}
