@@ -206,6 +206,16 @@ def _notify_author(request: Any, title: str, message: str) -> None:
         logger.exception("eds.signing.decided: не удалось уведомить автора")
 
 
+def _signed_by_author(request: Any, signer: dict[str, Any]) -> bool:
+    """КОЛОКОЛ-3: подписал сам автор запроса — о своём действии колокольчик не сообщает."""
+    from integration.models import CrmUserMapping
+
+    crm_user_id = signer.get("crm_user_id")
+    if request.requested_by_id is None or not isinstance(crm_user_id, int):
+        return False
+    return CrmUserMapping.objects.filter(crm_user_id=crm_user_id, user_id=request.requested_by_id).exists()
+
+
 _STAMP_FIELDS = ["verification_code", "signatory_name", "signatory_position", "signatory_basis", "signatory_basis_text"]
 _KIND_LABELS = {"quote": "КП", "contract": "договор", "invoice": "счёт", "act": "акт"}
 
@@ -315,6 +325,7 @@ def apply_signing_decided(data: dict[str, Any], event_id: Optional[UUID] = None)
             )
         request.status, request.decided_at, request.signer_name = Request.Status.SIGNED, now, signer_name
         request.save(update_fields=["status", "decided_at", "signer_name"])
-        _notify_author(request, f"Подписан: {label}", f"Подписал {signer_name}. Код проверки {code}.")
+        if not _signed_by_author(request, signer):
+            _notify_author(request, f"Подписан: {label}", f"Подписал {signer_name}. Код проверки {code}.")
         logger.info("eds.signing.decided: %s #%s подписан (%s)", kind, object_id, code)
         return Outcome(True, f"{kind}_signed")

@@ -57,6 +57,11 @@ _DECISIONS = frozenset(
         "fulfillment.accept_failed",
         "delivery.line_event_failed",
         "supplier_order.overdue",
+        # КОЛОКОЛ-3: расчёт, черновик счёта и отгрузка партнёра — действия сотрудника; когда причина
+        # снята, ERP (`notifications/done.py`) помечает её прочитанной, и она уходит из «Требуют».
+        "deal.calc_assigned",
+        "invoice.draft_created",
+        "supplier_order.partner_shipped",
         # УВ-2: почта не приняла письмо (договор, счёт, акт, приглашение, заказ поставщику) —
         # отправителю нужно проверить адрес и отправить снова.
         "contract.email_failed",

@@ -198,6 +198,8 @@ def create_from_order(
     order = orders._order_or_404(order_id, lock=True)
     if order.status != OrderStatus.DRAFT:
         raise StockError("ORDER_NOT_DRAFT", 409)
+    if order.supplier_id is None:
+        raise StockError("SUPPLIER_REQUIRED", 409)  # автозаказ «Поставщик не выбран»: сначала выбрать поставщика
     lines = list(order.lines.select_related("product__status", "deal"))
     if line_ids:
         by_id = {line.pk: line for line in lines}

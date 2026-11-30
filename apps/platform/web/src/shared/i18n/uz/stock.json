@@ -144,6 +144,7 @@
   "orders": {
     "search": "Buyurtmani toping: raqam, hamkor, pozitsiya",
     "statusFilter": "Holat",
+    "noSupplier": "Taʼminotçi tanlanmagan",
     "overdueOnly": "Faqat muddati ötganlar",
     "create": "Buyurtma yaratiş",
     "caption": "Hamkorlarga buyurtmalar",
@@ -190,7 +191,7 @@
     "modeManual": "Qölda",
     "modeShortage": "Ariza taqçilligi uçun",
     "request": "Ariza yoki loyiha raqami",
-    "requestHint": "Buyurtmaga arizada yetişmayotgani kiradi.",
+    "requestHint": "Buyurtmaga arizada yetişmayotgani kiradi. Narxlar hisob-kitobdagi xarid narxi, u qanday qöyilganidan qatʼi nazar; hisob-kitob yöq bölsa - hamkor narxi.",
     "requestRequired": "Ariza raqamini kiriting",
     "expected": "Kutilayotgan sana",
     "note": "Içki izoh",
@@ -220,6 +221,7 @@
     "expectedHint": "Sana va narxsiz buyurtma hamkorga ketmaydi: ularni keyinroq «Özgartiriş»da kiritiş mumkin."
   },
   "order": {
+    "noSupplier": "Taʼminotçi tanlanmagan",
     "title": "Hamkorga buyurtma {{number}}",
     "back": "Buyurtmalarga",
     "action": {
@@ -229,6 +231,7 @@
       "edit": "Özgartiriş",
       "cancel": "Buyurtmani bekor qiliş",
       "price": "Narx söraş",
+      "setSupplier": "Taʼminotçini tanlaş",
       "setDate": "Sanani kiritiş",
       "resend": "Qayta yuboriş",
       "ship": "Hamkor jönatdi"
@@ -254,6 +257,7 @@
       "action": "Buyurtmalarga"
     },
     "lines": {
+      "priceFromCalc": "hisob-kitobdan",
       "scroll": "Buyurtma tarkibi jadvali",
       "caption": "{{number}} buyurtmasi tarkibi",
       "position": "Pozitsiya",
@@ -323,6 +327,7 @@
       "submit": "Qabul qiliş"
     },
     "edit": {
+      "supplier": "Taʼminotçi",
       "title": "{{number}} buyurtmasini özgartiriş",
       "date": "Kutilayotgan sana",
       "note": "Içki izoh",
@@ -364,7 +369,8 @@
       "prices_other": "Narxsiz: {{count}} qator",
       "date": "Kutilgan sana yöq",
       "hint": "«Özgartiriş»da kiriting — narx va sanasiz buyurtma hamkorga yuborilmaydi.",
-      "hintDate": "Sanani kiriting — usiz buyurtma hamkorga ketmaydi."
+      "hintDate": "Sanani kiriting — usiz buyurtma hamkorga ketmaydi.",
+      "hintPrices": "Narxni «Özgartiriş»da kiriting — usiz buyurtma hamkorga yuborilmaydi."
     },
     "price": {
       "title": "Narx söraş · {{number}}",

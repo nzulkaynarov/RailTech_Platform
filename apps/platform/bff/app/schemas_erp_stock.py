@@ -175,7 +175,12 @@ class SupplierOrderRow(BaseModel):
             "(или null: уведомление в Кабинете без письма)."
         ),
     )
-    supplier: StockSupplierRef
+    supplier: StockSupplierRef | None = Field(
+        description=(
+            "Черновик «Поставщик не выбран» (строки принятого КП без предложения партнёра): null; "
+            "отправить его нельзя, пока поставщик не выбран"
+        )
+    )
     expected_date: dt.date | None
     overdue: bool
     days_overdue: int | None
@@ -218,6 +223,9 @@ class SupplierOrderLine(BaseModel):
     request: StockRequestRef | None
     line_id: str | None
     offer: SupplierOrderLineOffer | None
+    price_from_calc: bool = Field(
+        description="Цена строки — закупка из расчёта проекта, а не цена партнёра из каталога"
+    )
     tracking: TrackingClass
     requires_doc: bool
     needs_partner_name: bool = Field(
@@ -940,8 +948,12 @@ def _row_data(raw: Mapping[str, Any], prices: bool) -> dict[str, Any]:
         "number": raw["number"],
         "status": raw["status"],
         "mail_state": raw.get("mail_state") if raw.get("mail_state") in _MAIL_STATES else None,
-        "supplier": StockSupplierRef(
-            id=str(supplier["id"]), name=supplier["name"], email=supplier.get("email")
+        "supplier": (
+            StockSupplierRef(
+                id=str(supplier["id"]), name=supplier["name"], email=supplier.get("email")
+            )
+            if supplier
+            else None
         ),
         "expected_date": raw.get("expected_date"),
         "overdue": bool(raw.get("overdue")),
@@ -1065,6 +1077,7 @@ def to_order(raw: Mapping[str, Any], prices: bool) -> SupplierOrderDetail:
                 request=request_ref(line.get("deal")),
                 line_id=_id(line.get("quote_item_id")),
                 offer=_offer(line.get("offer")),
+                price_from_calc=bool(line.get("price_from_calc")),
                 tracking=line.get("tracking") or "none",
                 requires_doc=bool(line.get("requires_doc")),
                 needs_partner_name=bool(line.get("needs_partner_name")),

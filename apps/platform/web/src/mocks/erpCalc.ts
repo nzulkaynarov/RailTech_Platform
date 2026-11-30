@@ -643,6 +643,12 @@ export function lookupCalcLine(
   unit: string;
   productId: number | null;
   client: string;
+  kind: string;
+  /** Закупка за единицу в сумах (из расчёта); 0 — цены нет */
+  unitCost: number;
+  /** Строка взята по цене партнёра (предложение выбрано) */
+  offered: boolean;
+  offerValidUntil: string | null;
 } | null {
   const calc = find(read(), number);
   const line = calc?.lines.find((l) => l.id === lineId);
@@ -654,6 +660,10 @@ export function lookupCalcLine(
         unit: line.unit,
         productId: line.productId,
         client: calc.client,
+        kind: line.kind,
+        unitCost: costOf(line),
+        offered: line.partner?.offerId != null,
+        offerValidUntil: line.supplier?.validUntil ?? null,
       }
     : null;
 }

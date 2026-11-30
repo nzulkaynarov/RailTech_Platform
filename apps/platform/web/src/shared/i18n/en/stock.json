@@ -144,6 +144,7 @@
   "orders": {
     "search": "Find an order: number, partner, item",
     "statusFilter": "Status",
+    "noSupplier": "Supplier not chosen",
     "overdueOnly": "Overdue only",
     "create": "Create order",
     "caption": "Partner orders",
@@ -190,7 +191,7 @@
     "modeManual": "By hand",
     "modeShortage": "For a request shortage",
     "request": "Request or project number",
-    "requestHint": "The order gets what the request is still missing.",
+    "requestHint": "The order gets what the request is still missing. Prices come from the calculation, however they were set; no calculation - the partner price.",
     "requestRequired": "Enter the request number",
     "expected": "Expected date",
     "note": "Internal note",
@@ -220,6 +221,7 @@
     "expectedHint": "Without a date and prices the order will not go to the partner: add them later in “Edit”."
   },
   "order": {
+    "noSupplier": "Supplier not chosen",
     "title": "Partner order {{number}}",
     "back": "To orders",
     "action": {
@@ -229,6 +231,7 @@
       "edit": "Edit",
       "cancel": "Cancel order",
       "price": "Request a price",
+      "setSupplier": "Choose supplier",
       "setDate": "Set date",
       "resend": "Send again",
       "ship": "Partner shipped"
@@ -254,6 +257,7 @@
       "action": "To partner orders"
     },
     "lines": {
+      "priceFromCalc": "from the calculation",
       "scroll": "Order lines table",
       "caption": "Lines of order {{number}}",
       "position": "Item",
@@ -323,6 +327,7 @@
       "submit": "Receive"
     },
     "edit": {
+      "supplier": "Supplier",
       "title": "Edit order {{number}}",
       "date": "Expected date",
       "note": "Internal note",
@@ -364,7 +369,8 @@
       "prices_other": "No price: {{count}} lines",
       "date": "No expected date",
       "hint": "Add them in “Edit” — the order is not sent to the partner without prices and a date.",
-      "hintDate": "Set the date — the order will not go to the partner without it."
+      "hintDate": "Set the date — the order will not go to the partner without it.",
+      "hintPrices": "Add the prices in “Edit” — the order is not sent to the partner without them."
     },
     "price": {
       "title": "Request a price · {{number}}",

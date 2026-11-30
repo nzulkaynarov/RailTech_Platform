@@ -439,6 +439,7 @@ import type {
   StockShipment,
   StockShipmentList,
   StockSupplierList,
+  StockSupplierRef,
   StockTraceList,
   SupplierCabinetAccess,
   SupplierCabinetContact,
@@ -39114,6 +39115,21 @@ export const getListStockSuppliersResponseMock = (
   ...overrideResponse,
 });
 
+export const getListSupplierOrdersResponseStockSupplierRefMock = (
+  overrideResponse: Partial<StockSupplierRef> = {},
+): StockSupplierRef => ({
+  ...{
+    id: faker.helpers.fromRegExp("^[0-9]+$"),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    email: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    logo_url: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
+  ...overrideResponse,
+});
+
 export const getListSupplierOrdersResponsePersonRefMock = (
   overrideResponse: Partial<PersonRef> = {},
 ): PersonRef => ({
@@ -39135,18 +39151,10 @@ export const getListSupplierOrdersResponseMock = (
       faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
       null,
     ]),
-    supplier: {
-      id: faker.helpers.fromRegExp("^[0-9]+$"),
-      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      email: faker.helpers.arrayElement([
-        faker.string.alpha({ length: { min: 10, max: 20 } }),
-        null,
-      ]),
-      logo_url: faker.helpers.arrayElement([
-        faker.string.alpha({ length: { min: 10, max: 20 } }),
-        null,
-      ]),
-    },
+    supplier: faker.helpers.arrayElement([
+      { ...getListSupplierOrdersResponseStockSupplierRefMock() },
+      null,
+    ]),
     expected_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     overdue: faker.datatype.boolean(),
     days_overdue: faker.helpers.arrayElement([faker.number.int({ min: 1 }), null]),
@@ -39187,6 +39195,21 @@ export const getListSupplierOrdersResponseMock = (
     manage: faker.datatype.boolean(),
     ship: faker.datatype.boolean(),
     prices: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
+export const getCreateSupplierOrderResponseStockSupplierRefMock = (
+  overrideResponse: Partial<StockSupplierRef> = {},
+): StockSupplierRef => ({
+  ...{
+    id: faker.helpers.fromRegExp("^[0-9]+$"),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    email: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    logo_url: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -39291,15 +39314,10 @@ export const getCreateSupplierOrderResponseMock = (
     faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
     null,
   ]),
-  supplier: {
-    id: faker.helpers.fromRegExp("^[0-9]+$"),
-    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
-    email: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-    logo_url: faker.helpers.arrayElement([
-      faker.string.alpha({ length: { min: 10, max: 20 } }),
-      null,
-    ]),
-  },
+  supplier: faker.helpers.arrayElement([
+    { ...getCreateSupplierOrderResponseStockSupplierRefMock() },
+    null,
+  ]),
   expected_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   overdue: faker.datatype.boolean(),
   days_overdue: faker.helpers.arrayElement([faker.number.int({ min: 1 }), null]),
@@ -39449,6 +39467,7 @@ export const getCreateSupplierOrderResponseMock = (
       { ...getCreateSupplierOrderResponseSupplierOrderLineOfferMock() },
       null,
     ]),
+    price_from_calc: faker.datatype.boolean(),
     tracking: faker.helpers.arrayElement(Object.values(TrackingClass)),
     requires_doc: faker.datatype.boolean(),
     needs_partner_name: faker.datatype.boolean(),
@@ -39523,6 +39542,21 @@ export const getCreateSupplierOrderResponseMock = (
     manage: faker.datatype.boolean(),
     ship: faker.datatype.boolean(),
     prices: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
+export const getCreateSupplierOrderFromRequestResponseStockSupplierRefMock = (
+  overrideResponse: Partial<StockSupplierRef> = {},
+): StockSupplierRef => ({
+  ...{
+    id: faker.helpers.fromRegExp("^[0-9]+$"),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    email: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    logo_url: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -39627,15 +39661,10 @@ export const getCreateSupplierOrderFromRequestResponseMock = (
     faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
     null,
   ]),
-  supplier: {
-    id: faker.helpers.fromRegExp("^[0-9]+$"),
-    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
-    email: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-    logo_url: faker.helpers.arrayElement([
-      faker.string.alpha({ length: { min: 10, max: 20 } }),
-      null,
-    ]),
-  },
+  supplier: faker.helpers.arrayElement([
+    { ...getCreateSupplierOrderFromRequestResponseStockSupplierRefMock() },
+    null,
+  ]),
   expected_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   overdue: faker.datatype.boolean(),
   days_overdue: faker.helpers.arrayElement([faker.number.int({ min: 1 }), null]),
@@ -39788,6 +39817,7 @@ export const getCreateSupplierOrderFromRequestResponseMock = (
       { ...getCreateSupplierOrderFromRequestResponseSupplierOrderLineOfferMock() },
       null,
     ]),
+    price_from_calc: faker.datatype.boolean(),
     tracking: faker.helpers.arrayElement(Object.values(TrackingClass)),
     requires_doc: faker.datatype.boolean(),
     needs_partner_name: faker.datatype.boolean(),
@@ -39865,6 +39895,21 @@ export const getCreateSupplierOrderFromRequestResponseMock = (
     manage: faker.datatype.boolean(),
     ship: faker.datatype.boolean(),
     prices: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
+export const getGetSupplierOrderResponseStockSupplierRefMock = (
+  overrideResponse: Partial<StockSupplierRef> = {},
+): StockSupplierRef => ({
+  ...{
+    id: faker.helpers.fromRegExp("^[0-9]+$"),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    email: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    logo_url: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -39969,15 +40014,10 @@ export const getGetSupplierOrderResponseMock = (
     faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
     null,
   ]),
-  supplier: {
-    id: faker.helpers.fromRegExp("^[0-9]+$"),
-    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
-    email: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-    logo_url: faker.helpers.arrayElement([
-      faker.string.alpha({ length: { min: 10, max: 20 } }),
-      null,
-    ]),
-  },
+  supplier: faker.helpers.arrayElement([
+    { ...getGetSupplierOrderResponseStockSupplierRefMock() },
+    null,
+  ]),
   expected_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   overdue: faker.datatype.boolean(),
   days_overdue: faker.helpers.arrayElement([faker.number.int({ min: 1 }), null]),
@@ -40124,6 +40164,7 @@ export const getGetSupplierOrderResponseMock = (
       { ...getGetSupplierOrderResponseSupplierOrderLineOfferMock() },
       null,
     ]),
+    price_from_calc: faker.datatype.boolean(),
     tracking: faker.helpers.arrayElement(Object.values(TrackingClass)),
     requires_doc: faker.datatype.boolean(),
     needs_partner_name: faker.datatype.boolean(),
@@ -40195,6 +40236,21 @@ export const getGetSupplierOrderResponseMock = (
     manage: faker.datatype.boolean(),
     ship: faker.datatype.boolean(),
     prices: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
+export const getUpdateSupplierOrderResponseStockSupplierRefMock = (
+  overrideResponse: Partial<StockSupplierRef> = {},
+): StockSupplierRef => ({
+  ...{
+    id: faker.helpers.fromRegExp("^[0-9]+$"),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    email: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    logo_url: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -40299,15 +40355,10 @@ export const getUpdateSupplierOrderResponseMock = (
     faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
     null,
   ]),
-  supplier: {
-    id: faker.helpers.fromRegExp("^[0-9]+$"),
-    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
-    email: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-    logo_url: faker.helpers.arrayElement([
-      faker.string.alpha({ length: { min: 10, max: 20 } }),
-      null,
-    ]),
-  },
+  supplier: faker.helpers.arrayElement([
+    { ...getUpdateSupplierOrderResponseStockSupplierRefMock() },
+    null,
+  ]),
   expected_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   overdue: faker.datatype.boolean(),
   days_overdue: faker.helpers.arrayElement([faker.number.int({ min: 1 }), null]),
@@ -40457,6 +40508,7 @@ export const getUpdateSupplierOrderResponseMock = (
       { ...getUpdateSupplierOrderResponseSupplierOrderLineOfferMock() },
       null,
     ]),
+    price_from_calc: faker.datatype.boolean(),
     tracking: faker.helpers.arrayElement(Object.values(TrackingClass)),
     requires_doc: faker.datatype.boolean(),
     needs_partner_name: faker.datatype.boolean(),
@@ -40531,6 +40583,21 @@ export const getUpdateSupplierOrderResponseMock = (
     manage: faker.datatype.boolean(),
     ship: faker.datatype.boolean(),
     prices: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
+export const getSendSupplierOrderResponseStockSupplierRefMock = (
+  overrideResponse: Partial<StockSupplierRef> = {},
+): StockSupplierRef => ({
+  ...{
+    id: faker.helpers.fromRegExp("^[0-9]+$"),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    email: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    logo_url: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -40635,15 +40702,10 @@ export const getSendSupplierOrderResponseMock = (
     faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
     null,
   ]),
-  supplier: {
-    id: faker.helpers.fromRegExp("^[0-9]+$"),
-    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
-    email: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-    logo_url: faker.helpers.arrayElement([
-      faker.string.alpha({ length: { min: 10, max: 20 } }),
-      null,
-    ]),
-  },
+  supplier: faker.helpers.arrayElement([
+    { ...getSendSupplierOrderResponseStockSupplierRefMock() },
+    null,
+  ]),
   expected_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   overdue: faker.datatype.boolean(),
   days_overdue: faker.helpers.arrayElement([faker.number.int({ min: 1 }), null]),
@@ -40793,6 +40855,7 @@ export const getSendSupplierOrderResponseMock = (
       { ...getSendSupplierOrderResponseSupplierOrderLineOfferMock() },
       null,
     ]),
+    price_from_calc: faker.datatype.boolean(),
     tracking: faker.helpers.arrayElement(Object.values(TrackingClass)),
     requires_doc: faker.datatype.boolean(),
     needs_partner_name: faker.datatype.boolean(),
@@ -41073,6 +41136,21 @@ export const getRequestSupplierOrderPriceResponseMock = (
   ...overrideResponse,
 });
 
+export const getConfirmSupplierOrderResponseStockSupplierRefMock = (
+  overrideResponse: Partial<StockSupplierRef> = {},
+): StockSupplierRef => ({
+  ...{
+    id: faker.helpers.fromRegExp("^[0-9]+$"),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    email: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    logo_url: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
+  ...overrideResponse,
+});
+
 export const getConfirmSupplierOrderResponsePersonRefMock = (
   overrideResponse: Partial<PersonRef> = {},
 ): PersonRef => ({
@@ -41173,15 +41251,10 @@ export const getConfirmSupplierOrderResponseMock = (
     faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
     null,
   ]),
-  supplier: {
-    id: faker.helpers.fromRegExp("^[0-9]+$"),
-    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
-    email: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-    logo_url: faker.helpers.arrayElement([
-      faker.string.alpha({ length: { min: 10, max: 20 } }),
-      null,
-    ]),
-  },
+  supplier: faker.helpers.arrayElement([
+    { ...getConfirmSupplierOrderResponseStockSupplierRefMock() },
+    null,
+  ]),
   expected_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   overdue: faker.datatype.boolean(),
   days_overdue: faker.helpers.arrayElement([faker.number.int({ min: 1 }), null]),
@@ -41331,6 +41404,7 @@ export const getConfirmSupplierOrderResponseMock = (
       { ...getConfirmSupplierOrderResponseSupplierOrderLineOfferMock() },
       null,
     ]),
+    price_from_calc: faker.datatype.boolean(),
     tracking: faker.helpers.arrayElement(Object.values(TrackingClass)),
     requires_doc: faker.datatype.boolean(),
     needs_partner_name: faker.datatype.boolean(),
@@ -41405,6 +41479,21 @@ export const getConfirmSupplierOrderResponseMock = (
     manage: faker.datatype.boolean(),
     ship: faker.datatype.boolean(),
     prices: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
+export const getShipSupplierOrderResponseStockSupplierRefMock = (
+  overrideResponse: Partial<StockSupplierRef> = {},
+): StockSupplierRef => ({
+  ...{
+    id: faker.helpers.fromRegExp("^[0-9]+$"),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    email: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    logo_url: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -41509,15 +41598,10 @@ export const getShipSupplierOrderResponseMock = (
     faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
     null,
   ]),
-  supplier: {
-    id: faker.helpers.fromRegExp("^[0-9]+$"),
-    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
-    email: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-    logo_url: faker.helpers.arrayElement([
-      faker.string.alpha({ length: { min: 10, max: 20 } }),
-      null,
-    ]),
-  },
+  supplier: faker.helpers.arrayElement([
+    { ...getShipSupplierOrderResponseStockSupplierRefMock() },
+    null,
+  ]),
   expected_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   overdue: faker.datatype.boolean(),
   days_overdue: faker.helpers.arrayElement([faker.number.int({ min: 1 }), null]),
@@ -41667,6 +41751,7 @@ export const getShipSupplierOrderResponseMock = (
       { ...getShipSupplierOrderResponseSupplierOrderLineOfferMock() },
       null,
     ]),
+    price_from_calc: faker.datatype.boolean(),
     tracking: faker.helpers.arrayElement(Object.values(TrackingClass)),
     requires_doc: faker.datatype.boolean(),
     needs_partner_name: faker.datatype.boolean(),
@@ -41741,6 +41826,21 @@ export const getShipSupplierOrderResponseMock = (
     manage: faker.datatype.boolean(),
     ship: faker.datatype.boolean(),
     prices: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
+export const getCancelSupplierOrderResponseStockSupplierRefMock = (
+  overrideResponse: Partial<StockSupplierRef> = {},
+): StockSupplierRef => ({
+  ...{
+    id: faker.helpers.fromRegExp("^[0-9]+$"),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    email: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    logo_url: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -41845,15 +41945,10 @@ export const getCancelSupplierOrderResponseMock = (
     faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
     null,
   ]),
-  supplier: {
-    id: faker.helpers.fromRegExp("^[0-9]+$"),
-    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
-    email: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-    logo_url: faker.helpers.arrayElement([
-      faker.string.alpha({ length: { min: 10, max: 20 } }),
-      null,
-    ]),
-  },
+  supplier: faker.helpers.arrayElement([
+    { ...getCancelSupplierOrderResponseStockSupplierRefMock() },
+    null,
+  ]),
   expected_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   overdue: faker.datatype.boolean(),
   days_overdue: faker.helpers.arrayElement([faker.number.int({ min: 1 }), null]),
@@ -42003,6 +42098,7 @@ export const getCancelSupplierOrderResponseMock = (
       { ...getCancelSupplierOrderResponseSupplierOrderLineOfferMock() },
       null,
     ]),
+    price_from_calc: faker.datatype.boolean(),
     tracking: faker.helpers.arrayElement(Object.values(TrackingClass)),
     requires_doc: faker.datatype.boolean(),
     needs_partner_name: faker.datatype.boolean(),
@@ -42123,6 +42219,21 @@ export const getRevokeSupplierOrderPartnerLinksResponseMock = (
   ...overrideResponse,
 });
 
+export const getReceiveSupplierOrderResponseStockSupplierRefMock = (
+  overrideResponse: Partial<StockSupplierRef> = {},
+): StockSupplierRef => ({
+  ...{
+    id: faker.helpers.fromRegExp("^[0-9]+$"),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    email: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    logo_url: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
+  ...overrideResponse,
+});
+
 export const getReceiveSupplierOrderResponsePersonRefMock = (
   overrideResponse: Partial<PersonRef> = {},
 ): PersonRef => ({
@@ -42223,15 +42334,10 @@ export const getReceiveSupplierOrderResponseMock = (
     faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
     null,
   ]),
-  supplier: {
-    id: faker.helpers.fromRegExp("^[0-9]+$"),
-    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
-    email: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-    logo_url: faker.helpers.arrayElement([
-      faker.string.alpha({ length: { min: 10, max: 20 } }),
-      null,
-    ]),
-  },
+  supplier: faker.helpers.arrayElement([
+    { ...getReceiveSupplierOrderResponseStockSupplierRefMock() },
+    null,
+  ]),
   expected_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   overdue: faker.datatype.boolean(),
   days_overdue: faker.helpers.arrayElement([faker.number.int({ min: 1 }), null]),
@@ -42381,6 +42487,7 @@ export const getReceiveSupplierOrderResponseMock = (
       { ...getReceiveSupplierOrderResponseSupplierOrderLineOfferMock() },
       null,
     ]),
+    price_from_calc: faker.datatype.boolean(),
     tracking: faker.helpers.arrayElement(Object.values(TrackingClass)),
     requires_doc: faker.datatype.boolean(),
     needs_partner_name: faker.datatype.boolean(),
@@ -42809,6 +42916,21 @@ export const getSearchStockTraceResponseMock = (
   ...overrideResponse,
 });
 
+export const getListOverdueSupplierOrdersResponseStockSupplierRefMock = (
+  overrideResponse: Partial<StockSupplierRef> = {},
+): StockSupplierRef => ({
+  ...{
+    id: faker.helpers.fromRegExp("^[0-9]+$"),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    email: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    logo_url: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
+  ...overrideResponse,
+});
+
 export const getListOverdueSupplierOrdersResponsePersonRefMock = (
   overrideResponse: Partial<PersonRef> = {},
 ): PersonRef => ({
@@ -42830,18 +42952,10 @@ export const getListOverdueSupplierOrdersResponseMock = (
       faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
       null,
     ]),
-    supplier: {
-      id: faker.helpers.fromRegExp("^[0-9]+$"),
-      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      email: faker.helpers.arrayElement([
-        faker.string.alpha({ length: { min: 10, max: 20 } }),
-        null,
-      ]),
-      logo_url: faker.helpers.arrayElement([
-        faker.string.alpha({ length: { min: 10, max: 20 } }),
-        null,
-      ]),
-    },
+    supplier: faker.helpers.arrayElement([
+      { ...getListOverdueSupplierOrdersResponseStockSupplierRefMock() },
+      null,
+    ]),
     expected_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     overdue: faker.datatype.boolean(),
     days_overdue: faker.helpers.arrayElement([faker.number.int({ min: 1 }), null]),

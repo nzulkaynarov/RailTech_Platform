@@ -31,6 +31,9 @@ from core.quantity import qty_text
 
 MAX_ROWS = 200
 
+#: Draft made on quote acceptance for lines without a partner offer has no supplier yet.
+NO_SUPPLIER_NAME = "Поставщик не выбран"
+
 #: Application statuses where the next step is ours: send the contract or approve.
 APPLICATION_OPEN = (PartnerApplicationStatus.SUBMITTED, PartnerApplicationStatus.CANDIDATE_AGREED)
 
@@ -44,7 +47,7 @@ def _order_row(order: SupplierOrder, kind: str, since, **extra: Any) -> dict:
         "kind": kind,
         "id": order.pk,
         "number": order.number,
-        "supplier_name": order.supplier.name,
+        "supplier_name": order.supplier.name if order.supplier_id else NO_SUPPLIER_NAME,
         "since": _iso(since),
         **extra,
     }

@@ -51,7 +51,10 @@ class OrderRowSerializer(serializers.Serializer):
         allow_null=True,
         help_text="СНАБ-1: итог письма партнёру отправленного заказа; черновик и прочие статусы — null",
     )
-    supplier = OrderSupplierSerializer()
+    supplier = OrderSupplierSerializer(
+        allow_null=True,
+        help_text="Черновик «Поставщик не выбран» (строки без предложения партнёра при принятии КП) — null",
+    )
     expected_date = serializers.DateField(allow_null=True)
     overdue = serializers.BooleanField(
         help_text="Ожидаемая дата прошла, заказ отправлен или подтверждён, но не получен"
@@ -105,6 +108,9 @@ class OrderLineSerializer(serializers.Serializer):
     deal = StockDealRefSerializer(allow_null=True)
     quote_item_id = serializers.IntegerField(allow_null=True)
     offer = OrderLineOfferSerializer(allow_null=True, help_text="Цена поставщика, из которой создана строка")
+    price_from_calc = serializers.BooleanField(
+        help_text="Цена строки — закупка из расчёта проекта (а не цена партнёра из каталога и не введённая в заказе)"
+    )
     tracking = serializers.ChoiceField(choices=TRACKING_CLASSES, help_text="Учёт единиц товара по категории")
     requires_doc = serializers.BooleanField(help_text="Категория требует документ соответствия на приёмке")
 
@@ -209,8 +215,7 @@ class OrderDetailSerializer(OrderRowSerializer):
     )
     confirmed_at = serializers.DateTimeField(allow_null=True)
     confirm_source = serializers.CharField(
-        allow_null=True,
-        help_text="Как партнёр подтвердил: `cabinet` — сам в Кабинете; иначе канал `OnBehalfChannel`",
+        allow_null=True, help_text="Как партнёр подтвердил: `cabinet` — сам в Кабинете; иначе канал `OnBehalfChannel`"
     )
     confirm_person = serializers.CharField(allow_null=True, help_text="Кто у партнёра подтвердил; из Кабинета — null")
     confirm_occurred_on = serializers.DateField(

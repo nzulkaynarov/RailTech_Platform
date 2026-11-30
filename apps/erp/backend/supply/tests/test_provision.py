@@ -18,12 +18,13 @@ from inventory.models import Reservation, ReservationStatus
 from inventory.services import stock
 from inventory.tests.support import api, complete_order, make_deal
 from inventory.tests.test_stock import _adjust, _reserve
+from sales.models import QuoteItem
 from supply.models import OrderStatus, SupplierOrder
 from supply.services.provision import provision_accepted_quote
 
-from catalog.models import SupplierOffer
+from catalog.models import Product, SupplierOffer
 from crm.constants import DealStageCode, QuoteStatusCode
-from crm.models import ActivityLog, Contract, ContractStatus, DealStage, QuoteStatus
+from crm.models import ActivityLog, CalcLine, Contract, ContractStatus, DealStage, QuoteStatus
 from master_data.models import Currency
 
 pytestmark = pytest.mark.django_db
@@ -85,6 +86,7 @@ def test_acceptance_reserves_stock_and_drafts_an_order_for_the_shortage(world):
     _adjust(world, world["rail"], 15)
     _offer(world, world["rail"], order_lead=10)
     deal, quote, (rail, bolt) = _sent_quote(world, [(world["rail"], 40), (world["bolt"], 5)])
+    QuoteItem.objects.filter(pk=rail.pk).update(frozen_base_price=Decimal("900.00"))  # закупка расчёта = цена партнёра
 
     _accept(quote)
 
@@ -93,11 +95,11 @@ def test_acceptance_reserves_stock_and_drafts_an_order_for_the_shortage(world):
     reservation = Reservation.objects.get(quote_item=rail, status=ReservationStatus.ACTIVE)
     assert reservation.quantity == 15, "резерв — весь свободный остаток, не больше строки"
     assert not Reservation.objects.filter(quote_item=bolt).exists(), "болта на складе нет"
-    (order,) = SupplierOrder.objects.all()
-    assert order.status == OrderStatus.DRAFT and order.supplier == world["vendor"]
+    order = SupplierOrder.objects.get(supplier=world["vendor"])
+    assert order.status == OrderStatus.DRAFT
     (line,) = order.lines.all()
     assert (line.quote_item_id, line.deal_id, line.quantity) == (rail.pk, deal.pk, 25), "дефицит = 40 − 15"
-    assert line.unit_price == Decimal("900.00"), "цена — из предложения поставщика"
+    assert line.unit_price == Decimal("900.00"), "цена — закупка расчёта (здесь она равна цене партнёра)"
     # СЦ-10: ожидаемая дата — сегодня плюс срок партнёра под заказ (10 дней), как обещает помощь.
     from datetime import timedelta
 
@@ -135,15 +137,85 @@ def test_manual_reservation_before_acceptance_counts(world):
     assert not SupplierOrder.objects.exists(), "склада хватило — заказ не нужен"
 
 
-def test_shortage_without_a_supplier_offer_is_noted_not_ordered(world):
+def test_shortage_without_a_supplier_offer_lands_in_a_draft_without_supplier(world):
     deal, quote, (bolt,) = _sent_quote(world, [(world["bolt"], 5)])
+    QuoteItem.objects.filter(pk=bolt.pk).update(frozen_base_price=Decimal("40.50"))
 
     summary = provision_accepted_quote(quote)
 
-    assert summary["without_supplier"] == [bolt.pk] and summary["orders"] == []
-    assert not SupplierOrder.objects.exists()
+    assert summary["without_supplier"] == [bolt.pk] and len(summary["orders"]) == 1
+    order = SupplierOrder.objects.get()
+    assert order.supplier is None and order.status == OrderStatus.DRAFT
+    (line,) = order.lines.all()
+    assert (line.quote_item_id, line.quantity, line.unit_price) == (bolt.pk, 5, Decimal("40.50"))
+    assert order.currency.code == "UZS"
     log = ActivityLog.objects.get(deal=deal, event_code="supply.shortage_without_supplier")
     assert "Болт путевой М22: 5" in log.detail
+    assert provision_accepted_quote(quote)["orders"] == [], "повтор не заводит второй черновик"
+    assert SupplierOrder.objects.count() == 1
+
+
+def test_a_draft_without_supplier_cannot_be_sent_until_a_supplier_is_chosen(world):
+    _deal, quote, (bolt,) = _sent_quote(world, [(world["bolt"], 5)])
+    QuoteItem.objects.filter(pk=bolt.pk).update(frozen_base_price=Decimal("40.50"))
+    provision_accepted_quote(quote)
+    order = SupplierOrder.objects.get()
+    supply = api(world["supply"])
+
+    card = supply.get(f"{STOCK}orders/{order.pk}/").json()
+    assert card["supplier"] is None and card["actions"]["send"] is False
+    assert card["lines"][0]["price_from_calc"] is True, "карточка говорит, что цена — из расчёта"
+    refused = supply.post(f"{STOCK}orders/{order.pk}/send/", {}, format="json")
+    assert refused.status_code == 409 and refused.json() == {"detail": "SUPPLIER_REQUIRED"}
+
+    chosen = supply.patch(f"{STOCK}orders/{order.pk}/", {"supplier_id": world["vendor"].pk}, format="json")
+    assert chosen.status_code == 200, chosen.json()
+    order.refresh_from_db()
+    assert order.supplier == world["vendor"]
+    assert order.lines.get().unit_price == Decimal("40.50"), "цена из расчёта остаётся"
+
+
+def test_accepted_quote_with_mixed_lines_drafts_by_calculation_price_and_supplier(world):
+    """Все способы поставить цену в расчёте: партнёр, вручную при известном поставщике, вручную без поставщика,
+    со склада, услуга. Состав и цены черновиков — по расчёту, а не по каталожной цене партнёра."""
+    fastener = Product.objects.create(name="Крепёж рельсовый КР-1", manufacturer_part_number="КР-1")
+    stocked = Product.objects.create(name="Подкладка Д65", manufacturer_part_number="ПД-65")
+    _adjust(world, stocked, 10)
+    offers = {"rail": _offer(world, world["rail"], price="900.00"), "fastener": _offer(world, fastener, price="900.00")}
+    deal, quote, (rail, manual_known, manual_none, on_stock) = _sent_quote(
+        world, [(world["rail"], 3), (fastener, 2), (world["bolt"], 5), (stocked, 4)]
+    )
+    service = QuoteItem(
+        quote=quote, position=5, product=world["mounting"], imported_raw_name="Монтаж", quantity=1, unit="усл."
+    )
+    service.save(skip_recalculate=True)
+    CalcLine.objects.create(item=service)
+    # партнёр: закупка = цена партнёра, флаг «из цены партнёра»
+    QuoteItem.objects.filter(pk=rail.pk).update(frozen_base_price=Decimal("900.00"), offer=offers["rail"])
+    CalcLine.objects.filter(item=rail).update(partner_priced=True)
+    # вручную, поставщик известен: цена 850 ниже партнёрской 900, связь с предложением осталась
+    QuoteItem.objects.filter(pk=manual_known.pk).update(frozen_base_price=Decimal("850.00"), offer=offers["fastener"])
+    CalcLine.objects.filter(item=manual_known).update(partner_priced=False)
+    QuoteItem.objects.filter(pk=manual_none.pk).update(frozen_base_price=Decimal("40.50"))
+
+    summary = provision_accepted_quote(quote)
+
+    assert on_stock.pk not in summary["shortage"], "со склада — резерв, заказа нет"
+    assert service.pk not in summary["shortage"], "услуга заказом не становится"
+    assert len(summary["orders"]) == 2
+    vendor_order = SupplierOrder.objects.get(supplier=world["vendor"])
+    prices = {line.quote_item_id: line.unit_price for line in vendor_order.lines.all()}
+    assert prices == {
+        rail.pk: Decimal("900.00"),
+        manual_known.pk: Decimal("850.00"),
+    }, "вручную 850, а не партнёрские 900"
+    open_order = SupplierOrder.objects.get(supplier__isnull=True)
+    assert {line.quote_item_id: line.unit_price for line in open_order.lines.all()} == {
+        manual_none.pk: Decimal("40.50")
+    }
+    assert SupplierOrder.objects.count() == 2
+    assert Reservation.objects.get(quote_item=on_stock, status=ReservationStatus.ACTIVE).quantity == 4
+    assert provision_accepted_quote(quote)["orders"] == []
 
 
 # ── выигранная заявка открыта для исполнения ────────────────────────────────────────────────────────────────────────
@@ -341,3 +413,20 @@ def test_lead_entered_by_supply_counts_as_data(world):
     pending, leads = _leads(world, quote)
 
     assert pending == [] and leads[world["rail"].pk] == 21
+
+
+def test_a_draft_without_supplier_keeps_the_task_list_and_refuses_price_request(world):
+    """Draft «Поставщик не выбран» is a row of the officer's queue (not a 500) and cannot be sent to a partner for a price."""
+    _deal, quote, (bolt,) = _sent_quote(world, [(world["bolt"], 5)])
+    QuoteItem.objects.filter(pk=bolt.pk).update(frozen_base_price=Decimal("40.50"))
+    provision_accepted_quote(quote)
+    order = SupplierOrder.objects.get()
+    supply = api(world["supply"])
+
+    tasks = supply.get(f"{STOCK}tasks/")
+    assert tasks.status_code == 200, tasks.content
+    rows = [r for r in tasks.json()["results"] if r["kind"] == "send_order" and r["id"] == order.pk]
+    assert rows and rows[0]["supplier_name"] == "Поставщик не выбран"
+
+    refused = supply.post(f"{STOCK}orders/{order.pk}/price-request/", {"to_email": "x@example.com"}, format="json")
+    assert refused.status_code == 409 and refused.json() == {"detail": "SUPPLIER_REQUIRED"}
