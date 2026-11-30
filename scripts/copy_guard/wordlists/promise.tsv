@@ -10,5 +10,5 @@
 (?<!as )(?<!expiring )(?<!expires )\b(soon|coming soon|instantly|instant|guarantee[ds]?|24/7|within \d+ (minutes|hours))\b	M	en	*	(remove / state the fact)
 \b(tez orada|zudlik bilan|kafolatlaymiz)\b(?! tugaydi)	M	uz	*	(olib taşlaş / faktni ayting)
 \b(получит|получат|свяжется|свяжутся|мы сообщим|сообщим вам|мы уведомим|уведомим вас|мы свяжемся|свяжемся с вами)\b	L	ru	*	«Отправлено на …» по факту; о будущем — только если канал настроен	§18 п.2 (ФРОНТ-0)
-\b(will (receive|be notified|contact you)|we will (notify|contact|let you know))\b	L	en	*	state the fact; promise only when the channel is set up	§18 п.2 (ФРОНТ-0)
+\b(will (receive|be notified|contact you|get in touch|be in touch|reach out|call you)|we will (notify|contact|let you know))\b	L	en	*	state the fact; promise only when the channel is set up	§18 п.2 (ФРОНТ-0)
 \b(xabar beramiz|xabar qilamiz|habar beramiz|bo[gğ][‘ʻ’'`]?lanamiz|aloqaga çiqamiz|aloqaga chiqamiz)\b	L	uz	*	faktni ayting; va'da faqat kanal sozlangan bo'lsa	§18 п.2 (ФРОНТ-0), три языка — один смысл

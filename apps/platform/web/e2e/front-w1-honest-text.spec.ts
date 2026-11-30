@@ -1,6 +1,6 @@
 import { type Locator, type Page, expect, test } from "@playwright/test";
 
-import { chooseOrAddAddressee } from "./support/fields";
+import { chooseOrAddAddressee, fillDate } from "./support/fields";
 import {
   companyYear,
   loginAndWait,
@@ -64,6 +64,59 @@ for (const width of WIDTHS) {
     await expect(page.getByText(/Запрос цены передан .* — ждём ответа\./)).toHaveCount(0);
     await expectNoViolations(page, `запрос цены не отправлен, ${String(width)}`);
     await settledScreenshot(page, "price-request-not-sent");
+  });
+
+  test(`письмо партнёру: в очереди, затем «не отправлено — почта не настроена», ${String(width)}`, async ({
+    page,
+  }) => {
+    await size(page, width);
+    await loginAndWait(page, "supply@demo.example");
+    await spaGoto(page, "/erp/stock?view=orders");
+    await page.getByRole("link", { name: "Создать заказ" }).click();
+    const create = page.getByRole("main");
+    await chooseOrAddAddressee(page, "ООО «Вымышленная Сталь»", "Партнёр");
+    await create.getByRole("button", { name: /^Строки/, expanded: false }).click();
+    const product = create.getByRole("combobox", { name: "Товар, строка 1" });
+    await product.click();
+    await product.pressSequentially("перевод");
+    await page.getByTitle(/Перевод стрелочный Р65 марки 1\/11/).click();
+    await create.getByRole("spinbutton", { name: "Количество, строка 1" }).fill("4");
+    await create.getByRole("textbox", { name: "Цена партнёра за единицу, строка 1" }).fill("250");
+    await fillDate(create.getByLabel("Ожидаемая дата"), "2099-01-10");
+    await create.getByRole("button", { name: "Создать черновик" }).click();
+    await page.getByRole("button", { name: "Отправить партнёру" }).click();
+    await page
+      .getByRole("dialog", { name: `Отправить заказ ${ORDER} партнёру` })
+      .getByRole("button", { name: "Отправить письмо" })
+      .click();
+    await expect(
+      page.getByText(/^Заказ оформлен\. Письмо партнёру — в очереди почты/),
+    ).toBeVisible();
+    // на 390 «Сведения» свёрнуты в панель — строка «Письмо партнёру» видна на широком экране
+    const queued = page.getByText("в очереди почты — итог появится здесь");
+    if (width === 1512) await expect(queued).toBeVisible();
+    await expect(page.getByText("Письмо партнёру: отправлено")).toHaveCount(0);
+    await expectNoViolations(page, `письмо партнёру в очереди, ${String(width)}`);
+    await settledScreenshot(page, "partner-letter-queued");
+
+    // почтовый сервис вернул итог: почта не настроена
+    await page.evaluate(
+      `(() => {
+        const key = "rt-pf-mock-stock-v1";
+        const state = JSON.parse(window.localStorage.getItem(key) ?? "{}");
+        const order = state.orders.find((o) => o.number === ${JSON.stringify(ORDER)});
+        if (order) order.mail = { state: "failed", reason: "smtp_not_configured" };
+        window.localStorage.setItem(key, JSON.stringify(state));
+      })()`,
+    );
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { level: 1, name: `Заказ партнёру ${ORDER}` }),
+    ).toBeVisible();
+    await expect(page.getByText("Письмо партнёру не ушло: почта не настроена.")).toBeVisible();
+    if (width === 1512) await expect(queued).toHaveCount(0);
+    await expectNoViolations(page, `письмо партнёру не отправлено, ${String(width)}`);
+    await settledScreenshot(page, "partner-letter-not-sent");
   });
 
   test(`приглашение в кабинет: итог письма у контакта — в очереди и не отправлено, ${String(width)}`, async ({

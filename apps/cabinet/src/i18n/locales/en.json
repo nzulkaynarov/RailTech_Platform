@@ -218,7 +218,7 @@
       "sending": "Sending…",
       "or": "or",
       "newClient": "I am a new client",
-      "newClientHint": "Haven't worked with us yet? Leave a request and a manager will get in touch.",
+      "newClientHint": "Haven't worked with us yet? Leave a request.",
       "partnerOnboarding": "For Suppliers & Manufacturers",
       "partnerOnboardingHint": "Upload your price list and answer our price requests in your account.",
       "becomePartner": "Become a Partner",
@@ -292,7 +292,7 @@
   },
   "newClient": {
     "title": "I am a new client",
-    "intro": "Tell us what you need and a manager will get in touch and invite you to your account.",
+    "intro": "Tell us what you need — the request goes to a manager.",
     "writeTelegram": "Message us in Telegram",
     "orTelegram": "Prefer chatting? Message us in Telegram.",
     "backToLogin": "I already have access",

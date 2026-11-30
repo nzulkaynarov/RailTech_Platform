@@ -1030,12 +1030,16 @@ def _price_request_state(order: SupplierOrder) -> Optional[dict]:
     latest = order.price_requests.order_by("-requested_at", "-id").first()
     if latest is None:
         return None
+    from supply.services.price_requests import delivery_outcome
+
+    # итог — из журнала писем: CRM возвращает его событием позже передачи (ФРОНТ-1.6)
+    status, reason = delivery_outcome(latest)
     return {
         "id": latest.pk,
         "requested_at": latest.requested_at.isoformat(),
-        "status": latest.status,
-        # код причины, если письмо не ушло (`smtp_not_configured`, `rejected`…): экран говорит её словами (ФРОНТ-1.6)
-        "reason": ((latest.error or "").split(":", 1)[0].strip() or None) if latest.status == "failed" else None,
+        "status": status,
+        # код причины, если письмо не ушло (`smtp_not_configured`, `rejected`…): экран говорит её словами
+        "reason": (reason or None) if status == "failed" else None,
         "answered_at": latest.answered_at.isoformat() if latest.answered_at else None,
     }
 

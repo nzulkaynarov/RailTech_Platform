@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import timedelta
 from typing import Optional
 
 from django.db import transaction
@@ -479,7 +480,27 @@ def _present_source(request: PriceRequest) -> Optional[dict]:
     }
 
 
+def delivery_outcome(request: PriceRequest) -> tuple[str, str]:
+    """(статус, код причины) запроса с итогом письма из журнала писем (ФРОНТ-1.6): «передано почте» не значит «ушло».
+
+    `status` запроса фиксирует только синхронную передачу почте; итог (`smtp_not_configured`, `rejected`…) CRM возвращает
+    событием позже и пишет в `EmailLog`. Письмо не ушло — запрос «не отправлен» с причиной; ответ уже получен или письма
+    по шаблону нет (запрос ушёл ссылкой в Кабинет партнёра) — прежний статус."""
+    from notifications.mail_fact import FAILED, logged_fact
+
+    code = (request.error or "").split(":", 1)[0].strip()
+    if request.status != PriceRequestStatus.SENT or request.answered_at:
+        return request.status, code if request.status == PriceRequestStatus.FAILED else ""
+    fact = logged_fact(
+        "price_request", request.to_email, request.requested_at, until=request.requested_at + timedelta(minutes=2)
+    )
+    if fact is not None and fact[0] == FAILED:
+        return PriceRequestStatus.FAILED, fact[1] or "failed"
+    return request.status, ""
+
+
 def present(request: PriceRequest, *, prices: bool = False) -> dict:
+    status, reason = delivery_outcome(request)
     return {
         "id": request.pk,
         "supplier": {"id": request.supplier_id, "name": request.supplier.name},
@@ -493,8 +514,8 @@ def present(request: PriceRequest, *, prices: bool = False) -> dict:
         "to_email": request.to_email,
         "subject": request.subject,
         "note": request.note or None,
-        "status": request.status,
-        "error": request.error or None,
+        "status": status,
+        "error": request.error or reason or None,
         "answered_at": request.answered_at.isoformat() if request.answered_at else None,
         "answered_by_name": person_name(request.answered_by) if request.answered_by_id else None,
         "answered_by": person_ref(request.answered_by) if request.answered_by_id else None,

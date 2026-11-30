@@ -200,8 +200,48 @@ def test_request_from_an_order_asks_the_unpriced_lines(world):
     assert order.lines.get(unit_price__isnull=False).unit_price == Decimal("10.00")
 
 
-def test_order_card_carries_the_reason_when_the_price_request_did_not_go(world, monkeypatch):
-    """ФРОНТ-1.6: карточка заказа говорит причину («почта не настроена»), а не «передано»; ушедший запрос причины не имеет."""
+def test_order_card_and_journal_carry_the_reason_from_the_mail_result_event(world):
+    """ФРОНТ-1.6: на настоящем сервере передача почте проходит (QUEUED), а «почта не настроена» приходит позже событием
+    `crm.mail.failed` — карточка заказа и журнал говорят причину, а не «передано, ждём ответа»."""
+    from supply.models import SupplierOrder
+
+    from notifications import mail_bus
+
+    order = SupplierOrder.objects.get(pk=_draft(world, [{"product_id": world["rail"].pk, "quantity": 2}])["id"])
+    created = api(world["supply"]).post(f"{STOCK}orders/{order.pk}/price-request/", {}, format="json")
+    assert created.status_code == 201 and created.json()["status"] == "sent"
+    log = EmailLog.objects.get(template="price_request")
+    assert log.status == "QUEUED"
+    state = api(world["supply"]).get(f"{STOCK}orders/{order.pk}/").json()["price_request"]
+    assert (state["status"], state["reason"]) == ("sent", None), "до итога — «передан», не «не отправлен»"
+
+    mail_bus.apply_mail_result(
+        mail_bus.MAIL_FAILED,
+        {
+            "requester": "erp",
+            "request_key": f"erp:email_log:{log.pk}",
+            "purpose": "price_request",
+            "reason": "smtp_not_configured",
+            "detail": "",
+            "attempts": 0,
+        },
+    )
+    state = api(world["supply"]).get(f"{STOCK}orders/{order.pk}/").json()["price_request"]
+    assert (state["status"], state["reason"]) == ("failed", "smtp_not_configured")
+    row = api(world["supply"]).get(URL, {"supplier_order_id": order.pk}).json()["results"][0]
+    assert (row["status"], row["error"]) == ("failed", "smtp_not_configured")
+
+    # письмо ушло повторной доставкой — снова «передан»
+    mail_bus.apply_mail_result(
+        mail_bus.MAIL_SENT,
+        {"requester": "erp", "request_key": f"erp:email_log:{log.pk}", "purpose": "price_request"},
+    )
+    state = api(world["supply"]).get(f"{STOCK}orders/{order.pk}/").json()["price_request"]
+    assert (state["status"], state["reason"]) == ("sent", None)
+
+
+def test_order_card_carries_the_reason_when_the_hand_over_itself_failed(world, monkeypatch):
+    """Передать почте не удалось сразу (MAIL_*): причина — из самого запроса."""
     from supply.models import SupplierOrder
 
     from core.models import EmailLog as Log
@@ -209,11 +249,11 @@ def test_order_card_carries_the_reason_when_the_price_request_did_not_go(world, 
     order = SupplierOrder.objects.get(pk=_draft(world, [{"product_id": world["rail"].pk, "quantity": 2}])["id"])
     monkeypatch.setattr(
         "notifications.emails.send_templated_email",
-        lambda *a, **k: Log(status=Log.STATUS_FAILED, error="smtp_not_configured: no server"),
+        lambda *a, **k: Log(status=Log.STATUS_FAILED, error="MAIL_PAIR_SECRET_MISSING: no pair"),
     )
     assert api(world["supply"]).post(f"{STOCK}orders/{order.pk}/price-request/", {}, format="json").status_code == 201
     state = api(world["supply"]).get(f"{STOCK}orders/{order.pk}/").json()["price_request"]
-    assert (state["status"], state["reason"]) == ("failed", "smtp_not_configured")
+    assert (state["status"], state["reason"]) == ("failed", "MAIL_PAIR_SECRET_MISSING")
 
 
 def test_journal_filters_requests_by_supplier_order(world):
