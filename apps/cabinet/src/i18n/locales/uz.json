@@ -1869,6 +1869,16 @@
     }
   },
   "verify": {
+    "quote": {
+      "validBadge": "Amal qiladi",
+      "validSub": "Taklif kompaniyamiz tomonidan berilgan va {{date}} gaçha amal qiladi",
+      "validSubOpen": "Taklif kompaniyamiz tomonidan berilgan va amal qiladi",
+      "expiredBadge": "Muddati tugagan",
+      "expiredSub": "Taklifning amal qilish muddati {{date}} da tugagan. Menejerdan yangi taklif sörang.",
+      "supersededBadge": "Yangi versiya bilan almaştirilgan",
+      "supersededSub": "Bu taklif yangi versiya bilan almaştirilgan. Joriy versiyani menejerdan yoki şaxsiy kabinetdan aniqlang.",
+      "version": "Taklif versiyasi"
+    },
     "pageTitle": "Hujjat haqiqiyligini tekşiriş",
     "verifiedBadge": "Haqiqiyligi tasdiqlandi",
     "verifiedSub": "Rasmiy hujjat, kompaniyamiz tomonidan çiqarilgan va imzolangan",

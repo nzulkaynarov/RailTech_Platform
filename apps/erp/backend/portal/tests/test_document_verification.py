@@ -122,3 +122,66 @@ def test_verify_document_rate_limit(api_client, valid_doc, monkeypatch):
     assert res3.status_code == status.HTTP_429_TOO_MANY_REQUESTS
     assert res3.json() == {"detail": "TOO_MANY_REQUESTS"}
     assert "Retry-After" in res3.headers
+
+
+@pytest.mark.django_db
+class TestQuoteValidity:
+    """МКП-1: проверка коммерческого предложения показывает «действует / срок истёк / заменено новой версией»."""
+
+    def _quote(self, deal, version, code="", status="SENT", valid_until=None):
+        from sales.models import Quote, QuoteStatus
+
+        return Quote.objects.create(
+            deal=deal,
+            version=version,
+            status=QuoteStatus.objects.get(code=status),
+            verification_code=code,
+            valid_until=valid_until,
+        )
+
+    def _doc(self, code):
+        return PortalDocumentVerification.objects.create(
+            code=code,
+            kind="quote",
+            number="QT-2026/001",
+            date=date(2026, 11, 5),
+            company_name="OOO",
+            signatory_name="Иванов",
+            signed_at=timezone.now(),
+        )
+
+    @pytest.fixture
+    def deal(self):
+        from sales.models import Deal, DealStage
+
+        return Deal.objects.create(title="Сделка", stage=DealStage.objects.get(code="QUOTE_SENT"))
+
+    def _get(self, api_client, code):
+        return api_client.get(f"/api/portal/v1/verify/{code}").json()
+
+    def test_valid(self, api_client, deal):
+        self._quote(deal, 1, "qvalid1234", valid_until=date(2999, 1, 1))
+        self._doc("qvalid1234")
+        body = self._get(api_client, "qvalid1234")
+        assert (body["validity"], body["version"], body["valid_until"]) == (
+            "valid",
+            1,
+            "2999-01-01",
+        )
+
+    def test_expired(self, api_client, deal):
+        self._quote(deal, 1, "qexpired12", valid_until=date(2020, 1, 1))
+        self._doc("qexpired12")
+        assert self._get(api_client, "qexpired12")["validity"] == "expired"
+
+    def test_superseded_beats_expired_but_draft_does_not_supersede(self, api_client, deal):
+        self._quote(deal, 1, "qsuper1234", valid_until=date(2020, 1, 1))
+        self._doc("qsuper1234")
+        self._quote(deal, 2, status="DRAFT")
+        assert self._get(api_client, "qsuper1234")["validity"] == "expired"
+        self._quote(deal, 3, status="SENT")
+        assert self._get(api_client, "qsuper1234")["validity"] == "superseded"
+
+    def test_non_quote_has_no_validity(self, api_client, valid_doc):
+        body = self._get(api_client, valid_doc.code)
+        assert body["validity"] is None and body["version"] is None

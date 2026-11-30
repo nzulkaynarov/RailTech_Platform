@@ -1194,13 +1194,20 @@ def quote_pdf(quote, *, items, optional_items, extras: dict[str, Any], brand: di
                     "подтверждения свяжитесь с вашим менеджером."
                 )
                 if verify_url and not code
-                else None
+                else _quote_verify_caption() if code else None
             ),
         ),
         draft=draft,
         highlight_missing=False,
     )
     return result.pdf
+
+
+def _quote_verify_caption() -> str:
+    """МКП-1: подпись у QR подписанного КП — он ведёт на страницу проверки, а не на онлайн-копию."""
+    return _(
+        "Проверка предложения: отсканируйте QR-код — на странице видно, действует ли оно и не заменено ли новой версией."
+    )
 
 
 def _quote_grid_pdf(quote, *, items, optional_items, extras, brand, draft: bool, lead: bool) -> bytes:
@@ -1286,7 +1293,7 @@ def _quote_grid_pdf(quote, *, items, optional_items, extras, brand, draft: bool,
             qr_caption=(
                 _("Онлайн-версия КП: отсканируйте QR-код, чтобы посмотреть актуальную версию и принять предложение.")
                 if verify_url and not code
-                else None
+                else _quote_verify_caption() if code else None
             ),
         ),
         draft=draft,

@@ -7118,6 +7118,20 @@ components:
         revocation_reason:
           type: [string, 'null']
           description: Причина отзыва документа
+        validity:
+          type: [string, 'null']
+          enum: [valid, expired, superseded, null]
+          description: >-
+            Только для коммерческого предложения (kind=quote), считается на момент запроса:
+            действует / срок истёк / заменено новой версией (новая версия сильнее истёкшего срока).
+            У остальных видов — null.
+        valid_until:
+          type: [string, 'null']
+          format: date
+          description: Дата окончания действия предложения (только kind=quote)
+        version:
+          type: [integer, 'null']
+          description: Номер версии предложения (только kind=quote)
       additionalProperties: false
 
     Availability:

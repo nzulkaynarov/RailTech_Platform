@@ -1068,7 +1068,56 @@ def portal_message_data(message, contact_id: int, stages: Optional[dict] = None)
 
 
 class DocumentVerificationSerializer(serializers.ModelSerializer):
-    """`DocumentVerification` контракта (ADR-0024 §6, SIGN-VERIFY-1)."""
+    """`DocumentVerification` контракта (ADR-0024 §6, SIGN-VERIFY-1).
+
+    Для коммерческого предложения (МКП-1) добавляет живую пригодность: действует / срок истёк / заменено новой версией.
+    Остальные виды — `validity = null`.
+    """
+
+    validity = serializers.SerializerMethodField()
+    valid_until = serializers.SerializerMethodField()
+    version = serializers.SerializerMethodField()
+
+    def _quote(self, obj):
+        if obj.kind != "quote":
+            return None
+        cache = self.__dict__.setdefault("_quote_cache", {})
+        if obj.pk not in cache:
+            from sales.models import Quote
+
+            cache[obj.pk] = Quote.objects.filter(verification_code=obj.code).select_related("status").first()
+        return cache[obj.pk]
+
+    @extend_schema_field(serializers.ChoiceField(choices=["valid", "expired", "superseded"], allow_null=True))
+    def get_validity(self, obj):
+        quote = self._quote(obj)
+        if quote is None:
+            return None
+        from django.db.models import Q
+        from sales.models import Quote
+
+        # Новая версия заменяет старую, только когда она вышла к клиенту (подписана или отправлена), а не черновик.
+        newer = (
+            Quote.objects.filter(deal_id=quote.deal_id, version__gt=quote.version)
+            .filter(~Q(verification_code="") | Q(status__code__in=["SENT", "APPROVED"]))
+            .exists()
+        )
+        if newer:
+            return "superseded"
+        expired = quote.valid_until is not None and quote.valid_until < timezone.localdate()
+        if expired or (quote.status is not None and quote.status.code == "EXPIRED"):
+            return "expired"
+        return "valid"
+
+    @extend_schema_field(serializers.DateField(allow_null=True))
+    def get_valid_until(self, obj):
+        quote = self._quote(obj)
+        return quote.valid_until if quote else None
+
+    @extend_schema_field(serializers.IntegerField(allow_null=True))
+    def get_version(self, obj):
+        quote = self._quote(obj)
+        return quote.version if quote else None
 
     class Meta:
         from portal.models import PortalDocumentVerification
@@ -1088,6 +1137,9 @@ class DocumentVerificationSerializer(serializers.ModelSerializer):
             "signed_at",
             "revoked_at",
             "revocation_reason",
+            "validity",
+            "valid_until",
+            "version",
         ]
 
 

@@ -1529,4 +1529,7 @@ export const mockDocumentVerification: Schemas["DocumentVerification"] = {
   signed_at: "2026-11-05T12:00:00Z",
   revoked_at: null,
   revocation_reason: null,
+  validity: null,
+  valid_until: null,
+  version: null,
 };

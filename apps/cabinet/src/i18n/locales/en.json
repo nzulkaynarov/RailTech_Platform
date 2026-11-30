@@ -1874,6 +1874,16 @@
     }
   },
   "verify": {
+    "quote": {
+      "validBadge": "Valid",
+      "validSub": "This proposal was issued by our company and is valid until {{date}}",
+      "validSubOpen": "This proposal was issued by our company and is valid",
+      "expiredBadge": "Expired",
+      "expiredSub": "This proposal expired on {{date}}. Ask your manager for a new one.",
+      "supersededBadge": "Replaced by a newer version",
+      "supersededSub": "This proposal has been replaced by a newer version. Ask your manager or check your account for the current one.",
+      "version": "Proposal version"
+    },
     "pageTitle": "Document Verification",
     "verifiedBadge": "Authenticity Confirmed",
     "verifiedSub": "Official document, issued and signed by our company",

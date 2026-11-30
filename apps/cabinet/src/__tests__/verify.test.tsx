@@ -35,6 +35,20 @@ describe('публичная проверка документа (/v/:code)', ()
     ).toBeInTheDocument();
   });
 
+  it.each([
+    ['quote-valid', 'status-valid', 'Действует', /действует до/],
+    ['quote-expired', 'status-expired', 'Срок истёк', /закончился/],
+    ['quote-superseded', 'status-superseded', 'Заменено новой версией', /заменено новой версией/],
+  ])('коммерческое предложение %s: показывает своё состояние', async (code, testId, badge, sub) => {
+    const { container } = renderApp(`/v/${code}`);
+
+    expect(await screen.findByTestId(testId)).toBeInTheDocument();
+    expect(screen.getAllByText(badge).length).toBeGreaterThan(0);
+    expect(screen.getByText(sub)).toBeInTheDocument();
+    expect(screen.getByText('QT-2026/014')).toBeInTheDocument();
+    expect((await axe(container)).violations).toEqual([]);
+  });
+
   it('неизвестный код: 404 экран «Документ не найден»', async () => {
     const { container } = renderApp('/v/unknown-code-999');
 

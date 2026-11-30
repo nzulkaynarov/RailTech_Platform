@@ -2260,6 +2260,18 @@ export const handlers = [
         revocation_reason: 'Отозван в связи с отменой доверенности',
       });
     }
+    if (code.startsWith('quote-')) {
+      const validity = code === 'quote-expired' ? 'expired' : code === 'quote-superseded' ? 'superseded' : 'valid';
+      return HttpResponse.json({
+        ...fixtures.mockDocumentVerification,
+        code,
+        kind: 'quote',
+        number: 'QT-2026/014',
+        validity,
+        valid_until: validity === 'expired' ? '2026-11-20' : '2026-12-20',
+        version: validity === 'superseded' ? 1 : 2,
+      });
+    }
     return HttpResponse.json({
       ...fixtures.mockDocumentVerification,
       code,

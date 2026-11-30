@@ -3526,6 +3526,18 @@ export interface components {
             revoked_at?: string | null;
             /** @description Причина отзыва документа */
             revocation_reason?: string | null;
+            /**
+             * @description Только для коммерческого предложения (kind=quote), считается на момент запроса: действует / срок истёк / заменено новой версией (новая версия сильнее истёкшего срока). У остальных видов — null.
+             * @enum {string|null}
+             */
+            validity?: "valid" | "expired" | "superseded" | null;
+            /**
+             * Format: date
+             * @description Дата окончания действия предложения (только kind=quote)
+             */
+            valid_until?: string | null;
+            /** @description Номер версии предложения (только kind=quote) */
+            version?: number | null;
         };
         /** @enum {string} */
         Availability: "in_stock" | "on_order" | "expected";

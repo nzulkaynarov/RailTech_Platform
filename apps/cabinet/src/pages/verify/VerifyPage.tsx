@@ -89,7 +89,7 @@ export function VerifyPage() {
           </div>
           <div>
             <p className="text-sm font-semibold leading-tight">{appName}</p>
-            <p className="text-xs text-muted-foreground">{t('verify.pageTitle')}</p>
+            <h1 className="text-xs font-normal text-muted-foreground">{t('verify.pageTitle')}</h1>
           </div>
         </div>
         <LanguageSwitcher />
@@ -148,7 +148,25 @@ export function VerifyPage() {
           {query.data && (
             <>
               {/* Статус подлинности / отзыва */}
-              {query.data.status === 'valid' ? (
+              {query.data.status === 'valid' &&
+              (query.data.validity === 'expired' || query.data.validity === 'superseded') ? (
+                <div
+                  data-testid={`status-${query.data.validity}`}
+                  className="flex items-start gap-3.5 rounded-lg border border-warning/40 bg-warning/10 p-4 text-foreground"
+                >
+                  <Clock className="size-6 shrink-0 text-warning" />
+                  <div>
+                    <ToneBadge tone="warning" className="font-semibold">
+                      {t(`verify.quote.${query.data.validity}Badge`)}
+                    </ToneBadge>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {t(`verify.quote.${query.data.validity}Sub`, {
+                        date: formatDate(query.data.valid_until),
+                      })}
+                    </p>
+                  </div>
+                </div>
+              ) : query.data.status === 'valid' ? (
                 <div
                   data-testid="status-valid"
                   className="flex items-start gap-3.5 rounded-lg border border-success/30 bg-success/10 p-4 text-foreground"
@@ -157,11 +175,17 @@ export function VerifyPage() {
                   <div>
                     <div className="flex items-center gap-2">
                       <ToneBadge tone="success" className="font-semibold">
-                        {t('verify.verifiedBadge')}
+                        {query.data.validity === 'valid'
+                          ? t('verify.quote.validBadge')
+                          : t('verify.verifiedBadge')}
                       </ToneBadge>
                     </div>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      {t('verify.verifiedSub')}
+                      {query.data.validity === 'valid'
+                        ? t(query.data.valid_until ? 'verify.quote.validSub' : 'verify.quote.validSubOpen', {
+                            date: formatDate(query.data.valid_until),
+                          })
+                        : t('verify.verifiedSub')}
                     </p>
                   </div>
                 </div>
@@ -219,6 +243,13 @@ export function VerifyPage() {
                       <dt className="text-xs text-muted-foreground">{t('verify.number')}</dt>
                       <dd className="font-medium font-mono">{query.data.number}</dd>
                     </div>
+
+                    {query.data.version != null && (
+                      <div>
+                        <dt className="text-xs text-muted-foreground">{t('verify.quote.version')}</dt>
+                        <dd className="font-medium">{query.data.version}</dd>
+                      </div>
+                    )}
 
                     <div>
                       <dt className="text-xs text-muted-foreground">{t('verify.date')}</dt>

@@ -96,6 +96,7 @@ def test_signed_quote_prints_the_stamp_and_verification(world):  # noqa: F811
     assert "Директор Иванов И. И." in seen["text"] and "Подписано электронной подписью" in seen["text"]
     meta = seen["kwargs"]["meta"]
     assert (meta.verification_code, meta.verification_url) == ("QT12CD34", "https://cabinet.example.test/v/QT12CD34")
+    assert "не заменено ли новой версией" in meta.qr_caption
 
 
 @pytest.mark.django_db
