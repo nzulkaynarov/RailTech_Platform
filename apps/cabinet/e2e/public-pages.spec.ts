@@ -36,25 +36,27 @@ test.describe('публичные экраны кабинета', () => {
     await expect(page.getByRole('button', { name: 'Отправить заявку' })).toBeEnabled();
     await page.getByLabel('Как к вам обращаться').fill('Алишер');
     await page.getByLabel('Компания (необязательно)').fill('ООО Рельс Демо');
-    await page.getByLabel('Телефон').fill('+998 90 123 45 67');
     await page.getByLabel('E-mail').fill('alisher@example.com');
+    await page.getByLabel('Телефон').fill('+998 90 123 45 67');
     await page.getByLabel('Что нужно').fill('Нужен расчёт поставки рельсов Р65, 50 тонн');
+    await page.getByRole('radio', { name: 'В Telegram' }).check();
     await page.getByRole('checkbox', { name: /Даю согласие/ }).check();
     await snap(page, '04-new-client-filled');
 
     await page.getByRole('button', { name: 'Отправить заявку' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Спасибо! Заявка отправлена' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Открыть Telegram' })).toBeVisible();
     await snap(page, '05-new-client-sent');
   });
 
   test('«Что дальше» после заявки: номер и срок ответа, uz', async ({ page }) => {
     await page.addInitScript(() => window.localStorage.setItem('cabinet.language', 'uz'));
     await page.goto('/new-client');
-    const fields = page.locator('form input:not([type=checkbox]), form textarea');
+    const fields = page.locator('form input:not([type=checkbox]):not([type=radio]), form textarea');
     await fields.nth(0).fill('Alisher');
     await fields.nth(1).fill('Rels Demo MChJ');
-    await fields.nth(2).fill('+998 90 123 45 67');
-    await fields.nth(3).fill('alisher@example.com');
+    await fields.nth(2).fill('alisher@example.com');
+    await fields.nth(3).fill('+998 90 123 45 67');
     await page.locator('form textarea').fill('R65 relslari yetkazib berish hisobi kerak, 50 tonna');
     await page.getByRole('checkbox').check();
     await page.locator('form button[type=submit]').click();
