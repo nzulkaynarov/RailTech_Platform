@@ -19,10 +19,11 @@ CRM на каждом уровне (`crm.leads` full — менеджер по �
 
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 import yaml
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -188,6 +189,10 @@ async def _staff_with(
             else:
                 ids.append(_custom_role(admin, client, access, f"Матрица {email} {number}"))
     await UserService(sessions).update(Actor.system(), account.id, UserPatch(platform_role_ids=ids))
+    # Правила личной строки (`pr:<id>`) новые; API перечитывает их сам (`rbac.safe_reload()`).
+    rbac = getattr(cast(FastAPI, client.app).state, "rbac", None)
+    if rbac is not None:
+        await rbac.reload()
     return login(client, account.email, PASSWORD)
 
 

@@ -152,6 +152,10 @@ class UserOut(BaseModel):
     # и права ERP; пусто — их ведёт админ вручную. Должность — текстом (SPEC-v3 §4.3).
     platform_role_ids: list[int] = Field(default_factory=list)
     platform_role_refs: list[PlatformRoleRef] = Field(default_factory=list)
+    # Владелец платформы (ДОСТ-2, ADR-0033 п. 5) и набор, которым заполнена личная строка прав
+    # (запомнен, живой связи нет; пусто — набор не один).
+    is_platform_owner: bool = False
+    applied_set_id: int | None = None
     # Итог синхронизации с ERP: `pending` — задача в очереди, `error` — см. `erp_sync_error`,
     # `not_applicable` — доступа к ERP нет.
     erp_sync: ErpSyncStatus = "not_applicable"

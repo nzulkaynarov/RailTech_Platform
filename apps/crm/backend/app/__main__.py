@@ -20,6 +20,7 @@
 - `republish-ai-policy` — политика защиты данных для ИИ на шину заново (воркер делает сам);
 - `renumber-latin MAPPING [--apply]` — копии номеров CRM в латиницу по маппингу (СЦ-5);
 - `reprovision-erp` — права ERP заново всем с доступом к ERP (запасной путь к отпечатку каталога);
+- `verify-personal-rows` — сверка личных строк прав с наборами (только чтение, ДОСТ-2);
 - `litellm-seed` — модели ролей по умолчанию в БД LiteLLM (ADR-0020);
 - `bus status|dead|failed|retry|retry-dead|retry-inbox` — шина rt_bus (runbook `rt-bus-crm`).
 """
@@ -212,6 +213,9 @@ def _parser() -> argparse.ArgumentParser:
     commands.add_parser(
         "reprovision-erp", help="провижининг прав ERP заново всем сотрудникам с доступом к ERP"
     )
+    commands.add_parser(
+        "verify-personal-rows", help="сверка личных строк прав с наборами (только чтение)"
+    )
     commands.add_parser("test-alert", help="тестовый пост в канал команды")
     commands.add_parser("litellm-seed", help="модели ролей по умолчанию в БД LiteLLM")
     load = commands.add_parser("load-test", help="нагрузочный smoke: N параллельных диалогов")
@@ -297,6 +301,10 @@ async def _run_cli(args: argparse.Namespace) -> int:
         from app.cli import reprovision_erp
 
         return await reprovision_erp.run()
+    if args.command == "verify-personal-rows":
+        from app.cli import verify_personal_rows
+
+        return await verify_personal_rows.run()
     if args.command == "bus":
         from app.cli import bus_cli
 

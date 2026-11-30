@@ -410,7 +410,7 @@ def test_every_system_role_and_template_derives_the_expected_rights(legacy: str)
     assert derived.crm_role == ROLE_BASE[legacy]
     assert derived.platform_access == ("crm", "erp")
     assert derived.erp_role_codes == ()  # системные роли ERP больше не выдаются
-    access = erp_access_for([make_grant(legacy)])
+    access = erp_access_for([make_grant(legacy)], is_owner=legacy == "ADMIN")
     if legacy == "ADMIN":
         assert (access.role, access.permissions) == ("admin", ERP_PERMISSIONS)
     else:
@@ -591,13 +591,14 @@ def test_the_senior_crm_role_wins_and_admin_is_the_erp_superuser() -> None:
     assert derive_access([make_grant("DIRECTOR"), make_grant("MANAGER")]).crm_role == "manager"
     both = [make_grant("ADMIN"), make_grant("DIRECTOR")]
     assert derive_access(both).crm_role == "admin"
-    access = erp_access_for(both)
+    access = erp_access_for(both, is_owner=True)
     assert (access.role, access.permissions) == ("admin", ERP_PERMISSIONS)
 
 
 def test_a_custom_role_with_full_admin_is_not_the_erp_superuser() -> None:
-    """Q-R1c-1 п. 5 (архитектор, 2026-10-26): суперпользователь ERP — только системная роль
-    «Администратор». Пользовательская роль с `admin: full` остаётся администратором CRM (базовая
+    """Q-R1c-1 п. 5 (архитектор, 2026-10-26): суперпользователь ERP — только владелец платформы
+    (ДОСТ-2: пометка на человеке вместо кода роли «Администратор»). Пользовательская роль
+    с `admin: full` остаётся администратором CRM (базовая
     роль `admin`), а в ERP получает права своих разделов по каталогу."""
     custom = RoleGrant({"admin": "full", "company.settings": "full"}, (), None)
 
@@ -606,12 +607,16 @@ def test_a_custom_role_with_full_admin_is_not_the_erp_superuser() -> None:
     assert access.role == "backoffice"
     assert set(access.permissions) == {"team.manage", "settings.edit", "settings.charge_templates"}
     assert erp_access_for([custom, make_grant("MANAGER")]).role == "backoffice"
-    # Системная роль по-прежнему суперпользователь, в том числе вместе с пользовательской.
-    assert erp_access_for([custom, make_grant("ADMIN")]) == ErpAccess("admin", ERP_PERMISSIONS)
+    # Владелец платформы — суперпользователь, в том числе с пользовательской строкой.
+    assert erp_access_for([custom, make_grant("ADMIN")], is_owner=True) == ErpAccess(
+        "admin", ERP_PERMISSIONS
+    )
+    # Без пометки код роли суперпользователя не даёт.
+    assert erp_access_for([make_grant("ADMIN")]).role == "backoffice"
 
 
 def test_a_custom_role_named_like_a_system_code_is_not_the_admin() -> None:
-    """Суперпользователя даёт код системной роли, а не название или раздел."""
+    """Суперпользователя даёт пометка владельца, а не код, название или раздел."""
     fake = RoleGrant(dict(make_grant("ADMIN").access), (), "tpl:ADMIN")
 
     assert erp_access_for([fake]).role == "backoffice"

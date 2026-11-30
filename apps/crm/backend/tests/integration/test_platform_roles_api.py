@@ -294,6 +294,50 @@ async def test_delete_unknown_role_is_404(
     assert missing.status_code == 404
 
 
+async def test_personal_row_id_is_not_found_on_get_patch_delete_and_preview(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    """Личная строка сотрудника не видна API ролей: правка по её id дала бы скрытые права."""
+    employee, boss = await setup_staff(client, sessions)
+    role = _create(client, boss, access={"crm.clients": "read"})
+    client.patch(
+        f"/api/v1/users/{employee}", json={"platform_role_ids": [role["id"]]}, headers=boss
+    )
+    async with sessions() as session:
+        personal_id = (
+            await session.execute(
+                text(
+                    "SELECT id FROM platform_roles WHERE kind = 'personal' AND owner_user_id = :u"
+                ),
+                {"u": employee},
+            )
+        ).scalar_one()
+        before = (
+            await session.execute(
+                text("SELECT count(*) FROM casbin_rule WHERE v0 = :s"),
+                {"s": f"pr:{personal_id}"},
+            )
+        ).scalar_one()
+    url = f"{ROLES}/{personal_id}"
+    assert client.get(url, headers=boss).status_code == 404
+    hostile = {"access": {"admin": "full", "crm.leads": "full"}, "version": 1}
+    assert client.patch(url, json=hostile, headers=boss).status_code == 404
+    assert client.delete(url, headers=boss).status_code == 404
+    previewed = client.post(
+        f"{ROLES}/preview", json={"role_id": personal_id, "access": {"admin": "full"}}, headers=boss
+    )
+    assert previewed.status_code == 404
+    async with sessions() as session:
+        after = (
+            await session.execute(
+                text("SELECT count(*) FROM casbin_rule WHERE v0 = :s"),
+                {"s": f"pr:{personal_id}"},
+            )
+        ).scalar_one()
+    assert after == before
+    assert await crm_roles(sessions, employee) == ["viewer"]
+
+
 # --- изменение роли -----------------------------------------------------------------------------
 
 

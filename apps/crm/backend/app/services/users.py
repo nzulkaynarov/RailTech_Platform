@@ -87,7 +87,7 @@ class UserService:
         async with self._sessions() as session:
             users = await repo.list_users(session)
             roles = await repo.roles_by_user(session)
-            platform = await prepo.roles_by_user(session)
+            platform = await prepo.sets_by_user(session)
             pending = await repo.erp_sync_pending_ids(session)
         return [
             view_of(u, roles.get(u.id, []), platform.get(u.id, []), erp_pending=u.id in pending)
@@ -182,7 +182,7 @@ class UserService:
             if user is None:
                 raise NotFoundError("user not found")
             roles = await repo.roles_of(session, user_id)
-            held = await prepo.roles_of_user(session, user_id)
+            held = await prepo.sets_of_user(session, user_id)
             before = view_of(user, roles, held)
             fields_before = snapshots.user_fields(user, held)
             erp_before = access_state_of(before)
@@ -534,7 +534,7 @@ async def _upsert_admin(
         user = User(email=normalize_email(email), full_name=full_name, password_hash="")
         session.add(user)
         await session.flush()
-    held = await prepo.roles_of_user(session, user.id)
+    held = await prepo.sets_of_user(session, user.id)
     fields_before = None if created else snapshots.user_fields(user, held)
     user.password_hash = hash_password(secret)
     user.must_change_password = temporary
@@ -659,7 +659,7 @@ async def _loaded_view(
     return view_of(
         user,
         roles if roles is not None else await repo.roles_of(session, user.id),
-        await prepo.roles_of_user(session, user.id),
+        await prepo.sets_of_user(session, user.id),
         erp_pending=user.id in await repo.erp_sync_pending_ids(session, user.id),
     )
 
