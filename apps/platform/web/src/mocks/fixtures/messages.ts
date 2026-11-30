@@ -611,7 +611,7 @@ function channelLeads(base: number): LeadMock[] {
         id: 2_081_001,
         author: "lead",
         author_name: "Дильбар Почтова",
-        text: "Нужен прайс на шпалы и сроки поставки",
+        text: "Нужен прайс на задвижки и сроки поставки",
         created_at: ago(base, 25),
         attachments: [],
         delivery: null,
