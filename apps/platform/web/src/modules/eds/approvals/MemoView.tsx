@@ -10,6 +10,7 @@ import {
 } from "../../../shared/api/generated/platform-bff";
 import { formatFileSize } from "../../../shared/lib/fileSize";
 import { useDocumentTitle } from "../../../shared/lib/useDocumentTitle";
+import { useCrumbTitle } from "../../../shared/lib/crumbTitle";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { EmptyState } from "../../../shared/ui/EmptyState";
@@ -134,6 +135,7 @@ export function MemoView({ objectId }: { objectId: string }) {
   const query = useGetMemoApproval(memoRef(objectId));
   const labels = useStateLabels();
   useDocumentTitle(t("card.title", { number: query.data?.number ?? objectId }));
+  useCrumbTitle(query.data?.number);
 
   const error = query.error;
   if (error instanceof ApiError && error.status === 404) {

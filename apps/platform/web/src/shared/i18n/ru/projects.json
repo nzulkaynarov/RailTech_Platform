@@ -118,7 +118,7 @@
       "none": "—",
       "contractMissing": "Проекта договора ещё нет.",
       "invoiceMissing": "Счёта ещё нет.",
-      "invoiceMissingSigned": "Договор подписан, счёта пока нет: выставьте его в «Финансы».",
+      "invoiceMissingSigned": "Договор подписан, счёта пока нет.",
       "actMissing": "Акта ещё нет.",
       "actAfterDelivery": "Акт — после доставки",
       "invoiceDue": "срок {{date}}",
@@ -137,6 +137,7 @@
       "scanLabel": "Скачать скан {{number}}",
       "openQuote": "Открыть",
       "openQuoteLabel": "Открыть КП {{number}}",
+      "issueInvoice": "К выставлению",
       "payments": "Финансы",
       "paymentsLater": "Выставление и оплата — в «Финансы» (раздел подключается отдельно)",
       "invoiceHint": "Выставление и подтверждение оплаты — в «Финансы»."

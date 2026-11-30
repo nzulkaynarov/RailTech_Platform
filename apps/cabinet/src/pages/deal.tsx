@@ -165,7 +165,7 @@ export function DealPage() {
           {dealContracts.map((item) => (
             <DealRow
               key={item.id}
-              to="/contracts"
+              to={`/contracts?focus=${item.id}`}
               title={item.number}
               action={contractAwaitsClient(item.status) && !item.signed_by_client_at ? t('pages.contracts.sign') : undefined}
             >
@@ -182,7 +182,7 @@ export function DealPage() {
           {dealInvoices.map((item) => (
             <DealRow
               key={item.id}
-              to="/invoices"
+              to={`/invoices?focus=${item.id}`}
               title={item.number}
               meta={formatMoney(item.total)}
               action={invoiceView(item, now).overdueDays ? t('pages.invoices.payButton') : undefined}
@@ -193,7 +193,7 @@ export function DealPage() {
         </DealSection>
         <DealSection title={t('pages.deal.acts')} count={dealActs.length}>
           {dealActs.map((item) => (
-            <DealRow key={item.id} to="/acts" title={item.number} meta={formatDate(item.issued_at)}>
+            <DealRow key={item.id} to={`/acts?focus=${item.id}`} title={item.number} meta={formatDate(item.issued_at)}>
               <StatusBadge entity="act" code={item.status} />
             </DealRow>
           ))}

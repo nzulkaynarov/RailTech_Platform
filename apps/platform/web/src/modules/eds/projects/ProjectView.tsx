@@ -10,6 +10,7 @@ import type { ProjectCard, ProjectInvoice } from "../../../shared/api/generated/
 import { useGetEdsProject } from "../../../shared/api/generated/platform-bff";
 import { leadingStatus } from "../../../shared/lib/statuses";
 import { useDocumentTitle } from "../../../shared/lib/useDocumentTitle";
+import { useCrumbTitle } from "../../../shared/lib/crumbTitle";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { DoNotWorkStrip } from "../../../shared/ui/DoNotWorkStrip";
@@ -55,7 +56,7 @@ function InvoiceRows({ card, objectId }: { card: ProjectCard; objectId: string }
         />
       ) : null}
       {linkable ? (
-        <LinkButton size="small" to="/eds/payments">
+        <LinkButton size="small" to={`/eds/payments/${String(invoice.id)}?panel=open&tab=payment`}>
           {t("card.documents.payments")}
         </LinkButton>
       ) : null}
@@ -75,6 +76,13 @@ function InvoiceRows({ card, objectId }: { card: ProjectCard; objectId: string }
                 : "card.documents.invoiceMissing",
             )}
           </span>
+        }
+        action={
+          card.contract?.status === "signed" && linkable ? (
+            <LinkButton size="small" to="/eds/payments?show=to_issue">
+              {t("card.documents.issueInvoice")}
+            </LinkButton>
+          ) : undefined
         }
       />
     );
@@ -348,6 +356,7 @@ export function ProjectView({ objectId }: { objectId: string }) {
   const query = useGetEdsProject(projectRef(objectId));
   const labels = useStateLabels();
   useDocumentTitle(t("card.title", { number: query.data?.number ?? objectId }));
+  useCrumbTitle(query.data?.number);
 
   const error = query.error;
   if (error instanceof ApiError && error.status === 404) {

@@ -7,6 +7,7 @@ import { useAuth } from "../../../app/auth/useAuth";
 import { ApiError } from "../../../shared/api/errors";
 import type { LetterCard } from "../../../shared/api/generated/model";
 import { useGetLetter } from "../../../shared/api/generated/platform-bff";
+import { useCrumbTitle } from "../../../shared/lib/crumbTitle";
 import { useDocumentTitle } from "../../../shared/lib/useDocumentTitle";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
@@ -205,6 +206,7 @@ export function TasksScreen({ objectId }: { objectId?: string | undefined }) {
   });
   const labels = useStateLabels();
   useDocumentTitle(t("tasks.title", { number: query.data?.number ?? objectId ?? "" }));
+  useCrumbTitle(query.data?.number);
   if (!objectId) {
     return <EmptyState title={t("tasks.noTask.title")} text={t("tasks.noTask.text")} />;
   }

@@ -749,7 +749,6 @@
  "L|platform|apps/platform/web/src/shared/i18n/uz/profile.json|profile:telegram.unlinked|uz|vendor|telegram",
  "L|platform|apps/platform/web/src/shared/i18n/uz/projects.json|projects:act.none.noInvoice|uz|path|«moliya» bölimida",
  "L|platform|apps/platform/web/src/shared/i18n/uz/projects.json|projects:card.documents.invoiceHint|uz|path|«moliya» bölimida",
- "L|platform|apps/platform/web/src/shared/i18n/uz/projects.json|projects:card.documents.invoiceMissingSigned|uz|path|«moliya» bölimida",
  "L|platform|apps/platform/web/src/shared/i18n/uz/projects.json|projects:card.documents.paymentsLater|uz|path|«moliya» bölimida",
  "L|platform|apps/platform/web/src/shared/i18n/uz/quotes.json|quotes:card.delivery.reason.no_telegram|uz|vendor|telegram",
  "L|platform|apps/platform/web/src/shared/i18n/uz/quotes.json|quotes:state.forbidden.text|uz|path|«tasdiqlaş uçun tt» bölimi",

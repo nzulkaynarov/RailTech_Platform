@@ -191,7 +191,7 @@ export function ActionRequiredWidget({
                 tone="primary"
                 badge={t('widgets.actionRequired.contractBadge')}
                 aside={<AlertCircle className="size-3.5 text-primary" aria-hidden="true" />}
-                to="/contracts"
+                to={`/contracts?focus=${contract.id}`}
                 label={contract.number}
               >
                 {hint('signContract')}
@@ -207,7 +207,7 @@ export function ActionRequiredWidget({
                   tone="warning"
                   badge={t('widgets.actionRequired.invoiceBadge')}
                   aside={<Amount>{formatMoney(view?.remaining)}</Amount>}
-                  to="/invoices"
+                  to={`/invoices?focus=${invoice.id}`}
                   label={invoice.number}
                 >
                   <span className="inline-flex flex-wrap items-center gap-1.5">
@@ -227,7 +227,7 @@ export function ActionRequiredWidget({
                 tone="primary"
                 badge={t('widgets.actionRequired.actBadge')}
                 aside={<AlertCircle className="size-3.5 text-primary" aria-hidden="true" />}
-                to="/acts"
+                to={`/acts?focus=${act.id}`}
                 label={act.number}
               >
                 {hint('acceptAct')}

@@ -24,7 +24,7 @@ import { FormSheet } from "../../../shared/ui/FormSheet";
 import { useResolutionKindName } from "../../eds/dictionaries";
 import { RESOLUTION_KINDS, needsExecutor } from "../../eds/inbox/officeModel";
 import { ConfirmModal, ListTable, TabHeader } from "../company/common";
-import { useRequestedTemplate } from "../settings/useRequestedTemplate";
+import { useEditParam } from "../settings/useEditParam";
 import { UnitLabel } from "../../../shared/ui/UnitLabel";
 import { unitOf } from "../../../shared/lib/unit";
 
@@ -64,9 +64,8 @@ export function TemplatesTab({ readOnly }: { readOnly: boolean }) {
   const queryClient = useQueryClient();
   const kindName = useResolutionKindName();
   const query = useListResolutionTemplates();
-  const [editing, setEditing] = useState<ResolutionTemplate | "new" | null>(null);
+  const [editing, setEditing] = useEditParam(query.data?.items);
   const [removing, setRemoving] = useState<ResolutionTemplate | null>(null);
-  useRequestedTemplate(query.data?.items, setEditing);
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: getListResolutionTemplatesQueryKey() });
   };

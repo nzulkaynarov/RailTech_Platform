@@ -127,7 +127,12 @@ def _doc_hit(doc: dict[str, Any], deals: dict[int, dict[str, Any]]) -> SearchHit
         project = deal_ref(deal)
         path = project.path
     else:
-        path = f"/eds/documents?type={kind}&q={segment(label)}"
+        # Параметры читают сами экраны: счёт — «Оплата» с поиском, остальное — вкладка вида
+        path = (
+            f"/eds/payments?q={segment(label)}"
+            if kind == "invoice"
+            else f"/eds/documents?scope=all&kind={kind}"
+        )
     ref = ObjectRef(kind=kind, number=label, title=context, path=path, is_test=of_test)
     return SearchHit(object=ref, title=label, subtitle=context)
 
@@ -160,7 +165,7 @@ def _registry_hit(item: dict[str, Any]) -> SearchHit | None:
         return None
     # Ящик документа: служебки, заявления, отчёты — «Внутренние», остальное — «Исходящие»
     box = "internal" if kind in ("memo", "application", "report") else "outgoing"
-    path = f"/eds/documents?box={box}&doc={segment(document_id)}"
+    path = f"/eds/documents?box={box}&scope=all&doc={segment(document_id)}&panel=open"
     ref = ObjectRef(
         kind="memo" if kind in ("memo", "application", "report") else "letter",
         number=number,
