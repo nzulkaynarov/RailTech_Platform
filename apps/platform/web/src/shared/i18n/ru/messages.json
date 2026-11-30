@@ -151,6 +151,7 @@
     "toRequestLabel": "В заявку: {{name}} — письмом на согласование",
     "channelCabinet": "Кабинет",
     "channelEmail": "Почта",
+    "channelWeb": "Сайт",
     "context": {
       "deal": "Заявка {{number}}",
       "quote": "КП {{number}}",

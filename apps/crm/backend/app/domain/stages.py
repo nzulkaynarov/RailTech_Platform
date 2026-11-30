@@ -18,6 +18,11 @@ class Stage(StrEnum):
     UNRESPONSIVE = "unresponsive"
 
 
+def lead_number(lead_id: int) -> str:
+    """Number of the lead as people see it: `L-0042`."""
+    return f"L-{lead_id:04d}"
+
+
 class TransitionSource(StrEnum):
     QUALIFIER = "qualifier"
     TRIGGER = "trigger"

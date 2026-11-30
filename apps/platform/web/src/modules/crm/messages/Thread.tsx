@@ -82,9 +82,15 @@ function Bubble({ entry, lead, canCreate }: { entry: Entry; lead: string; canCre
     <li className={`pf-msg-item pf-msg-item--${message.author}`}>
       <div className="pf-msg-item-head">
         <span className="pf-msg-author">{author}</span>
-        {message.channel === "cabinet" || message.channel === "email" ? (
+        {message.channel === "cabinet" ||
+        message.channel === "email" ||
+        message.channel === "web" ? (
           <span className="pf-msg-tag-channel">
-            {t(message.channel === "email" ? "thread.channelEmail" : "thread.channelCabinet")}
+            {message.channel === "email"
+              ? t("thread.channelEmail")
+              : message.channel === "web"
+                ? t("thread.channelWeb")
+                : t("thread.channelCabinet")}
           </span>
         ) : null}
         {message.channel === "group" && message.author === "manager" ? (

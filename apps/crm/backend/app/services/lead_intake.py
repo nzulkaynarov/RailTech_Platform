@@ -3,7 +3,9 @@
 Веб-лид: без аутентификации, антиспам по `domain/web_form.py` (honeypot, подписанный токен,
 окно по IP — пороги из `settings.web_form`), источник `web`, попадает во «Входящие» в «Без
 ответственного» (`owner_mode=paused`, бот ему написать не может — Telegram-идентичности нет).
-Повторный запрос с тем же номером/почтой не плодит карточек: текст уходит заметкой в существующую;
+Повторный запрос с тем же номером/почтой не плодит карточек: текст уходит заметкой в существующую
+открытую (закрытый лид — «Отказ»/«Без ответа»/«Клиент» — заявку не принимает: приходит новый лид в
+«Новые» с фактом `qualification.previous_leads` — ссылкой на прежний);
 почта и телефон карточки анонимным запросом не пишутся (второй канал не проверен — он в факте
 `new_contacts`). Запрос от контакта клиента (точное совпадение всех контактов, роль покупателя)
 уходит заметкой в открытый лид клиента, ответ 202 при этом нейтральный (`lead_id=null`).
@@ -31,18 +33,20 @@ import structlog
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.bus import events as bus_events
+from app.domain.client_requests import platform_status_label
 from app.domain.contacts import contact_email
 from app.domain.errors import ConflictError, RateLimitedError, Reason, ValidationFailedError
 from app.domain.lead_origin import build_origin
 from app.domain.lead_repeat import (
     DUPLICATES_KEY,
+    PREVIOUS_KEY,
     REPEAT_KEY,
     append_fact,
     compare_contacts,
     is_customer_form,
 )
 from app.domain.lead_sources import WEB_NOTE_MARK, LeadSource, normalize_phone_e164
-from app.domain.stages import OwnerMode, Stage, TransitionSource
+from app.domain.stages import OwnerMode, Stage, TransitionSource, lead_number
 from app.domain.web_form import (
     SlidingWindowLimiter,
     TokenVerdict,
@@ -50,14 +54,15 @@ from app.domain.web_form import (
     is_honeypot_filled,
     issue_form_token,
 )
-from app.models.leads import Lead, LeadNote
+from app.models.leads import Conversation, Lead, LeadNote
 from app.repositories import events
 from app.repositories import lead_intake as repo
+from app.repositories import leads as leads_repo
 from app.schemas.lead_intake import ManualLeadIn, WebFormToken, WebLeadAccepted, WebLeadIn
 from app.schemas.settings import AppSettings, WebFormSettings
 from app.security import audit
 from app.security.principal import Principal
-from app.services import known_contact, stages, web_lead_sla
+from app.services import known_contact, message_log, stages, web_lead_sla
 from app.services.client_notices import ClientNoticeService
 from app.services.mail_domain import DomainVerdict, MailDomainChecker
 from app.services.settings import SettingsService
@@ -69,6 +74,7 @@ _SUMMARY_MAX = 2000
 # Версия согласия из формы «Запрос» — не версия текста бота (`settings.texts.consent_version`):
 # согласие формы — на обработку ПДн для связи, согласие бота — ещё и на обработку диалога ИИ.
 WEB_CONSENT_VERSION = "web-form"
+WEB_CHANNEL = LeadSource.WEB.value
 _TOKEN_REASONS = {
     TokenVerdict.INVALID: Reason.FORM_TOKEN_INVALID,
     TokenVerdict.TOO_FAST: Reason.FORM_TOO_FAST,
@@ -227,7 +233,7 @@ class LeadIntakeService:
         self._check_rate(cfg, ip, moment)
         text = body.text.strip()[: cfg.max_text_chars]
         async with self._sessions() as session, session.begin():
-            existing = await _find_existing(session, phone, email)
+            existing = await _find_existing(session, phone, email, open_only=True)
             kind = "repeat"
             clients: list[tuple[int, str]] = []
             if existing is None:
@@ -246,6 +252,7 @@ class LeadIntakeService:
                     return None, False
             else:
                 lead = await _new_web_lead(session, body, phone, email, text, ip, moment, full_cfg)
+                await _link_previous(session, lead, phone, email, moment)
                 if clients:
                     await _note_possible_duplicate(session, lead, body, clients, moment)
                 notice = await self._plan(session, lead, None)
@@ -409,12 +416,54 @@ def _require_contact(source: LeadSource, phone: str | None, email: str | None) -
 
 
 async def _find_existing(
-    session: AsyncSession, phone: str | None, email: str | None
+    session: AsyncSession, phone: str | None, email: str | None, *, open_only: bool = False
 ) -> Lead | None:
-    lead = await repo.lead_by_phone(session, phone) if phone else None
+    lead = await repo.lead_by_phone(session, phone, open_only=open_only) if phone else None
     if lead is None and email:
-        lead = await repo.lead_by_email(session, email)
+        lead = await repo.lead_by_email(session, email, open_only=open_only)
     return lead
+
+
+async def _link_previous(
+    session: AsyncSession, lead: Lead, phone: str | None, email: str | None, moment: datetime
+) -> None:
+    """The earlier lead of this person is closed: the new one links to it, nothing is merged."""
+    prior = (
+        await repo.lead_by_phone(session, phone, exclude_lead_id=lead.id, closed_only=True)
+        if phone
+        else None
+    )
+    if prior is None and email:
+        prior = await repo.lead_by_email(session, email, closed_only=True)
+    if prior is None or prior.id == lead.id:
+        return
+    lead.qualification = append_fact(
+        dict(lead.qualification or {}),
+        PREVIOUS_KEY,
+        {"lead_id": prior.id, "stage": prior.stage},
+        now=moment,
+    )
+    await audit.record(
+        session,
+        audit.Actor.system(),
+        "lead.previous_linked",
+        "lead",
+        lead.id,
+        after={"previous_lead_id": prior.id, "previous_stage": prior.stage},
+    )
+    # The card shows notes only: a service note carries the link to the earlier lead.
+    session.add(
+        LeadNote(
+            lead_id=lead.id,
+            user_id=None,
+            text=(
+                f"Этот человек уже обращался: прежний лид {lead_number(prior.id)} "
+                f"(стадия «{platform_status_label(prior.stage)}»)."
+            ),
+            visible_to_bot=False,
+        )
+    )
+    lead.notes_count += 1
 
 
 async def _reject_duplicates(session: AsyncSession, phone: str | None, email: str | None) -> None:
@@ -515,6 +564,30 @@ def _repeat_origin(body: WebLeadIn) -> dict[str, object]:
     return {k: v for k, v in facts.items() if v}
 
 
+async def _inbound_web_message(
+    session: AsyncSession, lead: Lead, body: WebLeadIn, text: str, moment: datetime
+) -> int:
+    """A repeat web request is an incoming message of the lead's feed (channel `web`): the lead
+    rises in the lists and waits for a reply (`last_lead_msg_at` is the one source of both).
+
+    A bot-mode lead nobody leads has no list ("Mine" needs a manager, "No manager" needs `paused`)
+    and the bot does not answer the web channel, so it goes to `paused` like a new web lead."""
+    handed_over = lead.owner_mode == "bot" and lead.assigned_user_id is None
+    if handed_over:
+        lead.owner_mode = "paused"
+    conversation = await leads_repo.open_conversation(session, lead.id, WEB_CHANNEL)
+    if conversation is None:
+        conversation = Conversation(lead_id=lead.id, channel=WEB_CHANNEL, tg_chat_id=None)
+        session.add(conversation)
+        await session.flush()
+    meta: dict[str, object] = {"channel": WEB_CHANNEL, "author_name": body.name.strip()[:255]}
+    message = await message_log.add(session, conversation, role="lead", text=text, meta=meta)
+    lead.last_lead_msg_at = moment
+    if handed_over:
+        await events.publish(session, "lead.updated", lead_id=lead.id, owner_mode="paused")
+    return message.id
+
+
 async def _repeat_request(
     session: AsyncSession,
     lead: Lead,
@@ -525,7 +598,7 @@ async def _repeat_request(
     *,
     kind: str = "repeat",
 ) -> tuple[int, int]:
-    """Повторный запрос с сайта от известного контакта — заметкой в существующую карточку.
+    """Повторный запрос с сайта от известного контакта — входящее сообщение в существующую карточку.
 
     Анонимная форма не доказывает владение второй почтой или телефоном: почта и телефон карточки
     НЕ пишутся никогда (совпал один канал — он уже записан, другой не проверен). Пустая компания
@@ -551,19 +624,21 @@ async def _repeat_request(
     )
     for name, value in merge.filled.items():
         setattr(lead, name, value)
-    mark = WEB_NOTE_MARK + text
+    # The text lives once, as the incoming message of the feed; a note is only for contacts that
+    # differ from the card (the manager decides), and carries no copy of the text.
     if merge.differing:
         listed = "; ".join(f"{k}: {v}" for k, v in merge.differing.items())
-        mark = f"{WEB_NOTE_MARK}[new contacts — {listed}] {text}"
-    note = LeadNote(
-        lead_id=lead.id,
-        user_id=None,
-        text=mark[:4000],
-        visible_to_bot=kind == "repeat" and not merge.differing,
-    )
-    session.add(note)
-    await session.flush()
-    lead.notes_count += 1
+        session.add(
+            LeadNote(
+                lead_id=lead.id,
+                user_id=None,
+                text=f"{WEB_NOTE_MARK}[new contacts — {listed}]"[:4000],
+                visible_to_bot=False,
+            )
+        )
+        await session.flush()
+        lead.notes_count += 1
+    message_id = await _inbound_web_message(session, lead, body, text, moment)
     if kind == "repeat" and not lead.need_summary:
         lead.need_summary = text[:_SUMMARY_MAX]
     fact: dict[str, object] = {
@@ -596,4 +671,4 @@ async def _repeat_request(
         await bus_events.lead_updated(session, lead, audit.Actor.system(), merge.filled)
     await events.publish(session, "lead.updated", lead_id=lead.id)
     logger.info("web_lead_repeat", lead_id=lead.id, kind=kind, filled=sorted(merge.filled))
-    return lead.id, note.id
+    return lead.id, message_id

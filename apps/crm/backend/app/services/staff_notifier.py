@@ -16,7 +16,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.domain.company_conversation import is_company_conversation
 from app.domain.errors import ConflictError, Reason, ValidationFailedError
-from app.domain.lead_sources import WEB_NOTE_MARK
 from app.domain.platform_links import LinkBase
 from app.domain.platform_roles import handles_leads
 from app.domain.staff_notify import (
@@ -29,7 +28,7 @@ from app.domain.staff_notify import (
     web_lead_dm_text,
 )
 from app.models.auth import Role, User, UserRole
-from app.models.leads import Conversation, Lead, LeadNote, Message
+from app.models.leads import Conversation, Lead, Message
 from app.repositories import platform_roles as platform_roles_repo
 from app.services import channel_texts as tx
 from app.services.user_platform import grants_of
@@ -263,14 +262,18 @@ async def _staff(session: AsyncSession, user_id: int | None = None) -> list[Staf
 
 
 async def _last_web_request(session: AsyncSession, lead_id: int) -> str | None:
-    """Текст последнего повторного запроса с сайта (заметка `[web] …`)."""
-    text = await session.scalar(
-        select(LeadNote.text)
-        .where(LeadNote.lead_id == lead_id, LeadNote.text.startswith(WEB_NOTE_MARK))
-        .order_by(LeadNote.id.desc())
+    """Текст последнего повторного запроса с сайта (входящее сообщение канала `web`)."""
+    return await session.scalar(
+        select(Message.text)
+        .join(Conversation, Conversation.id == Message.conversation_id)
+        .where(
+            Conversation.lead_id == lead_id,
+            Conversation.channel == "web",
+            Message.role == "lead",
+        )
+        .order_by(Message.id.desc())
         .limit(1)
     )
-    return text.removeprefix(WEB_NOTE_MARK) if text else None
 
 
 async def _last_lead_text(session: AsyncSession, lead_id: int) -> str:
