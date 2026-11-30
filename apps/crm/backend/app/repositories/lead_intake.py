@@ -1,6 +1,8 @@
 """Поиск лида/клиента по контактам и перенос истории при склейке (M3-CRM-05)."""
 
-from sqlalchemy import delete, exists, func, or_, select, update
+from typing import Any
+
+from sqlalchemy import Select, delete, exists, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.base import Base
@@ -11,10 +13,17 @@ from app.models.system import LlmUsage
 
 # Та же пара, что `services/escalation.OPEN_STATUSES` (репозиторий не импортирует сервисы).
 OPEN_STATUSES = ("open", "snoozed")
+# Stages after which a lead is closed for new requests (same pair as `open_lead_of_client`).
+CLOSED_STAGES = ("lost", "unresponsive")
 
 
 async def lead_by_phone(
-    session: AsyncSession, phone: str, *, exclude_lead_id: int | None = None
+    session: AsyncSession,
+    phone: str,
+    *,
+    exclude_lead_id: int | None = None,
+    open_only: bool = False,
+    closed_only: bool = False,
 ) -> Lead | None:
     """Живой лид с этим номером: в карточке (`leads.phone_e164`) или в Telegram-идентичности."""
     via_identity = exists().where(
@@ -31,17 +40,29 @@ async def lead_by_phone(
     )
     if exclude_lead_id is not None:
         stmt = stmt.where(Lead.id != exclude_lead_id)
+    stmt = _by_stage(stmt, open_only, closed_only)
     return (await session.scalars(stmt.limit(1))).first()
 
 
-async def lead_by_email(session: AsyncSession, email: str) -> Lead | None:
+def _by_stage(stmt: Select[Any], open_only: bool, closed_only: bool) -> Select[Any]:
+    """`open_only`: oldest still-open lead; `closed_only`: the latest closed one (to link to)."""
+    if open_only:
+        return stmt.where(Lead.stage.notin_(CLOSED_STAGES))
+    if closed_only:
+        return stmt.where(Lead.stage.in_(CLOSED_STAGES)).order_by(None).order_by(Lead.id.desc())
+    return stmt
+
+
+async def lead_by_email(
+    session: AsyncSession, email: str, *, open_only: bool = False, closed_only: bool = False
+) -> Lead | None:
     stmt = (
         select(Lead)
         .where(Lead.email == email, Lead.erased_at.is_(None), Lead.discarded_kind.is_(None))
         .order_by(Lead.created_at, Lead.id)
-        .limit(1)
     )
-    return (await session.scalars(stmt)).first()
+    stmt = _by_stage(stmt, open_only, closed_only)
+    return (await session.scalars(stmt.limit(1))).first()
 
 
 async def client_by_phone(session: AsyncSession, phone: str) -> tuple[int, str] | None:

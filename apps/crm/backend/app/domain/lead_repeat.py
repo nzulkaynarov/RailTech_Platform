@@ -21,6 +21,7 @@ from typing import Any, Final
 
 REPEAT_KEY: Final = "repeat_requests"
 DUPLICATES_KEY: Final = "possible_duplicates"
+PREVIOUS_KEY: Final = "previous_leads"
 FACTS_MAX: Final = 20
 CONTACT_FIELDS: Final = ("email", "phone_e164", "company_name")
 FILLABLE_FIELDS: Final = ("company_name",)

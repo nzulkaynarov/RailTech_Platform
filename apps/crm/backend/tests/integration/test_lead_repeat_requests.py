@@ -317,3 +317,56 @@ async def test_web_request_from_client_contact_not_attached_when_not_exact(
     assert mixed not in (a_lead, b_lead)
     dup3 = (await one_lead(sessions, mixed)).qualification["possible_duplicates"][-1]
     assert (dup3["reason"], dup3["client_ids"]) == ("ambiguous", [a, b])
+
+
+async def _set_stage(sessions: async_sessionmaker[AsyncSession], lead_id: int, stage: str) -> None:
+    async with sessions() as session, session.begin():
+        await session.execute(
+            text("UPDATE leads SET stage = :s WHERE id = :i"), {"s": stage, "i": lead_id}
+        )
+
+
+@pytest.mark.parametrize("stage", ["lost", "unresponsive"])
+async def test_web_request_after_closed_lead_creates_new_lead_linked_to_previous(
+    client: TestClient,
+    sessions: async_sessionmaker[AsyncSession],
+    live_settings: Settings,
+    stage: str,
+) -> None:
+    closed = post_web(client, live_settings)
+    await _set_stage(sessions, closed, stage)
+
+    second = post_web(client, live_settings, email=None)
+
+    assert second != closed
+    lead = await one_lead(sessions, second)
+    assert (lead.stage, lead.owner_mode) == ("new", "paused")
+    fact = lead.qualification["previous_leads"][-1]
+    assert (fact["lead_id"], fact["stage"]) == (closed, stage)
+    # The closed card gets no note and no repeat fact: the request is not lost in it.
+    old = await one_lead(sessions, closed)
+    assert old.notes_count == 0
+    assert "repeat_requests" not in (old.qualification or {})
+
+
+async def test_web_request_goes_to_open_lead_even_when_older_one_is_closed(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    closed = post_web(client, live_settings)
+    await _set_stage(sessions, closed, "lost")
+    open_lead = post_web(client, live_settings)
+    assert open_lead != closed
+
+    again = post_web(client, live_settings)
+
+    assert again == open_lead
+    assert await lead_count(sessions) == 2
+    assert (await one_lead(sessions, open_lead)).notes_count == 1
+
+
+async def test_web_request_to_open_lead_has_no_previous_link(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    first = post_web(client, live_settings)
+    assert post_web(client, live_settings) == first
+    assert "previous_leads" not in ((await one_lead(sessions, first)).qualification or {})
