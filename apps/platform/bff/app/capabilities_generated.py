@@ -1,6 +1,6 @@
 """Каталог «что может человек» (ДОСТ-1). ГЕНЕРИРУЕТСЯ — не править руками.
 
-Источник: packages/contracts/platform-capabilities.yaml (version 1) и platform-rbac.yaml.
+Источник: packages/contracts/platform-capabilities.yaml (version 2) и platform-rbac.yaml.
 Пересоздание: `make -C apps/platform rbac`; `make check-platform` сверяет файл с контрактом.
 Логика — `app/capabilities.py`.
 """
@@ -10,7 +10,7 @@ from typing import Any, Final
 
 DATA: Final[dict[str, Any]] = json.loads(
     """{
- "version": 1,
+ "version": 2,
  "free_for_all": {
   "ru": "Свои задачи, чаты с коллегами, служебная записка, профиль и помощь",
   "uz": "Öz vazifalari, hamkasblar bilan çatlar, xizmat xati, profil va yordam",
@@ -1917,6 +1917,798 @@ DATA: Final[dict[str, Any]] = json.loads(
    ]
   }
  ],
+ "write": {
+  "rows": {
+   "leads": {
+    "readonly": null,
+    "keeps_sections": false,
+    "levels": {
+     "view": {
+      "sections": {
+       "crm.leads": "read"
+      }
+     },
+     "work": {
+      "sections": {
+       "crm.leads": "full"
+      }
+     }
+    }
+   },
+   "lead_triage": {
+    "readonly": null,
+    "keeps_sections": false,
+    "levels": {
+     "work": {
+      "sections": {
+       "crm.leads.triage": "full"
+      }
+     }
+    }
+   },
+   "mail": {
+    "readonly": null,
+    "keeps_sections": false,
+    "levels": {
+     "view": {
+      "sections": {
+       "crm.mail": "read"
+      }
+     },
+     "work": {
+      "sections": {
+       "crm.leads.triage": "full"
+      }
+     }
+    }
+   },
+   "chats_external": {
+    "readonly": null,
+    "keeps_sections": false,
+    "levels": {
+     "view": {
+      "sections": {
+       "chats.external": "read"
+      }
+     },
+     "work": {
+      "sections": {
+       "chats.external": "full"
+      }
+     }
+    }
+   },
+   "clients": {
+    "readonly": null,
+    "keeps_sections": false,
+    "levels": {
+     "view": {
+      "sections": {
+       "crm.clients": "read"
+      }
+     },
+     "work": {
+      "sections": {
+       "crm.clients": "full"
+      }
+     }
+    }
+   },
+   "requests": {
+    "readonly": null,
+    "keeps_sections": false,
+    "levels": {
+     "view": {
+      "sections": {
+       "erp.calc": "read"
+      }
+     },
+     "work": {
+      "sections": {
+       "crm.clients": "full",
+       "erp.calc": "full"
+      }
+     },
+     "decide": {
+      "sections": {
+       "eds.inbox": "full"
+      }
+     }
+    }
+   },
+   "calc": {
+    "readonly": null,
+    "keeps_sections": false,
+    "levels": {
+     "view": {
+      "sections": {
+       "erp.calc": "read"
+      }
+     },
+     "work": {
+      "sections": {
+       "erp.calc": "full"
+      }
+     },
+     "decide": {
+      "sections": {
+       "erp.calc.goods": "full",
+       "erp.calc.services": "full"
+      }
+     }
+    }
+   },
+   "cost_margin": {
+    "readonly": null,
+    "keeps_sections": true,
+    "levels": {
+     "view": {
+      "sections": {
+       "erp.calc": "read"
+      },
+      "fields": [
+       "cost_margin"
+      ]
+     }
+    }
+   },
+   "partner_prices": {
+    "readonly": null,
+    "keeps_sections": true,
+    "levels": {
+     "view": {
+      "sections": {
+       "erp.calc": "read"
+      },
+      "fields": [
+       "supplier_prices"
+      ]
+     }
+    }
+   },
+   "quote": {
+    "readonly": null,
+    "keeps_sections": false,
+    "levels": {
+     "view": {
+      "sections": {
+       "eds.drafts": "read"
+      }
+     },
+     "work": {
+      "sections": {
+       "crm.clients": "full"
+      }
+     },
+     "decide": {
+      "sections": {
+       "eds.drafts": "full"
+      }
+     }
+    }
+   },
+   "contract": {
+    "readonly": null,
+    "keeps_sections": false,
+    "levels": {
+     "view": {
+      "sections": {
+       "eds.projects": "read"
+      }
+     },
+     "work": {
+      "sections": {
+       "eds.projects": "full"
+      }
+     },
+     "decide": {
+      "sections": {
+       "eds.visa.finance": "full",
+       "eds.visa.legal": "full"
+      }
+     }
+    }
+   },
+   "contract_templates": {
+    "readonly": null,
+    "keeps_sections": false,
+    "levels": {
+     "work": {
+      "sections": {
+       "company.settings": "full"
+      }
+     },
+     "decide": {
+      "sections": {
+       "eds.visa.legal": "full"
+      }
+     }
+    }
+   },
+   "invoices": {
+    "readonly": null,
+    "keeps_sections": false,
+    "levels": {
+     "view": {
+      "sections": {
+       "eds.payments": "read"
+      }
+     },
+     "work": {
+      "sections": {
+       "eds.payments": "full"
+      }
+     },
+     "decide": {
+      "sections": {
+       "eds.visa.finance": "full"
+      }
+     }
+    }
+   },
+   "payments": {
+    "readonly": null,
+    "keeps_sections": false,
+    "levels": {
+     "view": {
+      "sections": {
+       "eds.payments": "read"
+      }
+     },
+     "work": {
+      "sections": {
+       "eds.payments": "full"
+      }
+     },
+     "decide": {
+      "sections": {
+       "eds.payments": "full"
+      }
+     }
+    }
+   },
+   "acts": {
+    "readonly": null,
+    "keeps_sections": false,
+    "levels": {
+     "view": {
+      "sections": {
+       "eds.projects": "read"
+      }
+     },
+     "work": {
+      "sections": {
+       "eds.projects": "full"
+      }
+     },
+     "decide": {
+      "sections": {
+       "eds.visa.finance": "full"
+      }
+     }
+    }
+   },
+   "catalog": {
+    "readonly": null,
+    "keeps_sections": false,
+    "levels": {
+     "view": {
+      "sections": {
+       "erp.stock": "read"
+      }
+     },
+     "work": {
+      "sections": {
+       "erp.stock": "full"
+      }
+     }
+    }
+   },
+   "purchases": {
+    "readonly": null,
+    "keeps_sections": false,
+    "levels": {
+     "view": {
+      "sections": {
+       "erp.stock": "read"
+      }
+     },
+     "work": {
+      "sections": {
+       "erp.stock": "full"
+      }
+     },
+     "decide": {
+      "sections": {
+       "eds.visa.legal": "full"
+      }
+     }
+    }
+   },
+   "warehouse": {
+    "readonly": null,
+    "keeps_sections": false,
+    "levels": {
+     "view": {
+      "sections": {
+       "erp.stock": "read"
+      }
+     },
+     "work": {
+      "sections": {
+       "erp.stock": "full"
+      }
+     }
+    }
+   },
+   "letters": {
+    "readonly": null,
+    "keeps_sections": false,
+    "levels": {
+     "view": {
+      "sections": {
+       "eds.inbox": "read"
+      }
+     },
+     "work": {
+      "sections": {
+       "eds.inbox.register": "full"
+      }
+     },
+     "decide": {
+      "sections": {
+       "eds.inbox": "full"
+      }
+     }
+    }
+   },
+   "memos": {
+    "readonly": null,
+    "keeps_sections": false,
+    "levels": {
+     "work": {
+      "sections": {
+       "eds.memo.create": "full"
+      }
+     },
+     "decide": {
+      "sections": {
+       "eds.memo.approve": "full"
+      }
+     }
+    }
+   },
+   "registry": {
+    "readonly": "derived",
+    "keeps_sections": false,
+    "levels": {}
+   },
+   "summary": {
+    "readonly": null,
+    "keeps_sections": false,
+    "levels": {
+     "view": {
+      "sections": {
+       "dashboard.summary": "read"
+      }
+     },
+     "work": {
+      "sections": {
+       "dashboard.summary": "full"
+      }
+     }
+    }
+   },
+   "staff": {
+    "readonly": null,
+    "keeps_sections": false,
+    "levels": {
+     "view": {
+      "sections": {
+       "admin": "read"
+      }
+     },
+     "work": {
+      "sections": {
+       "admin": "full"
+      }
+     }
+    }
+   },
+   "company": {
+    "readonly": null,
+    "keeps_sections": false,
+    "levels": {
+     "view": {
+      "sections": {
+       "company.settings": "read"
+      }
+     },
+     "work": {
+      "sections": {
+       "company.settings": "full"
+      }
+     }
+    }
+   },
+   "channels": {
+    "readonly": null,
+    "keeps_sections": false,
+    "levels": {
+     "view": {
+      "sections": {
+       "admin": "read"
+      }
+     },
+     "work": {
+      "sections": {
+       "admin": "full"
+      }
+     }
+    }
+   },
+   "bot": {
+    "readonly": null,
+    "keeps_sections": false,
+    "levels": {
+     "view": {
+      "sections": {
+       "admin": "read"
+      }
+     },
+     "work": {
+      "sections": {
+       "admin": "full"
+      }
+     }
+    }
+   },
+   "articles": {
+    "readonly": null,
+    "keeps_sections": false,
+    "levels": {
+     "view": {
+      "sections": {
+       "admin": "read"
+      }
+     },
+     "work": {
+      "sections": {
+       "admin": "full"
+      }
+     }
+    }
+   },
+   "audit": {
+    "readonly": null,
+    "keeps_sections": false,
+    "levels": {
+     "view": {
+      "sections": {
+       "admin": "read"
+      }
+     }
+    }
+   },
+   "tickets": {
+    "readonly": null,
+    "keeps_sections": false,
+    "levels": {
+     "view": {
+      "sections": {
+       "admin": "read"
+      }
+     },
+     "work": {
+      "sections": {
+       "admin": "full"
+      }
+     }
+    }
+   },
+   "signing_registry": {
+    "readonly": null,
+    "keeps_sections": false,
+    "levels": {
+     "work": {
+      "sections": {
+       "eds.signing.manage": "full"
+      }
+     }
+    }
+   },
+   "exceptional": {
+    "readonly": "owner",
+    "keeps_sections": false,
+    "levels": {}
+   }
+  },
+  "flags": [
+   "totals_only"
+  ],
+  "flag_names": {
+   "totals_only": {
+    "ru": "Расчёт: только итоги",
+    "uz": "Hisob-kitob: faqat jami summalar",
+    "en": "Costing: totals only"
+   }
+  },
+  "outside": [
+   "dashboard.queue",
+   "chats.internal",
+   "admin.system"
+  ],
+  "couplings": [
+   {
+    "row": "leads",
+    "with": [
+     "bot"
+    ]
+   },
+   {
+    "row": "lead_triage",
+    "with": [
+     "leads",
+     "mail"
+    ]
+   },
+   {
+    "row": "mail",
+    "with": [
+     "lead_triage",
+     "leads"
+    ]
+   },
+   {
+    "row": "clients",
+    "with": [
+     "quote",
+     "requests"
+    ]
+   },
+   {
+    "row": "requests",
+    "with": [
+     "calc",
+     "clients",
+     "cost_margin",
+     "letters",
+     "partner_prices",
+     "quote",
+     "registry"
+    ]
+   },
+   {
+    "row": "calc",
+    "with": [
+     "cost_margin",
+     "partner_prices",
+     "requests"
+    ]
+   },
+   {
+    "row": "cost_margin",
+    "with": [
+     "calc",
+     "requests"
+    ]
+   },
+   {
+    "row": "partner_prices",
+    "with": [
+     "calc",
+     "requests"
+    ]
+   },
+   {
+    "row": "quote",
+    "with": [
+     "clients",
+     "requests"
+    ]
+   },
+   {
+    "row": "contract",
+    "with": [
+     "acts",
+     "contract_templates",
+     "invoices",
+     "purchases",
+     "registry"
+    ]
+   },
+   {
+    "row": "contract_templates",
+    "with": [
+     "company",
+     "contract",
+     "purchases"
+    ]
+   },
+   {
+    "row": "invoices",
+    "with": [
+     "acts",
+     "contract",
+     "payments",
+     "registry"
+    ]
+   },
+   {
+    "row": "payments",
+    "with": [
+     "invoices",
+     "registry"
+    ]
+   },
+   {
+    "row": "acts",
+    "with": [
+     "contract",
+     "invoices",
+     "registry"
+    ]
+   },
+   {
+    "row": "catalog",
+    "with": [
+     "purchases",
+     "warehouse"
+    ]
+   },
+   {
+    "row": "purchases",
+    "with": [
+     "catalog",
+     "contract",
+     "contract_templates",
+     "warehouse"
+    ]
+   },
+   {
+    "row": "warehouse",
+    "with": [
+     "catalog",
+     "purchases"
+    ]
+   },
+   {
+    "row": "letters",
+    "with": [
+     "registry",
+     "requests"
+    ]
+   },
+   {
+    "row": "staff",
+    "with": [
+     "articles",
+     "audit",
+     "bot",
+     "channels",
+     "purchases",
+     "tickets"
+    ]
+   },
+   {
+    "row": "company",
+    "with": [
+     "contract_templates"
+    ]
+   },
+   {
+    "row": "channels",
+    "with": [
+     "articles",
+     "audit",
+     "bot",
+     "purchases",
+     "staff",
+     "tickets"
+    ]
+   },
+   {
+    "row": "bot",
+    "with": [
+     "articles",
+     "audit",
+     "channels",
+     "purchases",
+     "staff",
+     "tickets"
+    ]
+   },
+   {
+    "row": "articles",
+    "with": [
+     "audit",
+     "bot",
+     "channels",
+     "purchases",
+     "staff",
+     "tickets"
+    ]
+   },
+   {
+    "row": "audit",
+    "with": [
+     "articles",
+     "bot",
+     "channels",
+     "staff",
+     "tickets"
+    ]
+   },
+   {
+    "row": "tickets",
+    "with": [
+     "articles",
+     "audit",
+     "bot",
+     "channels",
+     "purchases",
+     "staff"
+    ]
+   }
+  ],
+  "lifts": [
+   {
+    "row": "payments",
+    "level": "work",
+    "reaches": "decide"
+   }
+  ],
+  "sticky": [
+   {
+    "row": "leads",
+    "level": "none",
+    "kept_by": [
+     "lead_triage",
+     "mail"
+    ]
+   },
+   {
+    "row": "bot",
+    "level": "none",
+    "kept_by": [
+     "leads"
+    ]
+   },
+   {
+    "row": "purchases",
+    "level": "none",
+    "kept_by": [
+     "staff",
+     "channels",
+     "bot",
+     "articles",
+     "tickets"
+    ]
+   },
+   {
+    "row": "purchases",
+    "level": "view",
+    "kept_by": [
+     "staff",
+     "channels",
+     "bot",
+     "articles",
+     "tickets"
+    ]
+   },
+   {
+    "row": "purchases",
+    "level": "work",
+    "kept_by": [
+     "staff",
+     "channels",
+     "bot",
+     "articles",
+     "tickets"
+    ]
+   }
+  ]
+ },
  "section_codes": {
   "dashboard.queue": {},
   "dashboard.summary": {

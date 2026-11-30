@@ -13,7 +13,21 @@
 #   erp_superuser — суперпользователь ERP (сегодня его даёт только системная роль «Администратор», аудит К1).
 # Уровень строки — старший уровень, в котором включено хоть одно действие; «не всё» — часть действий этого и нижних уровней выключена.
 # Изменение файла — PR с тестом; генерация — `make -C apps/platform rbac` (apps/platform/scripts/gen_capabilities.py).
-version: 1
+#
+# v2 (ДОСТ-2, срез 2 модели доступа, ADR-0033 п. 3): таблица ЗАПИСИ. Чтение (выше) не изменилось. Запись — как правка уровня строки
+# превращается в правку матрицы разделов; она НЕ выводится из `gates` (альтернативы «а|б», один код на два уровня, поля): у каждой
+# строки в `write` явно сказано, какие разделы и поля даёт уровень (уровни накапливаются: «решать» включает «работать» и «смотреть»).
+#   write.<уровень>.sections — раздел → уровень (`read|full`), который выставляется; ниже уровня — разделы этого уровня снимаются
+#                              до того, что нужно оставшимся уровням строки (снятие до «нет» убирает раздел совсем);
+#   write.<уровень>.fields   — поля с ограничением, которые выдаёт уровень;
+#   write.keeps_sections     — строка правит только поля, разделы при снятии не трогает (себестоимость, цены партнёров);
+#   write.readonly           — строка не правится: `derived` (следует из других строк) или `owner` (только владелец платформы).
+# Верхний уровень файла ниже: `flags` (поля-пометки без строки), `outside` (разделы вне словаря возможностей — запись их не трогает),
+# `couplings` (какие строки меняются вместе, потому что делят раздел), `lifts` (уровень, который нельзя выдать без более высокого),
+# `sticky` (строка остаётся включённой через другой раздел, пока он у человека есть). Все три перечня сверяет тест с настоящим
+# расчётом (`tests/test_platform_capabilities.py`, `bff/tests/test_capability_write.py`): объявленное = фактическому.
+# Расчёт — `bff/app/capability_write.py` (чистые функции `apply_changes` и `preview`); слой хранения и правило выдачи — CRM.
+version: 2
 
 # Что каждому доступно без выдачи (в таблицу не попадает).
 free_for_all:
@@ -43,6 +57,9 @@ capabilities:
   - key: leads
     group: leads_clients
     name: { ru: "Лиды", uz: "Lidlar", en: "Leads" }
+    write:
+      view: { sections: { crm.leads: read } }
+      work: { sections: { crm.leads: full } }
     levels:
       view:
         - key: funnel
@@ -62,6 +79,8 @@ capabilities:
   - key: lead_triage
     group: leads_clients
     name: { ru: "Разбор и передача лидов", uz: "Lidlarni saralaş va topşiriş", en: "Lead triage and handover" }
+    write:
+      work: { sections: { crm.leads.triage: full } }
     levels:
       work:
         - key: triage
@@ -72,6 +91,9 @@ capabilities:
   - key: mail
     group: leads_clients
     name: { ru: "Общая почта", uz: "Umumiy poçta", en: "Shared mailbox" }
+    write:
+      view: { sections: { crm.mail: read } }
+      work: { sections: { crm.leads.triage: full } }
     levels:
       view:
         - key: queue
@@ -87,6 +109,9 @@ capabilities:
   - key: chats_external
     group: leads_clients
     name: { ru: "Переписка с клиентами", uz: "Mijozlar bilan yozişma", en: "Client conversations" }
+    write:
+      view: { sections: { chats.external: read } }
+      work: { sections: { chats.external: full } }
     levels:
       view:
         - key: read
@@ -102,6 +127,9 @@ capabilities:
   - key: clients
     group: leads_clients
     name: { ru: "Контрагенты", uz: "Kontragentlar", en: "Counterparties" }
+    write:
+      view: { sections: { crm.clients: read } }
+      work: { sections: { crm.clients: full } }
     levels:
       view:
         - key: read
@@ -118,6 +146,10 @@ capabilities:
   - key: requests
     group: requests_calc
     name: { ru: "Заявки", uz: "Arizalar", en: "Requests" }
+    write:
+      view: { sections: { erp.calc: read } }
+      work: { sections: { crm.clients: full, erp.calc: full } }
+      decide: { sections: { eds.inbox: full } }
     levels:
       view:
         - key: read
@@ -142,6 +174,10 @@ capabilities:
   - key: calc
     group: requests_calc
     name: { ru: "Расчёт", uz: "Hisob-kitob", en: "Costing" }
+    write:
+      view: { sections: { erp.calc: read } }
+      work: { sections: { erp.calc: full } }
+      decide: { sections: { erp.calc.goods: full, erp.calc.services: full } }
     levels:
       view:
         - key: read
@@ -165,6 +201,9 @@ capabilities:
   - key: cost_margin
     group: requests_calc
     name: { ru: "Себестоимость и маржа", uz: "Tannarx va marja", en: "Cost and margin" }
+    write:
+      keeps_sections: true
+      view: { sections: { erp.calc: read }, fields: [cost_margin] }
     levels:
       view:
         - key: see
@@ -176,6 +215,9 @@ capabilities:
   - key: partner_prices
     group: requests_calc
     name: { ru: "Цены партнёров", uz: "Hamkor narxlari", en: "Partner prices" }
+    write:
+      keeps_sections: true
+      view: { sections: { erp.calc: read }, fields: [supplier_prices] }
     levels:
       view:
         - key: see
@@ -187,6 +229,10 @@ capabilities:
   - key: quote
     group: quote_contract
     name: { ru: "Коммерческое предложение", uz: "Tijorat taklifi", en: "Quote" }
+    write:
+      view: { sections: { eds.drafts: read } }
+      work: { sections: { crm.clients: full } }
+      decide: { sections: { eds.drafts: full } }
     levels:
       view:
         - key: read
@@ -210,6 +256,10 @@ capabilities:
   - key: contract
     group: quote_contract
     name: { ru: "Договор", uz: "Şartnoma", en: "Contract" }
+    write:
+      view: { sections: { eds.projects: read } }
+      work: { sections: { eds.projects: full } }
+      decide: { sections: { eds.visa.finance: full, eds.visa.legal: full } }
     levels:
       view:
         - key: read
@@ -242,6 +292,9 @@ capabilities:
   - key: contract_templates
     group: quote_contract
     name: { ru: "Шаблоны договоров", uz: "Şartnoma şablonlari", en: "Contract templates" }
+    write:
+      work: { sections: { company.settings: full } }
+      decide: { sections: { eds.visa.legal: full } }
     levels:
       work:
         - key: edit
@@ -258,6 +311,10 @@ capabilities:
   - key: invoices
     group: payment_documents
     name: { ru: "Счета", uz: "Hisoblar", en: "Invoices" }
+    write:
+      view: { sections: { eds.payments: read } }
+      work: { sections: { eds.payments: full } }
+      decide: { sections: { eds.visa.finance: full } }
     levels:
       view:
         - key: read
@@ -278,6 +335,10 @@ capabilities:
   - key: payments
     group: payment_documents
     name: { ru: "Оплаты", uz: "Tölovlar", en: "Payments" }
+    write:
+      view: { sections: { eds.payments: read } }
+      work: { sections: { eds.payments: full } }
+      decide: { sections: { eds.payments: full } }
     levels:
       view:
         - key: read
@@ -310,6 +371,10 @@ capabilities:
   - key: acts
     group: payment_documents
     name: { ru: "Акты", uz: "Dalolatnomalar", en: "Acts" }
+    write:
+      view: { sections: { eds.projects: read } }
+      work: { sections: { eds.projects: full } }
+      decide: { sections: { eds.visa.finance: full } }
     levels:
       view:
         - key: read
@@ -329,6 +394,9 @@ capabilities:
   - key: catalog
     group: payment_documents
     name: { ru: "Каталог", uz: "Katalog", en: "Catalog" }
+    write:
+      view: { sections: { erp.stock: read } }
+      work: { sections: { erp.stock: full } }
     levels:
       view:
         - key: read
@@ -347,6 +415,10 @@ capabilities:
   - key: purchases
     group: payment_documents
     name: { ru: "Закупки и поставщики", uz: "Xaridlar va yetkazib beruvçilar", en: "Purchases and suppliers" }
+    write:
+      view: { sections: { erp.stock: read } }
+      work: { sections: { erp.stock: full } }
+      decide: { sections: { eds.visa.legal: full } }
     levels:
       view:
         - key: read
@@ -365,6 +437,9 @@ capabilities:
   - key: warehouse
     group: payment_documents
     name: { ru: "Склад и отгрузки", uz: "Ombor va jönatmalar", en: "Warehouse and shipments" }
+    write:
+      view: { sections: { erp.stock: read } }
+      work: { sections: { erp.stock: full } }
     levels:
       view:
         - key: read
@@ -379,6 +454,10 @@ capabilities:
   - key: letters
     group: payment_documents
     name: { ru: "Письма: входящие и исходящие", uz: "Xatlar: kiruvçi va çiquvçi", en: "Letters: incoming and outgoing" }
+    write:
+      view: { sections: { eds.inbox: read } }
+      work: { sections: { eds.inbox.register: full } }
+      decide: { sections: { eds.inbox: full } }
     levels:
       view:
         - key: read
@@ -399,6 +478,9 @@ capabilities:
   - key: memos
     group: payment_documents
     name: { ru: "Внутренние документы", uz: "Içki hujjatlar", en: "Internal documents" }
+    write:
+      work: { sections: { eds.memo.create: full } }
+      decide: { sections: { eds.memo.approve: full } }
     levels:
       work:
         - key: create
@@ -414,6 +496,8 @@ capabilities:
   - key: registry
     group: payment_documents
     name: { ru: "Реестр документов", uz: "Hujjatlar reyestri", en: "Document registry" }
+    write:
+      readonly: derived
     levels:
       view:
         - key: read
@@ -429,6 +513,9 @@ capabilities:
   - key: summary
     group: payment_documents
     name: { ru: "Сводка по компании", uz: "Kompaniya xulosasi", en: "Company summary" }
+    write:
+      view: { sections: { dashboard.summary: read } }
+      work: { sections: { dashboard.summary: full } }
     levels:
       view:
         - key: read
@@ -445,6 +532,9 @@ capabilities:
   - key: staff
     group: settings
     name: { ru: "Сотрудники и возможности", uz: "Xodimlar va imkoniyatlar", en: "Staff and capabilities" }
+    write:
+      view: { sections: { admin: read } }
+      work: { sections: { admin: full } }
     levels:
       view:
         - key: read
@@ -464,6 +554,9 @@ capabilities:
   - key: company
     group: settings
     name: { ru: "Компания: реквизиты, шаблоны", uz: "Kompaniya: rekvizitlar, şablonlar", en: "Company: details, templates" }
+    write:
+      view: { sections: { company.settings: read } }
+      work: { sections: { company.settings: full } }
     levels:
       view:
         - key: read
@@ -486,6 +579,9 @@ capabilities:
   - key: channels
     group: settings
     name: { ru: "Каналы, подключения, ИИ", uz: "Kanallar, ulanişlar, SI", en: "Channels, connections, AI" }
+    write:
+      view: { sections: { admin: read } }
+      work: { sections: { admin: full } }
     levels:
       view:
         - key: read
@@ -517,6 +613,9 @@ capabilities:
   - key: bot
     group: settings
     name: { ru: "Знания и ответы бота", uz: "Bot bilimlari va javoblari", en: "Bot knowledge and replies" }
+    write:
+      view: { sections: { admin: read } }
+      work: { sections: { admin: full } }
     levels:
       view:
         - key: read
@@ -532,6 +631,9 @@ capabilities:
   - key: articles
     group: settings
     name: { ru: "Статьи компании", uz: "Kompaniya maqolalari", en: "Company articles" }
+    write:
+      view: { sections: { admin: read } }
+      work: { sections: { admin: full } }
     levels:
       view:
         - key: read
@@ -547,6 +649,8 @@ capabilities:
   - key: audit
     group: settings
     name: { ru: "Журнал", uz: "Jurnal", en: "Audit log" }
+    write:
+      view: { sections: { admin: read } }
     levels:
       view:
         - key: read
@@ -557,6 +661,9 @@ capabilities:
   - key: tickets
     group: settings
     name: { ru: "Обращения сотрудников", uz: "Xodimlar murojaatlari", en: "Staff requests" }
+    write:
+      view: { sections: { admin: read } }
+      work: { sections: { admin: full } }
     levels:
       view:
         - key: read
@@ -572,6 +679,8 @@ capabilities:
   - key: signing_registry
     group: settings
     name: { ru: "Права подписи", uz: "Imzo huquqlari", en: "Signing authority" }
+    write:
+      work: { sections: { eds.signing.manage: full } }
     levels:
       work:
         - key: keep
@@ -582,6 +691,8 @@ capabilities:
   - key: exceptional
     group: settings
     name: { ru: "Принудительные действия", uz: "Majburiy harakatlar", en: "Forced actions" }
+    write:
+      readonly: owner
     levels:
       decide:
         - key: force
@@ -597,3 +708,54 @@ capabilities:
 #   · «справочники, сроки, уведомления» — права по каждому виду справочника решает владелец вида (`OWNERS` BFF), общей строки нет;
 #   · подпись — не код, а запись реестра (`eds.signing`), показывается отдельным блоком «Подписывает»;
 #   · «отвечает за» и «замещает» — записи зон и замещения, показываются отдельными блоками.
+
+# ───────────────────────── Таблица записи: правила верхнего уровня (ДОСТ-2) ─────────────────────────
+flags:
+  # Поле-пометка без строки: «только итоговые суммы расчёта» ограничивает, а не выдаёт, поэтому в шкале уровней его нет (ADR-0033 п. 3).
+  - field: totals_only
+    name: { ru: "Расчёт: только итоги", uz: "Hisob-kitob: faqat jami summalar", en: "Costing: totals only" }
+
+outside:
+  - dashboard.queue   # «Моя очередь» — у каждого сотрудника, выдачей не правится
+  - chats.internal    # чаты с коллегами — у каждого сотрудника
+  - admin.system      # служебная панель и принудительные действия — только владелец платформы (строка `exceptional`)
+
+couplings:
+  # Строка → строки, которые меняются вместе с ней, потому что делят раздел (в любую сторону правки). Остальные строки — без связок.
+  - { row: leads, with: [bot] }
+  - { row: lead_triage, with: [leads, mail] }
+  - { row: mail, with: [lead_triage, leads] }
+  - { row: clients, with: [quote, requests] }
+  - { row: requests, with: [calc, clients, cost_margin, letters, partner_prices, quote, registry] }
+  - { row: calc, with: [cost_margin, partner_prices, requests] }
+  - { row: cost_margin, with: [calc, requests] }
+  - { row: partner_prices, with: [calc, requests] }
+  - { row: quote, with: [clients, requests] }
+  - { row: contract, with: [acts, contract_templates, invoices, purchases, registry] }
+  - { row: contract_templates, with: [company, contract, purchases] }
+  - { row: invoices, with: [acts, contract, payments, registry] }
+  - { row: payments, with: [invoices, registry] }
+  - { row: acts, with: [contract, invoices, registry] }
+  - { row: catalog, with: [purchases, warehouse] }
+  - { row: purchases, with: [catalog, contract, contract_templates, warehouse] }
+  - { row: warehouse, with: [catalog, purchases] }
+  - { row: letters, with: [registry, requests] }
+  - { row: staff, with: [articles, audit, bot, channels, purchases, tickets] }
+  - { row: company, with: [contract_templates] }
+  - { row: channels, with: [articles, audit, bot, purchases, staff, tickets] }
+  - { row: bot, with: [articles, audit, channels, purchases, staff, tickets] }
+  - { row: articles, with: [audit, bot, channels, purchases, staff, tickets] }
+  - { row: audit, with: [articles, bot, channels, staff, tickets] }
+  - { row: tickets, with: [articles, audit, bot, channels, purchases, staff] }
+
+lifts:
+  # Оплаты: «работать» и «решать» стоят на одном разделе `eds.payments:full`; код `eds.payments.confirm` отдельно — позже (план, срез «мельче»).
+  - { row: payments, level: work, reaches: decide }
+
+sticky:
+  # Строка остаётся включённой, пока человек держит другой раздел: «Лиды» и «Знания бота» видны и через соседние условия, «Закупки: решать» — через `admin:full`.
+  - { row: leads, level: none, kept_by: [lead_triage, mail] }
+  - { row: bot, level: none, kept_by: [leads] }
+  - { row: purchases, level: none, kept_by: [staff, channels, bot, articles, tickets] }
+  - { row: purchases, level: view, kept_by: [staff, channels, bot, articles, tickets] }
+  - { row: purchases, level: work, kept_by: [staff, channels, bot, articles, tickets] }
