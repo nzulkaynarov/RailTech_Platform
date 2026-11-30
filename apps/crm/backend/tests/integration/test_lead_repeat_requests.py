@@ -14,6 +14,7 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import Settings
+from app.domain.stages import lead_number
 from app.main import create_app
 from app.models.auth import AuditLog
 from app.models.clients import Client, ClientContact
@@ -319,6 +320,19 @@ async def test_web_request_from_client_contact_not_attached_when_not_exact(
     assert (dup3["reason"], dup3["client_ids"]) == ("ambiguous", [a, b])
 
 
+async def _last_note_text(sessions: async_sessionmaker[AsyncSession], lead_id: int) -> str:
+    async with sessions() as session:
+        return str(
+            await session.scalar(
+                text(
+                    "SELECT text FROM lead_notes "
+                    "WHERE lead_id = :i AND user_id IS NULL ORDER BY id DESC LIMIT 1"
+                ),
+                {"i": lead_id},
+            )
+        )
+
+
 async def _set_stage(sessions: async_sessionmaker[AsyncSession], lead_id: int, stage: str) -> None:
     async with sessions() as session, session.begin():
         await session.execute(
@@ -343,6 +357,17 @@ async def test_web_request_after_closed_lead_creates_new_lead_linked_to_previous
     assert (lead.stage, lead.owner_mode) == ("new", "paused")
     fact = lead.qualification["previous_leads"][-1]
     assert (fact["lead_id"], fact["stage"]) == (closed, stage)
+    labels = {
+        "lost": "Отказ",
+        "unresponsive": "Без ответа",
+        "won": "Клиент",
+        "customer": "Клиент",
+    }
+    note = await _last_note_text(sessions, second)
+    assert (
+        note
+        == f"Этот человек уже обращался: прежний лид L-{closed:04d} (стадия «{labels[stage]}»)."
+    )
     # The closed card gets no note and no repeat fact: the request is not lost in it.
     old = await one_lead(sessions, closed)
     assert old.notes_count == 0
@@ -387,6 +412,19 @@ async def test_web_request_goes_to_newest_of_two_open_leads(
     assert (await one_lead(sessions, older)).notes_count == 0
 
 
+async def test_web_request_goes_to_younger_of_two_open_leads(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    older = post_web(client, live_settings)
+    await _set_stage(sessions, older, "customer")
+    younger = post_web(client, live_settings)  # a new lead: the older one is closed
+    assert younger != older
+    await _set_stage(sessions, older, "new")  # both open now: older `new`, younger `engaged`
+    await _set_stage(sessions, younger, "engaged")
+    assert post_web(client, live_settings) == younger
+    assert (await one_lead(sessions, older)).notes_count == 0
+
+
 async def test_web_request_after_closed_lead_leaves_a_note_with_the_link(
     client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
 ) -> None:
@@ -397,7 +435,7 @@ async def test_web_request_after_closed_lead_leaves_a_note_with_the_link(
     async with sessions() as session:
         notes = (await session.scalars(select(LeadNote).where(LeadNote.lead_id == second))).all()
     assert lead.notes_count == len(notes) == 1
-    assert f"№{closed}" in notes[0].text
+    assert f"{lead_number(closed)} (стадия «Клиент»)" in notes[0].text
     assert notes[0].user_id is None
     assert notes[0].visible_to_bot is False
 
