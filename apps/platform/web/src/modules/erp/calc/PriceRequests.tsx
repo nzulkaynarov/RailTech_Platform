@@ -126,18 +126,19 @@ export function Entry({ item, canAnswer }: { item: PriceRequest; canAnswer: bool
   const { activity, qty, date } = useFormat();
   const [dialog, setDialog] = useState<"answer" | "received" | null>(null);
   const source = item.answer_source;
-  const open = canAnswer && item.status === "sent" && !item.answered_at;
+  // Партнёр мог ответить и по телефону, пока письмо не ушло: ответ вносится при любом исходе письма
+  const open = canAnswer && !item.answered_at;
   return (
     <li>
       <div className="pf-calc-card-head">
         <strong>{item.supplier.name}</strong>
-        {item.status === "failed" ? (
-          <StatusTag kind="priceRequest" status="failed">
-            {t("priceRequest.status.failed")}
-          </StatusTag>
-        ) : item.answered_at ? (
+        {item.answered_at ? (
           <StatusTag kind="priceRequest" status="answered">
             {t("priceRequest.status.answered")}
+          </StatusTag>
+        ) : item.status === "failed" ? (
+          <StatusTag kind="priceRequest" status="failed">
+            {t("priceRequest.status.failed")}
           </StatusTag>
         ) : (
           <StatusTag kind="priceRequest" status="sent">

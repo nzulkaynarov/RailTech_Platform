@@ -252,12 +252,19 @@ def test_rights(partner_world, buyer):
     assert rfq.answered_on_behalf_by_id == engineer.pk
 
 
-def test_failed_request_cannot_be_answered(partner_world, buyer):
+def test_unsent_request_can_be_answered_by_staff(partner_world, buyer):
+    """Письмо не ушло, а партнёр ответил по телефону: сотрудник вносит ответ, статус письма остаётся «не отправлен»."""
     w = partner_world
+    Currency.objects.get_or_create(code="USD", defaults={"name": "USD"})
     rfq = make_rfq(w["a"], status=PriceRequestStatus.FAILED)
     row = PriceRequestLine.objects.create(request=rfq, name="Болт", quantity=1, unit="шт")
-    response = _on_behalf(api(buyer), rfq, {"lines": [{"id": row.pk, "no_offer": True}], **_source()})
-    assert response.status_code == 409 and response.json()["detail"] == "REQUEST_NOT_SENT"
+    body = {"currency": "USD", "lines": [{"id": row.pk, "unit_price": "5.00"}], **_source()}
+    response = _on_behalf(api(buyer), rfq, body)
+    assert response.status_code == 200, response.json()
+    rfq.refresh_from_db()
+    assert rfq.status == PriceRequestStatus.FAILED and rfq.answered_at is not None
+    assert rfq.answered_on_behalf_by_id == buyer.pk
+    assert _on_behalf(api(buyer), rfq, body).json()["detail"] == "ALREADY_ANSWERED"
 
 
 def test_journal_hides_answer_prices_without_the_price_right(partner_world, buyer):

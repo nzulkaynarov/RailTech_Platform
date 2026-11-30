@@ -154,7 +154,7 @@ describe("Склад · окно отправки заказа: как назв�
     ).not.toBeInTheDocument();
     fireEvent.click(await within(dialog).findByRole("button", { name: "Отправить письмо" }));
     expect(
-      await screen.findByText(/^Заказ оформлен\. Письмо партнёру — в очереди почты/),
+      await screen.findByText(/^Заказ оформлен\. Итог письма партнёру — в карточке заказа/),
     ).toBeVisible();
   });
 
@@ -419,7 +419,7 @@ describe("Склад · заказы партнёрам", () => {
     fireEvent.click(within(send).getByRole("button", { name: "Отправить письмо" }));
     // 0.10 (FR-12): «отправлено» не пишем заранее — письмо в очереди почтового сервиса, итог в карточке
     expect(
-      await screen.findByText(/^Заказ оформлен\. Письмо партнёру — в очереди почты/),
+      await screen.findByText(/^Заказ оформлен\. Итог письма партнёру — в карточке заказа/),
     ).toBeVisible();
     await screen.findByRole("button", { name: "Партнёр подтвердил" });
     expect(screen.getAllByText(/sales@steel\.example/).length).toBeGreaterThan(0);
@@ -469,7 +469,7 @@ describe("Склад · заказы партнёрам", () => {
     const send = await screen.findByRole("dialog");
     fireEvent.click(within(send).getByRole("button", { name: "Отправить письмо" }));
     expect(
-      await screen.findByText(/^Заказ оформлен\. Письмо партнёру — в очереди почты/),
+      await screen.findByText(/^Заказ оформлен\. Итог письма партнёру — в карточке заказа/),
     ).toBeVisible();
     await waitFor(() => {
       expect(screen.queryByRole("button", { name: "Отправить ещё раз" })).not.toBeInTheDocument();
@@ -792,7 +792,7 @@ describe("Склад · заказы партнёрам", () => {
     });
     fireEvent.click(within(send).getByRole("button", { name: "Отправить письмо" }));
     expect(
-      await screen.findByText(/^Заказ оформлен\. Письмо партнёру — в очереди почты/),
+      await screen.findByText(/^Заказ оформлен\. Итог письма партнёру — в карточке заказа/),
     ).toBeVisible();
   });
 });

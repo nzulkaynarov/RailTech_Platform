@@ -346,3 +346,25 @@ async def test_start_payload_does_not_touch_a_lead_with_history(
         lead.last_lead_msg_at = datetime.now(UTC)
     await links.apply(USER, "late_ad")
     assert (await origin_of(sessions, lead_id))[0] is None
+
+
+@pytest.mark.parametrize("stage", ["lost", "unresponsive", "won", "customer"])
+async def test_signed_link_moves_telegram_to_the_new_lead_when_the_old_one_is_closed(
+    sessions: async_sessionmaker[AsyncSession], links: StartLinkService, stage: str
+) -> None:
+    old_id = await telegram_lead(sessions)
+    async with sessions() as session, session.begin():
+        old = await repo.get_lead(session, old_id)
+        assert old is not None
+        old.stage = stage
+    new_id = await web_lead(sessions)
+
+    await links.apply(USER, issue_lead_link(KEY, new_id, datetime.now(UTC)))
+
+    async with sessions() as session:
+        identity = await repo.get_identity(session, USER)
+        assert identity is not None
+        rows = {row.id: row.stage for row in (await session.scalars(select(Lead))).all()}
+    assert identity.lead_id == new_id
+    assert rows == {old_id: stage, new_id: "new"}
+    assert "lead.start_link_rebound" in await audit_actions(sessions)

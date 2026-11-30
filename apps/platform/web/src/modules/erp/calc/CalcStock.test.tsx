@@ -104,7 +104,7 @@ describe("Расчёт · «Запросить цену у партнёра»", 
     });
     fireEvent.click(submit);
     expect(
-      await screen.findByText("Запрос передан на отправку: sales@steel.example"),
+      await screen.findByText("Запрос цены создан. Итог письма — в журнале запросов."),
     ).toBeVisible();
 
     const log = await screen.findByRole("list", { name: "Запросы цены у партнёров" });
@@ -212,7 +212,7 @@ describe("Расчёт · «Запросить цену у партнёра»", 
     });
     fireEvent.click(submit);
     expect(
-      await screen.findByText("Запрос передан на отправку: orders@lumber.example"),
+      await screen.findByText("Запрос цены создан. Итог письма — в журнале запросов."),
     ).toBeVisible();
   });
 });

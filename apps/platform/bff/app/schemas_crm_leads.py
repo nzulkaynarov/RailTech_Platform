@@ -336,6 +336,8 @@ class RequestContactFormIn(BaseModel):
     phone: str | None = Field(default=None, max_length=32)
     email: str | None = Field(default=None, max_length=255)
     use_lead_telegram: bool = False
+    # «Это другой человек»: контакт создаётся, даже если канал совпал с контактом (иначе 409)
+    new_person: bool = False
 
 
 class RequestConsentIn(BaseModel):

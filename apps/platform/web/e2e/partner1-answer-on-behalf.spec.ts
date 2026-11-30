@@ -80,7 +80,9 @@ async function sendRequestWithEightLines(page: Page): Promise<void> {
   const request = page.getByRole("region", { name: `Запросить цену у партнёра · ${CALC}` });
   await chooseOrAddAddressee(page, PARTNER, "Партнёр");
   await request.getByRole("button", { name: "Отправить запрос" }).click();
-  await expect(page.getByText("Запрос передан на отправку: sales@steel.example")).toBeVisible();
+  await expect(
+    page.getByText("Запрос цены создан. Итог письма — в журнале запросов."),
+  ).toBeVisible();
   await page.evaluate(`(() => {
     const names = ${JSON.stringify(NAMES)};
     const state = JSON.parse(window.localStorage.getItem(${JSON.stringify(STORE)}) || "{}");

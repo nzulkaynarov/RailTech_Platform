@@ -19682,6 +19682,11 @@ export interface components {
        * @default false
        */
       use_lead_telegram: boolean;
+      /**
+       * @description Это другой человек: контакт создаётся, даже если канал совпал с контактом компании (иначе 409 contact_matches_existing)
+       * @default false
+       */
+      new_person: boolean;
     };
     RequestFormIn: {
       /**

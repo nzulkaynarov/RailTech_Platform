@@ -374,6 +374,35 @@ function clientCards(base: number): ClientCard[] {
       sources: ok,
     },
     {
+      // Длинное официальное название и длинное имя человека, телефон которого совпадает с лидом L-2077 (WIZ-CONTACT):
+      // сервер узнаёт его, форма просит выбрать «Это он же» или «Это другой человек»
+      id: 7,
+      name: "Общество с ограниченной ответственностью «Объединённая транспортно-логистическая компания Юг»",
+      inn: "300000004",
+      segment: null,
+      in_erp: true,
+      handoff: { status: "done", error: null },
+      contacts: [
+        {
+          id: 71,
+          name: "Абдурахмонов Шохжахон Мирзаахмад-оглы",
+          position: null,
+          phone: "+998 90 000-00-77",
+          email: null,
+          telegram: null,
+          channels: ["phone"],
+          preferred_channel: null,
+          is_primary: true,
+        },
+      ],
+      leads: [],
+      requests: [],
+      documents: [],
+      invitation: null,
+      partner_requests: [],
+      sources: ok,
+    },
+    {
       id: 6,
       name: "АО Демо-Терминал",
       inn: "300000006",
