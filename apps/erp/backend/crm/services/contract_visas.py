@@ -52,23 +52,49 @@ def _blocker(
     }
 
 
-def signing_state(contract) -> Optional[str]:
-    """ДОГОВОР-ПОДПИСЬ: где договор на пути подписи нашей стороны — `requested` (запрос открыт: визы и подпись у уполномоченного),
-    `signed` (подписал уполномоченный) или `None` (запроса по этой редакции нет, закрыт отказом или устарел). По нему
-    Платформа не предлагает «На подпись» повторно и называет настоящий шаг."""
+def _current_request(contract):
+    """Запрос подписи по ТЕКУЩЕЙ редакции договора (отпечаток совпадает, не устарел) — единственная точка чтения факта:
+    по нему считаются и блокировка отправки, и слово шага на карточке."""
     from integration.models import CommercialSigningRequest as Request
 
     from .signing_outbound import fingerprint
 
-    request = (
+    return (
         Request.objects.filter(kind="contract", object_id=contract.pk, fingerprint=fingerprint("contract", contract))
         .exclude(status=Request.Status.STALE)
         .order_by("-created_at", "-id")
         .first()
     )
+
+
+def signing_state(contract) -> Optional[str]:
+    """ДОГОВОР-ПОДПИСЬ: шаг пути подписи нашей стороны по этой редакции, считается из запроса и его виз (тот же факт, по которому
+    сервер отказывает «На подпись» повторно, `ALREADY_REQUESTED`):
+
+    * `visas` — запрос открыт, визы маршрута ещё не все `approved` (маршрут EDS — для любого договора, и по шаблону тоже);
+    * `on_signature` — все визы поставлены, договор ждёт подписи уполномоченного;
+    * `signed` — подписал уполномоченный;
+    * `None` — запроса по этой редакции нет, он закрыт отказом или устарел: шаг «черновик».
+    """
+    from integration.models import CommercialSigningRequest as Request
+
+    request = _current_request(contract)
     if request is None:
         return None
-    return {Request.Status.PENDING: "requested", Request.Status.SIGNED: "signed"}.get(request.status)
+    if request.status == Request.Status.SIGNED:
+        return "signed"
+    if request.status != Request.Status.PENDING:
+        return None
+    visas = request.visas or []
+    return "on_signature" if visas and all(v.get("status") == "approved" for v in visas) else "visas"
+
+
+def signing_signer(contract) -> str:
+    """Кто подписал от компании — имя из EDS у подписанного запроса; пока не подписано — пусто (подписанта выбирает EDS)."""
+    from integration.models import CommercialSigningRequest as Request
+
+    request = _current_request(contract)
+    return request.signer_name if request is not None and request.status == Request.Status.SIGNED else ""
 
 
 def send_blocker(contract) -> Optional[dict]:
@@ -81,14 +107,7 @@ def send_blocker(contract) -> Optional[dict]:
     """
     from integration.models import CommercialSigningRequest as Request
 
-    from .signing_outbound import fingerprint
-
-    request = (
-        Request.objects.filter(kind="contract", object_id=contract.pk, fingerprint=fingerprint("contract", contract))
-        .exclude(status=Request.Status.STALE)
-        .order_by("-created_at", "-id")
-        .first()
-    )
+    request = _current_request(contract)
     if request is None:
         return _blocker(
             NOT_REQUESTED, "Нужны визы: сначала отправьте договор «На подпись», после виз его можно отправить клиенту."

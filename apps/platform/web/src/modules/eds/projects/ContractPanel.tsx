@@ -32,7 +32,7 @@ import { ContractTemplateBlock } from "./ContractTemplateBlock";
 import { ContractTermBlock } from "./ContractTermBlock";
 import { RemarkBlock } from "./RemarkBlock";
 import { SignedMark } from "./SignedMark";
-import { contractStateKey } from "./model";
+import { contractStateKey, signingStep } from "./model";
 import { SigningButton } from "./SigningButton";
 import { useApplyCard } from "./useProjectMutations";
 
@@ -264,22 +264,29 @@ function ContractBody({
     );
   }
 
-  // «На подпись» не предлагается, пока по текущей редакции запрос открыт (визы собираются, подпись у уполномоченного) или
-  // подписан: повтор — `ALREADY_REQUESTED` (ДОГОВОР-ПОДПИСЬ). Старый ERP без поля — по причине «визы собираются».
-  const requestOpen =
-    contract.signing_state != null ||
-    (!contract.sent_to_client && contract.send_blocker?.code === "visas_pending");
+  // «На подпись» не предлагается, пока по текущей редакции есть запрос (визы, подпись или уже подписан): повтор — `ALREADY_REQUESTED`.
+  // Один факт `signing_state` решает и это, и слово шага (ДОГОВОР-ПОДПИСЬ).
+  const requestOpen = signingStep(contract.signing_state) !== null;
   const canReject = may("reject");
   const stateKey = contractStateKey(contract);
+  // Шаг «на визах» договора по визам маршрута назван блокировкой с ролями («Нужны визы: …»): одно слово, а не два
+  const stateNote =
+    stateKey === "projectVisas" && contract.send_blocker && !contract.sent_to_client
+      ? null
+      : stateKey === "projectSigned" && contract.signing_signer
+        ? t("contract.state.projectSignedBy", { signer: contract.signing_signer })
+        : t(`contract.state.${stateKey}`);
   return (
     <div className={`pf-dec-panel pf-dec--${variant}`}>
       <section
         className="pf-dec-brief"
         aria-label={t("contract.number", { number: contract.number })}
       >
-        <p className="pf-dec-note" style={{ margin: 0 }}>
-          {t(`contract.state.${stateKey}`)}
-        </p>
+        {stateNote === null ? null : (
+          <p className="pf-dec-note" style={{ margin: 0 }}>
+            {stateNote}
+          </p>
+        )}
         <DefinitionList
           items={[
             {

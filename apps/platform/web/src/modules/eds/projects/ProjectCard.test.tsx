@@ -355,7 +355,9 @@ describe("Проект: договор (строка документа)", () =>
     const { panel } = await openCard("accountant@demo.example", 111);
 
     // проект не отправлен клиенту
-    expect(await within(panel).findByText(/Визы собраны\. Договор ждёт подписи/)).toBeVisible();
+    expect(
+      await within(panel).findByText(/Визы собраны\. Договор ждёт подписи уполномоченного/),
+    ).toBeVisible();
     expect(within(panel).queryByTestId("contract-send-blocker")).toBeNull();
     fireEvent.click(within(panel).getByRole("button", { name: "На согласование клиенту" }));
 
@@ -485,6 +487,95 @@ describe("Проект: договор (строка документа)", () =>
     expect(within(panel).queryByText("Проект ещё не отправлен клиенту.")).toBeNull();
     expect(within(panel).queryByRole("button", { name: "На подпись" })).toBeNull();
     expect(within(panel).getByRole("button", { name: "На согласование клиенту" })).toBeVisible();
+  });
+
+  describe("ДОГОВОР-ПОДПИСЬ: «черновик → визы → на подписи → подписан» — один факт на метку, шапку и слово", () => {
+    const steps = [
+      {
+        visas: "pending",
+        label: "На визах",
+        header: "Договор на визах",
+        // слово шага — блокировка с ролями, второго текста о том же нет
+        note: null,
+        blocker: "Нужны визы: финансы, право",
+      },
+      {
+        visas: "collected",
+        label: "На подписи",
+        header: "Договор на подписи",
+        note: "Визы собраны. Договор ждёт подписи уполномоченного компании.",
+        blocker: null,
+      },
+      {
+        visas: "signed",
+        label: "Подписан нами",
+        header: "Договор подписан, отправьте клиенту",
+        note: "Договор подписан от компании: Рахимов А., директор. Осталось отправить его клиенту на согласование.",
+        blocker: null,
+      },
+    ] as const;
+
+    it.each(steps)("шаг «$label»: строка договора, шапка и слово в карточке", async (step) => {
+      const found = readProjects().find((p) => p.id === 111);
+      if (!found?.contract) throw new Error("нет проекта 111");
+      writeProject({ ...found, contract: { ...found.contract, visas: step.visas } });
+      const { panel } = await openCard("accountant@demo.example", 111);
+      await within(panel).findByText(step.label, { exact: true });
+      expect(screen.getByText(step.header, { exact: true })).toBeVisible();
+      expect(screen.queryByText("Готовим договор")).toBeNull();
+      expect(within(panel).queryByText("Черновик", { exact: true })).toBeNull();
+      if (step.note) expect(within(panel).getByText(step.note)).toBeVisible();
+      if (step.blocker)
+        expect(within(panel).getByTestId("contract-send-blocker")).toHaveTextContent(step.blocker);
+      expect(within(panel).queryByRole("button", { name: "На подпись" })).toBeNull();
+    });
+
+    it("без запроса подписи — «Черновик» и «Готовим договор», «На подпись» есть", async () => {
+      const found = readProjects().find((p) => p.id === 111);
+      if (!found?.contract) throw new Error("нет проекта 111");
+      writeProject({ ...found, contract: { ...found.contract, visas: "none" } });
+      const { panel } = await openCard("accountant@demo.example", 111);
+      await within(panel).findByText("Черновик", { exact: true });
+      expect(screen.getByText("Готовим договор", { exact: true })).toBeVisible();
+      expect(within(panel).getByRole("button", { name: "На подпись" })).toBeVisible();
+    });
+
+    it("договор по утверждённому шаблону: запрос с неполными визами — «На визах», а не «Визы собраны»", async () => {
+      // `send_blocker` по шаблону без отступления визы не проверяет (null), но запрос идёт через визы EDS
+      const found = readProjects().find((p) => p.id === 111);
+      if (!found?.contract) throw new Error("нет проекта 111");
+      writeProject({
+        ...found,
+        contract: {
+          ...found.contract,
+          visas: "pending",
+          template: {
+            id: 1,
+            name: "Договор с клиентом · поставка",
+            edition: 3,
+            deviation: "none",
+            deviation_text: "",
+            signed_ours_at: "2026-11-21T10:00:00+05:00",
+          },
+        },
+      });
+      const { panel } = await openCard("accountant@demo.example", 111);
+      expect(within(panel).queryByTestId("contract-send-blocker")).toBeNull();
+      expect(await within(panel).findByText(/Договор на визах/)).toBeVisible();
+      expect(within(panel).queryByText(/Визы собраны/)).toBeNull();
+      expect(within(panel).queryByRole("button", { name: "На подпись" })).toBeNull();
+    });
+
+    it("«На подпись» по договору — одно сообщение: слово шага на карточке, без всплывающего «отправлен»", async () => {
+      const { panel } = await openCard("accountant@demo.example", 104);
+      fireEvent.click(
+        await within(panel).findByRole("button", { name: "Сформировать проект договора по КП" }),
+      );
+      fireEvent.click(await within(panel).findByRole("button", { name: "На подпись" }));
+      await within(panel).findByText("На визах", { exact: true });
+      expect(screen.getByText("Договор на визах", { exact: true })).toBeVisible();
+      expect(screen.queryByText("Документ отправлен на подпись")).toBeNull();
+    });
   });
 
   it("Х-1: визы возвращены — запроса по текущей редакции нет, «На подпись» можно повторить", async () => {
@@ -627,7 +718,9 @@ describe("Проект: договор (строка документа)", () =>
     expect(await within(side).findByText(/Срок оплаты 5 дней/)).toBeVisible();
     fireEvent.click(within(panel).getByRole("button", { name: "Вернуть в проект" }));
     // редакция та же — визы остались собранными (ADR-0025), слово — настоящий шаг
-    expect(await within(panel).findByText(/Визы собраны\. Договор ждёт подписи/)).toBeVisible();
+    expect(
+      await within(panel).findByText(/Визы собраны\. Договор ждёт подписи уполномоченного/),
+    ).toBeVisible();
   });
 
   it("недопустимый переход (кто-то опередил): слова вместо кода, карточка остаётся", async () => {

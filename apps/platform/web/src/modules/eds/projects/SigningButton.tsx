@@ -31,7 +31,8 @@ export function SigningButton({
     mutation: {
       onSuccess: (card) => {
         apply(card);
-        void message.success(t("signing.sent"));
+        // Договор: итог «на визах» уже сказан на карточке (блокировка с ролями, слово шага) — второго сообщения о том же нет
+        if (kind !== "contract") void message.success(t("signing.sent"));
       },
       onError: fail,
     },

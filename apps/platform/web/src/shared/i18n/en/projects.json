@@ -65,7 +65,10 @@
       "issued_at_operator": "Awaiting signature",
       "signed": "Signed",
       "rejected": "Rejected by client",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "visas": "Awaiting visas",
+      "on_signature": "Awaiting signature",
+      "signed_ours": "Signed by us"
     },
     "invoice": {
       "to_issue": "To be issued",
@@ -317,13 +320,15 @@
       "project": "The draft has not been sent to the client yet.",
       "atClient": "The contract is with the counterparty. Awaiting a reply.",
       "atClientUnreached": "Not sent to the client: no e-mail.",
-      "projectVisasDone": "Visas collected. The contract awaits the authorised signer; the draft can already be sent to the client.",
-      "projectSigned": "Signed on our side. Only sending it to the client for agreement is left.",
       "client_agreed": "The edition is agreed. The contract awaits signing: mark it below once signed.",
       "issued_at_operator": "The contract awaits signing: mark it below once signed.",
       "signed": "The contract is signed.",
       "rejected": "The client rejected the contract. Fix the draft and send it for agreement again.",
-      "cancelled": "The contract is cancelled."
+      "cancelled": "The contract is cancelled.",
+      "projectVisas": "Contract awaiting visas; the authorised signer signs after them.",
+      "projectOnSignature": "Visas collected. The contract awaits the company's authorised signer.",
+      "projectSigned": "Signed on behalf of the company. Only sending it to the client for agreement is left.",
+      "projectSignedBy": "Signed on behalf of the company by {{signer}}. Only sending it to the client for agreement is left."
     },
     "action": {
       "send_to_client": "Send to client for agreement",
@@ -656,5 +661,10 @@
     "action": "Send for signature",
     "sent": "Sent for signature",
     "failed": "Could not send for signature"
+  },
+  "signingStatus": {
+    "visas": "Contract awaiting visas",
+    "on_signature": "Contract awaiting signature",
+    "signed": "Contract signed, send it to the client"
   }
 }

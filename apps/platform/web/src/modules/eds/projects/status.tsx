@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { ProjectActRef } from "../../../shared/api/generated/model";
+import type { ProjectActRef, ProjectContract } from "../../../shared/api/generated/model";
 import { StatusTag } from "../../../shared/ui/StatusTag";
-import { actStateKey } from "./model";
+import { actStateKey, signingStep } from "./model";
 
 /**
  * Статусы документов проекта словами SPEC-v3 §2.4 (слова — `projects:status.*`), цвет — общая карта `STATUS_TONE`
@@ -30,20 +30,34 @@ export function ProjectStatusTag({
   );
 }
 
-/** Тег договора: «Проект» у клиента на согласовании редакции — «На согласовании у клиента» (словарь §3), а не «Черновик». */
+/** Тег договора: «Проект» не отправленный — шаг пути подписи; «Проект» у клиента на согласовании редакции — «На согласовании у клиента» (словарь §3), а не «Черновик». */
 export function ContractStatusTag({
   contract,
 }: {
-  contract: { status: string; sent_to_client?: boolean; client_reachable?: boolean | null };
+  contract: {
+    status: string;
+    sent_to_client?: boolean;
+    client_reachable?: boolean | null;
+    signing_state?: ProjectContract["signing_state"];
+  };
 }) {
   const { t } = useTranslation("projects");
+  // ДОГОВОР-ПОДПИСЬ: не отправленный клиенту проект называет шаг пути подписи, а не «Черновик» (`signing_state` ERP)
+  const step =
+    contract.status === "project" && !contract.sent_to_client
+      ? signingStep(contract.signing_state)
+      : null;
   const atClient =
     contract.status === "project" &&
     contract.sent_to_client === true &&
     contract.client_reachable !== false;
   return (
     <ProjectStatusTag kind="contract" status={contract.status}>
-      {atClient ? t("status.contract.at_client") : undefined}
+      {atClient
+        ? t("status.contract.at_client")
+        : step === null
+          ? undefined
+          : t(`status.contract.${step === "signed" ? "signed_ours" : step}`)}
     </ProjectStatusTag>
   );
 }

@@ -1039,6 +1039,7 @@ export * from "./projectContractActionIn";
 export * from "./projectContractActionInAction";
 export * from "./projectContractActionsItem";
 export * from "./projectContractRef";
+export * from "./projectContractRefSigningState";
 export * from "./projectContractRefStatus";
 export * from "./projectContractRemark";
 export * from "./projectContractRemarkActionsItem";

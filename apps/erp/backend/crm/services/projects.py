@@ -349,7 +349,7 @@ def _quote_ref(quote) -> Optional[dict]:
     return {"id": quote.id, "number": quote.number or "", "status": "accepted", "version": quote.version}
 
 
-def _contract_ref(contract) -> Optional[dict]:
+def _contract_ref(contract, *, with_signing: bool = False) -> Optional[dict]:
     if contract is None:
         return None
     sent = contract_flow.contract_sent_to_client(contract)
@@ -360,6 +360,9 @@ def _contract_ref(contract) -> Optional[dict]:
         "sent_to_client": sent,
         # Х-1: список и «Мои задачи» говорят «Отправить клиенту» только когда визы собраны.
         "send_blocker_code": None if sent else (contract_flow.send_blocker(contract) or {}).get("code"),
+        # ДОГОВОР-ПОДПИСЬ: шаг пути подписи (из запроса и его виз) — слово строки и шапки одно с карточкой. В списке — только у
+        # не отправленных (как `send_blocker_code`: запрос к базе на строку не растёт с числом отправленных договоров).
+        "signing_state": contract_visas.signing_state(contract) if (with_signing or not sent) else None,
     }
 
 
@@ -496,7 +499,7 @@ def _contract_card(contract, user, journal: list) -> Optional[dict]:
         return None
     _allowed = contract_flow.allowed_actions(contract, user)
     return {
-        **_contract_ref(contract),
+        **_contract_ref(contract, with_signing=True),
         "total": _money(contract.total_amount, contract.currency.code if contract.currency_id else None),
         "created_at": contract.created_at,
         "client_agreed_at": contract.client_signed_at,
@@ -510,7 +513,7 @@ def _contract_card(contract, user, journal: list) -> Optional[dict]:
         "remark": _remark_card(contract, user),
         # Х-1: пока проект не ушёл клиенту — что мешает его отправить (визы словами); `null` — ничего.
         "send_blocker": contract_flow.send_blocker(contract) if _awaits_send(contract) else None,
-        "signing_state": contract_visas.signing_state(contract),
+        "signing_signer": contract_visas.signing_signer(contract),
         # БЕЗ-КАНАЛА-1: дошёл ли договор до клиента — письмо уходит по адресам сделки (`email_document`).
         "client_reachable": _client_reachable(contract),
         "history": _history_for(journal, "contract", contract.number),

@@ -183,21 +183,49 @@ def test_card_says_whether_the_sent_contract_reached_the_client(pw, monkeypatch)
 
 
 def test_card_says_where_the_signature_of_our_side_is(pw):  # noqa: F811
-    """ДОГОВОР-ПОДПИСЬ: запрос открыт (визы собраны, подпись у уполномоченного) — `requested`, подписан — `signed`, иначе `null`."""
+    """ДОГОВОР-ПОДПИСЬ: шаг считается из запроса и его виз: нет запроса — `null`, визы собираются — `visas`, собраны —
+    `on_signature`, подписан — `signed` (с именем подписавшего), другая редакция — снова `null`."""
     contract = contract_in(pw, S.DRAFT)
 
-    def state():
-        card = api(pw.accountant).get(f"/api/v1/crm/projects/{pw.deal.pk}/").json()["contract"]
-        return card["signing_state"]
+    def card():
+        return api(pw.accountant).get(f"/api/v1/crm/projects/{pw.deal.pk}/").json()["contract"]
 
-    assert state() is None  # «На подпись» ещё не нажимали
-    collect_visas(contract)
-    assert state() == "requested"
-    CommercialSigningRequest.objects.update(status=CommercialSigningRequest.Status.SIGNED)
-    assert state() == "signed"
+    assert card()["signing_state"] is None  # «На подпись» ещё не нажимали
+    request = collect_visas(contract, _visas("approved", "pending"))
+    assert card()["signing_state"] == "visas"
+    request.visas = VISAS_APPROVED
+    request.save()
+    assert card()["signing_state"] == "on_signature"
+    assert card()["signing_signer"] == ""
+    CommercialSigningRequest.objects.update(status=CommercialSigningRequest.Status.SIGNED, signer_name="Директор Демо")
+    assert card()["signing_state"] == "signed"
+    assert card()["signing_signer"] == "Директор Демо"
     contract.notes = "Новый пункт о неустойке"  # другая редакция — запроса по ней нет
     contract.save()
-    assert state() is None
+    assert card()["signing_state"] is None
+
+
+def test_list_row_names_the_same_signing_step_as_the_card(pw):  # noqa: F811
+    """Строка списка и карточка называют один шаг: оба — из `contract_visas.signing_state`."""
+    contract = contract_in(pw, S.DRAFT)
+    collect_visas(contract, _visas("pending", "pending"))
+    rows = api(pw.accountant).get("/api/v1/crm/projects/").json()["results"]
+    row = next(r for r in rows if r["deal_id"] == pw.deal.pk)
+    assert row["documents"]["contract"]["signing_state"] == "visas"
+
+
+def test_pending_visas_of_the_request_are_not_reported_as_visas_done(pw):  # noqa: F811
+    """Слово шага берётся из виз запроса: `approved` у всех — `on_signature`; хоть одна не поставлена или возвращена — `visas`;
+    отказ — `null`."""
+    contract = contract_in(pw, S.DRAFT)
+    collect_visas(contract, _visas("pending", "pending"))
+    assert contract_visas.signing_state(contract) == "visas"
+    CommercialSigningRequest.objects.update(visas=VISAS_APPROVED)
+    assert contract_visas.signing_state(contract) == "on_signature"
+    CommercialSigningRequest.objects.update(visas=_visas("approved", "returned"))
+    assert contract_visas.signing_state(contract) == "visas"
+    CommercialSigningRequest.objects.update(status=CommercialSigningRequest.Status.REJECTED)
+    assert contract_visas.signing_state(contract) is None
 
 
 def test_list_row_says_why_the_unsent_project_waits(pw):  # noqa: F811

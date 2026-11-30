@@ -12742,6 +12742,8 @@ export interface components {
       sent_to_client: boolean;
       /** @description Х-1: пока проект не ушёл клиенту — код причины, по которой его нельзя отправить (визы не собраны); null — ничего не мешает. Считает ERP */
       send_blocker_code?: components["schemas"]["ProjectContractSendBlockerCode"] | null;
+      /** @description ДОГОВОР-ПОДПИСЬ: шаг пути подписи нашей стороны по этой редакции, из запроса подписи и его виз — visas (визы маршрута ещё собираются), on_signature (визы собраны, ждём подписи уполномоченного), signed (подписал); null — запроса нет (черновик). Считает ERP */
+      signing_state?: ("visas" | "on_signature" | "signed") | null;
     };
     ProjectInvoiceRef: {
       id: number;
@@ -12919,8 +12921,10 @@ export interface components {
       remark?: components["schemas"]["ProjectContractRemark"] | null;
       /** @description Х-1: пока проект договора не ушёл клиенту — что мешает его отправить (визы маршрута подписи не собраны); null — ничего, действие send_to_client в actions. Считает ERP */
       send_blocker?: components["schemas"]["ProjectContractSendBlocker"] | null;
-      /** @description ДОГОВОР-ПОДПИСЬ: путь подписи нашей стороны по этой редакции — requested (запрос открыт: визы и подпись уполномоченного), signed (подписал уполномоченный); null — запроса нет. Считает ERP */
-      signing_state?: ("requested" | "signed") | null;
+      /** @description ДОГОВОР-ПОДПИСЬ: шаг пути подписи нашей стороны по этой редакции, из запроса подписи и его виз — visas (визы маршрута ещё собираются), on_signature (визы собраны, ждём подписи уполномоченного), signed (подписал); null — запроса нет (черновик). Считает ERP */
+      signing_state?: ("visas" | "on_signature" | "signed") | null;
+      /** @description ДОГОВОР-ПОДПИСЬ: кто подписал от компании (имя из EDS) при signing_state=signed; иначе пусто. Считает ERP */
+      signing_signer?: string;
       /** @description БЕЗ-КАНАЛА-1: договор отправлен клиенту — есть ли у клиента адрес, куда дошло письмо с личной ссылкой в Кабинет; false — клиенту ничего не ушло, договор нужно передать иначе; null — не отправлялся. Считает ERP */
       client_reachable?: boolean | null;
       history: components["schemas"]["ProjectJournalEntry"][];
