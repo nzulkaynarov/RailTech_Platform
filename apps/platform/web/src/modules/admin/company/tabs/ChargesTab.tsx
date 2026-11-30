@@ -22,6 +22,7 @@ import { StatusTag } from "../../../../shared/ui/StatusTag";
 import { ConfirmModal, ListTable, QueryGate, TabHeader, ReadOnlyFence, FormSheet } from "../common";
 import { changedFields, codeLabel } from "../diff";
 import { errorFields } from "../errors";
+import { useEditParam } from "../../settings/useEditParam";
 import { UnitLabel } from "../../../../shared/ui/UnitLabel";
 import { unitOf } from "../../../../shared/lib/unit";
 
@@ -61,7 +62,7 @@ export function ChargesTab() {
   const { message } = App.useApp();
   const queryClient = useQueryClient();
   const query = useListChargeTemplates();
-  const [editing, setEditing] = useState<ChargeTemplate | "new" | null>(null);
+  const [editing, setEditing] = useEditParam(query.data?.items);
   const [removing, setRemoving] = useState<ChargeTemplate | null>(null);
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: getListChargeTemplatesQueryKey() });

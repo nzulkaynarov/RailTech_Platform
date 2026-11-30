@@ -1,3 +1,4 @@
+import { recordPath } from '@/lib/recordLinks';
 import type { DealRef, MessageContext, MessageContextKind, PortalMessage } from '@/api/portal';
 
 /**
@@ -73,9 +74,9 @@ export function contextHref(context: MessageContext): string {
     case 'quote':
       return `/quotes/${context.id}`;
     case 'invoice':
-      return '/invoices';
+      return recordPath('invoice', context.id);
     case 'act':
-      return '/acts';
+      return recordPath('act', context.id);
   }
 }
 

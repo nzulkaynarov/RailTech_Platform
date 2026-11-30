@@ -118,7 +118,7 @@
       "none": "—",
       "contractMissing": "Şartnoma loyihasi hali yöq.",
       "invoiceMissing": "Hisob hali yöq.",
-      "invoiceMissingSigned": "Şartnoma imzolangan, hisob hali yöq: uni «Moliya» bölimida çiqaring.",
+      "invoiceMissingSigned": "Şartnoma imzolangan, hisob hali yöq.",
       "actMissing": "Dalolatnoma hali yöq.",
       "actAfterDelivery": "Dalolatnoma — yetkazilgandan keyin",
       "invoiceDue": "muddat {{date}}",
@@ -137,6 +137,7 @@
       "scanLabel": "{{number}} skanini yuklab oliş",
       "openQuote": "Oçiş",
       "openQuoteLabel": "{{number}} TT sini oçiş",
+      "issueInvoice": "Çiqarilişi kerak",
       "payments": "Moliya",
       "paymentsLater": "Hisob çiqariş va tölov «Moliya» bölimida (bölim alohida ulanadi)",
       "invoiceHint": "Hisob çiqariş va tölovni tasdiqlaş — «Moliya» bölimida."
@@ -527,7 +528,7 @@
     "number": "{{number}} dalolatnomasi",
     "none": {
       "title": "Dalolatnoma hali yöq",
-      "noInvoice": "Hisob hali rasmiylaştirilmagan — uni «Moliya» bölimida rasmiylaştiring.",
+      "noInvoice": "Hisob hali rasmiylaştirilmagan — uni <finance>«Moliya»</finance> orqali rasmiylaştiring.",
       "notDelivered": "Dalolatnoma yetkazib berilgandan keyin: tovar mijozga yetkazilgaç çiqariladi.",
       "forbidden": "Ruxsat yetarli emas.",
       "ready": "Hisob rasmiylaştirilgan: dalolatnoma çiqariş mumkin.",

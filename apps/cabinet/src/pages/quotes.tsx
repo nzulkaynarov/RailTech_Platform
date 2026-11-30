@@ -81,6 +81,7 @@ import {
   quoteExpired,
 } from "@/lib/quotes";
 import { cn } from "@/lib/utils";
+import { recordPath, recordSection } from "@/lib/recordLinks";
 import { CanAct } from "@/session/CanAct";
 import { useCanAct, useMe } from "@/session/useMe";
 
@@ -639,7 +640,7 @@ function AcceptedPanel({ dealId }: { dealId: number }) {
           </div>
         </div>
         <Button asChild className="shrink-0">
-          <Link to="/contracts">
+          <Link to={contract ? recordPath("contract", contract.id) : recordSection("contract")}>
             <FileSignature aria-hidden="true" />
             {t("pages.quoteDetail.toContracts")}
           </Link>

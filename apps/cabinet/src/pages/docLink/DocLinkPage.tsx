@@ -11,6 +11,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { DocumentNotReadyError, downloadDocLinkPdf } from '@/lib/download';
 import { formatDate, formatMoney } from '@/lib/format';
+import { docLinkSection } from '@/lib/recordLinks';
 import { toast } from '@/lib/toast';
 import { LegalAcceptancePage } from '@/pages/legal/LegalAcceptancePage';
 import { ME_QUERY_KEY } from '@/session/session';
@@ -101,7 +102,7 @@ function DocLinkBody({ token, doc }: { token: string; doc: DocLinkView }) {
   // ДК-5: запрос цены и заказ поставщику — партнёрская проекция (его позиции и цены), действия — ответить и подтвердить
   const partner = kind === 'price_request' || kind === 'supplier_order';
 
-  const finishOpen = () => navigate('/');
+  const finishOpen = () => navigate(docLinkSection(kind));
   const run = (next: DocLinkIntent, text: string) => {
     if (next.action === 'open') {
       finishOpen();

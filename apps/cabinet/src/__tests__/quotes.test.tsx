@@ -200,9 +200,10 @@ describe("КП", () => {
     expect(
       await screen.findByText(/Договор D-2026-0042 готов/),
     ).toBeInTheDocument();
+    // Ссылка ведёт к этому договору, а не к списку
     expect(screen.getByRole("link", { name: "К договорам" })).toHaveAttribute(
       "href",
-      "/contracts",
+      expect.stringMatching(/^\/contracts\?focus=\d+$/),
     );
   });
 

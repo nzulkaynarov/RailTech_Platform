@@ -72,6 +72,22 @@ const contract91: ObjectRef = {
   title: "ДОГ-2026/091",
   path: `/eds/projects/${seg("ПР-2026-097")}`,
 };
+/** Как отдаёт поиск BFF: счёт — своя карточка по id, договор — своя строка в карточке проекта (`?focus=`). */
+const searchInvoice142: ObjectRef = {
+  ...invoice142,
+  path: "/eds/payments/142?panel=open&tab=payment",
+};
+/** Договор 097 — текущий в проекте (id 301, `projects.ts`), 091 — прежний договор той же сделки: его строки в карточке нет. */
+const searchContract97: ObjectRef = {
+  ...contract91,
+  number: "ДОГ-2026/097",
+  title: "ДОГ-2026/097",
+  path: `${contract91.path}?focus=contract:301`,
+};
+const searchContract91: ObjectRef = {
+  ...contract91,
+  path: `${contract91.path}?focus=contract:299`,
+};
 const lead = (id: number, title: string): ObjectRef => ({
   kind: "lead",
   number: `L-${String(id)}`,
@@ -536,15 +552,22 @@ const SEARCH_INDEX: readonly SearchEntry[] = [
   {
     module: "eds",
     resource: "eds.payments",
-    object: invoice142,
+    object: searchInvoice142,
     title: "СЧ-2026/142",
     subtitle: "Рельсовые скрепления",
   },
   {
     module: "eds",
     resource: "eds.projects",
-    object: contract91,
+    object: searchContract91,
     title: "ДОГ-2026/091",
+    subtitle: "Рельсовые скрепления",
+  },
+  {
+    module: "eds",
+    resource: "eds.projects",
+    object: searchContract97,
+    title: "ДОГ-2026/097",
     subtitle: "Рельсовые скрепления",
   },
 ];

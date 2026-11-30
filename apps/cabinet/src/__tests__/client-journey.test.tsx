@@ -17,13 +17,13 @@ describe('Путь клиента M2-CAB-04', () => {
     expect(within(widget).getAllByText('Акт').length).toBeGreaterThan(0);
 
     const invoiceLink = within(widget).getByRole('link', { name: 'S-2026-0124' });
-    expect(invoiceLink).toHaveAttribute('href', '/invoices');
+    expect(invoiceLink).toHaveAttribute('href', expect.stringMatching(/^\/invoices\?focus=/));
 
     const contractLink = within(widget).getByRole('link', { name: 'D-2026-0048' });
-    expect(contractLink).toHaveAttribute('href', '/contracts');
+    expect(contractLink).toHaveAttribute('href', expect.stringMatching(/^\/contracts\?focus=/));
 
     const actLink = within(widget).getByRole('link', { name: 'A-2026-0090' });
-    expect(actLink).toHaveAttribute('href', '/acts');
+    expect(actLink).toHaveAttribute('href', expect.stringMatching(/^\/acts\?focus=/));
 
     await expectNoAxeViolations();
   });
