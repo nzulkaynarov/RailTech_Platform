@@ -196,20 +196,30 @@ class TestQuoteValidity:
         body = self._get(api_client, valid_doc.code)
         assert body["validity"] is None and body["version"] is None
 
-    def test_withdrawn_when_rejected_or_closed(self, api_client):
-        """Отклонённое или закрытое вместе с заявкой КП не «действует»: страница показывает «отозвано» с причиной."""
-        from sales.models import Deal, DealStage
-
-        for code, quote_status, reason in (
-            ("qrejected1", "REJECTED", "quote_rejected"),
-            ("qclosed123", "CLOSED", "quote_closed"),
-        ):
-            other = Deal.objects.create(title=code, stage=DealStage.objects.get(code="QUOTE_SENT"))
-            self._quote(other, 1, code, status=quote_status, valid_until=date(2999, 1, 1))
-            self._doc(code)
-            body = self._get(api_client, code)
-            assert (body["status"], body["validity"], body["revocation_reason"]) == ("revoked", "withdrawn", reason)
-            assert body["revoked_at"]
+    @pytest.mark.parametrize(
+        ("quote_status", "valid_until", "newer", "validity", "status", "reason"),
+        [
+            ("SENT", date(2999, 1, 1), None, "valid", "valid", None),
+            ("SENT", date(2020, 1, 1), None, "expired", "valid", None),
+            ("REJECTED", date(2999, 1, 1), None, "declined", "valid", None),  # отказ клиента — не «отозван»
+            ("REJECTED", date(2999, 1, 1), "SENT", "superseded", "valid", None),  # отказ, затем выпущена v2
+            ("REJECTED", date(2020, 1, 1), None, "declined", "valid", None),  # отказ сильнее истёкшего срока
+            ("REJECTED", date(2999, 1, 1), "DRAFT", "declined", "valid", None),  # черновик v2 ещё не заменяет
+            ("SENT", date(2020, 1, 1), "SENT", "superseded", "valid", None),  # замена сильнее срока
+            ("CLOSED", date(2999, 1, 1), None, "withdrawn", "revoked", "quote_closed"),  # закрыто нами
+            ("CLOSED", date(2999, 1, 1), "SENT", "superseded", "valid", None),
+        ],
+    )
+    def test_state_by_facts(self, api_client, deal, quote_status, valid_until, newer, validity, status, reason):
+        """Состояние страницы проверки из фактов: новая версия > отказ клиента > срок > закрыто нами."""
+        code = "qstate" + str(abs(hash((quote_status, str(valid_until), newer))) % 10**4).zfill(4)
+        self._quote(deal, 1, code, status=quote_status, valid_until=valid_until)
+        self._doc(code)
+        if newer:
+            self._quote(deal, 2, status=newer)
+        body = self._get(api_client, code)
+        assert (body["validity"], body["status"], body["revocation_reason"]) == (validity, status, reason)
+        assert (body["revoked_at"] is not None) == (status == "revoked")
 
     def test_newer_sent_version_supersedes_even_when_it_was_rejected_later(self, api_client, deal):
         self._quote(deal, 1, "qold123456", valid_until=date(2999, 1, 1))

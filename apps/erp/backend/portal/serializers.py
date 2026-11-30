@@ -1067,7 +1067,7 @@ def portal_message_data(message, contact_id: int, stages: Optional[dict] = None)
     }
 
 
-_QUOTE_WITHDRAWN = {"REJECTED": "quote_rejected", "CLOSED": "quote_closed"}  # коды причин: текст переводит Cabinet
+_QUOTE_WITHDRAWN = {"CLOSED": "quote_closed"}  # коды причин: текст переводит Cabinet
 
 
 class DocumentVerificationSerializer(serializers.ModelSerializer):
@@ -1106,7 +1106,7 @@ class DocumentVerificationSerializer(serializers.ModelSerializer):
         return cache[obj.pk]
 
     @extend_schema_field(
-        serializers.ChoiceField(choices=["valid", "expired", "superseded", "withdrawn"], allow_null=True)
+        serializers.ChoiceField(choices=["valid", "expired", "superseded", "declined", "withdrawn"], allow_null=True)
     )
     def get_validity(self, obj):
         quote = self._quote(obj)
@@ -1114,13 +1114,17 @@ class DocumentVerificationSerializer(serializers.ModelSerializer):
             return None
         from sales.models import Quote
 
-        if quote.status is not None and quote.status.code in _QUOTE_WITHDRAWN:
-            return "withdrawn"
-        # Новая версия заменяет старую, когда она вышла к клиенту (заморожена при отправке), что бы с ней ни стало потом.
+        # Приоритет по фактам: вышла новая версия (даже если эту отклонил клиент) -> клиент отказал ->
+        # срок истёк -> закрыто нами. Версии одной сделки — строки `Quote` с `version` +1 (связи-родителя нет).
         if Quote.objects.filter(deal_id=quote.deal_id, version__gt=quote.version, frozen_at__isnull=False).exists():
             return "superseded"
+        code = quote.status.code if quote.status is not None else None
+        if code == "REJECTED":
+            return "declined"
         if quote.valid_until is not None and quote.valid_until < timezone.localdate():
             return "expired"
+        if code in _QUOTE_WITHDRAWN:
+            return "withdrawn"
         return "valid"
 
     @extend_schema_field(serializers.DateField(allow_null=True))

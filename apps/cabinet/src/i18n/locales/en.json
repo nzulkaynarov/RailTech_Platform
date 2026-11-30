@@ -1892,9 +1892,11 @@
       "state": "Status",
       "stateValid": "Valid",
       "stateExpired": "Expired",
-      "reason": { "quote_rejected": "Proposal declined", "quote_closed": "Proposal closed together with the request" },
+      "reason": { "quote_closed": "Proposal closed together with the request" },
       "withdrawnSub": "This proposal has been withdrawn and is no longer valid",
-      "stateSuperseded": "Replaced by a newer version"
+      "stateSuperseded": "Replaced by a newer version",
+      "stateDeclined": "Client declined the proposal",
+      "declinedBadge": "Client declined the proposal"
     },
     "pageTitle": "Document Verification",
     "verifiedBadge": "Authenticity Confirmed",
