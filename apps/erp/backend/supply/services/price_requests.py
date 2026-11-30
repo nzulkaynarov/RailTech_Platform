@@ -384,7 +384,8 @@ def mark_answered(user, request_id: int, note: str = "") -> PriceRequest:
     request = PriceRequest.objects.select_for_update().filter(pk=request_id).first()
     if request is None:
         raise StockError("REQUEST_NOT_FOUND", 404)
-    if request.status != PriceRequestStatus.SENT:
+    # Сотрудник отмечает ответ и при неотправленном письме: партнёр мог ответить по телефону
+    if request.status not in (PriceRequestStatus.SENT, PriceRequestStatus.FAILED):
         raise StockError("REQUEST_NOT_SENT", 409)
     if request.answered_at is not None:
         raise StockError("ALREADY_ANSWERED", 409)
@@ -491,12 +492,12 @@ def delivery_outcome(request: PriceRequest) -> tuple[str, str]:
     """(статус, код причины) запроса с итогом письма из журнала писем (ФРОНТ-1.6): «передано почте» не значит «ушло».
 
     `status` запроса фиксирует только синхронную передачу почте; итог (`smtp_not_configured`, `rejected`…) CRM возвращает
-    событием позже и пишет в `EmailLog`. Письмо не ушло — запрос «не отправлен» с причиной; ответ уже получен или письма
+    событием позже и пишет в `EmailLog`. Письмо не ушло — запрос «не отправлен» с причиной, и после ответа сотрудника за партнёра тоже; письма
     по шаблону нет (запрос ушёл ссылкой в Кабинет партнёра) — прежний статус."""
     from notifications.mail_fact import FAILED, fact_of_log, logged_fact
 
     code = (request.error or "").split(":", 1)[0].strip()
-    if request.status != PriceRequestStatus.SENT or request.answered_at:
+    if request.status != PriceRequestStatus.SENT:
         return request.status, code if request.status == PriceRequestStatus.FAILED else ""
     if request.email_log_id:
         fact = fact_of_log(request.email_log)

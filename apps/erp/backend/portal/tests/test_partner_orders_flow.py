@@ -367,6 +367,9 @@ def test_answer_to_an_undelivered_request_is_refused(partner_world):
     response = post(w["client_a"], f"price-requests/{rfq.pk}/respond", {"answer_note": "Ответ"})
     assert response.status_code == 409
     assert response.json() == {"detail": "REQUEST_NOT_SENT"}
+    # граница доступа: сотрудник вносит ответ и на неотправленный запрос (`staff`), партнёр из кабинета — нет
+    rfq.refresh_from_db()
+    assert rfq.answered_at is None and rfq.status == PriceRequestStatus.FAILED
     rfq.refresh_from_db()
     assert rfq.answered_at is None
 

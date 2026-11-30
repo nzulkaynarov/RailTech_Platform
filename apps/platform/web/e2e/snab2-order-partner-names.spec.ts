@@ -91,7 +91,7 @@ for (const width of [1512, 390] as const) {
     await field.fill("Контактор КМ-25");
     await dialog.getByRole("button", { name: "Отправить письмо" }).click();
     await expect(
-      page.getByText(/^Заказ оформлен\. Письмо партнёру — в очереди почты/),
+      page.getByText(/^Заказ оформлен\. Итог письма партнёру — в карточке заказа/),
     ).toBeVisible();
   });
 
@@ -138,7 +138,7 @@ for (const width of [1512, 390] as const) {
     );
     await send.click();
     await expect(
-      page.getByText(/^Заказ оформлен\. Письмо партнёру — в очереди почты/),
+      page.getByText(/^Заказ оформлен\. Итог письма партнёру — в карточке заказа/),
     ).toBeVisible();
   });
 }

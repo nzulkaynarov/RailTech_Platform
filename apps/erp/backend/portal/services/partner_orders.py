@@ -739,7 +739,9 @@ def record_price_answer(
     Последствия одни: цены и сроки в строках, предложение поставщика (источник «ответ на запрос»), цены черновика заказа,
     отметка «отвечено». Сотрудник за партнёра (`staff` и `source`) отличается только записью, кто внёс и откуда пришёл ответ.
     """
-    if req.status != PriceRequestStatus.SENT:
+    # Партнёр из кабинета отвечает только на доставленный запрос; сотрудник вносит ответ и при неотправленном письме
+    # (партнёр мог ответить по телефону), статус письма при этом не меняется.
+    if req.status != PriceRequestStatus.SENT and not (staff is not None and req.status == PriceRequestStatus.FAILED):
         raise PortalConflict("REQUEST_NOT_SENT")
     if req.answered_at is not None:
         raise PortalConflict("ALREADY_ANSWERED")
