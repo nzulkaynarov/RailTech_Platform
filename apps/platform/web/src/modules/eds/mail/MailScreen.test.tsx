@@ -46,7 +46,7 @@ describe("Документы · Входящая почта: список (W18A-
       name: "Открыть письмо «Акт сверки за октябрь»",
     });
     const read = within(list).getByRole("link", {
-      name: "Открыть письмо «Запрос КП на стрелочные переводы»",
+      name: "Открыть письмо «Запрос КП на опорные узлы»",
     });
     expect(unread).toHaveClass("pf-mail-unread");
     expect(read).not.toHaveClass("pf-mail-unread");
@@ -179,7 +179,7 @@ describe("Своя почта сотрудника без первой лини�
     expect(within(list).getAllByRole("listitem")).toHaveLength(1);
     expect(
       within(list).getByRole("link", {
-        name: "Открыть письмо «Вопрос по гарантии на стрелочный привод»",
+        name: "Открыть письмо «Вопрос по гарантии на опорный привод»",
       }),
     ).toHaveAttribute("href", "/eds/my-mail/23");
     expect(screen.getByRole("tab", { name: "Мои в работе · 1" })).toBeVisible();

@@ -266,21 +266,21 @@ const day = (offset: number): string => {
   return date.toISOString().slice(0, 10);
 };
 
-/** Исходное состояние: стрелочные приводы на складе, скрепления в резерве проекта, заказ партнёру, не пришедший в срок. */
+/** Исходное состояние: опорные приводы на складе, скрепления в резерве проекта, заказ партнёру, не пришедший в срок. */
 export function seedStock(): MockStock {
   const now = new Date().toISOString();
   return {
     products: [
       {
         id: 31,
-        name: "Перевод стрелочный Р65 марки 1/11",
+        name: "Перевод опорный Р65 марки 1/11",
         article: "СП-Р65-11",
         unit: "шт.",
         cells: [{ cell: "A-03-2", onHand: 1 }],
       },
       {
         id: 32,
-        name: "Привод стрелочный электромеханический СП-6М",
+        name: "Привод опорный электромеханический СП-6М",
         article: "СП-6М",
         unit: "шт.",
         cells: [
@@ -290,7 +290,7 @@ export function seedStock(): MockStock {
       },
       {
         id: 41,
-        name: "Скрепление рельсовое КБ-65",
+        name: "Скрепление профильное КБ-65",
         article: "КБ-65",
         unit: "компл.",
         cells: [{ cell: "C-01-1", onHand: 50 }],
@@ -341,7 +341,7 @@ export function seedStock(): MockStock {
           {
             id: 290,
             productId: 41,
-            name: "Скрепление рельсовое КБ-65",
+            name: "Скрепление профильное КБ-65",
             article: "КБ-65",
             unit: "компл.",
             quantity: 30,

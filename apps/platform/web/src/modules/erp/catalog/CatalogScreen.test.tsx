@@ -43,7 +43,7 @@ describe("Номенклатура: позиции", () => {
     expect(within(cable).getByText("м")).toBeVisible();
     expect(within(cable).getByText(/12 % \(по умолчанию\)/)).toBeVisible();
     expect(within(cable).getByText("Предложений: 2")).toBeVisible();
-    expect(within(row("Монтаж стрелочного")).getByText("Услуга: фикс")).toBeVisible();
+    expect(within(row("Монтаж опорного")).getByText("Услуга: фикс")).toBeVisible();
     expect(within(row("Пусконаладочные")).getByText("Услуга: по времени")).toBeVisible();
 
     fireEvent.change(screen.getByLabelText("Поиск по названию, артикулу и чертежу"), {
@@ -84,10 +84,10 @@ describe("Номенклатура: позиции", () => {
 
   it("карточка: бренд и изготовитель — компания бренда ссылкой (ADR-0028 п. 4)", async () => {
     await open("supply@demo.example");
-    fireEvent.click(await screen.findByRole("button", { name: /Открыть позицию Рельс Р65/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Открыть позицию Профиль Р65/ }));
 
-    const drawer = await screen.findByRole("dialog", { name: "Рельс Р65, 25 м" });
-    expect(await within(drawer).findByText("Рельс-Сталь")).toBeVisible();
+    const drawer = await screen.findByRole("dialog", { name: "Профиль Р65, 25 м" });
+    expect(await within(drawer).findByText("Ровно-Сталь")).toBeVisible();
     expect(within(drawer).getByRole("link", { name: "АО «Южный Металл»" })).toHaveAttribute(
       "href",
       "/crm/clients?partner=2&panel=open&tab=card",
@@ -261,7 +261,7 @@ describe("Номенклатура: справочники", () => {
     fireEvent.click(screen.getByRole("button", { name: "Добавить код" }));
     const form = await findModal("Добавить код ТН ВЭД");
     fireEvent.change(await within(form).findByLabelText("Код"), { target: { value: "7302" } });
-    fireEvent.change(within(form).getByLabelText("Наименование"), { target: { value: "Рельсы" } });
+    fireEvent.change(within(form).getByLabelText("Наименование"), { target: { value: "Профили" } });
     fireEvent.click(await within(form).findByRole("button", { name: "Добавить" }));
     expect(await within(form).findByRole("alert")).toHaveTextContent("Такой код ТН ВЭД уже есть");
   });

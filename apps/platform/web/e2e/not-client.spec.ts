@@ -43,7 +43,7 @@ for (const width of [1512, 1440, 390] as const) {
 
       // список: компания осталась строкой (контакты и история на месте), но «Клиентом» больше не названа
       await spaGoto(page, "/crm/clients");
-      await expect(page.getByRole("link", { name: /ООО Демо-Вагон/ }).first()).toBeVisible();
+      await expect(page.getByRole("link", { name: /ООО Демо-Волна/ }).first()).toBeVisible();
       await expect(page.getByText("Роль не указана", { exact: true }).first()).toBeVisible();
       await waitForMotionEnd(page);
       if (dir)

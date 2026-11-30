@@ -197,7 +197,7 @@ function sandboxTurn(state: KbMock, body: SandboxMessageIn) {
     return {
       replies: [
         {
-          text: "Срок поставки рельсов — от 14 дней со дня оплаты. Уточнить детали?",
+          text: "Срок поставки профилей — от 14 дней со дня оплаты. Уточнить детали?",
           buttons: ["Передать менеджеру", "Не нужно"],
         },
       ],
@@ -321,7 +321,7 @@ const EXPORT_DATA: Record<string, string> = {
   deals: "crm.clients",
 };
 const CSV: Record<string, string> = {
-  deals: "ID;Название;Сумма;Валюта\r\n88;Поставка рельсов (демо);1500000;UZS\r\n",
+  deals: "ID;Название;Сумма;Валюта\r\n88;Поставка профилей (демо);1500000;UZS\r\n",
 };
 
 export const botKbHandlers = [

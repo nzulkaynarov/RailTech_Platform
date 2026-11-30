@@ -58,7 +58,7 @@ describe("EDS · Документы: список", () => {
     ).toBeNull();
     // чужих документов («Заказ спецодежды» снабженца) и писем здесь нет
     expect(screen.queryByText("Заказ спецодежды для бригады")).toBeNull();
-    expect(screen.queryByText("Запрос цен на рельсы Р65")).toBeNull();
+    expect(screen.queryByText("Запрос цен на профили Р65")).toBeNull();
   });
 
   it("ЕВ-3а: «Шаблоны» ушли из меню «Документов» — ссылка на экране только у директора (право на шаблоны компании)", async () => {
@@ -75,19 +75,19 @@ describe("EDS · Документы: список", () => {
   it("менеджер с доступом к входящим: по умолчанию реестр «Все» — чужие документы, письма и КП; письма и КП открываются своей карточкой", async () => {
     await openDocuments("manager@demo.example");
 
-    expect(await screen.findByText("Запрос цен на рельсы Р65")).toBeVisible();
+    expect(await screen.findByText("Запрос цен на профили Р65")).toBeVisible();
     expect(screen.getByText("Заказ спецодежды для бригады")).toBeVisible();
-    expect(screen.getByText("КП · Монтаж стрелочных переводов")).toBeVisible();
-    const letter = screen.getByText("Запрос цен на рельсы Р65").closest("tr") as HTMLElement;
+    expect(screen.getByText("КП · Монтаж опорных узлов")).toBeVisible();
+    const letter = screen.getByText("Запрос цен на профили Р65").closest("tr") as HTMLElement;
     expect(within(letter).getByText("Ждёт резолюции")).toBeVisible();
     expect(within(letter).getByText("ВХ-104/26")).toBeVisible();
     // письмо открывается само, а не раздел «Входящие» (ДОК-8): и темой, и ссылкой в строке
     const href = `/eds/inbox/${encodeURIComponent("ВХ-104/26")}`;
     expect(
-      within(letter).getByRole("link", { name: "Открыть письмо: Запрос цен на рельсы Р65" }),
+      within(letter).getByRole("link", { name: "Открыть письмо: Запрос цен на профили Р65" }),
     ).toHaveAttribute("href", href);
     expect(
-      within(letter).getByRole("link", { name: "Открыть документ: Запрос цен на рельсы Р65" }),
+      within(letter).getByRole("link", { name: "Открыть документ: Запрос цен на профили Р65" }),
     ).toHaveAttribute("href", href);
     expect(screen.getByRole("columnheader", { name: "Ответственный" })).toBeVisible();
   });
@@ -135,7 +135,7 @@ describe("EDS · Документы: список", () => {
     fireEvent.click(await screen.findByRole("tab", { name: "КП" }));
     await listSettled();
 
-    expect(await screen.findByText("КП · Монтаж стрелочных переводов")).toBeVisible();
+    expect(await screen.findByText("КП · Монтаж опорных узлов")).toBeVisible();
     expect(screen.getByText("На одобрении")).toBeVisible();
     expect(screen.queryByText("Заказ спецодежды для бригады")).toBeNull();
   });
@@ -146,14 +146,14 @@ describe("EDS · Документы: список", () => {
     fireEvent.click(await screen.findByRole("tab", { name: "Договоры" }));
     await listSettled();
 
-    const contract = (await screen.findByText("Поставка стрелочных переводов")).closest(
+    const contract = (await screen.findByText("Поставка опорных узлов")).closest(
       "tr",
     ) as HTMLElement;
     expect(within(contract).getByText("ДОГ-2026/105")).toBeVisible();
     expect(within(contract).getByText("Ожидает подписания")).toBeVisible();
     expect(
       within(contract).getByRole("link", {
-        name: "Открыть в проекте: Поставка стрелочных переводов",
+        name: "Открыть в проекте: Поставка опорных узлов",
       }),
     ).toHaveAttribute("href", "/eds/projects/105");
     expect(screen.queryByText("Монтаж крепежа, объект «Север»")).toBeNull();
@@ -456,17 +456,17 @@ describe("«Исходящие» и «Архив» по стадии (план 2
   it("одобренное КП ждёт клиента — в «Исходящих» с суммой и «Открыть КП»; в «Архиве» его нет", async () => {
     signIn("director@demo.example");
     renderAt("/eds/documents?box=outgoing&scope=all");
-    const row = (await screen.findByText("КП · Колёсные пары, 10 шт.")).closest("tr");
+    const row = (await screen.findByText("КП · Крепёжные наборы, 10 шт.")).closest("tr");
     expect(row).not.toBeNull();
     const cells = within(row as HTMLElement);
     expect(cells.getByText("197 993 600 сум")).toBeInTheDocument();
     expect(
-      cells.getByRole("link", { name: "Открыть КП: КП · Колёсные пары, 10 шт." }),
+      cells.getByRole("link", { name: "Открыть КП: КП · Крепёжные наборы, 10 шт." }),
     ).toHaveAttribute("href", expect.stringMatching(/^\/eds\/drafts\//));
     cleanup();
     renderAt("/eds/documents?box=archive&scope=all");
     await listSettled();
-    expect(screen.queryByText("КП · Колёсные пары, 10 шт.")).toBeNull();
+    expect(screen.queryByText("КП · Крепёжные наборы, 10 шт.")).toBeNull();
   });
 
   it("архив: закрытое входящее письмо открывает само письмо — темой и ссылкой «Открыть письмо» (ДОК-8)", async () => {

@@ -1,6 +1,6 @@
 import type { PriceRequestLine } from "../../../shared/api/generated/model";
 
-/** «Рельс · 20 000 т; Накладка · 5 шт.»: количество с разрядами и единицей строки, а не голое число. */
+/** «Профиль · 20 000 т; Накладка · 5 шт.»: количество с разрядами и единицей строки, а не голое число. */
 export function priceRequestLinesText(
   lines: readonly Pick<PriceRequestLine, "name" | "quantity" | "unit">[],
   qty: (value: number) => string,

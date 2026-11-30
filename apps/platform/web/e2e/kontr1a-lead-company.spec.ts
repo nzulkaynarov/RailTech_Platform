@@ -5,7 +5,7 @@ import { expectNoViolations } from "./support/axe";
 
 // КОНТР-1а: лид известного контакта показан вместе с компанией, поле карточки — «Компания», а не «Клиент».
 // axe 0, снимки 1512, 1440 и 390 (`E2E_SCREENSHOT_DIR=docs/screens/kontr1a-lead-company`).
-const COMPANY = "ООО Рельс-Сервис Демо";
+const COMPANY = "ООО Ровно-Сервис Демо";
 
 test.describe("КОНТР-1а: компания рядом с лидом", () => {
   test.skip(({ isMobile }) => isMobile, "сценарий на десктопе; 390 — отдельный сценарий @mobile");

@@ -114,9 +114,9 @@ function initial(): MessagesMock {
         recommendation: "Уточнить объём и прислать КП сегодня",
       }),
       note: {
-        request: "Рельсы Р65, 40 т, доставка до станции",
+        request: "Профили Р65, 40 т, доставка до станции",
         facts: {
-          interest: ["Рельсы"],
+          interest: ["Профили"],
           timeline: "<3m",
           decision_role: "decision_maker",
           budget_hint: null,
@@ -146,7 +146,7 @@ function initial(): MessagesMock {
         company: "ООО «Демо-Логистик»",
       },
       facts: {
-        interest: ["Рельсы"],
+        interest: ["Профили"],
         timeline: "<3m",
         decision_role: "decision_maker",
         budget_hint: null,
@@ -154,14 +154,14 @@ function initial(): MessagesMock {
         company_size: null,
         region: "Ташкентская область",
       },
-      request: "Рельсы Р65, 40 т, доставка до станции",
+      request: "Профили Р65, 40 т, доставка до станции",
       handoff: null,
       client_in_erp: false,
     },
     messages: thread(base, "L-2041", [
       ...history(),
-      ["lead", "Здравствуйте! Нужны рельсы Р65, 40 тонн."],
-      ["bot", "Здравствуйте! Рельсы Р65 есть в каталоге. Уточните, пожалуйста, станцию доставки."],
+      ["lead", "Здравствуйте! Нужны профили Р65, 40 тонн."],
+      ["bot", "Здравствуйте! Профили Р65 есть в каталоге. Уточните, пожалуйста, станцию доставки."],
       ["lead", "Станция Демо-Сортировочная. Заявку прикладываю."],
       ["lead", "Сколько будет стоить 40 тонн с доставкой?"],
       ["bot", "Цену и условия назовёт менеджер — передаю ему ваш вопрос."],
@@ -259,7 +259,7 @@ function initial(): MessagesMock {
       assigned: MANAGER,
       handoff: null,
       note: {
-        request: "Крепёж для рельсов, повторный заказ",
+        request: "Крепёж для профилей, повторный заказ",
         facts: {
           interest: ["Крепёж"],
           timeline: "<1m",
@@ -299,7 +299,7 @@ function initial(): MessagesMock {
         company_size: null,
         region: null,
       },
-      request: "Крепёж для рельсов, повторный заказ",
+      request: "Крепёж для профилей, повторный заказ",
       handoff: null,
       client_in_erp: true,
     },
@@ -579,7 +579,7 @@ function channelLeads(base: number): LeadMock[] {
     ),
     row(
       "L-2090",
-      "ООО «Пример-Вагон»",
+      "ООО «Пример-Волна»",
       "handoff",
       {
         channel: "cabinet",
@@ -591,7 +591,7 @@ function channelLeads(base: number): LeadMock[] {
           telegram: null,
           phone: null,
           email: "vagon@example.org",
-          company: "ООО «Пример-Вагон»",
+          company: "ООО «Пример-Волна»",
         },
       },
       "Вопрос по графику поставки",
@@ -609,7 +609,7 @@ function channelLeads(base: number): LeadMock[] {
       {
         id: 2_090_001,
         author: "lead",
-        author_name: "Руслан Вагонов",
+        author_name: "Руслан Орлов",
         text: "Подскажите, когда придёт вторая партия?",
         created_at: ago(base, 8),
         attachments: [],

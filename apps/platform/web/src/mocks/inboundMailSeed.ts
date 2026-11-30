@@ -195,10 +195,10 @@ export function seed(): StoredMail[] {
       id: 18,
       from_email: "zakaz@rail-client-demo.example",
       from_name: "Алия Демо",
-      subject: "Запрос КП на стрелочные переводы",
+      subject: "Запрос КП на опорные узлы",
       received_at: minutesAgo(70),
       text:
-        "Здравствуйте.\n\nПросим направить коммерческое предложение на 6 стрелочных переводов Р65 с поставкой " +
+        "Здравствуйте.\n\nПросим направить коммерческое предложение на 6 опорных узлов Р65 с поставкой " +
         "в Ташкент до конца года.\n\nАлия Демо, отдел снабжения",
       unread: false,
     }),
@@ -240,7 +240,7 @@ export function seed(): StoredMail[] {
       from_name: "Демо-Масла",
       subject: "Счёт на смазку для стрелок",
       received_at: minutesAgo(95),
-      text: "Выставляем счёт на смазку для стрелочных переводов, оплата в течение 5 дней.",
+      text: "Выставляем счёт на смазку для опорных узлов, оплата в течение 5 дней.",
       tail: "Иван Демо <ivan@railtech.example> пишет:\n> Добрый день! Подскажите цену смазки на партию из 40 канистр.\n\n--\nДемо-Масла, отдел продаж\n+998 00 000 00 00",
       assignee: COLLEAGUE,
       assigned_at: minutesAgo(40),
@@ -314,7 +314,7 @@ export function seed(): StoredMail[] {
       status: "in_work",
       from_email: "service@depot-demo.example",
       from_name: "Депо Демо",
-      subject: "Вопрос по гарантии на стрелочный привод",
+      subject: "Вопрос по гарантии на опорный привод",
       received_at: minutesAgo(50),
       text: "Подскажите, действует ли гарантия на привод после замены контроллера?",
       to: [addr("shirokov@railtech.example", STAFF_UNIVERSAL)],
@@ -341,9 +341,9 @@ export function seed(): StoredMail[] {
       id: 25,
       from_email: "buyer@lead-demo.example",
       from_name: "Покупатель Демо",
-      subject: "Нужна партия рельсов Р65",
+      subject: "Нужна партия профилей Р65",
       received_at: minutesAgo(700),
-      text: "Интересует партия рельсов Р65, 120 тонн.",
+      text: "Интересует партия профилей Р65, 120 тонн.",
       unread: false,
       ...done("lead", 600, {
         lead: { id: 2075, number: "L-2075", name: "Покупатель Демо" },
@@ -376,7 +376,7 @@ export function seed(): StoredMail[] {
       subject: "Коммерческое предложение на скрепления КБ-65",
       received_at: minutesAgo(8),
       text:
-        "Добрый день!\n\nНаправляем коммерческое предложение и прайс-лист на рельсовые скрепления КБ-65. " +
+        "Добрый день!\n\nНаправляем коммерческое предложение и прайс-лист на профильные скрепления КБ-65. " +
         "Цены действуют до 30 ноября, поставка со склада в Ташкенте.\n\nОтдел продаж ООО «Демо-Скрепления»",
       attachments: [
         {

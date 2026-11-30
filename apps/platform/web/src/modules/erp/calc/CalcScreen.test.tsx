@@ -104,37 +104,37 @@ describe("Расчёт по заявке", () => {
       screen.getByText(/АО «Пример Логистик» · письмо ВХ-097\/26 · срок расчёта 30\.10\.2026/),
     ).toBeVisible();
     expect(screen.getByText(/маржа не ниже 12 %/)).toBeVisible();
-    const rail = lineRow("Перевод стрелочный Р65 марки 1/11");
+    const rail = lineRow("Перевод опорный Р65 марки 1/11");
     expect(within(rail).getByText("Товар под заказ")).toBeVisible();
     expect(within(rail).getByText("На складе · 1")).toBeVisible();
     expect(
       within(rail).getByText(/ООО «Вымышленная Сталь» · до 31\.12\.2026 · 45 дн\./),
     ).toBeVisible();
     expect(
-      within(rail).getByLabelText("Закупка за единицу для «Перевод стрелочный Р65 марки 1/11»"),
+      within(rail).getByLabelText("Закупка за единицу для «Перевод опорный Р65 марки 1/11»"),
     ).toBeEnabled();
     // Валюта закупки строки видна рядом с суммой (прод, ЗВ-2026-002: сумма в сумах у строки в USD).
     expect(
       within(rail).getByRole("combobox", {
-        name: "Валюта закупки для «Перевод стрелочный Р65 марки 1/11»",
+        name: "Валюта закупки для «Перевод опорный Р65 марки 1/11»",
       }),
     ).toBeEnabled();
     expect(within(rail).getByText("сум")).toBeVisible();
     expect(
-      within(rail).getByLabelText<HTMLInputElement>("Маржа, %: Перевод стрелочный Р65 марки 1/11")
+      within(rail).getByLabelText<HTMLInputElement>("Маржа, %: Перевод опорный Р65 марки 1/11")
         .value,
     ).toMatch(/^13([.,]0+)?$/);
     expect(
       within(rail).getByRole("button", {
-        name: "Подтвердить строку «Перевод стрелочный Р65 марки 1/11»",
+        name: "Подтвердить строку «Перевод опорный Р65 марки 1/11»",
       }),
     ).toBeVisible();
 
-    const mounting = lineRow("Монтаж и пусконаладка стрелочного перевода");
+    const mounting = lineRow("Монтаж и пусконаладка опорного узла");
     expect(within(mounting).getByText("Услуги · ждёт")).toBeVisible();
     expect(
       within(mounting).getByLabelText(
-        "Ставка бригады для «Монтаж и пусконаладка стрелочного перевода»",
+        "Ставка бригады для «Монтаж и пусконаладка опорного узла»",
       ),
     ).toBeDisabled();
 
@@ -146,14 +146,14 @@ describe("Расчёт по заявке", () => {
 
   it("гл. инженер не видит закупку и наценку, правит ставку бригады и дни у услуги", async () => {
     await openCalc("engineer@demo.example");
-    const rail = lineRow("Перевод стрелочный Р65 марки 1/11");
+    const rail = lineRow("Перевод опорный Р65 марки 1/11");
     expect(within(rail).queryByLabelText(/Закупка за единицу/)).toBeNull();
     expect(within(rail).getByText("Снабжение · ждёт")).toBeVisible();
     expect(screen.queryByText("90 000 000")).toBeNull();
-    const mounting = lineRow("Монтаж и пусконаладка стрелочного перевода");
+    const mounting = lineRow("Монтаж и пусконаладка опорного узла");
     expect(
       within(mounting).getByLabelText(
-        "Ставка бригады для «Монтаж и пусконаладка стрелочного перевода»",
+        "Ставка бригады для «Монтаж и пусконаладка опорного узла»",
       ),
     ).toBeEnabled();
     expect(
@@ -202,12 +202,12 @@ describe("Расчёт по заявке", () => {
     await openCalc("supply@demo.example");
     fireEvent.click(
       screen.getByRole("button", {
-        name: "Подтвердить строку «Перевод стрелочный Р65 марки 1/11»",
+        name: "Подтвердить строку «Перевод опорный Р65 марки 1/11»",
       }),
     );
     await waitFor(() => {
       expect(
-        within(lineRow("Перевод стрелочный Р65 марки 1/11")).getByText(
+        within(lineRow("Перевод опорный Р65 марки 1/11")).getByText(
           "Снабжение ✓ Демо Снабженцев",
         ),
       ).toBeVisible();

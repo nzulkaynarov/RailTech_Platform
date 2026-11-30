@@ -26,17 +26,17 @@ function seed(): TelegramGroup[] {
   return [
     {
       chat_id: -1002000000001,
-      title: "Рельс-Сервис · заявки",
+      title: "Ровно-Сервис · заявки",
       state: "connected",
       client_id: BOUND_CLIENT,
-      client_name: "ООО Рельс-Сервис Демо",
+      client_name: "ООО Ровно-Сервис Демо",
       lead: GROUP_LEAD,
       bound_at: SINCE,
       detected_at: "2026-11-19T10:00:00Z",
     },
     {
       chat_id: WAITING_CHAT,
-      title: "Вагоноремонт · поставки",
+      title: "Металлосервис · поставки",
       state: "waiting_code",
       client_id: null,
       client_name: null,

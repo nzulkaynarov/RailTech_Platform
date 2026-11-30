@@ -8,7 +8,7 @@ import { entityInitials } from '@/lib/initials';
 describe('entityInitials', () => {
   it('takes the first letters of two words and drops the legal form for a company', () => {
     expect(entityInitials('Каримов Сардор Алиевич')).toBe('КС');
-    expect(entityInitials('ООО «Рельс Сервис»', true)).toBe('РС');
+    expect(entityInitials('ООО «Ровно Сервис»', true)).toBe('РС');
     expect(entityInitials('"Temir Yo\'l" MCHJ', true)).toBe('TY');
     expect(entityInitials(' ')).toBe('?');
   });
@@ -29,11 +29,11 @@ describe('EntityCell', () => {
   it('company: letters and INN announced with its label; link only with an address', () => {
     const { container } = render(
       <MemoryRouter>
-        <CompanyCell name="ООО «Рельс Сервис»" inn="300000777" to="/company" />
+        <CompanyCell name="ООО «Ровно Сервис»" inn="300000777" to="/company" />
       </MemoryRouter>,
     );
-    expect(container).toHaveTextContent('ООО «Рельс Сервис»ИНН: 300000777');
-    expect(screen.getByRole('link', { name: 'ООО «Рельс Сервис»' })).toHaveAttribute('href', '/company');
+    expect(container).toHaveTextContent('ООО «Ровно Сервис»ИНН: 300000777');
+    expect(screen.getByRole('link', { name: 'ООО «Ровно Сервис»' })).toHaveAttribute('href', '/company');
   });
 
   it('item: type icon without a photo and our article', () => {

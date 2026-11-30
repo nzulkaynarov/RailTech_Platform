@@ -1119,7 +1119,7 @@ describe("Категории и запросы", () => {
       await screen.findByText("Запросы (2)", { selector: ".ant-segmented-item-label" }),
     );
     fireEvent.click(
-      await screen.findByRole("button", { name: "Одобрить запрос: Стрелочные переводы" }),
+      await screen.findByRole("button", { name: "Одобрить запрос: Опорные узлы" }),
     );
     const dialog = await screen.findByRole("dialog", { name: /Одобрить запрос/ });
 

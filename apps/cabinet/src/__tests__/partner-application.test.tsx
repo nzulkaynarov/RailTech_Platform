@@ -41,7 +41,7 @@ describe('Онбординг партнёров (PART-ONBOARD-1)', () => {
       expect(screen.getByText('Укажите название компании.')).toBeInTheDocument();
 
       // Заполняем название компании
-      await user.type(screen.getByLabelText('Название компании'), 'ООО «ПромРельс»');
+      await user.type(screen.getByLabelText('Название компании'), 'ООО «ПромРесурс»');
       await user.click(screen.getByRole('button', { name: 'Отправить заявку' }));
       expect(screen.getByText('Укажите имя контактного лица.')).toBeInTheDocument();
 
@@ -58,7 +58,7 @@ describe('Онбординг партнёров (PART-ONBOARD-1)', () => {
       // Заполняем описание категорий
       await user.type(
         screen.getByLabelText('Поставляемая продукция и категории'),
-        'Рельсовые накладки и стрелочные переводы',
+        'Профильные накладки и опорные узлы',
       );
       await user.click(screen.getByRole('button', { name: 'Отправить заявку' }));
       expect(screen.getByText('Необходимо согласие на обработку персональных данных.')).toBeInTheDocument();
@@ -70,7 +70,7 @@ describe('Онбординг партнёров (PART-ONBOARD-1)', () => {
       renderApp('/become-partner');
       await heading('Заявка на партнёрство');
 
-      await user.type(screen.getByLabelText('Название компании'), 'ООО «ПромРельс»');
+      await user.type(screen.getByLabelText('Название компании'), 'ООО «ПромРесурс»');
       await user.type(screen.getByLabelText(/ИНН/), '123456789');
       // Переключаем тип на «Изготовитель»
       await user.click(screen.getByRole('button', { name: 'Изготовитель' }));
@@ -99,7 +99,7 @@ describe('Онбординг партнёров (PART-ONBOARD-1)', () => {
 
       // Проверяем отправленное тело
       expect(body.current).toMatchObject({
-        company_name: 'ООО «ПромРельс»',
+        company_name: 'ООО «ПромРесурс»',
         inn: '123456789',
         kind: 'manufacturer',
         categories_description: 'Высоковольтные изоляторы для контактной сети',
@@ -126,11 +126,11 @@ describe('Онбординг партнёров (PART-ONBOARD-1)', () => {
       const kzOption = await screen.findByRole('option', { name: /Казахстан/ });
       await user.click(kzOption);
 
-      await user.type(screen.getByLabelText('Название компании'), 'ТОО «Казахские Рельсы»');
+      await user.type(screen.getByLabelText('Название компании'), 'ТОО «Казахские Профили»');
       await user.type(screen.getByLabelText(/БИН/), '123456789012');
       await user.type(
         screen.getByLabelText('Поставляемая продукция и категории'),
-        'Высокопрочные железнодорожные рельсы Р65',
+        'Высокопрочные строительные профили Р65',
       );
       await user.type(screen.getByLabelText('Контактное лицо'), 'Нурлан Сапаров');
       await user.type(screen.getByLabelText('Телефон'), '+77011234567');
@@ -140,7 +140,7 @@ describe('Онбординг партнёров (PART-ONBOARD-1)', () => {
       expect(await heading('Заявка принята')).toBeInTheDocument();
 
       expect(body.current).toMatchObject({
-        company_name: 'ТОО «Казахские Рельсы»',
+        company_name: 'ТОО «Казахские Профили»',
         country: 'KZ',
         registration_number: '123456789012',
         kind: 'supplier',
@@ -195,7 +195,7 @@ describe('Онбординг партнёров (PART-ONBOARD-1)', () => {
       await user.click(within(dialog).getByRole('button', { name: 'Изготовитель' }));
       await user.type(
         within(dialog).getByLabelText('Поставляемая продукция и категории'),
-        'Производство тормозных колодок для грузовых вагонов',
+        'Производство тормозных колодок для грузовых автомобилей',
       );
 
       await expectNoAxeViolations();
@@ -205,7 +205,7 @@ describe('Онбординг партнёров (PART-ONBOARD-1)', () => {
       await waitFor(() => {
         expect(body.current).toEqual({
           kind: 'manufacturer',
-          categories_description: 'Производство тормозных колодок для грузовых вагонов',
+          categories_description: 'Производство тормозных колодок для грузовых автомобилей',
         });
       });
     });
@@ -216,7 +216,7 @@ describe('Онбординг партнёров (PART-ONBOARD-1)', () => {
         id: 501,
         status: 'submitted',
         kind: 'supplier',
-        categories_description: 'Комплектующие для локомотивов и дизелей',
+        categories_description: 'Комплектующие для станков и дизелей',
         company_name: 'ООО Клиент',
         inn: '123456789',
         contact_name: 'Иван',
@@ -234,7 +234,7 @@ describe('Онбординг партнёров (PART-ONBOARD-1)', () => {
 
       expect(await screen.findByText('На рассмотрении')).toBeInTheDocument();
       expect(screen.getByText('Заявка на получение статуса партнёра подана и находится на согласовании.')).toBeInTheDocument();
-      expect(screen.getByText('Комплектующие для локомотивов и дизелей')).toBeInTheDocument();
+      expect(screen.getByText('Комплектующие для станков и дизелей')).toBeInTheDocument();
     });
 
     it('отображение заявки со статусом «Договор отправлен» и номером договора', async () => {
@@ -243,7 +243,7 @@ describe('Онбординг партнёров (PART-ONBOARD-1)', () => {
         id: 502,
         status: 'contract_sent',
         kind: 'manufacturer',
-        categories_description: 'Стрелочные электроприводы',
+        categories_description: 'Опорные электроприводы',
         company_name: 'ООО Клиент',
         inn: '123456789',
         contact_name: 'Иван',

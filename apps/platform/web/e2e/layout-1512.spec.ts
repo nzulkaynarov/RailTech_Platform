@@ -168,7 +168,7 @@ test.describe("Polish pw2 · раскладка на 1512 и 1280", () => {
     await expect(page.locator("main h1").first()).toBeVisible();
     await page.waitForLoadState("networkidle");
     // отрицательная проверка — после строк списка, иначе она проходит на пустой странице (ЧАСЫ-1)
-    await expect(page.locator("main").getByText("ООО Рельс-Сервис Демо")).toBeVisible();
+    await expect(page.locator("main").getByText("ООО Ровно-Сервис Демо")).toBeVisible();
     await expect(page.locator("main")).not.toContainText(/вчера/);
     await spaGoto(page, "/crm/clients?partner=2&panel=open&tab=card");
     await expect(page.locator(".pf-cp-tabs > .ant-tabs-nav").first()).toBeVisible();

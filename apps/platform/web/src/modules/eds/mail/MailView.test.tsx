@@ -19,7 +19,7 @@ describe("Карточка письма: подсказка и действия 
   it("подсказка — только по кнопке и ничего не делает сама; «Создать лид» одним подтверждением", async () => {
     signIn(REGISTRAR);
     renderAt("/eds/mail/18");
-    expect(await heading("Запрос КП на стрелочные переводы")).toBeVisible();
+    expect(await heading("Запрос КП на опорные узлы")).toBeVisible();
     expect(screen.queryByText(/Покупатель просит КП/)).toBeNull();
     expect(screen.getByText(/Тип не определён/)).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Подсказать" }));
@@ -172,7 +172,7 @@ describe("Переписка, адресаты, журнал (W18A-P2-3)", () =>
   it("адресаты: сотрудник по адресу и общий ящик названы, копия отдельно; «адресовано лично» с пометкой", async () => {
     signIn(REGISTRAR);
     renderAt("/eds/mail/23");
-    expect(await heading("Вопрос по гарантии на стрелочный привод")).toBeVisible();
+    expect(await heading("Вопрос по гарантии на опорный привод")).toBeVisible();
     expect(screen.getByText("Демо Широков (сотрудник), shirokov@railtech.example")).toBeVisible();
     expect(screen.getByText("info@company.example (общий ящик)")).toBeVisible();
     expect(screen.getAllByText("Адресовано лично").length).toBeGreaterThan(0);
@@ -287,7 +287,7 @@ describe("Сотрудник без первой линии со своим пи
   it("видит переписку и отвечает; действий первой линии нет; может вернуть делопроизводителю", async () => {
     signIn("universal@demo.example");
     renderAt("/eds/my-mail/23");
-    expect(await heading("Вопрос по гарантии на стрелочный привод")).toBeVisible();
+    expect(await heading("Вопрос по гарантии на опорный привод")).toBeVisible();
     expect(screen.getByLabelText("Текст ответа")).toBeVisible();
     expect(screen.queryByRole("link", { name: "Зарегистрировать как входящее" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Создать лид" })).toBeNull();

@@ -19,7 +19,7 @@ async function sentOrderOfCabinetPartner(page: Page, width: number): Promise<voi
   const product = create.getByRole("combobox", { name: "Товар, строка 1" });
   await product.click();
   await product.pressSequentially("перевод");
-  await page.getByTitle(/Перевод стрелочный Р65 марки 1\/11/).click();
+  await page.getByTitle(/Перевод опорный Р65 марки 1\/11/).click();
   await create.getByRole("spinbutton", { name: "Количество, строка 1" }).fill("4");
   await create.getByRole("textbox", { name: "Цена партнёра за единицу, строка 1" }).fill("250");
   await fillDate(create.getByLabel("Ожидаемая дата"), "2099-01-10");

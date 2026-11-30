@@ -15,7 +15,7 @@ for (const width of WIDTHS) {
     await loginAndWait(page, "supply@demo.example");
     await spaGoto(page, "/erp/docs");
     await expect(page.getByRole("heading", { level: 1, name: "Документация" })).toBeVisible();
-    await expect(page.getByText("Протокол испытаний рельса (партнёр)").first()).toBeVisible();
+    await expect(page.getByText("Протокол испытаний профиля (партнёр)").first()).toBeVisible();
     await expect(page.getByText("На проверке").first()).toBeVisible();
     await expectNoViolations(page, "Техдокументация · файл партнёра на проверке");
     await settledScreenshot(page, "docs-partner-list");
@@ -23,11 +23,11 @@ for (const width of WIDTHS) {
     // Очередь: фильтр оставляет только ждущие решения
     await chooseOption(page.getByRole("combobox", { name: "Проверка" }), "Ждут проверки");
     await expect(page.getByText("Сертификат соответствия на кабель")).toHaveCount(0);
-    await expect(page.getByText("Протокол испытаний рельса (партнёр)").first()).toBeVisible();
+    await expect(page.getByText("Протокол испытаний профиля (партнёр)").first()).toBeVisible();
 
     // Карточка файла: кто прислал, пояснение и решение
     await spaGoto(page, "/erp/docs?doc=5");
-    const drawer = page.getByRole("dialog", { name: "Протокол испытаний рельса (партнёр)" });
+    const drawer = page.getByRole("dialog", { name: "Протокол испытаний профиля (партнёр)" });
     await expect(drawer.getByText("Завод Север")).toBeVisible();
     await expect(drawer.getByText(/Пока вы не одобрите его, клиенты его не видят/)).toBeVisible();
     await expect(drawer.getByRole("button", { name: "Одобрить" })).toBeVisible();

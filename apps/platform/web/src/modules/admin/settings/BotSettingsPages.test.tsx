@@ -206,7 +206,7 @@ describe("Настройки · Telegram и разделы бота по гру�
       await within(contacts).findByText("Значения не приняты: проверьте отмеченные поля."),
     ).toBeVisible();
     fireEvent.change(within(contacts).getByLabelText("Название компании"), {
-      target: { value: "Рельсы Демо" },
+      target: { value: "Профили Демо" },
     });
     fireEvent.click(await within(contacts).findByRole("button", { name: /Сохранить/ }));
     expect(await screen.findByText("Настройки «Контакты для клиентов» сохранены")).toBeVisible();

@@ -27,7 +27,7 @@ for (const width of WIDTHS) {
     await field.fill("накладка");
     await expect(page.getByText(/Накладка тормозная для автомобилей: HOWO/)).toBeVisible();
     await expect(
-      page.getByText(/используемые для железнодорожных или трамвайных путей \(кроме/),
+      page.getByText(/используемые для строительных конструкций \(кроме/),
     ).toBeVisible();
     await expect(page.getByText(/Фрикционные материалы и изделия из них/).first()).toBeVisible();
     await expect(page.getByText(/пассажиров|газоснабжение/i)).toHaveCount(0);

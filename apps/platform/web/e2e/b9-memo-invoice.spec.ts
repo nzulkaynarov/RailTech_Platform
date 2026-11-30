@@ -15,7 +15,7 @@ for (const width of [1512, 1440, 390] as const) {
       page.getByRole("heading", { level: 1, name: "Внутренний документ" }),
     ).toBeVisible();
     await openStep(page, "О чём");
-    await page.getByLabel("Тема").fill("Оплата рельсов");
+    await page.getByLabel("Тема").fill("Оплата профилей");
     await page.getByLabel("Сумма, сум").fill("1 500 000");
     await openStep(page, "Текст и вложения");
     await page.getByLabel("Текст", { exact: true }).fill("Прошу оплатить поставку.");

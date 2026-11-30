@@ -19,9 +19,9 @@ const heading = (name: string) => screen.findByRole('heading', { level: 1, name 
 describe('запрос цены по ссылке', () => {
   it('гость видит позиции и одно действие — «Ответить на запрос»; клиента, цены продажи и КП-кнопок нет', async () => {
     open(RFQ);
-    await heading('Запрос цены Рельс Р65 и ещё 1 позиция');
+    await heading('Запрос цены Профиль Р65 и ещё 1 позиция');
 
-    expect(screen.getByText('Рельс Р65, ГОСТ Р 51685')).toBeInTheDocument();
+    expect(screen.getByText('Профиль Р65, ГОСТ 8240')).toBeInTheDocument();
     expect(screen.getByText('Накладка двухголовая')).toBeInTheDocument();
     expect(screen.getByText('Нужны сертификаты соответствия.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ответить на запрос' })).toBeEnabled();
@@ -44,7 +44,7 @@ describe('запрос цены по ссылке', () => {
       }),
     );
     open(RFQ);
-    await heading('Запрос цены Рельс Р65 и ещё 1 позиция');
+    await heading('Запрос цены Профиль Р65 и ещё 1 позиция');
     await user.click(screen.getByRole('button', { name: 'Ответить на запрос' }));
     const dialog = await screen.findByRole('dialog', { name: 'Подтвердите, что это вы' });
 
@@ -52,8 +52,8 @@ describe('запрос цены по ссылке', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Ответить на запрос' }));
     expect(await within(dialog).findByText('Напишите комментарий к ответу.')).toBeInTheDocument();
 
-    await user.type(within(dialog).getByLabelText('Цена за единицу: Рельс Р65, ГОСТ Р 51685'), '2480000,50');
-    await user.type(within(dialog).getByLabelText('Срок поставки, дней: Рельс Р65, ГОСТ Р 51685'), '14');
+    await user.type(within(dialog).getByLabelText('Цена за единицу: Профиль Р65, ГОСТ 8240'), '2480000,50');
+    await user.type(within(dialog).getByLabelText('Срок поставки, дней: Профиль Р65, ГОСТ 8240'), '14');
     await user.type(within(dialog).getByLabelText('Коммерческие условия и цены *'), 'Цена действует месяц');
     await user.click(within(dialog).getByRole('button', { name: 'Ответить на запрос' }));
 
@@ -73,7 +73,7 @@ describe('запрос цены по ссылке', () => {
   it('цена не число — диалог не уходит на сервер', async () => {
     const user = userEvent.setup();
     open(RFQ);
-    await heading('Запрос цены Рельс Р65 и ещё 1 позиция');
+    await heading('Запрос цены Профиль Р65 и ещё 1 позиция');
     await user.click(screen.getByRole('button', { name: 'Ответить на запрос' }));
     const dialog = await screen.findByRole('dialog', { name: 'Подтвердите, что это вы' });
     await user.type(await within(dialog).findByLabelText('Код из письма'), '123456');
@@ -87,7 +87,7 @@ describe('запрос цены по ссылке', () => {
   it('срок больше 3650 дней или не число — диалог не уходит на сервер', async () => {
     const user = userEvent.setup();
     open(RFQ);
-    await heading('Запрос цены Рельс Р65 и ещё 1 позиция');
+    await heading('Запрос цены Профиль Р65 и ещё 1 позиция');
     await user.click(screen.getByRole('button', { name: 'Ответить на запрос' }));
     const dialog = await screen.findByRole('dialog', { name: 'Подтвердите, что это вы' });
     await user.type(await within(dialog).findByLabelText('Код из письма'), '123456');
@@ -101,7 +101,7 @@ describe('запрос цены по ссылке', () => {
 
   it('ответ уже дан: показан ответ партнёра, кнопки нет', async () => {
     open('rfq-done-0123456789');
-    await heading('Запрос цены Рельс Р65 и ещё 1 позиция');
+    await heading('Запрос цены Профиль Р65 и ещё 1 позиция');
 
     expect(await screen.findByText('Ответ отправлен. Спасибо!')).toBeInTheDocument();
     expect(screen.getByText('Цена действует до конца месяца.')).toBeInTheDocument();
@@ -110,7 +110,7 @@ describe('запрос цены по ссылке', () => {
 
   it('контакт без права действовать: кнопка неактивна, причина написана рядом', async () => {
     open('rfq-viewer-0123456789');
-    await heading('Запрос цены Рельс Р65 и ещё 1 позиция');
+    await heading('Запрос цены Профиль Р65 и ещё 1 позиция');
 
     expect(screen.getByRole('button', { name: 'Ответить на запрос' })).toBeDisabled();
     expect(screen.getByText(/нет права принимать решения/)).toBeInTheDocument();

@@ -308,7 +308,7 @@ describe('меню из /me.modules', () => {
       id: 701,
       status: 'contract_sent',
       kind: 'supplier',
-      categories_description: 'Крепёж и рельсовые скрепления',
+      categories_description: 'Крепёж и профильные скрепления',
       company_name: 'ООО Кандидат',
       inn: '7722222222',
       contact_name: 'Кандидат',

@@ -16,9 +16,9 @@ import {
 const NUMBER = "ЗВ-2026-097";
 const PANEL = "#pf-context-panel";
 const READY = "Расчёт готов";
-const RAIL = "Перевод стрелочный Р65 марки 1/11";
-const DRIVE = "Привод стрелочный электромеханический СП-6М";
-const MOUNTING = "Монтаж и пусконаладка стрелочного перевода";
+const RAIL = "Перевод опорный Р65 марки 1/11";
+const DRIVE = "Привод опорный электромеханический СП-6М";
+const MOUNTING = "Монтаж и пусконаладка опорного узла";
 
 async function expectNoViolations(page: Page, context: string): Promise<void> {
   await waitForMotionEnd(page);
@@ -203,7 +203,7 @@ test.describe("Расчёт по заявке: снабженец и гл. ин�
     await page.getByRole("button", { name: "Разобрать заявку" }).click();
     const dialog = page.getByRole("dialog", { name: "Разбор заявки" });
     await dialog.getByRole("button", { name: "Разобрать" }).click();
-    await expect(dialog.getByText("Обследование стрелочного перевода · 6 шт.")).toBeVisible();
+    await expect(dialog.getByText("Обследование опорного узла · 6 шт.")).toBeVisible();
     await expect(page.getByRole("row")).toHaveCount(0);
     await settledScreenshot(page, "calc-parse");
     await expectNoViolations(page, "ИИ-разбор");
@@ -212,7 +212,7 @@ test.describe("Расчёт по заявке: снабженец и гл. ин�
     await dialog.getByRole("checkbox", { name: /Остряк/ }).uncheck();
     await dialog.getByRole("button", { name: "Добавить выбранные (1)" }).click();
     await expect(dialog).toBeHidden();
-    await expect(line(page, "Обследование стрелочного перевода").getByText("Услуга")).toBeVisible();
+    await expect(line(page, "Обследование опорного узла").getByText("Услуга")).toBeVisible();
   });
 });
 
@@ -236,7 +236,7 @@ test.describe("План 1.1: расчёт из окна «Создать» — �
       mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       buffer: Buffer.from("PK\u0003\u0004"),
     });
-    await expect(dialog.getByText("Обследование стрелочного перевода · 6 шт.")).toBeVisible();
+    await expect(dialog.getByText("Обследование опорного узла · 6 шт.")).toBeVisible();
     await settledScreenshot(page, "calc-parse-file");
     await expectNoViolations(page, "разбор файла заявки");
 

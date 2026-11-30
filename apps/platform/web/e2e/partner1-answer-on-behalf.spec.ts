@@ -175,7 +175,7 @@ test.describe("ПАРТНЁР-ЗА-1: ответ партнёра вносит �
       const product = create.getByRole("combobox", { name: "Товар, строка 1" });
       await product.click();
       await product.pressSequentially("перевод");
-      await page.getByTitle(/Перевод стрелочный Р65 марки 1\/11/).click();
+      await page.getByTitle(/Перевод опорный Р65 марки 1\/11/).click();
       await create.getByRole("spinbutton", { name: "Количество, строка 1" }).fill("4");
       await create.getByRole("button", { name: "Создать черновик" }).click();
       const heading = page.getByRole("heading", { level: 1, name: /^Заказ партнёру / });

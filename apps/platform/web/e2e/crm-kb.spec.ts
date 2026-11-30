@@ -228,10 +228,10 @@ test.describe("База знаний: администратор", () => {
 
     await expect(page.getByRole("heading", { level: 2, name: "Песочница бота" })).toBeVisible();
     const input = page.getByLabel("Вопрос клиента");
-    await input.fill("Какие сроки поставки рельсов?");
+    await input.fill("Какие сроки поставки профилей?");
     await page.getByRole("button", { name: "Отправить боту" }).click();
     const log = page.getByRole("log", { name: "Диалог с ботом" });
-    await expect(log.getByText(/Срок поставки рельсов — от 14 дней/)).toBeVisible();
+    await expect(log.getByText(/Срок поставки профилей — от 14 дней/)).toBeVisible();
     await expect(log.getByText("Передать менеджеру")).toBeVisible();
     await log.getByText("Почему бот ответил так").click();
     await expect(log.getByText("ответ по базе знаний")).toBeVisible();
@@ -349,7 +349,7 @@ test.describe("База знаний: axe и снимки", () => {
       await expect(page.getByRole("heading", { level: 2, name: "Песочница бота" })).toBeVisible();
       await page.getByLabel("Вопрос клиента").fill("Какие сроки поставки?");
       await page.getByRole("button", { name: "Отправить боту" }).click();
-      await expect(page.getByRole("log").getByText(/Срок поставки рельсов/)).toBeVisible();
+      await expect(page.getByRole("log").getByText(/Срок поставки профилей/)).toBeVisible();
       await expectNoViolations(page, `sandbox ${String(width)}`);
       await settledScreenshot(page, "a11y-sandbox");
     });

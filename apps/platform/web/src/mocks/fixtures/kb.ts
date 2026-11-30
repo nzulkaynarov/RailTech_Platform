@@ -135,7 +135,7 @@ export function initialKb(): KbMock {
         best_score: null,
       }),
       gap(5, {
-        question: "Какой минимальный заказ по рельсам?",
+        question: "Какой минимальный заказ по профилям?",
         status: "resolved",
         resolved_document_id: 1,
         occurrences: 5,
@@ -143,14 +143,14 @@ export function initialKb(): KbMock {
       gap(6, { question: "Расскажите анекдот", status: "ignored", best_score: 0.12 }),
     ],
     products: [
-      { key: "rails", name: "Рельсы", description: null, is_active: true },
+      { key: "rails", name: "Профили", description: null, is_active: true },
       {
         key: "fasteners",
         name: "Крепёж",
         description: "Болты, клеммы, подкладки",
         is_active: true,
       },
-      { key: "switches", name: "Стрелочные переводы", description: null, is_active: true },
+      { key: "switches", name: "Опорные узлы", description: null, is_active: true },
     ],
     templates: [
       {

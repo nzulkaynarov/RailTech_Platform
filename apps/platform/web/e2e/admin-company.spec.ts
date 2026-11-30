@@ -289,11 +289,11 @@ test.describe("Компания: статьи расхода, шаблоны, с
     await openCompany(page, "templates");
     await pickRowAction(page, "Образец: договор поставки", "Скопировать к себе");
     const copy = page.getByRole("dialog", { name: /Скопировать/ });
-    await copy.getByLabel("Название").fill("Договор поставки (рельсы)");
+    await copy.getByLabel("Название").fill("Договор поставки (профили)");
     await copy.getByRole("button", { name: "Скопировать к себе" }).click();
     await expect(toast(page, "Копия создана")).toBeVisible();
 
-    await pickRowAction(page, "Договор поставки (рельсы)", "Изменить");
+    await pickRowAction(page, "Договор поставки (профили)", "Изменить");
     const editor = page.getByRole("region", { name: "Изменить шаблон документа" });
     // ШАБЛ-1: разметка спрятана, правка текста руками — по «Показать разметку»
     await editor.getByRole("button", { name: "Показать разметку" }).click();
@@ -317,7 +317,7 @@ test.describe("Компания: статьи расхода, шаблоны, с
     ).toBeVisible();
     await confirm.getByRole("button", { name: "Отмена" }).click();
 
-    await pickRowAction(page, "Договор поставки (рельсы)", "Удалить");
+    await pickRowAction(page, "Договор поставки (профили)", "Удалить");
     await page
       .getByRole("dialog", { name: /Удалить шаблон/ })
       .getByRole("button", { name: "Удалить" })
@@ -462,12 +462,12 @@ test.describe("Компания: категории, запросы, платф�
       "Дубль существующей категории",
     );
 
-    await page.getByRole("button", { name: "Одобрить запрос: Стрелочные переводы" }).click();
+    await page.getByRole("button", { name: "Одобрить запрос: Опорные узлы" }).click();
     const approve = page.getByRole("dialog", { name: /Одобрить запрос/ });
     await choose(page, approve.getByLabel("Категория, которую вы завели для запроса"), "Крепёж");
     await approve.getByRole("button", { name: "Одобрить" }).click();
     await expect(toast(page, "Запрос одобрен")).toBeVisible();
-    await expect(page.getByRole("row", { name: /Стрелочные переводы/ })).toContainText("Одобрен");
+    await expect(page.getByRole("row", { name: /Опорные узлы/ })).toContainText("Одобрен");
   });
 
   test("запросы: директору ERP решение не доверяет — отказ словами, запрос остаётся", async ({

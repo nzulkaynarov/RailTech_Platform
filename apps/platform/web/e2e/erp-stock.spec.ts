@@ -19,8 +19,8 @@ const YEAR = String(companyYear());
 const OVERDUE = `ЗП-${YEAR}-029`;
 const NEW_ORDER = `ЗП-${YEAR}-030`;
 const NUMBER = "ЗВ-2026-097";
-const RAIL = "Перевод стрелочный Р65 марки 1/11";
-const DRIVE = "Привод стрелочный электромеханический СП-6М";
+const RAIL = "Перевод опорный Р65 марки 1/11";
+const DRIVE = "Привод опорный электромеханический СП-6М";
 
 async function expectNoViolations(page: Page, context: string): Promise<void> {
   await waitForMotionEnd(page);
@@ -102,7 +102,7 @@ test.describe("Склад и закупки: снабженец", () => {
     await spaGoto(page, "/erp/stock");
     await expect(page.getByRole("heading", { level: 1, name: "Склад" })).toBeVisible();
     await expect(stockRow(page, DRIVE).getByText("Свободно · 2")).toBeVisible();
-    await expect(stockRow(page, "Скрепление рельсовое КБ-65").getByText("+30")).toBeVisible();
+    await expect(stockRow(page, "Скрепление профильное КБ-65").getByText("+30")).toBeVisible();
     await settledScreenshot(page, "stock-balances");
     await expectNoViolations(page, "остатки и резервы");
 
@@ -124,7 +124,7 @@ test.describe("Склад и закупки: снабженец", () => {
     const product = create.getByRole("combobox", { name: "Товар, строка 1" });
     await product.click();
     await product.pressSequentially("перевод");
-    await page.getByTitle(/Перевод стрелочный Р65 марки 1\/11/).click();
+    await page.getByTitle(/Перевод опорный Р65 марки 1\/11/).click();
     await create.getByRole("spinbutton", { name: "Количество, строка 1" }).fill("4");
     // СЦ-10: без цены и ожидаемой даты заказ партнёру не уходит.
     await create.getByRole("textbox", { name: "Цена партнёра за единицу, строка 1" }).fill("250");
@@ -192,7 +192,7 @@ test.describe("Склад и закупки: снабженец", () => {
     await page.getByRole("searchbox", { name: "Номер проекта" }).fill("ПР-2026-099");
     await page.getByRole("button", { name: "Найти резервы" }).click();
     await page
-      .getByRole("spinbutton", { name: "Отгрузить, «Скрепление рельсовое КБ-65»" })
+      .getByRole("spinbutton", { name: "Отгрузить, «Скрепление профильное КБ-65»" })
       .fill("8");
     await page.getByLabel("Трек-номер").fill("TRK-100");
     await settledScreenshot(page, "stock-shipments");
@@ -261,7 +261,7 @@ test.describe("Склад и закупки: снабженец", () => {
     await expect(page).toHaveURL(/view=shipments&request=/);
     await expect(page.getByRole("searchbox", { name: "Номер проекта" })).toHaveValue(project);
     await expect(
-      page.getByRole("spinbutton", { name: /Отгрузить, «Скрепление рельсовое КБ-65»/ }),
+      page.getByRole("spinbutton", { name: /Отгрузить, «Скрепление профильное КБ-65»/ }),
     ).toBeVisible();
   });
 

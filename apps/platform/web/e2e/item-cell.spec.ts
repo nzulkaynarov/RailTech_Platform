@@ -31,7 +31,7 @@ test.describe("Позиция в строке документа", () => {
       await expectNoViolations(page, `расчёт ${String(width)}`);
 
       await spaGoto(page, `/eds/drafts/${encodeURIComponent("КП-2026/115")}`);
-      await expect(page.getByText("Привод стрелочный СП-6").first()).toBeVisible();
+      await expect(page.getByText("Привод опорный СП-6").first()).toBeVisible();
       await expect(page.locator(".pf-entity").first()).toBeVisible();
       await settledScreenshot(page, "item-quote");
       await expectNoViolations(page, `КП ${String(width)}`);

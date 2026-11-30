@@ -85,7 +85,7 @@ export const LONG_LETTER = [
   ...Array.from(
     { length: 18 },
     (_, i) =>
-      `Пункт ${String(i + 1)}: просим выставить коммерческое предложение на поставку колёсных пар.`,
+      `Пункт ${String(i + 1)}: просим выставить коммерческое предложение на поставку крепёжных наборов.`,
   ),
   "",
   "С уважением,",
@@ -211,9 +211,9 @@ function clientCards(base: number): ClientCard[] {
   return [
     {
       id: 3,
-      name: "ООО Рельс-Сервис Демо",
+      name: "ООО Ровно-Сервис Демо",
       inn: "300000003",
-      segment: "Железные дороги",
+      segment: "Промышленность",
       in_erp: true,
       handoff: { status: "done", error: null },
       contacts: [
@@ -250,7 +250,7 @@ function clientCards(base: number): ClientCard[] {
         },
         {
           lead: "L-2012",
-          name: "Рельс-Сервис (сайт)",
+          name: "Ровно-Сервис (сайт)",
           status: "client",
           last_message_at: ago(base, 60 * 30),
         },
@@ -259,8 +259,8 @@ function clientCards(base: number): ClientCard[] {
         {
           deal: 301,
           number: "ПР-2026-018",
-          title: "Заявка: ООО Рельс-Сервис Демо",
-          summary: "Стрелочные переводы Р65, 4 комплекта",
+          title: "Заявка: ООО Ровно-Сервис Демо",
+          summary: "Опорные узлы Р65, 4 комплекта",
           step: "PAYMENT",
           project: true,
           client_sees: "awaiting_payment",
@@ -274,7 +274,7 @@ function clientCards(base: number): ClientCard[] {
         {
           deal: 302,
           number: "ЗВ-2026-031",
-          title: "Заявка: ООО Рельс-Сервис Демо",
+          title: "Заявка: ООО Ровно-Сервис Демо",
           summary: "Накладки 4-дырные, 600 шт",
           step: "QUOTE",
           project: false,
@@ -289,7 +289,7 @@ function clientCards(base: number): ClientCard[] {
         {
           deal: 303,
           number: null,
-          title: "Заявка: ООО Рельс-Сервис Демо",
+          title: "Заявка: ООО Ровно-Сервис Демо",
           summary: "Болты закладные, 2000 шт",
           step: "REQUEST",
           project: false,
@@ -326,7 +326,7 @@ function clientCards(base: number): ClientCard[] {
     },
     {
       id: 4,
-      name: "ООО Демо-Вагон",
+      name: "ООО Демо-Волна",
       inn: "300000004",
       segment: null,
       in_erp: true,
@@ -334,7 +334,7 @@ function clientCards(base: number): ClientCard[] {
       contacts: [
         {
           id: 41,
-          name: "Тимур Вагонов",
+          name: "Тимур Орлов",
           position: null,
           phone: "+998900000041",
           email: null,
@@ -347,7 +347,7 @@ function clientCards(base: number): ClientCard[] {
       leads: [
         {
           lead: "L-2055",
-          name: "Тимур Вагонов",
+          name: "Тимур Орлов",
           status: "client",
           last_message_at: ago(base, 60 * 5),
         },
@@ -432,14 +432,14 @@ function initial(): LeadsMock {
       name: "Азиз Демо",
       status: "wants_quote",
       channel: "telegram",
-      need: "Рельсы Р65, 40 т",
+      need: "Профили Р65, 40 т",
       minutes: 12,
       consent: true,
       telegram: "aziz_demo",
       company: "ООО Демо-Логистик",
       handoff: {},
       unread: true,
-      interest: ["Рельсы"],
+      interest: ["Профили"],
       // лид бота по ссылке ?start=src-google_cmp-spring: форма не пишется, только кампания и источник (LID-5b)
       origin: {
         form: null,
@@ -489,7 +489,7 @@ function initial(): LeadsMock {
       name: "Отабек Демо",
       status: "dialog",
       channel: "telegram",
-      need: "Подшипники буксовые",
+      need: "Подшипники роликовые",
       minutes: 25,
       consent: true,
       telegram: "otabek_demo",
@@ -502,11 +502,11 @@ function initial(): LeadsMock {
       channel: "email",
       // длинное письмо с сайта почтой: проверка свёртки «Показать полностью» (СЦ-7)
       need: [
-        "Колёсные пары, срочно",
+        "Крепёжные наборы, срочно",
         ...Array.from(
           { length: 18 },
           (_, i) =>
-            `Позиция ${String(i + 1)}: колёсная пара РУ1Ш-957-Г, ось по ГОСТ 33200, поставка на склад в Ташкенте.`,
+            `Позиция ${String(i + 1)}: крепёжный набор КН-957-Г, по ГОСТ 8240, поставка на склад в Ташкенте.`,
         ),
         "Просим выставить коммерческое предложение и назвать срок поставки.",
       ].join("\n"),
@@ -526,11 +526,11 @@ function initial(): LeadsMock {
       name: "Бобур Снабженцев",
       status: "client",
       channel: "telegram",
-      need: "Стрелочные переводы Р65",
+      need: "Опорные узлы Р65",
       minutes: 90,
       consent: true,
       telegram: "bobur_demo",
-      company: "ООО Рельс-Сервис Демо",
+      company: "ООО Ровно-Сервис Демо",
       clientId: 3,
     }),
     lead(base, {
@@ -568,8 +568,8 @@ function initial(): LeadsMock {
   ];
   const client = leads.find((l) => l.row.lead === "L-2033");
   if (client) {
-    client.card.client = { id: 3, name: "ООО Рельс-Сервис Демо", inn: "300000003" };
-    client.row.company = "ООО Рельс-Сервис Демо";
+    client.card.client = { id: 3, name: "ООО Ровно-Сервис Демо", inn: "300000003" };
+    client.row.company = "ООО Ровно-Сервис Демо";
     client.card.invitation = invitation(base);
   }
   return {

@@ -301,7 +301,7 @@
     "unavailableText": "Напишите нам в Telegram.",
     "sentTitle": "Спасибо! Заявка отправлена",
     "sentTextEmail": "Ответим на {{email}}.",
-    "sentTextTelegram": "Ответим в Telegram. Без Telegram — на {{email}}.",
+    "sentTextTelegram": "Ответим в Telegram. Если не откроете бота — ответим на почту {{email}}.",
     "openTelegram": "Открыть Telegram",
     "form": {
       "name": "Как к вам обращаться",
@@ -1406,7 +1406,7 @@
         "supplierDocLabel": "Номер накладной или счёта-фактуры",
         "supplierDocPlaceholder": "Например: ТН-402 от 08.11.2026",
         "carrierLabel": "Перевозчик",
-        "carrierPlaceholder": "Например: железная дорога или автоперевозчик",
+        "carrierPlaceholder": "Например: авиаперевозчик или автоперевозчик",
         "trackingNumberLabel": "Госномер или трек-номер",
         "trackingNumberPlaceholder": "Например: 01 A 777 AA или трек-код",
         "noteLabel": "Комментарий к отгрузке",

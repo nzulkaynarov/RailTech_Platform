@@ -38,7 +38,7 @@ for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
       await loginAndWait(page, "manager@demo.example");
       await spaGoto(page, "/crm/clients");
-      await page.getByRole("link", { name: "Открыть карточку ООО Рельс-Сервис Демо" }).click();
+      await page.getByRole("link", { name: "Открыть карточку ООО Ровно-Сервис Демо" }).click();
       await expect(
         page
           .getByRole("region", { name: "Контакты" })
@@ -61,7 +61,7 @@ for (const width of WIDTHS) {
       await form.getByText("Письмо", { exact: true }).click();
       await form.getByLabel("Имя").fill("Азиз Каримов");
       await form.getByLabel("Почта").fill("aziz@tvorog.invalid");
-      await form.getByLabel("Что нужно").fill("Колёсные пары, 10 шт.");
+      await form.getByLabel("Что нужно").fill("Крепёжные наборы, 10 шт.");
       await form.getByRole("button", { name: "Создать лид" }).click();
       await expect(
         form.getByText("Проверьте адрес почты — такого почтового домена нет"),

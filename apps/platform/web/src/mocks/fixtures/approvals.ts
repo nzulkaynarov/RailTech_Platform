@@ -94,7 +94,7 @@ const QUOTE_SEEDS: readonly QuoteSeed[] = [
     version: 2,
     client: "ООО «Демо-Рейл»",
     request: 104,
-    title: "Стрелочные приводы",
+    title: "Опорные приводы",
     total: "125000000.00",
     subtotal: "111607142.86",
     vat: "13392857.14",
@@ -103,7 +103,7 @@ const QUOTE_SEEDS: readonly QuoteSeed[] = [
     marginAmount: "22000000.00",
     channels: { telegram: true, cabinet: true, email: true },
     lines: [
-      ["Привод стрелочный СП-6", 12, "шт", "8500000.00", 45],
+      ["Привод опорный СП-6", 12, "шт", "8500000.00", 45],
       ["Шефмонтаж и наладка", 1, "усл", "9607142.86", 0],
     ],
   },
@@ -111,7 +111,7 @@ const QUOTE_SEEDS: readonly QuoteSeed[] = [
     n: 116,
     client: "АО «Демо-Транс»",
     request: 105,
-    title: "Рельсовые скрепления",
+    title: "Профильные скрепления",
     total: "56000000.00",
     subtotal: "50000000.00",
     vat: "6000000.00",
@@ -169,7 +169,7 @@ const QUOTE_SEEDS: readonly QuoteSeed[] = [
 function channelsOf(flags: QuoteSeed["channels"]): QuoteChannels {
   return {
     contact_name: "Алия Демо",
-    // КОНТ-1: компания и контакт, у которого нет e-mail (клиент «Рельс-Сервис» в демо-мире)
+    // КОНТ-1: компания и контакт, у которого нет e-mail (клиент «Ровно-Сервис» в демо-мире)
     company_id: 1003,
     contact_id: 31,
     ...flags,

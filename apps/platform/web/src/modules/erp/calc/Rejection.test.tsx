@@ -60,7 +60,7 @@ describe("Расчёт · клиент отклонил КП (D26G-3)", () => {
 describe("Расчёт · цена клиенту и маржа (РАСЧ-3)", () => {
   it("введённая маржа строки даёт цену: себестоимость / (1 − маржа), вверх до шага", async () => {
     await openCalc("supply@demo.example", "ЗВ-2026-097");
-    const name = "Перевод стрелочный Р65 марки 1/11";
+    const name = "Перевод опорный Р65 марки 1/11";
     const margin = screen.getByLabelText(`Маржа, %: ${name}`);
     fireEvent.change(margin, { target: { value: "20" } });
     fireEvent.blur(margin);
@@ -74,7 +74,7 @@ describe("Расчёт · цена клиенту и маржа (РАСЧ-3)", (
 
   it("введённая цена помечается «Вручную», «вернуть N %» считает её от маржи снова", async () => {
     await openCalc("supply@demo.example", "ЗВ-2026-097");
-    const name = "Перевод стрелочный Р65 марки 1/11";
+    const name = "Перевод опорный Р65 марки 1/11";
     const price = () =>
       screen.getByLabelText<HTMLInputElement>(`Цена клиенту без НДС за единицу для «${name}»`);
     expect(screen.queryByTestId("price-manual")).toBeNull();

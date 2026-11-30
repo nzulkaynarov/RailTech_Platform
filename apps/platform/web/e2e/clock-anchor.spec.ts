@@ -18,7 +18,7 @@ test("вход ставит часы на полдень по Ташкенту: 
   await spaGoto(page, "/crm/clients");
   await expect(page.locator("main h1").first()).toBeVisible();
   await page.waitForLoadState("networkidle");
-  await expect(page.locator("main").getByText("ООО Рельс-Сервис Демо")).toBeVisible();
+  await expect(page.locator("main").getByText("ООО Ровно-Сервис Демо")).toBeVisible();
   await expect(page.locator("main")).not.toContainText(/вчера|завтра/);
 });
 
@@ -44,6 +44,6 @@ test("без якоря в полночь по Ташкенту «90 минут 
   await loginAndWait(page, "director@demo.example");
   await spaGoto(page, "/crm/clients");
   await page.waitForLoadState("networkidle");
-  await expect(page.locator("main").getByText("ООО Рельс-Сервис Демо")).toBeVisible();
+  await expect(page.locator("main").getByText("ООО Ровно-Сервис Демо")).toBeVisible();
   await expect(page.locator("main")).toContainText(/вчера/);
 });

@@ -299,7 +299,7 @@
     "unavailableText": "Bizga Telegramda yozing.",
     "sentTitle": "Rahmat! Ariza yuborildi",
     "sentTextEmail": "{{email}} manziliga javob beramiz.",
-    "sentTextTelegram": "Telegramda javob beramiz. Telegramsiz — {{email}} manziliga.",
+    "sentTextTelegram": "Telegramda javob beramiz. Agar botni ochmasangiz — {{email}} pochtasiga javob beramiz.",
     "openTelegram": "Telegramni oçiş",
     "form": {
       "name": "Sizga qanday murojaat qilaylik",

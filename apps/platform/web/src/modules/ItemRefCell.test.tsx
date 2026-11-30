@@ -10,7 +10,7 @@ import { ItemRefCell } from "./ItemRefCell";
 
 const RAIL: ItemRef = {
   id: "31",
-  name: "Рельс Р65",
+  name: "Профиль Р65",
   sku: "RT-00031",
   kind: "goods",
   thumbnail: "/api/v1/erp/catalog/items/31/thumbnail?v=5",
@@ -31,9 +31,9 @@ describe("ItemRefCell (ЕД-4)", () => {
   it("позиция строки: миниатюра, слова строки, наш артикул; название ведёт в карточку каталога", () => {
     const { container } = renderAs(
       "manager@demo.example",
-      <ItemRefCell item={RAIL} name="рельсы р65 б/у" />,
+      <ItemRefCell item={RAIL} name="профили р65 б/у" />,
     );
-    expect(screen.getByRole("link", { name: "рельсы р65 б/у" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "профили р65 б/у" })).toHaveAttribute(
       "href",
       "/erp/catalog?item=31&panel=open",
     );
@@ -44,7 +44,7 @@ describe("ItemRefCell (ЕД-4)", () => {
   it("без раздела каталога — текст; без карточки — значок типа и текст", () => {
     renderAs("registrar@demo.example", <ItemRefCell item={RAIL} />);
     expect(screen.queryByRole("link")).toBeNull();
-    expect(screen.getByText("Рельс Р65")).toBeVisible();
+    expect(screen.getByText("Профиль Р65")).toBeVisible();
 
     const { container } = renderAs(
       "manager@demo.example",

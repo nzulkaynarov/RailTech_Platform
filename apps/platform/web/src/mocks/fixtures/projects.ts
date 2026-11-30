@@ -174,7 +174,7 @@ function seed(): ProjectState[] {
     {
       id: 104,
       year: 2026,
-      title: "Стрелочные приводы",
+      title: "Опорные приводы",
       client: "ООО «Демо-Рейл»",
       created_at: "2026-10-20T09:20:00+05:00",
       manager: MANAGER,
@@ -196,7 +196,7 @@ function seed(): ProjectState[] {
       // Х-1: проект договора готов и визы собраны — его можно отправить клиенту
       id: 111,
       year: 2026,
-      title: "Стрелочные переводы",
+      title: "Опорные узлы",
       client: "ООО «Демо-Рейл»",
       created_at: "2026-10-23T09:00:00+05:00",
       manager: MANAGER,
@@ -227,7 +227,7 @@ function seed(): ProjectState[] {
     {
       id: 105,
       year: 2026,
-      title: "Рельсовые скрепления",
+      title: "Профильные скрепления",
       client: "АО «Демо-Транс»",
       created_at: "2026-10-21T10:00:00+05:00",
       manager: OTHER_MANAGER,
@@ -618,7 +618,7 @@ function seed(): ProjectState[] {
     {
       id: 72,
       year: 2026,
-      title: "Подшипники буксовые",
+      title: "Подшипники роликовые",
       client: "ООО «Демо-Рейл»",
       created_at: "2026-09-18T09:00:00+05:00",
       manager: MANAGER,

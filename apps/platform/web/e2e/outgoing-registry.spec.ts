@@ -13,7 +13,7 @@ test.describe("Реестр «Исходящие»", () => {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
       await loginAndWait(page, "director@demo.example");
       await spaGoto(page, "/eds/documents?box=outgoing&scope=all");
-      await expect(page.getByText("КП · Колёсные пары, 10 шт.").first()).toBeVisible();
+      await expect(page.getByText("КП · Крепёжные наборы, 10 шт.").first()).toBeVisible();
       await expect(page.getByText("197 993 600 сум").first()).toBeVisible();
       await expect(page.getByText("ДОГ-2026/105").first()).toBeVisible();
       await expectNoViolations(page, `outgoing ${String(width)}`);
@@ -21,7 +21,7 @@ test.describe("Реестр «Исходящие»", () => {
 
       await spaGoto(page, "/eds/documents?box=archive&scope=all");
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      await expect(page.getByText("КП · Колёсные пары, 10 шт.")).toHaveCount(0);
+      await expect(page.getByText("КП · Крепёжные наборы, 10 шт.")).toHaveCount(0);
     });
 
     test(`${String(width)}: «Архив» — закрытое входящее открывает само письмо (ДОК-8)`, async ({

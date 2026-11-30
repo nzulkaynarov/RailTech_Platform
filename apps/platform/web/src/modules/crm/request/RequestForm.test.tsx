@@ -250,7 +250,7 @@ describe("«Создать заявку» из лида и из клиента (
       within(panel).getByRole("checkbox", { name: "Telegram лида (@aziz_demo)" }),
     ).toBeChecked();
     open(panel, "Запрос");
-    expect(within(panel).getByLabelText("Суть запроса")).toHaveValue("Рельсы Р65, 40 т");
+    expect(within(panel).getByLabelText("Суть запроса")).toHaveValue("Профили Р65, 40 т");
 
     await attach(panel);
     fireEvent.click(within(panel).getByRole("radio", { name: "Срочная" }));
@@ -476,11 +476,11 @@ describe("«Создать заявку» из лида и из клиента (
   });
 
   it("из карточки клиента: основной контакт по умолчанию, заявка добавляется к клиенту", async () => {
-    const before = requestsOf("ООО Рельс-Сервис Демо");
+    const before = requestsOf("ООО Ровно-Сервис Демо");
     const panel = await openForm("/crm/clients?client=3&create=1&panel=open&tab=card");
     // клиент уже выбран: форма открыта на «Контакте», клиент — в строке итога первой секции
     expect(
-      await within(panel).findByRole("button", { name: /^Клиент.*ООО Рельс-Сервис Демо/ }),
+      await within(panel).findByRole("button", { name: /^Клиент.*ООО Ровно-Сервис Демо/ }),
     ).toBeVisible();
     expect(within(panel).queryByLabelText("Название компании")).toBeNull();
     expect(within(panel).queryByRole("group", { name: "Согласие на обработку данных" })).toBeNull();
@@ -489,12 +489,12 @@ describe("«Создать заявку» из лида и из клиента (
     });
     open(panel, "Запрос");
     fireEvent.change(within(panel).getByLabelText("Суть запроса"), {
-      target: { value: "Накладки рельсовые" },
+      target: { value: "Накладки профильные" },
     });
     await attach(panel);
     fireEvent.click(submitButton(panel));
     expect(await within(panel).findByText("Заявка создана")).toBeVisible();
-    expect(requestsOf("ООО Рельс-Сервис Демо")).toBe(before + 1);
+    expect(requestsOf("ООО Ровно-Сервис Демо")).toBe(before + 1);
   });
 });
 
@@ -506,13 +506,13 @@ describe("«Создать · Заявка» второй раз (Б-6)", () => 
     await within(panel).findByRole("form", { name: "Создать заявку" });
     open(panel, "Запрос");
     fireEvent.change(within(panel).getByLabelText("Суть запроса"), {
-      target: { value: "Накладки рельсовые" },
+      target: { value: "Накладки профильные" },
     });
     await router.navigate("/crm/clients?create=1&panel=open&tab=card", { replace: true });
-    expect(within(panel).getByLabelText("Суть запроса")).toHaveValue("Накладки рельсовые");
+    expect(within(panel).getByLabelText("Суть запроса")).toHaveValue("Накладки профильные");
     await router.navigate("/crm/clients?create=1&panel=open&tab=card", { state: { fresh: 1 } });
     await waitFor(() => {
-      expect(within(panel).queryByDisplayValue("Накладки рельсовые")).toBeNull();
+      expect(within(panel).queryByDisplayValue("Накладки профильные")).toBeNull();
     });
   });
 });
@@ -535,7 +535,7 @@ describe("компания с отметкой «Не работать» (Х-8, 
 
   it("форма: полоса «С компанией не работаем», «Создать заявку» недоступна, в «Осталось» названа причина", async () => {
     resetMarks();
-    setMark("1003", "ООО Рельс-Сервис Демо", {
+    setMark("1003", "ООО Ровно-Сервис Демо", {
       reason: "Спор по оплате",
       set_by: "Менеджер Демо",
       set_at: "2026-11-23T09:30:00Z",
@@ -916,7 +916,7 @@ describe("записка о звонке как основание заявки 
     expect(await within(panel).findByText("Записка о звонке приложена")).toBeVisible();
     expect(notes.bodies).toHaveLength(1);
     expect(notes.bodies[0]).toMatchObject({
-      caller: { name: "Бобур Снабженцев", company: "ООО Рельс-Сервис Демо" },
+      caller: { name: "Бобур Снабженцев", company: "ООО Ровно-Сервис Демо" },
       need: "Повторный заказ накладок",
     });
     expect(notes.bodies[0]).not.toHaveProperty("lead");

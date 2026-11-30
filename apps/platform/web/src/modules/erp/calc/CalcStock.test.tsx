@@ -11,8 +11,8 @@ setupCalcTests();
 
 const NUMBER = "ЗВ-2026-097";
 const PATH = `/erp/calc/${encodeURIComponent(NUMBER)}`;
-const RAIL = "Перевод стрелочный Р65 марки 1/11";
-const DRIVE = "Привод стрелочный электромеханический СП-6М";
+const RAIL = "Перевод опорный Р65 марки 1/11";
+const DRIVE = "Привод опорный электромеханический СП-6М";
 
 async function openCalc(email: string) {
   signIn(email);
@@ -458,7 +458,7 @@ describe("Расчёт · «Запросить цену» · слова клие
     expect(within(modal).getByText(/Партнёру эти слова не уходят/)).toBeVisible();
     expect(input).toHaveValue("");
     expect(send).toBeDisabled();
-    fireEvent.change(input, { target: { value: "Стрелочный перевод" } });
+    fireEvent.change(input, { target: { value: "Опорный узел" } });
     await waitFor(() => {
       expect(send).toBeEnabled();
     });
@@ -466,7 +466,7 @@ describe("Расчёт · «Запросить цену» · слова клие
     await waitFor(() => {
       expect(sent).toHaveLength(1);
     });
-    expect(sent[0]?.partner_names?.map((row) => row.name)).toEqual(["Стрелочный перевод"]);
+    expect(sent[0]?.partner_names?.map((row) => row.name)).toEqual(["Опорный узел"]);
     expect(JSON.stringify(sent[0])).not.toContain("Чиланзар");
   });
 

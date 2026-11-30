@@ -67,10 +67,10 @@ for (const width of WIDTHS) {
 
     // Согласованная кандидатом: одобрение без причины
     const agreedRow = list
-      .getByRole("row", { name: /Рельс Сервис/ })
-      .or(list.getByRole("listitem").filter({ hasText: "Рельс Сервис" }));
+      .getByRole("row", { name: /Ровно Сервис/ })
+      .or(list.getByRole("listitem").filter({ hasText: "Ровно Сервис" }));
     await agreedRow.getByRole("button", { name: "Отметить: подписан", exact: true }).click();
-    const agreed = page.getByRole("dialog", { name: /Договор подписан.*Рельс Сервис/ });
+    const agreed = page.getByRole("dialog", { name: /Договор подписан.*Ровно Сервис/ });
     await expect(agreed.getByText("Причина одобрения без согласия")).toBeHidden();
     await agreed.getByRole("button", { name: "Отмена", exact: true }).click();
     await expect(agreed).toBeHidden();

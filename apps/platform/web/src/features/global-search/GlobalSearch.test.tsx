@@ -38,7 +38,7 @@ describe("Глобальный поиск", () => {
 
     const list = await screen.findByRole("listbox", { name: "Результаты поиска" });
     const group = within(list).getByRole("group", { name: "Контакты" });
-    const option = within(group).getByRole("option", { name: /ЗВ-2026-104 · Стрелочные приводы/ });
+    const option = within(group).getByRole("option", { name: /ЗВ-2026-104 · Опорные приводы/ });
     expect(option).toHaveTextContent("Заявка");
     expect(box).toHaveAttribute("aria-expanded", "true");
   });
@@ -270,7 +270,7 @@ describe("Глобальный поиск", () => {
               module: "crm",
               items: [
                 {
-                  title: "ЗВ-2026-104 · Стрелочные приводы",
+                  title: "ЗВ-2026-104 · Опорные приводы",
                   object: { kind: "request", number: "ЗВ-2026-104", path: "/crm/clients/4" },
                 },
               ],

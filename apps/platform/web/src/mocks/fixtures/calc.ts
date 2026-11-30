@@ -120,7 +120,7 @@ export interface MockCatalogItem {
 export const CATALOG: readonly MockCatalogItem[] = [
   {
     id: 31,
-    name: "Перевод стрелочный Р65 марки 1/11",
+    name: "Перевод опорный Р65 марки 1/11",
     article: "СП-Р65-11",
     kind: "goods",
     onHand: 1,
@@ -130,7 +130,7 @@ export const CATALOG: readonly MockCatalogItem[] = [
   },
   {
     id: 32,
-    name: "Привод стрелочный электромеханический СП-6М",
+    name: "Привод опорный электромеханический СП-6М",
     article: "СП-6М",
     kind: "goods",
     onHand: 6,
@@ -150,7 +150,7 @@ export const CATALOG: readonly MockCatalogItem[] = [
   },
   {
     id: 34,
-    name: "Монтаж и пусконаладка стрелочного перевода",
+    name: "Монтаж и пусконаладка опорного узла",
     article: "",
     kind: "service",
     onHand: 0,
@@ -362,7 +362,7 @@ function baseCalcs(): MockCalc[] {
     {
       testCompany: true,
       number: "ЗВ-2026-190",
-      title: "Проверка прохода: рельсовые накладки",
+      title: "Проверка прохода: профильные накладки",
       client: "ООО «Пробная Компания»",
       stage: "CALCULATION",
       letterNumber: "ВХ-190/26",
@@ -410,7 +410,7 @@ function baseCalcs(): MockCalc[] {
     },
     {
       number: "ЗВ-2026-084",
-      title: "Крепёж для стрелочных переводов",
+      title: "Крепёж для опорных узлов",
       client: "АО «Пример Логистик»",
       stage: "QUOTE",
       letterNumber: "ВХ-084/26",
@@ -434,7 +434,7 @@ function baseCalcs(): MockCalc[] {
     },
     {
       number: "ЗВ-2026-079",
-      title: "Монтаж стрелочного перевода",
+      title: "Монтаж опорного узла",
       client: "ООО «Демо-Депо»",
       stage: "DONE",
       letterNumber: "ВХ-079/26",
@@ -446,7 +446,7 @@ function baseCalcs(): MockCalc[] {
       minMargin: "15.00",
       manager: "Демо Широков",
       assignees: [{ zone: "services", name: "Демо Инженеров" }],
-      requestText: "Монтаж одного стрелочного перевода на станции.",
+      requestText: "Монтаж одного опорного узла на станции.",
       requestLines: 1,
       started: true,
       state: "approved",
@@ -457,11 +457,11 @@ function baseCalcs(): MockCalc[] {
     },
     {
       number: "ЗВ-2026-097",
-      title: "Стрелочные переводы Р65 с монтажом",
+      title: "Опорные узлы Р65 с монтажом",
       client: "АО «Пример Логистик»",
       stage: "CALCULATION",
       letterNumber: "ВХ-097/26",
-      letterSubject: "Запрос КП на стрелочные переводы и монтаж",
+      letterSubject: "Запрос КП на опорные узлы и монтаж",
       resolution:
         "Посчитать переводы со склада и под заказ, монтаж — бригадой. Срок — до пятницы, маржа не ниже 12 %.",
       decidedAt: "2026-10-27T05:30:00Z",
@@ -474,7 +474,7 @@ function baseCalcs(): MockCalc[] {
         { zone: "services", name: "Демо Инженеров" },
       ],
       requestText:
-        "Просим посчитать 2 стрелочных перевода Р65 марки 1/11, 4 привода СП-6М и монтаж переводов бригадой на станции заказчика.",
+        "Просим посчитать 2 опорных узла Р65 марки 1/11, 4 привода СП-6М и монтаж узлов бригадой на станции заказчика.",
       requestLines: 3,
       requestFiles: [{ id: 7, name: "spec.pdf", uploaded_at: "2026-10-27T05:40:00Z" }],
       started: true,
@@ -486,7 +486,7 @@ function baseCalcs(): MockCalc[] {
       lines: [
         {
           id: 501,
-          name: "Перевод стрелочный Р65 марки 1/11",
+          name: "Перевод опорный Р65 марки 1/11",
           article: "СП-Р65-11",
           productId: 31,
           kind: "goods",
@@ -532,7 +532,7 @@ function baseCalcs(): MockCalc[] {
         },
         {
           id: 502,
-          name: "Привод стрелочный электромеханический СП-6М",
+          name: "Привод опорный электромеханический СП-6М",
           article: "СП-6М",
           productId: 32,
           kind: "goods",
@@ -555,7 +555,7 @@ function baseCalcs(): MockCalc[] {
         },
         {
           id: 503,
-          name: "Монтаж и пусконаладка стрелочного перевода",
+          name: "Монтаж и пусконаладка опорного узла",
           article: "",
           productId: 34,
           kind: "service",
@@ -620,7 +620,7 @@ function baseCalcs(): MockCalc[] {
     },
     {
       number: "ЗВ-2026-103",
-      title: "Обследование стрелочного хозяйства",
+      title: "Обследование опорного хозяйства",
       client: "ГУП «Вымышленная дорога»",
       stage: "CALCULATION",
       letterNumber: "ВХ-103/26",
@@ -638,7 +638,7 @@ function baseCalcs(): MockCalc[] {
         { zone: "goods", name: "Демо Широков" },
       ],
       requestText:
-        "Просим обследовать 6 стрелочных переводов на подъездном пути и предложить ремонт с заменой изношенных деталей.",
+        "Просим обследовать 6 опорных узлов на подъездном пути и предложить ремонт с заменой изношенных деталей.",
       requestLines: 0,
       requestFiles: [
         { id: 8, name: "Ведомость брусьев.xlsx", uploaded_at: "2026-10-28T07:10:00Z" },
@@ -652,11 +652,11 @@ function baseCalcs(): MockCalc[] {
     {
       // D26G-3: клиент отклонил КП в кабинете — заявка вернулась в расчёт, решение за менеджером
       number: "ЗВ-2026-109",
-      title: "Приводы стрелочные для станции",
+      title: "Приводы опорные для станции",
       client: "ООО «Демо-Депо»",
       stage: "CALCULATION",
       letterNumber: "ВХ-109/26",
-      letterSubject: "Запрос КП на стрелочные приводы",
+      letterSubject: "Запрос КП на опорные приводы",
       resolution: "Посчитать приводы со склада, маржа не ниже 15 %.",
       decidedAt: "2026-10-24T06:00:00Z",
       decidedBy: "Демо Директоров",
@@ -676,7 +676,7 @@ function baseCalcs(): MockCalc[] {
       lines: [
         {
           id: 591,
-          name: "Привод стрелочный электромеханический СП-6М",
+          name: "Привод опорный электромеханический СП-6М",
           article: "СП-6М",
           productId: 32,
           kind: "goods",
@@ -699,7 +699,7 @@ function baseCalcs(): MockCalc[] {
 /** Предложение ИИ-разбора для текста заявки (детерминированно: e2e и снимки не плавают). */
 export const PARSE_PROPOSAL = [
   {
-    name: "Обследование стрелочного перевода",
+    name: "Обследование опорного узла",
     quantity: 6,
     unit: "шт.",
     unit_code: "H87",
@@ -707,7 +707,7 @@ export const PARSE_PROPOSAL = [
     note: "",
   },
   {
-    name: "Крестовина стрелочная Р65 1/11",
+    name: "Крестовина опорная Р65 1/11",
     quantity: 2,
     unit: "шт.",
     unit_code: "H87",
@@ -715,7 +715,7 @@ export const PARSE_PROPOSAL = [
     note: "",
   },
   {
-    name: "Остряк стрелочный Р65",
+    name: "Остряк опорный Р65",
     quantity: 4,
     unit: "шт.",
     unit_code: "H87",
