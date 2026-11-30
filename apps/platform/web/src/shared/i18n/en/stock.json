@@ -341,8 +341,7 @@
       "cancelled": "Order cancelled",
       "edited": "Order saved",
       "priceRequested": "Price request handed over",
-      "shipped": "Shipment saved",
-      "priceRequestFailed": "The price request was not sent: the reason is on the order card."
+      "shipped": "Shipment saved"
     },
     "offer": {
       "label": "Partner price: {{text}}",

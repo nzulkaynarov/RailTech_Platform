@@ -72,7 +72,7 @@ def _invite_mail(contact: Contact) -> Optional[dict]:
     """
     from notifications.mail_fact import logged_fact
 
-    found = logged_fact("portal_invitation", contact.email, contact.invited_at)
+    found = logged_fact("portal_invitation", contact.email, contact.invited_at, until=contact.invited_at)
     if found is None:
         return None
     state, reason = found

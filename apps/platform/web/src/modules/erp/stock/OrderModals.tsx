@@ -49,8 +49,9 @@ function useAction(done: string) {
         setError(null);
         refresh();
         const failed = failure?.(data) ?? null;
-        if (failed) void message.warning(failed);
-        else void message.success(t(done));
+        // "" — сбой уже виден на экране (плашка карточки): ни «готово», ни повтора
+        if (failed === null) void message.success(t(done));
+        else if (failed) void message.warning(failed);
         onClose();
       },
       onError: (e: unknown) => {
@@ -256,7 +257,8 @@ export function PriceRequestModal({
   const [note, setNote] = useState("");
   const ask = useRequestSupplierOrderPrice({
     mutation: action.options(onClose, (request: PriceRequest) =>
-      request.status === "failed" ? t("order.notice.priceRequestFailed") : null,
+      // сбой письма показывает плашка карточки заказа, на которой стоит пользователь: тост не повторяет её
+      request.status === "failed" ? "" : null,
     ),
   });
   const missing = !order.supplier.email && email.trim() === "";

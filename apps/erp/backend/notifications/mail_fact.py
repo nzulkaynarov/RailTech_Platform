@@ -37,10 +37,15 @@ def logged_fact(
     rows = EmailLog.objects.filter(template=template, created_at__gte=since - timedelta(minutes=1))
     if until is not None:
         rows = rows.filter(created_at__lte=until + timedelta(minutes=1))
-    for log in rows.order_by("-id"):
-        if any(str(a).strip().lower() == wanted for a in (log.to_emails or [])):
-            return fact_of_log(log)
-    return None
+    # Сравнение без учёта регистра — в базе, одной строкой и без тел писем (на каждой открытой карточке компании).
+    rows = rows.extra(  # noqa: S610 — `wanted` передаётся параметром
+        where=[
+            "EXISTS (SELECT 1 FROM jsonb_array_elements_text(core_emaillog.to_emails) a WHERE lower(btrim(a)) = %s)"
+        ],
+        params=[wanted],
+    )
+    log = rows.only("status", "error").order_by("-id").first()
+    return fact_of_log(log) if log is not None else None
 
 
 def delivery_fact(

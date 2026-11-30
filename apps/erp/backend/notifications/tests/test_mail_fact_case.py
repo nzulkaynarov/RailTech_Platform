@@ -41,3 +41,26 @@ def test_other_address_or_template_is_not_confused():
     )
     assert logged_fact("price_request", "b@x.example", now) is None
     assert logged_fact("portal_invitation", "a@x.example", now) is None
+
+
+def test_lookup_is_one_bounded_query_without_letter_bodies():
+    """Поиск идёт на каждой открытой карточке компании: одна выборка, LIMIT 1, тела писем не читаются."""
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    now = timezone.now()
+    for i in range(5):
+        EmailLog.objects.create(
+            template="portal_invitation",
+            subject="s",
+            from_email="crm",
+            to_emails=["Other%d@x.example" % i],
+            body_text="BODY",
+            body_html="BODY",
+            status=EmailLog.STATUS_SENT,
+        )
+    with CaptureQueriesContext(connection) as ctx:
+        assert logged_fact("portal_invitation", "A@X.example", now, until=now) is None
+    assert len(ctx) == 1
+    sql = ctx[0]["sql"]
+    assert "LIMIT 1" in sql and "body_text" not in sql and "body_html" not in sql

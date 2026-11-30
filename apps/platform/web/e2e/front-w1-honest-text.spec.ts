@@ -63,6 +63,9 @@ for (const width of WIDTHS) {
       page.getByText("Запрос цены партнёру: не отправлено — почта не настроена"),
     ).toHaveCount(2);
     await expect(page.getByText("smtp_not_configured")).toHaveCount(0);
+    // одно событие — одно сообщение: тост не повторяет и не отсылает к плашке, которая уже на экране
+    await expect(page.getByText(/Запрос цены не отправлен/)).toHaveCount(0);
+    await expect(page.getByText("Запрос цены передан")).toHaveCount(0);
     await expect(page.getByText(/Запрос цены передан .* — ждём ответа\./)).toHaveCount(0);
     await expectNoViolations(page, `запрос цены не отправлен, ${String(width)}`);
     await settledScreenshot(page, "price-request-not-sent");

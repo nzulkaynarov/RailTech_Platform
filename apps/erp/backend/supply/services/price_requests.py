@@ -463,7 +463,9 @@ def reload(request_id: int, user) -> dict:
             "requested_by",
             "answered_by",
             "answered_on_behalf_by",
+            "email_log",
         )
+        .defer("email_log__body_text", "email_log__body_html")
         .prefetch_related("lines")
         .get(pk=request_id)
     )
@@ -563,7 +565,9 @@ def list_requests(
         "requested_by__crm_user_mapping",
         "answered_by__crm_user_mapping",
         "answered_on_behalf_by__crm_user_mapping",
-    ).prefetch_related("lines")
+        "email_log",
+    )
+    qs = qs.defer("email_log__body_text", "email_log__body_html").prefetch_related("lines")
     if deal_id:
         qs = qs.filter(deal_id=deal_id)
     if supplier_id:

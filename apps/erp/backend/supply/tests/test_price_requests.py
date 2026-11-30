@@ -665,3 +665,26 @@ def test_mail_result_is_found_for_an_address_with_capitals(world, linked):
     )
     row = api(world["supply"]).get(URL, {"deal_id": deal.pk}).json()["results"][0]
     assert (row["status"], row["error"]) == ("failed", "smtp_not_configured")
+
+
+def test_list_query_count_does_not_grow_with_rows(world):
+    """Журнал запросов: итог письма читается по связанной строке в той же выборке (без запроса на каждую строку)."""
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    deal, _q, items = make_deal(world, [(world["rail"], 2)])
+
+    def count() -> int:
+        with CaptureQueriesContext(connection) as ctx:
+            response = api(world["supply"]).get(URL, {"deal_id": deal.pk})
+        assert response.status_code == 200
+        assert not any("body_text" in q["sql"] for q in ctx if "emaillog" in q["sql"])
+        return len(ctx)
+
+    for _ in range(2):
+        assert _ask(world, deal, items).status_code == 201
+    few = count()
+    for _ in range(4):
+        assert _ask(world, deal, items).status_code == 201
+    assert PriceRequest.objects.filter(deal=deal).count() == 6
+    assert count() == few

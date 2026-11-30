@@ -341,8 +341,7 @@
       "cancelled": "Buyurtma bekor qilindi",
       "edited": "Buyurtma saqlandi",
       "priceRequested": "Narx sörovi topşirildi",
-      "shipped": "Jönatiş yozildi",
-      "priceRequestFailed": "Narx sörovi yuborilmadi: sababi buyurtma kartasida."
+      "shipped": "Jönatiş yozildi"
     },
     "offer": {
       "label": "Hamkor narxi: {{text}}",

@@ -1199,6 +1199,7 @@ describe("Склад · заказ без цены и даты не уходит
         .length,
     ).toBeGreaterThan(0);
     expect(screen.queryByText("smtp_not_configured")).toBeNull();
+    expect(screen.queryByText(/Запрос цены не отправлен/)).toBeNull(); // тост не дублирует плашку карточки
     expect(screen.queryByText(/Запрос цены передан .* — ждём ответа\./)).toBeNull();
     expect(screen.queryByText("Запрос цены передан")).toBeNull();
   });
