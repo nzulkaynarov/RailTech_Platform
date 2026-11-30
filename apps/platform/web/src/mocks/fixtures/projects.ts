@@ -58,7 +58,7 @@ interface MutableContract {
   /** ДОК-10: договор собран из утверждённого шаблона; шаги пути и «что мешает» считает `templateOf` из фактов */
   template?: MutableContractTemplate;
   /** Х-1: визы маршрута подписи до отправки клиенту; нет поля — собраны (все прежние проекты уже у клиента). */
-  visas?: "none" | "pending" | "returned" | "no_holder" | "collected" | "collecting";
+  visas?: "none" | "pending" | "returned" | "no_holder" | "collected" | "collecting" | "signed";
   /** ДС-1: отказ от продления записан (срок считает `termOf` из факта подписи; нет поля — не отказывались). */
   term_declined_by?: "company" | "client";
   /** ДС-1: продлён соглашением — новый срок до этой даты. */
@@ -875,6 +875,30 @@ export function sendBlockerOf(c: MutableContract): ProjectContractSendBlocker | 
   return tpl.signed_ours_at === null ? templateBlocker("CONTRACT_NEEDS_OUR_SIGNATURE") : null;
 }
 
+/** Подписант компании в моке: имя приходит из EDS вместе с подписью (`signer_name` запроса). */
+export const MOCK_SIGNER = "Рахимов А., директор";
+
+/**
+ * ДОГОВОР-ПОДПИСЬ: шаг пути подписи по визам запроса (как `contract_visas.signing_state` ERP), а не по отсутствию блокировки:
+ * договор по шаблону без отступления `send_blocker` визам не проверяет, но запрос идёт через визы EDS. Нет запроса (`none`),
+ * визы возвращены или некому поставить (запрос закрыт отказом) — шаг «черновик».
+ */
+export function signingStateOf(c: MutableContract): "visas" | "on_signature" | "signed" | null {
+  if (c.status !== "project") return null;
+  // прежние проекты без поля: у отправленных запроса нет, у не отправленных вне шаблона визы собраны (как `sendBlockerOf`)
+  switch (c.visas ?? (c.template || c.sent_to_client ? "none" : "collected")) {
+    case "pending":
+    case "collecting":
+      return "visas";
+    case "collected":
+      return "on_signature";
+    case "signed":
+      return "signed";
+    default:
+      return null;
+  }
+}
+
 /** ДП-1: замечания контрагента как их отдаёт ERP: «ждём ответ» и разногласие считаются из ответов, действия — по правам. */
 export function remarkOf(c: MutableContract, writer: boolean): ProjectContractRemark | null {
   if (!c.remark || c.status !== "project") return null;
@@ -1020,6 +1044,7 @@ export function toRow(p: ProjectState): ProjectRow {
             number: c.number,
             status: c.status,
             sent_to_client: c.sent_to_client,
+            signing_state: signingStateOf(c),
             send_blocker_code: sendBlockerOf(c)?.code ?? null,
           }
         : null,
@@ -1078,6 +1103,8 @@ export function toCard(
           term: termOf(c, writer),
           remark: remarkOf(c, writer),
           send_blocker: sendBlockerOf(c),
+          signing_state: signingStateOf(c),
+          signing_signer: signingStateOf(c) === "signed" ? MOCK_SIGNER : "",
           client_reachable: c.sent_to_client ? !c.unreachable : null,
           history: historyOf(p, "contract"),
         }

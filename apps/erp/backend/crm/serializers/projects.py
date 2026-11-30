@@ -65,6 +65,16 @@ class ContractRefSerializer(serializers.Serializer):
             "см. `send_blocker.code`. Слова и роли — `send_blocker` карточки"
         ),
     )
+    signing_state = serializers.ChoiceField(
+        choices=["visas", "on_signature", "signed"],
+        allow_null=True,
+        required=False,
+        help_text=(
+            "ДОГОВОР-ПОДПИСЬ: шаг пути подписи нашей стороны по этой редакции, из запроса подписи и его виз — `visas` (визы "
+            "маршрута ещё собираются), `on_signature` (визы собраны, ждём подписи уполномоченного), `signed` (подписал), "
+            "`null` — запроса нет (черновик); «На подпись» повторно не предлагают"
+        ),
+    )
 
 
 class InvoiceRefSerializer(serializers.Serializer):
@@ -321,6 +331,11 @@ class ContractCardSerializer(ContractRefSerializer):
         allow_null=True,
         required=False,
         help_text="Х-1: пока проект не ушёл клиенту — что мешает его отправить; `null` — ничего (действие `send_to_client` в `actions`)",
+    )
+    signing_signer = serializers.CharField(
+        allow_blank=True,
+        required=False,
+        help_text="ДОГОВОР-ПОДПИСЬ: кто подписал от компании (имя из EDS) при `signing_state=signed`; иначе пусто",
     )
     remark = RemarkCardSerializer(
         allow_null=True, required=False, help_text="ДП-1: замечания контрагента на согласовании; `null` — их нет"

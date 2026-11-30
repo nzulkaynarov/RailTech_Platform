@@ -4223,6 +4223,10 @@ export const getListEdsProjectsResponseProjectContractRefMock = (
       faker.helpers.arrayElement(Object.values(ProjectContractSendBlockerCode)),
       null,
     ]),
+    signing_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["visas", "on_signature", "signed"] as const),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -4373,6 +4377,10 @@ export const getGetEdsProjectResponseProjectContractRefMock = (
     sent_to_client: faker.datatype.boolean(),
     send_blocker_code: faker.helpers.arrayElement([
       faker.helpers.arrayElement(Object.values(ProjectContractSendBlockerCode)),
+      null,
+    ]),
+    signing_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["visas", "on_signature", "signed"] as const),
       null,
     ]),
   },
@@ -4657,6 +4665,14 @@ export const getGetEdsProjectResponseProjectContractMock = (
     send_blocker: faker.helpers.arrayElement([
       { ...getGetEdsProjectResponseProjectContractSendBlockerMock() },
       null,
+    ]),
+    signing_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["visas", "on_signature", "signed"] as const),
+      null,
+    ]),
+    signing_signer: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
     ]),
     client_reachable: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -5012,6 +5028,10 @@ export const getCreateEdsProjectContractResponseProjectContractRefMock = (
       faker.helpers.arrayElement(Object.values(ProjectContractSendBlockerCode)),
       null,
     ]),
+    signing_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["visas", "on_signature", "signed"] as const),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -5297,6 +5317,14 @@ export const getCreateEdsProjectContractResponseProjectContractMock = (
     send_blocker: faker.helpers.arrayElement([
       { ...getCreateEdsProjectContractResponseProjectContractSendBlockerMock() },
       null,
+    ]),
+    signing_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["visas", "on_signature", "signed"] as const),
+      null,
+    ]),
+    signing_signer: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
     ]),
     client_reachable: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -5682,6 +5710,10 @@ export const getActEdsProjectContractResponseProjectContractRefMock = (
       faker.helpers.arrayElement(Object.values(ProjectContractSendBlockerCode)),
       null,
     ]),
+    signing_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["visas", "on_signature", "signed"] as const),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -5967,6 +5999,14 @@ export const getActEdsProjectContractResponseProjectContractMock = (
     send_blocker: faker.helpers.arrayElement([
       { ...getActEdsProjectContractResponseProjectContractSendBlockerMock() },
       null,
+    ]),
+    signing_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["visas", "on_signature", "signed"] as const),
+      null,
+    ]),
+    signing_signer: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
     ]),
     client_reachable: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -6349,6 +6389,10 @@ export const getScanEdsProjectContractResponseProjectContractRefMock = (
       faker.helpers.arrayElement(Object.values(ProjectContractSendBlockerCode)),
       null,
     ]),
+    signing_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["visas", "on_signature", "signed"] as const),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -6634,6 +6678,14 @@ export const getScanEdsProjectContractResponseProjectContractMock = (
     send_blocker: faker.helpers.arrayElement([
       { ...getScanEdsProjectContractResponseProjectContractSendBlockerMock() },
       null,
+    ]),
+    signing_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["visas", "on_signature", "signed"] as const),
+      null,
+    ]),
+    signing_signer: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
     ]),
     client_reachable: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -7016,6 +7068,10 @@ export const getRequestEdsProjectSigningResponseProjectContractRefMock = (
       faker.helpers.arrayElement(Object.values(ProjectContractSendBlockerCode)),
       null,
     ]),
+    signing_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["visas", "on_signature", "signed"] as const),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -7301,6 +7357,14 @@ export const getRequestEdsProjectSigningResponseProjectContractMock = (
     send_blocker: faker.helpers.arrayElement([
       { ...getRequestEdsProjectSigningResponseProjectContractSendBlockerMock() },
       null,
+    ]),
+    signing_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["visas", "on_signature", "signed"] as const),
+      null,
+    ]),
+    signing_signer: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
     ]),
     client_reachable: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -7709,6 +7773,10 @@ export const getActEdsProjectActResponseProjectContractRefMock = (
       faker.helpers.arrayElement(Object.values(ProjectContractSendBlockerCode)),
       null,
     ]),
+    signing_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["visas", "on_signature", "signed"] as const),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -7991,6 +8059,14 @@ export const getActEdsProjectActResponseProjectContractMock = (
     send_blocker: faker.helpers.arrayElement([
       { ...getActEdsProjectActResponseProjectContractSendBlockerMock() },
       null,
+    ]),
+    signing_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["visas", "on_signature", "signed"] as const),
+      null,
+    ]),
+    signing_signer: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
     ]),
     client_reachable: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -8361,6 +8437,10 @@ export const getScanEdsProjectActResponseProjectContractRefMock = (
       faker.helpers.arrayElement(Object.values(ProjectContractSendBlockerCode)),
       null,
     ]),
+    signing_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["visas", "on_signature", "signed"] as const),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -8646,6 +8726,14 @@ export const getScanEdsProjectActResponseProjectContractMock = (
     send_blocker: faker.helpers.arrayElement([
       { ...getScanEdsProjectActResponseProjectContractSendBlockerMock() },
       null,
+    ]),
+    signing_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["visas", "on_signature", "signed"] as const),
+      null,
+    ]),
+    signing_signer: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
     ]),
     client_reachable: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -9019,6 +9107,10 @@ export const getMarkEdsProjectDeliveryResponseProjectContractRefMock = (
       faker.helpers.arrayElement(Object.values(ProjectContractSendBlockerCode)),
       null,
     ]),
+    signing_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["visas", "on_signature", "signed"] as const),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -9304,6 +9396,14 @@ export const getMarkEdsProjectDeliveryResponseProjectContractMock = (
     send_blocker: faker.helpers.arrayElement([
       { ...getMarkEdsProjectDeliveryResponseProjectContractSendBlockerMock() },
       null,
+    ]),
+    signing_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["visas", "on_signature", "signed"] as const),
+      null,
+    ]),
+    signing_signer: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
     ]),
     client_reachable: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -9686,6 +9786,10 @@ export const getRecordEdsProjectDeliveryClientResponseProjectContractRefMock = (
       faker.helpers.arrayElement(Object.values(ProjectContractSendBlockerCode)),
       null,
     ]),
+    signing_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["visas", "on_signature", "signed"] as const),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -9971,6 +10075,14 @@ export const getRecordEdsProjectDeliveryClientResponseProjectContractMock = (
     send_blocker: faker.helpers.arrayElement([
       { ...getRecordEdsProjectDeliveryClientResponseProjectContractSendBlockerMock() },
       null,
+    ]),
+    signing_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["visas", "on_signature", "signed"] as const),
+      null,
+    ]),
+    signing_signer: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
     ]),
     client_reachable: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -10356,6 +10468,10 @@ export const getAcceptEdsProjectActResponseProjectContractRefMock = (
       faker.helpers.arrayElement(Object.values(ProjectContractSendBlockerCode)),
       null,
     ]),
+    signing_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["visas", "on_signature", "signed"] as const),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -10641,6 +10757,14 @@ export const getAcceptEdsProjectActResponseProjectContractMock = (
     send_blocker: faker.helpers.arrayElement([
       { ...getAcceptEdsProjectActResponseProjectContractSendBlockerMock() },
       null,
+    ]),
+    signing_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["visas", "on_signature", "signed"] as const),
+      null,
+    ]),
+    signing_signer: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
     ]),
     client_reachable: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(

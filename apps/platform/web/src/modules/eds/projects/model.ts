@@ -14,12 +14,35 @@ export function journalText(t: TFunction<"projects">, entry: ProjectJournalEntry
   return entry.code && t(key, { defaultValue: "" }) !== "" ? t(key) : entry.text;
 }
 
+/**
+ * ДОГОВОР-ПОДПИСЬ: шаг пути «черновик → визы → на подписи → подписан» не отправленного клиенту проекта. Единственный источник —
+ * `signing_state` ERP (из запроса подписи и его виз, тот же факт, по которому сервер отказывает повторному «На подпись»);
+ * подпись строки, шапка и слово в карточке берут шаг отсюда, а не из отсутствия `send_blocker`.
+ */
+export function signingStep(state: ProjectContract["signing_state"]): SigningStep | null {
+  return state === "visas" || state === "on_signature" || state === "signed" ? state : null;
+}
+
+export type SigningStep = "visas" | "on_signature" | "signed";
+
+const SIGNING_STATE_KEY: Record<SigningStep, string> = {
+  visas: "projectVisas",
+  on_signature: "projectOnSignature",
+  signed: "projectSigned",
+};
+
 /** Состояние договора для подписи под статусом: «Проект» делится на не отправленный и уже у клиента. */
 export function contractStateKey(
-  contract: Pick<ProjectContract, "status" | "sent_to_client" | "client_reachable">,
+  contract: Pick<
+    ProjectContract,
+    "status" | "sent_to_client" | "client_reachable" | "signing_state"
+  >,
 ): string {
   if (contract.status === "project") {
-    if (!contract.sent_to_client) return "project";
+    if (!contract.sent_to_client) {
+      const step = signingStep(contract.signing_state);
+      return step === null ? "project" : SIGNING_STATE_KEY[step];
+    }
     // БЕЗ-КАНАЛА-1: у клиента нет адреса — договор до него не дошёл, это не «у контрагента»
     return contract.client_reachable === false ? "atClientUnreached" : "atClient";
   }
