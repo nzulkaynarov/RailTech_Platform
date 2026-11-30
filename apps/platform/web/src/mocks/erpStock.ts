@@ -2106,7 +2106,7 @@ function shortageLines(state: MockStock, number: string): NewLine[] | null {
   const lines: NewLine[] = [];
   for (const lineId of calcLineIds(known.number)) {
     const line = lookupCalcLine(known.number, lineId);
-    if (!line || line.productId === null) continue;
+    if (!line || line.productId === null || line.kind === "service") continue;
     const held = state.reservations
       .filter((r) => r.lineId === lineId && r.status === "active")
       .reduce((sum, r) => sum + remaining(r), 0);
@@ -2126,9 +2126,11 @@ function shortageLines(state: MockStock, number: string): NewLine[] | null {
       unit: line.unit,
       quantity: shortage,
       received: 0,
-      unitPrice: null,
+      // ЗАКАЗ-3: закупка из расчёта переходит в черновик; цена партнёра — с пометкой предложения, цена руками — «из расчёта»
+      unitPrice: line.unitCost > 0 ? line.unitCost.toFixed(2) : null,
       request: known.number,
       lineId,
+      offer: line.offered ? { incoterms: null, validUntil: line.offerValidUntil } : null,
       needsName: true,
     });
   }
