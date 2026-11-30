@@ -78,9 +78,7 @@ test.describe("Входящие письма: директор", () => {
     const steps = page.getByRole("list", { name: "Путь заявки ЗВ-2026-104" });
     await expect(steps.getByRole("listitem")).toHaveCount(7);
     await expect(steps.locator('[aria-current="step"]')).toContainText("Резолюция");
-    await expect(
-      page.getByText("Просим рассмотреть поставку 12 опорных приводов"),
-    ).toBeVisible();
+    await expect(page.getByText("Просим рассмотреть поставку 12 опорных приводов")).toBeVisible();
     await expect(page.getByRole("link", { name: "Скачать файл запрос-на-кп.pdf" })).toBeVisible();
     await expect(page.getByRole("link", { name: "ЗВ-2026-104" })).toBeVisible();
 

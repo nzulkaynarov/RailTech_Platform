@@ -133,9 +133,7 @@ describe("Расчёт по заявке", () => {
     const mounting = lineRow("Монтаж и пусконаладка опорного узла");
     expect(within(mounting).getByText("Услуги · ждёт")).toBeVisible();
     expect(
-      within(mounting).getByLabelText(
-        "Ставка бригады для «Монтаж и пусконаладка опорного узла»",
-      ),
+      within(mounting).getByLabelText("Ставка бригады для «Монтаж и пусконаладка опорного узла»"),
     ).toBeDisabled();
 
     const ready = screen.getByRole("button", { name: READY });
@@ -152,9 +150,7 @@ describe("Расчёт по заявке", () => {
     expect(screen.queryByText("90 000 000")).toBeNull();
     const mounting = lineRow("Монтаж и пусконаладка опорного узла");
     expect(
-      within(mounting).getByLabelText(
-        "Ставка бригады для «Монтаж и пусконаладка опорного узла»",
-      ),
+      within(mounting).getByLabelText("Ставка бригады для «Монтаж и пусконаладка опорного узла»"),
     ).toBeEnabled();
     expect(
       within(mounting).getByRole("button", { name: /Подтвердить строку «Монтаж/ }),
@@ -207,9 +203,7 @@ describe("Расчёт по заявке", () => {
     );
     await waitFor(() => {
       expect(
-        within(lineRow("Перевод опорный Р65 марки 1/11")).getByText(
-          "Снабжение ✓ Демо Снабженцев",
-        ),
+        within(lineRow("Перевод опорный Р65 марки 1/11")).getByText("Снабжение ✓ Демо Снабженцев"),
       ).toBeVisible();
     });
     fireEvent.click(screen.getByRole("button", { name: /Подтвердить строку «Привод/ }));

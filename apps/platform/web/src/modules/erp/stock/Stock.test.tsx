@@ -252,9 +252,7 @@ describe("Склад · остатки и резервы", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Только с резервом" }));
     await listSettled();
     expect(await screen.findByText("Скрепление профильное КБ-65")).toBeVisible();
-    expect(
-      screen.queryByText("Привод опорный электромеханический СП-6М"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Привод опорный электромеханический СП-6М")).not.toBeInTheDocument();
   });
 
   it("карточка товара: резервы по проектам, ожидаемый приход; оприходовать растит остаток", async () => {
