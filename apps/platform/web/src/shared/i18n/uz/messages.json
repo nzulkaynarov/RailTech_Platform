@@ -151,6 +151,7 @@
     "toRequestLabel": "Arizaga: {{name}} — kelişuv uçun xat sifatida",
     "channelCabinet": "Kabinet",
     "channelEmail": "Poçta",
+    "channelWeb": "Sayt",
     "context": {
       "deal": "Ariza {{number}}",
       "quote": "TT {{number}}",

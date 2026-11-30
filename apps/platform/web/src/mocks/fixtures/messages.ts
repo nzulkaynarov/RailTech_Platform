@@ -603,6 +603,23 @@ function channelLeads(base: number): LeadMock[] {
       }),
     ),
   ];
+  // A repeat request from the site form is an incoming message of the feed (channel `web`).
+  const post = leads[1];
+  if (post) {
+    post.messages = [
+      {
+        id: 2_081_001,
+        author: "lead",
+        author_name: "Дильбар Почтова",
+        text: "Нужен прайс на шпалы и сроки поставки",
+        created_at: ago(base, 25),
+        attachments: [],
+        delivery: null,
+        channel: "web",
+        context: null,
+      },
+    ];
+  }
   const wagon = leads[2];
   if (wagon) {
     wagon.messages = [

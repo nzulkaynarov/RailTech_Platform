@@ -54,14 +54,15 @@ from app.domain.web_form import (
     is_honeypot_filled,
     issue_form_token,
 )
-from app.models.leads import Lead, LeadNote
+from app.models.leads import Conversation, Lead, LeadNote
 from app.repositories import events
 from app.repositories import lead_intake as repo
+from app.repositories import leads as leads_repo
 from app.schemas.lead_intake import ManualLeadIn, WebFormToken, WebLeadAccepted, WebLeadIn
 from app.schemas.settings import AppSettings, WebFormSettings
 from app.security import audit
 from app.security.principal import Principal
-from app.services import known_contact, stages, web_lead_sla
+from app.services import known_contact, message_log, stages, web_lead_sla
 from app.services.client_notices import ClientNoticeService
 from app.services.mail_domain import DomainVerdict, MailDomainChecker
 from app.services.settings import SettingsService
@@ -73,6 +74,7 @@ _SUMMARY_MAX = 2000
 # Версия согласия из формы «Запрос» — не версия текста бота (`settings.texts.consent_version`):
 # согласие формы — на обработку ПДн для связи, согласие бота — ещё и на обработку диалога ИИ.
 WEB_CONSENT_VERSION = "web-form"
+WEB_CHANNEL = LeadSource.WEB.value
 _TOKEN_REASONS = {
     TokenVerdict.INVALID: Reason.FORM_TOKEN_INVALID,
     TokenVerdict.TOO_FAST: Reason.FORM_TOO_FAST,
@@ -562,6 +564,30 @@ def _repeat_origin(body: WebLeadIn) -> dict[str, object]:
     return {k: v for k, v in facts.items() if v}
 
 
+async def _inbound_web_message(
+    session: AsyncSession, lead: Lead, body: WebLeadIn, text: str, moment: datetime
+) -> int:
+    """A repeat web request is an incoming message of the lead's feed (channel `web`): the lead
+    rises in the lists and waits for a reply (`last_lead_msg_at` is the one source of both).
+
+    A bot-mode lead nobody leads has no list ("Mine" needs a manager, "No manager" needs `paused`)
+    and the bot does not answer the web channel, so it goes to `paused` like a new web lead."""
+    handed_over = lead.owner_mode == "bot" and lead.assigned_user_id is None
+    if handed_over:
+        lead.owner_mode = "paused"
+    conversation = await leads_repo.open_conversation(session, lead.id, WEB_CHANNEL)
+    if conversation is None:
+        conversation = Conversation(lead_id=lead.id, channel=WEB_CHANNEL, tg_chat_id=None)
+        session.add(conversation)
+        await session.flush()
+    meta: dict[str, object] = {"channel": WEB_CHANNEL, "author_name": body.name.strip()[:255]}
+    message = await message_log.add(session, conversation, role="lead", text=text, meta=meta)
+    lead.last_lead_msg_at = moment
+    if handed_over:
+        await events.publish(session, "lead.updated", lead_id=lead.id, owner_mode="paused")
+    return message.id
+
+
 async def _repeat_request(
     session: AsyncSession,
     lead: Lead,
@@ -572,7 +598,7 @@ async def _repeat_request(
     *,
     kind: str = "repeat",
 ) -> tuple[int, int]:
-    """Повторный запрос с сайта от известного контакта — заметкой в существующую карточку.
+    """Повторный запрос с сайта от известного контакта — входящее сообщение в существующую карточку.
 
     Анонимная форма не доказывает владение второй почтой или телефоном: почта и телефон карточки
     НЕ пишутся никогда (совпал один канал — он уже записан, другой не проверен). Пустая компания
@@ -598,19 +624,21 @@ async def _repeat_request(
     )
     for name, value in merge.filled.items():
         setattr(lead, name, value)
-    mark = WEB_NOTE_MARK + text
+    # The text lives once, as the incoming message of the feed; a note is only for contacts that
+    # differ from the card (the manager decides), and carries no copy of the text.
     if merge.differing:
         listed = "; ".join(f"{k}: {v}" for k, v in merge.differing.items())
-        mark = f"{WEB_NOTE_MARK}[new contacts — {listed}] {text}"
-    note = LeadNote(
-        lead_id=lead.id,
-        user_id=None,
-        text=mark[:4000],
-        visible_to_bot=kind == "repeat" and not merge.differing,
-    )
-    session.add(note)
-    await session.flush()
-    lead.notes_count += 1
+        session.add(
+            LeadNote(
+                lead_id=lead.id,
+                user_id=None,
+                text=f"{WEB_NOTE_MARK}[new contacts — {listed}]"[:4000],
+                visible_to_bot=False,
+            )
+        )
+        await session.flush()
+        lead.notes_count += 1
+    message_id = await _inbound_web_message(session, lead, body, text, moment)
     if kind == "repeat" and not lead.need_summary:
         lead.need_summary = text[:_SUMMARY_MAX]
     fact: dict[str, object] = {
@@ -643,4 +671,4 @@ async def _repeat_request(
         await bus_events.lead_updated(session, lead, audit.Actor.system(), merge.filled)
     await events.publish(session, "lead.updated", lead_id=lead.id)
     logger.info("web_lead_repeat", lead_id=lead.id, kind=kind, filled=sorted(merge.filled))
-    return lead.id, note.id
+    return lead.id, message_id
