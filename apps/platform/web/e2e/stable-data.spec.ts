@@ -12,13 +12,14 @@ import { loginAndWait, screenshot, settledScreenshot, waitForMotionEnd } from ".
 const SETUP_KEY = "rt-pf-mock-setup";
 
 /** Ответы API задержаны на 600 мс; чек-лист настройки — ещё на `setupExtra` (поздний ответ после показа экрана, UX-2b). */
-const slowApi = (setupExtra = 0) => `(() => {
+const slowApi = (setupExtra = 0, othersExtra = 0) => `(() => {
   const original = window.fetch.bind(window);
   window.fetch = (input, init) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     const path = new URL(url, location.href).pathname;
     if (path.startsWith("/api")) {
-      const delay = 600 + (path.startsWith("/api/v1/setup/checklist") ? ${String(setupExtra)} : 0);
+      const setup = path.startsWith("/api/v1/setup/checklist");
+      const delay = 600 + (setup ? ${String(setupExtra)} : ${String(othersExtra)});
       return new Promise((resolve) => setTimeout(resolve, delay)).then(() => original(input, init));
     }
     return original(input, init);
@@ -172,6 +173,35 @@ test.describe("Данные без мигания", () => {
     });
   }
 
+  test("чек-лист ответил раньше остального для баннера, но в пределах ожидания: экран не открывается без баннера и не сдвигается (НЕСТАБ-1)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    const fresh = JSON.stringify({
+      needsAdmin: false,
+      code: "",
+      fresh: true,
+      companyCreated: false,
+      done: {},
+    });
+    await page.addInitScript(
+      `if (!window.localStorage.getItem(${JSON.stringify(SETUP_KEY)})) window.localStorage.setItem(${JSON.stringify(SETUP_KEY)}, ${JSON.stringify(fresh)});`,
+    );
+    // чек-лист — через 0,5 с, остальное — через 1 с (с запасом до ожидания 1,2 с): экран ждёт всех
+    await page.addInitScript({ content: slowApi(-100, 400) });
+    await page.goto("/login");
+    await page.getByLabel("Электронная почта").fill("all@demo.example");
+    await page.getByLabel("Пароль").fill("demo-pass-1");
+    const mark = await shiftCount(page);
+    await page.getByRole("button", { name: "Войти" }).click();
+    await expect(page).toHaveURL(/\/dashboard\/queue$/);
+    await expect(page.getByRole("region", { name: "Настройка Платформы" })).toBeVisible({
+      timeout: 15_000,
+    });
+    await page.waitForTimeout(1000);
+    expect(await shiftsSince(page, mark)).toBeLessThanOrEqual(0.01);
+  });
+
   test("чек-лист ответил после показа экрана: баннер под экраном, готовый экран не сдвигается (UX-2b)", async ({
     page,
   }) => {
@@ -186,7 +216,7 @@ test.describe("Данные без мигания", () => {
     await page.addInitScript(
       `if (!window.localStorage.getItem(${JSON.stringify(SETUP_KEY)})) window.localStorage.setItem(${JSON.stringify(SETUP_KEY)}, ${JSON.stringify(fresh)});`,
     );
-    // чек-лист отвечает через 2,1 с — позже предела ожидания 800 мс: экран уже показан
+    // чек-лист отвечает через 2,1 с — позже предела ожидания 1200 мс: экран уже показан
     await page.addInitScript({ content: slowApi(1500) });
     await page.goto("/login");
     await page.getByLabel("Электронная почта").fill("all@demo.example");
