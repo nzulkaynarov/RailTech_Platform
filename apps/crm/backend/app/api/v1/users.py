@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, Response, status
 
-from app.api.deps import ContainerDep, require
+from app.api.deps import ContainerDep, get_rbac, require
 from app.api.v1.integrations import queued_out
 from app.schemas.auth import (
     PasswordReset,
@@ -17,6 +17,7 @@ from app.schemas.auth import (
 )
 from app.schemas.integrations import EmailQueuedOut
 from app.security.principal import Principal
+from app.security.rbac import Rbac
 from app.services.user_views import UserPatch, UserView
 
 router = APIRouter(prefix="/api/v1/users", tags=["users"])
@@ -56,6 +57,8 @@ def to_out(view: UserView) -> UserOut:
             )
             for r in view.platform_role_refs
         ],
+        is_platform_owner=view.is_platform_owner,
+        applied_set_id=view.applied_set_id,
         position=view.position,
         is_service=view.is_service,
         language=view.language,
@@ -84,6 +87,7 @@ async def create_user(
     body: UserCreate,
     who: Writer,
     container: ContainerDep,
+    rbac: Annotated[Rbac, Depends(get_rbac)],
     x_step_up_token: StepUpHeader = None,
 ) -> UserCreated:
     """Новый сотрудник. Роль при создании — выдача роли: нужен свежий код (`X-Step-Up-Token`)."""
@@ -97,6 +101,8 @@ async def create_user(
         platform_role_ids=body.platform_role_ids,
         position=body.position,
     )
+    if body.platform_role_ids:
+        await rbac.safe_reload()  # правила личной строки (`pr:<id>`) новые
     return UserCreated(user=to_out(view), temporary_password=password)
 
 
@@ -111,6 +117,7 @@ async def update_user(
     body: UserUpdate,
     who: Writer,
     container: ContainerDep,
+    rbac: Annotated[Rbac, Depends(get_rbac)],
     x_step_up_token: StepUpHeader = None,
 ) -> UserOut:
     """Изменить пользователя. Роли Платформы — полный набор `platform_role_ids`; пустой набор —
@@ -144,7 +151,10 @@ async def update_user(
         )
     if patch == UserPatch():
         return to_out(await container.user_service.get(user_id))
-    return to_out(await container.user_service.update(who.actor, user_id, patch))
+    out = to_out(await container.user_service.update(who.actor, user_id, patch))
+    if patch.platform_role_ids is not None:
+        await rbac.safe_reload()  # правила личной строки перезаписаны (как у роли)
+    return out
 
 
 @router.post("/{user_id}/erp-sync", response_model=UserOut)

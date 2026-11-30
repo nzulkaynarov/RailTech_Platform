@@ -34,7 +34,22 @@ class PlatformRole(TimestampMixin, Base):
     __table_args__ = (
         CheckConstraint("jsonb_typeof(access) = 'object'", name="access"),
         CheckConstraint("jsonb_typeof(restricted_fields) = 'array'", name="restricted_fields"),
-        Index("uq_platform_roles_lower_name", sql("lower(name)"), unique=True),
+        # Личная строка сотрудника (ДОСТ-2, ADR-0033): `personal` — ровно с владельцем, `set` — без.
+        CheckConstraint("kind IN ('set', 'personal')", name="kind"),
+        CheckConstraint("(kind = 'personal') = (owner_user_id IS NOT NULL)", name="owner"),
+        # Имена уникальны только у наборов; у личных строк имя служебное (`personal:<id>`).
+        Index(
+            "uq_platform_roles_lower_name",
+            sql("lower(name)"),
+            unique=True,
+            postgresql_where=sql("kind = 'set'"),
+        ),
+        Index(
+            "uq_platform_roles_owner",
+            "owner_user_id",
+            unique=True,
+            postgresql_where=sql("kind = 'personal'"),
+        ),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
@@ -48,13 +63,39 @@ class PlatformRole(TimestampMixin, Base):
     restricted_fields: Mapped[list[str]] = mapped_column(JSONB, server_default=sql("'[]'::jsonb"))
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     updated_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    # `set` — набор (бывшая роль, шаблон без живой связи); `personal` — личная строка прав
+    # сотрудника `owner_user_id`: именно на неё ссылается `user_platform_roles` и субъект `pr:<id>`.
+    kind: Mapped[str] = mapped_column(String(12), server_default=sql("'set'"))
+    owner_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
 
 
 class UserPlatformRole(Base):
-    """Роль сотрудника (многие ко многим). Роль с сотрудниками удалить нельзя (RESTRICT)."""
+    """Связь сотрудника с его личной строкой прав (`kind='personal'`, ДОСТ-2, ADR-0033).
+
+    Наборы, которыми строка заполнена, лежат в `user_platform_roles_reserve`."""
 
     __tablename__ = "user_platform_roles"
     __table_args__ = (Index("ix_user_platform_roles_role_id", "role_id"),)
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    role_id: Mapped[int] = mapped_column(
+        ForeignKey("platform_roles.id", ondelete="RESTRICT"), primary_key=True
+    )
+    granted_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    granted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class UserPlatformRoleReserve(Base):
+    """Прежние связи «сотрудник — набор» (резерв ДОСТ-2, ADR-0033 п. 8).
+
+    Заполняется переносом и, пока выдача идёт через `platform_role_ids`, обновляется ею: по ней
+    показываются наборы сотрудника, считаются держатели набора и откатывается миграция. Таблицу
+    удаляет срез 8 (уборка)."""
+
+    __tablename__ = "user_platform_roles_reserve"
+    __table_args__ = (Index("ix_user_platform_roles_reserve_role_id", "role_id"),)
 
     user_id: Mapped[int] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), primary_key=True

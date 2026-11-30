@@ -303,7 +303,7 @@ async def user_snapshot(session: AsyncSession, user: User) -> dict[str, Any]:
     `permissions.eds` — права EDS из ролей (ADR-0012 п. 5, sso-token.md): подписчик заменяет их
     целиком; пустой список — доступа к EDS нет.
     """
-    roles = await platform_roles_repo.roles_of_user(session, user.id)
+    roles = await platform_roles_repo.sets_of_user(session, user.id)
     return {
         "crm_user_id": user.id,
         **user_fields(user, roles),

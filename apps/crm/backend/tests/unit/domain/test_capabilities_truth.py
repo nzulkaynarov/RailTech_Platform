@@ -93,7 +93,7 @@ def test_bff_code_tables_equal_what_crm_grants(codes: tuple[str, ...]) -> None:
     bff = _bff_codes(codes)
     derived = derive_access(grants)
 
-    assert bff["erp"] == set(erp_access_for(grants).permissions)
+    assert bff["erp"] == set(erp_access_for(grants, is_owner="ADMIN" in codes).permissions)
     assert bff["eds"] == set(eds_permissions_for(derived.access))
     assert bff["crm"] == {f"{r}:{a}" for r, a in derived.crm_permissions}
 

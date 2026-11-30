@@ -29,6 +29,7 @@ from app.domain.platform_roles_generated import (
 )
 from app.models.platform_roles import PlatformRole
 from app.repositories import platform_roles as repo
+from app.repositories import users as users_repo
 
 if TYPE_CHECKING:
     from app.services.users import UserPatch
@@ -134,8 +135,16 @@ async def guard_system_holders(
         if not role.is_system:
             continue
         leaving = deactivating or becoming_service or (keep is not None and role.id not in keep)
-        if leaving and await repo.count_active_holders(session, role.id, excluding=user_id) == 0:
-            if role.code == ADMIN_CODE:
-                raise LastAdminError("the last active administrator cannot lose the ADMIN role")
-            if role.code == DIRECTOR_CODE:
-                raise LastDirectorError("the last active director cannot lose the DIRECTOR role")
+        if not leaving:
+            continue
+        # Владелец платформы — пометка на человеке (ДОСТ-2, ADR-0033 п. 5, 7).
+        if (
+            role.code == ADMIN_CODE
+            and await users_repo.count_active_owners(session, excluding=user_id) == 0
+        ):
+            raise LastAdminError("the last active platform owner cannot lose the ownership")
+        if (
+            role.code == DIRECTOR_CODE
+            and await repo.count_active_holders(session, role.id, excluding=user_id) == 0
+        ):
+            raise LastDirectorError("the last active director cannot lose the DIRECTOR role")

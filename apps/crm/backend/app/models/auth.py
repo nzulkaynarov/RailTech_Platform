@@ -95,6 +95,21 @@ class User(TimestampMixin, Base):
     position: Mapped[str | None] = mapped_column(String(120))
     # Служебная учётная запись (ДОСТ-1п): тестовая или технический вход; в командных экранах её нет.
     is_service: Mapped[bool] = mapped_column(Boolean, server_default=sql("false"))
+    # Владелец платформы (ДОСТ-2, ADR-0033 п. 5): пометка на человеке; к ней привязаны
+    # суперпользователь
+    # ERP и инвариант «хотя бы один активный неслужебный владелец».
+    is_platform_owner: Mapped[bool] = mapped_column(Boolean, server_default=sql("false"))
+    # Набор, которым заполнена личная строка (запоминается, живой связи нет); NULL — набор не
+    # один или строка заполнена вручную.
+    applied_set_id: Mapped[int | None] = mapped_column(
+        BigInteger,
+        ForeignKey(
+            "platform_roles.id",
+            ondelete="SET NULL",
+            use_alter=True,
+            name="fk_users_applied_set_id_platform_roles",
+        ),
+    )
     # Язык интерфейса сотрудника ru|uz|en (CRM-01b); меняет сам себе или админ.
     language: Mapped[str] = mapped_column(String(2), server_default=sql("'ru'"))
     # Последняя ошибка синхронизации с ERP (провижининг или отзыв); NULL — ERP в курсе. Читает
