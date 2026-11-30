@@ -468,3 +468,13 @@
   flex-direction: column;
   min-width: 0;
 }
+.pf-sim-option-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.pf-sim-find {
+  padding-inline: 0;
+  margin-top: 8px;
+}

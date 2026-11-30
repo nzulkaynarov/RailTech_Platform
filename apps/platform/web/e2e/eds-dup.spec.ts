@@ -91,9 +91,10 @@ test.describe("EDS-DUP: одно письмо — один входящий но
     }
   });
 
-  // ПОХ-1: блок «Похоже на» на карточке входящего. Нажатия считает сам сценарий (`clicks`): дубль из блока — одно,
-  // письмо через поиск — три (открыть окно, выбрать письмо, «Отметить дублем»); номер никто не набирает.
-  test("«Похоже на»: дубль в один клик и письмо через поиск", async ({ page }) => {
+  // ПОХ-1: блок «Похоже на» на карточке входящего. Нажатия считает сам сценарий (`clicks`): из блока — два (строка блока,
+  // «Отметить дублем»), через поиск — три («Найти другое письмо», выбрать письмо, «Отметить дублем»); номер никто не набирает.
+  // Одного нажатия нет: дубль необратим, «Отметить дублем» в окне — подтверждение (одно нажатие придёт с отменой, ПОХ-2).
+  test("«Похоже на»: дубль через окно и письмо через поиск", async ({ page }) => {
     for (const width of WIDTHS) {
       const open = async () => {
         await signInAt(page, width);
@@ -108,22 +109,24 @@ test.describe("EDS-DUP: одно письмо — один входящий но
 
       let block = await open();
       await expect(block.getByText("Тот же отправитель и тема")).toBeVisible();
+      // одна точка входа: отдельной кнопки «Это дубль» при блоке нет
+      await expect(page.getByRole("button", { name: "Это дубль", exact: true })).toHaveCount(0);
       await block.scrollIntoViewIfNeeded();
       await shot(page, "card-similar");
       await expectFits(page, `блок ${String(width)}`);
       await expectNoViolations(page, `блок «Похоже на» ${String(width)}`);
 
       let clicks = 0;
-      await page.getByRole("button", { name: "Это дубль", exact: true }).click();
+      await block.getByRole("button", { name: "Найти другое письмо" }).click();
       clicks += 1;
       const dialog = page.getByRole("dialog");
-      await expect(dialog.getByRole("radio", { name: /ВХ-98\/26/ })).toBeVisible();
-      await shot(page, "dialog-suggested");
+      await expect(dialog.getByRole("radio", { name: /ВХ-98\/26/ })).not.toBeChecked();
       await dialog
         .getByRole("searchbox", { name: "Какое письмо оригинал" })
         .fill("запрос коммерческого");
       const found = dialog.getByRole("radio", { name: /ВХ-98\/26/ });
       await expect(found).toBeVisible();
+      await expect(dialog.getByText("похоже", { exact: true })).toHaveCount(0);
       await found.check();
       clicks += 1;
       await dialog.getByLabel("Комментарий").fill("Пришло дважды: почтой и курьером");
@@ -139,13 +142,24 @@ test.describe("EDS-DUP: одно письмо — один входящий но
       expect(clicks).toBe(3);
 
       block = await open();
+      clicks = 0;
       await block.getByRole("button", { name: "Это дубль ВХ-98/26" }).click();
+      clicks += 1;
+      await expect(page.getByRole("status").filter({ hasText: "Дубль письма" })).toHaveCount(0);
+      await expect(dialog.getByRole("radio", { name: /ВХ-98\/26/ })).toBeChecked();
+      await expect(dialog.getByText("похоже", { exact: true })).toBeVisible();
+      await shot(page, "dialog-suggested");
+      await expectFits(page, `окно из блока ${String(width)}`);
+      await expectNoViolations(page, `окно из блока ${String(width)}`);
+      await dialog.getByRole("button", { name: "Отметить дублем" }).click();
+      clicks += 1;
       await expect(
         page.getByRole("status").filter({ hasText: "Дубль письма" }).getByRole("link", {
           name: "ВХ-98/26",
         }),
       ).toBeVisible();
-      console.log(`ПОХ-1 ${String(width)}: из блока — 1 нажатие`);
+      console.log(`ПОХ-1 ${String(width)}: из блока — ${String(clicks)} нажатия`);
+      expect(clicks).toBe(2);
       await page.evaluate("window.scrollTo(0, 0)");
       await shot(page, "card-duplicate");
       await expectNoViolations(page, `дубль ${String(width)}`);

@@ -14,14 +14,29 @@ async function openCard(email: string, number: string) {
 }
 
 describe("EDS · «Похоже на» и «Это дубль ВХ-…» (EDS-DUP, ПОХ-1)", () => {
-  it("похожее письмо предложено с причиной; «Это дубль ВХ-98/26» закрывает письмо в один клик", async () => {
+  it("похожее письмо с причиной; «Это дубль ВХ-98/26» открывает окно с выбранным письмом, дубль — после «Отметить дублем»", async () => {
     await openCard("registrar@demo.example", "ВХ-99/26");
 
     const block = await screen.findByRole("heading", { level: 2, name: "Похоже на" });
     const card = block.closest(".pf-sim") as HTMLElement;
     expect(await within(card).findByRole("link", { name: "ВХ-98/26" })).toBeVisible();
     expect(within(card).getByText("Тот же отправитель и тема")).toBeVisible();
-    fireEvent.click(within(card).getByRole("button", { name: "Это дубль ВХ-98/26" }));
+    // одна точка входа: отдельной кнопки «Это дубль» при блоке нет
+    expect(screen.queryByRole("button", { name: "Это дубль" })).toBeNull();
+    const row = within(card).getByRole("button", { name: "Это дубль ВХ-98/26" });
+    expect(row).not.toHaveClass("ant-btn-dangerous");
+    fireEvent.click(row);
+
+    // дубль необратим: нажатие по строке только открывает окно, письмо ещё не закрыто
+    const dialog = await screen.findByRole("dialog");
+    expect(screen.queryByText("Дубль письма")).toBeNull();
+    const radio = within(dialog).getByRole("radio", { name: /ВХ-98\/26/ });
+    expect(radio).toBeChecked();
+    expect(within(dialog).getByText("похоже")).toBeInTheDocument();
+    const submit = within(dialog).getByRole("button", { name: "Отметить дублем" });
+    expect(submit).toBeEnabled();
+    expect(submit).toHaveClass("ant-btn-dangerous");
+    fireEvent.click(submit);
 
     expect(await screen.findByText("Дубль письма")).toBeVisible();
     expect(screen.getByRole("link", { name: "ВХ-98/26" })).toBeVisible();
@@ -34,15 +49,17 @@ describe("EDS · «Похоже на» и «Это дубль ВХ-…» (EDS-DU
     const block = await screen.findByRole("heading", { level: 2, name: "Похоже на" });
     const card = block.closest(".pf-sim") as HTMLElement;
     expect(await within(card).findByRole("link", { name: "ВХ-99/26" })).toBeVisible();
-    expect(within(card).queryByRole("button")).toBeNull();
-    // Закрыть ВХ-98 дублем ВХ-99 по-прежнему можно — осознанно, через окно «Это дубль».
-    expect(screen.getByRole("button", { name: "Это дубль" })).toBeVisible();
+    expect(within(card).queryByRole("button", { name: /Это дубль/ })).toBeNull();
+    // Закрыть ВХ-98 дублем ВХ-99 по-прежнему можно — осознанно, через «Найти другое письмо» в блоке.
+    expect(within(card).getByRole("button", { name: "Найти другое письмо" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Это дубль" })).toBeNull();
   });
 
   it("нет похожих — блока нет; ошибка загрузки — ошибка, а не «ничего не нашлось»", async () => {
     await openCard("registrar@demo.example", "ВХ-108/26");
-    expect(screen.getByRole("button", { name: "Это дубль" })).toBeVisible();
+    expect(await screen.findByRole("button", { name: "Это дубль" })).toBeVisible();
     expect(screen.queryByRole("heading", { level: 2, name: "Похоже на" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Найти другое письмо" })).toBeNull();
     expect(screen.queryByText(/не нашлось/)).toBeNull();
 
     cleanup();
@@ -53,6 +70,7 @@ describe("EDS · «Похоже на» и «Это дубль ВХ-…» (EDS-DU
     );
     await openCard("registrar@demo.example", "ВХ-99/26");
     expect(await screen.findByText("Не удалось загрузить похожие письма")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Это дубль" })).toBeVisible();
     expect(screen.queryByText(/не нашлось/)).toBeNull();
   });
 
@@ -87,9 +105,18 @@ describe("EDS · «Похоже на» и «Это дубль ВХ-…» (EDS-DU
       target: { value: "ВХ-108" },
     });
     fireEvent.click(await within(dialog).findByRole("radio", { name: /ВХ-108\/26/ }));
+    expect(within(dialog).queryByText("похоже")).toBeNull(); // найденное поиском не «похожее»
     expect(submit).toBeDisabled();
     fireEvent.click(within(dialog).getByRole("checkbox", { name: /Резолюция уже наложена/ }));
     expect(submit).toBeEnabled();
+  });
+
+  it("«Найти другое письмо» в блоке открывает окно без выбранного письма", async () => {
+    await openCard("registrar@demo.example", "ВХ-99/26");
+    fireEvent.click(await screen.findByRole("button", { name: "Найти другое письмо" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("radio", { name: /ВХ-98\/26/ })).not.toBeChecked();
+    expect(within(dialog).getByRole("button", { name: "Отметить дублем" })).toBeDisabled();
   });
 
   it("без раздела регистрации блока нет", async () => {

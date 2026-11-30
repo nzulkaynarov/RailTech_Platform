@@ -1,4 +1,4 @@
-import { Alert, App, Button, Card } from "antd";
+import { Alert, Button, Card } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -7,12 +7,11 @@ import type { LetterCard, LetterDuplicate } from "../../../shared/api/generated/
 import { useListSimilarLetters } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { StatusTag } from "../../../shared/ui/StatusTag";
-import { MarkDuplicateDialog } from "./MarkDuplicate";
-import { useMarkDuplicate } from "./useMarkDuplicate";
+import { MarkDuplicateAction, MarkDuplicateDialog } from "./MarkDuplicate";
 
 /**
  * Оригинал — письмо, зарегистрированное раньше текущего (ГОСТ Р 7.0.97: документ регистрируется первым один раз).
- * Только к нему «Это дубль» действует в один клик; позднее письмо закрывается дублем с его карточки.
+ * Только у него есть кнопка «Это дубль ВХ-…»; позднее письмо закрывается дублем с его карточки.
  */
 function isEarlier(item: LetterDuplicate, letter: LetterCard): boolean {
   if (!item.registered_at) return false;
@@ -20,31 +19,30 @@ function isEarlier(item: LetterDuplicate, letter: LetterCard): boolean {
 }
 
 /**
- * «Похоже на» (ПОХ-1): у делопроизводителя на карточке входящего — похожие письма с причиной. Для более раннего письма
- * — «Это дубль ВХ-…» в один клик (направление названо на кнопке). Нет кандидатов — блока нет; другое письмо
- * находится поиском в окне «Это дубль».
+ * «Похоже на» (ПОХ-1): у делопроизводителя на карточке входящего — похожие письма с причиной. Кнопка у более раннего
+ * письма открывает окно с этим письмом уже выбранным; «Отметить дублем» в окне — подтверждение необратимого действия.
+ * Единственный вход — внутри блока: «Найти другое письмо». Нет кандидатов — блока нет, остаётся прежнее «Это дубль».
  */
 export function SimilarLetters({ letter }: { letter: LetterCard }) {
   const { t } = useTranslation("letters");
   const { date } = useFormat();
-  const { message } = App.useApp();
-  const { run, pending } = useMarkDuplicate(letter);
   const similar = useListSimilarLetters(letter.id);
   const [dialog, setDialog] = useState<{ initial: string } | null>(null);
   if (letter.status === "duplicate") return null;
-  if (similar.isError) {
-    return <Alert type="error" showIcon role="alert" message={t("card.similar.error")} />;
-  }
+  if (similar.isPending) return null;
   const items: LetterDuplicate[] = similar.data?.items ?? [];
-  if (items.length === 0) return null;
-
-  const duplicate = async (item: LetterDuplicate) => {
-    const result = await run(item.number, "", false);
-    if (result.ok) return;
-    // резолюция уже есть — отмена поручений требует подтверждения в окне
-    if (result.reason === "resolution_exists") setDialog({ initial: item.number });
-    else void message.error(result.text);
-  };
+  if (items.length === 0) {
+    return (
+      <>
+        {similar.isError ? (
+          <Alert type="error" showIcon role="alert" message={t("card.similar.error")} />
+        ) : null}
+        <div>
+          <MarkDuplicateAction letter={letter} suggested={items} />
+        </div>
+      </>
+    );
+  }
 
   return (
     <Card
@@ -73,10 +71,8 @@ export function SimilarLetters({ letter }: { letter: LetterCard }) {
             {isEarlier(item, letter) ? (
               <div className="pf-sim-actions">
                 <Button
-                  danger
-                  disabled={pending}
                   onClick={() => {
-                    void duplicate(item);
+                    setDialog({ initial: item.number });
                   }}
                 >
                   {t("card.similar.duplicate", { number: item.number })}
@@ -86,6 +82,15 @@ export function SimilarLetters({ letter }: { letter: LetterCard }) {
           </li>
         ))}
       </ul>
+      <Button
+        type="link"
+        className="pf-sim-find"
+        onClick={() => {
+          setDialog({ initial: "" });
+        }}
+      >
+        {t("card.similar.find")}
+      </Button>
       {dialog ? (
         <MarkDuplicateDialog
           letter={letter}

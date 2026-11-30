@@ -1,15 +1,11 @@
-import { Alert, Button, Checkbox, Input, Radio } from "antd";
+import { Alert, Button, Checkbox, Input, Radio, Tag } from "antd";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 
 import type { LetterCard, LetterDuplicate } from "../../../shared/api/generated/model";
-import {
-  getListLettersQueryKey,
-  listLetters,
-  useListSimilarLetters,
-} from "../../../shared/api/generated/platform-bff";
+import { getListLettersQueryKey, listLetters } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { useMarkDuplicate } from "./useMarkDuplicate";
@@ -45,9 +41,14 @@ export function DuplicateBanner({ letter }: { letter: LetterCard }) {
  * «Это дубль» (EDS-DUP): прежнее место действия у делопроизводителя. Открывает окно поиска оригинала; предложенные
  * «Похоже на» — в списке окна, пока запрос пуст.
  */
-export function MarkDuplicateAction({ letter }: { letter: LetterCard }) {
+export function MarkDuplicateAction({
+  letter,
+  suggested,
+}: {
+  letter: LetterCard;
+  suggested: readonly LetterDuplicate[];
+}) {
   const { t } = useTranslation("letters");
-  const similar = useListSimilarLetters(letter.id);
   const [open, setOpen] = useState(false);
   if (letter.status === "duplicate") return null;
   return (
@@ -62,7 +63,7 @@ export function MarkDuplicateAction({ letter }: { letter: LetterCard }) {
       {open ? (
         <MarkDuplicateDialog
           letter={letter}
-          suggested={similar.data?.items ?? []}
+          suggested={suggested}
           onClose={() => {
             setOpen(false);
           }}
@@ -125,11 +126,13 @@ export function MarkDuplicateDialog({
             number: row.number,
             subject: row.subject,
             received_at: row.received_at,
+            similar: false,
           }))
       : suggested.map((row) => ({
           number: row.number,
           subject: row.subject,
           received_at: row.received_at,
+          similar: true,
         }));
   const submit = async () => {
     setError(null);
@@ -178,7 +181,10 @@ export function MarkDuplicateDialog({
             {options.map((option) => (
               <Radio key={option.number} value={option.number} className="pf-sim-option">
                 <span className="pf-sim-option-text">
-                  <strong>{option.number}</strong>
+                  <span className="pf-sim-option-head">
+                    <strong>{option.number}</strong>
+                    {option.similar ? <Tag>{t("card.dup.similarTag")}</Tag> : null}
+                  </span>
                   <span className="pf-sim-subject" title={option.subject}>
                     {option.subject}
                   </span>

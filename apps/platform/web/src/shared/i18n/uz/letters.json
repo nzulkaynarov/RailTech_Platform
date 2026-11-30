@@ -182,11 +182,13 @@
       "searchHint": "Xatni topiş uçun yozişni boşlang",
       "nothingFound": "Heç narsa topilmadi",
       "candidates": "Mos xatlar",
+      "similarTag": "öxşaş",
       "searchError": "İzlaş bajarilmadi"
     },
     "requestFiles": "{{number}} arizasidan",
     "similar": {
       "title": "Şunga öxşaş",
+      "find": "Boşqa xatni topiş",
       "duplicate": "Bu {{number}} ning takrori",
       "match": {
         "exact": "Öşa xat: öşa yuboruvçi, raqam va sana",

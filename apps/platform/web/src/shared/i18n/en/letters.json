@@ -182,11 +182,13 @@
       "searchHint": "Start typing to find the letter",
       "nothingFound": "Nothing found",
       "candidates": "Matching letters",
+      "similarTag": "similar",
       "searchError": "Search failed"
     },
     "requestFiles": "From request {{number}}",
     "similar": {
       "title": "Similar to",
+      "find": "Find another letter",
       "duplicate": "This is a duplicate of {{number}}",
       "match": {
         "exact": "The same letter: same sender, number and date",
