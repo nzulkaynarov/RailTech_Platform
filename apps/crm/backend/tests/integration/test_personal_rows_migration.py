@@ -60,7 +60,9 @@ def _seed(conn: psycopg.Connection) -> dict[str, int]:
         " VALUES (NULL, 'Own', '', false, "
         '\'{"eds.payments": "read", "crm.leads": "full"}\'::jsonb, \'["totals_only"]\'::jsonb)'
     )
-    role_id = dict(conn.execute("SELECT coalesce(code, 'own'), id FROM platform_roles").fetchall())
+    role_id: dict[str, int] = dict(
+        conn.execute("SELECT coalesce(code, 'own'), id FROM platform_roles").fetchall()
+    )
     # Правила casbin наборов, как их держит приложение (по матрице набора).
     for rid in role_id.values():
         access = conn.execute("SELECT access FROM platform_roles WHERE id = %s", (rid,)).fetchone()
@@ -72,7 +74,7 @@ def _seed(conn: psycopg.Connection) -> dict[str, int]:
             )
     ids: dict[str, int] = {}
     for name, codes in HOLDERS.items():
-        row = conn.execute(
+        created = conn.execute(
             "INSERT INTO users (email, password_hash, full_name, is_active, is_service,"
             " platform_access) VALUES (%s, 'x', %s, %s, %s, %s::jsonb) RETURNING id",
             (
@@ -83,20 +85,20 @@ def _seed(conn: psycopg.Connection) -> dict[str, int]:
                 '["crm"]' if name == "no_erp" else '["crm", "erp"]',
             ),
         ).fetchone()
-        assert row is not None
-        ids[name] = int(row[0])
+        assert created is not None
+        ids[name] = int(created[0])
         for code in codes:
             conn.execute(
                 "INSERT INTO user_platform_roles (user_id, role_id) VALUES (%s, %s)",
                 (ids[name], role_id[code]),
             )
     # Без ролей Платформы: права — от базовой роли CRM, личной строки быть не должно.
-    row = conn.execute(
+    base = conn.execute(
         "INSERT INTO users (email, password_hash, full_name) VALUES ('base@x.uz', 'x', 'base')"
         " RETURNING id"
     ).fetchone()
-    assert row is not None
-    ids["base"] = int(row[0])
+    assert base is not None
+    ids["base"] = int(base[0])
     return ids
 
 
@@ -191,3 +193,32 @@ def test_every_channel_is_the_same_after_the_move_and_downgrade_brings_the_sets_
             "SELECT count(*) FROM platform_roles WHERE name LIKE 'personal:%'"
         ).fetchone() == (0,)
     command.upgrade(alembic_config, "head")
+
+
+def test_the_move_stops_when_a_system_row_differs_from_the_catalog(
+    alembic_config: Config, live_settings: Settings
+) -> None:
+    """ADMIN в базе разошёлся с каталогом: миграция падает с перечнем разделов, ничего не меняя."""
+    command.upgrade(alembic_config, "head")
+    command.downgrade(alembic_config, BEFORE)
+    with psycopg.connect(live_settings.libpq_dsn, autocommit=True) as conn:
+        _seed(conn)
+        original = conn.execute("SELECT access FROM platform_roles WHERE code = 'ADMIN'").fetchone()
+        assert original is not None
+        drifted = {**original[0], "crm.leads": "full"}
+        conn.execute(
+            "UPDATE platform_roles SET access = %s WHERE code = 'ADMIN'", (Jsonb(drifted),)
+        )
+    try:
+        with pytest.raises(RuntimeError, match=r"ADMIN: sections differ: crm\.leads"):
+            command.upgrade(alembic_config, "head")
+        with psycopg.connect(live_settings.libpq_dsn, autocommit=True) as conn:
+            assert conn.execute(
+                "SELECT count(*) FROM platform_roles WHERE name LIKE 'personal:%'"
+            ).fetchone() == (0,)
+    finally:
+        with psycopg.connect(live_settings.libpq_dsn, autocommit=True) as conn:
+            conn.execute(
+                "UPDATE platform_roles SET access = %s WHERE code = 'ADMIN'", (Jsonb(original[0]),)
+            )
+        command.upgrade(alembic_config, "head")

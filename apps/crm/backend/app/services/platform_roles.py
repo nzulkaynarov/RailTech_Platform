@@ -288,7 +288,7 @@ async def _required(
     session: AsyncSession, role_id: int, *, for_update: bool = False
 ) -> PlatformRole:
     role = await repo.get(session, role_id, for_update=for_update)
-    if role is None:
+    if role is None or role.kind != "set":  # личные строки сотрудников API ролей не видит
         raise NotFoundError("platform role not found")
     return role
 

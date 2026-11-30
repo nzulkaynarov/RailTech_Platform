@@ -9,6 +9,8 @@
   casbin `pr:<id>` строки — объединение правил его наборов (те же пары);
 - держатели системной роли `ADMIN` получают пометку владельца; `applied_set_id` — набор, если он
   один.
+Перед переносом системные строки ADMIN и DIRECTOR сверяются с замороженной копией каталога:
+при расхождении миграция останавливается с перечнем разделов.
 Миграция не ставит провижининг и не выпускает событий: действующие права те же. Сотрудники без ролей
 Платформы строки не получают (их права — от базовой роли CRM; пустая строка отключила бы их).
 Downgrade возвращает связи с наборами из резерва (в том числе правки после переноса), удаляет личные
@@ -32,8 +34,77 @@ depends_on: str | Sequence[str] | None = None
 
 _RANK = {"read": 1, "full": 2}
 
+# Каталог системных ролей на этой ревизии (замороженная копия): сверка до переноса.
+_SYSTEM_CATALOG: dict[str, tuple[dict[str, str], list[str]]] = {
+    "ADMIN": (
+        {
+            "admin": "full",
+            "admin.system": "full",
+            "company.settings": "full",
+            "dashboard.queue": "full",
+            "chats.internal": "full",
+            "eds.memo.create": "full",
+            "eds.signing.manage": "full",
+        },
+        [],
+    ),
+    "DIRECTOR": (
+        {
+            "dashboard.queue": "full",
+            "dashboard.summary": "full",
+            "crm.mail": "read",
+            "crm.leads": "read",
+            "crm.clients": "full",
+            "eds.inbox": "full",
+            "eds.inbox.register": "full",
+            "eds.drafts": "full",
+            "eds.projects": "full",
+            "eds.payments": "read",
+            "eds.memo.create": "full",
+            "eds.memo.approve": "full",
+            "erp.calc": "full",
+            "erp.calc.goods": "full",
+            "erp.calc.services": "full",
+            "erp.stock": "full",
+            "chats.internal": "full",
+            "chats.external": "read",
+            "company.settings": "full",
+            "admin": "read",
+        },
+        ["cost_margin", "supplier_prices"],
+    ),
+}
 
-def _merge(rows: list[Any]) -> tuple[dict[str, str], list[str]]:
+
+def check_system_rows(conn: Any) -> None:
+    """Системные строки базы = каталог; иначе остановка (research §6), а не копия базы."""
+    problems: list[str] = []
+    for code, (access, fields) in _SYSTEM_CATALOG.items():
+        row = conn.execute(
+            sa.text("SELECT access, restricted_fields FROM platform_roles WHERE code = :code"),
+            {"code": code},
+        ).first()
+        if row is None:
+            problems.append(f"{code}: row is missing")
+            continue
+        db_access, db_fields = dict(row.access), list(row.restricted_fields)
+        sections = sorted(
+            r for r in set(access) | set(db_access) if access.get(r) != db_access.get(r)
+        )
+        if sections:
+            problems.append(f"{code}: sections differ: {', '.join(sections)}")
+        if set(fields) != set(db_fields):
+            problems.append(
+                f"{code}: restricted fields differ: {sorted(set(fields) ^ set(db_fields))}"
+            )
+    if problems:
+        raise RuntimeError(
+            "personal rows move stopped: system roles in the database differ from the catalog "
+            "(" + "; ".join(problems) + "). Bring the rows to the catalog and run again."
+        )
+
+
+def _merge(rows: Sequence[Any]) -> tuple[dict[str, str], list[str]]:
     """Максимум по разделу (full > read) и объединение полей (порядок — по первому вхождению)."""
     access: dict[str, str] = {}
     fields: list[str] = []
@@ -48,6 +119,7 @@ def _merge(rows: list[Any]) -> tuple[dict[str, str], list[str]]:
 
 
 def upgrade() -> None:
+    check_system_rows(op.get_bind())
     op.add_column(
         "platform_roles",
         sa.Column("kind", sa.String(length=12), server_default=sa.text("'set'"), nullable=False),

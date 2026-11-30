@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.cli.verify_personal_rows import verify
-from app.domain.platform_roles import crm_policies, merge_access, role_subject
+from app.domain.platform_roles import RoleGrant, crm_policies, merge_access, role_subject
 from app.models.platform_roles import PlatformRole
 from app.repositories import platform_roles as prepo
 from app.security.audit import Actor
@@ -60,7 +60,7 @@ async def test_issuing_sets_fills_the_personal_row_and_the_owner_mark(
     async with sessions() as session:
         row = await _personal(session, ann.id)
         sets = await prepo.sets_of_user(session, ann.id)
-        assert row.access == merge_access([prepo.RoleGrant(dict(s.access)) for s in sets])
+        assert row.access == merge_access([RoleGrant(dict(s.access)) for s in sets])
         assert await prepo.personal_ids_of_user(session, ann.id) == [row.id]
         rules = (await prepo.policy_rows(session))[role_subject(row.id)]
         assert rules == set(crm_policies(row.access))
