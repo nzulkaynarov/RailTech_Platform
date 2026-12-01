@@ -1904,7 +1904,9 @@ async def test_categories_follow_pages_and_crud(
         return_value=httpx.Response(201, json={"id": 3, "name": "Задвижки", "parent": 1})
     )
     patch = erp.patch(f"{API}/catalog/categories/3/").mock(
-        return_value=httpx.Response(200, json={"id": 3, "name": "Задвижки стальные", "parent": None})
+        return_value=httpx.Response(
+            200, json={"id": 3, "name": "Задвижки стальные", "parent": None}
+        )
     )
     delete = erp.delete(f"{API}/catalog/categories/1/").mock(
         return_value=httpx.Response(400, json={"detail": "CATEGORY_HAS_CHILDREN"})
@@ -1915,7 +1917,9 @@ async def test_categories_follow_pages_and_crud(
         "POST", "/api/v1/admin/company/categories", json={"name": "Задвижки", "parent_id": "1"}
     )
     changed = await web.send(
-        "PATCH", "/api/v1/admin/company/categories/3", json={"name": "Задвижки стальные", "parent_id": None}
+        "PATCH",
+        "/api/v1/admin/company/categories/3",
+        json={"name": "Задвижки стальные", "parent_id": None},
     )
     # ADR-0021 (L0-3): учёт единиц и документ соответствия — данные категории, правит администратор.
     tracked = await web.send(
@@ -1953,7 +1957,10 @@ async def test_categories_follow_pages_and_crud(
         "tracking": "none",
         "requires_conformity_doc": False,
     }
-    assert json.loads(patch.calls[0].request.content) == {"name": "Задвижки стальные", "parent": None}
+    assert json.loads(patch.calls[0].request.content) == {
+        "name": "Задвижки стальные",
+        "parent": None,
+    }
     assert tracked.status_code == 200
     assert json.loads(patch.calls[1].request.content) == {
         "tracking": "serial",

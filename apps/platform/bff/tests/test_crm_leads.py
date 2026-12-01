@@ -252,7 +252,12 @@ async def test_create_lead_passes_the_form_and_returns_the_lead_number(
 ) -> None:
     await web.login(["MANAGER"])
     crm.answer("POST", "leads", 201, {"id": 42})
-    form = {"source": "phone", "name": "Азиз", "phone": "+998901234567", "need": "Подшипники опорные"}
+    form = {
+        "source": "phone",
+        "name": "Азиз",
+        "phone": "+998901234567",
+        "need": "Подшипники опорные",
+    }
     response = check(await web.send("POST", BASE, json=form), BASE.removeprefix("/api/v1"), "post")
     assert (response.status_code, response.json()) == (201, {"lead": "L-0042"})
     assert crm.body("POST", "leads") == {**form, "language": "ru"}
