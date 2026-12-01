@@ -246,6 +246,25 @@ class Company(BaseModel):
     """
 
 
+class CompanyClientRoleRemovedV1(BaseModel):
+    """
+    Тип uz.railtech.erp.company.client_role_removed.v1, источник rt://erp. Поле data конверта (envelope.v1.json). Сотрудник бэк-офиса нажал «Не клиент»: компания заведена клиентом по ошибке, ERP сняла сопоставление с клиентом CRM crm_client_id. CRM снимает со своего клиента erp_company_id и убирает клиента из рабочих списков (is_active = false), пишет это в журнал аудита; клиент, чья привязка к этой компании уже снята или перенесена, не меняется — повтор безопасен. Только идентификаторы.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    erp_company_id: Annotated[int, Field(ge=1)]
+    """
+    Компания в ERP, с которой снята роль клиента
+    """
+    crm_client_id: Annotated[int, Field(ge=1)]
+    """
+    Клиент CRM, чьё сопоставление с компанией ERP снято
+    """
+    actor: Actor
+
+
 class CompanyUpdatedV1(BaseModel):
     """
     Тип uz.railtech.erp.company.updated.v1, источник rt://erp. Поле data конверта (envelope.v1.json). ERP — владелец названия, ИНН и реквизитов компании-контрагента (ADR-0028 п. 6, СУЩ-2.7): при их изменении ERP публикует снимок целиком, CRM держит проекцию у клиента со ссылкой erp_company_id (название, ИНН, страна, рег. номер). Своя компания ERP не публикуется. Каждое событие — полный снимок: более старый (по company.updated_at) проекцию не перезаписывает. Подписчики: CRM; EDS (только is_test, ТЕСТ-1).

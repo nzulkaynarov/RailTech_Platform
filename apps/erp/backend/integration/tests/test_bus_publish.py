@@ -346,9 +346,11 @@ def test_every_event_type_is_published_by_its_service(deal, buyer, manager, mapp
     published = bus_support.published()
     seen = {e["type"] for e in published}
     # partner.client_requested (PART-CRM) — приглашение партнёра в кабинет, отдельный путь: test_partner_client.py
+    # company.client_role_removed (NOT-CLIENT-TAIL) — «Не клиент», отдельный путь: portal/tests/test_company_roles.py
     expected = {
         events.event_type_name(short)
-        for short in events.VALID_EVENT_TYPES - {"partner.client_requested", "partner.client_rejected"}
+        for short in events.VALID_EVENT_TYPES
+        - {"partner.client_requested", "partner.client_rejected", "company.client_role_removed"}
     }
     assert seen == expected, f"не опубликованы: {sorted(expected - seen)}; лишние: {sorted(seen - expected)}"
     for envelope in published:

@@ -60,6 +60,8 @@ VALID_EVENT_TYPES = {
     "document_link.telegram_requested",
     # СУЩ-2.7: реквизиты компании-контрагента — проекция CRM (parties.company_events)
     "company.updated",
+    # NOT-CLIENT-TAIL: «Не клиент» снял сопоставление с клиентом CRM — CRM снимает привязку и убирает клиента из списков
+    "company.client_role_removed",
 }
 
 EVENT_TYPE_PREFIX = "uz.railtech.erp."

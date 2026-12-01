@@ -15,12 +15,13 @@ from typing import Any
 import structlog
 from rt_bus.sqlalchemy import AsyncBus
 from sqlalchemy import func, or_, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import clock
 from app.errors import EdsError, conflict, invalid_fields, not_found
-from app.models import Document, JournalEntry, Letter
+from app.models import ClosedDeal, Document, JournalEntry, Letter
 from app.schemas.common import ErpLinksIn
 from app.schemas.letters import (
     LetterCreate,
@@ -114,6 +115,8 @@ async def _publish_registered(
     letter: Letter,
     actor_id: int | None,
     source: dict[str, Any] | None = None,
+    *,
+    notify: bool = True,
 ) -> None:
     director = letter.addressee_crm_user_id or await default_director(session)
     directory = await load_directory(session, [director])
@@ -134,7 +137,8 @@ async def _publish_registered(
     if source is not None:  # W18A-P2: письмо общего ящика CRM — CRM снимает его с очереди
         data["source"] = source
     await events.publish(bus, session, "letter.registered", data, subject=letter.number)
-    await task_notices.letter_awaits_resolution(session, bus, letter, addressee=director, actor_id=actor_id)  # ГЛ-2
+    if notify:  # заявка закрыта — резолюция не нужна, строки в колокольчике не будет
+        await task_notices.letter_awaits_resolution(session, bus, letter, addressee=director, actor_id=actor_id)  # ГЛ-2
 
 
 async def _insert(
@@ -164,7 +168,10 @@ async def _insert(
     await journal.record(session, "letter.registered", by=actor_id, letter_id=letter.id)
     if actor_id is not None:
         await files.attach(session, file_ids, actor_id=actor_id, letter_id=letter.id)
-    await _publish_registered(bus, session, letter, actor_id, source)
+    closed = await request_is_closed(session, letter)
+    await _publish_registered(bus, session, letter, actor_id, source, notify=not closed)
+    if closed:
+        await settle_closed_request(session, bus, letter)
     log.info("letter_registered", number=letter.number, by=actor_id)
     return letter
 
@@ -507,35 +514,54 @@ async def reject(session: AsyncSession, bus: AsyncBus, *, actor_id: int, letter_
     return letter
 
 
-async def close_for_lost_deal(
-    session: AsyncSession, bus: AsyncBus, *, erp_deal_id: int, lost_at: datetime
-) -> list[str]:
-    """Заявка по письму закрыта в ERP (`erp.deal.lost`, NOT-CLIENT-TAIL): письмо без резолюции больше не ждёт её —
-    строка «Наложить резолюцию» уходит из очереди и колокольчика. Письмо остаётся зарегистрированным (`rejected`,
-    причина в журнале), история и файлы целы; `letter.rejected` не публикуется — заявка в ERP уже закрыта.
-    Письмо, поданное ПОСЛЕ события (`lost_at`), и письма не в ожидании резолюции не трогаются; повтор ничего не меняет.
-    Возвращает номера писем."""
-    rows = (
-        (
-            await session.execute(
-                select(Letter)
-                .where(
-                    Letter.erp_deal_id == erp_deal_id,
-                    Letter.status == LetterStatus.AWAITING_RESOLUTION.value,
-                    Letter.registered_at <= lost_at,
-                )
-                .with_for_update()
-            )
-        )
-        .scalars()
-        .all()
+async def mark_deal_closed(session: AsyncSession, *, erp_deal_id: int, lost_at: datetime) -> None:
+    """Заявка закрыта в ERP (`erp.deal.lost`): запомнить факт. Повтор и опоздавшее событие первую дату не двигают."""
+    await session.execute(
+        pg_insert(ClosedDeal)
+        .values(erp_deal_id=erp_deal_id, lost_at=lost_at)
+        .on_conflict_do_nothing(index_elements=[ClosedDeal.erp_deal_id])
     )
-    for letter in rows:
-        reason = "Заявка по письму закрыта: резолюция не требуется"
-        letter.status, letter.reject_reason, letter.updated_at = LetterStatus.REJECTED.value, reason, clock.now()
-        await journal.record(session, "letter.rejected", by=None, letter_id=letter.id, comment=reason)
-        await task_notices.letter_decided(session, bus, letter, actor_id=None)
-    return [letter.number for letter in rows]
+
+
+async def request_is_closed(session: AsyncSession, letter: Letter) -> bool:
+    """Заявка письма закрыта в ERP — по проекции `closed_deals`, а не по времени прихода события (NOT-CLIENT-TAIL)."""
+    if letter.erp_deal_id is None:
+        return False
+    found = await session.scalar(select(ClosedDeal.erp_deal_id).where(ClosedDeal.erp_deal_id == letter.erp_deal_id))
+    return found is not None
+
+
+async def settle_closed_request(session: AsyncSession, bus: AsyncBus, letter: Letter) -> bool:
+    """Письмо ждёт резолюции, а его заявка закрыта в ERP (NOT-CLIENT-TAIL): резолюция не нужна — письмо уходит в
+    `rejected` (зарегистрировано, номер, файлы и история целы; причина в журнале), строка «Наложить резолюцию» снимается
+    из очереди и колокольчика. `letter.rejected` не публикуется: заявка в ERP уже закрыта. Одно правило для всех путей:
+    закрытие заявки, регистрация и повторная подача письма по закрытой заявке, письма, висевшие до этого правила.
+    Письмо не в ожидании резолюции не трогается; повтор ничего не меняет."""
+    if letter.status != LetterStatus.AWAITING_RESOLUTION.value or not await request_is_closed(session, letter):
+        return False
+    reason = "Заявка по письму закрыта: резолюция не требуется"
+    letter.status, letter.reject_reason, letter.updated_at = LetterStatus.REJECTED.value, reason, clock.now()
+    await journal.record(session, "letter.rejected", by=None, letter_id=letter.id, comment=reason)
+    await task_notices.letter_decided(session, bus, letter, actor_id=None)
+    return True
+
+
+async def settle_closed_requests(session: AsyncSession, bus: AsyncBus, *, erp_deal_id: int | None = None) -> list[str]:
+    """Все письма в ожидании резолюции с закрытой заявкой (или только заявки `erp_deal_id`); номера писем."""
+    stmt = (
+        select(Letter)
+        .join(ClosedDeal, ClosedDeal.erp_deal_id == Letter.erp_deal_id)
+        .where(Letter.status == LetterStatus.AWAITING_RESOLUTION.value)
+        .order_by(Letter.registered_at)
+        .with_for_update(of=Letter)
+    )
+    if erp_deal_id is not None:
+        stmt = stmt.where(Letter.erp_deal_id == erp_deal_id)
+    numbers = []
+    for letter in (await session.execute(stmt)).scalars().all():
+        if await settle_closed_request(session, bus, letter):
+            numbers.append(letter.number)
+    return numbers
 
 
 async def _check_request_link(session: AsyncSession, letter: Letter, links: ErpLinksIn) -> None:
@@ -572,6 +598,8 @@ async def resubmit(
         .select_from(JournalEntry)
         .where(JournalEntry.letter_id == letter.id, JournalEntry.action == "letter.resubmitted")
     )
+    if await settle_closed_request(session, bus, letter):  # заявка закрыта (в том числе по новой ссылке) — не в очередь
+        return letter
     director = letter.addressee_crm_user_id or await default_director(session)
     await task_notices.letter_awaits_resolution(
         session, bus, letter, addressee=director, actor_id=actor_id, round_no=int(rounds or 1)
