@@ -34,7 +34,14 @@ test.describe("ЕВ-3: меню модулей", () => {
       await spaGoto(page, "/eds/mail");
       await expect(page.getByRole("heading", { level: 1, name: "Почта" })).toBeVisible();
       const menu = await openMenu(page, width);
-      expect(await labels(menu)).toEqual(["Входящие", "Почта", "Исходящие", "Внутренние", "Архив"]);
+      expect(await labels(menu)).toEqual([
+        "Входящие",
+        "Почта",
+        "Исходящие",
+        "Внутренние",
+        "Импорт",
+        "Архив",
+      ]);
       await expect(menu.getByRole("link", { name: /^Почта/ })).toHaveAttribute(
         "aria-current",
         "page",
