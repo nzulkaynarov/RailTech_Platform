@@ -6,6 +6,7 @@
 имени периода) и ошибки.
 """
 
+from datetime import datetime
 from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -47,6 +48,26 @@ class DiscardLeadIn(BaseModel):
         if (self.kind == "duplicate") != (self.duplicate_of is not None):
             raise ValueError("duplicate_of is given for a duplicate and only for it")
         return self
+
+
+class HandLeadToPartnerIn(BaseModel):
+    """LEAD-CLOSE-2: «Передан партнёру»; `partner` — id компании ERP, её роль проверяет BFF."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    partner: str = Field(pattern=r"^[0-9]{1,18}$")
+    comment: str | None = Field(default=None, max_length=500)
+
+
+class HandedLeadRow(BaseModel):
+    lead: str
+    name: str
+    handed_at: datetime
+    comment: str | None = None
+
+
+class HandedLeadRows(BaseModel):
+    items: list[HandedLeadRow]
 
 
 class SnoozeLeadIn(BaseModel):

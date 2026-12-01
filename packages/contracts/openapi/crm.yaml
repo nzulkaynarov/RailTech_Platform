@@ -4125,6 +4125,86 @@ components:
       - note
       title: HandOver
       type: object
+    HandToPartner:
+      additionalProperties: false
+      description: '«Передан партнёру» (LEAD-CLOSE-2). Партнёр обязателен: BFF уже проверил по ERP, что это
+
+        контрагент с ролью партнёра; CRM хранит только внешний id, имя для карточки и комментарий.'
+      properties:
+        comment:
+          anyOf:
+          - maxLength: 500
+            type: string
+          - type: 'null'
+          title: Comment
+        partner_company_id:
+          exclusiveMinimum: 0.0
+          title: Partner Company Id
+          type: integer
+        partner_name:
+          maxLength: 255
+          minLength: 1
+          title: Partner Name
+          type: string
+      required:
+      - partner_company_id
+      - partner_name
+      title: HandToPartner
+      type: object
+    HandedLeadList:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/HandedLeadOut'
+          title: Items
+          type: array
+      required:
+      - items
+      title: HandedLeadList
+      type: object
+    HandedLeadOut:
+      description: A lead handed to the partner (history of the company card in the Platform).
+      properties:
+        comment:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Comment
+        handed_at:
+          format: date-time
+          title: Handed At
+          type: string
+        lead_id:
+          title: Lead Id
+          type: integer
+        name:
+          title: Name
+          type: string
+      required:
+      - lead_id
+      - name
+      - handed_at
+      title: HandedLeadOut
+      type: object
+    HandedPartnerOut:
+      description: 'Who the lead was handed to (LEAD-CLOSE-2): ERP company id, its name at closing, the note.'
+      properties:
+        comment:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Comment
+        company_id:
+          title: Company Id
+          type: integer
+        name:
+          title: Name
+          type: string
+      required:
+      - company_id
+      - name
+      title: HandedPartnerOut
+      type: object
     HandoffFacts:
       description: 'Факты квалификации от бота (коды CRM: срок `<1m|<3m|<12m|>12m`, роль `decision_maker|…`).'
       properties:
@@ -6218,6 +6298,10 @@ components:
           default: false
           title: First Response Overdue
           type: boolean
+        handed_to_partner:
+          anyOf:
+          - $ref: '#/components/schemas/HandedPartnerOut'
+          - type: 'null'
         handoff_note:
           anyOf:
           - $ref: '#/components/schemas/HandoffNote'
@@ -17338,6 +17422,43 @@ paths:
       summary: Hand Over Partner
       tags:
       - clients
+  /api/v1/leads/{lead_id}/actions/hand_to_partner:
+    post:
+      description: '«Передан партнёру» (LEAD-CLOSE-2): лид отдан партнёру ERP и закрыт исходом, который не
+
+        считается ни выигрышем, ни отказом. Клиенту и партнёру ничего не отправляется.'
+      operationId: hand_to_partner
+      parameters:
+      - in: path
+        name: lead_id
+        required: true
+        schema:
+          title: Lead Id
+          type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HandToPartner'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActionResult'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: Hand To Partner
+      tags:
+      - leads
   /api/v1/leads/{lead_id}/actions/make_customer:
     post:
       description: '«Сделать клиентом» / «Передать в бэк-офис» (ADR-0022).
@@ -18913,6 +19034,36 @@ paths:
       summary: Test Model
       tags:
       - spend
+  /api/v1/partners/{company_id}/leads:
+    get:
+      description: 'Leads handed to the partner company of ERP (LEAD-CLOSE-2): history of its card.'
+      operationId: partner_leads
+      parameters:
+      - in: path
+        name: company_id
+        required: true
+        schema:
+          exclusiveMinimum: 0
+          title: Company Id
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HandedLeadList'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: Partner Leads
+      tags:
+      - leads
   /api/v1/platform-roles:
     get:
       operationId: list_roles

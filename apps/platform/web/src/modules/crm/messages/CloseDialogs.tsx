@@ -2,21 +2,24 @@ import { Input, Select } from "antd";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { ApiError } from "../../../shared/api/errors";
 import {
   useCloseCrmLead,
   useDiscardCrmLead,
   useGetCrmCloseOptions,
+  useHandCrmLeadToPartner,
   useListCrmLeads,
 } from "../../../shared/api/generated/platform-bff";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
+import { CompanyPicker, type PickedCompany } from "../../../shared/ui/pickers";
 import { useRefreshMessages } from "./actions";
 import { actionError } from "./labels";
 
 import "./messages.css";
 
 export type DiscardKind = "spam" | "test" | "duplicate";
-export type CloseKind = "won" | "lost" | DiscardKind;
+export type CloseKind = "won" | "lost" | "partner" | DiscardKind;
 
 /**
  * «Заключено» и «Отказ» (LH-1): одно окно с одним подтверждением. Отказ без причины из справочника «Настроек» не
@@ -105,6 +108,91 @@ export function OutcomeDialog({
             id={ids.comment}
             rows={3}
             maxLength={1000}
+            value={comment}
+            onChange={(event) => {
+              setComment(event.target.value);
+            }}
+          />
+        </FormField>
+        <ErrorNote message={failure} />
+      </div>
+    </Dialog>
+  );
+}
+
+/**
+ * «Передан партнёру» (LEAD-CLOSE-2): партнёр обязателен — выбирается из компаний с ролью партнёра, без «Завести»;
+ * комментарий короткий и необязательный. Исход не отказ и не сделка, клиенту и партнёру ничего не уходит — окно об этом
+ * говорит одной строкой. Отказ BFF «не партнёр» ложится на поле словами.
+ */
+export function PartnerDialog({ lead, onClose }: { lead: string; onClose: () => void }) {
+  const { t } = useTranslation("messages");
+  const refresh = useRefreshMessages();
+  const ids = { partner: useId(), comment: useId() };
+  const [partner, setPartner] = useState<PickedCompany | null>(null);
+  const [comment, setComment] = useState("");
+  const [touched, setTouched] = useState(false);
+  const [invalid, setInvalid] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const hand = useHandCrmLeadToPartner({
+    mutation: {
+      onSuccess: () => {
+        refresh();
+        onClose();
+      },
+      onError: (error) => {
+        const fields = error instanceof ApiError ? error.details["fields"] : null;
+        if (Array.isArray(fields) && fields.includes("partner")) {
+          setInvalid(true);
+          return;
+        }
+        setFailure(actionError(t, error));
+      },
+    },
+  });
+  const missing = partner === null;
+  const submit = () => {
+    setTouched(true);
+    if (missing) return;
+    setFailure(null);
+    setInvalid(false);
+    hand.mutate({ lead, data: { partner: partner.id, comment: comment.trim() || null } });
+  };
+  const hint = invalid
+    ? t("close.partnerInvalid")
+    : touched && missing
+      ? t("close.partnerRequired")
+      : undefined;
+  return (
+    <Dialog
+      open
+      title={t("close.partnerTitle")}
+      okLabel={t("close.partnerSubmit")}
+      loading={hand.isPending}
+      onOk={submit}
+      onCancel={onClose}
+    >
+      <div className="pf-msg-handover">
+        <p className="pf-hint">{t("close.partnerText")}</p>
+        <FormField id={ids.partner} label={t("close.partnerLabel")} hint={hint}>
+          <CompanyPicker
+            id={ids.partner}
+            role="partner"
+            onlyRole
+            allowCreate={false}
+            value={partner}
+            invalid={Boolean(hint)}
+            onChange={(company) => {
+              setPartner(company);
+              setInvalid(false);
+            }}
+          />
+        </FormField>
+        <FormField id={ids.comment} label={t("close.partnerComment")}>
+          <Input.TextArea
+            id={ids.comment}
+            rows={2}
+            maxLength={500}
             value={comment}
             onChange={(event) => {
               setComment(event.target.value);
@@ -208,7 +296,7 @@ export function DiscardDialog({
   );
 }
 
-/** Окно по пункту меню «Закрыть»: исход сделки или «Спам», «Тест», «Дубль». */
+/** Окно по пункту меню «Закрыть»: исход сделки, «Передан партнёру» или «Спам», «Тест», «Дубль». */
 export function CloseDialog({
   lead,
   kind,
@@ -218,6 +306,7 @@ export function CloseDialog({
   kind: CloseKind;
   onClose: () => void;
 }) {
+  if (kind === "partner") return <PartnerDialog lead={lead} onClose={onClose} />;
   return kind === "won" || kind === "lost" ? (
     <OutcomeDialog lead={lead} outcome={kind} onClose={onClose} />
   ) : (

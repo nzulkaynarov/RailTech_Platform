@@ -106,6 +106,7 @@ ROOTS = (
     "LeadDetail",
     # LH-1: окно «Закрыть» и правка контактов лида
     "CloseOptions",
+    "HandedLeadList",
     "ContactsResult",
     "MessageOut",
     "NoteOut",

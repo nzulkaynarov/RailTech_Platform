@@ -169,6 +169,8 @@ class LeadService:
             lead.snoozed_until = None
             # Забрав отброшенный лид, сотрудник возвращает его в списки (LH-1).
             lead.discarded_kind = lead.duplicate_of_lead_id = lead.partner_application_id = None
+            lead.handed_partner_company_id = lead.handed_partner_name = None
+            lead.handed_partner_comment = None
             if escalation is not None:
                 escalation.status = "taken"
                 escalation.taken_by_user_id = who.user_id
@@ -487,6 +489,63 @@ class LeadService:
             )
         await self._notify(changed)
 
+    async def hand_to_partner(
+        self,
+        who: Principal,
+        lead_id: int,
+        partner_company_id: int,
+        partner_name: str,
+        comment: str | None,
+    ) -> None:
+        """«Передан партнёру» (LEAD-CLOSE-2): лид закрыт исходом, который не выигрыш и не отказ.
+
+        Право — как у «Закрыть». Партнёр хранится внешним id ERP, имя — для карточки. Сделка лида
+        остаётся как есть (не проигранная продажа; сводки такие лиды пропускают). Клиенту, партнёру
+        и боту ничего не отправляется: письма и приглашения здесь нет.
+        """
+        name = partner_name.strip()
+        if not name:
+            raise ValidationFailedError("partner is required", field="partner_company_id")
+        note = (comment or "").strip() or None
+        async with self._sessions() as session, session.begin():
+            lead = await _lead(session, lead_id)
+            access = await lead_close_access.require_closer(session, lead, who)
+            on_behalf = access.on_behalf
+            if lead.discarded_kind is not None or lead.stage in (
+                Stage.LOST,
+                Stage.WON,
+                Stage.CUSTOMER,
+            ):
+                raise InvalidTransitionError(
+                    "the lead is already closed", reason=Reason.REQUEST_NOT_ALLOWED
+                )
+            before = lead_parts.snapshot(lead)
+            await _move(session, lead, Stage.LOST, who, "handed to a partner")
+            lead.discarded_kind = "handed_partner"
+            lead.handed_partner_company_id = partner_company_id
+            lead.handed_partner_name = name
+            lead.handed_partner_comment = note
+            lead.owner_mode = OwnerMode.BOT.value
+            lead.snoozed_until = None
+            escalation = await _active_escalation(session, lead_id)
+            if escalation is not None:
+                escalation.status, escalation.resolved_at = "closed", datetime.now(UTC)
+                escalation.outcome = "handed_to_partner"
+            await lead_close_access.note_other_closer(session, lead, who, access)
+            history = f"Передан партнёру «{name}»" + (f": {note}" if note else "")
+            lead_parts.add_note(session, lead, who, history, visible_to_bot=False)
+            changed = await self._finish(
+                session,
+                who,
+                lead,
+                "lead.hand_to_partner",
+                before,
+                escalation,
+                on_behalf_of=on_behalf,
+                extra={"partner_company_id": partner_company_id, "partner_name": name},
+            )
+        await self._notify(changed)
+
     async def discard(
         self,
         who: Principal,
@@ -718,8 +777,9 @@ class LeadService:
         escalation: Escalation | None,
         *,
         on_behalf_of: int | None = None,
+        extra: dict[str, Any] | None = None,
     ) -> _Changed:
-        after = lead_parts.snapshot(lead)
+        after = {**lead_parts.snapshot(lead), **(extra or {})}
         if on_behalf_of is not None:  # заместитель за владельца (СЦ-9 P12)
             after = {**after, "on_behalf_of_user_id": on_behalf_of}
         await audit.record(session, who.actor, action, "lead", lead.id, before=before, after=after)

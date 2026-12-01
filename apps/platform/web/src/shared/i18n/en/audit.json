@@ -196,7 +196,8 @@
       "merge": "Merged lead cards",
       "updated": "Updated a lead",
       "hand_over": "Handed a lead to a manager with a note",
-      "hand_over_partner": "Handed the lead over as a partner"
+      "hand_over_partner": "Handed the lead over as a partner",
+      "hand_to_partner": "Handed the lead to a partner"
     },
     "deal": {
       "create": "Created a deal",

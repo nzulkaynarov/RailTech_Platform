@@ -157,7 +157,8 @@
     "tabs": {
       "overview": "Umumiy",
       "client": "Sörovlar va loyihalar",
-      "supplier": "Yetkazib beruvçi tovarlari"
+      "supplier": "Yetkazib beruvçi tovarlari",
+      "history": "Tarix"
     },
     "roles": {
       "label": "Rollar",
@@ -296,6 +297,10 @@
       "ask": "Kompaniyada oçiq arizalar: {{open}}. Ular kompaniya bilan birga işçi röyxatlardan çiqadi; hiç narsa öçirilmaydi, belgini olib taşlaş mumkin.",
       "ok": "Belgilaş",
       "cancel": "Bekor qiliş"
+    },
+    "history": {
+      "label": "Kompaniya tarixi",
+      "handed": "{{lead}} lidi topşirildi · {{name}}"
     }
   },
   "picture": {

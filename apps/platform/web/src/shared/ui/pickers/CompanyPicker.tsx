@@ -115,6 +115,7 @@ export function CompanyPicker({
   role,
   allowCreate = true,
   assignRole = false,
+  onlyRole = false,
   invalid = false,
   disabled = false,
   describedBy,
@@ -133,6 +134,8 @@ export function CompanyPicker({
    * `supply.manage`) — выбор сам ничего не пишет.
    */
   assignRole?: boolean;
+  /** В списке только компании с ролью `role` (закрытие лида «Передан партнёру»); «Завести» в таком поле не предлагается */
+  onlyRole?: boolean;
   invalid?: boolean;
   disabled?: boolean;
   describedBy?: string;
@@ -143,7 +146,9 @@ export function CompanyPicker({
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState<string | null>(null);
-  const { items, query, loading, settled } = useCompanySearch(search, role, open);
+  const found = useCompanySearch(search, role, open);
+  const { query, loading, settled } = found;
+  const items = onlyRole && role ? found.items.filter((row) => row.roles[role]) : found.items;
 
   // Выбор строки: роль формы запоминается в значении и ставится при сохранении формы (`useApplyCompanyRole`)
   const choose = (row: CounterpartyPick) => {
@@ -152,7 +157,7 @@ export function CompanyPicker({
   };
 
   const typed = query.length >= MIN_CREATE;
-  const offerCreate = allowCreate && typed && settled;
+  const offerCreate = allowCreate && !onlyRole && typed && settled;
 
   const rowOf = (row: CounterpartyPick) => {
     const roles = ROLE_KEYS.filter((key) => row.roles[key]).map((key) =>

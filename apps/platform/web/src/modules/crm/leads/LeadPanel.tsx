@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
-import { canEdit } from "../../../app/access";
+import { canEdit, canSee } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import { useMediaQuery, useViewport } from "../../../app/shell/useViewport";
 import { ApiError } from "../../../shared/api/errors";
@@ -146,6 +146,8 @@ function Body({ card, sheet, onClose }: { card: LeadCard; sheet: boolean; onClos
           <TestTag value={card.is_test} />
           {card.partner_application != null ? (
             <Tag>{t("leads:card.partner")}</Tag>
+          ) : card.handed_to_partner ? (
+            <Tag>{t("leads:card.handed")}</Tag>
           ) : (
             <StatusTag kind="lead" status={card.status} />
           )}
@@ -230,6 +232,33 @@ function Body({ card, sheet, onClose }: { card: LeadCard; sheet: boolean; onClos
                             {t("leads:actions.openClient")}
                           </LinkButton>
                         )}
+                      </span>
+                    ),
+                  },
+                ]
+              : []),
+            ...(card.handed_to_partner
+              ? [
+                  {
+                    label: t("leads:card.handedTo"),
+                    value: (
+                      <span>
+                        {canSee(me, { resource: "crm.clients" }) ||
+                        canSee(me, { resource: "erp.stock" }) ? (
+                          <LinkButton
+                            type="link"
+                            size="small"
+                            style={{ padding: 0 }}
+                            to={`/crm/clients?partner=${card.handed_to_partner.company}&panel=open&tab=card`}
+                          >
+                            {card.handed_to_partner.name}
+                          </LinkButton>
+                        ) : (
+                          card.handed_to_partner.name
+                        )}
+                        {card.handed_to_partner.comment ? (
+                          <span className="pf-hint"> · {card.handed_to_partner.comment}</span>
+                        ) : null}
                       </span>
                     ),
                   },

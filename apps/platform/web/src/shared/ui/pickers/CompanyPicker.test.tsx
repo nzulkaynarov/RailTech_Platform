@@ -14,10 +14,12 @@ function Harness({
   onChange,
   role,
   assignRole,
+  onlyRole,
 }: {
   onChange: (company: PickedCompany | null) => void;
-  role?: "supplier";
+  role?: "supplier" | "partner";
   assignRole?: boolean;
+  onlyRole?: boolean;
 }) {
   const [value, setValue] = useState<PickedCompany | null>(null);
   const [saved, setSaved] = useState(false);
@@ -31,6 +33,7 @@ function Harness({
         value={value}
         role={role}
         assignRole={assignRole}
+        onlyRole={onlyRole}
         onChange={(company) => {
           setValue(company);
           onChange(company);
@@ -58,6 +61,36 @@ function Harness({
 }
 
 describe("CompanyPicker (ЕД-6)", () => {
+  it("onlyRole: в списке только компании с ролью формы и нет строки «Завести»", async () => {
+    const row = (id: string, name: string, partner: boolean) => ({
+      id,
+      name,
+      inn: null,
+      country: null,
+      roles: {
+        client: !partner,
+        supplier: false,
+        manufacturer: false,
+        partner,
+        organization: false,
+      },
+      crm_client_id: null,
+      email: null,
+    });
+    server.use(
+      http.get("*/people/counterparties", () =>
+        HttpResponse.json({
+          items: [row("1", "Клиент Юг", false), row("2", "Партнёр Юг", true)],
+        }),
+      ),
+    );
+    renderUi(<Harness onChange={() => undefined} role="partner" onlyRole />);
+    searchCompany(screen.getByLabelText("Организация"), "Юг");
+    expect(await screen.findByText("Партнёр Юг")).toBeInTheDocument();
+    expect(screen.queryByText("Клиент Юг")).toBeNull();
+    expect(screen.queryByText(/Завести/)).toBeNull();
+  });
+
   it("значение появляется только выбором строки: набранный текст компанией не становится", async () => {
     const picked: (PickedCompany | null)[] = [];
     renderUi(<Harness onChange={(c) => picked.push(c)} />);

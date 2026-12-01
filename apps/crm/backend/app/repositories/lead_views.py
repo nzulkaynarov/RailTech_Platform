@@ -4,16 +4,18 @@ Views: `waiting` (an open lead whose last incoming message or web request is new
 human reply; a lead the bot is handling does not wait), `mine`, `unassigned`
 (a lead the bot handles without a manager is in neither waiting nor unassigned),
 `overdue` (waiting and past the first-response deadline or the handoff SLA), `all` (open) and
-`closed` (spam/test/duplicate/partner, lost, won). A client conversation (stage `customer`)
-stays open: its unanswered messages are real work.
+`closed` (spam/test/duplicate/partner, handed to a partner, lost, won). A client conversation
+(stage `customer`) stays open: its unanswered messages are real work.
 """
 
+from datetime import datetime
 from typing import Final, Literal, get_args
 
-from sqlalchemy import ColumnElement, and_, func, or_, select
+from sqlalchemy import ColumnElement, and_, desc, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.leads import Lead
+from app.models.qualification import StageTransition
 from app.repositories import lead_status, lead_visibility
 
 LeadView = Literal["waiting", "mine", "unassigned", "overdue", "all", "closed"]
@@ -83,3 +85,31 @@ async def counts(session: AsyncSession, me: int) -> dict[str, int]:
     stmt = select(*columns).where(Lead.erased_at.is_(None), lead_visibility.working())
     row = (await session.execute(stmt)).one()
     return {view: int(row._mapping[view]) for view in VIEWS}
+
+
+HANDED_REASON: Final = "handed to a partner"
+
+
+async def handed_to_partner(
+    session: AsyncSession, company_id: int, limit: int = 50
+) -> list[tuple[Lead, datetime]]:
+    """Leads closed as «handed to a partner» company (LEAD-CLOSE-2), the latest first, with the
+    moment of closing (the stage transition of the hand-over)."""
+    closed_at = (
+        select(func.max(StageTransition.created_at))
+        .where(StageTransition.lead_id == Lead.id, StageTransition.reason == HANDED_REASON)
+        .correlate(Lead)
+        .scalar_subquery()
+    )
+    stmt = (
+        select(Lead, func.coalesce(closed_at, Lead.updated_at).label("handed_at"))
+        .where(
+            Lead.discarded_kind == "handed_partner",
+            Lead.handed_partner_company_id == company_id,
+            Lead.erased_at.is_(None),
+            lead_visibility.working(),
+        )
+        .order_by(desc("handed_at"), Lead.id.desc())
+        .limit(limit)
+    )
+    return [(lead, at) for lead, at in (await session.execute(stmt)).all()]

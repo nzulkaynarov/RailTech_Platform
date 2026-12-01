@@ -135,7 +135,11 @@
     "none": "—",
     "partner": "Handed over as partner",
     "partnerOpen": "Partner application",
-    "request": "Request"
+    "request": "Request",
+    "handed": "Handed to a partner",
+    "handedTo": "Handed to a partner",
+    "handedToValue": "{{name}}",
+    "handedComment": "Comment"
   },
   "newLead": {
     "title": "New lead",

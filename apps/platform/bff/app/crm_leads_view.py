@@ -17,6 +17,7 @@ from app.schemas_crm_leads import (
     ClientShort,
     ConsentMethod,
     EmailProblem,
+    HandedToPartner,
     InviteChannel,
     LeadCard,
     LeadConsent,
@@ -225,6 +226,7 @@ def lead_card(
         discarded=_discarded(lead.discarded_kind),
         duplicate_of=lead_number(lead.duplicate_of_lead_id) if lead.duplicate_of_lead_id else None,
         partner_application=lead.partner_application_id,
+        handed_to_partner=_handed_to_partner(lead.handed_to_partner),
         my=lead_access(lead, names),
     )
 
@@ -251,6 +253,12 @@ def lead_request(raw: Any, lead_id: int) -> LeadRequest | None:
         number=number if isinstance(number, str) and number else None,
         transfer=status if status in ("pending", "done", "failed") else None,
     )
+
+
+def _handed_to_partner(raw: Any) -> HandedToPartner | None:
+    if raw is None:
+        return None
+    return HandedToPartner(company=str(raw.company_id), name=raw.name, comment=raw.comment)
 
 
 def _discarded(kind: Any) -> Literal["spam", "test", "duplicate"] | None:

@@ -8,7 +8,7 @@
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Path, Query
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,6 +19,7 @@ from app.domain.client_requests import platform_status
 from app.domain.company_conversation import is_company_conversation
 from app.domain.errors import NotFoundError
 from app.domain.reply_channel import ReplyVia
+from app.domain.stages import lead_number
 from app.models.clients import Client
 from app.models.leads import Lead, Message
 from app.models.qualification import Escalation
@@ -43,7 +44,11 @@ from app.schemas.leads import (
     ContactsResult,
     Discard,
     EscalationOut,
+    HandedLeadList,
+    HandedLeadOut,
+    HandedPartnerOut,
     HandOver,
+    HandToPartner,
     InboxResponse,
     LeadContactsPatch,
     LeadDetail,
@@ -118,6 +123,16 @@ def _handed_by(escalations: dict[int, Escalation]) -> list[int | None]:
 def _platform_status(lead: Lead, escalation: Escalation | None) -> str:
     asks_price, sla_overdue = lead_status.escalation_flags(escalation)
     return platform_status(lead.stage, asks_price=asks_price, sla_overdue=sla_overdue).value
+
+
+def handed_partner_out(lead: Lead) -> HandedPartnerOut | None:
+    if lead.discarded_kind != "handed_partner" or lead.handed_partner_company_id is None:
+        return None
+    return HandedPartnerOut(
+        company_id=lead.handed_partner_company_id,
+        name=lead.handed_partner_name or "",
+        comment=lead.handed_partner_comment,
+    )
 
 
 def _origin_out(lead: Lead) -> LeadOriginOut | None:
@@ -314,6 +329,26 @@ async def list_leads(
     )
 
 
+@router.get("/partners/{company_id}/leads", response_model=HandedLeadList)
+async def partner_leads(
+    company_id: Annotated[int, Path(gt=0)], _: Reader, container: ContainerDep
+) -> HandedLeadList:
+    """Leads handed to the partner company of ERP (LEAD-CLOSE-2): history of its card."""
+    async with container.session_factory() as session:
+        rows = await lead_views.handed_to_partner(session, company_id)
+    return HandedLeadList(
+        items=[
+            HandedLeadOut(
+                lead_id=lead.id,
+                name=lead.display_name or lead.company_name or lead_number(lead.id),
+                handed_at=at,
+                comment=lead.handed_partner_comment,
+            )
+            for lead, at in rows
+        ]
+    )
+
+
 @router.get("/leads/view-counts", response_model=LeadViewCounts)
 async def view_counts(who: Reader, container: ContainerDep) -> LeadViewCounts:
     """Числа всех шести видов списка одним запросом (LID-1); «Мои» — лиды вызывающего."""
@@ -462,8 +497,11 @@ async def get_lead(lead_id: int, who: Reader, container: ContainerDep) -> LeadDe
             lead.first_response_due_at, lead.assigned_user_id, now
         ),
         origin=_origin_out(lead),
-        discarded_kind=lead.discarded_kind if lead.discarded_kind != "partner" else None,
+        discarded_kind=None
+        if lead.discarded_kind in ("partner", "handed_partner")
+        else lead.discarded_kind,
         partner_application_id=lead.partner_application_id,
+        handed_to_partner=handed_partner_out(lead),
         duplicate_of_lead_id=lead.duplicate_of_lead_id,
         confirmation=NoticeOut.model_validate(confirmation, from_attributes=True)
         if confirmation is not None
@@ -603,6 +641,18 @@ async def new_deal(lead_id: int, who: Worker, container: ContainerDep) -> Action
 @router.post("/leads/{lead_id}/actions/assign", response_model=ActionResult)
 async def assign(lead_id: int, body: Assign, who: Worker, container: ContainerDep) -> ActionResult:
     await container.lead_service.assign(who, lead_id, body.user_id)
+    return ActionResult()
+
+
+@router.post("/leads/{lead_id}/actions/hand_to_partner", response_model=ActionResult)
+async def hand_to_partner(
+    lead_id: int, body: HandToPartner, who: Worker, container: ContainerDep
+) -> ActionResult:
+    """«Передан партнёру» (LEAD-CLOSE-2): лид отдан партнёру ERP и закрыт исходом, который не
+    считается ни выигрышем, ни отказом. Клиенту и партнёру ничего не отправляется."""
+    await container.lead_service.hand_to_partner(
+        who, lead_id, body.partner_company_id, body.partner_name, body.comment
+    )
     return ActionResult()
 
 

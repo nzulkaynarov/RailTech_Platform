@@ -157,7 +157,8 @@
     "tabs": {
       "overview": "Overview",
       "client": "Requests and projects",
-      "supplier": "Supplier products"
+      "supplier": "Supplier products",
+      "history": "History"
     },
     "roles": {
       "label": "Roles",
@@ -296,6 +297,10 @@
       "ask": "The company has {{open}} open requests. They leave working lists with it; nothing is deleted and the mark can be removed.",
       "ok": "Mark",
       "cancel": "Cancel"
+    },
+    "history": {
+      "label": "Company history",
+      "handed": "Lead {{lead}} handed over · {{name}}"
     }
   },
   "picture": {

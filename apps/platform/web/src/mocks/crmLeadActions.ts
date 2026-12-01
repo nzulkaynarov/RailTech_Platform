@@ -6,12 +6,15 @@ import type {
   PersonRef,
   CloseLeadIn,
   DiscardLeadIn,
+  HandLeadToPartnerIn,
+  HandedLeadRows,
   LeadContactsIn,
   LeadContactsSaved,
   LeadDuplicate,
   SnoozeLeadIn,
 } from "../shared/api/generated/model";
 import { failure } from "./adminUsers";
+import { pickedCompanyById } from "./counterpartyPick";
 import { leadManagers } from "./crmMessages";
 import { readLeads, writeLeads, type LeadMockRow } from "./fixtures/leads";
 import { readMessages, writeMessages, type LeadMock } from "./fixtures/messages";
@@ -37,6 +40,9 @@ function guard() {
     need: "full",
   });
 }
+
+/** Когда лид передан партнёру (в памяти страницы; после перезагрузки — момент запроса истории) */
+const handedAt = new Map<string, string>();
 
 const notFound = () => failure(404, "NOT_FOUND", "Лид не найден.", "crm");
 const ok = () => HttpResponse.json({ id: null, ok: true });
@@ -212,6 +218,59 @@ export const crmLeadActionsHandlers = [
     return ok();
   }),
 
+  // LEAD-CLOSE-2: «Передан партнёру» — партнёр обязателен и должен быть компанией с ролью партнёра (как проверяет BFF)
+  http.post("*/api/v1/crm/messages/:lead/hand-to-partner", async ({ params, request }) => {
+    const denied = guard();
+    if (denied) return denied;
+    const found = find(String(params["lead"]));
+    if (!found) return notFound();
+    const body = (await request.json()) as HandLeadToPartnerIn;
+    const assigned = found.dialog?.card.assigned ?? found.row?.card.assigned ?? null;
+    if (!leadAccessFor(assigned).close) {
+      return failure(403, "FORBIDDEN", "Лида ведёт другой сотрудник.", "crm", {
+        reason: "not_lead_owner",
+      });
+    }
+    const company = pickedCompanyById(body.partner);
+    if (!company?.roles.partner) {
+      return failure(422, "VALIDATION_FAILED", "Выберите партнёра из списка.", "bff", {
+        fields: ["partner"],
+        reason: "partner_invalid",
+      });
+    }
+    if (found.row?.row.status === "lost" || found.row?.row.status === "client") {
+      return failure(409, "CONFLICT", "Лид уже закрыт.", "crm", { reason: "request_not_allowed" });
+    }
+    takeFor(found, me());
+    setStatus(found, "lost");
+    if (found.row) {
+      found.row.card.handed_to_partner = {
+        company: company.id,
+        name: company.name,
+        comment: body.comment ?? null,
+      };
+      handedAt.set(found.number, new Date().toISOString());
+    }
+    leaveQueue(found);
+    save(found);
+    return ok();
+  }),
+
+  // История компании-партнёра: лиды, которые ей передали
+  http.get("*/api/v1/people/counterparties/:id/handed-leads", ({ params }) => {
+    if (!readSession()) return failure(401, "SESSION_EXPIRED", "Сессия истекла");
+    const company = String(params["id"]);
+    const items = readLeads()
+      .leads.filter((l) => l.card.handed_to_partner?.company === company)
+      .map((l) => ({
+        lead: l.row.lead,
+        name: l.row.name,
+        handed_at: handedAt.get(l.row.lead) ?? new Date().toISOString(),
+        comment: l.card.handed_to_partner?.comment ?? null,
+      }));
+    return HttpResponse.json({ items } satisfies HandedLeadRows);
+  }),
+
   http.post("*/api/v1/crm/messages/:lead/reopen", ({ params }) => {
     const denied = guard();
     if (denied) return denied;
@@ -228,6 +287,7 @@ export const crmLeadActionsHandlers = [
       found.row.row.assigned = taker;
       found.row.card.discarded = null;
       found.row.card.duplicate_of = null;
+      found.row.card.handed_to_partner = null;
     }
     if (found.dialog) {
       found.dialog.hidden = false;

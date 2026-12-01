@@ -168,6 +168,14 @@ class LeadRequest(BaseModel):
     transfer: Transfer | None
 
 
+class HandedToPartner(BaseModel):
+    """Исход лида «Передан партнёру»: компания ERP (id строкой, как в карточке контрагента)."""
+
+    company: str
+    name: str
+    comment: str | None = None
+
+
 class LeadCard(TestTagged):
     lead: str
     name: str
@@ -198,6 +206,8 @@ class LeadCard(TestTagged):
     duplicate_of: str | None = None
     # ЛП-1: лид передан как партнёр — номер заявки кандидата в ERP («Заявки партнёров»)
     partner_application: int | None = None
+    # LEAD-CLOSE-2: лид передан партнёру ERP (исход «Передан партнёру»): компания, комментарий
+    handed_to_partner: HandedToPartner | None = None
     # КЛИЕНТ-1: заявка этого лида; в карточке вместо «Создать заявку» — «Заявка … создана»
     request: LeadRequest | None = None
     # PARTNER-GUARD: компания лида (по его почте) уже на пути партнёра — мастер предупреждает

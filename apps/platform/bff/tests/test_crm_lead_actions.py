@@ -10,11 +10,13 @@ import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import httpx
 import pytest
 
 from app.cookies import CSRF_HEADER
 from tests.backends import Backends
 from tests.conftest import ContractChecker, Web
+from tests.consts import ERP_URL
 from tests.messages_support import CrmMessagesFake, lead_detail
 
 BASE = "/api/v1/crm/messages"
@@ -33,6 +35,7 @@ def crm(be: Backends) -> CrmMessagesFake:
         "acknowledge",
         "snooze",
         "unsnooze",
+        "hand_to_partner",
     ):
         fake.answer("POST", f"leads/2041/actions/{action}", body={"id": None, "ok": True})
     return fake
@@ -349,4 +352,132 @@ async def test_duplicate_client_is_named_only_for_those_who_read_clients(
     hidden = await web.send("PATCH", f"{LEAD}/L-2041", json={"email": "a@example.com"})
     assert hidden.json()["duplicates"] == [
         {"kind": "client", "lead": None, "client_id": None, "name": "", "field": "email"}
+    ]
+
+
+# --- LEAD-CLOSE-2: «Передан партнёру» ----------------------------------------------------------
+
+ORG = f"{ERP_URL}/api/v1/parties/organizations/77/"
+PARTNER_ROLES = {"client": False, "supplier": False, "manufacturer": False, "partner": True}
+
+
+def erp_company(be: Any, roles: dict[str, bool], status: int = 200) -> None:
+    body = {"id": 77, "name": " Партнёр-Юг ", "roles": roles} if status == 200 else {"detail": "x"}
+    be.router.get(ORG).mock(return_value=httpx.Response(status, json=body))
+
+
+async def test_hand_to_partner_sends_the_id_name_and_comment_and_nothing_else(
+    web: Web, be: Any, crm: CrmMessagesFake, check: ContractChecker
+) -> None:
+    erp_company(be, PARTNER_ROLES)
+    await web.login(["MANAGER"])
+    done = await web.send(
+        "POST",
+        f"{BASE}/L-2041/hand-to-partner",
+        json={"partner": "77", "comment": "  Их регион  "},
+    )
+    check(done, "/crm/messages/{lead}/hand-to-partner", "post")
+    assert done.status_code == 200
+    request = crm.last("POST", "leads/2041/actions/hand_to_partner")
+    assert request.headers["authorization"].startswith("Bearer crm-access-")
+    assert json.loads(request.content) == {
+        "partner_company_id": 77,
+        "partner_name": "Партнёр-Юг",
+        "comment": "Их регион",
+    }
+    # Nothing else goes anywhere: no letter, invitation or bot message is asked for.
+    assert [c.method + " " + c.url.path for c in crm.calls if c.method == "POST"] == [
+        "POST /api/v1/leads/2041/actions/hand_to_partner"
+    ]
+    erp_writes = [
+        c.request.url.path
+        for c in be.router.calls
+        if c.request.method != "GET"
+        and "/auth/" not in c.request.url.path
+        and ERP_URL in str(c.request.url)
+    ]
+    assert erp_writes == [], "nothing is written to ERP"
+
+
+@pytest.mark.parametrize(
+    ("roles", "status"),
+    [
+        ({"client": True, "partner": False}, 200),  # a client, not a partner
+        ({}, 200),
+        (PARTNER_ROLES, 404),  # no such company
+    ],
+)
+async def test_hand_to_partner_refuses_a_company_without_the_partner_role(
+    web: Web,
+    be: Any,
+    crm: CrmMessagesFake,
+    check: ContractChecker,
+    roles: dict[str, bool],
+    status: int,
+) -> None:
+    erp_company(be, roles, status)
+    await web.login(["MANAGER"])
+    refused = check(
+        await web.send("POST", f"{BASE}/L-2041/hand-to-partner", json={"partner": "77"}),
+        "/crm/messages/{lead}/hand-to-partner",
+        "post",
+    )
+    assert refused.status_code == 422
+    assert refused.json()["details"] == {"fields": ["partner"], "reason": "partner_invalid"}
+    assert crm.to("leads/2041/actions/hand_to_partner") == []
+
+
+@pytest.mark.parametrize("body", [{}, {"partner": ""}, {"partner": "abc"}, {"partner": None}])
+async def test_hand_to_partner_needs_a_partner(
+    web: Web, crm: CrmMessagesFake, body: dict[str, Any]
+) -> None:
+    await web.login(["MANAGER"])
+    bare = await web.send("POST", f"{BASE}/L-2041/hand-to-partner", json=body)
+    assert bare.status_code == 422
+    assert "body.partner" in bare.json()["details"]["fields"]
+    assert crm.to("leads/2041/actions/hand_to_partner") == []
+
+
+async def test_hand_to_partner_translates_the_crm_refusals(
+    web: Web, be: Any, crm: CrmMessagesFake
+) -> None:
+    erp_company(be, PARTNER_ROLES)
+    crm.error(
+        "POST", "leads/2041/actions/hand_to_partner", 409, "conflict", reason="request_not_allowed"
+    )
+    await web.login(["MANAGER"])
+    closed = await web.send("POST", f"{BASE}/L-2041/hand-to-partner", json={"partner": "77"})
+    assert (closed.status_code, closed.json()["details"]["reason"]) == (409, "request_not_allowed")
+
+
+async def test_company_history_lists_the_handed_leads(
+    web: Web, crm: CrmMessagesFake, check: ContractChecker
+) -> None:
+    crm.answer(
+        "GET",
+        "partners/77/leads",
+        body={
+            "items": [
+                {
+                    "lead_id": 2041,
+                    "name": "Азиз",
+                    "handed_at": "2026-12-01T09:00:00Z",
+                    "comment": "Их регион",
+                }
+            ]
+        },
+    )
+    await web.login(["MANAGER"])
+    res = check(
+        await web.client.get("/api/v1/people/counterparties/77/handed-leads"),
+        "/people/counterparties/{id}/handed-leads",
+        "get",
+    )
+    assert res.json()["items"] == [
+        {
+            "lead": "L-2041",
+            "name": "Азиз",
+            "handed_at": "2026-12-01T09:00:00Z",
+            "comment": "Их регион",
+        }
     ]

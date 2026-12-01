@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { contactEdits } from "../../../mocks/counterparties";
 import { resetMarks } from "../../../mocks/doNotWorkMarks";
-import { resetLeads } from "../../../mocks/fixtures/leads";
+import { readLeads, resetLeads, writeLeads } from "../../../mocks/fixtures/leads";
 import { resetNotClient } from "../../../mocks/notClient";
 import { resetPictures } from "../../../mocks/pictures";
 import { panelEl, renderAt, setupBotTests, signIn } from "../../../test/botKit";
@@ -58,6 +58,26 @@ describe("Карточка контрагента", () => {
     expect(await within(panel).findByRole("heading", { name: "Люди" })).toBeVisible();
     expect(within(panel).getByRole("heading", { name: "Банковские счета" })).toBeVisible();
     expect(within(panel).getByText("Счетов пока нет.")).toBeVisible();
+  });
+
+  it("партнёр: «История» показывает переданные ему лиды со ссылкой на лид; у компании без таких лидов вкладки нет (LEAD-CLOSE-2)", async () => {
+    const mock = readLeads();
+    const lead = mock.leads.find((l) => l.row.lead === "L-2050");
+    expect(lead).toBeDefined();
+    if (lead) {
+      lead.card.handed_to_partner = {
+        company: "2",
+        name: "АО «Южный Металл»",
+        comment: "Их регион",
+      };
+    }
+    writeLeads(mock);
+    const panel = await open("manager@demo.example", "/crm/clients?partner=2&panel=open&tab=card");
+    expect(await within(panel).findByRole("heading", { name: "АО «Южный Металл»" })).toBeVisible();
+    fireEvent.click(await within(panel).findByRole("tab", { name: "История" }));
+    const link = await within(panel).findByRole("link", { name: /L-2050/ });
+    expect(link).toHaveAttribute("href", expect.stringContaining("/crm/leads?lead=L-2050"));
+    expect(within(panel).getByText("Их регион")).toBeInTheDocument();
   });
 
   it("поставщик: снабженец отмечает роль «Изготовитель» — новая карточка не нужна; занятую роль снять нельзя", async () => {

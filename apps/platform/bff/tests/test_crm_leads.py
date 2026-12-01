@@ -574,3 +574,32 @@ async def test_card_shows_the_request_created_from_the_lead(
     crm.answer("GET", "deals", 503, {"code": "unavailable"})
     soft = (await web.client.get(f"{BASE}/L-2041")).json()
     assert soft["request"] is None, "CRM не ответила по сделкам — карточка открывается без заявки"
+
+
+async def test_card_of_a_lead_handed_to_a_partner_names_the_company_and_skips_the_hint(
+    web: Web, be: Backends, crm: CrmLeadsFake, check: ContractChecker
+) -> None:
+    """LEAD-CLOSE-2: исход «Передан партнёру» — компания и комментарий, ERP о пути не спрашивают."""
+    crm.answer(
+        "GET",
+        "leads/2041",
+        body=lead_detail(
+            2041,
+            client_id=None,
+            platform_status="lost",
+            stage="lost",
+            email="x@y.example",
+            handed_to_partner={"company_id": 77, "name": "Партнёр-Юг", "comment": "Их регион"},
+        ),
+    )
+    route = _erp_hint(be, "application")
+    await web.login(["MANAGER"])
+    card = check(await web.client.get(f"{BASE}/L-2041"), "/crm/leads/{lead}", "get").json()
+    assert card["handed_to_partner"] == {
+        "company": "77",
+        "name": "Партнёр-Юг",
+        "comment": "Их регион",
+    }
+    assert card["status"] == "lost"
+    assert card["partner_hint"] is None
+    assert len(route.calls) == 0
