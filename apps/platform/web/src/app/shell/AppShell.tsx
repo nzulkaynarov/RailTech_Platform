@@ -55,10 +55,12 @@ import { PanelContent } from "./PanelContent";
 import {
   FORM_TAB,
   effectivePanelTab,
+  mobilePanelShown,
   panelAvailable,
   panelHasContent,
   hasBuiltInTab,
   usePanelClaims,
+  useOwnSheets,
   usePanelForced,
   usePanelSlotHost,
   visiblePanelTabs,
@@ -110,6 +112,7 @@ export function AppShell() {
   const ownPanels = usePanels(me.id, match?.section, Boolean(match?.objectId));
   // Форма в окне (`FormSheet`) открывает его сама и на «Карточке», не меняя адрес и выбор пользователя.
   const panelForced = usePanelForced();
+  const ownSheets = useOwnSheets();
   const forcedPanels = panelForced ? { ...ownPanels, panelOpen: true, tab: FORM_TAB } : ownPanels;
   // ЕД-7: вкладки, которые никто не наполняет, не показываются; пропавшая вкладка уступает место первой видимой.
   const claimedTabs = usePanelClaims();
@@ -490,6 +493,7 @@ export function AppShell() {
     match !== undefined &&
     sectionAllowed(match.section) &&
     panelAvailable(panelForced, hasContent, match.section.detail !== undefined);
+  const mobileSheet = mobilePanelShown(viewport.mobile, hasPanel, ownSheets);
   const menuHidden = viewport.mobile ? true : !panels.menuOpen;
   // Рядом — только булавкой и если помещается (≥ 1280 px и рабочей области ≥ 736 px); иначе поверх, выбор помнится.
   const panelDocked = panels.panelMode === "docked" && viewport.canDock && dockFits;
@@ -587,7 +591,7 @@ export function AppShell() {
               }}
             />
           }
-          hasPanel={hasPanel}
+          hasPanel={hasPanel && !(viewport.mobile && ownSheets > 0)}
           panelOpen={panels.panelOpen}
           onTogglePanel={panels.togglePanel}
           panelId={PANEL_ID}
@@ -635,7 +639,7 @@ export function AppShell() {
           ) : null}
         </Layout>
       </Layout>
-      {viewport.mobile && hasPanel && match.section.sheetOnMobile ? (
+      {mobileSheet && match?.section.sheetOnMobile ? (
         <ContextPanelSheet
           open={panels.panelOpen}
           onClose={() => {
@@ -645,7 +649,7 @@ export function AppShell() {
           closeLabel={t("panel.close")}
           {...panelProps}
         />
-      ) : viewport.mobile && hasPanel ? (
+      ) : mobileSheet ? (
         <ContextPanelDrawer
           open={panels.panelOpen}
           onClose={() => {

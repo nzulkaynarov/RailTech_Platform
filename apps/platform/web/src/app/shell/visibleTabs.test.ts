@@ -4,6 +4,7 @@ import { RECORD_TAB_SET } from "../../modules/types";
 import {
   effectivePanelTab,
   hasBuiltInTab,
+  mobilePanelShown,
   panelHasContent,
   visiblePanelTabs,
 } from "./panelSlotContext";
@@ -48,5 +49,20 @@ describe("вкладки бокового окна без данных не по
     expect(panelHasContent(["today"], [], (t) => hasBuiltInTab("dashboard", "queue", t))).toBe(
       true,
     );
+  });
+});
+
+describe("окно на телефоне не ложится на лист страницы (WIZARD-390)", () => {
+  it("лист страницы открыт — ссылка ?panel=open не даёт заглушку «Объект не выбран»", () => {
+    expect(mobilePanelShown(true, true, 1)).toBe(false);
+  });
+
+  it("листа нет — окно раздела открывается, как раньше", () => {
+    expect(mobilePanelShown(true, true, 0)).toBe(true);
+  });
+
+  it("на широком экране и без окна у раздела лист не нужен", () => {
+    expect(mobilePanelShown(false, true, 0)).toBe(false);
+    expect(mobilePanelShown(true, false, 0)).toBe(false);
   });
 });

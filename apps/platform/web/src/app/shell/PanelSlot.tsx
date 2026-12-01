@@ -14,10 +14,17 @@ export function PanelSlotProvider({ children }: { children: ReactNode }) {
   const [claimed, setClaimed] = useState<readonly string[]>([]);
   const [tab, setTab] = useState("card");
   const [overs, setOvers] = useState(0);
+  const [sheets, setSheets] = useState(0);
   const claimOver = useCallback(() => {
     setOvers((count) => count + 1);
     return () => {
       setOvers((count) => count - 1);
+    };
+  }, []);
+  const claimSheet = useCallback(() => {
+    setSheets((count) => count + 1);
+    return () => {
+      setSheets((count) => count - 1);
     };
   }, []);
   const claim = useCallback((name: string) => {
@@ -39,8 +46,10 @@ export function PanelSlotProvider({ children }: { children: ReactNode }) {
       setTab,
       overs,
       claimOver,
+      sheets,
+      claimSheet,
     }),
-    [element, claimed, claim, tab, overs, claimOver],
+    [element, claimed, claim, tab, overs, claimOver, sheets, claimSheet],
   );
   return <PanelSlotContext.Provider value={value}>{children}</PanelSlotContext.Provider>;
 }

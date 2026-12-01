@@ -436,6 +436,7 @@
     "none": "Hamkor narxi yoq.",
     "request": "Narx söraş",
     "until": "{{date}} gaçha",
+    "since": "{{date}} dan",
     "minQty": "{{qty}} tadan",
     "fit": {
       "FUTURE_START": "narx hali amal qilmaydi",

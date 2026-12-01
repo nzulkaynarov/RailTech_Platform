@@ -38,6 +38,29 @@ describe("Расчёт · закупка по цене партнёра (РАС�
     );
   });
 
+  it("цена из ответа партнёра без срока действия подписана «от даты», а не пустым местом", async () => {
+    const calc = seedCalcs().find((c) => c.number === NUMBER);
+    if (!calc) throw new Error("нет расчёта");
+    const lines = calc.lines.map((l) =>
+      l.name === RAIL && l.partner
+        ? {
+            ...l,
+            partner: {
+              ...l.partner,
+              options: l.partner.options.map((o) =>
+                o.id === l.partner?.offerId ? { ...o, validUntil: null } : o,
+              ),
+            },
+          }
+        : l,
+    );
+    patchCalcMock(NUMBER, { lines });
+    await openCalc("supply@demo.example");
+    const source = within(lineRow(RAIL)).getByTestId("partner-source");
+    expect(source).toHaveTextContent(/ООО «Вымышленная Сталь» · от \d{2}\.\d{2}\.\d{4} · 45 дн\./);
+    expect(source).not.toHaveTextContent(/до \d/);
+  });
+
   it("другую цену выбирают из короткого списка — закупка и валюта строки меняются", async () => {
     await openCalc("supply@demo.example");
     const row = within(lineRow(RAIL));
