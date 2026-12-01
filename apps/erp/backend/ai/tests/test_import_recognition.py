@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import uuid
@@ -227,6 +228,52 @@ def test_passport_and_pinfl_from_the_file_never_reach_the_gateway(enqueued, file
     assert fake_gateway.calls == 1 and "Болт М12" in sent
     assert PASSPORT not in sent and PINFL not in sent
     assert (PHONE in sent) == (policy == "business"), "реквизиты компании «Деловая» оставляет, «Строгая» скрывает"
+
+
+def text_pdf(lines: list[str]) -> bytes:
+    """Минимальный PDF с текстовым слоем (Helvetica, латиница)."""
+    stream = "BT /F1 11 Tf 50 780 Td 14 TL " + " ".join(f"({line}) Tj T*" for line in lines) + " ET"
+    objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [5 0 R] /Count 1 >>",
+        f"<< /Length {len(stream)} >>\nstream\n{stream}\nendstream",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 3 0 R /Resources << /Font << /F1 4 0 R >> >> >>",
+    ]
+    out = b"%PDF-1.4\n"
+    offsets = []
+    for number, body in enumerate(objects, start=1):
+        offsets.append(len(out))
+        out += f"{number} 0 obj\n{body}\nendobj\n".encode("latin-1")
+    xref = len(out)
+    out += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode()
+    out += b"".join(f"{offset:010d} 00000 n \n".encode() for offset in offsets)
+    out += f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
+    return out
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("hint", ["request", "price_list"])
+def test_text_pdf_goes_to_the_model_as_masked_text_not_as_the_file(enqueued, file_of, fake_gateway, hint):
+    set_policy("business")
+    fake_gateway.reply_json({"items": [], "rows": []})
+    pdf = text_pdf(["Bolt M12 100 pcs", f"Passport {PASSPORT} PINFL {PINFL}"])
+    run("request.pdf", pdf, file_of, type_hint=hint)
+
+    assert fake_gateway.calls == 1
+    body = json.dumps(fake_gateway.last_body["messages"])
+    assert "Bolt M12" in _sent_text(fake_gateway), "модель получает текст файла"
+    assert PASSPORT not in body and PINFL not in body, "паспорт и ПИНФЛ из текстового слоя не уходят"
+    assert base64.standard_b64encode(pdf).decode() not in body and '"file"' not in body, "сам PDF не уходит"
+    assert fake_gateway.last_body["metadata"]["mask_input"] is True
+
+
+@pytest.mark.django_db
+def test_pdf_without_a_text_layer_is_a_scan_and_goes_as_a_file_only_under_business(enqueued, file_of, fake_gateway):
+    set_policy("business")
+    fake_gateway.reply_json({"items": []})
+    run("scan.pdf", text_pdf([]), file_of)
+    assert fake_gateway.calls == 1 and '"file"' in json.dumps(fake_gateway.last_body["messages"])
 
 
 @pytest.mark.django_db

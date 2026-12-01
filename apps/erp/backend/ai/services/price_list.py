@@ -31,7 +31,7 @@ from sourcing.catalog_import import MAX_EXCEL_ROWS, _resolve_columns
 from sourcing.views_templates import CATALOG_TEMPLATE_HEADERS
 
 from .gateway import JsonCall, call_json, text_block
-from .payloads import file_to_payload
+from .payloads import file_to_payload, is_file_input
 from .prompts import load_prompt
 
 logger = logging.getLogger(__name__)
@@ -143,7 +143,7 @@ def extract_price_rows(file_bytes: bytes, filename: str) -> tuple[list[dict], bo
             user_content=user_content,
             schema=PRICE_RESULT_SCHEMA,
             max_tokens=8000,
-            mask_input=vision_block is not None,
+            mask_input=is_file_input(filename),
         )
     )
     if result.status in ("error", "disabled"):
