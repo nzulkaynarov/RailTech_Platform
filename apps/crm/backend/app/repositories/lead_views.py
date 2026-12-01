@@ -1,0 +1,77 @@
+"""One source of lead views (LID-1): the list and the counters use the same SQL predicates.
+
+Views: `waiting` (an open lead whose last incoming message or web request is newer than the last
+human reply; a bot-mode lead the bot already answered does not wait), `mine`, `unassigned`,
+`overdue` (waiting and past the first-response deadline or the handoff SLA), `all` (open) and
+`closed` (spam/test/duplicate/partner, lost, won). A client conversation (stage `customer`)
+stays open: its unanswered messages are real work.
+"""
+
+from typing import Final, Literal, get_args
+
+from sqlalchemy import ColumnElement, and_, func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.leads import Lead
+from app.repositories import lead_status, lead_visibility
+
+LeadView = Literal["waiting", "mine", "unassigned", "overdue", "all", "closed"]
+VIEWS: Final[tuple[str, ...]] = get_args(LeadView)
+CLOSED_STAGES: Final = ("lost", "won")
+
+
+def is_closed() -> ColumnElement[bool]:
+    return or_(Lead.discarded_kind.is_not(None), Lead.stage.in_(CLOSED_STAGES))
+
+
+def is_open() -> ColumnElement[bool]:
+    return ~is_closed()
+
+
+def waits_for_reply() -> ColumnElement[bool]:
+    """The lead wrote after the last human reply (or nobody ever replied), and the bot has not
+    answered it either."""
+    wrote_last = and_(
+        Lead.last_lead_msg_at.is_not(None),
+        or_(Lead.last_human_msg_at.is_(None), Lead.last_lead_msg_at > Lead.last_human_msg_at),
+    )
+    bot_answered = and_(
+        Lead.owner_mode == "bot",
+        Lead.last_bot_msg_at.is_not(None),
+        Lead.last_bot_msg_at >= Lead.last_lead_msg_at,
+    )
+    return and_(wrote_last, ~bot_answered)
+
+
+def _web_deadline_passed() -> ColumnElement[bool]:
+    """Web request nobody took, past `first_response_due_at` (`services/web_lead_sla.overdue`)."""
+    return and_(
+        Lead.first_response_due_at.is_not(None),
+        Lead.first_response_due_at <= func.now(),
+        Lead.assigned_user_id.is_(None),
+    )
+
+
+def predicate(view: str, me: int) -> ColumnElement[bool]:
+    if view == "closed":
+        return is_closed()
+    if view == "all":
+        return is_open()
+    if view == "mine":
+        return and_(is_open(), Lead.assigned_user_id == me)
+    if view == "unassigned":
+        return and_(is_open(), Lead.assigned_user_id.is_(None))
+    waiting = and_(is_open(), waits_for_reply())
+    if view == "waiting":
+        return waiting
+    if view == "overdue":
+        return and_(waiting, or_(lead_status.overdue(), _web_deadline_passed()))
+    raise ValueError(f"unknown lead view: {view}")
+
+
+async def counts(session: AsyncSession, me: int) -> dict[str, int]:
+    """All six numbers in one query."""
+    columns = [func.count().filter(predicate(view, me)).label(view) for view in VIEWS]
+    stmt = select(*columns).where(Lead.erased_at.is_(None), lead_visibility.working())
+    row = (await session.execute(stmt)).one()
+    return {view: int(row._mapping[view]) for view in VIEWS}

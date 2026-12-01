@@ -71,7 +71,7 @@ async def test_list_maps_rows_and_keeps_the_total_of_crm(
     [
         ("tab=new", {"platform_status": "new"}),
         ("tab=wants_quote&scope=mine", {"platform_status": "wants_quote", "owner": "me"}),
-        ("tab=client&scope=overdue", {"platform_status": "client", "overdue": "true"}),
+        ("tab=client&scope=overdue", {"platform_status": "client", "view": "overdue"}),
         ("channel=web&q=%20рельсы%20", {"source": "web", "q": "рельсы"}),
         ("offset=50&limit=100", {"offset": "50", "limit": "100"}),
     ],

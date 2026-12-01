@@ -166,6 +166,18 @@ class LeadDetail(LeadOut):
     email_undeliverable: EmailUndeliverableOut | None = None
 
 
+class LeadViewCounts(BaseModel):
+    """Six lead views with one rule each (LID-1): the list `GET /leads?view=` returns exactly
+    this many rows."""
+
+    waiting: int
+    mine: int
+    unassigned: int
+    overdue: int
+    all: int
+    closed: int
+
+
 class LeadPage(BaseModel):
     items: list[LeadOut]
     total: int

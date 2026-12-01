@@ -17,7 +17,7 @@ from app.models.clients import Client, ClientContact
 from app.models.kb import Product
 from app.models.leads import Conversation, Lead, LeadNote, Message, TelegramIdentity
 from app.models.qualification import Escalation
-from app.repositories import lead_status, lead_visibility
+from app.repositories import lead_status, lead_views, lead_visibility
 
 ACTIVE = ("open", "snoozed", "taken")
 _waits_for_reply = func.coalesce(
@@ -41,6 +41,9 @@ class LeadFilter:
     overdue: bool | None = None
     # Канал лида (`source`: telegram, web, email, phone, referral; через запятую), W16-D1-2b.
     source: str | None = None
+    # LID-1: one of `lead_views.VIEWS`; the view decides open/closed itself (spam, test and
+    # duplicate stay out of every list but «closed»).
+    view: str | None = None
 
 
 _LEAD_NUMBER = re.compile(r"^[Ll]-?(\d{1,9})$")
@@ -53,6 +56,14 @@ def _search(q: str) -> ColumnElement[bool]:
     clauses: list[ColumnElement[bool]] = [
         Lead.display_name.ilike(pattern),
         Lead.need_summary.ilike(pattern),
+        Lead.company_name.ilike(pattern),
+        Lead.email.ilike(pattern),
+        exists().where(Client.id == Lead.client_id, Client.name.ilike(pattern)),
+        exists().where(
+            Conversation.lead_id == Lead.id,
+            Message.conversation_id == Conversation.id,
+            Message.text.ilike(pattern),
+        ),
     ]
     number = _LEAD_NUMBER.match(q)
     if number:
@@ -68,9 +79,11 @@ def _search(q: str) -> ColumnElement[bool]:
 
 def _filtered(f: LeadFilter, me: int) -> Select[Lead]:
     # Спам, тест и дубль (LH-1) в активные списки не попадают.
-    stmt = select(Lead).where(
-        Lead.erased_at.is_(None), Lead.discarded_kind.is_(None), lead_visibility.working()
-    )
+    stmt = select(Lead).where(Lead.erased_at.is_(None), lead_visibility.working())
+    if f.view:
+        stmt = stmt.where(lead_views.predicate(f.view, me))
+    else:
+        stmt = stmt.where(Lead.discarded_kind.is_(None))
     if f.stage:
         stmt = stmt.where(Lead.stage.in_(f.stage.split(",")))
     if f.owner == "me":

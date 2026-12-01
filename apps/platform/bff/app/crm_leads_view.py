@@ -51,14 +51,15 @@ def list_params(
     sort: str | None = None,
 ) -> dict[str, Any]:
     """Параметры CRM `GET /leads`: вкладка — `platform_status`, «мои» — `owner=me`, «просроченные» —
-    `overdue=true`, канал — `source`, порядок (`field` / `-field`) — `sort` и `order` CRM."""
+    `view=overdue` (одно правило со счётчиками, LID-1), канал — `source`, порядок
+    (`field` / `-field`) — `sort` и `order` CRM."""
     params: dict[str, Any] = {"offset": offset, "limit": limit}
     if tab != "all":
         params["platform_status"] = tab
     if scope == "mine":
         params["owner"] = "me"
     elif scope == "overdue":
-        params["overdue"] = "true"
+        params["view"] = "overdue"
     if q and q.strip():
         params["q"] = q.strip()
     if source:
