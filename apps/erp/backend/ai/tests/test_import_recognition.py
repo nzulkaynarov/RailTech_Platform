@@ -1,0 +1,331 @@
+"""Приём импорта из EDS и чтение файла (ADR-0034 §4 п. 2, §8; ИМП-1б).
+
+Повтор события не создаёт второго черновика; задание читает файл, сохраняет строки с постоянными id и публикует
+`erp.import.parsed` в одной транзакции; текст перед моделью маскируется по политике, без проекции — как «Строгая»; при
+«Строгой» скан в модель не уходит; исчерпанный бюджет и недоступный ИИ — чтение кодом без поддельных предложений.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import uuid
+from io import BytesIO
+from pathlib import Path
+
+import pandas as pd
+import pytest
+from ai.models import AIPolicyProjection, ImportDraft, ImportDraftRow
+from ai.services import ai_policy, imports
+from ai.services.recognition import detect_type
+from django.utils import timezone
+from integration.bus import get_bus
+from integration.services import eds_files
+from integration.tests import bus_support
+from rt_bus.django.models import Outbox
+
+IMPORT_ID = uuid.UUID("3f6c9b2e-41a7-4d85-9e0b-7c2a5d8f1b64")
+PARSED = "uz.railtech.erp.import.parsed.v1"
+PASSPORT = "AA1234567"
+PINFL = "31234567890123"
+PHONE = "+998 90 123 45 67"
+PERSONAL = f"Контакт: паспорт {PASSPORT}, ПИНФЛ {PINFL}, тел. {PHONE}"
+
+
+def registered(
+    import_id: uuid.UUID = IMPORT_ID, *, name: str = "request.txt", type_hint: str | None = "request"
+) -> dict:
+    return {
+        "import_id": str(import_id),
+        "number": "IMP-2026-0001",
+        "type_hint": type_hint,
+        "file": {
+            "eds_file_id": str(uuid.uuid4()),
+            "version": 1,
+            "name": name,
+            "content_type": "application/octet-stream",
+            "size": 10,
+            "sha256": "a" * 64,
+        },
+        "source": {"kind": "platform", "ref": None},
+        "author": {"kind": "employee", "ref": 5},
+    }
+
+
+@pytest.fixture
+def enqueued(monkeypatch):
+    jobs: list[uuid.UUID] = []
+    monkeypatch.setattr(imports, "enqueue_parse", jobs.append)
+    return jobs
+
+
+@pytest.fixture
+def file_of(monkeypatch):
+    """Подмена чтения файла у EDS: что вернуть для импорта."""
+
+    def put(name: str, content: bytes | None) -> None:
+        monkeypatch.setattr(
+            eds_files, "fetch_import_file", lambda _import_id: None if content is None else (name, content)
+        )
+
+    return put
+
+
+def xlsx(rows: list[dict]) -> bytes:
+    buffer = BytesIO()
+    pd.DataFrame(rows).to_excel(buffer, index=False)
+    return buffer.getvalue()
+
+
+def run(file_name: str, content: bytes | None, file_of, *, type_hint: str | None = "request") -> ImportDraft:
+    file_of(file_name, content)
+    imports.apply_registered(registered(name=file_name, type_hint=type_hint))
+    assert imports.run_parse(IMPORT_ID) is True
+    return ImportDraft.objects.get(import_id=IMPORT_ID)
+
+
+def set_policy(policy: str) -> None:
+    assert ai_policy.apply_policy_changed({"pii_policy": policy, "changed_at": "2026-12-01T09:00:00Z"})
+
+
+def parsed_events() -> list[dict]:
+    return [e for e in bus_support.published() if e["type"] == PARSED]
+
+
+# ── приём: повтор не создаёт второго черновика ────────────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.django_db
+def test_replay_of_registered_creates_one_draft_and_one_job(enqueued, django_capture_on_commit_callbacks):
+    with django_capture_on_commit_callbacks(execute=True):
+        first, created = imports.apply_registered(registered())
+    with django_capture_on_commit_callbacks(execute=True):
+        again, created_again = imports.apply_registered(registered())  # то же событие или новое с тем же import_id
+        renumbered, _ = imports.apply_registered({**registered(), "number": "IMPORT-9"})
+    assert (created, created_again) == (True, False)
+    assert first.pk == again.pk == renumbered.pk
+    assert ImportDraft.objects.filter(import_id=IMPORT_ID).count() == 1
+    assert enqueued == [IMPORT_ID]
+    assert ImportDraft.objects.get().number == "IMP-2026-0001", "номер для показа, ключ — import_id"
+
+
+@pytest.mark.django_db
+def test_registered_through_the_bus_receiver_is_deduplicated_by_event_id(
+    enqueued, monkeypatch, django_capture_on_commit_callbacks
+):
+    from integration.tests.test_bus_wiring import signed_post
+    from rt_bus.django.models import Inbox
+
+    monkeypatch.setenv("RT_BUS_SECRET_EDS_ERP", "e" * 64)
+    bus = get_bus()
+    monkeypatch.setattr(bus, "enqueue", bus.process_inbox)
+    envelope = json.loads(
+        (Path(os.environ["RT_BUS_CONTRACTS_DIR"]) / "eds/examples/import.registered.v1.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    envelope["id"] = str(uuid.uuid4())
+    envelope["time"] = timezone.now().strftime("%Y-%m-%dT%H:%M:%SZ")
+    with django_capture_on_commit_callbacks(execute=True):
+        assert signed_post(envelope, secret="e" * 64, publisher="eds").json()["status"] == "received"
+    assert signed_post(envelope, secret="e" * 64, publisher="eds").json()["status"] == "duplicate"
+    assert Inbox.objects.get(event_id=envelope["id"]).status == "processed"
+    assert ImportDraft.objects.count() == 1 and len(enqueued) == 1
+
+
+# ── чтение: строки, событие, одна транзакция ──────────────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.django_db
+def test_job_reads_a_price_table_by_code_and_publishes_parsed_once(enqueued, file_of, fake_gateway):
+    table = xlsx([{"Наименование": "Болт М12", "Цена": "150.50"}, {"Наименование": "Гайка М12", "Цена": "20"}])
+    draft = run("price.xlsx", table, file_of, type_hint=None)
+
+    assert (draft.state, draft.proposed_type_code, draft.rows_count, draft.proposals_count) == (
+        "awaiting_review",
+        "price_list",
+        2,
+        0,
+    )
+    assert fake_gateway.calls == 0, "таблицу читает код, модель не зовётся"
+    rows = list(ImportDraftRow.objects.filter(draft=draft))
+    assert [r.data["origin"] for r in rows] == ["document", "document"]
+    assert all(isinstance(r.pk, uuid.UUID) for r in rows), "у строки постоянный id, а не порядковый номер"
+    event = parsed_events()
+    assert len(event) == 1
+    bus_support.assert_matches_contract(event[0])
+    assert event[0]["data"] == {
+        "import_id": str(IMPORT_ID),
+        "part_id": None,
+        "state": "awaiting_review",
+        "proposed_type_code": "price_list",
+        "rows_count": 2,
+        "proposals_count": 0,
+        "reason": None,
+    }
+    assert imports.run_parse(IMPORT_ID) is False, "повторный запуск не читает и не публикует второй раз"
+    assert len(parsed_events()) == 1 and ImportDraftRow.objects.filter(draft=draft).count() == 2
+
+
+@pytest.mark.django_db
+def test_parsed_event_and_draft_update_are_one_transaction(file_of, monkeypatch):
+    file_of("price.xlsx", xlsx([{"Наименование": "Болт", "Цена": "1"}]))
+    imports.apply_registered(registered(name="price.xlsx", type_hint=None))
+
+    def boom(*_args, **_kwargs):
+        raise RuntimeError("bus down")
+
+    monkeypatch.setattr(get_bus(), "publish", boom)
+    with pytest.raises(RuntimeError, match="bus down"):
+        imports.run_parse(IMPORT_ID)
+    draft = ImportDraft.objects.get(import_id=IMPORT_ID)
+    assert draft.state == "parsing", "черновик не обновился без события"
+    assert not ImportDraftRow.objects.filter(draft=draft).exists(), "строки откатились вместе с событием"
+    assert not Outbox.objects.filter(type=PARSED).exists()
+
+
+@pytest.mark.django_db
+def test_empty_unsupported_and_missing_files_are_unreadable_with_a_reason(enqueued, file_of):
+    assert run("empty.txt", b"", file_of).reason == "file_empty"
+    ImportDraft.objects.all().delete()
+    assert run("pack.zip", b"PK\x03\x04", file_of).reason == "file_unsupported"
+    ImportDraft.objects.all().delete()
+    assert run("gone.txt", None, file_of).reason == "file_unavailable"
+    assert {e["data"]["state"] for e in parsed_events()} == {"unreadable"}
+
+
+@pytest.mark.django_db
+def test_eds_outage_leaves_the_import_parsing_for_the_retry(enqueued, monkeypatch):
+    imports.apply_registered(registered())
+
+    def down(_import_id):
+        raise eds_files.EdsFileUnavailable("HTTP 503")
+
+    monkeypatch.setattr(eds_files, "fetch_import_file", down)
+    with pytest.raises(eds_files.EdsFileUnavailable):
+        imports.run_parse(IMPORT_ID)
+    assert ImportDraft.objects.get().state == "parsing" and not parsed_events()
+    assert imports.mark_unreadable(IMPORT_ID, "file_unavailable") is True
+    assert parsed_events()[0]["data"]["reason"] == "file_unavailable"
+
+
+# ── политика защиты данных ────────────────────────────────────────────────────────────────────────────────────────────
+
+
+def _sent_text(fake_gateway) -> str:
+    return "\n".join(fake_gateway.user_text(i) for i in range(fake_gateway.calls))
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("policy", ["business", "strict"])
+def test_passport_and_pinfl_from_the_file_never_reach_the_gateway(enqueued, file_of, fake_gateway, policy):
+    set_policy(policy)
+    fake_gateway.reply_json({"items": []})
+    run("request.txt", f"Болт М12 100 шт\n{PERSONAL}".encode(), file_of)
+
+    sent = _sent_text(fake_gateway)
+    assert fake_gateway.calls == 1 and "Болт М12" in sent
+    assert PASSPORT not in sent and PINFL not in sent
+    assert (PHONE in sent) == (policy == "business"), "реквизиты компании «Деловая» оставляет, «Строгая» скрывает"
+
+
+@pytest.mark.django_db
+def test_without_a_projection_the_service_behaves_as_strict(enqueued, file_of, fake_gateway):
+    assert not AIPolicyProjection.objects.exists() and ai_policy.current_policy() == "strict"
+    fake_gateway.reply_json({"items": []})
+    run("request.txt", f"Болт М12\n{PERSONAL}".encode(), file_of)
+    sent = _sent_text(fake_gateway)
+    assert PASSPORT not in sent and PINFL not in sent and PHONE not in sent
+
+
+@pytest.mark.django_db
+def test_strict_policy_sends_no_scan_to_the_model_and_reads_by_code(enqueued, file_of, fake_gateway):
+    set_policy("strict")
+    draft = run("scan.png", b"\x89PNG\r\n\x1a\n" + b"0" * 64, file_of)
+    assert fake_gateway.calls == 0
+    assert (draft.state, draft.rows_count, draft.proposals_count, draft.reason) == (
+        "awaiting_review",
+        0,
+        0,
+        "ai_policy_strict_scan",
+    )
+    assert parsed_events()[0]["data"]["reason"] == "ai_policy_strict_scan"
+
+
+@pytest.mark.django_db
+def test_business_policy_may_send_a_scan_and_the_trace_has_no_file_content(enqueued, file_of, fake_gateway):
+    set_policy("business")
+    fake_gateway.reply_json(
+        {
+            "items": [
+                {
+                    "name": "Болт",
+                    "name_canonical": "Болт",
+                    "quantity": 2,
+                    "unit": "шт",
+                    "unit_code": "",
+                    "mpn": "",
+                    "gost_drawing": "",
+                    "note": "",
+                }
+            ]
+        }
+    )
+    draft = run("scan.png", b"\x89PNG\r\n\x1a\n" + b"0" * 64, file_of)
+    assert fake_gateway.calls == 1
+    assert (draft.rows_count, draft.proposals_count) == (1, 1), "строки от модели помечены как предложенные"
+    metadata = fake_gateway.last_body["metadata"]
+    assert metadata["session_id"] == str(IMPORT_ID), "сессия трейса — import_id"
+    assert metadata["trace_user_id"] == "crm-user-5", "автор — идентификатор без имени"
+    assert metadata["trace_metadata"]["import_number"] == "IMP-2026-0001", "номер — только в метаданных"
+    assert metadata["mask_input"] is True, "содержимое файла в Langfuse не копируется"
+    assert "IMP-2026-0001" not in json.dumps(fake_gateway.last_body["messages"])
+
+
+# ── ИИ недоступен ─────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.django_db
+def test_exhausted_budget_gives_a_code_only_result_without_fake_proposals(enqueued, file_of, fake_gateway):
+    set_policy("business")
+    fake_gateway.reply_budget_exceeded()
+    draft = run("request.txt", b"Bolt M12 100 pcs", file_of)
+    assert (draft.state, draft.rows_count, draft.proposals_count, draft.reason) == (
+        "awaiting_review",
+        0,
+        0,
+        "ai_budget_exhausted",
+    )
+    assert parsed_events()[0]["data"]["reason"] == "ai_budget_exhausted"
+
+
+@pytest.mark.django_db
+def test_ai_switched_off_reads_by_code_and_says_so(enqueued, file_of, settings):
+    settings.AI_IMPORT_ENABLED = False
+    set_policy("business")
+    text = run("request.txt", b"Bolt M12 100 pcs", file_of)
+    assert (text.rows_count, text.proposals_count, text.reason) == (0, 0, "ai_unavailable")
+    ImportDraft.objects.all().delete()
+    table = run("price.xlsx", xlsx([{"Наименование": "Болт", "Цена": "5"}]), file_of, type_hint=None)
+    assert (table.rows_count, table.reason) == (1, ""), "таблицу код читает и без ИИ"
+
+
+# ── определение типа кодом и проекция политики ───────────────────────────────────────────────────────────────────────
+
+
+def test_type_is_detected_by_code_from_the_table_header():
+    assert detect_type(xlsx([{"Наименование": "Болт", "Цена": "1"}]), "a.xlsx") == "price_list"
+    assert detect_type(xlsx([{"Наименование": "Болт", "Количество": "3"}]), "a.xlsx") == "request"
+    assert detect_type(xlsx([{"Код": "1"}]), "a.xlsx") is None
+    assert detect_type(b"%PDF-1.4", "a.pdf") is None
+
+
+@pytest.mark.django_db
+def test_policy_projection_ignores_older_snapshots_and_bad_values():
+    assert ai_policy.apply_policy_changed({"pii_policy": "business", "changed_at": "2026-12-01T09:00:00Z"})
+    assert ai_policy.current_policy() == "business"
+    assert not ai_policy.apply_policy_changed({"pii_policy": "strict", "changed_at": "2026-11-01T09:00:00Z"})
+    assert ai_policy.current_policy() == "business", "опоздавшее событие не откатывает новое состояние"
+    assert not ai_policy.apply_policy_changed({"pii_policy": "everything", "changed_at": "2026-12-02T09:00:00Z"})
+    assert ai_policy.apply_policy_changed({"pii_policy": "strict", "changed_at": "2026-12-02T09:00:00Z"})
+    assert ai_policy.current_policy() == "strict"

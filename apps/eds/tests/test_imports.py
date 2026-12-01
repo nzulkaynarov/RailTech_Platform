@@ -452,8 +452,8 @@ async def test_erp_reads_the_file_of_a_registered_import_only_with_its_token(
 async def test_erp_import_path_does_not_serve_files_of_other_owners(
     client: httpx.AsyncClient, staff: dict[str, Person]
 ) -> None:
-    """Объём токена — только файл импорта: id письма, файла письма и несуществующий импорт — 404; файл импорта по старому
-    пути файлов письма по заявке по-прежнему не отдаётся."""
+    """Объём токена — только файл импорта: id письма, файла письма и несуществующий импорт — 404; файл импорта
+    по старому пути файлов письма по заявке по-прежнему не отдаётся."""
     created = (await register(client, staff["manager"])).json()
     letter_id = await _letter(client, staff)
     letter_file = (await upload(client, staff["registrar"], name="letter.pdf")).json()
@@ -464,7 +464,9 @@ async def test_erp_import_path_does_not_serve_files_of_other_owners(
     assert old.status_code == 404
 
 
-async def _deliver_parsed(client: httpx.AsyncClient, container: Container, import_id: str, **fields: Any) -> dict:
+async def _deliver_parsed(
+    client: httpx.AsyncClient, container: Container, import_id: str, **fields: Any
+) -> dict[str, Any]:
     envelope = example("erp/import.parsed.v1")
     envelope["data"].update(import_id=import_id, **fields)
     headers, body = signed(envelope, publisher="erp", secret=BUS_SECRET_ERP_EDS)
@@ -474,8 +476,9 @@ async def _deliver_parsed(client: httpx.AsyncClient, container: Container, impor
     return envelope
 
 
-async def _read(client: httpx.AsyncClient, who: Person, import_id: str) -> dict:
-    return (await client.get(f"/api/v1/imports/{import_id}", headers=who.headers)).json()
+async def _read(client: httpx.AsyncClient, who: Person, import_id: str) -> dict[str, Any]:
+    body: dict[str, Any] = (await client.get(f"/api/v1/imports/{import_id}", headers=who.headers)).json()
+    return body
 
 
 async def test_parsed_event_moves_the_import_to_review_with_a_proposed_type_and_is_replay_safe(

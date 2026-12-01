@@ -932,7 +932,7 @@ class ImportParsedV1(BaseModel):
     rows_count: Annotated[int, Field(ge=0)]
     proposals_count: Annotated[int, Field(ge=0)]
     """
-    Предложений ИИ (перевод, значения пустых полей); 0, если импорт прочитан кодом
+    Сколько строк и значений предложила модель (не прочитал код: таблицу читает код); 0, если импорт прочитан кодом
     """
     reason: Annotated[str | None, Field(max_length=64)]
     """
