@@ -13,6 +13,14 @@ const SIZES = [
   { width: 390, height: 844 },
 ] as const;
 
+const VIEWS = [
+  ["mine", "мои"],
+  ["unassigned", "без менеджера"],
+  ["overdue", "просроченные"],
+  ["all", "все"],
+  ["closed", "закрытые"],
+] as const;
+
 async function count(page: Page, view: string): Promise<number> {
   const label = await page.getByRole("tab", { name: new RegExp(`^${view} \\d+$`) }).textContent();
   return Number(/(\d+)$/.exec(label ?? "")?.[1]);
@@ -50,12 +58,26 @@ for (const { width, height } of SIZES) {
       await settledScreenshot(page, "lid2-waiting");
       await expectNoViolations(page, "лиды · ждут ответа");
 
-      // «Все» — открытые лиды, те же фильтры
-      await spaGoto(page, "/crm/leads?view=all");
-      await expect(links.first()).toBeVisible();
-      if (width > 600) await expect(links).toHaveCount(await count(page, "Все"));
-      await settledScreenshot(page, "lid2-all");
-      await expectNoViolations(page, "лиды · все");
+      // число вида «Ждут ответа» равно бейджу «Лиды» в меню (на 390 меню в выдвижной панели — там не проверяем)
+      if (width > 600) {
+        const menuLeads = page
+          .getByRole("navigation", { name: "Разделы модуля" })
+          .getByRole("link", { name: /^Лиды/ });
+        const badge = Number(await menuLeads.locator(".pf-badge").first().innerText());
+        expect(badge).toBe(await count(page, "Ждут ответа"));
+      }
+
+      // остальные виды: снимок и axe у каждого
+      for (const [slug, name] of VIEWS) {
+        await spaGoto(page, `/crm/leads?view=${slug}`);
+        await expect(page.getByRole("heading", { level: 1, name: "Лиды" })).toBeVisible();
+        if (slug === "all" && width > 600) {
+          await expect(links.first()).toBeVisible();
+          await expect(links).toHaveCount(await count(page, "Все"));
+        }
+        await settledScreenshot(page, `lid2-${slug}`);
+        await expectNoViolations(page, `лиды · ${name}`);
+      }
     });
   });
 }
@@ -74,7 +96,7 @@ test.describe("Лиды: виды, фильтры и старые адреса",
     for (const view of [
       "Ждут ответа",
       "Мои",
-      "Без ответственного",
+      "Без менеджера",
       "Просроченные",
       "Все",
       "Закрытые",

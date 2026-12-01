@@ -296,8 +296,8 @@ export function menuCountersFor(queueCount: number): MenuCounter[] {
   return [
     { module: "dashboard", section: "queue", count: queueCount, attention: queueCount > 0 },
     { module: "eds", section: "projects", count: 4, attention: false },
-    { module: "crm", section: "messages", count: 1, attention: true },
-    { module: "crm", section: "leads", count: leadsIn("waiting"), attention: true },
+    // как BFF (`feeds/queue.py build_counters`): один счётчик «Лиды» — `crm.messages` = «Ждут ответа»
+    { module: "crm", section: "messages", count: leadsIn("waiting"), attention: true },
     { module: "eds", section: "inbox", count: 1, attention: true },
     { module: "eds", section: "approvals", count: 1, attention: true },
   ];

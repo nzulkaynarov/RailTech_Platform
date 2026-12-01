@@ -16,6 +16,7 @@ import {
   useListCrmLeads,
   useTakeCrmLead,
 } from "../../../shared/api/generated/platform-bff";
+import { usePollQuery } from "../../../shared/api/polling";
 import { useDocumentTitle } from "../../../shared/lib/useDocumentTitle";
 import { DataTable, type DataColumn } from "../../../shared/ui/DataTable/DataTable";
 import { useSortParam } from "../../../shared/ui/DataTable/sort";
@@ -426,8 +427,9 @@ export function LeadsPage({ objectId }: { objectId?: string | undefined }) {
     }),
     [view, status, owner, channel, q, sort, offset],
   );
-  const list = useListCrmLeads(query, { query: { enabled: !chat } });
-  const counts = useGetCrmLeadViewCounts({ query: { enabled: !chat } });
+  const poll = usePollQuery();
+  const list = useListCrmLeads(query, { query: { ...poll, enabled: !chat } });
+  const counts = useGetCrmLeadViewCounts({ query: { ...poll, enabled: !chat } });
   const filtered = status !== "all" || owner !== "" || channel !== "" || q !== "";
 
   const close = () => {
