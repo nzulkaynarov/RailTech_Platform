@@ -378,11 +378,13 @@ describe("шаблон в Word (ШАБЛ-1): шаблоны договоров",
     renderApp("/admin/templates?tab=contracts");
     await rowOf("Договор с клиентом · поставка");
     expect(await rowActionItems("Договор с клиентом · поставка")).toEqual([
+      "Открыть",
       "Скачать Word",
       "Скачать PDF",
       "Новая редакция",
     ]);
     expect(await rowActionItems("Договор с партнёром · услуги")).toEqual([
+      "Открыть",
       "Скачать Word",
       "Скачать PDF",
       "Загрузить из Word",
