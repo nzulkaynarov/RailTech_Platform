@@ -15,7 +15,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.errors import ForbiddenError, Reason
-from app.domain.stages import OwnerMode
+from app.domain.stages import OwnerMode, Stage
 from app.models.leads import Lead
 from app.models.responsibility_zones import ResponsibilityZone
 from app.schemas.leads import LeadMyAccess
@@ -24,6 +24,7 @@ from app.services import lead_parts, staff_deputy
 
 # Коды зон из реестра (`responsibility_zones`): разбор лидов и продажи.
 LEAD_ZONES: Final = ("first_contact", "sales")
+_FINAL_STAGES: Final = (Stage.LOST, Stage.WON, Stage.CUSTOMER)
 _TZ: Final = ZoneInfo("Asia/Tashkent")
 
 
@@ -37,8 +38,15 @@ class CloserAccess:
 
 
 def current_owner(lead: Lead) -> int | None:
-    """Кто ведёт лида сейчас; после закрытия и у бота лид «ничей» (закрыть может любой с правом)."""
-    return lead.assigned_user_id if lead.owner_mode == OwnerMode.HUMAN else None
+    """Кто ведёт лида сейчас: назначенный сотрудник, в том числе при передаче менеджеру (paused).
+
+    Лид без назначенного и закрытый лид «ничьи» — закрыть может любой с правом на лиды.
+    """
+    if lead.assigned_user_id is None:
+        return None
+    if lead.owner_mode == OwnerMode.BOT and lead.stage in _FINAL_STAGES:
+        return None
+    return lead.assigned_user_id
 
 
 async def holds_lead_zone(session: AsyncSession, user_id: int) -> bool:

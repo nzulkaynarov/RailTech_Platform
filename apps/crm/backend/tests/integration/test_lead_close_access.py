@@ -161,3 +161,39 @@ async def test_lead_without_owner_is_closed_by_anyone_who_works_leads(
     row = await lead_row(sessions, lead_id)
     assert (row.stage, row.assigned_user_id) == ("lost", worker.id)
     assert await notes(sessions, lead_id) == []
+
+
+async def test_handed_over_lead_is_not_closed_by_a_stranger_but_by_the_owner_zone_or_admin(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    """«Передать менеджеру» (paused + назначенный): посторонний лида не закрывает."""
+    lead_id = await escalated_lead(sessions, 5002)
+    target, _ = await make_user(sessions, "target@railtech.uz", ["manager"])
+    async with sessions() as session, session.begin():
+        lead = await session.get(Lead, lead_id)
+        assert lead is not None
+        lead.owner_mode = "paused"
+        lead.assigned_user_id = target.id
+    stranger, password = await make_user(sessions, "stranger@railtech.uz", ["manager"])
+    headers = login(client, stranger.email, password)
+    mine = client.get(f"/api/v1/leads/{lead_id}", headers=headers).json()["my_access"]
+    assert (mine["close"], mine["discard"], mine["take"]) == (False, False, False)
+    lost = client.post(
+        url(lead_id, "actions/close_lost"), json={"lost_reason": "x"}, headers=headers
+    )
+    assert lost.status_code == 403
+    res = client.post(url(lead_id, "actions/discard"), json={"kind": "test"}, headers=headers)
+    assert res.status_code == 403
+    row = await lead_row(sessions, lead_id)
+    assert (row.assigned_user_id, row.erased_at, row.discarded_kind) == (target.id, None, None)
+    assert await notes(sessions, lead_id) == []
+    # Администратор закрывает, и история говорит, кто вёл.
+    admin, admin_password = await make_user(sessions, "adm@railtech.uz", ["admin"])
+    admin_headers = login(client, admin.email, admin_password)
+    card = client.get(f"/api/v1/leads/{lead_id}", headers=admin_headers).json()["my_access"]
+    assert card["led_by_name"] == "target"
+    done = client.post(
+        url(lead_id, "actions/discard"), json={"kind": "spam"}, headers=admin_headers
+    )
+    assert done.status_code == 200, done.text
+    assert await notes(sessions, lead_id) == ["закрыл adm (вёл target)"]
