@@ -1,4 +1,4 @@
-import { Button, Radio, Skeleton } from "antd";
+import { Alert, Button, Radio, Skeleton } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -92,6 +92,8 @@ function LeadStep({
     asks: card.client === null && letterFrom === null,
     handed: card.partner_application != null,
     partnerForm: card.origin?.form === "site-partner",
+    // PARTNER-GUARD: компания лида уже на пути партнёра — «Партнёр» выбран заранее, предупреждение над вопросом
+    hint: card.partner_hint ?? null,
   }));
   const [chosen, setChosen] = useState<Who | null>(null);
   // Заявка заведена — вопрос «Кто это?» убираем: ответ уже дан, остаётся экран результата
@@ -110,7 +112,7 @@ function LeadStep({
   }
   const who: Who = !opened.asks
     ? "client"
-    : (chosen ?? (opened.partnerForm ? "partner" : "client"));
+    : (chosen ?? (opened.partnerForm || opened.hint ? "partner" : "client"));
   const form =
     who === "partner" ? (
       <PartnerHandoff
@@ -125,6 +127,7 @@ function LeadStep({
         lead={card}
         clientId={clientId}
         letterFrom={letterFrom}
+        hintShown={opened.asks && opened.hint !== null}
         onCreated={() => {
           setFinished(true);
         }}
@@ -138,6 +141,9 @@ function LeadStep({
       {finished ? null : (
         <fieldset className="pf-req-group">
           <legend>{t("who.legend")}</legend>
+          {opened.hint ? (
+            <Alert type="info" showIcon role="status" message={t(`partnerHint.${opened.hint}`)} />
+          ) : null}
           <Radio.Group
             value={who}
             onChange={(event) => {

@@ -76,6 +76,7 @@ async def test_search_passes_filters_and_maps_rows(
         "crm_client_id": 42,
         "email": "office@yug.example.uz",
         "logo_url": None,
+        "partner_hint": None,
     }
     assert (second["inn"], second["country"], second["email"], second["crm_client_id"]) == (
         None,
@@ -205,6 +206,7 @@ async def test_duplicate_inn_carries_the_existing_company_as_a_picker_row(
         "crm_client_id": None,
         "email": None,
         "logo_url": None,
+        "partner_hint": None,
     }
     assert not card.called
 
@@ -348,3 +350,71 @@ async def test_picker_needs_a_session(web: Web) -> None:
     assert (
         await web.client.post("/api/v1/people/counterparties", json={"name": "n"})
     ).status_code in (401, 403)
+
+
+async def test_partner_hint_of_erp_reaches_the_picker_row(
+    web: Web, be: Any, check: ContractChecker
+) -> None:
+    """PARTNER-GUARD: подсказку «уже на пути партнёра» решает ERP; чужое значение — как «нет»."""
+    await web.login(["MANAGER"])
+    router: respx.MockRouter = be.router
+    rows = [
+        {**ROW, "id": 11, "partner_hint": "application"},
+        {**ROW, "id": 12, "partner_hint": "supplier"},
+        {**ROW, "id": 13, "partner_hint": "something-new"},
+        {**ROW, "id": 14},
+    ]
+    router.get(f"{API}/parties/organizations/").mock(
+        return_value=httpx.Response(
+            200, json={"count": 4, "next": None, "previous": None, "results": rows}
+        )
+    )
+    response = check(
+        await web.client.get("/api/v1/people/counterparties"), "/people/counterparties", "get"
+    )
+
+    assert [row["partner_hint"] for row in response.json()["items"]] == [
+        "application",
+        "supplier",
+        None,
+        None,
+    ]
+
+
+async def test_partner_hint_by_identity_asks_erp_with_what_is_known(
+    web: Web, be: Any, check: ContractChecker
+) -> None:
+    """PARTNER-GUARD: спрашивают по почте, ИНН и названию; пустой вопрос ERP не тревожит."""
+    await web.login(["MANAGER"])
+    router: respx.MockRouter = be.router
+    route = router.get(f"{API}/parties/organizations/partner-hint/").mock(
+        return_value=httpx.Response(200, json={"partner_hint": "application"})
+    )
+    response = check(
+        await web.client.get(
+            "/api/v1/people/partner-hint",
+            params={"email": " liu@cand.example ", "name": "ООО Кандидат"},
+        ),
+        "/people/partner-hint",
+        "get",
+    )
+
+    assert response.json() == {"partner_hint": "application"}
+    assert dict(route.calls.last.request.url.params) == {
+        "email": "liu@cand.example",
+        "name": "ООО Кандидат",
+    }
+    asked = len(route.calls)
+    empty = await web.client.get("/api/v1/people/partner-hint")
+    assert empty.json() == {"partner_hint": None}
+    assert len(route.calls) == asked
+
+
+async def test_partner_hint_by_identity_ignores_a_value_it_does_not_know(web: Web, be: Any) -> None:
+    await web.login(["MANAGER"])
+    router: respx.MockRouter = be.router
+    router.get(f"{API}/parties/organizations/partner-hint/").mock(
+        return_value=httpx.Response(200, json={"partner_hint": "something-new"})
+    )
+    response = await web.client.get("/api/v1/people/partner-hint", params={"inn": "500001111"})
+    assert response.json() == {"partner_hint": None}

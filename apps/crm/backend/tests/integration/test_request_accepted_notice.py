@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.domain.errors import ConflictError, Reason
 from app.models.auth import User
 from app.models.clients import ClientContact
+from app.models.deals import Deal
 from app.models.integrations import ErpEventNotice
 from app.models.leads import TelegramIdentity
 from app.models.notices import ClientNotice
@@ -294,3 +295,64 @@ async def test_letter_goes_even_when_the_bot_is_down_and_the_telegram_part_waits
     done = await harness.notice(str(event_id))
     assert done is not None
     assert done.notified_at is not None
+
+
+async def _local_deal(harness: Harness, client_id: int, lead_id: int, *, invite: bool) -> None:
+    async with harness.sessions() as session, session.begin():
+        session.add(
+            Deal(client_id=client_id, lead_id=lead_id, title="Локальная", request_invite=invite)
+        )
+
+
+async def test_invite_switch_off_sends_acceptance_to_telegram_without_the_cabinet_button(
+    harness: Harness, mail: FakeMail, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    """PARTNER-GUARD: приглашение выключено — «Заявка принята» есть, кнопки кабинета нет."""
+    await set_cabinet(sessions)
+    client_id, lead_id = await harness.seed_client()
+    await _local_deal(harness, client_id, lead_id, invite=False)
+    event_id = await harness.store("request.created", client_id)
+
+    assert await harness.process(event_id) == "processed"
+
+    [(chat, text)] = harness.bot.sent
+    assert chat == 777
+    assert text.startswith(f"Заявка D-{ERP_DEAL} принята")
+    assert harness.bot.markups[0] is None or not harness.bot.markups[0].inline_keyboard
+    assert CABINET not in text
+    assert mail.sent == []
+
+
+async def test_invite_switch_off_sends_acceptance_letter_without_the_cabinet_link(
+    harness: Harness, mail: FakeMail, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    await set_cabinet(sessions)
+    client_id, lead_id = await harness.seed_client(tg_user_id=None)
+    await add_email(sessions, client_id, "ivan@client.uz")
+    await _local_deal(harness, client_id, lead_id, invite=False)
+    event_id = await harness.store("request.created", client_id)
+
+    assert await harness.process(event_id) == "processed"
+
+    [(_, to, rendered)] = mail.sent
+    assert to == "ivan@client.uz"
+    assert f"D-{ERP_DEAL}" in rendered.body
+    assert CABINET not in rendered.body
+    assert CABINET not in rendered.subject
+    assert harness.bot.sent == []
+
+
+async def test_invite_switch_on_keeps_the_cabinet_link_in_the_letter(
+    harness: Harness, mail: FakeMail, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    """Парный случай: приглашение включено — ссылка на кабинет на месте."""
+    await set_cabinet(sessions)
+    client_id, lead_id = await harness.seed_client(tg_user_id=None)
+    await add_email(sessions, client_id, "ivan@client.uz")
+    await _local_deal(harness, client_id, lead_id, invite=True)
+    event_id = await harness.store("request.created", client_id)
+
+    assert await harness.process(event_id) == "processed"
+
+    [(_, _, rendered)] = mail.sent
+    assert CABINET in rendered.body

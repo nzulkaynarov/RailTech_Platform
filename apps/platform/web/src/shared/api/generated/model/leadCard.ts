@@ -20,6 +20,7 @@ import type { LeadOrigin } from "./leadOrigin";
 import type { LeadPlatformStatus } from "./leadPlatformStatus";
 import type { LeadRequest } from "./leadRequest";
 import type { MessageChannel } from "./messageChannel";
+import type { PartnerHint } from "./partnerHint";
 import type { PersonRef } from "./personRef";
 
 export interface LeadCard {
@@ -69,6 +70,8 @@ export interface LeadCard {
   duplicate_of?: string | null;
   /** Лид передан как партнёр (ЛП-1): номер заявки кандидата в ERP («Заявки партнёров»); иначе `null`. Лид закрыт, в списках его нет, карточка открывается по номеру. */
   partner_application?: number | null;
+  /** Компания лида (по его почте и названию) уже на пути партнёра (PARTNER-GUARD): `application` — заявка на подключение рассматривается, `partner` — приглашён или действует, `supplier` — наш поставщик; `null` — нет, лид с клиентом или ERP не ответила. Мастер заявки по нему предупреждает и предлагает «Партнёр». */
+  partner_hint?: PartnerHint | null;
   /** Заявка, созданная из этого лида (КЛИЕНТ-1): последняя по номеру; `null` — заявки нет или CRM не ответила по сделкам. Пока она есть, карточка показывает «Заявка … создана», а не «Создать заявку». */
   request?: LeadRequest | null;
   /** Что CRM разрешает мне с этим лидом (LEAD-CLOSE-PATH); `null` — CRM прав не прислала, окно ведёт себя по прежним правилам. */

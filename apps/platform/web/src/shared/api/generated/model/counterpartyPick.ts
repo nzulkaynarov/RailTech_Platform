@@ -4,6 +4,7 @@
  */
 import type { CompanyItemRef } from "./companyItemRef";
 import type { CounterpartyRoles } from "./counterpartyRoles";
+import type { PartnerHint } from "./partnerHint";
 
 /**
  * Строка поля выбора контрагента (ЕД-6)
@@ -34,4 +35,6 @@ export interface CounterpartyPick {
    * @nullable
    */
   logo_url?: string | null;
+  /** PARTNER-GUARD: компания уже на пути партнёра (заявка на подключение, приглашён или действует, поставщик) — решает ERP; мастер заявки предупреждает */
+  partner_hint?: PartnerHint | null;
 }

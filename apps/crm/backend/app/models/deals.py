@@ -7,6 +7,7 @@ from decimal import Decimal
 from sqlalchemy import (
     CHAR,
     BigInteger,
+    Boolean,
     CheckConstraint,
     Date,
     DateTime,
@@ -78,6 +79,8 @@ class Deal(TimestampMixin, Base):
     request_summary: Mapped[str | None] = mapped_column(Text)
     request_urgency: Mapped[str | None] = mapped_column(String(8))
     request_letter_file_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    # PARTNER-GUARD: приглашение в кабинет при передаче клиента этой заявкой (выключает сотрудник)
+    request_invite: Mapped[bool] = mapped_column(Boolean, server_default=sql("true"))
     request_contact_id: Mapped[int | None] = mapped_column(
         ForeignKey("client_contacts.id", ondelete="SET NULL")
     )
