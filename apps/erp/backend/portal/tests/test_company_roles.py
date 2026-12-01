@@ -447,3 +447,23 @@ def test_dry_run_keeps_the_crm_record_and_publishes_nothing(world):
     assert plan["has_client_record"] is True
     assert CrmClientMapping.objects.filter(company=company).exists()
     assert bus_support.published("company.client_role_removed") == []
+
+
+def test_client_only_company_card_and_plan_stay_open_after_not_client(world):
+    """NOT-CLIENT-TAIL: у компании была только роль клиента (ни партнёра, ни заявки) — после «Не клиент» карточка и план
+    открываются без 404, плана действий нет, кнопки «Не клиент» экран не покажет."""
+    company = world["company"]
+    PartnerApplication.objects.filter(company=company).delete()
+    CompanyRelationship.objects.filter(company=company, role=RelationshipRole.PARTNER).delete()
+    api = world["clients"]["supply"]
+
+    assert api.post(f"{ORG}{company.pk}/not-client/").status_code == 200
+    assert not CrmClientMapping.objects.filter(company=company).exists()
+
+    plan = api.get(f"{ORG}{company.pk}/not-client/")
+    assert plan.status_code == 200, plan.content
+    body = plan.json()
+    assert body["is_client"] is False and body["has_client_record"] is False and body["requests_to_close"] == []
+    assert api.get(f"{ORG}{company.pk}/").status_code == 200
+    # повтор безопасен и тоже не даёт 404
+    assert api.post(f"{ORG}{company.pk}/not-client/").status_code == 200
