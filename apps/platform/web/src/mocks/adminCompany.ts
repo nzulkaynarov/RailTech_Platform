@@ -457,7 +457,9 @@ export const adminCompanyHandlers = [
     // образец шаблона документа (договор) — четыре страницы с текстом: поиск, миниатюры, переход по страницам
     const asked = sampleRequests[Number.parseInt(String(params.id), 16) - 1];
     const url =
-      asked?.template_kind !== undefined || asked?.kind === "contract"
+      asked?.template_kind !== undefined ||
+      asked?.template_id !== undefined ||
+      asked?.kind === "contract"
         ? contractSampleUrl
         : letterSampleUrl;
     try {

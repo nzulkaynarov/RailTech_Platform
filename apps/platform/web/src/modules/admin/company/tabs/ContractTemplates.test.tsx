@@ -32,6 +32,30 @@ function openMenu(row: HTMLElement, name: string): void {
 }
 
 describe("Документы · Шаблоны · Договоры (ДОК-10)", () => {
+  it("нажатие на строку и пункт «Открыть» показывают образец в окне; «Скачать Word» остаётся в меню", async () => {
+    signInAs("admin@demo.example");
+    renderApp("/admin/templates?tab=contracts");
+    const row = await rowOf("Договор с клиентом · поставка");
+    fireEvent.click(row);
+    const dialog = await screen.findByRole("dialog", {
+      name: /Образец: Договор с клиентом · поставка, ред\. 3/,
+    });
+    expect(within(dialog).getByRole("radio", { name: /^UZ/ })).toBeInTheDocument();
+  });
+
+  it("пункт «Открыть» стоит первым в меню строки и открывает образец; «Скачать Word» остаётся", async () => {
+    signInAs("admin@demo.example");
+    renderApp("/admin/templates?tab=contracts");
+    await rowOf("Договор с клиентом · поставка");
+    const items = await rowActionItems("Договор с клиентом · поставка");
+    expect(items[0]).toBe("Открыть");
+    expect(items).toContain("Скачать Word");
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Открыть" }));
+    expect(
+      await screen.findByRole("dialog", { name: /Образец: Договор с клиентом · поставка/ }),
+    ).toBeInTheDocument();
+  });
+
   it("список: статус, редакция, кто утвердил, и пометка, что неутверждённый в проекте не предлагается", async () => {
     signInAs("admin@demo.example");
     renderApp("/admin/templates?tab=contracts");

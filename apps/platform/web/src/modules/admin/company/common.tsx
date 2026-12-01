@@ -498,6 +498,7 @@ export function ListTable<T extends object>({
   loading,
   empty,
   pageSize,
+  onRowClick,
 }: {
   /** Идентификатор для настроек столбцов сотрудника, например `admin.company.charges` */
   tableId: string;
@@ -508,6 +509,8 @@ export function ListTable<T extends object>({
   loading?: boolean;
   empty: { title: string; text: string; action?: ReactNode };
   pageSize?: number;
+  /** Нажатие на строку (мышью; с клавиатуры — кнопка названия в самой строке) */
+  onRowClick?: (row: T) => void;
 }) {
   if (loading) return <Skeleton active paragraph={{ rows: 3 }} />;
   if (data.length === 0) {
@@ -524,6 +527,16 @@ export function ListTable<T extends object>({
       rows={data}
       rowKey={rowKey}
       pageSize={pageSize}
+      {...(onRowClick
+        ? {
+            rowAttrs: (row: T) => ({
+              className: "pf-co-row-open",
+              onClick: () => {
+                onRowClick(row);
+              },
+            }),
+          }
+        : {})}
     />
   );
 }

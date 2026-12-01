@@ -435,3 +435,18 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
+
+.pf-co-row-open {
+  cursor: pointer;
+}
+.pf-co-name-open {
+  height: auto;
+  padding: 0;
+  white-space: normal;
+  text-align: left;
+}
+.pf-co-sample-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}

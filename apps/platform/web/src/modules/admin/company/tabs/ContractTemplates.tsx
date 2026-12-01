@@ -18,11 +18,13 @@ import {
 } from "../../../../shared/api/generated/platform-bff";
 import { ApiError } from "../../../../shared/api/errors";
 import { useFormat } from "../../../../shared/lib/useFormat";
+import { FormSheet } from "../../../../shared/ui/FormSheet";
 import { RowActions, ROW_ACTIONS_WIDTH } from "../../../../shared/ui/RowActions";
 import { StatusTag } from "../../../../shared/ui/StatusTag";
 import { FormModal, ListTable, QueryGate, TabHeader } from "../common";
+import { SamplePdf } from "../SamplePdf";
 import { LanguageTabs, useTemplateWord } from "../TemplateWord";
-import type { DocumentTemplateLanguage } from "../templateWord";
+import { type DocumentTemplateLanguage, templateFileName } from "../templateWord";
 
 /** Роли базовых документов компании (ОСН-1): три фиксированных кода, текст документа — всегда шаблон. */
 const BASE_ROLES = ["partnership", "nda", "offer"] as const;
@@ -56,6 +58,8 @@ export function ContractTemplates({ titled = true }: { titled?: boolean }) {
   const [language, setLanguage] = useState<DocumentTemplateLanguage>("ru");
   const word = useTemplateWord(language);
   const mayPdf = canEdit(me, "company.settings");
+  // Образец шаблона (настоящий PDF в общем просмотрщике): строка или пункт «Открыть»
+  const [opened, setOpened] = useState<ContractTemplate | null>(null);
   const [marking, setMarking] = useState<ContractTemplate | null>(null);
   const [markRole, setMarkRole] = useState<(typeof BASE_ROLES)[number] | null>(null);
   const [form] = Form.useForm<ContractTemplateIn>();
@@ -171,6 +175,7 @@ export function ContractTemplates({ titled = true }: { titled?: boolean }) {
               label={t("contractTemplates.title")}
               data={items}
               rowKey={(row) => row.id}
+              onRowClick={setOpened}
               empty={{
                 title: t("contractTemplates.empty.title"),
                 text: t("contractTemplates.empty.text"),
@@ -183,7 +188,16 @@ export function ContractTemplates({ titled = true }: { titled?: boolean }) {
                   width: null,
                   cell: (row) => (
                     <span>
-                      {row.name}
+                      <Button
+                        type="link"
+                        className="pf-co-name-open"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setOpened(row);
+                        }}
+                      >
+                        {row.name}
+                      </Button>
                       {row.base_role ? (
                         <Typography.Text type="secondary">
                           {" "}
@@ -259,6 +273,13 @@ export function ContractTemplates({ titled = true }: { titled?: boolean }) {
                   width: ROW_ACTIONS_WIDTH,
                   cell: (row) => {
                     const actions = [
+                      {
+                        key: "open",
+                        label: t("contractTemplates.open"),
+                        onClick: () => {
+                          setOpened(row);
+                        },
+                      },
                       {
                         key: "word",
                         label: t("templates.word.download"),
@@ -343,6 +364,27 @@ export function ContractTemplates({ titled = true }: { titled?: boolean }) {
       </QueryGate>
       <Typography.Paragraph type="secondary">{t("contractTemplates.note")}</Typography.Paragraph>
       {word.node}
+      {opened ? (
+        <FormSheet
+          layer="drawer"
+          wide
+          readOnly
+          title={t("contractTemplates.sampleTitle", { name: opened.name, edition: opened.edition })}
+          onCancel={() => {
+            setOpened(null);
+          }}
+        >
+          <div className="pf-co-sample-modal">
+            <LanguageTabs value={language} onChange={setLanguage} filled={opened.languages} />
+            <SamplePdf
+              request={{ template_id: Number(opened.id) }}
+              title={templateFileName(opened.name, opened.edition, language, "pdf")}
+              language={language}
+              onLanguageChange={setLanguage}
+            />
+          </div>
+        </FormSheet>
+      ) : null}
       <FormModal
         open={marking !== null}
         title={t("contractTemplates.baseRoleTitle", { name: marking?.name ?? "" })}
