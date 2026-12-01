@@ -328,7 +328,10 @@ function PartnerSource({
   const short = source
     ? [
         source.supplier,
-        source.valid_until ? t("partner.until", { date: date(source.valid_until) }) : null,
+        // срок действия не задан (ответ партнёра без срока) — подпись «от даты цены»: видно, чья цена и когда получена
+        source.valid_until
+          ? t("partner.until", { date: date(source.valid_until) })
+          : t("partner.since", { date: date(source.price_date) }),
         days,
       ]
         .filter(Boolean)
