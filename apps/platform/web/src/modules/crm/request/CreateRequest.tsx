@@ -143,7 +143,7 @@ function LeadStep({
           <legend>{t("who.legend")}</legend>
           {opened.hint ? (
             <Alert
-              type="warning"
+              type="info"
               showIcon
               role="status"
               message={t(`partnerHint.${opened.hint}`)}

@@ -699,7 +699,7 @@ export function RequestForm({
               <div className="pf-fp-stack">
                 {partnerHint && !hintShown ? (
                   <Alert
-                    type="warning"
+                    type="info"
                     showIcon
                     role="status"
                     message={t(`request:partnerHint.${partnerHint}`)}
