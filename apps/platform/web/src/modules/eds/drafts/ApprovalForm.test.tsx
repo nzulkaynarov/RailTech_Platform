@@ -262,6 +262,9 @@ describe("Одобрение КП: форма", () => {
     expect(within(internal).getByText("Себестоимость")).toBeVisible();
     expect(within(internal).getByText("Маржа сделки")).toBeVisible();
     expect(within(internal).getByText(/17,6 %/)).toBeVisible();
+    // срок действия цен партнёров приходит из ERP — не «не указано»
+    expect(within(internal).getByText("Цена партнёра действует до")).toBeVisible();
+    expect(within(internal).getByText(/15\.12\.2026/)).toBeVisible();
     expect(within(internal).getByText("Клиент получит PDF без этих полей.")).toBeVisible();
     const lines = screen.getByRole("table", { name: "Состав КП" });
     expect(within(lines).getAllByRole("row")).toHaveLength(1 + 2);

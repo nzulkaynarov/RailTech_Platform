@@ -12,6 +12,7 @@ D17G-2 (гейт D1-7): каналы отправки — по фактичес�
 """
 
 import asyncio
+import datetime as dt
 import re
 from collections.abc import Awaitable
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
@@ -703,6 +704,14 @@ async def _letter(proxy: EdsProxy, deal_number: str | None) -> QuoteLetterRef | 
     return QuoteLetterRef(number=number, path=f"/eds/inbox/{quote(number, safe='')}")
 
 
+def _date_or_none(value: Any) -> dt.date | None:
+    """Дата из ответа ERP (`YYYY-MM-DD`); нет или не дата — `None`."""
+    try:
+        return dt.date.fromisoformat(value) if isinstance(value, str) else None
+    except ValueError:
+        return None
+
+
 async def quote_card(authed: Authed, proxy: EdsProxy, body: Any) -> QuoteApprovalCard:
     """Карточка КП: маршрут EDS + состав КП, заявка и контакт клиента из ERP."""
     show = "cost_margin" in authed.fields
@@ -767,7 +776,7 @@ async def quote_card(authed: Authed, proxy: EdsProxy, body: Any) -> QuoteApprova
             min_margin_pct=snap.min_margin_pct,
             payment_terms=(erp_quote or {}).get("payment_terms") or None,
             valid_until=snap.valid_until,
-            supplier_price_until=None,
+            supplier_price_until=_date_or_none((erp_quote or {}).get("partner_price_until")),
         )
     extra: dict[str, Any] = {"internal": internal} if internal is not None else {}
     totals = _totals(erp_quote) if erp_quote else None

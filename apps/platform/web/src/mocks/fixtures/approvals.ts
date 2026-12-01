@@ -349,7 +349,7 @@ function quote(seed: QuoteSeed): QuoteApprovalCard {
       min_margin_pct: "15",
       payment_terms: null,
       valid_until: "2026-11-27",
-      supplier_price_until: null,
+      supplier_price_until: "2026-12-15",
     },
     checklist,
     steps: [step("Директор", "current")],
