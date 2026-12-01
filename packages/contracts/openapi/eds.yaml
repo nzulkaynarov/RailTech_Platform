@@ -4009,9 +4009,10 @@ components:
             type: string
             maxLength: 64
           description: |
-            Вид номера -> шаблон (ADR-0034 §2); только меняемые виды. Ровно один `{seq:N}` (N от 1 до 9), обязательно `{label}`,
-            разделители `- / .`; иначе 422, поле `templates.<вид>` (`seq_required`, `label_required`, `invalid_template`,
-            `too_long`, `unknown_kind`). Выданные номера не меняются.
+            Вид номера -> шаблон (ADR-0034 §2); пока только вид `import`. Ровно один `{seq:N}` (N от 1 до 9), обязательно `{label}`
+            и `{year}` или `{yy}`, разделители `- / .`, номер в худшем случае (обозначение 16 знаков) до 64 знаков; иначе 422,
+            поле `templates.<вид>` (`seq_required`, `label_required`, `year_required`, `invalid_template`, `too_long`,
+            `unknown_kind`, `kind_not_supported`). Выданные номера не меняются.
     Error:
       type: object
       additionalProperties: false

@@ -48,6 +48,8 @@ def test_template_renders_label_year_and_counter(template: str, expected: str) -
     [
         ("{label}-{year}", "seq_required"),
         ("{label}-{seq:3}-{seq:3}", "seq_required"),
+        ("{label}-{seq:4}", "year_required"),
+        ("{label}-{label}-{label}-{label}-{year}-{seq:9}", "too_long"),
         ("{label}-{seq:0}", "seq_required"),
         ("{year}-{seq:3}", "label_required"),
         ("{label} {seq:3}", "invalid_template"),
@@ -206,6 +208,9 @@ async def test_import_template_is_a_setting_not_code(
         ({"import": "IMP-{seq:4}"}, "label_required"),
         ({"import": "{label} {seq:4}"}, "invalid_template"),
         ({"nonsense": "{label}-{seq:4}"}, "unknown_kind"),
+        ({"import": "{label}-{seq:4}"}, "year_required"),
+        ({"import": "{label}-{label}-{label}-{label}-{year}-{seq:9}"}, "too_long"),
+        ({"letter_in": "{label}-{year}-{seq:4}"}, "kind_not_supported"),
     ],
 )
 async def test_bad_template_is_422_and_changes_nothing(

@@ -12,7 +12,8 @@
 Шаблон номера (ADR-0034 §2, ИМП-1) хранится рядом с обозначением (`number_labels.template`) и правится в настройках:
 `{label}` — обозначение, `{year}` — год из четырёх цифр, `{yy}` — две цифры, `{seq:N}` — счётчик года с нулями
 до N знаков
-(ровно один раз). Строки нет — умолчание вида из `DEFAULT_TEMPLATES`, оно воспроизводит прежние форматы.
+(ровно один раз); правится только у вида `import`. Строки нет — умолчание вида из `DEFAULT_TEMPLATES`, оно
+воспроизводит прежние форматы.
 """
 
 import re
@@ -60,11 +61,16 @@ _LABEL = re.compile(r"^[A-Z0-9]{1,16}$")
 _TOKEN = re.compile(r"\{(label|year|yy|seq:([1-9]))\}")
 _TEMPLATE_REST = re.compile(r"^[-/.]*$")
 MAX_TEMPLATE = 64
+MAX_LABEL = 16
+# Виды, шаблон которых правит владелец, и ширина столбца номера вида (imports.number — String(64)).
+# Остальные виды — умолчание кода (хвост ИМП-1: letters.number и documents.number — String(32), нужен разбор ширины).
+EDITABLE_TEMPLATES: dict[NumberKind, int] = {NumberKind.IMPORT: 64}
 
 
-def check_template(template: str) -> str | None:
-    """Причина отказа шаблону или `None`: ровно один `{seq:N}`, только известные части и разделители,
-    номер влезает в 64."""
+def check_template(template: str, width: int = 64) -> str | None:
+    """Причина отказа шаблону или `None`: ровно один `{seq:N}`, `{year}` или `{yy}` (счётчик сбрасывается каждый год,
+    без года номер повторится), только известные части и разделители, номер в худшем случае (обозначение 16 знаков,
+    наибольший счётчик) влезает в `width` знаков столбца вида."""
     if len(template) > MAX_TEMPLATE:
         return "too_long"
     tokens = list(_TOKEN.finditer(template))
@@ -75,6 +81,11 @@ def check_template(template: str) -> str | None:
     rest = _TOKEN.sub("", template)
     if not _TEMPLATE_REST.fullmatch(rest):
         return "invalid_template"
+    if "{year}" not in template and "{yy}" not in template:
+        return "year_required"
+    seq_width = next(int(t.group(2)) for t in tokens if t.group(1).startswith("seq"))
+    if len(render(template, 2026, 10**seq_width - 1, "X" * MAX_LABEL)) > width:
+        return "too_long"
     return None
 
 
@@ -109,7 +120,10 @@ async def templates(session: AsyncSession) -> dict[NumberKind, str]:
     """Действующие шаблоны всех видов: заданные владельцем поверх умолчаний."""
     rows = (await session.execute(select(NumberLabel.kind, NumberLabel.template))).all()
     stored: dict[str, str | None] = {kind: template for kind, template in rows}  # noqa: C416 — строки Row, не пары
-    return {kind: stored.get(kind.value) or default for kind, default in DEFAULT_TEMPLATES.items()}
+    return {
+        kind: (stored.get(kind.value) if kind in EDITABLE_TEMPLATES else None) or default
+        for kind, default in DEFAULT_TEMPLATES.items()
+    }
 
 
 async def set_templates(session: AsyncSession, values: dict[str, str]) -> dict[NumberKind, str]:
@@ -121,11 +135,16 @@ async def set_templates(session: AsyncSession, values: dict[str, str]) -> dict[N
             kind = NumberKind(key)
         except ValueError:
             raise invalid_fields("Неизвестный вид номера.", **{f"templates.{key}": "unknown_kind"}) from None
+        if kind not in EDITABLE_TEMPLATES:
+            raise invalid_fields(
+                "Шаблон этого вида номера пока не настраивается.", **{f"templates.{key}": "kind_not_supported"}
+            )
         template = raw.strip()
-        reason = check_template(template)
+        reason = check_template(template, EDITABLE_TEMPLATES[kind])
         if reason is not None:
             raise invalid_fields(
-                "Шаблон номера: {label}, {year} или {yy} и один {seq:N} (N от 1 до 9), разделители - / .",
+                "Шаблон номера: {label}, {year} или {yy} и один {seq:N} (N от 1 до 9), разделители - / ., "
+                "номер до 64 знаков",
                 **{f"templates.{key}": reason},
             )
         await session.execute(
