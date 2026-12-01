@@ -62,7 +62,13 @@ from app.schemas.leads import (
 )
 from app.schemas.notices import NoticeOut
 from app.security.principal import Principal
-from app.services import bounces, handoff_notes, request_contacts, web_lead_sla
+from app.services import (
+    bounces,
+    handoff_notes,
+    lead_close_access,
+    request_contacts,
+    web_lead_sla,
+)
 from app.services import team as team_service
 from app.services.bounces import undeliverable_out
 
@@ -388,7 +394,7 @@ async def close_options(_: Worker, container: ContainerDep) -> CloseOptions:
 
 
 @router.get("/leads/{lead_id}", response_model=LeadDetail)
-async def get_lead(lead_id: int, _: Reader, container: ContainerDep) -> LeadDetail:
+async def get_lead(lead_id: int, who: Reader, container: ContainerDep) -> LeadDetail:
     async with container.session_factory() as session:
         lead = await leads_repo.get_lead(session, lead_id)
         if lead is None or lead.erased_at is not None:
@@ -424,6 +430,7 @@ async def get_lead(lead_id: int, _: Reader, container: ContainerDep) -> LeadDeta
         )
         flags = await crm.identity_flags(session, [lead_id])
         tests = await crm.test_client_ids(session, [lead])
+        access = await lead_close_access.my_access(session, lead, who)
     base = lead_out(
         lead, escalation, names, reply_channel, flags.get(lead_id), via, bot_channel, tests
     )
@@ -463,6 +470,7 @@ async def get_lead(lead_id: int, _: Reader, container: ContainerDep) -> LeadDeta
         else None,
         invitation=invitation,
         email_undeliverable=undeliverable,
+        my_access=access,
     )
 
 

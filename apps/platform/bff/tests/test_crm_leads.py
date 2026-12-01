@@ -237,6 +237,31 @@ async def test_card_of_a_lead_without_client_and_notices(
     assert all(c.url.path != "/api/v1/clients/12" for c in crm.calls)
 
 
+async def test_card_carries_what_crm_allows_me_and_who_leads(
+    web: Web, crm: CrmLeadsFake, check: ContractChecker
+) -> None:
+    """LEAD-CLOSE-PATH: права на закрытие решает CRM; BFF отдаёт их карточке и называет ведущего."""
+    crm.answer(
+        "GET",
+        "leads/2041",
+        body=lead_detail(
+            2041,
+            my_access={
+                "close": True,
+                "discard": True,
+                "take": False,
+                "led_by_user_id": 7,
+                "led_by_name": "Лола Тестова",
+            },
+        ),
+    )
+    await web.login(["MANAGER"])
+    card = check(await web.client.get(f"{BASE}/L-2041"), "/crm/leads/{lead}", "get").json()
+    assert card["my"]["close"] is True
+    assert card["my"]["take"] is False
+    assert card["my"]["led_by"]["name"] == "Лола Тестова"
+
+
 async def test_unknown_lead_is_404(web: Web, crm: CrmLeadsFake, check: ContractChecker) -> None:
     await web.login(["MANAGER"])
     response = check(await web.client.get(f"{BASE}/L-9999"), "/crm/leads/{lead}", "get")

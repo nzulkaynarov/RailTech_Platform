@@ -1479,6 +1479,7 @@ class LeadDetail(BaseModel):
     is_test: Annotated[bool | None, Field(title="Is Test")] = False
     language: Annotated[str, Field(title="Language")]
     last_lead_msg_at: Annotated[AwareDatetime | None, Field(title="Last Lead Msg At")]
+    my_access: LeadMyAccess | None = None
     need_summary: Annotated[str | None, Field(title="Need Summary")]
     notes_count: Annotated[int, Field(title="Notes Count")]
     open_service_request_id: Annotated[
@@ -1504,6 +1505,20 @@ class LeadDetail(BaseModel):
     stage: Annotated[str, Field(title="Stage")]
     tg_username: Annotated[str | None, Field(title="Tg Username")]
     unread: Annotated[bool | None, Field(title="Unread")] = False
+
+
+class LeadMyAccess(BaseModel):
+    """
+    Что этому сотруднику разрешено с лидом (LEAD-CLOSE-PATH): решает сервер, окно «Закрыть»
+    только показывает. `led_by_name` — кто ведёт лида, когда это другой человек и закрыть может
+    держатель зоны или администратор (история получит «закрыл … (вёл …)»).
+    """
+
+    close: Annotated[bool | None, Field(title="Close")] = False
+    discard: Annotated[bool | None, Field(title="Discard")] = False
+    led_by_name: Annotated[str | None, Field(title="Led By Name")] = None
+    led_by_user_id: Annotated[int | None, Field(title="Led By User Id")] = None
+    take: Annotated[bool | None, Field(title="Take")] = False
 
 
 class LeadOriginOut(BaseModel):

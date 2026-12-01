@@ -227,17 +227,21 @@ test(
   },
 );
 
-async function phoneOnlyLead(page: Page, context: string): Promise<void> {
+async function phoneOnlyLead(page: Page, context: string, phone: boolean): Promise<void> {
   await loginAndWait(page, "manager@demo.example");
   await openMessages(page, "?lead=L-2080");
   await expect(page.getByRole("heading", { level: 2, name: "Алишер Звонков" })).toBeVisible();
   await expect(page.getByText("Ответить можно только звонком")).toBeVisible();
   await expect(page.getByLabel("Сообщение клиенту")).toHaveCount(0);
   await expect(page.getByText("Уйдёт клиенту в Telegram")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Позвонить" })).toHaveAttribute(
-    "href",
-    "tel:+998900000080",
-  );
+  if (phone) {
+    await expect(page.getByRole("link", { name: "Позвонить" })).toHaveAttribute(
+      "href",
+      "tel:+998900000080",
+    );
+  } else {
+    await expect(page.getByRole("link", { name: "Позвонить" })).toHaveCount(0);
+  }
   await settledScreenshot(page, "phone-only");
   await expectNoViolations(page, context);
   await page.getByRole("button", { name: "Записать звонок" }).click();
@@ -250,12 +254,12 @@ async function phoneOnlyLead(page: Page, context: string): Promise<void> {
 test.describe("Ждут ответа: канал ответа (CH-1)", () => {
   test("веб-лид только с телефоном — «Позвонить» вместо поля", async ({ page, isMobile }) => {
     test.skip(isMobile, "390 — отдельный сценарий @mobile");
-    await phoneOnlyLead(page, "только телефон");
+    await phoneOnlyLead(page, "только телефон", false);
   });
 
   test("390: веб-лид только с телефоном", { tag: "@mobile" }, async ({ page, isMobile }) => {
     test.skip(!isMobile, "узкий экран — проект mobile");
-    await phoneOnlyLead(page, "только телефон 390");
+    await phoneOnlyLead(page, "только телефон 390", true);
   });
 
   test("лид с почтой — «Забрать» и ответ письмом, «Вернуть боту» нет", async ({

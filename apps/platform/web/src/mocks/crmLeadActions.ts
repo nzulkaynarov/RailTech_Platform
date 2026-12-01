@@ -2,6 +2,8 @@ import { HttpResponse, http } from "msw";
 
 import type {
   AssignLeadIn,
+  LeadAccess,
+  PersonRef,
   CloseLeadIn,
   DiscardLeadIn,
   LeadContactsIn,
@@ -45,6 +47,23 @@ function me() {
   return { id: actor?.id ?? "0", name, initials: initialsOf(name) };
 }
 
+/**
+ * Что CRM разрешает сотруднику с лидом (LEAD-CLOSE-PATH): лид без ведущего или свой — всё; чужой — только администратору
+ * (в жизни ещё держателю зоны «Первый контакт»/«Продажи»), и тогда в ответе названо, кто ведёт.
+ */
+export function leadAccessFor(assigned: PersonRef | null): LeadAccess {
+  const session = readSession();
+  const admin = (session && buildMe(session)?.resources["admin"]) === "full";
+  const mine = assigned === null || assigned.id === currentActor()?.id;
+  const allowed = mine || admin;
+  return {
+    close: allowed,
+    discard: allowed,
+    take: assigned === null,
+    led_by: !mine && admin ? assigned : null,
+  };
+}
+
 interface Found {
   number: string;
   leads: ReturnType<typeof readLeads>;
@@ -60,6 +79,13 @@ function find(lead: string): Found | null {
   const row = leads.leads.find((l) => l.row.lead === number);
   const dialog = messages.leads.find((l) => l.item.lead === number);
   return row || dialog ? { number, leads, messages, row, dialog } : null;
+}
+
+/** Закрывающий становится ведущим: так делает CRM, когда лид без владельца или закрывает не владелец. */
+function takeFor(found: Found, taker: PersonRef): void {
+  for (const card of [found.dialog?.card, found.row?.card]) if (card) card.assigned = taker;
+  if (found.dialog) found.dialog.item.assigned = taker;
+  if (found.row) found.row.row.assigned = taker;
 }
 
 function save(found: Found): void {
@@ -117,14 +143,12 @@ export const crmLeadActionsHandlers = [
     if (!found) return notFound();
     const body = (await request.json()) as CloseLeadIn;
     const assigned = found.dialog?.card.assigned ?? found.row?.card.assigned ?? null;
-    if (!assigned) {
-      return failure(409, "CONFLICT", "Сначала заберите лида.", "crm", { reason: "take_first" });
-    }
-    if (assigned.id !== currentActor()?.id) {
+    if (!leadAccessFor(assigned).close) {
       return failure(403, "FORBIDDEN", "Лида ведёт другой сотрудник.", "crm", {
         reason: "not_lead_owner",
       });
     }
+    takeFor(found, me());
     setStatus(found, body.outcome === "won" ? "client" : "lost");
     leaveQueue(found);
     save(found);
@@ -158,7 +182,7 @@ export const crmLeadActionsHandlers = [
     if (!found) return notFound();
     const body = (await request.json()) as DiscardLeadIn;
     const assigned = found.dialog?.card.assigned ?? found.row?.card.assigned ?? null;
-    if (assigned && assigned.id !== currentActor()?.id) {
+    if (!leadAccessFor(assigned).discard) {
       return failure(403, "FORBIDDEN", "Лида ведёт другой сотрудник.", "crm", {
         reason: "not_lead_owner",
       });

@@ -1,6 +1,7 @@
 import { Button } from "antd";
 import { useTranslation } from "react-i18next";
 
+import { useMediaQuery } from "../../../app/shell/useViewport";
 import type { ConversationCard } from "../../../shared/api/generated/model";
 
 const TEXT = {
@@ -26,12 +27,16 @@ export function ReplyState({
   const { t } = useTranslation("messages");
   const reason = card.reply_blocked ?? "no_contact";
   const phone = card.contacts.phone;
+  // «Позвонить» (tel:) — только на телефоне: на компьютере ссылка ведёт в никуда, остаётся «Записать звонок».
+  const phoneLink = useMediaQuery("(max-width: 600px)");
   return (
     <div className="pf-msg-reply-state" role="status">
       <p>{t(`composer.${TEXT[reason]}`)}</p>
       {phone ? (
         <div className="pf-msg-reply-state-actions">
-          <Button href={`tel:${phone.replace(/[^\d+]/g, "")}`}>{t("composer.call")}</Button>
+          {phoneLink ? (
+            <Button href={`tel:${phone.replace(/[^\d+]/g, "")}`}>{t("composer.call")}</Button>
+          ) : null}
           <Button onClick={onLogCall}>{t("composer.logCall")}</Button>
         </div>
       ) : null}

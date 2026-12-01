@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { canEdit } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
-import { useViewport } from "../../../app/shell/useViewport";
+import { useMediaQuery, useViewport } from "../../../app/shell/useViewport";
 import { ApiError } from "../../../shared/api/errors";
 import type { ClientInvitation, LeadCard, LeadNotice } from "../../../shared/api/generated/model";
 import { useGetCrmLead, useReopenCrmLead } from "../../../shared/api/generated/platform-bff";
@@ -18,10 +18,11 @@ import { StatusTag } from "../../../shared/ui/StatusTag";
 import { LongText } from "../../../shared/ui/LongText";
 import { CloseMenu } from "../messages/CloseMenu";
 import { HandOverButton } from "../messages/HandOver";
-import { useRefreshMessages } from "../messages/actions";
+import { useLeadActions, useRefreshMessages } from "../messages/actions";
 import { actionError, channelLabel, factRows } from "../messages/labels";
 import { canCreateFromLead } from "../common/access";
 import { leadActionRules } from "../common/leadActions";
+import { CallLogDialog } from "./CallLogDialog";
 import { ContactsBlock } from "./ContactsBlock";
 import { ErrorNote } from "../../../shared/ui/FormParts";
 import { TestTag } from "../../../shared/ui/TestTag";
@@ -108,7 +109,10 @@ function Body({ card, sheet, onClose }: { card: LeadCard; sheet: boolean; onClos
   const fmt = useFormat();
   const { me } = useAuth();
   const canCreate = canCreateFromLead(me, card.assigned) && card.status !== "lost";
-  const rules = leadActionRules(me, card.assigned, card.status);
+  const rules = leadActionRules(me, card.assigned, card.status, card.my);
+  const actions = useLeadActions(card.lead);
+  const phoneLink = useMediaQuery("(max-width: 600px)");
+  const [logging, setLogging] = useState(false);
   const refresh = useRefreshMessages();
   const [reopenFailure, setReopenFailure] = useState<string | null>(null);
   const reopen = useReopenCrmLead({
@@ -316,15 +320,33 @@ function Body({ card, sheet, onClose }: { card: LeadCard; sheet: boolean; onClos
       <div className="pf-crm-actions" data-sheet={sheet}>
         {canCreate ? (
           <LinkButton
-            {...(card.request ? {} : { type: "primary" as const })}
+            // one primary action per card: while the lead can be taken, «Забрать» is the primary one
+            {...(card.request || rules.take ? {} : { type: "primary" as const })}
             to={`/crm/leads?lead=${card.lead}&create=1&panel=open&tab=card`}
           >
             {t(card.request ? "leads:actions.another" : "leads:actions.create")}
           </LinkButton>
         ) : null}
         {handable ? <HandOverButton lead={card.lead} name={card.name} /> : null}
+        {rules.take ? (
+          <Button type="primary" loading={actions.taking} onClick={actions.take}>
+            {t("leads:actions.take")}
+          </Button>
+        ) : null}
         {callOnly ? (
-          <Button href={`tel:${callOnly.replace(/[^\d+]/g, "")}`}>{t("leads:actions.call")}</Button>
+          phoneLink ? (
+            <Button href={`tel:${callOnly.replace(/[^\d+]/g, "")}`}>
+              {t("leads:actions.call")}
+            </Button>
+          ) : (
+            <Button
+              onClick={() => {
+                setLogging(true);
+              }}
+            >
+              {t("leads:actions.logCall")}
+            </Button>
+          )
         ) : null}
         <LinkButton to={`/crm/leads?scope=waiting&lead=${card.lead}`}>
           {t(triage || noChannel || callOnly ? "leads:actions.openChat" : "leads:actions.reply")}
@@ -344,11 +366,20 @@ function Body({ card, sheet, onClose }: { card: LeadCard; sheet: boolean; onClos
           name={card.name}
           close={rules.close}
           discard={rules.discard}
+          ledBy={rules.ledBy}
           inline
         />
         {sheet ? <Button onClick={onClose}>{t("leads:card.close")}</Button> : null}
       </div>
       <ErrorNote message={reopenFailure} />
+      {logging ? (
+        <CallLogDialog
+          lead={card.lead}
+          onClose={() => {
+            setLogging(false);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

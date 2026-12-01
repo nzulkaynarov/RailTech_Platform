@@ -228,3 +228,61 @@ describe("ручки лида: «Ждут ответа» (LH-1)", () => {
     expect(await screen.findByRole("button", { name: "Отложить" })).toBeVisible();
   });
 });
+
+describe("закрытие из карточки: кто может и как (LEAD-CLOSE-PATH)", () => {
+  it("лид без ведущего: в карточке «Забрать», а в «Закрыть» все исходы; закрыв, сотрудник становится ведущим", async () => {
+    const element = await panel("manager@demo.example", "L-2048");
+    expect(within(element).getByRole("button", { name: "Забрать" })).toBeVisible();
+    const dialog = await pick(element, "Отказ");
+    await chooseOption(within(dialog).getByRole("combobox"), "Дорого");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Закрыть лид" }));
+    await waitFor(() => {
+      expect(leadRow("L-2048")?.row.status).toBe("lost");
+    });
+    expect(leadRow("L-2048")?.card.assigned?.name).toBe("Демо Менеджеров");
+  });
+
+  it("«Забрать» в карточке делает сотрудника ведущим и убирает кнопку", async () => {
+    const element = await panel("manager@demo.example", "L-2048");
+    fireEvent.click(within(element).getByRole("button", { name: "Забрать" }));
+    await waitFor(() => {
+      expect(leadRow("L-2048")?.card.assigned?.name).toBe("Демо Менеджеров");
+    });
+    await waitFor(() => {
+      expect(within(element).queryByRole("button", { name: "Забрать" })).toBeNull();
+    });
+  });
+
+  it("чужой лид у администратора: исходы есть, одной строкой сказано, кто ведёт; «Тест» стирает лид", async () => {
+    const element = await panel("all@demo.example", "L-2050");
+    expect(
+      within(element).getByText("Лид ведёт Демо Менеджеров: закрыв, вы берёте его на себя"),
+    ).toBeVisible();
+    const dialog = await pick(element, "Тест");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Стереть" }));
+    await waitFor(() => {
+      expect(leadRow("L-2050")).toBeUndefined();
+    });
+  });
+
+  it("лид только с телефоном на компьютере: «Записать звонок» вместо ссылки, итог и запись уходят заметкой", async () => {
+    const sent: string[] = [];
+    server.use(
+      http.post("*/api/v1/crm/messages/L-2077/note", async ({ request }) => {
+        sent.push(((await request.json()) as { text: string }).text);
+        return HttpResponse.json({ id: 1 }, { status: 201 });
+      }),
+    );
+    const element = await panel("manager@demo.example", "L-2077");
+    expect(within(element).queryByRole("link", { name: "Позвонить" })).toBeNull();
+    fireEvent.click(within(element).getByRole("button", { name: "Записать звонок" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("radio", { name: "не дозвонился" }));
+    fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "наберу завтра" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Записать" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(sent).toEqual(["Звонок: не дозвонился. наберу завтра"]);
+  });
+});

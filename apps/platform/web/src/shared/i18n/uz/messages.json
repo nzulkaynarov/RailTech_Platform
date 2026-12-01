@@ -297,7 +297,8 @@
     "reasonRequired": "Rad etiş sababini tanlang",
     "comment": "Izoh (ixtiyoriy)",
     "wonByErp": "«Tuzildi» natijasi hisob tizimidan keladi — uni tugma bilan qöyib bölmaydi.",
-    "optionsFailed": "Sabablar yuklanmadi. Qayta uriniş"
+    "optionsFailed": "Sabablar yuklanmadi. Qayta uriniş",
+    "ledBy": "Lidni {{name}} yuritadi: yopsangiz, uni özingizga olasiz"
   },
   "discard": {
     "spam": {
