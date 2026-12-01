@@ -320,7 +320,8 @@ function Body({ card, sheet, onClose }: { card: LeadCard; sheet: boolean; onClos
       <div className="pf-crm-actions" data-sheet={sheet}>
         {canCreate ? (
           <LinkButton
-            {...(card.request ? {} : { type: "primary" as const })}
+            // one primary action per card: while the lead can be taken, «Забрать» is the primary one
+            {...(card.request || rules.take ? {} : { type: "primary" as const })}
             to={`/crm/leads?lead=${card.lead}&create=1&panel=open&tab=card`}
           >
             {t(card.request ? "leads:actions.another" : "leads:actions.create")}
