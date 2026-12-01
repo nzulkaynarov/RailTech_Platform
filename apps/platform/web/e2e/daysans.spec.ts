@@ -32,7 +32,9 @@ test("подпись цены партнёра в строке расчёта с
     ).toBeVisible();
     const source = page.getByTestId("partner-source").filter({ hasText: /· \d+\sдн\./ });
     await expect(source.first()).toContainText("до 31.12.2026");
-    await expect(page.getByTestId("partner-source").filter({ hasText: /\b0\sдн\./ })).toHaveCount(0);
+    await expect(page.getByTestId("partner-source").filter({ hasText: /\b0\sдн\./ })).toHaveCount(
+      0,
+    );
     await source.first().scrollIntoViewIfNeeded();
     await settledScreenshot(page, "calc-line-days");
     await expectNoViolations(page, `расчёт: срок в подписи цены партнёра, ${String(width)} px`);
