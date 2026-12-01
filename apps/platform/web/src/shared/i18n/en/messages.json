@@ -303,7 +303,7 @@
     "partner": "Handed to a partner",
     "partnerTitle": "Handed to a partner",
     "partnerSubmit": "Close lead",
-    "partnerText": "The lead is closed without a refusal and without a deal. Nothing is sent to the client or the partner.",
+    "partnerText": "Nothing is sent to the client or the partner.",
     "partnerLabel": "Partner",
     "partnerPlaceholder": "Find the partner by name",
     "partnerRequired": "Choose a partner from the list",
