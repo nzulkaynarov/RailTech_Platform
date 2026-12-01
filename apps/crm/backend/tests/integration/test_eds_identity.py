@@ -142,6 +142,7 @@ async def test_created_user_carries_the_eds_permissions_of_the_roles(
             [
                 "letters.read",
                 "letters.register",
+                "imports.manage",  # ИМП-1а: регистрация писем даёт и «Импорт» (ADR-0034)
                 "letters.resolve",
                 "memos.create",
                 "memos.approve",
