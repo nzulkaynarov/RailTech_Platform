@@ -301,7 +301,27 @@ def test_decision_new_person_with_the_email_of_a_contact_is_a_new_contact_not_a_
 
     twin.refresh_from_db()
     assert deal.contact_id != twin.pk and deal.contact.name == "Новый Человек"
+    assert deal.contact.email == ""
     assert _snapshot(twin) == before
+
+
+def test_decision_new_person_with_the_admin_email_leaves_the_admin_as_the_login_contact(api):
+    from portal.services.magic_link import find_login_contact
+
+    handed = _handoff(api)
+    admin = CrmContactMapping.objects.get(crm_contact_id=10011).contact
+    Contact.objects.filter(pk=admin.pk).update(is_admin=True, email="admin@company.test", is_primary=True)
+    admin.refresh_from_db()
+    before = _snapshot(admin)
+    body = _body(contact=_crm_contact(88010, email="Admin@Company.test"), contact_decision={"kind": "new_person"})
+
+    deal = Deal.objects.get(pk=_create(api, body).json()["erp_request_id"])
+
+    admin.refresh_from_db()
+    assert _snapshot(admin) == before and admin.is_admin
+    assert deal.contact_id != admin.pk and deal.contact.email == "" and not deal.contact.is_admin
+    assert Contact.objects.filter(company_id=handed["erp_company_id"], email__iexact="admin@company.test").count() == 1
+    assert find_login_contact("admin@company.test").pk == admin.pk
 
 
 def test_without_a_decision_the_email_match_still_works(api):

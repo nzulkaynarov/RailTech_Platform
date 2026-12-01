@@ -209,6 +209,20 @@ def _create_contacts(
             Contact.objects.filter(company=company, email__iexact=email).first() if email and match_email else None
         )
         if contact is None:
+            if (
+                email
+                and not match_email
+                and Contact.objects.filter(company=company, email__iexact=email, archived_at__isnull=True).exists()
+            ):
+                # Адрес уже у активного контакта компании: второго контакта с ним не заводим, иначе вход по e-mail
+                # (`find_login_contact`) мог бы уйти к двойнику вместо администратора. Слияния и перезаписи нет.
+                logger.warning(
+                    "Handoff: e-mail of CRM contact #%s belongs to an active contact of company #%s, "
+                    "the new contact is created without it",
+                    item["crm_contact_id"],
+                    company.id,
+                )
+                email = ""
             telegram_user_id = item.get("telegram_user_id")
             if telegram_user_id and Contact.objects.filter(telegram_user_id=telegram_user_id).exists():
                 # Один Telegram-аккаунт — один контакт (уникальный индекс): чужую привязку не перехватываем и не падаем.
