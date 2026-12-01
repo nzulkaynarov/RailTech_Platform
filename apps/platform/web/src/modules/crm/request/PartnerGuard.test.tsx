@@ -116,7 +116,7 @@ describe("PARTNER-GUARD: мастер заявки из лида", () => {
     await pickCompany(
       within(panel).getByLabelText("Название компании"),
       "Candidate",
-      "Candidate Rail Demo Co",
+      "Candidate Pump Demo Co",
     );
     expect(await within(panel).findByText(WARNING)).toBeVisible();
     cleanup();
@@ -138,7 +138,7 @@ describe("PARTNER-GUARD: мастер заявки из лида", () => {
     await pickCompany(
       within(panel).getByLabelText("Название компании"),
       "Candidate",
-      "Candidate Rail Demo Co",
+      "Candidate Pump Demo Co",
     );
     open(panel, "Запрос");
     fireEvent.change(within(panel).getByLabelText("Письмо или файл запроса"), {

@@ -658,7 +658,7 @@ function initial(): LeadsMock {
       minutes: 80,
       consent: true,
       email: "liu.wei@candidate.example",
-      company: "Candidate Rail Demo Co",
+      company: "Candidate Pump Demo Co",
       partnerHint: "application",
     }),
   ];

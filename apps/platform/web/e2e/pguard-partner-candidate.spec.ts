@@ -63,7 +63,7 @@ for (const width of [1512, 390] as const) {
       await loginAndWait(page, "manager@demo.example");
       await spaGoto(page, "/crm/clients?create=1&panel=open");
       const form = page.getByRole("form", { name: "Создать заявку" });
-      await chooseOrAddAddressee(page, "Candidate Rail Demo Co", "Название компании");
+      await chooseOrAddAddressee(page, "Candidate Pump Demo Co", "Название компании");
       await expect(form.getByText(WARNING)).toBeVisible();
       await settledScreenshot(page, "company-warning");
       await expectNoViolations(page, `компания, предупреждение ${String(width)}`);

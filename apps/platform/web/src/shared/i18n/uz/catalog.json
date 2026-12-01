@@ -1164,7 +1164,7 @@
       "sendContract": "Şartnoma yuboriş",
       "resendContract": "Şartnomani qayta yuboriş",
       "approve": "Belgilaş: imzolangan",
-      "invite": "Kabinetga taklif qilış",
+      "invite": "Kabinetga taklif qiliş",
       "more": "Yana",
       "approveWithoutAgreement": "Belgilaş: imzolangan, kelişuvsiz",
       "reject": "Rad etiş",
@@ -1213,7 +1213,7 @@
     "inviteModal": {
       "title": "Kabinetga taklif: {{name}}",
       "hint": "Şartnoma nomzodda arizada allaqaçon bor. E-mail körsating — kabinetga kiriş bilan taklifnoma şunga yuboriladi.",
-      "email": "Nomzod e-mailı",
+      "email": "Nomzod e-maili",
       "ok": "Taklifnomani yuboriş"
     },
     "rejectModal": {
