@@ -643,6 +643,7 @@ PLAN = {
     "is_client": True,
     "has_client_type": True,
     "has_crm_link": True,
+    "has_client_record": True,
     "requests_to_close": ["RQ-2026-009"],
     "requests_kept": [],
     "history": {"quotes_sent": 0, "contracts": 0, "invoices": 0, "projects": 0},
@@ -651,6 +652,30 @@ PLAN = {
     "contacts_with_cabinet": 1,
     "remaining_roles": [{"role": "partner", "state": "application", "kind": "supplier"}],
 }
+
+
+async def test_not_client_plan_reports_a_leftover_record_when_the_role_is_off(
+    web: Web, be: Any
+) -> None:
+    """NOT-CLIENT-TAIL: роль выключена, а клиентский след остался — план это сообщает."""
+    await web.login(["SUPPLY"])
+    router: respx.MockRouter = be.router
+    url = f"{API}/parties/organizations/9/not-client/"
+    router.get(url).mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                **PLAN,
+                "is_client": False,
+                "has_client_record": True,
+                "requests_to_close": ["RQ-2026-010"],
+            },
+        )
+    )
+    plan = await web.client.get("/api/v1/people/counterparties/9/not-client")
+    assert plan.status_code == 200, plan.text
+    assert plan.json()["is_client"] is False
+    assert plan.json()["has_client_record"] is True
 
 
 async def test_not_client_shows_the_plan_then_removes_the_role(

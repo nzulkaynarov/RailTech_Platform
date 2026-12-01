@@ -9,7 +9,7 @@ const ORIGIN = "Веб-форма · сайт · производитель ил
 
 async function filteredList(page: Page, width: number): Promise<void> {
   await loginAndWait(page, "manager@demo.example");
-  await spaGoto(page, "/crm/leads?channel=web");
+  await spaGoto(page, "/crm/leads?view=all&channel=web");
   await expect(page.getByRole("heading", { level: 1, name: "Лиды" })).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Открыть карточку Шахноза Демо" }).first(),
@@ -39,7 +39,7 @@ test.describe("ЛИД-5: откуда пришёл лид", () => {
 
   test("1440: лид бота с кампанией → «Откуда» без кода формы", async ({ page }) => {
     await loginAndWait(page, "manager@demo.example");
-    await spaGoto(page, "/crm/leads?channel=telegram");
+    await spaGoto(page, "/crm/leads?view=all&channel=telegram");
     await page.getByRole("link", { name: "Открыть карточку Азиз Демо" }).first().click();
     const panel = page.locator("#pf-context-panel");
     await expect(panel).toContainText(BOT_ORIGIN);
@@ -70,7 +70,7 @@ test(
   async ({ page, isMobile }) => {
     test.skip(!isMobile, "узкий экран — проект mobile");
     await loginAndWait(page, "manager@demo.example");
-    await spaGoto(page, "/crm/leads?channel=telegram");
+    await spaGoto(page, "/crm/leads?view=all&channel=telegram");
     await page.getByRole("link", { name: "Открыть карточку Азиз Демо" }).first().click();
     const card = page.getByRole("dialog").filter({ hasText: "Азиз Демо" });
     await expect(card).toContainText(BOT_ORIGIN);

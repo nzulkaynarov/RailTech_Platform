@@ -50,6 +50,9 @@ NOT_FOR_CRM: Final = frozenset(
 OWN_HANDLER: Final = frozenset(
     {
         "uz.railtech.erp.mail.requested.v1",
+        # NOT-CLIENT-TAIL: «Не клиент» в ERP — клиент уходит из списков
+        # (`app/services/company_projection.py`).
+        "uz.railtech.erp.company.client_role_removed.v1",
         # NOTIFY-1: контакт отключил Telegram в кабинете — `app/services/contact_telegram.py`.
         "uz.railtech.erp.contact.telegram_unlink_requested.v1",
         # CHAT-1: сообщение в чат кабинета — беседа `cabinet` (`app/services/cabinet_chat.py`).

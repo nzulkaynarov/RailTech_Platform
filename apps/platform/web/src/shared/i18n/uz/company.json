@@ -882,6 +882,8 @@
     "doneBase": "Belgi saqlandi.",
     "actionBase": "Asosiy hujjat",
     "fileLanguage": "Fayl tili",
+    "open": "Oçiş",
+    "sampleTitle": "Namuna: {{name}}, {{edition}}-tahrir",
     "warn": {
       "unknown": "Şablonda nomaʼlum maydonlar bor: {{list}}. Ular tuzatilmagunça şablon böyiça şartnoma rasmiylaştirilmaydi."
     },

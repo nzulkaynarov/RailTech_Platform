@@ -46,10 +46,10 @@ def test_types_present() -> None:
     domains = {t.domain for t in TYPES}
     assert {"erp", "crm", "identity", "eds"} <= domains
     assert (
-        len([t for t in TYPES if t.domain == "erp"]) == 36
+        len([t for t in TYPES if t.domain == "erp"]) == 37
     )  # + contract.status_changed (D2-5), mail.requested (W18A-P1), letterhead.updated (W18A-P4), FX-4, CHAT-1,
     # NOTIFY-1, partner (PART-CRM), signing.requested (SIGN-4), company.updated (СУЩ-2.7),
-    # document_link.telegram_requested (ДК-4)
+    # document_link.telegram_requested (ДК-4), company.client_role_removed (NOT-CLIENT-TAIL)
 
 
 @pytest.mark.parametrize("path", schema_files(), ids=lambda p: p.relative_to(CONTRACTS).as_posix())
@@ -178,7 +178,7 @@ ERP_EVENTS_PART_CRM = {"partner.client_requested", "partner.client_rejected"}
 ERP_EVENTS_SIGN = {"signing.requested"}
 
 #: СУЩ-2.7 (ADR-0028 п. 6): реквизиты компании-контрагента — владелец ERP, CRM держит проекцию у клиента.
-ERP_EVENTS_ENTITIES = {"company.updated"}
+ERP_EVENTS_ENTITIES = {"company.updated", "company.client_role_removed"}
 
 
 def test_erp_types_are_the_22_events_of_the_former_webhook_and_the_c1_ones() -> None:

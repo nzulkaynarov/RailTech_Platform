@@ -10,6 +10,7 @@ import type {
   LeadCreated,
   LeadIn,
   LeadPage,
+  LeadViewCounts,
   PartnerHandoffIn,
   PartnerHandoffView,
   PeopleLead,
@@ -31,6 +32,8 @@ import {
   MOCK_ERP_DOWN_KEY,
   clientRow,
   lead as buildLead,
+  inLeadView,
+  openLeadRows,
   readLeads,
   writeLeads,
 } from "./fixtures/leads";
@@ -171,23 +174,45 @@ export const crmLeadsHandlers = [
     };
     return HttpResponse.json(body);
   }),
+  // ЛИД-2: числа видов считает тот же `inView`, что и список, — число у вида равно длине его списка.
+  http.get("*/api/v1/crm/leads/view-counts", () => {
+    const denied = guard("crm.leads", "read");
+    if (denied) return denied;
+    const me = currentActor()?.id;
+    const rows = openLeadRows();
+    const counts: LeadViewCounts = {
+      waiting: 0,
+      mine: 0,
+      unassigned: 0,
+      overdue: 0,
+      all: 0,
+      closed: 0,
+    };
+    for (const view of Object.keys(counts) as (keyof LeadViewCounts)[]) {
+      counts[view] = rows.filter((row) => inLeadView(row, view, me)).length;
+    }
+    return HttpResponse.json(counts);
+  }),
   http.get("*/api/v1/crm/leads", ({ request }) => {
     const denied = guard("crm.leads", "read");
     if (denied) return denied;
     const url = new URL(request.url);
     const tab = url.searchParams.get("tab") ?? "all";
-    const scope = url.searchParams.get("scope") ?? "all";
+    const view = (url.searchParams.get("view") ?? "all") as keyof LeadViewCounts;
+    const owner = url.searchParams.get("owner");
     const q = (url.searchParams.get("q") ?? "").trim().toLowerCase();
     const channel = url.searchParams.get("channel");
     const offset = Number(url.searchParams.get("offset") ?? "0");
     const limit = Number(url.searchParams.get("limit") ?? "50");
     const me = currentActor()?.id;
-    const rows = readLeads()
-      .leads.filter((l) => !l.card.discarded && l.card.partner_application == null)
-      .map((l) => l.row)
+    const rows = openLeadRows()
+      .filter((row) => inLeadView(row, view, me))
       .filter((row) => tab === "all" || row.status === tab)
-      .filter((row) => scope !== "mine" || (me !== undefined && row.assigned?.id === me))
-      .filter((row) => scope !== "overdue" || row.overdue)
+      .filter(
+        (row) =>
+          !owner ||
+          (owner === "none" ? !row.assigned : owner === "me" ? row.assigned?.id === me : false),
+      )
       .filter((row) => !channel || row.channel === channel)
       .filter(
         (row) =>

@@ -1284,7 +1284,7 @@ def build_cards(view: View, snap: Snapshot, queue: list[QueueItem]) -> list[Queu
             label=tr("Лиды разобрать", "Saralaş kerak bölgan lidlar", "Leads to sort"),
             count=counts["unassigned"],
             hint=tr("Контакты · Лиды", "Kontaktlar · Lidlar", "Contacts · Leads"),
-            path="/crm/leads?scope=waiting",
+            path="/crm/leads?view=unassigned",
         )
     elif wants_inbox(view):
         cards["leads_without_answer"] = QueueCard(
@@ -1292,14 +1292,14 @@ def build_cards(view: View, snap: Snapshot, queue: list[QueueItem]) -> list[Queu
             label=tr("Лиды без ответа", "Javobsiz lidlar", "Leads without a reply"),
             count=counts["waiting"],
             hint=tr("Контакты · Лиды", "Kontaktlar · Lidlar", "Contacts · Leads"),
-            path="/crm/leads?scope=waiting",
+            path="/crm/leads?view=waiting",
         )
         cards["leads_to_take"] = QueueCard(
             key="leads_to_take",
             label=tr("Лиды без менеджера", "Menejersiz lidlar", "Leads without a manager"),
             count=counts["unassigned"],
             hint=tr("Контакты · Лиды", "Kontaktlar · Lidlar", "Contacts · Leads"),
-            path="/crm/leads?scope=waiting",
+            path="/crm/leads?view=unassigned",
         )
     if wants_letters(view) and snap.letters is not None:
         cards["letters_without_resolution"] = QueueCard(

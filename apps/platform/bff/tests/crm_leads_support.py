@@ -239,6 +239,14 @@ class CrmLeadsFake:
     def _default(self, request: httpx.Request) -> httpx.Response:
         m, p = request.method, request.url.path.removeprefix("/api/v1/")
         table: dict[tuple[str, str], Any] = {
+            ("GET", "leads/view-counts"): {
+                "waiting": 5,
+                "mine": 12,
+                "unassigned": 2,
+                "overdue": 1,
+                "all": 64,
+                "closed": 31,
+            },
             ("GET", "leads"): {
                 "items": [
                     lead(2041, platform_status="wants_quote"),

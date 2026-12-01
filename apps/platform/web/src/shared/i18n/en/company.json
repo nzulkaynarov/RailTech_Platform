@@ -882,6 +882,8 @@
     "doneBase": "Mark saved.",
     "actionBase": "Base document",
     "fileLanguage": "File language",
+    "open": "Open",
+    "sampleTitle": "Sample: {{name}}, ed. {{edition}}",
     "warn": {
       "unknown": "The template has unknown fields: {{list}}. A contract from it cannot be issued until they are fixed."
     },

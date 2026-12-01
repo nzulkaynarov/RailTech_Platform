@@ -40,6 +40,8 @@ export function usePanels(
   userId: string,
   section: SectionConfig | undefined,
   fallbackOpen = false,
+  /** Экран сам просит открытое окно, даже если раздел по умолчанию его закрывает (диалог лида в списке) */
+  forceOpen = false,
 ): Panels {
   const { wide, menuWide } = useViewport();
   const [params, setParams] = useSearchParams();
@@ -54,7 +56,7 @@ export function usePanels(
   // Открытие панели: в списках определяется ?panel=open в URL; на карточке объекта (:id) — fallbackOpen на широком экране
   const urlPanel = params.get("panel");
   // Раздел может закрыть окно и на карточке объекта (`defaults.panelOpen: false`: журнал заказа уже на карточке).
-  const cardOpen = fallbackOpen && section?.defaults?.panelOpen !== false;
+  const cardOpen = fallbackOpen && (forceOpen || section?.defaults?.panelOpen !== false);
   const panelOpen = urlPanel === "open" ? true : urlPanel === "closed" ? false : wide && cardOpen;
 
   const isStrictlyOverlay = Boolean(section?.path.startsWith("/chats"));

@@ -92,12 +92,17 @@ async def on_project_document(event: Event, session: AsyncSession, bus: AsyncBus
 
 
 async def on_deal_lost(event: Event, session: AsyncSession, bus: AsyncBus | None = None) -> None:
-    """Заявка закрыта в ERP (ЛХ-2): открытый круг одобрения КП по ней снимается."""
+    """Заявка закрыта в ERP (ЛХ-2): круг КП снимается; факт «закрыта» запоминается, письмам резолюция не нужна."""
     data = DealLost.model_validate(event.data)
     withdrawn = await quotes.close_for_lost_deal(
         session, data.deal.erp_deal_id, lost_at=parse_time(event.time), bus=bus
     )
     log.info("quote_routes_withdrawn", deal=data.deal.number, routes=withdrawn, event_id=event.id)
+    lost_at = parse_time(event.time)
+    await letters.mark_deal_closed(session, erp_deal_id=data.deal.erp_deal_id, lost_at=lost_at)
+    if bus is not None:
+        settled = await letters.settle_closed_requests(session, bus, erp_deal_id=data.deal.erp_deal_id)
+        log.info("letter_resolution_withdrawn", deal=data.deal.number, letters=settled, event_id=event.id)
 
 
 async def on_letterhead(event: Event, session: AsyncSession) -> None:

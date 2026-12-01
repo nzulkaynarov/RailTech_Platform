@@ -604,6 +604,76 @@ describe("Роли контрагента и «Не клиент»", () => {
     });
   });
 
+  describe("роль «Клиент» уже выключена (NOT-CLIENT-TAIL)", () => {
+    const supplierCard = {
+      id: "1004",
+      name: "ООО Демо-Волна",
+      inn: "300000004",
+      registration_number: null,
+      country: "Узбекистан",
+      legal_address: null,
+      crm_client_id: 4,
+      roles: {
+        client: false,
+        supplier: true,
+        manufacturer: false,
+        partner: true,
+        organization: false,
+      },
+      role_states: [{ role: "partner", state: "application", kind: "supplier" }],
+      cabinet: {
+        opened: true,
+        roles: ["partner"],
+        sees: "application",
+        last_login_at: null,
+        logged_in_contacts: 0,
+      },
+      people: [],
+      bank_accounts: [],
+      accounts_masked: false,
+      brands: [],
+    };
+    const plan = (over: Record<string, unknown>) => ({
+      company_id: "1004",
+      dry_run: true,
+      is_client: false,
+      has_client_record: false,
+      requests_to_close: [],
+      requests_kept: [],
+      history: { quotes_sent: 0, contracts: 0, invoices: 0, projects: 0 },
+      has_history: false,
+      contacts: 1,
+      contacts_with_cabinet: 0,
+      remaining_roles: [{ role: "partner", state: "application", kind: "supplier" }],
+      requests_closed: [],
+      candidate_entry: false,
+      ...over,
+    });
+
+    it("клиентская запись осталась: «Не клиент» показывается без роли «Клиент»", async () => {
+      server.use(
+        http.get("*/people/clients/4/counterparty", () => HttpResponse.json(supplierCard)),
+        http.get("*/people/counterparties/*/not-client", () =>
+          HttpResponse.json(plan({ has_client_record: true, requests_to_close: ["RQ-2026-011"] })),
+        ),
+      );
+      const panel = await open("director@demo.example", "/crm/clients/4?panel=open&tab=card");
+      expect(await within(panel).findByRole("button", { name: "Не клиент" })).toBeVisible();
+    });
+
+    it("следа нет: кнопки нет", async () => {
+      server.use(
+        http.get("*/people/clients/4/counterparty", () => HttpResponse.json(supplierCard)),
+        http.get("*/people/counterparties/*/not-client", () => HttpResponse.json(plan({}))),
+      );
+      const panel = await open("director@demo.example", "/crm/clients/4?panel=open&tab=card");
+      await within(panel).findByRole("list", { name: "Роли" });
+      await waitFor(() => {
+        expect(within(panel).queryByRole("button", { name: "Не клиент" })).toBeNull();
+      });
+    });
+  });
+
   it("без права вести клиентов и поставщиков «Не клиент» не показывается", async () => {
     const panel = await open("accountant@demo.example", "/crm/clients/3?panel=open&tab=card");
     await within(panel).findByRole("list", { name: "Роли" });

@@ -10,7 +10,8 @@ from datetime import timedelta
 
 import pytest
 from django.utils import timezone
-from integration.models import CrmClientMapping
+from integration.models import CrmClientMapping, CrmContactMapping
+from integration.tests import bus_support
 from parties.models import (
     Company,
     CompanyRelationship,
@@ -201,8 +202,13 @@ def test_not_client_removes_the_mistaken_role_end_to_end(world):
     assert ActivityLog.objects.filter(
         entity_type="company", entity_id=company.pk, event_code="admin.company.client_role_removed"
     ).exists()
-    # контакт остался, связь с клиентом CRM осталась связью, но клиентом не делает
-    assert Contact.objects.filter(pk=contact.pk).exists() and CrmClientMapping.objects.filter(company=company).exists()
+    # контакт остался, а запись клиента в CRM снята: сопоставления нет, CRM получила событие (NOT-CLIENT-TAIL)
+    assert (
+        Contact.objects.filter(pk=contact.pk).exists() and not CrmClientMapping.objects.filter(company=company).exists()
+    )
+    event = bus_support.only("company.client_role_removed")
+    bus_support.assert_matches_contract(event)
+    assert event["data"]["erp_company_id"] == company.pk and event["data"]["crm_client_id"] == 900
     assert not company.types.filter(code="CLIENT").exists()
     # кабинет следует оставшимся ролям: тот же человек видит заявку, а не пустой клиентский кабинет
     me = portal.get("/api/portal/v1/me")
@@ -219,10 +225,54 @@ def test_not_client_removes_the_mistaken_role_end_to_end(world):
     entries = ActivityLog.objects.filter(entity_type="company", entity_id=company.pk).count()
     again = world["clients"]["supply"].post(f"{ORG}{company.pk}/not-client/")
     assert again.status_code == 200 and again.json()["result"]["requests_closed"] == []
+    assert len(bus_support.published("company.client_role_removed")) == 1  # повтор не шлёт событие второй раз
     # повтор не двигает дату и не пишет второй записи в журнал
     company.refresh_from_db()
     assert company.client_role_removed_at == stamp
     assert ActivityLog.objects.filter(entity_type="company", entity_id=company.pk).count() == entries
+
+
+def test_not_client_still_works_when_the_role_is_already_off_but_a_request_is_left(
+    world,
+):
+    """NOT-CLIENT-TAIL: роль уже выключена, а открытая клиентская заявка осталась — действие доступно и доводит дело."""
+    company, deal = world["company"], world["deal"]
+    company.types.remove(*company.types.filter(code="CLIENT"))
+    company.client_role_removed_at = timezone.now() + timedelta(hours=1)  # заявка заведена до снятия роли
+    company.save(update_fields=["client_role_removed_at"])
+    assert "client" not in [s["role"] for s in company_roles.role_states(company)]
+
+    plan = world["clients"]["supply"].get(f"{ORG}{company.pk}/not-client/").json()
+    assert plan["is_client"] is False and plan["has_client_record"] is True
+    assert plan["requests_to_close"] == [deal.number]
+
+    stamp = company.client_role_removed_at
+    response = world["clients"]["supply"].post(f"{ORG}{company.pk}/not-client/")
+    assert response.status_code == 200, response.content
+    assert response.json()["result"]["requests_closed"] == [deal.number]
+    deal.refresh_from_db()
+    assert deal.close_reason.code == "ERROR" and deal.hidden_in_lists is True and deal.stage.code == "CLOSED_LOST"
+    company.refresh_from_db()
+    assert company.client_role_removed_at == stamp  # дата первого снятия не двигается
+    # контакты и партнёрская заявка на месте, запись клиента CRM снята; больше делать нечего — след пропал
+    assert (
+        Contact.objects.filter(pk=world["contact"].pk).exists()
+        and not CrmClientMapping.objects.filter(company=company).exists()
+    )
+    assert [(s["role"], s["state"]) for s in company_roles.role_states(company)] == [("partner", "application")]
+    after = world["clients"]["supply"].get(f"{ORG}{company.pk}/not-client/").json()
+    assert after["has_client_record"] is False and after["requests_to_close"] == []
+
+
+def test_the_plan_reports_no_client_record_for_a_pure_supplier(world):
+    company = world["company"]
+    company.types.remove(*company.types.filter(code="CLIENT"))
+    company.client_role_removed_at = timezone.now()
+    company.save(update_fields=["client_role_removed_at"])
+    world["deal"].delete()
+    CrmClientMapping.objects.filter(company=company).delete()
+    plan = world["clients"]["supply"].get(f"{ORG}{company.pk}/not-client/").json()
+    assert plan["has_client_record"] is False and plan["is_client"] is False
 
 
 def test_real_history_warns_but_does_not_block(world):
@@ -359,3 +409,61 @@ def test_organization_gets_the_client_role_in_one_action_and_the_cabinet_opens(w
     # снять так нельзя — для этого «Не клиент»
     refused = supply.post(f"{ORG}{org.pk}/roles/", {"role": "client", "on": False}, format="json")
     assert refused.status_code == 400
+
+
+def test_not_client_is_offered_and_removes_the_crm_record_when_only_that_is_left(world):
+    """NOT-CLIENT-TAIL: роль снята раньше, заявок нет, а клиентская запись CRM осталась — кнопка есть, действие её убирает."""
+    company = world["company"]
+    company.types.remove(*company.types.filter(code="CLIENT"))
+    company.client_role_removed_at = timezone.now()
+    company.save(update_fields=["client_role_removed_at"])
+    world["deal"].delete()
+    CrmContactMapping.objects.create(contact=world["contact"], crm_contact_id=77)
+    bus_support.reset()
+
+    plan = world["clients"]["supply"].get(f"{ORG}{company.pk}/not-client/").json()
+    assert plan["is_client"] is False and plan["has_crm_link"] is True
+    assert plan["has_client_record"] is True  # кнопка «Не клиент» видна, пока запись клиента CRM есть
+
+    response = world["clients"]["supply"].post(f"{ORG}{company.pk}/not-client/")
+    assert response.status_code == 200, response.content
+    assert not CrmClientMapping.objects.filter(company=company).exists()
+    assert not CrmContactMapping.objects.filter(contact=world["contact"]).exists()
+    assert Contact.objects.filter(pk=world["contact"].pk).exists()
+    event = bus_support.only("company.client_role_removed")
+    bus_support.assert_matches_contract(event)
+    assert event["data"]["crm_client_id"] == 900
+    after = world["clients"]["supply"].get(f"{ORG}{company.pk}/not-client/").json()
+    assert after["has_client_record"] is False and after["has_crm_link"] is False
+    # повтор безопасен: нет записи — нет события
+    assert world["clients"]["supply"].post(f"{ORG}{company.pk}/not-client/").status_code == 200
+    assert len(bus_support.published("company.client_role_removed")) == 1
+
+
+def test_dry_run_keeps_the_crm_record_and_publishes_nothing(world):
+    company = world["company"]
+    bus_support.reset()
+    plan = company_roles.remove_client_role(company, dry_run=True)
+    assert plan["has_client_record"] is True
+    assert CrmClientMapping.objects.filter(company=company).exists()
+    assert bus_support.published("company.client_role_removed") == []
+
+
+def test_client_only_company_card_and_plan_stay_open_after_not_client(world):
+    """NOT-CLIENT-TAIL: у компании была только роль клиента (ни партнёра, ни заявки) — после «Не клиент» карточка и план
+    открываются без 404, плана действий нет, кнопки «Не клиент» экран не покажет."""
+    company = world["company"]
+    PartnerApplication.objects.filter(company=company).delete()
+    CompanyRelationship.objects.filter(company=company, role=RelationshipRole.PARTNER).delete()
+    api = world["clients"]["supply"]
+
+    assert api.post(f"{ORG}{company.pk}/not-client/").status_code == 200
+    assert not CrmClientMapping.objects.filter(company=company).exists()
+
+    plan = api.get(f"{ORG}{company.pk}/not-client/")
+    assert plan.status_code == 200, plan.content
+    body = plan.json()
+    assert body["is_client"] is False and body["has_client_record"] is False and body["requests_to_close"] == []
+    assert api.get(f"{ORG}{company.pk}/").status_code == 200
+    # повтор безопасен и тоже не даёт 404
+    assert api.post(f"{ORG}{company.pk}/not-client/").status_code == 200

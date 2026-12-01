@@ -400,6 +400,7 @@ class NotClientPlan(BaseModel):
     company_id: str
     dry_run: bool
     is_client: bool
+    has_client_record: bool
     requests_to_close: list[str]
     requests_kept: list[str]
     history: NotClientHistory
@@ -429,6 +430,7 @@ def to_not_client_plan(raw: Any) -> NotClientPlan:
         company_id=str(row.get("company_id", "")),
         dry_run=bool(row.get("dry_run")),
         is_client=bool(row.get("is_client")),
+        has_client_record=bool(row.get("has_client_record")),
         requests_to_close=numbers("requests_to_close"),
         requests_kept=numbers("requests_kept"),
         history=NotClientHistory(

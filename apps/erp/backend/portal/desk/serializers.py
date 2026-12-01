@@ -791,6 +791,9 @@ class DeskNotClientPlan(serializers.Serializer):
     is_client = serializers.BooleanField()
     has_client_type = serializers.BooleanField()
     has_crm_link = serializers.BooleanField()
+    has_client_record = serializers.BooleanField(
+        help_text="Остался клиентский след (тип «Клиент», не снятая связь с клиентом CRM или открытая заявка): «Не клиент» доступно и при выключенной роли"
+    )
     requests_to_close = serializers.ListField(child=serializers.CharField())
     requests_kept = serializers.ListField(
         child=serializers.CharField(), help_text="Открытые заявки, где клиенту уже отправляли КП: не закрываются"

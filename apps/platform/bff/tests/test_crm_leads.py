@@ -86,6 +86,82 @@ async def test_tab_scope_and_channel_become_crm_filters(
     assert crm.params("GET", "leads") == {"offset": "0", "limit": "25", **expected}
 
 
+def _list_calls(crm: CrmLeadsFake) -> list[dict[str, str]]:
+    return [
+        dict(c.url.params) for c in crm.calls if c.method == "GET" and c.url.path == "/api/v1/leads"
+    ]
+
+
+async def test_view_and_owner_go_to_crm_and_override_the_scope(web: Web, crm: CrmLeadsFake) -> None:
+    """ЛИД-2: `view` — параметр CRM как есть (одно правило со счётчиками), «Ведёт» — `owner`."""
+    await web.login(["MANAGER"])
+    response = await web.client.get(f"{BASE}?view=waiting&scope=mine&owner=7&tab=new")
+    assert response.status_code == 200
+    first = _list_calls(crm)[0]
+    assert first == {
+        "offset": "0",
+        "limit": "25",
+        "platform_status": "new",
+        "view": "waiting",
+        "owner": "7",
+    }
+
+
+async def test_view_validates_the_name_and_the_owner(web: Web, crm: CrmLeadsFake) -> None:
+    await web.login(["MANAGER"])
+    assert (await web.client.get(f"{BASE}?view=everything")).status_code == 422
+    assert (await web.client.get(f"{BASE}?owner=7;drop")).status_code == 422
+    assert crm.calls == []
+
+
+async def test_rows_in_the_overdue_view_are_all_overdue_and_in_others_by_the_overdue_set(
+    web: Web, crm: CrmLeadsFake
+) -> None:
+    """Красная «Ждёт» = лид в «Просроченных»: в `overdue` все строки, в `waiting` по набору CRM."""
+    await web.login(["MANAGER"])
+    rows = (await web.client.get(f"{BASE}?view=overdue")).json()["items"]
+    assert [r["overdue"] for r in rows] == [True, True]
+    assert len(_list_calls(crm)) == 1
+
+    crm.answer(
+        "GET",
+        "leads",
+        200,
+        {"items": [lead(2050, escalation=None, platform_status=None)], "total": 1},
+    )
+    rows = (await web.client.get(f"{BASE}?view=waiting")).json()["items"]
+    assert [r["lead"] for r in rows] == ["L-2050"]
+    assert rows[0]["overdue"] is True  # 2050 есть и в наборе `view=overdue`
+    assert _list_calls(crm)[-1] == {"view": "overdue", "limit": "100"}
+
+
+async def test_closed_view_does_not_ask_for_the_overdue_set(web: Web, crm: CrmLeadsFake) -> None:
+    await web.login(["MANAGER"])
+    assert (await web.client.get(f"{BASE}?view=closed")).status_code == 200
+    assert len(_list_calls(crm)) == 1
+
+
+async def test_view_counts_are_the_crm_numbers(
+    web: Web, crm: CrmLeadsFake, check: ContractChecker
+) -> None:
+    await web.login(["DIRECTOR"])
+    response = check(await web.client.get(f"{BASE}/view-counts"), "/crm/leads/view-counts", "get")
+    assert response.json() == {
+        "waiting": 5,
+        "mine": 12,
+        "unassigned": 2,
+        "overdue": 1,
+        "all": 64,
+        "closed": 31,
+    }
+
+
+async def test_view_counts_need_the_leads_section(web: Web, crm: CrmLeadsFake) -> None:
+    await web.login(["SUPPLY"])
+    assert (await web.client.get(f"{BASE}/view-counts")).status_code == 403
+    assert crm.calls == []
+
+
 @pytest.mark.parametrize(
     ("sort", "expected"),
     [

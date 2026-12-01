@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railtech.uz/contracts/events/erp/company.client_role_removed.v1.json",
+  "title": "Роль «Клиент» снята с компании",
+  "description": "Тип uz.railtech.erp.company.client_role_removed.v1, источник rt://erp. Поле data конверта (envelope.v1.json). Сотрудник бэк-офиса нажал «Не клиент»: компания заведена клиентом по ошибке, ERP сняла сопоставление с клиентом CRM crm_client_id. CRM снимает со своего клиента erp_company_id и убирает клиента из рабочих списков (is_active = false), пишет это в журнал аудита; клиент, чья привязка к этой компании уже снята или перенесена, не меняется — повтор безопасен. Только идентификаторы.",
+  "type": "object",
+  "required": [
+    "erp_company_id",
+    "crm_client_id",
+    "actor"
+  ],
+  "properties": {
+    "erp_company_id": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Компания в ERP, с которой снята роль клиента"
+    },
+    "crm_client_id": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Клиент CRM, чьё сопоставление с компанией ERP снято"
+    },
+    "actor": {
+      "$ref": "_defs.v1.json#/$defs/Actor"
+    }
+  },
+  "additionalProperties": false
+}
