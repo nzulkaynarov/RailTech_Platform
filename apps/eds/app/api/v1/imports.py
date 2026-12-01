@@ -12,7 +12,7 @@ from app.api.deps import get_bus, get_session, get_storage, require_permission
 from app.api.v1.files import SizeGuardRoute, read_limited
 from app.errors import invalid_fields
 from app.models import Employee
-from app.schemas.imports import Import, ImportLinkIn, ImportPage, ImportState, ImportUpdate, SourceKind, TypeCode
+from app.schemas.imports import Import, ImportPage, ImportState, ImportUpdate, SourceKind, TypeCode
 from app.schemas.pagination import Cursor, Limit
 from app.security.permissions import EdsPermission as P
 from app.services import imports
@@ -21,28 +21,11 @@ from app.services.storage import ObjectStorage
 router = APIRouter(prefix="/api/v1", tags=["imports"])
 upload_router = APIRouter(prefix="/api/v1", tags=["imports"], route_class=SizeGuardRoute)
 
-# Возможность «Импорт» (ADR-0033) придёт отдельным срезом; пока — те, кто загружает файлы и ведёт письма.
-Importer = Annotated[
-    Employee,
-    Depends(
-        require_permission(
-            P.LETTERS_REGISTER, P.LETTERS_RESOLVE, P.MEMOS_CREATE, P.MEMOS_APPROVE, P.APPROVALS_DECIDE, P.FILES_UPLOAD
-        )
-    ),
-]
-Reader = Annotated[
-    Employee,
-    Depends(
-        require_permission(
-            P.LETTERS_READ,
-            P.MEMOS_CREATE,
-            P.MEMOS_APPROVE,
-            P.APPROVALS_DECIDE,
-            P.REGISTRY_READ,
-            P.FILES_UPLOAD,
-        )
-    ),
-]
+# Возможность «Импорт» (ADR-0033, строка словаря `import`): регистрировать и вести свой импорт. Чтение архива целиком —
+# `registry.read` и `letters.read`; остальные видят только свои импорты. Состояния, подтверждённый тип и ссылки на
+# созданное ставит EDS по событиям ERP (ADR-0034 §4), публичного пути записи у них нет.
+Importer = Annotated[Employee, Depends(require_permission(P.IMPORTS_MANAGE))]
+Reader = Annotated[Employee, Depends(require_permission(P.IMPORTS_MANAGE, P.LETTERS_READ, P.REGISTRY_READ))]
 Session = Annotated[AsyncSession, Depends(get_session)]
 Bus = Annotated[AsyncBus, Depends(get_bus)]
 Storage = Annotated[ObjectStorage, Depends(get_storage)]
@@ -113,9 +96,3 @@ async def get_import(import_id: uuid.UUID, employee: Reader, session: Session) -
 async def update_import(import_id: uuid.UUID, body: ImportUpdate, employee: Importer, session: Session) -> Any:
     async with session.begin():
         return await imports.update(session, employee, import_id, body)
-
-
-@router.post("/imports/{import_id}/links", response_model=Import, operation_id="addImportLink")
-async def add_import_link(import_id: uuid.UUID, body: ImportLinkIn, employee: Importer, session: Session) -> Any:
-    async with session.begin():
-        return await imports.add_link_checked(session, employee, import_id, body)

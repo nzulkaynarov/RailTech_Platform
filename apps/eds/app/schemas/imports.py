@@ -67,10 +67,10 @@ class ImportPage(BaseModel):
 
 
 class ImportUpdate(Strict):
-    state: ImportState | None = None
-    unread_reason: Annotated[str | None, Field(max_length=255)] = None
-    type_code: TypeCode | None = None
-    type_confirmed: bool | None = None
+    """Что может сотрудник: отменить свой импорт и поправить подсказку типа. Явный `null` — 422, не запись в столбец."""
+
+    state: Literal["cancelled"] = None  # type: ignore[assignment]
+    type_code: TypeCode = None  # type: ignore[assignment]
 
 
 class ImportLinkIn(Strict):

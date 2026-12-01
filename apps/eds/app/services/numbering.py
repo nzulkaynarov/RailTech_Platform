@@ -8,6 +8,11 @@
 (`number_labels`); только латиница и цифры, номер одинаков на всех языках. Номер выдан раз и остаётся прежним, пока
 его не перенумеровали разово (`python -m app renumber-latin`, СЦ-5: ВХ-104/26 → IN-104/26); прежний номер хранится в
 `previous_number` и находится поиском. Код не разбирает номер по обозначению — номер непрозрачен.
+
+Шаблон номера (ADR-0034 §2, ИМП-1) хранится рядом с обозначением (`number_labels.template`) и правится в настройках:
+`{label}` — обозначение, `{year}` — год из четырёх цифр, `{yy}` — две цифры, `{seq:N}` — счётчик года с нулями
+до N знаков
+(ровно один раз). Строки нет — умолчание вида из `DEFAULT_TEMPLATES`, оно воспроизводит прежние форматы.
 """
 
 import re
@@ -40,18 +45,57 @@ DEFAULT_LABELS: dict[NumberKind, str] = {
     NumberKind.REPORT: "REP",
     NumberKind.IMPORT: "IMP",
 }
-_YEAR_SUFFIX = {NumberKind.LETTER_IN, NumberKind.OUTGOING}  # IN-104/26, OUT-082/26; прочие — MEMO-2026/031
+# Умолчания шаблонов: IN-104/26, OUT-082/26, MEMO-2026/031, IMP-2026-0012. Меняет владелец в настройках.
+DEFAULT_TEMPLATES: dict[NumberKind, str] = {
+    NumberKind.LETTER_IN: "{label}-{seq:3}/{yy}",
+    NumberKind.OUTGOING: "{label}-{seq:3}/{yy}",
+    NumberKind.MEMO: "{label}-{year}/{seq:3}",
+    NumberKind.APPLICATION: "{label}-{year}/{seq:3}",
+    NumberKind.REPORT: "{label}-{year}/{seq:3}",
+    NumberKind.IMPORT: "{label}-{year}-{seq:4}",
+}
 # Обозначение — только латиница и цифры (СЦ-5): один алфавит на всех языках, номер читается и ищется одинаково
 _LABEL = re.compile(r"^[A-Z0-9]{1,16}$")
+# Шаблон: известные части и разделители `- / .`; без пробелов и букв вне частей (номер читается и ищется одинаково).
+_TOKEN = re.compile(r"\{(label|year|yy|seq:([1-9]))\}")
+_TEMPLATE_REST = re.compile(r"^[-/.]*$")
+MAX_TEMPLATE = 64
 
 
-def format_number(kind: NumberKind, year: int, value: int, label: str | None = None) -> str:
-    prefix = label or DEFAULT_LABELS[kind]
-    if kind is NumberKind.IMPORT:
-        return f"{prefix}-{year}-{value:04d}"
-    if kind in _YEAR_SUFFIX:
-        return f"{prefix}-{value:03d}/{year % 100:02d}"
-    return f"{prefix}-{year}/{value:03d}"
+def check_template(template: str) -> str | None:
+    """Причина отказа шаблону или `None`: ровно один `{seq:N}`, только известные части и разделители,
+    номер влезает в 64."""
+    if len(template) > MAX_TEMPLATE:
+        return "too_long"
+    tokens = list(_TOKEN.finditer(template))
+    if sum(1 for t in tokens if t.group(1).startswith("seq")) != 1:
+        return "seq_required"
+    if "{label}" not in template:
+        return "label_required"
+    rest = _TOKEN.sub("", template)
+    if not _TEMPLATE_REST.fullmatch(rest):
+        return "invalid_template"
+    return None
+
+
+def render(template: str, year: int, value: int, label: str) -> str:
+    def part(m: re.Match[str]) -> str:
+        name = m.group(1)
+        if name == "label":
+            return label
+        if name == "year":
+            return str(year)
+        if name == "yy":
+            return f"{year % 100:02d}"
+        return f"{value:0{int(m.group(2))}d}"
+
+    return _TOKEN.sub(part, template)
+
+
+def format_number(
+    kind: NumberKind, year: int, value: int, label: str | None = None, template: str | None = None
+) -> str:
+    return render(template or DEFAULT_TEMPLATES[kind], year, value, label or DEFAULT_LABELS[kind])
 
 
 async def labels(session: AsyncSession) -> dict[NumberKind, str]:
@@ -59,6 +103,38 @@ async def labels(session: AsyncSession) -> dict[NumberKind, str]:
     rows = (await session.execute(select(NumberLabel.kind, NumberLabel.label))).all()
     stored: dict[str, str] = {kind: label for kind, label in rows}  # noqa: C416 — строки Row, не пары
     return {kind: stored.get(kind.value) or default for kind, default in DEFAULT_LABELS.items()}
+
+
+async def templates(session: AsyncSession) -> dict[NumberKind, str]:
+    """Действующие шаблоны всех видов: заданные владельцем поверх умолчаний."""
+    rows = (await session.execute(select(NumberLabel.kind, NumberLabel.template))).all()
+    stored: dict[str, str | None] = {kind: template for kind, template in rows}  # noqa: C416 — строки Row, не пары
+    return {kind: stored.get(kind.value) or default for kind, default in DEFAULT_TEMPLATES.items()}
+
+
+async def set_templates(session: AsyncSession, values: dict[str, str]) -> dict[NumberKind, str]:
+    """Сохранить шаблоны видов. Неизвестный вид или негодный шаблон — 422 (`templates.<вид>`).
+    Выданные номера не меняются."""
+    current = await labels(session)
+    for key, raw in values.items():
+        try:
+            kind = NumberKind(key)
+        except ValueError:
+            raise invalid_fields("Неизвестный вид номера.", **{f"templates.{key}": "unknown_kind"}) from None
+        template = raw.strip()
+        reason = check_template(template)
+        if reason is not None:
+            raise invalid_fields(
+                "Шаблон номера: {label}, {year} или {yy} и один {seq:N} (N от 1 до 9), разделители - / .",
+                **{f"templates.{key}": reason},
+            )
+        await session.execute(
+            insert(NumberLabel)
+            .values(kind=kind.value, label=current[kind], template=template)
+            .on_conflict_do_update(index_elements=[NumberLabel.kind], set_={"template": template})
+        )
+    await session.flush()
+    return await templates(session)
 
 
 async def set_labels(session: AsyncSession, values: dict[str, str]) -> dict[NumberKind, str]:
@@ -94,10 +170,16 @@ async def set_labels(session: AsyncSession, values: dict[str, str]) -> dict[Numb
     return wanted
 
 
-def examples(current: dict[NumberKind, str], moment: datetime) -> list[tuple[NumberKind, str, str]]:
-    """(вид, обозначение, образец первого номера года) — для образца в редакторе."""
+def examples(
+    current: dict[NumberKind, str], moment: datetime, shapes: dict[NumberKind, str] | None = None
+) -> list[tuple[NumberKind, str, str, str]]:
+    """(вид, обозначение, шаблон, образец первого номера года) — для образца в редакторе."""
     year = company_year(moment)
-    return [(kind, label, format_number(kind, year, 1, label)) for kind, label in current.items()]
+    shapes = shapes or DEFAULT_TEMPLATES
+    return [
+        (kind, label, shapes[kind], format_number(kind, year, 1, label, shapes[kind]))
+        for kind, label in current.items()
+    ]
 
 
 async def allocate(session: AsyncSession, kind: NumberKind, moment: datetime) -> str:
@@ -118,4 +200,5 @@ async def allocate(session: AsyncSession, kind: NumberKind, moment: datetime) ->
     counter.last_value += 1
     await session.flush()
     current = (await labels(session))[kind]
-    return format_number(kind, year, counter.last_value, current)
+    shape = (await templates(session))[kind]
+    return format_number(kind, year, counter.last_value, current, shape)

@@ -509,6 +509,7 @@ export const PERMISSION_SECTIONS = {
   "approvals.visa_legal": "eds.visa.legal",
   "bus.manage": "admin",
   "files.upload": "crm.clients",
+  "imports.manage": "eds.inbox.register",
   "letters.read": "eds.inbox",
   "letters.register": "eds.inbox.register",
   "letters.resolve": "eds.inbox",

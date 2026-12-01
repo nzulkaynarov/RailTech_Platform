@@ -255,13 +255,15 @@ resources:
         full: [letters.read, registry.read, letters.resolve]
   # P8: регистрация входящих (вручную, «Зарегистрировать входящее») и исходящих писем — без резолюции. Миграция CRM дала
   # раздел каждой роли с `eds.inbox: full`, поэтому права её держателей не изменились.
+  # ИМП-1 (ADR-0033/0034): тот же раздел даёт возможность «Импорт» (`imports.manage`): регистрировать файл или текст, вести и
+  # отменять свой импорт. Отдельный раздел «Импорт» — вместе с «Утверждать импорт» (ИМП-2, миграция ролей CRM).
   - key: eds.inbox.register
     module: eds
     levels: [full]
     label: { ru: "Документы · Входящие · регистрация", uz: "Hujjatlar · Kiruvçi · röyxatga oliş", en: "Documents · Incoming · registration" }
     backend:
       eds:
-        full: [letters.read, registry.read, letters.register]
+        full: [letters.read, registry.read, letters.register, imports.manage]
   - key: eds.drafts
     module: eds
     label: { ru: "Документы · Исходящие · одобрение и отправка КП", uz: "Hujjatlar · Çiquvçi · TTni tasdiqlaş va yuboriş", en: "Documents · Outgoing · quote approval and sending" }

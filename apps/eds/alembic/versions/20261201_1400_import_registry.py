@@ -1,7 +1,8 @@
 """ИМП-1а (ADR-0034): реестр импортов EDS - imports, import_parts, import_links; files.import_id четвёртый владелец.
 
 Аддитивная миграция: три новые таблицы, колонка `files.import_id` и проверка `one_owner` на четыре владельца
-(прежние строки проходят: у них `import_id` пуст). Downgrade возвращает проверку на три владельца и убирает таблицы.
+(прежние строки проходят: у них `import_id` пуст) и колонка `number_labels.template` (шаблон номера, ADR-0034 §2;
+пусто — умолчание вида из кода). Downgrade возвращает проверку на три владельца, убирает таблицы и колонку шаблона.
 
 Revision ID: b3b4ec369607
 Revises: c41d7a9e5b02
@@ -85,6 +86,8 @@ def upgrade() -> None:
     )
     op.create_index(op.f("ix_import_links_import_id"), "import_links", ["import_id"])
 
+    op.add_column("number_labels", sa.Column("template", sa.String(length=64), nullable=True))
+
     op.add_column("files", sa.Column("import_id", sa.Uuid(), nullable=True))
     op.create_foreign_key(
         op.f("fk_files_import_id_imports"), "files", "imports", ["import_id"], ["id"], ondelete="CASCADE"
@@ -108,3 +111,4 @@ def downgrade() -> None:
     op.drop_constraint(op.f("fk_files_import_id_imports"), "files", type_="foreignkey")
     op.drop_column("files", "import_id")
     op.drop_table("imports")
+    op.drop_column("number_labels", "template")

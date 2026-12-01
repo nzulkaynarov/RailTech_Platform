@@ -23,7 +23,9 @@ info:
     **0.29.0 (реестр импортов, ADR-0034, ИМП-1а; по oasdiff ломающее — новое значение `NumberKind.import` в ответах, до 1.0 допустимо).**
     Тег `imports`: `POST /imports` (файл или вставленный текст, исходный файл — версия 1, номер вида `import`, событие
     `uz.railtech.eds.import.registered.v1`; повтор с тем же `import_id` — прежняя запись), `GET /imports` (архив с фильтрами и
-    поиском), `GET /imports/{id}`, `PATCH /imports/{id}` (состояние, проекция типа), `POST /imports/{id}/links` (что создано).
+    поиском), `GET /imports/{id}`, `PATCH /imports/{id}` (автор отменяет свой импорт или правит подсказку типа; состояния разбора, подтверждённый
+    тип и ссылки на созданное ставит EDS по событиям ERP, публичного пути записи у них нет). Право `imports.manage` — возможность
+    «Импорт». Шаблон номера: `NumberLabelItem.template`, `NumberLabelsIn.templates` (ADR-0034 §2).
 
     **0.15.0 (реестр «Исходящие», план 2026-11-12 п. 0.9, находка FR-5).** `GET /registry`, `/registry/export` и `GET /documents` принимают
     `stage`: `open` — документ ждёт чьего-то действия (в том числе контрагента), `done` — путь завершён; какие статусы у вида
@@ -3337,7 +3339,7 @@ paths:
       description: |
         Номер, файл, тип, откуда, кто и когда, состояние. Порядок — от новых к старым. Читающие реестр или письма
         (`letters.read`, `registry.read`) видят все импорты, остальные — только свои.
-      x-rt-permissions: [letters.read, memos.create, memos.approve, approvals.decide, registry.read, files.upload]
+      x-rt-permissions: [imports.manage, letters.read, registry.read]
       parameters:
         - name: state
           in: query
@@ -3413,7 +3415,7 @@ paths:
         `uz.railtech.eds.import.registered.v1` в той же транзакции. `import_id` необязателен: его выдаёт тот, кто создаёт импорт
         (EDS — по умолчанию); повтор с тем же `import_id` возвращает прежнюю запись (200) без нового номера и события.
         `duplicate_of` — прежний импорт с тем же файлом (`sha256`) от того же источника: подсказка, новый импорт не блокируется.
-      x-rt-permissions: [letters.register, letters.resolve, memos.create, memos.approve, approvals.decide, files.upload]
+      x-rt-permissions: [imports.manage]
       requestBody:
         required: true
         content:
@@ -3459,7 +3461,7 @@ paths:
       tags: [imports]
       operationId: getImport
       summary: Импорт с частями и ссылками на созданное
-      x-rt-permissions: [letters.read, memos.create, memos.approve, approvals.decide, registry.read, files.upload]
+      x-rt-permissions: [imports.manage, letters.read, registry.read]
       parameters:
         - $ref: '#/components/parameters/ImportId'
       responses:
@@ -3478,11 +3480,13 @@ paths:
     patch:
       tags: [imports]
       operationId: updateImport
-      summary: Состояние импорта и проекция типа
+      summary: Отменить свой импорт или поправить подсказку типа
       description: |
-        Завершённый (`done`) и отменённый (`cancelled`) импорт не меняется — 409 `invalid_state`. `unreadable` требует причину
-        (`unread_reason`); при другом состоянии причина сбрасывается.
-      x-rt-permissions: [letters.register, letters.resolve, memos.create, memos.approve, approvals.decide, files.upload]
+        Только автор импорта: чужой импорт — 403 `not_author` (404, если он не виден). Закрытый (`done`, `cancelled`) импорт не
+        меняется — 409 `invalid_state`; отмена, когда по импорту уже создано (есть ссылки), — 409 `import_in_use`; подтверждённый
+        тип не правится — 409 `type_confirmed`. Явный `null` — 422. Остальные состояния, подтверждённый тип и ссылки на созданное
+        ставит EDS по событиям `erp.import.parsed` и `erp.import.applied` (ADR-0034 §4), публичного пути записи у них нет.
+      x-rt-permissions: [imports.manage]
       parameters:
         - $ref: '#/components/parameters/ImportId'
       requestBody:
@@ -3506,37 +3510,6 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/ValidationFailed'
-
-  /api/v1/imports/{import_id}/links:
-    post:
-      tags: [imports]
-      operationId: addImportLink
-      summary: Записать, что создано по импорту
-      description: Повтор той же записи (`domain`, `record_type`, `record_id`) обновляет `count`, а не добавляет вторую ссылку.
-      x-rt-permissions: [letters.register, letters.resolve, memos.create, memos.approve, approvals.decide, files.upload]
-      parameters:
-        - $ref: '#/components/parameters/ImportId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ImportLinkIn'
-      responses:
-        '200':
-          description: Импорт со ссылками
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Import'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/ValidationFailed'
 
@@ -3994,13 +3967,19 @@ components:
     NumberLabelItem:
       type: object
       additionalProperties: false
-      required: [kind, label, example]
+      required: [kind, label, template, example]
       properties:
         kind:
           $ref: '#/components/schemas/NumberKind'
         label:
           type: string
           maxLength: 16
+        template:
+          type: string
+          maxLength: 64
+          description: |
+            Шаблон номера: `{label}` — обозначение, `{year}` — год, `{yy}` — две цифры года, `{seq:N}` — счётчик года с нулями
+            до N знаков (один раз). Умолчание вида воспроизводит прежний формат (`{label}-{year}-{seq:4}` у импорта).
         example:
           type: string
           description: Первый номер года с этим обозначением
@@ -4024,6 +4003,15 @@ components:
             type: string
             maxLength: 16
           description: Вид номера -> обозначение; только меняемые виды
+        templates:
+          type: object
+          additionalProperties:
+            type: string
+            maxLength: 64
+          description: |
+            Вид номера -> шаблон (ADR-0034 §2); только меняемые виды. Ровно один `{seq:N}` (N от 1 до 9), обязательно `{label}`,
+            разделители `- / .`; иначе 422, поле `templates.<вид>` (`seq_required`, `label_required`, `invalid_template`,
+            `too_long`, `unknown_kind`). Выданные номера не меняются.
     Error:
       type: object
       additionalProperties: false
@@ -4208,13 +4196,14 @@ components:
         - signing.manage
         - approvals.visa_finance
         - approvals.visa_legal
+        - imports.manage
       description: |
         Код права EDS v1 (runbook волны 12 §2.2; `platform-rbac.yaml`, `backend.eds`). `payments.confirm` — шаг «бухгалтер»
         маршрута служебной записки с суммой (решение архитектора). `bus.manage` (0.3.0, W13-A2) — «Журнал интеграций» шины:
         раздел `admin` каталога, уровень `full`. `files.upload` (D1-2b) — загрузить свой файл и читать свои файлы
         (письмо директору к «Создать заявку»): раздел `crm.clients`, уровень `full`. `signing.manage` (0.11.0, SIGN-2) — вести
         реестр полномочий подписи: раздел `eds.signing.manage`, уровень `full`. `approvals.visa_finance` и `approvals.visa_legal` (0.18.0, ADR-0025) — визы бухгалтера и юриста
-        маршрута подписи договора, счёта и акта: разделы `eds.visa.finance` и `eds.visa.legal`. В событиях шины (`identity`, `eds`) код — строка по шаблону
+        маршрута подписи договора, счёта и акта: разделы `eds.visa.finance` и `eds.visa.legal`. `imports.manage` (0.30.0, ИМП-1, ADR-0033) — возможность «Импорт»: зарегистрировать файл или текст, вести и отменить свой импорт; раздел `eds.import`, уровень `full`. В событиях шины (`identity`, `eds`) код — строка по шаблону
         `^[a-z_]+\.[a-z_]+$`, не перечень: новый код не ломает события v1.
 
     Uuid:
@@ -4711,39 +4700,17 @@ components:
         count:
           type: integer
           minimum: 1
-    ImportLinkIn:
-      type: object
-      additionalProperties: false
-      required: [domain, record_type, record_id]
-      properties:
-        domain:
-          type: string
-          enum: [erp, crm, eds]
-        record_type:
-          type: string
-          minLength: 1
-          maxLength: 64
-        record_id:
-          type: string
-          minLength: 1
-          maxLength: 64
-        count:
-          type: integer
-          minimum: 1
-          default: 1
     ImportUpdate:
       type: object
       additionalProperties: false
+      description: Явный `null` в поле — 422, пропущенное поле не меняется.
       properties:
         state:
-          $ref: '#/components/schemas/ImportState'
-        unread_reason:
-          type: [string, 'null']
-          maxLength: 255
+          type: string
+          enum: [cancelled]
+          description: Отменить свой импорт
         type_code:
           $ref: '#/components/schemas/ImportTypeCode'
-        type_confirmed:
-          type: boolean
     ImportListItem:
       type: object
       required: [import_id, number, file, type_code, type_confirmed, state, unread_reason, source_kind, source_ref, author, created_at, updated_at]

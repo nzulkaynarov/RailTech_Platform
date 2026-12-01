@@ -27,6 +27,9 @@ class EdsPermission(StrEnum):
     # eds.visa.finance / eds.visa.legal (ADR-0025): визы бухгалтера и юриста перед подписью договора, счёта и акта.
     APPROVALS_VISA_FINANCE = "approvals.visa_finance"
     APPROVALS_VISA_LEGAL = "approvals.visa_legal"
+    # eds.import (ИМП-1, ADR-0033/0034): возможность «Импорт»: зарегистрировать файл или текст,
+    # вести и отменить свой импорт.
+    IMPORTS_MANAGE = "imports.manage"
 
 
 KNOWN = frozenset(p.value for p in EdsPermission)

@@ -32,6 +32,7 @@ ALL = [
     "registry.export",
     "payments.confirm",
     "files.upload",
+    "imports.manage",
 ]
 
 
@@ -56,8 +57,12 @@ ROSTER: dict[str, Person] = {
         ALL,
         {"erp.calc.goods": "full", "erp.calc.services": "full", "eds.payments": "full", "admin": "read"},
     ),
-    "registrar": Person(4, "Регина Регистраторова", ["letters.read", "letters.register", "memos.create"]),
-    "manager": Person(5, "Алия Каримова", ["letters.read", "registry.read", "memos.create", "files.upload"]),
+    "registrar": Person(
+        4, "Регина Регистраторова", ["letters.read", "letters.register", "memos.create", "imports.manage"]
+    ),
+    "manager": Person(
+        5, "Алия Каримова", ["letters.read", "registry.read", "memos.create", "files.upload", "imports.manage"]
+    ),
     "accountant": Person(
         6,
         "Бахтиёр Бухгалтеров",
@@ -82,7 +87,7 @@ ROSTER: dict[str, Person] = {
         12, "Ильдар Инженеров", ["registry.read", "memos.create"], {"erp.calc": "full", "erp.calc.services": "full"}
     ),
     # «Администратор» каталога: служебные записки и журнал шины (`admin: full` → `bus.manage`, W13-A2).
-    "admin": Person(9, "Админ Админов", ["memos.create", "bus.manage", "signing.manage"]),
+    "admin": Person(9, "Админ Админов", ["memos.create", "bus.manage", "signing.manage", "imports.manage"]),
     "nobody": Person(10, "Без Прав", []),
 }
 

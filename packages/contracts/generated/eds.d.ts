@@ -1994,31 +1994,13 @@ export interface paths {
     options?: never;
     head?: never;
     /**
-     * Состояние импорта и проекция типа
-     * @description Завершённый (`done`) и отменённый (`cancelled`) импорт не меняется — 409 `invalid_state`. `unreadable` требует причину
-     *     (`unread_reason`); при другом состоянии причина сбрасывается.
+     * Отменить свой импорт или поправить подсказку типа
+     * @description Только автор импорта: чужой импорт — 403 `not_author` (404, если он не виден). Закрытый (`done`, `cancelled`) импорт не
+     *     меняется — 409 `invalid_state`; отмена, когда по импорту уже создано (есть ссылки), — 409 `import_in_use`; подтверждённый
+     *     тип не правится — 409 `type_confirmed`. Явный `null` — 422. Остальные состояния, подтверждённый тип и ссылки на созданное
+     *     ставит EDS по событиям `erp.import.parsed` и `erp.import.applied` (ADR-0034 §4), публичного пути записи у них нет.
      */
     patch: operations["updateImport"];
-    trace?: never;
-  };
-  "/api/v1/imports/{import_id}/links": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Записать, что создано по импорту
-     * @description Повтор той же записи (`domain`, `record_type`, `record_id`) обновляет `count`, а не добавляет вторую ссылку.
-     */
-    post: operations["addImportLink"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
     trace?: never;
   };
   "/api/v1/bus/overview": {
@@ -2135,6 +2117,11 @@ export interface components {
     NumberLabelItem: {
       kind: components["schemas"]["NumberKind"];
       label: string;
+      /**
+       * @description Шаблон номера: `{label}` — обозначение, `{year}` — год, `{yy}` — две цифры года, `{seq:N}` — счётчик года с нулями
+       *     до N знаков (один раз). Умолчание вида воспроизводит прежний формат (`{label}-{year}-{seq:4}` у импорта).
+       */
+      template: string;
       /** @description Первый номер года с этим обозначением */
       example: string;
     };
@@ -2144,6 +2131,14 @@ export interface components {
     NumberLabelsIn: {
       /** @description Вид номера -> обозначение; только меняемые виды */
       labels: {
+        [key: string]: string;
+      };
+      /**
+       * @description Вид номера -> шаблон (ADR-0034 §2); только меняемые виды. Ровно один `{seq:N}` (N от 1 до 9), обязательно `{label}`,
+       *     разделители `- / .`; иначе 422, поле `templates.<вид>` (`seq_required`, `label_required`, `invalid_template`,
+       *     `too_long`, `unknown_kind`). Выданные номера не меняются.
+       */
+      templates?: {
         [key: string]: string;
       };
     };
@@ -2254,7 +2249,7 @@ export interface components {
      *     раздел `admin` каталога, уровень `full`. `files.upload` (D1-2b) — загрузить свой файл и читать свои файлы
      *     (письмо директору к «Создать заявку»): раздел `crm.clients`, уровень `full`. `signing.manage` (0.11.0, SIGN-2) — вести
      *     реестр полномочий подписи: раздел `eds.signing.manage`, уровень `full`. `approvals.visa_finance` и `approvals.visa_legal` (0.18.0, ADR-0025) — визы бухгалтера и юриста
-     *     маршрута подписи договора, счёта и акта: разделы `eds.visa.finance` и `eds.visa.legal`. В событиях шины (`identity`, `eds`) код — строка по шаблону
+     *     маршрута подписи договора, счёта и акта: разделы `eds.visa.finance` и `eds.visa.legal`. `imports.manage` (0.30.0, ИМП-1, ADR-0033) — возможность «Импорт»: зарегистрировать файл или текст, вести и отменить свой импорт; раздел `eds.import`, уровень `full`. В событиях шины (`identity`, `eds`) код — строка по шаблону
      *     `^[a-z_]+\.[a-z_]+$`, не перечень: новый код не ломает события v1.
      * @enum {string}
      */
@@ -2272,7 +2267,8 @@ export interface components {
       | "files.upload"
       | "signing.manage"
       | "approvals.visa_finance"
-      | "approvals.visa_legal";
+      | "approvals.visa_legal"
+      | "imports.manage";
     /** Format: uuid */
     Uuid: string;
     /** @description Имя подписчика шины (`crm`, `erp`, `platform-bff`) */
@@ -2530,19 +2526,14 @@ export interface components {
       record_id: string;
       count: number;
     };
-    ImportLinkIn: {
-      /** @enum {string} */
-      domain: "erp" | "crm" | "eds";
-      record_type: string;
-      record_id: string;
-      /** @default 1 */
-      count: number;
-    };
+    /** @description Явный `null` в поле — 422, пропущенное поле не меняется. */
     ImportUpdate: {
-      state?: components["schemas"]["ImportState"];
-      unread_reason?: string | null;
+      /**
+       * @description Отменить свой импорт
+       * @enum {string}
+       */
+      state?: "cancelled";
       type_code?: components["schemas"]["ImportTypeCode"];
-      type_confirmed?: boolean;
     };
     ImportListItem: {
       import_id: components["schemas"]["Uuid"];
@@ -7295,36 +7286,6 @@ export interface operations {
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
       409: components["responses"]["Conflict"];
-      422: components["responses"]["ValidationFailed"];
-    };
-  };
-  addImportLink: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        import_id: components["parameters"]["ImportId"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ImportLinkIn"];
-      };
-    };
-    responses: {
-      /** @description Импорт со ссылками */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Import"];
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
       422: components["responses"]["ValidationFailed"];
     };
   };

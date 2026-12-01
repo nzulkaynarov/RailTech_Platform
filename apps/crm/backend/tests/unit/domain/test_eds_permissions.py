@@ -28,7 +28,12 @@ EXPECTED: dict[tuple[str, str], set[str]] = {
     ("eds.inbox", "read"): {"letters.read", "registry.read"},
     # P8: резолюция отдельно от регистрации (`eds.inbox.register`, только `full`).
     ("eds.inbox", "full"): {"letters.read", "registry.read", "letters.resolve"},
-    ("eds.inbox.register", "full"): {"letters.read", "registry.read", "letters.register"},
+    ("eds.inbox.register", "full"): {
+        "letters.read",
+        "registry.read",
+        "letters.register",
+        "imports.manage",
+    },
     ("eds.drafts", "read"): set(),
     ("eds.drafts", "full"): {"approvals.decide"},
     ("eds.projects", "read"): {"registry.read"},
@@ -71,7 +76,13 @@ ROLE_EDS: dict[str, set[str]] = {
     "ACCOUNTANT": ACCOUNTANT,
     # P8, роли пилота: делопроизводитель регистрирует без резолюции;
     # менеджер-универсал — бэк-офис бухгалтера.
-    "REGISTRAR": {"letters.read", "letters.register", "registry.read", "memos.create"},
+    "REGISTRAR": {
+        "letters.read",
+        "letters.register",
+        "registry.read",
+        "memos.create",
+        "imports.manage",
+    },
     "MANAGER_ALL": ACCOUNTANT | {UPLOAD},
     # ADR-0025: юрист визирует договор
     "LAWYER": {"letters.read", "registry.read", "memos.create", "approvals.visa_legal"},

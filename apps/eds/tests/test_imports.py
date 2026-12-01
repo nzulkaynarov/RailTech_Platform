@@ -20,6 +20,7 @@ from app.services import files as files_service
 from app.services import imports as service
 from app.services.storage import TEST_STORAGE
 from tests.domain import Person, outbox, validate
+from tests.helpers import seed_employee
 from tests.test_files import PDF, upload
 from tests.test_outbox_atomicity import Abort
 
@@ -167,10 +168,8 @@ async def test_renumbering_keeps_import_id_and_links(
 ) -> None:
     created = (await register(client, staff["manager"])).json()
     link = {"domain": "erp", "record_type": "catalog_item", "record_id": "77", "count": 12}
-    linked = await client.post(
-        f"/api/v1/imports/{created['import_id']}/links", json=link, headers=staff["manager"].headers
-    )
-    assert linked.status_code == 200, linked.text
+    async with container.session_factory() as session, session.begin():
+        await service.add_link(session, uuid.UUID(created["import_id"]), ImportLinkIn(**link))
 
     async with container.session_factory() as session, session.begin():
         row = await service.renumber(session, uuid.UUID(created["import_id"]), "IMPORT-9")
@@ -189,14 +188,26 @@ async def test_link_repeat_updates_count_not_a_second_row(
     client: httpx.AsyncClient, staff: dict[str, Person], container: Container
 ) -> None:
     created = (await register(client, staff["manager"])).json()
-    url = f"/api/v1/imports/{created['import_id']}/links"
-    link = {"domain": "erp", "record_type": "supplier_price", "record_id": "5"}
-    await client.post(url, json=link, headers=staff["manager"].headers)
-    again = await client.post(url, json={**link, "count": 3}, headers=staff["manager"].headers)
-    assert [(item["record_id"], item["count"]) for item in again.json()["links"]] == [("5", 3)]
+    import_id = uuid.UUID(created["import_id"])
+    link = ImportLinkIn(domain="erp", record_type="supplier_price", record_id="5")
+    async with container.session_factory() as session, session.begin():
+        await service.add_link(session, import_id, link)
+        await service.add_link(session, import_id, ImportLinkIn(**{**link.model_dump(), "count": 3}))
+    got = (await client.get(f"/api/v1/imports/{created['import_id']}", headers=staff["manager"].headers)).json()
+    assert [(item["record_id"], item["count"]) for item in got["links"]] == [("5", 3)]
     async with container.session_factory() as session:
         assert await session.scalar(select(func.count()).select_from(ImportLink)) == 1
-    assert (await client.post(url, json={**link, "domain": "x"}, headers=staff["manager"].headers)).status_code == 422
+
+
+async def test_links_have_no_public_write_path(client: httpx.AsyncClient, staff: dict[str, Person]) -> None:
+    """ADR-0034 §4 п. 3: ссылки на созданное пишет EDS по `erp.import.applied`, а не сотрудник через публичный API."""
+    created = (await register(client, staff["manager"])).json()
+    url = f"/api/v1/imports/{created['import_id']}/links"
+    link = {"domain": "erp", "record_type": "catalog_item", "record_id": "1"}
+    for who in ("manager", "registrar"):
+        assert (await client.post(url, json=link, headers=staff[who].headers)).status_code in (404, 405)
+    got = (await client.get(f"/api/v1/imports/{created['import_id']}", headers=staff["manager"].headers)).json()
+    assert got["links"] == []
 
 
 async def test_same_file_from_same_source_is_a_hint_not_a_block(
@@ -212,39 +223,115 @@ async def test_same_file_from_same_source_is_a_hint_not_a_block(
     assert platform["duplicate_of"] is None
 
 
-async def test_state_update_rules(client: httpx.AsyncClient, staff: dict[str, Person]) -> None:
+async def test_author_cancels_own_import_and_only_while_nothing_is_created(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    headers = staff["manager"].headers
+    used = (await register(client, staff["manager"], name="used.pdf")).json()
+    async with container.session_factory() as session, session.begin():
+        await service.add_link(
+            session,
+            uuid.UUID(used["import_id"]),
+            ImportLinkIn(domain="erp", record_type="supplier_price", record_id="1"),
+        )
+    blocked = await client.patch(f"/api/v1/imports/{used['import_id']}", json={"state": "cancelled"}, headers=headers)
+    assert blocked.status_code == 409 and blocked.json()["details"]["reason"] == "import_in_use"
+
+    created = (await register(client, staff["manager"], PDF + b"3")).json()
+    url = f"/api/v1/imports/{created['import_id']}"
+    hint = await client.patch(url, json={"type_code": "price"}, headers=headers)
+    validate("Import", hint.json())
+    assert (hint.json()["type_code"], hint.json()["type_confirmed"], hint.json()["state"]) == (
+        "price",
+        False,
+        "parsing",
+    )
+    cancelled = await client.patch(url, json={"state": "cancelled"}, headers=headers)
+    assert (cancelled.status_code, cancelled.json()["state"]) == (200, "cancelled")
+    closed = await client.patch(url, json={"type_code": "catalog"}, headers=headers)
+    assert closed.status_code == 409 and closed.json()["details"]["reason"] == "invalid_state"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"state": "done"},
+        {"state": "awaiting_review"},
+        {"state": "unreadable", "unread_reason": "x"},
+        {"state": "nonsense"},
+        {"type_confirmed": True},
+        {"unread_reason": "x"},
+        {"links": []},
+    ],
+)
+async def test_erp_owned_fields_have_no_public_write_path(
+    client: httpx.AsyncClient, staff: dict[str, Person], body: dict[str, Any]
+) -> None:
+    """Состояния разбора, подтверждённый тип и причина «не прочитан» — только по событиям ERP: автору 422,
+    импорт цел."""
     created = (await register(client, staff["manager"])).json()
     url = f"/api/v1/imports/{created['import_id']}"
-    headers = staff["manager"].headers
-    assert (await client.patch(url, json={"state": "unreadable"}, headers=headers)).status_code == 422
-    bad = await client.patch(url, json={"state": "unreadable", "unread_reason": "Файл закрыт паролем"}, headers=headers)
-    assert (bad.json()["state"], bad.json()["unread_reason"]) == ("unreadable", "Файл закрыт паролем")
-    review = await client.patch(
-        url, json={"state": "awaiting_review", "type_code": "price", "type_confirmed": True}, headers=headers
+    assert (await client.patch(url, json=body, headers=staff["manager"].headers)).status_code == 422
+    got = (await client.get(url, headers=staff["manager"].headers)).json()
+    assert (got["state"], got["type_confirmed"], got["unread_reason"]) == ("parsing", False, None)
+
+
+@pytest.mark.parametrize("body", [{"state": None}, {"type_code": None}, {"state": None, "type_code": "price"}])
+async def test_explicit_null_is_422_not_a_server_error(
+    client: httpx.AsyncClient, staff: dict[str, Person], body: dict[str, Any]
+) -> None:
+    created = (await register(client, staff["manager"])).json()
+    url = f"/api/v1/imports/{created['import_id']}"
+    assert (await client.patch(url, json=body, headers=staff["manager"].headers)).status_code == 422
+    assert (await client.get(url, headers=staff["manager"].headers)).json()["state"] == "parsing"
+
+
+async def test_reader_of_the_archive_cannot_change_someone_elses_import(
+    client: httpx.AsyncClient, staff: dict[str, Person]
+) -> None:
+    """Право читать архив (`letters.read`, `registry.read`) не даёт менять чужое: отмена и
+    подсказка типа — 403, импорт цел."""
+    created = (await register(client, staff["manager"])).json()
+    url = f"/api/v1/imports/{created['import_id']}"
+    for who in ("registrar", "director"):
+        assert (await client.get(url, headers=staff[who].headers)).status_code == 200, "читать можно"
+        for body in ({"state": "cancelled"}, {"type_code": "price"}):
+            denied = await client.patch(url, json=body, headers=staff[who].headers)
+            assert (denied.status_code, denied.json()["details"]["reason"]) == (403, "not_author"), (who, body)
+    got = (await client.get(url, headers=staff["manager"].headers)).json()
+    assert (got["state"], got["type_code"]) == ("parsing", None)
+    assert (await client.patch(url, json={"state": "cancelled"}, headers=staff["manager"].headers)).status_code == 200
+
+
+async def test_import_needs_the_import_capability_not_a_random_code(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    """«Импорт» (ADR-0033): `memos.create` и `files.upload` есть у многих, но регистрировать и
+    вести импорт они не дают."""
+    only_memos = Person(31, "Только Записки", ["memos.create", "files.upload", "letters.register"])
+    await seed_employee(
+        container,
+        only_memos.id,
+        full_name=only_memos.name,
+        email="u31@example.com",
+        permissions={"eds": only_memos.permissions},
     )
-    body = review.json()
-    validate("Import", body)
-    assert (body["state"], body["unread_reason"], body["type_code"], body["type_confirmed"]) == (
-        "awaiting_review",
-        None,
-        "price",
-        True,
-    )
-    assert (await client.patch(url, json={"state": "done"}, headers=headers)).json()["state"] == "done"
-    closed = await client.patch(url, json={"state": "parsing"}, headers=headers)
-    assert closed.status_code == 409 and closed.json()["details"]["reason"] == "invalid_state"
-    assert (await client.patch(url, json={"state": "nonsense"}, headers=headers)).status_code == 422
+    assert (await register(client, only_memos)).status_code == 403
+    created = (await register(client, staff["manager"])).json()
+    url = f"/api/v1/imports/{created['import_id']}"
+    assert (await client.get(url, headers=only_memos.headers)).status_code == 403
+    assert (await client.patch(url, json={"state": "cancelled"}, headers=only_memos.headers)).status_code == 403
+    assert (await client.get("/api/v1/imports", headers=only_memos.headers)).status_code == 403
 
 
 async def test_archive_filters_search_paging_and_visibility(
-    client: httpx.AsyncClient, staff: dict[str, Person]
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
 ) -> None:
     mine = (await register(client, staff["admin"], name="admin-file.pdf", type_hint="price")).json()
     a = (await register(client, staff["manager"], name="Каталог.pdf", source_kind="mail", source_ref="m")).json()
     b = (await register(client, staff["manager"], PDF + b"2", name="other.pdf")).json()
-    await client.patch(
-        f"/api/v1/imports/{b['import_id']}", json={"state": "awaiting_review"}, headers=staff["manager"].headers
-    )
+    async with container.session_factory() as session, session.begin():
+        (await service.load(session, uuid.UUID(b["import_id"]))).state = "awaiting_review"
 
     async def ids(who: str, **params: Any) -> list[str]:
         response = await client.get("/api/v1/imports", params=params, headers=staff[who].headers)

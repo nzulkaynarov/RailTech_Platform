@@ -41,6 +41,8 @@ const KINDS: NumberingKind[] = [
   "memo",
   "application",
   "report",
+  // реестр импортов (EDS, ИМП-1)
+  "import",
   // обращения сотрудников (CRM, СЦ-5)
   "ticket",
 ];

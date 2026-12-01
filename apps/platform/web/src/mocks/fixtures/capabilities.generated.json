@@ -1268,6 +1268,36 @@
    ]
   },
   {
+   "key": "import",
+   "group": "payment_documents",
+   "name": {
+    "ru": "Импорт",
+    "uz": "Import",
+    "en": "Import"
+   },
+   "levels": [
+    {
+     "level": "work",
+     "actions": [
+      {
+       "key": "register",
+       "text": {
+        "ru": "загружать файл или текст в импорт, вести и отменять свои импорты",
+        "uz": "faylni yoki matnni importga yuklaş, öz importlarini yuritiş va bekor qiliş",
+        "en": "upload a file or text to an import, run and cancel your own imports"
+       },
+       "gates": [
+        "eds.inbox.register:full"
+       ],
+       "eds": [
+        "imports.manage"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
    "key": "memos",
    "group": "payment_documents",
    "name": {
@@ -2000,6 +2030,9 @@
     "register": false,
     "resolve": false
    },
+   "import": {
+    "register": false
+   },
    "memos": {
     "create": true,
     "approve": false
@@ -2146,6 +2179,9 @@
     "read": true,
     "register": true,
     "resolve": true
+   },
+   "import": {
+    "register": true
    },
    "memos": {
     "create": true,
@@ -2294,6 +2330,9 @@
     "register": false,
     "resolve": false
    },
+   "import": {
+    "register": false
+   },
    "memos": {
     "create": true,
     "approve": false
@@ -2440,6 +2479,9 @@
     "read": false,
     "register": false,
     "resolve": false
+   },
+   "import": {
+    "register": false
    },
    "memos": {
     "create": true,
@@ -2588,6 +2630,9 @@
     "register": false,
     "resolve": false
    },
+   "import": {
+    "register": false
+   },
    "memos": {
     "create": true,
     "approve": false
@@ -2734,6 +2779,9 @@
     "read": true,
     "register": false,
     "resolve": false
+   },
+   "import": {
+    "register": false
    },
    "memos": {
     "create": true,
@@ -2882,6 +2930,9 @@
     "register": true,
     "resolve": false
    },
+   "import": {
+    "register": true
+   },
    "memos": {
     "create": true,
     "approve": false
@@ -3029,6 +3080,9 @@
     "register": false,
     "resolve": false
    },
+   "import": {
+    "register": false
+   },
    "memos": {
     "create": true,
     "approve": false
@@ -3175,6 +3229,9 @@
     "read": true,
     "register": false,
     "resolve": false
+   },
+   "import": {
+    "register": false
    },
    "memos": {
     "create": true,

@@ -17,7 +17,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import clock
-from app.errors import conflict, invalid_fields, not_found
+from app.errors import conflict, forbidden_reason, invalid_fields, not_found
 from app.models import Employee, FileVersion, Import, ImportLink, ImportPart, StoredFile
 from app.schemas import imports as schema
 from app.schemas.pagination import decode_cursor
@@ -47,9 +47,12 @@ def sees_all(employee: Employee) -> bool:
     return access.has(employee, P.REGISTRY_READ) or access.has(employee, P.LETTERS_READ)
 
 
+def is_author(employee: Employee, row: Import) -> bool:
+    return row.author_kind == "employee" and row.author_ref == employee.crm_user_id
+
+
 def visible_to(employee: Employee, row: Import) -> bool:
-    mine = row.author_kind == "employee" and row.author_ref == employee.crm_user_id
-    return mine or sees_all(employee)
+    return is_author(employee, row) or sees_all(employee)
 
 
 async def load(session: AsyncSession, import_id: uuid.UUID, *, lock: bool = False) -> Import:
@@ -66,6 +69,15 @@ async def load_visible(
     row = await load(session, import_id, lock=lock)
     if not visible_to(employee, row):
         raise not_found("Импорт не найден.")
+    return row
+
+
+async def load_own(session: AsyncSession, employee: Employee, import_id: uuid.UUID, *, lock: bool = False) -> Import:
+    """Импорт для записи — только автору: право читать архив не даёт менять чужое.
+    Чужой импорт без права читать — 404."""
+    row = await load_visible(session, employee, import_id, lock=lock)
+    if not is_author(employee, row):
+        raise forbidden_reason("not_author", "Менять импорт может только его автор.")
     return row
 
 
@@ -319,17 +331,22 @@ async def list_page(
 async def update(
     session: AsyncSession, employee: Employee, import_id: uuid.UUID, data: schema.ImportUpdate
 ) -> schema.Import:
-    """Состояние, причина «не прочитан» и проекция типа. Завершённый и отменённый импорт не меняется."""
-    row = await load_visible(session, employee, import_id, lock=True)
+    """Отмена своего импорта и подсказка типа. Закрытый импорт не меняется; отмена закрыта, если по импорту уже создано
+    (есть ссылки), а подтверждённый тип не правится. Остальное состояние выставляет EDS по событиям ERP
+    (ADR-0034 §4)."""
+    row = await load_own(session, employee, import_id, lock=True)
     changes = data.model_dump(exclude_unset=True)
     if row.state in FINAL_STATES and changes:
         raise conflict("invalid_state", "Импорт уже закрыт.", state=row.state)
-    new_state = changes.get("state", row.state)
-    if new_state == "unreadable" and not (changes.get("unread_reason") or row.unread_reason):
-        raise invalid_fields("Укажите, почему файл не прочитан.", unread_reason="required")
-    for field, value in changes.items():
-        setattr(row, field, value)
-    if new_state != "unreadable":
+    if "type_code" in changes:
+        if row.type_confirmed:
+            raise conflict("type_confirmed", "Тип уже подтверждён.")
+        row.type_code = changes["type_code"]
+    if changes.get("state") == "cancelled":
+        used = await session.scalar(select(func.count()).select_from(ImportLink).where(ImportLink.import_id == row.id))
+        if used:
+            raise conflict("import_in_use", "По импорту уже создано — отмена закрыта.", links=used)
+        row.state = "cancelled"
         row.unread_reason = None
     row.updated_at = clock.now()
     await session.flush()
@@ -346,16 +363,6 @@ async def add_link(session: AsyncSession, import_id: uuid.UUID, data: schema.Imp
             set_={"count": data.count},
         )
     )
-
-
-async def add_link_checked(
-    session: AsyncSession, employee: Employee, import_id: uuid.UUID, data: schema.ImportLinkIn
-) -> schema.Import:
-    row = await load_visible(session, employee, import_id, lock=True)
-    await add_link(session, row.id, data)
-    row.updated_at = clock.now()
-    await session.flush()
-    return await read(session, row)
 
 
 async def add_part(session: AsyncSession, import_id: uuid.UUID, file_id: uuid.UUID, version: int) -> ImportPart:

@@ -47,12 +47,19 @@ def eds_labels_json(**labels: str) -> dict[str, Any]:
         "memo": "MEMO",
         "application": "APP",
         "report": "REP",
+        "import": "IMP",  # реестр импортов (ИМП-1): `IMP-ГГГГ-NNNN`
     }
     current.update(labels)
     yearly = {"letter_in", "outgoing"}
+
+    def example(kind: str, label: str) -> str:
+        if kind in yearly:
+            return f"{label}-001/26"
+        return f"{label}-2026-0001" if kind == "import" else f"{label}-2026/001"
+
     return {
         "items": [
-            {"kind": k, "label": v, "example": f"{v}-001/26" if k in yearly else f"{v}-2026/001"}
+            {"kind": k, "label": v, "template": "{label}-{year}/{seq:3}", "example": example(k, v)}
             for k, v in current.items()
         ]
     }
@@ -769,6 +776,7 @@ async def test_numbering_get_maps_document_kinds(
         "memo": "MEMO",
         "application": "APP",
         "report": "REP",
+        "import": "IMP",
         # обращения — из CRM (СЦ-5)
         "ticket": "TK",
     }
@@ -2575,6 +2583,27 @@ async def test_numbering_patch_splits_labels_between_erp_and_eds(
     assert sent(eds_put) == {"labels": {"letter_in": "INC"}}
     assert sent(erp_patch) == {"type_labels": {"KP": "QT"}}
     assert response.json()["type_labels"]["letter_in"] == "INC"
+
+
+async def test_numbering_import_kind_is_edited_like_the_other_eds_kinds(
+    web: Web, erp: respx.MockRouter
+) -> None:
+    """ИМП-1: вид `import` виден в «Нумерации» и уходит в EDS, а не теряется как незнакомый."""
+    await web.login(["DIRECTOR"])
+    eds_put = erp.put(EDS_LABELS_URL).mock(
+        return_value=httpx.Response(200, json=eds_labels_json(**{"import": "IM"}))
+    )
+    erp.get(f"{API}/crm/numbering-scheme/").mock(
+        return_value=httpx.Response(200, json=scheme_json())
+    )
+
+    response = await web.send(
+        "PATCH", "/api/v1/admin/company/numbering", json={"type_labels": {"import": "IM"}}
+    )
+
+    assert response.status_code == 200, response.text
+    assert sent(eds_put) == {"labels": {"import": "IM"}}
+    assert response.json()["type_labels"]["import"] == "IM"
 
 
 async def test_numbering_eds_refusal_keeps_erp_untouched(web: Web, erp: respx.MockRouter) -> None:

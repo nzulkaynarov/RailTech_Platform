@@ -31,6 +31,7 @@ EDS_CODES = {
     "signing.manage",
     "approvals.visa_finance",
     "approvals.visa_legal",
+    "imports.manage",
 }
 #: Код журнала шины (W13-A2): только раздел `admin` уровня `full` — у директора (`admin: read`) его нет.
 BUS = "bus.manage"
@@ -41,6 +42,8 @@ SIGNING = "signing.manage"
 #: Визы перед подписью (ADR-0025): бухгалтера — `eds.visa.finance`, юриста — `eds.visa.legal`.
 VISA_FINANCE = "approvals.visa_finance"
 VISA_LEGAL = "approvals.visa_legal"
+#: Возможность «Импорт» (ИМП-1, ADR-0033): раздел `eds.inbox.register`, строка `import` словаря возможностей.
+IMPORT = "imports.manage"
 #: Публичные операции EDS: без токена доступа и без права.
 PUBLIC = {("get", "/health"), ("post", "/api/v1/auth/sso/exchange")}
 #: Сервисные операции (не сотрудник): своя схема токена, без прав сотрудника (ADR-0026: ERP читает PDF писем).
@@ -118,7 +121,7 @@ def test_catalog_codes_are_exactly_the_eds_v1_codes() -> None:
         # ADR-0025: юрист визирует договор.
         ("LAWYER", {"letters.read", "registry.read", "memos.create", VISA_LEGAL}),
         # P8: делопроизводитель регистрирует входящие, резолюции не накладывает.
-        ("REGISTRAR", {"letters.read", "letters.register", "registry.read", "memos.create"}),
+        ("REGISTRAR", {"letters.read", "letters.register", "registry.read", "memos.create", IMPORT}),
         # P8: менеджер-универсал — договор, счёт, акт, сканы, оплаты; письма только читает.
         (
             "MANAGER_ALL",
@@ -160,7 +163,7 @@ def test_rework_row_belongs_to_the_author_of_documents_not_to_the_approver() -> 
 
 def test_director_gets_every_eds_code_except_the_bus_journal_and_the_payment_confirmation() -> None:
     """D2-4 (Q-D2-4-1 п. 1): «Счета и оплаты» у директора — `read`; оплату подтверждает бухгалтер."""
-    assert len(EDS_CODES) == 14
+    assert len(EDS_CODES) == 15
     # ADR-0025: директор подписывает, а не визирует — визы бухгалтера и юриста у него нет.
     assert eds_permissions(role("DIRECTOR")) == EDS_CODES - {BUS, SIGNING, "payments.confirm", VISA_FINANCE, VISA_LEGAL}
 
@@ -195,12 +198,6 @@ def test_clients_full_brings_only_the_own_file_upload() -> None:
         # СЦ-6: записка о звонке — основание заявки, тот же собственный файл сотрудника
         ("/api/v1/call-notes", "post"),
         ("/api/v1/call-notes/{note_id}", "get"),
-        # ИМП-1а (ADR-0034): реестр импортов; возможность «Импорт» (ADR-0033) заменит эти коды отдельным срезом
-        ("/api/v1/imports", "get"),
-        ("/api/v1/imports", "post"),
-        ("/api/v1/imports/{import_id}", "get"),
-        ("/api/v1/imports/{import_id}", "patch"),
-        ("/api/v1/imports/{import_id}/links", "post"),
     }
     for r in CATALOG["resources"]:
         if r["key"] != "crm.clients":
@@ -391,7 +388,12 @@ def test_registering_letters_is_a_separate_section_from_the_resolution() -> None
         for code in ("letters.register", "letters.resolve")
     }
     assert givers == {"letters.register": {"eds.inbox.register"}, "letters.resolve": {"eds.inbox"}}
-    assert eds_permissions({"eds.inbox.register": "full"}) == {"letters.read", "letters.register", "registry.read"}
+    assert eds_permissions({"eds.inbox.register": "full"}) == {
+        "letters.read",
+        "letters.register",
+        "registry.read",
+        IMPORT,
+    }
     assert "letters.resolve" not in eds_permissions({"eds.inbox": "read", "eds.inbox.register": "full"})
 
 
@@ -434,3 +436,28 @@ def test_registrar_is_the_first_line_and_the_all_round_manager_covers_the_back_o
         assert manager[key] == "full", key
     assert manager["eds.inbox"] == "read" and "eds.inbox.register" not in manager
     assert manager.get("eds.drafts") == "read" and "eds.memo.approve" not in manager
+
+
+def test_import_operations_hang_on_the_import_capability_only() -> None:
+    """ИМП-1 (ADR-0033/0034): регистрация и ведение импорта — код `imports.manage`, а не набор кодов письма и записки;
+    чтение архива целиком — только `letters.read` и `registry.read`; публичного пути записи ссылок нет."""
+    paths = EDS_YAML["paths"]
+    assert paths["/api/v1/imports"]["post"]["x-rt-permissions"] == [IMPORT]
+    assert paths["/api/v1/imports/{import_id}"]["patch"]["x-rt-permissions"] == [IMPORT]
+    for op in (paths["/api/v1/imports"]["get"], paths["/api/v1/imports/{import_id}"]["get"]):
+        assert op["x-rt-permissions"] == [IMPORT, "letters.read", "registry.read"]
+    assert "/api/v1/imports/{import_id}/links" not in paths
+    granted = {
+        (path, method)
+        for path, ops in paths.items()
+        for method, op in ops.items()
+        if isinstance(op, dict) and IMPORT in op.get("x-rt-permissions", [])
+    }
+    assert {p for p, _ in granted} == {"/api/v1/imports", "/api/v1/imports/{import_id}"}
+    givers = {
+        r["key"]
+        for r in CATALOG["resources"]
+        for codes in ((r.get("backend") or {}).get("eds") or {}).values()
+        if IMPORT in codes
+    }
+    assert givers == {"eds.inbox.register"}
