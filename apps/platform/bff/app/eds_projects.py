@@ -57,6 +57,10 @@ _ERP_REASONS: dict[str, str] = {
     # ДОК-10: договор по утверждённому шаблону
     "CONTRACT_DEVIATION_PENDING": "Отступление ждёт решения «Право»: договор клиенту не уходит.",
     "CONTRACT_NEEDS_OUR_SIGNATURE": "Сначала подпишите договор от компании.",
+    "CONTRACT_OUR_SIGNATURE_REQUIRED": (
+        "Договор ещё не подписан от компании: сначала подпись уполномоченного, "
+        "затем отметка о подписи клиента."
+    ),
     "CONTRACT_ALREADY_SENT": "Договор уже ушёл клиенту.",
     "CONTRACT_ALREADY_SIGNED_BY_US": "Договор уже подписан от компании.",
     "CONTRACT_NOT_FROM_TEMPLATE": "Договор собран не по шаблону.",
@@ -615,6 +619,8 @@ def present(raw: RawCard) -> ProjectCard:
         **base,
         quote=raw.quote,
         contract=raw.contract,
+        awaiting=raw.awaiting,
+        who_can=raw.who_can,
         can_create_contract=raw.can_create_contract,
         invoices=raw.invoices,
         act=raw.act,

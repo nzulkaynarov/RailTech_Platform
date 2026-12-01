@@ -33,7 +33,7 @@ import { ContractTemplateBlock } from "./ContractTemplateBlock";
 import { ContractTermBlock } from "./ContractTermBlock";
 import { RemarkBlock } from "./RemarkBlock";
 import { SignedMark } from "./SignedMark";
-import { contractAgreedVia, contractStateKey, signingStep } from "./model";
+import { contractAgreedVia, contractSignedNote, contractStateKey, signingStep } from "./model";
 import { SigningButton } from "./SigningButton";
 import { useApplyCard } from "./useProjectMutations";
 
@@ -328,7 +328,19 @@ function ContractBody({
             contract.signed_at || signingStep(contract.signing_state) !== "signed"
               ? {
                   label: t("contract.fields.signedBoth"),
-                  value: contract.signed_at ? date(contract.signed_at, "datetime") : null,
+                  value: contract.signed_at ? (
+                    <>
+                      {date(contract.signed_at, "datetime")}
+                      {contractSignedNote(contract.history) ? (
+                        <>
+                          {" · "}
+                          {t("contract.fields.signedNote", {
+                            note: contractSignedNote(contract.history),
+                          })}
+                        </>
+                      ) : null}
+                    </>
+                  ) : null,
                 }
               : {
                   label: t("contract.fields.signedOurs"),
@@ -446,7 +458,12 @@ function ContractBody({
       contract.status !== "rejected" &&
       contract.status !== "cancelled" &&
       !requestOpen ? (
-        <SigningButton objectId={objectId} kind="contract" documentId={contract.id} />
+        <SigningButton
+          objectId={objectId}
+          kind="contract"
+          documentId={contract.id}
+          holders={card.who_can.request_signing}
+        />
       ) : null}
     </div>
   );

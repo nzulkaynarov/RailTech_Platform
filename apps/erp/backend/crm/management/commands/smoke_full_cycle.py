@@ -336,8 +336,16 @@ class Command(BaseCommand):
 
         for action, extra in (
             ("mark_issued", {}),
+            (
+                "our_signature",
+                {},
+            ),  # подпись уполномоченного (EDS) раньше скана: без неё скан отклоняется (КОНТРАКТ-РОЛИ)
             ("attach_scan", {"scan": SimpleUploadedFile("scan.pdf", b"%PDF-1.4 smoke scan", "application/pdf")}),
         ):
+            if action == "our_signature":
+                contract.manager_signed_at = timezone.now()
+                contract.save(update_fields=["manager_signed_at"])
+                continue
             contract, err = contract_flow.apply_transition(contract.id, action, None, **extra)
             if err:
                 raise Exception(f"{action} failed: {err}")

@@ -11,6 +11,7 @@
 
 import pytest
 from django.db import transaction
+from django.utils import timezone
 from integration.tests import bus_support
 
 from crm import services as crm_services
@@ -46,6 +47,11 @@ def _post(user, contract, action, body=None, **kw):
     return api(user).post(URL.format(id=contract.id, action=action), body or {}, format=kw.pop("format", "json"))
 
 
+def _ours(pw, status, **fields):  # noqa: F811
+    """Договор, который наша сторона уже подписала (`manager_signed_at`): без этого «подписан» и скан отклоняются."""
+    return contract_in(pw, status, manager_signed_at=timezone.now(), **fields)
+
+
 def _status(contract) -> str:
     contract.refresh_from_db()
     return contract.status.code
@@ -64,6 +70,8 @@ def test_full_chain_from_project_to_signed_scan(pw):  # noqa: F811
     assert _status(contract) == S.PENDING_MANAGER and contract.client_signed_at is not None
     assert _post(pw.accountant, contract, "mark-issued", {"note": "Didox, № 77"}).status_code == 200
     assert _status(contract) == S.ISSUED_EXTERNAL
+    contract.manager_signed_at = timezone.now()  # подпись уполномоченного из EDS
+    contract.save(update_fields=["manager_signed_at"])
 
     response = _post(pw.accountant, contract, "attach-scan", {"file": scan()}, format="multipart")
     assert response.status_code == 200, response.content
@@ -159,7 +167,7 @@ def test_signed_contract_is_final(pw):  # noqa: F811
     ],
 )
 def test_scan_is_checked_by_signature_and_type(pw, name, content, content_type, ok):  # noqa: F811
-    contract = contract_in(pw, S.ISSUED_EXTERNAL)
+    contract = _ours(pw, S.ISSUED_EXTERNAL)
     response = _post(
         pw.accountant, contract, "attach-scan", {"file": scan(name, content, content_type)}, format="multipart"
     )
@@ -174,7 +182,7 @@ def test_scan_is_checked_by_signature_and_type(pw, name, content, content_type, 
 
 
 def test_scan_over_the_limit_is_rejected(pw, settings):  # noqa: F811
-    contract = contract_in(pw, S.ISSUED_EXTERNAL)
+    contract = _ours(pw, S.ISSUED_EXTERNAL)
     big = scan("big.pdf", PDF + b"\x00" * (20 * 1024 * 1024 + 1))
     response = _post(pw.accountant, contract, "attach-scan", {"file": big}, format="multipart")
     assert response.status_code == 400 and response.json()["detail"] == "SCAN_INVALID"
@@ -182,7 +190,7 @@ def test_scan_over_the_limit_is_rejected(pw, settings):  # noqa: F811
 
 
 def test_scan_is_required(pw):  # noqa: F811
-    contract = contract_in(pw, S.ISSUED_EXTERNAL)
+    contract = _ours(pw, S.ISSUED_EXTERNAL)
     assert _post(pw.accountant, contract, "attach-scan", {}, format="multipart").status_code == 400
     assert _status(contract) == S.ISSUED_EXTERNAL
 
@@ -249,6 +257,9 @@ def test_service_checks_the_right_even_without_the_view_gate(pw):  # noqa: F811
 
 def test_allowed_actions_follow_status_and_rights(pw):  # noqa: F811
     contract = contract_in(pw, S.PENDING_MANAGER)
+    # КОНТРАКТ-РОЛИ: пока нашей подписи нет, скан и «подписан» не предлагаются (бухгалтеру остаётся «отклонить»)
+    assert contract_flow.allowed_actions(contract, pw.accountant) == ["reject"]
+    contract = _ours(pw, S.PENDING_MANAGER)
     # ДП-1: «выставлен у оператора» не предлагается; ждёт подписания — скан или заметка
     assert contract_flow.allowed_actions(contract, pw.accountant) == ["reject", "attach_scan", "mark_signed"]
     assert contract_flow.allowed_actions(contract, pw.manager) == []
@@ -454,3 +465,28 @@ def test_upload_signed_locks_the_contract_row_before_writing_the_file(pw):  # no
     lock = next(i for i, q in enumerate(sql) if "FOR UPDATE" in q and "contract" in q.lower())
     write = next(i for i, q in enumerate(sql) if q.startswith("UPDATE") and "signed_file" in q)
     assert lock < write, "строка договора заблокирована до записи файла"
+
+
+@pytest.mark.parametrize("status", [S.PENDING_MANAGER, S.ISSUED_EXTERNAL])
+@pytest.mark.parametrize(
+    ("slug", "body", "fmt"),
+    [("mark-signed", {"note": "Подписал по телефону"}, "json"), ("attach-scan", None, "multipart")],
+)
+def test_signed_by_both_is_refused_without_our_signature(pw, status, slug, body, fmt):  # noqa: F811
+    """Клиент согласовал раньше нашей подписи: «подписан обеими» и скан — 409 с причиной словами, договор не меняется."""
+    contract = contract_in(pw, status, client_signed_at=timezone.now())
+    response = _post(pw.accountant, contract, slug, body or {"file": scan()}, format=fmt)
+    assert response.status_code == 409, response.content
+    assert response.json()["detail"] == "CONTRACT_OUR_SIGNATURE_REQUIRED"
+    assert "не подписан от компании" in response.json()["reason"]
+    contract.refresh_from_db()
+    assert contract.status.code == status and contract.manager_signed_at is None and not contract.signed_file
+    assert not ActivityLog.objects.filter(event_code__in=["contract.marked_signed", "contract.scan_attached"]).exists()
+    assert Deal.objects.get(pk=pw.deal.pk).stage.code != DealStageCode.CLOSED_WON
+
+
+def test_signed_by_both_is_accepted_once_our_signature_is_there(pw):  # noqa: F811
+    contract = _ours(pw, S.PENDING_MANAGER, client_signed_at=timezone.now())
+    response = _post(pw.accountant, contract, "mark-signed", {"note": "Подписан на бумаге"})
+    assert response.status_code == 200, response.content
+    assert _status(contract) == S.SIGNED

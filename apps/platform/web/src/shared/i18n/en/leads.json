@@ -67,7 +67,8 @@
     "reopen": "Reopen",
     "openRequest": "Open request",
     "openClient": "Open client",
-    "another": "Another request"
+    "another": "Another request",
+    "logCall": "Log a call"
   },
   "paging": {
     "label": "Lead pages",
@@ -207,5 +208,17 @@
     "madeNoNumber": "Request created",
     "madeFailed": "Request created but not passed to accounting yet"
   },
-  "back": "Back to list"
+  "back": "Back to list",
+  "callLog": {
+    "title": "Log a call",
+    "prefix": "Call",
+    "outcome": "Call result",
+    "outcomes": {
+      "reached": "reached",
+      "notReached": "no answer",
+      "wrongNumber": "wrong number"
+    },
+    "note": "What was agreed, briefly",
+    "submit": "Log"
+  }
 }

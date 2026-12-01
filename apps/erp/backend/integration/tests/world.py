@@ -114,8 +114,12 @@ def sign_via_scan(contract_id, actor=None):
 
     for action, extra in (
         ("mark_issued", {}),
+        ("our_signature", {}),  # подпись уполномоченного (EDS) раньше скана: без неё скан отклоняется
         ("attach_scan", {"scan": SimpleUploadedFile("scan.pdf", b"%PDF-1.4 demo scan", "application/pdf")}),
     ):
+        if action == "our_signature":
+            Contract.objects.filter(pk=contract_id).update(manager_signed_at=timezone.now())
+            continue
         contract, error = contract_flow.apply_transition(contract_id, action, actor, **extra)
         assert error is None, f"{action}: {error}"
     return contract

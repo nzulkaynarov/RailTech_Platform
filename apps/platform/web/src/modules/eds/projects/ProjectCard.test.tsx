@@ -4,7 +4,12 @@ import { describe, expect, it } from "vitest";
 
 import { chooseOption } from "../../../test/fields";
 import { resetMarks, setMark } from "../../../mocks/doNotWorkMarks";
-import { clientStatusOf, readProjects, writeProject } from "../../../mocks/fixtures/projects";
+import {
+  awaitingOf,
+  clientStatusOf,
+  readProjects,
+  writeProject,
+} from "../../../mocks/fixtures/projects";
 import i18n from "../../../shared/i18n";
 import ruProjects from "../../../shared/i18n/ru/projects.json";
 import { server } from "../../../test/server";
@@ -40,6 +45,13 @@ async function agree(panel: HTMLElement, person = "Каримов А., снаб�
     target: { value: person },
   });
   fireEvent.click(within(panel).getByRole("button", { name: "Отметить: согласован клиентом" }));
+}
+
+/** Наша подпись стоит (подписал уполномоченный в EDS): до неё «Отметить: подписан» не предлагается (КОНТРАКТ-РОЛИ). */
+function signedByUs(id: number) {
+  const found = readProjects().find((p) => p.id === id);
+  if (!found?.contract) throw new Error(`нет проекта ${String(id)}`);
+  writeProject({ ...found, contract: { ...found.contract, visas: "signed" } });
 }
 
 function pick(input: HTMLElement, file: File) {
@@ -362,10 +374,11 @@ describe("Проект: договор (строка документа)", () =>
     fireEvent.click(within(panel).getByRole("button", { name: "На согласование клиенту" }));
 
     expect(await within(panel).findByText(/Договор у контрагента\./)).toBeVisible();
+    signedByUs(111); // подписал уполномоченный: теперь договор ждёт подписи клиента
     await agree(panel);
 
-    expect(await within(panel).findByText(/Ждёт нашей подписи\./)).toBeVisible();
-    expect(within(panel).getAllByText("Ожидает подписания").length).toBeGreaterThan(0);
+    expect(await within(panel).findByText(/наша подпись уже есть/)).toBeVisible();
+    expect(within(panel).getAllByText("Подписан нами").length).toBeGreaterThan(0);
     // отметка: пока нет ни скана, ни заметки — кнопка неактивна
     const submit = within(panel).getByRole("button", { name: "Отметить: подписан" });
     expect(submit).toBeDisabled();
@@ -396,6 +409,7 @@ describe("Проект: договор (строка документа)", () =>
   it("ДП-1: «Подписан» сканом вместо заметки — файл остаётся у договора", async () => {
     const { panel } = await openCard("accountant@demo.example", 111);
     await click(panel, "На согласование клиенту");
+    signedByUs(111);
     await agree(panel);
     const submit = await within(panel).findByRole("button", { name: "Отметить: подписан" });
     pick(within(panel).getByLabelText("Скан подписанного договора"), PDF());
@@ -828,6 +842,7 @@ describe("Проект: договор (строка документа)", () =>
   it("скан не того типа: кнопка остаётся неактивной, слово о типе; ошибка ERP показывается словами", async () => {
     const { panel } = await openCard("accountant@demo.example", 111);
     await click(panel, "На согласование клиенту");
+    signedByUs(111);
     await agree(panel);
     const input = await within(panel).findByLabelText("Скан подписанного договора");
 
@@ -847,7 +862,7 @@ describe("Проект: договор (строка документа)", () =>
     expect(within(panel).getByRole("button", { name: "Отметить: подписан" })).toBeEnabled();
     fireEvent.click(within(panel).getByRole("button", { name: "Отметить: подписан" }));
     expect(await within(panel).findByText(/Файл не похож на скан/)).toBeVisible();
-    expect(within(panel).getAllByText("Ожидает подписания").length).toBeGreaterThan(0);
+    expect(within(panel).getAllByText("Подписан нами").length).toBeGreaterThan(0);
   });
 
   it("отклонение клиентом: причина обязательна, потом «Вернуть в проект»", async () => {
@@ -945,9 +960,12 @@ describe("Проект: договор — «Ожидает подписания
   it("отметка «Подписан» заметкой без скана: срок и статус «Подписан», запись в истории", async () => {
     const project = readProjects().find((p) => p.id === 105);
     if (!project?.contract) throw new Error("fixture");
-    writeProject({ ...project, contract: { ...project.contract, status: "client_agreed" } });
+    writeProject({
+      ...project,
+      contract: { ...project.contract, status: "client_agreed", visas: "signed" },
+    });
     const view = await openCard("accountant@demo.example", 105);
-    expect(await within(view.panel).findByText("Ожидает подписания")).toBeVisible();
+    expect((await within(view.panel).findAllByText("Подписан нами")).length).toBeGreaterThan(0);
     const submit = within(view.panel).getByRole("button", { name: "Отметить: подписан" });
     expect(submit).toBeDisabled();
     fireEvent.change(within(view.panel).getByLabelText("Или заметка"), {
@@ -959,6 +977,55 @@ describe("Проект: договор — «Ожидает подписания
     fireEvent.click(submit);
     expect(await within(view.panel).findByText("Договор подписан.")).toBeVisible();
     expect(readProjects().find((p) => p.id === 105)?.contract?.status).toBe("signed");
+    // КОНТРАКТ-РОЛИ: заметка видна в карточке договора рядом с датой «Подписан обеими сторонами», а не только в «Истории»
+    const fields = within(view.panel).getByText("Подписан обеими сторонами").closest("div");
+    expect(fields).toHaveTextContent("заметка: Подписан в офисе, оригинал у юриста");
+  });
+
+  it("КОНТРАКТ-РОЛИ: клиент согласовал раньше нашей подписи — «Отметить: подписан» и скан не предлагаются, сказано, чего ждём и от кого", async () => {
+    const project = readProjects().find((p) => p.id === 105);
+    if (!project?.contract) throw new Error("fixture");
+    writeProject({
+      ...project,
+      contract: { ...project.contract, status: "client_agreed", visas: "none" },
+    });
+    const { panel } = await openCard("accountant@demo.example", 105);
+    expect(await within(panel).findByText(/Ждёт нашей подписи\./)).toBeVisible();
+    expect(within(panel).queryByRole("button", { name: "Отметить: подписан" })).toBeNull();
+    expect(within(panel).queryByLabelText("Скан подписанного договора")).toBeNull();
+    expect(await screen.findByTestId("project-awaiting")).toHaveTextContent(
+      "Ждём: отправить договор на визы — Демо Бухгалтеров, Демо Директоров",
+    );
+  });
+
+  it("КОНТРАКТ-РОЛИ: шаг черновика — из той же проверки отправки, что и кнопка «Отправить клиенту»", () => {
+    const project = readProjects().find((p) => p.id === 105);
+    if (!project?.contract) throw new Error("fixture");
+    const draft = { ...project.contract, status: "project" as const, sent_to_client: false };
+    const tpl = (template: object, extra: object = {}) =>
+      awaitingOf({ ...draft, template, ...extra } as never)?.waits_for;
+    expect(tpl({ deviation: "none", signed_ours_at: "2026-11-21T09:30:00Z" })).toBe(
+      "send_to_client",
+    );
+    expect(tpl({ deviation: "none", signed_ours_at: null })).toBe("sign_ours");
+    expect(tpl({ deviation: "requested", signed_ours_at: null })).toBe("deviation");
+    expect(
+      awaitingOf({ ...draft, template: undefined, visas: "collected" } as never)?.waits_for,
+    ).toBe("send_to_client");
+    expect(awaitingOf({ ...draft, template: undefined, visas: "none" } as never)?.waits_for).toBe(
+      "request_signing",
+    );
+  });
+
+  it("КОНТРАКТ-РОЛИ: у закрытых действий причина видна строкой и называет, кто может", async () => {
+    signIn("manager@demo.example");
+    renderAt(PR(105));
+    const panel = await screen.findByRole("region", { name: "Документы проекта" });
+    const why = await within(panel).findAllByTestId("signing-why");
+    expect(why[0]).toBeVisible();
+    expect(why[0]).toHaveTextContent("Отправляет на визы: Демо Бухгалтеров, Демо Директоров");
+    expect(within(panel).getByText("Выпускает акт: Демо Бухгалтеров")).toBeVisible();
+    expect(within(panel).queryByText("Недостаточно прав.")).toBeNull();
   });
 
   it("замечания: разбор и сравнение видны, «Не согласен» без слов не уходит; все согласны — «Ожидает подписания»", async () => {

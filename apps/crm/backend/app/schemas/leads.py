@@ -116,6 +116,18 @@ class LeadOriginOut(BaseModel):
     landing_language: str | None = None
 
 
+class LeadMyAccess(BaseModel):
+    """Что этому сотруднику разрешено с лидом (LEAD-CLOSE-PATH): решает сервер, окно «Закрыть»
+    только показывает. `led_by_name` — кто ведёт лида, когда это другой человек и закрыть может
+    держатель зоны или администратор (история получит «закрыл … (вёл …)»)."""
+
+    close: bool = False
+    discard: bool = False
+    take: bool = False
+    led_by_user_id: int | None = None
+    led_by_name: str | None = None
+
+
 class LeadDetail(LeadOut):
     qualification: dict[str, Any]
     consent_given_at: datetime | None
@@ -164,6 +176,7 @@ class LeadDetail(LeadOut):
     invitation: InvitationOut | None = None
     # Mail servers return letters to the lead's e-mail (delivery reports); null — nothing known.
     email_undeliverable: EmailUndeliverableOut | None = None
+    my_access: LeadMyAccess | None = None
 
 
 class LeadViewCounts(BaseModel):

@@ -4,6 +4,7 @@
  */
 import type { DoNotWork } from "./doNotWork";
 import type { ProjectAct } from "./projectAct";
+import type { ProjectAwaiting } from "./projectAwaiting";
 import type { ProjectCardActBlocker } from "./projectCardActBlocker";
 import type { ProjectCardClientStatus } from "./projectCardClientStatus";
 import type { ProjectCardProblemsItem } from "./projectCardProblemsItem";
@@ -17,6 +18,7 @@ import type { ProjectJournalEntry } from "./projectJournalEntry";
 import type { ProjectMoney } from "./projectMoney";
 import type { ProjectPerson } from "./projectPerson";
 import type { ProjectQuote } from "./projectQuote";
+import type { ProjectWhoCan } from "./projectWhoCan";
 
 export interface ProjectCard {
   number: string;
@@ -34,6 +36,9 @@ export interface ProjectCard {
   due_date: string | null;
   manager: ProjectPerson | null;
   responsible: ProjectPerson | null;
+  /** КОНТРАКТ-РОЛИ: чего ждёт сделка по договору и кто может сделать шаг (имена по праву роли); null — договор подписан или не создан. Считает ERP */
+  awaiting: ProjectAwaiting | null;
+  who_can: ProjectWhoCan;
   documents: ProjectDocuments;
   problems: ProjectCardProblemsItem[];
   created_at: string;

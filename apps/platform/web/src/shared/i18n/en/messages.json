@@ -297,7 +297,8 @@
     "reasonRequired": "Choose why the lead was lost",
     "comment": "Comment (optional)",
     "wonByErp": "The won outcome comes from the accounting system and cannot be set by a button.",
-    "optionsFailed": "The reasons did not load. Try again"
+    "optionsFailed": "The reasons did not load. Try again",
+    "ledBy": "{{name}} leads this one: closing it takes it over"
   },
   "discard": {
     "spam": {

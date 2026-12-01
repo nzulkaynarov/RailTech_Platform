@@ -10,7 +10,7 @@ from datetime import datetime
 from typing import Any, Literal, get_args
 
 from app.clients import crm_models as crm
-from app.crm_messages_view import Names, channel, facts, handoff, language, person
+from app.crm_messages_view import Names, channel, facts, handoff, language, lead_access, person
 from app.feeds.numbers import lead_number
 from app.schemas_crm_leads import (
     ClientInvitation,
@@ -225,6 +225,7 @@ def lead_card(
         discarded=_discarded(lead.discarded_kind),
         duplicate_of=lead_number(lead.duplicate_of_lead_id) if lead.duplicate_of_lead_id else None,
         partner_application=lead.partner_application_id,
+        my=lead_access(lead, names),
     )
 
 

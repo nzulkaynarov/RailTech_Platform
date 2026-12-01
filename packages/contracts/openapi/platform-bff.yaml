@@ -23137,6 +23137,39 @@ components:
           type: integer
       required: [id, number, status, version]
       additionalProperties: false
+    ProjectAwaiting:
+      type: object
+      properties:
+        waits_for:
+          enum: [request_signing, visas, sign, sign_ours, deviation, send_to_client, client, mark_signed]
+          type: string
+        who:
+          description: 'Кто может сделать шаг (по праву роли); пусто у шагов без имён: визы, подпись уполномоченного, клиент'
+          items:
+            $ref: '#/components/schemas/ProjectPerson'
+          type: array
+      required: [waits_for, who]
+      additionalProperties: false
+    ProjectWhoCan:
+      type: object
+      properties:
+        request_signing:
+          description: 'Кто отправляет договор на визы'
+          items:
+            $ref: '#/components/schemas/ProjectPerson'
+          type: array
+        mark_signed:
+          description: 'Кто отмечает договор подписанным'
+          items:
+            $ref: '#/components/schemas/ProjectPerson'
+          type: array
+        issue_act:
+          description: 'Кто выпускает акт'
+          items:
+            $ref: '#/components/schemas/ProjectPerson'
+          type: array
+      required: [request_signing, mark_signed, issue_act]
+      additionalProperties: false
     ProjectContractRef:
       type: object
       properties:
@@ -23161,6 +23194,9 @@ components:
             - type: string
               enum: [visas, on_signature, signed]
             - type: 'null'
+        signed_by_us:
+          description: 'КОНТРАКТ-РОЛИ: наша подпись на договоре стоит. До неё «Отметить подписанным» и скан не предлагаются (ERP отвечает 409 CONTRACT_OUR_SIGNATURE_REQUIRED). Считает ERP'
+          type: boolean
       required: [id, number, status, sent_to_client]
       additionalProperties: false
     ProjectInvoiceRef:
@@ -23438,6 +23474,9 @@ components:
             - type: string
               enum: [visas, on_signature, signed]
             - type: 'null'
+        signed_by_us:
+          description: 'КОНТРАКТ-РОЛИ: наша подпись на договоре стоит. До неё «Отметить подписанным» и скан не предлагаются (ERP отвечает 409 CONTRACT_OUR_SIGNATURE_REQUIRED). Считает ERP'
+          type: boolean
         signing_signer:
           type: string
           description: 'ДОГОВОР-ПОДПИСЬ: кто подписал от компании (имя из EDS) при signing_state=signed; иначе пусто. Считает ERP'
@@ -23876,6 +23915,13 @@ components:
           oneOf:
             - $ref: '#/components/schemas/ProjectPerson'
             - type: 'null'
+        awaiting:
+          description: 'КОНТРАКТ-РОЛИ: чего ждёт сделка по договору и кто может сделать шаг (имена по праву роли); null — договор подписан или не создан. Считает ERP'
+          oneOf:
+            - $ref: '#/components/schemas/ProjectAwaiting'
+            - type: 'null'
+        who_can:
+          $ref: '#/components/schemas/ProjectWhoCan'
         documents:
           $ref: '#/components/schemas/ProjectDocuments'
         problems:
@@ -23929,7 +23975,7 @@ components:
           oneOf:
             - $ref: '#/components/schemas/DoNotWork'
             - type: 'null'
-      required: [number, request_number, title, client_name, step, client_status, total, due_date, manager, responsible, documents, problems, created_at, quote, contract, can_create_contract, invoices, act, act_blocker, fulfillment, delivery_lines, journal]
+      required: [number, request_number, title, client_name, step, client_status, total, due_date, manager, responsible, documents, problems, created_at, quote, contract, awaiting, who_can, can_create_contract, invoices, act, act_blocker, fulfillment, delivery_lines, journal]
       additionalProperties: false
     ProjectContractActionIn:
       type: object
@@ -30347,6 +30393,12 @@ components:
         client_in_erp:
           type: boolean
           description: Лид уже стал клиентом (компания в ERP)
+        my:
+          description: >-
+            Что CRM разрешает мне с этим лидом (LEAD-CLOSE-PATH); `null` — CRM прав не прислала, окно ведёт себя по прежним правилам.
+          oneOf:
+            - $ref: '#/components/schemas/LeadAccess'
+            - type: 'null'
 
     ThreadAttachment:
       type: object
@@ -32617,6 +32669,33 @@ components:
             Пока она есть, карточка показывает «Заявка … создана», а не «Создать заявку».
           oneOf:
             - $ref: '#/components/schemas/LeadRequest'
+            - type: 'null'
+        my:
+          description: >-
+            Что CRM разрешает мне с этим лидом (LEAD-CLOSE-PATH); `null` — CRM прав не прислала, окно ведёт себя по прежним правилам.
+          oneOf:
+            - $ref: '#/components/schemas/LeadAccess'
+            - type: 'null'
+
+    LeadAccess:
+      type: object
+      additionalProperties: false
+      required: [close, discard, take, led_by]
+      description: >-
+        Что CRM разрешает сотруднику с лидом (LEAD-CLOSE-PATH): закрыть («Отказ», «Заключено»), отбросить («Спам», «Тест»,
+        «Дубль», «Тест» ещё и стирает) — владелец, заместитель, держатель зоны «Первый контакт» или «Продажи», администратор,
+        у лида без владельца — любой с правом на лиды; «Взять» — лид без ведущего.
+      properties:
+        close:
+          type: boolean
+        discard:
+          type: boolean
+        take:
+          type: boolean
+        led_by:
+          description: Кто ведёт лида, когда это другой человек; в истории будет «закрыл … (вёл …)»
+          oneOf:
+            - $ref: '#/components/schemas/PersonRef'
             - type: 'null'
 
     LeadRequest:

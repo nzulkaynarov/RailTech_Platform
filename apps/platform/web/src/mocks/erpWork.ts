@@ -207,6 +207,16 @@ function contractStep(row: ProjectRow): [Kind, string, string] | null {
     ];
   }
   if (c.status === "client_agreed" || c.status === "issued_at_operator") {
+    // КОНТРАКТ-РОЛИ: пока нашей подписи нет, «отметить подписанным» рано (как `_contract_step` BFF)
+    if (!c.signed_by_us) {
+      return c.signing_state
+        ? null
+        : [
+            "issue_contract",
+            `Отправить на визы договор ${c.number} по`,
+            "клиент согласовал, нашей подписи нет",
+          ];
+    }
     return [
       "attach_scan",
       `Отметить подписанным договор ${c.number} по`,
