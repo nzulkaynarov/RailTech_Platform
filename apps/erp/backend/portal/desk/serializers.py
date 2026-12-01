@@ -590,6 +590,14 @@ class DeskOrganization(serializers.Serializer):
     )
 
 
+class DeskPartnerHint(serializers.Serializer):
+    partner_hint = serializers.ChoiceField(
+        choices=["application", "partner", "supplier"],
+        allow_null=True,
+        help_text="Уже на пути партнёра (PARTNER-GUARD): заявка, приглашён или действует, поставщик; `null` — нет",
+    )
+
+
 class DeskOrganizationPage(serializers.Serializer):
     count = serializers.IntegerField()
     next = serializers.CharField(allow_null=True)

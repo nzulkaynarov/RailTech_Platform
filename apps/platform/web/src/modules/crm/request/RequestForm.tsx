@@ -15,11 +15,13 @@ import {
   useCopyCrmMessageAttachmentToRequest,
   useCreateCrmRequest,
   useGetCrmClient,
+  useGetPartnerHint,
   useGetCrmRequestResolution,
   downloadCalcRequestFile,
   getCalcRequestCard,
   useUploadCrmRequestFile,
 } from "../../../shared/api/generated/platform-bff";
+import { useDebounced } from "../../../shared/lib/useDebounced";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { LinkButton } from "../../../shared/ui/LinkButton";
@@ -57,6 +59,8 @@ import {
 import { LetterField } from "./LetterField";
 
 import "../crm.css";
+
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 function newKey(): string {
   return crypto.randomUUID();
@@ -327,11 +331,23 @@ export function RequestForm({
   });
   // PARTNER-GUARD: компания уже на пути партнёра (выбранная в поле или компания лида по его почте) — решает сервер;
   // у клиента, заданного формой, подсказки нет: он уже клиент
+  // Подсказка по человеку: почта формы (письмо, лид, ввод) и название выбранной компании — сервер сверяет их с компаниями
+  // и открытыми заявками партнёра, в том числе теми, у которых компании ещё нет (сайт, письмо, лид)
+  const askedEmail = useDebounced(state.email.trim());
+  const askedName = state.company?.name.trim() ?? "";
+  const askedInn = state.company?.inn?.trim() ?? "";
+  const askPerson = !fixedClient && (EMAIL.test(askedEmail) || askedName !== "" || askedInn !== "");
+  const person = useGetPartnerHint(
+    {
+      ...(EMAIL.test(askedEmail) ? { email: askedEmail } : {}),
+      ...(askedName ? { name: askedName } : {}),
+      ...(askedInn ? { inn: askedInn } : {}),
+    },
+    { query: { enabled: askPerson, staleTime: 30_000 } },
+  );
   const partnerHint: PartnerHint | null = fixedClient
     ? null
-    : state.company
-      ? (state.company.partnerHint ?? null)
-      : (lead?.partner_hint ?? null);
+    : (state.company?.partnerHint ?? lead?.partner_hint ?? person.data?.partner_hint ?? null);
   const inviteOn = state.invite ?? inviteDefault(partnerHint);
   const contacts = state.clientId !== null ? (client.data?.contacts ?? []) : [];
   // Пока сотрудник не выбрал контакт сам — основной контакт клиента (Telegram лида уже привязан к нему).

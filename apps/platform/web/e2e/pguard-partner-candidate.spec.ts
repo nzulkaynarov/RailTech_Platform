@@ -68,5 +68,31 @@ for (const width of [1512, 390] as const) {
       await settledScreenshot(page, "company-warning");
       await expectNoViolations(page, `компания, предупреждение ${String(width)}`);
     });
+
+    test("заявка клиента из письма: почта человека у открытой заявки партнёра — предупреждение, приглашение выключено", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: HEIGHT(width) });
+      await loginAndWait(page, "universal@demo.example");
+      await spaGoto(page, `/eds/inbox/${encodeURIComponent("ВХ-108/26")}`);
+      await page.getByRole("button", { name: "Заявка клиента" }).click();
+      const sheet = page.getByRole("dialog", { name: "ВХ-108/26: заявка клиента" });
+      // компанию завели по названию из письма: у неё подсказки нет, предупреждает почта человека
+      await chooseOrAddAddressee(page, "ГНИ Демо-района", "Название компании");
+      await expect(sheet.getByText(WARNING)).toHaveCount(0);
+      await sheet.getByRole("button", { name: /^Контакт/, expanded: false }).click();
+      await sheet.getByLabel("Имя").fill("Лю Вэй");
+      await sheet.getByLabel("Почта").fill("partner.letter@candidate.example");
+      await sheet.getByRole("button", { name: /^Клиент/, expanded: false }).click();
+      await expect(sheet.getByText(WARNING)).toBeVisible();
+      await settledScreenshot(page, "letter-warning");
+      await expectNoViolations(page, `письмо, предупреждение ${String(width)}`);
+
+      await sheet.getByRole("button", { name: /^Проверка и отправка/, expanded: false }).click();
+      await expect(sheet.getByRole("switch", { name: "Пригласить в кабинет" })).not.toBeChecked();
+      await expect(sheet.getByText(/Приглашения в кабинет не будет\./)).toBeVisible();
+      await settledScreenshot(page, "letter-review-invite-off");
+      await expectNoViolations(page, `письмо, проверка ${String(width)}`);
+    });
   });
 }

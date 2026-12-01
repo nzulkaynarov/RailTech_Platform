@@ -8,15 +8,15 @@ BFF проксирует к CRM с токеном сотрудника; разд
 
 import asyncio
 from datetime import UTC, datetime
-from typing import Annotated, Any, get_args
+from typing import Annotated, Any
 
 import httpx
 from fastapi import APIRouter, Depends, Path, Query, status
 
 from app.api.crm_messages import _Crm, _lead_id
+from app.api.people_contacts import ask_partner_hint
 from app.clients import crm_models as crm
 from app.clients.crm_proxy import CrmProxy, crm_error
-from app.clients.erp_company import ErpCompany
 from app.crm_leads_view import client_short, lead_card, lead_request, lead_row, list_params
 from app.deps import Authed, require, require_any
 from app.errors import PlatformError, backend_unavailable
@@ -30,7 +30,6 @@ from app.schemas_crm_leads import (
     LeadTab,
     PartnerHint,
 )
-from app.schemas_erp_catalog import rows_of
 
 router = APIRouter(tags=["leads"])
 
@@ -80,23 +79,17 @@ async def _soft(api: _Crm, path: str, params: dict[str, Any] | None = None) -> A
 
 
 async def _partner_hint(authed: Authed, detail: crm.LeadDetail) -> PartnerHint | None:
-    """PARTNER-GUARD: компания лида (по почте) уже на пути партнёра — решает ERP, BFF спрашивает.
+    """PARTNER-GUARD: лид (по почте и названию компании) уже на пути партнёра — решает ERP.
 
-    Лид клиента, переданный как партнёр, и лид без почты вопроса не требуют. Сбой ERP —
-    без подсказки: карточка лида открывается, а мастер заявки просто не предупреждает."""
-    if detail.client_id or not detail.email or detail.discarded_kind == "partner":
+    Лид с клиентом, закрытый лид (в том числе переданный как партнёр) и лид без почты и названия
+    вопроса не требуют. Сбой ERP — без подсказки: карточка лида открывается, а мастер заявки
+    просто не предупреждает."""
+    if detail.client_id or detail.discarded_kind:
         return None
     try:
-        data = await ErpCompany(authed.call).data(
-            "GET", "parties/organizations/", params={"email": detail.email, "limit": 5}
-        )
+        return await ask_partner_hint(authed, email=detail.email, name=detail.company_name)
     except PlatformError:
         return None
-    found = {row.get("partner_hint") for row in rows_of(data)}
-    for hint in get_args(PartnerHint):  # заявка важнее партнёра, партнёр — поставщика
-        if hint in found:
-            return hint  # type: ignore[no-any-return]
-    return None
 
 
 @router.get("/crm/leads/{lead}", response_model=LeadCard, operation_id="getCrmLead")

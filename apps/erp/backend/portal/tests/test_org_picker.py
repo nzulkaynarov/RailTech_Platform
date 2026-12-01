@@ -18,6 +18,8 @@ from parties.models import (
     PartnerKind,
 )
 
+from portal.desk import service_counterparty as counterparty
+
 from catalog.models import Manufacturer
 from catalog.tests.desk_world import build_world
 from core.models import Country
@@ -194,16 +196,93 @@ def test_partner_hint_is_application_partner_supplier_or_nothing(world):
     assert by_name["Банк Образец"] is None
 
 
-def test_email_filter_finds_the_company_by_its_person_or_common_mail(world):
+def _open_unlinked(path, **extra):
+    """Заявка так, как её заводят реальные пути: компании у неё нет."""
+    from portal.desk import service_partner_applications as apps
+
+    body = {
+        "source_ref": "IN-2026-0001",
+        "company_name": "ООО Кандидат",
+        "inn": "500001111",
+        "kind": "supplier",
+        "categories_description": "Крепёж",
+        "contact_name": "Лю Бо",
+        "email": "boss@candidate.example.uz",
+        **extra,
+    }
+    if path == "letter":
+        app = apps.create_from_letter(body, None)
+        return PartnerApplication.objects.get(pk=app["id"])
+    if path == "lead":
+        return apps.create_from_lead(body)[0]
+    return PartnerApplication.objects.create(
+        source=PartnerApplicationSource.PUBLIC,
+        company_name=body["company_name"],
+        inn=body["inn"],
+        kind=body["kind"],
+        categories_description=body["categories_description"],
+        contact_name=body["contact_name"],
+        email=body["email"],
+        consent=True,
+        status=PartnerApplicationStatus.SUBMITTED,
+    )
+
+
+@pytest.mark.parametrize("path", ["letter", "lead", "site"])
+def test_application_without_company_marks_the_company_with_the_same_inn_or_mail(world, path):
+    """Реальные пути (письмо, лид, сайт) заводят заявку с `company=None`: подсказка идёт по ИНН, почте и названию."""
+    app = _open_unlinked(path)
+    assert app.company_id is None
+    by_inn = Company.objects.create(name="Кандидат под другим именем", inn="500001111")
+    by_mail = Company.objects.create(name="ООО Почтовый", inn="500002222", email="Boss@Candidate.example.uz")
+    by_person = Company.objects.create(name="ООО Человек", inn="500003333")
+    Contact.objects.create(company=by_person, name="Лю Бо", email="BOSS@candidate.example.uz")
+    by_name = Company.objects.create(name="ооо  кандидат", inn="500004444")
+    other = Company.objects.create(name="ООО Посторонний", inn="500005555", email="other@example.uz")
+
+    hints = counterparty.partner_hints_for([c.pk for c in (by_inn, by_mail, by_person, by_name, other)])
+
+    assert [hints[c.pk] for c in (by_inn, by_mail, by_person, by_name)] == ["application"] * 4
+    assert hints[other.pk] is None
+
+
+def test_closed_application_without_company_gives_no_hint(world):
+    app = _open_unlinked("letter")
+    app.status = PartnerApplicationStatus.REJECTED
+    app.save()
+    company = Company.objects.create(name="ООО Кандидат", inn="500001111")
+
+    assert counterparty.partner_hints_for([company.pk]) == {company.pk: None}
+    assert counterparty.partner_hint_by_identity(email="boss@candidate.example.uz") is None
+
+
+@pytest.mark.parametrize("path", ["letter", "lead", "site"])
+def test_hint_by_identity_finds_the_application_even_when_no_company_exists(world, path):
+    _open_unlinked(path)
+    hint = world["clients"]["supply"].get
+
+    assert hint(ORGS + "partner-hint/", {"email": "BOSS@candidate.example.uz"}).json() == {
+        "partner_hint": "application"
+    }
+    assert hint(ORGS + "partner-hint/", {"inn": "500001111"}).json() == {"partner_hint": "application"}
+    assert hint(ORGS + "partner-hint/", {"name": "ооо кандидат"}).json() == {"partner_hint": "application"}
+    assert hint(ORGS + "partner-hint/", {"email": "nobody@candidate.example.uz"}).json() == {"partner_hint": None}
+    assert hint(ORGS + "partner-hint/").json() == {"partner_hint": None}
+
+
+def test_hint_by_identity_through_the_company_mail_and_its_person(world):
     candidate = Company.objects.create(name="ООО Кандидат", inn="500001111", email="Office@candidate.example.uz")
     Contact.objects.create(company=candidate, name="Лю Бо", email="boss@candidate.example.uz")
     _application(candidate)
-    client = world["clients"]["supply"]
+    get = world["clients"]["supply"].get
 
-    by_person = rows(client.get(ORGS, {"email": "BOSS@candidate.example.uz"}))
-    by_company = rows(client.get(ORGS, {"email": "office@candidate.example.uz"}))
-    nobody = rows(client.get(ORGS, {"email": "nobody@candidate.example.uz"}))
+    for email in ("BOSS@candidate.example.uz", "office@candidate.example.uz"):
+        assert get(ORGS + "partner-hint/", {"email": email}).json() == {"partner_hint": "application"}
+    assert get(ORGS + "partner-hint/", {"email": "nobody@candidate.example.uz"}).json() == {"partner_hint": None}
 
-    assert [r["name"] for r in by_person] == ["ООО Кандидат"] == [r["name"] for r in by_company]
-    assert by_person[0]["partner_hint"] == "application"
-    assert nobody == []
+
+def test_hint_by_identity_partner_beats_supplier_and_plain_client_is_none(world):
+    get = world["clients"]["supply"].get
+
+    assert get(ORGS + "partner-hint/", {"inn": "500000777"}).json() == {"partner_hint": "partner"}
+    assert get(ORGS + "partner-hint/", {"inn": "500000555"}).json() == {"partner_hint": None}

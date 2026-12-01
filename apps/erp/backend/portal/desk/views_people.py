@@ -33,6 +33,7 @@ from portal.desk.serializers import (
     DeskOrganizationIn,
     DeskOrganizationPage,
     DeskOrganizationPeople,
+    DeskPartnerHint,
     DeskPeoplePage,
     DeskPersonContacts,
     DeskPersonEdited,
@@ -406,12 +407,6 @@ class OrganizationsDeskViewSet(DeskViewSet):
                 ),
             ),
             OpenApiParameter(
-                "email",
-                str,
-                required=False,
-                description="Точная почта: общая почта компании или почта её человека (PARTNER-GUARD, «чья это почта»)",
-            ),
-            OpenApiParameter(
                 "limit",
                 int,
                 required=False,
@@ -438,12 +433,6 @@ class OrganizationsDeskViewSet(DeskViewSet):
         q = (request.query_params.get("q") or "").strip()[:100]
         if q:
             queryset = queryset.filter(Q(name__icontains=q) | Q(inn__icontains=q) | Q(stated_inn__icontains=q))
-        email = (request.query_params.get("email") or "").strip()[:255]
-        if email:
-            # PARTNER-GUARD: «чья это почта» — точное совпадение с общей почтой компании или почтой её человека
-            queryset = queryset.filter(
-                Q(email__iexact=email) | Q(pk__in=Contact.objects.filter(email__iexact=email).values("company_id"))
-            )
         role = request.query_params.get("role")
         role = role if role in ROLE_FILTERS else None
         if role in ORDER_PICKER_ROLES:
@@ -624,6 +613,32 @@ class OrganizationsDeskViewSet(DeskViewSet):
         client_ids, partner_ids = counterparty_ids(request.user)
         rows = Company.objects.filter(pk__in=set(wanted) & (client_ids | partner_ids)).only("id", "logo")
         return Response({"results": {str(c.pk): pictures.version(c.logo) for c in rows}})
+
+    @extend_schema(
+        operation_id="parties_organizations_partner_hint",
+        summary="Partner hint for an email, INN or name",
+        description=(
+            "PARTNER-GUARD: человек или компания уже на пути партнёра? Ищет компании по почте (общей или человека), ИНН и "
+            "названию и открытые заявки партнёра по почте, ИНН и названию — в том числе заявки без компании (сайт, письмо, "
+            "лид). Ничего не нашлось — `partner_hint: null`."
+        ),
+        parameters=[
+            OpenApiParameter("email", str, required=False, description="Точная почта"),
+            OpenApiParameter("inn", str, required=False, description="ИНН"),
+            OpenApiParameter("name", str, required=False, description="Название компании без учёта регистра"),
+        ],
+        responses={200: DeskPartnerHint},
+        tags=["Parties"],
+    )
+    @action(detail=False, methods=["get"], url_path="partner-hint", url_name="partner-hint")
+    def partner_hint(self, request):
+        params = request.query_params
+        hint = counterparty.partner_hint_by_identity(
+            email=(params.get("email") or "").strip()[:255],
+            inn=(params.get("inn") or "").strip()[:32],
+            name=(params.get("name") or "").strip()[:255],
+        )
+        return Response({"partner_hint": hint})
 
     @extend_schema(
         operation_id="parties_organizations_role_states",

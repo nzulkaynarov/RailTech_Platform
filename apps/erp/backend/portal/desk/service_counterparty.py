@@ -15,11 +15,12 @@ from typing import Optional
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from integration.models import CrmClientMapping
 from parties import do_not_work, pictures
 from parties.banking import grouped, masked
-from parties.models import Company, CompanyType
+from parties.models import Company, CompanyType, Contact, PartnerApplication
 from portal.desk import company_roles
 
 from accounts.services.permissions import staff_has_permission
@@ -70,25 +71,106 @@ def roles_for(companies, client_ids: set) -> dict[int, dict]:
     return {pk: _flags(pk, states[pk], codes.get(pk, set()), pk in offered) for pk in ids}
 
 
+_HINT_ORDER = ("application", "partner", "supplier")
+
+
+def _norm(value: str | None) -> str:
+    return " ".join((value or "").lower().split())
+
+
+def _unlinked_applications() -> list[dict]:
+    """Открытые заявки партнёра без компании: с сайта, по письму и по лиду компания заводится только при одобрении
+    (`create_from_letter`, `create_from_lead`), а привязывает её `send_contract`. Таких заявок немного — берём все разом.
+    """
+    rows = PartnerApplication.objects.filter(company__isnull=True, status__in=company_roles.PENDING_APPLICATION).values(
+        "email", "inn", "registration_number", "company_name"
+    )
+    return [
+        {
+            "email": _norm(r["email"]),
+            "ids": {_norm(r["inn"]), _norm(r["registration_number"])} - {""},
+            "name": _norm(r["company_name"]),
+        }
+        for r in rows
+    ]
+
+
+def _matches_application(app: dict, *, emails: set[str], inns: set[str], names: set[str]) -> bool:
+    return (
+        (app["email"] != "" and app["email"] in emails)
+        or bool(app["ids"] & inns)
+        or (app["name"] != "" and app["name"] in names)
+    )
+
+
+def _best(hints) -> str | None:
+    """Заявка важнее партнёра, партнёр — поставщика."""
+    found = set(hints)
+    return next((h for h in _HINT_ORDER if h in found), None)
+
+
 def partner_hints_for(ids) -> dict[int, str | None]:
     """Подсказка мастеру заявки (PARTNER-GUARD): компания уже на пути партнёра, а не клиента.
 
     `application` — заявка на подключение рассматривается; `partner` — приглашён или действует; `supplier` — наш поставщик
     (отметка или предложения); `None` — ничего из этого. Факты те же, что в карточке контрагента («Партнёр, поставщик —
-    заявка на подключение рассматривается»): состояния — `company_roles`, поставщик — типы и предложения."""
+    заявка на подключение рассматривается»): состояния — `company_roles`, поставщик — типы и предложения. Открытая заявка
+    без компании (сайт, письмо, лид) относится к компании по ИНН, почте (общей или человека) или названию."""
     ids = list(ids)
     states = company_roles.role_states_for(ids)
     suppliers = set(Company.objects.filter(pk__in=ids, types__code="SUPPLIER").values_list("pk", flat=True)) | set(
         SupplierOffer.objects.filter(supplier__in=ids).values_list("supplier", flat=True)
     )
+    unlinked = _unlinked_applications()
+    identity: dict[int, dict[str, set[str]]] = {}
+    if unlinked and ids:
+        for c in Company.objects.filter(pk__in=ids).values(
+            "pk", "name", "inn", "stated_inn", "registration_number", "email"
+        ):
+            identity[c["pk"]] = {
+                "emails": {_norm(c["email"])} - {""},
+                "inns": {_norm(c["inn"]), _norm(c["stated_inn"]), _norm(c["registration_number"])} - {""},
+                "names": {_norm(c["name"])} - {""},
+            }
+        for company_id, email in (
+            Contact.objects.filter(company__in=ids).exclude(email="").values_list("company_id", "email")
+        ):
+            identity[company_id]["emails"].add(_norm(email))
     out: dict[int, str | None] = {}
     for pk in ids:
+        found = []
         partner = next((s for s in states[pk] if s["role"] == "partner" and s["state"] != "suspended"), None)
         if partner is not None:
-            out[pk] = "application" if partner["state"] == "application" else "partner"
-        else:
-            out[pk] = "supplier" if pk in suppliers else None
+            found.append("application" if partner["state"] == "application" else "partner")
+        if pk in suppliers:
+            found.append("supplier")
+        who = identity.get(pk)
+        if who and any(_matches_application(app, **who) for app in unlinked):
+            found.append("application")
+        out[pk] = _best(found)
     return out
+
+
+def partner_hint_by_identity(*, email: str = "", inn: str = "", name: str = "") -> str | None:
+    """Подсказка по человеку или компании, которых в книге может ещё не быть (PARTNER-GUARD, письмо и лид).
+
+    Находит: компании с этим ИНН или названием, компании с этой почтой (общей или человека) — и открытые заявки партнёра
+    по почте, ИНН или названию, в том числе без компании."""
+    emails, inns, names = {_norm(email)} - {""}, {_norm(inn)} - {""}, {_norm(name)} - {""}
+    if not (emails or inns or names):
+        return None
+    match = Q(pk__in=[])
+    for e in emails:
+        match |= Q(email__iexact=e) | Q(pk__in=Contact.objects.filter(email__iexact=e).values("company_id"))
+    for i in inns:
+        match |= Q(inn=i) | Q(stated_inn=i) | Q(registration_number=i)
+    for n in names:
+        match |= Q(name__iexact=n)
+    ids = list(Company.objects.filter(match).values_list("pk", flat=True)[:20])
+    hints = list(partner_hints_for(ids).values()) if ids else []
+    if any(_matches_application(app, emails=emails, inns=inns, names=names) for app in _unlinked_applications()):
+        hints.append("application")
+    return _best(h for h in hints if h)
 
 
 def _account_row(account, *, full: bool) -> dict:

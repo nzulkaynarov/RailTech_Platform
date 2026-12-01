@@ -239,29 +239,42 @@ async def test_card_of_a_lead_without_client_and_notices(
     assert all(c.url.path != "/api/v1/clients/12" for c in crm.calls)
 
 
-def _erp_hint(be: Backends, *rows: dict[str, object]) -> respx.Route:
-    return be.router.get(url__regex=r".*/api/v1/parties/organizations/.*").mock(
-        return_value=httpx.Response(
-            200, json={"count": len(rows), "next": None, "previous": None, "results": list(rows)}
-        )
+def _erp_hint(be: Backends, hint: str | None) -> respx.Route:
+    return be.router.get(url__regex=r".*/api/v1/parties/organizations/partner-hint/.*").mock(
+        return_value=httpx.Response(200, json={"partner_hint": hint})
     )
 
 
-async def test_card_names_the_partner_path_of_the_company_of_the_lead(
+@pytest.fixture(autouse=True)
+def _erp_names_nothing(be: Backends) -> None:
+    """Карточка лида спрашивает ERP «уже на пути партнёра?»; по умолчанию — нет."""
+    _erp_hint(be, None)
+
+
+async def test_card_names_the_partner_path_of_the_lead_by_mail_and_company_name(
     web: Web, be: Backends, crm: CrmLeadsFake, check: ContractChecker
 ) -> None:
-    """PARTNER-GUARD: лид без клиента — ERP спрашивают по его почте; заявка важнее поставщика."""
+    """PARTNER-GUARD: лид без клиента — ERP спрашивают по его почте и названию компании."""
     crm.answer(
         "GET",
         "leads/2041",
-        body=lead_detail(2041, client_id=None, platform_status=None, email="Liu@Cand.example"),
+        body=lead_detail(
+            2041,
+            client_id=None,
+            platform_status=None,
+            email="Liu@Cand.example",
+            company_name="ООО Кандидат",
+        ),
     )
-    route = _erp_hint(be, {"partner_hint": "supplier"}, {"partner_hint": "application"})
+    route = _erp_hint(be, "application")
     await web.login(["MANAGER"])
     card = check(await web.client.get(f"{BASE}/L-2041"), "/crm/leads/{lead}", "get").json()
 
     assert card["partner_hint"] == "application"
-    assert dict(route.calls.last.request.url.params) == {"email": "Liu@Cand.example", "limit": "5"}
+    assert dict(route.calls.last.request.url.params) == {
+        "email": "Liu@Cand.example",
+        "name": "ООО Кандидат",
+    }
 
 
 async def test_card_has_no_hint_when_erp_names_nothing_fails_or_the_lead_has_a_client(
@@ -272,7 +285,7 @@ async def test_card_has_no_hint_when_erp_names_nothing_fails_or_the_lead_has_a_c
         "leads/2041",
         body=lead_detail(2041, client_id=None, platform_status=None, email="x@y.example"),
     )
-    route = _erp_hint(be, {"partner_hint": None})
+    route = _erp_hint(be, None)
     await web.login(["MANAGER"])
     assert (
         check(await web.client.get(f"{BASE}/L-2041"), "/crm/leads/{lead}", "get").json()[

@@ -34818,14 +34818,6 @@
                 "parameters": [
                     {
                         "in": "query",
-                        "name": "email",
-                        "schema": {
-                            "type": "string"
-                        },
-                        "description": "Точная почта: общая почта компании или почта её человека (PARTNER-GUARD, «чья это почта»)"
-                    },
-                    {
-                        "in": "query",
                         "name": "limit",
                         "schema": {
                             "type": "integer"
@@ -35913,6 +35905,65 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/DeskCounterpartyLogos"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/ForbiddenResponse"
+                    }
+                }
+            }
+        },
+        "/api/v1/parties/organizations/partner-hint/": {
+            "get": {
+                "operationId": "parties_organizations_partner_hint",
+                "description": "PARTNER-GUARD: человек или компания уже на пути партнёра? Ищет компании по почте (общей или человека), ИНН и названию и открытые заявки партнёра по почте, ИНН и названию — в том числе заявки без компании (сайт, письмо, лид). Ничего не нашлось — `partner_hint: null`.",
+                "summary": "Partner hint for an email, INN or name",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "email",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Точная почта"
+                    },
+                    {
+                        "in": "query",
+                        "name": "inn",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "ИНН"
+                    },
+                    {
+                        "in": "query",
+                        "name": "name",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Название компании без учёта регистра"
+                    }
+                ],
+                "tags": [
+                    "Parties"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeskPartnerHint"
                                 }
                             }
                         },
@@ -52729,6 +52780,26 @@
                 },
                 "required": [
                     "signed_on"
+                ]
+            },
+            "DeskPartnerHint": {
+                "type": "object",
+                "properties": {
+                    "partner_hint": {
+                        "nullable": true,
+                        "description": "Уже на пути партнёра (PARTNER-GUARD): заявка, приглашён или действует, поставщик; `null` — нет\n\n* `application` - application\n* `partner` - partner\n* `supplier` - supplier",
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/PartnerHintEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "partner_hint"
                 ]
             },
             "DeskPartnerInviteInRequest": {
