@@ -33,6 +33,7 @@ from parties.company_admin import ensure_company_admin
 from parties.models import Company, Contact
 
 from ..models import CrmClientMapping, CrmContactMapping, CrmProjectionKind, CrmProjectionState
+from .handoff import advisory_lock_contact
 
 logger = logging.getLogger(__name__)
 
@@ -182,6 +183,7 @@ def apply_contact_snapshot(data: Mapping[str, Any], event_type: str = "contact.u
     crm_client_id = int(snapshot["crm_client_id"])
     updated_at = _moment(snapshot["updated_at"])
 
+    advisory_lock_contact(crm_contact_id)  # общая с «Создать заявку»: контакт одного человека создаётся один раз
     state = _state(CrmProjectionKind.CONTACT, crm_contact_id)
     if state is not None and state.applied_at >= updated_at:
         # Удалён позже снимка (надгробие) или снимок уже применён/старее — не применяем.
