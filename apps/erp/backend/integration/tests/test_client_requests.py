@@ -263,9 +263,7 @@ def test_decision_existing_with_a_contact_of_another_company_makes_a_new_contact
     other = _handoff(api, crm_client_id=2002, inn="555000111")
     foreign = Contact.objects.filter(company_id=other["erp_company_id"]).first()
     before = _snapshot(foreign)
-    body = _body(
-        contact=_crm_contact(88002), contact_decision={"kind": "existing", "erp_contact_id": foreign.pk}
-    )
+    body = _body(contact=_crm_contact(88002), contact_decision={"kind": "existing", "erp_contact_id": foreign.pk})
 
     response = _create(api, body)
 
@@ -297,9 +295,7 @@ def test_decision_new_person_with_the_email_of_a_contact_is_a_new_contact_not_a_
     handed = _handoff(api)
     twin = Contact.objects.create(company_id=handed["erp_company_id"], name="Тёзка", email="same@company.test")
     before = _snapshot(twin)
-    body = _body(
-        contact=_crm_contact(88004, email="same@company.test"), contact_decision={"kind": "new_person"}
-    )
+    body = _body(contact=_crm_contact(88004, email="same@company.test"), contact_decision={"kind": "new_person"})
 
     deal = Deal.objects.get(pk=_create(api, body).json()["erp_request_id"])
 

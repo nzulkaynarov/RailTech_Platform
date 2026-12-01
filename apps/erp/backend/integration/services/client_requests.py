@@ -71,7 +71,9 @@ def _decided_contact(company, data: Dict[str, Any], decision: Dict[str, Any]):
         )
         return _new_contact(company, item) if item else None
     if decision["kind"] == "new_person" and item:
-        mapping = CrmContactMapping.objects.filter(crm_contact_id=item["crm_contact_id"]).select_related("contact").first()
+        mapping = (
+            CrmContactMapping.objects.filter(crm_contact_id=item["crm_contact_id"]).select_related("contact").first()
+        )
         if mapping is not None and mapping.contact.company_id == company.id:
             return mapping.contact
         return _new_contact(company, item)

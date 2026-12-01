@@ -205,7 +205,9 @@ def _create_contacts(
     for item in data["contacts"]:
         email = (item.get("email") or "").strip().lower()
         is_primary = item.get("is_primary", False)
-        contact = Contact.objects.filter(company=company, email__iexact=email).first() if email and match_email else None
+        contact = (
+            Contact.objects.filter(company=company, email__iexact=email).first() if email and match_email else None
+        )
         if contact is None:
             telegram_user_id = item.get("telegram_user_id")
             if telegram_user_id and Contact.objects.filter(telegram_user_id=telegram_user_id).exists():
