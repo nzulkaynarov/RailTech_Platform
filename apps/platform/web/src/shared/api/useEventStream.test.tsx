@@ -62,6 +62,8 @@ describe("useEventStream", () => {
     });
     expect(keysOf(spy)).toEqual([
       "/api/v1/activity/today",
+      "/api/v1/crm/leads",
+      "/api/v1/crm/leads/view-counts",
       "/api/v1/menu-counters",
       "/api/v1/queue",
       "/api/v1/queue/cards",
@@ -88,6 +90,8 @@ describe("useEventStream", () => {
     });
     expect(keysOf(spy)).toEqual([
       "/api/v1/activity/today",
+      "/api/v1/crm/leads",
+      "/api/v1/crm/leads/view-counts",
       "/api/v1/crm/messages",
       "/api/v1/menu-counters",
       "/api/v1/notifications",
@@ -95,6 +99,27 @@ describe("useEventStream", () => {
       "/api/v1/queue/cards",
       "<predicate>",
     ]);
+  });
+
+  it("ЛИД-2: новое сообщение (`messages`) и счётчики (`counters`) обновляют список лидов и числа видов", () => {
+    for (const topic of ["messages", "counters"] as const) {
+      const client = new QueryClient();
+      const spy = vi.spyOn(client, "invalidateQueries");
+      const { unmount } = renderHook(
+        () => {
+          useEventStream(true);
+        },
+        { wrapper: wrapper(client) },
+      );
+      act(() => {
+        FakeEventSource.last.open();
+        FakeEventSource.last.emit("invalidate", { topics: [topic], reason: "r" });
+      });
+      const keys = keysOf(spy);
+      expect(keys).toContain("/api/v1/crm/leads");
+      expect(keys).toContain("/api/v1/crm/leads/view-counts");
+      unmount();
+    }
   });
 
   it("тема `messages` (D1-1): очередь «Ждут ответа» и открытая переписка лида, но не чужие запросы", () => {
@@ -113,7 +138,10 @@ describe("useEventStream", () => {
         reason: "uz.railtech.crm.lead.message_added.v1",
       });
     });
+    // `counters` и `messages` оба сбрасывают список лидов и числа видов — каждый ключ один раз
     expect(keysOf(spy)).toEqual([
+      "/api/v1/crm/leads",
+      "/api/v1/crm/leads/view-counts",
       "/api/v1/crm/messages",
       "/api/v1/menu-counters",
       "/api/v1/queue",

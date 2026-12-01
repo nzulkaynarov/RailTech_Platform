@@ -8259,6 +8259,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/crm/leads/view-counts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Числа шести видов списка лидов одним запросом (ЛИД-2)
+     * @description CRM `GET /leads/view-counts`: то же правило, что у `view` списка, карточек «Главной» и бейджа меню; «Мои» — лиды сотрудника. Раздел `crm.leads` от чтения или первая линия `crm.leads.triage`.
+     */
+    get: operations["getCrmLeadViewCounts"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/crm/leads/{lead}": {
     parameters: {
       query?: never;
@@ -19368,6 +19388,14 @@ export interface components {
        * @example L-0042
        */
       lead: string;
+    };
+    LeadViewCounts: {
+      waiting: number;
+      mine: number;
+      unassigned: number;
+      overdue: number;
+      all: number;
+      closed: number;
     };
     LeadPage: {
       items: components["schemas"]["LeadRow"][];
@@ -36495,6 +36523,10 @@ export interface operations {
       query?: {
         tab?: "all" | "new" | "dialog" | "wants_quote" | "client";
         scope?: "all" | "mine" | "overdue";
+        /** @description ЛИД-2. Вид списка (CRM `view`, одно правило со счётчиками `/crm/leads/view-counts`): `waiting` ждут ответа, `mine` мои открытые, `unassigned` без менеджера, `overdue` ждут и просрочен срок ответа, `all` открытые, `closed` закрытые. Не задан — работает `scope`. У вида `overdue` каждая строка с `overdue: true`; в остальных видах `overdue` — «лид в «Просроченных»» (срок передачи или первого ответа на запрос с сайта). */
+        view?: "waiting" | "mine" | "unassigned" | "overdue" | "all" | "closed";
+        /** @description ЛИД-2. Фильтр «Ведёт»: `me`, `none` (без менеджера) или id сотрудника (CRM `owner`) */
+        owner?: string;
         q?: string;
         channel?: components["schemas"]["MessageChannel"];
         /** @description Порядок щелчком по шапке (Х-15): `last_message`, `created`; `-` в начале — по убыванию; лиды без сообщений — в конце. Другое поле — 422. Не задан — новые по последнему сообщению. */
@@ -36551,6 +36583,29 @@ export interface operations {
       403: components["responses"]["Forbidden"];
       409: components["responses"]["IntegrationConflict"];
       422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  getCrmLeadViewCounts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Числа видов */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LeadViewCounts"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
       503: components["responses"]["BackendUnavailable"];
     };
   };

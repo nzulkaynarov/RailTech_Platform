@@ -29,7 +29,7 @@ beforeEach(() => {
 
 async function open(email: string, search = "") {
   signIn(email);
-  const view = renderAt(`/crm/messages${search}`);
+  const view = renderAt(`/crm/leads?chat=1${search ? `&${search.slice(1)}` : ""}`);
   expect(await screen.findByRole("heading", { level: 1 })).toBeVisible();
   return view;
 }

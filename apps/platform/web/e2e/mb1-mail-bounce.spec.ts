@@ -22,7 +22,7 @@ for (const width of WIDTHS) {
     test("карточка лида: «Письма на этот адрес не доходят: причина · дата»", async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await loginAndWait(page, "manager@demo.example");
-      await spaGoto(page, "/crm/leads");
+      await spaGoto(page, "/crm/leads?view=all");
       await page.getByRole("link", { name: "Открыть карточку Шахноза Демо" }).click();
       await expect(
         page.getByText(

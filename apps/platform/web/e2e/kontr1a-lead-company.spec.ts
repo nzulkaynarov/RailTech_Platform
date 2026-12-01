@@ -16,7 +16,7 @@ test.describe("КОНТР-1а: компания рядом с лидом", () =>
     }) => {
       await page.setViewportSize({ width, height: 900 });
       await loginAndWait(page, "manager@demo.example");
-      await spaGoto(page, "/crm/leads");
+      await spaGoto(page, "/crm/leads?view=all");
       const link = page.getByRole("link", { name: "Открыть карточку Бобур Снабженцев" }).first();
       await expect(link).toBeVisible();
       await expect(page.getByText(`(${COMPANY})`).first()).toBeVisible();
@@ -40,7 +40,7 @@ test(
   async ({ page, isMobile }) => {
     test.skip(!isMobile, "узкий экран — проект mobile");
     await loginAndWait(page, "manager@demo.example");
-    await spaGoto(page, "/crm/leads");
+    await spaGoto(page, "/crm/leads?view=all");
     await expect(page.getByText(`(${COMPANY})`).first()).toBeVisible();
     await settledScreenshot(page, "leads-list-390");
     await expectNoViolations(page, "список 390");

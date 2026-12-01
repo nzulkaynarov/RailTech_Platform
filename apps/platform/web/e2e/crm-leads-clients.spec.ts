@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 
 import { loginAndWait, settledScreenshot, spaGoto, waitForMotionEnd } from "./support/app";
-import { chooseOrAddAddressee, pickFiles } from "./support/fields";
+import { chooseOption, chooseOrAddAddressee, pickFiles } from "./support/fields";
 
 // Клиенты · Лиды, Клиенты и «Создать заявку» (D1-2b) на MSW: менеджер — лид «Просит КП» → «Создать заявку» с письмом на
 // имя директора → заявка ЗВ видна в карточке клиента; двойная отправка — одна заявка; карточка клиента 360° и «Повторить
@@ -33,7 +33,7 @@ test.describe("Лиды → «Создать заявку» → карточка
     page,
   }) => {
     await loginAndWait(page, "manager@demo.example");
-    await spaGoto(page, "/crm/leads");
+    await spaGoto(page, "/crm/leads?view=all");
     await expect(page.getByRole("heading", { level: 1, name: "Лиды" })).toBeVisible();
     const table = page.getByRole("table", { name: "Лиды" });
     await expect(table.getByRole("link", { name: "Открыть карточку Азиз Демо" })).toBeVisible();
@@ -44,7 +44,7 @@ test.describe("Лиды → «Создать заявку» → карточка
     await settledScreenshot(page, "leads");
     await expectNoViolations(page, "список лидов");
 
-    await page.getByRole("tab", { name: "Просят КП" }).click();
+    await chooseOption(page.getByLabel("Статус", { exact: true }), "Просят КП");
     await expect(table.getByRole("link", { name: /^Открыть карточку/ })).toHaveCount(2);
 
     // Карточка лида в боковом окне

@@ -1,3 +1,4 @@
+import { legacyLeadsSearch } from "./crm/leads/views";
 import { legacySettingsPath, SETTINGS_REDIRECTS_REMOVE_AFTER } from "./admin/redirects";
 
 /**
@@ -26,12 +27,22 @@ const enc = encodeURIComponent;
 export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
   // Главная · Проекты — реестр проектов Документов (ЕВ-3а)
   { path: "/dashboard/projects", to: () => "/eds/projects", removeAfter: REMOVE_AFTER },
-  // «Ждут ответа» — фильтр «Лидов»: ссылки из колокольчика и задач ведут туда же
+  // Очередь переписок стала видом «Ждут ответа» списка лидов (ЛИД-2); с номером лида — его диалог
   {
     path: "/crm/messages",
     to: (query) => {
       const lead = query.get("lead");
-      return `/crm/leads?scope=waiting${lead ? `&lead=${enc(lead)}` : ""}`;
+      return lead ? `/crm/leads?lead=${enc(lead)}&chat=1` : "/crm/leads?view=waiting";
+    },
+    removeAfter: REMOVE_AFTER,
+  },
+  // Два ряда вкладок лидов (`?scope=waiting|mine|overdue|all`) → один ряд видов (`?view=`, ЛИД-2)
+  {
+    path: "/crm/leads",
+    listOnly: true,
+    to: (query) => {
+      const search = legacyLeadsSearch(query);
+      return search === undefined ? undefined : `/crm/leads${search}`;
     },
     removeAfter: REMOVE_AFTER,
   },
@@ -107,7 +118,7 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
     to: (query) => {
       const scope = query.get("scope");
       if (scope === "internal") return "/chats";
-      if (scope === "external") return "/crm/leads?scope=waiting";
+      if (scope === "external") return "/crm/leads?view=waiting";
       return undefined;
     },
     removeAfter: REMOVE_AFTER,
