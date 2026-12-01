@@ -135,6 +135,7 @@ function seed(): CompanyMock {
       start_value: 0,
       prefix: "DEMO",
       is_effective: true,
+      type_templates: { import: "{label}-{year}-{seq:4}" },
       type_labels: {
         request: "RQ",
         project: "PRJ",

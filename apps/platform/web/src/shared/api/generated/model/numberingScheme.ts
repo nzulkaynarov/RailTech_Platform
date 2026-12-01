@@ -4,6 +4,7 @@
  */
 import type { NumberingLabels } from "./numberingLabels";
 import type { NumberingResetPeriod } from "./numberingResetPeriod";
+import type { NumberingSchemeTypeTemplates } from "./numberingSchemeTypeTemplates";
 
 export interface NumberingScheme {
   /**
@@ -32,4 +33,6 @@ export interface NumberingScheme {
   prefix: string;
   /** Схема, которую показывает редактор, всегда действует (задача «Н»); поле оставлено для совместимости */
   is_effective: boolean;
+  /** Шаблоны номеров видов, которые EDS даёт править (сейчас только `import`): `{label}-{year}-{seq:4}` — обозначение, год, счётчик; правка не меняет выданные номера. */
+  type_templates?: NumberingSchemeTypeTemplates;
 }

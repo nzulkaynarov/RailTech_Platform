@@ -1,0 +1,414 @@
+import { HttpResponse, http } from "msw";
+
+import { allows } from "../app/rbac.generated";
+import type {
+  ImportCounts,
+  ImportDetail,
+  ImportLink,
+  ImportRow,
+  ImportSource,
+  ImportState,
+  PersonRef,
+} from "../shared/api/generated/model";
+import { personOf } from "./edsInstructions";
+import { buildMe, readSession, sessionRoles } from "./mockSession";
+
+/**
+ * Моки реестра импортов (ИМП-1г; BFF `/eds/imports…`). Правила — как у EDS: читающие входящие видят все импорты, остальные
+ * (держатели «Импорта» без чтения) — только свои; загрузить и отменить свой импорт может держатель возможности «Импорт»;
+ * отмена закрыта, когда по импорту уже создано или он закрыт; тот же файл от того же источника — подсказка о прежнем
+ * импорте. Хранится в `localStorage`, как сессия мока. Файлы, партнёры и сотрудники вымышленные.
+ */
+const KEY = "rt-pf-mock-imports";
+const MINUTE = 60_000;
+
+interface Stored {
+  id: string;
+  number: string;
+  fileName: string | null;
+  size: number;
+  typeCode: string | null;
+  state: ImportState;
+  unreadReason: string | null;
+  source: ImportSource;
+  sourceRef: string | null;
+  /** `me` — импорт самого сотрудника, кто бы ни вошёл; `null` — партнёр из Кабинета */
+  authorId: string | null;
+  createdAt: string;
+  links: ImportLink[];
+}
+
+const ago = (minutes: number) => new Date(Date.now() - minutes * MINUTE).toISOString();
+
+function seed(): Stored[] {
+  const year = new Date().getFullYear();
+  const n = (value: number) => `IMP-${String(year)}-${String(value).padStart(4, "0")}`;
+  const row = (over: Partial<Stored> & Pick<Stored, "id" | "number" | "createdAt">): Stored => ({
+    fileName: null,
+    size: 48_000,
+    typeCode: null,
+    state: "parsing",
+    unreadReason: null,
+    source: "platform",
+    sourceRef: null,
+    authorId: "me",
+    links: [],
+    ...over,
+  });
+  return [
+    row({
+      id: "c0000000-0000-4000-8000-000000000144",
+      number: n(144),
+      fileName: "КП Демо-насосы 28.11.pdf",
+      typeCode: "supplier_quote",
+      state: "awaiting_review",
+      createdAt: ago(2),
+    }),
+    row({
+      id: "c0000000-0000-4000-8000-000000000143",
+      number: n(143),
+      fileName: "Прайс насосы и арматура, декабрь.xlsx",
+      typeCode: "price_list",
+      state: "parsing",
+      createdAt: ago(5),
+    }),
+    row({
+      id: "c0000000-0000-4000-8000-000000000141",
+      number: n(141),
+      fileName: "Заявка кабель и муфты.docx",
+      typeCode: "client_request",
+      state: "done",
+      source: "platform",
+      authorId: "u-demo-accountant",
+      createdAt: ago(60 * 5),
+      links: [{ domain: "erp", record_type: "request", record_id: "21", count: 9 }],
+    }),
+    row({
+      id: "c0000000-0000-4000-8000-000000000138",
+      number: n(138),
+      fileName: "Прайс-лист декабрь.xlsx",
+      typeCode: "price_list",
+      state: "awaiting_decision",
+      source: "cabinet",
+      sourceRef: "ООО «Демо-Сервис»",
+      authorId: null,
+      createdAt: ago(60 * 30),
+    }),
+    row({
+      id: "c0000000-0000-4000-8000-000000000131",
+      number: n(131),
+      fileName: "КП Демо-насосы 14.11.pdf",
+      typeCode: "supplier_quote",
+      state: "done",
+      createdAt: ago(60 * 24 * 17),
+      links: [{ domain: "erp", record_type: "catalog_item", record_id: "x", count: 9 }],
+    }),
+    row({
+      id: "c0000000-0000-4000-8000-000000000140",
+      number: n(140),
+      fileName: "Спецификация насосной станции.pdf",
+      state: "unreadable",
+      unreadReason: "файл закрыт паролем",
+      createdAt: ago(60 * 20),
+    }),
+    row({
+      id: "c0000000-0000-4000-8000-000000000139",
+      number: n(139),
+      fileName: "Старый прайс.xlsx",
+      state: "cancelled",
+      authorId: "u-demo-accountant",
+      createdAt: ago(60 * 26),
+    }),
+  ];
+}
+
+let memory: Stored[] | null = null;
+function read(): Stored[] {
+  try {
+    const raw = window.localStorage.getItem(KEY);
+    return raw ? (JSON.parse(raw) as Stored[]) : seed();
+  } catch {
+    // Хранилища нет — копия в памяти или заготовка.
+    return memory ?? seed();
+  }
+}
+function write(rows: Stored[]): void {
+  memory = rows;
+  try {
+    window.localStorage.setItem(KEY, JSON.stringify(rows));
+  } catch {
+    // Остаётся копия в памяти.
+  }
+}
+
+export function resetImports(): void {
+  memory = null;
+  try {
+    window.localStorage.removeItem(KEY);
+  } catch {
+    // Нечего очищать.
+  }
+}
+
+function who() {
+  const session = readSession();
+  if (!session) return null;
+  const me = buildMe(session);
+  const user = sessionRoles(session)?.user;
+  if (!me || !user) return null;
+  return {
+    id: user.id,
+    sees: allows(me.resources, "eds.inbox", "read"),
+    importer: allows(me.resources, "eds.inbox.register", "full"),
+  };
+}
+
+const failure = (
+  status: number,
+  code: string,
+  message: string,
+  details?: Record<string, unknown>,
+) =>
+  HttpResponse.json({ code, message, source: "eds", ...(details ? { details } : {}) }, { status });
+const expired = () => failure(401, "SESSION_EXPIRED", "Сессия истекла");
+const forbidden = () =>
+  HttpResponse.json(
+    {
+      code: "FORBIDDEN",
+      message: "Раздел или действие не положены вашей роли.",
+      source: "bff",
+      details: { resource: "eds.inbox", need: "read" },
+    },
+    { status: 403 },
+  );
+
+function authorOf(item: Stored, meId: string): PersonRef | null {
+  const id = item.authorId === "me" ? meId : item.authorId;
+  return id ? (personOf(id) ?? { id, name: `Сотрудник ${id}`, initials: "СТ" }) : null;
+}
+
+function present(item: Stored, meId: string): ImportRow {
+  const author = authorOf(item, meId);
+  return {
+    id: item.id,
+    number: item.number,
+    file: item.fileName
+      ? {
+          id: `f${item.id.slice(1)}`,
+          name: item.fileName,
+          content_type: "application/octet-stream",
+          size: item.size,
+          uploaded_at: item.createdAt,
+        }
+      : null,
+    type_code: item.typeCode,
+    type_confirmed: item.state === "done",
+    state: item.state,
+    unread_reason: item.unreadReason,
+    source: item.source,
+    source_ref: item.sourceRef,
+    author,
+    mine: author?.id === meId,
+    created_at: item.createdAt,
+    updated_at: item.createdAt,
+    links: item.links,
+  };
+}
+
+function detail(item: Stored, meId: string, importer: boolean, duplicate?: Stored): ImportDetail {
+  const row = present(item, meId);
+  return {
+    ...row,
+    parts: [],
+    can_cancel:
+      importer &&
+      row.mine &&
+      item.state !== "done" &&
+      item.state !== "cancelled" &&
+      item.links.length === 0,
+    ...(duplicate ? { duplicate_of: { id: duplicate.id, number: duplicate.number } } : {}),
+  };
+}
+
+/** Видимость EDS: читающие входящие видят всё, остальные — только свои. */
+function visible(rows: Stored[], me: NonNullable<ReturnType<typeof who>>): Stored[] {
+  return me.sees ? rows : rows.filter((item) => item.authorId === "me");
+}
+
+const WAITING: ImportState[] = ["awaiting_review", "awaiting_decision"];
+
+function ofView(item: Stored, view: string): boolean {
+  if (view === "waiting") return WAITING.includes(item.state);
+  if (view === "mine") return item.authorId === "me";
+  if (view === "partners") return item.source === "cabinet";
+  if (view === "unread") return item.state === "unreadable";
+  return true;
+}
+
+/**
+ * Поля и файл формы multipart без `request.formData()`: в jsdom (vitest) разбор форм в Node не знает чужой `File`
+ * (как у моков документов и КП); мок работает и там, и в браузере.
+ */
+async function parseForm(
+  request: Request,
+): Promise<{ fields: Record<string, string>; file: { name: string; size: number } | null }> {
+  const boundary = /boundary=([^;]+)/.exec(request.headers.get("content-type") ?? "")?.[1];
+  const fields: Record<string, string> = {};
+  let file: { name: string; size: number } | null = null;
+  if (!boundary) return { fields, file };
+  const text = new TextDecoder().decode(await request.arrayBuffer());
+  for (const part of text.split(`--${boundary}`)) {
+    const split = part.indexOf("\r\n\r\n");
+    if (split < 0) continue;
+    const head = part.slice(0, split);
+    const name = /name="([^"]*)"/.exec(head)?.[1];
+    if (!name) continue;
+    const body = part.slice(split + 4).replace(/\r\n$/, "");
+    const filename = /filename="([^"]*)"/.exec(head)?.[1];
+    if (filename !== undefined)
+      file = { name: filename, size: new TextEncoder().encode(body).length };
+    else fields[name] = body;
+  }
+  return { fields, file };
+}
+
+export const edsImportsHandlers = [
+  http.get("*/eds/imports/counts", () => {
+    const me = who();
+    if (!me) return expired();
+    if (!me.sees && !me.importer) return forbidden();
+    const rows = visible(read(), me);
+    const counts: ImportCounts = {
+      all: rows.length,
+      waiting: rows.filter((r) => ofView(r, "waiting")).length,
+      mine: rows.filter((r) => ofView(r, "mine")).length,
+      partners: rows.filter((r) => ofView(r, "partners")).length,
+      unread: rows.filter((r) => ofView(r, "unread")).length,
+    };
+    return HttpResponse.json(counts);
+  }),
+
+  http.get("*/eds/imports", ({ request }) => {
+    const me = who();
+    if (!me) return expired();
+    if (!me.sees && !me.importer) return forbidden();
+    const url = new URL(request.url);
+    const q = (url.searchParams.get("q") ?? "").toLocaleLowerCase();
+    const type = url.searchParams.get("type");
+    const source = url.searchParams.get("source");
+    const since = url.searchParams.get("since");
+    const until = url.searchParams.get("until");
+    const view = url.searchParams.get("view") ?? "all";
+    const limit = Number(url.searchParams.get("limit") ?? 50);
+    const start = Number(url.searchParams.get("cursor") ?? 0);
+    const found = visible(read(), me)
+      .filter((item) => ofView(item, view))
+      .filter((item) => !type || item.typeCode === type)
+      .filter((item) => !source || item.source === source)
+      .filter((item) => !since || item.createdAt.slice(0, 10) >= since)
+      .filter((item) => !until || item.createdAt.slice(0, 10) <= until)
+      .filter(
+        (item) =>
+          !q ||
+          item.number.toLocaleLowerCase().includes(q) ||
+          (item.fileName ?? "").toLocaleLowerCase().includes(q) ||
+          (item.typeCode ?? "").includes(q),
+      )
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const items = found.slice(start, start + limit).map((item) => present(item, me.id));
+    return HttpResponse.json({
+      items,
+      next_cursor: start + limit < found.length ? String(start + limit) : null,
+    });
+  }),
+
+  http.post("*/eds/imports", async ({ request }) => {
+    const me = who();
+    if (!me) return expired();
+    if (!me.importer) return forbidden();
+    const { fields, file } = await parseForm(request);
+    const text = fields["text"];
+    if ((file !== null) === (text !== undefined)) {
+      return failure(422, "VALIDATION_FAILED", "Нужен файл или текст — одно из двух.", {
+        fields: ["file"],
+        reason: "file_or_text",
+      });
+    }
+    if (file && /\.(exe|bat|dll)$/i.test(file.name)) {
+      return failure(415, "UNSUPPORTED_MEDIA_TYPE", "Такой файл не принимается.");
+    }
+    const rows = read();
+    const name = file ? file.name : null;
+    const size = file ? file.size : (text ?? "").length;
+    const same = name
+      ? rows.find(
+          (item) => item.fileName === name && item.size === size && item.source === "platform",
+        )
+      : undefined;
+    const year = new Date().getFullYear();
+    const next = Math.max(...rows.map((r) => Number(r.number.slice(-4)))) + 1;
+    const item: Stored = {
+      id: crypto.randomUUID(),
+      number: `IMP-${String(year)}-${String(next).padStart(4, "0")}`,
+      fileName: name,
+      size,
+      typeCode: null,
+      state: "parsing",
+      unreadReason: null,
+      source: "platform",
+      sourceRef: null,
+      authorId: "me",
+      createdAt: new Date().toISOString(),
+      links: [],
+    };
+    write([item, ...rows]);
+    return HttpResponse.json(detail(item, me.id, me.importer, same), { status: 201 });
+  }),
+
+  http.get("*/eds/imports/:id/source", ({ params }) => {
+    const me = who();
+    if (!me) return expired();
+    const item = visible(read(), me).find((r) => r.id === params["id"]);
+    if (!item) return failure(404, "NOT_FOUND", "Импорт не найден.");
+    return new HttpResponse("source-bytes-demo", {
+      headers: {
+        "content-type": "application/octet-stream",
+        "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(item.fileName ?? "text.txt")}`,
+      },
+    });
+  }),
+
+  http.post("*/eds/imports/:id/cancel", ({ params }) => {
+    const me = who();
+    if (!me) return expired();
+    if (!me.importer) return forbidden();
+    const rows = read();
+    const item = visible(rows, me).find((r) => r.id === params["id"]);
+    if (!item) return failure(404, "NOT_FOUND", "Импорт не найден.");
+    if (item.authorId !== "me") {
+      return failure(403, "FORBIDDEN", "Отменить может только автор импорта.", {
+        reason: "not_author",
+      });
+    }
+    if (item.state === "done" || item.state === "cancelled") {
+      return failure(409, "CONFLICT", "Импорт уже закрыт.", { reason: "invalid_state" });
+    }
+    if (item.links.length > 0) {
+      return failure(409, "CONFLICT", "По импорту уже создано — отмена закрыта.", {
+        reason: "import_in_use",
+      });
+    }
+    const saved: Stored = { ...item, state: "cancelled" };
+    write(rows.map((r) => (r.id === saved.id ? saved : r)));
+    return HttpResponse.json(detail(saved, me.id, me.importer));
+  }),
+
+  http.get("*/eds/imports/:id", ({ params }) => {
+    const me = who();
+    if (!me) return expired();
+    if (!me.sees && !me.importer) return forbidden();
+    const item = visible(read(), me).find((r) => r.id === params["id"]);
+    if (!item) return failure(404, "NOT_FOUND", "Импорт не найден.");
+    return HttpResponse.json(detail(item, me.id, me.importer));
+  }),
+];

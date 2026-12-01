@@ -295,7 +295,8 @@
       "calc": "Hisob-kitob",
       "incoming": "Kiruvçi hujjat",
       "letter": "Çiquvçi xat",
-      "internal": "Içki hujjat"
+      "internal": "Içki hujjat",
+      "import": "Hujjat import qiliş"
     },
     "hints": {
       "lead": "Yangi murojaat",
@@ -303,7 +304,8 @@
       "calc": "Ariza böyiça narx",
       "incoming": "Kompaniyaga kelgan xat",
       "letter": "Kompaniya blankasidagi xat",
-      "internal": "Yozuv, ariza, hisobot"
+      "internal": "Yozuv, ariza, hisobot",
+      "import": "Fayl, xat yoki matn"
     }
   },
   "maintenance": {

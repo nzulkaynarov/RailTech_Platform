@@ -4,6 +4,7 @@
  */
 import type { NumberingLabels } from "./numberingLabels";
 import type { NumberingResetPeriod } from "./numberingResetPeriod";
+import type { NumberingUpdateTypeTemplates } from "./numberingUpdateTypeTemplates";
 
 export interface NumberingUpdate {
   /**
@@ -30,4 +31,6 @@ export interface NumberingUpdate {
    * @pattern ^[A-Za-z0-9_-]*$
    */
   prefix?: string;
+  /** Шаблон номера вида (сейчас только `import`), уходит в EDS вместе с обозначениями. Негодный шаблон — 422 `VALIDATION_FAILED`, `details.fields = ["templates.import"]` и текст EDS. */
+  type_templates?: NumberingUpdateTypeTemplates;
 }

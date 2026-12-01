@@ -458,6 +458,8 @@ tags:
     description: EDS · Входящие письма — список, карточка, резолюция директора, возврат менеджеру, отказ, вложения (сервис EDS; раздел `eds.inbox`)
   - name: signing
     description: EDS · Права подписи — реестр полномочий (кто, какие виды документов, лимит, основание, срок), отзыв, файл основания, «кто вправе подписать» (SIGN-2, ADR-0024; сервис EDS; раздел `eds.signing.manage`)
+  - name: imports
+    description: Импорт документов — окно «Импорт», архив «Документы → Импорт», исходный файл, отмена своего импорта (ИМП-1г, ADR-0034; реестр ведёт EDS; загрузка и отмена — возможность «Импорт» раздела `eds.inbox.register`, архив — `eds.inbox`)
   - name: calc
     description: Расчёт · Заявки в расчёте и расчёт по заявке — строки, визы по зонам, «Расчёт готов», ИИ-разбор, каталог (ERP; разделы `erp.calc`, `erp.calc.goods`, `erp.calc.services`)
   - name: stock
@@ -12558,6 +12560,181 @@ paths:
         '503':
           $ref: '#/components/responses/BackendUnavailable'
 
+  /eds/imports:
+    post:
+      tags: [imports]
+      operationId: registerEdsImport
+      summary: 'Импорт · Загрузить файл или вставить текст'
+      description: >-
+        EDS `POST /imports` (возможность «Импорт»). `multipart/form-data`: ровно одно из `file` и `text`; остальные поля BFF
+        отбрасывает (источник «Платформа» и `import_id` задаёт он сам). Файл до 25 МБ; 413 и 415 — как у файлов EDS. 201 — новый
+        импорт с номером; `duplicate_of` — тот же файл от того же источника уже импортирован (подсказка, не запрет).
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImportRegisterIn'
+      responses:
+        '200':
+          description: Импорт с таким `import_id` уже есть
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportDetail'
+        '201':
+          description: Импорт зарегистрирован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportDetail'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          $ref: '#/components/responses/EdsPayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/EdsUnsupportedMedia'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+    get:
+      tags: [imports]
+      operationId: listEdsImports
+      summary: 'Импорт · Архив'
+      description: >-
+        EDS `GET /imports`. Видят все импорты читающие входящие (`eds.inbox`), остальные — только свои (решает EDS). Порядок — от
+        новых к старым. `view`: `waiting` — «Ждут проверки» (`awaiting_review` и `awaiting_decision`), `mine` — загрузил
+        спросивший, `partners` — из Кабинета, `unread` — «Не прочитаны». Поиск `q` — по номеру и имени файла.
+      parameters:
+        - {name: view, in: query, required: false, schema: {$ref: '#/components/schemas/ImportView'}}
+        - {name: q, in: query, required: false, schema: {type: string, maxLength: 200}}
+        - {name: type, in: query, required: false, description: Код типа документа, schema: {type: string, pattern: '^[a-z][a-z0-9_]{0,63}$'}}
+        - {name: source, in: query, required: false, schema: {$ref: '#/components/schemas/ImportSource'}}
+        - {name: since, in: query, required: false, description: С даты (включая), schema: {type: string, format: date}}
+        - {name: until, in: query, required: false, description: По дату (включая), schema: {type: string, format: date}}
+        - {name: cursor, in: query, required: false, schema: {type: string, maxLength: 512}}
+        - {name: limit, in: query, required: false, schema: {type: integer, minimum: 1, maximum: 100, default: 50}}
+      responses:
+        '200':
+          description: Страница архива
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportPage'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
+  /eds/imports/counts:
+    get:
+      tags: [imports]
+      operationId: getEdsImportCounts
+      summary: 'Импорт · Числа видов архива'
+      description: EDS `GET /imports/counts`; те же правила видимости, что у архива.
+      responses:
+        '200':
+          description: Числа видов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportCounts'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
+  /eds/imports/{id}:
+    get:
+      tags: [imports]
+      operationId: getEdsImport
+      summary: 'Импорт · Карточка: файл, части, созданное'
+      description: EDS `GET /imports/{id}`. Чужой импорт без права читать архив — 404.
+      parameters:
+        - $ref: '#/components/parameters/ImportId'
+      responses:
+        '200':
+          description: Импорт
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportDetail'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
+  /eds/imports/{id}/cancel:
+    post:
+      tags: [imports]
+      operationId: cancelEdsImport
+      summary: 'Импорт · Отменить свой импорт'
+      description: >-
+        EDS `PATCH /imports/{id}` с `state = cancelled`. Только автор (403 `not_author`); закрытый импорт — 409 `invalid_state`;
+        по импорту уже создано — 409 `import_in_use`. Текст отказа пишет EDS для сотрудника.
+      parameters:
+        - $ref: '#/components/parameters/ImportId'
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '200':
+          description: Импорт после отмены
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportDetail'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/EdsConflict'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
+  /eds/imports/{id}/source:
+    get:
+      tags: [imports]
+      operationId: downloadEdsImportSource
+      summary: 'Импорт · Скачать исходный файл'
+      description: EDS `GET /files/{id}` исходного файла импорта. Поток, в памяти BFF не накапливается; только вложением.
+      parameters:
+        - $ref: '#/components/parameters/ImportId'
+      responses:
+        '200':
+          description: Содержимое файла
+          headers:
+            Content-Disposition:
+              description: "`attachment; filename*=UTF-8''…`"
+              schema: {type: string}
+          content:
+            application/octet-stream:
+              schema: {type: string, format: binary}
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
   /eds/signing/authorities/{id}/basis-file:
     post:
       tags: [signing]
@@ -18887,6 +19064,11 @@ components:
       required: true
       description: Id счёта ERP (из строки `GET /eds/payments`)
       schema: {type: integer, minimum: 1}
+    ImportId:
+      name: id
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
     SigningAuthorityId:
       name: id
       in: path
@@ -25984,6 +26166,12 @@ components:
         is_effective:
           type: boolean
           description: Схема, которую показывает редактор, всегда действует (задача «Н»); поле оставлено для совместимости
+        type_templates:
+          type: object
+          additionalProperties: {type: string}
+          description: >-
+            Шаблоны номеров видов, которые EDS даёт править (сейчас только `import`): `{label}-{year}-{seq:4}` — обозначение,
+            год, счётчик; правка не меняет выданные номера.
     NumberingUpdate:
       type: object
       additionalProperties: false
@@ -26011,6 +26199,12 @@ components:
           type: string
           maxLength: 16
           pattern: ^[A-Za-z0-9_-]*$
+        type_templates:
+          type: object
+          additionalProperties: {type: string, maxLength: 100}
+          description: >-
+            Шаблон номера вида (сейчас только `import`), уходит в EDS вместе с обозначениями. Негодный шаблон — 422
+            `VALIDATION_FAILED`, `details.fields = ["templates.import"]` и текст EDS.
     NumberingPreviewIn:
       type: object
       additionalProperties: false
@@ -28831,6 +29025,112 @@ components:
         journal:
           type: array
           items: {$ref: '#/components/schemas/SigningJournalEntry'}
+    ImportState:
+      type: string
+      enum: [parsing, awaiting_review, awaiting_decision, done, unreadable, cancelled]
+      description: Разбирается · Ждёт проверки · Ждёт вашего решения (из Кабинета) · Завершён · Не прочитан (с причиной) · Отменён
+    ImportSource:
+      type: string
+      enum: [platform, cabinet, mail]
+    ImportView:
+      type: string
+      enum: [all, waiting, mine, partners, unread]
+    ImportRegisterIn:
+      type: object
+      properties:
+        file: {type: string, format: binary}
+        text: {type: string, maxLength: 1000000}
+    ImportFile:
+      type: object
+      additionalProperties: false
+      required: [id, name, content_type, size, uploaded_at]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        content_type: {type: string}
+        size: {type: integer, minimum: 0}
+        uploaded_at: {type: string, format: date-time}
+    ImportPart:
+      type: object
+      additionalProperties: false
+      required: [number, position, file]
+      properties:
+        number: {type: string, description: 'Номер импорта с окончанием `/1`, `/2`…'}
+        position: {type: integer}
+        file: {$ref: '#/components/schemas/ImportFile'}
+    ImportLink:
+      type: object
+      additionalProperties: false
+      required: [domain, record_type, record_id, count]
+      properties:
+        domain: {type: string, enum: [erp, crm, eds]}
+        record_type: {type: string}
+        record_id: {type: string}
+        count: {type: integer, minimum: 1}
+    ImportDuplicate:
+      type: object
+      additionalProperties: false
+      required: [id, number]
+      properties:
+        id: {type: string, format: uuid}
+        number: {type: string}
+    ImportRow:
+      type: object
+      required: [id, number, file, type_code, type_confirmed, state, unread_reason, source, source_ref, author, mine, created_at, updated_at, links]
+      properties:
+        id: {type: string, format: uuid}
+        number: {type: string}
+        file: {oneOf: [{$ref: '#/components/schemas/ImportFile'}, {type: 'null'}]}
+        type_code:
+          type: [string, 'null']
+          description: Код типа документа (проекция справочника ERP); `null` — тип ещё не известен
+        type_confirmed: {type: boolean}
+        state: {$ref: '#/components/schemas/ImportState'}
+        unread_reason: {type: [string, 'null'], description: 'Причина «Не прочитан» словами'}
+        source: {$ref: '#/components/schemas/ImportSource'}
+        source_ref: {type: [string, 'null']}
+        author:
+          oneOf: [{$ref: '#/components/schemas/PersonRef'}, {type: 'null'}]
+          description: Кто загрузил; у импорта из Кабинета — `null`
+        mine: {type: boolean, description: Загрузил сам спросивший}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+        links:
+          type: array
+          items: {$ref: '#/components/schemas/ImportLink'}
+          description: Что создано по импорту (чужой домен — идентификатор и тип); колонка «Создано» архива
+    ImportDetail:
+      allOf:
+        - $ref: '#/components/schemas/ImportRow'
+        - type: object
+          required: [parts, can_cancel]
+          properties:
+            parts:
+              type: array
+              items: {$ref: '#/components/schemas/ImportPart'}
+            can_cancel: {type: boolean, description: 'Свой, не закрыт и ничего не создано; отказ по другой причине даёт EDS'}
+            duplicate_of:
+              oneOf: [{$ref: '#/components/schemas/ImportDuplicate'}, {type: 'null'}]
+              description: Только в ответе регистрации
+    ImportPage:
+      type: object
+      additionalProperties: false
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/ImportRow'}
+        next_cursor: {type: [string, 'null']}
+    ImportCounts:
+      type: object
+      additionalProperties: false
+      required: [all, waiting, mine, partners, unread]
+      properties:
+        all: {type: integer, minimum: 0}
+        waiting: {type: integer, minimum: 0}
+        mine: {type: integer, minimum: 0}
+        partners: {type: integer, minimum: 0}
+        unread: {type: integer, minimum: 0}
     SigningAuthorityList:
       type: object
       additionalProperties: false

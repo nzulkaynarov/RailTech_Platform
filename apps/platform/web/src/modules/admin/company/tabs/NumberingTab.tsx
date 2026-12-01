@@ -62,6 +62,8 @@ interface Values {
   reset_period: NumberingResetPeriod;
   start_value: number;
   type_labels: Record<string, string>;
+  /** Шаблон номера вида, который EDS даёт править (ИМП-1г: `import`) */
+  type_templates: Record<string, string>;
 }
 
 const toValues = (s: NumberingScheme): Values => ({
@@ -71,6 +73,7 @@ const toValues = (s: NumberingScheme): Values => ({
   reset_period: s.reset_period,
   start_value: s.start_value,
   type_labels: Object.fromEntries(KINDS.map((k) => [k, s.type_labels[k] ?? ""])),
+  type_templates: { ...s.type_templates },
 });
 
 const presetOf = (pattern: string) => PRESETS.find((p) => p.pattern === pattern)?.id ?? "custom";
@@ -100,6 +103,7 @@ function NumberingForm({ scheme }: { scheme: NumberingScheme }) {
   const watched = Form.useWatch([], form);
   const values: Values = { ...initial, ...watched };
   const changed = changedFields(initial, watched);
+  const hasImportTemplate = "import" in initial.type_templates;
   const maskOk = values.pattern.trim() !== "" && values.pattern.includes("{seq}");
 
   const update = useUpdateNumberingScheme({
@@ -142,18 +146,29 @@ function NumberingForm({ scheme }: { scheme: NumberingScheme }) {
     };
     // Обозначения уходят целиком: ERP заменяет их набором, а не по одному.
     if (changed.type_labels) data.type_labels = values.type_labels;
+    if (changed.type_templates) data.type_templates = values.type_templates;
     update.mutate(
       { data },
       {
         onError: (error) => {
-          form.setFields(
-            errorFields(error)
+          const names = errorFields(error);
+          form.setFields([
+            ...names
               .filter((name) => name in initial)
               .map((name) => ({
                 name: name as keyof Values,
                 errors: [t(numberingErrorKey(name, error))],
               })),
-          );
+            // Негодный шаблон номера: текст отказа EDS — у самого поля
+            ...(names.includes("templates.import") && error instanceof Error
+              ? [
+                  {
+                    name: ["type_templates", "import"] satisfies ["type_templates", string],
+                    errors: [error.message],
+                  },
+                ]
+              : []),
+          ]);
         },
       },
     );
@@ -249,6 +264,17 @@ function NumberingForm({ scheme }: { scheme: NumberingScheme }) {
                   </Form.Item>
                 ))}
               </FieldGrid>
+              {hasImportTemplate ? (
+                <FieldGrid>
+                  <Form.Item
+                    name={["type_templates", "import"]}
+                    label={t("numbering.importTemplate")}
+                    extra={t("numbering.importTemplateHint")}
+                  >
+                    <Input className="pf-co-mono" autoComplete="off" maxLength={100} />
+                  </Form.Item>
+                </FieldGrid>
+              ) : null}
             </fieldset>
           </Card>
         </div>

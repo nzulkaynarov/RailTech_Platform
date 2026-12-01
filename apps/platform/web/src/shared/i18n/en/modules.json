@@ -259,7 +259,8 @@
       "tasks": "Instruction",
       "mail": "Mail",
       "mymail": "My mail",
-      "contracttpl": "Contract templates"
+      "contracttpl": "Contract templates",
+      "imports": "Import"
     },
     "action": "New document",
     "nav": {
@@ -267,6 +268,7 @@
       "mail": "Mail",
       "outbox": "Outgoing",
       "internal": "Internal",
+      "imports": "Import",
       "archive": "Archive"
     }
   },

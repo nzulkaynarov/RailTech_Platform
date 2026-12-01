@@ -17,7 +17,14 @@ describe("меню — docs/product/NAVIGATION.md", () => {
     expect(menuOf("dashboard")).toEqual(["Задачи", "Проекты", "Сводка"]);
     expect(menuOf("crm")).toEqual(["Лиды", "Контрагенты", "База знаний"]);
     // ЕВ-3а: «Почта» общего ящика — рядом с «Входящими», «Шаблонов» в меню нет (они — в «Настройках · Компания»)
-    expect(menuOf("eds")).toEqual(["Входящие", "Почта", "Исходящие", "Внутренние", "Архив"]);
+    expect(menuOf("eds")).toEqual([
+      "Входящие",
+      "Почта",
+      "Исходящие",
+      "Внутренние",
+      "Импорт",
+      "Архив",
+    ]);
     expect(menuOf("erp")).toEqual(["Заявки", "Каталог", "Финансы"]);
     // ЕВ-3а (q.2): «Чаты» — макет без сообщений, в меню их нет
     expect(menuOf("chats")).toEqual(["Календарь", "Люди"]);
@@ -30,7 +37,7 @@ describe("меню — docs/product/NAVIGATION.md", () => {
       "Каналы и подключения",
       "Журнал",
     ]);
-    expect(MODULES.flatMap((m) => menuOf(m.code))).toHaveLength(22);
+    expect(MODULES.flatMap((m) => menuOf(m.code))).toHaveLength(23);
   });
 
   it("у каждого раздела из меню есть конфигурация", () => {

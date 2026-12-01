@@ -424,7 +424,9 @@ async def _ticket_label(
 def _with_eds(
     scheme: NumberingScheme, rows: list[Any], ticket: tuple[str, str] | None = None
 ) -> NumberingScheme:
-    scheme.type_labels.update({kind: label for kind, label, _ in rows})
+    scheme.type_labels.update({kind: label for kind, label, _, _ in rows})
+    # Шаблон номера правится только у вида `import` (ИМП-1): остальные виды EDS не отдают на правку.
+    scheme.type_templates = {kind: template for kind, _, _, template in rows if kind == "import"}
     if ticket is not None:
         scheme.type_labels[TICKET_KIND] = ticket[0]
     return scheme
@@ -454,6 +456,9 @@ async def update_numbering(body: NumberingUpdate, authed: Writer) -> NumberingSc
         )
     eds_rows = None
     ticket = None
+    templates: dict[str, str] = sent.pop("type_templates", None) or {}
+    if templates and "type_labels" not in sent:
+        sent["type_labels"] = {}  # шаблон уходит тем же вызовом EDS, что и обозначения
     if "type_labels" in sent:
         labels = sent.pop("type_labels")
         wanted = str(labels.get(TICKET_KIND) or "").strip()
@@ -466,9 +471,12 @@ async def update_numbering(body: NumberingUpdate, authed: Writer) -> NumberingSc
                 ticket = await _ticket_label(authed, "PUT", strict=True, json={"label": wanted})
         eds_part = {k: v for k, v in labels.items() if k in EDS_KINDS}
         if (
-            eds_part
+            eds_part or templates
         ):  # сначала EDS: отказ EDS (обозначение занято) не оставляет ERP наполовину сохранённым
-            eds_rows = await _eds_labels(authed, "PUT", json={"labels": eds_part})
+            eds_body: dict[str, Any] = {"labels": eds_part}
+            if templates:
+                eds_body["templates"] = templates
+            eds_rows = await _eds_labels(authed, "PUT", json=eds_body)
         erp_part = labels_to_erp(labels)
         if erp_part:
             sent["type_labels"] = erp_part

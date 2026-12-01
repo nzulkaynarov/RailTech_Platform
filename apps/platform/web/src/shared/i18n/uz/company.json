@@ -235,7 +235,10 @@
     "previewTitle": "Raqamlar namunasi",
     "previewUnavailable": "{seq} qismli töğri niqobni kiriting.",
     "previewHint": "Namuna sxema qoralamasi böyiça; hisoblagiçlar özgarmaydi.",
-    "note": "Yangi raqamlar şu sxema böyiça beriladi; berilganlari özgarmaydi."
+    "note": "Yangi raqamlar şu sxema böyiça beriladi; berilganlari özgarmaydi.",
+    "importTemplate": "Import raqami şabloni",
+    "importTemplateHint": "Masalan {label}-{year}-{seq:4}. Berilgan raqamlar özgarmaydi.",
+    "importTemplateInvalid": "Şablonni tekşiring: bitta {seq:N}, belgi {label}, yil {year} yoki {yy}."
   },
   "quote": {
     "marginHidden": "Marja maydonlari yaşirilgan: ularni tannarx va marja huquqiga ega rollar köradi.",

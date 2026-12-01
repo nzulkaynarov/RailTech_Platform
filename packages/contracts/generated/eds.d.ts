@@ -1979,6 +1979,27 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/imports/counts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Числа видов архива импортов
+     * @description «Все», «Ждут проверки» (`awaiting_review` и `awaiting_decision`), «Мои», «От партнёров» (`source_kind = cabinet`),
+     *     «Не прочитаны» (`unreadable`) — по тем же правилам видимости, что и `listImports`.
+     */
+    get: operations["getImportCounts"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/imports/{import_id}": {
     parameters: {
       query?: never;
@@ -2553,12 +2574,20 @@ export interface components {
       created_at: string;
       /** Format: date-time */
       updated_at: string;
+      /** @description Что создано по импорту (колонка «Создано» архива) */
+      links: components["schemas"]["ImportLink"][];
     };
     Import: components["schemas"]["ImportListItem"] & {
       parts: components["schemas"]["ImportPart"][];
-      links: components["schemas"]["ImportLink"][];
       /** @description Только в ответе регистрации */
       duplicate_of?: components["schemas"]["ImportDuplicate"] | null;
+    };
+    ImportCounts: {
+      all: number;
+      waiting: number;
+      mine: number;
+      partners: number;
+      unread: number;
     };
     ImportPage: {
       items: components["schemas"]["ImportListItem"][];
@@ -7232,6 +7261,28 @@ export interface operations {
         };
       };
       422: components["responses"]["ValidationFailed"];
+    };
+  };
+  getImportCounts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Числа */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportCounts"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
     };
   };
   getImport: {

@@ -495,10 +495,23 @@ export const adminCompanyHandlers = [
           ["prefix"],
         );
       }
+      const template = body.type_templates?.["import"];
+      if (template !== undefined && !/\{seq:[1-9]\}/.test(template)) {
+        return HttpResponse.json(
+          {
+            code: "VALIDATION_FAILED",
+            message: "Шаблон номера: нужен один {seq:N}, N от 1 до 9.",
+            source: "eds",
+            details: { fields: ["templates.import"] },
+          },
+          { status: 422 },
+        );
+      }
       const next = {
         ...s.numbering,
         ...body,
         type_labels: { ...s.numbering.type_labels, ...body.type_labels },
+        type_templates: { ...s.numbering.type_templates, ...body.type_templates },
       };
       next.is_effective = next.prefix !== "";
       s.numbering = next;

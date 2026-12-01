@@ -3456,6 +3456,27 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationFailed'
 
+  /api/v1/imports/counts:
+    get:
+      tags: [imports]
+      operationId: getImportCounts
+      summary: Числа видов архива импортов
+      description: |
+        «Все», «Ждут проверки» (`awaiting_review` и `awaiting_decision`), «Мои», «От партнёров» (`source_kind = cabinet`),
+        «Не прочитаны» (`unreadable`) — по тем же правилам видимости, что и `listImports`.
+      x-rt-permissions: [imports.manage, letters.read, registry.read]
+      responses:
+        '200':
+          description: Числа
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportCounts'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /api/v1/imports/{import_id}:
     get:
       tags: [imports]
@@ -4714,7 +4735,7 @@ components:
           $ref: '#/components/schemas/ImportTypeCode'
     ImportListItem:
       type: object
-      required: [import_id, number, file, type_code, type_confirmed, state, unread_reason, source_kind, source_ref, author, created_at, updated_at]
+      required: [import_id, number, file, type_code, type_confirmed, state, unread_reason, source_kind, source_ref, author, created_at, updated_at, links]
       properties:
         import_id:
           $ref: '#/components/schemas/Uuid'
@@ -4746,25 +4767,36 @@ components:
         updated_at:
           type: string
           format: date-time
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportLink'
+          description: Что создано по импорту (колонка «Создано» архива)
     Import:
       allOf:
         - $ref: '#/components/schemas/ImportListItem'
         - type: object
-          required: [parts, links]
+          required: [parts]
           properties:
             parts:
               type: array
               items:
                 $ref: '#/components/schemas/ImportPart'
-            links:
-              type: array
-              items:
-                $ref: '#/components/schemas/ImportLink'
             duplicate_of:
               oneOf:
                 - $ref: '#/components/schemas/ImportDuplicate'
                 - type: 'null'
               description: Только в ответе регистрации
+    ImportCounts:
+      type: object
+      additionalProperties: false
+      required: [all, waiting, mine, partners, unread]
+      properties:
+        all: { type: integer, minimum: 0 }
+        waiting: { type: integer, minimum: 0 }
+        mine: { type: integer, minimum: 0 }
+        partners: { type: integer, minimum: 0 }
+        unread: { type: integer, minimum: 0 }
     ImportPage:
       type: object
       additionalProperties: false

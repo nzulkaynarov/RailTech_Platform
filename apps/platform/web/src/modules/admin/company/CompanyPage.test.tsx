@@ -606,6 +606,22 @@ describe("Нумерация", () => {
     expect(readCompanyMock().numbering.padding).toBe(6);
   });
 
+  it("шаблон номера импорта: сохраняется, негодный — отказ EDS у самого поля (ИМП-1г)", async () => {
+    await openTab("numbering");
+    await screen.findByLabelText("Шаблон номера импорта");
+    type("Шаблон номера импорта", "{label}-{seq}");
+    fireEvent.click(await button("Сохранить нумерацию"));
+    expect(
+      await screen.findByText("Шаблон номера: нужен один {seq:N}, N от 1 до 9."),
+    ).toBeInTheDocument();
+    expect(readCompanyMock().numbering.type_templates?.["import"]).toBe("{label}-{year}-{seq:4}");
+
+    type("Шаблон номера импорта", "{label}/{yy}/{seq:5}");
+    fireEvent.click(await button("Сохранить нумерацию"));
+    expect(await screen.findByText("Нумерация сохранена")).toBeInTheDocument();
+    expect(readCompanyMock().numbering.type_templates?.["import"]).toBe("{label}/{yy}/{seq:5}");
+  });
+
   it("префикс занят другой компанией — понятная ошибка у поля", async () => {
     await openTab("numbering");
     await screen.findByLabelText("Префикс нумерации");

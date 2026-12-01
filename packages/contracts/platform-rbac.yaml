@@ -444,6 +444,9 @@ menu:
     # W18A-P2: «Входящая почта» — письма общего ящика до регистрации (первая линия, `crm.leads.triage`). 0.3 (FR-10): ещё и
     # держатели `crm.leads` (менеджер — свои письма) и `crm.mail` (директор — вся очередь без действий).
     mail: [crm.leads.triage, crm.leads, crm.mail]
+    # ИМП-1г (ADR-0034): «Документы → Импорт» — архив импортов; читают входящие (`eds.inbox`), загружает и отменяет свой импорт
+    # держатель возможности «Импорт» (`eds.inbox.register`, полный уровень).
+    imports: [eds.inbox, eds.inbox.register]
     projects: [eds.projects]
     drafts: [eds.drafts]
     approvals: [eds.memo.approve, eds.memo.create]

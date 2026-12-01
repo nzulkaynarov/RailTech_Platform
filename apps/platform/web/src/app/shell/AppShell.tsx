@@ -10,6 +10,7 @@ import { MODULE_SETTINGS } from "../../modules/admin/moduleSettings";
 import { SETTINGS_HOME } from "../../modules/admin/module";
 import { SETTINGS, entryAt, settingsInMenuOrder } from "../../modules/admin/settingsRegistry";
 import type { SectionConfig } from "../../modules/types";
+import { useImportCounter } from "../../modules/eds/imports/useImportCounter";
 import { SetupBanner } from "../../features/first-run/SetupBanner";
 import { MaintenanceBanner } from "../../features/maintenance/MaintenanceBanner";
 import {
@@ -169,13 +170,19 @@ export function AppShell() {
   const counters = useGetMenuCounters({ query: { ...poll, enabled: hasQueue } });
   // Поток подсказок BFF (SSE): события шины обновляют колокольчик, бейджи и очередь без ожидания опроса.
   useEventStream(hasQueue);
+  // «Ждут проверки» в пункте «Импорт» (ИМП-1г): отдельный счётчик EDS, в списке счётчиков меню он стоит рядом с остальными.
+  const importCounter = useImportCounter();
+  const counterItems = useMemo(
+    () => [...(counters.data?.items ?? []), ...importCounter],
+    [counters.data, importCounter],
+  );
   const unread = useNotifications().query;
   const readNotes = useReadNotifications();
 
   const unreadCount = unread.data?.unread_count ?? 0;
   // «Задачи» из тех же счётчиков меню: число на значке «Главной» и в заголовке вкладки (ГЛ-2); 0 — без значка.
   const taskCount =
-    counters.data?.items.find((c) => c.module === "dashboard" && c.section === "queue")?.count ?? 0;
+    counterItems.find((c) => c.module === "dashboard" && c.section === "queue")?.count ?? 0;
   useTaskCountTitle(taskCount);
 
   // ⌘K / Ctrl+K фокусирует поиск, но не перехватывает ввод в других полях (работает и в раскладке RU).
@@ -258,7 +265,7 @@ export function AppShell() {
   const badgeOfItem = (targets: readonly string[]) => {
     const badges = targets.flatMap((ref) => {
       const [module = "", key = ""] = ref.split(".");
-      const counter = counters.data?.items.find((c) => c.module === module && c.section === key);
+      const counter = counterItems.find((c) => c.module === module && c.section === key);
       return badgeFor(counter) ?? [];
     });
     if (badges.length === 0) return undefined;
@@ -308,7 +315,7 @@ export function AppShell() {
     let count = 0;
     for (const ref of refs) {
       const [module = "", key = ""] = ref.split(".");
-      const counter = counters.data?.items.find((c) => c.module === module && c.section === key);
+      const counter = counterItems.find((c) => c.module === module && c.section === key);
       if (counter?.attention && counter.count > 0) count += counter.count;
     }
     if (count <= 0) return {};

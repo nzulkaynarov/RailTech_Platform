@@ -53,17 +53,27 @@ class ImportListItem(BaseModel):
     author: ImportAuthor
     created_at: dt.datetime
     updated_at: dt.datetime
+    links: list[ImportLink]  # что создано по импорту: в архиве — колонка «Создано»
 
 
 class Import(ImportListItem):
     parts: list[ImportPart]
-    links: list[ImportLink]
     duplicate_of: ImportDuplicate | None = None
 
 
 class ImportPage(BaseModel):
     items: list[ImportListItem]
     next_cursor: str | None
+
+
+class ImportCounts(BaseModel):
+    """Числа над архивом: «Все», «Ждут проверки», «Мои», «От партнёров», «Не прочитаны» — по правилам видимости."""
+
+    all: int
+    waiting: int  # ждёт проверки сотрудника или его решения (из Кабинета)
+    mine: int
+    partners: int
+    unread: int
 
 
 class ImportUpdate(Strict):

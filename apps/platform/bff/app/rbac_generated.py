@@ -217,6 +217,10 @@ MENU: Final[dict[ModuleCode, dict[str, tuple[str, ...]]]] = {
             "crm.leads",
             "crm.mail",
         ),
+        "imports": (
+            "eds.inbox",
+            "eds.inbox.register",
+        ),
         "projects": ("eds.projects",),
         "drafts": ("eds.drafts",),
         "approvals": (

@@ -1,0 +1,217 @@
+"""EDS · Реестр импортов (контракт BFF: тег `imports`, `/eds/imports…`; ИМП-1г, ADR-0034).
+
+BFF не решает: номер, повтор файла, видимость архива, отмена и её отказ — в EDS (`imports.manage`,
+`letters.read`, `registry.read`). Здесь — права раздела каталога, виды архива в фильтры EDS, разбор
+multipart (в EDS уходят только `file` или `text`: источник и `import_id` задаёт BFF, а не браузер),
+исходный файл потоком.
+"""
+
+import re
+import uuid
+from typing import Annotated, Any
+
+import httpx
+from fastapi import APIRouter, Depends, Path, Query, Request, Response
+from fastapi.responses import StreamingResponse
+
+from app.api.eds_documents import FileStream, _read_limited
+from app.deps import Authed, require, require_any
+from app.eds_documents import API, EdsProxy, eds_error
+from app.errors import PlatformError, backend_unavailable
+from app.schemas_eds_imports import (
+    WAITING,
+    ImportCounts,
+    ImportDetail,
+    ImportPage,
+    ImportSource,
+    ImportView,
+    TypeCode,
+    to_detail,
+    to_page,
+)
+
+router = APIRouter(prefix="/eds/imports", tags=["imports"])
+
+# «Импорт» — возможность раздела `eds.inbox.register` (загрузка, отмена); архив — `eds.inbox`.
+Importer = Annotated[Authed, Depends(require("eds.inbox.register", "full"))]
+Reader = Annotated[
+    Authed, Depends(require_any(("eds.inbox", "read"), ("eds.inbox.register", "full")))
+]
+ImportId = Annotated[uuid.UUID, Path(alias="id")]
+BASE = f"{API}/imports"
+MAX_TEXT_CHARS = 1_000_000
+
+_PART_NAME = re.compile(r'\bname="([^"]*)"')
+_PART_FILE = re.compile(r'\bfilename="([^"]*)"')
+_BOUNDARY = re.compile(r'boundary=(?:"([^"]+)"|([^;\s]+))', re.IGNORECASE)
+
+
+def _proxy(authed: Authed) -> EdsProxy:
+    return EdsProxy(authed.call)
+
+
+def _me(authed: Authed) -> int:
+    return int(authed.data.user_id)
+
+
+def _bad(field: str, reason: str, message: str) -> PlatformError:
+    return PlatformError(
+        "VALIDATION_FAILED",
+        message,
+        status_code=422,
+        details={"fields": [field], "reason": reason},
+    )
+
+
+def _parse_form(body: bytes, content_type: str) -> tuple[tuple[str, bytes, str] | None, str | None]:
+    """Файл и текст из multipart: `((имя, данные, тип) | None, текст | None)`; прочее отброшено."""
+    found = _BOUNDARY.search(content_type)
+    if found is None:
+        raise _bad("file", "multipart_required", "Приложите файл или вставьте текст.")
+    delimiter = b"--" + (found.group(1) or found.group(2)).encode()
+    file: tuple[str, bytes, str] | None = None
+    text: str | None = None
+    for chunk in body.split(delimiter)[1:]:
+        if chunk.startswith(b"--"):
+            break
+        head, separator, content = chunk.lstrip(b"\r\n").partition(b"\r\n\r\n")
+        if not separator:
+            continue
+        headers = head.decode("utf-8", "replace")
+        content = content.removesuffix(b"\r\n")
+        name = _PART_NAME.search(headers)
+        if name is None:
+            continue
+        if name.group(1) == "file":
+            filename = _PART_FILE.search(headers)
+            kind = re.search(r"content-type:\s*([^\r\n;]+)", headers, re.IGNORECASE)
+            file = (
+                filename.group(1) if filename else "",
+                content,
+                kind.group(1).strip() if kind else "application/octet-stream",
+            )
+        elif name.group(1) == "text":
+            text = content.decode("utf-8", "replace")
+    return file, text
+
+
+def _outgoing(file: tuple[str, bytes, str] | None, text: str | None) -> tuple[bytes, str]:
+    """Тело multipart для EDS: ровно одно из `file` и `text`."""
+    if (file is None) == (text is None):
+        raise _bad("file", "file_or_text", "Нужен файл или текст — одно из двух.")
+    if text is not None and len(text) > MAX_TEXT_CHARS:
+        raise _bad("text", "text_too_long", "Текст слишком длинный.")
+    parts: dict[str, Any] = {"file": file} if file is not None else {"text": (None, text)}
+    request = httpx.Request("POST", "http://eds.invalid/", files=parts)
+    return request.read(), request.headers["content-type"]
+
+
+@router.post("", response_model=ImportDetail, status_code=201, operation_id="registerEdsImport")
+async def register_import(request: Request, response: Response, authed: Importer) -> ImportDetail:
+    content_type = request.headers.get("content-type", "")
+    if not content_type.lower().startswith("multipart/form-data"):
+        raise _bad("file", "multipart_required", "Приложите файл или вставьте текст.")
+    file, text = _parse_form(await _read_limited(request), content_type)
+    body, outgoing_type = _outgoing(file, text)
+    upstream = await _proxy(authed).raw("POST", BASE, content=body, content_type=outgoing_type)
+    if upstream.status_code not in (200, 201):
+        raise eds_error(upstream)
+    try:
+        raw = upstream.json()
+        detail = to_detail(raw, _me(authed))
+    except (ValueError, KeyError, TypeError) as exc:
+        raise backend_unavailable("eds", "bad_import") from exc
+    response.status_code = upstream.status_code
+    return detail
+
+
+@router.get("", response_model=ImportPage, operation_id="listEdsImports")
+async def list_imports(
+    authed: Reader,
+    view: Annotated[ImportView, Query()] = "all",
+    q: Annotated[str | None, Query(max_length=200)] = None,
+    type_code: Annotated[TypeCode | None, Query(alias="type")] = None,
+    source: Annotated[ImportSource | None, Query()] = None,
+    since: Annotated[str | None, Query(pattern=r"^\d{4}-\d{2}-\d{2}$")] = None,
+    until: Annotated[str | None, Query(pattern=r"^\d{4}-\d{2}-\d{2}$")] = None,
+    cursor: Annotated[str | None, Query(max_length=512)] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+) -> ImportPage:
+    params: dict[str, Any] = {"limit": limit}
+    if view == "waiting":
+        params["state"] = list(WAITING)
+    elif view == "unread":
+        params["state"] = "unreadable"
+    elif view == "mine":
+        params["author"] = _me(authed)
+    elif view == "partners":
+        source = "cabinet"
+    for key, value in (
+        ("q", q),
+        ("type", type_code),
+        ("source", source),
+        ("since", since),
+        ("until", until),
+        ("cursor", cursor),
+    ):
+        if value:
+            params[key] = value
+    raw = await _proxy(authed).request("GET", BASE, params=params)
+    try:
+        return to_page(raw, _me(authed))
+    except (KeyError, TypeError) as exc:
+        raise backend_unavailable("eds", "bad_import") from exc
+
+
+@router.get("/counts", response_model=ImportCounts, operation_id="getEdsImportCounts")
+async def import_counts(authed: Reader) -> ImportCounts:
+    return await _proxy(authed).model(ImportCounts, "GET", f"{BASE}/counts")
+
+
+async def _one(authed: Authed, import_id: uuid.UUID) -> ImportDetail:
+    raw = await _proxy(authed).request("GET", f"{BASE}/{import_id}")
+    try:
+        return to_detail(raw, _me(authed))
+    except (KeyError, TypeError) as exc:
+        raise backend_unavailable("eds", "bad_import") from exc
+
+
+@router.get("/{id}", response_model=ImportDetail, operation_id="getEdsImport")
+async def get_import(import_id: ImportId, authed: Reader) -> ImportDetail:
+    return await _one(authed, import_id)
+
+
+@router.post("/{id}/cancel", response_model=ImportDetail, operation_id="cancelEdsImport")
+async def cancel_import(import_id: ImportId, authed: Importer) -> ImportDetail:
+    raw = await _proxy(authed).request("PATCH", f"{BASE}/{import_id}", json={"state": "cancelled"})
+    try:
+        return to_detail(raw, _me(authed))
+    except (KeyError, TypeError) as exc:
+        raise backend_unavailable("eds", "bad_import") from exc
+
+
+@router.get(
+    "/{id}/source",
+    response_class=StreamingResponse,
+    responses={200: {"content": {"application/octet-stream": {}}}},
+    operation_id="downloadEdsImportSource",
+)
+async def download_source(import_id: ImportId, authed: Reader) -> StreamingResponse:
+    detail = await _one(authed, import_id)
+    file = detail.file or (detail.parts[0].file if detail.parts else None)
+    if file is None:
+        raise PlatformError("NOT_FOUND", "У импорта нет файла.", status_code=404)
+    response = await _proxy(authed).raw("GET", f"{API}/files/{file.id}", stream=True)
+    if response.status_code != 200:
+        try:
+            await response.aread()
+            raise eds_error(response)
+        finally:
+            await response.aclose()
+    headers = {
+        "Content-Disposition": response.headers.get("content-disposition") or "attachment",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "sandbox",
+        "Cache-Control": "private, no-store",
+    }
+    return FileStream(response, headers, "application/octet-stream")

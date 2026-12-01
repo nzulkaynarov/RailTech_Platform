@@ -1,0 +1,158 @@
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { HttpResponse, http } from "msw";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { resetImports } from "../../../mocks/edsImports";
+import { panelEl, renderAt, setupEdsTests, signIn } from "../../../test/edsKit";
+import { server } from "../../../test/server";
+import { setViewportWidth } from "../../../test/viewport";
+
+setupEdsTests();
+beforeEach(() => {
+  resetImports();
+});
+
+async function openArchive(email = "registrar@demo.example", search = "") {
+  signIn(email);
+  const view = renderAt(`/eds/imports${search}`);
+  expect(await screen.findByRole("heading", { level: 1, name: "Импорт" })).toBeVisible();
+  await screen.findByRole("link", { name: /Открыть импорт IMP-\d+-0144/ });
+  return view;
+}
+
+function row(number: RegExp): HTMLElement {
+  const link = screen.getByRole("link", { name: number });
+  const tr = link.closest("tr");
+  if (!tr) throw new Error("нет строки");
+  return tr;
+}
+
+describe("«Документы → Импорт»: архив (доска 150)", () => {
+  it("виды со счётчиками, колонки и состояния словами; причина «Не прочитан»; тип «—», пока не известен", async () => {
+    await openArchive();
+    const tabs = screen.getByRole("tablist");
+    expect(within(tabs).getByRole("tab", { name: "Все 7" })).toBeVisible();
+    expect(within(tabs).getByRole("tab", { name: "Ждут проверки 2" })).toBeVisible();
+    expect(within(tabs).getByRole("tab", { name: "Мои 4" })).toBeVisible();
+    expect(within(tabs).getByRole("tab", { name: "От партнёров 1" })).toBeVisible();
+    expect(within(tabs).getByRole("tab", { name: "Не прочитаны 1" })).toBeVisible();
+    for (const column of ["Номер и файл", "Тип", "Откуда", "Кто и когда", "Состояние", "Создано"]) {
+      expect(screen.getByRole("columnheader", { name: column })).toBeVisible();
+    }
+    const unread = row(/Открыть импорт IMP-\d+-0140/);
+    expect(within(unread).getByText("Не прочитан")).toBeVisible();
+    expect(within(unread).getByText("файл закрыт паролем")).toBeVisible();
+    expect(within(unread).getByText("—", { selector: "td" })).toBeVisible();
+    expect(within(row(/Открыть импорт IMP-\d+-0144/)).getByText("Ждёт проверки")).toBeVisible();
+    expect(within(row(/Открыть импорт IMP-\d+-0143/)).getByText("Разбирается")).toBeVisible();
+    expect(
+      within(row(/Открыть импорт IMP-\d+-0138/)).getByText("Ждёт вашего решения"),
+    ).toBeVisible();
+    expect(within(row(/Открыть импорт IMP-\d+-0141/)).getByText("Заявка · 9")).toBeVisible();
+  });
+
+  it("«Продолжить» нет нигде: экран проверки — следующий срез", async () => {
+    await openArchive();
+    expect(screen.queryByRole("button", { name: /Продолжить/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Продолжить/ })).toBeNull();
+  });
+
+  it("вид «Ждут проверки» оставляет два импорта, «От партнёров» — один, поиск — по имени файла", async () => {
+    await openArchive();
+    fireEvent.click(screen.getByRole("tab", { name: /Ждут проверки/ }));
+    await waitFor(() => {
+      expect(screen.queryByRole("link", { name: /IMP-\d+-0141/ })).toBeNull();
+    });
+    expect(screen.getAllByRole("link", { name: /Открыть импорт/ })).toHaveLength(2);
+    fireEvent.click(screen.getByRole("tab", { name: /Все/ }));
+    fireEvent.change(screen.getByRole("searchbox", { name: /Файл, тип/ }), {
+      target: { value: "спецификация" },
+    });
+    await waitFor(() => {
+      expect(screen.getAllByRole("link", { name: /Открыть импорт/ })).toHaveLength(1);
+    });
+    expect(screen.getByRole("link", { name: /IMP-\d+-0140/ })).toBeVisible();
+  });
+
+  it("поиск без совпадений — одна строка, а не пустая таблица", async () => {
+    await openArchive();
+    fireEvent.change(screen.getByRole("searchbox", { name: /Файл, тип/ }), {
+      target: { value: "нет-такого-файла" },
+    });
+    expect(await screen.findByText("Ничего не найдено")).toBeVisible();
+  });
+
+  it("строка открывает боковое окно: номер, файл, «Скачать исходный файл», «Отменить импорт» у своего", async () => {
+    await openArchive();
+    fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0144/ }));
+    const panel = await panelEl();
+    expect(await within(panel).findByText(/IMP-\d+-0144/)).toBeVisible();
+    expect(within(panel).getByText("КП Демо-насосы 28.11.pdf")).toBeVisible();
+    expect(within(panel).getByRole("button", { name: "Скачать исходный файл" })).toBeVisible();
+    expect(within(panel).getByText("Ждёт проверки")).toBeVisible();
+    expect(within(panel).getByRole("button", { name: "Отменить импорт" })).toBeVisible();
+    expect(within(panel).queryByRole("button", { name: /Продолжить/ })).toBeNull();
+  });
+
+  it("чужой и завершённый импорт отменить нельзя: кнопки нет, созданное названо", async () => {
+    await openArchive();
+    fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0141/ }));
+    const panel = await panelEl();
+    expect(await within(panel).findByText("Заявка · 9")).toBeVisible();
+    expect(within(panel).queryByRole("button", { name: "Отменить импорт" })).toBeNull();
+  });
+
+  it("отмена своего импорта: подтверждение, затем состояние «Отменён» без кнопки", async () => {
+    await openArchive();
+    fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0143/ }));
+    const panel = await panelEl();
+    fireEvent.click(await within(panel).findByRole("button", { name: "Отменить импорт" }));
+    const dialog = await screen.findByRole("dialog", { name: /Отменить импорт IMP-\d+-0143\?/ });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Отменить импорт" }));
+    await waitFor(() => {
+      expect(within(panel).queryByRole("button", { name: "Отменить импорт" })).toBeNull();
+    });
+    expect(within(panel).getByText("Отменён")).toBeVisible();
+  });
+
+  it("отказ EDS показывается его словами", async () => {
+    server.use(
+      http.post("*/eds/imports/:id/cancel", () =>
+        HttpResponse.json(
+          {
+            code: "CONFLICT",
+            message: "По импорту уже создано — отмена закрыта.",
+            source: "eds",
+            details: { reason: "import_in_use" },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    await openArchive();
+    fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0143/ }));
+    const panel = await panelEl();
+    fireEvent.click(await within(panel).findByRole("button", { name: "Отменить импорт" }));
+    const dialog = await screen.findByRole("dialog", { name: /Отменить импорт/ });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Отменить импорт" }));
+    expect(await within(panel).findByRole("alert")).toHaveTextContent(
+      "По импорту уже создано — отмена закрыта.",
+    );
+  });
+
+  it("читающий архив без возможности «Импорт»: видит архив, кнопки «Импорт» и «Отменить» нет", async () => {
+    await openArchive("manager@demo.example");
+    expect(screen.queryByRole("button", { name: "Импорт" })).toBeNull();
+    fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0144/ }));
+    const panel = await panelEl();
+    await within(panel).findByText(/IMP-\d+-0144/);
+    expect(within(panel).queryByRole("button", { name: "Отменить импорт" })).toBeNull();
+  });
+
+  it("на телефоне — список карточек, строка открывает лист", async () => {
+    setViewportWidth(390);
+    await openArchive();
+    expect(screen.getByRole("list", { name: "Импорты" })).toBeVisible();
+    cleanup();
+  });
+});

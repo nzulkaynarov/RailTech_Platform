@@ -259,7 +259,8 @@
       "tasks": "Topşiriq",
       "mail": "Poçta",
       "mymail": "Mening poçtam",
-      "contracttpl": "Şartnoma şablonlari"
+      "contracttpl": "Şartnoma şablonlari",
+      "imports": "Import"
     },
     "action": "Hujjat yaratiş",
     "nav": {
@@ -267,6 +268,7 @@
       "mail": "Poçta",
       "outbox": "Çiquvçi",
       "internal": "Içki",
+      "imports": "Import",
       "archive": "Arxiv"
     }
   },

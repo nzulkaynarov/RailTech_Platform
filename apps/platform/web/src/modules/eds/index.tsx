@@ -7,6 +7,7 @@ import { ApprovalsScreen } from "./approvals/ApprovalsScreen";
 import { ContractTemplatesPage } from "./contracttpl/ContractTemplatesPage";
 import { DocumentsPage } from "./documents/DocumentsPage";
 import { DraftsScreen } from "./drafts/DraftsScreen";
+import { ImportsPage } from "./imports/ImportsPage";
 import { InboxScreen } from "./inbox/InboxScreen";
 import { MailScreen } from "./mail/MailScreen";
 import { NewDocumentPage } from "./new/NewDocumentPage";
@@ -26,6 +27,13 @@ export function Component() {
     return (
       <RequireAccess rule={match.section.access}>
         <InboxScreen objectId={match.objectId} />
+      </RequireAccess>
+    );
+  }
+  if (match?.module.code === "eds" && match.section.key === "imports") {
+    return (
+      <RequireAccess rule={match.section.access}>
+        <ImportsPage />
       </RequireAccess>
     );
   }
