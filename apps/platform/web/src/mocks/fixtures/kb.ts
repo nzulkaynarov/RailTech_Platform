@@ -92,9 +92,9 @@ function gap(id: number, over: Partial<KbGap> & Pick<KbGap, "question">): KbGap 
 
 export function initialKb(): KbMock {
   const documents = [
-    doc(1, { title: "Сроки и условия поставки", product_key: "rails" }),
+    doc(1, { title: "Сроки и условия поставки", product_key: "profiles" }),
     doc(2, { title: "Гарантия на продукцию", source_type: "manual", updated_at: EARLIER }),
-    doc(3, { title: "Yetkazib berish shartlari", language: "uz", product_key: "rails" }),
+    doc(3, { title: "Yetkazib berish shartlari", language: "uz", product_key: "profiles" }),
     doc(4, {
       title: "Warranty and returns",
       language: "en",
@@ -143,7 +143,7 @@ export function initialKb(): KbMock {
       gap(6, { question: "Расскажите анекдот", status: "ignored", best_score: 0.12 }),
     ],
     products: [
-      { key: "rails", name: "Профили", description: null, is_active: true },
+      { key: "profiles", name: "Профили", description: null, is_active: true },
       {
         key: "fasteners",
         name: "Крепёж",

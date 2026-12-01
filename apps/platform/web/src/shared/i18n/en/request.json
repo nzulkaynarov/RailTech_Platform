@@ -171,7 +171,7 @@
     "email": "Email",
     "phone": "Phone",
     "offer": "What they offer",
-    "channelsHint": "Email is optional: a phone is enough. We will send the account invitation when an email appears",
+    "channelsHint": "Email is optional: a phone is enough.",
     "submit": "Hand over as partner",
     "submitting": "Handing over…",
     "cancel": "Cancel",
