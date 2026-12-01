@@ -475,6 +475,21 @@ capabilities:
           gates: ["eds.inbox:full"]
           eds: [letters.resolve]
 
+  # ИМП-1 (ADR-0033, ADR-0034 §1): «Импорт» — загрузить файл или текст в реестр импортов, вести и отменить свой. Раздел общий с
+  # регистрацией писем (`eds.inbox.register`), отдельный раздел — вместе с «Утверждать импорт» (ИМП-2). Читать весь архив —
+  # строки «Письма» и «Реестр документов» (`letters.read`, `registry.read`); состояния и ссылки на созданное ставит EDS по событиям ERP.
+  - key: import
+    group: payment_documents
+    name: { ru: "Импорт", uz: "Import", en: "Import" }
+    write:
+      work: { sections: { eds.inbox.register: full } }
+    levels:
+      work:
+        - key: register
+          text: { ru: "загружать файл или текст в импорт, вести и отменять свои импорты", uz: "faylni yoki matnni importga yuklaş, öz importlarini yuritiş va bekor qiliş", en: "upload a file or text to an import, run and cancel your own imports" }
+          gates: ["eds.inbox.register:full"]
+          eds: [imports.manage]
+
   - key: memos
     group: payment_documents
     name: { ru: "Внутренние документы", uz: "Içki hujjatlar", en: "Internal documents" }
@@ -741,7 +756,8 @@ couplings:
   - { row: catalog, with: [purchases, warehouse] }
   - { row: purchases, with: [catalog, contract, contract_templates, warehouse] }
   - { row: warehouse, with: [catalog, purchases] }
-  - { row: letters, with: [registry, requests] }
+  - { row: letters, with: [import, registry, requests] }
+  - { row: import, with: [letters, registry] }
   - { row: staff, with: [articles, audit, bot, channels, purchases, tickets] }
   - { row: company, with: [contract_templates] }
   - { row: channels, with: [articles, audit, bot, purchases, staff, tickets] }

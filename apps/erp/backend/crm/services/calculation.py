@@ -1196,7 +1196,12 @@ def _apply_option(item: QuoteItem, option, calc: Optional[CalcLine] = None) -> N
     item.frozen_base_price = option.price
     item.frozen_currency = _currency(option.currency)
     item.offer = offer
-    item.lead_time_days = offer.order_lead_time_days or offer.in_stock_lead_time_days or 0
+    if not calc.lead_manual:  # срок, вписанный человеком, ответ партнёра не затирает
+        item.lead_time_days = _offer_term(offer)
+
+
+def _offer_term(offer) -> int:
+    return offer.order_lead_time_days or offer.in_stock_lead_time_days or 0
 
 
 def _prefill_from_offer(item: QuoteItem, product, calc: Optional[CalcLine] = None) -> None:
@@ -1212,7 +1217,8 @@ def _prefill_from_offer(item: QuoteItem, product, calc: Optional[CalcLine] = Non
         item.frozen_base_price = own.base_price
         if own.currency_id:
             item.frozen_currency_id = own.currency_id
-        item.lead_time_days = own.in_stock_lead_time_days or own.order_lead_time_days or 0
+        if not (calc is not None and calc.lead_manual):
+            item.lead_time_days = own.in_stock_lead_time_days or own.order_lead_time_days or 0
         return
     found = calc_partner_price.candidates([product.id], own_company_id=_own_company_id(), target=_target_currency(item))
     options, _expired = found.get(product.id, ([], None))
@@ -1272,7 +1278,10 @@ def _take_best_offer(item: QuoteItem) -> bool:
     )
     chosen = calc_partner_price.best(found.get(item.product_id, ([], None))[0], _line_need(item))
     if chosen is None or (
-        calc.partner_priced and item.offer_id == chosen.offer.pk and item.frozen_base_price == chosen.price
+        calc.partner_priced
+        and item.offer_id == chosen.offer.pk
+        and item.frozen_base_price == chosen.price
+        and (calc.lead_manual or item.lead_time_days == _offer_term(chosen.offer))  # новый срок ответа — тоже изменение
     ):
         return False
     _apply_option(item, chosen, calc)
@@ -1678,6 +1687,7 @@ def update_line(deal_id: int, item_id: int, user, data: dict) -> dict:
         item.unit_code, item.unit = _unit(changes["unit_code"])
     if "lead_days" in changes:
         item.lead_time_days = int(changes["lead_days"] or 0)
+        calc.lead_manual = item.lead_time_days > 0  # пустой срок снова берётся из предложения
     if "offer_id" in changes:
         if zone == Zone.SERVICES:
             raise CalcError("SERVICE_COST_FROM_CREW", 400)

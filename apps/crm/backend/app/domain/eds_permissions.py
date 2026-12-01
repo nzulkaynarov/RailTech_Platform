@@ -24,4 +24,5 @@ EDS_PERMISSIONS: Final[tuple[str, ...]] = (
     "signing.manage",
     "approvals.visa_finance",
     "approvals.visa_legal",
+    "imports.manage",
 )

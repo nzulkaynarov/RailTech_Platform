@@ -1,0 +1,393 @@
+"""Реестр импортов EDS (ADR-0034 §1–2, ИМП-1а): регистрация файла или текста, номер, исходный файл, события, ссылки.
+
+Регистрация — одна транзакция: номер из сервиса нумерации (вид `import`), запись импорта, файл-источник первой версией
+(владелец — импорт, `files.import_id`) и событие `eds.import.registered` в outbox. Повтор с тем же `import_id`
+возвращает прежнюю запись, а не вторую. Тот же файл от того же источника — подсказка о прежнем импорте, не запрет.
+`import_id` постоянен: перенумерация меняет только номер; связи, события и ссылки держатся за `import_id`.
+"""
+
+import datetime as dt
+import uuid
+from collections.abc import Iterable
+from dataclasses import dataclass
+
+from rt_bus.sqlalchemy import AsyncBus
+from sqlalchemy import ColumnElement, func, or_, select, text
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app import clock
+from app.errors import conflict, forbidden_reason, invalid_fields, not_found
+from app.models import Employee, FileVersion, Import, ImportLink, ImportPart, StoredFile
+from app.schemas import imports as schema
+from app.schemas.pagination import decode_cursor
+from app.security.permissions import EdsPermission as P
+from app.services import access, events, files, numbering, paging
+from app.services.numbering import NumberKind
+from app.services.people import Directory, load_directory
+from app.services.storage import ObjectStorage
+
+FINAL_STATES = frozenset({"done", "cancelled"})
+TEXT_TYPE = "text/plain"
+MAX_TEXT = files.MAX_BYTES
+
+
+@dataclass(frozen=True)
+class Source:
+    """Что загружено: файл (`name`, `content_type`, `data`) или вставленный текст (`data`, `.txt`)."""
+
+    name: str
+    content_type: str
+    data: bytes
+    is_text: bool = False
+
+
+def sees_all(employee: Employee) -> bool:
+    """Архив целиком — тем, кто читает реестр или письма; остальные видят только свои импорты."""
+    return access.has(employee, P.REGISTRY_READ) or access.has(employee, P.LETTERS_READ)
+
+
+def is_author(employee: Employee, row: Import) -> bool:
+    return row.author_kind == "employee" and row.author_ref == employee.crm_user_id
+
+
+def visible_to(employee: Employee, row: Import) -> bool:
+    return is_author(employee, row) or sees_all(employee)
+
+
+async def load(session: AsyncSession, import_id: uuid.UUID, *, lock: bool = False) -> Import:
+    stmt = select(Import).where(Import.id == import_id)
+    row = (await session.execute(stmt.with_for_update() if lock else stmt)).scalar_one_or_none()
+    if row is None:
+        raise not_found("Импорт не найден.")
+    return row
+
+
+async def load_visible(
+    session: AsyncSession, employee: Employee, import_id: uuid.UUID, *, lock: bool = False
+) -> Import:
+    row = await load(session, import_id, lock=lock)
+    if not visible_to(employee, row):
+        raise not_found("Импорт не найден.")
+    return row
+
+
+async def load_own(session: AsyncSession, employee: Employee, import_id: uuid.UUID, *, lock: bool = False) -> Import:
+    """Импорт для записи — только автору: право читать архив не даёт менять чужое.
+    Чужой импорт без права читать — 404."""
+    row = await load_visible(session, employee, import_id, lock=lock)
+    if not is_author(employee, row):
+        raise forbidden_reason("not_author", "Менять импорт может только его автор.")
+    return row
+
+
+async def find_duplicate(
+    session: AsyncSession, *, sha256: str, source_kind: str, source_ref: str | None, exclude: uuid.UUID
+) -> schema.ImportDuplicate | None:
+    found = (
+        await session.execute(
+            select(Import.id, Import.number)
+            .join(StoredFile, StoredFile.import_id == Import.id)
+            .join(FileVersion, FileVersion.file_id == StoredFile.id)
+            .where(
+                FileVersion.sha256 == sha256,
+                FileVersion.version == 1,
+                Import.source_kind == source_kind,
+                Import.source_ref.is_not_distinct_from(source_ref),
+                Import.id != exclude,
+            )
+            .order_by(Import.created_at.desc())
+            .limit(1)
+        )
+    ).first()
+    return None if found is None else schema.ImportDuplicate(import_id=found[0], number=found[1])
+
+
+def _check_source(source: Source) -> tuple[str, str]:
+    name = files.clean_name(source.name)
+    if source.is_text:
+        if not source.data.strip():
+            raise invalid_fields("Пустой текст.", text="empty")
+        if len(source.data) > MAX_TEXT:
+            raise files.too_large()
+        return name, TEXT_TYPE
+    content_type = files.resolve_content_type(source.content_type, name)
+    files.check_content(content_type, source.data)
+    return name, content_type
+
+
+async def register(
+    session: AsyncSession,
+    bus: AsyncBus,
+    storage: ObjectStorage,
+    employee: Employee,
+    source: Source,
+    *,
+    import_id: uuid.UUID | None = None,
+    type_hint: str | None = None,
+    source_kind: str = "platform",
+    source_ref: str | None = None,
+) -> tuple[schema.Import, bool]:
+    """Зарегистрировать импорт; `(импорт, создан)`. Тот же `import_id` повторно — прежний импорт, `создан = False`."""
+    name, content_type = _check_source(source)
+    new_id = import_id or uuid.uuid4()
+    # Параллельные повторы одного import_id встают в очередь: второй увидит запись первого, а не получит ошибку ключа.
+    await session.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"), {"key": f"import:{new_id}"})
+    existing = (await session.execute(select(Import).where(Import.id == new_id))).scalar_one_or_none()
+    if existing is not None:
+        if not visible_to(employee, existing):
+            raise not_found("Импорт не найден.")
+        return await read(session, existing), False
+
+    now = clock.now()
+    digest = files.digest(source.data)
+    row = Import(
+        id=new_id,
+        number=await numbering.allocate(session, NumberKind.IMPORT, now),
+        type_code=type_hint,
+        source_kind=source_kind,
+        source_ref=source_ref,
+        author_kind="employee",
+        author_ref=employee.crm_user_id,
+        created_at=now,
+        updated_at=now,
+    )
+    session.add(row)
+    await session.flush()
+    stored = StoredFile(id=uuid.uuid4(), created_by=employee.crm_user_id, created_at=now, import_id=row.id)
+    session.add(stored)
+    await session.flush()
+    key = f"files/{stored.id}/v1"
+    version = FileVersion(
+        file_id=stored.id,
+        version=1,
+        name=name,
+        content_type=content_type,
+        size=len(source.data),
+        sha256=digest,
+        s3_key=key,
+        uploaded_by=employee.crm_user_id,
+        uploaded_at=now,
+    )
+    session.add(version)
+    await session.flush()
+    await storage.put(key, source.data, content_type)
+    await events.publish(
+        bus,
+        session,
+        "import.registered",
+        {
+            "import_id": str(row.id),
+            "number": row.number,
+            "type_hint": row.type_code,
+            "file": {
+                "eds_file_id": str(stored.id),
+                "version": 1,
+                "name": name,
+                "content_type": content_type,
+                "size": version.size,
+                "sha256": digest,
+            },
+            "source": {"kind": source_kind, "ref": source_ref},
+            "author": {"kind": "employee", "ref": employee.crm_user_id},
+        },
+        subject=row.id,
+    )
+    result = await read(session, row)
+    result.duplicate_of = await find_duplicate(
+        session, sha256=digest, source_kind=source_kind, source_ref=source_ref, exclude=row.id
+    )
+    return result, True
+
+
+async def _items(session: AsyncSession, rows: Iterable[Import]) -> list[schema.ImportListItem]:
+    rows = list(rows)
+    directory = await load_directory(session, (r.author_ref for r in rows if r.author_kind == "employee"))
+    ids = [r.id for r in rows]
+    versions: dict[uuid.UUID, FileVersion] = {}
+    if ids:
+        found = await session.execute(
+            select(StoredFile.import_id, FileVersion)
+            .join(FileVersion, FileVersion.file_id == StoredFile.id)
+            .where(StoredFile.import_id.in_(ids), FileVersion.version == 1)
+            .order_by(StoredFile.created_at.desc())
+        )
+        for owner, version in found.all():
+            if owner is not None:
+                versions[owner] = version  # самый ранний файл импорта остаётся последним в цикле
+    uploaders = await load_directory(session, (v.uploaded_by for v in versions.values()))
+    return [_item(r, versions.get(r.id), directory, uploaders) for r in rows]
+
+
+def _item(
+    row: Import, version: FileVersion | None, directory: Directory, uploaders: Directory
+) -> schema.ImportListItem:
+    employee = row.author_kind == "employee"
+    return schema.ImportListItem(
+        import_id=row.id,
+        number=row.number,
+        file=None if version is None else files.to_ref(version, uploaders),
+        type_code=row.type_code,
+        type_confirmed=row.type_confirmed,
+        state=row.state,
+        unread_reason=row.unread_reason,
+        source_kind=row.source_kind,
+        source_ref=row.source_ref,
+        author=schema.ImportAuthor(
+            kind=row.author_kind,
+            ref=row.author_ref,
+            person=directory.person(row.author_ref) if employee else None,
+        ),
+        created_at=row.created_at,
+        updated_at=row.updated_at,
+    )
+
+
+async def read(session: AsyncSession, row: Import) -> schema.Import:
+    """Импорт с частями и ссылками; `duplicate_of` — только в ответе регистрации."""
+    (item,) = await _items(session, [row])
+    parts = (
+        await session.execute(select(ImportPart).where(ImportPart.import_id == row.id).order_by(ImportPart.position))
+    ).scalars()
+    refs: list[schema.ImportPart] = []
+    for part in parts:
+        version = await files.get_version(session, part.file_id, part.file_version)
+        directory = await load_directory(session, [version.uploaded_by])
+        refs.append(
+            schema.ImportPart(
+                number=f"{row.number}/{part.position}", position=part.position, file=files.to_ref(version, directory)
+            )
+        )
+    links = (
+        await session.execute(
+            select(ImportLink)
+            .where(ImportLink.import_id == row.id)
+            .order_by(ImportLink.created_at, ImportLink.domain, ImportLink.record_type, ImportLink.record_id)
+        )
+    ).scalars()
+    return schema.Import(
+        **item.model_dump(),
+        parts=refs,
+        links=[
+            schema.ImportLink(
+                domain=link.domain, record_type=link.record_type, record_id=link.record_id, count=link.count
+            )
+            for link in links
+        ],
+    )
+
+
+@dataclass(frozen=True)
+class Filters:
+    states: list[str]
+    type_code: str | None = None
+    source_kind: str | None = None
+    author_ref: int | None = None
+    since: dt.date | None = None
+    until: dt.date | None = None
+    q: str | None = None
+
+
+def _conditions(employee: Employee, f: Filters) -> list[ColumnElement[bool]]:
+    where: list[ColumnElement[bool]] = []
+    if not sees_all(employee):
+        where.append((Import.author_kind == "employee") & (Import.author_ref == employee.crm_user_id))
+    if f.states:
+        where.append(Import.state.in_(f.states))
+    if f.type_code:
+        where.append(Import.type_code == f.type_code)
+    if f.source_kind:
+        where.append(Import.source_kind == f.source_kind)
+    if f.author_ref is not None:
+        where.append((Import.author_kind == "employee") & (Import.author_ref == f.author_ref))
+    if f.since:
+        where.append(Import.created_at >= dt.datetime.combine(f.since, dt.time.min, tzinfo=clock.COMPANY_TZ))
+    if f.until:
+        where.append(
+            Import.created_at
+            < dt.datetime.combine(f.until + dt.timedelta(days=1), dt.time.min, tzinfo=clock.COMPANY_TZ)
+        )
+    if f.q:
+        like = f"%{f.q.strip().replace('%', r'\%').replace('_', r'\_')}%"
+        by_file = (
+            select(StoredFile.import_id)
+            .join(FileVersion, FileVersion.file_id == StoredFile.id)
+            .where(StoredFile.import_id.is_not(None), FileVersion.name.ilike(like))
+        )
+        where.append(or_(Import.number.ilike(like), Import.previous_number.ilike(like), Import.id.in_(by_file)))
+    return where
+
+
+async def list_page(
+    session: AsyncSession, employee: Employee, filters: Filters, *, cursor: str | None, limit: int
+) -> schema.ImportPage:
+    stmt = select(Import).where(*_conditions(employee, filters))
+    stmt = paging.apply(stmt, Import.created_at, Import.id, decode_cursor(cursor), limit)
+    rows = list((await session.execute(stmt)).scalars())
+    page, next_cursor = paging.cut(rows, limit, lambda r: r.created_at, lambda r: r.id)
+    return schema.ImportPage(items=await _items(session, page), next_cursor=next_cursor)
+
+
+async def update(
+    session: AsyncSession, employee: Employee, import_id: uuid.UUID, data: schema.ImportUpdate
+) -> schema.Import:
+    """Отмена своего импорта и подсказка типа. Закрытый импорт не меняется; отмена закрыта, если по импорту уже создано
+    (есть ссылки), а подтверждённый тип не правится. Остальное состояние выставляет EDS по событиям ERP
+    (ADR-0034 §4)."""
+    row = await load_own(session, employee, import_id, lock=True)
+    changes = data.model_dump(exclude_unset=True)
+    if row.state in FINAL_STATES and changes:
+        raise conflict("invalid_state", "Импорт уже закрыт.", state=row.state)
+    if "type_code" in changes:
+        if row.type_confirmed:
+            raise conflict("type_confirmed", "Тип уже подтверждён.")
+        row.type_code = changes["type_code"]
+    if changes.get("state") == "cancelled":
+        used = await session.scalar(select(func.count()).select_from(ImportLink).where(ImportLink.import_id == row.id))
+        if used:
+            raise conflict("import_in_use", "По импорту уже создано — отмена закрыта.", links=used)
+        row.state = "cancelled"
+        row.unread_reason = None
+    row.updated_at = clock.now()
+    await session.flush()
+    return await read(session, row)
+
+
+async def add_link(session: AsyncSession, import_id: uuid.UUID, data: schema.ImportLinkIn) -> None:
+    """Записать, что создано по импорту. Повтор той же записи обновляет число, а не добавляет вторую строку."""
+    await session.execute(
+        insert(ImportLink)
+        .values(id=uuid.uuid4(), import_id=import_id, created_at=clock.now(), **data.model_dump())
+        .on_conflict_do_update(
+            index_elements=[ImportLink.import_id, ImportLink.domain, ImportLink.record_type, ImportLink.record_id],
+            set_={"count": data.count},
+        )
+    )
+
+
+async def add_part(session: AsyncSession, import_id: uuid.UUID, file_id: uuid.UUID, version: int) -> ImportPart:
+    """Часть импорта: следующий по порядку номер `/N`; файл — ссылка (вложение письма остаётся за письмом)."""
+    found = await files.get_version(session, file_id, version)
+    last = await session.scalar(select(func.max(ImportPart.position)).where(ImportPart.import_id == import_id))
+    part = ImportPart(
+        id=uuid.uuid4(),
+        import_id=import_id,
+        position=(last or 0) + 1,
+        file_id=file_id,
+        file_version=found.version,
+        sha256=found.sha256,
+    )
+    session.add(part)
+    await session.flush()
+    return part
+
+
+async def renumber(session: AsyncSession, import_id: uuid.UUID, new_number: str) -> Import:
+    """Сменить номер (шаблон в настройках, перенумерация): `import_id`, связи и части не меняются, прежний хранится."""
+    row = await load(session, import_id, lock=True)
+    if row.number != new_number:
+        row.previous_number = row.number if row.previous_number is None else row.previous_number
+        row.number = new_number
+        row.updated_at = clock.now()
+        await session.flush()
+    return row

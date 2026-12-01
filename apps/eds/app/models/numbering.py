@@ -26,6 +26,8 @@ class NumberLabel(Base):
 
     kind: Mapped[str] = mapped_column(String(16), primary_key=True)
     label: Mapped[str] = mapped_column(String(16))
+    # Шаблон номера (ADR-0034 §2): пусто — умолчание вида из кода (`numbering.DEFAULT_TEMPLATES`).
+    template: Mapped[str | None] = mapped_column(String(64), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )

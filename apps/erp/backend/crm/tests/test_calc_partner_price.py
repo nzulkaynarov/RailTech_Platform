@@ -302,6 +302,7 @@ def _ask_and_answer(
     no_offer=False,
     product=None,
     valid_until=None,
+    lead_days=14,
 ):
     """Запрос цены по строке расчёта и ответ сотрудника за партнёра (письмо не ушло — «Не отправлен»)."""
     from inventory.tests.support import SUPPLY, api
@@ -324,7 +325,9 @@ def _ask_and_answer(
         unit="шт",
     )
     buyer = make_staff(world["seller"], f"buyer{request.pk}@staff.example", SUPPLY)
-    entry = {"id": row.pk, "no_offer": True} if no_offer else {"id": row.pk, "unit_price": price, "lead_days": 14}
+    entry = (
+        {"id": row.pk, "no_offer": True} if no_offer else {"id": row.pk, "unit_price": price, "lead_days": lead_days}
+    )
     response = api(buyer).post(
         f"/api/v1/stock/price-requests/{request.pk}/answer-on-behalf/",
         {
@@ -522,3 +525,113 @@ def test_answer_expired_by_the_late_match_is_not_taken(prices):
     )
     matched = next(entry for entry in response.json()["lines"] if entry["id"] == line["id"])
     assert matched["purchase_price"] == "0.00" and matched["partner_price"]["source"] is None
+
+
+def _quote_card(world, line_id):
+    quote_id = QuoteItem.objects.get(pk=line_id).quote_id
+    response = _api(world["supply"]).get(f"/api/v1/crm/quotes/{quote_id}/")
+    assert response.status_code == 200, response.json()
+    return response.json()
+
+
+def test_answer_term_and_validity_reach_the_offer_the_line_and_the_quote(prices):
+    SupplierOffer.objects.all().delete()
+    line = _add(prices, product_id=prices["product"].pk)
+    until = timezone.localdate() + timedelta(days=9)
+    _ask_and_answer(prices, prices["a"], line["id"], price="90000000", product=prices["product"], valid_until=until)
+    offer = SupplierOffer.objects.get(product=prices["product"], supplier=prices["a"])
+    assert offer.order_lead_time_days == 14, "срок из ответа — в предложении, как цена и срок действия"
+    taken = _line(prices, line["id"])
+    assert taken["lead_days"] == 14 and taken["supplier"]["lead_days"] == 14
+    assert QuoteItem.objects.get(pk=line["id"]).lead_time_days == 14
+    assert _quote_card(prices, line["id"])["partner_price_until"] == until.isoformat()
+
+
+def test_answer_term_survives_a_late_match(prices):
+    SupplierOffer.objects.all().delete()
+    line = _add(prices, name="Крепление для рельса", quantity=1)
+    _without_card(line["id"])
+    _ask_and_answer(prices, prices["a"], line["id"], price="90000000")
+    response = _api(prices["supply"]).patch(
+        _url(prices, f"lines/{line['id']}/"), {"product_id": prices["product"].pk}, format="json"
+    )
+    assert response.status_code == 200, response.json()
+    assert SupplierOffer.objects.get(product=prices["product"], supplier=prices["a"]).order_lead_time_days == 14
+    matched = next(entry for entry in response.json()["lines"] if entry["id"] == line["id"])
+    assert matched["lead_days"] == 14
+
+
+def test_answer_without_term_keeps_the_term_of_the_offer(prices):
+    from portal.services.partner_orders import _update_supplier_price
+
+    offer = SupplierOffer.objects.get(product=prices["product"], supplier=prices["a"])
+    offer.order_lead_time_days = 30
+    offer.save(update_fields=["order_lead_time_days"])
+    _update_supplier_price(prices["a"], None, prices["product"].pk, Decimal("1"), prices["uzs"], None, lead_days=None)
+    offer.refresh_from_db()
+    assert offer.order_lead_time_days == 30
+
+
+def test_quote_partner_price_until_is_the_earliest_of_used_offers_and_empty_without_them(prices):
+    near, far = timezone.localdate() + timedelta(days=5), timezone.localdate() + timedelta(days=30)
+    SupplierOffer.objects.all().delete()
+    first = _add(prices, product_id=prices["product"].pk)
+    assert _quote_card(prices, first["id"])["partner_price_until"] is None, "цен партнёров в КП нет"
+    SupplierOffer.objects.create(
+        product=prices["product"],
+        supplier=prices["a"],
+        base_price=Decimal("100"),
+        currency=prices["uzs"],
+        valid_until=far,
+    )
+    other = Product.objects.create(name="Подкладка", manufacturer_part_number="П-1")
+    SupplierOffer.objects.create(
+        product=other, supplier=prices["b"], base_price=Decimal("90"), currency=prices["uzs"], valid_until=near
+    )
+    _add(prices, product_id=other.pk)
+    card = _quote_card(prices, first["id"])
+    assert card["partner_price_until"] == near.isoformat()
+
+
+def _offer_a(world, *, term):
+    SupplierOffer.objects.all().delete()
+    return SupplierOffer.objects.create(
+        product=world["product"],
+        supplier=world["a"],
+        base_price=Decimal("90000000"),
+        currency=world["uzs"],
+        order_lead_time_days=term,
+        valid_until=timezone.localdate() + timedelta(days=30),
+    )
+
+
+def test_same_price_answer_with_a_new_term_updates_the_line_term(prices):
+    _offer_a(prices, term=30)
+    line = _add(prices, product_id=prices["product"].pk)
+    assert line["lead_days"] == 30
+    _ask_and_answer(prices, prices["a"], line["id"], price="90000000", product=prices["product"], lead_days=14)
+    taken = _line(prices, line["id"])
+    assert taken["lead_days"] == 14 and taken["supplier"]["lead_days"] == 14
+    assert QuoteItem.objects.get(pk=line["id"]).lead_time_days == 14
+
+
+def test_hand_typed_term_survives_an_answer_without_term_and_with_another_term(prices):
+    _offer_a(prices, term=30)
+    line = _add(prices, product_id=prices["product"].pk)
+    response = _api(prices["supply"]).patch(_url(prices, f"lines/{line['id']}/"), {"lead_days": 20}, format="json")
+    assert response.status_code == 200, response.json()
+    _ask_and_answer(prices, prices["a"], line["id"], price="80000000", product=prices["product"], lead_days=None)
+    assert _line(prices, line["id"])["lead_days"] == 20, "ответ без срока не стирает введённый срок"
+    _ask_and_answer(prices, prices["a"], line["id"], price="70000000", product=prices["product"], lead_days=14)
+    assert _line(prices, line["id"])["lead_days"] == 20, "срок из ответа не заменяет введённый"
+    assert QuoteItem.objects.get(pk=line["id"]).lead_time_days == 20
+
+
+def test_cleared_term_is_taken_from_the_answer_again(prices):
+    _offer_a(prices, term=30)
+    line = _add(prices, product_id=prices["product"].pk)
+    url = _url(prices, f"lines/{line['id']}/")
+    _api(prices["supply"]).patch(url, {"lead_days": 20}, format="json")
+    _api(prices["supply"]).patch(url, {"lead_days": None}, format="json")
+    _ask_and_answer(prices, prices["a"], line["id"], price="80000000", product=prices["product"], lead_days=14)
+    assert _line(prices, line["id"])["lead_days"] == 14

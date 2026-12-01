@@ -158,7 +158,7 @@
     "noStock": "None · 0",
     "noStockData": "Not in catalogue",
     "stockMore": "Bin and reserve — on the “Stock” screen",
-    "days": "{{count}} days",
+    "days": "{{count}} days",
     "service": "Crew",
     "crewRate": "Crew rate, UZS/day",
     "crewDays": "Days",
@@ -435,7 +435,7 @@
     "expired": "Partner {{name}} price expired on {{until}}.",
     "none": "No partner price.",
     "request": "Request a price",
-    "until": "until {{date}}",
+    "until": "until {{date}}",
     "since": "from {{date}}",
     "minQty": "from {{qty}} pcs",
     "fit": {

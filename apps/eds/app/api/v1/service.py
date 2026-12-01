@@ -91,9 +91,9 @@ async def download_request_file(
         stored = await session.get(StoredFile, file_id)
         if stored is None:
             raise not_found("Файл не найден.")
-        if not (stored.letter_id or stored.document_id or stored.instruction_id):
+        if not (stored.letter_id or stored.document_id or stored.instruction_id or stored.import_id):
             allowed = stored.created_by == created_by
-        elif stored.letter_id and not (stored.document_id or stored.instruction_id):
+        elif stored.letter_id and not (stored.document_id or stored.instruction_id or stored.import_id):
             employee = (
                 await session.execute(
                     select(Employee).where(Employee.crm_user_id == created_by, Employee.is_active.is_(True))

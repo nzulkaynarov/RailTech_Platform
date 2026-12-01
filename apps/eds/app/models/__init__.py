@@ -9,6 +9,7 @@ from app.models.documents import Document, DocumentPayment, DocumentVersion
 from app.models.employee import Employee, SsoJti
 from app.models.files import FileVersion, StoredFile
 from app.models.idempotency import IdempotencyKey
+from app.models.imports import Import, ImportLink, ImportPart
 from app.models.instructions import Acquaintance, Instruction, InstructionExtension
 from app.models.journal import JournalEntry
 from app.models.letter_templates import LetterTemplate
@@ -38,6 +39,9 @@ __all__ = [
     "Employee",
     "FileVersion",
     "IdempotencyKey",
+    "Import",
+    "ImportLink",
+    "ImportPart",
     "Instruction",
     "InstructionExtension",
     "JournalEntry",

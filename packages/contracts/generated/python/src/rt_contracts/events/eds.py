@@ -331,6 +331,18 @@ class Attachment(BaseModel):
     """
 
 
+class Author(BaseModel):
+    """
+    Кто загрузил: сотрудник Платформы (crm_user_id) или пользователь Кабинета
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    kind: Kind9
+    ref: Annotated[int, Field(ge=1)]
+
+
 class Authority(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -932,12 +944,59 @@ class ErpLinksV2(BaseModel):
     erp_company_id: int | None = None
 
 
+class File(BaseModel):
+    """
+    Исходный файл — первая версия файла, которым владеет импорт
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    eds_file_id: Uuid
+    version: Annotated[int, Field(ge=1)]
+    name: Annotated[str, Field(max_length=255, min_length=1)]
+    content_type: Annotated[str, Field(max_length=128)]
+    size: Annotated[int, Field(ge=0)]
+    sha256: Annotated[str, Field(pattern="^[0-9a-f]{64}$")]
+
+
 class Holder(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
     )
     crm_user_id: int
     full_name: Annotated[str, Field(max_length=255, min_length=1)]
+
+
+class ImportRegisteredV1(BaseModel):
+    """
+    Тип uz.railtech.eds.import.registered.v1, источник rt://eds. Поле data конверта (envelope.v1.json). ADR-0034 §4 п. 1: EDS зарегистрировал импорт (файл или вставленный текст), выдал номер и сохранил исходный файл первой версией. `import_id` — постоянный идентификатор (ключ связей, повтора и дедупликации; номер можно изменить, `import_id` не меняется никогда). Подписчик (ERP, срез ИМП-1б) читает файл у EDS по служебному токену и запускает разбор; код номер не разбирает.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    import_id: Uuid
+    number: Annotated[str, Field(max_length=64, min_length=1)]
+    """
+    Номер импорта для показа человеку (вид `import`, по умолчанию IMP-ГГГГ-NNNN)
+    """
+    type_hint: Annotated[str | None, Field(max_length=64)]
+    """
+    Код типа документа — подсказка точки входа; null — «не определён». Подтверждает тип человек (erp.import.applied)
+    """
+    file: File
+    """
+    Исходный файл — первая версия файла, которым владеет импорт
+    """
+    source: Source
+    """
+    Откуда пришёл импорт: окно Платформы, Кабинет или почта
+    """
+    author: Author
+    """
+    Кто загрузил: сотрудник Платформы (crm_user_id) или пользователь Кабинета
+    """
 
 
 class InReplyTo(BaseModel):
@@ -986,6 +1045,20 @@ class Kind1(StrEnum):
 
 
 class Kind10(StrEnum):
+    """
+    Что случилось: выдано поручение; напоминание о сроке; срок прошёл; исполнитель просит перенос; автор решил перенос; надо ознакомиться; все поручения письма исполнены
+    """
+
+    instruction_assigned = "instruction_assigned"
+    instruction_reminder = "instruction_reminder"
+    instruction_overdue = "instruction_overdue"
+    extension_requested = "extension_requested"
+    extension_decided = "extension_decided"
+    acquaint_requested = "acquaint_requested"
+    letter_executed = "letter_executed"
+
+
+class Kind12(StrEnum):
     quote = "quote"
     contract = "contract"
     invoice = "invoice"
@@ -1013,17 +1086,14 @@ class Kind7(RootModel[str]):
 
 
 class Kind8(StrEnum):
-    """
-    Что случилось: выдано поручение; напоминание о сроке; срок прошёл; исполнитель просит перенос; автор решил перенос; надо ознакомиться; все поручения письма исполнены
-    """
+    platform = "platform"
+    cabinet = "cabinet"
+    mail = "mail"
 
-    instruction_assigned = "instruction_assigned"
-    instruction_reminder = "instruction_reminder"
-    instruction_overdue = "instruction_overdue"
-    extension_requested = "extension_requested"
-    extension_decided = "extension_decided"
-    acquaint_requested = "acquaint_requested"
-    letter_executed = "letter_executed"
+
+class Kind9(StrEnum):
+    employee = "employee"
+    cabinet = "cabinet"
 
 
 class Letter(BaseModel):
@@ -1130,7 +1200,7 @@ class LetterRegisteredV1(BaseModel):
     letter: Letter1
     links: ErpLinks
     actor: Actor
-    source: Source | None = None
+    source: Source1 | None = None
     """
     Откуда письмо (W18A-P2, необязательное, с 2026-11-02): письмо общего ящика CRM, зарегистрированное из очереди «Входящая почта», — CRM снимает его с очереди и пишет номер ВХ. Нет поля — регистрация не из очереди.
     """
@@ -1147,7 +1217,7 @@ class LetterRegisteredV2(BaseModel):
     letter: Letter2
     links: ErpLinksV2
     actor: ActorV2
-    source: Source | None = None
+    source: Source1 | None = None
     """
     Откуда письмо (W18A-P2, необязательное, с 2026-11-02): письмо общего ящика CRM, зарегистрированное из очереди «Входящая почта», — CRM снимает его с очереди и пишет номер ВХ. Нет поля — регистрация не из очереди.
     """
@@ -1365,7 +1435,7 @@ class NoticeRequestedV1(BaseModel):
     """
     Ключ отправителя: EDS публикует уведомление с этим ключом один раз; для журнала и разбора
     """
-    kind: Kind8
+    kind: Kind10
     """
     Что случилось: выдано поручение; напоминание о сроке; срок прошёл; исполнитель просит перенос; автор решил перенос; надо ознакомиться; все поручения письма исполнены
     """
@@ -1409,7 +1479,7 @@ class NoticeRequestedV2(BaseModel):
     """
     Ключ отправителя: EDS публикует уведомление с этим ключом один раз; для журнала и разбора
     """
-    kind: Kind8
+    kind: Kind10
     """
     Что случилось: выдано поручение; напоминание о сроке; срок прошёл; исполнитель просит перенос; автор решил перенос; надо ознакомиться; все поручения письма исполнены
     """
@@ -1469,7 +1539,7 @@ class Object2(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
     )
-    kind: Kind10
+    kind: Kind12
     object_id: int
     """
     Идентификатор сущности в ERP
@@ -1482,7 +1552,7 @@ class Object3(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
     )
-    kind: Kind10
+    kind: Kind12
     object_id: int
     """
     Идентификатор сущности в ERP
@@ -1777,6 +1847,21 @@ class SigningVisasChangedV1(BaseModel):
 
 
 class Source(BaseModel):
+    """
+    Откуда пришёл импорт: окно Платформы, Кабинет или почта
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    kind: Kind8
+    ref: Annotated[str | None, Field(max_length=128)] = None
+    """
+    Ключ источника внутри вида (например, идентификатор письма); по нему ищется повтор файла
+    """
+
+
+class Source1(BaseModel):
     """
     Откуда письмо (W18A-P2, необязательное, с 2026-11-02): письмо общего ящика CRM, зарегистрированное из очереди «Входящая почта», — CRM снимает его с очереди и пишет номер ВХ. Нет поля — регистрация не из очереди.
     """

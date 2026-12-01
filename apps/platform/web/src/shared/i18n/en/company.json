@@ -47,6 +47,7 @@
     "memo": "Memo",
     "application": "Application",
     "report": "Report",
+    "import": "Import",
     "ticket": "Request"
   },
   "notSet": {

@@ -20,17 +20,21 @@ Admin = Annotated[Employee, Depends(require_permission(P.BUS_MANAGE))]
 Session = Annotated[AsyncSession, Depends(get_session)]
 
 
-def _present(current: dict[numbering.NumberKind, str]) -> NumberLabels:
-    rows = numbering.examples(current, datetime.now(UTC))
-    return NumberLabels(items=[NumberLabelItem(kind=k, label=label, example=ex) for k, label, ex in rows])
+def _present(current: dict[numbering.NumberKind, str], shapes: dict[numbering.NumberKind, str]) -> NumberLabels:
+    rows = numbering.examples(current, datetime.now(UTC), shapes)
+    return NumberLabels(
+        items=[NumberLabelItem(kind=k, label=label, template=shape, example=ex) for k, label, shape, ex in rows]
+    )
 
 
 @router.get("", response_model=NumberLabels, operation_id="getNumberLabels")
 async def get_number_labels(employee: Reader, session: Session) -> NumberLabels:
-    return _present(await numbering.labels(session))
+    return _present(await numbering.labels(session), await numbering.templates(session))
 
 
 @router.put("", response_model=NumberLabels, operation_id="setNumberLabels")
 async def set_number_labels(body: NumberLabelsIn, employee: Admin, session: Session) -> NumberLabels:
     async with session.begin():
-        return _present(await numbering.set_labels(session, body.labels))
+        current = await numbering.set_labels(session, body.labels)
+        shapes = await numbering.set_templates(session, body.templates)
+        return _present(current, shapes)

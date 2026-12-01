@@ -656,10 +656,13 @@ def _update_supplier_price(
     staff=None,
     source: Optional[dict] = None,
     answered_at=None,
+    lead_days: Optional[int] = None,
 ) -> None:
     """Цена партнёра на товар строки (spec K2) — как при загрузке его прайса: истёкшая цена не подтверждается.
 
     `answered_at` — когда пришёл ответ, если цена цепляется позже (подпись «от <дня>» — день ответа, не сопоставления).
+    `lead_days` — срок из ответа: ложится в срок «под заказ» предложения (его берёт строка расчёта и КП) так же, как цена и
+    срок действия; ответ без срока прежний срок предложения не трогает.
     Ответ внёс сотрудник за партнёра (`staff`): контакт-автор подтверждения остаётся пустым, а в истории цены — кто и откуда.
     """
     from catalog.models import SupplierOffer
@@ -671,6 +674,8 @@ def _update_supplier_price(
         "is_active": True,
         "source": SupplierOffer.Source.RFQ_REPLY,
     }
+    if lead_days:
+        defaults["order_lead_time_days"] = lead_days
     until = valid_until
     if until is not None:
         defaults["valid_until"] = until
@@ -759,6 +764,7 @@ def _apply_prices(
                 valid_until,
                 staff=staff,
                 source=source,
+                lead_days=row.get("lead_days"),
             )
             if not line.product_id:
                 line.product_id = product_id  # цена уже учтена: позднее сопоставление её второй раз не берёт

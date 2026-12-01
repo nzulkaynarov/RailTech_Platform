@@ -382,6 +382,7 @@ EDS_BACKEND: Final[dict[str, dict[str, tuple[str, ...]]]] = {
             "letters.read",
             "registry.read",
             "letters.register",
+            "imports.manage",
         ),
     },
     "eds.drafts": {

@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import clock
 from app.errors import EdsError, conflict, forbidden_reason, invalid_fields, not_found
-from app.models import Document, Employee, FileVersion, Instruction, Letter, StoredFile
+from app.models import Document, Employee, FileVersion, Import, Instruction, Letter, StoredFile
 from app.schemas.common import FileRef
 from app.security.permissions import EdsPermission as P
 from app.services import access, journal
@@ -144,6 +144,11 @@ async def can_view_file(session: AsyncSession, employee: Employee, stored: Store
         return access.can_read_letters(employee) or await _letter_participant(session, employee, letter_id)
     if stored.document_id is not None:
         return await access.can_view_document(session, employee, stored.document_id)
+    if stored.import_id is not None:  # исходный файл импорта: автор и читающие реестр (ADR-0034)
+        from app.services import imports
+
+        owner = await session.get(Import, stored.import_id)
+        return owner is not None and imports.visible_to(employee, owner)
     return False
 
 
@@ -287,7 +292,7 @@ async def attach(
         free = (
             stored is not None
             and stored.created_by == actor_id
-            and not (stored.letter_id or stored.document_id or stored.instruction_id)
+            and not (stored.letter_id or stored.document_id or stored.instruction_id or stored.import_id)
         )
         if stored is None or not (free or same_owner):
             raise invalid_fields("Файл недоступен для привязки.", file_ids=f"{file_id}: not_attachable")

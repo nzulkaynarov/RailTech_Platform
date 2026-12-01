@@ -158,7 +158,7 @@
     "noStock": "Yöq · 0",
     "noStockData": "Katalogda yöq",
     "stockMore": "Yaçeyka va zaxira — «Ombor» ekranida",
-    "days": "{{count}} kun",
+    "days": "{{count}} kun",
     "service": "Brigada",
     "crewRate": "Brigada stavkasi, söm/kun",
     "crewDays": "Kun",
@@ -435,7 +435,7 @@
     "expired": "{{name}} hamkorning narxi {{until}} da tugagan.",
     "none": "Hamkor narxi yoq.",
     "request": "Narx söraş",
-    "until": "{{date}} gaçha",
+    "until": "{{date}} gaçha",
     "since": "{{date}} dan",
     "minQty": "{{qty}} tadan",
     "fit": {
