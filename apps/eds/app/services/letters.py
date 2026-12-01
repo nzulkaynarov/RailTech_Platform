@@ -507,6 +507,37 @@ async def reject(session: AsyncSession, bus: AsyncBus, *, actor_id: int, letter_
     return letter
 
 
+async def close_for_lost_deal(
+    session: AsyncSession, bus: AsyncBus, *, erp_deal_id: int, lost_at: datetime
+) -> list[str]:
+    """Заявка по письму закрыта в ERP (`erp.deal.lost`, NOT-CLIENT-TAIL): письмо без резолюции больше не ждёт её —
+    строка «Наложить резолюцию» уходит из очереди и колокольчика. Письмо остаётся зарегистрированным (`rejected`,
+    причина в журнале), история и файлы целы; `letter.rejected` не публикуется — заявка в ERP уже закрыта.
+    Письмо, поданное ПОСЛЕ события (`lost_at`), и письма не в ожидании резолюции не трогаются; повтор ничего не меняет.
+    Возвращает номера писем."""
+    rows = (
+        (
+            await session.execute(
+                select(Letter)
+                .where(
+                    Letter.erp_deal_id == erp_deal_id,
+                    Letter.status == LetterStatus.AWAITING_RESOLUTION.value,
+                    Letter.registered_at <= lost_at,
+                )
+                .with_for_update()
+            )
+        )
+        .scalars()
+        .all()
+    )
+    for letter in rows:
+        reason = "Заявка по письму закрыта: резолюция не требуется"
+        letter.status, letter.reject_reason, letter.updated_at = LetterStatus.REJECTED.value, reason, clock.now()
+        await journal.record(session, "letter.rejected", by=None, letter_id=letter.id, comment=reason)
+        await task_notices.letter_decided(session, bus, letter, actor_id=None)
+    return [letter.number for letter in rows]
+
+
 async def _check_request_link(session: AsyncSession, letter: Letter, links: ErpLinksIn) -> None:
     """Правка ссылки на заявку не должна занять заявку другого письма."""
     request_id = links.erp_request_id

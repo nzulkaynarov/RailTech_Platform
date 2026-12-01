@@ -225,6 +225,48 @@ def test_not_client_removes_the_mistaken_role_end_to_end(world):
     assert ActivityLog.objects.filter(entity_type="company", entity_id=company.pk).count() == entries
 
 
+def test_not_client_still_works_when_the_role_is_already_off_but_a_request_is_left(
+    world,
+):
+    """NOT-CLIENT-TAIL: роль уже выключена, а открытая клиентская заявка осталась — действие доступно и доводит дело."""
+    company, deal = world["company"], world["deal"]
+    company.types.remove(*company.types.filter(code="CLIENT"))
+    company.client_role_removed_at = timezone.now() + timedelta(hours=1)  # заявка заведена до снятия роли
+    company.save(update_fields=["client_role_removed_at"])
+    assert "client" not in [s["role"] for s in company_roles.role_states(company)]
+
+    plan = world["clients"]["supply"].get(f"{ORG}{company.pk}/not-client/").json()
+    assert plan["is_client"] is False and plan["has_client_record"] is True
+    assert plan["requests_to_close"] == [deal.number]
+
+    stamp = company.client_role_removed_at
+    response = world["clients"]["supply"].post(f"{ORG}{company.pk}/not-client/")
+    assert response.status_code == 200, response.content
+    assert response.json()["result"]["requests_closed"] == [deal.number]
+    deal.refresh_from_db()
+    assert deal.close_reason.code == "ERROR" and deal.hidden_in_lists is True and deal.stage.code == "CLOSED_LOST"
+    company.refresh_from_db()
+    assert company.client_role_removed_at == stamp  # дата первого снятия не двигается
+    # контакты, связь и партнёрская заявка на месте; больше делать нечего — след пропал
+    assert (
+        Contact.objects.filter(pk=world["contact"].pk).exists()
+        and CrmClientMapping.objects.filter(company=company).exists()
+    )
+    assert [(s["role"], s["state"]) for s in company_roles.role_states(company)] == [("partner", "application")]
+    after = world["clients"]["supply"].get(f"{ORG}{company.pk}/not-client/").json()
+    assert after["has_client_record"] is False and after["requests_to_close"] == []
+
+
+def test_the_plan_reports_no_client_record_for_a_pure_supplier(world):
+    company = world["company"]
+    company.types.remove(*company.types.filter(code="CLIENT"))
+    company.client_role_removed_at = timezone.now()
+    company.save(update_fields=["client_role_removed_at"])
+    world["deal"].delete()
+    plan = world["clients"]["supply"].get(f"{ORG}{company.pk}/not-client/").json()
+    assert plan["has_client_record"] is False and plan["is_client"] is False
+
+
 def test_real_history_warns_but_does_not_block(world):
     from portal.tests.contract_world import make_quote
 

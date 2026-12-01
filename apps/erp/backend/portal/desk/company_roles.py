@@ -230,6 +230,11 @@ def client_role_plan(company: Company) -> dict[str, Any]:
         "is_client": has_role(states, "client"),
         "has_client_type": company.types.filter(code=CompanyTypeCode.CLIENT).exists(),
         "has_crm_link": hasattr(company, "crm_client_mapping"),
+        # клиентский след при любом состоянии роли (NOT-CLIENT-TAIL): тип «Клиент», не снятая связь с клиентом CRM
+        # или открытая клиентская заявка; снятая связь следом не считается (КОНТР-1б: связь остаётся связью)
+        "has_client_record": bool(open_requests)
+        or company.types.filter(code=CompanyTypeCode.CLIENT).exists()
+        or (hasattr(company, "crm_client_mapping") and company.client_role_removed_at is None),
         "requests_to_close": open_requests,
         "requests_kept": kept_requests,
         "history": history,
@@ -282,26 +287,31 @@ def remove_client_role(company: Company, *, actor=None, dry_run: bool = False) -
     plan["dry_run"] = dry_run
     if dry_run:
         return plan
-    if company.client_role_removed_at is not None and not plan["is_client"] and not plan["has_client_type"]:
-        # повтор: роль уже снята — ни даты, ни второй записи в журнале
+    leftover = bool(plan["requests_to_close"])
+    if (
+        company.client_role_removed_at is not None
+        and not plan["is_client"]
+        and not plan["has_client_type"]
+        and not leftover
+    ):
+        # повтор: роль уже снята, ничего не осталось — ни даты, ни второй записи в журнале
         plan.update(dry_run=False, requests_closed=[], candidate_entry=False, remaining_roles=role_states(company))
         return plan
     closed: list[str] = []
     reason = DealCloseReason.objects.filter(code=MISTAKE_REASON).first()
-    already = not plan["is_client"] and not plan["has_client_type"]
-    if not already:
-        for deal in _deals(company).filter(is_project=False).order_by("pk"):
-            stage = deal.stage.code if deal.stage_id else "DRAFT"
-            if stage not in calculation.CLOSABLE_STAGES or calculation.quote_sent_to_client(deal):
-                continue
-            if reason is not None:
-                calculation.close_deal_as(deal, actor if getattr(actor, "pk", None) else None, reason)
-                closed.append(deal.number or f"#{deal.pk}")
+    # роль могла быть выключена раньше, а открытые заявки остались (NOT-CLIENT-TAIL): добираем их тем же действием
+    for deal in _deals(company).filter(is_project=False).order_by("pk"):
+        stage = deal.stage.code if deal.stage_id else "DRAFT"
+        if stage not in calculation.CLOSABLE_STAGES or calculation.quote_sent_to_client(deal):
+            continue
+        if reason is not None:
+            calculation.close_deal_as(deal, actor if getattr(actor, "pk", None) else None, reason)
+            closed.append(deal.number or f"#{deal.pk}")
     company.types.remove(*company.types.filter(code=CompanyTypeCode.CLIENT))
-    now = timezone.now()
-    company.client_role_removed_at = now
-    company.client_role_removed_by = actor if getattr(actor, "pk", None) else None
-    company.save(update_fields=["client_role_removed_at", "client_role_removed_by"])
+    if company.client_role_removed_at is None:
+        company.client_role_removed_at = timezone.now()
+        company.client_role_removed_by = actor if getattr(actor, "pk", None) else None
+        company.save(update_fields=["client_role_removed_at", "client_role_removed_by"])
     entry = ensure_candidate_entry(company, None, actor)
     record(
         actor,
@@ -320,5 +330,6 @@ def remove_client_role(company: Company, *, actor=None, dry_run: bool = False) -
         candidate_entry=entry,
         remaining_roles=[s for s in role_states(company)],
         is_client=False,
+        has_client_record=False,
     )
     return plan

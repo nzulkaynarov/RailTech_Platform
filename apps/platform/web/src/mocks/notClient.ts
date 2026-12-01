@@ -10,6 +10,13 @@ import type {
  */
 const CLIENT_BASE = 1000;
 const removed = new Set<string>();
+/** Роль уже выключена, а открытая клиентская заявка осталась (NOT-CLIENT-TAIL); «Не клиент» её доводит. */
+const leftover = new Set<string>();
+
+export function markLeftover(companyId: string): void {
+  removed.add(companyId);
+  leftover.add(companyId);
+}
 
 /** Клиент 3 — с настоящей историей (КП отправлены, договор): снятие роли предупреждает; остальные — без вопросов. */
 const WITH_HISTORY = new Set([CLIENT_BASE + 3]);
@@ -20,10 +27,12 @@ export function isNotClient(companyId: string): boolean {
 
 export function markNotClient(companyId: string): void {
   removed.add(companyId);
+  leftover.delete(companyId);
 }
 
 export function resetNotClient(): void {
   removed.clear();
+  leftover.clear();
 }
 
 /** Роли компании клиента CRM: клиент, пока роль не снята; партнёрской роли у мок-клиентов нет. */
@@ -49,7 +58,9 @@ export function planOf(companyId: string, dryRun: boolean): NotClientPlan {
     company_id: companyId,
     dry_run: dryRun,
     is_client: !removed.has(companyId),
-    requests_to_close: history ? [] : ["RQ-2026-009"],
+    has_client_record: !removed.has(companyId) || leftover.has(companyId),
+    requests_to_close:
+      history || (removed.has(companyId) && !leftover.has(companyId)) ? [] : ["RQ-2026-009"],
     requests_kept: history ? ["RQ-2026-004"] : [],
     history: history
       ? { quotes_sent: 2, contracts: 1, invoices: 1, projects: 0 }

@@ -13,6 +13,8 @@ export interface NotClientPlan {
   company_id: CompanyItemRef;
   dry_run: boolean;
   is_client: boolean;
+  /** Остался клиентский след (тип «Клиент», не снятая связь или открытая заявка): «Не клиент» доступно и при выключенной роли */
+  has_client_record: boolean;
   /** Открытые заявки, которые закроются как заведённые по ошибке */
   requests_to_close: string[];
   /** Открытые заявки, где клиенту уже отправляли КП: не закрываются */

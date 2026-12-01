@@ -47786,6 +47786,7 @@ export const getGetCounterpartyNotClientPlanResponseMock = (
   company_id: faker.helpers.fromRegExp("^[0-9]+$"),
   dry_run: faker.datatype.boolean(),
   is_client: faker.datatype.boolean(),
+  has_client_record: faker.datatype.boolean(),
   requests_to_close: Array.from(
     { length: faker.number.int({ min: 1, max: 10 }) },
     (_, i) => i + 1,
@@ -47864,6 +47865,7 @@ export const getSetCounterpartyNotClientResponseMock = (
     company_id: faker.helpers.fromRegExp("^[0-9]+$"),
     dry_run: faker.datatype.boolean(),
     is_client: faker.datatype.boolean(),
+    has_client_record: faker.datatype.boolean(),
     requests_to_close: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
       (_, i) => i + 1,
