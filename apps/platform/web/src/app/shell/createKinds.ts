@@ -7,7 +7,8 @@ import { canEdit } from "../access";
  */
 export type CreateGroup = "sales" | "documents";
 
-export type CreateKindKey = "lead" | "request" | "calc" | "incoming" | "letter" | "internal";
+export type CreateKindKey =
+  "import" | "lead" | "request" | "calc" | "incoming" | "letter" | "internal";
 
 export interface CreateKind {
   key: CreateKindKey;
@@ -16,6 +17,8 @@ export interface CreateKind {
   resources: readonly string[];
   /** Форма, которую открывает вид: вида без действия в окне нет */
   to: string;
+  /** Вид открывает окно поверх текущего экрана (`import`), а не форму: `to` нужен поиску ⌘K */
+  window?: "import";
   /** Слова для поиска ⌘K (строчные, три языка), кроме названия вида */
   keywords: readonly string[];
 }
@@ -23,6 +26,15 @@ export interface CreateKind {
 export const CREATE_GROUPS: readonly CreateGroup[] = ["sales", "documents"];
 
 export const CREATE_KINDS: readonly CreateKind[] = [
+  {
+    // ИМП-1г (ADR-0034): окно «Импорт» — первым в «Документах»; поиск ⌘K ведёт в архив, где то же окно открывает `?import=new`
+    key: "import",
+    group: "documents",
+    resources: ["eds.inbox.register"],
+    to: "/eds/imports?import=new",
+    window: "import",
+    keywords: ["импорт", "загрузить файл", "прайс", "import", "upload", "file", "yuklash"],
+  },
   {
     key: "lead",
     group: "sales",

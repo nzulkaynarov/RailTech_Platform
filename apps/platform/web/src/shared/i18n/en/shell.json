@@ -295,7 +295,8 @@
       "calc": "Costing",
       "incoming": "Incoming document",
       "letter": "Outgoing letter",
-      "internal": "Internal document"
+      "internal": "Internal document",
+      "import": "Import a document"
     },
     "hints": {
       "lead": "New enquiry",
@@ -303,7 +304,8 @@
       "calc": "Cost for a request",
       "incoming": "A letter received by the company",
       "letter": "A letter on the company letterhead",
-      "internal": "Memo, application, report"
+      "internal": "Memo, application, report",
+      "import": "A file, an email or text"
     }
   },
   "maintenance": {

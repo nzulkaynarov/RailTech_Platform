@@ -445,7 +445,11 @@ def test_import_operations_hang_on_the_import_capability_only() -> None:
     paths = EDS_YAML["paths"]
     assert paths["/api/v1/imports"]["post"]["x-rt-permissions"] == [IMPORT]
     assert paths["/api/v1/imports/{import_id}"]["patch"]["x-rt-permissions"] == [IMPORT]
-    for op in (paths["/api/v1/imports"]["get"], paths["/api/v1/imports/{import_id}"]["get"]):
+    for op in (
+        paths["/api/v1/imports"]["get"],
+        paths["/api/v1/imports/counts"]["get"],  # ИМП-1г: числа видов архива, те же правила чтения
+        paths["/api/v1/imports/{import_id}"]["get"],
+    ):
         assert op["x-rt-permissions"] == [IMPORT, "letters.read", "registry.read"]
     assert "/api/v1/imports/{import_id}/links" not in paths
     granted = {
@@ -454,7 +458,11 @@ def test_import_operations_hang_on_the_import_capability_only() -> None:
         for method, op in ops.items()
         if isinstance(op, dict) and IMPORT in op.get("x-rt-permissions", [])
     }
-    assert {p for p, _ in granted} == {"/api/v1/imports", "/api/v1/imports/{import_id}"}
+    assert {p for p, _ in granted} == {
+        "/api/v1/imports",
+        "/api/v1/imports/counts",
+        "/api/v1/imports/{import_id}",
+    }
     givers = {
         r["key"]
         for r in CATALOG["resources"]

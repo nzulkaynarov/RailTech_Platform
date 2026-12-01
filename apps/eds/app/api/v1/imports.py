@@ -12,7 +12,7 @@ from app.api.deps import get_bus, get_session, get_storage, require_permission
 from app.api.v1.files import SizeGuardRoute, read_limited
 from app.errors import invalid_fields
 from app.models import Employee
-from app.schemas.imports import Import, ImportPage, ImportState, ImportUpdate, SourceKind, TypeCode
+from app.schemas.imports import Import, ImportCounts, ImportPage, ImportState, ImportUpdate, SourceKind, TypeCode
 from app.schemas.pagination import Cursor, Limit
 from app.security.permissions import EdsPermission as P
 from app.services import imports
@@ -84,6 +84,11 @@ async def list_imports(
 ) -> Any:
     filters = imports.Filters(list(state or []), type_code, source, author, since, until, q)
     return await imports.list_page(session, employee, filters, cursor=cursor, limit=limit)
+
+
+@router.get("/imports/counts", response_model=ImportCounts, operation_id="getImportCounts")
+async def get_import_counts(employee: Reader, session: Session) -> Any:
+    return await imports.counts(session, employee)
 
 
 @router.get("/imports/{import_id}", response_model=Import, operation_id="getImport")

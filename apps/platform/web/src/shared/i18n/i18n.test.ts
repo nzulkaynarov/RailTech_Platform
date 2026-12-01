@@ -45,6 +45,7 @@ describe("i18n", () => {
     "articles",
     "legal",
     "signing",
+    "imports",
     "zones",
     "capabilities",
     "stock",

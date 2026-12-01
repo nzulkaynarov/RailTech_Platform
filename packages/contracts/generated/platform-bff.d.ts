@@ -6727,6 +6727,110 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/eds/imports": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Импорт · Архив
+     * @description EDS `GET /imports`. Видят все импорты читающие входящие (`eds.inbox`), остальные — только свои (решает EDS). Порядок — от новых к старым. `view`: `waiting` — «Ждут проверки» (`awaiting_review` и `awaiting_decision`), `mine` — загрузил спросивший, `partners` — из Кабинета, `unread` — «Не прочитаны». Поиск `q` — по номеру и имени файла.
+     */
+    get: operations["listEdsImports"];
+    put?: never;
+    /**
+     * Импорт · Загрузить файл или вставить текст
+     * @description EDS `POST /imports` (возможность «Импорт»). `multipart/form-data`: ровно одно из `file` и `text`; остальные поля BFF отбрасывает (источник «Платформа» и `import_id` задаёт он сам). Файл до 25 МБ; 413 и 415 — как у файлов EDS. 201 — новый импорт с номером; `duplicate_of` — тот же файл от того же источника уже импортирован (подсказка, не запрет).
+     */
+    post: operations["registerEdsImport"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/eds/imports/counts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Импорт · Числа видов архива
+     * @description EDS `GET /imports/counts`; те же правила видимости, что у архива.
+     */
+    get: operations["getEdsImportCounts"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/eds/imports/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Импорт · Карточка: файл, части, созданное
+     * @description EDS `GET /imports/{id}`. Чужой импорт без права читать архив — 404.
+     */
+    get: operations["getEdsImport"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/eds/imports/{id}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Импорт · Отменить свой импорт
+     * @description EDS `PATCH /imports/{id}` с `state = cancelled`. Только автор (403 `not_author`); закрытый импорт — 409 `invalid_state`; по импорту уже создано — 409 `import_in_use`. Текст отказа пишет EDS для сотрудника.
+     */
+    post: operations["cancelEdsImport"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/eds/imports/{id}/source": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Импорт · Скачать исходный файл
+     * @description EDS `GET /files/{id}` исходного файла импорта. Поток, в памяти BFF не накапливается; только вложением.
+     */
+    get: operations["downloadEdsImportSource"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/eds/signing/authorities/{id}/basis-file": {
     parameters: {
       query?: never;
@@ -14988,6 +15092,10 @@ export interface components {
       prefix: string;
       /** @description Схема, которую показывает редактор, всегда действует (задача «Н»); поле оставлено для совместимости */
       is_effective: boolean;
+      /** @description Шаблоны номеров видов, которые EDS даёт править (сейчас только `import`): `{label}-{year}-{seq:4}` — обозначение, год, счётчик; правка не меняет выданные номера. */
+      type_templates?: {
+        [key: string]: string;
+      };
     };
     NumberingUpdate: {
       /** @description Маска номера: `{prefix}`, `{type}`, `{YYYY}`, `{YY}`, `{MM}`, `{seq}`; `{seq}` обязателен */
@@ -14999,6 +15107,10 @@ export interface components {
       start_value?: number;
       type_labels?: components["schemas"]["NumberingLabels"];
       prefix?: string;
+      /** @description Шаблон номера вида (сейчас только `import`), уходит в EDS вместе с обозначениями. Негодный шаблон — 422 `VALIDATION_FAILED`, `details.fields = ["templates.import"]` и текст EDS. */
+      type_templates?: {
+        [key: string]: string;
+      };
     };
     NumberingPreviewIn: {
       /** @description Маска номера: `{prefix}`, `{type}`, `{YYYY}`, `{YY}`, `{MM}`, `{seq}`; `{seq}` обязателен */
@@ -16706,6 +16818,95 @@ export interface components {
       /** Format: date-time */
       updated_at: string;
       journal: components["schemas"]["SigningJournalEntry"][];
+    };
+    /**
+     * @description Разбирается · Ждёт проверки · Ждёт вашего решения (из Кабинета) · Завершён · Не прочитан (с причиной) · Отменён
+     * @enum {string}
+     */
+    ImportState:
+      | "parsing"
+      | "awaiting_review"
+      | "awaiting_decision"
+      | "done"
+      | "unreadable"
+      | "cancelled";
+    /** @enum {string} */
+    ImportSource: "platform" | "cabinet" | "mail";
+    /** @enum {string} */
+    ImportView: "all" | "waiting" | "mine" | "partners" | "unread";
+    ImportRegisterIn: {
+      /** Format: binary */
+      file?: string;
+      text?: string;
+    };
+    ImportFile: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      content_type: string;
+      size: number;
+      /** Format: date-time */
+      uploaded_at: string;
+    };
+    ImportPart: {
+      /** @description Номер импорта с окончанием `/1`, `/2`… */
+      number: string;
+      position: number;
+      file: components["schemas"]["ImportFile"];
+    };
+    ImportLink: {
+      /** @enum {string} */
+      domain: "erp" | "crm" | "eds";
+      record_type: string;
+      record_id: string;
+      count: number;
+    };
+    ImportDuplicate: {
+      /** Format: uuid */
+      id: string;
+      number: string;
+    };
+    ImportRow: {
+      /** Format: uuid */
+      id: string;
+      number: string;
+      file: components["schemas"]["ImportFile"] | null;
+      /** @description Код типа документа (проекция справочника ERP); `null` — тип ещё не известен */
+      type_code: string | null;
+      type_confirmed: boolean;
+      state: components["schemas"]["ImportState"];
+      /** @description Причина «Не прочитан» словами */
+      unread_reason: string | null;
+      source: components["schemas"]["ImportSource"];
+      source_ref: string | null;
+      /** @description Кто загрузил; у импорта из Кабинета — `null` */
+      author: components["schemas"]["PersonRef"] | null;
+      /** @description Загрузил сам спросивший */
+      mine: boolean;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      updated_at: string;
+      /** @description Что создано по импорту (чужой домен — идентификатор и тип); колонка «Создано» архива */
+      links: components["schemas"]["ImportLink"][];
+    };
+    ImportDetail: components["schemas"]["ImportRow"] & {
+      parts: components["schemas"]["ImportPart"][];
+      /** @description Свой, не закрыт и ничего не создано; отказ по другой причине даёт EDS */
+      can_cancel: boolean;
+      /** @description Только в ответе регистрации */
+      duplicate_of?: components["schemas"]["ImportDuplicate"] | null;
+    };
+    ImportPage: {
+      items: components["schemas"]["ImportRow"][];
+      next_cursor: string | null;
+    };
+    ImportCounts: {
+      all: number;
+      waiting: number;
+      mine: number;
+      partners: number;
+      unread: number;
     };
     SigningAuthorityList: {
       items: components["schemas"]["SigningAuthority"][];
@@ -21981,6 +22182,7 @@ export interface components {
     EdsDocumentId: string;
     /** @description Id счёта ERP (из строки `GET /eds/payments`) */
     PaymentInvoiceId: number;
+    ImportId: string;
     SigningAuthorityId: string;
     /** @description Значение cookie `rt_pf_csrf` */
     CsrfToken: string;
@@ -34101,6 +34303,191 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["EdsConflict"];
       422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  listEdsImports: {
+    parameters: {
+      query?: {
+        view?: components["schemas"]["ImportView"];
+        q?: string;
+        /** @description Код типа документа */
+        type?: string;
+        source?: components["schemas"]["ImportSource"];
+        /** @description С даты (включая) */
+        since?: string;
+        /** @description По дату (включая) */
+        until?: string;
+        cursor?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Страница архива */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportPage"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  registerEdsImport: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["ImportRegisterIn"];
+      };
+    };
+    responses: {
+      /** @description Импорт с таким `import_id` уже есть */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportDetail"];
+        };
+      };
+      /** @description Импорт зарегистрирован */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportDetail"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      413: components["responses"]["EdsPayloadTooLarge"];
+      415: components["responses"]["EdsUnsupportedMedia"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  getEdsImportCounts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Числа видов */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportCounts"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  getEdsImport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ImportId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Импорт */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportDetail"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  cancelEdsImport: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        id: components["parameters"]["ImportId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Импорт после отмены */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportDetail"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["EdsConflict"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  downloadEdsImportSource: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ImportId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Содержимое файла */
+      200: {
+        headers: {
+          /** @description `attachment; filename*=UTF-8''…` */
+          "Content-Disposition"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/octet-stream": string;
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
       503: components["responses"]["BackendUnavailable"];
     };
   };

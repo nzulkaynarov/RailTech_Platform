@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
+import { ImportWindow } from "../../modules/eds/imports/ImportWindow";
 import { PlusIcon } from "../../shared/ui/icons";
 import { useAuth } from "../auth/useAuth";
 import {
@@ -25,6 +26,7 @@ export function CreateMenu({ block = false }: { block?: boolean }) {
   const { t } = useTranslation("shell");
   const { me } = useAuth();
   const [open, setOpen] = useState(false);
+  const [importing, setImporting] = useState(false);
   const kinds = useMemo(() => createKindsFor(me), [me]);
   if (kinds.length === 0) return null;
 
@@ -58,6 +60,17 @@ export function CreateMenu({ block = false }: { block?: boolean }) {
           onClose={() => {
             setOpen(false);
           }}
+          onImport={() => {
+            setOpen(false);
+            setImporting(true);
+          }}
+        />
+      ) : null}
+      {importing ? (
+        <ImportWindow
+          onClose={() => {
+            setImporting(false);
+          }}
         />
       ) : null}
     </>
@@ -69,7 +82,15 @@ function matches(kind: CreateKind, query: string, label: string, hint: string): 
   return [label, hint, ...kind.keywords].some((word) => word.toLocaleLowerCase().includes(query));
 }
 
-function CreateWindow({ kinds, onClose }: { kinds: CreateKind[]; onClose: () => void }) {
+function CreateWindow({
+  kinds,
+  onClose,
+  onImport,
+}: {
+  kinds: CreateKind[];
+  onClose: () => void;
+  onImport: () => void;
+}) {
   const { t } = useTranslation("shell");
   const { mobile } = useViewport();
   const [query, setQuery] = useState("");
@@ -80,7 +101,8 @@ function CreateWindow({ kinds, onClose }: { kinds: CreateKind[]; onClose: () => 
   const frequent = q ? [] : frequentKinds(kinds);
   const opened = (kind: CreateKind) => {
     countFrequent(kind.key);
-    onClose();
+    if (kind.window === "import") onImport();
+    else onClose();
   };
 
   return (
@@ -108,19 +130,32 @@ function CreateWindow({ kinds, onClose }: { kinds: CreateKind[]; onClose: () => 
         {frequent.length > 0 ? (
           <div className="pf-create-frequent">
             <span className="pf-hint">{t("create.frequent")}</span>
-            {frequent.map((kind) => (
-              <Link
-                key={kind.key}
-                to={kind.to}
-                state={{ fresh: freshMark() }}
-                className="pf-create-chip pf-focusable"
-                onClick={() => {
-                  opened(kind);
-                }}
-              >
-                {t(`create.kinds.${kind.key}`)}
-              </Link>
-            ))}
+            {frequent.map((kind) =>
+              kind.window ? (
+                <button
+                  key={kind.key}
+                  type="button"
+                  className="pf-create-chip pf-focusable"
+                  onClick={() => {
+                    opened(kind);
+                  }}
+                >
+                  {t(`create.kinds.${kind.key}`)}
+                </button>
+              ) : (
+                <Link
+                  key={kind.key}
+                  to={kind.to}
+                  state={{ fresh: freshMark() }}
+                  className="pf-create-chip pf-focusable"
+                  onClick={() => {
+                    opened(kind);
+                  }}
+                >
+                  {t(`create.kinds.${kind.key}`)}
+                </Link>
+              ),
+            )}
           </div>
         ) : null}
         {visible.length === 0 ? <p className="pf-hint">{t("create.empty")}</p> : null}
@@ -154,6 +189,20 @@ function KindRow({ kind, onOpen }: { kind: CreateKind; onOpen: (kind: CreateKind
   const { t } = useTranslation("shell");
   const label = t(`create.kinds.${kind.key}`);
   const hint = t(`create.hints.${kind.key}`);
+  if (kind.window) {
+    return (
+      <button
+        type="button"
+        className="pf-create-kind pf-focusable"
+        onClick={() => {
+          onOpen(kind);
+        }}
+      >
+        <span className="pf-create-kind-title">{label}</span>
+        <span className="pf-create-kind-hint">{hint}</span>
+      </button>
+    );
+  }
   return (
     <Link
       to={kind.to}

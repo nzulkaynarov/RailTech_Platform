@@ -262,7 +262,11 @@ import type {
   ImapHistory,
   ImapHistoryIn,
   ImapSettingsIn,
+  ImportCounts,
+  ImportDetail,
   ImportDictionaryParams,
+  ImportPage,
+  ImportRegisterIn,
   InboundMail,
   InboundMailArchiveIn,
   InboundMailAssist,
@@ -343,6 +347,7 @@ import type {
   ListDictionaryItemsParams,
   ListEdsDealOptionsParams,
   ListEdsDocumentsParams,
+  ListEdsImportsParams,
   ListEdsProjectsParams,
   ListEdsTemplatesParams,
   ListEmployeesParams,
@@ -47898,6 +47903,800 @@ export const useRevokeSigningAuthority = <
 > => {
   return useMutation(getRevokeSigningAuthorityMutationOptions(options), queryClient);
 };
+
+export const getRegisterEdsImportUrl = () => {
+  return `/api/v1/eds/imports`;
+};
+
+/**
+ * EDS `POST /imports` (возможность «Импорт»). `multipart/form-data`: ровно одно из `file` и `text`; остальные поля BFF отбрасывает (источник «Платформа» и `import_id` задаёт он сам). Файл до 25 МБ; 413 и 415 — как у файлов EDS. 201 — новый импорт с номером; `duplicate_of` — тот же файл от того же источника уже импортирован (подсказка, не запрет).
+ * @summary Импорт · Загрузить файл или вставить текст
+ */
+export const registerEdsImport = async (
+  importRegisterIn: ImportRegisterIn,
+  options?: Parameters<typeof http>[1],
+): Promise<ImportDetail> => {
+  const formData = new FormData();
+  if (importRegisterIn.file !== undefined) {
+    formData.append(`file`, importRegisterIn.file);
+  }
+  if (importRegisterIn.text !== undefined) {
+    formData.append(`text`, importRegisterIn.text);
+  }
+
+  return http<ImportDetail>(getRegisterEdsImportUrl(), {
+    ...options,
+    method: "POST",
+    body: formData,
+  });
+};
+
+export const getRegisterEdsImportMutationKey = () => ["registerEdsImport"] as const;
+
+export const getRegisterEdsImportMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | EdsPayloadTooLargeResponse
+    | EdsUnsupportedMediaResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof registerEdsImport>>,
+    TError,
+    RegisterEdsImportMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof registerEdsImport>>,
+  TError,
+  RegisterEdsImportMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRegisterEdsImportMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof registerEdsImport>>,
+    RegisterEdsImportMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return registerEdsImport(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RegisterEdsImportMutationResult = NonNullable<
+  Awaited<ReturnType<typeof registerEdsImport>>
+>;
+export type RegisterEdsImportMutationBody = ImportRegisterIn;
+export type RegisterEdsImportMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | EdsPayloadTooLargeResponse
+  | EdsUnsupportedMediaResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type RegisterEdsImportMutationVariables = { data: ImportRegisterIn };
+
+/**
+ * @summary Импорт · Загрузить файл или вставить текст
+ */
+export const useRegisterEdsImport = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | EdsPayloadTooLargeResponse
+    | EdsUnsupportedMediaResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof registerEdsImport>>,
+      TError,
+      RegisterEdsImportMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof registerEdsImport>>,
+  TError,
+  RegisterEdsImportMutationVariables,
+  TContext
+> => {
+  return useMutation(getRegisterEdsImportMutationOptions(options), queryClient);
+};
+
+export const getListEdsImportsUrl = (params?: ListEdsImportsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/eds/imports?${stringifiedParams}`
+    : `/api/v1/eds/imports`;
+};
+
+/**
+ * EDS `GET /imports`. Видят все импорты читающие входящие (`eds.inbox`), остальные — только свои (решает EDS). Порядок — от новых к старым. `view`: `waiting` — «Ждут проверки» (`awaiting_review` и `awaiting_decision`), `mine` — загрузил спросивший, `partners` — из Кабинета, `unread` — «Не прочитаны». Поиск `q` — по номеру и имени файла.
+ * @summary Импорт · Архив
+ */
+export const listEdsImports = async (
+  params?: ListEdsImportsParams,
+  options?: Parameters<typeof http>[1],
+): Promise<ImportPage> => {
+  return http<ImportPage>(getListEdsImportsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListEdsImportsQueryKey = (params?: ListEdsImportsParams) => {
+  return [`/api/v1/eds/imports`, ...(params ? [params] : [])] as const;
+};
+
+export const getListEdsImportsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listEdsImports>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  params?: ListEdsImportsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listEdsImports>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListEdsImportsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listEdsImports>>> = ({ signal }) =>
+    listEdsImports(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listEdsImports>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListEdsImportsQueryResult = NonNullable<Awaited<ReturnType<typeof listEdsImports>>>;
+export type ListEdsImportsQueryError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse | BackendUnavailableResponse
+>;
+
+export function useListEdsImports<
+  TData = Awaited<ReturnType<typeof listEdsImports>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  params: undefined | ListEdsImportsParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof listEdsImports>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listEdsImports>>,
+          TError,
+          Awaited<ReturnType<typeof listEdsImports>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListEdsImports<
+  TData = Awaited<ReturnType<typeof listEdsImports>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  params?: ListEdsImportsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listEdsImports>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listEdsImports>>,
+          TError,
+          Awaited<ReturnType<typeof listEdsImports>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListEdsImports<
+  TData = Awaited<ReturnType<typeof listEdsImports>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  params?: ListEdsImportsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listEdsImports>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Импорт · Архив
+ */
+
+export function useListEdsImports<
+  TData = Awaited<ReturnType<typeof listEdsImports>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  params?: ListEdsImportsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listEdsImports>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListEdsImportsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetEdsImportCountsUrl = () => {
+  return `/api/v1/eds/imports/counts`;
+};
+
+/**
+ * EDS `GET /imports/counts`; те же правила видимости, что у архива.
+ * @summary Импорт · Числа видов архива
+ */
+export const getEdsImportCounts = async (
+  options?: Parameters<typeof http>[1],
+): Promise<ImportCounts> => {
+  return http<ImportCounts>(getGetEdsImportCountsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetEdsImportCountsQueryKey = () => {
+  return [`/api/v1/eds/imports/counts`] as const;
+};
+
+export const getGetEdsImportCountsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getEdsImportCounts>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getEdsImportCounts>>, TError, TData>>;
+  request?: SecondParameter<typeof http>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetEdsImportCountsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getEdsImportCounts>>> = ({ signal }) =>
+    getEdsImportCounts({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getEdsImportCounts>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetEdsImportCountsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getEdsImportCounts>>
+>;
+export type GetEdsImportCountsQueryError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse
+>;
+
+export function useGetEdsImportCounts<
+  TData = Awaited<ReturnType<typeof getEdsImportCounts>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getEdsImportCounts>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getEdsImportCounts>>,
+          TError,
+          Awaited<ReturnType<typeof getEdsImportCounts>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetEdsImportCounts<
+  TData = Awaited<ReturnType<typeof getEdsImportCounts>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEdsImportCounts>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getEdsImportCounts>>,
+          TError,
+          Awaited<ReturnType<typeof getEdsImportCounts>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetEdsImportCounts<
+  TData = Awaited<ReturnType<typeof getEdsImportCounts>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getEdsImportCounts>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Импорт · Числа видов архива
+ */
+
+export function useGetEdsImportCounts<
+  TData = Awaited<ReturnType<typeof getEdsImportCounts>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getEdsImportCounts>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetEdsImportCountsQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetEdsImportUrl = (id: string) => {
+  return `/api/v1/eds/imports/${id}`;
+};
+
+/**
+ * EDS `GET /imports/{id}`. Чужой импорт без права читать архив — 404.
+ * @summary Импорт · Карточка: файл, части, созданное
+ */
+export const getEdsImport = async (
+  id: string,
+  options?: Parameters<typeof http>[1],
+): Promise<ImportDetail> => {
+  return http<ImportDetail>(getGetEdsImportUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetEdsImportQueryKey = (id: string) => {
+  return [`/api/v1/eds/imports/${id}`] as const;
+};
+
+export const getGetEdsImportQueryOptions = <
+  TData = Awaited<ReturnType<typeof getEdsImport>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getEdsImport>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetEdsImportQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getEdsImport>>> = ({ signal }) =>
+    getEdsImport(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getEdsImport>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetEdsImportQueryResult = NonNullable<Awaited<ReturnType<typeof getEdsImport>>>;
+export type GetEdsImportQueryError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+>;
+
+export function useGetEdsImport<
+  TData = Awaited<ReturnType<typeof getEdsImport>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getEdsImport>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getEdsImport>>,
+          TError,
+          Awaited<ReturnType<typeof getEdsImport>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetEdsImport<
+  TData = Awaited<ReturnType<typeof getEdsImport>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getEdsImport>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getEdsImport>>,
+          TError,
+          Awaited<ReturnType<typeof getEdsImport>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetEdsImport<
+  TData = Awaited<ReturnType<typeof getEdsImport>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getEdsImport>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Импорт · Карточка: файл, части, созданное
+ */
+
+export function useGetEdsImport<
+  TData = Awaited<ReturnType<typeof getEdsImport>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getEdsImport>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetEdsImportQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCancelEdsImportUrl = (id: string) => {
+  return `/api/v1/eds/imports/${id}/cancel`;
+};
+
+/**
+ * EDS `PATCH /imports/{id}` с `state = cancelled`. Только автор (403 `not_author`); закрытый импорт — 409 `invalid_state`; по импорту уже создано — 409 `import_in_use`. Текст отказа пишет EDS для сотрудника.
+ * @summary Импорт · Отменить свой импорт
+ */
+export const cancelEdsImport = async (
+  id: string,
+  options?: Parameters<typeof http>[1],
+): Promise<ImportDetail> => {
+  return http<ImportDetail>(getCancelEdsImportUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getCancelEdsImportMutationKey = () => ["cancelEdsImport"] as const;
+
+export const getCancelEdsImportMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | EdsConflictResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof cancelEdsImport>>,
+    TError,
+    CancelEdsImportMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof cancelEdsImport>>,
+  TError,
+  CancelEdsImportMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCancelEdsImportMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof cancelEdsImport>>,
+    CancelEdsImportMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return cancelEdsImport(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CancelEdsImportMutationResult = NonNullable<
+  Awaited<ReturnType<typeof cancelEdsImport>>
+>;
+
+export type CancelEdsImportMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | EdsConflictResponse
+  | BackendUnavailableResponse
+>;
+export type CancelEdsImportMutationVariables = { id: string };
+
+/**
+ * @summary Импорт · Отменить свой импорт
+ */
+export const useCancelEdsImport = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | EdsConflictResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof cancelEdsImport>>,
+      TError,
+      CancelEdsImportMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof cancelEdsImport>>,
+  TError,
+  CancelEdsImportMutationVariables,
+  TContext
+> => {
+  return useMutation(getCancelEdsImportMutationOptions(options), queryClient);
+};
+
+export const getDownloadEdsImportSourceUrl = (id: string) => {
+  return `/api/v1/eds/imports/${id}/source`;
+};
+
+/**
+ * EDS `GET /files/{id}` исходного файла импорта. Поток, в памяти BFF не накапливается; только вложением.
+ * @summary Импорт · Скачать исходный файл
+ */
+export const downloadEdsImportSource = async (
+  id: string,
+  options?: Parameters<typeof http>[1],
+): Promise<Blob> => {
+  return http<Blob>(getDownloadEdsImportSourceUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getDownloadEdsImportSourceQueryKey = (id: string) => {
+  return [`/api/v1/eds/imports/${id}/source`] as const;
+};
+
+export const getDownloadEdsImportSourceQueryOptions = <
+  TData = Awaited<ReturnType<typeof downloadEdsImportSource>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof downloadEdsImportSource>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getDownloadEdsImportSourceQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadEdsImportSource>>> = ({
+    signal,
+  }) => downloadEdsImportSource(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof downloadEdsImportSource>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type DownloadEdsImportSourceQueryResult = NonNullable<
+  Awaited<ReturnType<typeof downloadEdsImportSource>>
+>;
+export type DownloadEdsImportSourceQueryError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+>;
+
+export function useDownloadEdsImportSource<
+  TData = Awaited<ReturnType<typeof downloadEdsImportSource>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof downloadEdsImportSource>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadEdsImportSource>>,
+          TError,
+          Awaited<ReturnType<typeof downloadEdsImportSource>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useDownloadEdsImportSource<
+  TData = Awaited<ReturnType<typeof downloadEdsImportSource>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof downloadEdsImportSource>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadEdsImportSource>>,
+          TError,
+          Awaited<ReturnType<typeof downloadEdsImportSource>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useDownloadEdsImportSource<
+  TData = Awaited<ReturnType<typeof downloadEdsImportSource>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof downloadEdsImportSource>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Импорт · Скачать исходный файл
+ */
+
+export function useDownloadEdsImportSource<
+  TData = Awaited<ReturnType<typeof downloadEdsImportSource>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof downloadEdsImportSource>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getDownloadEdsImportSourceQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getUploadSigningBasisFileUrl = (id: string) => {
   return `/api/v1/eds/signing/authorities/${id}/basis-file`;

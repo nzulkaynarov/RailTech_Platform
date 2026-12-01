@@ -235,7 +235,10 @@
     "previewTitle": "Number samples",
     "previewUnavailable": "Enter a valid mask containing {seq}.",
     "previewHint": "The sample follows the draft scheme; counters do not change.",
-    "note": "New numbers follow this scheme; issued ones do not change."
+    "note": "New numbers follow this scheme; issued ones do not change.",
+    "importTemplate": "Import number template",
+    "importTemplateHint": "For example {label}-{year}-{seq:4}. Numbers already issued do not change.",
+    "importTemplateInvalid": "Check the template: one {seq:N}, the label {label}, the year {year} or {yy}."
   },
   "quote": {
     "marginHidden": "Margin fields are hidden: roles with cost and margin rights see them.",

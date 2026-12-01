@@ -87,6 +87,8 @@ export const NAVIGATION: Readonly<Record<ModuleCode, readonly NavItem[]>> = {
     { key: "mail", targets: [{ section: "eds.mail" }] },
     { key: "outbox", targets: [docs("outgoing")], also: ["eds.drafts"] },
     { key: "internal", targets: [docs("internal")], also: ["eds.approvals"] },
+    // ИМП-1г: архив импортов; число «ждут проверки» — счётчик `eds.imports` (его добавляет оболочка из `getEdsImportCounts`)
+    { key: "imports", targets: [{ section: "eds.imports" }], counters: ["eds.imports"] },
     { key: "archive", targets: [docs("archive")] },
   ],
   erp: [

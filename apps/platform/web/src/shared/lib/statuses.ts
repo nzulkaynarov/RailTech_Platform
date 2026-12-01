@@ -91,6 +91,15 @@ const NONE = MEANING_TONE.neutral;
  * `StatusTone`/`TONE_STYLE` и вычисляемый `tone` вне `shared` (platform-frontend.md §5).
  */
 export const STATUS_TONE = {
+  /** Импорт документов (ИМП-1г, ADR-0034): слово даёт модуль (`imports:state.*`) */
+  import: {
+    parsing: GO,
+    awaiting_review: W,
+    awaiting_decision: W,
+    done: OK,
+    unreadable: NO,
+    cancelled: OFF,
+  },
   /** Входящее письмо */
   incoming: {
     registered: GO,

@@ -45,7 +45,21 @@
   border-radius: 8px;
   color: var(--rt-color-text-default);
 }
-a.pf-create-kind:hover {
+button.pf-create-kind {
+  width: 100%;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+button.pf-create-chip {
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+a.pf-create-kind:hover,
+button.pf-create-kind:hover {
   background: var(--rt-color-surface-layout);
   text-decoration: none;
 }

@@ -2606,6 +2606,70 @@ async def test_numbering_import_kind_is_edited_like_the_other_eds_kinds(
     assert response.json()["type_labels"]["import"] == "IM"
 
 
+async def test_numbering_import_template_goes_to_eds_and_comes_back(
+    web: Web, erp: respx.MockRouter, check: ContractChecker
+) -> None:
+    """ИМП-1г: шаблон номера импорта уходит в EDS одним вызовом, ERP не трогается."""
+    await web.login(["DIRECTOR"])
+    eds_put = erp.put(EDS_LABELS_URL).mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "items": [
+                    {
+                        "kind": "import",
+                        "label": "IMP",
+                        "template": "{label}/{yy}/{seq:5}",
+                        "example": "IMP-26-00001",
+                    }
+                ]
+            },
+        )
+    )
+    erp_patch = erp.patch(f"{API}/crm/numbering-scheme/").mock(return_value=httpx.Response(200))
+    erp.get(f"{API}/crm/numbering-scheme/").mock(
+        return_value=httpx.Response(200, json=scheme_json())
+    )
+
+    response = await web.send(
+        "PATCH",
+        "/api/v1/admin/company/numbering",
+        json={"type_templates": {"import": "{label}/{yy}/{seq:5}"}},
+    )
+
+    assert response.status_code == 200, response.text
+    check(response, "/admin/company/numbering", "patch")
+    assert sent(eds_put) == {"labels": {}, "templates": {"import": "{label}/{yy}/{seq:5}"}}
+    assert not erp_patch.called
+    assert response.json()["type_templates"] == {"import": "{label}/{yy}/{seq:5}"}
+
+
+async def test_numbering_import_template_refusal_names_the_field(
+    web: Web, erp: respx.MockRouter
+) -> None:
+    await web.login(["DIRECTOR"])
+    erp.put(EDS_LABELS_URL).mock(
+        return_value=httpx.Response(
+            422,
+            json={
+                "code": "VALIDATION_FAILED",
+                "message": "Шаблон номера: нужен один {seq:N}.",
+                "details": {
+                    "fields": [{"field": "templates.import", "message": "no_seq", "type": "x"}]
+                },
+            },
+        )
+    )
+
+    response = await web.send(
+        "PATCH", "/api/v1/admin/company/numbering", json={"type_templates": {"import": "{label}"}}
+    )
+
+    assert response.status_code == 422
+    assert response.json()["message"] == "Шаблон номера: нужен один {seq:N}."
+    assert response.json()["details"]["fields"] == ["templates.import"]
+
+
 async def test_numbering_eds_refusal_keeps_erp_untouched(web: Web, erp: respx.MockRouter) -> None:
     await web.login(["DIRECTOR"])
     erp.put(EDS_LABELS_URL).mock(

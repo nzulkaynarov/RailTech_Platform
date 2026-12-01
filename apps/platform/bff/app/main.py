@@ -39,6 +39,7 @@ from app.api import (
     eds_approvals,
     eds_bank_changes,
     eds_documents,
+    eds_imports,
     eds_letter_intake,
     eds_letters,
     eds_payments,
@@ -165,6 +166,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(eds_letters.router, prefix=API_PREFIX)
     app.include_router(eds_letter_intake.router, prefix=API_PREFIX)
     app.include_router(eds_resolution_templates.router, prefix=API_PREFIX)
+    app.include_router(eds_imports.router, prefix=API_PREFIX)
     app.include_router(eds_signing.router, prefix=API_PREFIX)
     app.include_router(dictionaries.router, prefix=API_PREFIX)
     # раньше inbound_mail: `/inbound-mail/handover-targets` не совпадёт с `/inbound-mail/{id}`

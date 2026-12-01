@@ -340,6 +340,15 @@ async def test_archive_filters_search_paging_and_visibility(
         validate("ImportPage", response.json())
         return [i["import_id"] for i in response.json()["items"]]
 
+    async with container.session_factory() as session, session.begin():
+        link = ImportLinkIn(domain="erp", record_type="request", record_id="7", count=9)
+        await service.add_link(session, uuid.UUID(b["import_id"]), link)
+    listed = (await client.get("/api/v1/imports", headers=staff["manager"].headers)).json()["items"]
+    assert [i["links"] for i in listed] == [
+        [{"domain": "erp", "record_type": "request", "record_id": "7", "count": 9}],
+        [],
+        [],
+    ], "ссылки на созданное — в строках архива (колонка «Создано»)"
     assert await ids("manager") == [b["import_id"], a["import_id"], mine["import_id"]]
     assert await ids("admin") == [mine["import_id"]], "без права читать реестр — только свои"
     assert await ids("manager", state="awaiting_review") == [b["import_id"]]
@@ -368,6 +377,33 @@ async def test_archive_filters_search_paging_and_visibility(
         "файл импорта — по правилам импорта"
     )
     assert (await client.get(file_url, headers=staff["manager"].headers)).status_code == 200
+
+
+async def test_counts_follow_the_archive_visibility_and_the_views(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    mine = (await register(client, staff["admin"], name="admin-file.pdf")).json()
+    a = (await register(client, staff["manager"], name="a.pdf", source_kind="cabinet", source_ref="c")).json()
+    b = (await register(client, staff["manager"], PDF + b"2", name="b.pdf")).json()
+    c = (await register(client, staff["manager"], PDF + b"3", name="c.pdf")).json()
+    states = {a["import_id"]: "awaiting_decision", b["import_id"]: "awaiting_review", c["import_id"]: "unreadable"}
+    async with container.session_factory() as session, session.begin():
+        for import_id, state in states.items():
+            (await service.load(session, uuid.UUID(import_id))).state = state
+
+    async def counts(who: str) -> dict[str, int]:
+        response = await client.get("/api/v1/imports/counts", headers=staff[who].headers)
+        assert response.status_code == 200, response.text
+        body: dict[str, int] = response.json()
+        validate("ImportCounts", body)
+        return body
+
+    assert await counts("manager") == {"all": 4, "waiting": 2, "mine": 3, "partners": 1, "unread": 1}
+    assert await counts("admin") == {"all": 1, "waiting": 0, "mine": 1, "partners": 0, "unread": 0}, (
+        "без права читать реестр — только свои"
+    )
+    assert mine["state"] == "parsing"
+    assert (await client.get("/api/v1/imports/counts", headers=staff["nobody"].headers)).status_code == 403
 
 
 async def test_import_owned_file_cannot_be_attached_elsewhere(

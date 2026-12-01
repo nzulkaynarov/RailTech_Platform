@@ -1,0 +1,160 @@
+{
+  "title": "Import",
+  "action": "Import",
+  "caption": "Import archive",
+  "tabs": {
+    "label": "Archive views",
+    "all": "All",
+    "waiting": "Awaiting review",
+    "mine": "Mine",
+    "partners": "From partners",
+    "unread": "Unreadable"
+  },
+  "search": {
+    "label": "File name, number or previous number",
+    "placeholder": "File name, number or previous number"
+  },
+  "filters": {
+    "type": "Type",
+    "source": "Source",
+    "period": "Period",
+    "anyType": "Any type",
+    "anySource": "Any source",
+    "from": "From",
+    "to": "To",
+    "reset": "Reset"
+  },
+  "columns": {
+    "number": "Number and file",
+    "type": "Type",
+    "source": "Source",
+    "author": "Who and when",
+    "state": "State",
+    "created": "Created"
+  },
+  "source": {
+    "platform": "Platform",
+    "cabinet": "Partner account",
+    "mail": "Mail"
+  },
+  "state": {
+    "parsing": "Being read",
+    "awaiting_review": "Awaiting review",
+    "awaiting_decision": "Awaiting your decision",
+    "done": "Done",
+    "unreadable": "Unreadable",
+    "cancelled": "Cancelled"
+  },
+  "reason": {
+    "file_empty": "the file is empty",
+    "file_unsupported": "this kind of file cannot be read",
+    "file_too_large": "the file is too large",
+    "file_unavailable": "the file could not be fetched",
+    "read_failed": "the file could not be read",
+    "unknown": "no reason given"
+  },
+  "noType": "—",
+  "partner": "partner",
+  "you": "You",
+  "textName": "Pasted text",
+  "empty": {
+    "title": "No imports",
+    "text": "Upload a file or paste text.",
+    "filteredTitle": "Nothing found",
+    "filteredText": "Change the search or reset the filters."
+  },
+  "loadError": {
+    "title": "The archive did not load",
+    "text": "Refresh the page or try later."
+  },
+  "forbidden": {
+    "title": "Not enough rights",
+    "text": "The import archive is not open to you."
+  },
+  "unavailable": {
+    "title": "The archive is unavailable",
+    "text": "Try again later."
+  },
+  "retry": "Retry",
+  "paging": {
+    "label": "Archive pages",
+    "prev": "Back",
+    "next": "Next",
+    "page": "Page {{page}}"
+  },
+  "listLabel": "Imports",
+  "open": "Open import {{number}}: {{name}}",
+  "panel": {
+    "label": "Import",
+    "number": "Number",
+    "file": "File",
+    "download": "Download the source file",
+    "type": "Type",
+    "source": "Source",
+    "author": "Who and when",
+    "state": "State",
+    "created": "Created",
+    "parts": "Parts",
+    "cancel": "Cancel import",
+    "close": "Close",
+    "loadError": "The import did not load.",
+    "cancelled": "Import cancelled.",
+    "downloadFailed": "The file did not download."
+  },
+  "links": {
+    "erp": {
+      "request": "Request",
+      "catalog_item": "Catalogue cards",
+      "price": "Prices"
+    },
+    "crm": {
+      "lead": "Lead"
+    },
+    "eds": {
+      "letter": "Letter"
+    }
+  },
+  "window": {
+    "title": "Import",
+    "dropTitle": "Drop a file or an email here",
+    "dropText": "Quote, price list, catalogue, client request, email, product passport, reference list — Excel, Word, PDF, scan or photo.",
+    "choose": "Choose a file",
+    "pasteLink": "or paste text",
+    "pasteLabel": "Text",
+    "pastePlaceholder": "Paste the text of an email, request or table",
+    "send": "Import",
+    "back": "Back to the file",
+    "uploading": "Uploading…",
+    "dropActive": "Release to upload",
+    "archive": "Documents → Import",
+    "doneTitle": "Import {{number}}",
+    "doneFile": "File",
+    "doneState": "State",
+    "openRow": "Open in the archive",
+    "another": "Upload another",
+    "duplicate": "This file is already imported: {{number}}",
+    "openDuplicate": "Open the earlier one",
+    "one": "Upload one file at a time.",
+    "waiting": "Awaiting review: {{count}}"
+  },
+  "errors": {
+    "not_author": "Only the person who uploaded the import can cancel it.",
+    "invalid_state": "The import is already closed.",
+    "import_in_use": "Something was already created from this import — cancelling is closed.",
+    "type_confirmed": "The type is already confirmed.",
+    "file_or_text": "A file or text is needed — one of the two.",
+    "multipart_required": "Attach a file or paste text.",
+    "text_too_long": "The text is too long.",
+    "payload": "The file is larger than 25 MB.",
+    "unsupported": "This kind of file is not accepted.",
+    "forbidden": "Not enough rights.",
+    "conflict": "The import has changed. Refresh the page.",
+    "unavailable": "The import register is unavailable now. Try later.",
+    "unknown": "Something went wrong. Try again."
+  },
+  "types": {
+    "supplier_quote": "Supplier quote",
+    "price_list": "Price list",
+    "client_request": "Client request"
+  }
+}

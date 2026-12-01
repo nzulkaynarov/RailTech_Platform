@@ -9,7 +9,7 @@
 import datetime
 import hashlib
 from collections.abc import Collection, Mapping
-from typing import Any, ClassVar, Literal, Self
+from typing import Annotated, Any, ClassVar, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -409,6 +409,8 @@ class NumberingScheme(BaseModel):
     type_labels: dict[str, str]
     prefix: str
     is_effective: bool
+    #: Шаблоны номеров видов, которые EDS даёт править (сейчас `import`): `{label}-{year}-{seq:4}`
+    type_templates: dict[str, str] = Field(default_factory=dict)
 
 
 class NumberingUpdate(Patch):
@@ -418,6 +420,7 @@ class NumberingUpdate(Patch):
     start_value: int | None = Field(default=None, ge=0)
     type_labels: dict[str, str] | None = None
     prefix: str | None = Field(default=None, max_length=16, pattern=_PREFIX)
+    type_templates: dict[str, Annotated[str, Field(max_length=100)]] | None = None
 
 
 class NumberingPreviewIn(BaseModel):
@@ -464,13 +467,15 @@ def to_numbering(raw: Mapping[str, Any]) -> NumberingScheme:
     )
 
 
-def eds_labels(raw: Mapping[str, Any]) -> list[tuple[NumberingKind, str, str]]:
-    """Ответ EDS `NumberLabels` -> (вид, обозначение, образец); чужой вид пропускается."""
-    out: list[tuple[NumberingKind, str, str]] = []
+def eds_labels(raw: Mapping[str, Any]) -> list[tuple[NumberingKind, str, str, str]]:
+    """Ответ EDS `NumberLabels` -> (вид, обозначение, образец, шаблон); чужой вид пропускается."""
+    out: list[tuple[NumberingKind, str, str, str]] = []
     for row in raw.get("items") or []:
         kind = row.get("kind") if isinstance(row, dict) else None
         if kind in EDS_KINDS:
-            out.append((kind, text(row.get("label")), text(row.get("example"))))
+            out.append(
+                (kind, text(row.get("label")), text(row.get("example")), text(row.get("template")))
+            )
     return out
 
 
@@ -489,12 +494,12 @@ def ticket_preview(
 
 
 def eds_preview(
-    rows: list[tuple[NumberingKind, str, str]], draft: Mapping[str, str] | None
+    rows: list[tuple[NumberingKind, str, str, str]], draft: Mapping[str, str] | None
 ) -> list[NumberingPreviewItem]:
     """Образец номеров EDS с несохранённым обозначением: образец EDS — `<обозначение>-…`, а в
     обозначении нет «-» (правило EDS), поэтому подставляется только часть до первого «-»."""
     items: list[NumberingPreviewItem] = []
-    for kind, label, example in rows:
+    for kind, label, example, _ in rows:
         wanted = ((draft or {}).get(kind) or "").strip() or label
         tail = example.split("-", 1)[1] if "-" in example else example
         items.append(NumberingPreviewItem(kind=kind, label=wanted, number=f"{wanted}-{tail}"))

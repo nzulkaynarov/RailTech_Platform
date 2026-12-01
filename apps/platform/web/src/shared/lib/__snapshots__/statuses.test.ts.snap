@@ -111,6 +111,14 @@ exports[`карты статусов > снимок карты: изменени
     "info": "default",
     "warm": "default",
   },
+  "import": {
+    "awaiting_decision": "gold",
+    "awaiting_review": "gold",
+    "cancelled": "default",
+    "done": "green",
+    "parsing": "blue",
+    "unreadable": "red",
+  },
   "inboundMail": {
     "done": "green",
     "in_work": "blue",

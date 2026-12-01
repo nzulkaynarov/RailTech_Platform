@@ -42,6 +42,8 @@ import {
   EmployeeStatus,
   ErpSyncState,
   HandoverKind,
+  ImportSource,
+  ImportState,
   InboundMailOutcome,
   InboundMailStatus,
   IntegrationAccess,
@@ -267,6 +269,11 @@ import type {
   ImapConnector,
   ImapFolders,
   ImapHistory,
+  ImportCounts,
+  ImportDetail,
+  ImportDuplicate,
+  ImportFile,
+  ImportPage,
   InboundMail,
   InboundMailAssist,
   InboundMailBulkArchiveResult,
@@ -22675,6 +22682,12 @@ export const getGetNumberingSchemeResponseMock = (
   },
   prefix: faker.string.alpha({ length: { min: 10, max: 16 } }),
   is_effective: faker.datatype.boolean(),
+  type_templates: faker.helpers.arrayElement([
+    {
+      [faker.string.alphanumeric(5)]: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    },
+    undefined,
+  ]),
   ...overrideResponse,
 });
 
@@ -22690,6 +22703,12 @@ export const getUpdateNumberingSchemeResponseMock = (
   },
   prefix: faker.string.alpha({ length: { min: 10, max: 16 } }),
   is_effective: faker.datatype.boolean(),
+  type_templates: faker.helpers.arrayElement([
+    {
+      [faker.string.alphanumeric(5)]: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    },
+    undefined,
+  ]),
   ...overrideResponse,
 });
 
@@ -32172,6 +32191,413 @@ export const getRevokeSigningAuthorityResponseMock = (
   ),
   ...overrideResponse,
 });
+
+export const getRegisterEdsImportResponseImportFileMock = (
+  overrideResponse: Partial<ImportFile> = {},
+): ImportFile => ({
+  ...{
+    id: faker.string.uuid(),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    content_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    size: faker.number.int({ min: 0 }),
+    uploaded_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+  },
+  ...overrideResponse,
+});
+
+export const getRegisterEdsImportResponsePersonRefMock = (
+  overrideResponse: Partial<PersonRef> = {},
+): PersonRef => ({
+  ...{
+    id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    initials: faker.string.alpha({ length: { min: 3, max: 3 } }),
+  },
+  ...overrideResponse,
+});
+
+export const getRegisterEdsImportResponseImportDuplicateMock = (
+  overrideResponse: Partial<ImportDuplicate> = {},
+): ImportDuplicate => ({
+  ...{ id: faker.string.uuid(), number: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...overrideResponse,
+});
+
+export const getRegisterEdsImportResponseMock = (): ImportDetail =>
+  faker.helpers.arrayElement([
+    {
+      ...{
+        id: faker.string.uuid(),
+        number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        file: faker.helpers.arrayElement([
+          { ...getRegisterEdsImportResponseImportFileMock() },
+          null,
+        ]),
+        type_code: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        type_confirmed: faker.datatype.boolean(),
+        state: faker.helpers.arrayElement(Object.values(ImportState)),
+        unread_reason: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        source: faker.helpers.arrayElement(Object.values(ImportSource)),
+        source_ref: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        author: faker.helpers.arrayElement([
+          { ...getRegisterEdsImportResponsePersonRefMock() },
+          null,
+        ]),
+        mine: faker.datatype.boolean(),
+        created_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+        updated_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+        links: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+          () => ({
+            domain: faker.helpers.arrayElement(["erp", "crm", "eds"] as const),
+            record_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            record_id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            count: faker.number.int({ min: 1 }),
+          }),
+        ),
+      },
+      ...{
+        parts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+          () => ({
+            number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            position: faker.number.int(),
+            file: {
+              id: faker.string.uuid(),
+              name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+              content_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+              size: faker.number.int({ min: 0 }),
+              uploaded_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+            },
+          }),
+        ),
+        can_cancel: faker.datatype.boolean(),
+        duplicate_of: faker.helpers.arrayElement([
+          { ...getRegisterEdsImportResponseImportDuplicateMock() },
+          null,
+        ]),
+      },
+    },
+    {
+      ...{
+        id: faker.string.uuid(),
+        number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        file: faker.helpers.arrayElement([
+          { ...getRegisterEdsImportResponseImportFileMock() },
+          null,
+        ]),
+        type_code: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        type_confirmed: faker.datatype.boolean(),
+        state: faker.helpers.arrayElement(Object.values(ImportState)),
+        unread_reason: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        source: faker.helpers.arrayElement(Object.values(ImportSource)),
+        source_ref: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        author: faker.helpers.arrayElement([
+          { ...getRegisterEdsImportResponsePersonRefMock() },
+          null,
+        ]),
+        mine: faker.datatype.boolean(),
+        created_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+        updated_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+        links: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+          () => ({
+            domain: faker.helpers.arrayElement(["erp", "crm", "eds"] as const),
+            record_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            record_id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            count: faker.number.int({ min: 1 }),
+          }),
+        ),
+      },
+      ...{
+        parts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+          () => ({
+            number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            position: faker.number.int(),
+            file: {
+              id: faker.string.uuid(),
+              name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+              content_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+              size: faker.number.int({ min: 0 }),
+              uploaded_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+            },
+          }),
+        ),
+        can_cancel: faker.datatype.boolean(),
+        duplicate_of: faker.helpers.arrayElement([
+          { ...getRegisterEdsImportResponseImportDuplicateMock() },
+          null,
+        ]),
+      },
+    },
+  ]);
+
+export const getListEdsImportsResponseImportFileMock = (
+  overrideResponse: Partial<ImportFile> = {},
+): ImportFile => ({
+  ...{
+    id: faker.string.uuid(),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    content_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    size: faker.number.int({ min: 0 }),
+    uploaded_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+  },
+  ...overrideResponse,
+});
+
+export const getListEdsImportsResponsePersonRefMock = (
+  overrideResponse: Partial<PersonRef> = {},
+): PersonRef => ({
+  ...{
+    id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    initials: faker.string.alpha({ length: { min: 3, max: 3 } }),
+  },
+  ...overrideResponse,
+});
+
+export const getListEdsImportsResponseMock = (
+  overrideResponse: Partial<Extract<ImportPage, object>> = {},
+): ImportPage => ({
+  items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    id: faker.string.uuid(),
+    number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    file: faker.helpers.arrayElement([{ ...getListEdsImportsResponseImportFileMock() }, null]),
+    type_code: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    type_confirmed: faker.datatype.boolean(),
+    state: faker.helpers.arrayElement(Object.values(ImportState)),
+    unread_reason: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    source: faker.helpers.arrayElement(Object.values(ImportSource)),
+    source_ref: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    author: faker.helpers.arrayElement([{ ...getListEdsImportsResponsePersonRefMock() }, null]),
+    mine: faker.datatype.boolean(),
+    created_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+    updated_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+    links: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        domain: faker.helpers.arrayElement(["erp", "crm", "eds"] as const),
+        record_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        record_id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        count: faker.number.int({ min: 1 }),
+      }),
+    ),
+  })),
+  next_cursor: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  ...overrideResponse,
+});
+
+export const getGetEdsImportCountsResponseMock = (
+  overrideResponse: Partial<Extract<ImportCounts, object>> = {},
+): ImportCounts => ({
+  all: faker.number.int({ min: 0 }),
+  waiting: faker.number.int({ min: 0 }),
+  mine: faker.number.int({ min: 0 }),
+  partners: faker.number.int({ min: 0 }),
+  unread: faker.number.int({ min: 0 }),
+  ...overrideResponse,
+});
+
+export const getGetEdsImportResponseImportFileMock = (
+  overrideResponse: Partial<ImportFile> = {},
+): ImportFile => ({
+  ...{
+    id: faker.string.uuid(),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    content_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    size: faker.number.int({ min: 0 }),
+    uploaded_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+  },
+  ...overrideResponse,
+});
+
+export const getGetEdsImportResponsePersonRefMock = (
+  overrideResponse: Partial<PersonRef> = {},
+): PersonRef => ({
+  ...{
+    id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    initials: faker.string.alpha({ length: { min: 3, max: 3 } }),
+  },
+  ...overrideResponse,
+});
+
+export const getGetEdsImportResponseImportDuplicateMock = (
+  overrideResponse: Partial<ImportDuplicate> = {},
+): ImportDuplicate => ({
+  ...{ id: faker.string.uuid(), number: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...overrideResponse,
+});
+
+export const getGetEdsImportResponseMock = (): ImportDetail => ({
+  ...{
+    id: faker.string.uuid(),
+    number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    file: faker.helpers.arrayElement([{ ...getGetEdsImportResponseImportFileMock() }, null]),
+    type_code: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    type_confirmed: faker.datatype.boolean(),
+    state: faker.helpers.arrayElement(Object.values(ImportState)),
+    unread_reason: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    source: faker.helpers.arrayElement(Object.values(ImportSource)),
+    source_ref: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    author: faker.helpers.arrayElement([{ ...getGetEdsImportResponsePersonRefMock() }, null]),
+    mine: faker.datatype.boolean(),
+    created_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+    updated_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+    links: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        domain: faker.helpers.arrayElement(["erp", "crm", "eds"] as const),
+        record_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        record_id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        count: faker.number.int({ min: 1 }),
+      }),
+    ),
+  },
+  ...{
+    parts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.number.int(),
+        file: {
+          id: faker.string.uuid(),
+          name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          content_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          size: faker.number.int({ min: 0 }),
+          uploaded_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+        },
+      }),
+    ),
+    can_cancel: faker.datatype.boolean(),
+    duplicate_of: faker.helpers.arrayElement([
+      { ...getGetEdsImportResponseImportDuplicateMock() },
+      null,
+    ]),
+  },
+});
+
+export const getCancelEdsImportResponseImportFileMock = (
+  overrideResponse: Partial<ImportFile> = {},
+): ImportFile => ({
+  ...{
+    id: faker.string.uuid(),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    content_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    size: faker.number.int({ min: 0 }),
+    uploaded_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+  },
+  ...overrideResponse,
+});
+
+export const getCancelEdsImportResponsePersonRefMock = (
+  overrideResponse: Partial<PersonRef> = {},
+): PersonRef => ({
+  ...{
+    id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    initials: faker.string.alpha({ length: { min: 3, max: 3 } }),
+  },
+  ...overrideResponse,
+});
+
+export const getCancelEdsImportResponseImportDuplicateMock = (
+  overrideResponse: Partial<ImportDuplicate> = {},
+): ImportDuplicate => ({
+  ...{ id: faker.string.uuid(), number: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...overrideResponse,
+});
+
+export const getCancelEdsImportResponseMock = (): ImportDetail => ({
+  ...{
+    id: faker.string.uuid(),
+    number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    file: faker.helpers.arrayElement([{ ...getCancelEdsImportResponseImportFileMock() }, null]),
+    type_code: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    type_confirmed: faker.datatype.boolean(),
+    state: faker.helpers.arrayElement(Object.values(ImportState)),
+    unread_reason: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    source: faker.helpers.arrayElement(Object.values(ImportSource)),
+    source_ref: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    author: faker.helpers.arrayElement([{ ...getCancelEdsImportResponsePersonRefMock() }, null]),
+    mine: faker.datatype.boolean(),
+    created_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+    updated_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+    links: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        domain: faker.helpers.arrayElement(["erp", "crm", "eds"] as const),
+        record_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        record_id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        count: faker.number.int({ min: 1 }),
+      }),
+    ),
+  },
+  ...{
+    parts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.number.int(),
+        file: {
+          id: faker.string.uuid(),
+          name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          content_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          size: faker.number.int({ min: 0 }),
+          uploaded_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+        },
+      }),
+    ),
+    can_cancel: faker.datatype.boolean(),
+    duplicate_of: faker.helpers.arrayElement([
+      { ...getCancelEdsImportResponseImportDuplicateMock() },
+      null,
+    ]),
+  },
+});
+
+export const getDownloadEdsImportSourceResponseMock = (): Blob =>
+  new Blob([new Uint8Array(faker.number.int({ min: 1, max: 64 }))]);
 
 export const getUploadSigningBasisFileResponseEdsMoneyMock = (
   overrideResponse: Partial<EdsMoney> = {},
@@ -61229,6 +61655,147 @@ export const getRevokeSigningAuthorityMockHandler = (
   );
 };
 
+export const getRegisterEdsImportMockHandler = (
+  overrideResponse?:
+    | ImportDetail
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<ImportDetail> | ImportDetail),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/eds/imports",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getRegisterEdsImportResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getListEdsImportsMockHandler = (
+  overrideResponse?:
+    | ImportPage
+    | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<ImportPage> | ImportPage),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/eds/imports",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getListEdsImportsResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getGetEdsImportCountsMockHandler = (
+  overrideResponse?:
+    | ImportCounts
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<ImportCounts> | ImportCounts),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/eds/imports/counts",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetEdsImportCountsResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getGetEdsImportMockHandler = (
+  overrideResponse?:
+    | ImportDetail
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<ImportDetail> | ImportDetail),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/eds/imports/:id",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetEdsImportResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getCancelEdsImportMockHandler = (
+  overrideResponse?:
+    | ImportDetail
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<ImportDetail> | ImportDetail),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/eds/imports/:id/cancel",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getCancelEdsImportResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getDownloadEdsImportSourceMockHandler = (
+  overrideResponse?:
+    Blob | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<Blob> | Blob),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/eds/imports/:id/source",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      const binaryBody =
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getDownloadEdsImportSourceResponseMock();
+      return new HttpResponse(binaryBody, {
+        status: 200,
+        headers: { "Content-Type": "application/octet-stream" },
+      });
+    },
+    options,
+  );
+};
+
 export const getUploadSigningBasisFileMockHandler = (
   overrideResponse?:
     | SigningAuthorityDetail
@@ -66428,6 +66995,12 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getGetSigningAuthorityMockHandler(),
   getUpdateSigningAuthorityMockHandler(),
   getRevokeSigningAuthorityMockHandler(),
+  getRegisterEdsImportMockHandler(),
+  getListEdsImportsMockHandler(),
+  getGetEdsImportCountsMockHandler(),
+  getGetEdsImportMockHandler(),
+  getCancelEdsImportMockHandler(),
+  getDownloadEdsImportSourceMockHandler(),
   getUploadSigningBasisFileMockHandler(),
   getDownloadSigningBasisFileMockHandler(),
   getResolveSignersMockHandler(),

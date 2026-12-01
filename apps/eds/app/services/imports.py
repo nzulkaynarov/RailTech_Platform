@@ -28,6 +28,7 @@ from app.services.people import Directory, load_directory
 from app.services.storage import ObjectStorage
 
 FINAL_STATES = frozenset({"done", "cancelled"})
+WAITING_STATES = ("awaiting_review", "awaiting_decision")
 TEXT_TYPE = "text/plain"
 MAX_TEXT = files.MAX_BYTES
 
@@ -216,11 +217,35 @@ async def _items(session: AsyncSession, rows: Iterable[Import]) -> list[schema.I
             if owner is not None:
                 versions[owner] = version  # самый ранний файл импорта остаётся последним в цикле
     uploaders = await load_directory(session, (v.uploaded_by for v in versions.values()))
-    return [_item(r, versions.get(r.id), directory, uploaders) for r in rows]
+    links = await _links(session, ids)
+    return [_item(r, versions.get(r.id), directory, uploaders, links.get(r.id, [])) for r in rows]
+
+
+async def _links(session: AsyncSession, ids: list[uuid.UUID]) -> dict[uuid.UUID, list[schema.ImportLink]]:
+    """Ссылки на созданное по импортам одним запросом, в порядке создания."""
+    found: dict[uuid.UUID, list[schema.ImportLink]] = {}
+    if not ids:
+        return found
+    rows = await session.execute(
+        select(ImportLink)
+        .where(ImportLink.import_id.in_(ids))
+        .order_by(ImportLink.created_at, ImportLink.domain, ImportLink.record_type, ImportLink.record_id)
+    )
+    for link in rows.scalars():
+        found.setdefault(link.import_id, []).append(
+            schema.ImportLink(
+                domain=link.domain, record_type=link.record_type, record_id=link.record_id, count=link.count
+            )
+        )
+    return found
 
 
 def _item(
-    row: Import, version: FileVersion | None, directory: Directory, uploaders: Directory
+    row: Import,
+    version: FileVersion | None,
+    directory: Directory,
+    uploaders: Directory,
+    links: list[schema.ImportLink],
 ) -> schema.ImportListItem:
     employee = row.author_kind == "employee"
     return schema.ImportListItem(
@@ -240,6 +265,7 @@ def _item(
         ),
         created_at=row.created_at,
         updated_at=row.updated_at,
+        links=links,
     )
 
 
@@ -258,22 +284,9 @@ async def read(session: AsyncSession, row: Import) -> schema.Import:
                 number=f"{row.number}/{part.position}", position=part.position, file=files.to_ref(version, directory)
             )
         )
-    links = (
-        await session.execute(
-            select(ImportLink)
-            .where(ImportLink.import_id == row.id)
-            .order_by(ImportLink.created_at, ImportLink.domain, ImportLink.record_type, ImportLink.record_id)
-        )
-    ).scalars()
     return schema.Import(
         **item.model_dump(),
         parts=refs,
-        links=[
-            schema.ImportLink(
-                domain=link.domain, record_type=link.record_type, record_id=link.record_id, count=link.count
-            )
-            for link in links
-        ],
     )
 
 
@@ -326,6 +339,25 @@ async def list_page(
     rows = list((await session.execute(stmt)).scalars())
     page, next_cursor = paging.cut(rows, limit, lambda r: r.created_at, lambda r: r.id)
     return schema.ImportPage(items=await _items(session, page), next_cursor=next_cursor)
+
+
+async def counts(session: AsyncSession, employee: Employee) -> schema.ImportCounts:
+    """Числа видов архива одним запросом; видимость — как у списка (`_conditions`)."""
+    visible = _conditions(employee, Filters([]))
+    mine = (Import.author_kind == "employee") & (Import.author_ref == employee.crm_user_id)
+
+    def count(condition: ColumnElement[bool]) -> ColumnElement[int]:
+        return func.count().filter(condition)
+
+    stmt = select(
+        func.count(),
+        count(Import.state.in_(WAITING_STATES)),
+        count(mine),
+        count(Import.source_kind == "cabinet"),
+        count(Import.state == "unreadable"),
+    ).where(*visible)
+    total, waiting, own, partners, unread = (await session.execute(stmt)).one()
+    return schema.ImportCounts(all=total, waiting=waiting, mine=own, partners=partners, unread=unread)
 
 
 async def update(

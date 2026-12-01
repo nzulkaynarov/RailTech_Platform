@@ -506,7 +506,7 @@
       "title": "Kontragent izohlari",
       "counterparty": "Kontragent",
       "from": "{{name}} · {{edition}}-tahrir · {{date}}",
-      "noCompare": "Fayl biriktirilgan. Taqqoslaş bajarilmadi: hujjat juda katta yoki oqilmaydi — faylni oçib köring.",
+      "noCompare": "Fayl biriktirilgan. Taqqoslaş bajarilmadi: hujjat juda katta yoki öqilmaydi — faylni oçib köring.",
       "compare": "Nima özgardi",
       "point": "band",
       "col": {

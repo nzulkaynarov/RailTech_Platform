@@ -38,6 +38,14 @@ export const eds: ModuleConfig = {
       defaults: { panelOpen: false },
     },
     {
+      // ИМП-1г (ADR-0034): архив импортов «Документы → Импорт» — читают входящие (`eds.inbox`), загружает держатель
+      // возможности «Импорт» (`eds.inbox.register`); счётчик «Ждут проверки» — в пункте меню.
+      key: "imports",
+      path: "/eds/imports",
+      access: { anyOf: ["eds.inbox", "eds.inbox.register"] },
+      defaults: { panelOpen: false },
+    },
+    {
       // W18A-P2-3: своё письмо общего ящика у сотрудника без раздела первой линии — «в работе» у него или адресовано
       // лично (решает CRM); из «Моих задач», как поручение.
       key: "mymail",

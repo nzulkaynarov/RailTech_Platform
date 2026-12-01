@@ -58,6 +58,7 @@ import { sentMailHandlers } from "./sentMail";
 import { contractTemplatesHandlers } from "./contractTemplates";
 import { templateCatalogHandlers } from "./templateCatalog";
 import { signingHandlers } from "./signing";
+import { edsImportsHandlers } from "./edsImports";
 import { zonesHandlers } from "./zones";
 import { capabilitiesHandlers } from "./capabilities";
 import { edsSigningHandlers } from "./edsSigning";
@@ -279,6 +280,7 @@ export const handlers = [
   ...sentMailHandlers,
   ...edsTemplatesHandlers,
   ...signingHandlers,
+  ...edsImportsHandlers,
   ...zonesHandlers, // ЕВ-З: реестр зон ответственности
   ...capabilitiesHandlers, // ДОСТ-1: «Что может человек», только чтение
   ...edsSigningHandlers,

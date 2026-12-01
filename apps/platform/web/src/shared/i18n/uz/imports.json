@@ -1,0 +1,160 @@
+{
+  "title": "Import",
+  "action": "Import",
+  "caption": "Importlar arxivi",
+  "tabs": {
+    "label": "Arxiv körinişlari",
+    "all": "Hammasi",
+    "waiting": "Tekşiruv kütmoqda",
+    "mine": "Meniki",
+    "partners": "Hamkorlardan",
+    "unread": "Öqilmaganlar"
+  },
+  "search": {
+    "label": "Fayl nomi, raqam yoki avvalgi raqam",
+    "placeholder": "Fayl nomi, raqam yoki avvalgi raqam"
+  },
+  "filters": {
+    "type": "Tur",
+    "source": "Qayerdan",
+    "period": "Davr",
+    "anyType": "Ixtiyoriy tur",
+    "anySource": "Ixtiyoriy manba",
+    "from": "Dan",
+    "to": "Gaça",
+    "reset": "Tozalaş"
+  },
+  "columns": {
+    "number": "Raqam va fayl",
+    "type": "Tur",
+    "source": "Qayerdan",
+    "author": "Kim va qaçon",
+    "state": "Holati",
+    "created": "Yaratilgan"
+  },
+  "source": {
+    "platform": "Platforma",
+    "cabinet": "Hamkor kabineti",
+    "mail": "Poçta"
+  },
+  "state": {
+    "parsing": "Öqilmoqda",
+    "awaiting_review": "Tekşiruv kütmoqda",
+    "awaiting_decision": "Qaroringizni kütmoqda",
+    "done": "Yakunlandi",
+    "unreadable": "Öqilmadi",
+    "cancelled": "Bekor qilindi"
+  },
+  "reason": {
+    "file_empty": "fayl böş",
+    "file_unsupported": "bunday fayl öqilmaydi",
+    "file_too_large": "fayl juda katta",
+    "file_unavailable": "faylni olib bölmadi",
+    "read_failed": "faylni öqib bölmadi",
+    "unknown": "sabab körsatilmagan"
+  },
+  "noType": "—",
+  "partner": "hamkor",
+  "you": "Siz",
+  "textName": "Qöyilgan matn",
+  "empty": {
+    "title": "Importlar yöq",
+    "text": "Fayl yükläng yoki matn qöying.",
+    "filteredTitle": "Hiç narsa topilmadi",
+    "filteredText": "Sörovni özgartiring yoki filtrlarni tozalang."
+  },
+  "loadError": {
+    "title": "Arxiv yüklanmadi",
+    "text": "Sahifani yangilang yoki keyinroq uriniş körin."
+  },
+  "forbidden": {
+    "title": "Huquq yetarli emas",
+    "text": "Importlar arxivi sizga oçiq emas."
+  },
+  "unavailable": {
+    "title": "Arxiv hozirça mavjud emas",
+    "text": "Keyinroq uriniş körin."
+  },
+  "retry": "Qayta uriniş",
+  "paging": {
+    "label": "Arxiv sahifalari",
+    "prev": "Orqaga",
+    "next": "Keyingi",
+    "page": "{{page}}-sahifa"
+  },
+  "listLabel": "Importlar",
+  "open": "{{number}} importni oçiş: {{name}}",
+  "panel": {
+    "label": "Import",
+    "number": "Raqam",
+    "file": "Fayl",
+    "download": "Asl faylni yükläb oliş",
+    "type": "Tur",
+    "source": "Qayerdan",
+    "author": "Kim va qaçon",
+    "state": "Holati",
+    "created": "Yaratilgan",
+    "parts": "Qismlar",
+    "cancel": "Importni bekor qiliş",
+    "close": "Yopiş",
+    "loadError": "Import yüklanmadi.",
+    "cancelled": "Import bekor qilindi.",
+    "downloadFailed": "Fayl yüklanmadi."
+  },
+  "links": {
+    "erp": {
+      "request": "Ariza",
+      "catalog_item": "Katalog kartoçkalari",
+      "price": "Narxlar"
+    },
+    "crm": {
+      "lead": "Lid"
+    },
+    "eds": {
+      "letter": "Xat"
+    }
+  },
+  "window": {
+    "title": "Import",
+    "dropTitle": "Faylni yoki xatni şu yerga tortib keltiring",
+    "dropText": "TT, narxnoma, katalog, mijoz sörovi, xat, mahsulot pasporti, maʼlumotnoma — Excel, Word, PDF, skan yoki surat.",
+    "choose": "Fayl tanlaş",
+    "pasteLink": "yoki matn qöyiş",
+    "pasteLabel": "Matn",
+    "pastePlaceholder": "Xat, ariza yoki jadval matnini qöying",
+    "send": "Import qiliş",
+    "back": "Faylga qaytiş",
+    "uploading": "Yüklanmoqda…",
+    "dropActive": "Yüklaş uçun qöyib yuboring",
+    "archive": "Hujjatlar → Import",
+    "doneTitle": "{{number}} import",
+    "doneFile": "Fayl",
+    "doneState": "Holati",
+    "openRow": "Arxivda oçiş",
+    "another": "Yana yükläş",
+    "duplicate": "Bu fayl allaqaçon import qilingan: {{number}}",
+    "openDuplicate": "Avvalgisini oçiş",
+    "one": "Fayllarni birma-bir yükläng.",
+    "waiting": "Tekşiruv kütmoqda: {{count}}"
+  },
+  "errors": {
+    "not_author": "Importni faqat yüklägan kişi bekor qila oladi.",
+    "invalid_state": "Import allaqaçon yopilgan.",
+    "import_in_use": "Import böyiça allaqaçon nimadir yaratilgan — bekor qiliş yopiq.",
+    "type_confirmed": "Tur allaqaçon tasdiqlangan.",
+    "file_or_text": "Fayl yoki matn kerak — ikkitasidan biri.",
+    "multipart_required": "Fayl biriktiring yoki matn qöying.",
+    "text_too_long": "Matn juda uzun.",
+    "payload": "Fayl 25 MB dan katta.",
+    "unsupported": "Bunday fayl qabul qilinmaydi.",
+    "forbidden": "Huquq yetarli emas.",
+    "conflict": "Import özgargan. Sahifani yangilang.",
+    "unavailable": "Importlar reyestri hozir mavjud emas. Keyinroq uriniş körin.",
+    "unknown": "Bajarilmadi. Qayta uriniş körin."
+  },
+  "types": {
+    "supplier_quote": "Yetkazib beruvçi TT",
+    "price_list": "Narxnoma",
+    "client_request": "Mijoz sörovi"
+  }
+}
