@@ -32,6 +32,30 @@ function openMenu(row: HTMLElement, name: string): void {
 }
 
 describe("Документы · Шаблоны · Договоры (ДОК-10)", () => {
+  it("нажатие на строку и пункт «Открыть» показывают образец в окне; «Скачать Word» остаётся в меню", async () => {
+    signInAs("admin@demo.example");
+    renderApp("/admin/templates?tab=contracts");
+    const row = await rowOf("Договор с клиентом · поставка");
+    fireEvent.click(row);
+    const dialog = await screen.findByRole("dialog", {
+      name: /Образец: Договор с клиентом · поставка, ред\. 3/,
+    });
+    expect(within(dialog).getByRole("radio", { name: /^UZ/ })).toBeInTheDocument();
+  });
+
+  it("пункт «Открыть» стоит первым в меню строки и открывает образец; «Скачать Word» остаётся", async () => {
+    signInAs("admin@demo.example");
+    renderApp("/admin/templates?tab=contracts");
+    await rowOf("Договор с клиентом · поставка");
+    const items = await rowActionItems("Договор с клиентом · поставка");
+    expect(items[0]).toBe("Открыть");
+    expect(items).toContain("Скачать Word");
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Открыть" }));
+    expect(
+      await screen.findByRole("dialog", { name: /Образец: Договор с клиентом · поставка/ }),
+    ).toBeInTheDocument();
+  });
+
   it("список: статус, редакция, кто утвердил, и пометка, что неутверждённый в проекте не предлагается", async () => {
     signInAs("admin@demo.example");
     renderApp("/admin/templates?tab=contracts");
@@ -87,6 +111,18 @@ describe("Документы · Шаблоны · Договоры (ДОК-10)",
     await waitFor(() => {
       expect(within(table).getAllByText("На утверждении").length).toBe(2);
     });
+  });
+
+  it("юрист без раздела Настроек: строка и название не открывают образец, пункта «Открыть» нет, ошибки нет", async () => {
+    signInAs("lawyer@demo.example");
+    renderApp("/eds/contract-templates");
+    const row = await rowOf("Договор с клиентом · поставка");
+    expect(within(row).queryByRole("button", { name: "Договор с клиентом · поставка" })).toBeNull();
+    fireEvent.click(row);
+    expect(screen.queryByRole("dialog", { name: /Образец:/ })).toBeNull();
+    const items = await rowActionItems("Договор с клиентом · поставка");
+    expect(items).not.toContain("Открыть");
+    expect(items).toContain("Скачать Word");
   });
 
   it("юрист без раздела Настроек утверждает на странице «Документы · Шаблоны · Договоры»", async () => {
