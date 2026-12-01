@@ -66,6 +66,9 @@ MAX_COVERED = 5
 @dataclass
 class Snapshot:
     inbox: dict[str, list[dict[str, Any]]] | None = None
+    # LID-1: числа видов списка лидов из CRM `/leads/view-counts` (одно правило на список и числа);
+    # `None` — CRM не ответил: карточки и бейдж «Лиды» без числа, ноль был бы ложью.
+    lead_counts: dict[str, int] | None = None
     covered: list[Covered] = field(default_factory=list)
     # EDS (D26G-4): маршруты КП на моём шаге (`None` — не читали или EDS не ответил: строк, карточки
     # и бейджа нет) и снимки КП из карточек маршрутов (id маршрута -> `quote`) для подписи строки.
@@ -238,6 +241,16 @@ async def _inbox(
     return {key: rows(payload.get(key)) for key in ("escalations", "mine", "unassigned")}
 
 
+async def _lead_counts(feed: Feed) -> dict[str, int] | None:
+    payload = await feed.get("crm", LEAD_COUNTS_PATH, ttl=SNAPSHOT_TTL_SECONDS)
+    if not isinstance(payload, dict):
+        return None
+    counts = {key: payload.get(key) for key in ("waiting", "unassigned")}
+    if not all(isinstance(v, int) and not isinstance(v, bool) for v in counts.values()):
+        return None
+    return {key: int(value) for key, value in counts.items() if isinstance(value, int)}
+
+
 async def _covering_people(feed: Feed) -> list[dict[str, Any]]:
     """За кого сотрудник сегодня заместитель (CRM `/me/covering`); сбой — пустой список."""
     payload = await feed.get("crm", "/api/v1/me/covering", ttl=SNAPSHOT_TTL_SECONDS)
@@ -283,6 +296,7 @@ SUPPLY_TASKS_PATH = "/api/v1/stock/tasks/"
 ZONES_SUMMARY_PATH = "/api/v1/responsibility-zones/summary"
 TICKETS_PATH = "/api/v1/staff-tickets"
 TICKETS_PARAMS = {"status": "new", "limit": 20}
+LEAD_COUNTS_PATH = "/api/v1/leads/view-counts"
 MAIL_PATH = "/api/v1/inbound-mail"
 # Строки «Моих задач» (W18A-P2-3): Новые (без писем «из истории», W18A-P2-2) и мои в работе — всё
 # остальное
@@ -314,7 +328,9 @@ async def load_snapshot(
 
     async def load_inbox() -> None:
         if inbox and wants_inbox(view):
-            snap.inbox, snap.covered = await asyncio.gather(_inbox(feed), _covered(feed, people))
+            snap.inbox, snap.covered, snap.lead_counts = await asyncio.gather(
+                _inbox(feed), _covered(feed, people), _lead_counts(feed)
+            )
 
     async def load_approvals() -> None:
         if approvals and eds and (wants_approvals(view) or snap.deputy):

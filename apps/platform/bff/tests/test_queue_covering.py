@@ -106,6 +106,7 @@ async def test_cards_and_crm_badge_count_only_own_work(web: Web, fb: FeedBackend
         "mine": [lead(2050, "Мой", unread=True)],
         "unassigned": [],
     }
+    fb.state["lead_view_counts"].update(waiting=1)
     fb.state["covering"] = [covering()]
     fb.state["covered_inbox"] = {
         12: {
