@@ -91,7 +91,7 @@ describe("Клиенты · Лиды (D1-2b)", () => {
 
     await router.navigate("/crm/leads?view=mine", { replace: true });
     await waitFor(() => {
-      expect(names().sort()).toEqual(["Отабек Демо", "Шахноза Демо"]);
+      expect(names().sort()).toEqual(["ООО «Пример-Снаб»", "Отабек Демо", "Шахноза Демо"]);
     });
   });
 
@@ -143,7 +143,7 @@ describe("Клиенты · Лиды (D1-2b)", () => {
     expect(before.closest("[aria-busy]")).toHaveAttribute("aria-busy", "true");
     expect(document.querySelector("[data-pf-skeleton]")).toBeNull();
     await waitFor(() => {
-      expect(names().sort()).toEqual(["Отабек Демо", "Шахноза Демо"]);
+      expect(names().sort()).toEqual(["ООО «Пример-Снаб»", "Отабек Демо", "Шахноза Демо"]);
     });
     // С новыми данными таблица строится заново, блок тот же и без признака загрузки
     const block = table().closest(".pf-data-block");

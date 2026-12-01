@@ -635,6 +635,32 @@ function initial(): LeadsMock {
       phone: "+998900000077",
       company: "ООО Демо-Сервис",
     }),
+    // Беседа из кабинета (CHAT-1): лид из «Сообщений» есть и в списке, его диалог открывается из строки
+    lead(base, {
+      id: 2070,
+      name: "ООО «Пример-Снаб»",
+      status: "dialog",
+      channel: "cabinet",
+      need: "Можно ли поставку разбить на две партии?",
+      minutes: 3,
+      consent: false,
+      email: "snab@example.org",
+      assigned: MANAGER,
+      unread: true,
+    }),
+    // Повторная заявка с сайта (#1030): входящее «Сайт» поднимает лид в «Ждут ответа»
+    lead(base, {
+      id: 2081,
+      name: "Дильбар Почтова",
+      status: "dialog",
+      channel: "email",
+      need: "Нужен прайс на задвижки",
+      minutes: 25,
+      consent: false,
+      phone: "+998900000081",
+      email: "dilbar@example.org",
+      unread: true,
+    }),
     // Лид из письма: в «need» целое письмо с переводами строк (L-0015 на проде) — в таблице две строки
     lead(base, {
       id: 2090,
