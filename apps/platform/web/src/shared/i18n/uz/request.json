@@ -90,6 +90,15 @@
   },
   "clientGets": "Mijoz oladi: «№ … arizasi qabul qilindi, hisoblayapmiz» va «Kabinetni oçiş» tugmasi — Telegramda yoki xat orqali.",
   "clientGetsNothing": "Mijozga xabar bormaydi: kontaktda poçta va messenjer yöq.",
+  "clientGetsNoInvite": "Mijoz oladi: «№ … arizasi qabul qilindi, hisoblayapmiz». Kabinetga taklif yuborilmaydi.",
+  "invite": {
+    "label": "Kabinetga taklif qilish"
+  },
+  "partnerHint": {
+    "application": "Kompaniyaning hamkor sifatida ulanish arizasi oçiq",
+    "supplier": "Kompaniya — bizning yetkazib beruvchimiz",
+    "partner": "Kompaniya — bizning hamkorimiz"
+  },
   "submit": "Ariza yaratiş",
   "submitting": "Ariza yaratilmoqda…",
   "cancel": "Bekor qiliş",

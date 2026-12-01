@@ -90,6 +90,15 @@
   },
   "clientGets": "The client gets: “Request № … accepted, we are calculating” and an “Open portal” button — in Telegram or by email.",
   "clientGetsNothing": "Nothing is sent to the client: the contact has no email or messenger.",
+  "clientGetsNoInvite": "The client gets: “Request № … accepted, we are calculating”. No portal invitation is sent.",
+  "invite": {
+    "label": "Invite to the portal"
+  },
+  "partnerHint": {
+    "application": "The company has an open partner application",
+    "supplier": "The company is our supplier",
+    "partner": "The company is our partner"
+  },
   "submit": "Create request",
   "submitting": "Creating the request…",
   "cancel": "Cancel",

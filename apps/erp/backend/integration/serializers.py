@@ -70,6 +70,8 @@ class HandoffConsentInSerializer(serializers.Serializer):
 
 class HandoffInviteInSerializer(serializers.Serializer):
     channels = serializers.ListField(child=serializers.ChoiceField(choices=["telegram", "email"]))
+    # PARTNER-GUARD: `false` — приглашение в кабинет не отправлять (передача и заявка — как обычно)
+    send = serializers.BooleanField(required=False, default=True)
 
 
 class HandoffRequestSerializer(serializers.Serializer):

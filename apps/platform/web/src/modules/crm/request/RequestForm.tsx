@@ -1,4 +1,4 @@
-import { Alert, Button, Checkbox, Input, Radio, Select, Skeleton, Space } from "antd";
+import { Alert, Button, Checkbox, Input, Radio, Select, Skeleton, Space, Switch } from "antd";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -7,6 +7,7 @@ import { useViewport } from "../../../app/shell/useViewport";
 import type {
   ClientContactView,
   LeadCard,
+  PartnerHint,
   RequestCreatedView,
   RequestResolutionView,
 } from "../../../shared/api/generated/model";
@@ -48,6 +49,7 @@ import {
   type RequestErrors,
   type RequestFormState,
   emptyRequestForm,
+  inviteDefault,
   noteConsentBlock,
   toRequestPayload,
   validateRequest,
@@ -132,6 +134,8 @@ export interface RequestFormProps {
   letterFile?: { id: string; name: string } | null;
   /** Что известно из входящего письма (ВХОД-1): название компании ждёт в поле выбора серым, суть и почта подставлены */
   letterHint?: { company: string; summary: string; email: string } | null;
+  /** Предупреждение о партнёре уже показано над формой («Кто это?»): второй раз на шаге «Клиент» не повторяется */
+  hintShown?: boolean;
   /** «Создать по образцу» (ЗАЯВ-1): номер прежней заявки — суть и файл берутся из неё; ничего не уходит, пока человек не сохранит */
   template?: string | null;
   /** Заявка создана — вызывающий связывает её со своим объектом (поручение по ВХ) */
@@ -213,6 +217,7 @@ export function RequestForm({
   letterFile = null,
   letterHint = null,
   template = null,
+  hintShown = false,
   onCreated,
   onCancel,
 }: RequestFormProps) {
@@ -320,6 +325,14 @@ export function RequestForm({
     // отметка «Не работать» могла появиться, пока карточка клиента лежала в кэше: форму открываем со свежей
     query: { enabled: state.clientId !== null, refetchOnMount: "always" },
   });
+  // PARTNER-GUARD: компания уже на пути партнёра (выбранная в поле или компания лида по его почте) — решает сервер;
+  // у клиента, заданного формой, подсказки нет: он уже клиент
+  const partnerHint: PartnerHint | null = fixedClient
+    ? null
+    : state.company
+      ? (state.company.partnerHint ?? null)
+      : (lead?.partner_hint ?? null);
+  const inviteOn = state.invite ?? inviteDefault(partnerHint);
   const contacts = state.clientId !== null ? (client.data?.contacts ?? []) : [];
   // Пока сотрудник не выбрал контакт сам — основной контакт клиента (Telegram лида уже привязан к нему).
   const [contactTouched, setContactTouched] = useState(false);
@@ -373,6 +386,7 @@ export function RequestForm({
     consentGiven: lead === null ? state.clientId !== null : lead.consent.given_at !== null,
     contacts,
     doNotWork: Boolean(client.data?.do_not_work),
+    invite: inviteOn,
   };
   // Основание по звонку (СЦ-6): лид со звонка — записка собирается сама при входе на шаг «Запрос», когда согласие уже есть
   // (дано в CRM или отмечено на «Контакте»); без лида (повторный звонок клиента) — по кнопке «Основание — звонок».
@@ -683,6 +697,14 @@ export function RequestForm({
             showRequirements: left.has("client"),
             content: (
               <div className="pf-fp-stack">
+                {partnerHint && !hintShown ? (
+                  <Alert
+                    type="warning"
+                    showIcon
+                    role="status"
+                    message={t(`request:partnerHint.${partnerHint}`)}
+                  />
+                ) : null}
                 {fixedClient ? (
                   <div className="pf-fp-row" style={{ alignItems: "center" }}>
                     <span>
@@ -723,6 +745,7 @@ export function RequestForm({
                           clientId: company?.crmClientId ?? null,
                           clientName: company?.crmClientId != null ? company.name : null,
                           contactId: null,
+                          invite: null,
                         });
                       }}
                     />
@@ -989,8 +1012,23 @@ export function RequestForm({
                   <p className="pf-fp-sub">{routingText(resolution.data)}</p>
                 ) : null}
                 <p className="pf-fp-sub">
-                  {clientReachable ? t("request:clientGets") : t("request:clientGetsNothing")}
+                  {clientReachable
+                    ? t(inviteOn ? "request:clientGets" : "request:clientGetsNoInvite")
+                    : t("request:clientGetsNothing")}
                 </p>
+                {clientReachable && !client.data?.in_erp ? (
+                  <div className="pf-fp-row" style={{ alignItems: "center" }}>
+                    <Switch
+                      id={id("invite")}
+                      checked={inviteOn}
+                      onChange={(on) => {
+                        set({ invite: on });
+                      }}
+                    />
+                    <label htmlFor={id("invite")}>{t("request:invite.label")}</label>
+                  </div>
+                ) : null}
+
                 <StepRemaining
                   id={id("remaining")}
                   items={remaining}

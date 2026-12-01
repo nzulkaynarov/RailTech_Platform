@@ -579,6 +579,15 @@ class DeskOrganization(serializers.Serializer):
         allow_null=True,
         help_text="Версия логотипа (отпечаток файла); `null` — логотипа нет. Адреса хранилища не отдаются",
     )
+    partner_hint = serializers.ChoiceField(
+        choices=["application", "partner", "supplier"],
+        allow_null=True,
+        required=False,
+        help_text=(
+            "Компания уже на пути партнёра (PARTNER-GUARD): `application` — заявка на подключение рассматривается, "
+            "`partner` — приглашён или действует, `supplier` — наш поставщик; `null` — нет"
+        ),
+    )
 
 
 class DeskOrganizationPage(serializers.Serializer):

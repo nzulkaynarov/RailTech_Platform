@@ -7,7 +7,16 @@
 
 import pytest
 from integration.models import CrmClientMapping
-from parties.models import Company, CompanyRelationship, CompanyType, Contact
+from parties.models import (
+    Company,
+    CompanyRelationship,
+    CompanyType,
+    Contact,
+    PartnerApplication,
+    PartnerApplicationSource,
+    PartnerApplicationStatus,
+    PartnerKind,
+)
 
 from catalog.models import Manufacturer
 from catalog.tests.desk_world import build_world
@@ -154,3 +163,47 @@ def test_journal_entry_names_only_the_fact_not_an_unknown_source(world):
         # the server cannot know the caller (letter, request form, brand): no source in the text
         assert "из письма" not in entry.action and "из поля" not in entry.action
         assert entry.action == ("Организация заведена" if role is None else "Контрагент заведён")
+
+
+# ─── PARTNER-GUARD: подсказка «компания уже на пути партнёра» и поиск по почте ──────────────────────────────────────
+
+
+def _application(company):
+    return PartnerApplication.objects.create(
+        source=PartnerApplicationSource.LETTER,
+        company=company,
+        company_name=company.name,
+        inn=company.inn,
+        contact_name="Контакт",
+        email="boss@candidate.example.uz",
+        kind=PartnerKind.SUPPLIER,
+        categories_description="Крепёж",
+        status=PartnerApplicationStatus.SUBMITTED,
+    )
+
+
+def test_partner_hint_is_application_partner_supplier_or_nothing(world):
+    candidate = Company.objects.create(name="ООО Кандидат", inn="500001111")
+    _application(candidate)
+    by_name = {r["name"]: r["partner_hint"] for r in rows(world["clients"]["supply"].get(ORGS))}
+
+    assert by_name["ООО Кандидат"] == "application"
+    assert by_name["ООО Партнёр Восток"] == "partner"
+    assert by_name[world["supplier"].name] == "supplier"
+    assert by_name["ООО Клиент Юг"] is None
+    assert by_name["Банк Образец"] is None
+
+
+def test_email_filter_finds_the_company_by_its_person_or_common_mail(world):
+    candidate = Company.objects.create(name="ООО Кандидат", inn="500001111", email="Office@candidate.example.uz")
+    Contact.objects.create(company=candidate, name="Лю Бо", email="boss@candidate.example.uz")
+    _application(candidate)
+    client = world["clients"]["supply"]
+
+    by_person = rows(client.get(ORGS, {"email": "BOSS@candidate.example.uz"}))
+    by_company = rows(client.get(ORGS, {"email": "office@candidate.example.uz"}))
+    nobody = rows(client.get(ORGS, {"email": "nobody@candidate.example.uz"}))
+
+    assert [r["name"] for r in by_person] == ["ООО Кандидат"] == [r["name"] for r in by_company]
+    assert by_person[0]["partner_hint"] == "application"
+    assert nobody == []

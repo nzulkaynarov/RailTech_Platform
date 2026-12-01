@@ -72,6 +72,17 @@ const COMPANIES: CounterpartyPick[] = [
     email: null,
   },
   {
+    // PARTNER-GUARD: заявка на подключение партнёром рассматривается — мастер заявки предупреждает, приглашения нет
+    id: "15",
+    name: "Candidate Rail Demo Co",
+    inn: "300001515",
+    country: "Китай",
+    roles: roles({ supplier: true, partner: true }),
+    crm_client_id: null,
+    email: "liu.wei@candidate.example",
+    partner_hint: "application",
+  },
+  {
     id: "12",
     name: "ГНИ Мирабадского района",
     inn: "200145778",

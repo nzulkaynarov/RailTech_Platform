@@ -32,4 +32,6 @@ export interface RequestFormIn {
   /** Основание заявки — письмо или файл запроса, загруженный в EDS (`POST /files`); без него заявка не создаётся (план 0.4) */
   letter_file_id: string;
   consent?: RequestFormInConsent;
+  /** PARTNER-GUARD: «Пригласить в кабинет»; `false` — клиент заведён и заявка идёт, приглашение в кабинет не уходит */
+  invite?: boolean;
 }

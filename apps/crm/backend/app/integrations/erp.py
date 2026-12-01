@@ -399,6 +399,8 @@ class HandoffConsentPayload:
 @dataclass(frozen=True, slots=True)
 class HandoffInvitePayload:
     channels: list[str] = field(default_factory=lambda: ["telegram"])
+    # PARTNER-GUARD: False — ERP приглашение в кабинет не шлёт (`invite.send`, erp-integration)
+    send: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -477,6 +479,7 @@ def handoff_payload_to_dict(p: HandoffPayload) -> dict[str, Any]:
         "create_request": p.create_request,
         "invite": {
             "channels": p.invite.channels,
+            "send": p.invite.send,
         },
     }
 

@@ -951,6 +951,7 @@ export * from "./partnerContractVoteDecision";
 export * from "./partnerFromArchiveUpload";
 export * from "./partnerHandoffIn";
 export * from "./partnerHandoffView";
+export * from "./partnerHint";
 export * from "./partnerNameIn";
 export * from "./partnerPackageDocument";
 export * from "./partnerPackageDocumentBaseRole";

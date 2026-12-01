@@ -8,7 +8,7 @@ BFF проксирует к CRM с токеном сотрудника; разд
 
 import asyncio
 from datetime import UTC, datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, get_args
 
 import httpx
 from fastapi import APIRouter, Depends, Path, Query, status
@@ -16,11 +16,21 @@ from fastapi import APIRouter, Depends, Path, Query, status
 from app.api.crm_messages import _Crm, _lead_id
 from app.clients import crm_models as crm
 from app.clients.crm_proxy import CrmProxy, crm_error
+from app.clients.erp_company import ErpCompany
 from app.crm_leads_view import client_short, lead_card, lead_request, lead_row, list_params
 from app.deps import Authed, require, require_any
 from app.errors import PlatformError, backend_unavailable
 from app.feeds.numbers import lead_number
-from app.schemas_crm_leads import LeadCard, LeadCreated, LeadIn, LeadPage, LeadScope, LeadTab
+from app.schemas_crm_leads import (
+    LeadCard,
+    LeadCreated,
+    LeadIn,
+    LeadPage,
+    LeadScope,
+    LeadTab,
+    PartnerHint,
+)
+from app.schemas_erp_catalog import rows_of
 
 router = APIRouter(tags=["leads"])
 
@@ -69,6 +79,26 @@ async def _soft(api: _Crm, path: str, params: dict[str, Any] | None = None) -> A
         return None
 
 
+async def _partner_hint(authed: Authed, detail: crm.LeadDetail) -> PartnerHint | None:
+    """PARTNER-GUARD: компания лида (по почте) уже на пути партнёра — решает ERP, BFF спрашивает.
+
+    Лид клиента, переданный как партнёр, и лид без почты вопроса не требуют. Сбой ERP —
+    без подсказки: карточка лида открывается, а мастер заявки просто не предупреждает."""
+    if detail.client_id or not detail.email or detail.discarded_kind == "partner":
+        return None
+    try:
+        data = await ErpCompany(authed.call).data(
+            "GET", "parties/organizations/", params={"email": detail.email, "limit": 5}
+        )
+    except PlatformError:
+        return None
+    found = {row.get("partner_hint") for row in rows_of(data)}
+    for hint in get_args(PartnerHint):  # заявка важнее партнёра, партнёр — поставщика
+        if hint in found:
+            return hint  # type: ignore[no-any-return]
+    return None
+
+
 @router.get("/crm/leads/{lead}", response_model=LeadCard, operation_id="getCrmLead")
 async def get_lead(lead: LeadParam, authed: Reader) -> LeadCard:
     lead_id = _lead_id(lead)
@@ -89,6 +119,7 @@ async def get_lead(lead: LeadParam, authed: Reader) -> LeadCard:
     messages = [crm.MessageOut.model_validate(m) for m in messages_raw or []]
     card = lead_card(detail, names, products, messages, client_short(client_raw, detail))
     card.request = lead_request(deals_raw, lead_id)
+    card.partner_hint = await _partner_hint(authed, detail)
     return card
 
 

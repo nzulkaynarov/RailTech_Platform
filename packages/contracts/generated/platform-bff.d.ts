@@ -19443,6 +19443,8 @@ export interface components {
       duplicate_of?: string | null;
       /** @description Лид передан как партнёр (ЛП-1): номер заявки кандидата в ERP («Заявки партнёров»); иначе `null`. Лид закрыт, в списках его нет, карточка открывается по номеру. */
       partner_application?: number | null;
+      /** @description Компания лида по его почте уже на пути партнёра (PARTNER-GUARD): `application` — заявка на подключение рассматривается, `partner` — приглашён или действует, `supplier` — наш поставщик; `null` — нет, лид с клиентом или ERP не ответила. Мастер заявки по нему предупреждает и предлагает «Партнёр». */
+      partner_hint?: components["schemas"]["PartnerHint"] | null;
       /** @description Заявка, созданная из этого лида (КЛИЕНТ-1): последняя по номеру; `null` — заявки нет или CRM не ответила по сделкам. Пока она есть, карточка показывает «Заявка … создана», а не «Создать заявку». */
       request?: components["schemas"]["LeadRequest"] | null;
     };
@@ -19722,7 +19724,17 @@ export interface components {
         method: "phone" | "email" | "paper";
         comment?: string | null;
       } | null;
+      /**
+       * @description PARTNER-GUARD: «Пригласить в кабинет»; `false` — клиент заведён и заявка идёт, приглашение в кабинет не уходит
+       * @default true
+       */
+      invite: boolean;
     };
+    /**
+     * @description PARTNER-GUARD: компания уже на пути партнёра — заявка на подключение рассматривается, приглашён или действует, наш поставщик
+     * @enum {string}
+     */
+    PartnerHint: "application" | "partner" | "supplier";
     /** @description Почта не обязательна (ПК-1) — хватает телефона или Telegram лида, приглашение в Кабинет уйдёт, когда почта появится; если указана — формат проверяет CRM (`details.reason = invalid_email`, поле `email`) */
     PartnerHandoffIn: {
       company_name: string;
@@ -20359,6 +20371,8 @@ export interface components {
       email: string | null;
       /** @description Логотип компании: адрес на BFF с `?v=<версия>` (ЕД-5); null — буквы названия */
       logo_url?: string | null;
+      /** @description PARTNER-GUARD: компания уже на пути партнёра (заявка на подключение, приглашён или действует, поставщик) — решает ERP; мастер заявки предупреждает */
+      partner_hint?: components["schemas"]["PartnerHint"] | null;
     };
     CounterpartyPickList: {
       items: components["schemas"]["CounterpartyPick"][];

@@ -19634,6 +19634,11 @@ paths:
       summary: Search counterparty organizations
       parameters:
       - in: query
+        name: email
+        schema:
+          type: string
+        description: 'Точная почта: общая почта компании или почта её человека (PARTNER-GUARD, «чья это почта»)'
+      - in: query
         name: limit
         schema:
           type: integer
@@ -31529,6 +31534,17 @@ components:
           type: string
           nullable: true
           description: Версия логотипа (отпечаток файла); `null` — логотипа нет. Адреса хранилища не отдаются
+        partner_hint:
+          nullable: true
+          description: |-
+            Компания уже на пути партнёра (PARTNER-GUARD): `application` — заявка на подключение рассматривается, `partner` — приглашён или действует, `supplier` — наш поставщик; `null` — нет
+
+            * `application` - application
+            * `partner` - partner
+            * `supplier` - supplier
+          oneOf:
+          - $ref: '#/components/schemas/PartnerHintEnum'
+          - $ref: '#/components/schemas/NullEnum'
       required:
       - contact_person
       - country
@@ -37972,6 +37988,16 @@ components:
         * `candidate_agreed` - candidate_agreed
         * `approved` - approved
         * `rejected` - rejected
+    PartnerHintEnum:
+      enum:
+      - application
+      - partner
+      - supplier
+      type: string
+      description: |-
+        * `application` - application
+        * `partner` - partner
+        * `supplier` - supplier
     PartnerNameInRequest:
       type: object
       description: «Как назвать партнёру» — название (и артикул), подтверждённые сотрудником вместо слов клиента (В-2).

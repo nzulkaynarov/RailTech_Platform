@@ -67,6 +67,7 @@ import {
   PartnerApplicationKind,
   PartnerApplicationSource,
   PartnerApplicationStatus,
+  PartnerHint,
   PaymentDisplayStatus,
   PaymentMemoStatus,
   PaymentProofSource,
@@ -43398,6 +43399,10 @@ export const getGetCrmLeadResponseMock = (
   ]),
   duplicate_of: faker.helpers.arrayElement([faker.helpers.fromRegExp("^L-\\d{4,}$"), null]),
   partner_application: faker.helpers.arrayElement([faker.number.int(), null]),
+  partner_hint: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(Object.values(PartnerHint)),
+    null,
+  ]),
   request: faker.helpers.arrayElement([{ ...getGetCrmLeadResponseLeadRequestMock() }, null]),
   ...overrideResponse,
 });
@@ -46409,6 +46414,10 @@ export const getSearchCounterpartiesResponseMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    partner_hint: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(PartnerHint)),
+      null,
+    ]),
   })),
   ...overrideResponse,
 });
@@ -46431,6 +46440,10 @@ export const getCreateCounterpartyResponseMock = (
   email: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   logo_url: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  partner_hint: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(Object.values(PartnerHint)),
     null,
   ]),
   ...overrideResponse,

@@ -6,4 +6,6 @@ import type { HandoffRequestInviteChannelsItem } from "./handoffRequestInviteCha
 
 export type HandoffRequestInvite = {
   channels: HandoffRequestInviteChannelsItem[];
+  /** PARTNER-GUARD: `false` — приглашение в кабинет не отправлять (сотрудник выключил переключатель «Пригласить в кабинет»; компания, по которой уже идёт заявка партнёра). Передача, контакты и заявка — как обычно; в ответе `invite.sent_via: []` и `invite.error: INVITE_NOT_REQUESTED`. Нет поля — как `true`. */
+  send?: boolean;
 };

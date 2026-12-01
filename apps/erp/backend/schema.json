@@ -34818,6 +34818,14 @@
                 "parameters": [
                     {
                         "in": "query",
+                        "name": "email",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Точная почта: общая почта компании или почта её человека (PARTNER-GUARD, «чья это почта»)"
+                    },
+                    {
+                        "in": "query",
                         "name": "limit",
                         "schema": {
                             "type": "integer"
@@ -51371,6 +51379,18 @@
                         "type": "string",
                         "nullable": true,
                         "description": "Версия логотипа (отпечаток файла); `null` — логотипа нет. Адреса хранилища не отдаются"
+                    },
+                    "partner_hint": {
+                        "nullable": true,
+                        "description": "Компания уже на пути партнёра (PARTNER-GUARD): `application` — заявка на подключение рассматривается, `partner` — приглашён или действует, `supplier` — наш поставщик; `null` — нет\n\n* `application` - application\n* `partner` - partner\n* `supplier` - supplier",
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/PartnerHintEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
                     }
                 },
                 "required": [
@@ -59666,6 +59686,15 @@
                 ],
                 "type": "string",
                 "description": "* `submitted` - submitted\n* `contract_sent` - contract_sent\n* `candidate_agreed` - candidate_agreed\n* `approved` - approved\n* `rejected` - rejected"
+            },
+            "PartnerHintEnum": {
+                "enum": [
+                    "application",
+                    "partner",
+                    "supplier"
+                ],
+                "type": "string",
+                "description": "* `application` - application\n* `partner` - partner\n* `supplier` - supplier"
             },
             "PartnerNameInRequest": {
                 "type": "object",

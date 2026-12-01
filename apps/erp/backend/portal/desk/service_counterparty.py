@@ -70,6 +70,27 @@ def roles_for(companies, client_ids: set) -> dict[int, dict]:
     return {pk: _flags(pk, states[pk], codes.get(pk, set()), pk in offered) for pk in ids}
 
 
+def partner_hints_for(ids) -> dict[int, str | None]:
+    """Подсказка мастеру заявки (PARTNER-GUARD): компания уже на пути партнёра, а не клиента.
+
+    `application` — заявка на подключение рассматривается; `partner` — приглашён или действует; `supplier` — наш поставщик
+    (отметка или предложения); `None` — ничего из этого. Факты те же, что в карточке контрагента («Партнёр, поставщик —
+    заявка на подключение рассматривается»): состояния — `company_roles`, поставщик — типы и предложения."""
+    ids = list(ids)
+    states = company_roles.role_states_for(ids)
+    suppliers = set(Company.objects.filter(pk__in=ids, types__code="SUPPLIER").values_list("pk", flat=True)) | set(
+        SupplierOffer.objects.filter(supplier__in=ids).values_list("supplier", flat=True)
+    )
+    out: dict[int, str | None] = {}
+    for pk in ids:
+        partner = next((s for s in states[pk] if s["role"] == "partner" and s["state"] != "suspended"), None)
+        if partner is not None:
+            out[pk] = "application" if partner["state"] == "application" else "partner"
+        else:
+            out[pk] = "supplier" if pk in suppliers else None
+    return out
+
+
 def _account_row(account, *, full: bool) -> dict:
     return {
         "id": account.pk,

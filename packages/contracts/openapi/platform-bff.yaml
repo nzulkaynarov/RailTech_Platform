@@ -32565,6 +32565,14 @@ components:
           oneOf:
             - type: integer
             - type: 'null'
+        partner_hint:
+          description: >-
+            Компания лида по его почте уже на пути партнёра (PARTNER-GUARD): `application` — заявка на подключение
+            рассматривается, `partner` — приглашён или действует, `supplier` — наш поставщик; `null` — нет, лид с
+            клиентом или ERP не ответила. Мастер заявки по нему предупреждает и предлагает «Партнёр».
+          oneOf:
+            - $ref: '#/components/schemas/PartnerHint'
+            - type: 'null'
         request:
           description: >-
             Заявка, созданная из этого лида (КЛИЕНТ-1): последняя по номеру; `null` — заявки нет или CRM не ответила по сделкам.
@@ -32896,6 +32904,12 @@ components:
                 method: {type: string, enum: [phone, email, paper]}
                 comment: {type: [string, 'null'], maxLength: 500}
             - type: 'null'
+        invite: {type: boolean, default: true, description: 'PARTNER-GUARD: «Пригласить в кабинет»; `false` — клиент заведён и заявка идёт, приглашение в кабинет не уходит'}
+
+    PartnerHint:
+      type: string
+      enum: [application, partner, supplier]
+      description: 'PARTNER-GUARD: компания уже на пути партнёра — заявка на подключение рассматривается, приглашён или действует, наш поставщик'
 
     PartnerHandoffIn:
       type: object
@@ -33567,6 +33581,11 @@ components:
         crm_client_id: {type: [integer, 'null'], description: 'Клиент CRM, с которым связана компания'}
         email: {type: [string, 'null'], description: Общая почта компании}
         logo_url: {type: [string, 'null'], description: 'Логотип компании: адрес на BFF с `?v=<версия>` (ЕД-5); null — буквы названия'}
+        partner_hint:
+          description: 'PARTNER-GUARD: компания уже на пути партнёра (заявка на подключение, приглашён или действует, поставщик) — решает ERP; мастер заявки предупреждает'
+          oneOf:
+            - $ref: '#/components/schemas/PartnerHint'
+            - type: 'null'
     CounterpartyPickList:
       type: object
       additionalProperties: false

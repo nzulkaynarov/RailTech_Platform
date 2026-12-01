@@ -305,7 +305,9 @@ class PeopleDeskViewSet(DeskViewSet):
         return Response({"id": contact.pk, "photo_version": pictures.version(contact.photo)})
 
 
-def organization_row(company: Company, client_ids: set, names: dict, roles: dict, crm_ids: dict) -> dict:
+def organization_row(
+    company: Company, client_ids: set, names: dict, roles: dict, crm_ids: dict, hints: dict | None = None
+) -> dict:
     return {
         "id": company.pk,
         "name": company.name,
@@ -317,6 +319,7 @@ def organization_row(company: Company, client_ids: set, names: dict, roles: dict
         "country": company.country.name if company.country_id else None,
         "crm_client_id": crm_ids.get(company.pk),
         "logo_version": pictures.version(company.logo),
+        "partner_hint": (hints or {}).get(company.pk),
     }
 
 
@@ -327,7 +330,8 @@ def _organization_rows(rows, client_ids: set) -> list:
     crm_ids = dict(
         CrmClientMapping.objects.filter(company__in=rows).order_by("-pk").values_list("company_id", "crm_client_id")
     )
-    return [organization_row(r, client_ids, names, roles, crm_ids) for r in rows]
+    hints = counterparty.partner_hints_for([r.pk for r in rows])
+    return [organization_row(r, client_ids, names, roles, crm_ids, hints) for r in rows]
 
 
 #: Роль-подсказка поля выбора: строки с этой ролью идут выше, остальные не скрываются
@@ -402,6 +406,12 @@ class OrganizationsDeskViewSet(DeskViewSet):
                 ),
             ),
             OpenApiParameter(
+                "email",
+                str,
+                required=False,
+                description="Точная почта: общая почта компании или почта её человека (PARTNER-GUARD, «чья это почта»)",
+            ),
+            OpenApiParameter(
                 "limit",
                 int,
                 required=False,
@@ -428,6 +438,12 @@ class OrganizationsDeskViewSet(DeskViewSet):
         q = (request.query_params.get("q") or "").strip()[:100]
         if q:
             queryset = queryset.filter(Q(name__icontains=q) | Q(inn__icontains=q) | Q(stated_inn__icontains=q))
+        email = (request.query_params.get("email") or "").strip()[:255]
+        if email:
+            # PARTNER-GUARD: «чья это почта» — точное совпадение с общей почтой компании или почтой её человека
+            queryset = queryset.filter(
+                Q(email__iexact=email) | Q(pk__in=Contact.objects.filter(email__iexact=email).values("company_id"))
+            )
         role = request.query_params.get("role")
         role = role if role in ROLE_FILTERS else None
         if role in ORDER_PICKER_ROLES:

@@ -3,7 +3,11 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ApiError } from "../../api/errors";
-import type { CounterpartyPick, CounterpartyPickRole } from "../../api/generated/model";
+import type {
+  CounterpartyPick,
+  CounterpartyPickRole,
+  PartnerHint,
+} from "../../api/generated/model";
 import {
   searchCounterparties,
   useCreateCounterparty,
@@ -32,6 +36,8 @@ export interface PickedCompany {
   crmClientId?: number | null;
   /** Название страны из карточки: форма, где страна — справочник, подставляет её сразу */
   country?: string | null;
+  /** Компания уже на пути партнёра (PARTNER-GUARD): мастер заявки предупреждает и не приглашает в кабинет сам */
+  partnerHint?: PartnerHint | null;
   /** Роль, которую форма поставит при сохранении (`useApplyCompanyRole`): у выбранной компании её ещё нет */
   pendingRole?: "supplier" | "manufacturer";
 }
@@ -45,6 +51,7 @@ const toPicked = (row: CounterpartyPick): PickedCompany => ({
   email: row.email,
   crmClientId: row.crm_client_id,
   country: row.country,
+  partnerHint: row.partner_hint ?? null,
 });
 
 /** Строка выбора из `details.existing` ответа 409: проверяем форму, чужому телу не верим */
@@ -62,6 +69,7 @@ function existingRow(details: Record<string, unknown>): CounterpartyPick | null 
     roles: found.roles,
     crm_client_id: found.crm_client_id ?? null,
     email: found.email ?? null,
+    partner_hint: found.partner_hint ?? null,
   };
 }
 

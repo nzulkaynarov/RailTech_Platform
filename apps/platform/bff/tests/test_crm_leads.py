@@ -7,7 +7,9 @@ CRM — на respx (`crm_leads_support`), ответы BFF сверяются с
 сообщений и клиента при сбое CRM, 404 лида.
 """
 
+import httpx
 import pytest
+import respx
 
 from tests.backends import Backends
 from tests.conftest import ContractChecker, Web
@@ -235,6 +237,61 @@ async def test_card_of_a_lead_without_client_and_notices(
     assert card["first_response"] == {"due_at": None, "overdue": False}
     assert crm.calls
     assert all(c.url.path != "/api/v1/clients/12" for c in crm.calls)
+
+
+def _erp_hint(be: Backends, *rows: dict[str, object]) -> respx.Route:
+    return be.router.get(url__regex=r".*/api/v1/parties/organizations/.*").mock(
+        return_value=httpx.Response(
+            200, json={"count": len(rows), "next": None, "previous": None, "results": list(rows)}
+        )
+    )
+
+
+async def test_card_names_the_partner_path_of_the_company_of_the_lead(
+    web: Web, be: Backends, crm: CrmLeadsFake, check: ContractChecker
+) -> None:
+    """PARTNER-GUARD: лид без клиента — ERP спрашивают по его почте; заявка важнее поставщика."""
+    crm.answer(
+        "GET",
+        "leads/2041",
+        body=lead_detail(2041, client_id=None, platform_status=None, email="Liu@Cand.example"),
+    )
+    route = _erp_hint(be, {"partner_hint": "supplier"}, {"partner_hint": "application"})
+    await web.login(["MANAGER"])
+    card = check(await web.client.get(f"{BASE}/L-2041"), "/crm/leads/{lead}", "get").json()
+
+    assert card["partner_hint"] == "application"
+    assert dict(route.calls.last.request.url.params) == {"email": "Liu@Cand.example", "limit": "5"}
+
+
+async def test_card_has_no_hint_when_erp_names_nothing_fails_or_the_lead_has_a_client(
+    web: Web, be: Backends, crm: CrmLeadsFake, check: ContractChecker
+) -> None:
+    crm.answer(
+        "GET",
+        "leads/2041",
+        body=lead_detail(2041, client_id=None, platform_status=None, email="x@y.example"),
+    )
+    route = _erp_hint(be, {"partner_hint": None})
+    await web.login(["MANAGER"])
+    assert (
+        check(await web.client.get(f"{BASE}/L-2041"), "/crm/leads/{lead}", "get").json()[
+            "partner_hint"
+        ]
+        is None
+    )
+
+    route.mock(
+        return_value=httpx.Response(500, json={"detail": "boom"})
+    )  # ERP упала — карточка открывается
+    assert (await web.client.get(f"{BASE}/L-2041")).json()["partner_hint"] is None
+
+    asked = len(route.calls)
+    crm.answer(
+        "GET", "leads/2041", body=lead_detail(2041, client_id=12, email="x@y.example")
+    )  # у лида есть клиент
+    assert (await web.client.get(f"{BASE}/L-2041")).json()["partner_hint"] is None
+    assert len(route.calls) == asked
 
 
 async def test_unknown_lead_is_404(web: Web, crm: CrmLeadsFake, check: ContractChecker) -> None:
