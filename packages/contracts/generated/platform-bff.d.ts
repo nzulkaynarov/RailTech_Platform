@@ -17794,6 +17794,8 @@ export interface components {
       handoff: components["schemas"]["HandoffInfo"] | null;
       /** @description Лид уже стал клиентом (компания в ERP) */
       client_in_erp: boolean;
+      /** @description Что CRM разрешает мне с этим лидом (LEAD-CLOSE-PATH); `null` — CRM прав не прислала, окно ведёт себя по прежним правилам. */
+      my?: components["schemas"]["LeadAccess"] | null;
     };
     ThreadAttachment: {
       index: number;
@@ -19474,6 +19476,16 @@ export interface components {
       partner_application?: number | null;
       /** @description Заявка, созданная из этого лида (КЛИЕНТ-1): последняя по номеру; `null` — заявки нет или CRM не ответила по сделкам. Пока она есть, карточка показывает «Заявка … создана», а не «Создать заявку». */
       request?: components["schemas"]["LeadRequest"] | null;
+      /** @description Что CRM разрешает мне с этим лидом (LEAD-CLOSE-PATH); `null` — CRM прав не прислала, окно ведёт себя по прежним правилам. */
+      my?: components["schemas"]["LeadAccess"] | null;
+    };
+    /** @description Что CRM разрешает сотруднику с лидом (LEAD-CLOSE-PATH): закрыть («Отказ», «Заключено»), отбросить («Спам», «Тест», «Дубль», «Тест» ещё и стирает) — владелец, заместитель, держатель зоны «Первый контакт» или «Продажи», администратор, у лида без владельца — любой с правом на лиды; «Взять» — лид без ведущего. */
+    LeadAccess: {
+      close: boolean;
+      discard: boolean;
+      take: boolean;
+      /** @description Кто ведёт лида, когда это другой человек; в истории будет «закрыл … (вёл …)» */
+      led_by: components["schemas"]["PersonRef"] | null;
     };
     LeadRequest: {
       deal: number;
