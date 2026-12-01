@@ -1,5 +1,10 @@
 import { canEdit } from "../../../app/access";
-import type { LeadAccess, LeadPlatformStatus, Me, PersonRef } from "../../../shared/api/generated/model";
+import type {
+  LeadAccess,
+  LeadPlatformStatus,
+  Me,
+  PersonRef,
+} from "../../../shared/api/generated/model";
 
 /** Что сотрудник видит в меню лида (LH-1). Право на действие решает CRM; здесь — что не показывать зря. */
 export interface LeadActionRules {

@@ -266,7 +266,9 @@ export const crmMessagesHandlers = [
     const body = (await request.json()) as TeamNoteIn;
     // Веб-лид без диалога: заметка принята, хранить её негде
     if (!found) {
-      const known = readLeads().leads.some((l) => l.row.lead === String(params["lead"]).toUpperCase());
+      const known = readLeads().leads.some(
+        (l) => l.row.lead === String(params["lead"]).toUpperCase(),
+      );
       return known ? HttpResponse.json({ id: 0 }, { status: 201 }) : notFound();
     }
     const { state, row } = found;

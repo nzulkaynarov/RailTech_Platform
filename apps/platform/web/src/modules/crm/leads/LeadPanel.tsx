@@ -334,7 +334,9 @@ function Body({ card, sheet, onClose }: { card: LeadCard; sheet: boolean; onClos
         ) : null}
         {callOnly ? (
           phoneLink ? (
-            <Button href={`tel:${callOnly.replace(/[^\d+]/g, "")}`}>{t("leads:actions.call")}</Button>
+            <Button href={`tel:${callOnly.replace(/[^\d+]/g, "")}`}>
+              {t("leads:actions.call")}
+            </Button>
           ) : (
             <Button
               onClick={() => {
