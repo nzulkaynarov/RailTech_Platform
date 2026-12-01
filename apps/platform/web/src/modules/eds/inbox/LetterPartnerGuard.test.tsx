@@ -77,14 +77,18 @@ describe("PARTNER-GUARD: заявка клиента из письма", () => {
     const sheet = await openForm();
     expect(within(sheet).queryByText(WARNING)).toBeNull();
     open(sheet, "Проверка");
-    expect(await within(sheet).findByRole("switch", { name: "Пригласить в кабинет" })).toBeChecked();
+    expect(
+      await within(sheet).findByRole("switch", { name: "Пригласить в кабинет" }),
+    ).toBeChecked();
   });
 
   it("почту сотрудник ввёл сам: предупреждение появляется и у неё", async () => {
     senderContact(null);
     const sheet = await openForm();
     open(sheet, "Контакт");
-    fireEvent.change(await within(sheet).findByLabelText("Почта"), { target: { value: CANDIDATE } });
+    fireEvent.change(await within(sheet).findByLabelText("Почта"), {
+      target: { value: CANDIDATE },
+    });
 
     // шаг «Клиент» свёрнут — итог виден на проверке: приглашение выключено само
     open(sheet, "Проверка");

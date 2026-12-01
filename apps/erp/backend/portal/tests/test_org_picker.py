@@ -17,7 +17,6 @@ from parties.models import (
     PartnerApplicationStatus,
     PartnerKind,
 )
-
 from portal.desk import service_counterparty as counterparty
 
 from catalog.models import Manufacturer
