@@ -182,8 +182,23 @@ def _get_or_create_company(data: Dict[str, Any], crm_client_id: int) -> Tuple[Co
     return company, False
 
 
+def advisory_lock_contact(crm_contact_id: int) -> None:
+    """Блокировка «контакт CRM» до конца транзакции — общая для передачи, заявки и проекции контакта."""
+    _advisory_lock("contact", crm_contact_id)
+
+
+def _mapped_company_contact(company: Company, crm_contact_id: int) -> Optional[Contact]:
+    """Активный контакт компании, уже сопоставленный с контактом CRM (создан проекцией или прошлой заявкой)."""
+    mapping = CrmContactMapping.objects.select_related("contact").filter(crm_contact_id=crm_contact_id).first()
+    if mapping is not None and mapping.contact.company_id == company.pk and mapping.contact.archived_at is None:
+        return mapping.contact
+    return None
+
+
 def _map_contact(contact: Contact, crm_contact_id: int) -> None:
     """Сопоставление контакта CRM: уже сопоставленный контакт или номер пропускаем (OneToOne и уникальность)."""
+    if CrmContactMapping.objects.filter(contact=contact, crm_contact_id=crm_contact_id).exists():
+        return
     if CrmContactMapping.objects.filter(contact=contact).exists():
         logger.warning("Handoff: contact #%s is already mapped, CRM contact #%s is skipped", contact.id, crm_contact_id)
         return
@@ -205,9 +220,12 @@ def _create_contacts(
     for item in data["contacts"]:
         email = (item.get("email") or "").strip().lower()
         is_primary = item.get("is_primary", False)
-        contact = (
-            Contact.objects.filter(company=company, email__iexact=email).first() if email and match_email else None
-        )
+        # Один человек CRM — один контакт ERP: проекция `contact.created` и «Создать заявку» берут одну блокировку и
+        # не создают двойника; сопоставление `crm_contact_id` (уникально) — защита БД.
+        advisory_lock_contact(item["crm_contact_id"])
+        contact = _mapped_company_contact(company, item["crm_contact_id"])
+        if contact is None and email and match_email:
+            contact = Contact.objects.filter(company=company, email__iexact=email).first()
         if contact is None:
             if (
                 email
