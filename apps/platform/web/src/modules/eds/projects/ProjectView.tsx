@@ -205,6 +205,7 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
                 t,
                 contract !== null,
                 canSee(me, { resource: "eds.payments" }),
+                card.who_can.issue_act,
               )}
             </span>
           }
@@ -221,6 +222,7 @@ function actHint(
   t: TFunction<"projects">,
   hasContract: boolean,
   canOpenFinance: boolean,
+  actHolders: readonly { name: string }[],
 ): ReactNode {
   switch (blocker) {
     case "no_invoice":
@@ -241,7 +243,10 @@ function actHint(
         t("card.documents.actMissing")
       );
     case "forbidden":
-      return t("act.none.forbidden");
+      // КОНТРАКТ-РОЛИ: «Недостаточно прав» без адреса — тупик; называем, кто выпускает акт
+      return actHolders.length === 0
+        ? t("act.none.forbidden")
+        : t("act.none.forbiddenBy", { names: actHolders.map((p) => p.name).join(", ") });
     case "not_delivered":
       return t("card.documents.actAfterDelivery");
     case null:
@@ -348,6 +353,19 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
     signingStepNow === null
       ? t(`clientStatus.${card.client_status}`)
       : t(`signingStatus.${signingStepNow}`);
+  // КОНТРАКТ-РОЛИ: что сделка ждёт по договору и от кого — одна строка рядом с правилом «Выполнено»
+  const awaiting = card.awaiting;
+  const awaitingLine =
+    awaiting === null ? null : (
+      <p className="pf-dec-note pf-proj-awaiting" data-testid="project-awaiting">
+        {awaiting.who.length === 0
+          ? t(`card.awaiting.step.${awaiting.waits_for}`)
+          : t("card.awaiting.withWho", {
+              what: t(`card.awaiting.step.${awaiting.waits_for}`),
+              names: awaiting.who.map((p) => p.name).join(", "),
+            })}
+      </p>
+    );
   const note: ReactNode =
     card.step === "DONE" ? (
       <p className="pf-proj-done">{t("card.doneNote")}</p>
@@ -383,6 +401,7 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
         <section className="pf-card pf-dec-steps" aria-label={t("card.steps")}>
           <RequestSteps stage={card.step} number={card.request_number} />
         </section>
+        {awaitingLine}
         {note}
         <Documents card={card} objectId={objectId} />
         <Execution card={card} objectId={objectId} />

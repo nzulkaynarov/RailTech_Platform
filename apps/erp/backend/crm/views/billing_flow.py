@@ -31,6 +31,7 @@ _HTTP = {
     "MEMBER_REQUIRED_FOR_ACTION": 403,
     "CONTRACT_TRANSITION_NOT_ALLOWED": 409,
     "CONTRACT_VISAS_REQUIRED": 409,
+    "CONTRACT_OUR_SIGNATURE_REQUIRED": 409,
     "ACT_SIGN_NOT_ALLOWED": 409,
     # ДОК-10: что мешает отправить договор по шаблону клиенту
     "CONTRACT_DEVIATION_PENDING": 409,
@@ -53,7 +54,7 @@ _ERRORS = {
         ContractConflictSerializer,
         description=(
             "CONTRACT_TRANSITION_NOT_ALLOWED / ACT_SIGN_NOT_ALLOWED: статус не тот; CONTRACT_DEVIATION_PENDING / "
-            "CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_VISAS_REQUIRED (Х-1): "
+            "CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_OUR_SIGNATURE_REQUIRED: «подписан» или скан без нашей подписи (в теле `reason`); CONTRACT_VISAS_REQUIRED (Х-1): "
             "отправка договора клиенту до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)"
         ),
     ),
@@ -95,6 +96,8 @@ class ContractFlowMixin:
                 {"detail": error, "reason": blocker.get("message", ""), "missing": blocker.get("missing", [])},
                 status=409,
             )
+        if error == "CONTRACT_OUR_SIGNATURE_REQUIRED":
+            return Response({"detail": error, "reason": contract_flow.OUR_SIGNATURE_WORDS}, status=409)
         if error:
             return _fail(error)
         return Response(ContractFlowSerializer(updated, context=self.get_serializer_context()).data)

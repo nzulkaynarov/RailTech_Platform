@@ -13,10 +13,13 @@ export function SigningButton({
   objectId,
   kind,
   documentId,
+  holders = [],
 }: {
   objectId: string;
   kind: ProjectSigningInKind;
   documentId: number;
+  /** Кто в компании может отправить документ на визы (ERP, `who_can.request_signing`): имена в причине у закрытой кнопки */
+  holders?: readonly { name: string }[];
 }) {
   const { t } = useTranslation("projects");
   const { message } = App.useApp();
@@ -38,14 +41,22 @@ export function SigningButton({
     },
   });
   if (denied !== null) {
+    // КОНТРАКТ-РОЛИ (ui-standard §15.8): причина — видимой строкой, а не только в подсказке (на телефоне её нет); с именами,
+    // если ERP их назвал: «Отправляет на визы: …», иначе — слова о том, какой возможности не хватает
+    const names = holders.map((h) => h.name).join(", ");
     return (
-      <Tooltip title={denied} trigger={["hover", "focus"]}>
-        <span className="pf-signing-denied" tabIndex={0} role="group" aria-label={denied}>
-          <Button size="small" disabled>
-            {t("signing.action")}
-          </Button>
+      <>
+        <Tooltip title={denied} trigger={["hover", "focus"]}>
+          <span className="pf-signing-denied" tabIndex={0} role="group" aria-label={denied}>
+            <Button size="small" disabled>
+              {t("signing.action")}
+            </Button>
+          </span>
+        </Tooltip>
+        <span className="pf-hint pf-signing-why" data-testid="signing-why">
+          {names === "" ? denied : t("signing.deniedBy", { names })}
         </span>
-      </Tooltip>
+      </>
     );
   }
   return (

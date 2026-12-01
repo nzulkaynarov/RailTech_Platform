@@ -257,6 +257,19 @@
       "failed": "Could not save. Try again.",
       "cancel": "Cancel",
       "submit": "Save"
+    },
+    "awaiting": {
+      "step": {
+        "request_signing": "Waiting: send the contract for visas",
+        "visas": "Waiting: visas on the contract",
+        "sign": "Waiting: the authorised signatory",
+        "sign_ours": "Waiting: our signature before it goes to the client",
+        "deviation": "Waiting: the decision on the deviation",
+        "send_to_client": "Waiting: send the contract to the client",
+        "client": "Waiting: the client's agreement",
+        "mark_signed": "Waiting: mark the client's signature"
+      },
+      "withWho": "{{what}} — {{names}}"
     }
   },
   "journal": {
@@ -314,7 +327,8 @@
       "agreedCabinet": "in the client's account",
       "signedBoth": "Signed by both sides",
       "signedOurs": "Signed by us",
-      "toClient": "At the client"
+      "toClient": "At the client",
+      "signedNote": "note: {{note}}"
     },
     "toClientYes": "wording under agreement",
     "toClientNo": "not sent",
@@ -324,8 +338,8 @@
       "atClientSigned": "Signed by us. Awaiting the client's agreement.",
       "agreedSignedOurs": "The client agreed the wording and our signature is already in. Awaiting the client's signature: mark it below once signed.",
       "atClientUnreached": "Not sent to the client: no e-mail.",
-      "client_agreed": "Awaiting our signature. Mark it below once signed.",
-      "issued_at_operator": "Awaiting our signature. Mark it below once signed.",
+      "client_agreed": "Awaiting our signature.",
+      "issued_at_operator": "Awaiting our signature.",
       "signed": "The contract is signed.",
       "rejected": "The client rejected the contract. Fix the draft and send it for agreement again.",
       "cancelled": "The contract is cancelled.",
@@ -543,7 +557,8 @@
       "notDelivered": "The act comes after delivery: it can be issued once the goods are delivered to the client.",
       "forbidden": "Insufficient permissions.",
       "ready": "The invoice is issued: you can issue the act.",
-      "issue": "Issue the act"
+      "issue": "Issue the act",
+      "forbiddenBy": "Issues the act: {{names}}"
     },
     "fields": {
       "total": "Amount",
@@ -664,7 +679,8 @@
   "signing": {
     "action": "Send for signature",
     "sent": "Sent for signature",
-    "failed": "Could not send for signature"
+    "failed": "Could not send for signature",
+    "deniedBy": "Sends for visas: {{names}}"
   },
   "signingStatus": {
     "visas": "Contract awaiting visas",

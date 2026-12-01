@@ -64,6 +64,8 @@ class Transition:
     needs_file: bool = False
     #: Действие клиента записывает сотрудник (A2 волны 18a): канал и лицо со стороны клиента обязательны.
     needs_on_behalf: bool = False
+    #: «Подписан обеими сторонами» нельзя отметить без нашей подписи (`manager_signed_at`): сначала подписывает компания.
+    needs_our_signature: bool = False
 
 
 TRANSITIONS = {
@@ -119,6 +121,7 @@ TRANSITIONS = {
             "contract.scan_attached",
             "Прикреплён скан подписанного договора",
             needs_file=True,
+            needs_our_signature=True,
         ),
         # ДП-1: «Отметить: подписан» заметкой, без скана (владелец 2026-11-25: скан ИЛИ заметка).
         Transition(
@@ -128,6 +131,7 @@ TRANSITIONS = {
             "contract.sign",
             "contract.marked_signed",
             "Договор отмечен подписанным",
+            needs_our_signature=True,
         ),
     )
 }
@@ -149,6 +153,12 @@ def contract_v3_status(contract) -> str:
     return V3_STATUS.get(_status_code(contract) or "", "project")
 
 
+def signed_by_us(contract) -> bool:
+    """Наша подпись стоит: подпись уполномоченного из EDS или подпись от компании до отправки ставят `manager_signed_at`;
+    новая редакция (`revise`) его сбрасывает. Единый факт для «отметить подписанным» (сервер, карточка, колокольчик)."""
+    return contract.manager_signed_at is not None
+
+
 def contract_sent_to_client(contract) -> bool:
     """Проект ушёл клиенту (всё, кроме `DRAFT`): клиенту он виден в портале."""
     return _status_code(contract) != S.DRAFT
@@ -163,7 +173,11 @@ def allowed_actions(contract, user) -> list:
     actions = [
         t.action
         for t in TRANSITIONS.values()
-        if code in t.sources and may(user, t.permission) and is_staff(user) and t.action not in RETIRED_ACTIONS
+        if code in t.sources
+        and may(user, t.permission)
+        and is_staff(user)
+        and t.action not in RETIRED_ACTIONS
+        and (signed_by_us(contract) or not t.needs_our_signature)
     ]
     # Х-1 и ДОК-10: «Отправить клиенту» не предлагается, пока отправка ответит 409 (причина — `send_blocker`).
     if "send_to_client" in actions and send_blocker(contract) is not None:
@@ -322,6 +336,12 @@ def _check_scan(file_obj) -> Optional[str]:
     return None
 
 
+#: Слова отказа «подписан без нашей подписи» (HTTP 409, поле `reason`).
+OUR_SIGNATURE_WORDS = (
+    "Договор ещё не подписан от компании: сначала подпись уполномоченного, затем отметка о подписи клиента."
+)
+
+
 @transaction.atomic
 def apply_transition(
     contract_id: int,
@@ -340,7 +360,8 @@ def apply_transition(
     `CONTRACT_TRANSITION_NOT_ALLOWED` (статус не тот), `REASON_REQUIRED` (отклонение без причины), `SCAN_REQUIRED` и
     `SCAN_INVALID` (скан не приложен или не PDF/изображение, больше лимита, подделана сигнатура), `CHANNEL_INVALID` и
     `COUNTERPARTY_PERSON_REQUIRED` («Согласован клиентом» без канала или лица со стороны клиента, A2 волны 18a),
-    `CONTRACT_VISAS_REQUIRED` (отправка клиенту до сбора виз, Х-1: HTTP 409, слова — `send_blocker`).
+    `CONTRACT_VISAS_REQUIRED` (отправка клиенту до сбора виз, Х-1: HTTP 409, слова — `send_blocker`),
+    `CONTRACT_OUR_SIGNATURE_REQUIRED` («подписан»/скан без нашей подписи: HTTP 409, слова — `OUR_SIGNATURE_WORDS`).
     """
     transition = TRANSITIONS.get(action)
     if transition is None:
@@ -358,6 +379,8 @@ def apply_transition(
     before = _status_code(contract) or ""
     if before not in transition.sources:
         return None, "CONTRACT_TRANSITION_NOT_ALLOWED"
+    if transition.needs_our_signature and not signed_by_us(contract):
+        return None, "CONTRACT_OUR_SIGNATURE_REQUIRED"
     if action == "send_to_client":
         blocker = send_blocker(contract)  # одна проверка: шаблон (ДОК-10) и визы (Х-1)
         if blocker:

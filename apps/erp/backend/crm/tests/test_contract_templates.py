@@ -591,3 +591,73 @@ def test_template_contract_with_pending_visas_is_on_visas_not_on_signature(pw): 
     request.visas = VISAS_APPROVED
     request.save()
     assert contract_visas.signing_state(contract) == "on_signature"
+
+
+# ── КОНТРАКТ-РОЛИ: шаг черновика в шапке проекта — из той же проверки отправки, что и кнопка ──────────────────────
+
+
+def _awaiting(contract):
+    from crm.services import projects as project_card
+
+    contract.refresh_from_db()
+    return project_card.awaiting_step(contract), (contract_flow.send_blocker(contract) or {}).get("code")
+
+
+def test_template_draft_without_deviation_waits_for_sending_not_for_visas(pw):  # noqa: F811
+    """Основной путь: договор по утверждённому шаблону, подпись до отправки не нужна — «Отправить клиенту», без виз."""
+    rules(pw, contract_auto_send=False, contract_sign_before_send=False)
+    make_template(pw)
+    contract, _ = generate(pw)
+    assert contract_flow.send_blocker(contract) is None
+    assert _awaiting(contract) == ("send_to_client", None)
+
+
+def test_template_draft_that_needs_our_signature_waits_for_it_with_its_holders(pw):  # noqa: F811
+    from crm.services import projects as project_card
+
+    rules(pw, contract_auto_send=False, contract_sign_before_send=True)
+    make_template(pw)
+    contract, _ = generate(pw)
+    assert _awaiting(contract) == ("sign_ours", "CONTRACT_NEEDS_OUR_SIGNATURE")
+    holders = {p["id"] for p in project_card._awaiting_card(contract)["who"]}
+    assert pw.director.pk in holders
+    post(pw.director, contract, "sign-ours")
+    assert _awaiting(contract)[0] == "send_to_client"
+
+
+def test_draft_with_collected_visas_waits_for_sending_and_without_them_for_the_request(pw):  # noqa: F811
+    """Договор не по шаблону: нет запроса — «на визы», визы идут — «визы», собраны — «клиенту», не «подпись»."""
+    legacy = contract_in(pw, S.DRAFT)
+    assert _awaiting(legacy) == ("request_signing", "visas_not_requested")
+    collect_visas(
+        legacy, status="pending", visas=[{"permission": "approvals.visa_legal", "role": "Юрист", "status": "pending"}]
+    )
+    assert _awaiting(legacy) == ("visas", "visas_pending")
+    from integration.models import CommercialSigningRequest
+
+    CommercialSigningRequest.objects.filter(kind="contract", object_id=legacy.pk).delete()
+    collect_visas(legacy)
+    assert contract_flow.send_blocker(legacy) is None
+    assert _awaiting(legacy) == ("send_to_client", None)
+
+
+def test_deviation_on_decision_waits_for_the_decision_with_its_deciders(pw):  # noqa: F811
+    from crm.services import projects as project_card
+
+    rules(pw, contract_auto_send=False, contract_sign_before_send=False)
+    make_template(pw)
+    contract, _ = generate(pw)
+    post(pw.accountant, contract, "request-deviation", {"text": "Оплата 30 дней"})
+    assert _awaiting(contract) == ("deviation", "CONTRACT_DEVIATION_PENDING")
+    assert project_card._awaiting_card(contract)["waits_for"] == "deviation"
+
+
+def test_list_row_counts_the_signing_state_of_a_contract_issued_at_the_operator(pw):  # noqa: F811
+    """Строка списка и колокольчик: ISSUED_EXTERNAL без нашей подписи с открытым запросом — «визы», не «на визы»."""
+    from crm.services import projects as project_card
+
+    contract = contract_in(pw, S.ISSUED_EXTERNAL)
+    collect_visas(contract, visas=[{"permission": "approvals.visa_legal", "role": "Юрист", "status": "pending"}])
+    ref = project_card._contract_ref(contract)
+    assert ref["signing_state"] == "visas" and ref["signed_by_us"] is False
+    assert project_card.awaiting_step(contract) == "visas"

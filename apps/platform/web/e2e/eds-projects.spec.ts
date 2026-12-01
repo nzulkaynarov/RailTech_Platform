@@ -109,6 +109,21 @@ test.describe("Проекты: бухгалтер", () => {
     await settledScreenshot(page, "contract-issued");
     await expectNoViolations(page, "договор: ожидает подписания");
 
+    // КОНТРАКТ-РОЛИ: пока нашей подписи нет, отметки «подписан» нет; подписал уполномоченный в EDS — отметка появилась
+    await expect(panel.getByRole("button", { name: "Отметить: подписан" })).toHaveCount(0);
+    const signed = await page.evaluate(() =>
+      fetch("/api/v1/eds/projects/111/mock/signing-step", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ visas: "signed" }),
+      }).then((r) => r.status),
+    );
+    expect(signed).toBe(200);
+    await page.waitForTimeout(5_500); // кеш карточки живёт `staleTime` клиента
+    await spaGoto(page, "/eds/projects");
+    await expect(page.getByRole("heading", { level: 1, name: /Проекты/ })).toBeVisible();
+    await openProject(page, 111);
+
     // скан: файл не выбран — кнопка неактивна; чужой тип не принимается; PDF — «Подписан (скан)»
     const submit = panel.getByRole("button", { name: "Отметить: подписан" });
     await expect(submit).toBeDisabled();

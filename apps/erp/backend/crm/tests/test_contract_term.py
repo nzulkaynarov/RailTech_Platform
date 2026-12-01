@@ -9,6 +9,7 @@ PR): `apply_at_signing` в `contract_flow.apply_transition`, проверка `v
 import datetime as dt
 
 import pytest
+from django.utils import timezone
 from documents.models.documents import DocumentTemplate, DocumentTemplateKind, TemplateApproval
 from parties.models.company_settings import CompanySettings
 
@@ -100,7 +101,7 @@ def test_signing_twice_keeps_the_first_term(pw):  # noqa: F811
 
 
 def test_attach_scan_sets_the_term(pw):  # noqa: F811
-    contract = contract_in(pw, S.ISSUED_EXTERNAL)
+    contract = contract_in(pw, S.ISSUED_EXTERNAL, manager_signed_at=timezone.now())
     response = api(pw.accountant).post(
         f"/api/v1/crm/contracts/{contract.id}/attach-scan/", {"file": scan()}, format="multipart"
     )

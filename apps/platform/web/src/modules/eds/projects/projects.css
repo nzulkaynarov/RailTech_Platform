@@ -123,3 +123,14 @@
   flex-wrap: wrap;
   gap: var(--rt-space-2, 8px);
 }
+
+/* КОНТРАКТ-РОЛИ: причина закрытой кнопки видна строкой под ней, а не только в подсказке */
+.pf-signing-why {
+  display: block;
+  margin-top: 4px;
+  max-width: 36ch;
+}
+
+.pf-proj-awaiting {
+  margin: 0;
+}
