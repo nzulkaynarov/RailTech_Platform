@@ -187,6 +187,11 @@
   border: 1px solid var(--rt-color-surface-split);
   border-radius: 8px;
 }
+/* Кто ведёт лида: строка на всю ширину под «Закрыть», а не рядом с кнопкой */
+.pf-crm-close-note,
+.pf-crm-actions[data-sheet="true"] > .pf-crm-close-note {
+  flex: 1 1 100%;
+}
 .pf-crm-actions[data-sheet="true"] > .pf-crm-close-inline {
   flex: 1 1 100%;
 }

@@ -21,6 +21,7 @@ import type {
   RequestRetriedView,
 } from "../shared/api/generated/model";
 import { failure } from "./adminUsers";
+import { leadAccessFor } from "./crmLeadActions";
 import { parseUploadedFile } from "./edsDocuments";
 import { readCompanyMock } from "./fixtures/company";
 import { mockFlag } from "./fixtures/messages";
@@ -270,10 +271,11 @@ export const crmLeadsHandlers = [
     const lead = findLead(readLeads(), String(params["lead"]));
     if (!lead) return leadNotFound();
     const client = lead.card.client;
+    const card = { ...lead.card, my: leadAccessFor(lead.card.assigned) };
     return HttpResponse.json(
       client
-        ? { ...lead.card, client: { ...client, do_not_work: markOf(String(1000 + client.id)) } }
-        : lead.card,
+        ? { ...card, client: { ...client, do_not_work: markOf(String(1000 + client.id)) } }
+        : card,
     );
   }),
 

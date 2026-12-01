@@ -102,15 +102,12 @@ async def test_take_reply_return_with_note(
     assert note.visible_to_bot
 
 
-async def test_close_won_requires_take(
+async def test_close_won_takes_a_free_lead_and_a_closed_one_is_not_closed_again(
     client: TestClient, sessions: async_sessionmaker[AsyncSession]
 ) -> None:
     lead_id = await escalated_lead(sessions)
     manager, password = await make_user(sessions, "won@railtech.uz", ["manager"])
     headers = login(client, manager.email, password)
-    early = client.post(f"/api/v1/leads/{lead_id}/actions/close_won", json={}, headers=headers)
-    assert early.status_code == 409
-    client.post(f"/api/v1/leads/{lead_id}/actions/take", headers=headers)
     won = client.post(
         f"/api/v1/leads/{lead_id}/actions/close_won", json={"reason": "договор"}, headers=headers
     )
@@ -118,6 +115,11 @@ async def test_close_won_requires_take(
     lead, escalation = await load(sessions, lead_id)
     assert lead.stage == "won"
     assert (escalation.status, escalation.outcome) == ("closed", "won")
+    assert (
+        lead.assigned_user_id == manager.id
+    )  # свободный лид перешёл к закрывающему (LEAD-CLOSE-PATH)
+    again = client.post(f"/api/v1/leads/{lead_id}/actions/close_won", json={}, headers=headers)
+    assert again.status_code == 409
 
 
 async def test_snooze_and_inbox(

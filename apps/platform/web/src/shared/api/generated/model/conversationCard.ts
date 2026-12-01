@@ -7,6 +7,7 @@ import type { ConversationContacts } from "./conversationContacts";
 import type { HandoffFacts } from "./handoffFacts";
 import type { HandoffInfo } from "./handoffInfo";
 import type { Language } from "./language";
+import type { LeadAccess } from "./leadAccess";
 import type { LeadOwnerMode } from "./leadOwnerMode";
 import type { MessageChannel } from "./messageChannel";
 import type { PersonRef } from "./personRef";
@@ -42,4 +43,6 @@ export interface ConversationCard {
   handoff: HandoffInfo | null;
   /** Лид уже стал клиентом (компания в ERP) */
   client_in_erp: boolean;
+  /** Что CRM разрешает мне с этим лидом (LEAD-CLOSE-PATH); `null` — CRM прав не прислала, окно ведёт себя по прежним правилам. */
+  my?: LeadAccess | null;
 }

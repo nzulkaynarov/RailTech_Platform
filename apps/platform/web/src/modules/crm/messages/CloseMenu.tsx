@@ -16,12 +16,15 @@ export function CloseMenu({
   name,
   close,
   discard,
+  ledBy = null,
   inline = false,
 }: {
   lead: string;
   name: string;
   close: boolean;
   discard: boolean;
+  /** Кто ведёт лида, если это другой человек: закрыв, сотрудник берёт лида на себя, в истории будет «закрыл … (вёл …)» */
+  ledBy?: string | null;
   /** Пункты раскрываются в потоке под кнопкой, а не поверх содержимого (карточка лида: меню не закрывает сообщения). */
   inline?: boolean;
 }) {
@@ -49,6 +52,11 @@ export function CloseMenu({
       : []),
   ];
   if (!close && !discard) return null;
+  const note = ledBy ? (
+    <p className="pf-hint pf-crm-close-note" style={{ margin: 0 }}>
+      {t("close.ledBy", { name: ledBy })}
+    </p>
+  ) : null;
   const dialog = open ? (
     <CloseDialog
       lead={lead}
@@ -98,6 +106,7 @@ export function CloseMenu({
             }}
           />
         ) : null}
+        {note}
         {dialog}
       </>
     );
@@ -107,7 +116,9 @@ export function CloseMenu({
       <Dropdown
         trigger={["click"]}
         menu={{
-          items,
+          items: ledBy
+            ? [{ key: "note", label: t("close.ledBy", { name: ledBy }), disabled: true }, ...items]
+            : items,
           onClick: ({ key }) => {
             setOpen(key as CloseKind);
           },

@@ -284,6 +284,7 @@ import type {
   KbGapPage,
   KbProductList,
   KbSearchResult,
+  LeadAccess,
   LeadCard,
   LeadContactsSaved,
   LeadCreated,
@@ -32605,6 +32606,18 @@ export const getGetCrmConversationResponseHandoffInfoMock = (
   ...overrideResponse,
 });
 
+export const getGetCrmConversationResponseLeadAccessMock = (
+  overrideResponse: Partial<LeadAccess> = {},
+): LeadAccess => ({
+  ...{
+    close: faker.datatype.boolean(),
+    discard: faker.datatype.boolean(),
+    take: faker.datatype.boolean(),
+    led_by: faker.helpers.arrayElement([{ ...getGetCrmConversationResponsePersonRefMock() }, null]),
+  },
+  ...overrideResponse,
+});
+
 export const getGetCrmConversationResponseMock = (
   overrideResponse: Partial<Extract<ConversationCard, object>> = {},
 ): ConversationCard => ({
@@ -32681,6 +32694,7 @@ export const getGetCrmConversationResponseMock = (
     null,
   ]),
   client_in_erp: faker.datatype.boolean(),
+  my: faker.helpers.arrayElement([{ ...getGetCrmConversationResponseLeadAccessMock() }, null]),
   ...overrideResponse,
 });
 
@@ -43787,6 +43801,18 @@ export const getGetCrmLeadResponseLeadRequestMock = (
   ...overrideResponse,
 });
 
+export const getGetCrmLeadResponseLeadAccessMock = (
+  overrideResponse: Partial<LeadAccess> = {},
+): LeadAccess => ({
+  ...{
+    close: faker.datatype.boolean(),
+    discard: faker.datatype.boolean(),
+    take: faker.datatype.boolean(),
+    led_by: faker.helpers.arrayElement([{ ...getGetCrmLeadResponsePersonRefMock() }, null]),
+  },
+  ...overrideResponse,
+});
+
 export const getGetCrmLeadResponseMock = (
   overrideResponse: Partial<Extract<LeadCard, object>> = {},
 ): LeadCard => ({
@@ -43891,6 +43917,7 @@ export const getGetCrmLeadResponseMock = (
   duplicate_of: faker.helpers.arrayElement([faker.helpers.fromRegExp("^L-\\d{4,}$"), null]),
   partner_application: faker.helpers.arrayElement([faker.number.int(), null]),
   request: faker.helpers.arrayElement([{ ...getGetCrmLeadResponseLeadRequestMock() }, null]),
+  my: faker.helpers.arrayElement([{ ...getGetCrmLeadResponseLeadAccessMock() }, null]),
   ...overrideResponse,
 });
 
