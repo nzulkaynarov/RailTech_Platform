@@ -556,7 +556,7 @@ function channelLeads(base: number): LeadMock[] {
           telegram: null,
           phone: "+998900000080",
           email: null,
-          company: "ООО «Демо-Депо»",
+          company: "ООО «Демо-Сервис»",
         },
       },
       "Нужны кабели силовые, 200 шт",
@@ -620,9 +620,9 @@ function channelLeads(base: number): LeadMock[] {
       },
     ];
   }
-  const wagon = leads[2];
-  if (wagon) {
-    wagon.messages = [
+  const pumps = leads[2];
+  if (pumps) {
+    pumps.messages = [
       {
         id: 2_090_001,
         author: "lead",

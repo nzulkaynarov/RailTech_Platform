@@ -415,7 +415,7 @@ def deal(
     stage: str,
     *,
     title: str = "",
-    company: str | None = "ООО «Демо-Депо»",
+    company: str | None = "ООО «Демо-Сервис»",
     created: str = "2027-01-10T08:00:00Z",
     complete: bool = False,
     number: str | Literal["auto"] | None = "auto",

@@ -22,7 +22,7 @@ const ROWS: (SentMail & { text: string })[] = [
   },
   {
     id: "40",
-    to: "zakupki@demo-rail.example.uz",
+    to: "zakupki@demo-trade.example.uz",
     subject: "КП-2026/118 · Коммерческое предложение",
     status: "sent",
     error: null,

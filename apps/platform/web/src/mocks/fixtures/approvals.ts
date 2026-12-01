@@ -92,7 +92,7 @@ const QUOTE_SEEDS: readonly QuoteSeed[] = [
   {
     n: 115,
     version: 2,
-    client: "ООО «Демо-Рейл»",
+    client: "ООО «Демо-Трейд»",
     request: 104,
     title: "Приводы задвижек",
     total: "125000000.00",

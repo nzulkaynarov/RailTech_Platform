@@ -77,7 +77,7 @@ async def test_list_composes_numbers_and_passes_filters(
     # номер — от ERP как есть (префиксы задаёт владелец); BFF его не составляет, без номера — D-<id>
     assert [i["number"] for i in body["items"]] == [NUMBER, "PRJ-2025-031", "D-9"]
     assert body["items"][0]["request_number"] == NUMBER, "заявка и проект — один объект, один номер"
-    assert body["items"][1]["title"] == "ООО «Демо-Рейл»", "нет названия — название клиента"
+    assert body["items"][1]["title"] == "ООО «Демо-Трейд»", "нет названия — название клиента"
     assert (body["total"], body["offset"], body["limit"]) == (3, 0, 10)
     [call] = erp.calls_to("GET", "projects/")
     assert dict(call.url.params) == {
@@ -103,9 +103,9 @@ async def test_search_passes_the_text_and_erp_finds_numbers_itself(
 
 async def test_search_by_text_is_passed_as_text(web: Web, erp: ProjectsFake) -> None:
     await _as(web, "MANAGER")
-    await web.client.get(BASE, params={"q": "  Демо-Рейл  "})
+    await web.client.get(BASE, params={"q": "  Демо-Трейд  "})
     [call] = erp.calls_to("GET", "projects/")
-    assert call.url.params["q"] == "Демо-Рейл"
+    assert call.url.params["q"] == "Демо-Трейд"
     assert "deal_id" not in call.url.params
 
 

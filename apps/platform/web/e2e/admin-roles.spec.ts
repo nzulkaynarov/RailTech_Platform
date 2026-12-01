@@ -113,7 +113,7 @@ test.describe("Ролевая матрица: роли — данные", () => 
     // Поиск в шапке работает и без «Моей очереди»: только по разделам роли (лиды — да, клиенты — нет).
     const search = page.getByRole("combobox", { name: "Глобальный поиск" });
     await search.click();
-    await search.fill("Демо-Депо");
+    await search.fill("Демо-Сервис");
     await expect(page.getByRole("option", { name: /L-2041/ })).toBeVisible();
     await expect(page.getByRole("option", { name: /ИНН 300000001/ })).toHaveCount(0);
     await search.press("Escape");

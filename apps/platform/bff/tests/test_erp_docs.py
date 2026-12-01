@@ -38,7 +38,7 @@ DOC = {
         "id": 905,
         "number": "ЗВ-2026-905",
         "title": "Монтаж",
-        "client": "АО «Пример-Рельс»",
+        "client": "АО «Пример-Насос»",
         "stage_code": "DRAFT",
         "created_at": "2026-10-05T09:00:00Z",
     },
@@ -236,7 +236,7 @@ async def test_deal_options_find_a_project_by_number(
                         "id": 905,
                         "number": "ЗВ-2026-905",
                         "title": "Монтаж",
-                        "company_name": "АО «Пример-Рельс»",
+                        "company_name": "АО «Пример-Насос»",
                         "stage_code": "DRAFT",
                         "created_at": "2026-10-05T09:00:00Z",
                     }

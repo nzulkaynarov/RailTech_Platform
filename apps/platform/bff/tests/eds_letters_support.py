@@ -33,9 +33,9 @@ def letter(**over: Any) -> dict[str, Any]:
         "id": LETTER_ID,
         "number": NUMBER,
         "status": "awaiting_resolution",
-        "subject": "Запрос коммерческого предложения на стрелочные приводы",
-        "summary": "Просим рассмотреть поставку 12 стрелочных приводов до конца квартала.",
-        "sender": {"name": "ООО «Демо-Рейл»", "inn": "300123456", "contact": "Алия Демо"},
+        "subject": "Запрос коммерческого предложения на приводы задвижек",
+        "summary": "Просим рассмотреть поставку 12 приводов задвижек до конца квартала.",
+        "sender": {"name": "ООО «Демо-Трейд»", "inn": "300123456", "contact": "Алия Демо"},
         "sender_ref": {"number": "исх-27", "date": "2026-10-22"},
         "received_at": "2026-10-24",
         "registered_at": "2026-10-24T09:15:00Z",
@@ -98,8 +98,8 @@ def resolved(**over: Any) -> dict[str, Any]:
 def deal(stage: str = "SOURCING", **over: Any) -> dict[str, Any]:
     return {
         "id": 5,
-        "title": "Стрелочные приводы",
-        "company_name": "ООО «Демо-Рейл»",
+        "title": "Приводы задвижек",
+        "company_name": "ООО «Демо-Трейд»",
         "stage_code": stage,
         "execution_complete": False,
         "created_at": "2026-10-24T09:20:00Z",

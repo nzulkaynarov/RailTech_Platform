@@ -206,7 +206,7 @@ describe("Admin · Компания: справочник банков ещё п
 describe("Admin · Компания: доступ и каркас", () => {
   it("директор и администратор открывают раздел; заголовок «Реквизиты и бланк», подзаголовок — название компании (SET-IA)", async () => {
     await openTab("details", "admin@demo.example");
-    expect(await screen.findByText("ООО «Демо Рейл»", { selector: "div" })).toBeInTheDocument();
+    expect(await screen.findByText("ООО «Демо Трейд»", { selector: "div" })).toBeInTheDocument();
     // Одна страница с частями вместо девяти вкладок: вкладок нет
     expect(screen.queryByRole("tab")).toBeNull();
     expect(
@@ -365,7 +365,7 @@ describe("Реквизиты и логотип", () => {
 
     expect(await screen.findByText("Сохранено")).toBeInTheDocument();
     expect(readCompanyMock().company.phone).toBe("+998 11 111 11 11");
-    expect(readCompanyMock().company.name).toBe("ООО «Демо Рейл»");
+    expect(readCompanyMock().company.name).toBe("ООО «Демо Трейд»");
     // Сохранение настройки — без блока «Что произойдёт» (CONVENTIONS §2 п. 8, S1)
     expect(screen.queryByRole("group", { name: "Что произойдёт" })).toBeNull();
   });

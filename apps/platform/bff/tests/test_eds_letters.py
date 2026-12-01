@@ -68,7 +68,7 @@ async def test_list_maps_rows_and_passes_filters_with_the_eds_token(
         params=[
             ("status", "awaiting_resolution"),
             ("status", "returned"),
-            ("q", " стрелочные "),
+            ("q", " приводы "),
             ("kind", "bank"),
             ("limit", 20),
         ],
@@ -80,8 +80,8 @@ async def test_list_maps_rows_and_passes_filters_with_the_eds_token(
     assert body["items"][0] == {
         "id": LETTER_ID,
         "number": NUMBER,
-        "subject": "Запрос коммерческого предложения на стрелочные приводы",
-        "client_name": "ООО «Демо-Рейл»",
+        "subject": "Запрос коммерческого предложения на приводы задвижек",
+        "client_name": "ООО «Демо-Трейд»",
         "client_id": 7,  # ЕД-3: компания письма; у неё нет логотипа — буквы названия
         "client_logo_url": None,
         "request_number": "ЗВ-2026-104",
@@ -99,7 +99,7 @@ async def test_list_maps_rows_and_passes_filters_with_the_eds_token(
     assert body["items"][1]["due"] == "2026-10-30"
     [call] = eds.made("GET", "letters")
     assert call.url.params.get_list("status") == ["awaiting_resolution", "returned"]
-    assert call.url.params["q"] == "стрелочные"
+    assert call.url.params["q"] == "приводы"
     assert call.url.params["limit"] == "20"
     assert call.url.params["kind"] == "bank"  # EDS-REG: вид документа из справочника
     # токен доступа EDS — из обмена SSO-токена CRM `aud=eds`; токен CRM в EDS не уходит
@@ -167,7 +167,7 @@ async def test_card_by_id_collects_details_links_and_the_step(
     assert card["stage"] == "RESOLUTION"
     assert card["lost_at_step"] is None
     assert card["sender"] == {
-        "name": "ООО «Демо-Рейл»",
+        "name": "ООО «Демо-Трейд»",
         "inn": "300123456",
         "contact": "Алия Демо",
         "company_id": "7",
@@ -178,13 +178,13 @@ async def test_card_by_id_collects_details_links_and_the_step(
     assert card["manager"]["name"] == "Менеджер Демо"
     assert card["client"] == {
         "id": "42",
-        "name": "ООО «Демо-Рейл»",
+        "name": "ООО «Демо-Трейд»",
         "inn": "300123456",
         "path": "/crm/clients/42",
     }
     assert card["request"] == {
         "number": "ЗВ-2026-104",
-        "title": "Стрелочные приводы",
+        "title": "Приводы задвижек",
         "path": "/erp/requests?request=%D0%97%D0%92-2026-104&panel=open&tab=task",
     }
     assert card["files"] == [

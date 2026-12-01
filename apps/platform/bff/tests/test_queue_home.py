@@ -188,7 +188,7 @@ async def test_lead_rows_say_whose_client_and_quick_actions_have_verbs(
 ) -> None:
     fb.state["inbox"] = {
         "escalations": [
-            lead(1, "Демо-Рейл", escalation=escalation(reason="клиент просит звонок")),
+            lead(1, "Демо-Трейд", escalation=escalation(reason="клиент просит звонок")),
         ],
         "mine": [lead(2, "Тест-Сервис", unread=True, last_msg=fb.m.ago(minutes=40))],
         "unassigned": [],
@@ -412,7 +412,7 @@ async def test_queue_rows_and_cards_follow_the_interface_language(
     """СЦ-7 (N1): строки и карточки «Главной» — на языке `Accept-Language`, по умолчанию русский."""
     fb.state["inbox"] = {
         "escalations": [
-            lead(1, "Демо-Рейл", escalation=escalation(reason="клиент просит звонок")),
+            lead(1, "Демо-Трейд", escalation=escalation(reason="клиент просит звонок")),
         ],
         "mine": [lead(2, "Тест-Сервис", unread=True, last_msg=fb.m.ago(minutes=40))],
         "unassigned": [],

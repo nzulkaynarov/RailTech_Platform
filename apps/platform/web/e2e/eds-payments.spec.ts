@@ -152,7 +152,7 @@ test.describe("Счета и оплаты: бухгалтер", () => {
   }) => {
     await loginAndWait(page, "accountant@demo.example");
     await openPayments(page);
-    await row(page, "СЧ-2026/142").getByText("ООО «Демо-Рейл»").click();
+    await row(page, "СЧ-2026/142").getByText("ООО «Демо-Трейд»").click();
     const form = confirmForm(page);
     const amount = form.getByLabel(/Сумма по выписке/);
     await expect(amount).toHaveValue(/^112\s000\s000$/);
@@ -177,7 +177,7 @@ test.describe("Счета и оплаты: бухгалтер", () => {
     await expect(row(page, "СЧ-2026/142").getByText(/остаток 72\s000\s000/)).toBeVisible();
 
     // остаток закрывает счёт
-    await row(page, "СЧ-2026/142").getByText("ООО «Демо-Рейл»").click();
+    await row(page, "СЧ-2026/142").getByText("ООО «Демо-Трейд»").click();
     const next = confirmForm(page);
     await expect(next.getByLabel(/Сумма по выписке/)).toHaveValue(/^72\s000\s000$/);
     await next.getByRole("button", { name: "Подтвердить оплату" }).click();
@@ -191,7 +191,7 @@ test.describe("Счета и оплаты: бухгалтер", () => {
   }) => {
     await loginAndWait(page, "accountant@demo.example");
     await openPayments(page);
-    await row(page, "СЧ-2026/142").getByText("ООО «Демо-Рейл»").click();
+    await row(page, "СЧ-2026/142").getByText("ООО «Демо-Трейд»").click();
     const panel = page.locator(PANEL);
 
     await panel.getByRole("button", { name: "Запросить платёжное поручение" }).click();

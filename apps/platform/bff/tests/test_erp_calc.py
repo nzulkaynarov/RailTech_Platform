@@ -28,7 +28,7 @@ def deal(**extra: Any) -> dict[str, Any]:
     return {
         "id": 104,
         "number": NUMBER,
-        "title": "Стрелочные переводы",
+        "title": "Насосные агрегаты",
         "created_at": "2026-10-20T09:00:00+05:00",
         "stage_code": "CALCULATING",
         "client_name": "ООО Пример Логистик",
@@ -57,10 +57,10 @@ def line(**extra: Any) -> dict[str, Any]:
     return {
         "id": 7,
         "position": 1,
-        "name": "Перевод стрелочный Р65 1/11",
-        "article": "СП-Р65-11",
+        "name": "Насос центробежный Н65 1/11",
+        "article": "НЦ-Н65-11",
         "product_id": 3,
-        "product_name": "Перевод стрелочный Р65 1/11",
+        "product_name": "Насос центробежный Н65 1/11",
         "kind": "goods_to_order",
         "zone": "goods",
         "quantity": 2,
@@ -96,7 +96,7 @@ def line(**extra: Any) -> dict[str, Any]:
 def service_line() -> dict[str, Any]:
     return line(
         id=8,
-        name="Монтаж стрелочного перевода",
+        name="Монтаж насосного агрегата",
         article="",
         product_id=None,
         product_name=None,
@@ -130,7 +130,7 @@ def sheet(**extra: Any) -> dict[str, Any]:
             "min_margin_pct": "15.00",
             "assignees": task_row()["assignees"],
         },
-        "request": {"text": "Нужны 2 стрелочных перевода", "lines": 0},
+        "request": {"text": "Нужны 2 насосных агрегата", "lines": 0},
         "quote": {
             "id": 5,
             "version": 1,
@@ -649,7 +649,7 @@ async def test_close_reasons_and_close_request_are_proxied_with_erp_refusals(
     closed = {
         "deal": {**deal(), "stage_code": "CLOSED_LOST"},
         "has_task": True,
-        "request": {"text": "Нужны 2 стрелочных перевода", "lines": 0},
+        "request": {"text": "Нужны 2 насосных агрегата", "lines": 0},
         "close": {"allowed": False, "quote_sent": False, "reason": "OTHER", "comment": "Передали"},
     }
     route = erp.post(f"{CALC}/104/close/").mock(
@@ -789,14 +789,14 @@ async def test_parse_returns_job_and_result_is_a_proposal(
                     "result": {
                         "proposal": [
                             {
-                                "name": "Перевод Р65",
+                                "name": "Насос Н65",
                                 "quantity": 2,
                                 "unit": "шт.",
                                 "article": "",
                                 "note": "",
                             },
                             {
-                                "name": "Рельс Р65",
+                                "name": "Насос Н65",
                                 "quantity": 12.5,
                                 "unit": "т",
                                 "unit_code": "TNE",
@@ -831,7 +831,7 @@ async def test_parse_returns_job_and_result_is_a_proposal(
     done = await web.client.get("/api/v1/erp/calc-jobs/job-1")
     check(done, "/erp/calc-jobs/{job_id}", "get")
     assert done.json()["status"] == "done"
-    assert done.json()["lines"][0]["name"] == "Перевод Р65"
+    assert done.json()["lines"][0]["name"] == "Насос Н65"
     # СЦ-10: старый ERP без кода — пусто; дробное количество и код единицы доходят как есть.
     assert done.json()["lines"][0]["unit_code"] == ""
     assert (done.json()["lines"][1]["quantity"], done.json()["lines"][1]["unit_code"]) == (
@@ -875,8 +875,8 @@ async def test_catalog_search(web: Web, erp: respx.MockRouter, check: ContractCh
                 "results": [
                     {
                         "id": 3,
-                        "name": "Перевод стрелочный Р65 1/11",
-                        "article": "СП-Р65-11",
+                        "name": "Насос центробежный Н65 1/11",
+                        "article": "НЦ-Н65-11",
                         "kind": "goods",
                         "on_hand": 1,
                         "supplier_name": "ООО Вымышленный Поставщик",
@@ -887,12 +887,12 @@ async def test_catalog_search(web: Web, erp: respx.MockRouter, check: ContractCh
         )
     )
 
-    response = await web.client.get("/api/v1/erp/calc/catalog", params={"q": "Р65"})
+    response = await web.client.get("/api/v1/erp/calc/catalog", params={"q": "Н65"})
 
     assert response.status_code == 200
     check(response, "/erp/calc/catalog", "get")
     assert response.json()["items"][0]["id"] == "3"
-    assert erp.calls.last.request.url.params["q"] == "Р65"
+    assert erp.calls.last.request.url.params["q"] == "Н65"
 
 
 async def test_ready_on_a_closed_deal_is_409_with_words(
@@ -1052,10 +1052,10 @@ PREVIOUS = {
         {
             "deal_id": 77,
             "number": "ЗВ-2026-077",
-            "title": "Стрелочные переводы",
+            "title": "Насосные агрегаты",
             "created_at": "2026-09-01T10:00:00+05:00",
             "lines": 3,
-            "names": ["Перевод Р65", "Монтаж", "Шпала"],
+            "names": ["Насос Н65", "Монтаж", "Задвижка"],
         }
     ]
 }
@@ -1101,7 +1101,7 @@ async def test_sheet_lists_the_request_files_and_old_erp_gives_an_empty_list(
     web: Web, erp: respx.MockRouter, check: ContractChecker
 ) -> None:
     await web.login(["SUPPLY"])
-    request = {"text": "Нужны 2 стрелочных перевода", "lines": 0, "files": [SPEC, {"id": "x"}]}
+    request = {"text": "Нужны 2 насосных агрегата", "lines": 0, "files": [SPEC, {"id": "x"}]}
     erp.get(f"{CALC}/104/").mock(return_value=httpx.Response(200, json=sheet(request=request)))
 
     response = await web.client.get(f"/api/v1/erp/calc/{ENCODED}")
@@ -1204,7 +1204,7 @@ async def test_line_carries_the_catalog_hint(
     hinted = line(
         product_id=None,
         product_name=None,
-        catalog_hint={"id": 12, "name": "Рельс Р65 ГОСТ Р 51685"},
+        catalog_hint={"id": 12, "name": "Насос Н65 ГОСТ 8240"},
     )
     erp.get(f"{CALC}/104/").mock(
         return_value=httpx.Response(200, json=sheet(lines=[hinted, service_line()]))
@@ -1217,7 +1217,7 @@ async def test_line_carries_the_catalog_hint(
     lines = response.json()["lines"]
     assert lines[0]["catalog_hint"] == {
         "id": "12",
-        "name": "Рельс Р65 ГОСТ Р 51685",
+        "name": "Насос Н65 ГОСТ 8240",
         "mismatch": [],
     }
     assert lines[1]["catalog_hint"] is None

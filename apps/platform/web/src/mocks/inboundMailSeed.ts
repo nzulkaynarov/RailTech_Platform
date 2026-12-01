@@ -313,7 +313,7 @@ export function seed(): StoredMail[] {
       id: 23,
       status: "in_work",
       from_email: "service@depot-demo.example",
-      from_name: "Депо Демо",
+      from_name: "Сервис Демо",
       subject: "Вопрос по гарантии на привод задвижки",
       received_at: minutesAgo(50),
       text: "Подскажите, действует ли гарантия на привод после замены контроллера?",

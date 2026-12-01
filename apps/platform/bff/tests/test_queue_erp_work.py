@@ -37,8 +37,8 @@ def task(
         "deal": {
             "id": deal_id,
             "number": number,
-            "title": "Стрелочные приводы",
-            "client_name": "ООО «Демо-Депо»",
+            "title": "Приводы задвижек",
+            "client_name": "ООО «Демо-Сервис»",
             "stage_code": "CALCULATING",
             "created_at": "2027-01-10T08:00:00Z",
             "manager_name": "Демо Менеджеров",
@@ -161,12 +161,12 @@ async def test_manager_all_morning_has_costing_payment_invoice_and_contract_rows
     by_kind = {i["kind"]: i for i in items}
     calc = by_kind["calc_task"]
     assert calc["title"] == f"Начать расчёт по заявке {NUMBER}"
-    assert calc["subtitle"] == "ООО «Демо-Депо» · Стрелочные приводы · по письму ВХ-104/27"
+    assert calc["subtitle"] == "ООО «Демо-Сервис» · Приводы задвижек · по письму ВХ-104/27"
     assert calc["due_label"] == "today"
     assert calc["object"] == {
         "kind": "request",
         "number": NUMBER,
-        "title": "Стрелочные приводы",
+        "title": "Приводы задвижек",
         "path": f"/erp/calc/{ENCODED}",
         "step": "CALCULATION",
     }
@@ -256,7 +256,7 @@ async def test_client_rejected_quote_is_a_manager_row_with_the_reason(
 
     assert row["title"] == f"Клиент отклонил КП по заявке {NUMBER}"
     assert row["subtitle"] == (
-        "Причина: Дорого, конкурент дал на 7% ниже · ООО «Демо-Депо» · Стрелочные приводы"
+        "Причина: Дорого, конкурент дал на 7% ниже · ООО «Демо-Сервис» · Приводы задвижек"
         " · по письму ВХ-104/27"
     )
     assert row["object"]["path"] == f"/erp/calc/{ENCODED}"

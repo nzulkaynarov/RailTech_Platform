@@ -498,7 +498,7 @@ describe("Dashboard · Моя очередь", () => {
               role_id: "2",
               kind: "resolve_letter",
               title: "Наложить резолюцию на письмо ВХ-104/26",
-              subtitle: "ООО «Демо-Депо»",
+              subtitle: "ООО «Демо-Сервис»",
               due_label: "later",
               object: {
                 kind: "letter",
@@ -544,7 +544,7 @@ describe("Dashboard · Моя очередь", () => {
               role_id: "2",
               kind: "resolve_letter",
               title: "Наложить резолюцию на письмо ВХ-104/26",
-              subtitle: "ООО «Демо-Депо»",
+              subtitle: "ООО «Демо-Сервис»",
               due_label: "today",
               object: {
                 kind: "letter",
@@ -570,7 +570,7 @@ describe("Dashboard · Моя очередь", () => {
               role_id: "2",
               kind: "approve_quote",
               title: "Одобрить КП-2026/118 (черновик)",
-              subtitle: "АО «Демо-Рейл»",
+              subtitle: "АО «Демо-Трейд»",
               due_label: "tomorrow",
               object: {
                 kind: "quote",
@@ -676,7 +676,7 @@ describe("Dashboard · Моя очередь", () => {
               role_id: "2",
               kind: "approve_quote",
               title: "Одобрить КП-2026/118 (черновик)",
-              subtitle: "АО «Демо-Рейл»",
+              subtitle: "АО «Демо-Трейд»",
               due_label: "tomorrow",
               object: {
                 kind: "quote",

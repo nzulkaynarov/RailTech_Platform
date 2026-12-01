@@ -386,7 +386,7 @@ function baseCalcs(): MockCalc[] {
     {
       number: "ЗВ-2026-081",
       title: "Щебень фракции 20–40",
-      client: "ООО «Демо-Депо»",
+      client: "ООО «Демо-Сервис»",
       stage: "LOST",
       letterNumber: "ВХ-081/26",
       letterSubject: "Запрос цены на щебень",
@@ -435,7 +435,7 @@ function baseCalcs(): MockCalc[] {
     {
       number: "ЗВ-2026-079",
       title: "Монтаж насосного агрегата",
-      client: "ООО «Демо-Депо»",
+      client: "ООО «Демо-Сервис»",
       stage: "DONE",
       letterNumber: "ВХ-079/26",
       letterSubject: "Запрос КП на монтаж",
@@ -575,7 +575,7 @@ function baseCalcs(): MockCalc[] {
     {
       number: "ЗВ-2026-101",
       title: "Труба стальная для ремонта магистрали",
-      client: "ООО «Демо-Рейл»",
+      client: "ООО «Демо-Трейд»",
       stage: "CALCULATION",
       letterNumber: "ВХ-101/26",
       letterSubject: "Запрос цены на стальную трубу",
@@ -651,7 +651,7 @@ function baseCalcs(): MockCalc[] {
       // D26G-3: клиент отклонил КП в кабинете — заявка вернулась в расчёт, решение за менеджером
       number: "ЗВ-2026-109",
       title: "Приводы задвижек для станции",
-      client: "ООО «Демо-Депо»",
+      client: "ООО «Демо-Сервис»",
       stage: "CALCULATION",
       letterNumber: "ВХ-109/26",
       letterSubject: "Запрос КП на приводы задвижек",

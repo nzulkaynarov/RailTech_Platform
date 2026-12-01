@@ -173,7 +173,7 @@ async def test_board_maps_rows_counts_and_the_memo_badge(
     rows = {r["number"]: r for r in body["items"]}
     first = rows["СЧ-2026/142"]
     assert first["project_number"] == "ПР-2026-104"
-    assert first["client_name"] == "ООО «Демо-Рейл»"
+    assert first["client_name"] == "ООО «Демо-Трейд»"
     assert first["amount"] == {"amount": "112000000.00", "currency": "UZS"}
     assert first["balance"] == {"amount": "112000000.00", "currency": "UZS"}
     assert first["status"] == "issued"
@@ -289,7 +289,7 @@ async def test_card_shows_proofs_payments_remainder_and_flags(
         }
     ]
     assert body["items"][0] == {
-        "description": "Привод стрелочный СП-6",
+        "description": "Привод задвижки ПЗ-6",
         "quantity": 12.5,
         "unit": "т",
         "unit_price": "8333333.33",

@@ -444,7 +444,7 @@ const CLOSE_REASONS = [
 const DRAFT = {
   number: "ЗВ-2026-120",
   title: "Передача из CRM: щебень для ремонта пути",
-  client: "ООО «Демо-Рейл»",
+  client: "ООО «Демо-Трейд»",
   text: "Клиент просит цену на 40 т щебня и срок поставки на станцию.",
 };
 let draftClosed: { reason: string; comment: string } | null = null;

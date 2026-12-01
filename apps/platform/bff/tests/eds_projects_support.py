@@ -96,9 +96,9 @@ def row(deal_id: int = DEAL, **over: Any) -> dict[str, Any]:
     base: dict[str, Any] = {
         "deal_id": deal_id,
         "number": f"ПР-2026-{deal_id:03d}",
-        "title": "Стрелочные приводы",
+        "title": "Приводы задвижек",
         "company_id": 7,
-        "company_name": "ООО «Демо-Рейл»",
+        "company_name": "ООО «Демо-Трейд»",
         "created_at": CREATED,
         "step": "CONTRACT",
         "client_status": "contract_review",

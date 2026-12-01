@@ -50,7 +50,7 @@ def signing_route(
     return {
         "id": SIGN_ROUTE,
         "template": "signing",
-        "title": "Договор поставки · Демо-Рейл",
+        "title": "Договор поставки · Демо-Трейд",
         "object": {
             "kind": "signing",
             "signing_kind": kind,
@@ -152,7 +152,7 @@ async def test_commercial_signing_step_and_visa_are_both_rows_a_visa_is_not_a_si
     )
     assert row["title"] == "Подписать договор CT-2026-014"
     assert row["subtitle"].startswith(
-        "Договор поставки · Демо-Рейл · 12\u00a0500\u00a0000\u00a0сум"
+        "Договор поставки · Демо-Трейд · 12\u00a0500\u00a0000\u00a0сум"
     )
     assert row["object"]["kind"] == "contract"
     assert row["object"]["path"] == f"/dashboard/queue?signing={SIGN_ROUTE}"

@@ -86,7 +86,7 @@ def test_quote_line_keeps_a_decimal_quantity_and_its_amount() -> None:
             "items": [
                 {
                     "display_type": "ITEM",
-                    "product_name": "Рельс Р65",
+                    "product_name": "Насос Н65",
                     "unit": "т",
                     "quantity": 12.5,
                     "final_price_excl_vat": "1000.00",
