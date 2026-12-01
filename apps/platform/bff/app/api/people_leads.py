@@ -91,7 +91,7 @@ def to_people_lead(lead: crm.LeadOut) -> PeopleLead:
 @router.get("/people/leads", response_model=PeopleLeadPage, operation_id="listPeopleLeads")
 async def list_people_leads(authed: Reader, closed: bool = False) -> PeopleLeadPage:
     params = {
-        "platform_status": f"{OPEN_STATUSES},lost" if closed else OPEN_STATUSES,
+        "platform_status": f"{OPEN_STATUSES},lost,handed_partner" if closed else OPEN_STATUSES,
         "source": PEOPLE_SOURCES,
         "limit": LEADS_LIMIT,
     }
