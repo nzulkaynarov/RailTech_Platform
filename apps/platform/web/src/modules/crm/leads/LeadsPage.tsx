@@ -43,6 +43,7 @@ import { CreateRequest } from "../request/CreateRequest";
 import { useFreshGeneration } from "../../../app/shell/useFreshGeneration";
 import { NewLeadForm } from "./NewLeadForm";
 import { Conversations } from "../messages/MessagesPage";
+import { ReopenButton } from "../messages/ReopenButton";
 import { LEAD_VIEWS, type LeadViewKey, parseLeadView, waitMinutes } from "./views";
 import { LeadPanel } from "./LeadPanel";
 
@@ -134,7 +135,11 @@ function RowAction({ row, onError }: { row: LeadRow; onError: (text: string | nu
       </LinkButton>
     );
   }
-  if (!canReply || isLostOrHanded(row.status)) return null;
+  if (isLostOrHanded(row.status)) {
+    // Закрытый лид: единственное действие — «Открыть заново», только с правом на лиды
+    return canReply ? <ReopenButton lead={row.lead} size="small" /> : null;
+  }
+  if (!canReply) return null;
   if (row.handoff_open) {
     return (
       <Button

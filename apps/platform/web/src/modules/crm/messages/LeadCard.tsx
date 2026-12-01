@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ConversationCard } from "../../../shared/api/generated/model";
@@ -21,7 +22,7 @@ function Rows({ rows }: { rows: { label: string; value: string }[] }) {
  * Карточка лида для бокового окна (на 390 px — полноэкранный лист): контакты, каналы, согласие, факты квалификации от
  * бота и запрос. Пустые поля не показываются, кроме согласия — без него писать клиенту нельзя.
  */
-export function LeadCard({ card }: { card: ConversationCard }) {
+export function LeadCard({ card, closed }: { card: ConversationCard; closed?: ReactNode }) {
   const { t } = useTranslation("messages");
   const fmt = useFormat();
   const contacts = [
@@ -54,7 +55,10 @@ export function LeadCard({ card }: { card: ConversationCard }) {
   return (
     <div className="pf-msg-card">
       <h3 className="pf-msg-card-title">{card.name}</h3>
-      <p className="pf-msg-card-sub">{card.lead}</p>
+      <p className="pf-msg-card-sub">
+        {card.lead}
+        {closed ? <> · {closed}</> : null}
+      </p>
       {/* пустой блок без действия не показываем: заголовок и «нет данных» только занимают место */}
       {contacts.length ? (
         <>

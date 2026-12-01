@@ -21,7 +21,8 @@ import { HandOverButton } from "../messages/HandOver";
 import { useLeadActions, useRefreshMessages } from "../messages/actions";
 import { actionError, channelLabel, factRows } from "../messages/labels";
 import { canCreateFromLead } from "../common/access";
-import { leadActionRules } from "../common/leadActions";
+import { ClosedNote } from "../common/ClosedNote";
+import { isClosedLead, leadActionRules } from "../common/leadActions";
 import { CallLogDialog } from "./CallLogDialog";
 import { ContactsBlock } from "./ContactsBlock";
 import { ErrorNote } from "../../../shared/ui/FormParts";
@@ -113,6 +114,7 @@ function Body({ card, sheet, onClose }: { card: LeadCard; sheet: boolean; onClos
     card.status !== "lost" &&
     card.status !== "handed_partner";
   const rules = leadActionRules(me, card.assigned, card.status, card.my);
+  const closed = isClosedLead(card.status);
   const actions = useLeadActions(card.lead);
   const phoneLink = useMediaQuery("(max-width: 600px)");
   const [logging, setLogging] = useState(false);
@@ -149,8 +151,14 @@ function Body({ card, sheet, onClose }: { card: LeadCard; sheet: boolean; onClos
           <TestTag value={card.is_test} />
           {card.partner_application != null ? (
             <Tag>{t("leads:card.partner")}</Tag>
-          ) : card.handed_to_partner ? (
-            <Tag>{t("leads:card.handed")}</Tag>
+          ) : closed ? (
+            <ClosedNote
+              status={card.status}
+              partner={card.handed_to_partner}
+              linkable={
+                canSee(me, { resource: "crm.clients" }) || canSee(me, { resource: "erp.stock" })
+              }
+            />
           ) : (
             <StatusTag kind="lead" status={card.status} />
           )}
@@ -235,33 +243,6 @@ function Body({ card, sheet, onClose }: { card: LeadCard; sheet: boolean; onClos
                             {t("leads:actions.openClient")}
                           </LinkButton>
                         )}
-                      </span>
-                    ),
-                  },
-                ]
-              : []),
-            ...(card.handed_to_partner
-              ? [
-                  {
-                    label: t("leads:card.handedTo"),
-                    value: (
-                      <span>
-                        {canSee(me, { resource: "crm.clients" }) ||
-                        canSee(me, { resource: "erp.stock" }) ? (
-                          <LinkButton
-                            type="link"
-                            size="small"
-                            style={{ padding: 0 }}
-                            to={`/crm/clients?partner=${card.handed_to_partner.company}&panel=open&tab=card`}
-                          >
-                            {card.handed_to_partner.name}
-                          </LinkButton>
-                        ) : (
-                          card.handed_to_partner.name
-                        )}
-                        {card.handed_to_partner.comment ? (
-                          <span className="pf-hint"> · {card.handed_to_partner.comment}</span>
-                        ) : null}
                       </span>
                     ),
                   },
@@ -359,13 +340,13 @@ function Body({ card, sheet, onClose }: { card: LeadCard; sheet: boolean; onClos
             {t(card.request ? "leads:actions.another" : "leads:actions.create")}
           </LinkButton>
         ) : null}
-        {handable ? <HandOverButton lead={card.lead} name={card.name} /> : null}
+        {handable && !closed ? <HandOverButton lead={card.lead} name={card.name} /> : null}
         {rules.take ? (
           <Button type="primary" loading={actions.taking} onClick={actions.take}>
             {t("leads:actions.take")}
           </Button>
         ) : null}
-        {callOnly ? (
+        {callOnly && !closed ? (
           phoneLink ? (
             <Button href={`tel:${callOnly.replace(/[^\d+]/g, "")}`}>
               {t("leads:actions.call")}
@@ -380,9 +361,11 @@ function Body({ card, sheet, onClose }: { card: LeadCard; sheet: boolean; onClos
             </Button>
           )
         ) : null}
-        <LinkButton to={`/crm/leads?lead=${card.lead}&chat=1`}>
-          {t(triage || noChannel || callOnly ? "leads:actions.openChat" : "leads:actions.reply")}
-        </LinkButton>
+        {closed ? null : (
+          <LinkButton to={`/crm/leads?lead=${card.lead}&chat=1`}>
+            {t(triage || noChannel || callOnly ? "leads:actions.openChat" : "leads:actions.reply")}
+          </LinkButton>
+        )}
         {rules.reopen ? (
           <Button
             loading={reopen.isPending}
