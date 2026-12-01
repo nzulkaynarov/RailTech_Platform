@@ -497,7 +497,7 @@ def test_answer_valid_until_survives_a_late_match(prices):
     assert response.status_code == 200, response.json()
     offer = SupplierOffer.objects.get(product=prices["product"], supplier=prices["a"])
     assert offer.valid_until == until
-    assert offer.confirmed_at is not None and offer.confirmed_at.date() == timezone.localdate()
+    assert offer.confirmed_at is not None and timezone.localdate(offer.confirmed_at) == timezone.localdate()
     matched = next(entry for entry in response.json()["lines"] if entry["id"] == line["id"])
     assert matched["partner_price"]["source"]["valid_until"] == until.isoformat()
 

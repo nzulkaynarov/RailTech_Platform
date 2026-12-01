@@ -42,6 +42,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
+from core import provenance
+
 # Метки smoke-данных: по ним --cleanup находит «своё» и только своё. ИНН заведомо вымышленные.
 SMOKE_RATE_SOURCE = "SMOKE"
 SMOKE_BUYER = {"inn": "999000001", "name": "Smoke Buyer LLC"}
@@ -243,8 +245,12 @@ class Command(BaseCommand):
         info(f"deal.stage={deal.stage.code} (expected CALCULATING)")
 
         step(6, "Create Quote + QuoteItem, send, approve")
-        product, _ = Product.objects.get_or_create(
-            sku=SMOKE_PRODUCT_SKU,
+        origin, author = provenance.Origin.manual(via="smoke"), provenance.Author.system("smoke_full_cycle")
+        product, _ = provenance.upsert(
+            Product,
+            lookup={"sku": SMOKE_PRODUCT_SKU},
+            origin=origin,
+            author=author,
             defaults={
                 "name": SMOKE_PRODUCT_NAME,
                 "status": published,
@@ -254,9 +260,11 @@ class Command(BaseCommand):
                 "gost_drawing": "GOST-1234",
             },
         )
-        SupplierOffer.objects.get_or_create(
-            product=product,
-            supplier=supplier_co,
+        provenance.upsert(
+            SupplierOffer,
+            lookup={"product": product, "supplier": supplier_co},
+            origin=origin,
+            author=author,
             defaults={"base_price": "100.00", "currency": usd, "stock_status": stock_in, "is_active": True},
         )
         quote, _ = Quote.objects.get_or_create(

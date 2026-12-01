@@ -43,6 +43,8 @@ import pghistory
 from django.db import transaction
 
 from catalog.lead_time import lead_days_from_text
+from core import provenance
+from core.models import FieldHow
 
 logger = logging.getLogger(__name__)
 
@@ -273,6 +275,9 @@ class _Ctx:
     valid_until: object = None
     #: Владелец новых карточек: своя компания на пути сотрудника, иначе сам поставщик (путь продавца).
     owner: object = None
+    #: ИМП-1в: начало и автор записей этой загрузки (`core.provenance`); значения строк — «из документа».
+    origin: object = None
+    author: object = None
 
 
 def _resolve_brand(ctx: _Ctx, name: str):
@@ -313,8 +318,25 @@ def _find_existing_product(ctx: _Ctx, brand, mpn: str, gost: str):
     return None
 
 
-def _save_product(product) -> None:
-    product.save()
+def _origin_and_author(import_id, actor, contact):
+    """Начало и автор загрузки: импорт реестра — по `import_id`; прежние кнопки (до ИМП-1г) — по тому, кто загрузил."""
+    if import_id:
+        origin = provenance.Origin.imported(import_id)
+    elif contact is not None:
+        origin = provenance.Origin.cabinet(provenance.new_submission_id(), via="price_file")
+    else:
+        origin = provenance.Origin.manual(via="price_file")
+    if contact is not None:
+        author = provenance.Author.cabinet_user(contact)
+    elif actor is not None:
+        author = provenance.Author.employee(actor)
+    else:
+        author = provenance.Author.system("price_import")
+    return origin, author
+
+
+def _create_record(ctx: _Ctx, instance):
+    return provenance.create_prepared(instance, origin=ctx.origin, author=ctx.author, how=FieldHow.DOCUMENT)
 
 
 def _update_product(ctx: _Ctx, existing, fields: dict, brand, uom) -> None:
@@ -344,7 +366,7 @@ def _update_product(ctx: _Ctx, existing, fields: dict, brand, uom) -> None:
     # another tenant already owns — de-dup matches globally on brand+MPN.
     if ctx.owner and existing.owner_company_id is None:
         existing.owner_company = ctx.owner
-    _save_product(existing)
+    provenance.save_changes(existing, origin=ctx.origin, author=ctx.author, how=FieldHow.DOCUMENT)
 
 
 def _create_product(ctx: _Ctx, fields: dict, brand, uom):
@@ -369,8 +391,7 @@ def _create_product(ctx: _Ctx, fields: dict, brand, uom):
         owner_company=ctx.owner,
         source_supplier=ctx.supplier,
     )
-    _save_product(product)
-    return product
+    return _create_record(ctx, product)
 
 
 def _find_by_own_offer(ctx: _Ctx, fields: dict, supplier_sku: str):
@@ -559,7 +580,14 @@ def _upsert_offer(ctx: _Ctx, product, offer: dict) -> bool:
         if until is None or until >= timezone.localdate():
             defaults["confirmed_at"] = timezone.now()
             defaults["confirmed_by_contact"] = ctx.contact
-    _, created = ctx.SupplierOffer.objects.update_or_create(product=product, supplier=ctx.supplier, defaults=defaults)
+    _, created = provenance.upsert(
+        ctx.SupplierOffer,
+        lookup={"product": product, "supplier": ctx.supplier},
+        defaults=defaults,
+        origin=ctx.origin,
+        author=ctx.author,
+        how=FieldHow.DOCUMENT,
+    )
     return created
 
 
@@ -857,6 +885,7 @@ def run_catalog_import_frame(
     valid_from=None,
     valid_until=None,
     owner_company_id=None,
+    import_id=None,
 ) -> dict:
     """Ядро импорта: DataFrame строк → upsert PIM-карточек + офферов загрузившего.
 
@@ -881,12 +910,16 @@ def run_catalog_import_frame(
     if not columns["name"]:
         raise ValueError("NAME_COLUMN_NOT_FOUND")
 
+    actor, contact = _actor(actor_id), _contact(contact_id)
+    origin, author = _origin_and_author(import_id, actor, contact)
     ctx = _build_context(
         supplier,
         dry_run,
         hs_status=_prescan_hs_codes(data_frame, columns),
-        actor=_actor(actor_id),
-        contact=_contact(contact_id),
+        actor=actor,
+        contact=contact,
+        origin=origin,
+        author=author,
         owner=Company.objects.filter(id=owner_company_id).first() if owner_company_id else supplier,
         valid_from=_as_date(valid_from),
         valid_until=_as_date(valid_until),

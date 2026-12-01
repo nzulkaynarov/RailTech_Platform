@@ -3,6 +3,7 @@ from rest_framework import serializers
 from rest_framework.reverse import reverse
 
 from accounts.models import Company
+from core.provenance import ProvenanceSerializerMixin
 from master_data.models import Currency, DeliveryBasis, UnitOfMeasure
 
 from .item_ref import ItemRefSerializer
@@ -170,7 +171,7 @@ class ProductDocumentSerializer(serializers.ModelSerializer):
 # --- Supplier Offer Serializer ---
 
 
-class SupplierOfferSerializer(serializers.ModelSerializer):
+class SupplierOfferSerializer(ProvenanceSerializerMixin, serializers.ModelSerializer):
     supplier_data = CompanyLightSerializer(source="supplier", read_only=True)
     currency_data = CurrencySerializer(source="currency", read_only=True)
     delivery_basis_data = DeliveryBasisSerializer(source="delivery_basis", read_only=True)
@@ -305,7 +306,7 @@ class _CostGateMixin:
         return data
 
 
-class ProductSerializer(_CostGateMixin, serializers.ModelSerializer):
+class ProductSerializer(ProvenanceSerializerMixin, _CostGateMixin, serializers.ModelSerializer):
     # `base_price_currency` уезжает вместе с ценой: валюта цены, которую зрителю не показали,
     # сама по себе бессмысленна и лишь намекает на скрытое.
     cost_fields = ("offers", "base_price", "base_price_currency")

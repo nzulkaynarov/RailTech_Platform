@@ -6,6 +6,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from catalog.constants import FulfillmentPolicy, PriceVisibility
+from core.models.provenance import ProvenanceMixin
 from core.storage import get_private_storage, get_public_storage, product_document_path, product_image_path
 from master_data.models import Currency, UnitOfMeasure
 
@@ -44,7 +45,7 @@ def next_sku(prefix: str) -> str:
 # ────────────────────────────────────────────
 
 
-class Product(models.Model):
+class Product(ProvenanceMixin, models.Model):
     """
     Эталонная карточка товара (Product Information Management).
 
@@ -331,7 +332,10 @@ class Product(models.Model):
         verbose_name=_("Дата обновления"),
     )
 
-    class Meta:
+    #: Derived or counter fields are not part of the per-field journal (IMP-1v).
+    provenance_untracked = ("name_key", "demand_count", "last_requested_at")
+
+    class Meta(ProvenanceMixin.Meta):
         verbose_name = _("Товар (PIM)")
         verbose_name_plural = _("Каталог: Товары (PIM)")
         ordering = ["name"]
@@ -372,6 +376,7 @@ class Product(models.Model):
             self.fulfillment_policy = ""
 
     def save(self, *args, **kwargs):
+        self._require_provenance()  # до full_clean: нет начала — ProvenanceRequired, а не «поле обязательно»
         # Статус — часть жизненного цикла, а не необязательный ярлык: у 5 из 8 карточек он был
         # пуст, и «черновик / опубликован / архив» существовал только на бумаге. Новая карточка
         # рождается ЧЕРНОВИКОМ (Akeneo/Pimcore: запись входит в workflow, а не появляется сразу

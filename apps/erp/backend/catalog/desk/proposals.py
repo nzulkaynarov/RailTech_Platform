@@ -13,6 +13,8 @@ from django.utils import timezone
 from catalog.desk.audit import record
 from catalog.desk.items import ItemError
 from catalog.models import ProductFieldProposal
+from core import provenance
+from core.models import FieldHow
 
 TEXT_FIELDS = {"name", "description", "hs_code", "gost_drawing"}
 
@@ -50,7 +52,14 @@ def decide(proposal: ProductFieldProposal, accept: bool, actor) -> ProductFieldP
             setattr(product, proposal.field, proposal.proposed_value)
         else:
             setattr(product, proposal.field, _reference(proposal))
-        product.save()
+        provenance.save_changes(
+            product,
+            origin=provenance.Origin.record("catalog.productfieldproposal", proposal.pk),
+            author=provenance.Author.employee(actor),
+            how=FieldHow.SUGGESTED_ACCEPTED,
+            approved_by=getattr(actor, "pk", None),
+            approved_at=timezone.now(),
+        )
         if proposal.field == "hs_code":
             from catalog.services import log_hs_code_change
 

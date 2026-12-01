@@ -284,6 +284,7 @@ def _handle_catalog_import_ai(payload: dict) -> dict:
             valid_from=payload.get("valid_from"),
             valid_until=payload.get("valid_until"),
             owner_company_id=payload.get("owner_company_id"),
+            import_id=payload.get("import_id"),
         )
     except ValueError as exc:
         # File-level fatal (NAME_COLUMN_NOT_FOUND) — same contract as process_catalog_import.

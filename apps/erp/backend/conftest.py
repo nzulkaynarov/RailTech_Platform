@@ -46,6 +46,18 @@ def _clear_default_cache():
 
 
 @pytest.fixture(autouse=True)
+def _legacy_provenance_default():
+    """ИМП-1в: карточки и цены в фикстурах тестов заводятся напрямую, без служебной функции `core.provenance`.
+    Тестам даём начало «введено на экране, автор — правило tests»; в бою такой подстановки нет, а тесты самой функции и
+    проверки защиты снимают её через `provenance.set_test_default(None)`."""
+    from core import provenance
+
+    provenance.set_test_default((provenance.Origin.manual(), provenance.Author.system("tests")))
+    yield
+    provenance.set_test_default(None)
+
+
+@pytest.fixture(autouse=True)
 def _seam_secrets(settings):
     """Секреты шва CRM ↔ ERP: в коде значений по умолчанию нет (FIX-01) — тестам свои, одноразовые.
     Тест с другим значением или без секрета переопределяет их через ``settings``."""

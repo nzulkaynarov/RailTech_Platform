@@ -32,6 +32,19 @@ import logging
 from django.db import transaction
 from django.utils import timezone
 
+from core import provenance
+
+#: Карточку-кандидата заводит правило системы по строке КП (ADR-0027 п. 2); автор — правило, начало — строка КП.
+_RULE_AUTHOR = provenance.Author.system("catalog.line_candidate")
+
+
+def _line_origin(item) -> provenance.Origin:
+    pk = getattr(item, "pk", None)
+    if pk is None:  # строка ручного счёта: есть только название, записи строки нет (`card_for_text`)
+        return provenance.Origin.manual(via="document_text_line")
+    return provenance.Origin.record("sales.quoteitem", pk)
+
+
 logger = logging.getLogger(__name__)
 
 #: Поля строки КП, которые переносятся в карточку. Значение переносится ТОЛЬКО в пустое поле:
@@ -162,7 +175,9 @@ def ensure_candidate_for_line(item, owner_company, *, deal=None, kind: str | Non
         existing.demand_count = (existing.demand_count or 0) + 1
         existing.last_requested_at = timezone.now()
         fields += ["demand_count", "last_requested_at"]
-        existing.save(update_fields=list(dict.fromkeys(fields)))
+        provenance.save_changes(
+            existing, update_fields=list(dict.fromkeys(fields)), origin=_line_origin(item), author=_RULE_AUTHOR
+        )
         if "hs_code" in fields:
             from catalog.services import log_hs_code_change
 
@@ -183,7 +198,7 @@ def ensure_candidate_for_line(item, owner_company, *, deal=None, kind: str | Non
     # `Product.save()` вызывает full_clean(); карточка-кандидат по определению неполна, поэтому
     # доменную валидацию групп оборудования она пройти не обязана — та требует уже сохранённый
     # pk и срабатывает на публикации (см. `completeness`).
-    product.save()
+    provenance.create_prepared(product, origin=_line_origin(item), author=_RULE_AUTHOR)
     return product, True
 
 
@@ -360,7 +375,7 @@ def set_draft_kind(item, kind: str) -> None:
     """Тип своего черновика меняется вместе со строкой: товар ↔ услуга."""
     product = item.product
     product.domain_type = _domain_type_for(kind)
-    product.save(update_fields=["domain_type"])
+    provenance.save_changes(product, update_fields=["domain_type"], origin=_line_origin(item), author=_RULE_AUTHOR)
 
 
 def relink_renamed_line(item, old_name: str) -> None:
@@ -388,7 +403,7 @@ def relink_renamed_line(item, old_name: str) -> None:
             drop_unused_draft(product.pk)
             return
         product.name = title[:255]
-        product.save(update_fields=["name"])
+        provenance.save_changes(product, update_fields=["name"], origin=_line_origin(item), author=_RULE_AUTHOR)
         return
     product.demand_count = max(0, (product.demand_count or 0) - 1)
     product.save(update_fields=["demand_count"])
