@@ -20545,6 +20545,8 @@ export interface components {
       company_id: components["schemas"]["CompanyItemRef"];
       dry_run: boolean;
       is_client: boolean;
+      /** @description Остался клиентский след (тип «Клиент», не снятая связь или открытая заявка): «Не клиент» доступно и при выключенной роли */
+      has_client_record: boolean;
       /** @description Открытые заявки, которые закроются как заведённые по ошибке */
       requests_to_close: string[];
       /** @description Открытые заявки, где клиенту уже отправляли КП: не закрываются */

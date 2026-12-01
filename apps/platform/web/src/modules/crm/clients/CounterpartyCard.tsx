@@ -17,6 +17,7 @@ import {
   getGetCounterpartyQueryKey,
   getGetSupplierCabinetAccessQueryKey,
   getListCatalogSuppliersQueryKey,
+  getGetCounterpartyNotClientPlanQueryKey,
   getListCounterpartyPeopleQueryKey,
   getListCrmClientsQueryKey,
   useGetCounterparty,
@@ -196,9 +197,15 @@ function Loaded({
   // КОНТР-1б: «Не клиент» — одно действие на месте; предупреждение показывается только когда в компании есть настоящая
   // история (КП, договоры, счета): тогда решает сотрудник, действие не блокируется
   const [warn, setWarn] = useState<NotClientPlan | null>(null);
+  // план читается сразу: «Не клиент» нужен и при выключенной роли, пока осталась клиентская запись или заявка
   const notClientPlan = useGetCounterpartyNotClientPlan(card.id, {
-    query: { enabled: false, retry: false },
+    query: { enabled: requisitesEditable, retry: false },
   });
+  const showNotClient =
+    requisitesEditable &&
+    (card.roles.client ||
+      notClientPlan.data?.has_client_record === true ||
+      (notClientPlan.data?.requests_to_close.length ?? 0) > 0);
   const notClient = useSetCounterpartyNotClient({
     mutation: {
       onSuccess: (done) => {
@@ -207,6 +214,9 @@ function Loaded({
         setPart("overview");
         refreshLists();
         void queryClient.invalidateQueries({ queryKey: getListCounterpartyPeopleQueryKey() });
+        void queryClient.invalidateQueries({
+          queryKey: getGetCounterpartyNotClientPlanQueryKey(card.id),
+        });
         void queryClient.invalidateQueries({
           queryKey: getGetSupplierCabinetAccessQueryKey(card.id),
         });
@@ -293,10 +303,10 @@ function Loaded({
               {t("counterparty.requisites.edit")}
             </Button>
           ) : null}
-          {requisitesEditable && card.roles.client ? (
+          {showNotClient ? (
             <Button
               size="small"
-              loading={notClientPlan.isFetching || notClient.isPending}
+              loading={notClientPlan.isRefetching || notClient.isPending}
               title={t("counterparty.notClient.hint")}
               onClick={startNotClient}
             >
@@ -348,7 +358,7 @@ function Loaded({
                 key="test-set"
                 size="small"
                 type="text"
-                loading={notClientPlan.isFetching || markTest.isPending}
+                loading={notClientPlan.isRefetching || markTest.isPending}
                 onClick={startTest}
               >
                 {t("counterparty.test.set")}

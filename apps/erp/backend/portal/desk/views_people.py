@@ -460,9 +460,12 @@ class OrganizationsDeskViewSet(DeskViewSet):
 
     def _company(self, request, pk) -> tuple[Company, set]:
         client_ids, partner_ids = counterparty_ids(request.user)
-        # КОНТР-1б: компания, у которой сняли роль клиента, остаётся строкой CRM: её карточка открывается и без ролей
+        # КОНТР-1б: компания без ролей остаётся строкой CRM, пока есть сопоставление; после «Не клиент» сопоставления
+        # нет (NOT-CLIENT-TAIL), но карточка и план остаются открыты — по метке снятия роли клиента
         linked = set(CrmClientMapping.objects.values_list("company_id", flat=True))
-        company = Company.objects.filter(pk=pk, pk__in=client_ids | partner_ids | linked).first()
+        company = Company.objects.filter(
+            Q(pk__in=client_ids | partner_ids | linked) | Q(client_role_removed_at__isnull=False), pk=pk
+        ).first()
         if company is None:
             raise NotFound()
         return company, client_ids
@@ -627,6 +630,9 @@ class OrganizationsDeskViewSet(DeskViewSet):
         wanted = [int(x) for x in (request.query_params.get("ids") or "").split(",") if x.strip().isdigit()][:100]
         client_ids, partner_ids = counterparty_ids(request.user)
         linked = set(CrmClientMapping.objects.filter(company_id__in=wanted).values_list("company_id", flat=True))
+        linked |= set(
+            Company.objects.filter(pk__in=wanted, client_role_removed_at__isnull=False).values_list("pk", flat=True)
+        )
         allowed = sorted(set(wanted) & (client_ids | partner_ids | linked))
         states = company_roles.role_states_for(allowed)
         return Response(

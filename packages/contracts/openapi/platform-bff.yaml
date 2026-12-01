@@ -33823,11 +33823,12 @@ components:
       type: object
       additionalProperties: false
       description: '«Не клиент» (КОНТР-1б): что изменится или изменилось; только числа и номера заявок, персональных данных нет'
-      required: [company_id, dry_run, is_client, requests_to_close, requests_kept, history, has_history, contacts, contacts_with_cabinet, remaining_roles, requests_closed, candidate_entry]
+      required: [company_id, dry_run, is_client, has_client_record, requests_to_close, requests_kept, history, has_history, contacts, contacts_with_cabinet, remaining_roles, requests_closed, candidate_entry]
       properties:
         company_id: {$ref: '#/components/schemas/CompanyItemRef'}
         dry_run: {type: boolean}
         is_client: {type: boolean}
+        has_client_record: {type: boolean, description: 'Остался клиентский след (тип «Клиент», не снятая связь или открытая заявка): «Не клиент» доступно и при выключенной роли'}
         requests_to_close: {type: array, items: {type: string}, description: 'Открытые заявки, которые закроются как заведённые по ошибке'}
         requests_kept: {type: array, items: {type: string}, description: 'Открытые заявки, где клиенту уже отправляли КП: не закрываются'}
         history: {$ref: '#/components/schemas/NotClientHistory'}

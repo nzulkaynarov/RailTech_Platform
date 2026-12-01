@@ -230,6 +230,11 @@ def client_role_plan(company: Company) -> dict[str, Any]:
         "is_client": has_role(states, "client"),
         "has_client_type": company.types.filter(code=CompanyTypeCode.CLIENT).exists(),
         "has_crm_link": hasattr(company, "crm_client_mapping"),
+        # клиентский след при любом состоянии роли (NOT-CLIENT-TAIL): тип «Клиент», связь с клиентом CRM (роль могла
+        # быть снята раньше — запись клиента в CRM осталась) или открытая клиентская заявка; действие снимает связь
+        "has_client_record": bool(open_requests)
+        or company.types.filter(code=CompanyTypeCode.CLIENT).exists()
+        or hasattr(company, "crm_client_mapping"),
         "requests_to_close": open_requests,
         "requests_kept": kept_requests,
         "history": history,
@@ -265,12 +270,45 @@ def ensure_candidate_entry(company: Company, app: PartnerApplication | None, act
 
 
 @transaction.atomic
+def release_crm_client(company: Company, actor=None) -> bool:
+    """Снять сопоставление компании с клиентом CRM (NOT-CLIENT-TAIL): запись клиента в CRM — клиентский след, и «Не клиент»
+    её убирает. Сопоставление и связи контактов удаляются здесь, CRM получает `company.client_role_removed` (в той же
+    транзакции — через outbox) и снимает `erp_company_id`, убирая клиента из своих списков. Контакты компании остаются
+    (это люди компании, а не клиентская запись). Нет сопоставления — ничего не делает, события нет."""
+    from integration.bus import get_bus
+    from integration.models import CrmClientMapping, CrmContactMapping
+    from integration.services.event_builders import build_actor, event_type_name
+
+    mapping = CrmClientMapping.objects.filter(company=company).first()
+    if mapping is None:
+        return False
+    crm_client_id = mapping.crm_client_id
+    CrmContactMapping.objects.filter(contact__company=company).delete()
+    mapping.delete()
+    # `company.crm_client_mapping` в кэше экземпляра больше не правда
+    company.__dict__.pop("crm_client_mapping", None)
+    get_bus().publish(
+        event_type_name("company.client_role_removed"),
+        {
+            "erp_company_id": company.pk,
+            "crm_client_id": crm_client_id,
+            "actor": build_actor(
+                user=actor if getattr(actor, "pk", None) else None,
+                actor_type="staff" if getattr(actor, "pk", None) else "system",
+            ),
+        },
+        subject=f"company/{company.pk}",
+    )
+    return True
+
+
+@transaction.atomic
 def remove_client_role(company: Company, *, actor=None, dry_run: bool = False) -> dict[str, Any]:
     """«Не клиент»: снять роль клиента, поставленную по ошибке. `dry_run=True` — только отчёт, ничего не меняется.
 
     Повтор безопасен. Что делает: закрывает открытые заявки без отправленных клиенту КП причиной «Оформлена по ошибке»
-    (запись и журнал остаются, из списков и очереди они уходят); снимает тип `CLIENT`; помечает компанию (`client_role_removed_at`:
-    связь с клиентом CRM остаётся связью, но клиентом больше не делает); если заявка на подключение партнёром ещё
+    (запись и журнал остаются, из списков и очереди они уходят); снимает тип `CLIENT`; помечает компанию (`client_role_removed_at`);
+    снимает сопоставление с клиентом CRM и просит CRM убрать клиента (`release_crm_client`, событие шины); если заявка на подключение партнёром ещё
     рассматривается, а входа нет — оставляет контактам вход кандидата, чтобы они видели «заявка рассматривается». Настоящая
     история (КП, договоры, счета) в ответе (`history`, `requests_kept`) — действие её не блокирует и не стирает."""
     from sales.models import DealCloseReason
@@ -282,26 +320,33 @@ def remove_client_role(company: Company, *, actor=None, dry_run: bool = False) -
     plan["dry_run"] = dry_run
     if dry_run:
         return plan
-    if company.client_role_removed_at is not None and not plan["is_client"] and not plan["has_client_type"]:
-        # повтор: роль уже снята — ни даты, ни второй записи в журнале
+    leftover = bool(plan["requests_to_close"])
+    if (
+        company.client_role_removed_at is not None
+        and not plan["is_client"]
+        and not plan["has_client_type"]
+        and not plan["has_crm_link"]
+        and not leftover
+    ):
+        # повтор: роль уже снята, ничего не осталось — ни даты, ни второй записи в журнале
         plan.update(dry_run=False, requests_closed=[], candidate_entry=False, remaining_roles=role_states(company))
         return plan
     closed: list[str] = []
     reason = DealCloseReason.objects.filter(code=MISTAKE_REASON).first()
-    already = not plan["is_client"] and not plan["has_client_type"]
-    if not already:
-        for deal in _deals(company).filter(is_project=False).order_by("pk"):
-            stage = deal.stage.code if deal.stage_id else "DRAFT"
-            if stage not in calculation.CLOSABLE_STAGES or calculation.quote_sent_to_client(deal):
-                continue
-            if reason is not None:
-                calculation.close_deal_as(deal, actor if getattr(actor, "pk", None) else None, reason)
-                closed.append(deal.number or f"#{deal.pk}")
+    # роль могла быть выключена раньше, а открытые заявки остались (NOT-CLIENT-TAIL): добираем их тем же действием
+    for deal in _deals(company).filter(is_project=False).order_by("pk"):
+        stage = deal.stage.code if deal.stage_id else "DRAFT"
+        if stage not in calculation.CLOSABLE_STAGES or calculation.quote_sent_to_client(deal):
+            continue
+        if reason is not None:
+            calculation.close_deal_as(deal, actor if getattr(actor, "pk", None) else None, reason)
+            closed.append(deal.number or f"#{deal.pk}")
     company.types.remove(*company.types.filter(code=CompanyTypeCode.CLIENT))
-    now = timezone.now()
-    company.client_role_removed_at = now
-    company.client_role_removed_by = actor if getattr(actor, "pk", None) else None
-    company.save(update_fields=["client_role_removed_at", "client_role_removed_by"])
+    if company.client_role_removed_at is None:
+        company.client_role_removed_at = timezone.now()
+        company.client_role_removed_by = actor if getattr(actor, "pk", None) else None
+        company.save(update_fields=["client_role_removed_at", "client_role_removed_by"])
+    crm_released = release_crm_client(company, actor)
     entry = ensure_candidate_entry(company, None, actor)
     record(
         actor,
@@ -310,7 +355,13 @@ def remove_client_role(company: Company, *, actor=None, dry_run: bool = False) -
         event="client_role_removed",
         action="Роль «Клиент» снята: компания заведена клиентом по ошибке",
         before={"client": True},
-        after={"client": False, "requests_closed": closed, "history": plan["history"], "candidate_entry": entry},
+        after={
+            "client": False,
+            "requests_closed": closed,
+            "history": plan["history"],
+            "candidate_entry": entry,
+            "crm_client_released": crm_released,
+        },
         detail=company.name,
         level="WARNING" if plan["has_history"] else "INFO",
     )
@@ -320,5 +371,6 @@ def remove_client_role(company: Company, *, actor=None, dry_run: bool = False) -
         candidate_entry=entry,
         remaining_roles=[s for s in role_states(company)],
         is_client=False,
+        has_client_record=False,
     )
     return plan

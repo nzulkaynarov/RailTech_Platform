@@ -3,6 +3,7 @@
 from app.models.ai import AiSuggestion, DocflowSettings
 from app.models.approvals import ApprovalRoute, ApprovalStep
 from app.models.base import Base
+from app.models.closed_deals import ClosedDeal
 from app.models.dictionaries import DictionaryItem
 from app.models.documents import Document, DocumentPayment, DocumentVersion
 from app.models.employee import Employee, SsoJti
@@ -25,6 +26,7 @@ __all__ = [
     "ApprovalRoute",
     "ApprovalStep",
     "Base",
+    "ClosedDeal",
     "CompanyMark",
     "DictionaryItem",
     "DocflowSettings",

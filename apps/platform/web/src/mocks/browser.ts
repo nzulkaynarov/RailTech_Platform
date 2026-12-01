@@ -6,6 +6,7 @@ import { closeMockNotifications } from "./bellClosed";
 import { pushMockNotification } from "./feedHandlers";
 import { readProjects, writeProject } from "./fixtures/projects";
 import { handlers } from "./handlers";
+import { markLeftover } from "./notClient";
 
 export const worker = setupWorker(...handlers);
 
@@ -21,6 +22,8 @@ declare global {
     __rtMockCloseNotifications?: (number: string) => void;
     /** Только моки: у клиента проекта нет адреса — отправленный договор до него не дойдёт (e2e БЕЗ-КАНАЛА-1). */
     __rtMockContractUnreachable?: (projectId: number) => void;
+    /** Только моки: у компании роль «Клиент» уже выключена, а открытая клиентская заявка осталась (e2e NOT-CLIENT-TAIL). */
+    __rtMockClientLeftover?: (companyId: string) => void;
     /** Только моки: сколько потоков подсказок сейчас открыто. */
     __rtMockStreamCount?: () => number;
   }
@@ -36,6 +39,7 @@ window.__rtMockCloseNotifications = (number) => {
 };
 window.__rtMockDropStreams = dropMockStreams;
 window.__rtMockStreamCount = mockStreamCount;
+window.__rtMockClientLeftover = markLeftover;
 window.__rtMockContractUnreachable = (projectId) => {
   const project = readProjects().find((p) => p.id === projectId);
   if (project?.contract)
