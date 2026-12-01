@@ -539,6 +539,24 @@ async def test_parsed_event_moves_the_import_to_review_with_a_proposed_type_and_
     assert (again["state"], again["type_code"], again["number"]) == ("awaiting_review", "price_list", created["number"])
 
 
+async def test_legacy_entry_import_is_closed_on_parsed_and_never_counts_as_waiting(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    legacy = (await register(client, staff["manager"], name="p.pdf", source_ref="legacy:price")).json()
+    plain = (await register(client, staff["manager"], PDF + b"9", name="q.pdf")).json()
+    for item in (legacy, plain):
+        await _deliver_parsed(client, container, item["import_id"])
+    assert (await _read(client, staff["manager"], legacy["import_id"]))["state"] == "done"
+    assert (await _read(client, staff["manager"], plain["import_id"]))["state"] == "awaiting_review"
+    counts = (await client.get("/api/v1/imports/counts", headers=staff["manager"].headers)).json()
+    assert counts["waiting"] == 1, "прежний вход не растит значок «Ждут проверки»"
+    # закрытый — отмены нет: применённый прайс не получит ложный «Отменён»
+    cancel = await client.patch(
+        f"/api/v1/imports/{legacy['import_id']}", headers=staff["manager"].headers, json={"state": "cancelled"}
+    )
+    assert cancel.status_code == 409
+
+
 async def test_parsed_event_unreadable_keeps_reason_and_never_confirms_or_overwrites_a_confirmed_type(
     client: httpx.AsyncClient, staff: dict[str, Person], container: Container
 ) -> None:

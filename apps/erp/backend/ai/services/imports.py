@@ -26,12 +26,43 @@ from .recognition import STATE_UNREADABLE, Recognition, recognize
 logger = logging.getLogger(__name__)
 
 PARSED_EVENT = "uz.railtech.erp.import.parsed.v1"
+#: Ключ источника у прежних входов Платформы («Загрузить прайс» — `legacy:price`, «Разобрать заявку» — `legacy:request`):
+#: файл уже разбирает прежний путь (ИМП-1г-2), второй черновик и второе чтение не нужны.
+LEGACY_REF_PREFIX = "legacy:"
 TRACE_FEATURE = "import"
 
 
-def apply_registered(data: dict) -> tuple[ImportDraft, bool]:
-    """`eds.import.registered`: черновик по `import_id` и задание чтения. Повтор возвращает прежний черновик (`False`)."""
+def is_legacy(data: dict) -> bool:
+    ref = (data.get("source") or {}).get("ref")
+    return isinstance(ref, str) and ref.startswith(LEGACY_REF_PREFIX)
+
+
+@transaction.atomic
+def apply_legacy(import_id: uuid.UUID) -> None:
+    """Импорт прежнего входа: файл читает прежний экран, поэтому черновика и чтения нет — только итог «Ждёт проверки»
+    (`erp.import.parsed`), чтобы архив не показывал «Разбирается» вечно. Повтор даёт то же состояние."""
+    get_bus().publish(
+        PARSED_EVENT,
+        {
+            "import_id": str(import_id),
+            "part_id": None,
+            "state": ImportDraft.STATE_REVIEW,
+            "proposed_type_code": None,
+            "rows_count": 0,
+            "proposals_count": 0,
+            "reason": None,
+        },
+        subject=str(import_id),
+    )
+
+
+def apply_registered(data: dict) -> tuple[ImportDraft | None, bool]:
+    """`eds.import.registered`: черновик по `import_id` и задание чтения. Повтор возвращает прежний черновик (`False`).
+    Импорт прежнего входа (`source.ref` = `legacy:…`) черновика не получает: `(None, False)`."""
     import_id = uuid.UUID(str(data["import_id"]))
+    if is_legacy(data):
+        apply_legacy(import_id)
+        return None, False
     file, source, author = data["file"], data["source"], data["author"]
     with transaction.atomic():
         draft, created = ImportDraft.objects.get_or_create(

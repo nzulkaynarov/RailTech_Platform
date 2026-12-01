@@ -25,6 +25,7 @@ import {
 import { DateField } from "../../../shared/ui/DateField";
 import { EmptyState } from "../../../shared/ui/EmptyState";
 import { FileField } from "../../../shared/ui/FileField";
+import { LegacyImportLink } from "../../../shared/ui/LegacyImportLink";
 import { FormField } from "../../../shared/ui/FormParts";
 import { CompanyPicker, useApplyCompanyRole, type PickedCompany } from "../../../shared/ui/pickers";
 import { catalogErrorText } from "./errors";
@@ -261,6 +262,7 @@ export function PriceImportPanel() {
             {t("import.apply")}
           </Button>
         </div>
+        <LegacyImportLink registered={applyJob?.registered_import ?? checkJob?.registered_import} />
         {error ? (
           <Alert type="error" showIcon role="alert" message={catalogErrorText(t, error)} />
         ) : null}

@@ -156,5 +156,11 @@
     "supplier_quote": "КП поставщика",
     "price_list": "Прайс",
     "client_request": "Запрос клиента"
+  },
+  "legacy": {
+    "link": "Импорт {{number}}",
+    "open": "Открыть импорт {{number}} в архиве",
+    "price": "Загрузка прайса",
+    "request": "Разбор заявки"
   }
 }

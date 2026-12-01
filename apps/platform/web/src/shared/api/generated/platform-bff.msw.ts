@@ -37887,6 +37887,13 @@ export const getParseCalcTextResponseMock = (
   overrideResponse: Partial<Extract<CalcParseJob, object>> = {},
 ): CalcParseJob => ({
   job_id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  registered_import: faker.helpers.arrayElement([
+    {
+      import_id: faker.string.uuid(),
+      number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    },
+    undefined,
+  ]),
   ...overrideResponse,
 });
 
@@ -37894,6 +37901,13 @@ export const getParseCalcFileResponseMock = (
   overrideResponse: Partial<Extract<CalcParseJob, object>> = {},
 ): CalcParseJob => ({
   job_id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  registered_import: faker.helpers.arrayElement([
+    {
+      import_id: faker.string.uuid(),
+      number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    },
+    undefined,
+  ]),
   ...overrideResponse,
 });
 
@@ -52149,6 +52163,13 @@ export const getStartPriceImportResponseMock = (
 ): PriceImportJob => ({
   job_id: faker.string.alpha({ length: { min: 10, max: 20 } }),
   mode: faker.helpers.arrayElement(Object.values(PriceImportMode)),
+  registered_import: faker.helpers.arrayElement([
+    {
+      import_id: faker.string.uuid(),
+      number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    },
+    undefined,
+  ]),
   ...overrideResponse,
 });
 
@@ -52157,6 +52178,13 @@ export const getApplyCheckedPriceImportResponseMock = (
 ): PriceImportJob => ({
   job_id: faker.string.alpha({ length: { min: 10, max: 20 } }),
   mode: faker.helpers.arrayElement(Object.values(PriceImportMode)),
+  registered_import: faker.helpers.arrayElement([
+    {
+      import_id: faker.string.uuid(),
+      number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    },
+    undefined,
+  ]),
   ...overrideResponse,
 });
 

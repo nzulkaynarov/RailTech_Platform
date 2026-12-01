@@ -134,6 +134,37 @@ def test_registered_through_the_bus_receiver_is_deduplicated_by_event_id(
     assert ImportDraft.objects.count() == 1 and len(enqueued) == 1
 
 
+@pytest.mark.django_db
+@pytest.mark.parametrize("ref", ["legacy:price", "legacy:request"])
+def test_legacy_entry_import_gets_no_draft_no_read_and_only_the_review_state(
+    ref, enqueued, file_of, fake_gateway, django_capture_on_commit_callbacks
+):
+    """ИМП-1г-2: импорт прежнего входа («Загрузить прайс», «Разобрать заявку») уже разбирает прежний путь — второго черновика
+    и второго чтения файла нет; архив получает «Ждёт проверки», повтор события даёт то же."""
+    data = {**registered(), "source": {"kind": "platform", "ref": ref}}
+    with django_capture_on_commit_callbacks(execute=True):
+        assert imports.apply_registered(data) == (None, False)
+        assert imports.apply_registered({**data, "number": "IMPORT-9"}) == (None, False)
+    assert ImportDraft.objects.count() == 0
+    assert ImportDraftRow.objects.count() == 0
+    assert enqueued == [], "чтение файла не ставится"
+    assert imports.run_parse(IMPORT_ID) is False
+    assert fake_gateway.calls == 0, "модель не вызывалась"
+    events = parsed_events()
+    assert events, "итог для архива опубликован"
+    payloads = [e["data"] for e in events]
+    assert all(p["import_id"] == str(IMPORT_ID) and p["state"] == "awaiting_review" for p in payloads)
+    assert all(p["rows_count"] == 0 and p["proposals_count"] == 0 for p in payloads)
+
+
+@pytest.mark.django_db
+def test_ordinary_platform_import_with_a_plain_source_still_gets_a_draft(enqueued, django_capture_on_commit_callbacks):
+    data = {**registered(), "source": {"kind": "platform", "ref": "mail-17"}}
+    with django_capture_on_commit_callbacks(execute=True):
+        draft, created = imports.apply_registered(data)
+    assert created and draft is not None and enqueued == [IMPORT_ID]
+
+
 # ── чтение: строки, событие, одна транзакция ──────────────────────────────────────────────────────────────────────────
 
 

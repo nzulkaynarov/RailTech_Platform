@@ -60,6 +60,7 @@ import {
   validityOf,
   outsidePhoto,
 } from "./fixtures/erpCatalog";
+import { registerLegacyImport } from "./edsImports";
 import { pickedCompanyById } from "./counterpartyPick";
 import { readCompanyMock, updateCompanyMock } from "./fixtures/company";
 import { partnerPriceVisibility } from "./erpSupplierAccess";
@@ -733,6 +734,7 @@ export const erpCatalogHandlers = [
     return HttpResponse.json({ job_id: id, mode: "ai" }, { status: 202 });
   }),
   http.post("*/erp/catalog/price-import", async ({ request }) => {
+    const copy = request.clone();
     const who = guard("full");
     if (isResponse(who)) return who;
     if (!who.prices)
@@ -752,7 +754,11 @@ export const erpCatalogHandlers = [
     const write = params.get("check") === "false";
     const id = `job-${nextId()}`;
     jobs.set(id, { report: runImport(supplier, write, from, until, mode === "ai") });
-    return HttpResponse.json({ job_id: id, mode }, { status: 202 });
+    const registered = await registerLegacyImport(copy, "legacy:price");
+    return HttpResponse.json(
+      { job_id: id, mode, ...(registered ? { registered_import: registered } : {}) },
+      { status: 202 },
+    );
   }),
   http.get("*/erp/catalog/price-import/:job", ({ params }) => {
     const who = guard("read");

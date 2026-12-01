@@ -1,0 +1,40 @@
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
+
+import { useViewport } from "../../app/shell/useViewport";
+import type { LegacyImportRef } from "../api/generated/model";
+
+/**
+ * «Импорт IMP-…» под прежним входом («Загрузить прайс», «Разобрать заявку»; ИМП-1г-2, ADR-0034): файл зарегистрирован в
+ * реестре импортов, ссылка ведёт на строку архива «Документы → Импорт». Нет номера — ничего не показываем.
+ */
+export function LegacyImportLink({
+  registered,
+}: {
+  registered: LegacyImportRef | null | undefined;
+}) {
+  const { t } = useTranslation("imports");
+  const { mobile } = useViewport();
+  if (!registered) return null;
+  return (
+    <p className="pf-hint pf-legacy-import" data-testid="legacy-import">
+      <Link
+        className="pf-focusable"
+        to={{
+          pathname: "/eds/imports",
+          search: `?import=${registered.import_id}${mobile ? "" : "&panel=open"}`,
+        }}
+        aria-label={t("legacy.open", { number: registered.number })}
+      >
+        {t("legacy.link", { number: registered.number })}
+      </Link>
+    </p>
+  );
+}
+
+/** Откуда в архиве: прежние входы («legacy:price», «legacy:request») названы словами, прочие ключи — как есть. */
+export function sourceRefText(ref: string | null, t: (key: string) => string): string | null {
+  if (ref === "legacy:price") return t("legacy.price");
+  if (ref === "legacy:request") return t("legacy.request");
+  return ref;
+}

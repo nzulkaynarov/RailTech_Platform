@@ -156,5 +156,11 @@
     "supplier_quote": "Supplier quote",
     "price_list": "Price list",
     "client_request": "Client request"
+  },
+  "legacy": {
+    "link": "Import {{number}}",
+    "open": "Open import {{number}} in the archive",
+    "price": "Price list upload",
+    "request": "Request parsing"
   }
 }

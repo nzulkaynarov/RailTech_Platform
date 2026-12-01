@@ -31,6 +31,7 @@ import { CreatedText } from "./CreatedText";
 import { ImportSheet } from "./ImportSheet";
 import { ImportStateTag } from "./ImportStateTag";
 import { ImportWindow } from "./ImportWindow";
+import { sourceRefText } from "../../../shared/ui/LegacyImportLink";
 import { VIEWS, importIdOf, typeLabel, viewOf } from "./params";
 
 import "./imports.css";
@@ -61,7 +62,7 @@ function Who({ row }: { row: ImportRow }) {
   ) : row.author ? (
     <PersonRefCell person={row.author} caption={null} />
   ) : (
-    (row.source_ref ?? t("partner"))
+    (sourceRefText(row.source_ref, t) ?? t("partner"))
   );
   return (
     <>
@@ -208,7 +209,7 @@ export function ImportsPage() {
       width: 150,
       cell: (row) =>
         row.source_ref
-          ? `${t(`source.${row.source}`)} · ${row.source_ref}`
+          ? `${t(`source.${row.source}`)} · ${sourceRefText(row.source_ref, t) ?? row.source_ref}`
           : t(`source.${row.source}`),
     },
     { id: "author", header: t("columns.author"), width: 200, cell: (row) => <Who row={row} /> },

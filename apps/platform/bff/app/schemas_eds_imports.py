@@ -25,6 +25,13 @@ WAITING = ("awaiting_review", "awaiting_decision")
 TypeCode = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,63}$")]
 
 
+class LegacyImportRef(BaseModel):
+    """Импорт, который прежний вход («Загрузить прайс», «Разобрать заявку») завёл в реестре."""
+
+    import_id: uuid.UUID
+    number: str
+
+
 class ImportFile(BaseModel):
     id: uuid.UUID
     name: str

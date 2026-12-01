@@ -21,6 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.feeds.numbers import deal_number
 from app.schemas_company import Body, Patch, dec, ident, opt_ident, text
 from app.schemas_dictionaries import LocalizedName
+from app.schemas_eds_imports import LegacyImportRef
 from app.schemas_item_ref import thumbnail_url
 
 ItemKind = Literal["stock", "on_order", "service_fixed", "service_milestones", "service_time"]
@@ -864,6 +865,8 @@ def supplier_to_erp(sent: dict[str, Any]) -> dict[str, Any]:
 class PriceImportJob(Out):
     job_id: str
     mode: ImportMode
+    #: Номер в реестре импортов (ИМП-1г-2); нет — регистрация не положена или не удалась
+    registered_import: LegacyImportRef | None = None
 
 
 class PriceImportApplyIn(Body):

@@ -13,6 +13,7 @@ import {
   useGetEdsImport,
 } from "../../../shared/api/generated/platform-bff";
 import { Dialog } from "../../../shared/ui/Dialog";
+import { sourceRefText } from "../../../shared/ui/LegacyImportLink";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { PersonRefCell } from "../../PersonRefCell";
 import { CreatedText } from "./CreatedText";
@@ -98,7 +99,7 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
           {
             label: t("panel.source"),
             value: item.source_ref
-              ? `${t(`source.${item.source}`)} · ${item.source_ref}`
+              ? `${t(`source.${item.source}`)} · ${sourceRefText(item.source_ref, t) ?? item.source_ref}`
               : t(`source.${item.source}`),
           },
           {

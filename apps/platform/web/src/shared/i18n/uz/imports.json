@@ -156,5 +156,11 @@
     "supplier_quote": "Yetkazib beruvçi TT",
     "price_list": "Narxnoma",
     "client_request": "Mijoz sörovi"
+  },
+  "legacy": {
+    "link": "Import {{number}}",
+    "open": "{{number}} importini arxivda oçiş",
+    "price": "Narxnoma yuklaş",
+    "request": "Buyurtmani tahlil qiliş"
   }
 }

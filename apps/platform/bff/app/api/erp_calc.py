@@ -16,9 +16,11 @@ from fastapi.responses import StreamingResponse
 
 from app.clients.erp_company import ErpCompany, erp_error
 from app.deps import Authed, require, require_any
+from app.eds_legacy_import import register_legacy
 from app.erp_request_files import stream_request_file
 from app.errors import PlatformError
 from app.feeds.numbers import deal_number
+from app.schemas_eds_imports import LegacyImportRef
 from app.schemas_erp_calc import (
     CalcCatalogItem,
     CalcCatalogPage,
@@ -622,6 +624,7 @@ async def close_request(
     "/calc/{number}/parse",
     response_model=CalcParseJob,
     status_code=status.HTTP_202_ACCEPTED,
+    response_model_exclude_unset=True,
     operation_id="parseCalcText",
 )
 async def parse_text(
@@ -631,7 +634,15 @@ async def parse_text(
     deal_id = await erp.deal_id(number)
     text = body.text if body is not None and body.text else ""
     data = await erp.call_calc("POST", f"{deal_id}/parse/", json={"text": text})
-    return CalcParseJob(job_id=str(data["task_id"]))
+    registered = await register_legacy(authed, "request", text=text)
+    return _job(data, registered)
+
+
+def _job(data: Any, registered: LegacyImportRef | None) -> CalcParseJob:
+    job = CalcParseJob(job_id=str(data["task_id"]))
+    if registered is not None:
+        job.registered_import = registered
+    return job
 
 
 def _file_too_large() -> PlatformError:
@@ -647,6 +658,7 @@ def _file_too_large() -> PlatformError:
     "/calc/{number}/parse-file",
     response_model=CalcParseJob,
     status_code=status.HTTP_202_ACCEPTED,
+    response_model_exclude_unset=True,
     operation_id="parseCalcFile",
 )
 async def parse_file(request: Request, authed: Builder, number: Number) -> CalcParseJob:
@@ -675,4 +687,7 @@ async def parse_file(request: Request, authed: Builder, number: Number) -> CalcP
     data = await erp.call_calc(
         "POST", f"{deal_id}/parse/", content=bytes(body), content_type=content_type
     )
-    return CalcParseJob(job_id=str(data["task_id"]))
+    registered = await register_legacy(
+        authed, "request", body=bytes(body), content_type=content_type
+    )
+    return _job(data, registered)

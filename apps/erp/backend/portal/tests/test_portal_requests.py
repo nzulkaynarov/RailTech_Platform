@@ -388,11 +388,12 @@ def test_requests_of_a_company_do_not_mix(portal_client, other_portal_client, ot
     assert Deal.objects.get(company=other_company).title == "Запрос B"
 
 
-def test_unknown_fields_do_not_reach_the_deal(portal_client):
-    response = post(portal_client, company_id=999, stage="CLOSED_WON", contact_id=5)
+def test_unknown_fields_do_not_reach_the_deal(portal_client, other_company):
+    # A real foreign company id: a literal like 999 could equal the client's own id.
+    response = post(portal_client, company_id=other_company.pk, stage="CLOSED_WON", contact_id=5)
     assert response.status_code == 201
     deal = Deal.objects.get()
-    assert deal.stage.code == "DRAFT" and deal.company_id != 999
+    assert deal.stage.code == "DRAFT" and deal.company_id != other_company.pk
 
 
 # ── Кто ведёт заявку (СЦ-9, решение владельца 2026-11-21 (4)): ответственный за клиента в CRM ───────────
