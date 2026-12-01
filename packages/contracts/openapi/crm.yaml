@@ -6591,6 +6591,38 @@ components:
       - calls
       title: LeadSpend
       type: object
+    LeadViewCounts:
+      description: 'Six lead views with one rule each (LID-1): the list `GET /leads?view=` returns exactly
+
+        this many rows.'
+      properties:
+        all:
+          title: All
+          type: integer
+        closed:
+          title: Closed
+          type: integer
+        mine:
+          title: Mine
+          type: integer
+        overdue:
+          title: Overdue
+          type: integer
+        unassigned:
+          title: Unassigned
+          type: integer
+        waiting:
+          title: Waiting
+          type: integer
+      required:
+      - waiting
+      - mine
+      - unassigned
+      - overdue
+      - all
+      - closed
+      title: LeadViewCounts
+      type: object
     LinkTelegram:
       properties:
         tg_user_id:
@@ -16689,6 +16721,27 @@ paths:
           - type: 'null'
           description: Канал лида (источник), через запятую
           title: Source
+      - description: 'Вид списка (LID-1), одно правило и для списка, и для `/leads/view-counts`: `waiting` ждут ответа, `mine`
+          мои открытые, `unassigned` без ответственного, `overdue` ждут и просрочен срок ответа, `all` открытые, `closed`
+          закрытые'
+        in: query
+        name: view
+        required: false
+        schema:
+          anyOf:
+          - enum:
+            - waiting
+            - mine
+            - unassigned
+            - overdue
+            - all
+            - closed
+            type: string
+          - type: 'null'
+          description: 'Вид списка (LID-1), одно правило и для списка, и для `/leads/view-counts`: `waiting` ждут ответа,
+            `mine` мои открытые, `unassigned` без ответственного, `overdue` ждут и просрочен срок ответа, `all` открытые,
+            `closed` закрытые'
+          title: View
       responses:
         '200':
           content:
@@ -16784,6 +16837,28 @@ paths:
       security:
       - HTTPBearer: []
       summary: Handover Targets
+      tags:
+      - leads
+  /api/v1/leads/view-counts:
+    get:
+      description: Числа всех шести видов списка одним запросом (LID-1); «Мои» — лиды вызывающего.
+      operationId: view_counts
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeadViewCounts'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: View Counts
       tags:
       - leads
   /api/v1/leads/web:

@@ -442,6 +442,7 @@ async def test_cards_for_manager_count_queue_kinds(
     fb.state["inbox"]["mine"] = [lead(1, "А", unread=True), lead(2, "Б", unread=True)]
     fb.state["inbox"]["unassigned"] = [lead(3, "В")]
     fb.state["deals"]["results"] = [deal(5, "CLOSED_WON")]
+    fb.state["lead_view_counts"].update(waiting=2, unassigned=1)
     await web.login(["MANAGER"])
 
     response = await web.client.get("/api/v1/queue/cards")
@@ -472,6 +473,7 @@ async def test_menu_counters_follow_roles(
 ) -> None:
     director_data(fb)
     fb.state["inbox"]["unassigned"] = [lead(2060, "Свободный")]
+    fb.state["lead_view_counts"].update(waiting=1, unassigned=1)
     await web.login(["MANAGER", "DIRECTOR"])
 
     response = await web.client.get("/api/v1/menu-counters")
@@ -484,6 +486,35 @@ async def test_menu_counters_follow_roles(
     assert counters[("crm", "messages")] == (1, True)
     assert counters[("eds", "drafts")] == (2, True)
     assert counters[("eds", "projects")][1] is False
+
+
+async def test_lead_cards_and_badge_equal_the_crm_view_counts(web: Web, fb: FeedBackends) -> None:
+    """LID-1: the numbers come from CRM `/leads/view-counts`, not from the rows of the queue."""
+    fb.state["inbox"]["mine"] = [lead(1, "А", unread=True)]
+    fb.state["lead_view_counts"].update(waiting=7, unassigned=4)
+    await web.login(["MANAGER"])
+
+    cards = (await web.client.get("/api/v1/queue/cards")).json()["cards"]
+    counters = (await web.client.get("/api/v1/menu-counters")).json()["items"]
+
+    by_key = {c["key"]: c["count"] for c in cards}
+    assert (by_key["leads_without_answer"], by_key["leads_to_take"]) == (7, 4)
+    badge = next(c for c in counters if (c["module"], c["section"]) == ("crm", "messages"))
+    assert (badge["count"], badge["attention"]) == (7, True)
+
+
+async def test_lead_cards_and_badge_are_absent_when_crm_counts_fail(
+    web: Web, fb: FeedBackends
+) -> None:
+    """CRM did not answer the counters: no lead card and no badge (zero would be a lie)."""
+    fb.state["inbox"]["mine"] = [lead(1, "А", unread=True)]
+    fb.state["lead_view_counts"] = (500, {"code": "x", "message": "x", "details": {}})
+    await web.login(["MANAGER"])
+
+    cards = (await web.client.get("/api/v1/queue/cards")).json()["cards"]
+    counters = (await web.client.get("/api/v1/menu-counters")).json()["items"]
+    assert not {"leads_without_answer", "leads_to_take"} & {c["key"] for c in cards}
+    assert ("crm", "messages") not in {(c["module"], c["section"]) for c in counters}
 
 
 async def test_menu_counters_for_supply_have_no_action_badges(

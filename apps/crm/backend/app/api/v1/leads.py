@@ -23,7 +23,7 @@ from app.models.clients import Client
 from app.models.leads import Lead, Message
 from app.models.qualification import Escalation
 from app.repositories import cabinet_chat as cabinet_repo
-from app.repositories import crm, lead_status, service_requests
+from app.repositories import crm, lead_status, lead_views, service_requests
 from app.repositories import decisions as repo
 from app.repositories import leads as leads_repo
 from app.schemas.decisions import (
@@ -50,6 +50,7 @@ from app.schemas.leads import (
     LeadOriginOut,
     LeadOut,
     LeadPage,
+    LeadViewCounts,
     MessageContextOut,
     MessageOut,
     NoteCreate,
@@ -266,6 +267,16 @@ async def list_leads(
             description="Канал лида (источник), через запятую",
         ),
     ] = None,
+    view: Annotated[
+        lead_views.LeadView | None,
+        Query(
+            description=(
+                "Вид списка (LID-1), одно правило и для списка, и для `/leads/view-counts`: "
+                "`waiting` ждут ответа, `mine` мои открытые, `unassigned` без ответственного, "
+                "`overdue` ждут и просрочен срок ответа, `all` открытые, `closed` закрытые"
+            )
+        ),
+    ] = None,
 ) -> LeadPage:
     flt = crm.LeadFilter(
         stage,
@@ -278,6 +289,7 @@ async def list_leads(
         platform_status,
         overdue,
         source,
+        view,
     )
     async with container.session_factory() as session:
         rows, total = await crm.list_leads(
@@ -294,6 +306,13 @@ async def list_leads(
         ],
         total=total,
     )
+
+
+@router.get("/leads/view-counts", response_model=LeadViewCounts)
+async def view_counts(who: Reader, container: ContainerDep) -> LeadViewCounts:
+    """Числа всех шести видов списка одним запросом (LID-1); «Мои» — лиды вызывающего."""
+    async with container.session_factory() as session:
+        return LeadViewCounts(**await lead_views.counts(session, who.user_id))
 
 
 @router.get("/inbox", response_model=InboxResponse)

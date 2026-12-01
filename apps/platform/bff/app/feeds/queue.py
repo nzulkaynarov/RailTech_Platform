@@ -1264,33 +1264,40 @@ def projects_in_work(snap: Snapshot) -> int:
     )
 
 
+def _triage_only(view: View) -> bool:
+    """Первая линия: разбирает свободных лидов, ответов и «взять» у роли нет."""
+    return view.wants("triage_lead") and not (view.wants("answer_lead") or view.wants("take_lead"))
+
+
 def build_cards(view: View, snap: Snapshot, queue: list[QueueItem]) -> list[QueueCard]:
     """Набор карточек задают виды работы ролей «вида» (SPEC-v3 §7.1); карточки без источника не
     показываются — ноль был бы ложью."""
     cards: dict[str, QueueCard] = {}
-    if view.wants("triage_lead") and not (view.wants("answer_lead") or view.wants("take_lead")):
-        triage = sum(1 for i in queue if i.kind == "triage_lead")
+    # LID-1: числа карточек и бейджа «Лиды» — из видов CRM (`/leads/view-counts`), а не из строк
+    # очереди: «ждут ответа» и «без менеджера» считает одно правило и для списка лидов.
+    counts = snap.lead_counts
+    if counts is None:
+        pass
+    elif _triage_only(view):
         cards["leads_to_triage"] = QueueCard(
             key="leads_to_triage",
             label=tr("Лиды разобрать", "Saralaş kerak bölgan lidlar", "Leads to sort"),
-            count=triage,
+            count=counts["unassigned"],
             hint=tr("Контакты · Лиды", "Kontaktlar · Lidlar", "Contacts · Leads"),
             path="/crm/leads?scope=waiting",
         )
     elif wants_inbox(view):
-        answer = sum(1 for i in queue if i.kind == "answer_lead" and i.on_behalf_of is None)
-        take = sum(1 for i in queue if i.kind == "take_lead")
         cards["leads_without_answer"] = QueueCard(
             key="leads_without_answer",
             label=tr("Лиды без ответа", "Javobsiz lidlar", "Leads without a reply"),
-            count=answer,
+            count=counts["waiting"],
             hint=tr("Контакты · Лиды", "Kontaktlar · Lidlar", "Contacts · Leads"),
             path="/crm/leads?scope=waiting",
         )
         cards["leads_to_take"] = QueueCard(
             key="leads_to_take",
             label=tr("Лиды без менеджера", "Menejersiz lidlar", "Leads without a manager"),
-            count=take,
+            count=counts["unassigned"],
             hint=tr("Контакты · Лиды", "Kontaktlar · Lidlar", "Contacts · Leads"),
             path="/crm/leads?scope=waiting",
         )
@@ -1399,12 +1406,9 @@ def build_counters(view: View, snap: Snapshot, queue: list[QueueItem]) -> list[M
     items = [
         MenuCounter(module="dashboard", section="queue", count=len(queue), attention=bool(queue))
     ]
-    if wants_inbox(view):
-        waiting = sum(
-            1
-            for i in queue
-            if i.kind in ("answer_lead", "take_lead", "triage_lead") and i.on_behalf_of is None
-        )
+    if wants_inbox(view) and snap.lead_counts is not None:
+        # LID-1: тот же вид CRM, что в списке лидов; первая линия — свободные лиды
+        waiting = snap.lead_counts["unassigned" if _triage_only(view) else "waiting"]
         items.append(
             MenuCounter(module="crm", section="messages", count=waiting, attention=waiting > 0)
         )

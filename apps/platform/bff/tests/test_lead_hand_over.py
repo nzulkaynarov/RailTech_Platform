@@ -50,6 +50,7 @@ async def test_registrar_triages_free_leads_and_never_sees_handed_ones(
     web: Web, fb: FeedBackends, check: ContractChecker
 ) -> None:
     m = fb.m
+    fb.state["lead_view_counts"].update(unassigned=2)  # LID-1: число карточки — вид CRM
     fb.state["inbox"] = {
         "escalations": [
             lead(2041, "Демо Клиентов", escalation=escalation(sla_due_at=m.ahead(hours=1))),

@@ -43,6 +43,15 @@ class FeedBackends:
         self.m = moments
         self.state: dict[str, Any] = {
             "inbox": {"escalations": [], "mine": [], "unassigned": []},
+            # LID-1: числа видов списка лидов CRM (`/leads/view-counts`); ноль, пока не поставят
+            "lead_view_counts": {
+                "waiting": 0,
+                "mine": 0,
+                "unassigned": 0,
+                "overdue": 0,
+                "all": 0,
+                "closed": 0,
+            },
             "covering": [],
             # on_behalf_of -> очередь замещаемого; значение-кортеж (код, тело) — отказ CRM
             "covered_inbox": {},
@@ -113,6 +122,9 @@ class FeedBackends:
         self.eds_exchange_status = 200
         self.crm = {
             "inbox": router.get(f"{CRM_URL}/api/v1/inbox").mock(side_effect=self._inbox),
+            "lead_view_counts": self._crm(
+                "lead_view_counts", router.get(f"{CRM_URL}/api/v1/leads/view-counts")
+            ),
             "covering": self._crm("covering", router.get(f"{CRM_URL}/api/v1/me/covering")),
             "leads": self._crm("leads", router.get(f"{CRM_URL}/api/v1/leads")),
             "clients": self._crm("clients", router.get(f"{CRM_URL}/api/v1/clients")),
