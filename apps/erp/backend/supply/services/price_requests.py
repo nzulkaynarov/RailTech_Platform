@@ -510,6 +510,7 @@ def attach_answers(item) -> int:
                 staff=staff if source else None,
                 source=source,
                 answered_at=req.answered_at,
+                lead_days=row.answer_lead_days,
             )
             taken += 1
         row.product_id = item.product_id

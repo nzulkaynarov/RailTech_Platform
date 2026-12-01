@@ -273,6 +273,7 @@ class QuoteSerializer(serializers.ModelSerializer):
     # карточке одного КП (как экономика: в списках — null, без запросов на строку) и только сотрудникам продавца.
     channel_availability = serializers.SerializerMethodField()
     can_send = serializers.SerializerMethodField()
+    partner_price_until = serializers.SerializerMethodField()
     # A1 волны 18a: решение клиента, записанное сотрудником по подтверждению клиента, и право его записать.
     client_decision = serializers.SerializerMethodField()
     can_record_client_decision = serializers.SerializerMethodField()
@@ -319,6 +320,19 @@ class QuoteSerializer(serializers.ModelSerializer):
 
         user = getattr(self.context.get("request"), "user", None)
         return bool(user and can_send_quote_to_client(user, obj))
+
+    @extend_schema_field(serializers.DateField(allow_null=True))
+    def get_partner_price_until(self, obj) -> str | None:
+        """До какой даты действуют цены партнёров в КП: самая ранняя дата из предложений, чьи цены стоят в строках расчёта.
+        Только в карточке одного КП; цен партнёров нет или срок у них не указан — `null`."""
+        if not self.context.get("include_economics"):
+            return None
+        from django.db.models import Min
+
+        found = obj.items.filter(calc__partner_priced=True, offer__valid_until__isnull=False).aggregate(
+            until=Min("offer__valid_until")
+        )["until"]
+        return found.isoformat() if found else None
 
     @extend_schema_field(QuoteFxRateSerializer(many=True))
     def get_fx_rates(self, obj) -> list:
@@ -450,6 +464,7 @@ class QuoteSerializer(serializers.ModelSerializer):
             "send_report",
             "channel_availability",
             "can_send",
+            "partner_price_until",
             "client_decision",
             "can_record_client_decision",
             "client_link",
@@ -546,6 +561,7 @@ class QuoteSerializer(serializers.ModelSerializer):
         "send_report",
         "channel_availability",
         "can_send",
+        "partner_price_until",
         "client_decision",
         "can_record_client_decision",
         "client_link",

@@ -42,7 +42,7 @@ export interface QuoteInternal {
    */
   valid_until: string | null;
   /**
-   * До какой даты действует цена поставщика. В снимке КП нет — пока всегда `null` (хвост в `docs/history/BACKLOG.md`)
+   * До какой даты действуют цены партнёров в КП — самая ранняя из предложений, чьи цены стоят в строках расчёта (ERP `partner_price_until`); цен партнёров нет или срок не указан — `null`
    * @nullable
    */
   supplier_price_until: string | null;

@@ -13953,7 +13953,7 @@ export interface components {
       valid_until: string | null;
       /**
        * Format: date
-       * @description До какой даты действует цена поставщика. В снимке КП нет — пока всегда `null` (хвост в `docs/history/BACKLOG.md`)
+       * @description До какой даты действуют цены партнёров в КП — самая ранняя из предложений, чьи цены стоят в строках расчёта (ERP `partner_price_until`); цен партнёров нет или срок не указан — `null`
        */
       supplier_price_until: string | null;
     };

@@ -61,6 +61,18 @@ describe("Расчёт · закупка по цене партнёра (РАС�
     expect(source).not.toHaveTextContent(/до \d/);
   });
 
+  it("срока у цены нет (0 дней) — подпись без «0 дн.»", async () => {
+    const calc = seedCalcs().find((c) => c.number === NUMBER);
+    if (!calc) throw new Error("нет расчёта");
+    patchCalcMock(NUMBER, {
+      lines: calc.lines.map((l) => (l.name === RAIL ? { ...l, leadDays: 0 } : l)),
+    });
+    await openCalc("supply@demo.example");
+    const source = within(lineRow(RAIL)).getByTestId("partner-source");
+    expect(source).toHaveTextContent("ООО «Вымышленная Сталь» · до 31.12.2026");
+    expect(source).not.toHaveTextContent(/дн\./);
+  });
+
   it("другую цену выбирают из короткого списка — закупка и валюта строки меняются", async () => {
     await openCalc("supply@demo.example");
     const row = within(lineRow(RAIL));

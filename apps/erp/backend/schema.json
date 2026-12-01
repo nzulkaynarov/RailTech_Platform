@@ -65157,6 +65157,12 @@
                         "nullable": true,
                         "readOnly": true
                     },
+                    "partner_price_until": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true,
+                        "readOnly": true
+                    },
                     "client_decision": {
                         "allOf": [
                             {
@@ -65265,6 +65271,7 @@
                     "items",
                     "number",
                     "outgoing_number",
+                    "partner_price_until",
                     "prepared_by",
                     "public_access_token",
                     "public_token_revoked",
