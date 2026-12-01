@@ -41,7 +41,7 @@ describe("«Документы → Импорт»: архив (доска 150)",
     }
     const unread = row(/Открыть импорт IMP-\d+-0140/);
     expect(within(unread).getByText("Не прочитан")).toBeVisible();
-    expect(within(unread).getByText("файл закрыт паролем")).toBeVisible();
+    expect(within(unread).getByText("файл не удалось прочитать")).toBeVisible();
     expect(within(unread).getByText("—", { selector: "td" })).toBeVisible();
     expect(within(row(/Открыть импорт IMP-\d+-0144/)).getByText("Ждёт проверки")).toBeVisible();
     expect(within(row(/Открыть импорт IMP-\d+-0143/)).getByText("Разбирается")).toBeVisible();
@@ -65,7 +65,7 @@ describe("«Документы → Импорт»: архив (доска 150)",
     });
     expect(screen.getAllByRole("link", { name: /Открыть импорт/ })).toHaveLength(2);
     fireEvent.click(screen.getByRole("tab", { name: /Все/ }));
-    fireEvent.change(screen.getByRole("searchbox", { name: /Файл, тип/ }), {
+    fireEvent.change(screen.getByRole("searchbox", { name: /Название файла, номер/ }), {
       target: { value: "спецификация" },
     });
     await waitFor(() => {
@@ -76,7 +76,7 @@ describe("«Документы → Импорт»: архив (доска 150)",
 
   it("поиск без совпадений — одна строка, а не пустая таблица", async () => {
     await openArchive();
-    fireEvent.change(screen.getByRole("searchbox", { name: /Файл, тип/ }), {
+    fireEvent.change(screen.getByRole("searchbox", { name: /Название файла, номер/ }), {
       target: { value: "нет-такого-файла" },
     });
     expect(await screen.findByText("Ничего не найдено")).toBeVisible();

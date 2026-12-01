@@ -108,7 +108,7 @@ function seed(): Stored[] {
       number: n(140),
       fileName: "Спецификация насосной станции.pdf",
       state: "unreadable",
-      unreadReason: "файл закрыт паролем",
+      unreadReason: "read_failed",
       createdAt: ago(60 * 20),
     }),
     row({

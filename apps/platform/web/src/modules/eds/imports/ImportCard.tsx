@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Skeleton } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useUnreadReason } from "./useUnreadReason";
 
 import { useFormat } from "../../../shared/lib/useFormat";
 import { actionReason } from "../../../shared/api/actionError";
@@ -25,6 +26,7 @@ import { typeLabel } from "./params";
  */
 export function ImportCard({ id, onClose }: { id: string; onClose: () => void }) {
   const { t } = useTranslation("imports");
+  const reasonText = useUnreadReason();
   const { rowTime } = useFormat();
   const queryClient = useQueryClient();
   const query = useGetEdsImport(id);
@@ -114,7 +116,7 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
               <>
                 <ImportStateTag state={item.state} />
                 {item.unread_reason ? (
-                  <span className="pf-import-reason">{item.unread_reason}</span>
+                  <span className="pf-import-reason">{reasonText(item.unread_reason)}</span>
                 ) : null}
               </>
             ),

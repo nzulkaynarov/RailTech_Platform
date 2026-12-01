@@ -1,6 +1,7 @@
 import { Button, Card, Input, Select } from "antd";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useUnreadReason } from "./useUnreadReason";
 import { Link, useSearchParams } from "react-router";
 
 import { canEdit } from "../../../app/access";
@@ -101,11 +102,12 @@ function RowFile({
 }
 
 function StateCell({ row }: { row: ImportRow }) {
+  const reasonText = useUnreadReason();
   return (
     <>
       <ImportStateTag state={row.state} />
       {row.state === "unreadable" && row.unread_reason ? (
-        <span className="pf-import-reason">{row.unread_reason}</span>
+        <span className="pf-import-reason">{reasonText(row.unread_reason)}</span>
       ) : null}
     </>
   );

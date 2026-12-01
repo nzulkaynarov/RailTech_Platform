@@ -81,7 +81,7 @@ test.describe("Импорт документа", () => {
       }
       await expect(page).toHaveURL(/\/eds\/imports$/);
       await expect(page.getByRole("heading", { level: 1, name: "Импорт" })).toBeVisible();
-      await expect(page.getByText("файл закрыт паролем")).toBeVisible();
+      await expect(page.getByText("файл не удалось прочитать")).toBeVisible();
       await expect(page.getByRole("tab", { name: "Все 7" })).toBeVisible();
       await expectNoViolations(page, `archive ${String(width)}`);
       await settledScreenshot(page, "import-archive");

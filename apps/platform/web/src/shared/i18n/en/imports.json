@@ -11,8 +11,8 @@
     "unread": "Unreadable"
   },
   "search": {
-    "label": "File, type, who imported, what was created",
-    "placeholder": "File, type, who imported, what was created"
+    "label": "File name, number or previous number",
+    "placeholder": "File name, number or previous number"
   },
   "filters": {
     "type": "Type",
@@ -44,6 +44,14 @@
     "done": "Done",
     "unreadable": "Unreadable",
     "cancelled": "Cancelled"
+  },
+  "reason": {
+    "file_empty": "the file is empty",
+    "file_unsupported": "this kind of file cannot be read",
+    "file_too_large": "the file is too large",
+    "file_unavailable": "the file could not be fetched",
+    "read_failed": "the file could not be read",
+    "unknown": "no reason given"
   },
   "noType": "—",
   "partner": "partner",

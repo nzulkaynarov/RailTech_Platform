@@ -8,11 +8,11 @@
     "waiting": "Tekşiruv kütmoqda",
     "mine": "Meniki",
     "partners": "Hamkorlardan",
-    "unread": "Oqilmaganlar"
+    "unread": "Öqilmaganlar"
   },
   "search": {
-    "label": "Fayl, tur, kim import qilgan, nima yaratilgan",
-    "placeholder": "Fayl, tur, kim import qilgan, nima yaratilgan"
+    "label": "Fayl nomi, raqam yoki avvalgi raqam",
+    "placeholder": "Fayl nomi, raqam yoki avvalgi raqam"
   },
   "filters": {
     "type": "Tur",
@@ -38,12 +38,20 @@
     "mail": "Poçta"
   },
   "state": {
-    "parsing": "Oqilmoqda",
+    "parsing": "Öqilmoqda",
     "awaiting_review": "Tekşiruv kütmoqda",
     "awaiting_decision": "Qaroringizni kütmoqda",
     "done": "Yakunlandi",
-    "unreadable": "Oqilmadi",
+    "unreadable": "Öqilmadi",
     "cancelled": "Bekor qilindi"
+  },
+  "reason": {
+    "file_empty": "fayl böş",
+    "file_unsupported": "bunday fayl öqilmaydi",
+    "file_too_large": "fayl juda katta",
+    "file_unavailable": "faylni olib bölmadi",
+    "read_failed": "faylni öqib bölmadi",
+    "unknown": "sabab körsatilmagan"
   },
   "noType": "—",
   "partner": "hamkor",
