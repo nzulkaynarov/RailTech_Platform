@@ -12749,8 +12749,16 @@ export interface components {
     };
     ProjectAwaiting: {
       /** @enum {string} */
-      waits_for: "request_signing" | "visas" | "sign" | "send_to_client" | "client" | "mark_signed";
-      /** @description Кто может сделать шаг (по праву роли); пусто у шагов без имён: визы, подпись, клиент */
+      waits_for:
+        | "request_signing"
+        | "visas"
+        | "sign"
+        | "sign_ours"
+        | "deviation"
+        | "send_to_client"
+        | "client"
+        | "mark_signed";
+      /** @description Кто может сделать шаг (по праву роли); пусто у шагов без имён: визы, подпись уполномоченного, клиент */
       who: components["schemas"]["ProjectPerson"][];
     };
     ProjectWhoCan: {

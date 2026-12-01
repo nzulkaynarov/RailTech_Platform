@@ -364,7 +364,11 @@ def _contract_ref(contract, *, with_signing: bool = False) -> Optional[dict]:
         # не отправленных (как `send_blocker_code`: запрос к базе на строку не растёт с числом отправленных договоров).
         "signing_state": (
             contract_visas.signing_state(contract)
-            if (with_signing or not sent or contract.status_code == ContractStatusCode.PENDING_MANAGER)
+            if (
+                with_signing
+                or not sent
+                or contract.status_code in (ContractStatusCode.PENDING_MANAGER, ContractStatusCode.ISSUED_EXTERNAL)
+            )
             else None
         ),
         # КОНТРАКТ-РОЛИ: наша подпись стоит — только после неё «Отметить: подписан» и скан имеют смысл
@@ -725,16 +729,36 @@ def _people(permission: str) -> list:
     return sorted(({"id": u.pk, "name": u.get_full_name() or u.get_username()} for u in users), key=lambda p: p["name"])
 
 
+def _draft_step(contract) -> str:
+    """Шаг чернового договора — из ЕДИНОЙ проверки отправки `contract_flow.send_blocker` (те же слова, что у кнопки
+    «Отправить клиенту»): `None` — отправлять можно; наша подпись до отправки — `sign_ours`; отступление — `deviation`;
+    визы собираются — `visas`; визы не запрошены, отклонены или возвращены — `request_signing`."""
+    blocker = contract_flow.send_blocker(contract)
+    if blocker is None:
+        return "send_to_client"
+    code = blocker["code"]
+    if code == "CONTRACT_NEEDS_OUR_SIGNATURE":
+        return "sign_ours"
+    if code == "CONTRACT_DEVIATION_PENDING":
+        return "deviation"
+    if code == contract_visas.PENDING:
+        return "visas"
+    return "request_signing"
+
+
 def awaiting_step(contract) -> Optional[str]:
     """Чего ждёт сделка по договору (одно слово шага, из фактов договора): `request_signing` (отправить на визы),
-    `visas`, `sign` (подпись уполномоченного, реестр полномочий EDS), `send_to_client`, `client` (согласие клиента),
+    `visas`, `sign` (подпись уполномоченного, реестр полномочий EDS), `sign_ours` (наша подпись до отправки по правилу
+    компании), `deviation` (решение «Права» по отступлению), `send_to_client`, `client` (согласие клиента),
     `mark_signed` (наша подпись есть, отметить подпись клиента); `None` — договор подписан, закрыт или не создан."""
     if contract is None:
         return None
     code = contract.status_code
-    if code in (ContractStatusCode.DRAFT, ContractStatusCode.PENDING_MANAGER, ContractStatusCode.ISSUED_EXTERNAL):
+    if code == ContractStatusCode.DRAFT:
+        return _draft_step(contract)
+    if code in (ContractStatusCode.PENDING_MANAGER, ContractStatusCode.ISSUED_EXTERNAL):
         if contract_flow.signed_by_us(contract):
-            return "send_to_client" if code == ContractStatusCode.DRAFT else "mark_signed"
+            return "mark_signed"
         state = contract_visas.signing_state(contract)
         return {None: "request_signing", "visas": "visas", "on_signature": "sign", "signed": "sign"}[state]
     if code == ContractStatusCode.PENDING_CLIENT:
@@ -743,9 +767,11 @@ def awaiting_step(contract) -> Optional[str]:
 
 
 _STEP_PERMISSION = {
-    "request_signing": "request_signing",
-    "send_to_client": "request_signing",
-    "mark_signed": "mark_signed",
+    "request_signing": "contract.manage",
+    "send_to_client": "contract.manage",
+    "mark_signed": "contract.sign",
+    "sign_ours": "contract.sign",
+    "deviation": "contract.approve_template",
 }
 
 
@@ -754,8 +780,8 @@ def _awaiting_card(contract) -> Optional[dict]:
     step = awaiting_step(contract)
     if step is None:
         return None
-    key = _STEP_PERMISSION.get(step)
-    return {"waits_for": step, "who": _people(_WHO_CAN[key]) if key else []}
+    permission = _STEP_PERMISSION.get(step)
+    return {"waits_for": step, "who": _people(permission) if permission else []}
 
 
 def _who_can_card() -> dict:

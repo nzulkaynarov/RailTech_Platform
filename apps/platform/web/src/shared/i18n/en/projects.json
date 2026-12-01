@@ -263,6 +263,8 @@
         "request_signing": "Waiting: send the contract for visas",
         "visas": "Waiting: visas on the contract",
         "sign": "Waiting: the authorised signatory",
+        "sign_ours": "Waiting: our signature before it goes to the client",
+        "deviation": "Waiting: the decision on the deviation",
         "send_to_client": "Waiting: send the contract to the client",
         "client": "Waiting: the client's agreement",
         "mark_signed": "Waiting: mark the client's signature"

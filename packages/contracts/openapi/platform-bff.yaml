@@ -23107,10 +23107,10 @@ components:
       type: object
       properties:
         waits_for:
-          enum: [request_signing, visas, sign, send_to_client, client, mark_signed]
+          enum: [request_signing, visas, sign, sign_ours, deviation, send_to_client, client, mark_signed]
           type: string
         who:
-          description: 'Кто может сделать шаг (по праву роли); пусто у шагов без имён: визы, подпись, клиент'
+          description: 'Кто может сделать шаг (по праву роли); пусто у шагов без имён: визы, подпись уполномоченного, клиент'
           items:
             $ref: '#/components/schemas/ProjectPerson'
           type: array

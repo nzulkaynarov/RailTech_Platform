@@ -7,6 +7,6 @@ import type { ProjectPerson } from "./projectPerson";
 
 export interface ProjectAwaiting {
   waits_for: ProjectAwaitingWaitsFor;
-  /** Кто может сделать шаг (по праву роли); пусто у шагов без имён: визы, подпись, клиент */
+  /** Кто может сделать шаг (по праву роли); пусто у шагов без имён: визы, подпись уполномоченного, клиент */
   who: ProjectPerson[];
 }

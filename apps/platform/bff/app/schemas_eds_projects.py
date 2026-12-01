@@ -438,7 +438,14 @@ class ProjectDeliveryLine(BaseModel):
 
 
 AwaitingStep = Literal[
-    "request_signing", "visas", "sign", "send_to_client", "client", "mark_signed"
+    "request_signing",
+    "visas",
+    "sign",
+    "sign_ours",
+    "deviation",
+    "send_to_client",
+    "client",
+    "mark_signed",
 ]
 
 

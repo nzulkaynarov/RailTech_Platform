@@ -926,16 +926,20 @@ export function signedByUs(c: MutableContract): boolean {
 /** Чего ждёт сделка по договору (как `projects.awaiting_step` ERP); имена — демо-сотрудники с правом шага. */
 export function awaitingOf(c: MutableContract | null): ProjectAwaiting | null {
   if (!c) return null;
-  const ours = signedByUs(c);
-  const state = signingStateOf(c);
   const holders = [ACCOUNTANT, DIRECTOR];
   if (c.status === "project" && c.sent_to_client) return { waits_for: "client", who: [] };
-  if (c.status === "project" || c.status === "client_agreed" || c.status === "issued_at_operator") {
-    if (ours) {
-      return c.status === "project"
-        ? { waits_for: "send_to_client", who: holders }
-        : { waits_for: "mark_signed", who: holders };
-    }
+  if (c.status === "project") {
+    // черновик: шаг из той же проверки отправки, что и кнопка «Отправить клиенту» (`projects._draft_step` ERP)
+    const code = sendBlockerOf(c)?.code ?? null;
+    if (code === null) return { waits_for: "send_to_client", who: holders };
+    if (code === "CONTRACT_NEEDS_OUR_SIGNATURE") return { waits_for: "sign_ours", who: holders };
+    if (code === "CONTRACT_DEVIATION_PENDING") return { waits_for: "deviation", who: [DIRECTOR] };
+    if (code === "visas_pending") return { waits_for: "visas", who: [] };
+    return { waits_for: "request_signing", who: holders };
+  }
+  if (c.status === "client_agreed" || c.status === "issued_at_operator") {
+    if (signedByUs(c)) return { waits_for: "mark_signed", who: holders };
+    const state = signingStateOf(c);
     if (state === "visas") return { waits_for: "visas", who: [] };
     if (state === "on_signature") return { waits_for: "sign", who: [] };
     return { waits_for: "request_signing", who: holders };

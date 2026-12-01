@@ -451,11 +451,21 @@ class DeliveryLineCardSerializer(serializers.Serializer):
 
 class ProjectAwaitingSerializer(serializers.Serializer):
     waits_for = serializers.ChoiceField(
-        choices=["request_signing", "visas", "sign", "send_to_client", "client", "mark_signed"],
-        help_text="Чего ждёт сделка по договору: отправить на визы, визы, подпись уполномоченного, отправить клиенту, согласие клиента, отметка подписи",
+        choices=[
+            "request_signing",
+            "visas",
+            "sign",
+            "sign_ours",
+            "deviation",
+            "send_to_client",
+            "client",
+            "mark_signed",
+        ],
+        help_text="Чего ждёт сделка по договору: отправить на визы, визы, подпись уполномоченного, наша подпись до отправки, решение по отступлению, отправить клиенту, согласие клиента, отметка подписи",
     )
     who = PersonSerializer(
-        many=True, help_text="Кто может сделать шаг (по праву роли); пусто у шагов без имён: визы, подпись, клиент"
+        many=True,
+        help_text="Кто может сделать шаг (по праву роли); пусто у шагов без имён: визы, подпись уполномоченного, клиент",
     )
 
 

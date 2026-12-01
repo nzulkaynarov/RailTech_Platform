@@ -10,6 +10,8 @@ export const ProjectAwaitingWaitsFor = {
   request_signing: "request_signing",
   visas: "visas",
   sign: "sign",
+  sign_ours: "sign_ours",
+  deviation: "deviation",
   send_to_client: "send_to_client",
   client: "client",
   mark_signed: "mark_signed",

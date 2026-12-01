@@ -64135,14 +64135,14 @@
                                 "$ref": "#/components/schemas/WaitsForEnum"
                             }
                         ],
-                        "description": "Чего ждёт сделка по договору: отправить на визы, визы, подпись уполномоченного, отправить клиенту, согласие клиента, отметка подписи\n\n* `request_signing` - request_signing\n* `visas` - visas\n* `sign` - sign\n* `send_to_client` - send_to_client\n* `client` - client\n* `mark_signed` - mark_signed"
+                        "description": "Чего ждёт сделка по договору: отправить на визы, визы, подпись уполномоченного, наша подпись до отправки, решение по отступлению, отправить клиенту, согласие клиента, отметка подписи\n\n* `request_signing` - request_signing\n* `visas` - visas\n* `sign` - sign\n* `sign_ours` - sign_ours\n* `deviation` - deviation\n* `send_to_client` - send_to_client\n* `client` - client\n* `mark_signed` - mark_signed"
                     },
                     "who": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/Person"
                         },
-                        "description": "Кто может сделать шаг (по праву роли); пусто у шагов без имён: визы, подпись, клиент"
+                        "description": "Кто может сделать шаг (по праву роли); пусто у шагов без имён: визы, подпись уполномоченного, клиент"
                     }
                 },
                 "required": [
@@ -70185,12 +70185,14 @@
                     "request_signing",
                     "visas",
                     "sign",
+                    "sign_ours",
+                    "deviation",
                     "send_to_client",
                     "client",
                     "mark_signed"
                 ],
                 "type": "string",
-                "description": "* `request_signing` - request_signing\n* `visas` - visas\n* `sign` - sign\n* `send_to_client` - send_to_client\n* `client` - client\n* `mark_signed` - mark_signed"
+                "description": "* `request_signing` - request_signing\n* `visas` - visas\n* `sign` - sign\n* `sign_ours` - sign_ours\n* `deviation` - deviation\n* `send_to_client` - send_to_client\n* `client` - client\n* `mark_signed` - mark_signed"
             },
             "WorkspaceRoleLookup": {
                 "type": "object",

@@ -4,7 +4,12 @@ import { describe, expect, it } from "vitest";
 
 import { chooseOption } from "../../../test/fields";
 import { resetMarks, setMark } from "../../../mocks/doNotWorkMarks";
-import { clientStatusOf, readProjects, writeProject } from "../../../mocks/fixtures/projects";
+import {
+  awaitingOf,
+  clientStatusOf,
+  readProjects,
+  writeProject,
+} from "../../../mocks/fixtures/projects";
 import i18n from "../../../shared/i18n";
 import ruProjects from "../../../shared/i18n/ru/projects.json";
 import { server } from "../../../test/server";
@@ -990,6 +995,25 @@ describe("Проект: договор — «Ожидает подписания
     expect(within(panel).queryByLabelText("Скан подписанного договора")).toBeNull();
     expect(await screen.findByTestId("project-awaiting")).toHaveTextContent(
       "Ждём: отправить договор на визы — Демо Бухгалтеров, Демо Директоров",
+    );
+  });
+
+  it("КОНТРАКТ-РОЛИ: шаг черновика — из той же проверки отправки, что и кнопка «Отправить клиенту»", () => {
+    const project = readProjects().find((p) => p.id === 105);
+    if (!project?.contract) throw new Error("fixture");
+    const draft = { ...project.contract, status: "project" as const, sent_to_client: false };
+    const tpl = (template: object, extra: object = {}) =>
+      awaitingOf({ ...draft, template, ...extra } as never)?.waits_for;
+    expect(tpl({ deviation: "none", signed_ours_at: "2026-11-21T09:30:00Z" })).toBe(
+      "send_to_client",
+    );
+    expect(tpl({ deviation: "none", signed_ours_at: null })).toBe("sign_ours");
+    expect(tpl({ deviation: "requested", signed_ours_at: null })).toBe("deviation");
+    expect(
+      awaitingOf({ ...draft, template: undefined, visas: "collected" } as never)?.waits_for,
+    ).toBe("send_to_client");
+    expect(awaitingOf({ ...draft, template: undefined, visas: "none" } as never)?.waits_for).toBe(
+      "request_signing",
     );
   });
 

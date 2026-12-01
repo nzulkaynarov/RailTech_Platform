@@ -41468,11 +41468,13 @@ components:
           allOf:
           - $ref: '#/components/schemas/WaitsForEnum'
           description: |-
-            Чего ждёт сделка по договору: отправить на визы, визы, подпись уполномоченного, отправить клиенту, согласие клиента, отметка подписи
+            Чего ждёт сделка по договору: отправить на визы, визы, подпись уполномоченного, наша подпись до отправки, решение по отступлению, отправить клиенту, согласие клиента, отметка подписи
 
             * `request_signing` - request_signing
             * `visas` - visas
             * `sign` - sign
+            * `sign_ours` - sign_ours
+            * `deviation` - deviation
             * `send_to_client` - send_to_client
             * `client` - client
             * `mark_signed` - mark_signed
@@ -41480,7 +41482,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Person'
-          description: 'Кто может сделать шаг (по праву роли); пусто у шагов без имён: визы, подпись, клиент'
+          description: 'Кто может сделать шаг (по праву роли); пусто у шагов без имён: визы, подпись уполномоченного, клиент'
       required:
       - waits_for
       - who
@@ -46228,6 +46230,8 @@ components:
       - request_signing
       - visas
       - sign
+      - sign_ours
+      - deviation
       - send_to_client
       - client
       - mark_signed
@@ -46236,6 +46240,8 @@ components:
         * `request_signing` - request_signing
         * `visas` - visas
         * `sign` - sign
+        * `sign_ours` - sign_ours
+        * `deviation` - deviation
         * `send_to_client` - send_to_client
         * `client` - client
         * `mark_signed` - mark_signed
