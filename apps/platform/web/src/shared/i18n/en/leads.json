@@ -89,6 +89,11 @@
     "text": "The server did not respond. Try again a bit later."
   },
   "retry": "Retry",
+  "closed": {
+    "line": "Closed · {{outcome}}",
+    "lost": "Declined",
+    "handed_partner": "Handed to a partner"
+  },
   "card": {
     "label": "Lead card",
     "close": "Back",

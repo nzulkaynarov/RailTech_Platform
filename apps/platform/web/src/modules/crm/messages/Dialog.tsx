@@ -6,9 +6,12 @@ import { Link, useSearchParams } from "react-router";
 import { useAuth } from "../../../app/auth/useAuth";
 import { PanelPortal } from "../../../app/shell/PanelSlot";
 import type { ConversationCard, MessageInboxItem } from "../../../shared/api/generated/model";
-import { useGetCrmConversation } from "../../../shared/api/generated/platform-bff";
+import { useGetCrmConversation, useGetCrmLead } from "../../../shared/api/generated/platform-bff";
+import { canEdit, canSee } from "../../../app/access";
+import { ReopenButton } from "./ReopenButton";
+import { ClosedNote } from "../common/ClosedNote";
 import { canCreateFromLead } from "../common/access";
-import { dialogActionRules } from "../common/leadActions";
+import { dialogActionRules, isClosedLead } from "../common/leadActions";
 import { withParams } from "../kb/refresh";
 import { useLeadActions } from "./actions";
 import { Composer } from "./Composer";
@@ -38,15 +41,21 @@ function Actions({
   item,
   canReply,
   canTriage,
+  closed,
 }: {
   card: ConversationCard;
   item?: MessageInboxItem;
   canReply: boolean;
   canTriage: boolean;
+  closed: boolean;
 }) {
   const { t } = useTranslation("messages");
   const { me } = useAuth();
   const actions = useLeadActions(card.lead);
+  if (closed) {
+    // Закрытый лид: единственное действие — «Открыть заново», и только с правом на лиды
+    return canEdit(me, "crm.leads") ? <ReopenButton lead={card.lead} /> : null;
+  }
   if (!canReply) {
     // Первая линия (D17G-1): разобрать и передать менеджеру с запиской; «Забрать» и ответ — менеджер.
     return canTriage && canHandOver(card) ? (
@@ -106,6 +115,20 @@ export function Dialog({
   const [sheet, setSheet] = useState(false);
   const conversation = useGetCrmConversation(lead);
   const card = conversation.data;
+  // Закрыт ли лид: статус и итог — в карточке лида; без неё (нет права, ошибка) диалог остаётся как был
+  const lc = useGetCrmLead(lead).data;
+  const closed = isClosedLead(lc?.status);
+  const closedNote =
+    closed && lc ? (
+      <ClosedNote
+        status={lc.status}
+        partner={lc.handed_to_partner}
+        discarded={lc.discarded}
+        duplicateOf={lc.duplicate_of}
+        partnerApplication={lc.partner_application}
+        linkable={canSee(me, { resource: "crm.clients" }) || canSee(me, { resource: "erp.stock" })}
+      />
+    ) : null;
 
   if (conversation.isPending) {
     return (
@@ -133,7 +156,8 @@ export function Dialog({
         <div className="pf-msg-dialog-title">
           <h2 id="pf-msg-dialog-title">{card.name}</h2>
           <p>
-            {card.lead} · {channelLabel(t, card.channel)} · {ownerText(t, card, me.id)}
+            {card.lead} · {channelLabel(t, card.channel)} ·{" "}
+            {closedNote ?? ownerText(t, card, me.id)}
           </p>
         </div>
         <div className="pf-msg-dialog-actions">
@@ -147,12 +171,18 @@ export function Dialog({
             </Button>
           ) : null}
           {mobile ? null : (
-            <Actions card={card} item={item} canReply={canReply} canTriage={canTriage} />
+            <Actions
+              card={card}
+              item={item}
+              canReply={canReply}
+              canTriage={canTriage}
+              closed={closed}
+            />
           )}
         </div>
       </header>
       {takeable && !mobile ? null : null}
-      {item ? (
+      {item && !closed ? (
         <HandoffNoteBox
           note={item.note}
           handoff={item.handoff}
@@ -161,7 +191,7 @@ export function Dialog({
         />
       ) : null}
       <Thread lead={lead} name={card.name} canCreate={canCreateFromLead(me, card.assigned)} />
-      {canReply ? (
+      {closed ? null : canReply ? (
         <Composer card={card} />
       ) : (
         <p className="pf-msg-readonly">
@@ -181,7 +211,13 @@ export function Dialog({
           styles={{ body: { padding: 16 } }}
           footer={
             <div className="pf-msg-sheet-foot">
-              <Actions card={card} item={item} canReply={canReply} canTriage={canTriage} />
+              <Actions
+                card={card}
+                item={item}
+                canReply={canReply}
+                canTriage={canTriage}
+                closed={closed}
+              />
               <Button
                 onClick={() => {
                   setSheet(false);
@@ -192,11 +228,11 @@ export function Dialog({
             </div>
           }
         >
-          <LeadCard card={card} />
+          <LeadCard card={card} closed={closedNote} />
         </Drawer>
       ) : (
         <PanelPortal tab="card">
-          <LeadCard card={card} />
+          <LeadCard card={card} closed={closedNote} />
         </PanelPortal>
       )}
     </section>

@@ -89,6 +89,11 @@
     "text": "Server javob bermadi. Birozdan keyin qayta urinib köring."
   },
   "retry": "Qayta uriniş",
+  "closed": {
+    "line": "Yopilgan · {{outcome}}",
+    "lost": "Rad etilgan",
+    "handed_partner": "Hamkorga topşirildi"
+  },
   "card": {
     "label": "Lid kartasi",
     "close": "Orqaga",
