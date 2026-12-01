@@ -116,7 +116,16 @@ def _supply_recipients(company, author) -> list:
     )
 
 
-def _notify_supply(company, author, *, title: str, message: str, event_code: str, params: dict, deal=None) -> None:
+def _notify_supply(
+    company,
+    author,
+    *,
+    title: str,
+    message: str,
+    event_code: str,
+    params: dict,
+    deal=None,
+) -> None:
     """Уведомление снабжению после фиксации действия: его сбой не отменяет действие партнёра."""
     from notifications.services import notify_platform_admins, notify_user
 
@@ -124,7 +133,11 @@ def _notify_supply(company, author, *, title: str, message: str, event_code: str
         recipients = _supply_recipients(company, author)
         if not recipients:
             notify_platform_admins(
-                title=title, message=message, type_code="INFO", event_code=event_code, event_params=params
+                title=title,
+                message=message,
+                type_code="INFO",
+                event_code=event_code,
+                event_params=params,
             )
             return
         for user in recipients:
@@ -150,7 +163,11 @@ def _notify_date_change(order: SupplierOrder) -> None:
         title=f"Партнёр просит перенести срок заказа {order.number}",
         message=f"«{order.supplier.name}»: срок {current}, просит {wanted}. Срок не изменён, решает снабжение.",
         event_code=EVENT_DATE_CHANGE,
-        params={"number": order.number, "supplier": order.supplier.name, "requested_date": wanted},
+        params={
+            "number": order.number,
+            "supplier": order.supplier.name,
+            "requested_date": wanted,
+        },
     )
 
 
@@ -159,7 +176,12 @@ def _record_date_change(order: SupplierOrder, user, requested_date: date, reason
     order.partner_requested_at = timezone.now()
     order.partner_requested_reason = reason.strip()[:500]
     order.save(
-        update_fields=["partner_requested_date", "partner_requested_at", "partner_requested_reason", "updated_at"]
+        update_fields=[
+            "partner_requested_date",
+            "partner_requested_at",
+            "partner_requested_reason",
+            "updated_at",
+        ]
     )
     SupplierOrderLog.objects.create(
         order=order,
@@ -260,7 +282,10 @@ def get_partner_order(company, order_id: int) -> Optional[dict]:
                 "log",
                 queryset=SupplierOrderLog.objects.filter(kind__in=PARTNER_LOG_KINDS).order_by("created_at", "id"),
             ),
-            Prefetch("shipment_notices", queryset=SupplierOrderShipmentNotice.objects.order_by("created_at", "id")),
+            Prefetch(
+                "shipment_notices",
+                queryset=SupplierOrderShipmentNotice.objects.order_by("created_at", "id"),
+            ),
             _partner_receipts(),
         )
         .first()
@@ -387,7 +412,14 @@ def confirm_partner_order(company, user, order_id: int, expected_date: date) -> 
         order.confirmed_by = _custom_user_or_none(user)
         order.confirm_source = "cabinet"
         order.save(
-            update_fields=["status", "confirmed_at", "confirmed_by", "confirm_source", "expected_date", "updated_at"]
+            update_fields=[
+                "status",
+                "confirmed_at",
+                "confirmed_by",
+                "confirm_source",
+                "expected_date",
+                "updated_at",
+            ]
         )
         SupplierOrderLog.objects.create(
             order=order,
@@ -505,7 +537,11 @@ def ship_partner_order(
         message=f"«{company.name}»: накладная {supplier_doc}."
         + (f" Трек: {tracking_number}." if tracking_number else ""),
         event_code=EVENT_SHIPPED,
-        params={"number": order.number, "supplier": company.name, "supplier_doc": supplier_doc},
+        params={
+            "number": order.number,
+            "supplier": company.name,
+            "supplier_doc": supplier_doc,
+        },
     )
     return get_partner_order(company, order.pk)
 
@@ -610,10 +646,20 @@ def _resolve_currency(code: Optional[str], prices: list[dict]):
 
 
 def _update_supplier_price(
-    company, user, product_id: int, price: Decimal, currency, valid_until, *, staff=None, source: Optional[dict] = None
+    company,
+    user,
+    product_id: int,
+    price: Decimal,
+    currency,
+    valid_until,
+    *,
+    staff=None,
+    source: Optional[dict] = None,
+    answered_at=None,
 ) -> None:
     """Цена партнёра на товар строки (spec K2) — как при загрузке его прайса: истёкшая цена не подтверждается.
 
+    `answered_at` — когда пришёл ответ, если цена цепляется позже (подпись «от <дня>» — день ответа, не сопоставления).
     Ответ внёс сотрудник за партнёра (`staff`): контакт-автор подтверждения остаётся пустым, а в истории цены — кто и откуда.
     """
     from catalog.models import SupplierOffer
@@ -635,9 +681,12 @@ def _update_supplier_price(
             .first()
         )
     if until is None or until >= today:
-        defaults["confirmed_at"] = timezone.now()
+        defaults["confirmed_at"] = answered_at or timezone.now()
         defaults["confirmed_by_contact"] = None if staff is not None else user
-    context: dict[str, Any] = {"contact": getattr(user, "pk", None), "source": "rfq_reply"}
+    context: dict[str, Any] = {
+        "contact": getattr(user, "pk", None),
+        "source": "rfq_reply",
+    }
     if staff is not None and source:
         context = {
             "user": staff.pk,  # в истории цены «кто» — сотрудник, а не контакт партнёра
@@ -651,11 +700,25 @@ def _update_supplier_price(
         SupplierOffer.objects.update_or_create(product_id=product_id, supplier=company, defaults=defaults)
 
 
-_LINE_ANSWER_FIELDS = ["answer_price", "answer_lead_days", "answer_availability", "answer_analogue", "answer_no_offer"]
+_LINE_ANSWER_FIELDS = [
+    "answer_price",
+    "answer_lead_days",
+    "answer_availability",
+    "answer_analogue",
+    "answer_no_offer",
+]
 
 
 def _apply_prices(
-    company, user, req: PriceRequest, prices: list[dict], currency, valid_until, *, staff=None, source=None
+    company,
+    user,
+    req: PriceRequest,
+    prices: list[dict],
+    currency,
+    valid_until,
+    *,
+    staff=None,
+    source=None,
 ) -> int:
     """Записать ответ по строкам: строка должна быть строкой этого запроса; вернуть число позиций с ценой.
 
@@ -687,7 +750,16 @@ def _apply_prices(
             continue
         product_id = line.product_id or (line.quote_item.product_id if line.quote_item_id else None)
         if product_id:
-            _update_supplier_price(company, user, product_id, price, currency, valid_until, staff=staff, source=source)
+            _update_supplier_price(
+                company,
+                user,
+                product_id,
+                price,
+                currency,
+                valid_until,
+                staff=staff,
+                source=source,
+            )
             if not line.product_id:
                 line.product_id = product_id  # цена уже учтена: позднее сопоставление её второй раз не берёт
                 line.save(update_fields=["product"])
@@ -762,13 +834,25 @@ def record_price_answer(
     req.answered_by = None if staff is not None else _custom_user_or_none(user)
     req.answer_note = answer_note.strip()[:1000]
     req.answer_currency = currency
-    fields = ["answered_at", "answered_by", "answer_note", "answer_currency"]
+    req.answer_valid_until = valid_until
+    fields = [
+        "answered_at",
+        "answered_by",
+        "answer_note",
+        "answer_currency",
+        "answer_valid_until",
+    ]
     if staff is not None:
         req.answered_on_behalf_by = staff
         req.answer_source = (source or {}).get("channel", "")
         req.answer_source_from = (source or {}).get("from_name", "")
         req.answer_source_date = (source or {}).get("occurred_on")
-        fields += ["answered_on_behalf_by", "answer_source", "answer_source_from", "answer_source_date"]
+        fields += [
+            "answered_on_behalf_by",
+            "answer_source",
+            "answer_source_from",
+            "answer_source_date",
+        ]
     req.save(update_fields=fields)
     return priced
 
@@ -864,13 +948,25 @@ def _price_freshness(company) -> tuple[Optional[float], int]:
     if not active:
         return None, 0
     totals = offers_attention(company)
-    return _rate(max(0, active - (totals.get("expired") or 0) - (totals.get("stale") or 0)), active), active
+    return (
+        _rate(
+            max(0, active - (totals.get("expired") or 0) - (totals.get("stale") or 0)),
+            active,
+        ),
+        active,
+    )
 
 
 def _settlement_line(order: SupplierOrder, currency: Optional[str]) -> dict:
     lines = list(order.lines.all())
-    ordered = sum(((line.unit_price or Decimal("0.00")) * line.quantity for line in lines), Decimal("0.00"))
-    received = sum(((line.unit_price or Decimal("0.00")) * line.received_quantity for line in lines), Decimal("0.00"))
+    ordered = sum(
+        ((line.unit_price or Decimal("0.00")) * line.quantity for line in lines),
+        Decimal("0.00"),
+    )
+    received = sum(
+        ((line.unit_price or Decimal("0.00")) * line.received_quantity for line in lines),
+        Decimal("0.00"),
+    )
     # «В пути» — только то, о чём партнёр сообщил как об отгруженном; просто неполученное в пути не считается.
     shipped = order.status == OrderStatus.CONFIRMED and bool(order.shipment_notices.all())
     in_transit = (

@@ -506,9 +506,10 @@ def attach_answers(item) -> int:
                 item.product_id,
                 row.answer_price,
                 req.answer_currency,
-                None,
+                req.answer_valid_until,
                 staff=staff if source else None,
                 source=source,
+                answered_at=req.answered_at,
             )
             taken += 1
         row.product_id = item.product_id

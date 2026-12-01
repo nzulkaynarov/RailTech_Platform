@@ -54,7 +54,10 @@ from . import calc_partner_price
 
 logger = logging.getLogger(__name__)
 
-ZONE_PERMISSION = {Zone.GOODS: Permission.QUOTE_VISA_GOODS.value, Zone.SERVICES: Permission.QUOTE_VISA_SERVICES.value}
+ZONE_PERMISSION = {
+    Zone.GOODS: Permission.QUOTE_VISA_GOODS.value,
+    Zone.SERVICES: Permission.QUOTE_VISA_SERVICES.value,
+}
 #: Стадии сделки, в которых заявка «в расчёте» (список «Заявки в расчёте»); `all` добавляет ушедшие дальше.
 OPEN_STAGES = (DealStageCode.SOURCING, DealStageCode.CALCULATING)
 #: Индикаторы виз заявки (SPEC-v3 §7.4): товары со склада, товары под заказ, услуги.
@@ -159,7 +162,10 @@ def _supplier_offers(product_ids: Iterable[int]) -> dict[int, Any]:
     }
 
 
-def line_supplier_offer(item: QuoteItem, partners: Optional[dict[tuple[int, Optional[str]], tuple[list, Any]]] = None):
+def line_supplier_offer(
+    item: QuoteItem,
+    partners: Optional[dict[tuple[int, Optional[str]], tuple[list, Any]]] = None,
+):
     """Предложение поставщика строки-товара: выбранное в расчёте (`item.offer`, внешний поставщик), иначе лучшая цена,
     подходящая строке (`calc_partner_price.best` — то же правило `fit_reason`, что и автовыбор закупки: срок начала,
     минимальная партия, остаток, базис). Подходящей нет — None: поставщика у строки нет, срок «уточняется», черновик заказа
@@ -292,7 +298,13 @@ def _stock_of(item: QuoteItem, ctx: _Context) -> Optional[dict]:
         }
     own = ctx.own.get(item.product_id)
     on_hand = own.stock_quantity if own is not None else 0
-    return {"on_hand": on_hand, "free": on_hand, "reserved": 0, "cell": None, "available": on_hand}
+    return {
+        "on_hand": on_hand,
+        "free": on_hand,
+        "reserved": 0,
+        "cell": None,
+        "available": on_hand,
+    }
 
 
 def _line_kind(item: QuoteItem, zone: str, ctx: _Context) -> tuple[str, Optional[int]]:
@@ -381,7 +393,12 @@ def _stock_payload(item: QuoteItem, zone: str, ctx: _Context, on_hand: Optional[
     info = _stock_of(item, ctx) if zone == Zone.GOODS else None
     if info is None:
         return {"on_hand": on_hand, "free": None, "cell": None, "reserved": None}
-    return {"on_hand": info["on_hand"], "free": info["free"], "cell": info["cell"], "reserved": info["reserved"]}
+    return {
+        "on_hand": info["on_hand"],
+        "free": info["free"],
+        "cell": info["cell"],
+        "reserved": info["reserved"],
+    }
 
 
 def _line_need(item: QuoteItem) -> calc_partner_price.LineNeed:
@@ -422,7 +439,8 @@ def _partner_payload(item: QuoteItem, ctx: _Context) -> Optional[dict]:
     # пересчитывается по курсу на сегодня, в строке лежит цена по курсу на день выбора. Ручная правка закупки снимает флаг `partner_priced`, связь с поставщиком (`offer_id`) остаётся.
     calc = getattr(item, "calc", None)
     current = next(
-        (o for o in options if calc is not None and calc.partner_priced and item.offer_id == o.offer.pk), None
+        (o for o in options if calc is not None and calc.partner_priced and item.offer_id == o.offer.pk),
+        None,
     )
     return {
         "source": _option_payload(current, chosen=True, need=need) if current is not None else None,
@@ -430,7 +448,10 @@ def _partner_payload(item: QuoteItem, ctx: _Context) -> Optional[dict]:
             _option_payload(o, chosen=o is current, need=need) for o in options[: calc_partner_price.MAX_OPTIONS]
         ],
         "expired": (
-            {"supplier": expired.supplier.name, "valid_until": expired.valid_until.isoformat()}
+            {
+                "supplier": expired.supplier.name,
+                "valid_until": expired.valid_until.isoformat(),
+            }
             if expired is not None and not options
             else None
         ),
@@ -457,7 +478,14 @@ def _margin_target(item: QuoteItem, calc: Optional[CalcLine], ctx: _Context) -> 
     return f"{Decimal(value):.1f}"
 
 
-def line_payload(item: QuoteItem, ctx: _Context, *, show_cost: bool, rights: dict[str, bool], editable: bool) -> dict:
+def line_payload(
+    item: QuoteItem,
+    ctx: _Context,
+    *,
+    show_cost: bool,
+    rights: dict[str, bool],
+    editable: bool,
+) -> dict:
     """Строка расчёта. Видимость себестоимости (решение архитектора по Q-D2-1-2): закупку и себестоимость строки
     видит держатель `quote.view_cost_margin` или права визы зоны этой строки (гл. инженер — ставку и дни бригады своих
     услуг, снабженец — закупку и цены поставщика своих товаров); наценку — только `quote.view_cost_margin`."""
@@ -659,7 +687,12 @@ def _billable(quote: Optional[Quote]) -> list[QuoteItem]:
     return list(
         quote.items.billable()
         .select_related(
-            "product__domain_type", "product__status", "frozen_currency", "offer__supplier", "offer__currency", "calc"
+            "product__domain_type",
+            "product__status",
+            "frozen_currency",
+            "offer__supplier",
+            "offer__currency",
+            "calc",
         )
         .select_related("calc__visa_by", "calc__catalog_hint")
         .order_by("position", "id")
@@ -743,7 +776,11 @@ CLOSED_STAGES = (
 )
 #: Правка строк и условий закрыта: проект, закрытая заявка. QUOTE_SENT сюда не входит — после замечаний клиента менеджер пересчитывает
 #: цену (отправленное КП защищает `quote_edit_lock_code`).
-EDIT_LOCKED_STAGES = (DealStageCode.CONTRACT_SIGNED, DealStageCode.CLOSED_WON, DealStageCode.CLOSED_LOST)
+EDIT_LOCKED_STAGES = (
+    DealStageCode.CONTRACT_SIGNED,
+    DealStageCode.CLOSED_WON,
+    DealStageCode.CLOSED_LOST,
+)
 STATE_FILTERS = ("open", "closed", "all")
 PAGE_MAX = 200
 
@@ -778,7 +815,13 @@ def _task_row(task: CalcTask) -> dict:
 
 
 def list_tasks_page(
-    user, *, mine: bool = False, state: str = "open", q: str = "", limit: int = MAX_ROWS, offset: int = 0
+    user,
+    *,
+    mine: bool = False,
+    state: str = "open",
+    q: str = "",
+    limit: int = MAX_ROWS,
+    offset: int = 0,
 ) -> tuple[list[dict], int]:
     """Реестр заявок (ЗАЯВ-1): `state` — open (в расчёте), closed (КП ушло, проект, закрыта), all; `q` — номер, клиент,
     тема, письмо, текст заявки; страница `limit`/`offset`, второй элемент — всего подходящих. Права те же, что у списка
@@ -914,12 +957,21 @@ def _sheet(deal: Deal, task: CalcTask, user) -> dict:
     stage = deal.stage.code if deal.stage_id else DealStageCode.DRAFT
     # Закрытая заявка и заявка вне расчёта открываются на просмотр: кнопок правки у строк нет (ЗАЯВ-1)
     lines = [
-        line_payload(it, ctx, show_cost=show_cost, rights=rights, editable=editable and stage in OPEN_STAGES)
+        line_payload(
+            it,
+            ctx,
+            show_cost=show_cost,
+            rights=rights,
+            editable=editable and stage in OPEN_STAGES,
+        )
         for it in items
     ]
     # Одна точка расчёта: итоги маржи и наценки — от полной себестоимости, как строки и экономика КП.
     purchase = sum(((it.full_cost or Decimal("0")) * it.quantity for it in items), Decimal("0"))
-    client = sum((line_amount(it.final_price_excl_vat, it.quantity) for it in items), Decimal("0"))
+    client = sum(
+        (line_amount(it.final_price_excl_vat, it.quantity) for it in items),
+        Decimal("0"),
+    )
     # РАСЧ-3 (3): порог итога — по марже сделки после всех расходов, как в проверке КП; без КП — по строкам.
     deal_margin = compute_quote_deal_margin(quote) if quote is not None and show_cost else None
     groups = _groups(items, ctx)
@@ -940,7 +992,10 @@ def _sheet(deal: Deal, task: CalcTask, user) -> dict:
     rejected_by, reject_reason = _rejection(quote)
     return {
         "deal": _deal_brief(deal),
-        "task": {**_task_brief(task, show_cost=show_cost), "assignees": _assignees(task)},
+        "task": {
+            **_task_brief(task, show_cost=show_cost),
+            "assignees": _assignees(task),
+        },
         "request": {
             "text": deal_request_text(deal),
             "lines": deal_request_lines_count(deal),
@@ -1012,7 +1067,8 @@ def start(deal_id: int, user) -> dict:
                     _empty_draft(deal, user)
                 elif err:
                     raise CalcError(
-                        err, 403 if err.startswith("ONLY_") or err.endswith("_REQUIRED_FOR_ACTION") else 409
+                        err,
+                        403 if err.startswith("ONLY_") or err.endswith("_REQUIRED_FOR_ACTION") else 409,
                     )
                 ActivityLog.objects.create(
                     action="Расчёт начат",
@@ -1132,9 +1188,11 @@ def _apply_option(item: QuoteItem, option, calc: Optional[CalcLine] = None) -> N
     if calc is None:
         calc, _ = CalcLine.objects.get_or_create(item=item)
         calc.partner_priced = True
-        calc.save(update_fields=["partner_priced", "updated_at"])
+        calc.partner_chosen = False
+        calc.save(update_fields=["partner_priced", "partner_chosen", "updated_at"])
     else:
         calc.partner_priced = True
+        calc.partner_chosen = False  # автовыбор; ручной выбор ставит флаг после (`_choose_partner_offer`)
     item.frozen_base_price = option.price
     item.frozen_currency = _currency(option.currency)
     item.offer = offer
@@ -1204,8 +1262,9 @@ def apply_partner_answers(item_ids: Iterable[int]) -> int:
 
 def _take_best_offer(item: QuoteItem) -> bool:
     calc = getattr(item, "calc", None) or CalcLine.objects.get_or_create(item=item)[0]
-    if item.frozen_base_price and not calc.partner_priced:
-        return False  # закупку выбрал человек (или это своя цена склада): остаётся, новая цена — в «Другая цена»
+    if item.frozen_base_price and (not calc.partner_priced or calc.partner_chosen):
+        # закупку выбрал или ввёл человек (или это своя цена склада): остаётся, новая цена — в «Другая цена»
+        return False
     found = calc_partner_price.candidates(
         [item.product_id],
         own_company_id=_own_company_id(),
@@ -1229,13 +1288,16 @@ def _choose_partner_offer(item: QuoteItem, offer_id, calc: CalcLine) -> None:
     if not item.product_id:
         raise CalcError("OFFER_NOT_AVAILABLE", 400)
     found = calc_partner_price.candidates(
-        [item.product_id], own_company_id=_own_company_id(), target=_target_currency(item)
+        [item.product_id],
+        own_company_id=_own_company_id(),
+        target=_target_currency(item),
     )
     options, _expired = found.get(item.product_id, ([], None))
     chosen = next((o for o in options if str(o.offer.pk) == str(offer_id)), None)
     if chosen is None:
         raise CalcError("OFFER_NOT_AVAILABLE", 409)
     _apply_option(item, chosen, calc)
+    calc.partner_chosen = True  # выбор человека: новый ответ партнёра его молча не заменяет
 
 
 def _prefill_linked(quote: Quote) -> None:
@@ -1571,6 +1633,7 @@ def update_line(deal_id: int, item_id: int, user, data: dict) -> dict:
                 item.frozen_base_price = Decimal("0")  # закупка из ответа партнёра на старую карточку — ответ переедет
             item.offer = None
             calc.partner_priced = False
+            calc.partner_chosen = False
         if product is None:
             # Снять карточку — строка остаётся в своей зоне: тип строки без карточки берётся из прежней зоны.
             calc.kind = CalcLineKind.SERVICE if zone == Zone.SERVICES else CalcLineKind.GOODS
@@ -1631,6 +1694,7 @@ def update_line(deal_id: int, item_id: int, user, data: dict) -> dict:
         calc.partner_priced = (
             False  # закупку ввели руками: источник «цена партнёра» больше не действует; поставщик строки остаётся
         )
+        calc.partner_chosen = False
     if "crew_rate" in changes or "crew_days" in changes:
         if zone != Zone.SERVICES:
             raise CalcError("GOODS_HAVE_NO_CREW", 400)
@@ -1789,7 +1853,14 @@ def delete_line(deal_id: int, item_id: int, user) -> dict:
     stock.release_for_item(item)  # резерв удаляемой строки снимается (D2-2)
     item.delete()
     _recalc(quote)
-    _log(deal, user, "Строка удалена из расчёта", f"«{name}»", "calc.line_deleted", {"item_id": item_id})
+    _log(
+        deal,
+        user,
+        "Строка удалена из расчёта",
+        f"«{name}»",
+        "calc.line_deleted",
+        {"item_id": item_id},
+    )
     return _sheet(deal, task, user)
 
 
@@ -1825,7 +1896,14 @@ def update_terms(deal_id: int, user, data: dict) -> dict:
         for name in changed:
             setattr(quote, name, changes[name])
         quote.save(update_fields=[*changed, "updated_at"])
-        _log(deal, user, "Условия КП изменены", ", ".join(changed), "calc.terms_updated", {"fields": changed})
+        _log(
+            deal,
+            user,
+            "Условия КП изменены",
+            ", ".join(changed),
+            "calc.terms_updated",
+            {"fields": changed},
+        )
     return _sheet(deal, task, user)
 
 
@@ -2015,6 +2093,7 @@ def new_version(deal_id: int, user) -> dict:
                 price_basis=line.price_basis,
                 margin_percent=line.margin_percent,
                 partner_priced=line.partner_priced,
+                partner_chosen=line.partner_chosen,
             )
     _log_quote(
         source,
@@ -2022,7 +2101,11 @@ def new_version(deal_id: int, user) -> dict:
         "КП заменено новой версией",
         f"КП {source.number or '—'}: версия {source.version} отклонена клиентом → черновик версии {copy.version}",
         event_code="quote.superseded",
-        event_params={"version": source.version, "number": source.number, "new_version": copy.version},
+        event_params={
+            "version": source.version,
+            "number": source.number,
+            "new_version": copy.version,
+        },
     )
     _log(
         deal,
@@ -2030,7 +2113,11 @@ def new_version(deal_id: int, user) -> dict:
         "Новая версия КП после отказа клиента",
         f"КП v{copy.version} по {task.label}: расчёт снова открыт",
         "calc.new_version",
-        {"letter_number": task.label, "version": copy.version, "previous_version": source.version},
+        {
+            "letter_number": task.label,
+            "version": copy.version,
+            "previous_version": source.version,
+        },
     )
     return _sheet(deal, task, user)
 
@@ -2209,7 +2296,15 @@ def close_deal_as(deal: Deal, user, reason, comment: str = "") -> None:
     """
     task = latest_task(deal.id)
     stage = deal.stage.code if deal.stage_id else DealStageCode.DRAFT
-    _close_checked(deal, user, reason, (comment or "").strip(), stage, quote_sent_to_client(deal), task)
+    _close_checked(
+        deal,
+        user,
+        reason,
+        (comment or "").strip(),
+        stage,
+        quote_sent_to_client(deal),
+        task,
+    )
 
 
 def _close_checked(deal: Deal, user, reason, comment: str, stage: str, sent: bool, task) -> None:
@@ -2407,4 +2502,8 @@ def parse_proposal(text: str, *, content: Optional[bytes] = None, filename: str 
                 "note": str(row.get("note") or "")[:1000],
             }
         )
-    return {"proposal": proposal, "recognized": len(rows), "truncated": len(rows) > MAX_LINES_PER_CALL}
+    return {
+        "proposal": proposal,
+        "recognized": len(rows),
+        "truncated": len(rows) > MAX_LINES_PER_CALL,
+    }

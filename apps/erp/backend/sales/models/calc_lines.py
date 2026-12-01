@@ -119,6 +119,13 @@ class CalcLine(models.Model):
             "РАСЧ-1: закупка взята из цены партнёра; ручная правка снимает флаг, поставщик строки (offer) остаётся"
         ),
     )
+    partner_chosen = models.BooleanField(
+        default=False,
+        verbose_name=_("Цену партнёра выбрал человек"),
+        help_text=_(
+            "ЦЕНА-ОТВЕТ: цену выбрали в «Другая цена» руками — новый ответ партнёра её не меняет; автовыбор флаг не ставит"
+        ),
+    )
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
