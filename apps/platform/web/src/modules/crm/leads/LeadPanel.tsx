@@ -149,20 +149,23 @@ function Body({ card, sheet, onClose }: { card: LeadCard; sheet: boolean; onClos
         <div className="pf-fp-row" style={{ alignItems: "center" }}>
           <span className="pf-hint">{card.lead}</span>
           <TestTag value={card.is_test} />
-          {card.partner_application != null ? (
-            <Tag>{t("leads:card.partner")}</Tag>
-          ) : closed ? (
+          {closed ? (
             <ClosedNote
               status={card.status}
               partner={card.handed_to_partner}
+              discarded={card.discarded}
+              duplicateOf={card.duplicate_of}
+              partnerApplication={card.partner_application}
               linkable={
                 canSee(me, { resource: "crm.clients" }) || canSee(me, { resource: "erp.stock" })
               }
             />
+          ) : card.partner_application != null ? (
+            <Tag>{t("leads:card.partner")}</Tag>
           ) : (
             <StatusTag kind="lead" status={card.status} />
           )}
-          {card.discarded ? (
+          {!closed && card.discarded ? (
             <span className="pf-hint">
               {t(`leads:discarded.${card.discarded}`)}
               {card.duplicate_of ? (

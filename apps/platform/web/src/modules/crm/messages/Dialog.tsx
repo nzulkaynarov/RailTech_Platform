@@ -123,6 +123,9 @@ export function Dialog({
       <ClosedNote
         status={lc.status}
         partner={lc.handed_to_partner}
+        discarded={lc.discarded}
+        duplicateOf={lc.duplicate_of}
+        partnerApplication={lc.partner_application}
         linkable={canSee(me, { resource: "crm.clients" }) || canSee(me, { resource: "erp.stock" })}
       />
     ) : null;
