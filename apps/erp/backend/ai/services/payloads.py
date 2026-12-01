@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import base64
+import re
 from io import BytesIO
 
 import pandas as pd
@@ -59,17 +60,46 @@ def _data_url(media_type: str, content: bytes) -> str:
     return f"data:{media_type};base64,{base64.standard_b64encode(content).decode()}"
 
 
+#: Потолки чтения текстового слоя PDF: длинный пакет документов не раздувает вызов модели.
+PDF_TEXT_MAX_PAGES = 30
+PDF_TEXT_MAX_CHARS = 60_000
+
+
+def pdf_text(content: bytes) -> str:
+    """Текстовый слой PDF, прочитанный кодом (ADR-0034 §8). Скан, битый или зашифрованный файл — пустая строка."""
+    from pypdf import PdfReader
+    from pypdf.errors import PyPdfError
+
+    try:
+        reader = PdfReader(BytesIO(content))
+        parts = [(page.extract_text() or "") for page in reader.pages[:PDF_TEXT_MAX_PAGES]]
+    except (PyPdfError, ValueError, KeyError, TypeError, OSError, RecursionError):
+        return ""
+    text = re.sub(r"[ \t]+", " ", "\n".join(parts))
+    return re.sub(r"\n{3,}", "\n\n", text).strip()[:PDF_TEXT_MAX_CHARS]
+
+
+def is_file_input(filename: str) -> bool:
+    """Содержимое файла клиента (PDF, изображение): в Langfuse не копируется (`mask_input`)."""
+    ext = _extension(filename)
+    return ext == "pdf" or ext in IMAGE_TYPES
+
+
 def file_to_payload(content: bytes, filename: str) -> tuple[str | None, dict | None]:
     """(текст, vision-блок) — ровно одно из двух задано.
 
     xlsx/xls → CSV всех листов; docx → Markdown (docling-serve); csv/txt/tsv и неизвестное → декодированный текст;
-    pdf → блок `file`; png/jpg/webp/gif → блок `image_url`.
+    pdf с текстовым слоем → этот текст (читает код, шлюз маскирует его по политике: ADR-0034 §8, паспорт и ПИНФЛ не
+    уходят в модель); pdf без текста (скан) → блок `file`; png/jpg/webp/gif → блок `image_url`.
     """
     ext = _extension(filename)
     if ext in ("xlsx", "xls"):
         sheets = pd.read_excel(BytesIO(content), header=None, sheet_name=None, nrows=MAX_SHEET_ROWS)
         return "\n\n".join(df.to_csv(index=False, header=False) for df in sheets.values()), None
     if ext == "pdf":
+        layer = pdf_text(content)
+        if layer:
+            return layer, None
         block = {
             "type": "file",
             "file": {"filename": filename or "document.pdf", "file_data": _data_url("application/pdf", content)},

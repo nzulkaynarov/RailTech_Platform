@@ -22,6 +22,12 @@ class CallTrace:
     session_id: str
     user_id: int | None = None
     job_feature: str = ""
+    #: Политика защиты данных для ИИ (ADR-0034 §8): задана — текст перед моделью маскируется, при «Строгой» сканы не уходят.
+    pii_policy: str | None = None
+    #: Идентификатор пользователя для трассировки без имени (`crm-user-5`); пусто — `erp-staff-<user_id>`.
+    user_label: str = ""
+    #: Дополнительные метаданные трейса (например, номер импорта — он меняется, ключ сессии — `import_id`).
+    extra_metadata: dict[str, str] = field(default_factory=dict)
     calls: int = 0
     input_tokens: int = 0
     output_tokens: int = 0
@@ -47,9 +53,24 @@ def current_trace() -> CallTrace | None:
 
 
 @contextmanager
-def trace_scope(session_id: str, *, user_id: int | None = None, job_feature: str = "") -> Iterator[CallTrace]:
+def trace_scope(
+    session_id: str,
+    *,
+    user_id: int | None = None,
+    job_feature: str = "",
+    pii_policy: str | None = None,
+    user_label: str = "",
+    extra_metadata: dict[str, str] | None = None,
+) -> Iterator[CallTrace]:
     """Все вызовы шлюза внутри блока относятся к задаче `session_id` сотрудника `user_id`."""
-    trace = CallTrace(session_id=session_id, user_id=user_id, job_feature=job_feature)
+    trace = CallTrace(
+        session_id=session_id,
+        user_id=user_id,
+        job_feature=job_feature,
+        pii_policy=pii_policy,
+        user_label=user_label,
+        extra_metadata=dict(extra_metadata or {}),
+    )
     token = _current.set(trace)
     try:
         yield trace

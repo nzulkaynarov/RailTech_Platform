@@ -128,6 +128,22 @@ def on_signing_decided(event: Event) -> None:
     eds_inbound.apply_signing_decided(event.data, event_id=_event_uuid(event))
 
 
+@subscribe("uz.railtech.eds.import.registered.v1")
+def on_import_registered(event: Event) -> None:
+    """ИМП-1б (ADR-0034 §4 п. 2): импорт зарегистрирован в EDS — черновик разбора и фоновое чтение файла."""
+    from ai.services import imports
+
+    imports.apply_registered(event.data)
+
+
+@subscribe("uz.railtech.crm.ai_policy.changed.v1")
+def on_ai_policy_changed(event: Event) -> None:
+    """ИМП-1б (ADR-0034 §8): политика защиты данных для ИИ из CRM — проекция службы распознавания."""
+    from ai.services import ai_policy
+
+    ai_policy.apply_policy_changed(event.data)
+
+
 def _event_uuid(event: Event) -> Optional[UUID]:
     try:
         return UUID(str(event.id))

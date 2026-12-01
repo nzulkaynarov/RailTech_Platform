@@ -100,6 +100,10 @@ subscribers:
       # беседу кабинета (`cabinet_erp_company_id`), стирает ленту. Прочие сигналы лидов ERP не получает.
       - uz.railtech.crm.cabinet.message_sent.v1
       - uz.railtech.crm.lead.erased.v1
+      # ИМП-1б (ADR-0034 §4, §8): импорт зарегистрирован в EDS — ERP читает файл и разбирает; политика защиты данных для ИИ
+      # (владелец CRM) — проекция ERP, по ней маскируется текст перед моделью.
+      - uz.railtech.eds.import.registered.v1
+      - uz.railtech.crm.ai_policy.changed.v1
 
   # BFF Платформы (B5): события ERP, лидов CRM и сотрудников → подсказки инвалидации в SSE браузеру (уведомления, счётчики
   # меню, «Моя очередь», лента «Сегодня»). Данных событий BFF не хранит. Приёмник — только внутри сети compose (Caddy
@@ -131,6 +135,8 @@ subscribers:
       - uz.railtech.erp.deal.lost.v1
       # SIGN-4 (ADR-0024 п. 7): запрос на подпись коммерческого документа по реестру SigningAuthority.
       - uz.railtech.erp.signing.requested.v1
+      # ИМП-1б (ADR-0034 §4 п. 2): итог чтения файла — состояние и проекция типа в реестре импортов.
+      - uz.railtech.erp.import.parsed.v1
       # D2-5: договоры, счета и акты проектов — проекция реестра «Все документы» (без общих таблиц).
       - uz.railtech.erp.contract.status_changed.v1
       - uz.railtech.erp.invoice.issued.v1

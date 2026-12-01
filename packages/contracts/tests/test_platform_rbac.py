@@ -50,6 +50,7 @@ PUBLIC = {("get", "/health"), ("post", "/api/v1/auth/sso/exchange")}
 SERVICE = {
     ("get", "/api/v1/service/letters/{document_id}/pdf"): "erpService",
     ("get", "/api/v1/service/files/{file_id}"): "erpService",  # РЕЗ-1: файл письма по заявке без резолюции
+    ("get", "/api/v1/service/imports/{import_id}/file"): "erpService",  # ИМП-1б: исходный файл импорта для разбора
 }
 # Любой активный сотрудник, сужение — внутри операции (P8b, SPEC-v3 §3.2a «Права»: исполнитель видит письмо своего
 # поручения без `letters.read`): карточка письма, ознакомление, действия исполнителя и автора резолюции, свои задачи.
