@@ -44,6 +44,19 @@
 перевести создание и правку на `core.provenance`, убрать имя из `NOT_YET_COVERED`, миграция — `AddField` со значением
 `before_provenance` (`preserve_default=False`), как в `catalog/migrations/0020_provenance.py`.
 
+### Спорные модели: решения
+
+Критерий — ADR §5: всё, что человек видит как карточку, строку документа или документ, — бизнес-запись; служебная таблица
+навсегда выпадает из закона, поэтому сомнение решается в пользу `NOT_YET_COVERED`.
+
+| Модель | Решение | Почему |
+|---|---|---|
+| `sales.DeliveryLine`, `finance.PaymentConfirmation`, `finance.DealPurchaseActual`, `parties.PartnerApplicationDocument` | `NOT_YET_COVERED` | строка подтверждённого заказа; платёжка клиента (Кабинет, бот, почта); закупка по сделке, вводится вручную; документ заявки партнёра |
+| `portal.BankDetailsChangeRequest`, `parties.CompanyBankAccount` | `NOT_YET_COVERED` | заявка клиента на смену реквизитов и сами реквизиты компании — запись, у которой важно, кто и откуда её завёл |
+| `supply.SupplierOrderShipmentNotice` | `NOT_YET_COVERED` | накладная партнёра об отгрузке — документ, источник и автор уже хранятся отдельными полями |
+| `catalog.ProductImage`, `portal.PortalUpload`, `sourcing.Attachment`, `sales.ContractRemark` | `NOT_YET_COVERED` | файлы и замечания с файлом, которые кто-то загрузил: документ в смысле ADR (как `catalog.ProductDocument`) |
+| `portal.PortalMessage`, `portal.QuoteComment`, `integration.CommercialSigningRequest`, `inventory.StockMovement`, `inventory.TraceUnit` | служебные | проекция чата (переписку ведёт CRM), комментарий-реплика, очередь подписи, складской журнал и разрез прослеживаемости: у них своя хронология, карточкой или документом человек их не видит |
+
 Покрыты в ИМП-1в: `catalog.Product` (карточка каталога) и `catalog.SupplierOffer` (цена поставщика). Старые записи получили
 `before_provenance`; автор цены взят из сохранённого «кто создал» (контекст первого снимка истории цены), где его нет — пусто.
 
