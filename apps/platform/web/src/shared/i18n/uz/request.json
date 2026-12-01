@@ -92,11 +92,11 @@
   "clientGetsNothing": "Mijozga xabar bormaydi: kontaktda poçta va messenjer yöq.",
   "clientGetsNoInvite": "Mijoz oladi: «№ … arizasi qabul qilindi, hisoblayapmiz». Kabinetga taklif yuborilmaydi.",
   "invite": {
-    "label": "Kabinetga taklif qilish"
+    "label": "Kabinetga taklif qilış"
   },
   "partnerHint": {
-    "application": "Kompaniyaning hamkor sifatida ulanish arizasi oçiq",
-    "supplier": "Kompaniya — bizning yetkazib beruvchimiz",
+    "application": "Kompaniyaning hamkor sifatida ulanış arizasi oçiq",
+    "supplier": "Kompaniya — bizning yetkazib beruvçimiz",
     "partner": "Kompaniya — bizning hamkorimiz"
   },
   "submit": "Ariza yaratiş",
