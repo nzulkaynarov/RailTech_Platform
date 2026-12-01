@@ -101,7 +101,9 @@ async def test_profile_setup_enable_disable(web: Web, check: ContractChecker) ->
     await web.login(["MANAGER"])
     base = f"{CRM_URL}/api/v1/me/second-factor"
     web.be.router.get(f"{CRM_URL}/api/v1/setup/state").mock(
-        return_value=httpx.Response(200, json={"needs_setup": False, "company_name": "Demo Company"})
+        return_value=httpx.Response(
+            200, json={"needs_setup": False, "company_name": "Demo Company"}
+        )
     )
     web.be.router.get(base).mock(
         return_value=httpx.Response(

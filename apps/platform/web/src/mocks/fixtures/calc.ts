@@ -400,7 +400,9 @@ function baseCalcs(): MockCalc[] {
       assignees: [{ zone: "goods", name: "Демо Широков" }],
       requestText: "Нужно 40 т насосов Н65, доставка на склад.",
       requestLines: 1,
-      requestFiles: [{ id: 21, name: "zapros-gidronasos.pdf", uploaded_at: "2026-10-12T05:40:00Z" }],
+      requestFiles: [
+        { id: 21, name: "zapros-gidronasos.pdf", uploaded_at: "2026-10-12T05:40:00Z" },
+      ],
       started: true,
       state: "in_progress",
       quoteNumber: null,

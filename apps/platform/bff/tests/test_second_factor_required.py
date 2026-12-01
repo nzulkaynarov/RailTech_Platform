@@ -44,7 +44,9 @@ def _crm_requires_enrollment(be: Backends) -> None:
         return httpx.Response(200, json=payload, headers=response.headers)
 
     be.router.get(f"{CRM_URL}/api/v1/setup/state").mock(
-        return_value=httpx.Response(200, json={"needs_setup": False, "company_name": "Demo Company"})
+        return_value=httpx.Response(
+            200, json={"needs_setup": False, "company_name": "Demo Company"}
+        )
     )
     be.router.post(f"{ENROLL}/setup").mock(side_effect=setup)
     be.router.post(ENROLL).mock(side_effect=enroll)
