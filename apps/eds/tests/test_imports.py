@@ -341,9 +341,8 @@ async def test_archive_filters_search_paging_and_visibility(
         return [i["import_id"] for i in response.json()["items"]]
 
     async with container.session_factory() as session, session.begin():
-        await service.add_link(
-            session, uuid.UUID(b["import_id"]), ImportLinkIn(domain="erp", record_type="request", record_id="7", count=9)
-        )
+        link = ImportLinkIn(domain="erp", record_type="request", record_id="7", count=9)
+        await service.add_link(session, uuid.UUID(b["import_id"]), link)
     listed = (await client.get("/api/v1/imports", headers=staff["manager"].headers)).json()["items"]
     assert [i["links"] for i in listed] == [
         [{"domain": "erp", "record_type": "request", "record_id": "7", "count": 9}],
@@ -395,8 +394,9 @@ async def test_counts_follow_the_archive_visibility_and_the_views(
     async def counts(who: str) -> dict[str, int]:
         response = await client.get("/api/v1/imports/counts", headers=staff[who].headers)
         assert response.status_code == 200, response.text
-        validate("ImportCounts", response.json())
-        return response.json()
+        body: dict[str, int] = response.json()
+        validate("ImportCounts", body)
+        return body
 
     assert await counts("manager") == {"all": 4, "waiting": 2, "mine": 3, "partners": 1, "unread": 1}
     assert await counts("admin") == {"all": 1, "waiting": 0, "mine": 1, "partners": 0, "unread": 0}, (

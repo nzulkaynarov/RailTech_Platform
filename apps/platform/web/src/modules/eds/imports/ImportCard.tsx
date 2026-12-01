@@ -104,7 +104,7 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
             value: (
               <>
                 {item.author ? <PersonRefCell person={item.author} caption={null} /> : t("partner")}
-                <span className="pf-hint">{rowTime(item.created_at)}</span>
+                <span className="pf-import-reason">{rowTime(item.created_at)}</span>
               </>
             ),
           },
