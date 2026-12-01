@@ -113,6 +113,18 @@ describe("Документы · Шаблоны · Договоры (ДОК-10)",
     });
   });
 
+  it("юрист без раздела Настроек: строка и название не открывают образец, пункта «Открыть» нет, ошибки нет", async () => {
+    signInAs("lawyer@demo.example");
+    renderApp("/eds/contract-templates");
+    const row = await rowOf("Договор с клиентом · поставка");
+    expect(within(row).queryByRole("button", { name: "Договор с клиентом · поставка" })).toBeNull();
+    fireEvent.click(row);
+    expect(screen.queryByRole("dialog", { name: /Образец:/ })).toBeNull();
+    const items = await rowActionItems("Договор с клиентом · поставка");
+    expect(items).not.toContain("Открыть");
+    expect(items).toContain("Скачать Word");
+  });
+
   it("юрист без раздела Настроек утверждает на странице «Документы · Шаблоны · Договоры»", async () => {
     signInAs("lawyer@demo.example");
     renderApp("/eds/contract-templates");

@@ -58,7 +58,8 @@ export function ContractTemplates({ titled = true }: { titled?: boolean }) {
   const [language, setLanguage] = useState<DocumentTemplateLanguage>("ru");
   const word = useTemplateWord(language);
   const mayPdf = canEdit(me, "company.settings");
-  // Образец шаблона (настоящий PDF в общем просмотрщике): строка или пункт «Открыть»
+  // Образец шаблона (настоящий PDF в общем просмотрщике): строка или пункт «Открыть».
+  // Образец строит ERP по праву «Настройки» (как и PDF) — без него строка не обещает действие, которое упадёт.
   const [opened, setOpened] = useState<ContractTemplate | null>(null);
   const [marking, setMarking] = useState<ContractTemplate | null>(null);
   const [markRole, setMarkRole] = useState<(typeof BASE_ROLES)[number] | null>(null);
@@ -175,7 +176,7 @@ export function ContractTemplates({ titled = true }: { titled?: boolean }) {
               label={t("contractTemplates.title")}
               data={items}
               rowKey={(row) => row.id}
-              onRowClick={setOpened}
+              onRowClick={mayPdf ? setOpened : undefined}
               empty={{
                 title: t("contractTemplates.empty.title"),
                 text: t("contractTemplates.empty.text"),
@@ -188,16 +189,20 @@ export function ContractTemplates({ titled = true }: { titled?: boolean }) {
                   width: null,
                   cell: (row) => (
                     <span>
-                      <Button
-                        type="link"
-                        className="pf-co-name-open"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          setOpened(row);
-                        }}
-                      >
-                        {row.name}
-                      </Button>
+                      {mayPdf ? (
+                        <Button
+                          type="link"
+                          className="pf-co-name-open"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setOpened(row);
+                          }}
+                        >
+                          {row.name}
+                        </Button>
+                      ) : (
+                        row.name
+                      )}
                       {row.base_role ? (
                         <Typography.Text type="secondary">
                           {" "}
@@ -273,13 +278,15 @@ export function ContractTemplates({ titled = true }: { titled?: boolean }) {
                   width: ROW_ACTIONS_WIDTH,
                   cell: (row) => {
                     const actions = [
-                      {
-                        key: "open",
-                        label: t("contractTemplates.open"),
-                        onClick: () => {
-                          setOpened(row);
-                        },
-                      },
+                      mayPdf
+                        ? {
+                            key: "open",
+                            label: t("contractTemplates.open"),
+                            onClick: () => {
+                              setOpened(row);
+                            },
+                          }
+                        : null,
                       {
                         key: "word",
                         label: t("templates.word.download"),
