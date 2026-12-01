@@ -126,6 +126,13 @@ class CalcLine(models.Model):
             "ЦЕНА-ОТВЕТ: цену выбрали в «Другая цена» руками — новый ответ партнёра её не меняет; автовыбор флаг не ставит"
         ),
     )
+    lead_manual = models.BooleanField(
+        default=False,
+        verbose_name=_("Срок строки ввёл человек"),
+        help_text=_(
+            "Срок вписали в строку руками — срок из ответа партнёра или другого предложения его не заменяет; пустой срок флаг снимает"
+        ),
+    )
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
