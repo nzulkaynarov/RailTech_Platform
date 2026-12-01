@@ -232,6 +232,8 @@ const KIND_CODE: Record<NumberingKind, string> = {
   memo: "MEMO",
   application: "APP",
   report: "REP",
+  // реестр импортов (EDS, ИМП-1): `{обозначение}-{ГГГГ}-{NNNN}`
+  import: "IMP",
   // обращения сотрудников (CRM, СЦ-5): `{обозначение}-NNNN`
   ticket: "TK",
 };
@@ -255,6 +257,7 @@ const OWN_FORMAT: Partial<Record<NumberingKind, number>> = {
   purchase_order: 3,
   shipment: 3,
   partner_contract: 4,
+  import: 4,
 };
 const KINDS = Object.keys(KIND_WORD) as DocumentKind[];
 

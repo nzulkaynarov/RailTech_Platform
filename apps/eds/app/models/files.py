@@ -13,8 +13,10 @@ class StoredFile(Base):
     """Цепочка версий файла. Привязана не больше чем к одному объекту; непривязанный видит только загрузивший."""
 
     __tablename__ = "files"
-    # Владелец — письмо, документ или поручение (отчёт исполнителя, P8b), не больше одного.
-    __table_args__ = (CheckConstraint("num_nonnulls(letter_id, document_id, instruction_id) <= 1", name="one_owner"),)
+    # Владелец — письмо, документ, поручение (отчёт исполнителя, P8b) или импорт (ADR-0034), не больше одного.
+    __table_args__ = (
+        CheckConstraint("num_nonnulls(letter_id, document_id, instruction_id, import_id) <= 1", name="one_owner"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     created_by: Mapped[int] = mapped_column(BigInteger)
@@ -26,6 +28,7 @@ class StoredFile(Base):
     instruction_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid, ForeignKey("instructions.id", ondelete="CASCADE"), index=True
     )
+    import_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("imports.id", ondelete="CASCADE"), index=True)
 
 
 class FileVersion(Base):

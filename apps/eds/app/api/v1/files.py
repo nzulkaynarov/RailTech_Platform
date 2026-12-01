@@ -68,7 +68,7 @@ Storage = Annotated[ObjectStorage, Depends(get_storage)]
 CHUNK = 1024 * 1024
 
 
-async def _read_limited(upload: UploadFile) -> bytes:
+async def read_limited(upload: UploadFile) -> bytes:
     """Прочитать загруженное, остановившись на первом байте сверх лимита (413)."""
     data = bytearray()
     while chunk := await upload.read(CHUNK):
@@ -90,7 +90,7 @@ async def upload_file(
     item = files.Upload(
         name=file.filename or "",
         content_type=file.content_type or "",
-        data=await _read_limited(file),
+        data=await read_limited(file),
         version_of=version_of,
     )
     async with session.begin():

@@ -566,6 +566,12 @@ test.describe("Компания: axe и снимки", () => {
           await expect(
             page.getByRole("list", { name: "Образец номеров" }).getByText(/\/001/).first(),
           ).toBeVisible();
+          // ИМП-1: строка вида «Импорт» с обозначением IMP и годом в номере
+          await expect(
+            page.getByRole("list", { name: "Образец номеров" }).getByText(/IMP-\d{4}-0001/),
+          ).toBeVisible();
+          await page.getByLabel("Импорт", { exact: true }).scrollIntoViewIfNeeded();
+          await settledScreenshot(page, `imp1a-numbering-import`);
         }
         await expectNoViolations(page, `${tab} ${String(width)}`);
         await settledScreenshot(page, `company-${tab}`);

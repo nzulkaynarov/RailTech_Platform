@@ -35,12 +35,20 @@ NumberingKind = Literal[
     "memo",
     "application",
     "report",
+    "import",
     "ticket",
 ]
 # Обращение сотрудника: обозначение хранит CRM (`/api/v1/staff-tickets/label`, СЦ-5).
 TICKET_KIND: NumberingKind = "ticket"
 # Виды номеров документооборота (EDS `/api/v1/numbering-labels`, задача «Н2»).
-EDS_KINDS: tuple[NumberingKind, ...] = ("letter_in", "outgoing", "memo", "application", "report")
+EDS_KINDS: tuple[NumberingKind, ...] = (
+    "letter_in",
+    "outgoing",
+    "memo",
+    "application",
+    "report",
+    "import",
+)
 ResetPeriod = Literal["never", "yearly", "monthly"]
 ReferenceKind = Literal["countries", "currencies", "units", "delivery-basis"]
 RequestStatus = Literal["pending", "approved", "rejected"]

@@ -1,12 +1,16 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.134.0
+  version: 0.135.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
     сессия, профиль, счётчики меню, «Моя очередь», лента «Сегодня», уведомления, поиск. Экраны фаз P2–P4 добавляются
     в этот файл до кода (`docs/architecture/integration-map.md` §1).
+
+    **0.135.0 (ИМП-1) — ломающее по oasdiff (до 1.0 допустимо): новое значение `NumberingKind.import`** — вид номера реестра импортов
+    EDS (`IMP-ГГГГ-NNNN`) виден и правится в «Настройки · Нумерация» наравне с остальными видами EDS (`GET`/`PUT /admin/company/numbering`,
+    `POST …/numbering/preview`).
 
     **0.134.0 (ПОЧТА-ПРАВДА) — ломающее по oasdiff (до 1.0 допустимо): новое значение `CounterpartyRoleState.state = invite_unsent`** —
     партнёр приглашён, но письмо-приглашение не ушло (отказ почты, почта не настроена); «приглашён» остаётся только пока письмо
@@ -25856,12 +25860,13 @@ components:
         - memo
         - application
         - report
+        - import
         - ticket
       description: >-
         Вид номера в «Настройки · Нумерация» (задача «Н»): заявка, проект, КП, договор, счёт, акт, квитанция, накладная,
         заказ поставщику, отгрузка, договор партнёра, документ по шаблону (ERP `REQ`, `PRJ`, `KP`, `CT`, `INV`, `ACT`,
         `RCP`, `DN`, `PO`, `SHP`, `PART`, `DOC`); документооборота (задача «Н2», EDS): входящее, исходящее, служебная
-        записка, заявление, отчёт; обращение сотрудника (СЦ-5, CRM `/api/v1/staff-tickets/label`)
+        записка, заявление, отчёт, импорт (ИМП-1, `IMP-ГГГГ-NNNN`); обращение сотрудника (СЦ-5, CRM `/api/v1/staff-tickets/label`)
     BrandPreviewIn:
       type: object
       additionalProperties: false

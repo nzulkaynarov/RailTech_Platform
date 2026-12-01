@@ -14868,7 +14868,7 @@ export interface components {
      */
     DocumentKind: "quote" | "contract" | "invoice" | "act" | "letter";
     /**
-     * @description Вид номера в «Настройки · Нумерация» (задача «Н»): заявка, проект, КП, договор, счёт, акт, квитанция, накладная, заказ поставщику, отгрузка, договор партнёра, документ по шаблону (ERP `REQ`, `PRJ`, `KP`, `CT`, `INV`, `ACT`, `RCP`, `DN`, `PO`, `SHP`, `PART`, `DOC`); документооборота (задача «Н2», EDS): входящее, исходящее, служебная записка, заявление, отчёт; обращение сотрудника (СЦ-5, CRM `/api/v1/staff-tickets/label`)
+     * @description Вид номера в «Настройки · Нумерация» (задача «Н»): заявка, проект, КП, договор, счёт, акт, квитанция, накладная, заказ поставщику, отгрузка, договор партнёра, документ по шаблону (ERP `REQ`, `PRJ`, `KP`, `CT`, `INV`, `ACT`, `RCP`, `DN`, `PO`, `SHP`, `PART`, `DOC`); документооборота (задача «Н2», EDS): входящее, исходящее, служебная записка, заявление, отчёт, импорт (ИМП-1, `IMP-ГГГГ-NNNN`); обращение сотрудника (СЦ-5, CRM `/api/v1/staff-tickets/label`)
      * @enum {string}
      */
     NumberingKind:
@@ -14889,6 +14889,7 @@ export interface components {
       | "memo"
       | "application"
       | "report"
+      | "import"
       | "ticket";
     BrandPreviewIn: {
       kind: components["schemas"]["DocumentKind"];

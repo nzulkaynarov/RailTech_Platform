@@ -1281,6 +1281,36 @@ DATA: Final[dict[str, Any]] = json.loads(
    ]
   },
   {
+   "key": "import",
+   "group": "payment_documents",
+   "name": {
+    "ru": "Импорт",
+    "uz": "Import",
+    "en": "Import"
+   },
+   "levels": [
+    {
+     "level": "work",
+     "actions": [
+      {
+       "key": "register",
+       "text": {
+        "ru": "загружать файл или текст в импорт, вести и отменять свои импорты",
+        "uz": "faylni yoki matnni importga yuklaş, öz importlarini yuritiş va bekor qiliş",
+        "en": "upload a file or text to an import, run and cancel your own imports"
+       },
+       "gates": [
+        "eds.inbox.register:full"
+       ],
+       "eds": [
+        "imports.manage"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
    "key": "memos",
    "group": "payment_documents",
    "name": {
@@ -2263,6 +2293,17 @@ DATA: Final[dict[str, Any]] = json.loads(
      }
     }
    },
+   "import": {
+    "readonly": null,
+    "keeps_sections": false,
+    "levels": {
+     "work": {
+      "sections": {
+       "eds.inbox.register": "full"
+      }
+     }
+    }
+   },
    "memos": {
     "readonly": null,
     "keeps_sections": false,
@@ -2578,8 +2619,16 @@ DATA: Final[dict[str, Any]] = json.loads(
    {
     "row": "letters",
     "with": [
+     "import",
      "registry",
      "requests"
+    ]
+   },
+   {
+    "row": "import",
+    "with": [
+     "letters",
+     "registry"
     ]
    },
    {
@@ -2835,7 +2884,8 @@ DATA: Final[dict[str, Any]] = json.loads(
     "full": [
      "letters.read",
      "registry.read",
-     "letters.register"
+     "letters.register",
+     "imports.manage"
     ]
    }
   },
