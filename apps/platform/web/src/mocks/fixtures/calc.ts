@@ -281,7 +281,8 @@ function wideCalc(base: MockCalc): MockCalc {
         price: usd ? Math.round(price / 12_000) : price,
         currency: usd ? "USD" : "UZS",
         priceDate: "2026-11-24",
-        validUntil: i === 4 ? "2026-12-02" : "2026-12-31",
+        // строка 6 — цена из ответа партнёра без срока действия (ЦЕНА-ОТВЕТ): в строке подпись «от даты»
+        validUntil: i === 4 ? "2026-12-02" : i === 6 ? null : "2026-12-31",
         freshness: i === 4 ? "expiring" : "ok",
       },
       {

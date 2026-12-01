@@ -436,6 +436,7 @@
     "none": "No partner price.",
     "request": "Request a price",
     "until": "until {{date}}",
+    "since": "from {{date}}",
     "minQty": "from {{qty}} pcs",
     "fit": {
       "FUTURE_START": "price is not in effect yet",
