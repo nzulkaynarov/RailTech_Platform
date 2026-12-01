@@ -45,9 +45,9 @@ ASYNCAPI = yaml.safe_load((EVENTS / "asyncapi.yaml").read_text(encoding="utf-8")
 def test_types_present() -> None:
     domains = {t.domain for t in TYPES}
     assert {"erp", "crm", "identity", "eds"} <= domains
-    assert (
-        len([t for t in TYPES if t.domain == "erp"]) == 37
-    )  # + contract.status_changed (D2-5), mail.requested (W18A-P1), letterhead.updated (W18A-P4), FX-4, CHAT-1,
+    assert len([t for t in TYPES if t.domain == "erp"]) == 38
+    # + import.parsed (ИМП-1б), contract.status_changed (D2-5), mail.requested (W18A-P1),
+    # letterhead.updated (W18A-P4), FX-4, CHAT-1,
     # NOTIFY-1, partner (PART-CRM), signing.requested (SIGN-4), company.updated (СУЩ-2.7),
     # document_link.telegram_requested (ДК-4), company.client_role_removed (NOT-CLIENT-TAIL)
 
@@ -180,6 +180,9 @@ ERP_EVENTS_SIGN = {"signing.requested"}
 #: СУЩ-2.7 (ADR-0028 п. 6): реквизиты компании-контрагента — владелец ERP, CRM держит проекцию у клиента.
 ERP_EVENTS_ENTITIES = {"company.updated", "company.client_role_removed"}
 
+#: ИМП-1б (ADR-0034): итог чтения файла импорта — получает EDS (состояние и проекция типа в реестре).
+ERP_EVENTS_IMPORT = {"import.parsed"}
+
 
 def test_erp_types_are_the_22_events_of_the_former_webhook_and_the_c1_ones() -> None:
     """22 события бывшего вебхука (events.schema.json удалён в B4) — по-прежнему uz.railtech.erp.<тип>.v1; плюс C1."""
@@ -196,6 +199,7 @@ def test_erp_types_are_the_22_events_of_the_former_webhook_and_the_c1_ones() -> 
         | ERP_EVENTS_NOTIFY
         | ERP_EVENTS_SIGN
         | ERP_EVENTS_ENTITIES
+        | ERP_EVENTS_IMPORT
     )
 
 
@@ -440,6 +444,7 @@ def test_initial_subscriptions_v1() -> None:
     assert subs["crm"]["endpoint"] == "http://crm-api:8000/bus/v1/events"
     assert subs["erp"]["endpoint"] == "http://erp-backend:8000/bus/v1/events"
     assert sorted(_gets(subs["erp"])) == [
+        "uz.railtech.crm.ai_policy.changed.v1",  # ИМП-1б: политика защиты данных для ИИ — проекция ERP
         "uz.railtech.crm.bot.changed.v1",
         "uz.railtech.crm.cabinet.message_sent.v1",
         "uz.railtech.crm.client.updated.v1",
@@ -456,6 +461,7 @@ def test_initial_subscriptions_v1() -> None:
         "uz.railtech.eds.document.registered.v2",  # ЛИД-8 (ADR-0026): ИСХ компании — «Письма» в кабинете
         "uz.railtech.eds.document.signed.v1",
         "uz.railtech.eds.document.signed.v2",
+        "uz.railtech.eds.import.registered.v1",  # ИМП-1б (ADR-0034): файл импорта читает и разбирает ERP
         "uz.railtech.eds.letter.registered.v2",  # ЛИД-8 (ADR-0026): квитанция о регистрации письма компании
         "uz.railtech.eds.letter.rejected.v1",
         "uz.railtech.eds.letter.rejected.v2",
@@ -477,6 +483,7 @@ def test_crm_gets_every_erp_event_except_those_for_eds() -> None:
         "uz.railtech.erp.contract.status_changed.v1",
         "uz.railtech.erp.letterhead.updated.v1",
         "uz.railtech.erp.signing.requested.v1",
+        "uz.railtech.erp.import.parsed.v1",
     }
     # от EDS — запрос письма (W18A-P1), уведомления сотрудникам (P8b) и ВХ из очереди «Входящая почта» (W18A-P2)
     assert _gets(crm) - erp_got == {
@@ -508,6 +515,8 @@ def test_eds_subscription_c1() -> None:
         "uz.railtech.erp.deal.lost.v1",
         # SIGN-4: запрос на подписание коммерческого документа ERP (КП, договор, счёт, акт).
         "uz.railtech.erp.signing.requested.v1",
+        # ИМП-1б: итог чтения файла импорта — состояние и проекция типа в реестре импортов.
+        "uz.railtech.erp.import.parsed.v1",
         # D2-5: проекция документов проектов (договор, счёт, акт) в реестре «Все документы».
         "uz.railtech.erp.contract.status_changed.v1",
         "uz.railtech.erp.invoice.issued.v1",

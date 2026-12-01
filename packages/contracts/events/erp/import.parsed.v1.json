@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railtech.uz/contracts/events/erp/import.parsed.v1.json",
+  "title": "Импорт прочитан",
+  "description": "Тип uz.railtech.erp.import.parsed.v1, источник rt://erp. Поле data конверта (envelope.v1.json). ADR-0034 §4 п. 2: ERP прочитала файл импорта (событие eds.import.registered), создала черновик разбора и сообщает итог: состояние, предложенный тип, число строк и предложений. EDS обновляет состояние импорта и проекцию типа (`type_confirmed` остаётся false: тип подтверждает человек). Строк, текста и персональных данных в событии нет. Ключ повтора — `import_id` и `part_id`; повтор даёт то же состояние. Если ИИ недоступен или расходы исчерпаны, импорт читается кодом: `proposals_count` = 0, причина — в `reason`. Не прочитан (`unreadable`) — файл пустой, закрыт паролем или не поддерживается; `reason` — стабильный код, текст по нему строит интерфейс.",
+  "type": "object",
+  "required": [
+    "import_id",
+    "part_id",
+    "state",
+    "proposed_type_code",
+    "rows_count",
+    "proposals_count",
+    "reason"
+  ],
+  "properties": {
+    "import_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "part_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid",
+      "description": "Часть импорта (письмо и вложения, ИМП-4); null — импорт целиком"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "awaiting_review",
+        "unreadable"
+      ],
+      "description": "`awaiting_review` — «Ждёт проверки»; `unreadable` — «Не прочитан» (с причиной)"
+    },
+    "proposed_type_code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64,
+      "description": "Код типа документа, предложенный разбором; null — не определён. Предложение, не подтверждение"
+    },
+    "rows_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "proposals_count": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Предложений ИИ (перевод, значения пустых полей); 0, если импорт прочитан кодом"
+    },
+    "reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64,
+      "description": "Код причины: для `unreadable` — `file_empty`, `file_unsupported`, `file_too_large`, `file_unavailable`, `read_failed`; для `awaiting_review` — `ai_unavailable`, `ai_budget_exhausted`, `ai_policy_strict_scan` (импорт прочитан кодом, предложений нет) либо null"
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,21 @@
+{
+  "specversion": "1.0",
+  "id": "6d1f3a82-4b7c-5e09-9a35-c8e2f0b7d416",
+  "source": "rt://erp",
+  "type": "uz.railtech.erp.import.parsed.v1",
+  "time": "2026-12-01T08:15:40Z",
+  "subject": "3f6c9b2e-41a7-4d85-9e0b-7c2a5d8f1b64",
+  "datacontenttype": "application/json",
+  "dataschema": "rt://contracts/events/erp/import.parsed/v1",
+  "tenant": "railtech",
+  "correlationid": "c18e5a47-6f20-5b93-a7d4-2e9f0b3c6d81",
+  "data": {
+    "import_id": "3f6c9b2e-41a7-4d85-9e0b-7c2a5d8f1b64",
+    "part_id": null,
+    "state": "awaiting_review",
+    "proposed_type_code": "price_list",
+    "rows_count": 120,
+    "proposals_count": 0,
+    "reason": "ai_unavailable"
+  }
+}
