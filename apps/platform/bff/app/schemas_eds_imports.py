@@ -58,7 +58,8 @@ class ImportRow(BaseModel):
     type_code: str | None
     type_confirmed: bool
     state: ImportState
-    #: Код причины «Не прочитан» (file_empty, read_failed…, контракт import.parsed.v1); текст по коду строит интерфейс
+    #: Код причины «Не прочитан» (file_empty, read_failed… — import.parsed.v1);
+    #: текст по коду строит интерфейс
     unread_reason: str | None
     source: ImportSource
     #: Откуда конкретно (имя партнёра, ящик, раздел) — текст источника, если он его назвал
