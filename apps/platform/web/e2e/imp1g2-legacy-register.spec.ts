@@ -43,6 +43,8 @@ test.describe("ИМП-1г-2: прежние входы регистрируют 
       await expect(panel.getByText(PRICE_FILE.name)).toBeVisible();
       await expect(panel.getByText("Платформа · Загрузка прайса")).toBeVisible();
       await expect(panel.getByRole("button", { name: "Скачать исходный файл" })).toBeVisible();
+      await expect(panel.getByText("Завершён")).toBeVisible();
+      await expect(panel.getByRole("button", { name: "Отменить импорт" })).toHaveCount(0);
       await expectNoViolations(page, `архив ${String(width)}`);
       await settledScreenshot(page, `legacy-price-archive-${String(width)}`);
     });
@@ -68,6 +70,8 @@ test.describe("ИМП-1г-2: прежние входы регистрируют 
       const panel = width === 390 ? page.getByRole("dialog") : page.locator("#pf-context-panel");
       await expect(panel.getByText(REQUEST_FILE.name)).toBeVisible();
       await expect(panel.getByText("Платформа · Разбор заявки")).toBeVisible();
+      await expect(panel.getByText("Завершён")).toBeVisible();
+      await expect(panel.getByRole("button", { name: "Отменить импорт" })).toHaveCount(0);
       await expectNoViolations(page, `архив заявки ${String(width)}`);
       await settledScreenshot(page, `legacy-request-archive-${String(width)}`);
     });

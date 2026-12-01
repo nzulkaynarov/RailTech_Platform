@@ -143,7 +143,7 @@ function write(rows: Stored[]): void {
 
 /**
  * ИМП-1г-2: прежний вход («Загрузить прайс», «Разобрать заявку») регистрирует импорт в реестре — номер и исходный файл. Как
- * в BFF: нет права «Импорт» — `undefined`, поле в ответе не появляется; состояние «Ждёт проверки» (экран проверки прежний).
+ * в BFF: нет права «Импорт» — `undefined`, поле в ответе не появляется; состояние «Завершён» (как в EDS: запись архива, проверять нечего).
  * `request` — копия запроса с multipart; `text` — вставленный текст (JSON-вход разбора заявки).
  */
 export async function registerLegacyImport(
@@ -164,7 +164,7 @@ export async function registerLegacyImport(
     fileName: file ? file.name : null,
     size: file ? file.size : (text ?? "").length,
     typeCode: null,
-    state: "awaiting_review",
+    state: "done",
     unreadReason: null,
     source: "platform",
     sourceRef: ref,
