@@ -259,6 +259,8 @@ import type {
   ForgotPasswordAccepted,
   FxRate,
   FxRateOverview,
+  HandedLeadRows,
+  HandedToPartner,
   HandoffInfo,
   Health,
   HsCode,
@@ -33260,6 +33262,14 @@ export const getDiscardCrmLeadResponseMock = (
   ...overrideResponse,
 });
 
+export const getHandCrmLeadToPartnerResponseMock = (
+  overrideResponse: Partial<Extract<ActionOk, object>> = {},
+): ActionOk => ({
+  id: faker.helpers.arrayElement([faker.number.int(), null]),
+  ok: true,
+  ...overrideResponse,
+});
+
 export const getReopenCrmLeadResponseMock = (
   overrideResponse: Partial<Extract<ActionOk, object>> = {},
 ): ActionOk => ({
@@ -44225,6 +44235,20 @@ export const getGetCrmLeadResponseLeadOriginMock = (
   ...overrideResponse,
 });
 
+export const getGetCrmLeadResponseHandedToPartnerMock = (
+  overrideResponse: Partial<HandedToPartner> = {},
+): HandedToPartner => ({
+  ...{
+    company: faker.helpers.fromRegExp("^[0-9]+$"),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    comment: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
+  ...overrideResponse,
+});
+
 export const getGetCrmLeadResponseLeadRequestMock = (
   overrideResponse: Partial<LeadRequest> = {},
 ): LeadRequest => ({
@@ -44357,6 +44381,10 @@ export const getGetCrmLeadResponseMock = (
   ]),
   duplicate_of: faker.helpers.arrayElement([faker.helpers.fromRegExp("^L-\\d{4,}$"), null]),
   partner_application: faker.helpers.arrayElement([faker.number.int(), null]),
+  handed_to_partner: faker.helpers.arrayElement([
+    { ...getGetCrmLeadResponseHandedToPartnerMock() },
+    null,
+  ]),
   partner_hint: faker.helpers.arrayElement([
     faker.helpers.arrayElement(Object.values(PartnerHint)),
     null,
@@ -47431,6 +47459,21 @@ export const getListCounterpartyPickerPeopleResponseMock = (
     email: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
     is_primary: faker.datatype.boolean(),
     photo_url: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  })),
+  ...overrideResponse,
+});
+
+export const getListCounterpartyHandedLeadsResponseMock = (
+  overrideResponse: Partial<Extract<HandedLeadRows, object>> = {},
+): HandedLeadRows => ({
+  items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    lead: faker.helpers.fromRegExp("^L-\\d{4,}$"),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    handed_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+    comment: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
@@ -62145,6 +62188,28 @@ export const getDiscardCrmLeadMockHandler = (
   );
 };
 
+export const getHandCrmLeadToPartnerMockHandler = (
+  overrideResponse?:
+    | ActionOk
+    | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ActionOk> | ActionOk),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/crm/messages/:lead/hand-to-partner",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getHandCrmLeadToPartnerResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getReopenCrmLeadMockHandler = (
   overrideResponse?:
     | ActionOk
@@ -64846,6 +64911,30 @@ export const getListCounterpartyPickerPeopleMockHandler = (
   );
 };
 
+export const getListCounterpartyHandedLeadsMockHandler = (
+  overrideResponse?:
+    | HandedLeadRows
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<HandedLeadRows> | HandedLeadRows),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/people/counterparties/:id/handed-leads",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getListCounterpartyHandedLeadsResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getGetCounterpartyMockHandler = (
   overrideResponse?:
     | CounterpartyCard
@@ -66929,6 +67018,7 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getCloseCrmLeadMockHandler(),
   getAssignCrmLeadMockHandler(),
   getDiscardCrmLeadMockHandler(),
+  getHandCrmLeadToPartnerMockHandler(),
   getReopenCrmLeadMockHandler(),
   getAcknowledgeCrmLeadMockHandler(),
   getSnoozeCrmLeadMockHandler(),
@@ -67044,6 +67134,7 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getSearchCounterpartiesMockHandler(),
   getCreateCounterpartyMockHandler(),
   getListCounterpartyPickerPeopleMockHandler(),
+  getListCounterpartyHandedLeadsMockHandler(),
   getGetCounterpartyMockHandler(),
   getUpdateCounterpartyRequisitesMockHandler(),
   getGetCounterpartyLogoMockHandler(),

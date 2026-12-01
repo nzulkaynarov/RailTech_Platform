@@ -767,7 +767,7 @@ export function inLeadView(
   view: keyof LeadViewCounts,
   me: string | number | undefined,
 ) {
-  const closed = row.status === "lost";
+  const closed = row.status === "lost" || row.status === "handed_partner";
   if (view === "closed") return closed;
   if (closed) return false;
   const waiting = row.unread || row.handoff_open;

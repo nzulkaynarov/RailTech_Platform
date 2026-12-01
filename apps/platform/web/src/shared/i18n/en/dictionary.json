@@ -65,7 +65,8 @@
       "wants_quote": "Wants a quote",
       "no_answer": "No reply",
       "client": "Client",
-      "lost": "Lost"
+      "lost": "Lost",
+      "handed_partner": "Handed to partner"
     }
   }
 }

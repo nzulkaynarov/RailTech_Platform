@@ -112,7 +112,7 @@ async def _partner_hint(authed: Authed, detail: crm.LeadDetail) -> PartnerHint |
     Лид с клиентом, закрытый лид (в том числе переданный как партнёр) и лид без почты и названия
     вопроса не требуют. Сбой ERP — без подсказки: карточка лида открывается, а мастер заявки
     просто не предупреждает."""
-    if detail.client_id or detail.discarded_kind:
+    if detail.client_id or detail.discarded_kind or detail.handed_to_partner:
         return None
     try:
         return await ask_partner_hint(authed, email=detail.email, name=detail.company_name)

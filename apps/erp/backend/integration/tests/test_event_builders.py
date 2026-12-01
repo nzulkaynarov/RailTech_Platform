@@ -73,7 +73,8 @@ def test_the_33_types_of_the_erp_are_the_files_of_the_contract():
     # CHAT-1: cabinet.message_posted — сообщение чата кабинета, публикует портал (`portal/services/messages.py`) и без
     # сопоставления с CRM.
     # SIGN-4: signing.requested — запрос подписания документа в EDS, публикует crm.services.signing_outbound.
-    excluded = {"mail.requested", "letterhead.updated", "cabinet.message_posted", "signing.requested"}
+    # ИМП-1б: import.parsed — итог чтения файла импорта, публикует слой ИИ (`ai/services/imports.py`) в транзакции черновика.
+    excluded = {"mail.requested", "letterhead.updated", "cabinet.message_posted", "signing.requested", "import.parsed"}
     # СУЩ-2.7: company.updated — снимок реквизитов компании-контрагента для CRM (`parties/company_events.py`).
     # NOT-CLIENT-TAIL: company.client_role_removed — «Не клиент» снял сопоставление (`portal/desk/company_roles.py`).
     assert names - excluded == VALID_EVENT_TYPES and len(VALID_EVENT_TYPES) == 33

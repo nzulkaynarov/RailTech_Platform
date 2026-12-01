@@ -186,6 +186,7 @@ exports[`карты статусов > снимок карты: изменени
   "lead": {
     "client": "green",
     "dialog": "cyan",
+    "handed_partner": "default",
     "lost": "red",
     "new": "blue",
     "no_answer": "red",

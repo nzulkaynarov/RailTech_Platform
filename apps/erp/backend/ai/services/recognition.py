@@ -1,0 +1,144 @@
+"""Единая служба распознавания файлов ERP (ADR-0034 §1, §3, §8; ИМП-1б): вход в действующий разбор прайса и заявки.
+
+Принимает байты файла, имя, подсказку типа и политику защиты данных для ИИ; возвращает итог: состояние, тип (предложение),
+строки и число предложений модели. Разбор — те же ядра, что уже работают (`price_list.extract_price_rows`,
+`intake.extract_request_items`), через тот же шлюз LiteLLM (ADR-0005); четвёртого клиента модели нет.
+
+* Код решает, ИИ предлагает (ORCHESTRATOR §3 п. 4): таблицы читает код без модели; модель берёт только то, что кодом не
+  прочитать (текст без таблицы, PDF, фото), и каждая строка от неё помечена `origin = "proposed"`.
+* Политика защиты данных: текст перед моделью маскирует шлюз (`gateway.call_json` по `trace.pii_policy`); при «Строгой»
+  PDF и изображения в модель не уходят — файл читается кодом, предложений нет, причина названа.
+* ИИ выключен, недоступен или расходы исчерпаны — импорт читается кодом, поддельных предложений нет, причина названа
+  кодом (`ai_unavailable`, `ai_budget_exhausted`, `ai_policy_strict_scan`).
+* Тип: подсказка точки входа (`type_hint`), без неё — определение кодом по шапке таблицы. Модель тип не определяет
+  (предложение типа моделью — срез ИМП-3); неопределённый тип — `None`, человек выберет его одним нажатием.
+
+Коды типов `price_list` и `request` — пока значения этого модуля; справочник типов документов в настройках
+(ADR-0034 §2) — срез ИМП-2.
+"""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass, field
+from io import BytesIO
+
+from django.conf import settings
+
+from core.external_status import is_enabled
+
+from . import intake, price_list
+from .errors import AIBudgetExceeded
+from .payloads import IMAGE_TYPES, WORD_TYPES, _extension
+
+logger = logging.getLogger(__name__)
+
+TYPE_PRICE_LIST = "price_list"
+TYPE_REQUEST = "request"
+
+STATE_REVIEW = "awaiting_review"
+STATE_UNREADABLE = "unreadable"
+
+ORIGIN_DOCUMENT = "document"  # прочитано кодом
+ORIGIN_PROPOSED = "proposed"  # предложено моделью
+
+TABLE_EXTENSIONS = {"xlsx", "xls", "csv", "tsv"}
+SCAN_EXTENSIONS = {"pdf", *IMAGE_TYPES}
+SUPPORTED_EXTENSIONS = TABLE_EXTENSIONS | SCAN_EXTENSIONS | set(WORD_TYPES) | {"txt"}
+
+
+@dataclass
+class Recognition:
+    state: str
+    type_code: str | None = None
+    rows: list[dict] = field(default_factory=list)
+    reason: str | None = None
+
+    @property
+    def proposals_count(self) -> int:
+        return sum(1 for row in self.rows if row["origin"] == ORIGIN_PROPOSED)
+
+
+def _unreadable(reason: str) -> Recognition:
+    return Recognition(state=STATE_UNREADABLE, reason=reason)
+
+
+def detect_type(content: bytes, filename: str) -> str | None:
+    """Тип по шапке таблицы, кодом: есть колонка наименования и цены — прайс, наименования без цены — заявка."""
+    extension = _extension(filename)
+    if extension not in TABLE_EXTENSIONS:
+        return None
+    columns = _header(content, extension)
+    if columns is None:
+        return None
+    from sourcing.catalog_import import _resolve_columns
+
+    resolved = _resolve_columns(columns)
+    if not resolved["name"]:
+        return None
+    return TYPE_PRICE_LIST if resolved["price"] else TYPE_REQUEST
+
+
+def _header(content: bytes, extension: str) -> list[str] | None:
+    import pandas as pd
+
+    try:
+        if extension in ("xlsx", "xls"):
+            frame = pd.read_excel(BytesIO(content), nrows=0, dtype=str)
+        else:
+            frame = pd.read_csv(BytesIO(content), nrows=0, sep=None, engine="python", dtype=str)
+    except Exception:  # noqa: BLE001 — файл не таблица или повреждён: тип не определён, читать будет другой путь
+        return None
+    return [str(column).lower().strip() for column in frame.columns]
+
+
+def _ai_ready() -> bool:
+    return bool(getattr(settings, "AI_IMPORT_ENABLED", False)) and is_enabled("litellm")
+
+
+def _cell(value: object) -> str | int | float:
+    """Значение ячейки для JSON: пустое и NaN — пустая строка (JSON не знает NaN), числа остаются числами."""
+    if value is None or value != value:
+        return ""
+    return value if isinstance(value, (int, float)) and not isinstance(value, bool) else str(value)
+
+
+def _rows(items: list[dict], origin: str) -> list[dict]:
+    return [{"origin": origin, "values": {str(key): _cell(value) for key, value in item.items()}} for item in items]
+
+
+def recognize(content: bytes, filename: str, *, type_hint: str | None, policy: str) -> Recognition:
+    """Файл → итог чтения. Вызывается из фонового задания в контексте трейса (`trace_scope`), вне запроса пользователя."""
+    extension = _extension(filename)
+    if not content:
+        return _unreadable("file_empty")
+    if extension not in SUPPORTED_EXTENSIONS:
+        return _unreadable("file_unsupported")
+    if len(content) > getattr(settings, "AI_IMPORT_MAX_BYTES", 10 * 1024 * 1024):
+        return _unreadable("file_too_large")
+
+    type_code = type_hint if type_hint in (TYPE_PRICE_LIST, TYPE_REQUEST) else detect_type(content, filename)
+    if type_code is None:
+        return Recognition(state=STATE_REVIEW)  # тип не определён, строки не разбираются: тип выберет человек
+
+    if type_code == TYPE_PRICE_LIST and extension == "xlsx":
+        # Бесплатный путь прайса (таблица с понятной шапкой) не обращается к модели — политика ему не мешает.
+        table_rows = price_list._rows_from_template_xlsx(content)
+        if table_rows is not None:
+            return Recognition(STATE_REVIEW, type_code, _rows(table_rows, ORIGIN_DOCUMENT))
+
+    if extension in SCAN_EXTENSIONS and policy != "business":
+        return Recognition(STATE_REVIEW, type_code, reason="ai_policy_strict_scan")
+    if not _ai_ready():
+        return Recognition(STATE_REVIEW, type_code, reason="ai_unavailable")
+    try:
+        if type_code == TYPE_PRICE_LIST:
+            rows, used_ai = price_list.extract_price_rows(content, filename)
+            return Recognition(STATE_REVIEW, type_code, _rows(rows, ORIGIN_PROPOSED if used_ai else ORIGIN_DOCUMENT))
+        items = intake.extract_request_items(content, filename)
+        return Recognition(STATE_REVIEW, type_code, _rows(items, ORIGIN_PROPOSED))
+    except AIBudgetExceeded:
+        return Recognition(STATE_REVIEW, type_code, reason="ai_budget_exhausted")
+    except RuntimeError as exc:
+        logger.warning("import recognition: model path unavailable: %s", str(exc)[:200])
+        return Recognition(STATE_REVIEW, type_code, reason="ai_unavailable")

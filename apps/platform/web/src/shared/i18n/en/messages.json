@@ -259,7 +259,8 @@
     "invalid_email": "Check the e-mail address",
     "contact_required": "A phone or an e-mail is required",
     "field_duplicate_of": "Choose another lead: this one does not fit",
-    "field_name": "Enter a name"
+    "field_name": "Enter a name",
+    "request_not_allowed": "The lead is already closed or is a client. Refresh the page"
   },
   "triageOnly": "Triage and hand over",
   "requestTypes": {
@@ -298,7 +299,16 @@
     "comment": "Comment (optional)",
     "wonByErp": "The won outcome comes from the accounting system and cannot be set by a button.",
     "optionsFailed": "The reasons did not load. Try again",
-    "ledBy": "{{name}} leads this one: closing it takes it over"
+    "ledBy": "{{name}} leads this one: closing it takes it over",
+    "partner": "Handed to a partner",
+    "partnerTitle": "Handed to a partner",
+    "partnerSubmit": "Close lead",
+    "partnerText": "Nothing is sent to the client or the partner.",
+    "partnerLabel": "Partner",
+    "partnerPlaceholder": "Find the partner by name",
+    "partnerRequired": "Choose a partner from the list",
+    "partnerInvalid": "This company is not a partner. Choose a partner from the list",
+    "partnerComment": "Comment (optional)"
   },
   "discard": {
     "spam": {

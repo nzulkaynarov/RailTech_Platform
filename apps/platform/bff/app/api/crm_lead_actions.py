@@ -8,13 +8,14 @@ BFF проксирует к CRM с токеном сотрудника и про
 """
 
 from datetime import UTC, datetime, timedelta
-from typing import Annotated
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Path
 
 from app.api.crm_messages import API, LeadParam, Worker, _Crm, _lead_id
 from app.clients import crm_models as crm
 from app.clients.crm_proxy import CrmProxy
+from app.clients.erp_company import ErpCompany
 from app.crm_messages_view import person
 from app.deps import Authed, require
 from app.errors import PlatformError
@@ -25,6 +26,9 @@ from app.schemas_crm_lead_actions import (
     CloseLeadIn,
     CloseOptions,
     DiscardLeadIn,
+    HandedLeadRow,
+    HandedLeadRows,
+    HandLeadToPartnerIn,
     LeadContactsIn,
     LeadContactsSaved,
     LeadDuplicate,
@@ -37,6 +41,7 @@ from app.schemas_integrations import ActionOk
 router = APIRouter(tags=["messages"])
 
 Editor = Annotated[Authed, Depends(require("crm.leads", "full"))]
+LeadsReader = Annotated[Authed, Depends(require("crm.leads", "read"))]
 _SNOOZE: dict[SnoozePeriod, timedelta] = {
     "hour": timedelta(hours=1),
     "day": timedelta(days=1),
@@ -76,6 +81,75 @@ async def close(lead: LeadParam, body: CloseLeadIn, authed: Editor) -> ActionOk:
         body={"reason": body.reason, "lost_reason": body.lost_reason},
     )
     return OK
+
+
+async def _partner_of(authed: Authed, partner: str) -> str:
+    """Название партнёра из ERP: компания есть и у неё роль «партнёр», иначе 422 по `partner`."""
+    refused = PlatformError(
+        "VALIDATION_FAILED",
+        "Выберите партнёра из списка.",
+        status_code=422,
+        details={"fields": ["partner"], "reason": "partner_invalid"},
+    )
+    try:
+        card = await ErpCompany(authed.call).data("GET", f"parties/organizations/{partner}/")
+    except PlatformError as exc:
+        if exc.status_code == 404:
+            raise refused from exc
+        raise
+    row: dict[str, Any] = card if isinstance(card, dict) else {}
+    roles: dict[str, Any] = row["roles"] if isinstance(row.get("roles"), dict) else {}
+    name = row.get("name")
+    if not roles.get("partner") or not isinstance(name, str) or not name.strip():
+        raise refused
+    return name.strip()
+
+
+@router.post(
+    "/crm/messages/{lead}/hand-to-partner",
+    response_model=ActionOk,
+    operation_id="handCrmLeadToPartner",
+)
+async def hand_to_partner(lead: LeadParam, body: HandLeadToPartnerIn, authed: Editor) -> ActionOk:
+    """«Закрыть» → «Передан партнёру»: партнёр обязателен и должен быть контрагентом ERP с ролью
+    партнёра; в CRM уходит только его id, название и комментарий. Клиенту и партнёру ничего не
+    отправляется (CRM письма не пишет)."""
+    name = await _partner_of(authed, body.partner)
+    await _Crm(authed).json(
+        "POST",
+        f"{API}/leads/{_lead_id(lead)}/actions/hand_to_partner",
+        body={
+            "partner_company_id": int(body.partner),
+            "partner_name": name,
+            "comment": (body.comment or "").strip() or None,
+        },
+    )
+    return OK
+
+
+@router.get(
+    "/people/counterparties/{id}/handed-leads",
+    response_model=HandedLeadRows,
+    operation_id="listCounterpartyHandedLeads",
+    tags=["chats"],
+)
+async def handed_leads(
+    id: Annotated[str, Path(pattern=r"^[0-9]{1,18}$")], authed: LeadsReader
+) -> HandedLeadRows:
+    """История компании-партнёра: лиды, которые ей передали (CRM `GET /partners/{id}/leads`)."""
+    raw = await _Crm(authed).json("GET", f"{API}/partners/{id}/leads")
+    rows = crm.HandedLeadList.model_validate(raw).items
+    return HandedLeadRows(
+        items=[
+            HandedLeadRow(
+                lead=lead_number(row.lead_id),
+                name=row.name,
+                handed_at=row.handed_at,
+                comment=row.comment,
+            )
+            for row in rows
+        ]
+    )
 
 
 @router.post("/crm/messages/{lead}/assign", response_model=ActionOk, operation_id="assignCrmLead")

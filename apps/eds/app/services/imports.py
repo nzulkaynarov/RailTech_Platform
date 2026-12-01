@@ -385,6 +385,34 @@ async def update(
     return await read(session, row)
 
 
+#: Состояния, из которых итог чтения ERP ещё применим: закрытый и ждущий решения Кабинета импорт не трогаем.
+PARSE_TARGETS = frozenset({"parsing", "awaiting_review", "unreadable"})
+
+
+async def apply_parsed(
+    session: AsyncSession,
+    import_id: uuid.UUID,
+    *,
+    state: str,
+    proposed_type_code: str | None,
+    reason: str | None,
+) -> bool:
+    """Итог чтения файла из ERP (`erp.import.parsed`): состояние «Ждёт проверки» или «Не прочитан» (с причиной) и
+    проекция типа. Тип лишь предложен: `type_confirmed` не ставится, подтверждённый тип не затирается. Повтор того же
+    события даёт то же состояние; закрытый или отменённый импорт не меняется. Неизвестный `import_id` — `False`
+    (регистрация и итог идут из разных баз, но итог без записи реестра применять некуда, повтор его не оживит)."""
+    row = (await session.execute(select(Import).where(Import.id == import_id).with_for_update())).scalar_one_or_none()
+    if row is None or row.state not in PARSE_TARGETS:
+        return False
+    row.state = state
+    row.unread_reason = reason if state == "unreadable" else None
+    if proposed_type_code and not row.type_confirmed:
+        row.type_code = proposed_type_code
+    row.updated_at = clock.now()
+    await session.flush()
+    return True
+
+
 async def add_link(session: AsyncSession, import_id: uuid.UUID, data: schema.ImportLinkIn) -> None:
     """Записать, что создано по импорту. Повтор той же записи обновляет число, а не добавляет вторую строку."""
     await session.execute(

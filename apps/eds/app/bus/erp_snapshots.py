@@ -141,3 +141,15 @@ class DealLost(_Tolerant):
     """`data` события `uz.railtech.erp.deal.lost.v1`: EDS читает только сделку (ЛХ-2: круг КП снимается)."""
 
     deal: DealRef
+
+
+class ImportParsed(_Tolerant):
+    """`data` события `erp.import.parsed` (ИМП-1б, ADR-0034 §4 п. 2): итог чтения файла импорта в ERP."""
+
+    import_id: uuid.UUID
+    part_id: uuid.UUID | None = None
+    state: Literal["awaiting_review", "unreadable"]
+    proposed_type_code: str | None = None
+    rows_count: int = 0
+    proposals_count: int = 0
+    reason: str | None = None

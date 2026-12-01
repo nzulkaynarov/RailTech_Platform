@@ -248,7 +248,9 @@ import type {
   GetQueueParams,
   GetRoleJournalParams,
   GetSpendReportParams,
+  HandLeadToPartnerIn,
   HandOverIn,
+  HandedLeadRows,
   Health,
   HsCode,
   HsCodeCreate,
@@ -51003,6 +51005,138 @@ export const useDiscardCrmLead = <
   return useMutation(getDiscardCrmLeadMutationOptions(options), queryClient);
 };
 
+export const getHandCrmLeadToPartnerUrl = (lead: string) => {
+  return `/api/v1/crm/messages/${lead}/hand-to-partner`;
+};
+
+/**
+ * LEAD-CLOSE-2. Раздел `crm.leads` полный, право закрыть — как у `closeCrmLead` (владелец, заместитель, держатель зоны, администратор). BFF читает компанию в ERP (`parties/organizations/{id}/`): она должна быть и иметь роль партнёра, иначе 422 (`fields = [partner]`, `reason = partner_invalid`); в CRM `POST /leads/{id}/actions/hand_to_partner` уходят только её id, название и комментарий. Исход не считается ни выигрышем, ни отказом; лид в «Закрытых», в открытых его нет. Клиенту и партнёру ничего не отправляется (письма, приглашения кабинета, сообщения бота). Лид уже закрыт — 409. Вернуть в работу — `reopenCrmLead`.
+ * @summary Закрыть лид исходом «Передан партнёру»
+ */
+export const handCrmLeadToPartner = async (
+  lead: string,
+  handLeadToPartnerIn: HandLeadToPartnerIn,
+  options?: Parameters<typeof http>[1],
+): Promise<ActionOk> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<ActionOk>(getHandCrmLeadToPartnerUrl(lead), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(handLeadToPartnerIn),
+  });
+};
+
+export const getHandCrmLeadToPartnerMutationKey = () => ["handCrmLeadToPartner"] as const;
+
+export const getHandCrmLeadToPartnerMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | MessagesConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof handCrmLeadToPartner>>,
+    TError,
+    HandCrmLeadToPartnerMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof handCrmLeadToPartner>>,
+  TError,
+  HandCrmLeadToPartnerMutationVariables,
+  TContext
+> => {
+  const mutationKey = getHandCrmLeadToPartnerMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof handCrmLeadToPartner>>,
+    HandCrmLeadToPartnerMutationVariables
+  > = (props) => {
+    const { lead, data } = props ?? {};
+
+    return handCrmLeadToPartner(lead, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type HandCrmLeadToPartnerMutationResult = NonNullable<
+  Awaited<ReturnType<typeof handCrmLeadToPartner>>
+>;
+export type HandCrmLeadToPartnerMutationBody = HandLeadToPartnerIn;
+export type HandCrmLeadToPartnerMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | MessagesConflictResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type HandCrmLeadToPartnerMutationVariables = { lead: string; data: HandLeadToPartnerIn };
+
+/**
+ * @summary Закрыть лид исходом «Передан партнёру»
+ */
+export const useHandCrmLeadToPartner = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | MessagesConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof handCrmLeadToPartner>>,
+      TError,
+      HandCrmLeadToPartnerMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof handCrmLeadToPartner>>,
+  TError,
+  HandCrmLeadToPartnerMutationVariables,
+  TContext
+> => {
+  return useMutation(getHandCrmLeadToPartnerMutationOptions(options), queryClient);
+};
+
 export const getReopenCrmLeadUrl = (lead: string) => {
   return `/api/v1/crm/messages/${lead}/reopen`;
 };
@@ -65978,6 +66112,146 @@ export function useListCounterpartyPickerPeople<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getListCounterpartyPickerPeopleQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getListCounterpartyHandedLeadsUrl = (id: CompanyItemRef) => {
+  return `/api/v1/people/counterparties/${id}/handed-leads`;
+};
+
+/**
+ * LEAD-CLOSE-2. История компании-партнёра: лиды, закрытые исходом «Передан партнёру» (CRM `GET /partners/{id}/leads`), свежие сверху, не больше 50. Раздел `crm.leads` — чтение; компания без переданных лидов — пустой список.
+ * @summary Карточка контрагента: лиды, переданные партнёру
+ */
+export const listCounterpartyHandedLeads = async (
+  id: CompanyItemRef,
+  options?: Parameters<typeof http>[1],
+): Promise<HandedLeadRows> => {
+  return http<HandedLeadRows>(getListCounterpartyHandedLeadsUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListCounterpartyHandedLeadsQueryKey = (id: CompanyItemRef) => {
+  return [`/api/v1/people/counterparties/${id}/handed-leads`] as const;
+};
+
+export const getListCounterpartyHandedLeadsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listCounterpartyHandedLeads>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
+>(
+  id: CompanyItemRef,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listCounterpartyHandedLeads>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListCounterpartyHandedLeadsQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listCounterpartyHandedLeads>>> = ({
+    signal,
+  }) => listCounterpartyHandedLeads(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof listCounterpartyHandedLeads>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type ListCounterpartyHandedLeadsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listCounterpartyHandedLeads>>
+>;
+export type ListCounterpartyHandedLeadsQueryError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse
+>;
+
+export function useListCounterpartyHandedLeads<
+  TData = Awaited<ReturnType<typeof listCounterpartyHandedLeads>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
+>(
+  id: CompanyItemRef,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listCounterpartyHandedLeads>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCounterpartyHandedLeads>>,
+          TError,
+          Awaited<ReturnType<typeof listCounterpartyHandedLeads>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListCounterpartyHandedLeads<
+  TData = Awaited<ReturnType<typeof listCounterpartyHandedLeads>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
+>(
+  id: CompanyItemRef,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listCounterpartyHandedLeads>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCounterpartyHandedLeads>>,
+          TError,
+          Awaited<ReturnType<typeof listCounterpartyHandedLeads>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListCounterpartyHandedLeads<
+  TData = Awaited<ReturnType<typeof listCounterpartyHandedLeads>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
+>(
+  id: CompanyItemRef,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listCounterpartyHandedLeads>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Карточка контрагента: лиды, переданные партнёру
+ */
+
+export function useListCounterpartyHandedLeads<
+  TData = Awaited<ReturnType<typeof listCounterpartyHandedLeads>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
+>(
+  id: CompanyItemRef,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listCounterpartyHandedLeads>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListCounterpartyHandedLeadsQueryOptions(id, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

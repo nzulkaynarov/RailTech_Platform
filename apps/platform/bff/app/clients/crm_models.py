@@ -723,6 +723,31 @@ class Group(StrEnum):
     model = "model"
 
 
+class HandedLeadList(BaseModel):
+    items: Annotated[list[HandedLeadOut], Field(title="Items")]
+
+
+class HandedLeadOut(BaseModel):
+    """
+    A lead handed to the partner (history of the company card in the Platform).
+    """
+
+    comment: Annotated[str | None, Field(title="Comment")] = None
+    handed_at: Annotated[AwareDatetime, Field(title="Handed At")]
+    lead_id: Annotated[int, Field(title="Lead Id")]
+    name: Annotated[str, Field(title="Name")]
+
+
+class HandedPartnerOut(BaseModel):
+    """
+    Who the lead was handed to (LEAD-CLOSE-2): ERP company id, its name at closing, the note.
+    """
+
+    comment: Annotated[str | None, Field(title="Comment")] = None
+    company_id: Annotated[int, Field(title="Company Id")]
+    name: Annotated[str, Field(title="Name")]
+
+
 class HandoffFacts(BaseModel):
     """
     Факты квалификации от бота (коды CRM: срок `<1m|<3m|<12m|>12m`, роль `decision_maker|…`).
@@ -1470,6 +1495,7 @@ class LeadDetail(BaseModel):
     first_response_overdue: Annotated[
         bool | None, Field(title="First Response Overdue")
     ] = False
+    handed_to_partner: HandedPartnerOut | None = None
     handoff_note: HandoffNote | None = None
     has_email: Annotated[bool | None, Field(title="Has Email")] = False
     has_phone: Annotated[bool | None, Field(title="Has Phone")] = False
@@ -1844,6 +1870,7 @@ class PlatformStatus(StrEnum):
     no_answer = "no_answer"
     client = "client"
     lost = "lost"
+    handed_partner = "handed_partner"
 
 
 class ProductOut(BaseModel):

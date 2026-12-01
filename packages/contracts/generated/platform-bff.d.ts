@@ -7155,6 +7155,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/crm/messages/{lead}/hand-to-partner": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Закрыть лид исходом «Передан партнёру»
+     * @description LEAD-CLOSE-2. Раздел `crm.leads` полный, право закрыть — как у `closeCrmLead` (владелец, заместитель, держатель зоны, администратор). BFF читает компанию в ERP (`parties/organizations/{id}/`): она должна быть и иметь роль партнёра, иначе 422 (`fields = [partner]`, `reason = partner_invalid`); в CRM `POST /leads/{id}/actions/hand_to_partner` уходят только её id, название и комментарий. Исход не считается ни выигрышем, ни отказом; лид в «Закрытых», в открытых его нет. Клиенту и партнёру ничего не отправляется (письма, приглашения кабинета, сообщения бота). Лид уже закрыт — 409. Вернуть в работу — `reopenCrmLead`.
+     */
+    post: operations["handCrmLeadToPartner"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/crm/messages/{lead}/reopen": {
     parameters: {
       query?: never;
@@ -9239,6 +9259,26 @@ export interface paths {
      * @description ЕД-6: люди компании для поля выбора человека — имя, должность, почта (для строки «Кому» письма); телефон не отдаётся, его открывает `revealCounterpartyContacts` с записью в журнал. ERP `parties/organizations/{id}/people/`; чужая компания — 404. Раздел `crm.clients`, `erp.stock`, `erp.calc` или `eds.memo.create` — чтение.
      */
     get: operations["listCounterpartyPickerPeople"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/people/counterparties/{id}/handed-leads": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Карточка контрагента: лиды, переданные партнёру
+     * @description LEAD-CLOSE-2. История компании-партнёра: лиды, закрытые исходом «Передан партнёру» (CRM `GET /partners/{id}/leads`), свежие сверху, не больше 50. Раздел `crm.leads` — чтение; компания без переданных лидов — пустой список.
+     */
+    get: operations["listCounterpartyHandedLeads"];
     put?: never;
     post?: never;
     delete?: never;
@@ -17907,6 +17947,26 @@ export interface components {
       /** @description Номер оставшегося лида; для `duplicate` обязателен, для остальных не указывается */
       duplicate_of?: string | null;
     };
+    HandLeadToPartnerIn: {
+      partner: components["schemas"]["CompanyItemRef"];
+      /** @description Короткий комментарий; в историю лида пишется рядом с названием партнёра */
+      comment?: string | null;
+    };
+    HandedLeadRows: {
+      items: {
+        lead: string;
+        name: string;
+        /** Format: date-time */
+        handed_at: string;
+        comment?: string | null;
+      }[];
+    };
+    HandedToPartner: {
+      company: components["schemas"]["CompanyItemRef"];
+      /** @description Название партнёра на момент закрытия */
+      name: string;
+      comment?: string | null;
+    };
     SnoozeLeadIn: {
       /**
        * @description На час, на сутки или на трое суток от момента запроса
@@ -19538,7 +19598,14 @@ export interface components {
      * @description Статус лида для Платформы (CRM-02): Новый, В диалоге, Просит КП, Без ответа, Клиент, Отказ; подпись — у экрана
      * @enum {string}
      */
-    LeadPlatformStatus: "new" | "dialog" | "wants_quote" | "no_answer" | "client" | "lost";
+    LeadPlatformStatus:
+      | "new"
+      | "dialog"
+      | "wants_quote"
+      | "no_answer"
+      | "client"
+      | "lost"
+      | "handed_partner";
     LeadRow: {
       /** @description ТЕСТ-2. Запись тестовой компании — метка «Тестовая»; `true` только при включённом «Показывать тестовые», иначе поля нет или false */
       is_test?: boolean;
@@ -19724,6 +19791,8 @@ export interface components {
       duplicate_of?: string | null;
       /** @description Лид передан как партнёр (ЛП-1): номер заявки кандидата в ERP («Заявки партнёров»); иначе `null`. Лид закрыт, в списках его нет, карточка открывается по номеру. */
       partner_application?: number | null;
+      /** @description Исход «Передан партнёру» (LEAD-CLOSE-2): компания ERP, которой отдан лид, и комментарий; иначе `null`. Лид закрыт, в списках его нет; в карточке «Передан партнёру: <компания>» со ссылкой на карточку контрагента. */
+      handed_to_partner?: components["schemas"]["HandedToPartner"] | null;
       /** @description Компания лида (по его почте и названию) уже на пути партнёра (PARTNER-GUARD): `application` — заявка на подключение рассматривается, `partner` — приглашён или действует, `supplier` — наш поставщик; `null` — нет, лид с клиентом или ERP не ответила. Мастер заявки по нему предупреждает и предлагает «Партнёр». */
       partner_hint?: components["schemas"]["PartnerHint"] | null;
       /** @description Заявка, созданная из этого лида (КЛИЕНТ-1): последняя по номеру; `null` — заявки нет или CRM не ответила по сделкам. Пока она есть, карточка показывает «Заявка … создана», а не «Создать заявку». */
@@ -34968,6 +35037,42 @@ export interface operations {
       503: components["responses"]["BackendUnavailable"];
     };
   };
+  handCrmLeadToPartner: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Номер лида `L-NNNN` */
+        lead: components["parameters"]["LeadNumber"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["HandLeadToPartnerIn"];
+      };
+    };
+    responses: {
+      /** @description Готово */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ActionOk"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["MessagesConflict"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
   reopenCrmLead: {
     parameters: {
       query?: never;
@@ -38539,6 +38644,31 @@ export interface operations {
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  listCounterpartyHandedLeads: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["schemas"]["CompanyItemRef"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Переданные лиды */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HandedLeadRows"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
       503: components["responses"]["BackendUnavailable"];
     };
   };

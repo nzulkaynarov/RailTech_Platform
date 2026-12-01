@@ -43,6 +43,8 @@ NOT_FOR_CRM: Final = frozenset(
         "uz.railtech.erp.letterhead.updated.v1",
         # SIGN-4 (ADR-0024): запрос на подпись коммерческого документа адресован EDS.
         "uz.railtech.erp.signing.requested.v1",
+        # IMP-1b (ADR-0034): итог разбора загруженного файла адресован EDS.
+        "uz.railtech.erp.import.parsed.v1",
     }
 )
 #: Типы ERP со своим обработчиком вне `ErpEventsService`: запрос письма почтовому сервису CRM

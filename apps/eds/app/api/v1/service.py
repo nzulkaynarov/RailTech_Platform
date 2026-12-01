@@ -1,6 +1,8 @@
 """Сервисные маршруты для других систем (не сотрудника) — ADR-0026.
 
 `GET /api/v1/service/files/{file_id}?created_by=` — файл письма по заявке, пока он ещё ни к чему не привязан (РЕЗ-1).
+`GET /api/v1/service/imports/{import_id}/file` — исходный файл зарегистрированного импорта для разбора в ERP (ИМП-1б,
+ADR-0034 §4 п. 2): только файл, которым владеет запись реестра импортов, только чтение.
 `GET /api/v1/service/letters/{document_id}/pdf` — итоговый PDF отправленного исходящего письма для кабинета контрагента.
 Зовёт только ERP по `Authorization: Bearer <SERVICE_TOKEN_ERP_TO_EDS>` (до двух токенов при ротации). Кому письмо и
 видит ли его компания, решает ERP по своей проекции; EDS отдаёт только то, что уже ушло адресату: `letter_out` в статусе
@@ -115,6 +117,39 @@ async def download_request_file(
     headers = {
         "Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}",
         "Content-Length": str(size),
+        "X-Content-Type-Options": "nosniff",
+    }
+    return StreamingResponse(storage.stream(key), media_type=content_type, headers=headers)
+
+
+@router.get(
+    "/imports/{import_id}/file",
+    response_class=StreamingResponse,
+    operation_id="downloadImportFileForErp",
+    dependencies=[Depends(erp_service)],
+)
+async def download_import_file(
+    import_id: uuid.UUID, request: Request, storage: Annotated[ObjectStorage, Depends(get_storage)]
+) -> StreamingResponse:
+    """Исходный файл импорта (последняя версия файла, которым владеет импорт). Нет импорта или у него нет файла — 404;
+    файл письма, документа и поручения этим путём не выдаётся: условие — `files.import_id`."""
+    async with get_container(request).session_factory() as session:
+        found = (
+            await session.execute(
+                select(FileVersion)
+                .join(StoredFile, StoredFile.id == FileVersion.file_id)
+                .where(StoredFile.import_id == import_id)
+                .order_by(FileVersion.version.desc())
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        if found is None:
+            raise not_found("Файл не найден.")
+        name, content_type, size, key, sha256 = found.name, found.content_type, found.size, found.s3_key, found.sha256
+    headers = {
+        "Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}",
+        "Content-Length": str(size),
+        "ETag": f'"{sha256}"',
         "X-Content-Type-Options": "nosniff",
     }
     return StreamingResponse(storage.stream(key), media_type=content_type, headers=headers)

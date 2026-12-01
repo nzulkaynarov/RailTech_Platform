@@ -37,6 +37,20 @@ def test_platform_status(stage: S, asks_price: bool, sla_overdue: bool, expected
 
 
 @pytest.mark.parametrize(
+    ("stage", "kind", "expected"),
+    [
+        (S.LOST, "handed_partner", P.HANDED_PARTNER),  # LEAD-CLOSE-2: ни отказ, ни выигрыш
+        (S.LOST, "spam", P.LOST),
+        (S.LOST, None, P.LOST),
+        (S.WON, "handed_partner", P.CLIENT),  # вид имеет смысл только у закрытого лида
+    ],
+)
+def test_platform_status_of_a_handed_lead(stage: S, kind: str | None, expected: P) -> None:
+    got = platform_status(stage, asks_price=False, sla_overdue=False, discarded_kind=kind)
+    assert got == expected
+
+
+@pytest.mark.parametrize(
     ("stage", "allowed"),
     [
         (S.NEW, True),

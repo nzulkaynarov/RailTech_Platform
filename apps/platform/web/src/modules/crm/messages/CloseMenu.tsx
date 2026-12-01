@@ -40,6 +40,7 @@ export function CloseMenu({
       ? [
           ...(wonByErp ? [] : [{ key: "won", label: t("close.won") }]),
           { key: "lost", label: t("close.lost") },
+          { key: "partner", label: t("close.partner") },
         ]
       : []),
     ...(close && discard ? [{ type: "divider" as const }] : []),

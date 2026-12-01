@@ -52,6 +52,9 @@ import { PageFrame } from "../../../shared/ui/PageFrame";
 import { TestTag } from "../../../shared/ui/TestTag";
 
 const PAGE_SIZE = 50;
+/** Закрытый без работы: отказ или «Передан партнёру» — ни ответа, ни «Взять» */
+const isLostOrHanded = (status: string) => status === "lost" || status === "handed_partner";
+
 /** Порядок щелчком по шапке (Х-15): ключи, которые принимает BFF `sort` */
 const LEAD_SORT_KEYS = ["last_message"] as const;
 /** Фильтр «Статус» — статус лида Платформы (параметр `status` адреса, `tab` у BFF) */
@@ -114,7 +117,12 @@ function RowAction({ row, onError }: { row: LeadRow; onError: (text: string | nu
       </LinkButton>
     );
   }
-  if (!canReply && canEdit(me, "crm.leads.triage") && !row.assigned && row.status !== "lost") {
+  if (
+    !canReply &&
+    canEdit(me, "crm.leads.triage") &&
+    !row.assigned &&
+    !isLostOrHanded(row.status)
+  ) {
     // Первая линия (D17G-1): «Разобрать» — в диалог, где «Передать менеджеру» с запиской.
     return (
       <LinkButton
@@ -126,7 +134,7 @@ function RowAction({ row, onError }: { row: LeadRow; onError: (text: string | nu
       </LinkButton>
     );
   }
-  if (!canReply || row.status === "lost") return null;
+  if (!canReply || isLostOrHanded(row.status)) return null;
   if (row.handoff_open) {
     return (
       <Button

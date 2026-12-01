@@ -78,7 +78,8 @@ class LeadOut(BaseModel):
     # docs/architecture/integration-map.md §3.1. CRM заполняет всегда; `null` — терпимый читатель
     # (строковое умолчание у перечисления ломало типы сгенерированных моделей BFF).
     platform_status: (
-        Literal["new", "dialog", "wants_quote", "no_answer", "client", "lost"] | None
+        Literal["new", "dialog", "wants_quote", "no_answer", "client", "lost", "handed_partner"]
+        | None
     ) = None
 
     # Записка передачи — только в `GET /inbox` (CRM-06); в остальных выдачах null.
@@ -104,6 +105,27 @@ class LeadOut(BaseModel):
     ) = None
     # «Вернуть боту» имеет смысл, только если у лида есть чат Telegram; null — не считали.
     can_return_to_bot: bool | None = None
+
+
+class HandedPartnerOut(BaseModel):
+    """Who the lead was handed to (LEAD-CLOSE-2): ERP company id, its name at closing, the note."""
+
+    company_id: int
+    name: str
+    comment: str | None = None
+
+
+class HandedLeadOut(BaseModel):
+    """A lead handed to the partner (history of the company card in the Platform)."""
+
+    lead_id: int
+    name: str
+    handed_at: datetime
+    comment: str | None = None
+
+
+class HandedLeadList(BaseModel):
+    items: list[HandedLeadOut]
 
 
 class LeadOriginOut(BaseModel):
@@ -169,6 +191,8 @@ class LeadDetail(LeadOut):
     duplicate_of_lead_id: int | None = None
     # «Передан как партнёр» (ЛП-1): заявка кандидата в ERP; `discarded_kind` у такого лида пуст.
     partner_application_id: int | None = None
+    # «Передан партнёру» (LEAD-CLOSE-2): партнёр ERP, которому отдан лид; `discarded_kind` пуст.
+    handed_to_partner: "HandedPartnerOut | None" = None
     # Подтверждение запроса клиенту: канал, итог, причина словами (null — не заводилось).
     confirmation: NoticeOut | None = None
     # Приглашение клиента лида в кабинет: итог, каналы контакта, «повторить другим каналом» (null —
@@ -308,6 +332,17 @@ class AssistOut(BaseModel):
 class ActionResult(BaseModel):
     ok: Literal[True] = True
     id: int | None = None
+
+
+class HandToPartner(BaseModel):
+    """«Передан партнёру» (LEAD-CLOSE-2). Партнёр обязателен: BFF уже проверил по ERP, что это
+    контрагент с ролью партнёра; CRM хранит только внешний id, имя для карточки и комментарий."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    partner_company_id: int = Field(gt=0)
+    partner_name: str = Field(min_length=1, max_length=255)
+    comment: str | None = Field(default=None, max_length=500)
 
 
 class Discard(BaseModel):

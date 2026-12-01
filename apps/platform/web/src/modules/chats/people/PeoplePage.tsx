@@ -157,7 +157,7 @@ export function PeoplePage() {
           channel: row.channel,
           language: row.language,
           need: row.need,
-          closed: row.status === "lost",
+          closed: row.status === "lost" || row.status === "handed_partner",
           has: { phone: row.has_phone, email: row.has_email, telegram: row.has_telegram },
         },
         roles: [],

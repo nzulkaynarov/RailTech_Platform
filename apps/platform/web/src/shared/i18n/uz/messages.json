@@ -259,7 +259,8 @@
     "invalid_email": "Poçta manzilini tekşiring",
     "contact_required": "Telefon yoki poçta kerak",
     "field_duplicate_of": "Boşqa lidni tanlang: bu mos emas",
-    "field_name": "Ismni kiriting"
+    "field_name": "Ismni kiriting",
+    "request_not_allowed": "Lid allaqaçon yopilgan yoki mijoz sifatida yuritiladi. Sahifani yangilang"
   },
   "triageOnly": "Saralaş va topşiriş",
   "requestTypes": {
@@ -298,7 +299,16 @@
     "comment": "Izoh (ixtiyoriy)",
     "wonByErp": "«Tuzildi» natijasi hisob tizimidan keladi — uni tugma bilan qöyib bölmaydi.",
     "optionsFailed": "Sabablar yuklanmadi. Qayta uriniş",
-    "ledBy": "Lidni {{name}} yuritadi: yopsangiz, uni özingizga olasiz"
+    "ledBy": "Lidni {{name}} yuritadi: yopsangiz, uni özingizga olasiz",
+    "partner": "Hamkorga topşirildi",
+    "partnerTitle": "Hamkorga topşirildi",
+    "partnerSubmit": "Lidni yopiş",
+    "partnerText": "Mijozga va hamkorga heç nima yuborilmaydi.",
+    "partnerLabel": "Hamkor",
+    "partnerPlaceholder": "Hamkorni nomi bilan toping",
+    "partnerRequired": "Hamkorni röyxatdan tanlang",
+    "partnerInvalid": "Bu kompaniya hamkor emas. Hamkorni röyxatdan tanlang",
+    "partnerComment": "Izoh (ixtiyoriy)"
   },
   "discard": {
     "spam": {

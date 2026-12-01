@@ -21,7 +21,7 @@ DUE = "2026-10-27T09:03:00Z"
 
 DISPOSITION = "attachment; filename=\"_____.pdf\"; filename*=UTF-8''%D0%97.pdf"
 Handler = Callable[[httpx.Request], httpx.Response]
-_PATHS = re.escape(CRM_URL) + r"/api/v1/(inbox|team|leads/|reply-templates|kb/products)"
+_PATHS = re.escape(CRM_URL) + r"/api/v1/(inbox|team|leads/|partners/|reply-templates|kb/products)"
 
 
 def escalation(**over: Any) -> dict[str, Any]:

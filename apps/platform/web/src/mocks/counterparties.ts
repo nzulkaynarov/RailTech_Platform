@@ -58,7 +58,7 @@ function baseCardOf(id: string): CounterpartyCard | null {
         client: false,
         supplier: true,
         manufacturer: mark.manufacturer ?? (supplier.is_manufacturer || brands.length > 0),
-        partner: false,
+        partner: partnerRoleStates(id).length > 0,
         organization: false,
       },
       role_states: partnerRoleStates(id),

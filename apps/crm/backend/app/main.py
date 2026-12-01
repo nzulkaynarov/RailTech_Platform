@@ -137,7 +137,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # колокольчик /me/notifications, флаг тура users.onboarding_done; 0.10.0 (D1-9):
         # приглашение в кабинет и подтверждение запроса; 0.9.0 (D1-1): записка передачи,
         # ответы; 0.8.0 (W15-H6): профиль; 0.6.0 — W15-H3.
-        version="0.34.0",
+        # 0.35.0 (LEAD-CLOSE-2): новое значение `platform_status = handed_partner`
+        # («Передан партнёру») — oasdiff считает новое значение enum ответа ломающим.
+        version="0.35.0",
         lifespan=lifespan,
         # operationId = имя функции роута → читаемые имена в клиенте orval.
         generate_unique_id_function=lambda route: route.name,

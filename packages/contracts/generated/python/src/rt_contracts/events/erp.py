@@ -908,6 +908,38 @@ class FontFamily(StrEnum):
     serif = "serif"
 
 
+class ImportParsedV1(BaseModel):
+    """
+    Тип uz.railtech.erp.import.parsed.v1, источник rt://erp. Поле data конверта (envelope.v1.json). ADR-0034 §4 п. 2: ERP прочитала файл импорта (событие eds.import.registered), создала черновик разбора и сообщает итог: состояние, предложенный тип, число строк и предложений. EDS обновляет состояние импорта и проекцию типа (`type_confirmed` остаётся false: тип подтверждает человек). Строк, текста и персональных данных в событии нет. Ключ повтора — `import_id` и `part_id`; повтор даёт то же состояние. Если ИИ недоступен или расходы исчерпаны, импорт читается кодом: `proposals_count` = 0, причина — в `reason`. Не прочитан (`unreadable`) — файл пустой, закрыт паролем или не поддерживается; `reason` — стабильный код, текст по нему строит интерфейс.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    import_id: UUID
+    part_id: UUID | None
+    """
+    Часть импорта (письмо и вложения, ИМП-4); null — импорт целиком
+    """
+    state: State
+    """
+    `awaiting_review` — «Ждёт проверки»; `unreadable` — «Не прочитан» (с причиной)
+    """
+    proposed_type_code: Annotated[str | None, Field(max_length=64)]
+    """
+    Код типа документа, предложенный разбором; null — не определён. Предложение, не подтверждение
+    """
+    rows_count: Annotated[int, Field(ge=0)]
+    proposals_count: Annotated[int, Field(ge=0)]
+    """
+    Сколько строк и значений предложила модель (не прочитал код: таблицу читает код); 0, если импорт прочитан кодом
+    """
+    reason: Annotated[str | None, Field(max_length=64)]
+    """
+    Код причины: для `unreadable` — `file_empty`, `file_unsupported`, `file_too_large`, `file_unavailable`, `read_failed`; для `awaiting_review` — `ai_unavailable`, `ai_budget_exhausted`, `ai_policy_strict_scan` (импорт прочитан кодом, предложений нет) либо null
+    """
+
+
 class InviteRequested(BaseModel):
     """
     Приглашение контакта в Cabinet через бот CRM (D1-9). Рабочей ссылки и токенов нет: контакт входит в Mini App по своему Telegram-аккаунту (initData), поэтому событие не секретно.
@@ -1905,6 +1937,15 @@ class Source(StrEnum):
     crm = "crm"
     cabinet = "cabinet"
     erp = "erp"
+
+
+class State(StrEnum):
+    """
+    `awaiting_review` — «Ждёт проверки»; `unreadable` — «Не прочитан» (с причиной)
+    """
+
+    awaiting_review = "awaiting_review"
+    unreadable = "unreadable"
 
 
 class Status(StrEnum):

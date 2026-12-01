@@ -135,7 +135,11 @@
     "none": "—",
     "partner": "Hamkor sifatida topşirilgan",
     "partnerOpen": "Hamkor arizasi",
-    "request": "Ariza"
+    "request": "Ariza",
+    "handed": "Hamkorga topşirildi",
+    "handedTo": "Hamkorga topşirildi",
+    "handedToValue": "{{name}}",
+    "handedComment": "Izoh"
   },
   "newLead": {
     "title": "Yangi lid",

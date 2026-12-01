@@ -181,7 +181,15 @@ export const STATUS_TONE = {
   /** Платёжка клиента к счёту */
   proof: { PENDING: W, CONFIRMED: OK, EXTRA: NONE },
   /** Лид (`platform_status`, CRM-02; «Отказ» — как отказ по заявке, красный) */
-  lead: { new: GO, dialog: EXT, wants_quote: W, no_answer: NO, client: OK, lost: NO },
+  lead: {
+    new: GO,
+    dialog: EXT,
+    wants_quote: W,
+    no_answer: NO,
+    client: OK,
+    lost: NO,
+    handed_partner: NONE,
+  },
   /** Стадия заявки/проекта */
   stage: {
     REQUEST: GO,
@@ -362,7 +370,7 @@ export const DICTIONARY_STATUS = {
   invoice: ["issued", "proof_received", "partially_paid", "paid", "overdue"],
   act: ["draft", "issued", "signed", "returned"],
   memo: ["pending", "approved", "rejected", "returned", "passed_to_accountant", "paid"],
-  lead: ["new", "dialog", "wants_quote", "no_answer", "client", "lost"],
+  lead: ["new", "dialog", "wants_quote", "no_answer", "client", "lost", "handed_partner"],
   stage: [...STAGES, "LOST"],
 } as const satisfies Partial<Record<StatusKind, readonly string[]>>;
 

@@ -2688,6 +2688,34 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/v1/service/imports/{import_id}/file:
+    get:
+      tags: [imports]
+      operationId: downloadImportFileForErp
+      summary: Исходный файл зарегистрированного импорта — для ERP (ИМП-1б, ADR-0034 §4 п. 2)
+      description: |
+        Сервисный путь, не сотрудника: зовёт только ERP по `Authorization: Bearer <SERVICE_TOKEN_ERP_TO_EDS>`, чтобы прочитать
+        файл, о котором сообщило событие `eds.import.registered`. Объём токена расширен ровно на это: файл, которым владеет
+        запись реестра импортов (`files.import_id`), последняя версия, только чтение. Файл письма, документа и поручения этим
+        путём не отдаётся (для файла письма по заявке остаётся `/api/v1/service/files/{file_id}`). Нет такого импорта или
+        у него нет файла — 404 без подробностей; токен не задан или неверный — 401.
+      security:
+        - erpService: []
+      parameters:
+        - $ref: '#/components/parameters/ImportId'
+      responses:
+        '200':
+          description: Содержимое файла; имя — в `Content-Disposition`, `sha256` версии — в `ETag`
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                contentMediaType: application/octet-stream
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /api/v1/documents/{document_id}/registration-request:
     post:
       tags: [documents]
@@ -3733,7 +3761,7 @@ components:
     erpService:
       type: http
       scheme: bearer
-      description: Сервисный токен ERP → EDS (`SERVICE_TOKEN_ERP_TO_EDS`, до двух через запятую для ротации) — только чтение PDF отправленных писем (ADR-0026)
+      description: Сервисный токен ERP → EDS (`SERVICE_TOKEN_ERP_TO_EDS`, до двух через запятую для ротации) — чтение PDF отправленных писем (ADR-0026), файла письма по заявке и исходного файла зарегистрированного импорта (ADR-0034)
     edsAccess:
       type: http
       scheme: bearer
