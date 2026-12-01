@@ -112,7 +112,12 @@ export function AppShell() {
   // Диалог лида (`/crm/leads?lead=…&chat=1`, ЛИД-2) — тоже карточка объекта: контекст лида открыт справа, как был в «Сообщениях».
   const query = new URLSearchParams(location.search);
   const dialogOpen = query.get("chat") === "1" && query.get("lead") !== null;
-  const ownPanels = usePanels(me.id, match?.section, Boolean(match?.objectId) || dialogOpen, dialogOpen);
+  const ownPanels = usePanels(
+    me.id,
+    match?.section,
+    Boolean(match?.objectId) || dialogOpen,
+    dialogOpen,
+  );
   // Форма в окне (`FormSheet`) открывает его сама и на «Карточке», не меняя адрес и выбор пользователя.
   const panelForced = usePanelForced();
   const ownSheets = useOwnSheets();
