@@ -6,6 +6,7 @@ from unfold.contrib.import_export.forms import ExportForm, ImportForm
 from unfold.decorators import display
 
 from core.admin_mixins import ReadOnlyInspectionMixin, superuser_only_action
+from core.provenance import ProvenanceAdminMixin
 
 from .models import (
     Category,
@@ -141,7 +142,7 @@ class DocumentKindAdmin(ModelAdmin):
 
 
 @admin.register(Product)
-class ProductAdmin(ReadOnlyInspectionMixin, ImportExportModelAdmin, ModelAdmin):
+class ProductAdmin(ProvenanceAdminMixin, ReadOnlyInspectionMixin, ImportExportModelAdmin, ModelAdmin):
     resource_classes = [ProductResource]
     import_form_class = ImportForm
     export_form_class = ExportForm
@@ -237,7 +238,7 @@ class ProductAdmin(ReadOnlyInspectionMixin, ImportExportModelAdmin, ModelAdmin):
 
 
 @admin.register(SupplierOffer)
-class SupplierOfferAdmin(ReadOnlyInspectionMixin, ImportExportModelAdmin, ModelAdmin):
+class SupplierOfferAdmin(ProvenanceAdminMixin, ReadOnlyInspectionMixin, ImportExportModelAdmin, ModelAdmin):
     resource_classes = [SupplierOfferResource]
     import_form_class = ImportForm
     export_form_class = ExportForm

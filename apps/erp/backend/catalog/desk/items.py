@@ -15,6 +15,7 @@ from django.utils import timezone
 from catalog.constants import FulfillmentPolicy
 from catalog.desk.access import can_view_supplier_prices
 from catalog.models import Category, DomainType, Product, SupplierOffer
+from core import provenance
 from core.models import UnitOfMeasure
 
 GOODS_DOMAIN = DomainType.GENERAL_GOODS
@@ -511,8 +512,9 @@ def create_item(data: dict, actor) -> Product:
         warranty_terms=(data.get("warranty_terms") or "").strip(),
     )
     _apply_kind(product, kind)
-    product.save()
-    return product
+    return provenance.create_prepared(
+        product, origin=provenance.Origin.manual(), author=provenance.Author.employee(actor)
+    )
 
 
 def _brand(brand_id):
@@ -600,7 +602,7 @@ def update_item(product: Product, data: dict, actor=None) -> Product:
         for field in ("mxik_name", "mxik_unit", "mxik_package"):
             limit = Product._meta.get_field(field).max_length
             setattr(product, field, (str(data.get(field) or "").strip()[:limit]) if product.mxik_code else "")
-    product.save()
+    provenance.save_changes(product, origin=provenance.Origin.manual(), author=provenance.Author.employee(actor))
     if "hs_code" in data:
         from catalog.services import log_hs_code_change
 

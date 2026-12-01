@@ -197,6 +197,8 @@ Makefile · .env.example · docs/ (ADR и runbooks ERP в docs/runbooks/erp/ —
   (`DEFAULT_RENDERER_CLASSES`): Browsable API раскрывал справочники в формах; неприемлемый `Accept` → JSON, не 406
   (`core/negotiation.py` — публичные страницы КП и документов сами отдают HTML по `Accept`).
 
+- **Происхождение (ADR-0034 §5, ИМП-1в).** Карточка (`Product`) и цена поставщика (`SupplierOffer`) несут общую часть `core.models.ProvenanceMixin`: вид и ссылка начала, автор; создаёт и правит их только `core.provenance` (вызов без начала и автора — ошибка), прежние значения полей остаются в `core.FieldOrigin`. Проверка CI — `core/tests/test_provenance_guard.py`, перечень исключений и правила — [`provenance.md`](provenance.md).
+
 ### Номенклатура, поставщики, бригады, техдокументация и справочники для Платформы (D2-3)
 
 - **Пакет `catalog/desk/`** (не `services.py` — тот модуль занят): `items.py`, `suppliers.py`, `brigades.py`, `tech_docs.py`, `refs.py` — логика;

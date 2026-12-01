@@ -37,6 +37,8 @@ from supply.models import (
     SupplierOrderShipmentNotice,
 )
 
+from core import provenance
+
 logger = logging.getLogger(__name__)
 
 ORDER_STATUSES = set(OrderStatus.values)
@@ -657,6 +659,7 @@ def _update_supplier_price(
     source: Optional[dict] = None,
     answered_at=None,
     lead_days: Optional[int] = None,
+    line=None,
 ) -> None:
     """Цена партнёра на товар строки (spec K2) — как при загрузке его прайса: истёкшая цена не подтверждается.
 
@@ -701,8 +704,26 @@ def _update_supplier_price(
             "from": source["from_name"],
             "date": source["occurred_on"].isoformat(),
         }
+    # ИМП-1в: начало цены — строка запроса, на которую пришёл ответ; сотрудник, внёсший ответ за партнёра, — автор.
+    line_ref = {"type": "supply.pricerequestline"}
+    if staff is not None:
+        origin = provenance.Origin.manual(via="partner_answer_on_behalf", line_id=getattr(line, "pk", None))
+        author = provenance.Author.employee(staff)
+    else:
+        origin = provenance.Origin.cabinet(getattr(line, "pk", None) or "unmatched", **line_ref)
+        author = (
+            provenance.Author.cabinet_user(user)
+            if user is not None
+            else provenance.Author.system("price_request.attach")
+        )
     with pghistory.context(**context):
-        SupplierOffer.objects.update_or_create(product_id=product_id, supplier=company, defaults=defaults)
+        provenance.upsert(
+            SupplierOffer,
+            lookup={"product_id": product_id, "supplier": company},
+            defaults=defaults,
+            origin=origin,
+            author=author,
+        )
 
 
 _LINE_ANSWER_FIELDS = [
@@ -765,6 +786,7 @@ def _apply_prices(
                 staff=staff,
                 source=source,
                 lead_days=row.get("lead_days"),
+                line=line,
             )
             if not line.product_id:
                 line.product_id = product_id  # цена уже учтена: позднее сопоставление её второй раз не берёт

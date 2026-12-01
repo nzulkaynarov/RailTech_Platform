@@ -13,6 +13,8 @@ from __future__ import annotations
 
 from django.db import transaction
 
+from core import provenance
+
 from .completeness import completeness
 from .models import ProductReview
 from .review_flow import close_pending_review
@@ -56,7 +58,12 @@ def publish_product(product, actor) -> tuple[object | None, str | None]:
     if published is None:
         return None, "PRODUCT_STATUS_MISSING"
     product.status = published
-    product.save(update_fields=["status", "updated_at"])
+    provenance.save_changes(
+        product,
+        update_fields=["status", "updated_at"],
+        origin=provenance.Origin.manual(),
+        author=provenance.Author.employee(actor),
+    )
     # Карточка партнёра на проверке: публикация закрывает проверку решением «опубликована» (PART-2)
     close_pending_review(product, ProductReview.Decision.PUBLISHED, actor)
     return product, None
@@ -83,7 +90,12 @@ def unpublish_product(product, actor) -> tuple[object | None, str | None]:
     if draft is None:
         return None, "PRODUCT_STATUS_MISSING"
     product.status = draft
-    product.save(update_fields=["status", "updated_at"])
+    provenance.save_changes(
+        product,
+        update_fields=["status", "updated_at"],
+        origin=provenance.Origin.manual(),
+        author=provenance.Author.employee(actor),
+    )
     close_pending_review(product, ProductReview.Decision.CANCELLED, actor)  # снятая карточка не ждёт проверки (PART-2)
     return product, None
 
@@ -106,7 +118,12 @@ def archive_product(product, actor) -> tuple[object | None, str | None]:
     if archived is None:
         return None, "PRODUCT_STATUS_MISSING"
     product.status = archived
-    product.save(update_fields=["status", "updated_at"])
+    provenance.save_changes(
+        product,
+        update_fields=["status", "updated_at"],
+        origin=provenance.Origin.manual(),
+        author=provenance.Author.employee(actor),
+    )
     close_pending_review(product, ProductReview.Decision.CANCELLED, actor)
     return product, None
 
@@ -130,7 +147,12 @@ def restore_product(product, actor) -> tuple[object | None, str | None]:
     if draft is None:
         return None, "PRODUCT_STATUS_MISSING"
     product.status = draft
-    product.save(update_fields=["status", "updated_at"])
+    provenance.save_changes(
+        product,
+        update_fields=["status", "updated_at"],
+        origin=provenance.Origin.manual(),
+        author=provenance.Author.employee(actor),
+    )
     return product, None
 
 

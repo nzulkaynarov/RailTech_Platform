@@ -21,6 +21,8 @@ from django.db.models import Min, Q
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
+from core import provenance
+
 from .models import Product, ProductFieldProposal, ProductReview, ProductStatus
 from .models.reviews import ISSUE_FIELDS, clean_issues
 from .review_flow import close_pending_review
@@ -169,7 +171,12 @@ def return_to_partner(product_id: int, actor, reason, issues) -> Product:
     if returned is None:
         raise ReviewError("PRODUCT_STATUS_MISSING")
     product.status = returned
-    product.save(update_fields=["status", "updated_at"])
+    provenance.save_changes(
+        product,
+        update_fields=["status", "updated_at"],
+        origin=provenance.Origin.manual(),
+        author=provenance.Author.employee(actor),
+    )
     closed = close_pending_review(product, ProductReview.Decision.RETURNED, actor, reason=text, field_issues=cleaned)
     if not closed:
         # Карточку перевели в «на проверке» мимо кабинета (нет открытой проверки): решение всё равно остаётся в истории
