@@ -56,6 +56,8 @@ def test_template_renders_label_year_and_counter(template: str, expected: str) -
         ("{label}-{seq:3}-{who}", "invalid_template"),
         ("ИМП-{label}-{seq:3}", "invalid_template"),
         ("{label}-{seq:3}" + "-" * 60, "too_long"),
+        # счётчик растёт дальше {seq:1}: худший случай — 7 цифр, а не одна
+        ("{label}{label}{label}{year}{seq:1}-----------", "too_long"),
     ],
 )
 def test_bad_template_is_refused(template: str, reason: str) -> None:
@@ -210,6 +212,7 @@ async def test_import_template_is_a_setting_not_code(
         ({"nonsense": "{label}-{seq:4}"}, "unknown_kind"),
         ({"import": "{label}-{seq:4}"}, "year_required"),
         ({"import": "{label}-{label}-{label}-{label}-{year}-{seq:9}"}, "too_long"),
+        ({"import": "{label}{label}{label}{year}{seq:1}-----------"}, "too_long"),
         ({"letter_in": "{label}-{year}-{seq:4}"}, "kind_not_supported"),
     ],
 )

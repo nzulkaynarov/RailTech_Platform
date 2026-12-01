@@ -62,6 +62,9 @@ _TOKEN = re.compile(r"\{(label|year|yy|seq:([1-9]))\}")
 _TEMPLATE_REST = re.compile(r"^[-/.]*$")
 MAX_TEMPLATE = 64
 MAX_LABEL = 16
+# Счётчик года не обрезается до {seq:N}: N — только наименьшая ширина. Худший случай проверки — не меньше 7 цифр
+# (10 миллионов номеров вида за год), иначе шаблон с {seq:1}, дополненный до ширины столбца, ломался бы на 10-м номере.
+WORST_SEQ_DIGITS = 7
 # Виды, шаблон которых правит владелец, и ширина столбца номера вида (imports.number — String(64)).
 # Остальные виды — умолчание кода (хвост ИМП-1: letters.number и documents.number — String(32), нужен разбор ширины).
 EDITABLE_TEMPLATES: dict[NumberKind, int] = {NumberKind.IMPORT: 64}
@@ -70,7 +73,7 @@ EDITABLE_TEMPLATES: dict[NumberKind, int] = {NumberKind.IMPORT: 64}
 def check_template(template: str, width: int = 64) -> str | None:
     """Причина отказа шаблону или `None`: ровно один `{seq:N}`, `{year}` или `{yy}` (счётчик сбрасывается каждый год,
     без года номер повторится), только известные части и разделители, номер в худшем случае (обозначение 16 знаков,
-    наибольший счётчик) влезает в `width` знаков столбца вида."""
+    счётчик не короче `WORST_SEQ_DIGITS` цифр) влезает в `width` знаков столбца вида."""
     if len(template) > MAX_TEMPLATE:
         return "too_long"
     tokens = list(_TOKEN.finditer(template))
@@ -84,7 +87,8 @@ def check_template(template: str, width: int = 64) -> str | None:
     if "{year}" not in template and "{yy}" not in template:
         return "year_required"
     seq_width = next(int(t.group(2)) for t in tokens if t.group(1).startswith("seq"))
-    if len(render(template, 2026, 10**seq_width - 1, "X" * MAX_LABEL)) > width:
+    worst = 10 ** max(seq_width, WORST_SEQ_DIGITS) - 1
+    if len(render(template, 2026, worst, "X" * MAX_LABEL)) > width:
         return "too_long"
     return None
 
@@ -220,4 +224,11 @@ async def allocate(session: AsyncSession, kind: NumberKind, moment: datetime) ->
     await session.flush()
     current = (await labels(session))[kind]
     shape = (await templates(session))[kind]
-    return format_number(kind, year, counter.last_value, current, shape)
+    number = format_number(kind, year, counter.last_value, current, shape)
+    width = EDITABLE_TEMPLATES.get(kind)
+    if width is not None and len(number) > width:
+        # Последняя защита: понятный отказ вместо 500 от базы; транзакция откатывается вместе со счётчиком.
+        raise invalid_fields(
+            "Номер по шаблону длиннее допустимого. Сократите шаблон в «Настройки · Нумерация».", number="too_long"
+        )
+    return number
