@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.feeds.models import StepCode
 from app.feeds.numbers import deal_number, deal_step, deal_title
 from app.feeds.text import segment
+from app.schemas_eds_imports import LegacyImportRef
 from app.schemas_item_ref import ItemRef, item_ref
 from app.schemas_request_files import RequestFile, parse_request_files
 
@@ -368,6 +369,8 @@ class CalcProposalLine(BaseModel):
 
 class CalcParseJob(BaseModel):
     job_id: str
+    #: Номер в реестре импортов (ИМП-1г-2); нет — регистрация не положена или не удалась
+    registered_import: LegacyImportRef | None = None
 
 
 class CalcParseResult(BaseModel):

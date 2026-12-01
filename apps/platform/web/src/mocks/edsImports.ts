@@ -141,6 +141,41 @@ function write(rows: Stored[]): void {
   }
 }
 
+/**
+ * ИМП-1г-2: прежний вход («Загрузить прайс», «Разобрать заявку») регистрирует импорт в реестре — номер и исходный файл. Как
+ * в BFF: нет права «Импорт» — `undefined`, поле в ответе не появляется; состояние «Ждёт проверки» (экран проверки прежний).
+ * `request` — копия запроса с multipart; `text` — вставленный текст (JSON-вход разбора заявки).
+ */
+export async function registerLegacyImport(
+  request: Request | null,
+  ref: "legacy:price" | "legacy:request",
+  text?: string,
+): Promise<{ import_id: string; number: string } | undefined> {
+  const me = who();
+  if (!me?.importer) return undefined;
+  const { file } = request ? await parseForm(request) : { file: null };
+  if (!file && !text?.trim()) return undefined;
+  const rows = read();
+  const year = new Date().getFullYear();
+  const next = Math.max(...rows.map((r) => Number(r.number.slice(-4)))) + 1;
+  const item: Stored = {
+    id: crypto.randomUUID(),
+    number: `IMP-${String(year)}-${String(next).padStart(4, "0")}`,
+    fileName: file ? file.name : null,
+    size: file ? file.size : (text ?? "").length,
+    typeCode: null,
+    state: "awaiting_review",
+    unreadReason: null,
+    source: "platform",
+    sourceRef: ref,
+    authorId: "me",
+    createdAt: new Date().toISOString(),
+    links: [],
+  };
+  write([item, ...rows]);
+  return { import_id: item.id, number: item.number };
+}
+
 export function resetImports(): void {
   memory = null;
   try {

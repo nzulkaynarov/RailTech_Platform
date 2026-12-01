@@ -23,6 +23,7 @@ from app.api.erp_catalog import _erp, show_prices
 from app.api.erp_docs import _read_limited
 from app.clients.erp_company import erp_error
 from app.deps import Authed, require
+from app.eds_legacy_import import register_legacy
 from app.errors import PlatformError
 from app.schemas_erp_catalog import (
     ImportMode,
@@ -92,6 +93,7 @@ async def download_template(authed: Reader) -> Response:
     "/erp/catalog/price-import",
     response_model=PriceImportJob,
     status_code=status.HTTP_202_ACCEPTED,
+    response_model_exclude_unset=True,
     operation_id="startPriceImport",
 )
 async def start_import(
@@ -125,13 +127,19 @@ async def start_import(
         content=body,
         content_type=content_type,
     )
-    return _job(response.json(), mode)
+    job = _job(response.json(), mode)
+    # ИМП-1г-2: файл прайса попадает и в реестр импортов; разбор и экран проверки — прежние.
+    registered = await register_legacy(authed, "price", body=body, content_type=content_type)
+    if registered is not None:
+        job.registered_import = registered
+    return job
 
 
 @router.post(
     "/erp/catalog/price-import/apply-checked",
     response_model=PriceImportJob,
     status_code=status.HTTP_202_ACCEPTED,
+    response_model_exclude_unset=True,
     operation_id="applyCheckedPriceImport",
 )
 async def apply_checked(body: PriceImportApplyIn, authed: Writer) -> PriceImportJob:

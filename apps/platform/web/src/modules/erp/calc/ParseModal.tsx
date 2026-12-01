@@ -3,7 +3,11 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ApiError } from "../../../shared/api/errors";
-import type { CalcProposalLine, CalcSheet } from "../../../shared/api/generated/model";
+import type {
+  CalcProposalLine,
+  CalcSheet,
+  LegacyImportRef,
+} from "../../../shared/api/generated/model";
 import {
   useAddCalcLines,
   useGetCalcParse,
@@ -11,6 +15,7 @@ import {
   useParseCalcText,
 } from "../../../shared/api/generated/platform-bff";
 import { FormSheet } from "../../../shared/ui/FormSheet";
+import { LegacyImportLink } from "../../../shared/ui/LegacyImportLink";
 import { calcRef, useApplySheet, useErrorText } from "./api";
 import { pastedRows } from "./pasteRows";
 import { useFormat } from "../../../shared/lib/useFormat";
@@ -41,6 +46,7 @@ export function ParseModal({ sheet, onClose }: { sheet: CalcSheet; onClose: () =
   const errorText = useErrorText();
   const [text, setText] = useState(sheet.request.text);
   const [jobId, setJobId] = useState<string | null>(null);
+  const [registered, setRegistered] = useState<LegacyImportRef | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
   const [picked, setPicked] = useState<Record<number, boolean>>({});
   const [kinds, setKinds] = useState<Record<number, Kind>>({});
@@ -48,8 +54,9 @@ export function ParseModal({ sheet, onClose }: { sheet: CalcSheet; onClose: () =
   const defaultKind: Kind = sheet.rights.goods ? "goods" : "service";
 
   const queued = {
-    onSuccess: (job: { job_id: string }) => {
+    onSuccess: (job: { job_id: string; registered_import?: LegacyImportRef }) => {
       setJobId(job.job_id);
+      setRegistered(job.registered_import ?? null);
       setLocal(null);
       setPicked({});
       setKinds({});
@@ -179,6 +186,7 @@ export function ParseModal({ sheet, onClose }: { sheet: CalcSheet; onClose: () =
       {startError ? (
         <Alert type="error" showIcon message={startError} className="pf-calc-gap" />
       ) : null}
+      <LegacyImportLink registered={registered} />
       {jobId !== null && (data === undefined || data.status === "pending") ? (
         <div className="pf-calc-gap" role="status">
           <Spin size="small" /> {t("parse.pending")}

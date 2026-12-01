@@ -1,0 +1,67 @@
+"""Прежние входы «Загрузить прайс» и «Разобрать заявку» регистрируют импорт в EDS (ИМП-1г-2).
+
+Файл (или текст) уходит в реестр импортов как источник `platform` с ключом `legacy:price` или
+`legacy:request`: номер и исходный файл видны в архиве, а ERP по этому ключу НЕ заводит второй
+черновик и не читает файл второй раз (разбор идёт прежним путём, экран проверки не меняется до
+ИМП-2). Регистрация — приложение к прежнему входу: она не блокирует его и не меняет его ответ при
+отказе (нет права, EDS недоступен) — тогда номера просто нет.
+"""
+
+from typing import Literal
+
+import structlog
+
+from app.api.eds_imports import BASE, _outgoing, _parse_form
+from app.deps import Authed
+from app.eds_documents import EdsProxy
+from app.errors import PlatformError
+from app.rbac import allows
+from app.schemas_eds_imports import LegacyImportRef
+
+log = structlog.get_logger()
+
+LegacyEntry = Literal["price", "request"]
+MAX_LEGACY_BYTES = 25 * 1024 * 1024
+_REF_PREFIX = "legacy:"
+
+
+async def register_legacy(
+    authed: Authed,
+    entry: LegacyEntry,
+    *,
+    body: bytes | None = None,
+    content_type: str = "",
+    text: str | None = None,
+) -> LegacyImportRef | None:
+    """Зарегистрировать импорт: `body` — multipart как пришёл от браузера, либо `text`."""
+    if not allows(authed.access, "eds.inbox.register", "full"):
+        return None
+    try:
+        file = None
+        if body is not None:
+            if len(body) > MAX_LEGACY_BYTES:
+                return None
+            file, text = _parse_form(body, content_type)
+            if file is None:
+                return None
+        if file is None and not (text and text.strip()):
+            return None
+        payload, outgoing_type = _outgoing(
+            file,
+            None if file is not None else text,
+            {"source_kind": "platform", "source_ref": f"{_REF_PREFIX}{entry}"},
+        )
+        response = await EdsProxy(authed.call).raw(
+            "POST", BASE, content=payload, content_type=outgoing_type
+        )
+        if response.status_code not in (200, 201):
+            log.warning("legacy_import_refused", entry=entry, status=response.status_code)
+            return None
+        raw = response.json()
+        return LegacyImportRef(import_id=raw["import_id"], number=raw["number"])
+    except (PlatformError, ValueError, KeyError, TypeError) as exc:
+        log.warning("legacy_import_failed", entry=entry, error=type(exc).__name__)
+        return None
+    except Exception as exc:  # noqa: BLE001 — регистрация не должна ронять прежний вход (сеть, таймаут EDS)
+        log.warning("legacy_import_unavailable", entry=entry, error=type(exc).__name__)
+        return None

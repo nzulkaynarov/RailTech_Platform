@@ -2546,7 +2546,11 @@ export interface components {
       import_id?: components["schemas"]["Uuid"];
       type_hint?: components["schemas"]["ImportTypeCode"];
       source_kind?: components["schemas"]["ImportSourceKind"];
-      /** @description Ключ источника внутри вида (например, идентификатор письма); по нему ищется повтор файла */
+      /**
+       * @description Ключ источника внутри вида (например, идентификатор письма); по нему ищется повтор файла. `legacy:price` и `legacy:request`
+       *     (вид `platform`) — прежние входы Платформы «Загрузить прайс» и «Разобрать заявку» (ИМП-1г-2): файл и номер в реестре есть,
+       *     а читает его прежний путь — ERP по этому ключу черновик не заводит
+       */
       source_ref?: string;
     };
     ImportAuthor: {

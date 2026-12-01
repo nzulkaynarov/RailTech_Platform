@@ -95,14 +95,16 @@ def _parse_form(body: bytes, content_type: str) -> tuple[tuple[str, bytes, str] 
     return file, text
 
 
-def _outgoing(file: tuple[str, bytes, str] | None, text: str | None) -> tuple[bytes, str]:
-    """Тело multipart для EDS: ровно одно из `file` и `text`."""
+def _outgoing(
+    file: tuple[str, bytes, str] | None, text: str | None, fields: dict[str, str] | None = None
+) -> tuple[bytes, str]:
+    """Тело multipart для EDS: ровно одно из `file` и `text`; `fields` — источник прежнего входа."""
     if (file is None) == (text is None):
         raise _bad("file", "file_or_text", "Нужен файл или текст — одно из двух.")
     if text is not None and len(text) > MAX_TEXT_CHARS:
         raise _bad("text", "text_too_long", "Текст слишком длинный.")
     parts: dict[str, Any] = {"file": file} if file is not None else {"text": (None, text)}
-    request = httpx.Request("POST", "http://eds.invalid/", files=parts)
+    request = httpx.Request("POST", "http://eds.invalid/", data=fields or None, files=parts)
     return request.read(), request.headers["content-type"]
 
 

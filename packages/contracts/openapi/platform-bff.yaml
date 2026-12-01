@@ -31701,6 +31701,20 @@ components:
       required: [job_id]
       properties:
         job_id: {type: string}
+        registered_import:
+          $ref: '#/components/schemas/LegacyImportRef'
+
+    LegacyImportRef:
+      type: object
+      additionalProperties: false
+      required: [import_id, number]
+      description: |
+        Импорт, который прежний вход («Загрузить прайс», «Разобрать заявку») зарегистрировал в реестре EDS (ИМП-1г, ADR-0034):
+        номер и ссылка в архив «Документы → Импорт». Источник — `platform`, ключ `legacy:price` или `legacy:request`; разбор и экран
+        проверки прежние, второго черновика ERP не заводит. Поля нет, если регистрация не положена роли или не удалась.
+      properties:
+        import_id: {type: string, format: uuid}
+        number: {type: string}
 
     CalcProposalLine:
       type: object
@@ -34964,6 +34978,8 @@ components:
       properties:
         job_id: {type: string}
         mode: {$ref: '#/components/schemas/PriceImportMode'}
+        registered_import:
+          $ref: '#/components/schemas/LegacyImportRef'
     PriceImportRowNote:
       type: object
       additionalProperties: false

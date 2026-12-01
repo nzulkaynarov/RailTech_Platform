@@ -20,6 +20,7 @@ import type {
 } from "../shared/api/generated/model";
 import { CATALOG, type MockCalc, type MockLine, PARSE_PROPOSAL, seedCalcs } from "./fixtures/calc";
 import { stockOfLine } from "./erpStock";
+import { registerLegacyImport } from "./edsImports";
 import { UNITS } from "./fixtures/erpCatalog";
 import { mockFlag } from "./fixtures/messages";
 import { buildMe, readSession } from "./mockSession";
@@ -1280,23 +1281,32 @@ export const erpCalcHandlers = [
   }),
 
   // План 1.1: файл заявки — тот же разбор, предложение строк из PARSE_PROPOSAL
-  http.post("*/api/v1/erp/calc/:number/parse-file", ({ params }) => {
+  http.post("*/api/v1/erp/calc/:number/parse-file", async ({ params, request }) => {
     const held = guard("erp.calc", "full");
     if ("error" in held) return held.error;
     if (!find(read(), String(params["number"]))) return notFound();
     nextId += 1;
     const job = `job-${String(nextId)}`;
     jobs.set(job, 0);
-    return HttpResponse.json({ job_id: job }, { status: 202 });
+    const registered = await registerLegacyImport(request.clone(), "legacy:request");
+    return HttpResponse.json(
+      { job_id: job, ...(registered ? { registered_import: registered } : {}) },
+      { status: 202 },
+    );
   }),
 
-  http.post("*/api/v1/erp/calc/:number/parse", ({ params }) => {
+  http.post("*/api/v1/erp/calc/:number/parse", async ({ params, request }) => {
     const held = guard("erp.calc", "full");
     if ("error" in held) return held.error;
     if (!find(read(), String(params["number"]))) return notFound();
     nextId += 1;
     const job = `job-${String(nextId)}`;
     jobs.set(job, 0);
-    return HttpResponse.json({ job_id: job }, { status: 202 });
+    const body = (await request.json().catch(() => null)) as { text?: string } | null;
+    const registered = await registerLegacyImport(null, "legacy:request", body?.text);
+    return HttpResponse.json(
+      { job_id: job, ...(registered ? { registered_import: registered } : {}) },
+      { status: 202 },
+    );
   }),
 ];
