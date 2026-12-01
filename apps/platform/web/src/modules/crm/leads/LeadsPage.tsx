@@ -1,4 +1,4 @@
-import { Button, Card, Input, Segmented, Select } from "antd";
+import { Button, Card, Input, Select } from "antd";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -9,12 +9,14 @@ import { useViewport } from "../../../app/shell/useViewport";
 import type {
   LeadRow,
   ListCrmLeadsParams,
-  ListCrmLeadsScope,
   ListCrmLeadsTab,
 } from "../../../shared/api/generated/model";
-import { useListCrmLeads, useTakeCrmLead } from "../../../shared/api/generated/platform-bff";
+import {
+  useGetCrmLeadViewCounts,
+  useListCrmLeads,
+  useTakeCrmLead,
+} from "../../../shared/api/generated/platform-bff";
 import { useDocumentTitle } from "../../../shared/lib/useDocumentTitle";
-import { useFormat } from "../../../shared/lib/useFormat";
 import { DataTable, type DataColumn } from "../../../shared/ui/DataTable/DataTable";
 import { useSortParam } from "../../../shared/ui/DataTable/sort";
 import { EmptyState } from "../../../shared/ui/EmptyState";
@@ -26,6 +28,7 @@ import { PersonRefCell } from "../../PersonRefCell";
 import { StatusTag } from "../../../shared/ui/StatusTag";
 import { TabsBar } from "../../../shared/ui/TabsBar";
 import { actionError, channelLabel } from "../messages/labels";
+import { durationParts, useNow } from "../messages/sla";
 import { canCreateFromLead } from "../common/access";
 import { Sheet } from "../../../shared/ui/Sheet";
 import {
@@ -39,6 +42,7 @@ import { CreateRequest } from "../request/CreateRequest";
 import { useFreshGeneration } from "../../../app/shell/useFreshGeneration";
 import { NewLeadForm } from "./NewLeadForm";
 import { Conversations } from "../messages/MessagesPage";
+import { LEAD_VIEWS, type LeadViewKey, parseLeadView, waitMinutes } from "./views";
 import { LeadPanel } from "./LeadPanel";
 
 import "../crm.css";
@@ -49,23 +53,22 @@ import { TestTag } from "../../../shared/ui/TestTag";
 const PAGE_SIZE = 50;
 /** Порядок щелчком по шапке (Х-15): ключи, которые принимает BFF `sort` */
 const LEAD_SORT_KEYS = ["last_message"] as const;
-const TABS = [
+/** Фильтр «Статус» — статус лида Платформы (параметр `status` адреса, `tab` у BFF) */
+const STATUSES = [
   "all",
   "new",
   "dialog",
   "wants_quote",
   "client",
 ] as const satisfies readonly ListCrmLeadsTab[];
-const SCOPES = ["all", "mine", "overdue"] as const satisfies readonly ListCrmLeadsScope[];
-/** Переключатель над списком: «Ждут ответа» — не отбор лидов, а переписка, где клиент ждёт ответа */
-const VIEWS = ["all", "mine", "waiting", "overdue"] as const;
-type View = (typeof VIEWS)[number];
+/** Фильтр «Ведёт»: пустой — любой, `me` — мои, `none` — без менеджера */
+const OWNERS = ["", "me", "none"] as const;
 const CHANNELS = ["telegram", "cabinet", "web", "email", "phone", "referral"] as const;
-/** Ширины колонок: имя, статус, что нужно, ответственный, последнее, действие (UX-1c, S9) */
+/** Ширины колонок: статус, ответственный, «Ждёт», действие (UX-1c, S9) */
 const COLS = {
   status: 150,
   assigned: 170,
-  last: 130,
+  wait: 110,
   action: 170,
 };
 
@@ -86,7 +89,7 @@ function RowAction({ row, onError }: { row: LeadRow; onError: (text: string | nu
   const canReply = canEdit(me, "crm.leads");
   const canCreate = canCreateFromLead(me, row.assigned);
   const [params] = useSearchParams();
-  const toDialog = `/crm/leads?scope=waiting&lead=${row.lead}`;
+  const toDialog = `/crm/leads?lead=${row.lead}&chat=1`;
   if (row.status === "wants_quote" && canCreate) {
     return (
       <LinkButton
@@ -209,12 +212,16 @@ function NeedText({ need }: { need: string | null }) {
   );
 }
 
-function LastMessage({ row }: { row: LeadRow }) {
-  const fmt = useFormat();
-  return row.last_message_at ? (
-    <span>{fmt.rowTime(row.last_message_at)}</span>
-  ) : (
-    <span aria-hidden="true">—</span>
+/** «Ждёт»: сколько клиент ждёт ответа; красным — лид в «Просроченных»; не ждёт — прочерк. */
+function WaitCell({ row, view, now }: { row: LeadRow; view: LeadViewKey; now: number }) {
+  const { t } = useTranslation("messages");
+  const minutes = waitMinutes(row, view, now);
+  if (minutes === null) return <span aria-hidden="true">—</span>;
+  const { key, values } = durationParts(minutes);
+  return (
+    <span className="pf-crm-wait" data-late={row.overdue}>
+      {t(`duration.${key}`, values)}
+    </span>
   );
 }
 
@@ -222,14 +229,19 @@ function LeadsTable({
   items,
   selected,
   params,
+  view,
   onError,
 }: {
   items: readonly LeadRow[];
   selected: string | null;
   params: URLSearchParams;
+  view: LeadViewKey;
   onError: (text: string | null) => void;
 }) {
   const { t } = useTranslation(["leads", "messages"]);
+  const { mobile } = useViewport();
+  const navigate = useNavigate();
+  const now = useNow();
   // Ширины по типу (COLS, T1); остальное — настройка сотрудника в «Столбцах» (пункт «Т»).
   const columns: DataColumn<LeadRow>[] = [
     {
@@ -271,15 +283,12 @@ function LeadsTable({
         row.assigned ? <PersonRefCell person={row.assigned} caption={null} /> : t("leads:nobody"),
     },
     {
-      id: "last",
-      header: t("leads:columns.last"),
+      id: "wait",
+      header: t("leads:columns.wait"),
       sortKey: "last_message",
-      width: COLS.last,
-      cell: (row) => (
-        <>
-          <LastMessage row={row} />
-        </>
-      ),
+      width: COLS.wait,
+      cellClassName: "pf-col-num",
+      cell: (row) => <WaitCell row={row} view={view} now={now} />,
     },
     {
       id: "action",
@@ -305,6 +314,18 @@ function LeadsTable({
       rowKey={(row) => row.lead}
       rowAttrs={(row) => ({
         "data-selected": selected === row.lead,
+        // Клик по строке открывает карточку справа; ссылки и кнопки внутри строки работают как обычно
+        onClick: (event) => {
+          if ((event.target as HTMLElement).closest("a, button, input, [role='button']")) return;
+          void navigate(
+            `/crm/leads${withParams(params, {
+              lead: row.lead,
+              create: null,
+              panel: mobile ? null : "open",
+              tab: mobile ? null : "card",
+            })}`,
+          );
+        },
       })}
     />
   );
@@ -314,14 +335,17 @@ function LeadsList({
   items,
   selected,
   params,
+  view,
   onError,
 }: {
   items: readonly LeadRow[];
   selected: string | null;
   params: URLSearchParams;
+  view: LeadViewKey;
   onError: (text: string | null) => void;
 }) {
   const { t } = useTranslation(["leads", "messages"]);
+  const now = useNow();
   return (
     <ul className="pf-crm-list" aria-label={t("leads:listLabel")}>
       {items.map((row) => (
@@ -339,7 +363,7 @@ function LeadsList({
           <div className="pf-crm-item-meta">
             <span>{channelLabel(t, row.channel)}</span>
             <span>{row.assigned?.name ?? t("leads:nobody")}</span>
-            <LastMessage row={row} />
+            <WaitCell row={row} view={view} now={now} />
           </div>
           <div>
             <RowAction row={row} onError={onError} />
@@ -351,9 +375,12 @@ function LeadsList({
 }
 
 /**
- * Клиенты · Лиды (SPEC-v3 §7.2): вкладки по статусу, «Мои / Все / Просроченные», канал и поиск; действие строки — по
- * статусу. Клик по имени — карточка лида в боковом окне, «Создать заявку» — форма там же (на телефоне — лист на весь
- * экран). Адрес `/crm/leads/L-2041` и `?lead=L-2041` открывают карточку (поиск ⌘K, колокольчик, очередь).
+ * Клиенты · Лиды (SPEC-v3 §7.2, ЛИД-2): один ряд видов с числами («Ждут ответа» по умолчанию · Мои · Без менеджера ·
+ * Просроченные · Все · Закрытые), фильтры «Статус», «Канал», «Ведёт» и поиск над той же таблицей, колонка «Ждёт». Вид —
+ * параметр сервера (`view`), число у вида то же, что в меню и на «Главной». Клик по строке — карточка лида в боковом окне
+ * (на телефоне — лист на весь экран); «Создать заявку» — форма там же. Адрес `/crm/leads/L-2041` и `?lead=L-2041`
+ * открывают карточку (поиск ⌘K, колокольчик, очередь); `?lead=…&chat=1` — диалог с ответом клиенту. Старые адреса
+ * (`?scope=…`) перенаправляет `legacyRedirects`.
  */
 export function LeadsPage({ objectId }: { objectId?: string | undefined }) {
   const { t } = useTranslation(["leads", "modules", "messages"]);
@@ -365,21 +392,22 @@ export function LeadsPage({ objectId }: { objectId?: string | undefined }) {
   useDocumentTitle(title);
   const [actionFailure, setActionFailure] = useState<string | null>(null);
 
-  const tab = pick(TABS, params.get("status"), "all");
-  const view: View = pick(VIEWS, params.get("scope"), "all");
-  const waiting = view === "waiting";
-  const scope = waiting ? "all" : pick(SCOPES, view, "all");
+  const view = parseLeadView(params.get("view"));
+  const status = pick(STATUSES, params.get("status"), "all");
   const channel = pick(["", ...CHANNELS], params.get("channel"), "");
+  const owner = pick(OWNERS, params.get("owner"), "");
   const q = params.get("q") ?? "";
   const offset = Math.max(0, Number(params.get("offset") ?? "0") || 0);
   const sort = useSortParam(LEAD_SORT_KEYS);
   const lead = parseLead(objectId) ?? parseLead(params.get("lead"));
+  // Диалог с ответом клиенту: список переписок и лента выбранного лида (`?lead=…&chat=1`)
+  const chat = params.get("chat") === "1";
   const creating = lead !== null && params.get("create") === "1";
   // «Создать · Лид» из окна «Создать» (план 2026-11-12 п. 0.1)
   const newLead = lead === null && params.get("new") === "1";
   // «Создать · Лид» второй раз, пока форма открыта, начинает форму заново (метка `fresh` меню «Создать»)
   const freshForm = useFreshGeneration();
-  // «В заявку» у файла клиента в «Ждут ответа»: `letter=<сообщение>-<вложение>`
+  // «В заявку» у файла клиента в диалоге: `letter=<сообщение>-<вложение>`
   const letterHit = /^(\d{1,12})-(\d{1,3})$/.exec(params.get("letter") ?? "");
   const letterFrom = letterHit
     ? { message: Number(letterHit[1]), index: Number(letterHit[2]) }
@@ -387,29 +415,51 @@ export function LeadsPage({ objectId }: { objectId?: string | undefined }) {
 
   const query: ListCrmLeadsParams = useMemo(
     () => ({
-      tab,
-      scope,
+      view,
+      tab: status,
+      ...(owner ? { owner } : {}),
       ...(channel ? { channel } : {}),
       ...(q ? { q } : {}),
       ...(sort ? { sort } : {}),
       offset,
       limit: PAGE_SIZE,
     }),
-    [tab, scope, channel, q, sort, offset],
+    [view, status, owner, channel, q, sort, offset],
   );
-  const list = useListCrmLeads(query, { query: { enabled: !waiting } });
-  const filtered = tab !== "all" || scope !== "all" || channel !== "" || q !== "";
+  const list = useListCrmLeads(query, { query: { enabled: !chat } });
+  const counts = useGetCrmLeadViewCounts({ query: { enabled: !chat } });
+  const filtered = status !== "all" || owner !== "" || channel !== "" || q !== "";
 
   const close = () => {
     if (objectId !== undefined) {
       const next = new URLSearchParams(params);
-      for (const key of ["lead", "create", "letter", "panel", "tab"]) next.delete(key);
+      for (const key of ["lead", "create", "letter", "panel", "tab", "chat"]) next.delete(key);
       const text = next.toString();
       void navigate(`/crm/leads${text ? `?${text}` : ""}`, { replace: true });
       return;
     }
-    change({ lead: null, create: null, letter: null, panel: null, tab: null });
+    change({ lead: null, create: null, letter: null, panel: null, tab: null, chat: null });
   };
+
+  if (chat) {
+    return (
+      <PageFrame layout="registry">
+        <div className="pf-crm">
+          {mobile ? null : (
+            <>
+              <PageHeader title={title} />
+              <FilterBar>
+                <LinkButton to={`/crm/leads${withParams(params, { lead: null, chat: null })}`}>
+                  {t("leads:back")}
+                </LinkButton>
+              </FilterBar>
+            </>
+          )}
+          <Conversations />
+        </div>
+      </PageFrame>
+    );
+  }
 
   const labels = {
     retry: t("leads:retry"),
@@ -423,8 +473,20 @@ export function LeadsPage({ objectId }: { objectId?: string | undefined }) {
       {(data) =>
         data.items.length === 0 ? (
           <EmptyState
-            title={t(filtered ? "leads:empty.filteredTitle" : "leads:empty.title")}
-            text={t(filtered ? "leads:empty.filteredText" : "leads:empty.text")}
+            title={t(
+              filtered
+                ? "leads:empty.filteredTitle"
+                : view === "waiting"
+                  ? "leads:empty.waitingTitle"
+                  : "leads:empty.title",
+            )}
+            text={t(
+              filtered
+                ? "leads:empty.filteredText"
+                : view === "waiting"
+                  ? "leads:empty.waitingText"
+                  : "leads:empty.text",
+            )}
           />
         ) : (
           <>
@@ -433,6 +495,7 @@ export function LeadsPage({ objectId }: { objectId?: string | undefined }) {
                 items={data.items}
                 selected={lead}
                 params={params}
+                view={view}
                 onError={setActionFailure}
               />
             ) : (
@@ -440,6 +503,7 @@ export function LeadsPage({ objectId }: { objectId?: string | undefined }) {
                 items={data.items}
                 selected={lead}
                 params={params}
+                view={view}
                 onError={setActionFailure}
               />
             )}
@@ -476,54 +540,66 @@ export function LeadsPage({ objectId }: { objectId?: string | undefined }) {
     </QueryState>
   );
 
-  const viewSwitch = (
-    <Segmented
-      aria-label={t("leads:scope.label")}
-      value={view}
-      options={VIEWS.map((value) => ({ value, label: t(`leads:scope.${value}`) }))}
-      onChange={(value) => {
-        change({
-          scope: value === "all" ? null : value,
-          offset: null,
-          lead: null,
-          panel: null,
-          tab: null,
-        });
-      }}
-    />
-  );
-
-  if (waiting) {
+  const switchView = (key: string) => {
+    change({
+      view: key === "waiting" ? null : key,
+      offset: null,
+      lead: null,
+      panel: null,
+      tab: null,
+    });
+  };
+  const viewLabel = (key: LeadViewKey) => {
+    const count = counts.data?.[key];
     return (
-      <PageFrame layout="registry">
-        <div className="pf-crm">
-          {mobile && lead ? null : (
-            <>
-              <PageHeader title={title} />
-              <FilterBar>{viewSwitch}</FilterBar>
-            </>
-          )}
-          <Conversations />
-        </div>
-      </PageFrame>
+      <span>
+        {t(`leads:views.${key}`)}
+        {count === undefined ? null : (
+          <>
+            {" "}
+            <span className="pf-crm-view-count">{count}</span>
+          </>
+        )}
+      </span>
     );
-  }
+  };
 
   const filterBar = (
     <FilterBar tools>
-      {viewSwitch}
       {mobile ? (
-        <FilterField id="pf-leads-tab" label={t("leads:tabs.label")}>
+        <FilterField id="pf-leads-view" label={t("leads:views.label")}>
           <Select
-            id="pf-leads-tab"
-            value={tab}
-            options={TABS.map((value) => ({ value, label: t(`leads:tabs.${value}`) }))}
-            onChange={(value) => {
-              change({ status: value === "all" ? null : value, offset: null });
-            }}
+            id="pf-leads-view"
+            value={view}
+            options={LEAD_VIEWS.map((value) => ({ value, label: viewLabel(value) }))}
+            onChange={switchView}
           />
         </FilterField>
       ) : null}
+      <FilterField id="pf-leads-q" label={t("leads:search.label")} grow>
+        <Input.Search
+          id="pf-leads-q"
+          defaultValue={q}
+          allowClear
+          placeholder={t("leads:search.placeholder")}
+          onSearch={(value) => {
+            change({ q: value.trim() ? value.trim() : null, offset: null });
+          }}
+        />
+      </FilterField>
+      <FilterField id="pf-leads-status" label={t("leads:status.label")}>
+        <Select
+          id="pf-leads-status"
+          value={status}
+          options={STATUSES.map((value) => ({
+            value,
+            label: value === "all" ? t("leads:status.any") : t(`leads:tabs.${value}`),
+          }))}
+          onChange={(value) => {
+            change({ status: value === "all" ? null : value, offset: null });
+          }}
+        />
+      </FilterField>
       <FilterField id="pf-leads-channel" label={t("leads:channel.label")}>
         <Select
           id="pf-leads-channel"
@@ -537,14 +613,16 @@ export function LeadsPage({ objectId }: { objectId?: string | undefined }) {
           }}
         />
       </FilterField>
-      <FilterField id="pf-leads-q" label={t("leads:search.label")} grow>
-        <Input.Search
-          id="pf-leads-q"
-          defaultValue={q}
-          allowClear
-          placeholder={t("leads:search.placeholder")}
-          onSearch={(value) => {
-            change({ q: value.trim() ? value.trim() : null, offset: null });
+      <FilterField id="pf-leads-owner" label={t("leads:owner.label")}>
+        <Select
+          id="pf-leads-owner"
+          value={owner}
+          options={OWNERS.map((value) => ({
+            value,
+            label: t(`leads:owner.${value === "" ? "any" : value}`),
+          }))}
+          onChange={(value) => {
+            change({ owner: value === "" ? null : value, offset: null });
           }}
         />
       </FilterField>
@@ -562,15 +640,13 @@ export function LeadsPage({ objectId }: { objectId?: string | undefined }) {
           {listCard}
         </>
       ) : (
-        // Одна строка вкладок статусов, под ней одна строка фильтров и рамка списка
+        // Один ряд видов с числами, под ним строка фильтров и рамка списка
         <TabsBar
-          id="pf-leads-tabs"
-          label={t("leads:tabs.label")}
-          activeKey={tab}
-          onChange={(key) => {
-            change({ status: key === "all" ? null : key, offset: null });
-          }}
-          items={TABS.map((key) => ({ key, label: t(`leads:tabs.${key}`) }))}
+          id="pf-leads-views"
+          label={t("leads:views.label")}
+          activeKey={view}
+          onChange={switchView}
+          items={LEAD_VIEWS.map((key) => ({ key, label: viewLabel(key) }))}
           stack
         >
           {filterBar}

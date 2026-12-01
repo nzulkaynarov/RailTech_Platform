@@ -302,6 +302,7 @@ import type {
   LeadIn,
   LeadManagerList,
   LeadPage,
+  LeadViewCounts,
   LegalAcceptancePage,
   LegalEditionCreate,
   LegalEditionDetail,
@@ -58810,6 +58811,132 @@ export const useCreateCrmLead = <
 > => {
   return useMutation(getCreateCrmLeadMutationOptions(options), queryClient);
 };
+
+export const getGetCrmLeadViewCountsUrl = () => {
+  return `/api/v1/crm/leads/view-counts`;
+};
+
+/**
+ * CRM `GET /leads/view-counts`: то же правило, что у `view` списка, карточек «Главной» и бейджа меню; «Мои» — лиды сотрудника. Раздел `crm.leads` от чтения или первая линия `crm.leads.triage`.
+ * @summary Числа шести видов списка лидов одним запросом (ЛИД-2)
+ */
+export const getCrmLeadViewCounts = async (
+  options?: Parameters<typeof http>[1],
+): Promise<LeadViewCounts> => {
+  return http<LeadViewCounts>(getGetCrmLeadViewCountsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetCrmLeadViewCountsQueryKey = () => {
+  return [`/api/v1/crm/leads/view-counts`] as const;
+};
+
+export const getGetCrmLeadViewCountsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getCrmLeadViewCounts>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getCrmLeadViewCounts>>, TError, TData>>;
+  request?: SecondParameter<typeof http>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetCrmLeadViewCountsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getCrmLeadViewCounts>>> = ({ signal }) =>
+    getCrmLeadViewCounts({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getCrmLeadViewCounts>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetCrmLeadViewCountsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getCrmLeadViewCounts>>
+>;
+export type GetCrmLeadViewCountsQueryError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse
+>;
+
+export function useGetCrmLeadViewCounts<
+  TData = Awaited<ReturnType<typeof getCrmLeadViewCounts>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCrmLeadViewCounts>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCrmLeadViewCounts>>,
+          TError,
+          Awaited<ReturnType<typeof getCrmLeadViewCounts>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetCrmLeadViewCounts<
+  TData = Awaited<ReturnType<typeof getCrmLeadViewCounts>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCrmLeadViewCounts>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCrmLeadViewCounts>>,
+          TError,
+          Awaited<ReturnType<typeof getCrmLeadViewCounts>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetCrmLeadViewCounts<
+  TData = Awaited<ReturnType<typeof getCrmLeadViewCounts>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCrmLeadViewCounts>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Числа шести видов списка лидов одним запросом (ЛИД-2)
+ */
+
+export function useGetCrmLeadViewCounts<
+  TData = Awaited<ReturnType<typeof getCrmLeadViewCounts>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCrmLeadViewCounts>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetCrmLeadViewCountsQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getGetCrmLeadUrl = (lead: string) => {
   return `/api/v1/crm/leads/${lead}`;

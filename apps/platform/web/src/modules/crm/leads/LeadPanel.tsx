@@ -326,7 +326,7 @@ function Body({ card, sheet, onClose }: { card: LeadCard; sheet: boolean; onClos
         {callOnly ? (
           <Button href={`tel:${callOnly.replace(/[^\d+]/g, "")}`}>{t("leads:actions.call")}</Button>
         ) : null}
-        <LinkButton to={`/crm/leads?scope=waiting&lead=${card.lead}`}>
+        <LinkButton to={`/crm/leads?lead=${card.lead}&chat=1`}>
           {t(triage || noChannel || callOnly ? "leads:actions.openChat" : "leads:actions.reply")}
         </LinkButton>
         {rules.reopen ? (

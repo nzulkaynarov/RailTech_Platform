@@ -88,7 +88,7 @@ test.describe("Данные без мигания", () => {
       await page.setViewportSize({ width, height: 900 });
       await loginAndWait(page, "all@demo.example");
       await page.addInitScript({ content: SLOW_API });
-      await page.goto("/crm/leads");
+      await page.goto("/crm/leads?view=closed");
       await expect(page.getByRole("heading", { level: 1, name: "Лиды" })).toBeVisible();
       const block = ".pf-crm .pf-data-block";
       await expect(page.locator(`${block} [data-pf-skeleton]`)).toHaveCount(0);
@@ -98,7 +98,13 @@ test.describe("Данные без мигания", () => {
       const before = await geometry(page, block);
       const since = await frameNow(page);
 
-      await page.locator("main .ant-segmented-item", { hasText: /^Просроченные$/ }).click();
+      // ЛИД-2: один ряд видов с числами; на телефоне — выбор «Вид списка»
+      if (width > 600) await page.getByRole("tab", { name: /^Просроченные \d+$/ }).click();
+      else {
+        await page.locator("#pf-leads-view").focus();
+        await page.locator("#pf-leads-view").press("ArrowDown");
+        await page.locator(".ant-select-item-option", { hasText: /^Просроченные/ }).click();
+      }
       // во время: прежние строки, блок помечен «идёт загрузка», высота та же
       await expect(page.locator(block)).toHaveAttribute("aria-busy", "true");
       await expect(page.locator(`${block} [data-pf-skeleton]`)).toHaveCount(0);

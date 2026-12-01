@@ -20,7 +20,16 @@ from app.crm_leads_view import client_short, lead_card, lead_request, lead_row, 
 from app.deps import Authed, require, require_any
 from app.errors import PlatformError, backend_unavailable
 from app.feeds.numbers import lead_number
-from app.schemas_crm_leads import LeadCard, LeadCreated, LeadIn, LeadPage, LeadScope, LeadTab
+from app.schemas_crm_leads import (
+    LeadCard,
+    LeadCreated,
+    LeadIn,
+    LeadPage,
+    LeadScope,
+    LeadTab,
+    LeadView,
+    LeadViewCounts,
+)
 
 router = APIRouter(tags=["leads"])
 
@@ -42,6 +51,8 @@ async def list_leads(
     authed: Reader,
     tab: LeadTab = "all",
     scope: LeadScope = "all",
+    view: LeadView | None = None,
+    owner: Annotated[str | None, Query(pattern=r"^(me|none|\d+)$")] = None,
     q: Annotated[str | None, Query(max_length=100)] = None,
     channel: Annotated[str | None, Query(pattern=r"^[a-z][a-z_]{0,15}$")] = None,
     sort: Annotated[str | None, Query(pattern=LEAD_SORT)] = None,
@@ -49,16 +60,40 @@ async def list_leads(
     limit: Annotated[int, Query(ge=1, le=100)] = 25,
 ) -> LeadPage:
     api = _Crm(authed)
-    params = list_params(tab, scope, q, channel, offset, limit, sort)
+    params = list_params(tab, scope, q, channel, offset, limit, sort, view, owner)
     raw = await api.json("GET", f"{API}/leads", params=params)
     body = raw if isinstance(raw, dict) else {}
     leads = [crm.LeadOut.model_validate(item) for item in body.get("items") or []]
     total = body.get("total")
     now = datetime.now(UTC)
+    late = await _late_ids(api, view, leads)
     return LeadPage(
-        items=[lead_row(lead, {}, now) for lead in leads],
+        items=[lead_row(lead, {}, now, late) for lead in leads],
         total=total if isinstance(total, int) and total >= 0 else len(leads),
     )
+
+
+async def _late_ids(api: _Crm, view: str | None, leads: list[crm.LeadOut]) -> frozenset[int] | None:
+    """Строки списка в «Просроченных» (ЛИД-2: колонка «Ждёт» красная). `overdue` — все строки;
+    без вида, «закрытые» и пустая страница — никто; остальным — один запрос `view=overdue`,
+    сбой CRM — без пометки, список открывается."""
+    if view == "overdue":
+        return frozenset(lead.id for lead in leads)
+    if view in (None, "closed") or not leads:
+        return None
+    raw = await _soft(api, f"{API}/leads", {"view": "overdue", "limit": 100})
+    items = raw.get("items") if isinstance(raw, dict) else None
+    ids = {item.get("id") for item in items or [] if isinstance(item, dict)}
+    return frozenset(i for i in ids if isinstance(i, int))
+
+
+@router.get(
+    "/crm/leads/view-counts", response_model=LeadViewCounts, operation_id="getCrmLeadViewCounts"
+)
+async def lead_view_counts(authed: Reader) -> LeadViewCounts:
+    """Числа видов списка (ЛИД-2): CRM `GET /leads/view-counts`, то же правило, что у списка."""
+    raw = await _Crm(authed).json("GET", f"{API}/leads/view-counts")
+    return LeadViewCounts.model_validate(raw if isinstance(raw, dict) else {})
 
 
 async def _soft(api: _Crm, path: str, params: dict[str, Any] | None = None) -> Any:

@@ -7,6 +7,7 @@ import type {
   LeadCard,
   LeadPlatformStatus,
   LeadRow,
+  LeadViewCounts,
   PersonRef,
 } from "../../shared/api/generated/model";
 
@@ -709,4 +710,28 @@ export function clientRow(card: ClientCard): ClientRow {
     last_activity_at: times.length ? (times[times.length - 1] ?? null) : null,
     handoff_status: card.handoff.status,
   };
+}
+
+/** Строки списка лидов: без отброшенных и заявок на подключение партнёров */
+export function openLeadRows(): LeadRow[] {
+  return readLeads()
+    .leads.filter((l) => !l.card.discarded && l.card.partner_application == null)
+    .map((l) => l.row);
+}
+
+/** Виды списка, как в CRM (`lead_views`): «ждёт» — клиент написал последним или открыта передача от бота */
+export function inLeadView(
+  row: LeadRow,
+  view: keyof LeadViewCounts,
+  me: string | number | undefined,
+) {
+  const closed = row.status === "lost";
+  if (view === "closed") return closed;
+  if (closed) return false;
+  const waiting = row.unread || row.handoff_open;
+  if (view === "waiting") return waiting;
+  if (view === "overdue") return waiting && row.overdue;
+  if (view === "mine") return me !== undefined && row.assigned?.id === me;
+  if (view === "unassigned") return !row.assigned;
+  return true;
 }

@@ -99,14 +99,12 @@ test.describe("Сортировка по шапке: десктоп", () => {
     await expect(page.locator(".pf-dt-sort-arrow")).toHaveCount(0);
   });
 
-  test("лиды: «Последнее» — по возрастанию и убыванию, параметр уходит серверу", async ({
-    page,
-  }) => {
+  test("лиды: «Ждёт» — по возрастанию и убыванию, параметр уходит серверу", async ({ page }) => {
     await loginAndWait(page, "manager@demo.example");
     await spaGoto(page, "/crm/leads");
     const table = page.getByRole("table", { name: "Лиды" });
     await expect(table.locator("tbody > tr").first()).toBeVisible();
-    const header = table.getByRole("columnheader", { name: /Сообщение/ });
+    const header = table.getByRole("columnheader", { name: /Ждёт/ });
     const asked = page.waitForRequest(
       (r) => /crm\/leads\?/.test(r.url()) && /sort=last_message(&|$)/.test(r.url()),
     );

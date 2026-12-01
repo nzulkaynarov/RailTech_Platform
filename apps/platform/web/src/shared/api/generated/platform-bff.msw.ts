@@ -292,6 +292,7 @@ import type {
   LeadOrigin,
   LeadPage,
   LeadRequest,
+  LeadViewCounts,
   LegalAcceptancePage,
   LegalEditionDetail,
   LegalEditionList,
@@ -43109,6 +43110,18 @@ export const getCreateCrmLeadResponseMock = (
   ...overrideResponse,
 });
 
+export const getGetCrmLeadViewCountsResponseMock = (
+  overrideResponse: Partial<Extract<LeadViewCounts, object>> = {},
+): LeadViewCounts => ({
+  waiting: faker.number.int({ min: 0 }),
+  mine: faker.number.int({ min: 0 }),
+  unassigned: faker.number.int({ min: 0 }),
+  overdue: faker.number.int({ min: 0 }),
+  all: faker.number.int({ min: 0 }),
+  closed: faker.number.int({ min: 0 }),
+  ...overrideResponse,
+});
+
 export const getGetCrmLeadResponsePersonRefMock = (
   overrideResponse: Partial<PersonRef> = {},
 ): PersonRef => ({
@@ -62569,6 +62582,30 @@ export const getCreateCrmLeadMockHandler = (
   );
 };
 
+export const getGetCrmLeadViewCountsMockHandler = (
+  overrideResponse?:
+    | LeadViewCounts
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<LeadViewCounts> | LeadViewCounts),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/crm/leads/view-counts",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetCrmLeadViewCountsResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getGetCrmLeadMockHandler = (
   overrideResponse?:
     | LeadCard
@@ -65816,6 +65853,7 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getListOverdueSupplierOrdersMockHandler(),
   getListCrmLeadsMockHandler(),
   getCreateCrmLeadMockHandler(),
+  getGetCrmLeadViewCountsMockHandler(),
   getGetCrmLeadMockHandler(),
   getUpdateCrmLeadMockHandler(),
   getListCrmClientsMockHandler(),

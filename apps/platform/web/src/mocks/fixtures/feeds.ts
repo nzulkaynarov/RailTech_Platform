@@ -8,6 +8,7 @@ import type {
   SearchGroup,
 } from "../../shared/api/generated/model";
 import { QUEUE, allows, type ResourceKey } from "../../app/rbac.generated";
+import { inLeadView, openLeadRows } from "./leads";
 import { ROLE_ID, type MockRole, type PresetCode } from "./roles";
 
 /**
@@ -199,24 +200,24 @@ function cardsFor(preset: PresetCode): QueueCard[] {
         {
           key: "leads_without_answer",
           label: "Лиды без ответа",
-          count: 1,
+          count: leadsIn("waiting"),
           hint: "Контакты · Лиды",
-          path: "/crm/messages",
+          path: "/crm/leads?view=waiting",
         },
         {
           key: "leads_to_take",
           label: "Лиды без менеджера",
-          count: 1,
+          count: leadsIn("unassigned"),
           hint: "Контакты · Лиды",
-          path: "/crm/messages",
+          path: "/crm/leads?view=unassigned",
         },
         // D17G-1: первой линии — вместо «Лиды без ответа» и «Лиды без менеджера» (у менеджера отсекает `cardAllowed`)
         {
           key: "leads_to_triage",
           label: "Лиды разобрать",
-          count: 3,
+          count: leadsIn("unassigned"),
           hint: "Контакты · Лиды",
-          path: "/crm/messages",
+          path: "/crm/leads?view=unassigned",
         },
         { ...PROJECTS_CARD, hint: "Главная · Проекты" },
       ];
@@ -271,6 +272,11 @@ function cardAllowed(role: MockRole, card: QueueCard): boolean {
   return need in QUEUE ? gives(role, need as QueueItem["kind"]) : role.access[need] !== undefined;
 }
 
+/** Число карточки «Главной» = число вида списка лидов (ЛИД-2: одно правило `inLeadView` для списка, чисел и карточек) */
+function leadsIn(view: "waiting" | "unassigned"): number {
+  return openLeadRows().filter((row) => inLeadView(row, view, undefined)).length;
+}
+
 export function cardsForView(view: readonly MockRole[]): QueueCard[] {
   const everything = PRESETS.flatMap(cardsFor);
   const seen = new Set<string>();
@@ -291,7 +297,7 @@ export function menuCountersFor(queueCount: number): MenuCounter[] {
     { module: "dashboard", section: "queue", count: queueCount, attention: queueCount > 0 },
     { module: "eds", section: "projects", count: 4, attention: false },
     { module: "crm", section: "messages", count: 1, attention: true },
-    { module: "crm", section: "leads", count: 2, attention: true },
+    { module: "crm", section: "leads", count: leadsIn("waiting"), attention: true },
     { module: "eds", section: "inbox", count: 1, attention: true },
     { module: "eds", section: "approvals", count: 1, attention: true },
   ];

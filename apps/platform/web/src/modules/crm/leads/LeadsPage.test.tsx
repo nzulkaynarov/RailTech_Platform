@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { resetMarks, setMark } from "../../../mocks/doNotWorkMarks";
+import { LEAD_VIEWS } from "./views";
 import { LONG_LETTER, resetLeads } from "../../../mocks/fixtures/leads";
 import { resetMessages } from "../../../mocks/fixtures/messages";
 import { panelEl, renderAt, setupBotTests, signIn } from "../../../test/botKit";
@@ -48,68 +49,132 @@ describe("Клиенты · Лиды (D1-2b)", () => {
   });
 
   it("в строке рядом с именем — компания, а не «клиент» (КОНТР-1а)", async () => {
-    await open("manager@demo.example");
+    await open("manager@demo.example", "/crm/leads?view=all");
     await screen.findByRole("table", { name: "Лиды" });
     expect(within(table()).getByText("(ООО Ровно-Сервис Демо)")).toBeVisible();
   });
 
-  it("вкладки по статусу, «Мои / Просроченные» и канал сужают список", async () => {
-    await open("manager@demo.example");
-    await screen.findByRole("table", { name: "Лиды" });
-    expect(names()).toContain("Азиз Демо");
-    expect(names()).toContain("Отказ Демо");
+  it("один ряд видов с числами: по умолчанию «Ждут ответа», число вида равно длине его списка (ЛИД-2)", async () => {
+    const { router } = await open("manager@demo.example");
+    // вторых вкладок («Все / Новые / В диалоге…») больше нет
+    expect(screen.queryByRole("tab", { name: "Просят КП" })).toBeNull();
+    expect(screen.getAllByRole("tablist")).toHaveLength(1);
+    expect(
+      await screen.findByRole("tab", { selected: true, name: /^Ждут ответа \d+$/ }),
+    ).toBeVisible();
 
-    fireEvent.click(screen.getByRole("tab", { name: "Просят КП" }));
-    await waitFor(() => {
-      expect(names().sort()).toEqual(["Азиз Демо", "Шахноза Демо"]);
-    });
+    for (const view of LEAD_VIEWS) {
+      await router.navigate(`/crm/leads?view=${view}`, { replace: true });
+      const tab = await screen.findByRole("tab", { selected: true, name: /\d+$/ });
+      const count = Number(/(\d+)$/.exec(tab.textContent)?.[1]);
+      await waitFor(() => {
+        const rows = screen.queryByRole("table", { name: "Лиды" }) ? names() : [];
+        expect(rows).toHaveLength(count);
+      });
+    }
+  });
 
-    fireEvent.click(screen.getByRole("tab", { name: "Все" }));
-    fireEvent.click(screen.getByRole("radio", { name: "Мои" }));
-    await waitFor(() => {
-      expect(names().sort()).toEqual(["Отабек Демо", "Шахноза Демо"]);
-    });
-
-    fireEvent.click(screen.getByRole("radio", { name: "Просроченные" }));
+  it("«Просроченные» — только лиды с истёкшим сроком, «Закрытые» — отказы, «Мои» — свои", async () => {
+    const { router } = await open("manager@demo.example", "/crm/leads?view=overdue");
     await waitFor(() => {
       expect(names()).toEqual(["Ждёт ответа Демо"]);
     });
     expect(within(table()).getByText("Срок ответа прошёл")).toBeVisible();
+    // «Ждёт» красным у просроченного
+    expect(within(table()).getByText(/\d+ (мин|ч|д)/)).toHaveAttribute("data-late", "true");
+
+    await router.navigate("/crm/leads?view=closed", { replace: true });
+    await waitFor(() => {
+      expect(names()).toEqual(["Отказ Демо"]);
+    });
+
+    await router.navigate("/crm/leads?view=mine", { replace: true });
+    await waitFor(() => {
+      expect(names().sort()).toEqual(["Отабек Демо", "Шахноза Демо"]);
+    });
   });
 
-  it("смена вкладки и фильтра — прежние строки на месте с признаком загрузки, без скелетона (UX-1c, S8)", async () => {
-    await open("manager@demo.example");
-    const before = await screen.findByRole("table", { name: "Лиды" });
-    const blockBefore = before.closest(".pf-data-block");
-    fireEvent.click(screen.getByRole("tab", { name: "Просят КП" }));
-    // Та же таблица (не размонтирована), прежние строки, блок помечен «идёт загрузка»
-    expect(table()).toBe(before);
-    expect(names()).toContain("Отказ Демо");
-    expect(before.closest("[aria-busy]")).toHaveAttribute("aria-busy", "true");
-    expect(document.querySelector("[data-pf-skeleton]")).toBeNull();
+  it("фильтры «Статус», «Канал» и «Ведёт» сужают тот же список (адрес хранит выбор)", async () => {
+    const { router } = await open("manager@demo.example", "/crm/leads?view=all");
+    await screen.findByRole("table", { name: "Лиды" });
+    expect(names()).toContain("Азиз Демо");
+
+    await router.navigate("/crm/leads?view=all&status=wants_quote", { replace: true });
     await waitFor(() => {
       expect(names().sort()).toEqual(["Азиз Демо", "Шахноза Демо"]);
     });
-    // С новыми данными таблица строится заново (строки не «едут» на новые места), блок тот же и без признака загрузки
+    await router.navigate("/crm/leads?view=all&status=wants_quote&owner=me", { replace: true });
+    await waitFor(() => {
+      expect(names()).toEqual(["Шахноза Демо"]);
+    });
+    await router.navigate("/crm/leads?view=all&owner=none", { replace: true });
+    await waitFor(() => {
+      expect(names()).not.toContain("Шахноза Демо");
+      expect(names()).toContain("Азиз Демо");
+    });
+    expect(screen.getByLabelText("Ведёт")).toBeInTheDocument();
+    expect(screen.getByLabelText("Статус")).toBeInTheDocument();
+  });
+
+  it("выбор вида пишет его в адрес, «Ждут ответа» — без параметра; смена вида закрывает карточку", async () => {
+    const { router } = await open(
+      "manager@demo.example",
+      "/crm/leads?lead=L-2041&panel=open&tab=card",
+    );
+    fireEvent.click(await screen.findByRole("tab", { name: /^Все \d+$/ }));
+    await waitFor(() => {
+      expect(router.state.location.search).toBe("?view=all");
+    });
+    fireEvent.click(screen.getByRole("tab", { name: /^Ждут ответа \d+$/ }));
+    await waitFor(() => {
+      expect(router.state.location.search).toBe("");
+    });
+  });
+
+  it("смена вида — прежние строки на месте с признаком загрузки, без скелетона (UX-1c, S8)", async () => {
+    await open("manager@demo.example", "/crm/leads?view=all");
+    const before = await screen.findByRole("table", { name: "Лиды" });
+    const blockBefore = before.closest(".pf-data-block");
+    fireEvent.click(screen.getByRole("tab", { name: /^Мои \d+$/ }));
+    // Та же таблица (не размонтирована), прежние строки, блок помечен «идёт загрузка»
+    expect(table()).toBe(before);
+    expect(names()).toContain("Азиз Демо");
+    expect(before.closest("[aria-busy]")).toHaveAttribute("aria-busy", "true");
+    expect(document.querySelector("[data-pf-skeleton]")).toBeNull();
+    await waitFor(() => {
+      expect(names().sort()).toEqual(["Отабек Демо", "Шахноза Демо"]);
+    });
+    // С новыми данными таблица строится заново, блок тот же и без признака загрузки
     const block = table().closest(".pf-data-block");
     expect(block).toBe(blockBefore);
     expect(block).not.toHaveAttribute("aria-busy");
-    // Одна панель списка под полосой вкладок, связанная с выбранной вкладкой (пустые панели antd скрыты стилем)
-    expect(document.getElementById("pf-leads-tabs-body")).toHaveAttribute(
+    // Одна панель списка под рядом видов, связанная с выбранным видом
+    expect(document.getElementById("pf-leads-views-body")).toHaveAttribute(
       "aria-labelledby",
-      screen.getByRole("tab", { name: "Просят КП" }).id,
+      screen.getByRole("tab", { name: /^Мои \d+$/ }).id,
     );
   });
 
+  it("клик по строке открывает карточку справа, ссылки и кнопки строки работают как раньше", async () => {
+    const { router } = await open("manager@demo.example", "/crm/leads?view=all");
+    const row = (await screen.findByRole("link", { name: "Открыть карточку Азиз Демо" })).closest(
+      "tr",
+    ) as HTMLElement;
+    fireEvent.click(row);
+    await waitFor(() => {
+      expect(router.state.location.search).toContain("lead=L-2041");
+    });
+  });
+
   it("канал — из адреса: только лиды с сайта", async () => {
-    await open("manager@demo.example", "/crm/leads?channel=web");
+    await open("manager@demo.example", "/crm/leads?view=all&channel=web");
     await waitFor(() => {
       expect(names()).toEqual(["Шахноза Демо"]);
     });
   });
 
   it("действие строки по статусу: «Создать заявку» у «Просит КП», «Забрать» у открытой передачи, карточка у клиента", async () => {
-    const { router } = await open("manager@demo.example");
+    const { router } = await open("manager@demo.example", "/crm/leads?view=all");
     await screen.findByRole("table", { name: "Лиды" });
     expect(screen.getByRole("link", { name: "Создать заявку для Азиз Демо" })).toBeVisible();
     expect(screen.getByRole("link", { name: "Карточка клиента Бобур Снабженцев" })).toHaveAttribute(
@@ -118,16 +183,19 @@ describe("Клиенты · Лиды (D1-2b)", () => {
     );
     expect(
       screen.getByRole("link", { name: "Ответить Отабек Демо в «Ждут ответа»" }),
-    ).toHaveAttribute("href", "/crm/leads?scope=waiting&lead=L-2050");
+    ).toHaveAttribute("href", "/crm/leads?lead=L-2050&chat=1");
     // В отказе действий нет
+    await router.navigate("/crm/leads?view=closed", { replace: true });
+    await screen.findByRole("link", { name: "Открыть карточку Отказ Демо" });
     const lost = within(table()).getByRole("link", { name: "Открыть карточку Отказ Демо" });
     expect(within(lost.closest("tr") as HTMLElement).queryByRole("button")).toBeNull();
 
+    await router.navigate("/crm/leads", { replace: true });
     fireEvent.click(
-      screen.getByRole("button", { name: "Забрать Ждёт ответа Демо в «Ждут ответа»" }),
+      await screen.findByRole("button", { name: "Забрать Ждёт ответа Демо в «Ждут ответа»" }),
     );
     await waitFor(() => {
-      expect(router.state.location.search).toBe("?scope=waiting&lead=L-2060");
+      expect(router.state.location.search).toBe("?lead=L-2060&chat=1");
     });
   });
 
@@ -189,7 +257,7 @@ describe("Клиенты · Лиды (D1-2b)", () => {
 
 describe("Лиды · длинный запрос из письма", () => {
   it("в таблице запрос — две строки (clamp), полный текст в подсказке, а не высокий блок", async () => {
-    await open("manager@demo.example");
+    await open("manager@demo.example", "/crm/leads?view=all");
     await screen.findByRole("table", { name: "Лиды" });
     const row = within(table())
       .getByRole("link", { name: "Открыть карточку Письмо Демо" })
