@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy import ColumnElement, and_, case, exists, func, or_, select
 
-from app.domain.client_requests import ASKS_PRICE_REASON, PlatformStatus
+from app.domain.client_requests import ASKS_PRICE_REASON, HANDED_PARTNER_KIND, PlatformStatus
 from app.models.leads import Lead
 from app.models.qualification import Escalation
 
@@ -40,6 +40,10 @@ def overdue() -> ColumnElement[bool]:
 def platform_status() -> ColumnElement[str]:
     status = PlatformStatus
     return case(
+        (
+            and_(Lead.stage == "lost", Lead.discarded_kind == HANDED_PARTNER_KIND),
+            status.HANDED_PARTNER.value,
+        ),
         (Lead.stage == "lost", status.LOST.value),
         (Lead.stage.in_(("customer", "won")), status.CLIENT.value),
         (Lead.stage == "new", status.NEW.value),

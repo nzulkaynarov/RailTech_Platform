@@ -238,11 +238,12 @@ export const crmLeadActionsHandlers = [
         reason: "partner_invalid",
       });
     }
-    if (found.row?.row.status === "lost" || found.row?.row.status === "client") {
+    const prior = found.row?.row.status;
+    if (prior === "lost" || prior === "client" || prior === "handed_partner") {
       return failure(409, "CONFLICT", "Лид уже закрыт.", "crm", { reason: "request_not_allowed" });
     }
     takeFor(found, me());
-    setStatus(found, "lost");
+    setStatus(found, "handed_partner");
     if (found.row) {
       found.row.card.handed_to_partner = {
         company: company.id,
@@ -277,7 +278,7 @@ export const crmLeadActionsHandlers = [
     const found = find(String(params["lead"]));
     if (!found) return notFound();
     const status = found.row?.row.status;
-    if (status !== "lost" && status !== "client") {
+    if (status !== "lost" && status !== "client" && status !== "handed_partner") {
       return failure(409, "CONFLICT", "Лид не закрыт.", "bff", { reason: "not_closed" });
     }
     const taker = me();

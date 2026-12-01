@@ -78,7 +78,8 @@ class LeadOut(BaseModel):
     # docs/architecture/integration-map.md §3.1. CRM заполняет всегда; `null` — терпимый читатель
     # (строковое умолчание у перечисления ломало типы сгенерированных моделей BFF).
     platform_status: (
-        Literal["new", "dialog", "wants_quote", "no_answer", "client", "lost"] | None
+        Literal["new", "dialog", "wants_quote", "no_answer", "client", "lost", "handed_partner"]
+        | None
     ) = None
 
     # Записка передачи — только в `GET /inbox` (CRM-06); в остальных выдачах null.

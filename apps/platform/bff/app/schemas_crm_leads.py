@@ -30,7 +30,9 @@ LeadTab = Literal["all", "new", "dialog", "wants_quote", "client"]
 LeadScope = Literal["all", "mine", "overdue"]
 # ЛИД-2: виды списка лидов — те же шесть, что считает CRM `/leads/view-counts`.
 LeadView = Literal["waiting", "mine", "unassigned", "overdue", "all", "closed"]
-LeadPlatformStatus = Literal["new", "dialog", "wants_quote", "no_answer", "client", "lost"]
+LeadPlatformStatus = Literal[
+    "new", "dialog", "wants_quote", "no_answer", "client", "lost", "handed_partner"
+]
 NoticeStatus = Literal["queued", "sent", "failed", "skipped"]
 InviteChannel = Literal["email", "telegram", "both"]
 ConsentMethod = Literal["phone", "email", "paper"]

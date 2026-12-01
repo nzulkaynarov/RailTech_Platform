@@ -54,8 +54,19 @@ test.describe("LEAD-CLOSE-2: лид передан партнёру", () => {
       await shot(page, "closed-card");
       await expectNoViolations(page, `закрытая карточка ${String(width)}`);
 
+      // список лидов: во вкладке «Закрытые» исход — «Передан партнёру», не «Отказ»; фильтр по статусу его не берёт
+      await spaGoto(page, "/crm/leads?view=closed");
+      const handedRow = page.getByText("Передан партнёру", { exact: true });
+      await expect(handedRow).toHaveCount(1);
+      await expect(page.getByText("Отказ", { exact: true })).toHaveCount(1); // только «Отказ Демо»
+      await shot(page, "closed-list");
+      await expectNoViolations(page, `закрытые лиды ${String(width)}`);
+      await spaGoto(page, "/crm/leads?lead=L-2050&panel=open&tab=card");
+      const link2 = page.getByRole("link", { name: "АО «Южный Металл»" });
+      await expect(link2).toBeVisible();
+
       // карточка партнёра: «История» — лид со ссылкой назад
-      await link.click();
+      await link2.click();
       await expect(page).toHaveURL(/partner=2/);
       await page.getByRole("tab", { name: "История" }).click();
       const back = page.getByRole("link", { name: /L-2050/ });

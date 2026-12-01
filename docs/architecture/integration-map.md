@@ -188,6 +188,7 @@ CRM считает статус сама — поле `platform_status` лида
 | Без ответа | `no_answer` | `unresponsive` или `handoff` с истёкшим SLA передачи (просьба о КП важнее просрочки) |
 | Клиент | `client` | `customer`, `won` |
 | (Отказ) | `lost` | `lost` — во вкладке «Все» с тегом |
+| (Передан партнёру, LEAD-CLOSE-2) | `handed_partner` | стадия CRM `lost` + `discarded_kind = handed_partner`; в «Закрытых» с тегом «Передан партнёру», фильтр `lost` его не находит |
 
 «Просроченные» (фильтр «мои / все / просроченные») — `GET /leads?overdue=true`: открытая передача с истёкшим SLA ответа.
 

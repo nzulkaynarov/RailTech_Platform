@@ -122,7 +122,12 @@ def _handed_by(escalations: dict[int, Escalation]) -> list[int | None]:
 
 def _platform_status(lead: Lead, escalation: Escalation | None) -> str:
     asks_price, sla_overdue = lead_status.escalation_flags(escalation)
-    return platform_status(lead.stage, asks_price=asks_price, sla_overdue=sla_overdue).value
+    return platform_status(
+        lead.stage,
+        asks_price=asks_price,
+        sla_overdue=sla_overdue,
+        discarded_kind=lead.discarded_kind,
+    ).value
 
 
 def handed_partner_out(lead: Lead) -> HandedPartnerOut | None:
@@ -274,7 +279,7 @@ async def list_leads(
     platform_status: Annotated[
         str | None,
         Query(
-            pattern=r"^(new|dialog|wants_quote|no_answer|client|lost)(,(new|dialog|wants_quote|no_answer|client|lost))*$",
+            pattern=r"^(new|dialog|wants_quote|no_answer|client|lost|handed_partner)(,(new|dialog|wants_quote|no_answer|client|lost|handed_partner))*$",
             description="Статус лида для Платформы (CRM-02), через запятую",
         ),
     ] = None,

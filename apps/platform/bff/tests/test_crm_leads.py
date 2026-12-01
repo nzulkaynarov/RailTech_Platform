@@ -586,7 +586,7 @@ async def test_card_of_a_lead_handed_to_a_partner_names_the_company_and_skips_th
         body=lead_detail(
             2041,
             client_id=None,
-            platform_status="lost",
+            platform_status="handed_partner",
             stage="lost",
             email="x@y.example",
             handed_to_partner={"company_id": 77, "name": "Партнёр-Юг", "comment": "Их регион"},
@@ -600,6 +600,26 @@ async def test_card_of_a_lead_handed_to_a_partner_names_the_company_and_skips_th
         "name": "Партнёр-Юг",
         "comment": "Их регион",
     }
-    assert card["status"] == "lost"
+    assert card["status"] == "handed_partner", "исход, а не «Отказ»"
     assert card["partner_hint"] is None
     assert len(route.calls) == 0
+
+
+async def test_list_row_of_a_handed_lead_shows_the_outcome_not_a_refusal(
+    web: Web, crm: CrmLeadsFake, check: ContractChecker
+) -> None:
+    """LEAD-CLOSE-2: в списке закрытый партнёру лид — `handed_partner`, а отказ остаётся `lost`."""
+    crm.answer(
+        "GET",
+        "leads",
+        body={
+            "items": [
+                lead(2041, platform_status="handed_partner", stage="lost"),
+                lead(2042, platform_status="lost", stage="lost"),
+            ],
+            "total": 2,
+        },
+    )
+    await web.login(["MANAGER"])
+    rows = check(await web.client.get(f"{BASE}?view=closed"), "/crm/leads", "get").json()["items"]
+    assert {r["lead"]: r["status"] for r in rows} == {"L-2041": "handed_partner", "L-2042": "lost"}

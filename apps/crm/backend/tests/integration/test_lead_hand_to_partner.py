@@ -181,6 +181,34 @@ async def test_the_lead_is_closed_and_nowhere_open(
     assert lead_id in [row["id"] for row in closed]
 
 
+async def test_the_list_shows_the_outcome_not_a_refusal(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    handed, headers = await owned_lead(client, sessions, 6201)
+    refused, _ = await owned_lead(client, sessions, 6202)
+    assert hand(client, handed, headers).status_code == 200
+    other, password = await make_user(sessions, "lost62@railtech.uz", ["admin"])
+    res = client.post(
+        url(refused, "actions/close_lost"), json={}, headers=login(client, other.email, password)
+    )
+    assert res.status_code == 200, res.text
+
+    def listed(**params: Any) -> dict[int, str]:
+        res = client.get(
+            "/api/v1/leads", params={"page_size": 100, **params}, headers=headers
+        ).json()
+        return {row["id"]: row["platform_status"] for row in res["items"]}
+
+    closed = listed(view="closed")
+    assert closed[handed] == "handed_partner"
+    assert closed[refused] == "lost"
+    assert handed not in listed(view="closed", platform_status="lost")
+    assert refused in listed(view="closed", platform_status="lost")
+    assert set(listed(view="closed", platform_status="handed_partner")) == {handed}
+    card = client.get(f"/api/v1/leads/{handed}", headers=headers).json()
+    assert card["platform_status"] == "handed_partner"
+
+
 async def test_it_is_neither_a_won_nor_a_lost_sale(
     client: TestClient, sessions: async_sessionmaker[AsyncSession]
 ) -> None:

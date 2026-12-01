@@ -65,7 +65,8 @@
       "wants_quote": "TT söramoqda",
       "no_answer": "Javobsiz",
       "client": "Mijoz",
-      "lost": "Rad etilgan"
+      "lost": "Rad etilgan",
+      "handed_partner": "Hamkorga topşirilgan"
     }
   }
 }

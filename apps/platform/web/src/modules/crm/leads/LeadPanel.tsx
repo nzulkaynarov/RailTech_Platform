@@ -108,7 +108,7 @@ function Body({ card, sheet, onClose }: { card: LeadCard; sheet: boolean; onClos
   const { t } = useTranslation(["leads", "messages", "clients"]);
   const fmt = useFormat();
   const { me } = useAuth();
-  const canCreate = canCreateFromLead(me, card.assigned) && card.status !== "lost";
+  const canCreate = canCreateFromLead(me, card.assigned) && card.status !== "lost" && card.status !== "handed_partner";
   const rules = leadActionRules(me, card.assigned, card.status, card.my);
   const actions = useLeadActions(card.lead);
   const phoneLink = useMediaQuery("(max-width: 600px)");

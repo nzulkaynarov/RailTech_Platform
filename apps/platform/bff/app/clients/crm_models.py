@@ -1870,6 +1870,7 @@ class PlatformStatus(StrEnum):
     no_answer = "no_answer"
     client = "client"
     lost = "lost"
+    handed_partner = "handed_partner"
 
 
 class ProductOut(BaseModel):

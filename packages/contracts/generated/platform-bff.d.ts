@@ -19397,7 +19397,14 @@ export interface components {
      * @description Статус лида для Платформы (CRM-02): Новый, В диалоге, Просит КП, Без ответа, Клиент, Отказ; подпись — у экрана
      * @enum {string}
      */
-    LeadPlatformStatus: "new" | "dialog" | "wants_quote" | "no_answer" | "client" | "lost";
+    LeadPlatformStatus:
+      | "new"
+      | "dialog"
+      | "wants_quote"
+      | "no_answer"
+      | "client"
+      | "lost"
+      | "handed_partner";
     LeadRow: {
       /** @description ТЕСТ-2. Запись тестовой компании — метка «Тестовая»; `true` только при включённом «Показывать тестовые», иначе поля нет или false */
       is_test?: boolean;

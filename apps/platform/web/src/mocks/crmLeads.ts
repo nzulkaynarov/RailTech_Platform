@@ -103,7 +103,7 @@ function validateRequest(body: RequestFormIn, lead: LeadMockRow | undefined): Re
   if (!lead && !body.client_id && !body.company) {
     return rejected(422, "client_required", "Укажите клиента или компанию.", ["client_id"]);
   }
-  if (lead?.row.status === "lost") {
+  if (lead?.row.status === "lost" || lead?.row.status === "handed_partner") {
     return rejected(409, "request_not_allowed", "Лид в отказе: заявку создать нельзя.");
   }
   if (lead && !lead.consent) {
@@ -142,7 +142,7 @@ export const crmLeadsHandlers = [
     if (denied) return denied;
     const closed = new URL(request.url).searchParams.get("closed") === "true";
     const items: PeopleLead[] = readLeads()
-      .leads.filter(({ row }) => row.status !== "client" && (closed || row.status !== "lost"))
+      .leads.filter(({ row }) => row.status !== "client" && (closed || (row.status !== "lost" && row.status !== "handed_partner")))
       .filter(({ row }) => row.channel !== "cabinet")
       .map(({ row, card }) => ({
         lead: row.lead,
