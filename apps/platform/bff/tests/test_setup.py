@@ -52,7 +52,7 @@ class SetupCrm:
             201, json={"id": 5, "name": "ООО Демо"}
         )
         router = be.router
-        self.company_name = "Demo Rail"
+        self.company_name = "Demo Company"
         self.state = router.get(f"{CRM_URL}/api/v1/setup/state").mock(side_effect=self._state)
         self.admin = router.post(f"{CRM_URL}/api/v1/setup/admin").mock(side_effect=self._admin)
         self.checklist = router.get(f"{CRM_URL}/api/v1/setup/checklist").mock(
@@ -163,7 +163,7 @@ async def test_state_is_public_and_not_cached(
 
     assert response.status_code == 200
     check(response, "/setup/state", "get")
-    assert response.json() == {"needs_admin": True, "company_name": "Demo Rail"}
+    assert response.json() == {"needs_admin": True, "company_name": "Demo Company"}
     assert response.headers["cache-control"] == "no-store"
     # токена нет: сотрудника ещё не существует
     assert "authorization" not in crm.state.calls.last.request.headers
@@ -174,7 +174,7 @@ async def test_state_when_the_admin_exists(web: Web, crm: SetupCrm) -> None:
 
     response = await web.client.get("/api/v1/setup/state")
 
-    assert response.json() == {"needs_admin": False, "company_name": "Demo Rail"}
+    assert response.json() == {"needs_admin": False, "company_name": "Demo Company"}
 
 
 async def test_state_when_crm_is_down(web: Web, crm: SetupCrm, check: ContractChecker) -> None:

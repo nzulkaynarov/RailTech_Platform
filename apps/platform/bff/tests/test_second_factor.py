@@ -101,7 +101,7 @@ async def test_profile_setup_enable_disable(web: Web, check: ContractChecker) ->
     await web.login(["MANAGER"])
     base = f"{CRM_URL}/api/v1/me/second-factor"
     web.be.router.get(f"{CRM_URL}/api/v1/setup/state").mock(
-        return_value=httpx.Response(200, json={"needs_setup": False, "company_name": "Demo Rail"})
+        return_value=httpx.Response(200, json={"needs_setup": False, "company_name": "Demo Company"})
     )
     web.be.router.get(base).mock(
         return_value=httpx.Response(
@@ -136,7 +136,7 @@ async def test_profile_setup_enable_disable(web: Web, check: ContractChecker) ->
     started = await web.client.post("/api/v1/me/second-factor/setup", headers=headers)
     assert started.status_code == 200
     check(started, "/me/second-factor/setup", "post")
-    assert json.loads(setup.calls.last.request.content) == {"issuer": "Demo Rail"}
+    assert json.loads(setup.calls.last.request.content) == {"issuer": "Demo Company"}
     bad = await web.client.post(
         "/api/v1/me/second-factor/enable", json={"code": "000000"}, headers=headers
     )

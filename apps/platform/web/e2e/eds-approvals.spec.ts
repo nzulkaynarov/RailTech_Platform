@@ -94,7 +94,7 @@ test.describe("КП на одобрение: директор", () => {
     // ЕД-7: комментарии клиента — вкладка «Обсуждение» бокового окна
     await page.locator(PANEL).getByRole("tab", { name: "Обсуждение" }).click();
     const comments = page.getByRole("list", { name: "Комментарии клиента к КП" });
-    await expect(comments).toContainText("Можно разбить поставку щебня на две партии по 1000 т?");
+    await expect(comments).toContainText("Можно разбить поставку насосов на две партии по 1000 т?");
     await expect(comments).toContainText("Алия Демо");
     await comments.scrollIntoViewIfNeeded();
     await expect(comments).toBeInViewport();

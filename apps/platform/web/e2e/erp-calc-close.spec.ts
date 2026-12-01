@@ -86,7 +86,7 @@ for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await loginAndWait(page, "universal@demo.example");
     await spaGoto(page, `/erp/calc/${encodeURIComponent(DRAFT)}`);
-    await expect(page.getByText(/Клиент просит цену на 40 т щебня/)).toBeVisible();
+    await expect(page.getByText(/Клиент просит цену на 40 т насосов/)).toBeVisible();
     await expect(page.getByText(/Расчёта по заявке пока нет/)).toBeVisible();
     await shot(page, "draft-card", width);
     await expectNoViolations(page, "карточка черновика заявки");
@@ -115,7 +115,7 @@ test("окно «Задание» списка заявок: «Закрыть з
   await expect(panel.getByRole("button", { name: "Закрыть заявку" })).toBeVisible();
 
   await spaGoto(page, `/erp/requests?request=${encodeURIComponent(DRAFT)}&panel=open&tab=task`);
-  await expect(panel.getByText(/Клиент просит цену на 40 т щебня/)).toBeVisible();
+  await expect(panel.getByText(/Клиент просит цену на 40 т насосов/)).toBeVisible();
   await expect(panel.getByRole("button", { name: "Закрыть заявку" })).toBeVisible();
   await expectNoViolations(page, "окно «Задание» черновика");
 });

@@ -312,7 +312,7 @@ class CrmLeadsFake:
                     request_letter_file_id=None,
                     request_urgency=None,
                 ),
-                deal(79, title="Стрелки", external_stage="paid", erp_number="ПР-2026-007"),
+                deal(79, title="Насосы", external_stage="paid", erp_number="ПР-2026-007"),
                 deal(80, title="Крепёж", stage="lost", external_stage="quote_sent"),
             ],
             ("GET", "documents"): [document(61), document(62, type="weird", doc_date=None)],

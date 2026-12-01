@@ -2010,7 +2010,7 @@ async def test_category_requests_list_filter_and_decisions(
             json=request_json(
                 status="APPROVED",
                 resulting_category=3,
-                resulting_category_name="Стрелки",
+                resulting_category_name="Насосы",
                 reviewed_at=NOW,
             ),
         )

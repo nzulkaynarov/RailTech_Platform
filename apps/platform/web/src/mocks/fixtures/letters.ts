@@ -299,12 +299,12 @@ function awaiting(seed: Seed): LetterCard {
 function decided(n: number, patch: Partial<LetterCard>): LetterCard {
   const base = awaiting({
     n,
-    subject: "Поставка щебня для ремонта пути",
-    summary: "Нужна поставка щебня фракции 25–60, 2 000 тонн.",
+    subject: "Поставка насосов для ремонта цеха",
+    summary: "Нужна поставка насосов Н65, 40 штук.",
     client: "ООО «Демо-Путь»",
     inn: "300555222",
     clientId: "46",
-    title: "Щебень",
+    title: "Насосы",
   });
   return { ...base, ...patch };
 }

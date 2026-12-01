@@ -312,7 +312,7 @@ export function seed(): StoredMail[] {
     make({
       id: 23,
       status: "in_work",
-      from_email: "service@depot-demo.example",
+      from_email: "service@service-demo.example",
       from_name: "Сервис Демо",
       subject: "Вопрос по гарантии на привод задвижки",
       received_at: minutesAgo(50),

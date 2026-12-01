@@ -44,7 +44,7 @@ def _crm_requires_enrollment(be: Backends) -> None:
         return httpx.Response(200, json=payload, headers=response.headers)
 
     be.router.get(f"{CRM_URL}/api/v1/setup/state").mock(
-        return_value=httpx.Response(200, json={"needs_setup": False, "company_name": "Demo Rail"})
+        return_value=httpx.Response(200, json={"needs_setup": False, "company_name": "Demo Company"})
     )
     be.router.post(f"{ENROLL}/setup").mock(side_effect=setup)
     be.router.post(ENROLL).mock(side_effect=enroll)
@@ -100,7 +100,7 @@ async def test_setup_endpoint_signs_the_issuer_with_the_company_name(web: Web) -
     _crm_requires_enrollment(web.be)
     route = web.be.router.post(f"{ENROLL}/setup")
     await web.client.post("/api/v1/auth/login/enroll/setup", json={"challenge": "en-1"})
-    assert json.loads(route.calls.last.request.content)["issuer"] == "Demo Rail"
+    assert json.loads(route.calls.last.request.content)["issuer"] == "Demo Company"
 
 
 async def test_granting_a_role_passes_the_fresh_code_to_crm(

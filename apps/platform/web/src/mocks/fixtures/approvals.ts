@@ -366,7 +366,7 @@ function approvedQuote(): QuoteApprovalCard {
     n: 113,
     client: "ООО «Демо-Путь»",
     request: 101,
-    title: "Щебень",
+    title: "Насосы",
     total: "33600000.00",
     subtotal: "30000000.00",
     vat: "3600000.00",
@@ -374,7 +374,7 @@ function approvedQuote(): QuoteApprovalCard {
     marginPct: "15.0",
     marginAmount: "4500000.00",
     channels: { telegram: true, cabinet: true, email: true },
-    lines: [["Щебень фракции 25–60", 2000, "т", "15000.00", 14]],
+    lines: [["Насос Н65", 2000, "шт", "15000.00", 14]],
   });
   return {
     ...base,
@@ -410,7 +410,7 @@ function approvedQuote(): QuoteApprovalCard {
       {
         author: "client",
         author_name: "Алия Демо",
-        text: "Можно разбить поставку щебня на две партии по 1000 т?",
+        text: "Можно разбить поставку насосов на две партии по 1000 т?",
         created_at: "2026-10-28T06:15:00Z",
       },
     ],
