@@ -63,3 +63,29 @@ def test_the_failure_code_of_a_refused_request_reaches_the_deal() -> None:
     with pytest.raises(ConflictError) as caught:
         _result(response)
     assert _code(caught.value) == "erp_company_do_not_work"
+
+
+def test_payload_without_a_decision_has_no_contact_decision_key() -> None:
+    """Old rows (no decision) go out as before: the key is absent, ERP keeps its e-mail matching."""
+    from app.integrations.erp import HandoffContactPayload
+    from app.integrations.erp_requests import ClientRequestPayload, payload_to_dict
+
+    contact = HandoffContactPayload(
+        crm_contact_id=1,
+        name="А",
+        phone="",
+        email="a@example.test",
+        telegram_user_id=None,
+        language="ru",
+        is_primary=True,
+        preferred_channel="email",
+    )
+    base = ClientRequestPayload(
+        crm_client_id=1,
+        crm_request_id=2,
+        summary="s",
+        owner_crm_user_id=3,
+        owner_name="М",
+        contact=contact,
+    )
+    assert "contact_decision" not in payload_to_dict(base)

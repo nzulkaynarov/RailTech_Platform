@@ -21,6 +21,8 @@ export * from "./clientRequestInUrgency";
 export * from "./clientRequestOut";
 export * from "./companySummary";
 export * from "./contact";
+export * from "./contactDecision";
+export * from "./contactDecisionKind";
 export * from "./contactFields";
 export * from "./contactIn";
 export * from "./contractStatus";

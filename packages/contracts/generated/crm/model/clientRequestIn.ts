@@ -6,6 +6,7 @@ import type { ClientRequestInNeed } from "./clientRequestInNeed";
 import type { ClientRequestInOwner } from "./clientRequestInOwner";
 import type { ClientRequestInProcess } from "./clientRequestInProcess";
 import type { ClientRequestInUrgency } from "./clientRequestInUrgency";
+import type { ContactDecision } from "./contactDecision";
 import type { ContactIn } from "./contactIn";
 
 /**
@@ -24,6 +25,14 @@ export interface ClientRequestIn {
   crm_lead_id?: number | null;
   /** Контакт заявки с каналом (телефон, Telegram или e-mail; e-mail не обязателен); нет — основной контакт компании */
   contact?: ContactIn | null;
+  /**
+   * Явное решение менеджера о контакте заявки (CRM-DECISION). Нет поля (старые отправители) — как прежде: контакт по
+   * сопоставлению `crm_contact_id`, иначе по e-mail в компании. `existing` с `erp_contact_id` — заявка привязывается к
+   * этому контакту, если он активный контакт той же компании; чужой, архивный или неизвестный номер — новый контакт
+   * (запись в журнал), слияния нет; e-mail, телефон и имя выбранного контакта проекцией не перезаписываются.
+   * `new_person` — новый контакт без поиска по e-mail. Телефон для поиска ERP не использует.
+   */
+  contact_decision?: ContactDecision | null;
   need: ClientRequestInNeed;
   /** Менеджер заявки (сотрудник CRM) — владелец сделки ERP (B-008) и отправитель КП (`quote.send`) */
   owner: ClientRequestInOwner;

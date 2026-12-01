@@ -642,6 +642,14 @@ export interface components {
       crm_lead_id?: number | null;
       /** @description Контакт заявки с каналом (телефон, Telegram или e-mail; e-mail не обязателен); нет — основной контакт компании */
       contact?: components["schemas"]["ContactIn"] | null;
+      /**
+       * @description Явное решение менеджера о контакте заявки (CRM-DECISION). Нет поля (старые отправители) — как прежде: контакт по
+       *     сопоставлению `crm_contact_id`, иначе по e-mail в компании. `existing` с `erp_contact_id` — заявка привязывается к
+       *     этому контакту, если он активный контакт той же компании; чужой, архивный или неизвестный номер — новый контакт
+       *     (запись в журнал), слияния нет; e-mail, телефон и имя выбранного контакта проекцией не перезаписываются.
+       *     `new_person` — новый контакт без поиска по e-mail. Телефон для поиска ERP не использует.
+       */
+      contact_decision?: components["schemas"]["ContactDecision"] | null;
       need: {
         summary: string;
         product_interest?: string[];
@@ -664,6 +672,15 @@ export interface components {
        * @enum {string}
        */
       process: "v3";
+    };
+    ContactDecision: {
+      /** @enum {string} */
+      kind: "existing" | "new_person";
+      /**
+       * Format: int64
+       * @description Контакт ERP, выбранный менеджером (только для `existing`); `null` — CRM номер ERP не знает
+       */
+      erp_contact_id?: number | null;
     };
     ClientRequestOut: {
       /** Format: int64 */

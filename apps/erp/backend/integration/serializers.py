@@ -89,12 +89,20 @@ class ClientRequestNeedInSerializer(serializers.Serializer):
     product_interest = serializers.ListField(child=serializers.CharField(), required=False, default=list)
 
 
+class ContactDecisionSerializer(serializers.Serializer):
+    """`ContactDecision`: явное решение менеджера о контакте заявки (CRM-DECISION)."""
+
+    kind = serializers.ChoiceField(choices=["existing", "new_person"])
+    erp_contact_id = serializers.IntegerField(required=False, allow_null=True, default=None)
+
+
 class ClientRequestInSerializer(serializers.Serializer):
     """`ClientRequestIn` шва 0.9.0: «Создать заявку» CRM для переданного клиента (CRM-03, W16-D1-2)."""
 
     crm_request_id = serializers.IntegerField(min_value=1)
     crm_lead_id = serializers.IntegerField(required=False, allow_null=True, default=None)
     contact = ContactInSerializer(required=False, allow_null=True, default=None)
+    contact_decision = ContactDecisionSerializer(required=False, allow_null=True, default=None)
     need = ClientRequestNeedInSerializer()
     owner = HandoffOwnerInSerializer()
     urgency = serializers.ChoiceField(choices=["normal", "urgent"])

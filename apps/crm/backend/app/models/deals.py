@@ -45,6 +45,11 @@ class Deal(TimestampMixin, Base):
             name="request_urgency",
         ),
         CheckConstraint(
+            "request_contact_decision IS NULL "
+            "OR request_contact_decision IN ('existing', 'new_person')",
+            name="request_contact_decision",
+        ),
+        CheckConstraint(
             "erp_request_status IS NULL OR erp_request_status IN ('pending', 'done', 'failed')",
             name="erp_request_status",
         ),
@@ -76,6 +81,8 @@ class Deal(TimestampMixin, Base):
     request_contact_id: Mapped[int | None] = mapped_column(
         ForeignKey("client_contacts.id", ondelete="SET NULL")
     )
+    # Явное решение менеджера о контакте заявки (`existing` | `new_person`) — уходит в ERP.
+    request_contact_decision: Mapped[str | None] = mapped_column(String(16))
     erp_request_status: Mapped[str | None] = mapped_column(String(16))
     erp_request_error: Mapped[str | None] = mapped_column(String(500))
     erp_number: Mapped[str | None] = mapped_column(String(32))

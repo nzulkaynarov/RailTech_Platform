@@ -38,11 +38,11 @@ def api():
     return client
 
 
-def _handoff(api, crm_client_id=1001):
+def _handoff(api, crm_client_id=1001, inn="123456789"):
     body = {
         "crm_client_id": crm_client_id,
         "crm_lead_id": 501,
-        "company": {"name": "ООО Рельсы Тест", "inn": "123456789", "language": "ru"},
+        "company": {"name": "ООО Рельсы Тест", "inn": inn, "language": "ru"},
         "contacts": [
             {
                 "crm_contact_id": crm_client_id * 10 + 1,
@@ -216,6 +216,156 @@ def test_new_crm_contact_with_the_phone_of_an_admin_never_merges_into_him(api):
     assert not CrmContactMapping.objects.filter(contact=admin, crm_contact_id=77002).exists()
     created = Contact.objects.get(company_id=handed["erp_company_id"], email="evil@other.test")
     assert created.pk != admin.pk and deal.contact_id == created.pk and not created.is_admin
+
+
+def _crm_contact(crm_contact_id, **changes):
+    contact = {
+        "crm_contact_id": crm_contact_id,
+        "name": "Новый Человек",
+        "phone": "+998907770099",
+        "language": "ru",
+        "is_primary": False,
+        "preferred_channel": "telegram",
+    }
+    contact.update(changes)
+    return contact
+
+
+def _snapshot(contact):
+    return (contact.name, contact.email, contact.phone, contact.is_admin, contact.telegram_user_id, contact.can_act)
+
+
+def test_decision_existing_links_the_request_to_the_chosen_contact_without_a_new_one_or_overwrite(api):
+    handed = _handoff(api)
+    chosen = Contact.objects.create(
+        company_id=handed["erp_company_id"], name="Пётр Старый", phone="+998907770099", email="old@company.test"
+    )
+    before = _snapshot(chosen)
+    count = Contact.objects.filter(company_id=handed["erp_company_id"]).count()
+    body = _body(
+        contact=_crm_contact(88001, name="Пётр (CRM)", email="other@crm.test"),
+        contact_decision={"kind": "existing", "erp_contact_id": chosen.pk},
+    )
+
+    response = _create(api, body)
+
+    assert response.status_code == 201, response.content
+    deal = Deal.objects.get(pk=response.json()["erp_request_id"])
+    chosen.refresh_from_db()
+    assert deal.contact_id == chosen.pk
+    assert Contact.objects.filter(company_id=handed["erp_company_id"]).count() == count
+    assert _snapshot(chosen) == before
+    assert not CrmContactMapping.objects.filter(crm_contact_id=88001).exists()
+
+
+def test_decision_existing_with_a_contact_of_another_company_makes_a_new_contact_and_leaves_the_foreign_one(api):
+    handed = _handoff(api)
+    other = _handoff(api, crm_client_id=2002, inn="555000111")
+    foreign = Contact.objects.filter(company_id=other["erp_company_id"]).first()
+    before = _snapshot(foreign)
+    body = _body(contact=_crm_contact(88002), contact_decision={"kind": "existing", "erp_contact_id": foreign.pk})
+
+    response = _create(api, body)
+
+    deal = Deal.objects.get(pk=response.json()["erp_request_id"])
+    foreign.refresh_from_db()
+    assert response.status_code == 201, response.content
+    assert deal.contact_id != foreign.pk and deal.contact.company_id == handed["erp_company_id"]
+    assert deal.contact.name == "Новый Человек"
+    assert _snapshot(foreign) == before
+    assert CrmContactMapping.objects.get(crm_contact_id=88002).contact_id == deal.contact_id
+
+
+@pytest.mark.parametrize("bad_id", [987654321, "archived"])
+def test_decision_existing_with_an_unknown_or_archived_id_makes_a_new_contact(api, bad_id):
+    handed = _handoff(api)
+    if bad_id == "archived":
+        archived = Contact.objects.create(
+            company_id=handed["erp_company_id"], name="Архивный", archived_at=timezone.now()
+        )
+        bad_id = archived.pk
+    body = _body(contact=_crm_contact(88003), contact_decision={"kind": "existing", "erp_contact_id": bad_id})
+
+    deal = Deal.objects.get(pk=_create(api, body).json()["erp_request_id"])
+
+    assert deal.contact.pk != bad_id and deal.contact.name == "Новый Человек"
+
+
+def test_decision_new_person_with_the_email_of_a_contact_is_a_new_contact_not_a_merge(api):
+    handed = _handoff(api)
+    twin = Contact.objects.create(company_id=handed["erp_company_id"], name="Тёзка", email="same@company.test")
+    before = _snapshot(twin)
+    body = _body(contact=_crm_contact(88004, email="same@company.test"), contact_decision={"kind": "new_person"})
+
+    deal = Deal.objects.get(pk=_create(api, body).json()["erp_request_id"])
+
+    twin.refresh_from_db()
+    assert deal.contact_id != twin.pk and deal.contact.name == "Новый Человек"
+    assert deal.contact.email == ""
+    assert _snapshot(twin) == before
+
+
+def test_decision_new_person_with_the_admin_email_leaves_the_admin_as_the_login_contact(api):
+    from portal.services.magic_link import find_login_contact
+
+    handed = _handoff(api)
+    admin = CrmContactMapping.objects.get(crm_contact_id=10011).contact
+    Contact.objects.filter(pk=admin.pk).update(is_admin=True, email="admin@company.test", is_primary=True)
+    admin.refresh_from_db()
+    before = _snapshot(admin)
+    body = _body(contact=_crm_contact(88010, email="Admin@Company.test"), contact_decision={"kind": "new_person"})
+
+    deal = Deal.objects.get(pk=_create(api, body).json()["erp_request_id"])
+
+    admin.refresh_from_db()
+    assert _snapshot(admin) == before and admin.is_admin
+    assert deal.contact_id != admin.pk and deal.contact.email == "" and not deal.contact.is_admin
+    assert Contact.objects.filter(company_id=handed["erp_company_id"], email__iexact="admin@company.test").count() == 1
+    assert find_login_contact("admin@company.test").pk == admin.pk
+
+
+def test_without_a_decision_the_email_match_still_works(api):
+    handed = _handoff(api)
+    twin = Contact.objects.create(company_id=handed["erp_company_id"], name="Тёзка", email="same@company.test")
+
+    deal = Deal.objects.get(
+        pk=_create(api, _body(contact=_crm_contact(88005, email="same@company.test"))).json()["erp_request_id"]
+    )
+
+    assert deal.contact_id == twin.pk
+
+
+def test_decision_with_a_hostile_admin_phone_still_never_merges(api):
+    handed = _handoff(api)
+    admin = CrmContactMapping.objects.get(crm_contact_id=10011).contact
+    Contact.objects.filter(pk=admin.pk).update(is_admin=True, email="admin@company.test")
+    admin.refresh_from_db()
+    before = _snapshot(admin)
+    body = _body(
+        contact=_crm_contact(88006, phone=admin.phone, email="evil@other.test"),
+        contact_decision={"kind": "new_person"},
+    )
+
+    deal = Deal.objects.get(pk=_create(api, body).json()["erp_request_id"])
+
+    admin.refresh_from_db()
+    assert deal.contact_id != admin.pk and _snapshot(admin) == before
+    assert Contact.objects.get(company_id=handed["erp_company_id"], email="evil@other.test").pk == deal.contact_id
+
+
+def test_replay_of_a_decided_request_is_idempotent(api):
+    handed = _handoff(api)
+    chosen = Contact.objects.create(company_id=handed["erp_company_id"], name="Пётр Старый")
+    body = _body(contact=_crm_contact(88007), contact_decision={"kind": "existing", "erp_contact_id": chosen.pk})
+    first = _create(api, body)
+    count = Contact.objects.filter(company_id=handed["erp_company_id"]).count()
+    published = len(bus_support.published("request.created"))
+
+    again = _create(api, body)
+
+    assert first.status_code == 201 and again.status_code == 200 and again.json() == first.json()
+    assert Contact.objects.filter(company_id=handed["erp_company_id"]).count() == count
+    assert len(bus_support.published("request.created")) == published
 
 
 def test_client_not_handed_off_is_404_and_nothing_is_created(api):
