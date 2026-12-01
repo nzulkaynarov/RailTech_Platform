@@ -26,7 +26,11 @@ from app.domain.errors import (
 )
 from app.domain.lead_sources import normalize_phone_e164
 from app.integrations.erp import HandoffPayload, HandoffResult, InviteResult
-from app.integrations.erp_requests import ClientRequestPayload, ClientRequestResult
+from app.integrations.erp_requests import (
+    ClientRequestPayload,
+    ClientRequestResult,
+    payload_to_dict,
+)
 from app.models.clients import Client, ClientContact
 from app.models.deals import Deal
 from app.models.leads import Lead, LeadNote, TelegramIdentity
@@ -674,6 +678,42 @@ async def test_new_request_for_a_client_already_in_erp(
     )
     assert call.contact is not None
     assert call.contact.email == "p@example.test"
+
+
+@pytest.mark.parametrize(
+    ("contact", "kind"),
+    [
+        ({"full_name": "Пётр", "email": "p@example.test"}, "new_person"),
+        ({"contact_id": "EXISTING"}, "existing"),
+    ],
+)
+async def test_the_contact_decision_of_the_manager_reaches_erp(
+    sessions: async_sessionmaker[AsyncSession], contact: dict[str, object], kind: str
+) -> None:
+    """Both answers of the form travel with the request: a chosen contact is `existing`, a contact
+    made by the request is `new_person` (CONTACT-DECISION)."""
+    who = await _manager(sessions)
+    async with sessions() as session, session.begin():
+        client = Client(name="ООО Клиент ERP", erp_company_id=501)
+        session.add(client)
+        await session.flush()
+        known = ClientContact(client_id=client.id, full_name="Азиз", phone_e164="+998712000000")
+        session.add(known)
+        await session.flush()
+        client_id, known_id = client.id, known.id
+    contact = {k: (known_id if v == "EXISTING" else v) for k, v in contact.items()}
+
+    created = await _service(sessions).create_for_client(
+        who, client_id, _body(company=None, contact=contact)
+    )
+
+    fake = FakeRequests()
+    await ErpRequestService(sessions, fake, ErpHandoffService(sessions, FakeHandoff())).run(
+        created.deal_id, who.user_id
+    )
+    (call,) = fake.calls
+    assert call.contact_decision == kind
+    assert payload_to_dict(call)["contact_decision"] == {"kind": kind, "erp_contact_id": None}
 
 
 async def test_task_hands_off_a_new_client_first_and_then_creates_the_request(

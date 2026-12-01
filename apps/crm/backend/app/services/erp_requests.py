@@ -258,6 +258,7 @@ async def _payload(
         contact=await _contact_payload(session, contact, language) if contact else None,
         product_interest=tuple(lead.product_interest or []) if lead else (),
         letter_file_id=deal.request_letter_file_id,
+        contact_decision=deal.request_contact_decision if contact else None,
     )
 
 

@@ -586,6 +586,9 @@ async def _request_row(
     deal.request_urgency = body.urgency
     deal.request_letter_file_id = body.letter_file_id
     deal.request_contact_id = contact.id
+    deal.request_contact_decision = (
+        "existing" if body.contact.contact_id is not None else "new_person"
+    )
     deal.erp_request_status, deal.erp_request_error = PENDING, None
     await session.flush()
     return deal

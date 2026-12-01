@@ -48,6 +48,8 @@ class ClientRequestPayload:
     contact: HandoffContactPayload | None = None
     product_interest: tuple[str, ...] = ()
     letter_file_id: uuid.UUID | None = None
+    # `existing` | `new_person` — явное решение менеджера о контакте; None — не принималось.
+    contact_decision: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,6 +61,11 @@ class ClientRequestResult:
 
 def payload_to_dict(p: ClientRequestPayload) -> dict[str, Any]:
     contact = p.contact
+    decision = (
+        {"kind": p.contact_decision, "erp_contact_id": None}
+        if p.contact_decision and contact is not None
+        else None
+    )
     return {
         "crm_request_id": p.crm_request_id,
         "crm_lead_id": p.crm_lead_id,
@@ -74,6 +81,7 @@ def payload_to_dict(p: ClientRequestPayload) -> dict[str, Any]:
             "is_primary": contact.is_primary,
             "preferred_channel": contact.preferred_channel,
         },
+        **({"contact_decision": decision} if decision else {}),
         "need": {"summary": p.summary, "product_interest": list(p.product_interest)},
         "owner": {"crm_user_id": p.owner_crm_user_id, "name": p.owner_name},
         "urgency": p.urgency,
