@@ -514,6 +514,11 @@ export interface components {
       create_request: boolean;
       invite: {
         channels: ("telegram" | "email")[];
+        /**
+         * @description PARTNER-GUARD: `false` — приглашение в кабинет не отправлять (сотрудник выключил переключатель «Пригласить в кабинет»; компания, по которой уже идёт заявка партнёра). Передача, контакты и заявка — как обычно; в ответе `invite.sent_via: []` и `invite.error: INVITE_NOT_REQUESTED`. Нет поля — как `true`.
+         * @default true
+         */
+        send: boolean;
       };
     };
     HandoffResponse: {
@@ -525,7 +530,7 @@ export interface components {
         sent_via: ("telegram" | "email")[];
         /** Format: uri */
         cabinet_url: string;
-        /** @description Код причины, по которой приглашение не ушло ни одним каналом (0.8.0): `CONTACT_EMAIL_REQUIRED`, `CONTACT_TELEGRAM_REQUIRED`, `EMAIL_DELIVERY_FAILED`, `INVALID_CHANNEL`, `CONTACT_WITHOUT_COMPANY`, `COMPANY_ARCHIVED`, `COMPANY_DO_NOT_WORK` (Х-8: у компании отметка «Не работать»), `COMPANY_NOT_CLIENT`, `CONTACT_ARCHIVED`, `CONTACT_CHANNEL_REQUIRED`, `CONTACT_NOT_FOUND`, `COMPANY_LINKED_BY_INN` (передача нашла компанию по ИНН — приглашение не отправлено до проверки контактов); `null` — ушло или приглашение не запрашивалось. Терпимый читатель: незнакомый код CRM показывает как «причина не определена». */
+        /** @description Код причины, по которой приглашение не ушло ни одним каналом (0.8.0): `CONTACT_EMAIL_REQUIRED`, `CONTACT_TELEGRAM_REQUIRED`, `EMAIL_DELIVERY_FAILED`, `INVALID_CHANNEL`, `CONTACT_WITHOUT_COMPANY`, `COMPANY_ARCHIVED`, `COMPANY_DO_NOT_WORK` (Х-8: у компании отметка «Не работать»), `COMPANY_NOT_CLIENT`, `CONTACT_ARCHIVED`, `CONTACT_CHANNEL_REQUIRED`, `CONTACT_NOT_FOUND`, `COMPANY_LINKED_BY_INN` (передача нашла компанию по ИНН — приглашение не отправлено до проверки контактов); `INVITE_NOT_REQUESTED` (приглашение выключено в запросе, `invite.send: false`); `null` — ушло или приглашение не запрашивалось. Терпимый читатель: незнакомый код CRM показывает как «причина не определена». */
         error?: string | null;
         /** @description Ключ письма-приглашения в почтовом сервисе CRM (`request_key` события `uz.railtech.erp.mail.requested.v1`, B-MAIL-1): по нему CRM берёт итог доставки из своего журнала почты (в очереди · отправлено · не отправлено с причиной) и показывает менеджеру в карточке клиента. `null` — письмо не уходило. */
         email_request_key?: string | null;

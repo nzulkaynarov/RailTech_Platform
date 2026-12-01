@@ -35919,6 +35919,65 @@
                 }
             }
         },
+        "/api/v1/parties/organizations/partner-hint/": {
+            "get": {
+                "operationId": "parties_organizations_partner_hint",
+                "description": "PARTNER-GUARD: человек или компания уже на пути партнёра? Ищет компании по почте (общей или человека), ИНН и названию и открытые заявки партнёра по почте, ИНН и названию — в том числе заявки без компании (сайт, письмо, лид). Ничего не нашлось — `partner_hint: null`.",
+                "summary": "Partner hint for an email, INN or name",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "email",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Точная почта"
+                    },
+                    {
+                        "in": "query",
+                        "name": "inn",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "ИНН"
+                    },
+                    {
+                        "in": "query",
+                        "name": "name",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Название компании без учёта регистра"
+                    }
+                ],
+                "tags": [
+                    "Parties"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeskPartnerHint"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/ForbiddenResponse"
+                    }
+                }
+            }
+        },
         "/api/v1/parties/organizations/role-states/": {
             "get": {
                 "operationId": "parties_organizations_role_states",
@@ -51384,6 +51443,18 @@
                         "type": "string",
                         "nullable": true,
                         "description": "Версия логотипа (отпечаток файла); `null` — логотипа нет. Адреса хранилища не отдаются"
+                    },
+                    "partner_hint": {
+                        "nullable": true,
+                        "description": "Компания уже на пути партнёра (PARTNER-GUARD): `application` — заявка на подключение рассматривается, `partner` — приглашён или действует, `supplier` — наш поставщик; `null` — нет\n\n* `application` - application\n* `partner` - partner\n* `supplier` - supplier",
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/PartnerHintEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
                     }
                 },
                 "required": [
@@ -52714,6 +52785,26 @@
                 },
                 "required": [
                     "signed_on"
+                ]
+            },
+            "DeskPartnerHint": {
+                "type": "object",
+                "properties": {
+                    "partner_hint": {
+                        "nullable": true,
+                        "description": "Уже на пути партнёра (PARTNER-GUARD): заявка, приглашён или действует, поставщик; `null` — нет\n\n* `application` - application\n* `partner` - partner\n* `supplier` - supplier",
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/PartnerHintEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "partner_hint"
                 ]
             },
             "DeskPartnerInviteInRequest": {
@@ -59679,6 +59770,15 @@
                 ],
                 "type": "string",
                 "description": "* `submitted` - submitted\n* `contract_sent` - contract_sent\n* `candidate_agreed` - candidate_agreed\n* `approved` - approved\n* `rejected` - rejected"
+            },
+            "PartnerHintEnum": {
+                "enum": [
+                    "application",
+                    "partner",
+                    "supplier"
+                ],
+                "type": "string",
+                "description": "* `application` - application\n* `partner` - partner\n* `supplier` - supplier"
             },
             "PartnerNameInRequest": {
                 "type": "object",

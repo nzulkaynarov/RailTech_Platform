@@ -14,6 +14,7 @@ import httpx
 from fastapi import APIRouter, Depends, Path, Query, status
 
 from app.api.crm_messages import _Crm, _lead_id
+from app.api.people_contacts import ask_partner_hint
 from app.clients import crm_models as crm
 from app.clients.crm_proxy import CrmProxy, crm_error
 from app.crm_leads_view import client_short, lead_card, lead_request, lead_row, list_params
@@ -29,6 +30,7 @@ from app.schemas_crm_leads import (
     LeadTab,
     LeadView,
     LeadViewCounts,
+    PartnerHint,
 )
 
 router = APIRouter(tags=["leads"])
@@ -104,6 +106,20 @@ async def _soft(api: _Crm, path: str, params: dict[str, Any] | None = None) -> A
         return None
 
 
+async def _partner_hint(authed: Authed, detail: crm.LeadDetail) -> PartnerHint | None:
+    """PARTNER-GUARD: лид (по почте и названию компании) уже на пути партнёра — решает ERP.
+
+    Лид с клиентом, закрытый лид (в том числе переданный как партнёр) и лид без почты и названия
+    вопроса не требуют. Сбой ERP — без подсказки: карточка лида открывается, а мастер заявки
+    просто не предупреждает."""
+    if detail.client_id or detail.discarded_kind:
+        return None
+    try:
+        return await ask_partner_hint(authed, email=detail.email, name=detail.company_name)
+    except PlatformError:
+        return None
+
+
 @router.get("/crm/leads/{lead}", response_model=LeadCard, operation_id="getCrmLead")
 async def get_lead(lead: LeadParam, authed: Reader) -> LeadCard:
     lead_id = _lead_id(lead)
@@ -124,6 +140,7 @@ async def get_lead(lead: LeadParam, authed: Reader) -> LeadCard:
     messages = [crm.MessageOut.model_validate(m) for m in messages_raw or []]
     card = lead_card(detail, names, products, messages, client_short(client_raw, detail))
     card.request = lead_request(deals_raw, lead_id)
+    card.partner_hint = await _partner_hint(authed, detail)
     return card
 
 

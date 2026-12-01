@@ -117,6 +117,9 @@ def _consent(company: Company, consent: Dict[str, Any]) -> None:
     company.save(update_fields=["consent_given_at", "consent_version"])
 
 
+#: Код `invite.error`: приглашение выключено в запросе (`invite.send: false`), это не сбой
+INVITE_NOT_REQUESTED = "INVITE_NOT_REQUESTED"
+
 # Окно «завели только что в мастере заявки»: компания старше — это чужая запись, а не оболочка (Q-FIX31-5).
 BLANK_SHELL_WINDOW = timedelta(hours=1)
 
@@ -405,6 +408,9 @@ def _handoff(data: Dict[str, Any], crm_client_id: int) -> Tuple[Dict[str, Any], 
         # пока сотрудник не проверит контакты (Q-FIX31-5).
         _log_linked_by_inn(company, deal, crm_client_id)
         invite: dict = {"sent_via": [], "error": "COMPANY_LINKED_BY_INN", "email_request_key": None}
+    elif data.get("invite", {}).get("send") is False:
+        # PARTNER-GUARD: сотрудник выключил приглашение (компания уже подаёт заявку партнёра) — контакты и заявка заведены
+        invite = {"sent_via": [], "error": INVITE_NOT_REQUESTED, "email_request_key": None}
     else:
         invite = _invite(primary, list(data.get("invite", {}).get("channels") or ["email"]))
 

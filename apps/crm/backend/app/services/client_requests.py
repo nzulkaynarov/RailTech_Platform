@@ -585,6 +585,7 @@ async def _request_row(
     deal.request_summary = body.summary.strip()
     deal.request_urgency = body.urgency
     deal.request_letter_file_id = body.letter_file_id
+    deal.request_invite = body.invite
     deal.request_contact_id = contact.id
     deal.request_contact_decision = (
         "existing" if body.contact.contact_id is not None else "new_person"

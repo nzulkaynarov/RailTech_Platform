@@ -242,6 +242,7 @@ import type {
   GetCounterpartyLogoParams,
   GetCrmThreadParams,
   GetFxRateParams,
+  GetPartnerHintParams,
   GetPriceImportParams,
   GetQueueCardsParams,
   GetQueueParams,
@@ -420,6 +421,7 @@ import type {
   PartnerFromArchiveUpload,
   PartnerHandoffIn,
   PartnerHandoffView,
+  PartnerHintOut,
   PartnerRequestDecision,
   PartnerSignedScanUpload,
   PasswordConfirm,
@@ -64572,6 +64574,167 @@ export const useRevealLeadContacts = <
 > => {
   return useMutation(getRevealLeadContactsMutationOptions(options), queryClient);
 };
+
+export const getGetPartnerHintUrl = (params?: GetPartnerHintParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/people/partner-hint?${stringifiedParams}`
+    : `/api/v1/people/partner-hint`;
+};
+
+/**
+ * PARTNER-GUARD: человек или компания уже подали заявку партнёра, приглашены или являются поставщиком? ERP `parties/organizations/partner-hint/` ищет компании по почте (общей или человека), ИНН и названию и открытые заявки партнёра по тем же признакам, в том числе заявки без компании (сайт, письмо, лид). Без параметров или без находки — `partner_hint: null`. Мастер заявки по нему предупреждает и не приглашает в кабинет сам. Раздел `crm.clients`, `erp.stock`, `erp.calc` или `eds.memo.create` — чтение.
+ * @summary Уже на пути партнёра: по почте, ИНН или названию
+ */
+export const getPartnerHint = async (
+  params?: GetPartnerHintParams,
+  options?: Parameters<typeof http>[1],
+): Promise<PartnerHintOut> => {
+  return http<PartnerHintOut>(getGetPartnerHintUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetPartnerHintQueryKey = (params?: GetPartnerHintParams) => {
+  return [`/api/v1/people/partner-hint`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetPartnerHintQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPartnerHint>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  params?: GetPartnerHintParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPartnerHint>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetPartnerHintQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getPartnerHint>>> = ({ signal }) =>
+    getPartnerHint(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPartnerHint>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetPartnerHintQueryResult = NonNullable<Awaited<ReturnType<typeof getPartnerHint>>>;
+export type GetPartnerHintQueryError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse | BackendUnavailableResponse
+>;
+
+export function useGetPartnerHint<
+  TData = Awaited<ReturnType<typeof getPartnerHint>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  params: undefined | GetPartnerHintParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPartnerHint>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPartnerHint>>,
+          TError,
+          Awaited<ReturnType<typeof getPartnerHint>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetPartnerHint<
+  TData = Awaited<ReturnType<typeof getPartnerHint>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  params?: GetPartnerHintParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPartnerHint>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPartnerHint>>,
+          TError,
+          Awaited<ReturnType<typeof getPartnerHint>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetPartnerHint<
+  TData = Awaited<ReturnType<typeof getPartnerHint>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  params?: GetPartnerHintParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPartnerHint>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Уже на пути партнёра: по почте, ИНН или названию
+ */
+
+export function useGetPartnerHint<
+  TData = Awaited<ReturnType<typeof getPartnerHint>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  params?: GetPartnerHintParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPartnerHint>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetPartnerHintQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getSearchCounterpartiesUrl = (params?: SearchCounterpartiesParams) => {
   const normalizedParams = new URLSearchParams();

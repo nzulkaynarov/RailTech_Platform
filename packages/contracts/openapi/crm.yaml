@@ -8922,6 +8922,10 @@ components:
           - type: 'null'
         contact:
           $ref: '#/components/schemas/RequestContactIn'
+        invite:
+          default: true
+          title: Invite
+          type: boolean
         letter_file_id:
           format: uuid
           title: Letter File Id

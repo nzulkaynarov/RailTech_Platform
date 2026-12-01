@@ -67,6 +67,7 @@ import {
   PartnerApplicationKind,
   PartnerApplicationSource,
   PartnerApplicationStatus,
+  PartnerHint,
   PaymentDisplayStatus,
   PaymentMemoStatus,
   PaymentProofSource,
@@ -338,6 +339,7 @@ import type {
   PartnerApplicationListResponse,
   PartnerContractOptions,
   PartnerHandoffView,
+  PartnerHintOut,
   PartnerRequestDecision,
   PaymentBoard,
   PaymentCard,
@@ -43929,6 +43931,10 @@ export const getGetCrmLeadResponseMock = (
   ]),
   duplicate_of: faker.helpers.arrayElement([faker.helpers.fromRegExp("^L-\\d{4,}$"), null]),
   partner_application: faker.helpers.arrayElement([faker.number.int(), null]),
+  partner_hint: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(Object.values(PartnerHint)),
+    null,
+  ]),
   request: faker.helpers.arrayElement([{ ...getGetCrmLeadResponseLeadRequestMock() }, null]),
   my: faker.helpers.arrayElement([{ ...getGetCrmLeadResponseLeadAccessMock() }, null]),
   ...overrideResponse,
@@ -46917,6 +46923,16 @@ export const getRevealLeadContactsResponseMock = (
   ...overrideResponse,
 });
 
+export const getGetPartnerHintResponseMock = (
+  overrideResponse: Partial<Extract<PartnerHintOut, object>> = {},
+): PartnerHintOut => ({
+  partner_hint: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(Object.values(PartnerHint)),
+    null,
+  ]),
+  ...overrideResponse,
+});
+
 export const getSearchCounterpartiesResponseMock = (
   overrideResponse: Partial<Extract<CounterpartyPickList, object>> = {},
 ): CounterpartyPickList => ({
@@ -46941,6 +46957,10 @@ export const getSearchCounterpartiesResponseMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    partner_hint: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(PartnerHint)),
+      null,
+    ]),
   })),
   ...overrideResponse,
 });
@@ -46963,6 +46983,10 @@ export const getCreateCounterpartyResponseMock = (
   email: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   logo_url: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  partner_hint: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(Object.values(PartnerHint)),
     null,
   ]),
   ...overrideResponse,
@@ -64159,6 +64183,30 @@ export const getRevealLeadContactsMockHandler = (
   );
 };
 
+export const getGetPartnerHintMockHandler = (
+  overrideResponse?:
+    | PartnerHintOut
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<PartnerHintOut> | PartnerHintOut),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/people/partner-hint",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetPartnerHintResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getSearchCounterpartiesMockHandler = (
   overrideResponse?:
     | CounterpartyPickList
@@ -66419,6 +66467,7 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getRevealStaffContactsMockHandler(),
   getListPeopleLeadsMockHandler(),
   getRevealLeadContactsMockHandler(),
+  getGetPartnerHintMockHandler(),
   getSearchCounterpartiesMockHandler(),
   getCreateCounterpartyMockHandler(),
   getListCounterpartyPickerPeopleMockHandler(),

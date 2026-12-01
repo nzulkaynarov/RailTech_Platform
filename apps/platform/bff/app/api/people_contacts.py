@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.clients.erp_company import ErpCompany, erp_error
 from app.deps import Authed, require, require_any
 from app.errors import PlatformError, backend_reason, from_backend
+from app.schemas_crm_leads import PartnerHint
 from app.schemas_do_not_work import DoNotWork
 from app.schemas_erp_catalog import page_meta, rows_of
 from app.schemas_pictures import company_logo_url, contact_photo_url
@@ -720,6 +721,8 @@ class CounterpartyPick(BaseModel):
     crm_client_id: int | None
     email: str | None
     logo_url: str | None = None
+    # PARTNER-GUARD: компания уже на пути партнёра (заявка, приглашён, поставщик) — решает ERP
+    partner_hint: PartnerHint | None = None
 
 
 class CounterpartyPickList(BaseModel):
@@ -762,6 +765,33 @@ def _roles(raw: Any) -> CounterpartyRoles:
     )
 
 
+class PartnerHintOut(BaseModel):
+    """Ответ «уже на пути партнёра?» по почте, ИНН или названию (PARTNER-GUARD)."""
+
+    model_config = ConfigDict(extra="forbid")
+    partner_hint: PartnerHint | None = None
+
+
+async def ask_partner_hint(
+    authed: Authed, *, email: str | None = None, inn: str | None = None, name: str | None = None
+) -> PartnerHint | None:
+    """Решает ERP: компании и открытые заявки (в том числе без компании) по почте, ИНН, названию."""
+    wanted = {"email": email, "inn": inn, "name": name}
+    params = {k: v.strip() for k, v in wanted.items() if v and v.strip()}
+    if not params:
+        return None
+    data = await ErpCompany(authed.call).data(
+        "GET", "parties/organizations/partner-hint/", params=params
+    )
+    return partner_hint_of(data if isinstance(data, dict) else {})
+
+
+def partner_hint_of(row: dict[str, Any]) -> PartnerHint | None:
+    """`partner_hint` строки ERP; незнакомое значение — как «нет» (терпимый читатель)."""
+    hint = row.get("partner_hint")
+    return hint if hint in ("application", "partner", "supplier") else None
+
+
 def to_pick(row: dict[str, Any]) -> CounterpartyPick:
     client = row.get("crm_client_id")
     return CounterpartyPick(
@@ -773,7 +803,24 @@ def to_pick(row: dict[str, Any]) -> CounterpartyPick:
         crm_client_id=client if isinstance(client, int) else None,
         email=_text(row.get("email")),
         logo_url=company_logo_url(row.get("id"), row.get("logo_version")),
+        partner_hint=partner_hint_of(row),
     )
+
+
+@router.get(
+    "/people/partner-hint",
+    response_model=PartnerHintOut,
+    operation_id="getPartnerHint",
+)
+async def get_partner_hint(
+    authed: PickerReader,
+    email: Annotated[str | None, Query(max_length=255)] = None,
+    inn: Annotated[str | None, Query(max_length=32)] = None,
+    name: Annotated[str | None, Query(max_length=255)] = None,
+) -> PartnerHintOut:
+    """Человек или компания уже на пути партнёра (заявка, приглашён, поставщик)? Нет — `null`."""
+    hint = await ask_partner_hint(authed, email=email, inn=inn, name=name)
+    return PartnerHintOut(partner_hint=hint)
 
 
 @router.get(

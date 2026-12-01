@@ -115,6 +115,8 @@ export interface Spec {
   interest?: string[];
   origin?: LeadCard["origin"];
   emailProblem?: LeadCard["email_problem"];
+  /** PARTNER-GUARD: компания лида по его почте уже на пути партнёра (заявка на подключение, приглашён, поставщик) */
+  partnerHint?: LeadCard["partner_hint"];
 }
 
 export function lead(base: number, spec: Spec): LeadMockRow {
@@ -195,6 +197,7 @@ export function lead(base: number, spec: Spec): LeadMockRow {
     invitation: null,
     email_problem: spec.emailProblem ?? null,
     origin: spec.origin ?? null,
+    ...(spec.partnerHint ? { partner_hint: spec.partnerHint } : {}),
   };
   return { row, card, consent: spec.consent };
 }
@@ -671,6 +674,19 @@ function initial(): LeadsMock {
       minutes: 70,
       consent: false,
       email: "letter@demo.example",
+    }),
+    // PARTNER-GUARD: писал по почте, чтобы стать партнёром; у его компании уже заявка на подключение (supplier)
+    lead(base, {
+      id: 2095,
+      name: "Лю Вэй Демо",
+      status: "dialog",
+      channel: "email",
+      need: "Хотим стать вашим местным партнёром для тендера",
+      minutes: 80,
+      consent: true,
+      email: "liu.wei@candidate.example",
+      company: "Candidate Pump Demo Co",
+      partnerHint: "application",
     }),
   ];
   const client = leads.find((l) => l.row.lead === "L-2033");

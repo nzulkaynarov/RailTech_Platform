@@ -36,6 +36,8 @@ InviteChannel = Literal["email", "telegram", "both"]
 ConsentMethod = Literal["phone", "email", "paper"]
 Transfer = Literal["pending", "done", "failed"]
 Urgency = Literal["normal", "urgent"]
+#: PARTNER-GUARD: компания на пути партнёра — заявка, приглашён или действует, поставщик
+PartnerHint = Literal["application", "partner", "supplier"]
 ContactChannel = Literal["telegram", "phone", "email"]
 DocumentType = Literal["contract", "proposal", "letter", "invoice", "act", "other"]
 ClientSees = Literal[
@@ -198,6 +200,8 @@ class LeadCard(TestTagged):
     partner_application: int | None = None
     # КЛИЕНТ-1: заявка этого лида; в карточке вместо «Создать заявку» — «Заявка … создана»
     request: LeadRequest | None = None
+    # PARTNER-GUARD: компания лида (по его почте) уже на пути партнёра — мастер предупреждает
+    partner_hint: PartnerHint | None = None
     # LEAD-CLOSE-PATH: что CRM разрешает мне с этим лидом (закрыть, отбросить, взять)
     my: LeadAccess | None = None
 
@@ -378,6 +382,8 @@ class RequestFormIn(BaseModel):
     # Basis of the request (plan 0.4, FR-9): the letter or request file uploaded to EDS first.
     letter_file_id: str = Field(pattern=UUID_PATTERN)
     consent: RequestConsentIn | None = None
+    # PARTNER-GUARD: «Пригласить в кабинет»; false — заявка идёт, приглашение не уходит
+    invite: bool = True
 
 
 class PartnerHandoffIn(BaseModel):

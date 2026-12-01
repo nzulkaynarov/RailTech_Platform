@@ -1034,6 +1034,13 @@ components:
               items:
                 type: string
                 enum: [telegram, email]
+            send:
+              type: boolean
+              default: true
+              description: >-
+                PARTNER-GUARD: `false` — приглашение в кабинет не отправлять (сотрудник выключил переключатель «Пригласить
+                в кабинет»; компания, по которой уже идёт заявка партнёра). Передача, контакты и заявка — как обычно;
+                в ответе `invite.sent_via: []` и `invite.error: INVITE_NOT_REQUESTED`. Нет поля — как `true`.
           additionalProperties: false
       additionalProperties: false
 
@@ -1064,7 +1071,7 @@ components:
               description: >-
                 Код причины, по которой приглашение не ушло ни одним каналом (0.8.0): `CONTACT_EMAIL_REQUIRED`,
                 `CONTACT_TELEGRAM_REQUIRED`, `EMAIL_DELIVERY_FAILED`, `INVALID_CHANNEL`, `CONTACT_WITHOUT_COMPANY`,
-                `COMPANY_ARCHIVED`, `COMPANY_DO_NOT_WORK` (Х-8: у компании отметка «Не работать»), `COMPANY_NOT_CLIENT`, `CONTACT_ARCHIVED`, `CONTACT_CHANNEL_REQUIRED`, `CONTACT_NOT_FOUND`, `COMPANY_LINKED_BY_INN` (передача нашла компанию по ИНН — приглашение не отправлено до проверки контактов); `null` — ушло или приглашение не запрашивалось. Терпимый читатель:
+                `COMPANY_ARCHIVED`, `COMPANY_DO_NOT_WORK` (Х-8: у компании отметка «Не работать»), `COMPANY_NOT_CLIENT`, `CONTACT_ARCHIVED`, `CONTACT_CHANNEL_REQUIRED`, `CONTACT_NOT_FOUND`, `COMPANY_LINKED_BY_INN` (передача нашла компанию по ИНН — приглашение не отправлено до проверки контактов); `INVITE_NOT_REQUESTED` (приглашение выключено в запросе, `invite.send: false`); `null` — ушло или приглашение не запрашивалось. Терпимый читатель:
                 незнакомый код CRM показывает как «причина не определена».
             email_request_key:
               type: [string, 'null']

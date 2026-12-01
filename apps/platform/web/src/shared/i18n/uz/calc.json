@@ -209,8 +209,8 @@
     "backToMargin": "{{pct}} % ga qaytariş",
     "backToMarginLabel": "«{{name}}» qatori narxini marjaga qaytariş",
     "rule": "{{step}} gaça yaxlitlanadi",
-    "restore": "Mijoz sözlarini qaytarış",
-    "restoreLabel": "«{{name}}» satrida mijoz sözlarini qaytarış",
+    "restore": "Mijoz sözlarini qaytariş",
+    "restoreLabel": "«{{name}}» satrida mijoz sözlarini qaytariş",
     "card": "Katalog: {{name}}"
   },
   "add": {

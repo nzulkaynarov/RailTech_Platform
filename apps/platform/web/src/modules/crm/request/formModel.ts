@@ -1,5 +1,6 @@
 import type {
   ClientContactView,
+  PartnerHint,
   RequestFormIn,
   RequestFormInConsentMethod,
   RequestFormInUrgency,
@@ -42,6 +43,8 @@ export interface RequestFormState {
   consentMarked: boolean;
   consentMethod: RequestFormInConsentMethod;
   consentComment: string;
+  /** «Пригласить в кабинет» (PARTNER-GUARD): `null` — выбора ещё нет, действует значение по умолчанию (`inviteDefault`) */
+  invite?: boolean | null;
 }
 
 /** Откуда открыта форма: лид (с согласием или без) и/или клиент с его контактами. */
@@ -57,6 +60,8 @@ export interface RequestContext {
   contacts: readonly ClientContactView[];
   /** У компании отметка «Не работать»: новую заявку создать нельзя (Х-8, Б-6) */
   doNotWork?: boolean;
+  /** Итог переключателя «Пригласить в кабинет»; нет — как включено */
+  invite?: boolean;
 }
 
 export type RequestField =
@@ -84,7 +89,16 @@ export function emptyRequestForm(): RequestFormState {
     consentMarked: false,
     consentMethod: "phone",
     consentComment: "",
+    invite: null,
   };
+}
+
+/**
+ * Приглашение в кабинет по умолчанию (PARTNER-GUARD): включено для обычного нового клиента, выключено, когда компания уже
+ * на пути партнёра (заявка на подключение, приглашён, поставщик). Выбор сотрудника важнее.
+ */
+export function inviteDefault(partnerHint: PartnerHint | null | undefined): boolean {
+  return !partnerHint;
 }
 
 function consentNeeded(ctx: RequestContext): boolean {
@@ -164,6 +178,7 @@ export function toRequestPayload(
     urgency: state.urgency,
     letter_file_id: state.letter?.status === "done" && state.letter.id ? state.letter.id : "",
   };
+  if (ctx.invite === false) payload.invite = false;
   if (ctx.lead) payload.lead = ctx.lead;
   if (state.clientId !== null) payload.client_id = state.clientId;
   else if (state.company) payload.company = { name: state.company.name, inn: state.company.inn };
