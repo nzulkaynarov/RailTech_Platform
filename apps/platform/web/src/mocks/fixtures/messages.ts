@@ -99,7 +99,7 @@ function history(): [ThreadMessage["author"], string][] {
 
 function initial(): MessagesMock {
   const base = Date.now();
-  const rails: LeadMock = {
+  const pumps: LeadMock = {
     item: {
       lead: "L-2041",
       name: "Азиз Демо",
@@ -114,7 +114,7 @@ function initial(): MessagesMock {
         recommendation: "Уточнить объём и прислать КП сегодня",
       }),
       note: {
-        request: "Насосы Н65, 40 т, доставка до станции",
+        request: "Насосы Н65, 40 т, доставка до склада",
         facts: {
           interest: ["Профили"],
           timeline: "<3m",
@@ -154,7 +154,7 @@ function initial(): MessagesMock {
         company_size: null,
         region: "Ташкентская область",
       },
-      request: "Насосы Н65, 40 т, доставка до станции",
+      request: "Насосы Н65, 40 т, доставка до склада",
       handoff: null,
       client_in_erp: false,
     },
@@ -168,8 +168,8 @@ function initial(): MessagesMock {
     ]),
     notes: [],
   };
-  rails.card.handoff = rails.item.handoff;
-  const withFile = rails.messages[rails.messages.length - 3];
+  pumps.card.handoff = pumps.item.handoff;
+  const withFile = pumps.messages[pumps.messages.length - 3];
   if (withFile) {
     withFile.attachments = [
       {
@@ -388,7 +388,7 @@ function initial(): MessagesMock {
   // CHAT-1: клиент написал из кабинета со страницы КП — канал «Кабинет», ответ уйдёт туда же.
   const cabinet = cabinetLead(base);
   return {
-    leads: [rails, overdue, mine, cabinet, free, ...channelLeads(base)],
+    leads: [pumps, overdue, mine, cabinet, free, ...channelLeads(base)],
     nextId: 900_000,
     sent: { "draft-demo-unconfirmed": 2_050_900 },
   };

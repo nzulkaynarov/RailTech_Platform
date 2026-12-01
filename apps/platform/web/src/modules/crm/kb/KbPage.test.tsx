@@ -97,7 +97,7 @@ describe("CRM · База знаний: документы", () => {
       await within(panel).findByRole("heading", { level: 3, name: "Сроки и условия поставки" }),
     ).toBeVisible();
     expect(await within(panel).findByText("Фрагмент 1")).toBeVisible();
-    expect(within(panel).getByText("rails")).toBeVisible();
+    expect(within(panel).getByText("profiles")).toBeVisible();
 
     fireEvent.click(within(panel).getByRole("button", { name: "Выключить документ" }));
     const form = within(panel).getByRole("form", { name: "Выключить документ" });

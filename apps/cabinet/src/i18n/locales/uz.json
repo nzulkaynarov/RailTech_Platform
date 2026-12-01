@@ -412,7 +412,7 @@
       "channelInApp": "Kabinetda",
       "channelEmail": "E-mail",
       "channelTelegram": "Telegram",
-      "telegramNotConnected": "Telegram ulanmagan. Bildirişnomalarni olış uçun yuqorida botni ulang.",
+      "telegramNotConnected": "Telegram ulanmagan. Bildirişnomalarni oliş uçun yuqorida botni ulang.",
       "alwaysOn": "Majburiy",
       "saved": "Bildirişnoma sozlamalari yangilandi",
       "groups": {
@@ -587,7 +587,7 @@
       "expiredTitle": "Taklifning amal qiliş muddati tugagan",
       "expiredText": "Uni endi qabul qilib bölmaydi. Menejerdan taklifni yangilaşni sörang.",
       "backToList": "Takliflar röyxatiga",
-      "requestCodeText": "Summa {{total}}. «Kod olış» tugmasini bosing — kodni Telegram yoki e-mail orqali yuboramiz. Şartnoma «Şartnomalar» bölimida paydo böladi.",
+      "requestCodeText": "Summa {{total}}. «Kod oliş» tugmasini bosing — kodni Telegram yoki e-mail orqali yuboramiz. Şartnoma «Şartnomalar» bölimida paydo böladi.",
       "requestCode": "Kod oliş",
       "codeSent": {
         "telegram": "Kod Telegramga topşirildi. {{minutes}} daqiqa amal qiladi.",
@@ -989,7 +989,7 @@
         "appliedAt": "{{date}} da topşirilgan",
         "contractNumber": "Şartnoma",
         "downloadDraftPdf": "Şartnomani oçiş",
-        "agreeContractBtn": "Tahrirni qabul qilış",
+        "agreeContractBtn": "Tahrirni qabul qiliş",
         "agreeDialogTitle": "Şartnoma loyihasini maʼqullaş",
         "agreeDialogDesc": "Tasdiqlab, hamkorlik şartnomasi şartlariga rozilik bildirasiz.",
         "agreeNotesLabel": "Kelişuvga izoh yoki fikr (ixtiyoriy)",

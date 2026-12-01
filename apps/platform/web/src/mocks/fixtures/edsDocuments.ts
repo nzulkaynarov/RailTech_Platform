@@ -138,7 +138,7 @@ export const MOCK_DEALS: readonly MockDeal[] = [
     erp_deal_id: 898,
     number: "PRJ-2026-098",
     title: "Ремонт насосной станции Север",
-    company: "ООО «Условная станция»",
+    company: "ООО «Условный объект»",
   },
 ];
 

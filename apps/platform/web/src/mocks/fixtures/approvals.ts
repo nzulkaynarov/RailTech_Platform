@@ -109,7 +109,7 @@ const QUOTE_SEEDS: readonly QuoteSeed[] = [
   },
   {
     n: 116,
-    client: "АО «Демо-Транс»",
+    client: "АО «Демо-Пром»",
     request: 105,
     title: "Профильные скрепления",
     total: "56000000.00",
@@ -144,7 +144,7 @@ const QUOTE_SEEDS: readonly QuoteSeed[] = [
     red: ["due"],
     channels: { telegram: true, cabinet: true, email: false },
     lines: [
-      ["Светофор постоянного света", 8, "шт", "6000000.00", 60],
+      ["Задвижка клиновая DN200", 8, "шт", "6000000.00", 60],
       ["Монтаж насосных агрегатов", 1, "усл", "32000000.00", 20],
     ],
   },

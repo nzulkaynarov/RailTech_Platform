@@ -449,7 +449,7 @@ function baseCalcs(): MockCalc[] {
       minMargin: "15.00",
       manager: "Демо Широков",
       assignees: [{ zone: "services", name: "Демо Инженеров" }],
-      requestText: "Монтаж одного насосного агрегата на станции.",
+      requestText: "Монтаж одного насосного агрегата на объекте.",
       requestLines: 1,
       started: true,
       state: "approved",
@@ -477,7 +477,7 @@ function baseCalcs(): MockCalc[] {
         { zone: "services", name: "Демо Инженеров" },
       ],
       requestText:
-        "Просим посчитать 2 насоса Н65 марки 1/11, 4 привода ЭП-6М и монтаж узлов бригадой на станции заказчика.",
+        "Просим посчитать 2 насоса Н65 марки 1/11, 4 привода ЭП-6М и монтаж узлов бригадой на объекте заказчика.",
       requestLines: 3,
       requestFiles: [{ id: 7, name: "spec.pdf", uploaded_at: "2026-10-27T05:40:00Z" }],
       started: true,
@@ -653,7 +653,7 @@ function baseCalcs(): MockCalc[] {
     {
       // D26G-3: клиент отклонил КП в кабинете — заявка вернулась в расчёт, решение за менеджером
       number: "ЗВ-2026-109",
-      title: "Приводы задвижек для станции",
+      title: "Приводы задвижек для объекта",
       client: "ООО «Демо-Сервис»",
       stage: "CALCULATION",
       letterNumber: "ВХ-109/26",

@@ -51,7 +51,7 @@
     "ai": "Data protection for AI"
   },
   "sectionHints": {
-    "web_form": "Spam protection for the \"Request\" form on the account sign-in page: a hidden field, a signed form and a per-address limit. A lead from the website lands in \"Inbox\" as \"Unassigned\".",
+    "web_form": "Spam protection for the \"Request\" form on the website: a hidden field, a signed form and a per-address limit. A website request appears in the \"Leads\" list with no owner, at the \"New\" stage.",
     "business_hours": "SLA, reminders and the bot's off-hours text depend on working hours.",
     "texts": "What the bot writes to customers. Each text is in three languages.",
     "stop_words": "A message with a stop word is handed to a manager at once. \"word*\" — any ending.",

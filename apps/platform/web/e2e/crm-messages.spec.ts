@@ -125,10 +125,10 @@ test.describe("Ждут ответа: менеджер", () => {
       ),
     ).toBeGreaterThan(0);
     await page.evaluate(
-      `window.__rtMockClientWrites("L-2041", "А доставка до станции входит в цену?")`,
+      `window.__rtMockClientWrites("L-2041", "А доставка до склада входит в цену?")`,
     );
     await expect(
-      page.locator(".pf-msg-bubble", { hasText: "А доставка до станции входит в цену?" }),
+      page.locator(".pf-msg-bubble", { hasText: "А доставка до склада входит в цену?" }),
     ).toBeVisible({ timeout: 2_000 });
 
     // История: «Показать раньше»

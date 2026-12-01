@@ -51,7 +51,7 @@
     "ai": "SI uçun maʼlumotlar himoyasi"
   },
   "sectionHints": {
-    "web_form": "Kabinetga kiriş sahifasidagi «Ariza» formasini spamdan himoya: yaşirin maydon, imzolangan forma va manzil böyiça limit. Saytdan kelgan lid «Kiruvçilar»ga «Masʼulsiz» sifatida tuşadi.",
+    "web_form": "Saytdagi «Ariza» formasini spamdan himoya: yaşirin maydon, imzolangan forma va manzil böyiça limit. Saytdan kelgan ariza «Lidlar» ro‘yxatida masʼulsiz, «Yangi» bosqiçida paydo böladi.",
     "business_hours": "SLA, eslatmalar va botning iş vaqtidan taşqari matni iş soatlariga boğliq.",
     "texts": "Bot mijozlarga nima yozadi. Har bir matn uç tilda.",
     "stop_words": "Stop-sözli xabar darhol menejerga uzatiladi. «söz*» — istalgan tugallanma.",
