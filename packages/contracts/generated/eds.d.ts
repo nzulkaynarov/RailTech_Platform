@@ -1523,6 +1523,30 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/service/imports/{import_id}/file": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Исходный файл зарегистрированного импорта — для ERP (ИМП-1б, ADR-0034 §4 п. 2)
+     * @description Сервисный путь, не сотрудника: зовёт только ERP по `Authorization: Bearer <SERVICE_TOKEN_ERP_TO_EDS>`, чтобы прочитать
+     *     файл, о котором сообщило событие `eds.import.registered`. Объём токена расширен ровно на это: файл, которым владеет
+     *     запись реестра импортов (`files.import_id`), последняя версия, только чтение. Файл письма, документа и поручения этим
+     *     путём не отдаётся (для файла письма по заявке остаётся `/api/v1/service/files/{file_id}`). Нет такого импорта или
+     *     у него нет файла — 404 без подробностей; токен не задан или неверный — 401.
+     */
+    get: operations["downloadImportFileForErp"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/documents/{document_id}/registration-request": {
     parameters: {
       query?: never;
@@ -6548,6 +6572,30 @@ export interface operations {
     requestBody?: never;
     responses: {
       /** @description Содержимое файла */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/octet-stream": string;
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  downloadImportFileForErp: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        import_id: components["parameters"]["ImportId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Содержимое файла; имя — в `Content-Disposition`, `sha256` версии — в `ETag` */
       200: {
         headers: {
           [name: string]: unknown;

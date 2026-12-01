@@ -19,8 +19,9 @@ from app.schemas.imports import ImportLinkIn
 from app.services import files as files_service
 from app.services import imports as service
 from app.services.storage import TEST_STORAGE
+from tests.conftest import BUS_SECRET_ERP_EDS, ERP_SERVICE_TOKEN, ERP_SERVICE_TOKEN_PREVIOUS
 from tests.domain import Person, outbox, validate
-from tests.helpers import seed_employee
+from tests.helpers import example, seed_employee, signed
 from tests.test_files import PDF, upload
 from tests.test_outbox_atomicity import Abort
 
@@ -423,3 +424,112 @@ async def test_parts_get_suffix_numbers_and_follow_a_renumbering(
     validate("Import", got)
     assert [p["number"] for p in got["parts"]] == [f"{created['number']}/1", f"{created['number']}/2"]
     assert ImportLinkIn(domain="eds", record_type="letter", record_id="1").count == 1
+
+
+# ─── ИМП-1б: сервисное чтение файла и итог разбора из ERP ────────────────────────────────────────────────────────────
+
+
+def _erp(token: str = ERP_SERVICE_TOKEN) -> dict[str, str]:
+    return {"Authorization": f"Bearer {token}"}
+
+
+async def test_erp_reads_the_file_of_a_registered_import_only_with_its_token(
+    client: httpx.AsyncClient, staff: dict[str, Person]
+) -> None:
+    created = (await register(client, staff["manager"])).json()
+    path = f"/api/v1/service/imports/{created['import_id']}/file"
+    for token in (ERP_SERVICE_TOKEN, ERP_SERVICE_TOKEN_PREVIOUS):
+        got = await client.get(path, headers=_erp(token))
+        assert got.status_code == 200 and got.content == PDF
+        assert got.headers["etag"] == f'"{hashlib.sha256(PDF).hexdigest()}"'
+        assert "price.pdf" in got.headers["content-disposition"]
+    assert (await client.get(path)).status_code == 401
+    assert (await client.get(path, headers=_erp("not-the-erp-token"))).status_code == 401
+    # токен сотрудника — не сервисный
+    assert (await client.get(path, headers=staff["manager"].headers)).status_code == 401
+
+
+async def test_erp_import_path_does_not_serve_files_of_other_owners(
+    client: httpx.AsyncClient, staff: dict[str, Person]
+) -> None:
+    """Объём токена — только файл импорта: id письма, файла письма и несуществующий импорт — 404; файл импорта
+    по старому пути файлов письма по заявке по-прежнему не отдаётся."""
+    created = (await register(client, staff["manager"])).json()
+    letter_id = await _letter(client, staff)
+    letter_file = (await upload(client, staff["registrar"], name="letter.pdf")).json()
+    for foreign in (letter_id, letter_file["id"], str(uuid.uuid4())):
+        got = await client.get(f"/api/v1/service/imports/{foreign}/file", headers=_erp())
+        assert got.status_code == 404, foreign
+    old = await client.get(f"/api/v1/service/files/{created['file']['id']}", params={"created_by": 5}, headers=_erp())
+    assert old.status_code == 404
+
+
+async def _deliver_parsed(
+    client: httpx.AsyncClient, container: Container, import_id: str, **fields: Any
+) -> dict[str, Any]:
+    envelope = example("erp/import.parsed.v1")
+    envelope["data"].update(import_id=import_id, **fields)
+    headers, body = signed(envelope, publisher="erp", secret=BUS_SECRET_ERP_EDS)
+    response = await client.post("/bus/v1/events", headers=headers, content=body)
+    assert response.status_code == 200, response.text
+    await container.bus.process_inbox(envelope["id"])
+    return envelope
+
+
+async def _read(client: httpx.AsyncClient, who: Person, import_id: str) -> dict[str, Any]:
+    body: dict[str, Any] = (await client.get(f"/api/v1/imports/{import_id}", headers=who.headers)).json()
+    return body
+
+
+async def test_parsed_event_moves_the_import_to_review_with_a_proposed_type_and_is_replay_safe(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    created = (await register(client, staff["manager"])).json()
+    import_id = created["import_id"]
+    envelope = await _deliver_parsed(client, container, import_id, proposed_type_code="price_list")
+    got = await _read(client, staff["manager"], import_id)
+    validate("Import", got)
+    assert (got["state"], got["type_code"], got["type_confirmed"], got["unread_reason"]) == (
+        "awaiting_review",
+        "price_list",
+        False,
+        None,
+    )
+    # повтор того же события (то же id) и повтор с новым id — то же состояние, второй записи нет
+    headers, body = signed(envelope, publisher="erp", secret=BUS_SECRET_ERP_EDS)
+    assert (await client.post("/bus/v1/events", headers=headers, content=body)).status_code == 200
+    await _deliver_parsed(client, container, import_id, proposed_type_code="price_list")
+    again = await _read(client, staff["manager"], import_id)
+    assert (again["state"], again["type_code"], again["number"]) == ("awaiting_review", "price_list", created["number"])
+
+
+async def test_parsed_event_unreadable_keeps_reason_and_never_confirms_or_overwrites_a_confirmed_type(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    created = (await register(client, staff["manager"], type_hint="supplier_price")).json()
+    import_id = created["import_id"]
+    await _deliver_parsed(
+        client, container, import_id, state="unreadable", proposed_type_code=None, reason="file_empty"
+    )
+    got = await _read(client, staff["manager"], import_id)
+    assert (got["state"], got["unread_reason"], got["type_code"]) == ("unreadable", "file_empty", "supplier_price")
+
+    async with container.session_factory() as session, session.begin():
+        row = await service.load(session, uuid.UUID(import_id))
+        row.type_confirmed, row.type_code = True, "catalog"
+    await _deliver_parsed(client, container, import_id, proposed_type_code="price_list")
+    got = await _read(client, staff["manager"], import_id)
+    assert (got["state"], got["type_code"], got["type_confirmed"]) == ("awaiting_review", "catalog", True)
+
+
+async def test_parsed_event_does_not_reopen_a_cancelled_import_and_unknown_id_is_skipped(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    created = (await register(client, staff["manager"])).json()
+    cancelled = await client.patch(
+        f"/api/v1/imports/{created['import_id']}", json={"state": "cancelled"}, headers=staff["manager"].headers
+    )
+    assert cancelled.status_code == 200, cancelled.text
+    await _deliver_parsed(client, container, created["import_id"], proposed_type_code="price_list")
+    assert (await _read(client, staff["manager"], created["import_id"]))["state"] == "cancelled"
+    await _deliver_parsed(client, container, str(uuid.uuid4()))  # неизвестный импорт — без ошибки и без записи

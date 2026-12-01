@@ -28,3 +28,15 @@ ERP поднимается только корневым `make up` (`infra/compo
 ## Что сделано и что дальше
 
 Здесь не ведётся: журнал задач и PR — `docs/history/PROGRESS.md`, где мы и что дальше — `docs/history/HANDOFF.md`, хвосты — `docs/history/BACKLOG.md`.
+
+## Распознавание импорта (ИМП-1б, ADR-0034)
+
+Слой ИИ (`backend/ai`) — единая внутренняя служба распознавания файлов. Приёмник `eds.import.registered` заводит
+`ImportDraft` (один на `import_id`, ключ повтора; номер — только для показа) и ставит фоновое задание `ai.parse_import`
+(очередь `ai`). Задание читает файл у EDS (`GET /api/v1/service/imports/{import_id}/file`, токен ERP → EDS), разбирает его
+через `services/recognition.py` (код читает таблицы, модель берёт текст без таблицы, PDF и фото; шлюз LiteLLM — единственный
+путь) и в одной транзакции сохраняет строки (`ImportDraftRow`, постоянный `id`), обновляет черновик и публикует
+`erp.import.parsed`. Политика защиты данных для ИИ — проекция `crm.ai_policy.changed` (`services/ai_policy.py`): текст перед
+моделью маскирует шлюз (`services/pii.py`, те же правила и общие векторы, что у CRM и EDS), без проекции — «Строгая», при
+«Строгой» PDF и изображения в модель не уходят. Трассировка: сессия — `import_id`, номер — в метаданных, автор — `crm-user-<id>`.
+Причины, когда импорт читается кодом: `ai_unavailable`, `ai_budget_exhausted`, `ai_policy_strict_scan`.

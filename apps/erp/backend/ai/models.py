@@ -1,3 +1,5 @@
+import uuid
+
 from django.conf import settings
 from django.db import models
 from django.utils.translation import gettext_lazy as _
@@ -165,3 +167,71 @@ class AICall(models.Model):
 
     def __str__(self):
         return f"{self.feature}/{self.model_alias}: {self.status}"
+
+
+class ImportDraft(models.Model):
+    """Черновик разбора импорта из реестра EDS (ADR-0034 §1, §4 п. 2; ИМП-1б).
+
+    Заводится приёмником `eds.import.registered` один раз на `import_id` (уникален: повтор события второго черновика не
+    даёт). `number` — только для показа и трассировки, ключ связи — `import_id` (перенумерация его не меняет). Строки и
+    предложения принадлежат ERP (`ImportDraftRow`); EDS получает лишь итог — `erp.import.parsed`.
+    """
+
+    STATE_PARSING = "parsing"
+    STATE_REVIEW = "awaiting_review"
+    STATE_UNREADABLE = "unreadable"
+    STATE_CHOICES = [
+        (STATE_PARSING, _("Разбирается")),
+        (STATE_REVIEW, _("Ждёт проверки")),
+        (STATE_UNREADABLE, _("Не прочитан")),
+    ]
+
+    import_id = models.UUIDField(unique=True, verbose_name=_("Идентификатор импорта"))
+    number = models.CharField(max_length=64, verbose_name=_("Номер импорта (для показа)"))
+    state = models.CharField(max_length=16, choices=STATE_CHOICES, default=STATE_PARSING, db_index=True)
+    type_hint = models.CharField(max_length=64, null=True, blank=True, verbose_name=_("Подсказка типа"))
+    proposed_type_code = models.CharField(max_length=64, null=True, blank=True, verbose_name=_("Предложенный тип"))
+    file_name = models.CharField(max_length=255, verbose_name=_("Имя файла"))
+    file_sha256 = models.CharField(max_length=64, verbose_name=_("sha256 файла"))
+    source_kind = models.CharField(max_length=16, verbose_name=_("Источник"))
+    author_kind = models.CharField(max_length=16, verbose_name=_("Вид автора"))
+    author_ref = models.BigIntegerField(verbose_name=_("Автор (идентификатор, без имени)"))
+    rows_count = models.PositiveIntegerField(default=0)
+    proposals_count = models.PositiveIntegerField(default=0)
+    reason = models.CharField(max_length=64, blank=True, default="", verbose_name=_("Причина"))
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = _("Черновик разбора импорта")
+        verbose_name_plural = _("Черновики разбора импортов")
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.number} ({self.state})"
+
+
+class ImportDraftRow(models.Model):
+    """Строка черновика: постоянный `id` — ключ повтора применения (ИМП-1в), порядок `position` — только для показа
+    (строки в окне проверки добавляют и удаляют). `data` — значения как прочитал код или предложила модель."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    draft = models.ForeignKey(ImportDraft, on_delete=models.CASCADE, related_name="rows")
+    position = models.PositiveIntegerField()
+    data = models.JSONField(default=dict)
+
+    class Meta:
+        ordering = ["draft_id", "position"]
+        constraints = [models.UniqueConstraint(fields=["draft", "position"], name="importdraftrow_unique_position")]
+
+
+class AIPolicyProjection(models.Model):
+    """Проекция политики защиты данных для ИИ (ADR-0034 §8): владелец — CRM (`ai.pii_policy`), сюда приходит событием
+    `crm.ai_policy.changed`; одна строка (`id=1`). Нет строки — «Строгая». Снимок со старым `changed_at` не применяется.
+    """
+
+    SINGLETON_ID = 1
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=SINGLETON_ID)
+    pii_policy = models.CharField(max_length=16)
+    changed_at = models.DateTimeField()

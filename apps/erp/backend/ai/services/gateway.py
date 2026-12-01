@@ -25,7 +25,7 @@ import json
 import logging
 import time
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Decimal, InvalidOperation
 from typing import NamedTuple
 
@@ -36,8 +36,9 @@ from core.external_status import is_enabled
 
 from .budget import assert_budget_available
 from .context import current_trace
-from .errors import AI_BAD_RESPONSE, AI_GATEWAY_ERROR, AI_GATEWAY_UNAVAILABLE, AIBudgetExceeded
+from .errors import AI_BAD_RESPONSE, AI_GATEWAY_ERROR, AI_GATEWAY_UNAVAILABLE, AI_POLICY_STRICT, AIBudgetExceeded
 from .ledger import CallRecord, CallUsage, record_call
+from .pii import allows_scans, mask_for_model
 from .prompts import Prompt
 
 logger = logging.getLogger(__name__)
@@ -144,7 +145,11 @@ def _metadata(call: JsonCall, alias: str) -> dict:
             "prompt_version": call.prompt.version,
         },
     }
-    if trace and trace.user_id:
+    if trace and trace.extra_metadata:
+        metadata["trace_metadata"].update(trace.extra_metadata)
+    if trace and trace.user_label:
+        metadata["trace_user_id"] = trace.user_label
+    elif trace and trace.user_id:
         metadata["trace_user_id"] = f"erp-staff-{trace.user_id}"
     if call.mask_input:
         # Файлы клиента (base64) и денежные документы не копируются в Langfuse: трейс хранит
@@ -267,6 +272,12 @@ def call_json(call: JsonCall) -> JsonResult:
     if not is_enabled("litellm"):  # выключатель из CRM (M3-ERP-06): вызова нет, ни платного, ни в журнале
         return JsonResult(status="disabled", error_code=AI_GATEWAY_UNAVAILABLE)
     assert_budget_available()
+    trace = current_trace()
+    if trace is not None and trace.pii_policy is not None:
+        guarded = _apply_pii_policy(call, trace.pii_policy)
+        if guarded is None:  # «Строгая»: скан или фото в модель не уходит
+            return JsonResult(status="disabled", error_code=AI_POLICY_STRICT)
+        call = guarded
     body = build_body(call)
     started = time.monotonic()
     response = _send(body, call.retries)
@@ -281,6 +292,20 @@ def call_json(call: JsonCall) -> JsonResult:
     _record(call, status, error_code, usage)
     _log_outcome(call, status, response, usage)
     return JsonResult(status=status, data=data, error_code=error_code, usage=usage)
+
+
+def _apply_pii_policy(call: JsonCall, policy: str) -> JsonCall | None:
+    """Политика защиты данных (ADR-0034 §8): текстовые блоки сообщения `user` маскируются до вызова модели; блок с
+    файлом или изображением при «Строгой» не уходит (`None`). Неизвестное значение политики — как «Строгая»."""
+    safe = "business" if policy == "business" else "strict"
+    blocks = []
+    for block in call.user_content:
+        if block.get("type") == "text":
+            block = {**block, "text": mask_for_model(block["text"], safe)}
+        elif not allows_scans(safe):
+            return None
+        blocks.append(block)
+    return replace(call, user_content=blocks)
 
 
 def _log_outcome(call: JsonCall, status: str, response: TransportResponse | None, usage: CallUsage) -> None:

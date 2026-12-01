@@ -15,7 +15,7 @@ import logging
 from django.conf import settings
 
 from .gateway import JsonCall, call_json, text_block
-from .payloads import chunk_lines, file_to_payload
+from .payloads import chunk_lines, file_to_payload, is_file_input
 from .prompts import load_prompt
 
 logger = logging.getLogger(__name__)
@@ -183,7 +183,7 @@ def extract_request_items(content: bytes, filename: str, *, retries: int | None 
             schema=RESULT_SCHEMA,
             max_tokens=MAX_OUTPUT_TOKENS,
             retries=attempts,
-            mask_input=vision_block is not None,
+            mask_input=is_file_input(filename),
         )
 
     if vision_block is not None:

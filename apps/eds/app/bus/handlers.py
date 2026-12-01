@@ -22,12 +22,20 @@ from rt_bus import Event, HandlerRegistry
 from rt_bus.sqlalchemy import AsyncBus
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.bus.erp_snapshots import DealLost, ProjectDocumentEvent, QuoteReady, RequestCreated, SigningRequestedEvent
+from app.bus.erp_snapshots import (
+    DealLost,
+    ImportParsed,
+    ProjectDocumentEvent,
+    QuoteReady,
+    RequestCreated,
+    SigningRequestedEvent,
+)
 from app.bus.snapshots import AiPolicyChanged, UserDeactivated, UserEnvelope, parse_time
 from app.services import (
     commercial_signing,
     docflow_settings,
     employees,
+    imports,
     letter_mail,
     letterhead,
     letters,
@@ -50,6 +58,7 @@ MAIL_SENT = "uz.railtech.crm.mail.sent.v1"
 MAIL_FAILED = "uz.railtech.crm.mail.failed.v1"
 AI_POLICY_CHANGED = "uz.railtech.crm.ai_policy.changed.v1"
 SIGNING_REQUESTED = "uz.railtech.erp.signing.requested.v1"
+IMPORT_PARSED = "uz.railtech.erp.import.parsed.v1"
 
 
 async def on_user_snapshot(event: Event, session: AsyncSession) -> None:
@@ -142,6 +151,19 @@ async def on_ai_policy(event: Event, session: AsyncSession) -> None:
     log.info("ai_policy_projection", pii_policy=data.pii_policy, applied=applied, event_id=event.id)
 
 
+async def on_import_parsed(event: Event, session: AsyncSession) -> None:
+    """Итог чтения файла импорта в ERP (ИМП-1б): состояние и проекция типа реестра; повтор ничего не меняет."""
+    data = ImportParsed.model_validate(event.data)
+    applied = await imports.apply_parsed(
+        session,
+        data.import_id,
+        state=data.state,
+        proposed_type_code=data.proposed_type_code,
+        reason=data.reason,
+    )
+    log.info("import_parsed", import_id=str(data.import_id), state=data.state, applied=applied, event_id=event.id)
+
+
 def build_registry(get_bus: Callable[[], AsyncBus] | None = None) -> HandlerRegistry:
     """Реестр обработчиков EDS; свой, а не общий `default_registry` — тесты и процессы не делят состояние.
 
@@ -168,6 +190,7 @@ def build_registry(get_bus: Callable[[], AsyncBus] | None = None) -> HandlerRegi
     registry.add(MAIL_SENT, on_mail_result)
     registry.add(MAIL_FAILED, on_mail_result)
     registry.add(AI_POLICY_CHANGED, on_ai_policy)
+    registry.add(IMPORT_PARSED, on_import_parsed)
     if get_bus is not None:
 
         async def request_created(event: Event, session: AsyncSession) -> None:
