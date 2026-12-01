@@ -257,6 +257,19 @@
       "failed": "Saqlab bölmadi. Qaytadan urinib köring.",
       "cancel": "Bekor qiliş",
       "submit": "Saqlaş"
+    },
+    "awaiting": {
+      "step": {
+        "request_signing": "Kutilmoqda: şartnomani vizaga yuboriş",
+        "visas": "Kutilmoqda: şartnoma vizalari",
+        "sign": "Kutilmoqda: vakolatli imzolovçi",
+        "sign_ours": "Kutilmoqda: mijozga yuborişdan oldin bizning imzo",
+        "deviation": "Kutilmoqda: «Huquq» egasining çetlaniş böyiça qarori",
+        "send_to_client": "Kutilmoqda: şartnomani mijozga yuboriş",
+        "client": "Kutilmoqda: mijozning roziligi",
+        "mark_signed": "Kutilmoqda: mijoz imzosini belgilaş"
+      },
+      "withWho": "{{what}} — {{names}}"
     }
   },
   "journal": {
@@ -314,7 +327,8 @@
       "agreedCabinet": "Kabinetda",
       "signedBoth": "Ikki tomon imzolagan",
       "signedOurs": "Biz imzoladik",
-      "toClient": "Mijozda"
+      "toClient": "Mijozda",
+      "signedNote": "izoh: {{note}}"
     },
     "toClientYes": "matn kelişuvda",
     "toClientNo": "yuborilmagan",
@@ -324,8 +338,8 @@
       "atClientSigned": "Biz imzoladik. Mijoz kelişuvi kutilmoqda.",
       "agreedSignedOurs": "Tahrirni mijoz kelişdi, bizning imzomiz bor. Mijoz imzosi kutilmoqda: imzolangaç, quyida belgilang.",
       "atClientUnreached": "Mijozga yuborilmadi: e-mail yöq.",
-      "client_agreed": "Bizning imzomiz kutilmoqda. Imzolangaç, quyida belgilang.",
-      "issued_at_operator": "Bizning imzomiz kutilmoqda. Imzolangaç, quyida belgilang.",
+      "client_agreed": "Bizning imzomiz kutilmoqda.",
+      "issued_at_operator": "Bizning imzomiz kutilmoqda.",
       "signed": "Şartnoma imzolangan.",
       "rejected": "Mijoz şartnomani rad etdi. Loyihani töğrilab, qaytadan kelişuvga yuboring.",
       "cancelled": "Şartnoma bekor qilingan.",
@@ -543,7 +557,8 @@
       "notDelivered": "Dalolatnoma yetkazib berilgandan keyin: tovar mijozga yetkazilgaç çiqariladi.",
       "forbidden": "Ruxsat yetarli emas.",
       "ready": "Hisob rasmiylaştirilgan: dalolatnoma çiqariş mumkin.",
-      "issue": "Dalolatnoma çiqariş"
+      "issue": "Dalolatnoma çiqariş",
+      "forbiddenBy": "Aktni çiqaradi: {{names}}"
     },
     "fields": {
       "total": "Summa",
@@ -664,7 +679,8 @@
   "signing": {
     "action": "Imzoga yuboriş",
     "sent": "Hujjat imzoga yuborildi",
-    "failed": "Imzoga yuborib bölmadi"
+    "failed": "Imzoga yuborib bölmadi",
+    "deniedBy": "Vizaga yuboradi: {{names}}"
   },
   "signingStatus": {
     "visas": "Şartnoma vizada",

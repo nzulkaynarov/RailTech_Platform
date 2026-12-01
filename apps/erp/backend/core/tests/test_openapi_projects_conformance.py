@@ -5,6 +5,7 @@
 """
 
 import pytest
+from django.utils import timezone
 from integration.tests import world as w
 
 from core.tests.openapi_fixtures import API, conforms
@@ -89,6 +90,10 @@ def test_contract_scan_follows_the_contract(pw):  # noqa: F811
     contract = contract_in(pw, S.ISSUED_EXTERNAL)
     template = f"{CONTRACTS}{{id}}/attach-scan/"
     url = f"{CONTRACTS}{contract.id}/attach-scan/"
+    # КОНТРАКТ-РОЛИ: без нашей подписи скан — 409 с причиной
+    conforms(api(pw.accountant).post(url, {"file": scan()}, format="multipart"), template, "post", status=409)
+    contract.manager_signed_at = timezone.now()
+    contract.save(update_fields=["manager_signed_at"])
     bad = api(pw.accountant).post(url, {"file": scan("x.pdf", b"nope")}, format="multipart")
     conforms(bad, template, "post", status=400)
     conforms(api(pw.manager).post(url, {"file": scan()}, format="multipart"), template, "post", status=403)

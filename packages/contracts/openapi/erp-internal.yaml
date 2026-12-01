@@ -9269,8 +9269,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/ContractConflict'
           description: 'CONTRACT_TRANSITION_NOT_ALLOWED / ACT_SIGN_NOT_ALLOWED: статус не тот; CONTRACT_DEVIATION_PENDING
-            / CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_VISAS_REQUIRED (Х-1):
-            отправка договора клиенту до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)'
+            / CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_OUR_SIGNATURE_REQUIRED:
+            «подписан» или скан без нашей подписи (в теле `reason`); CONTRACT_VISAS_REQUIRED (Х-1): отправка договора клиенту
+            до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)'
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
   /api/v1/crm/acts/{id}/cancel/:
@@ -9473,8 +9474,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/ContractConflict'
           description: 'CONTRACT_TRANSITION_NOT_ALLOWED / ACT_SIGN_NOT_ALLOWED: статус не тот; CONTRACT_DEVIATION_PENDING
-            / CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_VISAS_REQUIRED (Х-1):
-            отправка договора клиенту до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)'
+            / CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_OUR_SIGNATURE_REQUIRED:
+            «подписан» или скан без нашей подписи (в теле `reason`); CONTRACT_VISAS_REQUIRED (Х-1): отправка договора клиенту
+            до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)'
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
   /api/v1/crm/acts/{id}/record-return/:
@@ -9542,8 +9544,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/ContractConflict'
           description: 'CONTRACT_TRANSITION_NOT_ALLOWED / ACT_SIGN_NOT_ALLOWED: статус не тот; CONTRACT_DEVIATION_PENDING
-            / CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_VISAS_REQUIRED (Х-1):
-            отправка договора клиенту до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)'
+            / CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_OUR_SIGNATURE_REQUIRED:
+            «подписан» или скан без нашей подписи (в теле `reason`); CONTRACT_VISAS_REQUIRED (Х-1): отправка договора клиенту
+            до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)'
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
   /api/v1/crm/acts/{id}/reissue/:
@@ -10439,8 +10442,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/ContractConflict'
           description: 'CONTRACT_TRANSITION_NOT_ALLOWED / ACT_SIGN_NOT_ALLOWED: статус не тот; CONTRACT_DEVIATION_PENDING
-            / CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_VISAS_REQUIRED (Х-1):
-            отправка договора клиенту до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)'
+            / CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_OUR_SIGNATURE_REQUIRED:
+            «подписан» или скан без нашей подписи (в теле `reason`); CONTRACT_VISAS_REQUIRED (Х-1): отправка договора клиенту
+            до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)'
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
   /api/v1/crm/contracts/{id}/cancel/:
@@ -10545,8 +10549,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/ContractConflict'
           description: 'CONTRACT_TRANSITION_NOT_ALLOWED / ACT_SIGN_NOT_ALLOWED: статус не тот; CONTRACT_DEVIATION_PENDING
-            / CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_VISAS_REQUIRED (Х-1):
-            отправка договора клиенту до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)'
+            / CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_OUR_SIGNATURE_REQUIRED:
+            «подписан» или скан без нашей подписи (в теле `reason`); CONTRACT_VISAS_REQUIRED (Х-1): отправка договора клиенту
+            до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)'
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
   /api/v1/crm/contracts/{id}/client-links/:
@@ -10874,8 +10879,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/ContractConflict'
           description: 'CONTRACT_TRANSITION_NOT_ALLOWED / ACT_SIGN_NOT_ALLOWED: статус не тот; CONTRACT_DEVIATION_PENDING
-            / CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_VISAS_REQUIRED (Х-1):
-            отправка договора клиенту до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)'
+            / CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_OUR_SIGNATURE_REQUIRED:
+            «подписан» или скан без нашей подписи (в теле `reason`); CONTRACT_VISAS_REQUIRED (Х-1): отправка договора клиенту
+            до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)'
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
   /api/v1/crm/contracts/{id}/mark-signed/:
@@ -10938,8 +10944,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/ContractConflict'
           description: 'CONTRACT_TRANSITION_NOT_ALLOWED / ACT_SIGN_NOT_ALLOWED: статус не тот; CONTRACT_DEVIATION_PENDING
-            / CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_VISAS_REQUIRED (Х-1):
-            отправка договора клиенту до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)'
+            / CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_OUR_SIGNATURE_REQUIRED:
+            «подписан» или скан без нашей подписи (в теле `reason`); CONTRACT_VISAS_REQUIRED (Х-1): отправка договора клиенту
+            до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)'
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
   /api/v1/crm/contracts/{id}/reject/:
@@ -11001,8 +11008,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/ContractConflict'
           description: 'CONTRACT_TRANSITION_NOT_ALLOWED / ACT_SIGN_NOT_ALLOWED: статус не тот; CONTRACT_DEVIATION_PENDING
-            / CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_VISAS_REQUIRED (Х-1):
-            отправка договора клиенту до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)'
+            / CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_OUR_SIGNATURE_REQUIRED:
+            «подписан» или скан без нашей подписи (в теле `reason`); CONTRACT_VISAS_REQUIRED (Х-1): отправка договора клиенту
+            до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)'
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
   /api/v1/crm/contracts/{id}/remark-decide/:
@@ -11065,8 +11073,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/ContractConflict'
           description: 'CONTRACT_TRANSITION_NOT_ALLOWED / ACT_SIGN_NOT_ALLOWED: статус не тот; CONTRACT_DEVIATION_PENDING
-            / CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_VISAS_REQUIRED (Х-1):
-            отправка договора клиенту до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)'
+            / CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_OUR_SIGNATURE_REQUIRED:
+            «подписан» или скан без нашей подписи (в теле `reason`); CONTRACT_VISAS_REQUIRED (Х-1): отправка договора клиенту
+            до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)'
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
   /api/v1/crm/contracts/{id}/remark-vote/:
@@ -11129,8 +11138,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/ContractConflict'
           description: 'CONTRACT_TRANSITION_NOT_ALLOWED / ACT_SIGN_NOT_ALLOWED: статус не тот; CONTRACT_DEVIATION_PENDING
-            / CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_VISAS_REQUIRED (Х-1):
-            отправка договора клиенту до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)'
+            / CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_OUR_SIGNATURE_REQUIRED:
+            «подписан» или скан без нашей подписи (в теле `reason`); CONTRACT_VISAS_REQUIRED (Х-1): отправка договора клиенту
+            до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)'
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
   /api/v1/crm/contracts/{id}/renew/:
@@ -11348,8 +11358,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/ContractConflict'
           description: 'CONTRACT_TRANSITION_NOT_ALLOWED / ACT_SIGN_NOT_ALLOWED: статус не тот; CONTRACT_DEVIATION_PENDING
-            / CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_VISAS_REQUIRED (Х-1):
-            отправка договора клиенту до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)'
+            / CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_OUR_SIGNATURE_REQUIRED:
+            «подписан» или скан без нашей подписи (в теле `reason`); CONTRACT_VISAS_REQUIRED (Х-1): отправка договора клиенту
+            до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)'
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
   /api/v1/crm/contracts/{id}/revoke-client-links/:
@@ -11514,8 +11525,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/ContractConflict'
           description: 'CONTRACT_TRANSITION_NOT_ALLOWED / ACT_SIGN_NOT_ALLOWED: статус не тот; CONTRACT_DEVIATION_PENDING
-            / CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_VISAS_REQUIRED (Х-1):
-            отправка договора клиенту до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)'
+            / CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_OUR_SIGNATURE_REQUIRED:
+            «подписан» или скан без нашей подписи (в теле `reason`); CONTRACT_VISAS_REQUIRED (Х-1): отправка договора клиенту
+            до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)'
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
   /api/v1/crm/contracts/{id}/sign-manager/:
@@ -28303,6 +28315,10 @@ components:
           oneOf:
           - $ref: '#/components/schemas/SigningStateEnum'
           - $ref: '#/components/schemas/NullEnum'
+        signed_by_us:
+          type: boolean
+          description: 'КОНТРАКТ-РОЛИ: наша подпись на договоре стоит. До неё «Отметить: подписан» и скан не предлагаются,
+            а сервер отвечает на них 409 `CONTRACT_OUR_SIGNATURE_REQUIRED`'
         template:
           allOf:
           - $ref: '#/components/schemas/ContractTemplateCard'
@@ -28605,6 +28621,10 @@ components:
           oneOf:
           - $ref: '#/components/schemas/SigningStateEnum'
           - $ref: '#/components/schemas/NullEnum'
+        signed_by_us:
+          type: boolean
+          description: 'КОНТРАКТ-РОЛИ: наша подпись на договоре стоит. До неё «Отметить: подписан» и скан не предлагаются,
+            а сервер отвечает на них 409 `CONTRACT_OUR_SIGNATURE_REQUIRED`'
       required:
       - id
       - number
@@ -41467,6 +41487,31 @@ components:
         * `issued` - issued
         * `signed` - signed
         * `cancelled` - cancelled
+    ProjectAwaiting:
+      type: object
+      properties:
+        waits_for:
+          allOf:
+          - $ref: '#/components/schemas/WaitsForEnum'
+          description: |-
+            Чего ждёт сделка по договору: отправить на визы, визы, подпись уполномоченного, наша подпись до отправки, решение по отступлению, отправить клиенту, согласие клиента, отметка подписи
+
+            * `request_signing` - request_signing
+            * `visas` - visas
+            * `sign` - sign
+            * `sign_ours` - sign_ours
+            * `deviation` - deviation
+            * `send_to_client` - send_to_client
+            * `client` - client
+            * `mark_signed` - mark_signed
+        who:
+          type: array
+          items:
+            $ref: '#/components/schemas/Person'
+          description: 'Кто может сделать шаг (по праву роли); пусто у шагов без имён: визы, подпись уполномоченного, клиент'
+      required:
+      - waits_for
+      - who
     ProjectCard:
       type: object
       properties:
@@ -41542,6 +41587,15 @@ components:
           type: boolean
           description: 'Акт иначе можно выпустить, но товар ещё не доставлен: акт — после доставки или приёмки клиентом (СЦ-9).
             Выпуск раньше — 409 `ACT_NOT_DELIVERED`'
+        awaiting:
+          allOf:
+          - $ref: '#/components/schemas/ProjectAwaiting'
+          nullable: true
+          description: 'КОНТРАКТ-РОЛИ: чего ждёт сделка по договору и от кого; `null` — договор подписан или не создан'
+        who_can:
+          allOf:
+          - $ref: '#/components/schemas/ProjectWhoCan'
+          description: 'КОНТРАКТ-РОЛИ: кто может действие, недоступное этому сотруднику'
         quote:
           allOf:
           - $ref: '#/components/schemas/QuoteCard'
@@ -41581,6 +41635,7 @@ components:
       required:
       - act
       - act_blocker
+      - awaiting
       - can_create_contract
       - client_status
       - company_id
@@ -41603,6 +41658,7 @@ components:
       - step
       - title
       - total
+      - who_can
     ProjectContractStatusEnum:
       enum:
       - project
@@ -41814,6 +41870,28 @@ components:
       - step
       - title
       - total
+    ProjectWhoCan:
+      type: object
+      properties:
+        request_signing:
+          type: array
+          items:
+            $ref: '#/components/schemas/Person'
+          description: Кто отправляет договор на визы (право `contract.manage`)
+        mark_signed:
+          type: array
+          items:
+            $ref: '#/components/schemas/Person'
+          description: Кто отмечает договор подписанным (право `contract.sign`)
+        issue_act:
+          type: array
+          items:
+            $ref: '#/components/schemas/Person'
+          description: Кто выпускает акт (право `fulfillment.act`)
+      required:
+      - issue_act
+      - mark_signed
+      - request_signing
     PublicCodeSent:
       type: object
       properties:
@@ -46173,6 +46251,26 @@ components:
         * `ok` - ok
         * `expiring` - expiring
         * `expired` - expired
+    WaitsForEnum:
+      enum:
+      - request_signing
+      - visas
+      - sign
+      - sign_ours
+      - deviation
+      - send_to_client
+      - client
+      - mark_signed
+      type: string
+      description: |-
+        * `request_signing` - request_signing
+        * `visas` - visas
+        * `sign` - sign
+        * `sign_ours` - sign_ours
+        * `deviation` - deviation
+        * `send_to_client` - send_to_client
+        * `client` - client
+        * `mark_signed` - mark_signed
     WorkspaceRoleLookup:
       type: object
       description: Response shape for the WorkspaceRole lookup feed ({code, name, applicable_to_types}).
