@@ -6,7 +6,7 @@ import { patchBodies } from "../../../mocks/crmLeadActions";
 import { readLeads, resetLeads } from "../../../mocks/fixtures/leads";
 import { readMessages, resetMessages, writeMessages } from "../../../mocks/fixtures/messages";
 import { panelEl, renderAt, setupBotTests, signIn } from "../../../test/botKit";
-import { chooseOption } from "../../../test/fields";
+import { chooseOption, pickCompany } from "../../../test/fields";
 import { server } from "../../../test/server";
 
 setupBotTests();
@@ -86,6 +86,61 @@ describe("ручки лида: «Закрыть» (LH-1)", () => {
     });
     expect(await within(element).findByText(/Спам/)).toBeVisible();
     expect(await within(element).findByRole("button", { name: "Открыть заново" })).toBeVisible();
+  });
+
+  it("«Передан партнёру»: без партнёра не уходит; с партнёром лид закрыт не отказом, в карточке партнёр со ссылкой", async () => {
+    const element = await panel("manager@demo.example", "L-2050");
+    const dialog = await pick(element, "Передан партнёру");
+    expect(
+      within(dialog).getByText(/Клиенту и партнёру ничего не отправляется/),
+    ).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Закрыть лид" }));
+    expect(await within(dialog).findByText("Выберите партнёра из списка")).toBeInTheDocument();
+    expect(leadRow("L-2050")?.row.status).toBe("dialog");
+
+    // клиенты в списке не предлагаются, «Завести» нет
+    await pickCompany(within(dialog).getByRole("combobox"), "Металл", "АО «Южный Металл»");
+    fireEvent.change(within(dialog).getByRole("textbox", { name: /Комментарий/ }), {
+      target: { value: "Их регион" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Закрыть лид" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(leadRow("L-2050")?.card.handed_to_partner).toEqual({
+      company: "2",
+      name: "АО «Южный Металл»",
+      comment: "Их регион",
+    });
+    const link = await within(element).findByRole("link", { name: "АО «Южный Металл»" });
+    expect(link).toHaveAttribute("href", expect.stringContaining("/crm/clients?partner=2"));
+    expect(within(element).getAllByText("Передан партнёру").length).toBeGreaterThan(0);
+    expect(within(element).queryByText("Отказ")).toBeNull();
+    expect(await within(element).findByRole("button", { name: "Открыть заново" })).toBeVisible();
+  });
+
+  it("«Передан партнёру»: отказ «не партнёр» ложится на поле словами, лид остаётся открытым", async () => {
+    server.use(
+      http.post("*/api/v1/crm/messages/:lead/hand-to-partner", () =>
+        HttpResponse.json(
+          {
+            code: "VALIDATION_FAILED",
+            message: "x",
+            source: "bff",
+            details: { fields: ["partner"], reason: "partner_invalid" },
+          },
+          { status: 422 },
+        ),
+      ),
+    );
+    const element = await panel("manager@demo.example", "L-2050");
+    const dialog = await pick(element, "Передан партнёру");
+    await pickCompany(within(dialog).getByRole("combobox"), "Металл", "АО «Южный Металл»");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Закрыть лид" }));
+    expect(
+      await within(dialog).findByText("Эта компания не партнёр. Выберите партнёра из списка"),
+    ).toBeInTheDocument();
+    expect(leadRow("L-2050")?.row.status).toBe("dialog");
   });
 
   it("«Тест» стирает лид: подтверждение говорит об этом, карточки больше нет", async () => {

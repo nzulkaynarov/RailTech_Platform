@@ -35,7 +35,8 @@ class Lead(TimestampMixin, Base):
         CheckConstraint("language IN ('ru', 'uz', 'en')", name="language"),
         CheckConstraint("score BETWEEN 0 AND 100", name="score"),
         CheckConstraint(
-            "discarded_kind IS NULL OR discarded_kind IN ('spam', 'test', 'duplicate', 'partner')",
+            "discarded_kind IS NULL OR discarded_kind IN "
+            "('spam', 'test', 'duplicate', 'partner', 'handed_partner')",
             name="discarded_kind",
         ),
         Index("ix_leads_stage", "stage"),
@@ -103,6 +104,11 @@ class Lead(TimestampMixin, Base):
     duplicate_of_lead_id: Mapped[int | None] = mapped_column(BigInteger)
     # «Передан как партнёр» (ЛП-1, `discarded_kind = 'partner'`): заявка кандидата в партнёры в ERP.
     partner_application_id: Mapped[int | None] = mapped_column(BigInteger)
+    # «Передан партнёру» (LEAD-CLOSE-2, `discarded_kind = 'handed_partner'`): компания-партнёр ERP —
+    # только внешний id (общих таблиц нет), имя на момент закрытия и короткий комментарий.
+    handed_partner_company_id: Mapped[int | None] = mapped_column(BigInteger)
+    handed_partner_name: Mapped[str | None] = mapped_column(String(255))
+    handed_partner_comment: Mapped[str | None] = mapped_column(String(500))
     # Контакты лида без Telegram (сайт, звонок, почта, рекомендация — M3-CRM-05); номер из
     # Telegram остаётся в `telegram_identities.phone_e164`, склейка — по обоим (`lead_sources`).
     phone_e164: Mapped[str | None] = mapped_column(String(20))

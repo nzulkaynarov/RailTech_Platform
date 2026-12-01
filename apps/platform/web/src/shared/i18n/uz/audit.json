@@ -196,7 +196,8 @@
       "merge": "Lid kartoçkalarini birlaştirdi",
       "updated": "Lidni özgartirdi",
       "hand_over": "Lidni izoh bilan menejerga topşirdi",
-      "hand_over_partner": "Lidni hamkor sifatida topşirdi"
+      "hand_over_partner": "Lidni hamkor sifatida topşirdi",
+      "hand_to_partner": "Lidni hamkorga topşirdi"
     },
     "deal": {
       "create": "Bitim yaratdi",

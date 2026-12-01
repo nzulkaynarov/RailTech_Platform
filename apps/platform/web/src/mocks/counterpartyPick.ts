@@ -83,6 +83,16 @@ const COMPANIES: CounterpartyPick[] = [
     partner_hint: "application",
   },
   {
+    // Партнёр с договорённостью в каталоге (id совпадает с карточкой поставщика): «Передан партнёру» и его история (LEAD-CLOSE-2)
+    id: "2",
+    name: "АО «Южный Металл»",
+    inn: "300000222",
+    country: "Россия",
+    roles: roles({ supplier: true, partner: true }),
+    crm_client_id: null,
+    email: null,
+  },
+  {
     id: "12",
     name: "ГНИ Мирабадского района",
     inn: "200145778",

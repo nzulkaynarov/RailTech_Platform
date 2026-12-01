@@ -1,12 +1,15 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.135.0
+  version: 0.136.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
     сессия, профиль, счётчики меню, «Моя очередь», лента «Сегодня», уведомления, поиск. Экраны фаз P2–P4 добавляются
     в этот файл до кода (`docs/architecture/integration-map.md` §1).
+
+    **0.136.0 (LEAD-CLOSE-2) — ломающее по oasdiff (до 1.0 допустимо): новое значение `LeadPlatformStatus = handed_partner`** — лид,
+    закрытый как «Передан партнёру», в списке и карточке показан этим исходом, а не «Отказом»; фильтр `lost` его не находит.
 
     **0.135.0 (ИМП-1) — ломающее по oasdiff (до 1.0 допустимо): новое значение `NumberingKind.import`** — вид номера реестра импортов
     EDS (`IMP-ГГГГ-NNNN`) виден и правится в «Настройки · Нумерация» наравне с остальными видами EDS (`GET`/`PUT /admin/company/numbering`,
@@ -13159,6 +13162,46 @@ paths:
         '503':
           $ref: '#/components/responses/BackendUnavailable'
 
+  /crm/messages/{lead}/hand-to-partner:
+    post:
+      tags: [messages]
+      operationId: handCrmLeadToPartner
+      summary: 'Закрыть лид исходом «Передан партнёру»'
+      description: >-
+        LEAD-CLOSE-2. Раздел `crm.leads` полный, право закрыть — как у `closeCrmLead` (владелец, заместитель, держатель зоны,
+        администратор). BFF читает компанию в ERP (`parties/organizations/{id}/`): она должна быть и иметь роль партнёра, иначе
+        422 (`fields = [partner]`, `reason = partner_invalid`); в CRM `POST /leads/{id}/actions/hand_to_partner` уходят только её id,
+        название и комментарий. Исход не считается ни выигрышем, ни отказом; лид в «Закрытых», в открытых его нет. Клиенту и партнёру
+        ничего не отправляется (письма, приглашения кабинета, сообщения бота). Лид уже закрыт — 409. Вернуть в работу — `reopenCrmLead`.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/LeadNumber'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HandLeadToPartnerIn'
+      responses:
+        '200':
+          description: Готово
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActionOk'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/MessagesConflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
   /crm/messages/{lead}/reopen:
     post:
       tags: [messages]
@@ -16469,6 +16512,30 @@ paths:
           $ref: '#/components/responses/NotFound'
         '503':
           $ref: '#/components/responses/BackendUnavailable'
+  /people/counterparties/{id}/handed-leads:
+    get:
+      tags: [chats]
+      operationId: listCounterpartyHandedLeads
+      summary: 'Карточка контрагента: лиды, переданные партнёру'
+      description: >-
+        LEAD-CLOSE-2. История компании-партнёра: лиды, закрытые исходом «Передан партнёру» (CRM `GET /partners/{id}/leads`),
+        свежие сверху, не больше 50. Раздел `crm.leads` — чтение; компания без переданных лидов — пустой список.
+      parameters:
+        - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/CompanyItemRef'}}
+      responses:
+        '200':
+          description: Переданные лиды
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HandedLeadRows'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
   /people/counterparties/{id}:
     get:
       tags: [chats]
@@ -30206,6 +30273,43 @@ components:
           pattern: '^[Ll]-?\d{1,9}$'
           description: Номер оставшегося лида; для `duplicate` обязателен, для остальных не указывается
 
+    HandLeadToPartnerIn:
+      type: object
+      additionalProperties: false
+      required: [partner]
+      properties:
+        partner: {$ref: '#/components/schemas/CompanyItemRef'}
+        comment:
+          type: [string, 'null']
+          maxLength: 500
+          description: Короткий комментарий; в историю лида пишется рядом с названием партнёра
+
+    HandedLeadRows:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [lead, name, handed_at]
+            properties:
+              lead: {type: string, pattern: '^L-\d{4,}$'}
+              name: {type: string}
+              handed_at: {type: string, format: date-time}
+              comment: {type: [string, 'null']}
+
+    HandedToPartner:
+      type: object
+      additionalProperties: false
+      required: [company, name]
+      properties:
+        company: {$ref: '#/components/schemas/CompanyItemRef'}
+        name: {type: string, description: Название партнёра на момент закрытия}
+        comment: {type: [string, 'null']}
+
     SnoozeLeadIn:
       type: object
       additionalProperties: false
@@ -32440,7 +32544,7 @@ components:
 
     LeadPlatformStatus:
       type: string
-      enum: [new, dialog, wants_quote, no_answer, client, lost]
+      enum: [new, dialog, wants_quote, no_answer, client, lost, handed_partner]
       description: >-
         Статус лида для Платформы (CRM-02): Новый, В диалоге, Просит КП, Без ответа, Клиент, Отказ; подпись — у экрана
 
@@ -32697,6 +32801,13 @@ components:
             списках его нет, карточка открывается по номеру.
           oneOf:
             - type: integer
+            - type: 'null'
+        handed_to_partner:
+          description: >-
+            Исход «Передан партнёру» (LEAD-CLOSE-2): компания ERP, которой отдан лид, и комментарий; иначе `null`. Лид закрыт, в
+            списках его нет; в карточке «Передан партнёру: <компания>» со ссылкой на карточку контрагента.
+          oneOf:
+            - $ref: '#/components/schemas/HandedToPartner'
             - type: 'null'
         partner_hint:
           description: >-

@@ -135,7 +135,11 @@
     "none": "—",
     "partner": "Передан как партнёр",
     "partnerOpen": "Заявка партнёра",
-    "request": "Заявка"
+    "request": "Заявка",
+    "handed": "Передан партнёру",
+    "handedTo": "Передан партнёру",
+    "handedToValue": "{{name}}",
+    "handedComment": "Комментарий"
   },
   "newLead": {
     "title": "Новый лид",

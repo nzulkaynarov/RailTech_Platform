@@ -25,6 +25,7 @@ export const AUDIT_ACTIONS = [
   "lead.assign",
   "lead.hand_over",
   "lead.hand_over_partner",
+  "lead.hand_to_partner",
   "lead.acknowledge",
   "lead.assist",
   "lead.create",

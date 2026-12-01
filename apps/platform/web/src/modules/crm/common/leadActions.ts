@@ -22,7 +22,8 @@ export interface LeadActionRules {
   ledBy: string | null;
 }
 
-const CLOSED: readonly LeadPlatformStatus[] = ["client", "lost"];
+/** Закрытые исходы: клиент, отказ, «Передан партнёру» (LEAD-CLOSE-2) */
+const CLOSED: readonly LeadPlatformStatus[] = ["client", "lost", "handed_partner"];
 
 /**
  * Правила для карточки лида «Клиенты · Лиды» по статусу Платформы и ведущему. «Закрыть» и «Спам/Тест/Дубль» показываются

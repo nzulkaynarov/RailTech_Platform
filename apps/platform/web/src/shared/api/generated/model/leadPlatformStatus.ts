@@ -15,4 +15,5 @@ export const LeadPlatformStatus = {
   no_answer: "no_answer",
   client: "client",
   lost: "lost",
+  handed_partner: "handed_partner",
 } as const;

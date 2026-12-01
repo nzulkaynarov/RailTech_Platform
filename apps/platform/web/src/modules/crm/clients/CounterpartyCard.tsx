@@ -23,6 +23,7 @@ import {
   useGetCounterparty,
   useGetCounterpartyByClient,
   useGetCounterpartyNotClientPlan,
+  useListCounterpartyHandedLeads,
   useSetCounterpartyNotClient,
   useClearCounterpartyDoNotWork,
   useClearCounterpartyTest,
@@ -36,6 +37,7 @@ import {
   useUploadContactPhoto,
   useUploadCounterpartyLogo,
 } from "../../../shared/api/generated/platform-bff";
+import { RecordHistory, type RecordHistoryEntry } from "../../../shared/ui/RecordHistory";
 import { PictureEdit } from "../../../features/picture-edit/PictureEdit";
 import { companyToday } from "../../../shared/lib/dates";
 import { useFormat } from "../../../shared/lib/useFormat";
@@ -53,7 +55,7 @@ import { ContactEditor, type EditedContact } from "./ContactEditor";
 
 import "./counterparty.css";
 
-type Part = "overview" | "client" | "supplier";
+type Part = "overview" | "client" | "supplier" | "history";
 const EDITABLE: readonly CounterpartyRoleInRole[] = ["supplier", "manufacturer"];
 // «+ Клиент»: роль клиента можно только дать; снять ошибочную — «Не клиент»
 const GRANTABLE: readonly CounterpartyRoleInRole[] = ["client"];
@@ -251,6 +253,20 @@ function Loaded({
     return t(`counterparty.roles.${role}`);
   };
 
+  // LEAD-CLOSE-2: лиды, которые партнёру передали («Закрыть» → «Передан партнёру»); вкладка есть, пока есть записи
+  const handed = useListCounterpartyHandedLeads(card.id, {
+    query: { enabled: card.roles.partner && canSee(me, { resource: "crm.leads" }), retry: false },
+  });
+  const history: RecordHistoryEntry[] = (handed.data?.items ?? []).map((row) => ({
+    at: row.handed_at,
+    by: "",
+    action: (
+      <Link to={`/crm/leads?lead=${row.lead}&panel=open&tab=card`}>
+        {t("counterparty.history.handed", { lead: row.lead, name: row.name })}
+      </Link>
+    ),
+    comment: row.comment ?? null,
+  }));
   const items = [
     {
       key: "overview",
@@ -272,6 +288,15 @@ function Loaded({
             key: "supplier",
             label: t("counterparty.tabs.supplier"),
             children: <PartnerCard id={card.id} embedded />,
+          },
+        ]
+      : []),
+    ...(history.length > 0
+      ? [
+          {
+            key: "history",
+            label: t("counterparty.tabs.history"),
+            children: <RecordHistory entries={history} label={t("counterparty.history.label")} />,
           },
         ]
       : []),

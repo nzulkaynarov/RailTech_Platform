@@ -269,8 +269,11 @@ async def _check_owner(session: AsyncSession, user_id: int | None) -> None:
 
 
 def _of_partner_lead() -> ColumnElement[bool]:
-    """The deal belongs to a lead that was handed over as a partner."""
-    return exists().where(Lead.id == Deal.lead_id, Lead.discarded_kind == "partner")
+    """The deal belongs to a lead handed over as a partner candidate (ЛП-1) or handed to a partner
+    (LEAD-CLOSE-2): neither a won nor a lost sale."""
+    return exists().where(
+        Lead.id == Deal.lead_id, Lead.discarded_kind.in_(("partner", "handed_partner"))
+    )
 
 
 def _of_test_client() -> ColumnElement[bool]:

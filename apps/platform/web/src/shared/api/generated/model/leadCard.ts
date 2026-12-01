@@ -6,6 +6,7 @@ import type { ClientInvitation } from "./clientInvitation";
 import type { ClientShort } from "./clientShort";
 import type { ConversationContacts } from "./conversationContacts";
 import type { EmailProblem } from "./emailProblem";
+import type { HandedToPartner } from "./handedToPartner";
 import type { HandoffFacts } from "./handoffFacts";
 import type { HandoffInfo } from "./handoffInfo";
 import type { Language } from "./language";
@@ -70,6 +71,8 @@ export interface LeadCard {
   duplicate_of?: string | null;
   /** Лид передан как партнёр (ЛП-1): номер заявки кандидата в ERP («Заявки партнёров»); иначе `null`. Лид закрыт, в списках его нет, карточка открывается по номеру. */
   partner_application?: number | null;
+  /** Исход «Передан партнёру» (LEAD-CLOSE-2): компания ERP, которой отдан лид, и комментарий; иначе `null`. Лид закрыт, в списках его нет; в карточке «Передан партнёру: <компания>» со ссылкой на карточку контрагента. */
+  handed_to_partner?: HandedToPartner | null;
   /** Компания лида (по его почте и названию) уже на пути партнёра (PARTNER-GUARD): `application` — заявка на подключение рассматривается, `partner` — приглашён или действует, `supplier` — наш поставщик; `null` — нет, лид с клиентом или ERP не ответила. Мастер заявки по нему предупреждает и предлагает «Партнёр». */
   partner_hint?: PartnerHint | null;
   /** Заявка, созданная из этого лида (КЛИЕНТ-1): последняя по номеру; `null` — заявки нет или CRM не ответила по сделкам. Пока она есть, карточка показывает «Заявка … создана», а не «Создать заявку». */

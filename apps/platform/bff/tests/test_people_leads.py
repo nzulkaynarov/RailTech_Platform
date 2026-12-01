@@ -71,6 +71,7 @@ async def test_closed_flag_adds_lost_leads(web: Web, be: Any) -> None:
     assert (await web.client.get("/api/v1/people/leads?closed=true")).status_code == 200
     statuses = route.calls.last.request.url.params["platform_status"].split(",")
     assert "lost" in statuses
+    assert "handed_partner" in statuses
     assert "client" not in statuses
 
 

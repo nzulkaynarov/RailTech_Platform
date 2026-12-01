@@ -24,6 +24,8 @@ REQUEST_FROM: Final = frozenset(
 URGENCIES: Final = ("normal", "urgent")
 # Причина передачи, по которой лид «просит КП» (триггер `price_or_contract_asked`).
 ASKS_PRICE_REASON: Final = "price_or_contract_asked"
+# `leads.discarded_kind` лида, закрытого как «Передан партнёру» (LEAD-CLOSE-2).
+HANDED_PARTNER_KIND: Final = "handed_partner"
 
 
 class PlatformStatus(StrEnum):
@@ -33,6 +35,8 @@ class PlatformStatus(StrEnum):
     NO_ANSWER = "no_answer"
     CLIENT = "client"
     LOST = "lost"
+    # «Передан партнёру» (LEAD-CLOSE-2): закрыт, но не отказ и не выигрыш.
+    HANDED_PARTNER = "handed_partner"
 
 
 # Подписи статусов — те же слова, что видит сотрудник на экране «Лиды»
@@ -44,6 +48,7 @@ PLATFORM_STATUS_RU: Final[dict[PlatformStatus, str]] = {
     PlatformStatus.NO_ANSWER: "Без ответа",
     PlatformStatus.CLIENT: "Клиент",
     PlatformStatus.LOST: "Отказ",
+    PlatformStatus.HANDED_PARTNER: "Передан партнёру",
 }
 
 
@@ -57,10 +62,14 @@ def contact_channels(*, phone: str | None, email: str | None, telegram: bool) ->
     return [name for name, ok in present if ok]
 
 
-def platform_status(stage: str, *, asks_price: bool, sla_overdue: bool) -> PlatformStatus:
+def platform_status(
+    stage: str, *, asks_price: bool, sla_overdue: bool, discarded_kind: str | None = None
+) -> PlatformStatus:
     """Статус лида для Платформы (CRM-02). `asks_price` — активная передача с причиной
     «цена/условия», `sla_overdue` — открытая передача с истёкшим SLA ответа."""
     if stage == S.LOST:
+        if discarded_kind == HANDED_PARTNER_KIND:
+            return PlatformStatus.HANDED_PARTNER
         return PlatformStatus.LOST
     if stage in (S.CUSTOMER, S.WON):
         return PlatformStatus.CLIENT

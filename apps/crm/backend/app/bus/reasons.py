@@ -20,6 +20,7 @@ EXACT: Final[dict[str, str]] = {
     "won": "closed_won",
     "lost": "closed_lost",
     "handed over as a partner": "handed_over_partner",
+    "handed to a partner": "handed_to_partner",
 }
 #: Причины с переменной частью (идентификатор, число дней, действие модели): по префиксу.
 PREFIXES: Final[tuple[tuple[str, str], ...]] = (
