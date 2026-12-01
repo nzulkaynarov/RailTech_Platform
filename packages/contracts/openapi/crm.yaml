@@ -6254,6 +6254,10 @@ components:
             type: string
           - type: 'null'
           title: Last Lead Msg At
+        my_access:
+          anyOf:
+          - $ref: '#/components/schemas/LeadMyAccess'
+          - type: 'null'
         need_summary:
           anyOf:
           - type: string
@@ -6373,6 +6377,37 @@ components:
       - notes_count
       - snoozed_until
       title: LeadDetail
+      type: object
+    LeadMyAccess:
+      description: 'Что этому сотруднику разрешено с лидом (LEAD-CLOSE-PATH): решает сервер, окно «Закрыть»
+
+        только показывает. `led_by_name` — кто ведёт лида, когда это другой человек и закрыть может
+
+        держатель зоны или администратор (история получит «закрыл … (вёл …)»).'
+      properties:
+        close:
+          default: false
+          title: Close
+          type: boolean
+        discard:
+          default: false
+          title: Discard
+          type: boolean
+        led_by_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Led By Name
+        led_by_user_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Led By User Id
+        take:
+          default: false
+          title: Take
+          type: boolean
+      title: LeadMyAccess
       type: object
     LeadOriginOut:
       description: 'Where the lead came from beyond the channel: form key, landing path, referrer, UTM.'

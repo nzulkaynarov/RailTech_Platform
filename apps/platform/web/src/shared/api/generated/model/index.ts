@@ -681,6 +681,7 @@ export * from "./kbSearchHit";
 export * from "./kbSearchIn";
 export * from "./kbSearchResult";
 export * from "./language";
+export * from "./leadAccess";
 export * from "./leadCard";
 export * from "./leadCardConsent";
 export * from "./leadCardConsentMethod";

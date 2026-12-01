@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { resetMarks, setMark } from "../../../mocks/doNotWorkMarks";
 import { LONG_LETTER, resetLeads } from "../../../mocks/fixtures/leads";
@@ -7,6 +7,12 @@ import { resetMessages } from "../../../mocks/fixtures/messages";
 import { panelEl, renderAt, setupBotTests, signIn } from "../../../test/botKit";
 
 setupBotTests();
+
+const originalMatchMedia = window.matchMedia;
+
+afterEach(() => {
+  Object.defineProperty(window, "matchMedia", { writable: true, value: originalMatchMedia });
+});
 
 beforeEach(() => {
   resetLeads();
@@ -167,7 +173,13 @@ describe("Клиенты · Лиды (D1-2b)", () => {
     expect(within(panel).getByText("нет — отметьте при создании заявки")).toBeVisible();
   });
 
-  it("CH-1: лид только с телефоном — в карточке «Позвонить» и «Открыть переписку» вместо «Ответить»", async () => {
+  it("CH-1: лид только с телефоном на узком экране — в карточке «Позвонить» и «Открыть переписку» вместо «Ответить»", async () => {
+    // телефонный экран: только `(max-width: 600px)`; остальное — как в setup, чтобы боковое окно открылось как всегда
+    const base = window.matchMedia.bind(window);
+    window.matchMedia = (query: string) => {
+      const list = base(query);
+      return { ...list, matches: list.matches || query.includes("max-width: 600px") };
+    };
     await open("manager@demo.example", "/crm/leads?lead=L-2077&panel=open&tab=card");
     const panel = await panelEl();
     expect(await within(panel).findByRole("heading", { name: "Звонок Демо" })).toBeVisible();
@@ -175,6 +187,7 @@ describe("Клиенты · Лиды (D1-2b)", () => {
       "href",
       "tel:+998900000077",
     );
+    expect(within(panel).queryByRole("button", { name: "Записать звонок" })).toBeNull();
     expect(within(panel).getByRole("link", { name: "Открыть переписку" })).toBeVisible();
     expect(within(panel).queryByRole("link", { name: "Ответить" })).toBeNull();
   });

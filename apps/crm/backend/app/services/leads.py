@@ -45,6 +45,7 @@ from app.security.principal import Principal
 from app.services import (
     cabinet_chat,
     deals,
+    lead_close_access,
     lead_contact_sync,
     lead_email_reply,
     lead_parts,
@@ -430,17 +431,27 @@ class LeadService:
         mode = await self._backoffice_mode() if self._backoffice_mode else BackofficeMode.LOCAL
         async with self._sessions() as session, session.begin():
             lead = await _lead(session, lead_id)
-            on_behalf = await _require_owner(session, lead, who)
+            access = await lead_close_access.require_closer(session, lead, who)
+            on_behalf = access.on_behalf
             if not may_close_locally(mode, outcome):
                 # ADR-0022: с коннектором ERP выигрыш решает бэк-офис (`deal.won`), не кнопка CRM.
                 raise ConflictError(
                     "won is decided by the back office", reason=Reason.WON_DECIDED_BY_ERP
                 )
-            if lead.stage != Stage.IN_PROGRESS:
+            if lead.stage in (Stage.LOST, Stage.WON, Stage.CUSTOMER):
                 raise InvalidTransitionError(
                     "take the lead before closing it", reason=Reason.TAKE_FIRST
                 )
             before = lead_parts.snapshot(lead)
+            if (
+                lead.stage != Stage.IN_PROGRESS
+                or lead_close_access.current_owner(lead) != who.user_id
+            ):
+                # Лид без владельца или чужой: сначала он переходит к закрывающему.
+                if lead.stage != Stage.IN_PROGRESS:
+                    await _move(session, lead, Stage.IN_PROGRESS, who, "taken to close")
+                lead.owner_mode = OwnerMode.HUMAN.value
+                lead.assigned_user_id = who.user_id
             target = Stage.WON if outcome == "won" else Stage.LOST
             await _move(session, lead, target, who, reason or outcome)
             # Сделка лида закрывается в той же транзакции (ADR-0019).
@@ -462,6 +473,7 @@ class LeadService:
             if escalation is not None:
                 escalation.status, escalation.resolved_at = "closed", datetime.now(UTC)
                 escalation.outcome = outcome
+            await lead_close_access.note_other_closer(session, lead, who, access)
             if reason and reason.strip():
                 lead_parts.add_note(session, lead, who, reason, visible_to_bot=False)
             changed = await self._finish(
@@ -488,7 +500,8 @@ class LeadService:
         cfg = await self._settings.get()
         async with self._sessions() as session, session.begin():
             lead = await _lead(session, lead_id)
-            on_behalf = await _require_owner(session, lead, who)
+            access = await lead_close_access.require_closer(session, lead, who)
+            on_behalf = access.on_behalf
             if lead.discarded_kind is not None:
                 raise InvalidTransitionError("lead is already discarded")
             if kind == "duplicate":
@@ -505,6 +518,8 @@ class LeadService:
             await deals.close_open_deal_lost(session, who, lead, DISCARD_REASONS[kind])
             escalation = await _active_escalation(session, lead_id)
             erased: LeadErasure | None = None
+            if kind != "test":  # у «Теста» истории не остаётся: лид обезличен
+                await lead_close_access.note_other_closer(session, lead, who, access)
             if kind == "test":
                 # Как `/delete` в боте: кабинет, передачи, контакты, Telegram, `lead.erased`.
                 erased = await erase_in_session(session, lead, cfg, who.actor, now)

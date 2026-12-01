@@ -19,6 +19,7 @@ from app.schemas_crm_messages import (
     HandoffFacts,
     HandoffInfo,
     Language,
+    LeadAccess,
     ReplyBlocked,
 )
 from app.schemas_do_not_work import DoNotWork
@@ -184,6 +185,8 @@ class LeadCard(TestTagged):
     partner_application: int | None = None
     # КЛИЕНТ-1: заявка этого лида; в карточке вместо «Создать заявку» — «Заявка … создана»
     request: LeadRequest | None = None
+    # LEAD-CLOSE-PATH: что CRM разрешает мне с этим лидом (закрыть, отбросить, взять)
+    my: LeadAccess | None = None
 
 
 # --- клиенты --------------------------------------------------------------------------------------

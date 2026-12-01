@@ -12,6 +12,7 @@ import type {
 import { failure } from "./adminUsers";
 import { emitMockHint } from "./eventStream";
 import { readKb } from "./fixtures/kb";
+import { readLeads, writeLeads } from "./fixtures/leads";
 import {
   type LeadMock,
   MOCK_INBOX_EMPTY_KEY,
@@ -155,9 +156,18 @@ export const crmMessagesHandlers = [
     const denied = guard("full");
     if (denied) return denied;
     const found = find(String(params["lead"]));
-    if (!found) return notFound();
-    const { state, row } = found;
     const taker = me();
+    if (!found) {
+      // Лид есть только в «Лидах» (веб-лид без диалога): «Забрать» из карточки ставит ведущего там
+      const leads = readLeads();
+      const own = leads.leads.find((l) => l.row.lead === String(params["lead"]).toUpperCase());
+      if (!own) return notFound();
+      own.card.assigned = taker;
+      own.row.assigned = taker;
+      writeLeads(leads);
+      return HttpResponse.json({ id: null, ok: true });
+    }
+    const { state, row } = found;
     if (row.item.assigned && row.item.assigned.id !== taker.id) {
       return failure(409, "CONFLICT", "Лида уже забрал другой сотрудник.", "crm", {
         reason: "lead_taken",
@@ -172,6 +182,13 @@ export const crmMessagesHandlers = [
       row.item.handoff = { ...row.item.handoff, state: "taken", taken_by: taker };
     row.card.handoff = row.item.handoff;
     writeMessages(state);
+    const leads = readLeads();
+    const own = leads.leads.find((l) => l.row.lead === row.item.lead);
+    if (own) {
+      own.card.assigned = taker;
+      own.row.assigned = taker;
+      writeLeads(leads);
+    }
     return HttpResponse.json({ id: null, ok: true });
   }),
 
@@ -246,8 +263,12 @@ export const crmMessagesHandlers = [
     const denied = guard("full");
     if (denied) return denied;
     const found = find(String(params["lead"]));
-    if (!found) return notFound();
     const body = (await request.json()) as TeamNoteIn;
+    // Веб-лид без диалога: заметка принята, хранить её негде
+    if (!found) {
+      const known = readLeads().leads.some((l) => l.row.lead === String(params["lead"]).toUpperCase());
+      return known ? HttpResponse.json({ id: 0 }, { status: 201 }) : notFound();
+    }
     const { state, row } = found;
     state.nextId += 1;
     row.notes.push({

@@ -55,7 +55,8 @@
     "reopen": "Qayta oçiş",
     "openRequest": "Arizani oçiş",
     "openClient": "Mijozni oçiş",
-    "another": "Yana bir ariza"
+    "another": "Yana bir ariza",
+    "logCall": "Qönğiroqni yozib qöyiş"
   },
   "paging": {
     "label": "Lidlar sahifalari",
@@ -192,5 +193,17 @@
     "made": "{{number}} ariza yaratildi",
     "madeNoNumber": "Ariza yaratildi",
     "madeFailed": "Ariza yaratildi, lekin hisobga uzatilmadi"
+  },
+  "callLog": {
+    "title": "Qönğiroqni yozib qöyiş",
+    "prefix": "Qönğiroq",
+    "outcome": "Qönğiroq natijasi",
+    "outcomes": {
+      "reached": "gaplaşildi",
+      "notReached": "javob bermadi",
+      "wrongNumber": "raqam notöğri"
+    },
+    "note": "Qisqaça, nima kelişildi",
+    "submit": "Yozib qöyiş"
   }
 }

@@ -56,7 +56,7 @@ function Actions({
   // A lead assigned to me but still run by the bot is taken from the card too, not only from the queue group.
   const takeable = (item ? canTake(item, me.id) : false) || canTakeCard(card, me.id);
   const mine = card.owner_mode === "manager" && card.assigned?.id === me.id;
-  const rules = dialogActionRules(me, card.owner_mode, card.assigned);
+  const rules = dialogActionRules(me, card.owner_mode, card.assigned, card.my);
   return (
     <>
       {takeable ? (
@@ -70,7 +70,13 @@ function Actions({
         </Button>
       ) : null}
       {rules.reassign ? <ReassignButton lead={card.lead} name={card.name} /> : null}
-      <CloseMenu lead={card.lead} name={card.name} close={rules.close} discard={rules.discard} />
+      <CloseMenu
+        lead={card.lead}
+        name={card.name}
+        close={rules.close}
+        discard={rules.discard}
+        ledBy={rules.ledBy}
+      />
     </>
   );
 }

@@ -9,6 +9,7 @@ import type { EmailProblem } from "./emailProblem";
 import type { HandoffFacts } from "./handoffFacts";
 import type { HandoffInfo } from "./handoffInfo";
 import type { Language } from "./language";
+import type { LeadAccess } from "./leadAccess";
 import type { LeadCardConsent } from "./leadCardConsent";
 import type { LeadCardDiscarded } from "./leadCardDiscarded";
 import type { LeadCardFirstResponse } from "./leadCardFirstResponse";
@@ -70,4 +71,6 @@ export interface LeadCard {
   partner_application?: number | null;
   /** Заявка, созданная из этого лида (КЛИЕНТ-1): последняя по номеру; `null` — заявки нет или CRM не ответила по сделкам. Пока она есть, карточка показывает «Заявка … создана», а не «Создать заявку». */
   request?: LeadRequest | null;
+  /** Что CRM разрешает мне с этим лидом (LEAD-CLOSE-PATH); `null` — CRM прав не прислала, окно ведёт себя по прежним правилам. */
+  my?: LeadAccess | null;
 }

@@ -25,6 +25,7 @@ from app.schemas_crm_messages import (
     HandoffState,
     InboxGroup,
     Language,
+    LeadAccess,
     LeadRequestType,
     MessageContext,
     MessageInboxItem,
@@ -60,6 +61,19 @@ def person(user_id: int | None, names: Names, fallback: str | None = None) -> Pe
         return None
     name = names.get(user_id) or fallback or f"#{user_id}"
     return PersonRef(id=str(user_id), name=name, initials=initials_of(name, name))
+
+
+def lead_access(lead: crm.LeadDetail, names: Names) -> LeadAccess:
+    """Права сотрудника на лида — как их посчитала CRM."""
+    mine = lead.my_access
+    if mine is None:  # CRM прав не прислала — ничего не предлагаем
+        return LeadAccess(close=False, discard=False, take=False)
+    return LeadAccess(
+        close=mine.close,
+        discard=mine.discard,
+        take=mine.take,
+        led_by=person(mine.led_by_user_id, names, mine.led_by_name),
+    )
 
 
 def language(value: str | None) -> Language:
@@ -185,6 +199,7 @@ def card(lead: crm.LeadDetail, names: Names, products: Mapping[str, str]) -> Con
         request=lead.need_summary,
         handoff=handoff(lead.escalation, names),
         client_in_erp=bool(lead.client_in_erp),
+        my=lead_access(lead, names),
     )
 
 
