@@ -43,6 +43,11 @@ class Source:
     is_text: bool = False
 
 
+def is_legacy_source(source_ref: str | None) -> bool:
+    """Импорт прежнего входа Платформы («Загрузить прайс», «Разобрать заявку»): ключ источника `legacy:…`."""
+    return source_ref is not None and source_ref.startswith("legacy:")
+
+
 def sees_all(employee: Employee) -> bool:
     """Архив целиком — тем, кто читает реестр или письма; остальные видят только свои импорты."""
     return access.has(employee, P.REGISTRY_READ) or access.has(employee, P.LETTERS_READ)
@@ -404,6 +409,10 @@ async def apply_parsed(
     row = (await session.execute(select(Import).where(Import.id == import_id).with_for_update())).scalar_one_or_none()
     if row is None or row.state not in PARSE_TARGETS:
         return False
+    if state == "awaiting_review" and is_legacy_source(row.source_ref):
+        # Файл прежнего входа проверяет и применяет прежний экран: «Ждёт проверки» в архиве было бы ложным,
+        # красило бы значок «Импорт» навсегда и предлагало отмену уже применённого. Запись закрыта: «Принят».
+        state = "done"
     row.state = state
     row.unread_reason = reason if state == "unreadable" else None
     if proposed_type_code and not row.type_confirmed:

@@ -53,6 +53,30 @@ async def test_price_upload_registers_an_import_with_the_legacy_source_and_keeps
     assert b"price.xlsx" in out
 
 
+async def test_price_check_then_apply_registers_one_import_per_upload(
+    web: Web, be: Backends
+) -> None:
+    eds = eds_for(be)
+    await web.login(["SUPPLY", "REGISTRAR"])
+    mock(be).post(f"{API}/sourcing/import-catalog/").mock(
+        return_value=httpx.Response(202, json={"task_id": "abc-123"})
+    )
+    files = {"file": ("price.xlsx", b"PK\x03\x04xlsx", "application/octet-stream")}
+    headers = {"X-CSRF-Token": web.csrf}
+    url = "/api/v1/erp/catalog/price-import"
+    checked = await web.client.post(
+        url, params={"supplier_id": "12", "check": "true"}, files=files, headers=headers
+    )
+    applied = await web.client.post(
+        url, params={"supplier_id": "12", "check": "false"}, files=files, headers=headers
+    )
+    assert checked.json()["registered_import"] == REGISTERED
+    assert "registered_import" not in applied.json()
+    assert len(eds.made("POST", "imports")) == 1, (
+        "проверка и применение одного файла — один номер IMP"
+    )
+
+
 async def test_price_upload_survives_a_refused_or_missing_registration(
     web: Web, be: Backends
 ) -> None:

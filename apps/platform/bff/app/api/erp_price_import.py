@@ -129,9 +129,11 @@ async def start_import(
     )
     job = _job(response.json(), mode)
     # ИМП-1г-2: файл прайса попадает и в реестр импортов; разбор и экран проверки — прежние.
-    registered = await register_legacy(authed, "price", body=body, content_type=content_type)
-    if registered is not None:
-        job.registered_import = registered
+    # Один номер на загрузку: регистрация на шаге «Проверить»; «Применить» шлёт тот же файл снова.
+    if check:
+        registered = await register_legacy(authed, "price", body=body, content_type=content_type)
+        if registered is not None:
+            job.registered_import = registered
     return job
 
 
