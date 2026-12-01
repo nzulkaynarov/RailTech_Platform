@@ -12747,6 +12747,28 @@ export interface components {
       status: "accepted";
       version: number;
     };
+    ProjectAwaiting: {
+      /** @enum {string} */
+      waits_for:
+        | "request_signing"
+        | "visas"
+        | "sign"
+        | "sign_ours"
+        | "deviation"
+        | "send_to_client"
+        | "client"
+        | "mark_signed";
+      /** @description Кто может сделать шаг (по праву роли); пусто у шагов без имён: визы, подпись уполномоченного, клиент */
+      who: components["schemas"]["ProjectPerson"][];
+    };
+    ProjectWhoCan: {
+      /** @description Кто отправляет договор на визы */
+      request_signing: components["schemas"]["ProjectPerson"][];
+      /** @description Кто отмечает договор подписанным */
+      mark_signed: components["schemas"]["ProjectPerson"][];
+      /** @description Кто выпускает акт */
+      issue_act: components["schemas"]["ProjectPerson"][];
+    };
     ProjectContractRef: {
       id: number;
       number: string;
@@ -12764,6 +12786,8 @@ export interface components {
       send_blocker_code?: components["schemas"]["ProjectContractSendBlockerCode"] | null;
       /** @description ДОГОВОР-ПОДПИСЬ: шаг пути подписи нашей стороны по этой редакции, из запроса подписи и его виз — visas (визы маршрута ещё собираются), on_signature (визы собраны, ждём подписи уполномоченного), signed (подписал); null — запроса нет (черновик). Считает ERP */
       signing_state?: ("visas" | "on_signature" | "signed") | null;
+      /** @description КОНТРАКТ-РОЛИ: наша подпись на договоре стоит. До неё «Отметить подписанным» и скан не предлагаются (ERP отвечает 409 CONTRACT_OUR_SIGNATURE_REQUIRED). Считает ERP */
+      signed_by_us?: boolean;
     };
     ProjectInvoiceRef: {
       id: number;
@@ -12943,6 +12967,8 @@ export interface components {
       send_blocker?: components["schemas"]["ProjectContractSendBlocker"] | null;
       /** @description ДОГОВОР-ПОДПИСЬ: шаг пути подписи нашей стороны по этой редакции, из запроса подписи и его виз — visas (визы маршрута ещё собираются), on_signature (визы собраны, ждём подписи уполномоченного), signed (подписал); null — запроса нет (черновик). Считает ERP */
       signing_state?: ("visas" | "on_signature" | "signed") | null;
+      /** @description КОНТРАКТ-РОЛИ: наша подпись на договоре стоит. До неё «Отметить подписанным» и скан не предлагаются (ERP отвечает 409 CONTRACT_OUR_SIGNATURE_REQUIRED). Считает ERP */
+      signed_by_us?: boolean;
       /** @description ДОГОВОР-ПОДПИСЬ: кто подписал от компании (имя из EDS) при signing_state=signed; иначе пусто. Считает ERP */
       signing_signer?: string;
       /** @description ДОГОВОР-ПОДПИСЬ: когда подписала наша сторона (при signing_state=signed, при любом порядке с согласованием клиента); иначе null. Считает ERP */
@@ -13222,6 +13248,9 @@ export interface components {
       due_date: string | null;
       manager: components["schemas"]["ProjectPerson"] | null;
       responsible: components["schemas"]["ProjectPerson"] | null;
+      /** @description КОНТРАКТ-РОЛИ: чего ждёт сделка по договору и кто может сделать шаг (имена по праву роли); null — договор подписан или не создан. Считает ERP */
+      awaiting: components["schemas"]["ProjectAwaiting"] | null;
+      who_can: components["schemas"]["ProjectWhoCan"];
       documents: components["schemas"]["ProjectDocuments"];
       problems: ("no_contract" | "contract_rejected" | "act_returned" | "invoice_overdue")[];
       /** Format: date-time */

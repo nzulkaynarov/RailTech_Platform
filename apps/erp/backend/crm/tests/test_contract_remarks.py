@@ -7,6 +7,7 @@
 
 import pytest
 from django.core.files.base import ContentFile
+from django.utils import timezone
 from integration.tests import bus_support
 from portal.models import PortalUpload
 
@@ -366,7 +367,9 @@ def test_staff_endpoints_vote_and_decide(world):
 
 
 def test_marked_signed_by_note_closes_the_deal_and_counts_the_term(world):
-    contract = contract_in(world, S.PENDING_MANAGER, client_signed_at=world.deal.created_at)
+    contract = contract_in(
+        world, S.PENDING_MANAGER, client_signed_at=world.deal.created_at, manager_signed_at=timezone.now()
+    )
     _, error = contract_flow.apply_transition(contract.id, "mark_signed", world.director, note="  ")
     assert error == "NOTE_REQUIRED" and status(contract) == S.PENDING_MANAGER
     signed, error = contract_flow.apply_transition(contract.id, "mark_signed", world.director, note="Подписан в офисе")
@@ -379,18 +382,18 @@ def test_marked_signed_by_note_closes_the_deal_and_counts_the_term(world):
 
 
 def test_scan_is_accepted_straight_from_waiting_for_signature(world):
-    contract = contract_in(world, S.PENDING_MANAGER)
+    contract = contract_in(world, S.PENDING_MANAGER, manager_signed_at=timezone.now())
     _, error = contract_flow.apply_transition(contract.id, "attach_scan", world.director, scan=scan())
     assert error is None and status(contract) == S.SIGNED
 
 
 def test_issued_at_operator_is_no_longer_offered_but_waiting_offers_both_ways(world):
-    contract = contract_in(world, S.PENDING_MANAGER)
+    contract = contract_in(world, S.PENDING_MANAGER, manager_signed_at=timezone.now())
     actions = contract_flow.allowed_actions(contract, world.director)
     assert "mark_issued" not in actions and {"mark_signed", "attach_scan"} <= set(actions)
 
 
 def test_only_sign_holders_mark_signed(world):
-    contract = contract_in(world, S.PENDING_MANAGER)
+    contract = contract_in(world, S.PENDING_MANAGER, manager_signed_at=timezone.now())
     _, error = contract_flow.apply_transition(contract.id, "mark_signed", world.manager, note="x")
     assert error == "MEMBER_REQUIRED_FOR_ACTION"

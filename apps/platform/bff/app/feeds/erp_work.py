@@ -314,6 +314,25 @@ def _contract_step(row: RawRow) -> tuple[QueueItemKind, str, str] | None:
             tr("проект не отправлен", "loyiha yuborilmagan", "the draft has not been sent"),
         )
     if contract.status in ("client_agreed", "issued_at_operator"):
+        if not contract.signed_by_us:
+            # КОНТРАКТ-РОЛИ: клиент согласовал раньше нашей подписи — «отметить подписанным» рано.
+            # Шаг есть, пока договор не отправлен на визы; дальше ход за визирующими и подписантом
+            # (их строки — «Завизировать», «Подписать»)
+            if contract.signing_state is not None:
+                return None
+            return (
+                "issue_contract",
+                tr(
+                    f"Отправить на визы договор {contract.number} по",
+                    f"{contract.number} şartnomani vizaga yuboriş:",
+                    f"Send contract {contract.number} for visas —",
+                ),
+                tr(
+                    "клиент согласовал, нашей подписи нет",
+                    "mijoz kelişdi, bizning imzo yöq",
+                    "the client agreed, our signature is missing",
+                ),
+            )
         # ДП-1: согласован — «Ожидает подписания»; сотрудник отмечает подпись сканом или заметкой
         return (
             "attach_scan",

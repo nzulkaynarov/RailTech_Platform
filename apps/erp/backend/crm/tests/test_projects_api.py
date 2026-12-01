@@ -10,6 +10,7 @@ import datetime
 import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
+from django.utils import timezone
 from integration.tests import world as w
 
 from crm.constants import ActStatusCode as A
@@ -145,7 +146,7 @@ def test_ordering_uses_a_white_list_and_keeps_empty_values_last(pw):  # noqa: F8
 
 
 def test_card_has_documents_history_and_actions_for_the_accountant(pw):  # noqa: F811
-    contract = contract_in(pw, S.PENDING_MANAGER)
+    contract = contract_in(pw, S.PENDING_MANAGER, manager_signed_at=timezone.now())
     api(pw.accountant).post(f"/api/v1/crm/contracts/{contract.id}/mark-issued/", {"note": "Didox"}, format="json")
     response = _card(pw.accountant, pw.deal.id)
     assert response.status_code == 200, response.content
@@ -279,3 +280,32 @@ def test_card_carries_the_do_not_work_mark_and_keeps_documents_in_work(pw):  # n
     assert body["contract"]["status"] == "project" and body["quote"] is not None
     clear_do_not_work(pw.deal.company, actor=pw.director)
     assert _card(pw.director, pw.deal.id).json()["do_not_work"] is None
+
+
+def test_card_says_what_the_deal_waits_for_before_and_after_our_signature(pw):  # noqa: F811
+    """КОНТРАКТ-РОЛИ: клиент согласовал раньше нашей подписи — сделка ждёт визы/подпись, а не «отметить подписанным»."""
+    contract = contract_in(pw, S.PENDING_MANAGER, client_signed_at=timezone.now())
+    card = _card(pw.accountant, pw.deal.id).json()
+    assert card["contract"]["signed_by_us"] is False
+    assert card["contract"]["actions"] == ["reject"] and card["contract"]["signing_actions"] == []
+    assert card["awaiting"]["waits_for"] == "request_signing"
+
+    contract.manager_signed_at = timezone.now()
+    contract.save(update_fields=["manager_signed_at"])
+    card = _card(pw.accountant, pw.deal.id).json()
+    assert card["contract"]["signed_by_us"] is True
+    assert card["contract"]["actions"] == ["reject", "attach_scan"] and card["contract"]["signing_actions"] == [
+        "mark_signed"
+    ]
+    assert card["awaiting"]["waits_for"] == "mark_signed"
+    assert set(card["who_can"]) == {"request_signing", "mark_signed", "issue_act"}
+    assert all({"id", "name"} == set(p) for key in card["who_can"] for p in card["who_can"][key])
+
+
+def test_card_names_the_people_who_can_when_the_viewer_cannot(pw):  # noqa: F811
+    contract_in(pw, S.PENDING_MANAGER, client_signed_at=timezone.now(), manager_signed_at=timezone.now())
+    card = _card(pw.manager, pw.deal.id).json()
+    assert card["contract"]["actions"] == [] and card["awaiting"]["waits_for"] == "mark_signed"
+    assert (pw.accountant.get_full_name() or pw.accountant.get_username()) in [
+        p["name"] for p in card["awaiting"]["who"]
+    ]

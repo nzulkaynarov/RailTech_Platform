@@ -16,4 +16,6 @@ export interface ProjectContractRef {
   send_blocker_code?: ProjectContractSendBlockerCode | null;
   /** ДОГОВОР-ПОДПИСЬ: шаг пути подписи нашей стороны по этой редакции, из запроса подписи и его виз — visas (визы маршрута ещё собираются), on_signature (визы собраны, ждём подписи уполномоченного), signed (подписал); null — запроса нет (черновик). Считает ERP */
   signing_state?: ProjectContractRefSigningState;
+  /** КОНТРАКТ-РОЛИ: наша подпись на договоре стоит. До неё «Отметить подписанным» и скан не предлагаются (ERP отвечает 409 CONTRACT_OUR_SIGNATURE_REQUIRED). Считает ERP */
+  signed_by_us?: boolean;
 }
