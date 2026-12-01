@@ -98,9 +98,9 @@ test.describe("ЕВ-3: меню модулей", () => {
     for (const [from, to] of [
       ["/dashboard/projects", /\/eds\/projects$/],
       ["/crm/channels", /\/admin\/telegram$/],
-      ["/crm/messages?lead=L-2041", /\/crm\/leads\?scope=waiting&lead=L-2041$/],
+      ["/crm/messages?lead=L-2041", /\/crm\/leads\?lead=L-2041&chat=1$/],
       ["/eds/outbox", /\/eds\/documents\?box=outgoing$/],
-      ["/chats?scope=external", /\/crm\/leads\?scope=waiting$/],
+      ["/chats?scope=external", /\/crm\/leads\?view=waiting$/],
     ] as const) {
       await page.goto(from);
       await expect(page, from).toHaveURL(to);

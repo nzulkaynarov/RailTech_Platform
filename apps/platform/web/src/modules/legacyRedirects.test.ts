@@ -6,8 +6,13 @@ import { matchSection } from "./registry";
 describe("старые адреса разделов — ЕВ-3б", () => {
   it.each([
     ["/dashboard/projects", "", "/eds/projects"],
-    ["/crm/messages", "", "/crm/leads?scope=waiting"],
-    ["/crm/messages", "?lead=L-2041", "/crm/leads?scope=waiting&lead=L-2041"],
+    ["/crm/messages", "", "/crm/leads?view=waiting"],
+    ["/crm/messages", "?lead=L-2041", "/crm/leads?lead=L-2041&chat=1"],
+    ["/crm/leads", "?scope=waiting", "/crm/leads?view=waiting"],
+    ["/crm/leads", "?scope=waiting&lead=L-2041", "/crm/leads?lead=L-2041&chat=1"],
+    ["/crm/leads", "?scope=overdue&channel=web", "/crm/leads?channel=web&view=overdue"],
+    ["/crm/leads", "?scope=mine", "/crm/leads?view=mine"],
+    ["/crm/leads", "?scope=all&status=new", "/crm/leads?status=new&view=all"],
     ["/crm/requests", "", "/erp/requests"],
     ["/crm/channels", "", "/admin/telegram"],
     ["/eds/outbox", "", "/eds/documents?box=outgoing"],
@@ -26,7 +31,7 @@ describe("старые адреса разделов — ЕВ-3б", () => {
     ["/erp/catalog", "?part=applications", "/crm/clients?kind=applications"],
     ["/erp/catalog", "?part=suppliers", "/crm/clients?kind=partners"],
     ["/chats", "?scope=internal", "/chats"],
-    ["/chats", "?scope=external", "/crm/leads?scope=waiting"],
+    ["/chats", "?scope=external", "/crm/leads?view=waiting"],
     ["/admin/docflow", "", "/admin/dictionaries?list=doc"],
   ])("%s%s → %s", (path, search, to) => {
     expect(legacyPath(path, search)).toBe(to);
@@ -41,7 +46,10 @@ describe("старые адреса разделов — ЕВ-3б", () => {
     ["/erp/catalog", ""],
     ["/chats", ""],
     ["/eds/mail", ""],
-    ["/crm/leads", "?scope=waiting"],
+    ["/crm/leads", ""],
+    ["/crm/leads", "?view=waiting"],
+    ["/crm/leads", "?status=new&channel=web&q=a"],
+    ["/crm/leads/L-2041", ""],
   ])("%s%s — действующий адрес, не трогаем", (path, search) => {
     expect(legacyPath(path, search)).toBeUndefined();
   });

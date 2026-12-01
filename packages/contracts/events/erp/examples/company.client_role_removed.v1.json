@@ -1,0 +1,19 @@
+{
+  "specversion": "1.0",
+  "id": "5d1e7a30-9b42-5c68-a1f7-3e8c2b64d905",
+  "source": "rt://erp",
+  "type": "uz.railtech.erp.company.client_role_removed.v1",
+  "time": "2026-12-01T09:15:10Z",
+  "datacontenttype": "application/json",
+  "dataschema": "rt://contracts/events/erp/company.client_role_removed/v1",
+  "tenant": "railtech",
+  "correlationid": "7a3c9e52-4b18-5d06-9f2a-c81e0d5b7a34",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "data": {
+    "erp_company_id": 214,
+    "crm_client_id": 58,
+    "actor": {
+      "type": "staff"
+    }
+  }
+}

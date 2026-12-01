@@ -31,7 +31,8 @@ async function setFlag(page: Page, key: string, on: boolean): Promise<void> {
 }
 
 async function openMessages(page: Page, query = ""): Promise<void> {
-  await spaGoto(page, `/crm/messages${query}`);
+  // ЛИД-2: очередь переписок — диалог внутри «Лидов» (`?chat=1`); старый `/crm/messages` перенаправляется
+  await spaGoto(page, `/crm/leads?chat=1${query ? `&${query.slice(1)}` : ""}`);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 }
 

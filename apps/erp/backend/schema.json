@@ -50955,6 +50955,10 @@
                     "has_crm_link": {
                         "type": "boolean"
                     },
+                    "has_client_record": {
+                        "type": "boolean",
+                        "description": "Остался клиентский след (тип «Клиент», не снятая связь с клиентом CRM или открытая заявка): «Не клиент» доступно и при выключенной роли"
+                    },
                     "requests_to_close": {
                         "type": "array",
                         "items": {
@@ -51006,6 +51010,7 @@
                     "contacts",
                     "contacts_with_cabinet",
                     "dry_run",
+                    "has_client_record",
                     "has_client_type",
                     "has_crm_link",
                     "has_history",

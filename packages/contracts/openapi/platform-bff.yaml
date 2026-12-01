@@ -14840,6 +14840,18 @@ paths:
         - name: scope
           in: query
           schema: {type: string, enum: [all, mine, overdue], default: all}
+        - name: view
+          in: query
+          description: >-
+            ЛИД-2. Вид списка (CRM `view`, одно правило со счётчиками `/crm/leads/view-counts`): `waiting` ждут ответа, `mine`
+            мои открытые, `unassigned` без менеджера, `overdue` ждут и просрочен срок ответа, `all` открытые, `closed`
+            закрытые. Не задан — работает `scope`. У вида `overdue` каждая строка с `overdue: true`; в остальных видах
+            `overdue` — «лид в «Просроченных»» (срок передачи или первого ответа на запрос с сайта).
+          schema: {type: string, enum: [waiting, mine, unassigned, overdue, all, closed]}
+        - name: owner
+          in: query
+          description: 'ЛИД-2. Фильтр «Ведёт»: `me`, `none` (без менеджера) или id сотрудника (CRM `owner`)'
+          schema: {type: string, pattern: '^(me|none|\d+)$'}
         - name: q
           in: query
           schema: {type: string, maxLength: 100}
@@ -14901,6 +14913,28 @@ paths:
           $ref: '#/components/responses/IntegrationConflict'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
+  /crm/leads/view-counts:
+    get:
+      tags: [leads]
+      operationId: getCrmLeadViewCounts
+      summary: 'Числа шести видов списка лидов одним запросом (ЛИД-2)'
+      description: >-
+        CRM `GET /leads/view-counts`: то же правило, что у `view` списка, карточек «Главной» и бейджа меню; «Мои» — лиды
+        сотрудника. Раздел `crm.leads` от чтения или первая линия `crm.leads.triage`.
+      responses:
+        '200':
+          description: Числа видов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeadViewCounts'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '503':
           $ref: '#/components/responses/BackendUnavailable'
 
@@ -32457,6 +32491,18 @@ components:
       required: [lead]
       properties:
         lead: {type: string, examples: [L-0042], description: Номер лида}
+    LeadViewCounts:
+      type: object
+      additionalProperties: false
+      required: [waiting, mine, unassigned, overdue, all, closed]
+      properties:
+        waiting: {type: integer, minimum: 0}
+        mine: {type: integer, minimum: 0}
+        unassigned: {type: integer, minimum: 0}
+        overdue: {type: integer, minimum: 0}
+        all: {type: integer, minimum: 0}
+        closed: {type: integer, minimum: 0}
+
     LeadPage:
       type: object
       additionalProperties: false
@@ -33777,11 +33823,12 @@ components:
       type: object
       additionalProperties: false
       description: '«Не клиент» (КОНТР-1б): что изменится или изменилось; только числа и номера заявок, персональных данных нет'
-      required: [company_id, dry_run, is_client, requests_to_close, requests_kept, history, has_history, contacts, contacts_with_cabinet, remaining_roles, requests_closed, candidate_entry]
+      required: [company_id, dry_run, is_client, has_client_record, requests_to_close, requests_kept, history, has_history, contacts, contacts_with_cabinet, remaining_roles, requests_closed, candidate_entry]
       properties:
         company_id: {$ref: '#/components/schemas/CompanyItemRef'}
         dry_run: {type: boolean}
         is_client: {type: boolean}
+        has_client_record: {type: boolean, description: 'Остался клиентский след (тип «Клиент», не снятая связь или открытая заявка): «Не клиент» доступно и при выключенной роли'}
         requests_to_close: {type: array, items: {type: string}, description: 'Открытые заявки, которые закроются как заведённые по ошибке'}
         requests_kept: {type: array, items: {type: string}, description: 'Открытые заявки, где клиенту уже отправляли КП: не закрываются'}
         history: {$ref: '#/components/schemas/NotClientHistory'}

@@ -4,11 +4,21 @@
  */
 import type { ListCrmLeadsScope } from "./listCrmLeadsScope";
 import type { ListCrmLeadsTab } from "./listCrmLeadsTab";
+import type { ListCrmLeadsView } from "./listCrmLeadsView";
 import type { MessageChannel } from "./messageChannel";
 
 export type ListCrmLeadsParams = {
   tab?: ListCrmLeadsTab;
   scope?: ListCrmLeadsScope;
+  /**
+   * ЛИД-2. Вид списка (CRM `view`, одно правило со счётчиками `/crm/leads/view-counts`): `waiting` ждут ответа, `mine` мои открытые, `unassigned` без менеджера, `overdue` ждут и просрочен срок ответа, `all` открытые, `closed` закрытые. Не задан — работает `scope`. У вида `overdue` каждая строка с `overdue: true`; в остальных видах `overdue` — «лид в «Просроченных»» (срок передачи или первого ответа на запрос с сайта).
+   */
+  view?: ListCrmLeadsView;
+  /**
+   * ЛИД-2. Фильтр «Ведёт»: `me`, `none` (без менеджера) или id сотрудника (CRM `owner`)
+   * @pattern ^(me|none|\d+)$
+   */
+  owner?: string;
   /**
    * @maxLength 100
    */

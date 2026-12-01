@@ -8,16 +8,28 @@
     "wants_quote": "TT söramoqda",
     "client": "Mijozga aylangan"
   },
-  "scope": {
-    "label": "Kimning lidlari",
-    "all": "Hammasi",
-    "mine": "Meniki",
+  "views": {
+    "label": "Lidlar körinişi",
     "waiting": "Javob kutmoqda",
-    "overdue": "Muddati ötgan"
+    "mine": "Meniki",
+    "unassigned": "Menejersiz",
+    "overdue": "Muddati ötgan",
+    "all": "Hammasi",
+    "closed": "Yopilgan"
+  },
+  "status": {
+    "label": "Holat",
+    "any": "Istalgan holat"
+  },
+  "owner": {
+    "label": "Masʼul",
+    "any": "Masʼul: istalgan",
+    "me": "Men",
+    "none": "Menejersiz"
   },
   "search": {
-    "label": "Ism va sörov böyiça qidiriş",
-    "placeholder": "Ism yoki sörov"
+    "label": "Lidlarni qidiriş",
+    "placeholder": "Ism, kompaniya, poçta, telefon yoki matn"
   },
   "channel": {
     "label": "Kanal",
@@ -28,8 +40,8 @@
     "status": "Holat",
     "need": "Sörov",
     "assigned": "Masʼul",
-    "last": "Xabar",
-    "action": "Amal"
+    "action": "Amal",
+    "wait": "Kutadi"
   },
   "caption": "Lidlar",
   "tableScroll": "Lidlar jadvali",
@@ -68,7 +80,9 @@
     "title": "Hozirça lidlar yöq",
     "text": "Kimdir botga yozsa yoki saytda sörov qoldirsa, yangi lidlar paydo böladi.",
     "filteredTitle": "Heç narsa topilmadi",
-    "filteredText": "Yorliq, filtr yoki qidiruvni özgartiring."
+    "filteredText": "Körinişni, filtrni yoki qidiruvni özgartiring.",
+    "waitingTitle": "Hammasiga javob berilgan",
+    "waitingText": "Javobsiz lidlar şu yerda paydo bölädi."
   },
   "loadError": {
     "title": "Lidlarni yuklab bölmadi",
@@ -194,6 +208,7 @@
     "madeNoNumber": "Ariza yaratildi",
     "madeFailed": "Ariza yaratildi, lekin hisobga uzatilmadi"
   },
+  "back": "Röyxatga qaytiş",
   "callLog": {
     "title": "Qönğiroqni yozib qöyiş",
     "prefix": "Qönğiroq",

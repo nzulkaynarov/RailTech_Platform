@@ -450,6 +450,10 @@ async def test_cards_for_manager_count_queue_kinds(
     check(response, "/queue/cards", "get")
     cards = {c["key"]: c["count"] for c in response.json()["cards"]}
     assert cards == {"leads_without_answer": 2, "leads_to_take": 1, "projects_in_work": 1}
+    # ЛИД-2: карточки ведут в вид списка, число которого они показывают
+    paths = {c["key"]: c["path"] for c in response.json()["cards"]}
+    assert paths["leads_without_answer"] == "/crm/leads?view=waiting"
+    assert paths["leads_to_take"] == "/crm/leads?view=unassigned"
 
 
 async def test_cards_for_admin_are_empty_and_erp_down_is_flagged(

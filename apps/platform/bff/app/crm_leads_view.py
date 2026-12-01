@@ -49,11 +49,19 @@ def list_params(
     offset: int,
     limit: int,
     sort: str | None = None,
+    view: str | None = None,
+    owner: str | None = None,
 ) -> dict[str, Any]:
     """Параметры CRM `GET /leads`: вкладка — `platform_status`, «мои» — `owner=me`, «просроченные» —
     `view=overdue` (одно правило со счётчиками, LID-1), канал — `source`, порядок
-    (`field` / `-field`) — `sort` и `order` CRM."""
+    (`field` / `-field`) — `sort` и `order` CRM. Вид `view` (ЛИД-2) заменяет `scope`; «Ведёт» —
+    `owner`."""
     params: dict[str, Any] = {"offset": offset, "limit": limit}
+    if view:
+        params["view"] = view
+        scope = "all"
+    if owner:
+        params["owner"] = owner
     if tab != "all":
         params["platform_status"] = tab
     if scope == "mine":
@@ -96,7 +104,9 @@ def _overdue(escalation: crm.EscalationOut | None, now: datetime) -> bool:
     )
 
 
-def lead_row(lead: crm.LeadOut, names: Names, now: datetime) -> LeadRow:
+def lead_row(
+    lead: crm.LeadOut, names: Names, now: datetime, late: frozenset[int] | None = None
+) -> LeadRow:
     return LeadRow(
         lead=lead_number(lead.id),
         name=lead.display_name or lead_number(lead.id),
@@ -108,7 +118,7 @@ def lead_row(lead: crm.LeadOut, names: Names, now: datetime) -> LeadRow:
         last_message_at=lead.last_lead_msg_at,
         unread=bool(lead.unread),
         handoff_open=_handoff_open(lead.escalation),
-        overdue=_overdue(lead.escalation, now),
+        overdue=_overdue(lead.escalation, now) or (late is not None and lead.id in late),
         client_id=lead.client_id,
         company=lead.company_name if lead.client_id is not None else None,
         is_test=bool(lead.is_test),

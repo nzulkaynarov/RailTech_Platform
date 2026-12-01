@@ -23,14 +23,15 @@ test.describe("CHAT-1: беседа из кабинета", () => {
       await page.setViewportSize({ width, height: 900 });
       await loginAndWait(page, "manager@demo.example");
 
-      await spaGoto(page, "/crm/messages");
-      const list = page.getByRole("navigation", { name: "Диалоги, которые ждут ответа" });
-      await expect(list.getByRole("img", { name: "Канал: Кабинет" }).first()).toBeVisible();
-      await expect(list.getByRole("link", { name: /^ООО «Пример-Снаб»/ })).toBeVisible();
+      // ЛИД-2: очередь — вид «Ждут ответа» списка лидов; диалог открывается действием строки «Ответить»
+      await spaGoto(page, "/crm/leads");
+      const row = page.locator("tr, li.pf-crm-item").filter({ hasText: "Пример-Снаб" }).first();
+      await expect(row).toBeVisible();
+      await expect(row.getByText("Кабинет").first()).toBeVisible();
       await shot(page, "messages-list");
       await expectNoViolations(page, `список ${String(width)}`);
 
-      await list.getByRole("link", { name: /^ООО «Пример-Снаб»/ }).click();
+      await row.getByRole("link", { name: /^Ответить/ }).click();
       await expect(page).toHaveURL(/lead=L-2070/);
       await expect(
         page.getByRole("heading", { level: 2, name: "ООО «Пример-Снаб»" }),

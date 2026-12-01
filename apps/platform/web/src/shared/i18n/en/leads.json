@@ -8,16 +8,28 @@
     "wants_quote": "Wants a quote",
     "client": "Became clients"
   },
-  "scope": {
-    "label": "Whose leads",
-    "all": "All",
-    "mine": "Mine",
+  "views": {
+    "label": "List view",
     "waiting": "Awaiting reply",
-    "overdue": "Overdue"
+    "mine": "Mine",
+    "unassigned": "No manager",
+    "overdue": "Overdue",
+    "all": "All",
+    "closed": "Closed"
+  },
+  "status": {
+    "label": "Status",
+    "any": "Any status"
+  },
+  "owner": {
+    "label": "Handled by",
+    "any": "Handled by: anyone",
+    "me": "Me",
+    "none": "No manager"
   },
   "search": {
-    "label": "Search by name and request",
-    "placeholder": "Name or request"
+    "label": "Search leads",
+    "placeholder": "Name, company, e-mail, phone or text"
   },
   "channel": {
     "label": "Channel",
@@ -28,8 +40,8 @@
     "status": "Status",
     "need": "Request",
     "assigned": "Handled by",
-    "last": "Message",
-    "action": "Action"
+    "action": "Action",
+    "wait": "Waiting"
   },
   "caption": "Leads",
   "tableScroll": "Leads table",
@@ -68,7 +80,9 @@
     "title": "No leads yet",
     "text": "New leads appear when someone writes to the bot or leaves a request on the website.",
     "filteredTitle": "Nothing found",
-    "filteredText": "Change the tab, filter or search."
+    "filteredText": "Change the view, filter or search.",
+    "waitingTitle": "Everyone has a reply",
+    "waitingText": "Leads without a reply yet will appear here."
   },
   "loadError": {
     "title": "Could not load leads",
@@ -194,6 +208,7 @@
     "madeNoNumber": "Request created",
     "madeFailed": "Request created but not passed to accounting yet"
   },
+  "back": "Back to list",
   "callLog": {
     "title": "Log a call",
     "prefix": "Call",

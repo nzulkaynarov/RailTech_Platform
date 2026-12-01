@@ -18,9 +18,10 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.domain.errors import ConflictError
 from app.models.clients import Client
+from app.models.leads import Lead
 from app.security.principal import Principal
 from app.services.clients import ClientService
-from app.services.company_projection import COMPANY_UPDATED
+from app.services.company_projection import CLIENT_ROLE_REMOVED, COMPANY_UPDATED
 from tests.bus_events import example_data
 from tests.integration.bus_harness import ERP_COMPANY, Harness
 from tests.integration.crm_helpers import make_user
@@ -216,3 +217,45 @@ async def test_the_test_mark_is_projected_and_a_snapshot_without_it_keeps_it(
 
     await apply(harness, snapshot(at="2026-11-18T12:00:00Z", is_test=False))
     assert (await client_of(harness, client_id)).is_test is False
+
+
+def role_removed(client_id: int, erp_company_id: int = ERP_COMPANY) -> dict[str, Any]:
+    data = copy.deepcopy(example_data(CLIENT_ROLE_REMOVED))
+    data["erp_company_id"], data["crm_client_id"] = erp_company_id, client_id
+    return data
+
+
+async def test_not_client_in_erp_unlinks_the_client_and_takes_it_out_of_the_lists(
+    harness: Harness,
+) -> None:
+    """NOT-CLIENT-TAIL: `erp_company_id` снят, клиент неактивен, лиды целы; повтор без эффекта."""
+    client_id, lead_id = await harness.seed_client()
+
+    event_id = await harness.receive(CLIENT_ROLE_REMOVED, role_removed(client_id))
+    assert await harness.process(event_id) == "processed"
+
+    client = await client_of(harness, client_id)
+    assert client.erp_company_id is None
+    assert client.is_active is False
+    async with harness.sessions() as session:
+        assert (await session.get(Lead, lead_id)) is not None  # переписка и лид остались
+    [update] = await client_updates(harness)
+    assert sorted(update["changed_fields"]) == ["erp_company_id", "is_active"]
+
+    again = await harness.receive(CLIENT_ROLE_REMOVED, role_removed(client_id))
+    assert await harness.process(again) == "processed"
+    assert len(await client_updates(harness)) == 1  # второго снимка нет
+
+
+async def test_not_client_event_does_not_touch_a_client_linked_to_another_company(
+    harness: Harness,
+) -> None:
+    client_id, _ = await harness.seed_client()
+    event_id = await harness.receive(
+        CLIENT_ROLE_REMOVED, role_removed(client_id, erp_company_id=999)
+    )
+    assert await harness.process(event_id) == "processed"
+    client = await client_of(harness, client_id)
+    assert client.erp_company_id == ERP_COMPANY
+    assert client.is_active is True
+    assert await client_updates(harness) == []

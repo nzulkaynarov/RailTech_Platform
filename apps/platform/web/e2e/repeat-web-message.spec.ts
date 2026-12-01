@@ -36,10 +36,11 @@ for (const size of SIZES) {
   test(`${String(size.width)}: строка лида в «Ждут ответа» с «Новое» @mobile`, async ({ page }) => {
     await page.setViewportSize(size);
     await loginAndWait(page, "manager@demo.example");
+    // ЛИД-2: «Ждут ответа» — вид списка лидов, очереди с отдельным экраном больше нет
     await spaGoto(page, "/crm/messages");
-    const list = page.getByRole("navigation", { name: "Диалоги, которые ждут ответа" });
-    await expect(list.getByText("Дильбар Почтова").first()).toBeVisible();
-    const row = list.getByRole("listitem").filter({ hasText: "Дильбар Почтова" });
+    await expect(page).toHaveURL(/\/crm\/leads/);
+    const row = page.locator("tr, li.pf-crm-item").filter({ hasText: "Дильбар Почтова" }).first();
+    await expect(row).toBeVisible();
     await expect(row.getByText("Новое")).toBeVisible();
     await row.scrollIntoViewIfNeeded();
     await settledScreenshot(page, "row");
