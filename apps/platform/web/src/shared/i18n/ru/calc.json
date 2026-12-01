@@ -158,7 +158,7 @@
     "noStock": "Нет · 0",
     "noStockData": "Нет в каталоге",
     "stockMore": "Ячейка и резерв — на экране «Склад»",
-    "days": "{{count}} дн.",
+    "days": "{{count}} дн.",
     "service": "Бригада",
     "crewRate": "Ставка бригады, сум/день",
     "crewDays": "Дней",
@@ -435,7 +435,7 @@
     "expired": "Цена партнёра {{name}} истекла {{until}}.",
     "none": "Цены партнёра нет.",
     "request": "Запросить цену",
-    "until": "до {{date}}",
+    "until": "до {{date}}",
     "since": "от {{date}}",
     "minQty": "от {{qty}} шт",
     "fit": {
