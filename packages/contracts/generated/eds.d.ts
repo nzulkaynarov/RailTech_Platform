@@ -1950,6 +1950,77 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/imports": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Архив импортов
+     * @description Номер, файл, тип, откуда, кто и когда, состояние. Порядок — от новых к старым. Читающие реестр или письма
+     *     (`letters.read`, `registry.read`) видят все импорты, остальные — только свои.
+     */
+    get: operations["listImports"];
+    put?: never;
+    /**
+     * Зарегистрировать импорт из файла или вставленного текста
+     * @description `multipart/form-data`: ровно одно из `file` и `text`. Сохраняет источник первой версией файла импорта (не больше 25 МБ,
+     *     типы — как у `uploadFile`; вставленный текст — `text/plain`), выдаёт номер вида `import` и публикует
+     *     `uz.railtech.eds.import.registered.v1` в той же транзакции. `import_id` необязателен: его выдаёт тот, кто создаёт импорт
+     *     (EDS — по умолчанию); повтор с тем же `import_id` возвращает прежнюю запись (200) без нового номера и события.
+     *     `duplicate_of` — прежний импорт с тем же файлом (`sha256`) от того же источника: подсказка, новый импорт не блокируется.
+     */
+    post: operations["registerImport"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/imports/{import_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Импорт с частями и ссылками на созданное */
+    get: operations["getImport"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Состояние импорта и проекция типа
+     * @description Завершённый (`done`) и отменённый (`cancelled`) импорт не меняется — 409 `invalid_state`. `unreadable` требует причину
+     *     (`unread_reason`); при другом состоянии причина сбрасывается.
+     */
+    patch: operations["updateImport"];
+    trace?: never;
+  };
+  "/api/v1/imports/{import_id}/links": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Записать, что создано по импорту
+     * @description Повтор той же записи (`domain`, `record_type`, `record_id`) обновляет `count`, а не добавляет вторую ссылку.
+     */
+    post: operations["addImportLink"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/bus/overview": {
     parameters: {
       query?: never;
@@ -2057,10 +2128,10 @@ export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
     /**
-     * @description Вид номера EDS — входящее, исходящее (письмо и КП), служебная записка, заявление, отчёт
+     * @description Вид номера EDS — входящее, исходящее (письмо и КП), служебная записка, заявление, отчёт, импорт (IMP-ГГГГ-NNNN)
      * @enum {string}
      */
-    NumberKind: "letter_in" | "outgoing" | "memo" | "application" | "report";
+    NumberKind: "letter_in" | "outgoing" | "memo" | "application" | "report" | "import";
     NumberLabelItem: {
       kind: components["schemas"]["NumberKind"];
       label: string;
@@ -2409,6 +2480,97 @@ export interface components {
     FileUploadIn: {
       file: string;
       version_of?: components["schemas"]["Uuid"];
+    };
+    /**
+     * @description «Разбирается», «Ждёт проверки», «Ждёт вашего решения» (из Кабинета), «Завершён», «Не прочитан» (с причиной),
+     *     «Отменён». Названия на экране — у Платформы.
+     * @enum {string}
+     */
+    ImportState:
+      | "parsing"
+      | "awaiting_review"
+      | "awaiting_decision"
+      | "done"
+      | "unreadable"
+      | "cancelled";
+    /** @enum {string} */
+    ImportSourceKind: "platform" | "cabinet" | "mail";
+    /** @description Код типа документа — проекция справочника ERP; названия на трёх языках Платформа читает у ERP */
+    ImportTypeCode: string;
+    ImportRegisterIn: {
+      file?: string;
+      /** @description Вставленный текст вместо файла */
+      text?: string;
+      import_id?: components["schemas"]["Uuid"];
+      type_hint?: components["schemas"]["ImportTypeCode"];
+      source_kind?: components["schemas"]["ImportSourceKind"];
+      /** @description Ключ источника внутри вида (например, идентификатор письма); по нему ищется повтор файла */
+      source_ref?: string;
+    };
+    ImportAuthor: {
+      /** @enum {string} */
+      kind: "employee" | "cabinet";
+      ref: number;
+      person: components["schemas"]["PersonRef"] | null;
+    };
+    ImportDuplicate: {
+      import_id: components["schemas"]["Uuid"];
+      number: string;
+    };
+    ImportPart: {
+      /** @description Номер импорта с окончанием `/1`, `/2`… */
+      number: string;
+      position: number;
+      file: components["schemas"]["FileRef"];
+    };
+    ImportLink: {
+      /** @enum {string} */
+      domain: "erp" | "crm" | "eds";
+      record_type: string;
+      record_id: string;
+      count: number;
+    };
+    ImportLinkIn: {
+      /** @enum {string} */
+      domain: "erp" | "crm" | "eds";
+      record_type: string;
+      record_id: string;
+      /** @default 1 */
+      count: number;
+    };
+    ImportUpdate: {
+      state?: components["schemas"]["ImportState"];
+      unread_reason?: string | null;
+      type_code?: components["schemas"]["ImportTypeCode"];
+      type_confirmed?: boolean;
+    };
+    ImportListItem: {
+      import_id: components["schemas"]["Uuid"];
+      number: string;
+      /** @description Исходный файл (версия 1) */
+      file: components["schemas"]["FileRef"] | null;
+      type_code: string | null;
+      /** @description Тип подтверждён человеком (иначе — подсказка или предложение) */
+      type_confirmed: boolean;
+      state: components["schemas"]["ImportState"];
+      unread_reason: string | null;
+      source_kind: components["schemas"]["ImportSourceKind"];
+      source_ref: string | null;
+      author: components["schemas"]["ImportAuthor"];
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      updated_at: string;
+    };
+    Import: components["schemas"]["ImportListItem"] & {
+      parts: components["schemas"]["ImportPart"][];
+      links: components["schemas"]["ImportLink"][];
+      /** @description Только в ответе регистрации */
+      duplicate_of?: components["schemas"]["ImportDuplicate"] | null;
+    };
+    ImportPage: {
+      items: components["schemas"]["ImportListItem"][];
+      next_cursor: string | null;
     };
     /**
      * @description SPEC-v3 §2.4 («Зарегистрировано → Ждёт резолюции» — одним шагом): `awaiting_resolution` — зарегистрировано и ждёт
@@ -4164,6 +4326,7 @@ export interface components {
     /** @description Вид справочника (`letter-kinds`, `receipt-methods`, `resolution-kinds`, `signing-kinds`, `close-reasons`); неизвестный — 404 */
     DictionaryKind: string;
     DictionaryCode: components["schemas"]["DictionaryCode"];
+    ImportId: components["schemas"]["Uuid"];
     LetterId: components["schemas"]["Uuid"];
     InstructionId: components["schemas"]["Uuid"];
     DocumentId: components["schemas"]["Uuid"];
@@ -6982,6 +7145,187 @@ export interface operations {
       401: components["responses"]["Unauthorized"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+    };
+  };
+  listImports: {
+    parameters: {
+      query?: {
+        /** @description Только импорты в этих состояниях (несколько — через повтор параметра) */
+        state?: components["schemas"]["ImportState"][];
+        /** @description Код типа документа (проекция справочника ERP) */
+        type?: components["schemas"]["ImportTypeCode"];
+        source?: components["schemas"]["ImportSourceKind"];
+        /** @description Загрузил сотрудник с этим `crm_user_id` */
+        author?: number;
+        /** @description С даты (включая) по часовому поясу компании */
+        since?: string;
+        /** @description По дату (включая) */
+        until?: string;
+        /** @description Поиск по номеру (в том числе прежнему) и имени файла */
+        q?: string;
+        /** @description Непрозрачный курсор из `next_cursor`. При порядке `sort` курсор помнит значение поля (до 300 знаков темы), поэтому длиннее */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Страница архива */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportPage"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  registerImport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["ImportRegisterIn"];
+      };
+    };
+    responses: {
+      /** @description Импорт с таким `import_id` уже есть */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Import"];
+        };
+      };
+      /** @description Импорт зарегистрирован */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Import"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description `PAYLOAD_TOO_LARGE` */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description `UNSUPPORTED_MEDIA_TYPE` */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  getImport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        import_id: components["parameters"]["ImportId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Импорт */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Import"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateImport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        import_id: components["parameters"]["ImportId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ImportUpdate"];
+      };
+    };
+    responses: {
+      /** @description Импорт после изменения */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Import"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  addImportLink: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        import_id: components["parameters"]["ImportId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ImportLinkIn"];
+      };
+    };
+    responses: {
+      /** @description Импорт со ссылками */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Import"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["ValidationFailed"];
     };
   };
   busOverview: {

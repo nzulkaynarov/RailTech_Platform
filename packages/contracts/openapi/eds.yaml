@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — EDS API (электронный документооборот)
-  version: 0.28.0
+  version: 0.29.0
   summary: Пространство `/api/v1/` сервиса EDS — вызывает BFF Платформы от имени сотрудника.
   description: |
     Контракт сервиса EDS (`apps/eds`, ADR-0015; `docs/history/runbooks/wave12-eds-c1.md` §2). EDS — владелец реестра документов и
@@ -19,6 +19,11 @@ info:
     `sub=crm_user_id`, срок 60 с, одноразовый `jti`) и обменивает его здесь: `POST /api/v1/auth/sso/exchange` → собственный
     токен доступа EDS (JWT HS256, секрет `EDS_ACCESS_SECRET`, `iss = eds`, `aud = eds-api`, срок 15 минут, без refresh: истёк — BFF берёт у CRM новый токен
     сотрудника и обменивает снова). Каждый запрос `/api/v1/*`, кроме обмена, — `Authorization: Bearer <токен доступа EDS>`.
+
+    **0.29.0 (реестр импортов, ADR-0034, ИМП-1а; по oasdiff ломающее — новое значение `NumberKind.import` в ответах, до 1.0 допустимо).**
+    Тег `imports`: `POST /imports` (файл или вставленный текст, исходный файл — версия 1, номер вида `import`, событие
+    `uz.railtech.eds.import.registered.v1`; повтор с тем же `import_id` — прежняя запись), `GET /imports` (архив с фильтрами и
+    поиском), `GET /imports/{id}`, `PATCH /imports/{id}` (состояние, проекция типа), `POST /imports/{id}/links` (что создано).
 
     **0.15.0 (реестр «Исходящие», план 2026-11-12 п. 0.9, находка FR-5).** `GET /registry`, `/registry/export` и `GET /documents` принимают
     `stage`: `open` — документ ждёт чьего-то действия (в том числе контрагента), `done` — путь завершён; какие статусы у вида
@@ -165,6 +170,8 @@ tags:
     description: Реестр «Все документы» и экспорт
   - name: files
     description: Файлы документов с версиями (S3 сервиса)
+  - name: imports
+    description: Реестр импортов — номер, исходный файл, состояние, что создано (ADR-0034)
   - name: dictionaries
     description: |
       Справочники документооборота как данные (EDS-REG, исследование `docs/research/2026-11-02-flexibility/4-settings-ia.md`
@@ -3322,6 +3329,217 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/v1/imports:
+    get:
+      tags: [imports]
+      operationId: listImports
+      summary: Архив импортов
+      description: |
+        Номер, файл, тип, откуда, кто и когда, состояние. Порядок — от новых к старым. Читающие реестр или письма
+        (`letters.read`, `registry.read`) видят все импорты, остальные — только свои.
+      x-rt-permissions: [letters.read, memos.create, memos.approve, approvals.decide, registry.read, files.upload]
+      parameters:
+        - name: state
+          in: query
+          required: false
+          description: Только импорты в этих состояниях (несколько — через повтор параметра)
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/ImportState'
+          style: form
+          explode: true
+        - name: type
+          in: query
+          required: false
+          description: Код типа документа (проекция справочника ERP)
+          schema:
+            $ref: '#/components/schemas/ImportTypeCode'
+        - name: source
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ImportSourceKind'
+        - name: author
+          in: query
+          required: false
+          description: Загрузил сотрудник с этим `crm_user_id`
+          schema:
+            type: integer
+            minimum: 1
+        - name: since
+          in: query
+          required: false
+          description: С даты (включая) по часовому поясу компании
+          schema:
+            type: string
+            format: date
+        - name: until
+          in: query
+          required: false
+          description: По дату (включая)
+          schema:
+            type: string
+            format: date
+        - name: q
+          in: query
+          required: false
+          description: Поиск по номеру (в том числе прежнему) и имени файла
+          schema:
+            type: string
+            maxLength: 200
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Страница архива
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+    post:
+      tags: [imports]
+      operationId: registerImport
+      summary: Зарегистрировать импорт из файла или вставленного текста
+      description: |
+        `multipart/form-data`: ровно одно из `file` и `text`. Сохраняет источник первой версией файла импорта (не больше 25 МБ,
+        типы — как у `uploadFile`; вставленный текст — `text/plain`), выдаёт номер вида `import` и публикует
+        `uz.railtech.eds.import.registered.v1` в той же транзакции. `import_id` необязателен: его выдаёт тот, кто создаёт импорт
+        (EDS — по умолчанию); повтор с тем же `import_id` возвращает прежнюю запись (200) без нового номера и события.
+        `duplicate_of` — прежний импорт с тем же файлом (`sha256`) от того же источника: подсказка, новый импорт не блокируется.
+      x-rt-permissions: [letters.register, letters.resolve, memos.create, memos.approve, approvals.decide, files.upload]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImportRegisterIn'
+      responses:
+        '200':
+          description: Импорт с таким `import_id` уже есть
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Import'
+        '201':
+          description: Импорт зарегистрирован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Import'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          description: '`PAYLOAD_TOO_LARGE`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: '`UNSUPPORTED_MEDIA_TYPE`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+
+  /api/v1/imports/{import_id}:
+    get:
+      tags: [imports]
+      operationId: getImport
+      summary: Импорт с частями и ссылками на созданное
+      x-rt-permissions: [letters.read, memos.create, memos.approve, approvals.decide, registry.read, files.upload]
+      parameters:
+        - $ref: '#/components/parameters/ImportId'
+      responses:
+        '200':
+          description: Импорт
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Import'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [imports]
+      operationId: updateImport
+      summary: Состояние импорта и проекция типа
+      description: |
+        Завершённый (`done`) и отменённый (`cancelled`) импорт не меняется — 409 `invalid_state`. `unreadable` требует причину
+        (`unread_reason`); при другом состоянии причина сбрасывается.
+      x-rt-permissions: [letters.register, letters.resolve, memos.create, memos.approve, approvals.decide, files.upload]
+      parameters:
+        - $ref: '#/components/parameters/ImportId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportUpdate'
+      responses:
+        '200':
+          description: Импорт после изменения
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Import'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+
+  /api/v1/imports/{import_id}/links:
+    post:
+      tags: [imports]
+      operationId: addImportLink
+      summary: Записать, что создано по импорту
+      description: Повтор той же записи (`domain`, `record_type`, `record_id`) обновляет `count`, а не добавляет вторую ссылку.
+      x-rt-permissions: [letters.register, letters.resolve, memos.create, memos.approve, approvals.decide, files.upload]
+      parameters:
+        - $ref: '#/components/parameters/ImportId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportLinkIn'
+      responses:
+        '200':
+          description: Импорт со ссылками
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Import'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+
   /api/v1/bus/overview:
     get:
       tags: [bus]
@@ -3555,6 +3773,12 @@ components:
       required: true
       schema:
         $ref: '#/components/schemas/DictionaryCode'
+    ImportId:
+      name: import_id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Uuid'
     LetterId:
       name: letter_id
       in: path
@@ -3765,8 +3989,8 @@ components:
   schemas:
     NumberKind:
       type: string
-      enum: [letter_in, outgoing, memo, application, report]
-      description: Вид номера EDS — входящее, исходящее (письмо и КП), служебная записка, заявление, отчёт
+      enum: [letter_in, outgoing, memo, application, report, import]
+      description: Вид номера EDS — входящее, исходящее (письмо и КП), служебная записка, заявление, отчёт, импорт (IMP-ГГГГ-NNNN)
     NumberLabelItem:
       type: object
       additionalProperties: false
@@ -4400,6 +4624,190 @@ components:
           contentMediaType: application/octet-stream
         version_of:
           $ref: '#/components/schemas/Uuid'
+
+    ImportState:
+      type: string
+      enum: [parsing, awaiting_review, awaiting_decision, done, unreadable, cancelled]
+      description: |
+        «Разбирается», «Ждёт проверки», «Ждёт вашего решения» (из Кабинета), «Завершён», «Не прочитан» (с причиной),
+        «Отменён». Названия на экране — у Платформы.
+    ImportSourceKind:
+      type: string
+      enum: [platform, cabinet, mail]
+    ImportTypeCode:
+      type: string
+      pattern: '^[a-z][a-z0-9_]{0,63}$'
+      description: Код типа документа — проекция справочника ERP; названия на трёх языках Платформа читает у ERP
+    ImportRegisterIn:
+      type: object
+      properties:
+        file:
+          type: string
+          contentMediaType: application/octet-stream
+        text:
+          type: string
+          maxLength: 1000000
+          description: Вставленный текст вместо файла
+        import_id:
+          $ref: '#/components/schemas/Uuid'
+        type_hint:
+          $ref: '#/components/schemas/ImportTypeCode'
+        source_kind:
+          $ref: '#/components/schemas/ImportSourceKind'
+        source_ref:
+          type: string
+          maxLength: 128
+          description: Ключ источника внутри вида (например, идентификатор письма); по нему ищется повтор файла
+    ImportAuthor:
+      type: object
+      additionalProperties: false
+      required: [kind, ref, person]
+      properties:
+        kind:
+          type: string
+          enum: [employee, cabinet]
+        ref:
+          type: integer
+        person:
+          oneOf:
+            - $ref: '#/components/schemas/PersonRef'
+            - type: 'null'
+    ImportDuplicate:
+      type: object
+      additionalProperties: false
+      required: [import_id, number]
+      properties:
+        import_id:
+          $ref: '#/components/schemas/Uuid'
+        number:
+          type: string
+    ImportPart:
+      type: object
+      additionalProperties: false
+      required: [number, position, file]
+      properties:
+        number:
+          type: string
+          description: Номер импорта с окончанием `/1`, `/2`…
+        position:
+          type: integer
+          minimum: 1
+        file:
+          $ref: '#/components/schemas/FileRef'
+    ImportLink:
+      type: object
+      additionalProperties: false
+      required: [domain, record_type, record_id, count]
+      properties:
+        domain:
+          type: string
+          enum: [erp, crm, eds]
+        record_type:
+          type: string
+          maxLength: 64
+        record_id:
+          type: string
+          maxLength: 64
+        count:
+          type: integer
+          minimum: 1
+    ImportLinkIn:
+      type: object
+      additionalProperties: false
+      required: [domain, record_type, record_id]
+      properties:
+        domain:
+          type: string
+          enum: [erp, crm, eds]
+        record_type:
+          type: string
+          minLength: 1
+          maxLength: 64
+        record_id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        count:
+          type: integer
+          minimum: 1
+          default: 1
+    ImportUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        state:
+          $ref: '#/components/schemas/ImportState'
+        unread_reason:
+          type: [string, 'null']
+          maxLength: 255
+        type_code:
+          $ref: '#/components/schemas/ImportTypeCode'
+        type_confirmed:
+          type: boolean
+    ImportListItem:
+      type: object
+      required: [import_id, number, file, type_code, type_confirmed, state, unread_reason, source_kind, source_ref, author, created_at, updated_at]
+      properties:
+        import_id:
+          $ref: '#/components/schemas/Uuid'
+        number:
+          type: string
+        file:
+          oneOf:
+            - $ref: '#/components/schemas/FileRef'
+            - type: 'null'
+          description: Исходный файл (версия 1)
+        type_code:
+          type: [string, 'null']
+        type_confirmed:
+          type: boolean
+          description: Тип подтверждён человеком (иначе — подсказка или предложение)
+        state:
+          $ref: '#/components/schemas/ImportState'
+        unread_reason:
+          type: [string, 'null']
+        source_kind:
+          $ref: '#/components/schemas/ImportSourceKind'
+        source_ref:
+          type: [string, 'null']
+        author:
+          $ref: '#/components/schemas/ImportAuthor'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    Import:
+      allOf:
+        - $ref: '#/components/schemas/ImportListItem'
+        - type: object
+          required: [parts, links]
+          properties:
+            parts:
+              type: array
+              items:
+                $ref: '#/components/schemas/ImportPart'
+            links:
+              type: array
+              items:
+                $ref: '#/components/schemas/ImportLink'
+            duplicate_of:
+              oneOf:
+                - $ref: '#/components/schemas/ImportDuplicate'
+                - type: 'null'
+              description: Только в ответе регистрации
+    ImportPage:
+      type: object
+      additionalProperties: false
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportListItem'
+        next_cursor:
+          type: [string, 'null']
 
     LetterStatus:
       type: string

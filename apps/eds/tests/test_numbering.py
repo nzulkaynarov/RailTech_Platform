@@ -23,6 +23,7 @@ T0 = datetime(2026, 10, 26, 8, 0, tzinfo=UTC)
         (NumberKind.MEMO, 2026, 31, "MEMO-2026/031"),
         (NumberKind.APPLICATION, 2027, 5, "APP-2027/005"),
         (NumberKind.REPORT, 2026, 1234, "REP-2026/1234"),
+        (NumberKind.IMPORT, 2026, 12, "IMP-2026-0012"),
         (NumberKind.LETTER_IN, 2026, 1000, "IN-1000/26"),
     ],
 )
@@ -101,6 +102,7 @@ async def test_labels_are_latin_by_default_and_editable_by_the_admin(
         "memo": ("MEMO", f"MEMO-{2000 + year}/001"),
         "application": ("APP", f"APP-{2000 + year}/001"),
         "report": ("REP", f"REP-{2000 + year}/001"),
+        "import": ("IMP", f"IMP-{2000 + year}-0001"),
     }
 
     assert (

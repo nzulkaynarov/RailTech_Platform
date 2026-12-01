@@ -1,0 +1,33 @@
+{
+  "specversion": "1.0",
+  "id": "0b7d3a51-9e24-5c68-8f13-a4d6e2c9b705",
+  "source": "rt://eds",
+  "type": "uz.railtech.eds.import.registered.v1",
+  "time": "2026-12-01T08:15:00Z",
+  "subject": "3f6c9b2e-41a7-4d85-9e0b-7c2a5d8f1b64",
+  "datacontenttype": "application/json",
+  "dataschema": "rt://contracts/events/eds/import.registered/v1",
+  "tenant": "railtech",
+  "correlationid": "c18e5a47-6f20-5b93-a7d4-2e9f0b3c6d81",
+  "data": {
+    "import_id": "3f6c9b2e-41a7-4d85-9e0b-7c2a5d8f1b64",
+    "number": "IMP-2026-0001",
+    "type_hint": null,
+    "file": {
+      "eds_file_id": "a7e1c4d2-58b3-4f96-b20e-9d3c6a1f8e57",
+      "version": 1,
+      "name": "price-list.xlsx",
+      "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "size": 48213,
+      "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    },
+    "source": {
+      "kind": "platform",
+      "ref": null
+    },
+    "author": {
+      "kind": "employee",
+      "ref": 3
+    }
+  }
+}

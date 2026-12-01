@@ -1,0 +1,80 @@
+"""Схемы реестра импортов (eds.yaml, тег `imports`; ADR-0034)."""
+
+import datetime as dt
+import uuid
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, Field
+
+from app.schemas.common import FileRef, PersonRef, Strict
+
+ImportState = Literal["parsing", "awaiting_review", "awaiting_decision", "done", "unreadable", "cancelled"]
+SourceKind = Literal["platform", "cabinet", "mail"]
+AuthorKind = Literal["employee", "cabinet"]
+TypeCode = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,63}$")]
+
+
+class ImportAuthor(BaseModel):
+    kind: AuthorKind
+    ref: int
+    person: PersonRef | None = None  # для сотрудника — имя из проекции
+
+
+class ImportDuplicate(BaseModel):
+    """Прежний импорт с тем же файлом от того же источника: подсказка «открыть прежний», новый не блокируется."""
+
+    import_id: uuid.UUID
+    number: str
+
+
+class ImportPart(BaseModel):
+    number: str  # номер импорта с окончанием `/1`, `/2`…
+    position: int
+    file: FileRef
+
+
+class ImportLink(BaseModel):
+    domain: Literal["erp", "crm", "eds"]
+    record_type: str
+    record_id: str
+    count: int
+
+
+class ImportListItem(BaseModel):
+    import_id: uuid.UUID
+    number: str
+    file: FileRef | None
+    type_code: str | None
+    type_confirmed: bool
+    state: ImportState
+    unread_reason: str | None
+    source_kind: SourceKind
+    source_ref: str | None
+    author: ImportAuthor
+    created_at: dt.datetime
+    updated_at: dt.datetime
+
+
+class Import(ImportListItem):
+    parts: list[ImportPart]
+    links: list[ImportLink]
+    duplicate_of: ImportDuplicate | None = None
+
+
+class ImportPage(BaseModel):
+    items: list[ImportListItem]
+    next_cursor: str | None
+
+
+class ImportUpdate(Strict):
+    state: ImportState | None = None
+    unread_reason: Annotated[str | None, Field(max_length=255)] = None
+    type_code: TypeCode | None = None
+    type_confirmed: bool | None = None
+
+
+class ImportLinkIn(Strict):
+    domain: Literal["erp", "crm", "eds"]
+    record_type: Annotated[str, Field(min_length=1, max_length=64)]
+    record_id: Annotated[str, Field(min_length=1, max_length=64)]
+    count: Annotated[int, Field(ge=1)] = 1

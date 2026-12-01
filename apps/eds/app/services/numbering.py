@@ -29,6 +29,7 @@ class NumberKind(StrEnum):
     MEMO = "memo"  # MEMO-ГГГГ/NNN
     APPLICATION = "application"  # APP-ГГГГ/NNN
     REPORT = "report"  # REP-ГГГГ/NNN
+    IMPORT = "import"  # IMP-ГГГГ-NNNN (ADR-0034); части письма — с окончанием /1, /2
 
 
 DEFAULT_LABELS: dict[NumberKind, str] = {
@@ -37,6 +38,7 @@ DEFAULT_LABELS: dict[NumberKind, str] = {
     NumberKind.MEMO: "MEMO",
     NumberKind.APPLICATION: "APP",
     NumberKind.REPORT: "REP",
+    NumberKind.IMPORT: "IMP",
 }
 _YEAR_SUFFIX = {NumberKind.LETTER_IN, NumberKind.OUTGOING}  # IN-104/26, OUT-082/26; прочие — MEMO-2026/031
 # Обозначение — только латиница и цифры (СЦ-5): один алфавит на всех языках, номер читается и ищется одинаково
@@ -45,6 +47,8 @@ _LABEL = re.compile(r"^[A-Z0-9]{1,16}$")
 
 def format_number(kind: NumberKind, year: int, value: int, label: str | None = None) -> str:
     prefix = label or DEFAULT_LABELS[kind]
+    if kind is NumberKind.IMPORT:
+        return f"{prefix}-{year}-{value:04d}"
     if kind in _YEAR_SUFFIX:
         return f"{prefix}-{value:03d}/{year % 100:02d}"
     return f"{prefix}-{year}/{value:03d}"
