@@ -143,6 +143,8 @@ class ProjectContractRef(BaseModel):
     # `visas` — визы собираются, `on_signature` — визы собраны, ждём подписи,
     # `signed` — подписал; `None` — черновик или старый ERP.
     signing_state: Literal["visas", "on_signature", "signed"] | None = None
+    # КОНТРАКТ-РОЛИ: наша подпись стоит; до неё «Отметить подписанным» не предлагается (ERP: 409).
+    signed_by_us: bool = False
 
 
 class ProjectInvoiceRef(BaseModel):
@@ -435,9 +437,31 @@ class ProjectDeliveryLine(BaseModel):
     client_record: ProjectDeliveryLineRecord | None = None
 
 
+AwaitingStep = Literal[
+    "request_signing", "visas", "sign", "send_to_client", "client", "mark_signed"
+]
+
+
+class ProjectAwaiting(BaseModel):
+    """КОНТРАКТ-РОЛИ: чего ждёт сделка по договору и кто может сделать шаг (имена считает ERP)."""
+
+    waits_for: AwaitingStep
+    who: list[ProjectPerson] = Field(default_factory=list)
+
+
+class ProjectWhoCan(BaseModel):
+    """Кто может действие, недоступное этому сотруднику (право роли в ERP): имена у кнопки."""
+
+    request_signing: list[ProjectPerson] = Field(default_factory=list)
+    mark_signed: list[ProjectPerson] = Field(default_factory=list)
+    issue_act: list[ProjectPerson] = Field(default_factory=list)
+
+
 class ProjectCard(ProjectRow):
     quote: ProjectQuote | None
     contract: ProjectContract | None
+    awaiting: ProjectAwaiting | None = None
+    who_can: ProjectWhoCan = Field(default_factory=ProjectWhoCan)
     can_create_contract: bool
     invoices: list[ProjectInvoice]
     act: ProjectAct | None
@@ -574,6 +598,8 @@ class RawDocumentClientLinks(BaseModel):
 class RawCard(RawRow):
     quote: ProjectQuote | None = None
     contract: ProjectContract | None = None
+    awaiting: ProjectAwaiting | None = None
+    who_can: ProjectWhoCan = Field(default_factory=ProjectWhoCan)
     can_create_contract: bool = False
     invoices: list[ProjectInvoice] = Field(default_factory=list)
     act: ProjectAct | None = None

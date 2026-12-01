@@ -112,7 +112,13 @@ def project(
 
 
 def contract(
-    status: str, *, sent: bool = True, number: str = "ДОГ-2027/106", blocker: str | None = None
+    status: str,
+    *,
+    sent: bool = True,
+    number: str = "ДОГ-2027/106",
+    blocker: str | None = None,
+    ours: bool = False,
+    signing_state: str | None = None,
 ) -> dict[str, Any]:
     return {
         "id": 312,
@@ -120,6 +126,8 @@ def contract(
         "status": status,
         "sent_to_client": sent,
         "send_blocker_code": blocker,
+        "signed_by_us": ours,
+        "signing_state": signing_state,
     }
 
 
@@ -136,7 +144,7 @@ def morning(fb: FeedBackends) -> None:
     }
     fb.state["receivable_counts"] = {"to_issue": 1, "awaiting": 3, "proofs": 1, "overdue": 0}
     fb.state["projects"] = {
-        "CONTRACT": [project(106, contract=contract("issued_at_operator"))],
+        "CONTRACT": [project(106, contract=contract("issued_at_operator", ours=True))],
         "PAYMENT": [],
     }
 
@@ -379,7 +387,11 @@ async def test_menu_badge_of_my_costings_counts_the_queue_rows(web: Web, fb: Fee
             "Подписать от компании договор ДОГ-2027/106 по ПР-2027-104",
         ),
         (
-            project(104, client_status="contract_signing", contract=contract("client_agreed")),
+            project(
+                104,
+                client_status="contract_signing",
+                contract=contract("client_agreed", ours=True),
+            ),
             "attach_scan",
             "Отметить подписанным договор ДОГ-2027/106 по ПР-2027-104",
         ),
@@ -401,6 +413,33 @@ async def test_contract_step_waiting_for_the_company_is_a_row(
     assert [i["title"] for i in items] == [title]
     assert "panel=open" not in items[0]["object"]["path"]
     assert items[0]["object"]["path"].startswith("/eds/projects/")
+
+
+@pytest.mark.parametrize("status", ["client_agreed", "issued_at_operator"])
+@pytest.mark.parametrize(
+    ("signing_state", "title"),
+    [
+        (None, "Отправить на визы договор ДОГ-2027/106 по ПР-2027-104"),
+        ("visas", None),
+        ("on_signature", None),
+    ],
+)
+async def test_contract_agreed_by_the_client_before_our_signature_is_not_a_mark_signed_row(
+    web: Web, fb: FeedBackends, status: str, signing_state: str | None, title: str | None
+) -> None:
+    """КОНТРАКТ-РОЛИ: нашей подписи нет — не «Отметить подписанным», а «Отправить на визы»."""
+    row = project(
+        104,
+        client_status="contract_signing",
+        contract=contract(status, ours=False, signing_state=signing_state),
+    )
+    fb.state["projects"] = {"CONTRACT": [row], "PAYMENT": []}
+    await web.login(["ACCOUNTANT"])
+
+    items = [i for i in await queue_of(web) if i["kind"] in {"attach_scan", "issue_contract"}]
+
+    assert [i["title"] for i in items] == ([title] if title else [])
+    assert "attach_scan" not in {i["kind"] for i in items}
 
 
 async def test_contract_waiting_for_a_deviation_decision_is_not_the_senders_row(

@@ -257,6 +257,17 @@
       "failed": "Saqlab bölmadi. Qaytadan urinib köring.",
       "cancel": "Bekor qiliş",
       "submit": "Saqlaş"
+    },
+    "awaiting": {
+      "step": {
+        "request_signing": "Kutilmoqda: şartnomani vizaga yuboriş",
+        "visas": "Kutilmoqda: şartnoma vizalari",
+        "sign": "Kutilmoqda: vakolatli imzolovçi",
+        "send_to_client": "Kutilmoqda: şartnomani mijozga yuboriş",
+        "client": "Kutilmoqda: mijozning roziligi",
+        "mark_signed": "Kutilmoqda: mijoz imzosini belgilaş"
+      },
+      "withWho": "{{what}} — {{names}}"
     }
   },
   "journal": {
@@ -314,7 +325,8 @@
       "agreedCabinet": "Kabinetda",
       "signedBoth": "Ikki tomon imzolagan",
       "signedOurs": "Biz imzoladik",
-      "toClient": "Mijozda"
+      "toClient": "Mijozda",
+      "signedNote": "izoh: {{note}}"
     },
     "toClientYes": "matn kelişuvda",
     "toClientNo": "yuborilmagan",
@@ -543,7 +555,8 @@
       "notDelivered": "Dalolatnoma yetkazib berilgandan keyin: tovar mijozga yetkazilgaç çiqariladi.",
       "forbidden": "Ruxsat yetarli emas.",
       "ready": "Hisob rasmiylaştirilgan: dalolatnoma çiqariş mumkin.",
-      "issue": "Dalolatnoma çiqariş"
+      "issue": "Dalolatnoma çiqariş",
+      "forbiddenBy": "Aktni çiqaradi: {{names}}"
     },
     "fields": {
       "total": "Summa",
@@ -664,7 +677,8 @@
   "signing": {
     "action": "Imzoga yuboriş",
     "sent": "Hujjat imzoga yuborildi",
-    "failed": "Imzoga yuborib bölmadi"
+    "failed": "Imzoga yuborib bölmadi",
+    "deniedBy": "Vizaga yuboradi: {{names}}"
   },
   "signingStatus": {
     "visas": "Şartnoma vizada",

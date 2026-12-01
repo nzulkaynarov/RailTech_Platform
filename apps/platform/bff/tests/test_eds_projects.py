@@ -191,6 +191,25 @@ async def test_card_by_number_and_by_id(
     assert body["can_create_contract"] is False
 
 
+async def test_card_passes_what_the_deal_waits_for_and_who_can(
+    web: Web, erp: ProjectsFake, check: ContractChecker
+) -> None:
+    """КОНТРАКТ-РОЛИ: ERP называет шаг сделки и тех, кто его делает; BFF отдаёт их как есть."""
+    await _as(web, "MANAGER")
+    people = [{"id": 7, "name": "Мадина Р."}]
+    erp.cards[DEAL] = card(
+        contract=contract_card(status="client_agreed", signed_by_us=False, actions=[]),
+        awaiting={"waits_for": "request_signing", "who": people},
+        who_can={"request_signing": people, "mark_signed": [], "issue_act": []},
+    )
+    response = await web.client.get(f"{BASE}/{NUMBER}")
+    check(response, "/eds/projects/{ref}", "get")
+    body = response.json()
+    assert body["awaiting"] == {"waits_for": "request_signing", "who": people}
+    assert body["who_can"]["request_signing"] == people
+    assert body["contract"]["signed_by_us"] is False
+
+
 async def test_card_with_every_document(
     web: Web, erp: ProjectsFake, check: ContractChecker
 ) -> None:

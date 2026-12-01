@@ -90,6 +90,15 @@ export function contractAgreedVia(
   return entry.on_behalf ? { kind: "onBehalf", onBehalf: entry.on_behalf } : { kind: "cabinet" };
 }
 
+/**
+ * Заметка, которую сотрудник написал, отмечая подпись клиента («Или заметка», КОНТРАКТ-РОЛИ): запись журнала
+ * `contract.marked_signed` несёт её в `reason`. Нет записи или заметка пуста — `null`.
+ */
+export function contractSignedNote(history: readonly ProjectJournalEntry[]): string | null {
+  const note = history.find((e) => e.code === "contract.marked_signed")?.reason.trim();
+  return note ? note : null;
+}
+
 /** Последняя запись истории документа (в ответе новые первыми). */
 export function lastEntry(
   history: readonly ProjectJournalEntry[],

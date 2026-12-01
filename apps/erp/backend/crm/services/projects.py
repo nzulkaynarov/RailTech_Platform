@@ -362,7 +362,13 @@ def _contract_ref(contract, *, with_signing: bool = False) -> Optional[dict]:
         "send_blocker_code": None if sent else (contract_flow.send_blocker(contract) or {}).get("code"),
         # ДОГОВОР-ПОДПИСЬ: шаг пути подписи (из запроса и его виз) — слово строки и шапки одно с карточкой. В списке — только у
         # не отправленных (как `send_blocker_code`: запрос к базе на строку не растёт с числом отправленных договоров).
-        "signing_state": contract_visas.signing_state(contract) if (with_signing or not sent) else None,
+        "signing_state": (
+            contract_visas.signing_state(contract)
+            if (with_signing or not sent or contract.status_code == ContractStatusCode.PENDING_MANAGER)
+            else None
+        ),
+        # КОНТРАКТ-РОЛИ: наша подпись стоит — только после неё «Отметить: подписан» и скан имеют смысл
+        "signed_by_us": contract_flow.signed_by_us(contract),
     }
 
 
@@ -704,6 +710,58 @@ def _act_blocker(deal, user, acts: list) -> Optional[str]:
     return act_blocker_for(deal, acts)
 
 
+#: Кто может действие: право ERP → ключ `who_can` (слова и имена — на карточке «Договор» и в строке «Акт»).
+_WHO_CAN = {"request_signing": "contract.manage", "mark_signed": "contract.sign", "issue_act": "fulfillment.act"}
+
+
+def _people(permission: str) -> list:
+    """Сотрудники своей компании с правом `permission` в ролях: `[{id, name}]` по имени (без администраторов)."""
+    from accounts.models import CustomUser
+
+    from .deal_notifications import permission_holder_user_ids
+
+    ids = permission_holder_user_ids(permission)
+    users = CustomUser.objects.filter(pk__in=ids)
+    return sorted(({"id": u.pk, "name": u.get_full_name() or u.get_username()} for u in users), key=lambda p: p["name"])
+
+
+def awaiting_step(contract) -> Optional[str]:
+    """Чего ждёт сделка по договору (одно слово шага, из фактов договора): `request_signing` (отправить на визы),
+    `visas`, `sign` (подпись уполномоченного, реестр полномочий EDS), `send_to_client`, `client` (согласие клиента),
+    `mark_signed` (наша подпись есть, отметить подпись клиента); `None` — договор подписан, закрыт или не создан."""
+    if contract is None:
+        return None
+    code = contract.status_code
+    if code in (ContractStatusCode.DRAFT, ContractStatusCode.PENDING_MANAGER, ContractStatusCode.ISSUED_EXTERNAL):
+        if contract_flow.signed_by_us(contract):
+            return "send_to_client" if code == ContractStatusCode.DRAFT else "mark_signed"
+        state = contract_visas.signing_state(contract)
+        return {None: "request_signing", "visas": "visas", "on_signature": "sign", "signed": "sign"}[state]
+    if code == ContractStatusCode.PENDING_CLIENT:
+        return "client"
+    return None
+
+
+_STEP_PERMISSION = {
+    "request_signing": "request_signing",
+    "send_to_client": "request_signing",
+    "mark_signed": "mark_signed",
+}
+
+
+def _awaiting_card(contract) -> Optional[dict]:
+    """Шапка проекта: что сделка ждёт по договору и от кого (имена — по праву шага; визы, подпись и клиент — без имён)."""
+    step = awaiting_step(contract)
+    if step is None:
+        return None
+    key = _STEP_PERMISSION.get(step)
+    return {"waits_for": step, "who": _people(_WHO_CAN[key]) if key else []}
+
+
+def _who_can_card() -> dict:
+    return {key: _people(permission) for key, permission in _WHO_CAN.items()}
+
+
 def project_card(deal, user) -> dict:
     """Карточка проекта: строка списка плюс документы с историей и действиями, исполнение с отметками доставки, журнал."""
     row = project_row(deal)
@@ -721,6 +779,8 @@ def project_card(deal, user) -> dict:
             else None
         ),
         "contract": _contract_card(contract, user, journal),
+        "awaiting": _awaiting_card(contract),
+        "who_can": _who_can_card(),
         "can_create_contract": bool(quote and contract is None and may_manage),
         "invoices": [_invoice_card(i) for i in sorted(_live_invoices(deal), key=lambda i: i.id)],
         "act": _act_card(act, user, journal, row["total"]["currency"] if row["total"] else BASE_CURRENCY),

@@ -75,6 +75,13 @@ class ContractRefSerializer(serializers.Serializer):
             "`null` — запроса нет (черновик); «На подпись» повторно не предлагают"
         ),
     )
+    signed_by_us = serializers.BooleanField(
+        required=False,
+        help_text=(
+            "КОНТРАКТ-РОЛИ: наша подпись на договоре стоит. До неё «Отметить: подписан» и скан не предлагаются, а сервер "
+            "отвечает на них 409 `CONTRACT_OUR_SIGNATURE_REQUIRED`"
+        ),
+    )
 
 
 class InvoiceRefSerializer(serializers.Serializer):
@@ -442,7 +449,28 @@ class DeliveryLineCardSerializer(serializers.Serializer):
     client_record = DeliveryLineRecordSerializer(allow_null=True)
 
 
+class ProjectAwaitingSerializer(serializers.Serializer):
+    waits_for = serializers.ChoiceField(
+        choices=["request_signing", "visas", "sign", "send_to_client", "client", "mark_signed"],
+        help_text="Чего ждёт сделка по договору: отправить на визы, визы, подпись уполномоченного, отправить клиенту, согласие клиента, отметка подписи",
+    )
+    who = PersonSerializer(
+        many=True, help_text="Кто может сделать шаг (по праву роли); пусто у шагов без имён: визы, подпись, клиент"
+    )
+
+
+class ProjectWhoCanSerializer(serializers.Serializer):
+    request_signing = PersonSerializer(many=True, help_text="Кто отправляет договор на визы (право `contract.manage`)")
+    mark_signed = PersonSerializer(many=True, help_text="Кто отмечает договор подписанным (право `contract.sign`)")
+    issue_act = PersonSerializer(many=True, help_text="Кто выпускает акт (право `fulfillment.act`)")
+
+
 class ProjectCardSerializer(ProjectRowSerializer):
+    awaiting = ProjectAwaitingSerializer(
+        allow_null=True,
+        help_text="КОНТРАКТ-РОЛИ: чего ждёт сделка по договору и от кого; `null` — договор подписан или не создан",
+    )
+    who_can = ProjectWhoCanSerializer(help_text="КОНТРАКТ-РОЛИ: кто может действие, недоступное этому сотруднику")
     quote = QuoteCardSerializer(allow_null=True)
     contract = ContractCardSerializer(allow_null=True)
     can_create_contract = serializers.BooleanField(

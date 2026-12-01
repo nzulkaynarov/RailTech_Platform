@@ -2,6 +2,7 @@ import type {
   DocumentClientLink,
   ProjectAct,
   ProjectActActionsItem,
+  ProjectAwaiting,
   ProjectCard,
   ProjectContract,
   ProjectContractActionsItem,
@@ -18,6 +19,7 @@ import type {
   ProjectMoney,
   ProjectPerson,
   ProjectRow,
+  ProjectWhoCan,
 } from "../../shared/api/generated/model";
 import { clientRefOf } from "../pictures";
 
@@ -284,6 +286,7 @@ function seed(): ProjectState[] {
         number: "ДОГ-2026/106",
         status: "issued_at_operator",
         sent_to_client: true,
+        visas: "signed",
         total: money("36400000.00"),
         created_at: "2026-10-24T10:00:00+05:00",
         client_agreed_at: "2026-10-26T15:00:00+05:00",
@@ -915,6 +918,37 @@ export function remarkOf(c: MutableContract, writer: boolean): ProjectContractRe
   };
 }
 
+/** КОНТРАКТ-РОЛИ: наша подпись стоит — подписал уполномоченный (запрос подписан) или подпись от компании до отправки. */
+export function signedByUs(c: MutableContract): boolean {
+  return signingStateOf(c) === "signed" || (c.template?.signed_ours_at ?? null) !== null;
+}
+
+/** Чего ждёт сделка по договору (как `projects.awaiting_step` ERP); имена — демо-сотрудники с правом шага. */
+export function awaitingOf(c: MutableContract | null): ProjectAwaiting | null {
+  if (!c) return null;
+  const ours = signedByUs(c);
+  const state = signingStateOf(c);
+  const holders = [ACCOUNTANT, DIRECTOR];
+  if (c.status === "project" && c.sent_to_client) return { waits_for: "client", who: [] };
+  if (c.status === "project" || c.status === "client_agreed" || c.status === "issued_at_operator") {
+    if (ours) {
+      return c.status === "project"
+        ? { waits_for: "send_to_client", who: holders }
+        : { waits_for: "mark_signed", who: holders };
+    }
+    if (state === "visas") return { waits_for: "visas", who: [] };
+    if (state === "on_signature") return { waits_for: "sign", who: [] };
+    return { waits_for: "request_signing", who: holders };
+  }
+  return null;
+}
+
+export const MOCK_WHO_CAN: ProjectWhoCan = {
+  request_signing: [ACCOUNTANT, DIRECTOR],
+  mark_signed: [ACCOUNTANT, DIRECTOR],
+  issue_act: [ACCOUNTANT],
+};
+
 /** Действия по договору, доступные сейчас: допустимо из статуса (таблица ERP) и разрешено правами (`full` — директор, бухгалтер). */
 export function contractActions(c: MutableContract, writer: boolean): ProjectContractActionsItem[] {
   if (!writer) return [];
@@ -924,7 +958,8 @@ export function contractActions(c: MutableContract, writer: boolean): ProjectCon
       return sendBlockerOf(c) ? [] : ["send_to_client"];
     case "client_agreed":
     case "issued_at_operator":
-      return ["reject", "attach_scan", "mark_signed"]; // «Ожидает подписания»: скан или заметка (ДП-1)
+      // «Ожидает подписания»: скан или заметка (ДП-1) — только когда наша подпись уже стоит (КОНТРАКТ-РОЛИ)
+      return signedByUs(c) ? ["reject", "attach_scan", "mark_signed"] : ["reject"];
     case "rejected":
       return ["revise"];
     default:
@@ -1047,7 +1082,8 @@ export function toRow(p: ProjectState): ProjectRow {
             status: c.status,
             sent_to_client: c.sent_to_client,
             // как `_contract_ref` ERP: в списке шаг подписи только у ещё не отправленных клиенту, в карточке — всегда
-            signing_state: c.sent_to_client ? null : signingStateOf(c),
+            signing_state: c.sent_to_client && c.status === "project" ? null : signingStateOf(c),
+            signed_by_us: signedByUs(c),
             send_blocker_code: sendBlockerOf(c)?.code ?? null,
           }
         : null,
@@ -1107,12 +1143,15 @@ export function toCard(
           remark: remarkOf(c, writer),
           send_blocker: sendBlockerOf(c),
           signing_state: signingStateOf(c),
+          signed_by_us: signedByUs(c),
           signing_signer: signingStateOf(c) === "signed" ? MOCK_SIGNER : "",
           signing_signed_at: signingStateOf(c) === "signed" ? MOCK_SIGNED_AT : null,
           client_reachable: c.sent_to_client ? !c.unreachable : null,
           history: historyOf(p, "contract"),
         }
       : null,
+    awaiting: awaitingOf(c ?? null),
+    who_can: MOCK_WHO_CAN,
     can_create_contract: writer && c === null,
     invoices: p.invoices,
     act: a
