@@ -30389,6 +30389,12 @@ components:
         client_in_erp:
           type: boolean
           description: Лид уже стал клиентом (компания в ERP)
+        my:
+          description: >-
+            Что CRM разрешает мне с этим лидом (LEAD-CLOSE-PATH); `null` — CRM прав не прислала, окно ведёт себя по прежним правилам.
+          oneOf:
+            - $ref: '#/components/schemas/LeadAccess'
+            - type: 'null'
 
     ThreadAttachment:
       type: object
@@ -32655,6 +32661,33 @@ components:
             Пока она есть, карточка показывает «Заявка … создана», а не «Создать заявку».
           oneOf:
             - $ref: '#/components/schemas/LeadRequest'
+            - type: 'null'
+        my:
+          description: >-
+            Что CRM разрешает мне с этим лидом (LEAD-CLOSE-PATH); `null` — CRM прав не прислала, окно ведёт себя по прежним правилам.
+          oneOf:
+            - $ref: '#/components/schemas/LeadAccess'
+            - type: 'null'
+
+    LeadAccess:
+      type: object
+      additionalProperties: false
+      required: [close, discard, take, led_by]
+      description: >-
+        Что CRM разрешает сотруднику с лидом (LEAD-CLOSE-PATH): закрыть («Отказ», «Заключено»), отбросить («Спам», «Тест»,
+        «Дубль», «Тест» ещё и стирает) — владелец, заместитель, держатель зоны «Первый контакт» или «Продажи», администратор,
+        у лида без владельца — любой с правом на лиды; «Взять» — лид без ведущего.
+      properties:
+        close:
+          type: boolean
+        discard:
+          type: boolean
+        take:
+          type: boolean
+        led_by:
+          description: Кто ведёт лида, когда это другой человек; в истории будет «закрыл … (вёл …)»
+          oneOf:
+            - $ref: '#/components/schemas/PersonRef'
             - type: 'null'
 
     LeadRequest:

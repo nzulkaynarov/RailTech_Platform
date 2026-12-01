@@ -19,6 +19,7 @@ from app.schemas_crm_messages import (
     HandoffFacts,
     HandoffInfo,
     Language,
+    LeadAccess,
     ReplyBlocked,
 )
 from app.schemas_do_not_work import DoNotWork
@@ -188,6 +189,8 @@ class LeadCard(TestTagged):
     request: LeadRequest | None = None
     # PARTNER-GUARD: компания лида (по его почте) уже на пути партнёра — мастер предупреждает
     partner_hint: PartnerHint | None = None
+    # LEAD-CLOSE-PATH: что CRM разрешает мне с этим лидом (закрыть, отбросить, взять)
+    my: LeadAccess | None = None
 
 
 # --- клиенты --------------------------------------------------------------------------------------

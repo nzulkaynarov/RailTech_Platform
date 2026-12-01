@@ -86,6 +86,17 @@ class ConversationContacts(BaseModel):
     company: str | None
 
 
+class LeadAccess(BaseModel):
+    """Что CRM разрешает этому сотруднику с лидом (LEAD-CLOSE-PATH): окно «Закрыть» показывает
+    ровно это. `led_by` — кто ведёт лида, когда это другой человек: в истории будет
+    «закрыл … (вёл …)»."""
+
+    close: bool
+    discard: bool
+    take: bool
+    led_by: PersonRef | None = None
+
+
 class ConversationCard(BaseModel):
     lead: str
     name: str
@@ -106,6 +117,8 @@ class ConversationCard(BaseModel):
     request: str | None
     handoff: HandoffInfo | None
     client_in_erp: bool
+    # LEAD-CLOSE-PATH: права на лида решает CRM; `None` — CRM их не прислала (старый ответ)
+    my: LeadAccess | None = None
 
 
 class ThreadAttachment(BaseModel):

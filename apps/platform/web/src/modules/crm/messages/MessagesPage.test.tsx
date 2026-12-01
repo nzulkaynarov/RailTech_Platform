@@ -12,6 +12,7 @@ import {
 import { invalidateTopics } from "../../../shared/api/useEventStream";
 import { chooseOption } from "../../../test/fields";
 import { renderAt, setupBotTests, signIn } from "../../../test/botKit";
+import { setViewportWidth } from "../../../test/viewport";
 import i18n from "../../../shared/i18n";
 import { ApiError } from "../../../shared/api/errors";
 import { channelLabel, contextLabel, reasonLabels, sendFailure } from "./labels";
@@ -144,10 +145,8 @@ describe("Клиенты · Ждут ответа: менеджер", () => {
     expect(screen.getByText("Ответить можно только звонком")).toBeVisible();
     expect(screen.queryByLabelText("Сообщение клиенту")).toBeNull();
     expect(screen.queryByText("Уйдёт клиенту в Telegram")).toBeNull();
-    expect(screen.getByRole("link", { name: "Позвонить" })).toHaveAttribute(
-      "href",
-      "tel:+998900000080",
-    );
+    expect(screen.queryByRole("link", { name: "Позвонить" })).toBeNull(); // на компьютере tel: нет
+    expect(screen.getByRole("button", { name: "Записать звонок" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Подсказать ответ" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Записать звонок" }));
@@ -515,7 +514,8 @@ describe("лента: склейка страниц и заметок", () => {
 });
 
 describe("CH-1: причина «отвечать некуда»", () => {
-  it("слова по причине CRM; «Позвонить» — если телефон известен, при любой причине", () => {
+  it("слова по причине CRM; «Позвонить» — если телефон известен, при любой причине (на телефоне)", () => {
+    setViewportWidth(390);
     void i18n.changeLanguage("ru");
     const contacts = { telegram: null, phone: null, email: "a@b.example", company: null };
     const { rerender } = render(
@@ -541,6 +541,14 @@ describe("CH-1: причина «отвечать некуда»", () => {
       "href",
       "tel:+998900000001",
     );
+  });
+
+  it("на компьютере ссылки tel: нет, «Записать звонок» остаётся", () => {
+    setViewportWidth(1440);
+    const contacts = { telegram: null, phone: "+998900000001", email: null, company: null };
+    render(<ReplyState card={{ reply_blocked: "no_contact", contacts }} onLogCall={() => {}} />);
+    expect(screen.queryByRole("link", { name: "Позвонить" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Записать звонок" })).toBeVisible();
   });
 });
 
