@@ -47,7 +47,7 @@ async def test_list_maps_rows_and_keeps_the_total_of_crm(
         "channel": "telegram",
         "language": "ru",
         "assigned": None,
-        "need": "Рельсы Р65, 40 т",
+        "need": "Насосы Н65, 40 т",
         "last_message_at": "2026-10-27T08:48:00Z",
         "unread": False,
         "handoff_open": True,
@@ -72,7 +72,7 @@ async def test_list_maps_rows_and_keeps_the_total_of_crm(
         ("tab=new", {"platform_status": "new"}),
         ("tab=wants_quote&scope=mine", {"platform_status": "wants_quote", "owner": "me"}),
         ("tab=client&scope=overdue", {"platform_status": "client", "view": "overdue"}),
-        ("channel=web&q=%20рельсы%20", {"source": "web", "q": "рельсы"}),
+        ("channel=web&q=%20насосы%20", {"source": "web", "q": "насосы"}),
         ("offset=50&limit=100", {"offset": "50", "limit": "100"}),
     ],
 )
@@ -157,8 +157,8 @@ async def test_card_collects_contacts_facts_messages_and_d1_9_notices(
         "company": "ООО Демо-Логистик",
     }
     assert card["consent"] == {"given_at": "2026-10-27T08:48:00Z", "method": "phone"}
-    assert card["interest"] == ["Рельсы"]
-    assert card["facts"]["interest"] == ["Рельсы"]
+    assert card["interest"] == ["Насосы"]
+    assert card["facts"]["interest"] == ["Насосы"]
     assert card["facts"]["decision_role"] is None  # неизвестный код CRM не уходит
     assert card["handoff"]["state"] == "open"
     assert [m["author"] for m in card["last_messages"]] == [
@@ -252,7 +252,12 @@ async def test_create_lead_passes_the_form_and_returns_the_lead_number(
 ) -> None:
     await web.login(["MANAGER"])
     crm.answer("POST", "leads", 201, {"id": 42})
-    form = {"source": "phone", "name": "Азиз", "phone": "+998901234567", "need": "Колёсные пары"}
+    form = {
+        "source": "phone",
+        "name": "Азиз",
+        "phone": "+998901234567",
+        "need": "Подшипники опорные",
+    }
     response = check(await web.send("POST", BASE, json=form), BASE.removeprefix("/api/v1"), "post")
     assert (response.status_code, response.json()) == (201, {"lead": "L-0042"})
     assert crm.body("POST", "leads") == {**form, "language": "ru"}

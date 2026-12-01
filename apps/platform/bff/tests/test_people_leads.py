@@ -50,7 +50,7 @@ async def test_list_asks_crm_only_for_people_and_maps_the_fields(
             "channel": "telegram",
             "language": "ru",
             "assigned": None,
-            "need": "Рельсы Р65, 40 т",
+            "need": "Насосы Н65, 40 т",
             "has_phone": True,
             "has_email": False,
             "has_telegram": True,

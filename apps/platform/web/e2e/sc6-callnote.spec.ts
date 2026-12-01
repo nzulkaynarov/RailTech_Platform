@@ -35,7 +35,7 @@ test.describe("СЦ-6: записка о звонке", () => {
       const form = page.getByRole("form", { name: "Создать заявку" });
       await expect(form).toBeVisible();
       // ЕД-6: название из звонка стоит в поле серым — компанию выбирают из контрагентов или заводят последней строкой
-      await chooseOrAddAddressee(page, "ООО Демо-Депо", "Название компании");
+      await chooseOrAddAddressee(page, "ООО Демо-Сервис", "Название компании");
 
       await form.getByRole("button", { name: /^Контакт/ }).click();
       await form.getByRole("checkbox", { name: "Согласие получено" }).check();

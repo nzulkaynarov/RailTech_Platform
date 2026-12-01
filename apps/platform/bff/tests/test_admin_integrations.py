@@ -830,7 +830,7 @@ async def test_spend_reports_pass_period_and_hide_lead_names(
         "from": "2026-10-01",
         "to": "2026-10-26",
     }
-    assert "Демо-Депо" not in bot.text
+    assert "Демо-Сервис" not in bot.text
     assert "top_leads" not in bot.text
     assert "by_system" not in ensemble.text
     assert (await web.client.get(f"{BASE}/spend", params={"days": 0})).status_code == 422

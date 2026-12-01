@@ -46,7 +46,7 @@ def chunk(position: int = 0) -> dict[str, Any]:
         "id": 500 + position,
         "position": position,
         "heading_path": "Доставка > Сроки",
-        "content": "Срок поставки рельсов — от 14 дней со дня оплаты (вымышленный пример).",
+        "content": "Срок поставки насосов — от 14 дней со дня оплаты (вымышленный пример).",
         "token_count": 21,
     }
 
@@ -75,7 +75,7 @@ def search_result(**over: Any) -> dict[str, Any]:
                 "document_id": 1,
                 "document_title": "Доставка и сроки 1",
                 "heading_path": "Доставка > Сроки",
-                "content": "Срок поставки рельсов — от 14 дней со дня оплаты.",
+                "content": "Срок поставки насосов — от 14 дней со дня оплаты.",
                 "similarity": 0.83,
                 "rrf_score": 0.031,
             }
@@ -232,7 +232,7 @@ class CrmBotFake:
             ("GET", "kb/documents"): [document(1), document(2, is_active=False)],
             ("GET", "kb/gaps"): {"items": [gap(1), gap(2, occurrences=1)], "total": 2},
             ("GET", "kb/products"): [
-                {"key": "rails", "name": "Рельсы", "description": None, "is_active": True}
+                {"key": "rails", "name": "Насосы", "description": None, "is_active": True}
             ],
             ("POST", "kb/search"): search_result(),
             ("POST", "sandbox/messages"): sandbox_turn(),

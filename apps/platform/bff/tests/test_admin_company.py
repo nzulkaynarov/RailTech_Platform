@@ -89,7 +89,7 @@ def sent(route: respx.Route) -> Any:
 def company_json(**extra: Any) -> dict[str, Any]:
     return {
         "id": CID,
-        "name": "ООО «Демо Рейл»",
+        "name": "ООО «Демо Трейд»",
         "inn": "123456789",
         "bank_account": "20208000900000000001",
         "mfo": "00001",
@@ -230,7 +230,7 @@ async def test_company_is_found_by_own_company_id_of_erp(
     assert response.status_code == 200
     check(response, "/admin/company", "get")
     body = response.json()
-    assert body["name"] == "ООО «Демо Рейл»"
+    assert body["name"] == "ООО «Демо Трейд»"
     assert body["inn"] == "123456789"
     assert body["logo_url"] is None
     assert "trust_score" not in body
@@ -619,7 +619,7 @@ def brand_json(**extra: Any) -> dict[str, Any]:
         "company": CID,
         "logo": None,
         "logo_url": None,
-        "legal_name": "ООО «Демо Рейл»",
+        "legal_name": "ООО «Демо Трейд»",
         "inn": "123456789",
         "legal_address": "",
         "bank_details": "",
@@ -1879,7 +1879,7 @@ async def test_categories_follow_pages_and_crud(
                 json={
                     "count": 2,
                     "next": f"{API}/catalog/categories/?page=2",
-                    "results": [{"id": 1, "name": "Рельсы", "parent": None, "domain_type": 3}],
+                    "results": [{"id": 1, "name": "Насосы", "parent": None, "domain_type": 3}],
                 },
             )
         return httpx.Response(
@@ -1901,10 +1901,12 @@ async def test_categories_follow_pages_and_crud(
 
     listing = erp.get(f"{API}/catalog/categories/").mock(side_effect=page)
     create = erp.post(f"{API}/catalog/categories/").mock(
-        return_value=httpx.Response(201, json={"id": 3, "name": "Шпалы", "parent": 1})
+        return_value=httpx.Response(201, json={"id": 3, "name": "Задвижки", "parent": 1})
     )
     patch = erp.patch(f"{API}/catalog/categories/3/").mock(
-        return_value=httpx.Response(200, json={"id": 3, "name": "Шпалы ЖБ", "parent": None})
+        return_value=httpx.Response(
+            200, json={"id": 3, "name": "Задвижки стальные", "parent": None}
+        )
     )
     delete = erp.delete(f"{API}/catalog/categories/1/").mock(
         return_value=httpx.Response(400, json={"detail": "CATEGORY_HAS_CHILDREN"})
@@ -1912,10 +1914,12 @@ async def test_categories_follow_pages_and_crud(
 
     listed = await web.client.get("/api/v1/admin/company/categories")
     created = await web.send(
-        "POST", "/api/v1/admin/company/categories", json={"name": "Шпалы", "parent_id": "1"}
+        "POST", "/api/v1/admin/company/categories", json={"name": "Задвижки", "parent_id": "1"}
     )
     changed = await web.send(
-        "PATCH", "/api/v1/admin/company/categories/3", json={"name": "Шпалы ЖБ", "parent_id": None}
+        "PATCH",
+        "/api/v1/admin/company/categories/3",
+        json={"name": "Задвижки стальные", "parent_id": None},
     )
     # ADR-0021 (L0-3): учёт единиц и документ соответствия — данные категории, правит администратор.
     tracked = await web.send(
@@ -1931,7 +1935,7 @@ async def test_categories_follow_pages_and_crud(
     assert listed.json()["items"] == [
         {
             "id": "1",
-            "name": "Рельсы",
+            "name": "Насосы",
             "parent_id": None,
             "tracking": "none",
             "requires_conformity_doc": False,
@@ -1948,12 +1952,15 @@ async def test_categories_follow_pages_and_crud(
     check(created, "/admin/company/categories", "post")
     check(changed, "/admin/company/categories/{id}", "patch")
     assert sent(create) == {
-        "name": "Шпалы",
+        "name": "Задвижки",
         "parent": 1,
         "tracking": "none",
         "requires_conformity_doc": False,
     }
-    assert json.loads(patch.calls[0].request.content) == {"name": "Шпалы ЖБ", "parent": None}
+    assert json.loads(patch.calls[0].request.content) == {
+        "name": "Задвижки стальные",
+        "parent": None,
+    }
     assert tracked.status_code == 200
     assert json.loads(patch.calls[1].request.content) == {
         "tracking": "serial",
@@ -1970,11 +1977,11 @@ def request_json(**extra: Any) -> dict[str, Any]:
     return {
         "id": 11,
         "company": CID,
-        "company_name": "ООО «Демо Рейл»",
+        "company_name": "ООО «Демо Трейд»",
         "requested_by_email": "manager@demo.example",
-        "proposed_name": "Стрелочные переводы",
+        "proposed_name": "Насосные агрегаты",
         "parent": 1,
-        "parent_name": "Рельсы",
+        "parent_name": "Насосы",
         "domain_type": None,
         "domain_type_code": "",
         "justification": "Нужна для нового каталога",
@@ -2003,7 +2010,7 @@ async def test_category_requests_list_filter_and_decisions(
             json=request_json(
                 status="APPROVED",
                 resulting_category=3,
-                resulting_category_name="Стрелки",
+                resulting_category_name="Насосы",
                 reviewed_at=NOW,
             ),
         )

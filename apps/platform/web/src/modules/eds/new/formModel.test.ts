@@ -328,9 +328,9 @@ describe("ответ на входящее: заготовка формы (EDS-R
       {
         subject: "Запрос коммерческого предложения",
         sender: {
-          name: "ООО «Демо-Рейл»",
+          name: "ООО «Демо-Трейд»",
           inn: "300123456",
-          contact: "a@demo-rail.example",
+          contact: "a@demo-trade.example",
           company_id: "7",
           contact_id: "41",
         },
@@ -339,9 +339,9 @@ describe("ответ на входящее: заготовка формы (EDS-R
     );
     expect(filled).toEqual({
       subject: "На ВХ-104/26 от 24.10.2026: Запрос коммерческого предложения",
-      recipientName: "ООО «Демо-Рейл»",
+      recipientName: "ООО «Демо-Трейд»",
       recipientInn: "300123456",
-      recipientEmail: "a@demo-rail.example",
+      recipientEmail: "a@demo-trade.example",
       // СУЩ-2.6: отправитель, связанный при регистрации, — сразу адресат ответа
       recipientCompanyId: "7",
       recipientContactId: "41",

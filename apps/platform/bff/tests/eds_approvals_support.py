@@ -75,7 +75,7 @@ def snapshot(**over: Any) -> dict[str, Any]:
         "erp_quote_id": 1203,
         "number": QUOTE_NUMBER,
         "version": 2,
-        "client_name": "ООО «Демо-Рейл»",
+        "client_name": "ООО «Демо-Трейд»",
         "total": "125000000.00",
         "currency": "UZS",
         "cost": "103000000.00",
@@ -225,7 +225,7 @@ def erp_quote(**over: Any) -> dict[str, Any]:
             },
             {
                 "display_type": "ITEM",
-                "name_canonical": "Привод стрелочный СП-6",
+                "name_canonical": "Привод задвижки ПЗ-6",
                 "product_name": "СП-6",
                 "item": {"id": 31, "name": "СП-6", "sku": "RT-00031", "kind": "goods", "photo": 5},
                 "unit": "шт",
@@ -282,8 +282,8 @@ def handed_over_record(**over: Any) -> dict[str, Any]:
 def erp_deal(**over: Any) -> dict[str, Any]:
     return {
         "id": 5,
-        "title": "Стрелочные приводы",
-        "company_name": "ООО «Демо-Рейл»",
+        "title": "Приводы задвижек",
+        "company_name": "ООО «Демо-Трейд»",
         "client": 77,
         "client_name": "Алия Демо",
         "stage_code": "QUOTE_SENT",

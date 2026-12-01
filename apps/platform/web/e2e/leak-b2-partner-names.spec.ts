@@ -8,7 +8,7 @@ import { expectNoViolations } from "./support/axe";
 // после того, как сотрудник назвал строку («как назвать партнёру»), а комментарий виден в предпросмотре до отправки.
 // Снимки 1512, 1440 и 390 и axe — docs/screens/leak3.
 const NUMBER = "ЗВ-2026-097";
-const CLIENT_WORDS = "Стрелка для ст. Чиланзар, ООО МетроСтрой";
+const CLIENT_WORDS = "Насос для объекта Чиланзар, ООО МетроСтрой";
 const WIDTHS = [1512, 1440, 390] as const;
 
 for (const width of WIDTHS) {

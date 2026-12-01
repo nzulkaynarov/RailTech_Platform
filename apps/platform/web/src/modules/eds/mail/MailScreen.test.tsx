@@ -71,7 +71,7 @@ describe("Документы · Входящая почта: список (W18A-
     renderAt("/eds/mail?tab=in_work");
     const list = await listOf("Письма в работе");
     const held = within(list)
-      .getByRole("link", { name: "Открыть письмо «Счёт на смазку для стрелок»" })
+      .getByRole("link", { name: "Открыть письмо «Счёт на смазку для насосов»" })
       .closest("li");
     if (!held) throw new Error("нет строки");
     expect(within(held).getByText(/В работе у Иванов Демо с \d{2}:\d{2}/)).toBeVisible();
@@ -132,7 +132,7 @@ describe("Документы · Входящая почта: список (W18A-
       within(list).getByRole("checkbox", { name: "Выбрать письмо «Акт сверки за октябрь»" }),
     );
     fireEvent.click(
-      within(list).getByRole("checkbox", { name: "Выбрать письмо «Счёт на смазку для стрелок»" }),
+      within(list).getByRole("checkbox", { name: "Выбрать письмо «Счёт на смазку для насосов»" }),
     );
     fireEvent.click(
       within(list).getByRole("checkbox", { name: "Выбрать письмо «Уведомление о сверке»" }),

@@ -65,7 +65,7 @@ describe("Техдокументация: список", () => {
       "/erp/catalog?part=items&item=3",
     );
     expect(within(drawing).getByText(/ПР-2026-904/)).toBeVisible();
-    expect(within(row("Регламент ПНР устройств СЦБ")).getByText("Регламент ПНР")).toBeVisible();
+    expect(within(row("Регламент ПНР систем автоматики")).getByText("Регламент ПНР")).toBeVisible();
     // менеджер читает: загрузки и удаления нет
     expect(screen.queryByRole("button", { name: "Загрузить файл" })).toBeNull();
   });
@@ -208,13 +208,13 @@ describe("Техдокументация: загрузка и удаление",
 
   it("удаление: окно «Что произойдёт», после подтверждения файла нет в списке", async () => {
     await open("engineer@demo.example", "?doc=4");
-    const drawer = await screen.findByRole("dialog", { name: "Регламент ПНР устройств СЦБ" });
+    const drawer = await screen.findByRole("dialog", { name: "Регламент ПНР систем автоматики" });
     fireEvent.click(await within(drawer).findByRole("button", { name: "Удалить файл" }));
     const confirm = await findModal(/Удалить файл «Регламент ПНР/);
     fireEvent.click(await within(confirm).findByRole("button", { name: /Удалить файл$/ }));
     await waitFor(() => {
       expect(
-        screen.queryByRole("button", { name: "Открыть файл «Регламент ПНР устройств СЦБ»" }),
+        screen.queryByRole("button", { name: "Открыть файл «Регламент ПНР систем автоматики»" }),
       ).toBeNull();
     });
   });

@@ -53,7 +53,7 @@ describe("Карточка КП: одно место для каждого св�
 
     const chat = await openSideTab("Обсуждение");
     expect(
-      within(chat).getByText("Можно разбить поставку щебня на две партии по 1000 т?"),
+      within(chat).getByText("Можно разбить поставку насосов на две партии по 1000 т?"),
     ).toBeVisible();
     expect(screen.queryByRole("heading", { name: "Комментарии клиента" })).toBeNull();
   });

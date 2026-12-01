@@ -1204,7 +1204,7 @@ describe("записка о звонке как основание заявки 
     expect(submit).toBeEnabled();
     fireEvent.click(submit);
     expect(await within(panel).findByText("Заявка создана")).toBeVisible();
-    const created = readLeads().clients.find((c) => c.name === "ООО Демо-Депо");
+    const created = readLeads().clients.find((c) => c.name === "ООО Демо-Сервис");
     expect(created?.requests[0]?.letter_file_id).toBeTruthy();
     server.events.removeAllListeners();
   });

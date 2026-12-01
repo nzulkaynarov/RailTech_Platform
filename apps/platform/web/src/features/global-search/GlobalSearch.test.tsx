@@ -110,7 +110,7 @@ describe("Глобальный поиск", () => {
               items: [
                 {
                   title: "Письмо ВХ-104/26",
-                  subtitle: "ООО «Демо-Депо»",
+                  subtitle: "ООО «Демо-Сервис»",
                   object: {
                     kind: "letter",
                     number: "ВХ-104/26",
@@ -433,7 +433,7 @@ describe("Глобальный поиск", () => {
                     number: "L-2041",
                     path: "/crm/leads?lead=L-2041&panel=open&tab=card",
                   },
-                  title: "ООО «Демо-Депо»",
+                  title: "ООО «Демо-Сервис»",
                 },
               ],
             },
@@ -446,9 +446,9 @@ describe("Глобальный поиск", () => {
     renderApp("/dashboard/queue");
     const box = await searchBox();
 
-    type(box, "депо");
+    type(box, "сервис");
 
-    expect(await screen.findByRole("option", { name: /ООО «Демо-Депо»/ })).toBeVisible();
+    expect(await screen.findByRole("option", { name: /ООО «Демо-Сервис»/ })).toBeVisible();
     expect(
       screen.getAllByRole("status").some((s) => /Часть данных не загрузилась/.test(s.textContent)),
     ).toBe(true);

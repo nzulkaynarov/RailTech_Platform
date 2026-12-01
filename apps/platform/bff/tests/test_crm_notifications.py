@@ -39,7 +39,7 @@ async def test_crm_ticket_notifications_are_merged_with_erp_by_time(
     web: Web, fb: FeedBackends, check: ContractChecker
 ) -> None:
     m = fb.m
-    fb.state["deals"]["results"] = [deal(5, "QUOTE_SENT", title="Стрелочные приводы")]
+    fb.state["deals"]["results"] = [deal(5, "QUOTE_SENT", title="Приводы задвижек")]
     fb.state["notifications"]["results"] = [
         notification(1, "quote.viewed", "Клиент открыл КП", deal_id=5, created=m.ago(hours=2)),
     ]
@@ -112,7 +112,7 @@ async def test_crm_down_leaves_the_erp_part_and_marks_the_source(
     web: Web, fb: FeedBackends, check: ContractChecker
 ) -> None:
     m = fb.m
-    fb.state["deals"]["results"] = [deal(5, "QUOTE_SENT", title="Стрелочные приводы")]
+    fb.state["deals"]["results"] = [deal(5, "QUOTE_SENT", title="Приводы задвижек")]
     fb.state["notifications"]["results"] = [
         notification(1, "quote.viewed", "Клиент открыл КП", deal_id=5, created=m.ago(hours=2)),
     ]

@@ -50,9 +50,9 @@ async def test_inbox_groups_leads_once_with_the_handoff_note(
     assert first["handoff"]["reasons"] == ["price_or_contract_asked"]  # мусорный код не уходит
     assert first["handoff"]["sla_due_at"] == "2026-10-27T09:03:00Z"
     assert first["note"] == {
-        "request": "Рельсы Р65, 40 т",
+        "request": "Насосы Н65, 40 т",
         "facts": {
-            "interest": ["Рельсы"],
+            "interest": ["Насосы"],
             "timeline": "<3m",
             "decision_role": "decision_maker",
             "budget_hint": None,
@@ -65,7 +65,7 @@ async def test_inbox_groups_leads_once_with_the_handoff_note(
     mine = items[1]
     assert mine["unread"] is True
     assert mine["assigned"] == {"id": "7", "name": "Дилшод Менеджеров", "initials": "ДМ"}
-    assert items[2]["note"]["request"] == "Рельсы Р65, 40 т"  # без записки — резюме лида
+    assert items[2]["note"]["request"] == "Насосы Н65, 40 т"  # без записки — резюме лида
     assert crm.last("GET", "inbox").headers["authorization"].startswith("Bearer crm-access-")
 
 
@@ -143,7 +143,7 @@ async def test_card_maps_contacts_facts_and_owner(
         "email": None,
         "company": "ООО Демо-Логистик",
     }
-    assert body["facts"]["interest"] == ["Рельсы"]
+    assert body["facts"]["interest"] == ["Насосы"]
     assert body["facts"]["decision_role"] is None  # неизвестный код роли — не показываем
     assert body["facts"]["company"] == "ООО Демо"
     assert body["handoff"]["state"] == "open"

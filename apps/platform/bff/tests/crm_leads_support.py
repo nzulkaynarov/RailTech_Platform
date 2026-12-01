@@ -137,7 +137,7 @@ def deal(deal_id: int = 77, **over: Any) -> dict[str, Any]:
         "client_id": 12,
         "client_name": "ООО Демо-Логистик",
         "lead_id": 2041,
-        "title": "Рельсы Р65",
+        "title": "Насосы Н65",
         "product_key": "rails",
         "amount": None,
         "currency": "UZS",
@@ -151,7 +151,7 @@ def deal(deal_id: int = 77, **over: Any) -> dict[str, Any]:
         "erp_deal_id": 900,
         "external_stage": "quote_sent",
         "erp_number": "ЗВ-2026-104",
-        "request_summary": "Рельсы Р65, 40 т",
+        "request_summary": "Насосы Н65, 40 т",
         "request_urgency": "urgent",
         "request_contact_id": 51,
         "request_letter_file_id": LETTER_ID,
@@ -197,7 +197,7 @@ def request_form(**over: Any) -> dict[str, Any]:
         "client_id": None,
         "company": {"name": "ООО Демо-Логистик", "inn": None},
         "contact": {"full_name": "Азиз Демо", "phone": "+998900000000", "use_lead_telegram": True},
-        "summary": "Рельсы Р65, 40 т",
+        "summary": "Насосы Н65, 40 т",
         "urgency": "normal",
         "letter_file_id": LETTER_ID,
         "consent": {"method": "phone", "comment": "по звонку"},
@@ -276,7 +276,7 @@ class CrmLeadsFake:
             ],
             ("GET", "team"): [{"id": 7, "full_name": "Дилшод Менеджеров"}],
             ("GET", "kb/products"): [
-                {"key": "rails", "name": "Рельсы", "description": None, "is_active": True}
+                {"key": "rails", "name": "Насосы", "description": None, "is_active": True}
             ],
             ("GET", "clients"): [
                 client_item(13, name="ИП Тихий", last_activity_at=None, erp_company_id=None),
@@ -303,7 +303,7 @@ class CrmLeadsFake:
                 deal(77),
                 deal(
                     78,
-                    title="Шпалы",
+                    title="Задвижки",
                     external_stage=None,
                     erp_number=None,
                     erp_deal_id=None,
@@ -312,7 +312,7 @@ class CrmLeadsFake:
                     request_letter_file_id=None,
                     request_urgency=None,
                 ),
-                deal(79, title="Стрелки", external_stage="paid", erp_number="ПР-2026-007"),
+                deal(79, title="Насосы", external_stage="paid", erp_number="ПР-2026-007"),
                 deal(80, title="Крепёж", stage="lost", external_stage="quote_sent"),
             ],
             ("GET", "documents"): [document(61), document(62, type="weird", doc_date=None)],

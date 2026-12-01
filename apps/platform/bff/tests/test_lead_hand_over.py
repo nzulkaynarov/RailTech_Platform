@@ -19,7 +19,7 @@ from tests.messages_support import lead as crm_lead
 from tests.roles import rid
 
 BASE = "/api/v1/crm/messages"
-NOTE = "Нужен расчёт 40 шпал к 15.11, звонить после обеда"
+NOTE = "Нужен расчёт 40 задвижек к 15.11, звонить после обеда"
 
 
 def handed(user_id: int, **over: Any) -> dict[str, Any]:

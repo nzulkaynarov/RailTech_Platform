@@ -147,8 +147,8 @@ async def test_card_360_collects_contacts_leads_requests_and_documents(
     assert quote == {
         "deal": 77,
         "number": "ЗВ-2026-104",
-        "title": "Рельсы Р65",
-        "summary": "Рельсы Р65, 40 т",
+        "title": "Насосы Н65",
+        "summary": "Насосы Н65, 40 т",
         "step": "QUOTE",
         "project": False,
         "client_sees": "awaiting_decision",

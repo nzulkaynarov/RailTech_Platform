@@ -40,7 +40,7 @@ def group(chat_id: int, **over: Any) -> dict[str, Any]:
     return row | over
 
 
-BOUND = {"status": "bound", "client_id": 12, "client_name": "ТОО Рельс", "lead_id": 3001}
+BOUND = {"status": "bound", "client_id": 12, "client_name": "ТОО Насос", "lead_id": 3001}
 
 
 class CrmGroups:
@@ -97,7 +97,7 @@ async def test_list_derives_the_state_from_status_access_and_code(
     ]
     bound = res.json()["items"][2]
     assert bound["lead"] == "L-3001"
-    assert bound["client_name"] == "ТОО Рельс"
+    assert bound["client_name"] == "ТОО Насос"
     assert all("code" not in item and "code_active" not in item for item in res.json()["items"])
 
 

@@ -44,7 +44,7 @@ describe("Счета и оплаты: список", () => {
     expect(rows).toHaveLength(1 + 2);
     const first = within(table).getByRole("row", { name: /СЧ-2026\/142/ });
     expect(within(first).getByText("ПР-2026-104")).toBeVisible();
-    expect(within(first).getByText("ООО «Демо-Рейл»")).toBeVisible();
+    expect(within(first).getByText("ООО «Демо-Трейд»")).toBeVisible();
     expect(within(first).getByText("Выставлен")).toBeVisible();
     const partial = within(table).getByRole("row", { name: /СЧ-2026\/147/ });
     expect(within(partial).getByText("Оплачен частично")).toBeVisible();
@@ -451,7 +451,7 @@ describe("Карточка счёта", () => {
     expect(within(screen.getByRole("main")).getAllByText("СЧ-2026/142")).toHaveLength(1);
     const facts = await openSideTab("Сведения");
     expect(within(facts).getAllByText("Клиент", { selector: "dt" })).toHaveLength(1);
-    expect(screen.getAllByText("ООО «Демо-Рейл»")).toHaveLength(1);
+    expect(screen.getAllByText("ООО «Демо-Трейд»")).toHaveLength(1);
     expect(within(facts).queryByText("Сумма", { selector: "dt" })).toBeNull();
     // форма подтверждения — в центре, а не вкладкой «Оплата»
     expect(

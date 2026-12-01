@@ -104,7 +104,7 @@ async def test_feed_has_the_same_dated_items_as_the_queue_and_no_money(
     for forbidden in (
         "28000000",
         "28 000 000",
-        "Демо-Депо",
+        "Демо-Сервис",
         "Север-Путь",
         *(i["subtitle"] for i in queue if i["subtitle"]),
     ):

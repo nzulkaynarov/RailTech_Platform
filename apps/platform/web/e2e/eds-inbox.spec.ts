@@ -55,7 +55,7 @@ test.describe("Входящие письма: директор", () => {
     await expect(
       first.getByText("Запрос коммерческого предложения на приводы задвижек"),
     ).toBeVisible();
-    await expect(first.getByText("ООО «Демо-Рейл»")).toBeVisible();
+    await expect(first.getByText("ООО «Демо-Трейд»")).toBeVisible();
     await expect(first.getByText("ЗВ-2026-104")).toBeVisible();
     await expect(first.getByText("Ждёт резолюции")).toBeVisible();
     await expect(page.getByRole("row")).toHaveCount(1 + 5); // + ВХ-108/26 от делопроизводителя (P8)
@@ -63,7 +63,7 @@ test.describe("Входящие письма: директор", () => {
     await expectNoViolations(page, "список");
 
     // клик по строке — письмо в боковом окне без перехода
-    await first.getByText("ООО «Демо-Рейл»").click();
+    await first.getByText("ООО «Демо-Трейд»").click();
     const panel = page.locator(PANEL);
     await expect(panel.getByRole("heading", { level: 3, name: "ВХ-104/26" })).toBeVisible();
     await expect(panel.getByRole("form", { name: "Резолюция" })).toBeVisible();

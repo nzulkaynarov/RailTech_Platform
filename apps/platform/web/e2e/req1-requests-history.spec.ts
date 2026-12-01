@@ -37,7 +37,7 @@ for (const width of WIDTHS) {
     await shot(page, "registry-closed", width);
     await expectNoViolations(page, "реестр, закрытые");
 
-    await page.getByRole("searchbox", { name: "Поиск заявок" }).fill("щебень");
+    await page.getByRole("searchbox", { name: "Поиск заявок" }).fill("гидронасос");
     await page.getByRole("searchbox", { name: "Поиск заявок" }).press("Enter");
     await expect(page.getByText("Всего: 1", { exact: true })).toBeVisible();
 
@@ -68,9 +68,9 @@ for (const width of WIDTHS) {
     const form = page.getByRole("form", { name: "Создать заявку" });
     await form.getByRole("button", { name: /^Запрос/, expanded: false }).click();
     await expect(form.getByRole("textbox", { name: /Суть запроса/ })).toHaveValue(
-      /Нужно 40 т щебня[\s\S]*По образцу заявки ЗВ-2026-081\./,
+      /Нужно 40 т насосов[\s\S]*По образцу заявки ЗВ-2026-081\./,
     );
-    await expect(form.getByText("Загружено: zapros-shebyon.pdf")).toBeVisible();
+    await expect(form.getByText("Загружено: zapros-gidronasos.pdf")).toBeVisible();
     await shot(page, "by-template", width);
     await expectNoViolations(page, "форма по образцу");
   });

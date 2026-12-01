@@ -63,9 +63,9 @@ describe("CompanyCell", () => {
 
 describe("ItemCell", () => {
   it("shows a type icon without a photo and our article", () => {
-    const { container } = render(<ItemCell name="Монтаж стрелки" sku="SV-01" kind="service" />);
+    const { container } = render(<ItemCell name="Монтаж насоса" sku="SV-01" kind="service" />);
     expect(container.querySelector(".pf-entity__pic svg")).not.toBeNull();
-    expect(container).toHaveTextContent("Монтаж стрелкиАртикул: SV-01");
+    expect(container).toHaveTextContent("Монтаж насосаАртикул: SV-01");
   });
 
   it("shows the thumbnail when there is a photo", () => {

@@ -400,7 +400,7 @@ async def test_eds_event_drops_the_cached_eds_parts_of_the_queue_before_the_hint
                 "id": "20000000-0000-4000-8000-000000000104",
                 "number": "ВХ-104/26",
                 "subject": "Запрос КП",
-                "sender": {"name": "ООО «Демо-Рейл»"},
+                "sender": {"name": "ООО «Демо-Трейд»"},
                 "received_at": "2027-01-14",
                 "status": "awaiting_resolution",
                 "links": {},

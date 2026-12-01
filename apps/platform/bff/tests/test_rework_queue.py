@@ -246,7 +246,7 @@ async def test_eds_down_keeps_the_rest_of_the_queue_and_marks_the_source(
 ) -> None:
     fb.eds_down = httpx.ConnectError("down")
     fb.state["inbox"] = {
-        "escalations": [lead(2041, "ООО «Демо-Депо»", escalation=escalation())],
+        "escalations": [lead(2041, "ООО «Демо-Сервис»", escalation=escalation())],
         "mine": [],
         "unassigned": [],
     }

@@ -392,7 +392,7 @@ def spend(**over: Any) -> dict[str, Any]:
         "total_usd": 9.5,
         "leads": 12,
         "avg_per_lead_usd": 0.79,
-        "top_leads": [{"lead_id": 1, "lead_name": "Демо-Депо", "cost_usd": 2.0, "calls": 9}],
+        "top_leads": [{"lead_id": 1, "lead_name": "Демо-Сервис", "cost_usd": 2.0, "calls": 9}],
         **over,
     }
 

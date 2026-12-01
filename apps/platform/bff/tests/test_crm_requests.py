@@ -459,7 +459,7 @@ def phone_lead(crm: CrmLeadsFake, **over: object) -> None:
                 "company_name": "ООО Звонок",
                 "phone_e164": "+998901112233",
                 "email": "aziz@example.org",
-                "need_summary": "Рельсы Р65, 40 т",
+                "need_summary": "Насосы Н65, 40 т",
                 **over,
             },
         ),
@@ -494,7 +494,7 @@ async def test_note_of_a_phone_lead_goes_to_eds_with_the_lead_fields(
         "email": "aziz@example.org",
         "called_at": EARLIER.replace("Z", "+00:00"),
         "taken_by": "Дилшод Менеджеров",
-        "need": "Рельсы Р65, 40 т",
+        "need": "Насосы Н65, 40 т",
     }
     # Ключ записки выводится из лида: повторное открытие формы (другой ключ) — та же записка.
     again = note_form(request_key="60000000-0000-4000-8000-000000000009")
@@ -519,7 +519,7 @@ async def test_note_of_a_lead_of_any_channel_carries_its_message_and_attachments
             message(
                 90,
                 "lead",
-                text="Нужны рельсы Р65",
+                text="Нужны насосы Н65",
                 attachments=[{"kind": "file", "name": "ТЗ.pdf", "stored": True}, {"kind": "photo"}],
             ),
             message(91, "bot", text="Ответ бота"),
@@ -532,7 +532,7 @@ async def test_note_of_a_lead_of_any_channel_carries_its_message_and_attachments
     assert response.status_code == 202
     sent = eds.body("POST", "call-notes")
     assert sent["channel"] == source
-    assert sent["message"] == "Нужны рельсы Р65"
+    assert sent["message"] == "Нужны насосы Н65"
     assert sent["attachments"] == ["ТЗ.pdf"]
     assert sent["lead"] == "L-2041"
 

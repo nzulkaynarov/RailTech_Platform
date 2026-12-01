@@ -40,7 +40,7 @@ async def test_manager_queue_comes_from_crm_inbox(
             lead(
                 2041,
                 "Демо Клиентов",
-                summary="Просит КП на 40 стрелочных приводов",
+                summary="Просит КП на 40 приводов задвижек",
                 escalation=escalation(sla_due_at=m.ahead(hours=2), reason="Просит цену и договор"),
                 last_msg=m.ago(minutes=20),
             ),
@@ -55,7 +55,7 @@ async def test_manager_queue_comes_from_crm_inbox(
             lead(2041, "Повтор той же передачи", unread=True),
         ],
         "unassigned": [
-            lead(2060, "Свободный", summary="Нужны рельсовые скрепления", created=m.ago(hours=1))
+            lead(2060, "Свободный", summary="Нужны кабельные крепления", created=m.ago(hours=1))
         ],
     }
     await web.login(["MANAGER"])
@@ -128,8 +128,8 @@ def director_data(fb: FeedBackends) -> None:
         ],
     }
     fb.state["deals"]["results"] = [
-        deal(5, "QUOTE_SENT", title="Стрелочные приводы"),
-        deal(6, "SOURCING", company="ООО «Демо-Рейл»"),
+        deal(5, "QUOTE_SENT", title="Приводы задвижек"),
+        deal(6, "SOURCING", company="ООО «Демо-Трейд»"),
     ]
 
 
@@ -151,14 +151,14 @@ async def test_director_queue_comes_from_eds_quote_routes(
     assert first["role_id"] == rid("DIRECTOR")
     assert first["kind"] == "approve_quote"
     assert first["due_label"] == "tomorrow"  # КП действует до 16.01 — завтра по календарю компании
-    assert first["subtitle"].startswith("Стрелочные приводы · 12 450 000 сум")
+    assert first["subtitle"].startswith("Приводы задвижек · 12 450 000 сум")
     assert first["object"] == {
         "kind": "quote",
         "number": "КП-2026/118",
-        "title": "Стрелочные приводы",
+        "title": "Приводы задвижек",
         "path": "/eds/drafts/%D0%9A%D0%9F-2026%2F118?panel=open&tab=approve",
     }
-    assert items[1]["subtitle"].startswith("ООО «Демо-Рейл» · 900 000,50 сум")
+    assert items[1]["subtitle"].startswith("ООО «Демо-Трейд» · 900 000,50 сум")
     assert items[1]["due_label"] == "later"
     # R-1b: у директора лиды только на чтение — видов работы «лиды» нет, входящие CRM не читаются.
     assert fb.calls(fb.crm["inbox"]) == 0
@@ -664,7 +664,7 @@ async def test_activity_falls_back_to_deal_timelines_when_log_is_closed(
     web: Web, fb: FeedBackends, check: ContractChecker
 ) -> None:
     m = fb.m
-    fb.state["deals"]["results"] = [deal(5, "QUOTE_SENT", title="Стрелочные приводы")]
+    fb.state["deals"]["results"] = [deal(5, "QUOTE_SENT", title="Приводы задвижек")]
     fb.state["timeline"] = [
         log(21, m.ago(minutes=30), "КП отправлено клиенту", deal_id=5, entity_type="quote"),
         log(22, m.ago(days=3), "Старое", deal_id=5, entity_type="deal"),
@@ -698,7 +698,7 @@ async def test_activity_with_erp_down(web: Web, fb: FeedBackends, check: Contrac
 
 def erp_notifications(fb: FeedBackends) -> None:
     m = fb.m
-    fb.state["deals"]["results"] = [deal(5, "QUOTE_SENT", title="Стрелочные приводы")]
+    fb.state["deals"]["results"] = [deal(5, "QUOTE_SENT", title="Приводы задвижек")]
     fb.state["notifications"]["results"] = [
         notification(
             1,
@@ -741,7 +741,7 @@ async def test_notifications_come_from_erp_with_tabs_and_objects(
     # B-UIA-1: заявка (ещё не проект) открывается окном «Задание» в «Заявках в расчёте»
     assert by_id["erp:1"]["object"]["path"].startswith("/erp/requests?request=")
     assert by_id["erp:1"]["object"]["path"].endswith("panel=open&tab=task")
-    assert by_id["erp:1"]["subtitle"] == "ЗВ-2027-005 · ООО «Демо-Депо»"
+    assert by_id["erp:1"]["subtitle"] == "ЗВ-2027-005 · ООО «Демо-Сервис»"
     assert "object" not in by_id["erp:3"]  # системное событие без сделки — без объекта
 
 
@@ -856,13 +856,13 @@ async def test_mark_all_read(web: Web, fb: FeedBackends, check: ContractChecker)
 
 def search_data(fb: FeedBackends) -> None:
     fb.state["leads"] = {
-        "items": [lead(2041, "ООО «Демо-Депо»", summary="Просит КП на стрелочные приводы")],
+        "items": [lead(2041, "ООО «Демо-Сервис»", summary="Просит КП на приводы задвижек")],
         "total": 1,
     }
     fb.state["clients"] = [
         {
             "id": 17,
-            "name": "ООО «Демо-Депо»",
+            "name": "ООО «Демо-Сервис»",
             "inn": "300000001",
             "segment": None,
             "owner_user_id": None,
@@ -874,8 +874,8 @@ def search_data(fb: FeedBackends) -> None:
         }
     ]
     fb.state["deals"]["results"] = [
-        deal(104, "SOURCING", title="Стрелочные приводы", created="2027-01-08T00:00:00Z"),
-        deal(99, "CLOSED_WON", title="Рельсовые скрепления", company="АО «Демо-Рейл»"),
+        deal(104, "SOURCING", title="Приводы задвижек", created="2027-01-08T00:00:00Z"),
+        deal(99, "CLOSED_WON", title="Кабельные крепления", company="АО «Демо-Трейд»"),
     ]
     fb.state["documents"] = {
         "results": [
@@ -996,11 +996,11 @@ async def test_search_finds_catalog_products_by_name_for_roles_with_the_catalog(
         "results": [
             {
                 "id": 7,
-                "name": "Перевод стрелочный Р65 1/11",
-                "article": "СП-Р65-11",
+                "name": "Насос центробежный Н65 1/11",
+                "article": "НЦ-Н65-11",
                 "kind": "goods",
             },
-            {"id": 8, "name": "Монтаж стрелочного перевода", "article": "", "kind": "service"},
+            {"id": 8, "name": "Монтаж насосного агрегата", "article": "", "kind": "service"},
         ]
     }
     await web.login(["SUPPLY"])
@@ -1012,7 +1012,7 @@ async def test_search_finds_catalog_products_by_name_for_roles_with_the_catalog(
     assert [
         (h["object"]["kind"], h["object"]["number"], h.get("subtitle")) for h in groups["erp"]
     ] == [
-        ("product", "СП-Р65-11", "СП-Р65-11"),
+        ("product", "НЦ-Н65-11", "НЦ-Н65-11"),
         ("product", "8", None),
     ]
     assert groups["erp"][0]["object"]["path"] == "/erp/catalog?item=7"
@@ -1049,8 +1049,8 @@ async def test_search_finds_a_deal_by_its_number(
     assert hit["object"]["path"] == (
         "/erp/requests?request=%D0%97%D0%92-2027-104&panel=open&tab=task"
     )
-    assert hit["title"] == "ЗВ-2027-104 · Стрелочные приводы"
-    assert hit["subtitle"] == "ООО «Демо-Депо» · Расчёт"
+    assert hit["title"] == "ЗВ-2027-104 · Приводы задвижек"
+    assert hit["subtitle"] == "ООО «Демо-Сервис» · Расчёт"
 
 
 @pytest.mark.parametrize(
@@ -1083,18 +1083,18 @@ async def test_search_shows_the_number_erp_gave_and_d_id_when_it_gave_none(
         deal(
             1,
             "SOURCING",
-            title="Стрелочные приводы",
+            title="Насосные станции",
             created="2026-03-01T00:00:00Z",
             number="ЗВ-2030-777",
         ),
         deal(
             104,
             "SOURCING",
-            title="Стрелочные переводы",
+            title="Насосные агрегаты",
             created="2026-03-01T00:00:00Z",
             number=None,
         ),
-        deal(7, "CLOSED_WON", title="Шпалы", created="2026-03-01T00:00:00Z"),
+        deal(7, "CLOSED_WON", title="Задвижки", created="2026-03-01T00:00:00Z"),
     ]
     await web.login(["MANAGER", "DIRECTOR"])
 
@@ -1103,7 +1103,7 @@ async def test_search_shows_the_number_erp_gave_and_d_id_when_it_gave_none(
         check(response, "/search", "get")
         return [h["object"]["number"] for g in response.json()["groups"] for h in g["items"]]
 
-    assert await found("Стрелочные") == ["ЗВ-2030-777", "D-104"]
+    assert await found("Насосные") == ["ЗВ-2030-777", "D-104"]
     assert await found("PR-2026-007") == ["ПР-2026-007"]  # латинский PR — проект (шаг «Договор»)
     assert await found("зв-2030-777") == ["ЗВ-2030-777"]
     assert await found("ZV-2026-999") == []  # id из номера BFF не разбирает
