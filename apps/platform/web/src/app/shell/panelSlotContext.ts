@@ -14,6 +14,9 @@ export interface PanelSlotValue {
   /** Сколько форм сейчас открыто поверх карточки (`PanelPortal over`): пока есть хоть одна, окно открыто на «Карточке» */
   overs: number;
   claimOver: () => () => void;
+  /** Сколько своих листов на телефоне сейчас открыто у страниц (`Sheet`): пока есть хоть один, окно не открывается */
+  sheets: number;
+  claimSheet: () => () => void;
 }
 
 export const PanelSlotContext = createContext<PanelSlotValue | null>(null);
@@ -44,6 +47,15 @@ export function usePanelForced(): boolean {
  */
 export function panelAvailable(forced: boolean, hasContent: boolean, hasDetail: boolean): boolean {
   return forced || hasContent || hasDetail;
+}
+
+/**
+ * Нужно ли на телефоне (< 768) боковое окно (лист или Drawer). Если страница открыла свой лист (`Sheet`: карточка лида,
+ * форма «Создать заявку»), окно с адресом `?panel=open` (ссылки «Создать заявку», «Открыть») легло бы поверх него
+ * с пустой заглушкой «Объект не выбран» (WIZARD-390): окно не открывается, пока открыт лист страницы.
+ */
+export function mobilePanelShown(mobile: boolean, hasPanel: boolean, ownSheets: number): boolean {
+  return mobile && hasPanel && ownSheets === 0;
 }
 
 /** Для каркаса: какие вкладки сейчас заняты страницами (`PanelPortal`). */
@@ -97,4 +109,15 @@ export function hasBuiltInTab(
   return (
     module === "dashboard" && section === "queue" && (tab === "today" || tab === "notifications")
   );
+}
+
+/** Для листа страницы на телефоне: пока он открыт, боковое окно каркаса не показывается (`mobilePanelShown`). */
+export function useOwnSheetClaim(active: boolean): void {
+  const claimSheet = useContext(PanelSlotContext)?.claimSheet;
+  useLayoutEffect(() => (active ? claimSheet?.() : undefined), [active, claimSheet]);
+}
+
+/** Для каркаса: сколько своих листов открыто у страниц на телефоне. */
+export function useOwnSheets(): number {
+  return useContext(PanelSlotContext)?.sheets ?? 0;
 }

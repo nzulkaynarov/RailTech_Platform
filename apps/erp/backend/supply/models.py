@@ -333,6 +333,8 @@ class PriceRequest(models.Model):
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
     answer_note = models.CharField(max_length=1000, blank=True, default="")
+    # ЦЕНА-ОТВЕТ: «Цена действует до», указанная в ответе, — чтобы позднее сопоставление строки перенесло срок в предложение
+    answer_valid_until = models.DateField(null=True, blank=True)
     answer_currency = models.ForeignKey(
         "core.Currency", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )

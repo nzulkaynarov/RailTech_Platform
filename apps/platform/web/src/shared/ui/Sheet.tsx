@@ -2,6 +2,7 @@ import { Drawer } from "antd";
 import type { ReactNode } from "react";
 
 import { PanelPortal } from "../../app/shell/PanelSlot";
+import { useOwnSheetClaim } from "../../app/shell/panelSlotContext";
 import { useViewport } from "../../app/shell/useViewport";
 import { useKeyboardInset } from "./useKeyboardInset";
 
@@ -26,6 +27,7 @@ export function Sheet({
 }) {
   const { mobile } = useViewport();
   useKeyboardInset();
+  useOwnSheetClaim(mobile);
   if (mobile) {
     return (
       <Drawer
