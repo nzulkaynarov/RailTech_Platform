@@ -272,3 +272,146 @@ def test_answer_to_an_unsent_request_gives_the_calc_line_the_partner_price_and_t
     assert found["purchase_price"] == "90000000.00"
     row.refresh_from_db()
     assert (row.answer_price, row.answer_lead_days) == (Decimal("90000000.00"), 21), "срок партнёра сохранён в запросе"
+
+
+# --- ЦЕНА-ОТВЕТ: ответ партнёра на запрос цены сам ложится в закупку строки ---------------------------------------------
+
+
+def _ask_and_answer(world, vendor, item_id, *, price=None, currency="UZS", no_offer=False, product=None):
+    """Запрос цены по строке расчёта и ответ сотрудника за партнёра (письмо не ушло — «Не отправлен»)."""
+    from inventory.tests.support import SUPPLY, api
+    from inventory.tests.support import staff as make_staff
+    from supply.models import PriceRequest, PriceRequestLine, PriceRequestStatus
+
+    request = PriceRequest.objects.create(
+        supplier=vendor,
+        to_email="sales@plant.example",
+        subject="Запрос цен",
+        status=PriceRequestStatus.FAILED,
+        deal=world["deal"],
+    )
+    row = PriceRequestLine.objects.create(
+        request=request,
+        quote_item_id=item_id,
+        product=product,
+        name="Крепление",
+        quantity=1,
+        unit="шт",
+    )
+    buyer = make_staff(world["seller"], f"buyer{request.pk}@staff.example", SUPPLY)
+    entry = {"id": row.pk, "no_offer": True} if no_offer else {"id": row.pk, "unit_price": price, "lead_days": 14}
+    response = api(buyer).post(
+        f"/api/v1/stock/price-requests/{request.pk}/answer-on-behalf/",
+        {
+            "currency": currency,
+            "lines": [entry],
+            "channel": "phone",
+            "from_name": "Иванов И.",
+            "occurred_on": timezone.localdate().isoformat(),
+        },
+        format="json",
+    )
+    assert response.status_code == 200, response.json()
+    return row
+
+
+def _line(world, line_id):
+    sheet = _api(world["supply"]).get(_url(world, "")).json()
+    return next(entry for entry in sheet["lines"] if entry["id"] == line_id)
+
+
+def test_answer_after_match_lands_in_the_line_and_margin_follows(prices):
+    SupplierOffer.objects.all().delete()
+    line = _add(prices, product_id=prices["product"].pk)
+    assert line["purchase_price"] == "0.00"
+    _ask_and_answer(prices, prices["a"], line["id"], price="90000000", product=prices["product"])
+    taken = _line(prices, line["id"])
+    assert taken["purchase_price"] == "90000000.00"
+    assert taken["partner_price"]["source"]["supplier"] == "ООО Партнёр 1"
+    assert Decimal(taken["client_price"]) > Decimal("90000000"), "цена клиенту пересчитана от новой закупки"
+
+
+def _without_card(line_id):
+    """Строка ждёт решения по «Похоже: …»: карточки у неё ещё нет."""
+    QuoteItem.objects.filter(pk=line_id).update(product=None)
+
+
+def test_answer_before_match_is_attached_when_the_line_gets_its_card(prices):
+    SupplierOffer.objects.all().delete()
+    line = _add(prices, name="Крепление для рельса", quantity=1)
+    _without_card(line["id"])
+    row = _ask_and_answer(prices, prices["a"], line["id"], price="90000000")
+    assert _line(prices, line["id"])["purchase_price"] == "0.00", "карточки нет — цену класть некуда"
+    response = _api(prices["supply"]).patch(
+        _url(prices, f"lines/{line['id']}/"),
+        {"product_id": prices["product"].pk},
+        format="json",
+    )
+    assert response.status_code == 200, response.json()
+    matched = next(entry for entry in response.json()["lines"] if entry["id"] == line["id"])
+    assert matched["purchase_price"] == "90000000.00"
+    assert matched["partner_price"]["source"]["supplier"] == "ООО Партнёр 1"
+    row.refresh_from_db()
+    assert row.product_id == prices["product"].pk, "повторное сопоставление ответ второй раз не берёт"
+
+
+def test_several_answers_before_match_take_the_best_by_the_usual_rules(prices):
+    SupplierOffer.objects.all().delete()
+    line = _add(prices, name="Крепление для рельса", quantity=1)
+    _without_card(line["id"])
+    _ask_and_answer(prices, prices["a"], line["id"], price="90000000")
+    _ask_and_answer(prices, prices["b"], line["id"], price="7000", currency="USD")  # 84 млн сум — дешевле
+    response = _api(prices["supply"]).patch(
+        _url(prices, f"lines/{line['id']}/"),
+        {"product_id": prices["product"].pk},
+        format="json",
+    )
+    matched = next(entry for entry in response.json()["lines"] if entry["id"] == line["id"])
+    assert matched["partner_price"]["source"]["supplier"] == "ООО Партнёр 2"
+    assert len(matched["partner_price"]["options"]) == 2
+
+
+def test_manual_purchase_price_stays_and_the_answer_is_only_offered(prices):
+    SupplierOffer.objects.all().delete()
+    line = _add(prices, product_id=prices["product"].pk)
+    response = _api(prices["supply"]).patch(
+        _url(prices, f"lines/{line['id']}/"),
+        {"purchase_price": "123456"},
+        format="json",
+    )
+    assert response.status_code == 200, response.json()
+    _ask_and_answer(prices, prices["a"], line["id"], price="90000000", product=prices["product"])
+    kept = _line(prices, line["id"])
+    assert kept["purchase_price"] == "123456.00" and kept["partner_price"]["source"] is None
+    assert [o["supplier"] for o in kept["partner_price"]["options"]] == ["ООО Партнёр 1"]
+
+
+def test_no_offer_answer_is_ignored(prices):
+    SupplierOffer.objects.all().delete()
+    line = _add(prices, product_id=prices["product"].pk)
+    _ask_and_answer(prices, prices["a"], line["id"], no_offer=True, product=prices["product"])
+    after = _line(prices, line["id"])
+    assert after["purchase_price"] == "0.00" and after["partner_price"]["options"] == []
+    assert not SupplierOffer.objects.exists()
+
+
+def test_answer_given_on_the_draft_card_moves_to_the_real_card_on_manual_match(prices):
+    SupplierOffer.objects.all().delete()
+    line = _add(prices, name="Крепление для рельса", quantity=1)
+    _ask_and_answer(
+        prices,
+        prices["a"],
+        line["id"],
+        price="90000000",
+        product=QuoteItem.objects.get(pk=line["id"]).product,
+    )
+    assert _line(prices, line["id"])["purchase_price"] == "90000000.00", "ответ лёг в строку с карточкой-черновиком"
+    response = _api(prices["supply"]).patch(
+        _url(prices, f"lines/{line['id']}/"),
+        {"product_id": prices["product"].pk},
+        format="json",
+    )
+    assert response.status_code == 200, response.json()
+    matched = next(entry for entry in response.json()["lines"] if entry["id"] == line["id"])
+    assert matched["purchase_price"] == "90000000.00"
+    assert matched["partner_price"]["source"]["supplier"] == "ООО Партнёр 1"

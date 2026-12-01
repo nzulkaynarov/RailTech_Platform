@@ -688,9 +688,18 @@ def _apply_prices(
         product_id = line.product_id or (line.quote_item.product_id if line.quote_item_id else None)
         if product_id:
             _update_supplier_price(company, user, product_id, price, currency, valid_until, staff=staff, source=source)
+            if not line.product_id:
+                line.product_id = product_id  # цена уже учтена: позднее сопоставление её второй раз не берёт
+                line.save(update_fields=["product"])
         priced_lines.append(line)
         priced_rows.append(row)
     _price_draft(req, priced_lines, priced_rows, currency)
+    # ЦЕНА-ОТВЕТ: строка расчёта, на которую пришла цена, берёт её закупкой (если закупку не выбирал человек)
+    item_ids = [line.quote_item_id for line in priced_lines if line.quote_item_id]
+    if item_ids:
+        from crm.services.calculation import apply_partner_answers
+
+        apply_partner_answers(item_ids)
     return len(priced_lines)
 
 

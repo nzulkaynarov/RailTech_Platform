@@ -455,6 +455,67 @@ def answer_on_behalf(
     return request
 
 
+def attach_answers(item) -> int:
+    """ЦЕНА-ОТВЕТ: ответ партнёра, внесённый ДО сопоставления строки с каталогом, цепляется к строке, когда у неё появилась
+    карточка: цена ответа становится предложением поставщика на карточку (как при ответе по уже сопоставленной строке),
+    а строка запроса получает карточку — повтор ничего не делает. Так же ответ переезжает с карточки-черновика на
+    настоящую, когда строку сопоставили вручную. «Нет предложения», аналог и ответ без цены не берутся;
+    более свежее предложение того же партнёра по этой карточке ответом не затирается. Возвращает число принятых ответов.
+    """
+    from portal.services.partner_orders import _update_supplier_price
+
+    from catalog.models import SupplierOffer
+
+    if not item.product_id or item.pk is None:
+        return 0
+    rows = (
+        PriceRequestLine.objects.filter(
+            quote_item=item,
+            answer_price__isnull=False,
+            answer_no_offer=False,
+            answer_analogue="",
+            request__answered_at__isnull=False,
+            request__answer_currency__isnull=False,
+        )
+        .select_related(
+            "request__supplier",
+            "request__answer_currency",
+            "request__answered_on_behalf_by",
+        )
+        .exclude(product_id=item.product_id)
+        .order_by("request__answered_at", "pk")
+    )
+    taken = 0
+    for row in rows:
+        req = row.request
+        known = SupplierOffer.objects.filter(product_id=item.product_id, supplier=req.supplier).first()
+        if known is None or known.updated_at < req.answered_at:
+            staff = req.answered_on_behalf_by
+            source = (
+                {
+                    "channel": req.answer_source,
+                    "from_name": req.answer_source_from,
+                    "occurred_on": req.answer_source_date,
+                }
+                if staff is not None and req.answer_source and req.answer_source_date
+                else None
+            )
+            _update_supplier_price(
+                req.supplier,
+                None,
+                item.product_id,
+                row.answer_price,
+                req.answer_currency,
+                None,
+                staff=staff if source else None,
+                source=source,
+            )
+            taken += 1
+        row.product_id = item.product_id
+        row.save(update_fields=["product"])
+    return taken
+
+
 def reload(request_id: int, user) -> dict:
     """Запрос после записи — как его отдаёт журнал."""
     request = (

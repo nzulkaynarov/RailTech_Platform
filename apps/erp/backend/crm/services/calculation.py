@@ -1144,7 +1144,10 @@ def _apply_option(item: QuoteItem, option, calc: Optional[CalcLine] = None) -> N
 def _prefill_from_offer(item: QuoteItem, product, calc: Optional[CalcLine] = None) -> None:
     """Закупка и срок по карточке: своё предложение (склад), иначе самая низкая действующая цена партнёра (РАСЧ-1:
     сравнение по курсу, цена в валюте строки; истёкшая цена молча не берётся)."""
-    if product is None or item.frozen_base_price:
+    if product is None:
+        return
+    _attach_answers(item, product)  # ответ партнёра, внесённый до сопоставления, — предложение на эту карточку
+    if item.frozen_base_price:
         return
     own = _own_offers([product.id]).get(product.id)
     if own is not None and own.base_price > 0:
@@ -1158,6 +1161,67 @@ def _prefill_from_offer(item: QuoteItem, product, calc: Optional[CalcLine] = Non
     chosen = calc_partner_price.best(options, _line_need(item))  # ЦЕНА-П: только подходящая строке
     if chosen is not None:
         _apply_option(item, chosen, calc)
+
+
+def _attach_answers(item: QuoteItem, product) -> None:
+    from supply.services.price_requests import attach_answers
+
+    if product is not None and not product.is_service and item.product_id == product.id:
+        attach_answers(item)
+
+
+def apply_partner_answers(item_ids: Iterable[int]) -> int:
+    """ЦЕНА-ОТВЕТ: пришёл ответ партнёра с ценой (сотрудник внёс или партнёр из кабинета) — строки расчёта берут её как закупку.
+
+    Строка берёт цену, только если человек закупку не выбирал: закупки нет или она уже взята из цены партнёра. Введённая
+    руками закупка и своя цена склада остаются, новая цена видна в «Другая цена». Из нескольких ответов берётся лучший по
+    тем же правилам, что и автовыбор (`calc_partner_price.best`: срок действия, минимальная партия, остаток, базис). Ответ,
+    внесённый до сопоставления, цепляется здесь же, если у строки уже есть карточка. КП ушло клиенту или не черновик —
+    строка не меняется. Маржа и цена клиенту пересчитываются как при любой правке закупки. Возвращает число изменённых строк.
+    """
+    from .quotes.editable import quote_edit_lock_code
+
+    items = list(
+        QuoteItem.objects.filter(
+            pk__in=list(item_ids),
+            display_type=QuoteItem.DisplayType.ITEM,
+            product__isnull=False,
+        ).select_related("product", "frozen_currency", "offer", "quote__status", "calc")
+    )
+    quotes: dict[int, Quote] = {}
+    changed = 0
+    for item in items:
+        if item.product.is_service or quote_edit_lock_code(item.quote):
+            continue
+        _attach_answers(item, item.product)
+        if _take_best_offer(item):
+            quotes[item.quote_id] = item.quote
+            changed += 1
+    for quote in quotes.values():
+        _recalc(quote)
+    return changed
+
+
+def _take_best_offer(item: QuoteItem) -> bool:
+    calc = getattr(item, "calc", None) or CalcLine.objects.get_or_create(item=item)[0]
+    if item.frozen_base_price and not calc.partner_priced:
+        return False  # закупку выбрал человек (или это своя цена склада): остаётся, новая цена — в «Другая цена»
+    found = calc_partner_price.candidates(
+        [item.product_id],
+        own_company_id=_own_company_id(),
+        target=_target_currency(item),
+    )
+    chosen = calc_partner_price.best(found.get(item.product_id, ([], None))[0], _line_need(item))
+    if chosen is None or (
+        calc.partner_priced and item.offer_id == chosen.offer.pk and item.frozen_base_price == chosen.price
+    ):
+        return False
+    _apply_option(item, chosen, calc)
+    _reset_visa(calc)
+    calc.save()
+    item.version = (item.version or 0) + 1
+    item.save(skip_recalculate=True)
+    return True
 
 
 def _choose_partner_offer(item: QuoteItem, offer_id, calc: CalcLine) -> None:
@@ -1178,12 +1242,17 @@ def _prefill_linked(quote: Quote) -> None:
     """Строки, которым карточку каталога привязали после добавления (точное совпадение), и ещё без закупки, — берут цену
     партнёра так же, как при выборе карточки. Введённую закупку и услуги не трогает."""
     items = list(
-        quote.items.filter(display_type=QuoteItem.DisplayType.ITEM, product__isnull=False, frozen_base_price=0)
+        quote.items.filter(display_type=QuoteItem.DisplayType.ITEM, product__isnull=False)
+        .filter(Q(frozen_base_price=0) | Q(price_request_lines__answer_price__isnull=False))
         .select_related("product", "frozen_currency", "offer")
+        .distinct()
         .order_by("position")
     )
     for item in items:
-        if item.product.is_service or item.offer_id:
+        if item.product.is_service:
+            continue
+        _attach_answers(item, item.product)
+        if item.offer_id or item.frozen_base_price:
             continue
         _prefill_from_offer(item, item.product)
         if item.frozen_base_price:
@@ -1498,6 +1567,8 @@ def update_line(deal_id: int, item_id: int, user, data: dict) -> dict:
         new_zone = (Zone.SERVICES if product.is_service else Zone.GOODS) if product is not None else zone
         _require_zone(user, new_zone)
         if item.offer_id and (product is None or item.offer.product_id != product.id):
+            if calc.partner_priced and item.offer.source == "rfq_reply":  # `SupplierOffer.Source.RFQ_REPLY`
+                item.frozen_base_price = Decimal("0")  # закупка из ответа партнёра на старую карточку — ответ переедет
             item.offer = None
             calc.partner_priced = False
         if product is None:
