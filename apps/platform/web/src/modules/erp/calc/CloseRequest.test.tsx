@@ -53,7 +53,7 @@ describe("Расчёт · «Закрыть заявку» (ЛХ-2)", () => {
   it("черновик без задания расчёта: карточка заявки и «Закрыть заявку»", async () => {
     signIn("universal@demo.example");
     renderAt(`/erp/calc/${encodeURIComponent("ЗВ-2026-120")}`);
-    expect(await screen.findByText(/Клиент просит цену на 40 т щебня/)).toBeVisible();
+    expect(await screen.findByText(/Клиент просит цену на 40 т насосов/)).toBeVisible();
     expect(screen.getByText(/Расчёта по заявке пока нет/)).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Закрыть заявку" }));
     const dialog = await screen.findByRole("dialog", { name: "Закрыть заявку ЗВ-2026-120" });

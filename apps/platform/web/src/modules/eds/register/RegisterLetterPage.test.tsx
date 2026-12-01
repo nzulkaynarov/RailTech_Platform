@@ -420,7 +420,7 @@ describe("registerModel", () => {
       subject: " Тарифы ",
       deal: {
         erp_deal_id: 5,
-        label: "RQ-2026-104 · Приводы задвижек · ООО «Демо-Рейл»",
+        label: "RQ-2026-104 · Приводы задвижек · ООО «Демо-Трейд»",
         number: "RQ-2026-104",
       },
       attachments: [

@@ -28,8 +28,8 @@ def letter_row(number: str = "ВХ-104/26", *, urgent: bool = True, due: str | N
         if number == "ВХ-104/26"
         else f"2000{number[3:6]}-0000-4000-8000-000000000001",
         "number": number,
-        "subject": "Запрос коммерческого предложения на стрелочные приводы",
-        "sender": {"name": "ООО «Демо-Рейл»", "inn": "300123456", "contact": "Алия Демо"},
+        "subject": "Запрос коммерческого предложения на приводы задвижек",
+        "sender": {"name": "ООО «Демо-Трейд»", "inn": "300123456", "contact": "Алия Демо"},
         "received_at": "2027-01-13",
         "status": "awaiting_resolution",
         "links": {"deal_number": "ЗВ-2026-104"},
@@ -68,7 +68,7 @@ def registry_item(kind: str, number: str | None, **over: Any) -> dict[str, Any]:
         "status": "open",
         "registered_at": "2027-01-14T04:00:00Z",
         "responsible": None,
-        "client": {"name": "ООО «Демо-Рейл»"},
+        "client": {"name": "ООО «Демо-Трейд»"},
         "links": {},
         **over,
     }
@@ -86,7 +86,7 @@ async def test_director_queue_gets_letters_and_memos_from_eds(
         "count": 1,
         "results": [quote(11, 5, number="КП-2026/118", valid_until="2027-01-16")],
     }
-    fb.state["deals"]["results"] = [deal(5, "QUOTE_SENT", title="Стрелочные приводы")]
+    fb.state["deals"]["results"] = [deal(5, "QUOTE_SENT", title="Приводы задвижек")]
     await web.login(["DIRECTOR"])
 
     response = await web.client.get("/api/v1/queue")
@@ -104,7 +104,7 @@ async def test_director_queue_gets_letters_and_memos_from_eds(
         "later",
     )  # срока нет — «сегодня» не выдумывается
     assert urgent["role_id"] == rid("DIRECTOR")
-    assert "ООО «Демо-Рейл»" in urgent["subtitle"]
+    assert "ООО «Демо-Трейд»" in urgent["subtitle"]
     assert urgent["object"]["path"] == "/eds/inbox/%D0%92%D0%A5-104%2F26?panel=open&tab=resolution"
     assert by_number["ВХ-105/26"]["due_label"] == "later"
     memo = by_number["СЗ-2026/031"]
@@ -245,7 +245,7 @@ async def test_director_sees_the_quote_waiting_on_his_eds_step(
             quote(22, 6, number="КП-2026-00003", snapshot=False, deal_number="ЗВ-2026-003"),
         ],
     }
-    fb.state["deals"]["results"] = [deal(6, "SOURCING", company="ООО «Демо-Рейл»")]
+    fb.state["deals"]["results"] = [deal(6, "SOURCING", company="ООО «Демо-Трейд»")]
     await web.login(["DIRECTOR"])
 
     queue = await web.client.get("/api/v1/queue")
@@ -261,7 +261,7 @@ async def test_director_sees_the_quote_waiting_on_his_eds_step(
     assert (first["due_label"], first["role_id"]) == ("tomorrow", rid("DIRECTOR"))
     assert first["object"]["path"] == "/eds/drafts/%D0%9A%D0%9F-2026-00002?panel=open&tab=approve"
     # снимка нет (карточка не ответила) — клиент по сделке ERP, без суммы
-    assert second["subtitle"].startswith("ООО «Демо-Рейл» · ЗВ-2026-003")
+    assert second["subtitle"].startswith("ООО «Демо-Трейд» · ЗВ-2026-003")
     assert "сум" not in second["subtitle"]
     for secret in ("margin", "23.40", "9000000"):
         assert secret not in queue.text
@@ -287,7 +287,7 @@ async def test_eds_down_keeps_the_rest_and_marks_the_source(
 ) -> None:
     fb.eds_down = httpx.ConnectError("down")
     fb.state["approvals"] = {"count": 1, "results": [quote(11, 5, number="КП-2026/118")]}
-    fb.state["deals"]["results"] = [deal(5, "QUOTE_SENT", title="Стрелочные приводы")]
+    fb.state["deals"]["results"] = [deal(5, "QUOTE_SENT", title="Приводы задвижек")]
     await web.login(["DIRECTOR"])
 
     response = await web.client.get("/api/v1/queue")
@@ -417,7 +417,7 @@ async def test_search_finds_letters_memos_and_documents_in_the_eds_registry(
     web: Web, fb: FeedBackends, check: ContractChecker
 ) -> None:
     fb.state["registry"] = page(
-        registry_item("letter_in", "ВХ-104/26", title="Запрос КП на стрелочные приводы"),
+        registry_item("letter_in", "ВХ-104/26", title="Запрос КП на приводы задвижек"),
         registry_item("memo", "СЗ-2026/031", status="on_approval"),
         registry_item("application", "ЗЯ-2026/003", status="draft"),
         registry_item("letter_out", "ИСХ-027/26", status="sent"),

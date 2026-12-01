@@ -197,6 +197,20 @@ describe("Клиенты · Ждут ответа: менеджер", () => {
     ).toBe(true);
   });
 
+  it("лид назначен мне, но его ведёт бот: в шапке диалога есть «Забрать»", async () => {
+    const state = readMessages();
+    const row = state.leads.find((l) => l.item.lead === "L-2050");
+    if (!row) throw new Error("нет лида в моках");
+    row.card.owner_mode = "bot";
+    writeMessages(state);
+    await open("manager@demo.example", "?lead=L-2050");
+    const head = await screen.findByRole("heading", { level: 2, name: "Тимур Образцов" });
+    const dialog = head.closest("section");
+    if (!dialog) throw new Error("нет диалога");
+    expect(await within(dialog).findByRole("button", { name: "Забрать" })).toBeVisible();
+    expect(field()).toBeDisabled();
+  });
+
   it("СЦ-9: ответ заместителя подписан «<заместитель> за <владелец лида>», свой ответ — без «за»", async () => {
     const state = readMessages();
     const row = state.leads.find((l) => l.item.lead === "L-2041");

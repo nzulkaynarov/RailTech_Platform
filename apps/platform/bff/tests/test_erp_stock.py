@@ -77,8 +77,8 @@ def order_detail(**extra: Any) -> dict[str, Any]:
                 "id": 77,
                 "position": 1,
                 "product_id": 3,
-                "name": "Перевод стрелочный Р65 1/11",
-                "article": "СП-Р65-11",
+                "name": "Насос центробежный Н65 1/11",
+                "article": "НЦ-Н65-11",
                 "unit": "шт.",
                 "quantity": 10,
                 "received_quantity": 4,
@@ -99,7 +99,7 @@ def order_detail(**extra: Any) -> dict[str, Any]:
                 "lines": [
                     {
                         "order_line_id": 77,
-                        "name": "Перевод стрелочный Р65 1/11",
+                        "name": "Насос центробежный Н65 1/11",
                         "quantity": 4,
                         "cell": "B-02",
                     }
@@ -122,8 +122,8 @@ def order_detail(**extra: Any) -> dict[str, Any]:
 def stock_row(**extra: Any) -> dict[str, Any]:
     return {
         "product_id": 3,
-        "name": "Перевод стрелочный Р65 1/11",
-        "article": "СП-Р65-11",
+        "name": "Насос центробежный Н65 1/11",
+        "article": "НЦ-Н65-11",
         "unit": "шт.",
         "on_hand": 5,
         "reserved": 2,
@@ -139,7 +139,7 @@ def reservation(**extra: Any) -> dict[str, Any]:
     return {
         "id": 41,
         "product_id": 3,
-        "product_name": "Перевод стрелочный Р65 1/11",
+        "product_name": "Насос центробежный Н65 1/11",
         "deal": ref(),
         "quote_item_id": 7,
         "quantity": 2,
@@ -320,7 +320,7 @@ async def test_balances_and_product(
     )
 
     listing = await web.client.get(
-        "/api/v1/erp/stock/balances", params={"q": "стрелочный", "only": "reserved"}
+        "/api/v1/erp/stock/balances", params={"q": "насос", "only": "reserved"}
     )
     assert listing.status_code == 200, listing.json()
     check(listing, "/erp/stock/balances", "get")
@@ -332,7 +332,7 @@ async def test_balances_and_product(
         3,
         6,
     )
-    assert dict(erp.calls.last.request.url.params) == {"q": "стрелочный", "only": "reserved"}
+    assert dict(erp.calls.last.request.url.params) == {"q": "насос", "only": "reserved"}
 
     detail = await web.client.get("/api/v1/erp/stock/balances/3")
     check(detail, "/erp/stock/balances/{product_id}", "get")
@@ -521,8 +521,8 @@ def price_request(**extra: Any) -> dict[str, Any]:
             {
                 "id": 31,
                 "quote_item_id": 7,
-                "name": "Перевод стрелочный Р65 1/11",
-                "article": "СП-Р65-11",
+                "name": "Насос центробежный Н65 1/11",
+                "article": "НЦ-Н65-11",
                 "quantity": 2,
                 "unit": "шт.",
                 "answer_price": None,
@@ -579,7 +579,7 @@ async def test_price_request_preview_and_confirmed_partner_names(
         return_value=httpx.Response(
             200,
             json={
-                "subject": "Запрос цены и срока поставки — Рельс",
+                "subject": "Запрос цены и срока поставки — Насос",
                 "supplier": {"id": 5, "name": "ООО Вымышленный Поставщик"},
                 "to_email": "sales@vendor.example",
                 "note": "Срочно",
@@ -590,7 +590,7 @@ async def test_price_request_preview_and_confirmed_partner_names(
                         "name": None,
                         "article": "",
                         "source": "missing",
-                        "client_name": "Рельс для ст. Чиланзар",
+                        "client_name": "Насос для объекта Чиланзар",
                         "quantity": 2,
                         "unit": "шт.",
                     }
@@ -602,13 +602,13 @@ async def test_price_request_preview_and_confirmed_partner_names(
         "supplier_id": "5",
         "line_ids": ["7"],
         "note": "Срочно",
-        "partner_names": [{"line_id": "7", "name": "Рельс Р65", "article": "Р-65"}],
+        "partner_names": [{"line_id": "7", "name": "Насос Н65", "article": "Н-65"}],
     }
     response = await call(web, "POST", f"/erp/calc/{ENCODED}/price-requests/preview", body)
     assert response.status_code == 200, response.json()
     check(response, "/erp/calc/{number}/price-requests/preview", "post")
     assert json.loads(preview.calls.last.request.content)["partner_names"] == [
-        {"line_id": 7, "name": "Рельс Р65", "article": "Р-65"}
+        {"line_id": 7, "name": "Насос Н65", "article": "Н-65"}
     ]
     assert response.json()["lines"][0]["source"] == "missing"
     assert response.json()["ready"] is False
@@ -1145,13 +1145,13 @@ async def test_transitions_are_posted_to_erp_by_order_id(
         f"/erp/stock/orders/{ORDER_ENCODED}/send",
         {
             "to_email": "orders@vendor.example",
-            "partner_names": [{"line_id": "77", "name": "Рельс Р65", "article": "Р-65"}],
+            "partner_names": [{"line_id": "77", "name": "Насос Н65", "article": "Н-65"}],
         },
     )
     assert named.status_code == 200, named.json()
     assert json.loads(routes["send"].calls.last.request.content) == {
         "to_email": "orders@vendor.example",
-        "partner_names": [{"line_id": 77, "name": "Рельс Р65", "article": "Р-65"}],
+        "partner_names": [{"line_id": 77, "name": "Насос Н65", "article": "Н-65"}],
     }
     # без тела — пустое действие
     assert (await call(web, "POST", f"/erp/stock/orders/{ORDER_ENCODED}/send")).status_code == 200
@@ -1312,8 +1312,8 @@ async def test_receipts_suppliers_and_shipments(
                         "expected_date": "2026-11-20",
                         "overdue": False,
                         "order_line_id": 77,
-                        "name": "Перевод стрелочный Р65 1/11",
-                        "article": "СП-Р65-11",
+                        "name": "Насос центробежный Н65 1/11",
+                        "article": "НЦ-Н65-11",
                         "unit": "шт.",
                         "quantity": 10,
                         "received_quantity": 4,
@@ -1599,7 +1599,7 @@ def supply_task_rows() -> list[dict[str, Any]]:
             "supplier_name": "ООО Вымышленный Поставщик",
             "since": "2027-01-09T11:00:00+05:00",
             "date": "2027-01-25",
-            "note": "нет вагонов",
+            "note": "нет машин",
         },
         {
             "kind": "receive_goods",
@@ -1636,7 +1636,7 @@ async def test_supply_tasks_are_queue_rows(
         "ЗП-2026-040", safe=""
     )
     assert rows["partner_date_change"]["title"] == "Партнёр просит перенести ЗП-2026-041 на 25.01"
-    assert "нет вагонов" in rows["partner_date_change"]["subtitle"]
+    assert "нет машин" in rows["partner_date_change"]["subtitle"]
     assert rows["receive_goods"]["title"] == "Принять товар по ЗП-2026-042"
     assert "накладная ТТН-5" in rows["receive_goods"]["subtitle"]
     assert rows["partner_application"]["title"] == "Заявка на партнёрство: ООО Завод Металл"

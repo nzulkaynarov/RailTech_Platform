@@ -305,7 +305,7 @@ PAYLOAD: dict[str, Any] = {
     "number": "КП-2026-014",
     "total": 1200,
     "lines": [
-        {"name": "Рельс", "cost": 700, "margin": 500, "supplier_price": 650},
+        {"name": "Насос", "cost": 700, "margin": 500, "supplier_price": 650},
         {"name": "Крепёж", "cost": 40, "margin": 10, "supplier_price": 35},
     ],
     "summary": {"margin": 510, "nested": [{"cost": 1}]},
@@ -318,7 +318,7 @@ def test_strip_removes_fields_nobody_of_the_roles_sees() -> None:
     assert result == {
         "number": "КП-2026-014",
         "total": 1200,
-        "lines": [{"name": "Рельс"}, {"name": "Крепёж"}],
+        "lines": [{"name": "Насос"}, {"name": "Крепёж"}],
         "summary": {"nested": [{}]},
     }
     assert "cost" in PAYLOAD["lines"][0]  # исходный ответ не изменён
@@ -327,7 +327,7 @@ def test_strip_removes_fields_nobody_of_the_roles_sees() -> None:
 def test_strip_keeps_fields_visible_to_any_role() -> None:
     # Бухгалтер (Q-D2-1-4) — без цен поставщиков и себестоимости; цены поставщиков видит снабженец.
     accountant = rbac.strip_restricted(PAYLOAD, rbac.fields_of(roles("ACCOUNTANT")), RULES)
-    assert accountant["lines"][0] == {"name": "Рельс"}
+    assert accountant["lines"][0] == {"name": "Насос"}
     supply = rbac.strip_restricted(PAYLOAD, rbac.fields_of(roles("SUPPLY")), RULES)
     assert supply["lines"][0]["supplier_price"] == 650
     assert rbac.strip_restricted(PAYLOAD, rbac.fields_of(roles("DIRECTOR")), RULES) == PAYLOAD

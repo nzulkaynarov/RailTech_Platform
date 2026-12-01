@@ -247,7 +247,7 @@ async def test_all_reads_the_registry(web: Web, eds: EdsFake, check: ContractChe
                     "40000000-0000-4000-8000-000000000001",
                     kind="letter_in",
                     number="ВХ-104/26",
-                    title="Запрос цен на рельсы",
+                    title="Запрос цен на насосы",
                     status="awaiting_resolution",
                     responsible=None,
                 ),
@@ -256,7 +256,7 @@ async def test_all_reads_the_registry(web: Web, eds: EdsFake, check: ContractChe
         },
     )
 
-    response = await web.client.get(f"{BASE}/documents?scope=all&kind=memo&kind=letter_in&q=рельсы")
+    response = await web.client.get(f"{BASE}/documents?scope=all&kind=memo&kind=letter_in&q=насосы")
 
     assert response.status_code == 200, response.text
     check(response, "/eds/documents", "get")
@@ -272,7 +272,7 @@ async def test_all_reads_the_registry(web: Web, eds: EdsFake, check: ContractChe
     assert (letter["kind"], letter["author"], letter["openable"]) == ("letter_in", None, False)
     query = eds.last("GET", "registry").url.params
     assert query.get_list("kind") == ["memo", "letter_in"]
-    assert query["q"] == "рельсы"
+    assert query["q"] == "насосы"
     assert "mine" not in query
 
 
@@ -291,7 +291,7 @@ async def test_registry_shows_project_documents_with_a_link_to_the_project(
                     "50000000-0000-4000-8000-000000000001",
                     kind="contract",
                     number="ДОГ-2026/104",
-                    title="Стрелочные приводы",
+                    title="Приводы задвижек",
                     status="issued_at_operator",
                     links={"erp_deal_id": 104, "deal_number": "D-104"},
                 ),
@@ -299,7 +299,7 @@ async def test_registry_shows_project_documents_with_a_link_to_the_project(
                     "50000000-0000-4000-8000-000000000002",
                     kind="act",
                     number="АКТ-2026/058",
-                    title="Стрелочные приводы",
+                    title="Приводы задвижек",
                     status="signed",
                     links={},
                 ),
@@ -956,7 +956,7 @@ DEALS = [
     {
         "id": 904,
         "number": "ЗВ-2026-904",
-        "title": "Поставка рельсов Р65",
+        "title": "Поставка насосов Н65",
         "company_name": "ООО «Демо-Путь»",
         "stage_code": "CALCULATING",
         "created_at": "2026-10-01T09:00:00Z",
@@ -964,8 +964,8 @@ DEALS = [
     {
         "id": 905,
         "number": "ЗВ-2026-905",
-        "title": "Монтаж стрелочных переводов",
-        "company_name": "АО «Пример-Рельс»",
+        "title": "Монтаж насосных агрегатов",
+        "company_name": "АО «Пример-Насос»",
         "stage_code": "DRAFT",
         "created_at": "2026-10-05T09:00:00Z",
     },
@@ -1010,7 +1010,7 @@ async def test_deal_options_find_requests_by_number_title_or_company(
 
     everything = await web.client.get(f"{BASE}/deal-options")
     by_number = await web.client.get(f"{BASE}/deal-options?q=zv-2026-905")
-    by_title = await web.client.get(f"{BASE}/deal-options?q=рельсов")
+    by_title = await web.client.get(f"{BASE}/deal-options?q=насосов")
     by_company = await web.client.get(f"{BASE}/deal-options?q=пример")
 
     assert everything.status_code == 200, everything.text
@@ -1020,10 +1020,10 @@ async def test_deal_options_find_requests_by_number_title_or_company(
     assert [o["erp_deal_id"] for o in by_number.json()["items"]] == [905]
     assert by_number.json()["items"][0]["number"] == "ЗВ-2026-905"
     assert [o["erp_deal_id"] for o in by_title.json()["items"]] == [904]
-    assert [o["company"] for o in by_company.json()["items"]] == ["АО «Пример-Рельс»"]
+    assert [o["company"] for o in by_company.json()["items"]] == ["АО «Пример-Насос»"]
     assert eds.count == 0  # EDS не нужен: сделки — ERP
     # поиск — на стороне ERP: запрос уходит как набран
-    assert [r.url.params.get("search") for r in seen] == [None, "zv-2026-905", "рельсов", "пример"]
+    assert [r.url.params.get("search") for r in seen] == [None, "zv-2026-905", "насосов", "пример"]
 
 
 async def test_deal_options_when_erp_is_down_are_empty_with_source(
@@ -1091,7 +1091,7 @@ async def test_stage_goes_to_eds_and_registry_rows_carry_amounts(
                     "40000000-0000-4000-8000-000000000002",
                     kind="quote",
                     number="КП-2026/115",
-                    title="Колёсные пары",
+                    title="Подшипники опорные",
                     status="approved",
                     amount={"amount": "125000000.00", "currency": "UZS"},
                 ),

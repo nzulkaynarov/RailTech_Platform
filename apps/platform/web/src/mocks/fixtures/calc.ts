@@ -386,11 +386,11 @@ function baseCalcs(): MockCalc[] {
     // ЗАЯВ-1: прошлые заявки реестра — закрытая с причиной, КП ушло клиенту, стала проектом
     {
       number: "ЗВ-2026-081",
-      title: "Щебень фракции 20–40",
-      client: "ООО «Демо-Депо»",
+      title: "Гидронасос Н65",
+      client: "ООО «Демо-Сервис»",
       stage: "LOST",
       letterNumber: "ВХ-081/26",
-      letterSubject: "Запрос цены на щебень",
+      letterSubject: "Запрос цены на гидронасосы",
       resolution: "Посчитать, срок — три дня.",
       decidedAt: "2026-10-12T06:00:00Z",
       decidedBy: "Демо Директоров",
@@ -398,9 +398,11 @@ function baseCalcs(): MockCalc[] {
       minMargin: "15.00",
       manager: "Демо Широков",
       assignees: [{ zone: "goods", name: "Демо Широков" }],
-      requestText: "Нужно 40 т щебня фракции 20–40, доставка на станцию.",
+      requestText: "Нужно 40 т насосов Н65, доставка на склад.",
       requestLines: 1,
-      requestFiles: [{ id: 21, name: "zapros-shebyon.pdf", uploaded_at: "2026-10-12T05:40:00Z" }],
+      requestFiles: [
+        { id: 21, name: "zapros-gidronasos.pdf", uploaded_at: "2026-10-12T05:40:00Z" },
+      ],
       started: true,
       state: "in_progress",
       quoteNumber: null,
@@ -436,7 +438,7 @@ function baseCalcs(): MockCalc[] {
     {
       number: "ЗВ-2026-079",
       title: "Монтаж насосного агрегата",
-      client: "ООО «Демо-Депо»",
+      client: "ООО «Демо-Сервис»",
       stage: "DONE",
       letterNumber: "ВХ-079/26",
       letterSubject: "Запрос КП на монтаж",
@@ -576,7 +578,7 @@ function baseCalcs(): MockCalc[] {
     {
       number: "ЗВ-2026-101",
       title: "Труба стальная для ремонта магистрали",
-      client: "ООО «Демо-Рейл»",
+      client: "ООО «Демо-Трейд»",
       stage: "CALCULATION",
       letterNumber: "ВХ-101/26",
       letterSubject: "Запрос цены на стальную трубу",
@@ -625,7 +627,7 @@ function baseCalcs(): MockCalc[] {
       client: "ГУП «Вымышленная дорога»",
       stage: "CALCULATION",
       letterNumber: "ВХ-103/26",
-      letterSubject: "Обследование и ремонт стрелок",
+      letterSubject: "Обследование и ремонт насосов",
       resolution:
         "Гл. инженеру — объём работ и бригада; снабжению — материалы по итогам обследования.",
       decidedAt: "2026-10-27T11:15:00Z",
@@ -652,7 +654,7 @@ function baseCalcs(): MockCalc[] {
       // D26G-3: клиент отклонил КП в кабинете — заявка вернулась в расчёт, решение за менеджером
       number: "ЗВ-2026-109",
       title: "Приводы задвижек для станции",
-      client: "ООО «Демо-Депо»",
+      client: "ООО «Демо-Сервис»",
       stage: "CALCULATION",
       letterNumber: "ВХ-109/26",
       letterSubject: "Запрос КП на приводы задвижек",

@@ -62,7 +62,7 @@ test.describe("Уведомления: одно решение", () => {
         tab: "decisions",
         needs_action: true,
         title: "КП RFQ-1126-02 ждёт вашего согласования",
-        subtitle: "АО «Демо-Рейл» · срок завтра",
+        subtitle: "АО «Демо-Трейд» · срок завтра",
         object: QUOTE,
       });
       const toast = page.locator(".ant-notification-notice", {

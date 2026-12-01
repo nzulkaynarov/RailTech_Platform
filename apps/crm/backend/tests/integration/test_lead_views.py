@@ -108,6 +108,10 @@ async def test_every_view_count_equals_list_and_rules_hold(
             last_lead_msg_at=ago(hours=2),
             last_bot_msg_at=ago(hours=1),
         ),
+        # the bot got a message and has not replied yet: still the bot's conversation
+        "bot_unanswered": await add_lead(
+            sessions, owner_mode="bot", last_lead_msg_at=ago(minutes=1)
+        ),
         "handoff_late": await add_lead(
             sessions, owner_mode="paused", stage="handoff", last_lead_msg_at=ago(hours=3)
         ),
@@ -143,7 +147,7 @@ async def test_every_view_count_equals_list_and_rules_hold(
             "client_chat",
         },
         "mine": {"mine_waiting", "mine_answered", "client_chat"},
-        "unassigned": {"web_new", "web_late", "bot_answered", "handoff_late"},
+        "unassigned": {"web_new", "web_late", "handoff_late"},
         "overdue": {"web_late", "handoff_late"},
         "all": {
             "web_new",
@@ -152,6 +156,7 @@ async def test_every_view_count_equals_list_and_rules_hold(
             "mine_answered",
             "other_waiting",
             "bot_answered",
+            "bot_unanswered",
             "handoff_late",
             "client_chat",
         },
@@ -163,6 +168,22 @@ async def test_every_view_count_equals_list_and_rules_hold(
         got = listed(client, headers, view)
         assert set(got) == {ids[n] for n in names}, view
         assert len(got) == len(set(got)) == numbers[view] == len(names), view
+    # The bot hands over: the same leads move to «Без менеджера» and «Ждут ответа».
+    async with sessions() as session, session.begin():
+        await session.execute(
+            update(Lead)
+            .where(Lead.id.in_([ids["bot_answered"], ids["bot_unanswered"]]))
+            .values(owner_mode="paused")
+        )
+    assert {ids["bot_answered"], ids["bot_unanswered"]} <= set(listed(client, headers, "waiting"))
+    assert {ids["bot_answered"], ids["bot_unanswered"]} <= set(
+        listed(client, headers, "unassigned")
+    )
+    after = counts(client, headers)
+    for view in lead_views.VIEWS:
+        assert after[view] == len(listed(client, headers, view)), view
+    assert after["unassigned"] == numbers["unassigned"] + 2
+    assert after["waiting"] == numbers["waiting"] + 2
     assert ids["erased"] not in {i for v in expected for i in listed(client, headers, v)}
 
     # Another manager sees his own «mine», the rest is the same for everyone.
@@ -170,7 +191,7 @@ async def test_every_view_count_equals_list_and_rules_hold(
     other_numbers = counts(client, other_headers)
     assert other_numbers["mine"] == 1
     assert {k: v for k, v in other_numbers.items() if k != "mine"} == {
-        k: v for k, v in numbers.items() if k != "mine"
+        k: v for k, v in after.items() if k != "mine"
     }
 
 

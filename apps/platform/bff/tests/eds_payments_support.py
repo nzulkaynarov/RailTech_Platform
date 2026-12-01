@@ -38,11 +38,11 @@ def invoice(inv_id: int = 142, **over: Any) -> dict[str, Any]:
         "id": inv_id,
         "number": f"СЧ-2026/{inv_id}",
         "deal_id": 104,
-        "deal_title": "Стрелочные приводы",
+        "deal_title": "Приводы задвижек",
         "deal_number": "ПР-2026-104",
         "deal_year": 2026,
         "client_id": 7,
-        "client_name": "ООО «Демо-Рейл»",
+        "client_name": "ООО «Демо-Трейд»",
         "currency": "UZS",
         "total_incl_vat": "112000000.00",
         "subtotal_excl_vat": "100000000.00",
@@ -56,7 +56,7 @@ def invoice(inv_id: int = 142, **over: Any) -> dict[str, Any]:
         "items": [
             {
                 "id": 1,
-                "description": "Привод стрелочный СП-6",
+                "description": "Привод задвижки ПЗ-6",
                 "quantity": 12.5,
                 "unit": "т",
                 "unit_price_excl_vat": "8333333.33",

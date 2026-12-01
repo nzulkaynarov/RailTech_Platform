@@ -300,7 +300,7 @@ CARD = {
         }
     ],
     "accounts_masked": True,
-    "brands": [{"id": 3, "name": "PL-Rail"}],
+    "brands": [{"id": 3, "name": "PL-Pump"}],
     "role_states": [
         {"role": "client", "state": "active", "kind": None},
         {"role": "partner", "state": "application", "kind": "supplier"},

@@ -251,7 +251,7 @@ export interface MockStock {
 
 export const REQUESTS: readonly MockRequest[] = [
   { number: "ЗВ-2026-097", client: "АО «Пример Логистик»" },
-  { number: "ПР-2026-099", client: "ООО «Демо-Депо»", project: true },
+  { number: "ПР-2026-099", client: "ООО «Демо-Сервис»", project: true },
 ];
 
 export const SUPPLIERS: readonly MockSupplier[] = [

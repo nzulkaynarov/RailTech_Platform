@@ -53,16 +53,16 @@ def lead(lead_id: int = 2041, **over: Any) -> dict[str, Any]:
         "assigned_user_name": None,
         "client_id": None,
         "unread": False,
-        "need_summary": "Рельсы Р65, 40 т",
+        "need_summary": "Насосы Н65, 40 т",
         "product_interest": ["rails"],
         "last_lead_msg_at": EARLIER,
         "created_at": EARLIER,
         "escalation": escalation(),
         "source": "telegram",
         "handoff_note": {
-            "request": "Рельсы Р65, 40 т",
+            "request": "Насосы Н65, 40 т",
             "facts": {
-                "interest": ["Рельсы"],
+                "interest": ["Насосы"],
                 "timeline": "<3m",
                 "decision_role": "decision_maker",
                 "budget_hint": None,
@@ -174,7 +174,7 @@ class CrmMessagesFake:
                 {"id": 7, "full_name": "Дилшод Менеджеров", "initials": "ДМ", "position": None}
             ],
             ("GET", "kb/products"): [
-                {"key": "rails", "name": "Рельсы", "description": None, "is_active": True}
+                {"key": "rails", "name": "Насосы", "description": None, "is_active": True}
             ],
             ("GET", "leads/2041"): lead_detail(2041),
             ("GET", "leads/2041/messages"): [

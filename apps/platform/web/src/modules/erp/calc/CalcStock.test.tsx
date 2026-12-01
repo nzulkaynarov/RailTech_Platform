@@ -446,7 +446,7 @@ describe("Расчёт · «Запросить цену» · слова клие
         return undefined;
       }),
     );
-    const words = "Стрелка для ст. Чиланзар, ООО МетроСтрой";
+    const words = "Насос для объекта Чиланзар, ООО МетроСтрой";
     const modal = await openRequestWithoutCard(words);
     const send = within(modal).getByRole("button", { name: "Отправить запрос" });
     await within(modal).findAllByLabelText(/^Как назвать партнёру, строка \d+$/);

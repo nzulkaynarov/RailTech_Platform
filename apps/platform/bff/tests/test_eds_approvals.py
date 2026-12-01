@@ -76,7 +76,7 @@ async def test_quote_list_maps_rows_with_snapshot_and_the_eds_token(
                 "version": 2,
                 "superseded_by": None,
                 "request_number": "ЗВ-2026-104",
-                "client_name": "ООО «Демо-Рейл»",
+                "client_name": "ООО «Демо-Трейд»",
                 "total": {"amount": "125000000.00", "currency": "UZS"},
                 "due": "2026-10-29",
                 "status": "open",
@@ -191,10 +191,10 @@ async def test_quote_card_collects_route_erp_lines_and_the_internal_block(
     assert card["stage"] == "QUOTE"
     assert card["can_decide"] is True
     assert card["allowed_decisions"] == ["approve", "return", "reject"]
-    assert card["client_name"] == "ООО «Демо-Рейл»"
+    assert card["client_name"] == "ООО «Демо-Трейд»"
     assert card["request"] == {
         "number": "ЗВ-2026-104",
-        "title": "Стрелочные приводы",
+        "title": "Приводы задвижек",
         "path": "/erp/requests?request=%D0%97%D0%92-2026-104&panel=open&tab=task",
     }
     assert card["letter"] == {"number": "ВХ-104/26", "path": "/eds/inbox/%D0%92%D0%A5-104%2F26"}
@@ -204,12 +204,12 @@ async def test_quote_card_collects_route_erp_lines_and_the_internal_block(
     ]
     # секции и опциональные строки: секция не строка КП; опциональная помечена
     assert [(ln["position"], ln["name"]) for ln in card["lines"]] == [
-        (1, "Привод стрелочный СП-6"),
+        (1, "Привод задвижки ПЗ-6"),
         (2, "Шефмонтаж"),
     ]
     assert card["lines"][0] == {
         "position": 1,
-        "name": "Привод стрелочный СП-6",
+        "name": "Привод задвижки ПЗ-6",
         "item": {
             "id": "31",
             "name": "СП-6",
@@ -409,7 +409,7 @@ async def test_card_without_erp_is_partial(web: Web, eds: ApprovalsFake) -> None
     assert card["totals"] is None
     assert card["channels"] is None
     assert card["request"]["title"] is None
-    assert card["client_name"] == "ООО «Демо-Рейл»"  # из снимка
+    assert card["client_name"] == "ООО «Демо-Трейд»"  # из снимка
     assert card["sources"]["erp"] == "unavailable"
     assert card["internal"]["margin_pct"] == "17.6"
     assert card["internal"]["margin_basis"] == "deal"

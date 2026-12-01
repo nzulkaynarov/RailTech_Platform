@@ -242,7 +242,7 @@ test.describe("План 1.1: расчёт из окна «Создать» — �
 
     await dialog
       .getByLabel("Текст для разбора")
-      .fill("Наименование\tКол-во\tЕд.\nБолт путевой М22\t400\tшт.\nКлемма КБ-65\t12\tкомпл.");
+      .fill("Наименование\tКол-во\tЕд.\nБолт фундаментный М22\t400\tшт.\nКлемма КБ-65\t12\tкомпл.");
     await dialog.getByRole("button", { name: "Разобрать", exact: true }).click();
     await expect(dialog.getByText("Строки из таблицы: отметьте, что добавить")).toBeVisible();
     await expect(dialog.getByText("Клемма КБ-65 · 12 компл.")).toBeVisible();

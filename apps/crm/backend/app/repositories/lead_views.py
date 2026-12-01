@@ -1,7 +1,8 @@
 """One source of lead views (LID-1): the list and the counters use the same SQL predicates.
 
 Views: `waiting` (an open lead whose last incoming message or web request is newer than the last
-human reply; a bot-mode lead the bot already answered does not wait), `mine`, `unassigned`,
+human reply; a lead the bot is handling does not wait), `mine`, `unassigned`
+(a lead the bot handles without a manager is in neither waiting nor unassigned),
 `overdue` (waiting and past the first-response deadline or the handoff SLA), `all` (open) and
 `closed` (spam/test/duplicate/partner, lost, won). A client conversation (stage `customer`)
 stays open: its unanswered messages are real work.
@@ -28,6 +29,13 @@ def is_open() -> ColumnElement[bool]:
     return ~is_closed()
 
 
+def bot_handles() -> ColumnElement[bool]:
+    """The bot owns the conversation: it answers by itself, no manager is needed yet. The lead
+    becomes «Без менеджера» / «Ждут ответа» when the bot hands over (`owner_mode` leaves `bot`);
+    web requests are created paused, so they count at once."""
+    return and_(Lead.owner_mode == "bot", Lead.assigned_user_id.is_(None))
+
+
 def waits_for_reply() -> ColumnElement[bool]:
     """The lead wrote after the last human reply (or nobody ever replied), and the bot has not
     answered it either."""
@@ -40,7 +48,7 @@ def waits_for_reply() -> ColumnElement[bool]:
         Lead.last_bot_msg_at.is_not(None),
         Lead.last_bot_msg_at >= Lead.last_lead_msg_at,
     )
-    return and_(wrote_last, ~bot_answered)
+    return and_(wrote_last, ~bot_answered, ~bot_handles())
 
 
 def _web_deadline_passed() -> ColumnElement[bool]:
@@ -60,7 +68,7 @@ def predicate(view: str, me: int) -> ColumnElement[bool]:
     if view == "mine":
         return and_(is_open(), Lead.assigned_user_id == me)
     if view == "unassigned":
-        return and_(is_open(), Lead.assigned_user_id.is_(None))
+        return and_(is_open(), Lead.assigned_user_id.is_(None), ~bot_handles())
     waiting = and_(is_open(), waits_for_reply())
     if view == "waiting":
         return waiting

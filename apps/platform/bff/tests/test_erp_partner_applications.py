@@ -23,7 +23,7 @@ APPLICATION_RAW = {
     "email": "ivan@metal.example.com",
     "phone": "+998901234567",
     "language": "ru",
-    "categories_description": "Рельсовый крепеж и стрелки",
+    "categories_description": "Кабельный крепеж и муфты",
     "contract_number": "",
     "contract_date": None,
     "rejected_reason": "",
@@ -271,7 +271,7 @@ async def test_create_from_letter(web: Web, be: Any, check: ContractChecker) -> 
     )
     body = {
         "company_name": "ООО Демо Колёса",
-        "categories_description": "Колёсные пары",
+        "categories_description": "Подшипники опорные",
         "contact_name": "Анвар Колёсов",
         "email": "wheels@example.com",
         "source_ref": "ВХ-112/26",

@@ -155,7 +155,7 @@ test.describe("P2-3: общий ящик как обращение", () => {
       const list = page.getByRole("list", { name: "Все письма" });
       await list.getByRole("checkbox", { name: "Выбрать письмо «Акт сверки за октябрь»" }).check();
       await list
-        .getByRole("checkbox", { name: "Выбрать письмо «Счёт на смазку для стрелок»" })
+        .getByRole("checkbox", { name: "Выбрать письмо «Счёт на смазку для насосов»" })
         .check();
       await list.getByRole("checkbox", { name: "Выбрать письмо «Уведомление о сверке»" }).check();
       await expect(page.getByText("Выбрано: 3")).toBeVisible();
