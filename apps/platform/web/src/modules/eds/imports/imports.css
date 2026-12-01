@@ -50,7 +50,8 @@
   font-size: 16px;
   font-weight: 600;
 }
-.pf-import-table .pf-import-number {
+/* Block in the table and in the phone card list alike, so the number never runs into the file name. */
+.pf-import-number {
   display: block;
   font-family: var(--rt-font-family-mono);
   font-size: 12px;
