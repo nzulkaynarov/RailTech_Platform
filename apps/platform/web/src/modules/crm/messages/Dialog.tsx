@@ -53,7 +53,8 @@ function Actions({
       <HandOverButton lead={card.lead} name={card.name} />
     ) : null;
   }
-  const takeable = item ? canTake(item, me.id) : canTakeCard(card, me.id);
+  // A lead assigned to me but still run by the bot is taken from the card too, not only from the queue group.
+  const takeable = (item ? canTake(item, me.id) : false) || canTakeCard(card, me.id);
   const mine = card.owner_mode === "manager" && card.assigned?.id === me.id;
   const rules = dialogActionRules(me, card.owner_mode, card.assigned);
   return (
@@ -114,7 +115,7 @@ export function Dialog({
       </section>
     );
   }
-  const takeable = canReply && (item ? canTake(item, me.id) : false);
+  const takeable = canReply && ((item ? canTake(item, me.id) : false) || canTakeCard(card, me.id));
   return (
     <section className="pf-msg-dialog" aria-labelledby="pf-msg-dialog-title">
       <header className="pf-msg-dialog-head">
