@@ -142,12 +142,7 @@ function LeadStep({
         <fieldset className="pf-req-group">
           <legend>{t("who.legend")}</legend>
           {opened.hint ? (
-            <Alert
-              type="info"
-              showIcon
-              role="status"
-              message={t(`partnerHint.${opened.hint}`)}
-            />
+            <Alert type="info" showIcon role="status" message={t(`partnerHint.${opened.hint}`)} />
           ) : null}
           <Radio.Group
             value={who}
