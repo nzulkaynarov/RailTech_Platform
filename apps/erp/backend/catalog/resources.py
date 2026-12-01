@@ -3,12 +3,13 @@ from import_export import fields, resources
 from import_export.widgets import ForeignKeyWidget
 
 from accounts.models import Company
+from core.provenance import ProvenanceResourceMixin
 from master_data.models import Currency, DeliveryBasis, UnitOfMeasure
 
 from .models import Category, DomainType, Manufacturer, Product, ProductStatus, SupplierOffer
 
 
-class ProductResource(resources.ModelResource):
+class ProductResource(ProvenanceResourceMixin, resources.ModelResource):
     """
     Import/Export ресурс для массовой загрузки товаров.
 
@@ -74,7 +75,7 @@ class ProductResource(resources.ModelResource):
         report_skipped = True
 
 
-class SupplierOfferResource(resources.ModelResource):
+class SupplierOfferResource(ProvenanceResourceMixin, resources.ModelResource):
     """
     Import/Export ресурс для массовой загрузки офферов поставщиков.
 

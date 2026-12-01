@@ -185,11 +185,13 @@ describe("Клиенты · Лиды (D1-2b)", () => {
     expect(
       screen.getByRole("link", { name: "Ответить Отабек Демо в «Ждут ответа»" }),
     ).toHaveAttribute("href", "/crm/leads?lead=L-2050&chat=1");
-    // В отказе действий нет
+    // В отказе одно действие — «Открыть заново», без «Ответить»
     await router.navigate("/crm/leads?view=closed", { replace: true });
     await screen.findByRole("link", { name: "Открыть карточку Отказ Демо" });
     const lost = within(table()).getByRole("link", { name: "Открыть карточку Отказ Демо" });
-    expect(within(lost.closest("tr") as HTMLElement).queryByRole("button")).toBeNull();
+    const lostRow = within(lost.closest("tr") as HTMLElement);
+    expect(lostRow.getByRole("button", { name: "Открыть заново" })).toBeVisible();
+    expect(lostRow.queryByRole("link", { name: /^Ответить/ })).toBeNull();
 
     await router.navigate("/crm/leads", { replace: true });
     fireEvent.click(

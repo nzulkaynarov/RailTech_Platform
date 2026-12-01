@@ -3,7 +3,7 @@ import { HttpResponse, http } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { patchBodies } from "../../../mocks/crmLeadActions";
-import { readLeads, resetLeads } from "../../../mocks/fixtures/leads";
+import { readLeads, resetLeads, writeLeads } from "../../../mocks/fixtures/leads";
 import { readMessages, resetMessages, writeMessages } from "../../../mocks/fixtures/messages";
 import { panelEl, renderAt, setupBotTests, signIn } from "../../../test/botKit";
 import { chooseOption, pickCompany } from "../../../test/fields";
@@ -51,6 +51,10 @@ describe("ручки лида: «Закрыть» (LH-1)", () => {
     expect(leadRow("L-2050")?.row.status).toBe("lost");
     expect(await within(element).findByRole("button", { name: "Открыть заново" })).toBeVisible();
     expect(within(element).queryByRole("button", { name: /^Закрыть: / })).toBeNull();
+    // закрытая карточка: одна строка итога, ни «Ответить», ни «Забрать» — единственное действие «Открыть заново»
+    expect(await within(element).findByText("Закрыт · Отказ")).toBeVisible();
+    expect(within(element).queryByRole("link", { name: "Ответить" })).toBeNull();
+    expect(within(element).queryByRole("button", { name: "Забрать" })).toBeNull();
   });
 
   it("«Заключено» закрывает лид клиентом одним подтверждением", async () => {
@@ -60,6 +64,10 @@ describe("ручки лида: «Закрыть» (LH-1)", () => {
     await waitFor(() => {
       expect(leadRow("L-2050")?.row.status).toBe("client");
     });
+    // «Клиент» — не закрытый лид: «Открыть заново» и строки «Закрыт · …» нет
+    await within(element).findByText("Клиент");
+    expect(within(element).queryByRole("button", { name: "Открыть заново" })).toBeNull();
+    expect(within(element).queryByText(/^Закрыт · /)).toBeNull();
   });
 
   it("итог из учёта: пункта «Заключено» в меню нет, «Отказ» остаётся (Б-2)", async () => {
@@ -114,7 +122,7 @@ describe("ручки лида: «Закрыть» (LH-1)", () => {
     });
     const link = await within(element).findByRole("link", { name: "АО «Южный Металл»" });
     expect(link).toHaveAttribute("href", expect.stringContaining("/crm/clients?partner=2"));
-    expect(within(element).getAllByText("Передан партнёру").length).toBeGreaterThan(0);
+    expect(await within(element).findByText(/^Закрыт · Передан партнёру/)).toBeVisible();
     expect(within(element).queryByText("Отказ")).toBeNull();
     expect(await within(element).findByRole("button", { name: "Открыть заново" })).toBeVisible();
   });
@@ -339,5 +347,48 @@ describe("закрытие из карточки: кто может и как (L
       expect(screen.queryByRole("dialog")).toBeNull();
     });
     expect(sent).toEqual(["Звонок: не дозвонился. наберу завтра"]);
+  });
+});
+
+describe("закрытый лид: диалог и список", () => {
+  it("диалог закрытого лида: «Закрыт · Отказ» вместо бота, без «Забрать», «Закрыть» и поля ответа; «Открыть заново» возвращает", async () => {
+    const state = readLeads();
+    const closedLead = state.leads.find((l) => l.row.lead === "L-2050");
+    if (!closedLead) throw new Error("fixture");
+    closedLead.row.status = "lost";
+    closedLead.card.status = "lost";
+    writeLeads(state);
+    signIn("manager@demo.example");
+    renderAt("/crm/leads?lead=L-2050&chat=1");
+    const head = (await waitFor(() => {
+      const title = document.getElementById("pf-msg-dialog-title");
+      if (!title) throw new Error("no dialog");
+      return title.closest("header");
+    })) as HTMLElement;
+    expect(await within(head).findByText("Закрыт · Отказ")).toBeVisible();
+    expect(within(head).queryByText("Диалог ведёт бот")).toBeNull();
+    expect(within(head).queryByRole("button", { name: "Забрать" })).toBeNull();
+    expect(within(head).queryByRole("button", { name: /^Закрыть: / })).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    fireEvent.click(within(head).getByRole("button", { name: "Открыть заново" }));
+    await waitFor(() => {
+      expect(leadRow("L-2050")?.row.status).toBe("dialog");
+    });
+    await waitFor(() => {
+      expect(within(head).queryByText("Закрыт · Отказ")).toBeNull();
+    });
+  });
+
+  it("открытый лид: диалог как был — ни «Закрыт», ни «Открыть заново»", async () => {
+    signIn("manager@demo.example");
+    renderAt("/crm/leads?lead=L-2050&chat=1");
+    const head = (await waitFor(() => {
+      const title = document.getElementById("pf-msg-dialog-title");
+      if (!title) throw new Error("no dialog");
+      return title.closest("header");
+    })) as HTMLElement;
+    await within(head).findByRole("button", { name: /^Закрыть: / });
+    expect(within(head).queryByText(/^Закрыт · /)).toBeNull();
+    expect(within(head).queryByRole("button", { name: "Открыть заново" })).toBeNull();
   });
 });

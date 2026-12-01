@@ -14,7 +14,7 @@ export interface LeadActionRules {
   discard: boolean;
   /** Правка контактов: лид ничей или у этого сотрудника */
   edit: boolean;
-  /** «Открыть заново»: лид закрыт отказом или стал клиентом */
+  /** «Открыть заново»: только закрытый лид (отказ, передан партнёру) */
   reopen: boolean;
   /** «Забрать» в карточке: лид без ведущего (решает CRM) */
   take: boolean;
@@ -22,8 +22,15 @@ export interface LeadActionRules {
   ledBy: string | null;
 }
 
-/** Закрытые исходы: клиент, отказ, «Передан партнёру» (LEAD-CLOSE-2) */
-const CLOSED: readonly LeadPlatformStatus[] = ["client", "lost", "handed_partner"];
+/** Закрытые лиды: «Отказ» и «Передан партнёру» (LEAD-CLOSE-2). «Клиент» — не закрытый лид: его не «открывают заново». */
+const CLOSED: readonly LeadPlatformStatus[] = ["lost", "handed_partner"];
+/** Итог поставлен: закрыть или отбросить такой лид уже нельзя (и «Клиент» тоже) */
+const FINAL: readonly LeadPlatformStatus[] = ["client", ...CLOSED];
+
+/** Лид закрыт: отказ или передан партнёру — диалог и карточка показывают «Закрыт · итог» */
+export function isClosedLead(status: LeadPlatformStatus | undefined): boolean {
+  return status !== undefined && CLOSED.includes(status);
+}
 
 /**
  * Правила для карточки лида «Клиенты · Лиды» по статусу Платформы и ведущему. «Закрыть» и «Спам/Тест/Дубль» показываются
@@ -40,7 +47,7 @@ export function leadActionRules(
   const isAdmin = canEdit(me, "admin");
   const mine = assigned !== null && (assigned.id === me.id || isAdmin);
   const free = assigned === null || mine;
-  const active = !CLOSED.includes(status);
+  const active = !FINAL.includes(status);
   return {
     close: works && active && (my ? my.close : mine),
     discard: works && active && (my ? my.discard : free),
@@ -57,14 +64,16 @@ export function dialogActionRules(
   mode: "bot" | "waiting" | "manager",
   assigned: PersonRef | null,
   my?: LeadAccess | null,
-): Pick<LeadActionRules, "close" | "discard" | "ledBy"> & { reassign: boolean } {
+  closed = false,
+): Pick<LeadActionRules, "close" | "discard" | "ledBy" | "reopen"> & { reassign: boolean } {
   const works = canEdit(me, "crm.leads");
   const mine =
     mode === "manager" && assigned !== null && (assigned.id === me.id || canEdit(me, "admin"));
   return {
-    close: works && (my ? my.close : mine),
-    discard: works && (my ? my.discard : mode !== "manager" || mine),
-    reassign: works && mine,
+    close: works && !closed && (my ? my.close : mine),
+    discard: works && !closed && (my ? my.discard : mode !== "manager" || mine),
+    reassign: works && !closed && mine,
+    reopen: works && closed,
     ledBy: my?.close === true && my.led_by ? my.led_by.name : null,
   };
 }

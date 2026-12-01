@@ -44,6 +44,7 @@ from catalog.policy import policy_for
 from catalog.published import client_visible_documents
 from catalog.review_flow import close_pending_review
 from catalog.review_queue import reason_text
+from core import provenance
 from core.tenant import own_company_id
 
 DRAFT = "draft"
@@ -544,7 +545,12 @@ def submit_for_review(*, company, contact, ids) -> tuple[list[int], list[dict]]:
         # Висящая открытая проверка (статус меняли мимо проверки) закрывается, а не ломает отправку ограничением базы
         close_pending_review(product, ProductReview.Decision.CANCELLED)
         product.status = review_status
-        product.save(update_fields=["status", "updated_at"])
+        provenance.save_changes(
+            product,
+            update_fields=["status", "updated_at"],
+            origin=provenance.Origin.cabinet(f"review:{product.pk}", type="catalog.product"),
+            author=provenance.Author.cabinet_user(contact),
+        )
         ProductReview.objects.create(product=product, submitted_by_contact=contact)
         submitted.append(product_id)
     return submitted, errors

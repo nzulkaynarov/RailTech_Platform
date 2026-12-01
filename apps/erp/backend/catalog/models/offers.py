@@ -3,6 +3,7 @@ import pgtrigger
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
+from core.models.provenance import ProvenanceMixin
 from master_data.models import Currency, DeliveryBasis
 
 # ────────────────────────────────────────────
@@ -19,7 +20,7 @@ from master_data.models import Currency, DeliveryBasis
 @pghistory.track(
     pghistory.RowEvent("offer.snapshot", row=pghistory.New, operation=pgtrigger.Insert | pgtrigger.Update),
 )
-class SupplierOffer(models.Model):
+class SupplierOffer(ProvenanceMixin, models.Model):
     """
     Коммерческое предложение поставщика на конкретный товар.
 
@@ -195,7 +196,7 @@ class SupplierOffer(models.Model):
         verbose_name=_("Дата обновления"),
     )
 
-    class Meta:
+    class Meta(ProvenanceMixin.Meta):
         verbose_name = _("Оффер поставщика")
         verbose_name_plural = _("Каталог: Офферы поставщиков")
         unique_together = [("product", "supplier")]

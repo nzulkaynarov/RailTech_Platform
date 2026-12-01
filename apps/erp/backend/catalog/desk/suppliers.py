@@ -25,6 +25,7 @@ from catalog.desk.items import ItemError, current_offer_q, expiring_days, offer_
 from catalog.lead_time import lead_days_from_text
 from catalog.models import StockStatus, SupplierOffer
 from catalog.services import offer_validity_error
+from core import provenance
 
 SUPPLIER_TYPES = ("SUPPLIER", "MANUFACTURER")
 
@@ -281,7 +282,7 @@ def update_offer(offer: SupplierOffer, data: dict, user) -> SupplierOffer:
     if error:
         raise ItemError(error, "valid_until")
     with pghistory.context(user=getattr(user, "pk", None), source=offer.source):
-        offer.save()
+        provenance.save_changes(offer, origin=provenance.Origin.manual(), author=provenance.Author.employee(user))
     record(
         user,
         entity="supplier_offer",
@@ -355,7 +356,7 @@ def create_offer(supplier: Company, data: dict, user) -> SupplierOffer:
     if error:
         raise ItemError(error, "valid_until")
     with pghistory.context(user=getattr(user, "pk", None), source=offer.source):
-        offer.save()
+        provenance.create_prepared(offer, origin=provenance.Origin.manual(), author=provenance.Author.employee(user))
     record(
         user,
         entity="supplier_offer",
