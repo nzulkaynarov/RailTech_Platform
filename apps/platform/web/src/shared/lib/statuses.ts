@@ -172,7 +172,15 @@ export const STATUS_TONE = {
   /** Платёжка клиента к счёту */
   proof: { PENDING: W, CONFIRMED: OK, EXTRA: NONE },
   /** Лид (`platform_status`, CRM-02; «Отказ» — как отказ по заявке, красный) */
-  lead: { new: GO, dialog: EXT, wants_quote: W, no_answer: NO, client: OK, lost: NO, handed_partner: NONE },
+  lead: {
+    new: GO,
+    dialog: EXT,
+    wants_quote: W,
+    no_answer: NO,
+    client: OK,
+    lost: NO,
+    handed_partner: NONE,
+  },
   /** Стадия заявки/проекта */
   stage: {
     REQUEST: GO,

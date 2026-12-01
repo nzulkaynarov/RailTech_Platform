@@ -142,7 +142,11 @@ export const crmLeadsHandlers = [
     if (denied) return denied;
     const closed = new URL(request.url).searchParams.get("closed") === "true";
     const items: PeopleLead[] = readLeads()
-      .leads.filter(({ row }) => row.status !== "client" && (closed || (row.status !== "lost" && row.status !== "handed_partner")))
+      .leads.filter(
+        ({ row }) =>
+          row.status !== "client" &&
+          (closed || (row.status !== "lost" && row.status !== "handed_partner")),
+      )
       .filter(({ row }) => row.channel !== "cabinet")
       .map(({ row, card }) => ({
         lead: row.lead,

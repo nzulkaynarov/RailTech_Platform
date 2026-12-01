@@ -117,7 +117,12 @@ function RowAction({ row, onError }: { row: LeadRow; onError: (text: string | nu
       </LinkButton>
     );
   }
-  if (!canReply && canEdit(me, "crm.leads.triage") && !row.assigned && !isLostOrHanded(row.status)) {
+  if (
+    !canReply &&
+    canEdit(me, "crm.leads.triage") &&
+    !row.assigned &&
+    !isLostOrHanded(row.status)
+  ) {
     // Первая линия (D17G-1): «Разобрать» — в диалог, где «Передать менеджеру» с запиской.
     return (
       <LinkButton
