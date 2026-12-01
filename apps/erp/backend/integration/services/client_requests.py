@@ -10,6 +10,9 @@ SPEC-v3 §3.1 шаг 2: менеджер создаёт заявку из лид
 * Клиент без сопоставления `crm_client_id` — `CLIENT_NOT_FOUND` (404): CRM сначала передаёт клиента (`/clients/handoff`).
 * Контакт заявки — сопоставленный по `crm_contact_id`; незнакомый ERP контакт создаётся в компании с сопоставлением, как
   в передаче (`handoff._create_contacts`). Нет контакта — основной контакт компании. E-mail не обязателен.
+* Решение менеджера (`contact_decision`, CRM-DECISION): `existing` + `erp_contact_id` — заявка привязывается к активному
+  контакту той же компании без сопоставления и без записи в него из проекции; чужой, архивный или неизвестный номер —
+  новый контакт и строка журнала, слияния нет. `new_person` — новый контакт без поиска по e-mail. Нет поля — как прежде.
 """
 
 from __future__ import annotations
@@ -45,7 +48,42 @@ def _response(deal: Deal) -> Dict[str, Any]:
     return {"erp_company_id": deal.company_id, "erp_request_id": deal.pk, "number": deal.number}
 
 
+def _new_contact(company, item: Dict[str, Any]):
+    """Контакт заявки, созданный без поиска по e-mail: решение менеджера не даёт слияния."""
+    _, primary = _create_contacts(
+        company, {"company": {"language": company.language}, "contacts": [item]}, match_email=False
+    )
+    return primary
+
+
+def _decided_contact(company, data: Dict[str, Any], decision: Dict[str, Any]):
+    """Контакт по явному решению менеджера; `None` — решение ничего не меняет (прежний порядок поиска)."""
+    item = data.get("contact")
+    if decision["kind"] == "existing" and decision.get("erp_contact_id") is not None:
+        chosen = company.contacts.filter(pk=decision["erp_contact_id"], archived_at__isnull=True).first()
+        if chosen is not None:
+            return chosen
+        logger.warning(
+            "CRM request #%s: chosen ERP contact #%s is not an active contact of company #%s, a new contact is made",
+            data["crm_request_id"],
+            decision["erp_contact_id"],
+            company.id,
+        )
+        return _new_contact(company, item) if item else None
+    if decision["kind"] == "new_person" and item:
+        mapping = CrmContactMapping.objects.filter(crm_contact_id=item["crm_contact_id"]).select_related("contact").first()
+        if mapping is not None and mapping.contact.company_id == company.id:
+            return mapping.contact
+        return _new_contact(company, item)
+    return None
+
+
 def _contact(company, data: Dict[str, Any]):
+    decision = data.get("contact_decision")
+    if decision:
+        decided = _decided_contact(company, data, decision)
+        if decided is not None:
+            return decided
     item = data.get("contact")
     if not item:
         return company.contacts.filter(is_primary=True).first() or company.contacts.first()
