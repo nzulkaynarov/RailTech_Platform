@@ -1237,6 +1237,16 @@ components:
           oneOf:
             - $ref: '#/components/schemas/ContactIn'
             - type: 'null'
+        contact_decision:
+          description: |
+            Явное решение менеджера о контакте заявки (CRM-DECISION). Нет поля (старые отправители) — как прежде: контакт по
+            сопоставлению `crm_contact_id`, иначе по e-mail в компании. `existing` с `erp_contact_id` — заявка привязывается к
+            этому контакту, если он активный контакт той же компании; чужой, архивный или неизвестный номер — новый контакт
+            (запись в журнал), слияния нет; e-mail, телефон и имя выбранного контакта проекцией не перезаписываются.
+            `new_person` — новый контакт без поиска по e-mail. Телефон для поиска ERP не использует.
+          oneOf:
+            - $ref: '#/components/schemas/ContactDecision'
+            - type: 'null'
         need:
           type: object
           required: [summary]
@@ -1272,6 +1282,19 @@ components:
           type: string
           enum: [v3]
           description: Процесс заявки (ERP-07); из CRM — только `v3`
+      additionalProperties: false
+
+    ContactDecision:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: [existing, new_person]
+        erp_contact_id:
+          type: [integer, 'null']
+          format: int64
+          description: Контакт ERP, выбранный менеджером (только для `existing`); `null` — CRM номер ERP не знает
       additionalProperties: false
 
     ClientRequestOut:
