@@ -67,6 +67,9 @@ class RequestCreate(BaseModel):
     # FR-9): ВХ-письмо в EDS и расчёт ERP иначе начинались с пустого места.
     letter_file_id: uuid.UUID
     consent: RequestConsentIn | None = None
+    # PARTNER-GUARD: «Пригласить в кабинет». False — клиент заведён, заявка идёт, приглашение
+    # в кабинет не уходит (компания уже подаёт заявку партнёра: «клиентом» её звать нельзя).
+    invite: bool = True
 
 
 class RequestCreated(BaseModel):

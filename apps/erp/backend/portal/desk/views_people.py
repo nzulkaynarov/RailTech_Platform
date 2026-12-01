@@ -33,6 +33,7 @@ from portal.desk.serializers import (
     DeskOrganizationIn,
     DeskOrganizationPage,
     DeskOrganizationPeople,
+    DeskPartnerHint,
     DeskPeoplePage,
     DeskPersonContacts,
     DeskPersonEdited,
@@ -305,7 +306,9 @@ class PeopleDeskViewSet(DeskViewSet):
         return Response({"id": contact.pk, "photo_version": pictures.version(contact.photo)})
 
 
-def organization_row(company: Company, client_ids: set, names: dict, roles: dict, crm_ids: dict) -> dict:
+def organization_row(
+    company: Company, client_ids: set, names: dict, roles: dict, crm_ids: dict, hints: dict | None = None
+) -> dict:
     return {
         "id": company.pk,
         "name": company.name,
@@ -317,6 +320,7 @@ def organization_row(company: Company, client_ids: set, names: dict, roles: dict
         "country": company.country.name if company.country_id else None,
         "crm_client_id": crm_ids.get(company.pk),
         "logo_version": pictures.version(company.logo),
+        "partner_hint": (hints or {}).get(company.pk),
     }
 
 
@@ -327,7 +331,8 @@ def _organization_rows(rows, client_ids: set) -> list:
     crm_ids = dict(
         CrmClientMapping.objects.filter(company__in=rows).order_by("-pk").values_list("company_id", "crm_client_id")
     )
-    return [organization_row(r, client_ids, names, roles, crm_ids) for r in rows]
+    hints = counterparty.partner_hints_for([r.pk for r in rows])
+    return [organization_row(r, client_ids, names, roles, crm_ids, hints) for r in rows]
 
 
 #: Роль-подсказка поля выбора: строки с этой ролью идут выше, остальные не скрываются
@@ -611,6 +616,32 @@ class OrganizationsDeskViewSet(DeskViewSet):
         client_ids, partner_ids = counterparty_ids(request.user)
         rows = Company.objects.filter(pk__in=set(wanted) & (client_ids | partner_ids)).only("id", "logo")
         return Response({"results": {str(c.pk): pictures.version(c.logo) for c in rows}})
+
+    @extend_schema(
+        operation_id="parties_organizations_partner_hint",
+        summary="Partner hint for an email, INN or name",
+        description=(
+            "PARTNER-GUARD: человек или компания уже на пути партнёра? Ищет компании по почте (общей или человека), ИНН и "
+            "названию и открытые заявки партнёра по почте, ИНН и названию — в том числе заявки без компании (сайт, письмо, "
+            "лид). Ничего не нашлось — `partner_hint: null`."
+        ),
+        parameters=[
+            OpenApiParameter("email", str, required=False, description="Точная почта"),
+            OpenApiParameter("inn", str, required=False, description="ИНН"),
+            OpenApiParameter("name", str, required=False, description="Название компании без учёта регистра"),
+        ],
+        responses={200: DeskPartnerHint},
+        tags=["Parties"],
+    )
+    @action(detail=False, methods=["get"], url_path="partner-hint", url_name="partner-hint")
+    def partner_hint(self, request):
+        params = request.query_params
+        hint = counterparty.partner_hint_by_identity(
+            email=(params.get("email") or "").strip()[:255],
+            inn=(params.get("inn") or "").strip()[:32],
+            name=(params.get("name") or "").strip()[:255],
+        )
+        return Response({"partner_hint": hint})
 
     @extend_schema(
         operation_id="parties_organizations_role_states",

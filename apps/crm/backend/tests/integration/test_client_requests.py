@@ -25,7 +25,12 @@ from app.domain.errors import (
     ValidationFailedError,
 )
 from app.domain.lead_sources import normalize_phone_e164
-from app.integrations.erp import HandoffPayload, HandoffResult, InviteResult
+from app.integrations.erp import (
+    HandoffPayload,
+    HandoffResult,
+    InviteResult,
+    handoff_payload_to_dict,
+)
 from app.integrations.erp_requests import (
     ClientRequestPayload,
     ClientRequestResult,
@@ -34,6 +39,7 @@ from app.integrations.erp_requests import (
 from app.models.clients import Client, ClientContact
 from app.models.deals import Deal
 from app.models.leads import Lead, LeadNote, TelegramIdentity
+from app.models.notices import ClientNotice
 from app.models.qualification import Escalation
 from app.repositories import crm
 from app.schemas.client_requests import RequestCreate
@@ -755,6 +761,63 @@ async def test_task_hands_off_a_new_client_first_and_then_creates_the_request(
         )
         assert client.erp_company_id == 501
         assert lead.erp_request_id == 9001
+
+
+@pytest.mark.parametrize(("invite", "expected"), [(False, False), (True, True)])
+async def test_invite_switch_of_the_form_reaches_the_handoff_to_erp(
+    sessions: async_sessionmaker[AsyncSession], invite: bool, expected: bool
+) -> None:
+    """PARTNER-GUARD: переключатель выключен — ERP получает `invite.send=false`, иначе true."""
+    who = await _manager(sessions)
+    lead_id = await _lead(sessions)
+    created = await _service(sessions).create_from_lead(who, lead_id, _body(invite=invite))
+    async with sessions() as session:
+        deal = await session.get(Deal, created.deal_id)
+        assert deal is not None
+        assert deal.request_invite is expected
+    handoff, requests = FakeHandoff(), FakeRequests()
+
+    await ErpRequestService(sessions, requests, ErpHandoffService(sessions, handoff)).run(
+        created.deal_id, who.user_id
+    )
+
+    (passed,) = handoff.calls
+    assert passed.invite.send is expected
+    assert handoff_payload_to_dict(passed)["invite"]["send"] is expected
+
+
+def test_form_without_the_invite_field_invites_as_before() -> None:
+    assert _body().invite is True
+
+
+async def test_switched_off_invitation_leaves_no_failed_notice_in_the_card(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    """Выключенное приглашение — не сбой: строки «не ушло» в журнале клиента нет."""
+    who = await _manager(sessions)
+    lead_id = await _lead(sessions)
+    created = await _service(sessions).create_from_lead(who, lead_id, _body(invite=False))
+
+    class Silent(FakeHandoff):
+        async def handoff_client(
+            self, payload: HandoffPayload, *, idempotency_key: str | None = None
+        ) -> HandoffResult:
+            self.calls.append(payload)
+            return HandoffResult(
+                501, None, [], "https://cabinet.example.test", invite_error="INVITE_NOT_REQUESTED"
+            )
+
+    await ErpRequestService(sessions, FakeRequests(), ErpHandoffService(sessions, Silent())).run(
+        created.deal_id, who.user_id
+    )
+
+    async with sessions() as session:
+        notices = list(
+            await session.scalars(
+                select(ClientNotice).where(ClientNotice.client_id == created.client_id)
+            )
+        )
+    assert [n for n in notices if n.kind == "portal_invite"] == []
 
 
 async def test_permanent_erp_error_fails_the_request_without_retry(

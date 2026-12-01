@@ -78,9 +78,12 @@ class ErpHandoffService:
         actor_user_id: int | None,
         *,
         final_attempt: bool = False,
+        invite: bool = True,
     ) -> Outcome:
-        """Передать клиента в ERP: постоянная ошибка записана и не повторяется, временная летит."""
-        prepared = await self._prepare(client_id, lead_id, actor_user_id)
+        """Передать клиента в ERP: постоянная ошибка записана и не повторяется, временная летит.
+
+        `invite=False` (PARTNER-GUARD, переключатель заявки) — приглашение в кабинет не уходит."""
+        prepared = await self._prepare(client_id, lead_id, actor_user_id, invite)
         if isinstance(prepared, str):
             return prepared
         try:
@@ -104,7 +107,7 @@ class ErpHandoffService:
         await self._fail(client_id, code, detail)
 
     async def _prepare(
-        self, client_id: int, lead_id: int, actor_user_id: int | None
+        self, client_id: int, lead_id: int, actor_user_id: int | None, invite: bool = True
     ) -> _Prepared | Outcome:
         async with self._sessions() as session, session.begin():
             client = await session.get(Client, client_id, with_for_update=True)
@@ -125,6 +128,7 @@ class ErpHandoffService:
                 actor_user_id,
                 consent,
                 create_request=client.erp_handoff_request,
+                invite=invite,
             )
             return _Prepared(
                 payload, handoff_idempotency_key(client.id, handoff_payload_to_dict(payload))
@@ -232,6 +236,7 @@ async def _build_payload(
     consent: HandoffConsent,
     *,
     create_request: bool,
+    invite: bool = True,
 ) -> HandoffPayload:
     identities = list(
         await session.scalars(select(TelegramIdentity).where(TelegramIdentity.lead_id == lead.id))
@@ -256,7 +261,7 @@ async def _build_payload(
         ),
         # Resync: заявку закрыли ещё в режиме local — новую не заводим.
         create_request=create_request,
-        invite=HandoffInvitePayload(channels=channels),
+        invite=HandoffInvitePayload(channels=channels, send=invite),
     )
 
 

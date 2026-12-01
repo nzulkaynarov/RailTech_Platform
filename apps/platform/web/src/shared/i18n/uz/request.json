@@ -7,7 +7,7 @@
     "picked": "Mijoz: {{name}}",
     "name": "Kompaniya nomi",
     "noInnNote": "Kompaniyada STIR yöq: ariza şu nom bilan mijoz oçadi.",
-    "noCardNote": "Kompaniyada hali mijoz kartoçkası yöq: u ariza bilan birga oçiladi va kompaniya mijoz böladi."
+    "noCardNote": "Kompaniyada hali mijoz kartoçkasi yöq: u ariza bilan birga oçiladi va kompaniya mijoz böladi."
   },
   "contact": {
     "legend": "Kontakt",
@@ -71,7 +71,7 @@
     "given": "Botda {{date}} berilgan",
     "givenWeb": "Saytdagi şaklda {{date}} berilgan",
     "givenStaff": "Xodim tomonidan {{date}} belgilangan",
-    "newCompany": "Mijoz kartoçkası yoq kompaniya: maʼlumotlarni qayta işlaşga rozilik qanday olinganini belgilang.",
+    "newCompany": "Mijoz kartoçkasi yoq kompaniya: maʼlumotlarni qayta işlaşga rozilik qanday olinganini belgilang.",
     "missing": "Mijoz hali rozilik bermagan.",
     "viaBot": "Telegramdagi lid rozilikni botda beradi: undan «Roziman»ni bosişini sörang.",
     "mark": "Rozilik olindi",
@@ -90,6 +90,15 @@
   },
   "clientGets": "Mijoz oladi: «№ … arizasi qabul qilindi, hisoblayapmiz» va «Kabinetni oçiş» tugmasi — Telegramda yoki xat orqali.",
   "clientGetsNothing": "Mijozga xabar bormaydi: kontaktda poçta va messenjer yöq.",
+  "clientGetsNoInvite": "Mijoz oladi: «№ … arizasi qabul qilindi, hisoblayapmiz». Kabinetga taklif yuborilmaydi.",
+  "invite": {
+    "label": "Kabinetga taklif qiliş"
+  },
+  "partnerHint": {
+    "application": "Kompaniyaning hamkor sifatida ulaniş arizasi oçiq",
+    "supplier": "Kompaniya — bizning yetkazib beruvçimiz",
+    "partner": "Kompaniya — bizning hamkorimiz"
+  },
   "submit": "Ariza yaratiş",
   "submitting": "Ariza yaratilmoqda…",
   "cancel": "Bekor qiliş",

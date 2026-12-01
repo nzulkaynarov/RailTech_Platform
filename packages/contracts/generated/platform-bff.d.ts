@@ -9079,6 +9079,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/people/partner-hint": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Уже на пути партнёра: по почте, ИНН или названию
+     * @description PARTNER-GUARD: человек или компания уже подали заявку партнёра, приглашены или являются поставщиком? ERP `parties/organizations/partner-hint/` ищет компании по почте (общей или человека), ИНН и названию и открытые заявки партнёра по тем же признакам, в том числе заявки без компании (сайт, письмо, лид). Без параметров или без находки — `partner_hint: null`. Мастер заявки по нему предупреждает и не приглашает в кабинет сам. Раздел `crm.clients`, `erp.stock`, `erp.calc` или `eds.memo.create` — чтение.
+     */
+    get: operations["getPartnerHint"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/people/counterparties": {
     parameters: {
       query?: never;
@@ -19503,6 +19523,8 @@ export interface components {
       duplicate_of?: string | null;
       /** @description Лид передан как партнёр (ЛП-1): номер заявки кандидата в ERP («Заявки партнёров»); иначе `null`. Лид закрыт, в списках его нет, карточка открывается по номеру. */
       partner_application?: number | null;
+      /** @description Компания лида (по его почте и названию) уже на пути партнёра (PARTNER-GUARD): `application` — заявка на подключение рассматривается, `partner` — приглашён или действует, `supplier` — наш поставщик; `null` — нет, лид с клиентом или ERP не ответила. Мастер заявки по нему предупреждает и предлагает «Партнёр». */
+      partner_hint?: components["schemas"]["PartnerHint"] | null;
       /** @description Заявка, созданная из этого лида (КЛИЕНТ-1): последняя по номеру; `null` — заявки нет или CRM не ответила по сделкам. Пока она есть, карточка показывает «Заявка … создана», а не «Создать заявку». */
       request?: components["schemas"]["LeadRequest"] | null;
       /** @description Что CRM разрешает мне с этим лидом (LEAD-CLOSE-PATH); `null` — CRM прав не прислала, окно ведёт себя по прежним правилам. */
@@ -19792,6 +19814,19 @@ export interface components {
         method: "phone" | "email" | "paper";
         comment?: string | null;
       } | null;
+      /**
+       * @description PARTNER-GUARD: «Пригласить в кабинет»; `false` — клиент заведён и заявка идёт, приглашение в кабинет не уходит
+       * @default true
+       */
+      invite: boolean;
+    };
+    /**
+     * @description PARTNER-GUARD: компания уже на пути партнёра — заявка на подключение рассматривается, приглашён или действует, наш поставщик
+     * @enum {string}
+     */
+    PartnerHint: "application" | "partner" | "supplier";
+    PartnerHintOut: {
+      partner_hint?: components["schemas"]["PartnerHint"] | null;
     };
     /** @description Почта не обязательна (ПК-1) — хватает телефона или Telegram лида, приглашение в Кабинет уйдёт, когда почта появится; если указана — формат проверяет CRM (`details.reason = invalid_email`, поле `email`) */
     PartnerHandoffIn: {
@@ -20429,6 +20464,8 @@ export interface components {
       email: string | null;
       /** @description Логотип компании: адрес на BFF с `?v=<версия>` (ЕД-5); null — буквы названия */
       logo_url?: string | null;
+      /** @description PARTNER-GUARD: компания уже на пути партнёра (заявка на подключение, приглашён или действует, поставщик) — решает ERP; мастер заявки предупреждает */
+      partner_hint?: components["schemas"]["PartnerHint"] | null;
     };
     CounterpartyPickList: {
       items: components["schemas"]["CounterpartyPick"][];
@@ -37986,6 +38023,37 @@ export interface operations {
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  getPartnerHint: {
+    parameters: {
+      query?: {
+        /** @description Точная почта */
+        email?: string;
+        /** @description ИНН */
+        inn?: string;
+        /** @description Название компании без учёта регистра */
+        name?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Подсказка или `null` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PartnerHintOut"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
       503: components["responses"]["BackendUnavailable"];
     };
   };

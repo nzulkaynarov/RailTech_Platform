@@ -286,6 +286,33 @@ def test_new_company_path_is_unchanged_contacts_can_act_and_are_invited(api):
 
 
 @pytest.mark.django_db
+def test_invite_switched_off_sends_nothing_but_hands_over_the_request(api):
+    """PARTNER-GUARD: `invite.send=false` — ни письма, ни события боту, ни `invited_at`; заявка и контакты заведены."""
+    body = payload(channels=("telegram", "email"))
+    body["invite"]["send"] = False
+
+    resp = handoff(api, body)
+
+    assert resp.status_code == 201
+    assert resp.json()["invite"]["sent_via"] == []
+    assert resp.json()["invite"]["error"] == "INVITE_NOT_REQUESTED"
+    assert resp.json()["erp_request_id"] is not None
+    assert len(mail.outbox) == 0
+    assert len(events("invite.sent")) == 0
+    assert len(events("invite.requested")) == 0
+    assert Contact.objects.get().invited_at is None
+    assert len(events("request.created")) == 1
+
+
+@pytest.mark.django_db
+def test_invite_send_true_or_absent_invites_as_before(api):
+    body = payload()
+    body["invite"]["send"] = True
+
+    assert handoff(api, body).json()["invite"]["sent_via"] == ["email"]
+
+
+@pytest.mark.django_db
 def test_two_crm_contacts_with_one_email_do_not_break_the_handoff(api):
     body = payload()
     second = copy.deepcopy(body["contacts"][0])

@@ -72,6 +72,17 @@ const COMPANIES: CounterpartyPick[] = [
     email: null,
   },
   {
+    // PARTNER-GUARD: заявка на подключение партнёром рассматривается — мастер заявки предупреждает, приглашения нет
+    id: "15",
+    name: "Candidate Pump Demo Co",
+    inn: "300001515",
+    country: "Китай",
+    roles: roles({ supplier: true, partner: true }),
+    crm_client_id: null,
+    email: "liu.wei@candidate.example",
+    partner_hint: "application",
+  },
+  {
     id: "12",
     name: "ГНИ Мирабадского района",
     inn: "200145778",
@@ -145,7 +156,26 @@ const PEOPLE: Record<string, CounterpartyPersonPick[]> = {
   ],
 };
 
+/** Открытые заявки партнёра без компании (письмо, сайт, лид): ERP находит их по почте, ИНН или названию (PARTNER-GUARD) */
+const OPEN_APPLICATIONS = [
+  { email: "liu.wei@candidate.example", inn: "300001515", name: "candidate rail demo co" },
+  { email: "partner.letter@candidate.example", inn: "", name: "заявитель по письму демо" },
+];
+
 export const counterpartyPickHandlers = [
+  http.get("*/people/partner-hint", ({ request }) => {
+    const params = new URL(request.url).searchParams;
+    const email = (params.get("email") ?? "").trim().toLocaleLowerCase("ru");
+    const inn = (params.get("inn") ?? "").trim();
+    const name = (params.get("name") ?? "").trim().toLocaleLowerCase("ru");
+    const found = OPEN_APPLICATIONS.some(
+      (app) =>
+        (email !== "" && app.email === email) ||
+        (inn !== "" && app.inn === inn) ||
+        (name !== "" && app.name === name),
+    );
+    return HttpResponse.json({ partner_hint: found ? "application" : null });
+  }),
   http.get("*/people/counterparties", ({ request }) => {
     const url = new URL(request.url);
     const q = (url.searchParams.get("q") ?? "").trim().toLocaleLowerCase("ru");

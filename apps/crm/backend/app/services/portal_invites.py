@@ -49,6 +49,8 @@ from app.services.erp_acceptance_code import contact_telegram
 logger = structlog.get_logger(__name__)
 
 KIND: Final = "portal_invite"
+#: Код `invite.error` ERP: приглашение выключено в запросе передачи (`invite.send=false`)
+INVITE_NOT_REQUESTED: Final = "INVITE_NOT_REQUESTED"
 #: Как долго итог бота, обогнавший ответ ERP, ждёт свою попытку (и как долго «ждёт бота» попытка).
 ORPHAN_WINDOW: Final = timedelta(minutes=10)
 Channel = Literal["email", "telegram"]
@@ -140,6 +142,8 @@ def invite_channels(contact: ClientContact | None, reach: Reach) -> list[str]:
 async def record_handoff(session: AsyncSession, client: Client, result: HandoffResult) -> None:
     """Итог приглашения из ответа передачи клиента в ERP — в транзакции передачи
     (`erp_handoff._complete`)."""
+    if result.invite_error == INVITE_NOT_REQUESTED:
+        return  # PARTNER-GUARD: приглашение выключено сотрудником — не попытка и не сбой
     contact = await primary_contact(session, client.id)
     reach = await reach_of(session, client, contact)
     sent = [c for c in result.invite_sent_via if c in ("email", "telegram")]

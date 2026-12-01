@@ -270,7 +270,7 @@
     "actReminderHours": "Dalolatnoma eslatmalari orasidagi tanaffus, soat",
     "groups": {
       "sales": {
-        "title": "Yangi TT şartları",
+        "title": "Yangi TT şartlari",
         "hint": "Yangi TTga nima qöyiladi: muddat, tölov, kafolat, marja, bazis.",
         "note": "Yangi TT şu qiymatlarni oladi; rasmiylaştirilgan TT özgarmaydi.",
         "save": "Şartlarni saqlaş"

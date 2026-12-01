@@ -56,6 +56,8 @@ class _Ready:
     payload: ClientRequestPayload | None
     client_id: int
     handoff_lead_id: int | None = None
+    # PARTNER-GUARD: приглашение в кабинет при передаче клиента (`deals.request_invite`)
+    invite: bool = True
 
 
 class ErpRequestService:
@@ -119,7 +121,12 @@ class ErpRequestService:
                     _set(deal, "failed", Reason.HANDOFF_NO_CONSENT.value)
                     return "failed"
                 client.erp_handoff_request = False  # заявку заводит эта задача, не передача
-                return _Ready(None, client.id, handoff_lead_id=handoff_lead.id)
+                return _Ready(
+                    None,
+                    client.id,
+                    handoff_lead_id=handoff_lead.id,
+                    invite=deal.request_invite is not False,
+                )
             payload = await _payload(session, deal, client, lead)
             return _Ready(payload, client.id)
 
@@ -132,7 +139,11 @@ class ErpRequestService:
             return "skipped"
         try:
             outcome = await self._handoff.run(
-                ready.client_id, ready.handoff_lead_id, actor_user_id, final_attempt=final_attempt
+                ready.client_id,
+                ready.handoff_lead_id,
+                actor_user_id,
+                final_attempt=final_attempt,
+                invite=ready.invite,
             )
         except Exception as exc:
             await self._transient(deal_id, exc, final_attempt)

@@ -140,6 +140,7 @@ def test_organizations_in_the_same_bounds_with_letter_details(world):
         "country": None,
         "crm_client_id": None,
         "logo_version": None,
+        "partner_hint": None,
     }
     assert rows["ООО Изготовитель"]["kind"] == "partner"
     assert rows["ООО Изготовитель"]["email"] is None

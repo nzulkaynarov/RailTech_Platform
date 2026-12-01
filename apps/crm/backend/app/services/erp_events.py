@@ -194,13 +194,19 @@ class ErpEventsService:
         cfg = await self._settings_service.get()
         deal_title = env_deal.title if env_deal else (deal.title if deal else "—")
         body = env.payload.model_dump(mode="json", by_alias=True)
+        # PARTNER-GUARD: «Пригласить в кабинет» выключено — «Заявка принята» уходит без ссылки
+        # и кнопки кабинета, как и написано на шаге «Проверка» («Приглашения в кабинет не будет»)
+        no_cabinet = (
+            env.event == "request.created" and deal is not None and deal.request_invite is False
+        )
+        cabinet_url = "" if no_cabinet else cfg.company.cabinet_url
         bot_msg = client_message(
             env.event,
             body,
             deal_title=deal_title,
             texts=cfg.texts,
             language=pick_language(lead.language if lead else None),
-            cabinet_url=cfg.company.cabinet_url,
+            cabinet_url=cabinet_url,
             deal_number=env_deal.number if env_deal else "",
             erp_deal_id=env_deal.erp_deal_id if env_deal else None,
         )
@@ -250,7 +256,7 @@ class ErpEventsService:
                     deal_title=deal_title,
                     texts=cfg.texts,
                     language=language,
-                    cabinet_url=cfg.company.cabinet_url,
+                    cabinet_url=cabinet_url,
                     deal_number=env_deal.number if env_deal else "",
                     erp_deal_id=env_deal.erp_deal_id if env_deal else None,
                 )
@@ -268,7 +274,7 @@ class ErpEventsService:
                     language,
                     lead.display_name if lead else client.name,
                     env_deal.number if env_deal else "",
-                    cfg.company.cabinet_url,
+                    cabinet_url,
                 )
                 item["track"] = "request_accepted"
                 item["email"] = {"subject": mail.subject, "body": mail.body, "lang": language}

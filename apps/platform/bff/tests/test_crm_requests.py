@@ -104,6 +104,18 @@ async def test_request_from_a_lead_goes_to_the_lead_action_of_crm(
     )
 
 
+async def test_switched_off_invitation_reaches_crm_and_the_default_is_on(
+    web: Web, crm: CrmLeadsFake, check: ContractChecker
+) -> None:
+    """PARTNER-GUARD: переключатель выключен — CRM получает `invite: false`; по умолчанию `true`."""
+    await web.login(["MANAGER"])
+    check(await web.send("POST", BASE, json=request_form(invite=False)), "/crm/requests", "post")
+    assert crm.body("POST", "leads/2041/actions/create_request")["invite"] is False
+
+    check(await web.send("POST", BASE, json=request_form()), "/crm/requests", "post")
+    assert crm.body("POST", "leads/2041/actions/create_request")["invite"] is True
+
+
 async def test_request_for_a_client_goes_to_the_client_action_of_crm(
     web: Web, crm: CrmLeadsFake, check: ContractChecker
 ) -> None:
