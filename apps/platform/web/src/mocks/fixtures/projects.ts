@@ -267,7 +267,7 @@ function seed(): ProjectState[] {
       // D2-8: договор выставлен в ЭДО и ждёт скана — строка «Прикрепить скан» в «Моих задачах»
       id: 106,
       year: 2026,
-      title: "Путевые знаки",
+      title: "Указательные знаки",
       client: "АО «Тест-Логистика»",
       created_at: "2026-10-23T09:00:00+05:00",
       manager: OTHER_MANAGER,
@@ -421,7 +421,7 @@ function seed(): ProjectState[] {
     {
       id: 97,
       year: 2026,
-      title: "Автоблокировка, этап 1",
+      title: "Насосные агрегаты, этап 1",
       client: "ООО «Демо-Сигнал»",
       created_at: "2026-10-12T11:00:00+05:00",
       manager: MANAGER,
@@ -514,7 +514,7 @@ function seed(): ProjectState[] {
         },
         {
           line_no: 2,
-          title: "Монтаж устройств автоблокировки",
+          title: "Монтаж насосных агрегатов",
           quantity: 1,
           unit: "усл",
           status: "shipped",

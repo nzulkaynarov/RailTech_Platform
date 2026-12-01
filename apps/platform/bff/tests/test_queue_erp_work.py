@@ -90,7 +90,7 @@ def project(
     return {
         "deal_id": deal_id,
         "number": f"ПР-2027-{deal_id:03d}",
-        "title": "Автоблокировка",
+        "title": "Насосные агрегаты",
         "company_name": "АО «Тест-Логистика»",
         "created_at": "2027-01-02T08:00:00Z",
         "step": step,

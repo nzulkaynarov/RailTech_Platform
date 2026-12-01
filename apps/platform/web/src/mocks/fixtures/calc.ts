@@ -627,7 +627,7 @@ function baseCalcs(): MockCalc[] {
       client: "ГУП «Вымышленная дорога»",
       stage: "CALCULATION",
       letterNumber: "ВХ-103/26",
-      letterSubject: "Обследование и ремонт стрелок",
+      letterSubject: "Обследование и ремонт насосов",
       resolution:
         "Гл. инженеру — объём работ и бригада; снабжению — материалы по итогам обследования.",
       decidedAt: "2026-10-27T11:15:00Z",

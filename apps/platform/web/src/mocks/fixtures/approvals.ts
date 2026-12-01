@@ -133,7 +133,7 @@ const QUOTE_SEEDS: readonly QuoteSeed[] = [
     n: 117,
     client: "ООО «Демо-Сигнал»",
     request: 106,
-    title: "Автоблокировка",
+    title: "Насосные агрегаты",
     total: "89600000.00",
     subtotal: "80000000.00",
     vat: "9600000.00",
@@ -145,7 +145,7 @@ const QUOTE_SEEDS: readonly QuoteSeed[] = [
     channels: { telegram: true, cabinet: true, email: false },
     lines: [
       ["Светофор постоянного света", 8, "шт", "6000000.00", 60],
-      ["Монтаж устройств автоблокировки", 1, "усл", "32000000.00", 20],
+      ["Монтаж насосных агрегатов", 1, "усл", "32000000.00", 20],
     ],
   },
   {
