@@ -93,14 +93,7 @@ test.describe("Лиды: виды, фильтры и старые адреса",
   }) => {
     await spaGoto(page, "/crm/leads");
     const table = page.getByRole("table", { name: "Лиды" });
-    for (const view of [
-      "Ждут ответа",
-      "Мои",
-      "Без менеджера",
-      "Просроченные",
-      "Все",
-      "Закрытые",
-    ]) {
+    for (const view of ["Ждут ответа", "Мои", "Без менеджера", "Просроченные", "Все", "Закрытые"]) {
       const n = await count(page, view);
       await page.getByRole("tab", { name: new RegExp(`^${view} \\d+$`) }).click();
       await expect(
