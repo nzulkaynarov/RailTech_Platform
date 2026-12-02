@@ -22,10 +22,16 @@ RUN apt-get update \
 # numpy<2.4: колёса numpy 2.4+ собраны с базой x86-64-v2 и падают на прод-CPU при import. prisma — клиент БД
 # прокси (в extras `proxy` его нет; официальный образ ставит его отдельно).
 RUN printf 'numpy<2.4\n' > /tmp/constraints.txt \
-    && pip install -c /tmp/constraints.txt "litellm[proxy]==${LITELLM_VERSION}" "prisma==${PRISMA_PY_VERSION}" \
+    && pip install -c /tmp/constraints.txt "litellm[proxy]==${LITELLM_VERSION}" "prisma==${PRISMA_PY_VERSION}" "langfuse>=4.7,<5" \
     && rm /tmp/constraints.txt
 
 WORKDIR /app
+# Обработчик шлюза ИИ (ADR-0035): паспорт вызова, единая маска, подставная модель стенда; журнал пишет штатный langfuse (SDK
+# выше, `langfuse>=4.7,<5` — требование колбэка litellm 1.105). Подключается в litellm.config.yaml.
+# `rt_ai` — копия packages/rt-ai (контекст сборки — только эта папка; совпадение проверяет packages/contracts/tests).
+COPY rt_ai /app/rt_ai
+COPY rt_ai_gateway /app/rt_ai_gateway
+ENV PYTHONPATH=/app
 # prisma generate по схеме самого пакета litellm + загрузка движков в PRISMA_BINARY_CACHE_DIR (внутри образа).
 RUN SCHEMA="$(python -c 'import litellm.proxy, os; print(os.path.join(os.path.dirname(litellm.proxy.__file__), "schema.prisma"))')" \
     && cp "$SCHEMA" /app/schema.prisma \

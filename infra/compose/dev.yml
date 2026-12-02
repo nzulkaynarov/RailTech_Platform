@@ -20,6 +20,10 @@ services:
 
   litellm:
     ports: ["127.0.0.1:${DEV_LITELLM_PORT:-4000}:4000"]
+    environment:
+      # Журнал ИИ (ADR-0035): ключи проекта Langfuse стенда — ниже, у langfuse-web (headless init).
+      LANGFUSE_PUBLIC_KEY: ${CRM_LANGFUSE_PUBLIC_KEY:-pk-lf-stand}
+      LANGFUSE_SECRET_KEY: ${CRM_LANGFUSE_SECRET_KEY:-sk-lf-stand-local}
 
   crm-migrate:
     build: { target: dev }
@@ -151,5 +155,18 @@ services:
   clickhouse:
     ports: ["127.0.0.1:${DEV_CLICKHOUSE_PORT:-8123}:8123"]
 
+  # Журнал ИИ на стенде (ADR-0035): проект Langfuse создаётся при старте (headless init) с ключами CRM_LANGFUSE_*, а если они
+  # пусты — с локальными ключами стенда; их же берёт шлюз. Вход — admin@stand.localhost, пароль LANGFUSE_ADMIN_PASSWORD
+  # (по умолчанию stand-admin-1). Профиль observability (`make up-obs`) поднимает Langfuse; без него запись журнала не доходит.
   langfuse-web:
     ports: ["127.0.0.1:${DEV_LANGFUSE_PORT:-3000}:3000"]
+    environment:
+      LANGFUSE_INIT_ORG_ID: railtech
+      LANGFUSE_INIT_ORG_NAME: RailTech
+      LANGFUSE_INIT_PROJECT_ID: platform
+      LANGFUSE_INIT_PROJECT_NAME: Platform
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: ${CRM_LANGFUSE_PUBLIC_KEY:-pk-lf-stand}
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: ${CRM_LANGFUSE_SECRET_KEY:-sk-lf-stand-local}
+      LANGFUSE_INIT_USER_EMAIL: admin@stand.localhost
+      LANGFUSE_INIT_USER_NAME: Admin
+      LANGFUSE_INIT_USER_PASSWORD: ${LANGFUSE_ADMIN_PASSWORD:-stand-admin-1}

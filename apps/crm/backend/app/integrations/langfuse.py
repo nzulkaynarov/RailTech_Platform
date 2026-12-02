@@ -8,7 +8,7 @@ observability). Персональные данные маскируются (`s
 """
 
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager, nullcontext
+from contextlib import contextmanager
 from functools import lru_cache
 from typing import Any
 
@@ -68,23 +68,6 @@ def trace(name: str, *, lead_id: int, mode: str, stage: str, input: Any) -> Iter
         ),
     ):
         yield span
-
-
-def generation(*, name: str, model: str, input: Any) -> Any:
-    lf = client()
-    if lf is None:
-        return nullcontext(None)
-    return lf.start_as_current_observation(
-        name=name, as_type="generation", model=model, input=input
-    )
-
-
-def finish_generation(span: Any, output: str, model: str, tokens_in: int, tokens_out: int) -> None:
-    if span is None:
-        return
-    span.update(
-        output=output, model=model, usage_details={"input": tokens_in, "output": tokens_out}
-    )
 
 
 def current_trace_id() -> str | None:

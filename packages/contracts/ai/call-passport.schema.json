@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railtech.local/contracts/ai/call-passport.schema.json",
+  "title": "Паспорт вызова модели (ADR-0035)",
+  "description": "Обязателен у каждого вызова модели через шлюз; лежит в `metadata.passport` тела запроса. Шлюз без полного паспорта отмечает нарушение (режим warn) или отклоняет вызов до модели (режим reject). Перечни функций — по системам, закрытые: новая функция ИИ = строка здесь.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["system", "function", "model_alias", "prompt", "session_id", "trace_id", "author", "record", "pii_policy"],
+  "properties": {
+    "system": { "enum": ["crm", "erp", "eds"] },
+    "function": { "type": "string", "minLength": 1 },
+    "model_alias": { "type": "string", "minLength": 1, "description": "Алиас шлюза, не имя модели провайдера." },
+    "prompt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 }
+      }
+    },
+    "session_id": { "type": "string", "minLength": 1 },
+    "trace_id": { "type": "string", "minLength": 1 },
+    "author": {
+      "description": "Кто запустил вызов: сотрудник, пользователь Кабинета, внешний отправитель или правило системы (те же четыре, что в ADR-0034 п. 5).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": { "enum": ["employee", "cabinet_user", "external_sender", "system_rule"] },
+        "id": { "type": "string", "minLength": 1 },
+        "rule": { "type": "string", "minLength": 1 }
+      },
+      "allOf": [
+        { "if": { "properties": { "kind": { "const": "system_rule" } } }, "then": { "required": ["rule"] }, "else": { "required": ["id"] } }
+      ]
+    },
+    "record": {
+      "description": "Запись, ради которой зовут модель: вид и идентификатор.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id"],
+      "properties": {
+        "kind": { "enum": ["import", "lead", "client", "letter", "request", "quote", "calculation", "document", "catalog_item", "kb_document", "check"] },
+        "id": { "type": "string", "minLength": 1 }
+      }
+    },
+    "pii_policy": {
+      "description": "Применённая до модели политика защиты данных; not_applicable — в модель не уходят данные людей (поиск по базе знаний, проверка модели).",
+      "enum": ["business", "strict", "not_applicable"]
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "system": { "const": "crm" } } },
+      "then": {
+        "properties": {
+          "function": {
+            "enum": ["dialog", "qualifier", "judge", "fallback", "kb-search", "kb-ingest", "probe", "test", "assist-draft", "assist-improve", "mail-assist"]
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "system": { "const": "erp" } } },
+      "then": {
+        "properties": {
+          "function": {
+            "enum": ["intake", "compose", "preflight", "extract", "match", "canonicalize", "hs", "diff", "enrich", "price_list"]
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "system": { "const": "eds" } } },
+      "then": {
+        "properties": {
+          "function": { "enum": ["letter_intake", "letter_draft", "letter_translate"] }
+        }
+      }
+    }
+  ]
+}
