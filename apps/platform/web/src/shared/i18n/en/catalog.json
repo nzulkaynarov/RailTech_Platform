@@ -1018,7 +1018,10 @@
       "It appears on the item card and in “Technical documents”.",
       "The “Visible to client” mark is saved."
     ],
-    "editSteps": ["The changes are saved in the document.", "The file itself does not change."],
+    "editSteps": [
+      "The changes are saved in the document.",
+      "The file itself does not change."
+    ],
     "saved": "Document saved."
   },
   "queue": {
@@ -1336,7 +1339,7 @@
     "noFields": "No values recorded yet.",
     "fieldsCaption": "Values and where they came from",
     "prices": "Supplier prices",
-    "note": "Every value leads to its beginning: an import, manual entry or a change in the Cabinet.",
+    "note": "Every value leads to its beginning: an import, manual entry or a change in the client portal.",
     "columns": {
       "field": "Field",
       "value": "Value now",
@@ -1348,7 +1351,7 @@
       "import": "Import",
       "letter": "Letter",
       "channel": "Enquiry",
-      "cabinet": "Cabinet",
+      "cabinet": "Client portal",
       "record": "Another record",
       "manual": "Entered by hand",
       "bus_event": "Another system",
@@ -1359,12 +1362,12 @@
       "document": "from the document",
       "suggested_accepted": "suggested and accepted",
       "manual": "entered by hand",
-      "cabinet_change": "changed in the Cabinet"
+      "cabinet_change": "changed in the client portal"
     },
     "author": {
       "label": "Who",
       "employee": "Employee",
-      "cabinet_user": "Cabinet user",
+      "cabinet_user": "Client portal user",
       "external_sender": "External sender",
       "system_rule": "System rule"
     },

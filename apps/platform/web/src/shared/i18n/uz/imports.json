@@ -342,14 +342,14 @@
       "caption": "Satr va kartoçka maydonlari"
     },
     "forbidden": {
-      "title": "Bu importni tekşiriş oynasi sizga ochiq emas",
+      "title": "Bu importni tekşiriş oynasi sizga oçiq emas",
       "text": ""
     },
     "noReview": {
       "title": "Bu import uçun tekşiriş oynasi yöq",
       "text": "Uning yaratgani import kartoçkasida."
     },
-    "requestWhere": "Ariza «Hisob-kitob» bölimida, «Arizani tahlil qiliş» tugmasi orqali yaratiladi. Bu yerda satrlarni tekşirib töğrilaş mumkin.",
+    "requestWhere": "Arizani hisob-kitobdagi «Arizani tahlil qiliş» tugmasi yaratadi. Bu yerda satrlarni tekşirib töğrilaş mumkin.",
     "acceptOne": "Qabul qiliş",
     "acceptOneRow": "Taklifni qabul qiliş, {{n}}-satr",
     "created": "Yaratilgani"

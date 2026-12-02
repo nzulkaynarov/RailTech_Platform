@@ -349,7 +349,7 @@
       "title": "This import has no review window",
       "text": "What it created is on the import card."
     },
-    "requestWhere": "A request is created in the Calculation section, the “Parse a request” button. Here the rows can be checked and corrected.",
+    "requestWhere": "A request is created by the “Parse a request” button in Calculation. Here the rows can be checked and corrected.",
     "acceptOne": "Accept",
     "acceptOneRow": "Accept suggestion, row {{n}}",
     "created": "Created"
