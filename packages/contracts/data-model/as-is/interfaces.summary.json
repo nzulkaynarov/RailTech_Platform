@@ -1,7 +1,7 @@
 {
   "concepts": {
     "amount": {
-      "distinct_names": 115,
+      "distinct_names": 116,
       "names": {
         "actual_amount": 1,
         "actual_cost": 2,
@@ -76,6 +76,7 @@
         "price_date": 2,
         "price_freshness_rate": 1,
         "price_from_calc": 2,
+        "price_id": 1,
         "price_mode": 4,
         "price_request": 2,
         "price_rounding_step": 4,
@@ -119,7 +120,7 @@
         "won_without_amount": 1,
         "zones_total": 2
       },
-      "occurrences": 493,
+      "occurrences": 494,
       "pattern": "(.*_)?(amount|sum|total|price|cost|summa|margin|balance|fee|tax|vat|debt|paid)(_.*)?"
     },
     "comment": {
@@ -167,10 +168,10 @@
         "partner_name": 1,
         "seller_name": 2,
         "supplier": 27,
-        "supplier_id": 9,
+        "supplier_id": 11,
         "supplier_name": 8
       },
-      "occurrences": 242,
+      "occurrences": 244,
       "pattern": "(company|counterparty|client|customer|supplier|vendor|partner|organization|organisation|org|seller|buyer|payer|consignee|shipper)(_?(id|ids|uuid|ref|name))?"
     },
     "created": {
@@ -276,7 +277,7 @@
         "manufacturer_part_number": 14,
         "no_offer": 2,
         "no_progress_turns": 2,
-        "number": 195,
+        "number": 197,
         "object_number": 1,
         "order_number": 7,
         "original_number": 2,
@@ -295,7 +296,7 @@
         "supplier_order_number": 1,
         "tracking_number": 10
       },
-      "occurrences": 369,
+      "occurrences": 371,
       "pattern": "(number|num|no|numero)(_.*)?|.*_(number|num|no)"
     },
     "person_ref": {
@@ -303,7 +304,7 @@
       "names": {
         "assignee": 9,
         "assignee_id": 1,
-        "author": 26,
+        "author": 28,
         "author_id": 3,
         "author_name": 13,
         "author_ref": 2,
@@ -334,7 +335,7 @@
         "user_name": 2,
         "username": 15
       },
-      "occurrences": 255,
+      "occurrences": 257,
       "pattern": "(person|employee|user|manager|owner|author|assignee|contact|client_contact|responsible|signer|signatory|deputy|member|staff|worker)(_?(id|ids|uuid|ref|name))?"
     },
     "phone": {
@@ -360,13 +361,13 @@
         "line": 5,
         "line_id": 8,
         "line_ids": 4,
-        "position": 68,
-        "product": 16,
-        "product_id": 28,
+        "position": 70,
+        "product": 20,
+        "product_id": 29,
         "product_name": 6,
         "sku": 14
       },
-      "occurrences": 180,
+      "occurrences": 187,
       "pattern": "(product|goods|good|item|sku|nomenclature|commodity|cargo|position|line)(_?(id|ids|uuid|ref|name|code))?"
     },
     "quantity": {
@@ -376,7 +377,7 @@
         "active_offers_count": 1,
         "attachments_count": 4,
         "chunk_count": 2,
-        "count": 53,
+        "count": 54,
         "demand_count": 4,
         "docs_count": 4,
         "error_count": 2,
@@ -415,7 +416,7 @@
         "warning_count": 2,
         "won_count": 1
       },
-      "occurrences": 241,
+      "occurrences": 242,
       "pattern": "(.*_)?(quantity|qty|count|volume|weight|tonnage|mass)(_.*)?"
     },
     "status": {
@@ -447,14 +448,14 @@
         "stage": 21,
         "stage_code": 8,
         "stage_name": 2,
-        "state": 46,
-        "status": 224,
+        "state": 50,
+        "status": 226,
         "status_code": 9,
         "status_name": 12,
         "stock_status": 10,
         "to_stage": 1
       },
-      "occurrences": 382,
+      "occurrences": 388,
       "pattern": "(.*_)?(status|state|stage)(_.*)?"
     },
     "unit": {
@@ -501,20 +502,20 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 120,
     "openapi_files": 6,
-    "openapi_schemas": 2507,
-    "operations": 1680,
-    "operations_with_operation_id": 1680,
-    "properties_all_nested": 13970,
+    "openapi_schemas": 2552,
+    "operations": 1702,
+    "operations_with_operation_id": 1702,
+    "properties_all_nested": 14125,
     "properties_all_nested_events": 707,
-    "properties_with_description": 4568,
+    "properties_with_description": 4583,
     "properties_with_extension": 8,
     "properties_with_max_length": 1377,
-    "properties_with_pattern": 402
+    "properties_with_pattern": 406
   },
   "enum_case": {
     "enums_by_family": {
       "UPPER": 23,
-      "lower": 872,
+      "lower": 880,
       "mixed": 10,
       "other": 5
     },
@@ -533,7 +534,7 @@
       },
       "erp-internal": {
         "UPPER": 12,
-        "lower": 119,
+        "lower": 123,
         "other": 1
       },
       "erp-portal": {
@@ -546,7 +547,7 @@
       },
       "platform-bff": {
         "UPPER": 9,
-        "lower": 391,
+        "lower": 395,
         "mixed": 10,
         "other": 1
       }
@@ -554,22 +555,23 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3402,
+      "lower": 3426,
       "other": 56
     }
   },
   "forms": {
     "error": {
       "error_response_schemas": {
-        "BadRequest": 263,
+        "BadRequest": 268,
         "CalcError": 63,
         "ContractConflict": 12,
         "DocumentTemplateError": 12,
         "EmailTemplateRenderError": 2,
-        "Error": 3535,
-        "ErrorDetail": 1492,
+        "Error": 3593,
+        "ErrorDetail": 1503,
         "ErrorOut": 269,
         "Health": 2,
+        "ImportError": 44,
         "ReadyResponse": 1,
         "StockError": 90,
         "SystemSettingsPatchError": 1
@@ -588,6 +590,7 @@
         "detail,message": 1,
         "detail,missing,stage,zone": 1,
         "detail,missing_blocks": 1,
+        "detail,used": 1,
         "errors,field,reason": 1,
         "field,reason": 1,
         "is_two_factor_required,maintenance_mode,support_email,vat_rate": 1
@@ -598,7 +601,7 @@
         "allOf": 20,
         "anyOf": 3,
         "boolean": 9,
-        "integer": 51,
+        "integer": 52,
         "number": 18,
         "number/double": 1,
         "oneOf": 4,
@@ -668,6 +671,7 @@
         "object{crm_user_id,name}": 2,
         "object{email,id,name}": 1,
         "object{kind,ref}": 1,
+        "object{}": 2,
         "ref:CapabilityPerson": 3,
         "ref:CompanyItemRef": 1,
         "ref:Contact": 2,
@@ -699,16 +703,18 @@
     },
     "product_ref": {
       "property_forms": {
-        "allOf": 13,
+        "allOf": 14,
         "array<integer>": 2,
         "array<string>": 2,
         "boolean": 2,
-        "integer": 51,
+        "integer": 54,
         "object{article,id,item,name}": 1,
         "ref:CatalogProductRef": 2,
         "ref:CompanyItemRef": 3,
         "ref:DeskOfferProduct": 1,
+        "ref:ImportCardRef": 2,
         "ref:ItemRef": 14,
+        "ref:ProductRef": 1,
         "ref:StockTraceProduct": 1,
         "string": 88
       }
@@ -753,11 +759,11 @@
     "erp-internal": {
       "extensions": 3,
       "openapi": "3.0.3",
-      "operations": 579,
-      "operations_with_operation_id": 579,
-      "properties_all_nested": 4083,
-      "properties_top_level": 4083,
-      "schemas": 730
+      "operations": 590,
+      "operations_with_operation_id": 590,
+      "properties_all_nested": 4164,
+      "properties_top_level": 4164,
+      "schemas": 756
     },
     "erp-portal": {
       "extensions": 5,
@@ -771,11 +777,11 @@
     "platform-bff": {
       "extensions": 6,
       "openapi": "3.1.0",
-      "operations": 600,
-      "operations_with_operation_id": 600,
-      "properties_all_nested": 5130,
-      "properties_top_level": 4990,
-      "schemas": 1007
+      "operations": 611,
+      "operations_with_operation_id": 611,
+      "properties_all_nested": 5204,
+      "properties_top_level": 5064,
+      "schemas": 1026
     }
   }
 }
