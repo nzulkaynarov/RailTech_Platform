@@ -50,11 +50,19 @@ def erp_service(
 async def download_sent_letter_pdf(
     document_id: uuid.UUID, request: Request, storage: Annotated[ObjectStorage, Depends(get_storage)]
 ) -> StreamingResponse:
-    async with get_container(request).session_factory() as session:
+    container = get_container(request)
+    async with container.session_factory() as session:
         document = await session.get(Document, document_id)
         if document is None or document.kind != "letter_out" or document.status != "sent" or not document.number:
             raise not_found("Документ не найден.")
         render = await session.get(DocumentRender, document.pdf_hash) if document.pdf_hash else None
+        if render is None or not render.final or render.status != "ready":
+            # Письмо ушло, а итогового PDF нет (отправлено до выдачи итогового PDF, рендер упал): строим из
+            # сохранённого текста; пока файл готовится — 404, повтор запроса отдаст его. Нет текста — 404 насовсем.
+            await session.refresh(document, with_for_update=True)
+            render = await renders.ensure_final(session, document)
+            await session.commit()
+            await container.defer_render(renders.take_pending(session))
         if render is None or not render.final or render.status != "ready":
             raise not_found("Документ не найден.")
         number = document.number

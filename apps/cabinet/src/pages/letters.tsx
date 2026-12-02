@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Download, Loader2, Mail } from 'lucide-react';
 
 import { apiErrorKey } from '@/api/errors';
+import { isPortalApiError } from '@/api/portal';
 import type { LetterDirection, PortalLetter } from '@/api/portal';
 import { useLetters } from '@/api/queries';
 import { DealLink } from '@/components/Details';
@@ -16,7 +17,6 @@ import { Button } from '@/components/ui/button';
 import { downloadLetter } from '@/lib/download';
 import { formatDate } from '@/lib/format';
 import type { StatusTone } from '@/lib/status';
-import { toast } from '@/lib/toast';
 
 /**
  * «Письма» (ЛИД-8, ADR-0026): официальная переписка компании с нами — наши исходящие (ИСХ) с файлом и квитанции о
@@ -31,31 +31,47 @@ const STATE_TONE: Record<PortalLetter['state'], StatusTone> = {
   sent: 'neutral',
 };
 
+/** Почему файл письма не скачался: 404 — у письма ещё нет файла, 503 — хранилище писем недоступно; остальное — общий текст. */
+function fileErrorKey(error: unknown): string {
+  if (isPortalApiError(error, 404)) return 'pages.letters.fileUnavailable';
+  if (isPortalApiError(error, 503) && error.code === 'LETTER_FILE_UNAVAILABLE') return 'pages.letters.fileRetryLater';
+  return apiErrorKey(error);
+}
+
 function LetterFileButton({ letter }: { letter: PortalLetter }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
+  const [reason, setReason] = useState<string | null>(null);
   const download = async () => {
     setBusy(true);
+    setReason(null);
     try {
       await downloadLetter(letter.id, `${letter.number.replace('/', '-')}.pdf`);
     } catch (error) {
-      toast.error(t(apiErrorKey(error)));
+      setReason(t(fileErrorKey(error)));
     } finally {
       setBusy(false);
     }
   };
   return (
-    <Button
-      type="button"
-      size="sm"
-      variant="outline"
-      disabled={busy}
-      onClick={() => void download()}
-      aria-label={t('documents.downloadNamed', { name: letter.number })}
-    >
-      {busy ? <Loader2 className="motion-safe:animate-spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
-      {t('documents.download')}
-    </Button>
+    <span className="flex flex-col items-start gap-1">
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={busy}
+        onClick={() => void download()}
+        aria-label={t('documents.downloadNamed', { name: letter.number })}
+      >
+        {busy ? <Loader2 className="motion-safe:animate-spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
+        {t('documents.download')}
+      </Button>
+      {reason ? (
+        <span role="alert" className="text-xs text-destructive">
+          {reason}
+        </span>
+      ) : null}
+    </span>
   );
 }
 

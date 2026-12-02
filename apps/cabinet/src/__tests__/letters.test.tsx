@@ -1,5 +1,8 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+
+import { portalServer } from '@/mocks/server';
 
 import { renderApp, signedIn } from '@/test/render';
 import { expectNoAxeViolations, heading } from '@/test/screens';
@@ -26,6 +29,23 @@ describe('Письма (ЛИД-8, ADR-0026)', () => {
     await user.type(screen.getByRole('searchbox', { name: 'Поиск писем' }), 'сверки');
     expect(await screen.findAllByText('Запрос акта сверки за III квартал')).not.toHaveLength(0);
     expect(screen.queryByText('О переносе графика поставки')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [404, 'NOT_FOUND', 'Файл письма пока недоступен'],
+    [503, 'LETTER_FILE_UNAVAILABLE', 'Файл письма сейчас не загружается. Попробуйте позже.'],
+  ])('скачивание не удалось (%i) — коротко называем причину, кнопка остаётся для повтора', async (status, code, text) => {
+    portalServer.use(
+      http.get('*/api/portal/v1/letters/:id/file', () => HttpResponse.json({ detail: code }, { status })),
+    );
+    signedIn();
+    const user = userEvent.setup();
+    renderApp('/letters');
+    await heading('Письма');
+    await user.click((await screen.findAllByRole('button', { name: /^Скачать/ }))[0]);
+    expect((await screen.findAllByRole('alert')).some((node) => node.textContent === text)).toBe(true);
+    expect(screen.getAllByRole('button', { name: /^Скачать/ })[0]).toBeEnabled();
+    await expectNoAxeViolations();
   });
 
   it('«Письма» — в блоке «Документы» меню у клиента и у партнёра', async () => {
