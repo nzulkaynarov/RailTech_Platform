@@ -173,7 +173,8 @@ def find_company_letter(company: Company, pk: int) -> Optional[PortalLetter]:
 
 def letter_pdf(letter: PortalLetter) -> Optional[bytes]:
     """PDF нашего исходящего у EDS по сервисному токену (ADR-0026 п. 4). `None` — у письма файла нет и не будет (404:
-    внесено без текста и без PDF), это запоминается в `has_file`. EDS ещё строит PDF из текста (409) — как недоступность."""
+    внесено без текста и без PDF), это запоминается в `has_file`. EDS ещё строит PDF из текста (409) — как недоступность.
+    """
     token = settings.SERVICE_TOKEN_ERP_TO_EDS
     if not token:
         raise LetterFileUnavailable("SERVICE_TOKEN_ERP_TO_EDS is not set")
