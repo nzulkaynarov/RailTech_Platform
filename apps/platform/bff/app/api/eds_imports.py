@@ -18,6 +18,7 @@ from app.api.eds_documents import FileStream, _read_limited
 from app.deps import Authed, require, require_any
 from app.eds_documents import API, EdsProxy, eds_error
 from app.errors import PlatformError, backend_unavailable
+from app.rbac import allows
 from app.schemas_eds_imports import (
     WAITING,
     ImportCounts,
@@ -59,6 +60,10 @@ _BOUNDARY = re.compile(r'boundary=(?:"([^"]+)"|([^;\s]+))', re.IGNORECASE)
 
 def _proxy(authed: Authed) -> EdsProxy:
     return EdsProxy(authed.call)
+
+
+def _can_register(authed: Authed) -> bool:
+    return allows(authed.access, "eds.inbox.register", "full")
 
 
 def _me(authed: Authed) -> int:
@@ -131,7 +136,7 @@ async def register_import(request: Request, response: Response, authed: Importer
         raise eds_error(upstream)
     try:
         raw = upstream.json()
-        detail = to_detail(raw, _me(authed))
+        detail = to_detail(raw, _me(authed), can_register=_can_register(authed))
     except (ValueError, KeyError, TypeError) as exc:
         raise backend_unavailable("eds", "bad_import") from exc
     response.status_code = upstream.status_code
@@ -184,7 +189,7 @@ async def import_counts(authed: Reader) -> ImportCounts:
 async def _one(authed: Authed, import_id: uuid.UUID) -> ImportDetail:
     raw = await _proxy(authed).request("GET", f"{BASE}/{import_id}")
     try:
-        return to_detail(raw, _me(authed))
+        return to_detail(raw, _me(authed), can_register=_can_register(authed))
     except (KeyError, TypeError) as exc:
         raise backend_unavailable("eds", "bad_import") from exc
 
@@ -198,7 +203,7 @@ async def get_import(import_id: ImportId, authed: Reader) -> ImportDetail:
 async def cancel_import(import_id: ImportId, authed: Importer) -> ImportDetail:
     raw = await _proxy(authed).request("PATCH", f"{BASE}/{import_id}", json={"state": "cancelled"})
     try:
-        return to_detail(raw, _me(authed))
+        return to_detail(raw, _me(authed), can_register=_can_register(authed))
     except (KeyError, TypeError) as exc:
         raise backend_unavailable("eds", "bad_import") from exc
 

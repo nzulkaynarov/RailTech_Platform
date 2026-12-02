@@ -121,6 +121,19 @@ async def test_author_without_the_import_capability_reads_own_imports_but_still_
     assert eds.made("POST", "imports") == []
 
 
+async def test_author_without_the_import_capability_gets_no_cancel_button(
+    web: Web, eds: EdsFake
+) -> None:
+    """Кнопка отмены — только тому, кому открыт маршрут отмены: у автора без «Импорт» её нет."""
+    assert (await web.login(["SUPPLY"])).status_code == 200
+    mine = {**EDS_IMPORT, "author": {"kind": "employee", "ref": 7, "person": None}}
+    eds.answer("GET", f"imports/{IMPORT_ID}", httpx.Response(200, json=mine))
+    card = (await web.client.get(f"{BASE}/{IMPORT_ID}")).json()
+    assert (card["mine"], card["can_cancel"]) == (True, False)
+    assert (await web.send("POST", f"{BASE}/{IMPORT_ID}/cancel")).status_code == 403
+    assert eds.made("PATCH", f"imports/{IMPORT_ID}") == []
+
+
 async def test_upload_forwards_only_file_or_text_and_never_the_source_fields(
     web: Web, eds: EdsFake, check: ContractChecker
 ) -> None:
