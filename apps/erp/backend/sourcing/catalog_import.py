@@ -270,8 +270,6 @@ class _Ctx:
     dry_run: bool
     #: Единица текстом → единица справочника (`core.units`); те же написания, что в КП.
     unit_match: object = None
-    #: Строки файла, уже обработанные по артикулу: ключ → номер строки. Второй такой строки файл «не знает».
-    seen_articles: dict = field(default_factory=dict)
     #: CAT-1: предложения по полям чужих карточек, кто загрузил, срок цены на весь файл.
     Proposal: object = None
     actor: object = None
@@ -792,26 +790,10 @@ def _build_context(supplier, dry_run: bool, hs_status: dict = None, **extra) -> 
     )
 
 
-def _article_key(row, columns: dict):
-    """Ключ артикула строки (бренд + артикул производителя, иначе артикул поставщика); None — артикула нет или строка пустая."""
-    if not _cell(row, columns["name"]):
-        return None
-    mpn = _cell(row, columns["mpn"]).lower()
-    if mpn:
-        return ("mpn", _cell(row, columns["brand"]).lower(), mpn)
-    sku = _cell(row, columns["supplier_sku"]).lower()
-    return ("sku", sku) if sku else None
-
-
 def _iterate_rows(ctx: _Ctx, data_frame, columns: dict, result: ImportResult, progress_callback) -> None:
     total = len(data_frame)
     for index, row in data_frame.iterrows():
         row_number = index + 2  # +1 for header, +1 for 1-based display
-        article = _article_key(row, columns)
-        if article in ctx.seen_articles:
-            # Тот же артикул дважды в одном файле: вторая строка не перезаписывает первую и в проверке, и в применении.
-            result.add_error(row_number, f"DUPLICATE_IN_FILE:{ctx.seen_articles[article]}")
-            continue
         try:
             with transaction.atomic():
                 outcome = _process_one_row(ctx, row, columns)
@@ -825,8 +807,6 @@ def _iterate_rows(ctx: _Ctx, data_frame, columns: dict, result: ImportResult, pr
 
         if outcome is None:
             continue
-        if article is not None:
-            ctx.seen_articles[article] = row_number
         if outcome["created"]:
             result.created += 1
         else:

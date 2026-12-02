@@ -311,24 +311,3 @@ def test_unit_written_as_text_matches_the_dictionary(lookups, company_factory):
     assert [w for w in result["warnings"] if w["message"].startswith("UNIT_NOT_RECOGNIZED:")] == [
         {"row": 4, "message": "UNIT_NOT_RECOGNIZED:ящик-неизвестный"}
     ]
-
-
-@pytest.mark.django_db
-def test_same_article_twice_in_one_file_check_and_apply_agree(lookups, company_factory):
-    """Второй строки с тем же артикулом в файле нет ни в проверке, ни в применении; первая не перезаписана."""
-    from catalog.models import Product
-
-    supplier = company_factory(name="Seller", inn="111111111")
-    rows = [
-        {"Наименование": "Первая", "Бренд": "ACME", "Артикул производителя": "D-1", "Цена": "10", "Валюта": "UZS"},
-        {"Наименование": "Другая", "Бренд": "ACME", "Артикул производителя": "D-2", "Цена": "5", "Валюта": "UZS"},
-        {"Наименование": "Вторая", "Бренд": "ACME", "Артикул производителя": "d-1", "Цена": "99", "Валюта": "UZS"},
-    ]
-
-    check = run_catalog_import(_xlsx(rows), supplier_company_id=supplier.id, dry_run=True)
-    applied = run_catalog_import(_xlsx(rows), supplier_company_id=supplier.id)
-
-    for report in (check, applied):
-        assert (report["created"], report["updated"], report["skipped"]) == (2, 0, 1)
-        assert report["errors"] == [{"row": 4, "message": "DUPLICATE_IN_FILE:2"}]
-    assert Product.objects.get(manufacturer_part_number="D-1").name == "Первая"

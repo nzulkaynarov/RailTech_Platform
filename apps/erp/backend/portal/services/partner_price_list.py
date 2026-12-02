@@ -122,7 +122,6 @@ ISSUE_FIELDS = {
     "HS_CODE_NOT_IN_CLASSIFIER": "hs_code",
     "HS_CODE_RETIRED": "hs_code",
     "UNIT_NOT_RECOGNIZED": "uom",
-    "DUPLICATE_IN_FILE": "manufacturer_part_number",
 }
 
 

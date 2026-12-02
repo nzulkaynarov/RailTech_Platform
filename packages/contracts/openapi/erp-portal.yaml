@@ -5035,7 +5035,7 @@ components:
             - type: 'null'
         code:
           type: string
-          description: 'Код проблемы: `PRICE_NOT_A_NUMBER`, `PRICE_NOT_POSITIVE`, `UNKNOWN_CATEGORY`, `UNKNOWN_DOMAIN`, `UNKNOWN_CURRENCY`, `UNKNOWN_STOCK_STATUS`, `VALID_DATE_INVALID`, `OFFER_VALIDITY_RANGE_INVALID`, `HS_CODE_TOO_LONG`, `HS_CODE_NOT_IN_CLASSIFIER`, `HS_CODE_RETIRED`, `UNIT_NOT_RECOGNIZED`, `DUPLICATE_IN_FILE`, `ROW_FAILED`'
+          description: 'Код проблемы: `PRICE_NOT_A_NUMBER`, `PRICE_NOT_POSITIVE`, `UNKNOWN_CATEGORY`, `UNKNOWN_DOMAIN`, `UNKNOWN_CURRENCY`, `UNKNOWN_STOCK_STATUS`, `VALID_DATE_INVALID`, `OFFER_VALIDITY_RANGE_INVALID`, `HS_CODE_TOO_LONG`, `HS_CODE_NOT_IN_CLASSIFIER`, `HS_CODE_RETIRED`, `UNIT_NOT_RECOGNIZED`, `ROW_FAILED`'
         value:
           type: [string, 'null']
           description: Значение из файла, которое не подошло (категория, валюта, код ТН ВЭД…)

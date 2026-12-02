@@ -64,6 +64,7 @@ describe('Мастер загрузки прайса', () => {
     expect(rows[2]).toHaveTextContent('Строка 12 · Валюта');
     expect(within(rows[2]).getByText(/Валюты «US» нет в справочнике/)).toBeInTheDocument();
     expect(within(dialog).getByText(/Кода ТН ВЭД «8708309999» нет в классификаторе/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Единица «ящ\.» не узнана — карточка без единицы/)).toBeInTheDocument();
     expect(within(dialog).getByText(/карточку нельзя будет опубликовать без дополнений/)).toBeInTheDocument();
     await expectNoAxeViolations();
     await user.click(within(dialog).getByRole('button', { name: 'Загрузить без ошибочных строк' }));
