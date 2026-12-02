@@ -1,0 +1,220 @@
+"""ИМП-2А (ADR-0034): окно проверки импорта в BFF.
+
+Права раздела до обращения в ERP, форма ответов по контракту, отказы ERP с кодом причины
+(`import_closed`, `import_in_use` со списком мест). ERP — на respx; решения за ERP.
+"""
+
+import json
+from typing import Any
+
+import httpx
+
+from tests.conftest import ContractChecker, Web
+from tests.consts import ERP_URL
+from tests.test_erp_catalog import call, erp_data_calls, mock
+
+API = f"{ERP_URL}/api/v1/ai/imports"
+IMPORT_ID = "5b9d2f10-7c3e-4a68-8e41-0a1f6d3c9b27"
+ROW_ID = "0c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f"
+BASE = f"/erp/imports/{IMPORT_ID}"
+CARD = {"id": 4, "name": "Реле Siemens", "brand": "Siemens", "mpn": "S-1"}
+ROW = {
+    "id": ROW_ID,
+    "position": 1,
+    "origin": "proposed",
+    "accepted": False,
+    "edited": [],
+    "values": {"Наименование": "Реле Siemens", "Цена": "10", "Количество": 2},
+    "problems": ["price_invalid"],
+    "match": {"status": "exists", "product": CARD, "similar": []},
+}
+REVIEW = {
+    "import_id": IMPORT_ID,
+    "number": "IMP-2026-0007",
+    "state": "awaiting_review",
+    "reason": None,
+    "file_name": "price.xlsx",
+    "type": {
+        "code": "price_list",
+        "proposed": "price_list",
+        "confirmed": None,
+        "options": ["price_list", "request"],
+    },
+    "header": {"supplier_company_id": 12, "valid_from": None, "valid_until": "2027-01-31"},
+    "rows": [ROW],
+    "counts": {"rows": 1, "proposed": 1, "problems": 1, "exists": 1, "similar": 0},
+    "editable": True,
+    "can_apply": True,
+    "applied_at": None,
+    "result": None,
+}
+ENTRY = {
+    "value": "10.00",
+    "previous_value": None,
+    "how": "document",
+    "origin": {"kind": "import", "ref": {"import_id": IMPORT_ID}},
+    "author": {"kind": "employee", "ref": "5"},
+    "approved_by": None,
+    "approved_at": None,
+    "at": "2026-12-02T10:00:00Z",
+}
+TRAIL = {
+    "record": {"type": "catalog.product", "id": 4},
+    "beginning": {"kind": "import"},
+    "fields": [{"field": "name", "current": ENTRY, "history": []}],
+}
+ALL = (
+    ("GET", f"{BASE}/review"),
+    ("POST", f"{BASE}/rows"),
+    ("PATCH", f"{BASE}/rows/{ROW_ID}"),
+    ("DELETE", f"{BASE}/rows/{ROW_ID}"),
+    ("GET", f"{BASE}/rows/{ROW_ID}/compare?product_id=4"),
+    ("POST", f"{BASE}/accept"),
+    ("PUT", f"{BASE}/type"),
+    ("PUT", f"{BASE}/header"),
+    ("POST", f"{BASE}/apply"),
+    ("POST", f"{BASE}/cancel-created"),
+    ("GET", "/erp/catalog/items/4/provenance"),
+)
+BODIES: dict[str, Any] = {
+    "rows": {"values": {"Цена": "12"}},
+    "type": {"type_code": "request"},
+    "header": {"supplier_company_id": 12},
+}
+
+
+def body_for(path: str) -> Any:
+    leaf = path.split("?")[0].rsplit("/", 1)[-1]
+    if leaf == ROW_ID:
+        return BODIES["rows"]
+    return BODIES.get(leaf)
+
+
+async def test_roles_without_the_section_never_reach_erp(web: Web, be: Any) -> None:
+    await web.login(["ADMIN"])
+    for method, path in ALL:
+        response = await call(web, method, path, body_for(path))
+        assert response.status_code == 403, (method, path)
+    assert erp_data_calls(be.router) == []
+
+
+async def test_read_level_reads_but_cannot_change(web: Web, be: Any) -> None:
+    mock(be).get(f"{API}/{IMPORT_ID}/review/").mock(return_value=httpx.Response(200, json=REVIEW))
+    await web.login(["ACCOUNTANT"])
+    assert (await call(web, "GET", f"{BASE}/review")).status_code == 200
+    for method, path in ALL[1:-1]:
+        if method == "GET":
+            continue
+        assert (await call(web, method, path, body_for(path))).status_code == 403, (method, path)
+    assert len(erp_data_calls(be.router)) == 1
+
+
+async def test_review_and_row_edits_follow_the_contract(
+    web: Web, be: Any, check: ContractChecker
+) -> None:
+    router = mock(be)
+    router.get(f"{API}/{IMPORT_ID}/review/").mock(return_value=httpx.Response(200, json=REVIEW))
+    router.post(f"{API}/{IMPORT_ID}/rows/").mock(return_value=httpx.Response(201, json=ROW))
+    patch = router.patch(f"{API}/{IMPORT_ID}/rows/{ROW_ID}/").mock(
+        return_value=httpx.Response(200, json=ROW)
+    )
+    router.delete(f"{API}/{IMPORT_ID}/rows/{ROW_ID}/").mock(return_value=httpx.Response(204))
+    router.get(f"{API}/{IMPORT_ID}/rows/{ROW_ID}/compare/").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "product": CARD,
+                "fields": [{"field": "name", "row": "a", "card": "b", "differs": True}],
+            },
+        )
+    )
+    router.post(f"{API}/{IMPORT_ID}/accept/").mock(
+        return_value=httpx.Response(200, json={"accepted": 1})
+    )
+    await web.login(["SUPPLY"])
+
+    check(await call(web, "GET", f"{BASE}/review"), "/erp/imports/{id}/review", "get")
+    added = await call(web, "POST", f"{BASE}/rows", {"values": {"Наименование": "Контактор"}})
+    assert added.status_code == 201
+    check(added, "/erp/imports/{id}/rows", "post")
+    edited = await call(web, "PATCH", f"{BASE}/rows/{ROW_ID}", {"values": {"Цена": "12"}})
+    check(edited, "/erp/imports/{id}/rows/{row}", "patch")
+    assert json.loads(patch.calls.last.request.content) == {"values": {"Цена": "12"}}
+    deleted = await call(web, "DELETE", f"{BASE}/rows/{ROW_ID}")
+    check(deleted, "/erp/imports/{id}/rows/{row}", "delete")
+    compared = await call(web, "GET", f"{BASE}/rows/{ROW_ID}/compare?product_id=4")
+    check(compared, "/erp/imports/{id}/rows/{row}/compare", "get")
+    accepted = await call(web, "POST", f"{BASE}/accept", {})
+    check(accepted, "/erp/imports/{id}/accept", "post")
+
+
+async def test_type_header_apply_and_cancel_created(
+    web: Web, be: Any, check: ContractChecker
+) -> None:
+    applied = {"state": "applied", "result": {"created": 1, "updated": 0}}
+    router = mock(be)
+    router.put(f"{API}/{IMPORT_ID}/type/").mock(return_value=httpx.Response(200, json=REVIEW))
+    router.put(f"{API}/{IMPORT_ID}/header/").mock(return_value=httpx.Response(200, json=REVIEW))
+    router.post(f"{API}/{IMPORT_ID}/apply/").mock(return_value=httpx.Response(200, json=applied))
+    router.post(f"{API}/{IMPORT_ID}/cancel/").mock(
+        return_value=httpx.Response(200, json={**REVIEW, "state": "cancelled", "editable": False})
+    )
+    router.get(f"{ERP_URL}/api/v1/catalog/products/4/provenance/").mock(
+        return_value=httpx.Response(200, json={**TRAIL, "prices": [{**TRAIL, "supplier_id": 12}]})
+    )
+    await web.login(["SUPPLY"])
+
+    for method, path, template in (
+        ("PUT", f"{BASE}/type", "/erp/imports/{id}/type"),
+        ("PUT", f"{BASE}/header", "/erp/imports/{id}/header"),
+        ("POST", f"{BASE}/apply", "/erp/imports/{id}/apply"),
+        ("POST", f"{BASE}/cancel-created", "/erp/imports/{id}/cancel-created"),
+        ("GET", "/erp/catalog/items/4/provenance", "/erp/catalog/items/{id}/provenance"),
+    ):
+        response = await call(web, method, path, body_for(path))
+        assert response.status_code == 200, (path, response.text)
+        check(response, template, method.lower())
+
+
+async def test_apply_needs_supplier_prices_before_erp(web: Web, be: Any) -> None:
+    route = (
+        mock(be).post(f"{API}/{IMPORT_ID}/apply/").mock(return_value=httpx.Response(200, json={}))
+    )
+    await web.login(["ENGINEER"])  # раздел полный, цен поставщиков не видит
+    refused = await call(web, "POST", f"{BASE}/apply")
+    assert refused.status_code == 403
+    assert refused.json()["details"]["restricted"] == "supplier_prices"
+    assert not route.called
+
+
+async def test_erp_refusals_keep_the_reason_and_the_places_of_use(web: Web, be: Any) -> None:
+    router = mock(be)
+    used = [{"kind": "quote_line", "price_id": 9, "product_id": 4, "count": 1}]
+    router.post(f"{API}/{IMPORT_ID}/cancel/").mock(
+        return_value=httpx.Response(409, json={"detail": "import_in_use", "used": used})
+    )
+    router.patch(f"{API}/{IMPORT_ID}/rows/{ROW_ID}/").mock(
+        return_value=httpx.Response(409, json={"detail": "import_closed", "state": "applied"})
+    )
+    router.post(f"{API}/{IMPORT_ID}/apply/").mock(
+        return_value=httpx.Response(422, json={"detail": "SUPPLIER_REQUIRED"})
+    )
+    await web.login(["SUPPLY"])
+
+    cancel = await call(web, "POST", f"{BASE}/cancel-created")
+    assert cancel.status_code == 409
+    assert cancel.json()["details"]["reason"] == "import_in_use"
+    assert cancel.json()["details"]["used"] == used
+    closed = await call(web, "PATCH", f"{BASE}/rows/{ROW_ID}", {"values": {"Цена": "1"}})
+    assert closed.status_code == 409
+    assert closed.json()["details"]["reason"] == "import_closed"
+    unset = await call(web, "POST", f"{BASE}/apply")
+    assert unset.status_code == 422
+    assert unset.json()["details"]["reason"] == "SUPPLIER_REQUIRED"
+
+
+async def test_row_values_are_checked_before_erp(web: Web, be: Any) -> None:
+    await web.login(["SUPPLY"])
+    nested = await call(web, "PATCH", f"{BASE}/rows/{ROW_ID}", {"values": {"Цена": {"a": 1}}})
+    assert nested.status_code == 422
+    assert erp_data_calls(be.router) == []

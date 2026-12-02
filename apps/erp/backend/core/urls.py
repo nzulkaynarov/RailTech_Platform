@@ -1,3 +1,15 @@
+from ai.views_imports import (
+    ImportAcceptView,
+    ImportApplyView,
+    ImportCancelView,
+    ImportHeaderView,
+    ImportReviewView,
+    ImportRowCompareView,
+    ImportRowsView,
+    ImportRowView,
+    ImportTypeView,
+    ProductProvenanceView,
+)
 from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path, re_path
@@ -366,6 +378,25 @@ urlpatterns = (
         ),
         path("api/v1/sourcing/import-catalog/", CatalogImportView.as_view(), name="import-catalog"),
         path("api/v1/sourcing/import-catalog-ai/", ImportCatalogAiView.as_view(), name="import-catalog-ai"),
+        # ИМП-2А (ADR-0034): окно проверки импорта и происхождение карточки.
+        path("api/v1/ai/imports/<uuid:import_id>/review/", ImportReviewView.as_view(), name="ai-import-review"),
+        path("api/v1/ai/imports/<uuid:import_id>/rows/", ImportRowsView.as_view(), name="ai-import-rows"),
+        path("api/v1/ai/imports/<uuid:import_id>/rows/<uuid:row_id>/", ImportRowView.as_view(), name="ai-import-row"),
+        path(
+            "api/v1/ai/imports/<uuid:import_id>/rows/<uuid:row_id>/compare/",
+            ImportRowCompareView.as_view(),
+            name="ai-import-row-compare",
+        ),
+        path("api/v1/ai/imports/<uuid:import_id>/accept/", ImportAcceptView.as_view(), name="ai-import-accept"),
+        path("api/v1/ai/imports/<uuid:import_id>/type/", ImportTypeView.as_view(), name="ai-import-type"),
+        path("api/v1/ai/imports/<uuid:import_id>/header/", ImportHeaderView.as_view(), name="ai-import-header"),
+        path("api/v1/ai/imports/<uuid:import_id>/apply/", ImportApplyView.as_view(), name="ai-import-apply"),
+        path("api/v1/ai/imports/<uuid:import_id>/cancel/", ImportCancelView.as_view(), name="ai-import-cancel"),
+        path(
+            "api/v1/catalog/products/<int:product_id>/provenance/",
+            ProductProvenanceView.as_view(),
+            name="catalog-product-provenance",
+        ),
         path("api/v1/sourcing/catalog-template/", CatalogTemplateView.as_view(), name="catalog-template"),
         path("api/v1/sourcing/import-status/<str:task_id>/", ImportStatusView.as_view(), name="import-status"),
         # ARCH-01: polling endpoint for the off-thread AI jobs (202 + task_id pattern).

@@ -2,7 +2,7 @@
 schema_version: 1
 system: erp
 source: "apps/erp/backend (Django model registry)"
-counts: {"tables": 174, "views": 1, "columns": 2255, "foreign_keys": 423, "constraints": 156, "indexes": 27, "soft_delete_tables": 38, "text_record_columns": 37}
+counts: {"tables": 174, "views": 1, "columns": 2259, "foreign_keys": 423, "constraints": 156, "indexes": 27, "soft_delete_tables": 38, "text_record_columns": 37}
 tables:
   - name: "accounts_companymember"
     kind: "table"
@@ -209,7 +209,7 @@ tables:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "import_id", "type": "uuid", "native": "uuid", "null": false}
       - {"name": "number", "type": "string(64)", "native": "varchar(64)", "null": false}
-      - {"name": "state", "type": "enum", "native": "varchar(16)", "null": false, "default": "parsing", "choices": ["parsing", "awaiting_review", "unreadable"]}
+      - {"name": "state", "type": "enum", "native": "varchar(16)", "null": false, "default": "parsing", "choices": ["parsing", "awaiting_review", "unreadable", "applied", "cancelled"]}
       - {"name": "type_hint", "type": "string(64)", "native": "varchar(64)", "null": true}
       - {"name": "proposed_type_code", "type": "string(64)", "native": "varchar(64)", "null": true}
       - {"name": "file_name", "type": "string(255)", "native": "varchar(255)", "null": false}
@@ -220,6 +220,10 @@ tables:
       - {"name": "rows_count", "type": "int", "native": "integer", "null": false, "default": 0}
       - {"name": "proposals_count", "type": "int", "native": "integer", "null": false, "default": 0}
       - {"name": "reason", "type": "string(64)", "native": "varchar(64)", "null": false, "default": ""}
+      - {"name": "type_code", "type": "string(64)", "native": "varchar(64)", "null": true}
+      - {"name": "header", "type": "json", "native": "jsonb", "null": false, "default": "callable:builtins.dict"}
+      - {"name": "result", "type": "json", "native": "jsonb", "null": false, "default": "callable:builtins.dict"}
+      - {"name": "applied_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": true}
       - {"name": "created_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": false}
       - {"name": "updated_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": false}
     constraints:

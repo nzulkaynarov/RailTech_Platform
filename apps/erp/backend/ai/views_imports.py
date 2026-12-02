@@ -1,0 +1,291 @@
+"""API окна проверки импорта (ADR-0034 §3, §6; ИМП-2А): чтение и правка черновика разбора, применение, отмена,
+происхождение карточки. Ничего не решает сам: проверки, сопоставление и применение — `ai.services.review`.
+
+Доступ: сотрудник с правом снабжения или расчёта; цены закупки в прайсе видит только тот, кому они открыты
+(`SUPPLIER_PRICES_REQUIRED`, как у загрузки прайса). Платформа (BFF) ходит сюда от имени сотрудника.
+"""
+
+import uuid
+from types import SimpleNamespace
+
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import serializers, status
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from accounts.services.permissions import staff_has_permission
+from catalog.desk.access import can_view_supplier_prices
+
+from .models import ImportDraft
+from .serializers_imports import (
+    ImportAcceptedSerializer,
+    ImportAppliedSerializer,
+    ImportCompareSerializer,
+    ImportErrorSerializer,
+    ImportReviewSerializer,
+    ProductProvenanceSerializer,
+    ReviewRowSerializer,
+)
+from .services import review
+from .services.review import ReviewError
+
+TAGS = ["Imports"]
+ERRORS = {
+    403: ImportErrorSerializer,
+    404: ImportErrorSerializer,
+    409: ImportErrorSerializer,
+    422: ImportErrorSerializer,
+}
+READERS = ("supply.manage", "quote.build")
+
+
+def _fail(exc: ReviewError) -> Response:
+    return Response({"detail": exc.code, **exc.details}, status=exc.status)
+
+
+def _refuse(code: str, http_status=status.HTTP_403_FORBIDDEN) -> Response:
+    return Response({"detail": code}, status=http_status)
+
+
+def _gate(user, draft: ImportDraft) -> Response | None:
+    if not (user.is_superuser or staff_has_permission(user, READERS)):
+        return _refuse("ROLE_NOT_PERMITTED")
+    if review.effective_type(draft) == review.PRICE_LIST_TYPE and not can_view_supplier_prices(user):
+        return _refuse("SUPPLIER_PRICES_REQUIRED")
+    return None
+
+
+class _ImportView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def handle(self, request, import_id, action, *, status_code=status.HTTP_200_OK):
+        """Загрузить черновик, проверить доступ, выполнить `action(draft)` → ответ; `ReviewError` → `{"detail": код}`."""
+        try:
+            draft = review.load(import_id)
+            denied = _gate(request.user, draft)
+            if denied is not None:
+                return denied
+            return Response(action(draft), status=status_code)
+        except ReviewError as exc:
+            return _fail(exc)
+
+
+class ImportReviewView(_ImportView):
+    @extend_schema(
+        operation_id="ai_import_review",
+        responses={200: ImportReviewSerializer, **ERRORS},
+        summary="Окно проверки импорта: шапка, строки, отметки",
+        tags=TAGS,
+    )
+    def get(self, request, import_id: uuid.UUID):
+        return self.handle(request, import_id, review.read)
+
+
+class ImportRowsView(_ImportView):
+    @extend_schema(
+        operation_id="ai_import_row_add",
+        responses={201: ReviewRowSerializer, **ERRORS},
+        summary="Добавить строку",
+        tags=TAGS,
+        request=inline_serializer("ImportRowIn", {"values": serializers.DictField()}),
+    )
+    def post(self, request, import_id: uuid.UUID):
+        return self.handle(
+            request,
+            import_id,
+            lambda draft: review.add_row(import_id, request.data.get("values")),
+            status_code=status.HTTP_201_CREATED,
+        )
+
+
+class ImportRowView(_ImportView):
+    @extend_schema(
+        operation_id="ai_import_row_edit",
+        responses={200: ReviewRowSerializer, **ERRORS},
+        summary="Править значения строки на месте",
+        tags=TAGS,
+        request=inline_serializer("ImportRowEdit", {"values": serializers.DictField()}),
+    )
+    def patch(self, request, import_id: uuid.UUID, row_id: uuid.UUID):
+        return self.handle(
+            request, import_id, lambda draft: review.edit_row(import_id, row_id, request.data.get("values"))
+        )
+
+    @extend_schema(
+        operation_id="ai_import_row_delete", summary="Удалить строку", tags=TAGS, responses={204: None, **ERRORS}
+    )
+    def delete(self, request, import_id: uuid.UUID, row_id: uuid.UUID):
+        def run(draft):
+            review.delete_row(import_id, row_id)
+
+        response = self.handle(request, import_id, run)
+        return Response(status=status.HTTP_204_NO_CONTENT) if response.status_code == 200 else response
+
+
+class ImportRowCompareView(_ImportView):
+    @extend_schema(
+        operation_id="ai_import_row_compare",
+        responses={200: ImportCompareSerializer, **ERRORS},
+        summary="Сравнить строку с карточкой каталога",
+        tags=TAGS,
+    )
+    def get(self, request, import_id: uuid.UUID, row_id: uuid.UUID):
+        def run(draft):
+            row = draft.rows.filter(pk=row_id).first()
+            if row is None:
+                raise ReviewError("row_not_found", 404)
+            product = request.query_params.get("product_id", "")
+            if not product.isdigit():
+                raise ReviewError("product_not_found", 404)
+            return review.compare(draft, row, int(product))
+
+        return self.handle(request, import_id, run)
+
+
+class ImportAcceptView(_ImportView):
+    @extend_schema(
+        operation_id="ai_import_accept",
+        responses={200: ImportAcceptedSerializer, **ERRORS},
+        summary="Принять предложения модели: перечисленные строки или все",
+        tags=TAGS,
+        request=inline_serializer(
+            "ImportAcceptIn", {"row_ids": serializers.ListField(child=serializers.UUIDField(), required=False)}
+        ),
+    )
+    def post(self, request, import_id: uuid.UUID):
+        raw = request.data.get("row_ids")
+        try:
+            ids = None if raw is None else [uuid.UUID(str(item)) for item in raw]
+        except (TypeError, ValueError):
+            return _fail(ReviewError("values_invalid", 422))
+        return self.handle(request, import_id, lambda draft: {"accepted": review.accept(import_id, ids)})
+
+
+class ImportTypeView(_ImportView):
+    @extend_schema(
+        operation_id="ai_import_type",
+        responses={200: ImportReviewSerializer, **ERRORS},
+        summary="Подтвердить тип документа",
+        tags=TAGS,
+        request=inline_serializer("ImportTypeIn", {"type_code": serializers.CharField()}),
+    )
+    def put(self, request, import_id: uuid.UUID):
+        return self.handle(
+            request, import_id, lambda draft: review.confirm_type(import_id, str(request.data.get("type_code") or ""))
+        )
+
+
+def _supplier_options(user, supplier_company_id):
+    """Проверка поставщика тем же правилом, что у загрузки прайса: `(options, error_response)`."""
+    from sourcing.views_imports import _resolve_supplier
+
+    shim = SimpleNamespace(user=user, data={"supplier_company_id": str(supplier_company_id or "")}, query_params={})
+    return _resolve_supplier(shim)
+
+
+def _date(value):
+    from django.utils.dateparse import parse_date
+
+    if value in (None, ""):
+        return None
+    try:
+        parsed = parse_date(str(value))
+    except ValueError:
+        parsed = None
+    if parsed is None:
+        raise ReviewError("VALID_DATE_INVALID", 422)
+    return parsed
+
+
+class ImportHeaderView(_ImportView):
+    @extend_schema(
+        operation_id="ai_import_header",
+        responses={200: ImportReviewSerializer, **ERRORS},
+        summary="Шапка прайса: поставщик и срок цен",
+        tags=TAGS,
+        request=inline_serializer(
+            "ImportHeaderIn",
+            {
+                "supplier_company_id": serializers.IntegerField(required=False, allow_null=True),
+                "valid_from": serializers.DateField(required=False, allow_null=True),
+                "valid_until": serializers.DateField(required=False, allow_null=True),
+            },
+        ),
+    )
+    def put(self, request, import_id: uuid.UUID):
+        def run(draft):
+            supplier_id = request.data.get("supplier_company_id")
+            if supplier_id not in (None, ""):
+                _options, error = _supplier_options(request.user, supplier_id)
+                if error is not None:
+                    raise ReviewError(error.data["detail"], error.status_code)
+            return review.set_header(
+                import_id,
+                int(supplier_id) if supplier_id not in (None, "") else None,
+                _date(request.data.get("valid_from")),
+                _date(request.data.get("valid_until")),
+            )
+
+        return self.handle(request, import_id, run)
+
+
+class ImportApplyView(_ImportView):
+    @extend_schema(
+        operation_id="ai_import_apply",
+        request=None,
+        responses={200: ImportAppliedSerializer, **ERRORS},
+        summary="Создать карточки и цены из проверенных строк",
+        tags=TAGS,
+    )
+    def post(self, request, import_id: uuid.UUID):
+        def run(draft):
+            if draft.state == ImportDraft.STATE_APPLIED:
+                return {"state": draft.state, "result": draft.result}
+            options, error = _supplier_options(request.user, (draft.header or {}).get("supplier_company_id"))
+            if error is not None:
+                raise ReviewError(error.data["detail"], error.status_code)
+            if not options.get("supplier_company_id"):
+                raise ReviewError("SUPPLIER_REQUIRED", 422)
+            result = review.apply(import_id, request.user, supplier=options)
+            return {"state": ImportDraft.STATE_APPLIED, "result": result}
+
+        return self.handle(request, import_id, run)
+
+
+class ImportCancelView(_ImportView):
+    @extend_schema(
+        operation_id="ai_import_cancel",
+        request=None,
+        responses={200: ImportReviewSerializer, **ERRORS},
+        summary="Отменить импорт, пока созданное не использовано",
+        tags=TAGS,
+    )
+    def post(self, request, import_id: uuid.UUID):
+        return self.handle(request, import_id, lambda draft: review.cancel(import_id))
+
+
+class ProductProvenanceView(APIView):
+    """Вкладка «Происхождение и история» карточки каталога (ADR-0034 §6): начало записи и журнал значений по полям.
+    Ссылка на начало — вид и `import_id` (адрес и номер для показа собирает Платформа по реестру EDS)."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        operation_id="catalog_product_provenance",
+        responses={200: ProductProvenanceSerializer, **ERRORS},
+        summary="Происхождение и история карточки",
+        tags=["Catalog"],
+    )
+    def get(self, request, product_id: int):
+        from catalog.models import Product
+
+        user = request.user
+        if not (user.is_superuser or staff_has_permission(user, ("catalog.manage", "supply.manage", "quote.build"))):
+            return _refuse("ROLE_NOT_PERMITTED")
+        product = Product.objects.filter(pk=product_id).first()
+        if product is None:
+            return _refuse("PRODUCT_NOT_FOUND", status.HTTP_404_NOT_FOUND)
+        from .services import provenance_view
+
+        return Response(provenance_view.of_product(product, with_prices=can_view_supplier_prices(user)))

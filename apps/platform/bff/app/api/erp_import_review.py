@@ -1,0 +1,200 @@
+"""Расчёт · Окно проверки импорта (тег `imports`, `/erp/imports/{id}/…`; ИМП-2А, ADR-0034).
+
+Черновик разбора, отметки, «уже есть» по точной паре «изготовитель + артикул», правка на
+месте, применение и отмена живут в ERP (`ai/imports/…`). BFF — права раздела и перевод
+отказов ERP с кодом причины; завершённый и отменённый импорт ERP отдаёт только для чтения
+(409 `import_closed`). Применение создаёт карточки и цены закупки: тому, кому они открыты.
+"""
+
+import uuid
+from typing import Annotated, Any
+
+import httpx
+from fastapi import APIRouter, Depends, Path, Query, Response, status
+from pydantic import BaseModel
+
+from app.api.erp_catalog import show_prices
+from app.clients.erp_company import erp_error
+from app.deps import Authed, require_any
+from app.errors import PlatformError
+from app.schemas_erp_import_review import (
+    CardProvenance,
+    ImportAcceptBody,
+    ImportAccepted,
+    ImportApplied,
+    ImportCompare,
+    ImportHeaderBody,
+    ImportReview,
+    ImportReviewRow,
+    ImportRowValues,
+    ImportTypeBody,
+)
+
+router = APIRouter(tags=["imports"])
+
+Reader = Annotated[Authed, Depends(require_any(("erp.stock", "read"), ("erp.calc", "read")))]
+Writer = Annotated[Authed, Depends(require_any(("erp.stock", "full"), ("erp.calc", "full")))]
+ImportId = Annotated[uuid.UUID, Path(alias="id")]
+RowId = Annotated[uuid.UUID, Path(alias="row")]
+ItemId = Annotated[str, Path(alias="id", pattern=r"^[0-9]{1,18}$")]
+
+#: Отказы ERP окна проверки: код причины → (код контракта, текст для сотрудника).
+_REFUSALS: dict[str, str] = {
+    "import_closed": "Импорт завершён или отменён: он открыт только для просмотра.",
+    "import_parsing": "Файл ещё читается. Подождите немного.",
+    "import_in_use": "Созданное этим импортом уже используется — отмена закрыта.",
+    "apply_not_supported": "Для этого типа документа создание пока недоступно.",
+    "no_rows": "В импорте нет строк.",
+    "SUPPLIER_REQUIRED": "Выберите поставщика.",
+}
+
+
+def _fail(response: httpx.Response) -> PlatformError:
+    try:
+        body = response.json()
+    except ValueError:
+        body = None
+    reason = body.get("detail") if isinstance(body, dict) else None
+    if response.status_code in (409, 422) and isinstance(reason, str) and reason in _REFUSALS:
+        details: dict[str, Any] = {"backend_status": response.status_code, "reason": reason}
+        if reason == "import_in_use":
+            details["used"] = body.get("used", [])
+        return PlatformError(
+            "CONFLICT" if response.status_code == 409 else "VALIDATION_FAILED",
+            _REFUSALS[reason],
+            status_code=response.status_code,
+            source="erp",
+            details=details,
+        )
+    return erp_error(response)
+
+
+async def _send[M: BaseModel](
+    authed: Authed, model: type[M] | None, method: str, path: str, **kwargs: Any
+) -> M | None:
+    response = await authed.call("erp", method, f"/api/v1/{path}", **kwargs)
+    if response.status_code >= 400:
+        raise _fail(response)
+    return None if model is None else model.model_validate(response.json())
+
+
+def _need_prices(authed: Authed) -> None:
+    if not show_prices(authed):
+        raise PlatformError(
+            "FORBIDDEN",
+            "Прайс создаёт тот, кому открыты цены поставщиков.",
+            status_code=403,
+            details={"restricted": "supplier_prices"},
+        )
+
+
+def _body(model: BaseModel) -> dict[str, Any]:
+    return model.model_dump(mode="json")
+
+
+@router.get("/erp/imports/{id}/review", response_model=ImportReview, operation_id="getImportReview")
+async def get_review(import_id: ImportId, authed: Reader) -> ImportReview:
+    return await _send(authed, ImportReview, "GET", f"ai/imports/{import_id}/review/")  # type: ignore[return-value]
+
+
+@router.post(
+    "/erp/imports/{id}/rows",
+    response_model=ImportReviewRow,
+    status_code=status.HTTP_201_CREATED,
+    operation_id="addImportRow",
+)
+async def add_row(import_id: ImportId, body: ImportRowValues, authed: Writer) -> ImportReviewRow:
+    return await _send(
+        authed, ImportReviewRow, "POST", f"ai/imports/{import_id}/rows/", json=_body(body)
+    )  # type: ignore[return-value]
+
+
+@router.patch(
+    "/erp/imports/{id}/rows/{row}", response_model=ImportReviewRow, operation_id="editImportRow"
+)
+async def edit_row(
+    import_id: ImportId, row_id: RowId, body: ImportRowValues, authed: Writer
+) -> ImportReviewRow:
+    return await _send(  # type: ignore[return-value]
+        authed, ImportReviewRow, "PATCH", f"ai/imports/{import_id}/rows/{row_id}/", json=_body(body)
+    )
+
+
+@router.delete(
+    "/erp/imports/{id}/rows/{row}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    operation_id="deleteImportRow",
+)
+async def delete_row(import_id: ImportId, row_id: RowId, authed: Writer) -> Response:
+    await _send(authed, None, "DELETE", f"ai/imports/{import_id}/rows/{row_id}/")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get(
+    "/erp/imports/{id}/rows/{row}/compare",
+    response_model=ImportCompare,
+    operation_id="compareImportRow",
+)
+async def compare_row(
+    import_id: ImportId,
+    row_id: RowId,
+    authed: Reader,
+    product_id: Annotated[int, Query(ge=1)],
+) -> ImportCompare:
+    return await _send(  # type: ignore[return-value]
+        authed,
+        ImportCompare,
+        "GET",
+        f"ai/imports/{import_id}/rows/{row_id}/compare/",
+        params={"product_id": product_id},
+    )
+
+
+@router.post(
+    "/erp/imports/{id}/accept", response_model=ImportAccepted, operation_id="acceptImportProposals"
+)
+async def accept_proposals(
+    import_id: ImportId, body: ImportAcceptBody, authed: Writer
+) -> ImportAccepted:
+    return await _send(
+        authed, ImportAccepted, "POST", f"ai/imports/{import_id}/accept/", json=_body(body)
+    )  # type: ignore[return-value]
+
+
+@router.put("/erp/imports/{id}/type", response_model=ImportReview, operation_id="confirmImportType")
+async def confirm_type(import_id: ImportId, body: ImportTypeBody, authed: Writer) -> ImportReview:
+    return await _send(
+        authed, ImportReview, "PUT", f"ai/imports/{import_id}/type/", json=_body(body)
+    )  # type: ignore[return-value]
+
+
+@router.put("/erp/imports/{id}/header", response_model=ImportReview, operation_id="setImportHeader")
+async def set_header(import_id: ImportId, body: ImportHeaderBody, authed: Writer) -> ImportReview:
+    return await _send(
+        authed, ImportReview, "PUT", f"ai/imports/{import_id}/header/", json=_body(body)
+    )  # type: ignore[return-value]
+
+
+@router.post("/erp/imports/{id}/apply", response_model=ImportApplied, operation_id="applyImport")
+async def apply_import(import_id: ImportId, authed: Writer) -> ImportApplied:
+    _need_prices(authed)
+    return await _send(authed, ImportApplied, "POST", f"ai/imports/{import_id}/apply/")  # type: ignore[return-value]
+
+
+@router.post(
+    "/erp/imports/{id}/cancel-created",
+    response_model=ImportReview,
+    operation_id="cancelImportCreated",
+)
+async def cancel_created(import_id: ImportId, authed: Writer) -> ImportReview:
+    return await _send(authed, ImportReview, "POST", f"ai/imports/{import_id}/cancel/")  # type: ignore[return-value]
+
+
+@router.get(
+    "/erp/catalog/items/{id}/provenance",
+    response_model=CardProvenance,
+    operation_id="getCatalogItemProvenance",
+)
+async def card_provenance(item_id: ItemId, authed: Reader) -> CardProvenance:
+    return await _send(authed, CardProvenance, "GET", f"catalog/products/{item_id}/provenance/")  # type: ignore[return-value]

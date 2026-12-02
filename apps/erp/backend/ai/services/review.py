@@ -1,0 +1,460 @@
+"""Окно проверки импорта: чтение и правка черновика разбора (ADR-0034 §3, §6; ИМП-2А).
+
+Что делает код, что предлагает модель, что утверждает человек:
+
+* **Отметки строки** — три, и каждая считается кодом: «из документа» / «предложено» (`origin`, сохраняется и после
+  принятия: `accepted`), «проверка не сошлась» (`problems`: пустое наименование, цена не число или не больше нуля,
+  количество, «количество × цена = сумма»). Непройденная проверка предупреждает, но применение не блокирует.
+* **«Уже есть»** — только точная пара «изготовитель + артикул» (как ключ дедупликации импорта каталога); похожесть
+  названий — отдельное поле `similar`, никогда не «уже есть».
+* **Правка на месте** — значения строки, добавление и удаление строк, принятие предложений; только пока черновик
+  «Ждёт проверки». Завершённый и отменённый импорт читается, но не меняется.
+* **Применение** — тот же движок, что у прайса (`run_catalog_import_frame`) с началом `import`; одной транзакцией, повтор
+  возвращает прежний итог. **Отмена** удаляет только созданное этим импортом и только если ничего из созданного не
+  использовано (строка КП, заказ поставщику, опубликованная карточка); иначе отказ со списком, где использовано.
+
+Заявка (`request`): чтение и правка строк есть, применение — отдельным срезом.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date
+from decimal import Decimal, InvalidOperation
+from typing import Any
+
+import pandas as pd
+from django.db import transaction
+from django.utils import timezone
+
+from ..models import ImportDraft, ImportDraftRow
+from .import_applied import PRICE_LIST_TYPE, REQUEST_TYPE
+from .recognition import ORIGIN_DOCUMENT, ORIGIN_PROPOSED
+
+ORIGIN_MANUAL = "manual"  # строку добавил человек в окне проверки
+TYPES = (PRICE_LIST_TYPE, REQUEST_TYPE)
+MAX_ROWS = 5000
+MAX_VALUE_CHARS = 500
+SIMILAR_LIMIT = 3
+#: Заголовки строки прайса — те же, что в шаблоне загрузки: строка идёт в `run_catalog_import_frame` как есть.
+PRICE_FIELDS = {
+    "name": "Наименование",
+    "brand": "Бренд",
+    "mpn": "Артикул производителя",
+    "price": "Цена",
+    "currency": "Валюта",
+    "quantity": "Количество",
+    "total": "Сумма",
+}
+
+
+class ReviewError(Exception):
+    """Отказ с кодом для окна (`code`) и HTTP-статусом (`status`); `details` — что именно показать."""
+
+    def __init__(self, code: str, status: int = 409, **details: Any) -> None:
+        super().__init__(code)
+        self.code, self.status, self.details = code, status, details
+
+
+def effective_type(draft: ImportDraft) -> str | None:
+    """Тип импорта: выбранный человеком, иначе предложенный, иначе подсказка точки входа."""
+    for code in (draft.type_code, draft.proposed_type_code, draft.type_hint):
+        if code in TYPES:
+            return code
+    return None
+
+
+def load(import_id: uuid.UUID, *, lock: bool = False) -> ImportDraft:
+    query = ImportDraft.objects.select_for_update() if lock else ImportDraft.objects
+    draft = query.filter(import_id=import_id).first()
+    if draft is None:
+        raise ReviewError("import_not_found", 404)
+    return draft
+
+
+def _need_open(draft: ImportDraft) -> None:
+    if draft.state == ImportDraft.STATE_REVIEW:
+        return
+    raise ReviewError(
+        "import_parsing" if draft.state == ImportDraft.STATE_PARSING else "import_closed", state=draft.state
+    )
+
+
+# ───────────────────────────── значения и проверки ─────────────────────────────
+
+
+def _text(values: dict, key: str) -> str:
+    value = values.get(key)
+    return "" if value is None else str(value).strip()
+
+
+def _number(text: str) -> Decimal | None:
+    try:
+        return Decimal(text.replace(" ", "").replace(",", "."))
+    except (InvalidOperation, ValueError):
+        return None
+
+
+def problems_of(kind: str | None, values: dict) -> list[str]:
+    """Коды непройденных проверок строки; пусто — «проверка сошлась»."""
+    found: list[str] = []
+    if kind == PRICE_LIST_TYPE:
+        if not _text(values, PRICE_FIELDS["name"]):
+            found.append("name_missing")
+        price = _text(values, PRICE_FIELDS["price"])
+        number = _number(price) if price else None
+        if price and (number is None or number <= 0):
+            found.append("price_invalid")
+        quantity, total = _text(values, PRICE_FIELDS["quantity"]), _text(values, PRICE_FIELDS["total"])
+        if price and number is not None and quantity and total:
+            q, t = _number(quantity), _number(total)
+            if q is None or t is None or abs(q * number - t) > Decimal("0.01"):
+                found.append("sum_mismatch")
+    elif kind == REQUEST_TYPE:
+        if not _text(values, "name"):
+            found.append("name_missing")
+        quantity = _text(values, "quantity")
+        number = _number(quantity) if quantity else None
+        if quantity and (number is None or number <= 0):
+            found.append("quantity_invalid")
+    return found
+
+
+# ───────────────────────────── сопоставление с каталогом ─────────────────────────────
+
+
+def match_of(kind: str | None, values: dict) -> dict:
+    """`exists` — только точная пара «изготовитель + артикул»; иначе `new`, а похожие по названию — отдельным списком."""
+    if kind != PRICE_LIST_TYPE:
+        return {"status": "new", "product": None, "similar": []}
+    from catalog.models import Product
+
+    brand, mpn = _text(values, PRICE_FIELDS["brand"]), _text(values, PRICE_FIELDS["mpn"])
+    if brand and mpn:
+        exact = (
+            Product.objects.filter(brand__name__iexact=brand, manufacturer_part_number__iexact=mpn)
+            .select_related("brand")
+            .first()
+        )
+        if exact is not None:
+            return {"status": "exists", "product": _product_ref(exact), "similar": []}
+    return {"status": "new", "product": None, "similar": similar_to(_text(values, PRICE_FIELDS["name"]))}
+
+
+def _product_ref(product) -> dict:
+    return {
+        "id": product.pk,
+        "name": product.name,
+        "brand": product.brand.name if product.brand_id else "",
+        "mpn": product.manufacturer_part_number,
+    }
+
+
+def similar_to(name: str, *, exclude: int | None = None) -> list[dict]:
+    """Похожие по названию карточки каталога («Похоже на…»): подсказка человеку, не решение кода."""
+    if len(name) < 3:
+        return []
+    from catalog.fuzzy import fuzzy_products
+    from catalog.models import Product
+
+    query = Product.objects.select_related("brand")
+    if exclude is not None:
+        query = query.exclude(pk=exclude)
+    return [_product_ref(product) for product in fuzzy_products(query, name, limit=SIMILAR_LIMIT)]
+
+
+def compare(draft: ImportDraft, row: ImportDraftRow, product_id: int) -> dict:
+    """«Сравнить»: значения строки и карточки по полям, расходящиеся помечены."""
+    from catalog.models import Product
+
+    product = Product.objects.select_related("brand").filter(pk=product_id).first()
+    if product is None:
+        raise ReviewError("product_not_found", 404)
+    values = row.data.get("values", {})
+    card = {
+        "name": product.name,
+        "brand": product.brand.name if product.brand_id else "",
+        "mpn": product.manufacturer_part_number,
+        "gost": product.gost_drawing,
+        "description": product.description,
+        "hs_code": product.hs_code,
+    }
+    mine = {
+        "name": _text(values, PRICE_FIELDS["name"]),
+        "brand": _text(values, PRICE_FIELDS["brand"]),
+        "mpn": _text(values, PRICE_FIELDS["mpn"]),
+        "gost": _text(values, "ГОСТ / Чертёж"),
+        "description": _text(values, "Описание"),
+        "hs_code": _text(values, "Код ТН ВЭД"),
+    }
+    fields = [
+        {"field": name, "row": mine[name], "card": card[name], "differs": mine[name].lower() != card[name].lower()}
+        for name in card
+    ]
+    return {"product": _product_ref(product), "fields": fields}
+
+
+# ───────────────────────────── чтение ─────────────────────────────
+
+
+def _row_view(kind: str | None, row: ImportDraftRow, *, with_match: bool) -> dict:
+    data = row.data
+    values = data.get("values", {})
+    view = {
+        "id": str(row.id),
+        "position": row.position,
+        "origin": data.get("origin", ORIGIN_DOCUMENT),
+        "accepted": bool(data.get("accepted")),
+        "edited": list(data.get("edited", [])),
+        "values": values,
+        "problems": problems_of(kind, values),
+    }
+    view["match"] = match_of(kind, values) if with_match else None
+    return view
+
+
+def read(draft: ImportDraft) -> dict:
+    """Всё окно проверки одним ответом: шапка, строки с отметками и сопоставлением, итоги, что можно делать."""
+    kind = effective_type(draft)
+    rows = [_row_view(kind, row, with_match=True) for row in draft.rows.all()]
+    is_open = draft.state == ImportDraft.STATE_REVIEW
+    return {
+        "import_id": str(draft.import_id),
+        "number": draft.number,
+        "state": draft.state,
+        "reason": draft.reason or None,
+        "file_name": draft.file_name,
+        "type": {
+            "code": kind,
+            "proposed": draft.proposed_type_code,
+            "confirmed": draft.type_code,
+            "options": list(TYPES),
+        },
+        "header": draft.header or {},
+        "rows": rows,
+        "counts": {
+            "rows": len(rows),
+            "proposed": sum(1 for row in rows if row["origin"] == ORIGIN_PROPOSED and not row["accepted"]),
+            "problems": sum(1 for row in rows if row["problems"]),
+            "exists": sum(1 for row in rows if row["match"]["status"] == "exists"),
+            "similar": sum(1 for row in rows if row["match"]["similar"]),
+        },
+        "editable": is_open,
+        "can_apply": is_open and kind == PRICE_LIST_TYPE and bool(rows),
+        "applied_at": draft.applied_at,
+        "result": draft.result or None,
+    }
+
+
+# ───────────────────────────── правка ─────────────────────────────
+
+
+def _clean(values: dict) -> dict:
+    if not isinstance(values, dict):
+        raise ReviewError("values_invalid", 422)
+    cleaned: dict = {}
+    for key, value in values.items():
+        if not isinstance(key, str) or not key.strip() or len(key) > 80:
+            raise ReviewError("values_invalid", 422)
+        if value is not None and not isinstance(value, (str, int, float)) or isinstance(value, bool):
+            raise ReviewError("values_invalid", 422)
+        cleaned[key] = "" if value is None else value if not isinstance(value, str) else value.strip()[:MAX_VALUE_CHARS]
+    return cleaned
+
+
+def _row(draft: ImportDraft, row_id: uuid.UUID) -> ImportDraftRow:
+    row = draft.rows.select_for_update().filter(pk=row_id).first()
+    if row is None:
+        raise ReviewError("row_not_found", 404)
+    return row
+
+
+def edit_row(import_id: uuid.UUID, row_id: uuid.UUID, values: dict) -> dict:
+    """Правка значений строки на месте: изменённые поля запоминаются (`edited`), строка считается принятой человеком."""
+    cleaned = _clean(values)
+    with transaction.atomic():
+        draft = load(import_id, lock=True)
+        _need_open(draft)
+        row = _row(draft, row_id)
+        current = dict(row.data.get("values", {}))
+        changed = [key for key, value in cleaned.items() if current.get(key) != value]
+        current.update(cleaned)
+        edited = sorted(set(row.data.get("edited", [])) | set(changed))
+        row.data = {
+            **row.data,
+            "values": current,
+            "edited": edited,
+            "accepted": row.data.get("accepted") or bool(changed),
+        }
+        row.save(update_fields=["data"])
+        return _row_view(effective_type(draft), row, with_match=True)
+
+
+def add_row(import_id: uuid.UUID, values: dict) -> dict:
+    cleaned = _clean(values)
+    with transaction.atomic():
+        draft = load(import_id, lock=True)
+        _need_open(draft)
+        last = draft.rows.order_by("-position").values_list("position", flat=True).first() or 0
+        if last >= MAX_ROWS:
+            raise ReviewError("too_many_rows", 422, limit=MAX_ROWS)
+        row = ImportDraftRow.objects.create(
+            draft=draft, position=last + 1, data={"origin": ORIGIN_MANUAL, "values": cleaned, "accepted": True}
+        )
+        _recount(draft)
+        return _row_view(effective_type(draft), row, with_match=True)
+
+
+def delete_row(import_id: uuid.UUID, row_id: uuid.UUID) -> None:
+    with transaction.atomic():
+        draft = load(import_id, lock=True)
+        _need_open(draft)
+        _row(draft, row_id).delete()
+        _recount(draft)
+
+
+def accept(import_id: uuid.UUID, row_ids: list[uuid.UUID] | None) -> int:
+    """Принять предложения модели: перечисленные строки или все (`None`). Отметка «предложено» остаётся."""
+    with transaction.atomic():
+        draft = load(import_id, lock=True)
+        _need_open(draft)
+        rows = draft.rows.select_for_update().filter(data__origin=ORIGIN_PROPOSED)
+        if row_ids is not None:
+            rows = rows.filter(pk__in=row_ids)
+        done = 0
+        for row in rows:
+            if not row.data.get("accepted"):
+                row.data = {**row.data, "accepted": True}
+                row.save(update_fields=["data"])
+                done += 1
+        return done
+
+
+def _recount(draft: ImportDraft) -> None:
+    rows = list(draft.rows.values_list("data", flat=True))
+    draft.rows_count = len(rows)
+    draft.proposals_count = sum(1 for data in rows if data.get("origin") == ORIGIN_PROPOSED)
+    draft.save(update_fields=["rows_count", "proposals_count", "updated_at"])
+
+
+def confirm_type(import_id: uuid.UUID, type_code: str) -> dict:
+    """Человек выбрал тип. Если строк ещё нет (тип не определился), файл читается заново уже с этим типом."""
+    if type_code not in TYPES:
+        raise ReviewError("type_invalid", 422)
+    reread = False
+    with transaction.atomic():
+        draft = load(import_id, lock=True)
+        _need_open(draft)
+        draft.type_code = type_code
+        if not draft.rows.exists() and not draft.reason:
+            draft.type_hint, draft.state, reread = type_code, ImportDraft.STATE_PARSING, True
+        draft.save()
+        if reread:
+            from . import imports
+
+            transaction.on_commit(lambda: imports.enqueue_parse(draft.import_id))
+    return read(load(import_id))
+
+
+def set_header(
+    import_id: uuid.UUID, supplier_company_id: int | None, valid_from: date | None, valid_until: date | None
+):
+    from catalog.services import offer_validity_error
+
+    error = offer_validity_error(
+        valid_from.isoformat() if valid_from else None, valid_until.isoformat() if valid_until else None
+    )
+    if error:
+        raise ReviewError(error, 422)
+    with transaction.atomic():
+        draft = load(import_id, lock=True)
+        _need_open(draft)
+        draft.header = {
+            "supplier_company_id": supplier_company_id,
+            "valid_from": valid_from.isoformat() if valid_from else None,
+            "valid_until": valid_until.isoformat() if valid_until else None,
+        }
+        draft.save(update_fields=["header", "updated_at"])
+    return read(load(import_id))
+
+
+# ───────────────────────────── применение и отмена ─────────────────────────────
+
+
+def apply(import_id: uuid.UUID, user, *, supplier: dict) -> dict:
+    """«Создать карточки и цены»: строки черновика → прайс с началом `import`. Повтор отдаёт прежний итог, а не вторые
+    карточки. `supplier` — параметры поставщика, уже проверенные вызывающим (`_resolve_supplier` вьюхи)."""
+    from sourcing.catalog_import import run_catalog_import_frame
+
+    with transaction.atomic():
+        draft = load(import_id, lock=True)
+        if draft.state == ImportDraft.STATE_APPLIED:
+            return draft.result
+        _need_open(draft)
+        if effective_type(draft) != PRICE_LIST_TYPE:
+            raise ReviewError("apply_not_supported", type=effective_type(draft))
+        rows = [row.data.get("values", {}) for row in draft.rows.all()]
+        if not rows:
+            raise ReviewError("no_rows", 422)
+        header = draft.header or {}
+        result = run_catalog_import_frame(
+            pd.DataFrame(rows, dtype=object).fillna(""),
+            **supplier,
+            valid_from=header.get("valid_from"),
+            valid_until=header.get("valid_until"),
+            actor_id=user.pk,
+            import_id=str(draft.import_id),
+        )
+        draft.state, draft.type_code, draft.result = ImportDraft.STATE_APPLIED, PRICE_LIST_TYPE, result
+        draft.applied_at = timezone.now()
+        draft.save()
+        return result
+
+
+def created_by(import_id) -> tuple[list, list]:
+    """Цены и карточки, началом которых служит этот импорт (обновлённые чужие записи сюда не входят)."""
+    from catalog.models import Product, SupplierOffer
+
+    origin = {"origin_kind": "import", "origin_ref__import_id": str(import_id)}
+    return list(SupplierOffer.objects.filter(**origin)), list(Product.objects.filter(**origin))
+
+
+def usages(import_id) -> list[dict]:
+    """Где использовано созданное импортом: строки КП и заказов поставщику по ценам, опубликованные карточки."""
+    offers, products = created_by(import_id)
+    found: list[dict] = []
+    for offer in offers:
+        for kind, count in (
+            ("quote_line", offer.quote_items.count()),
+            ("supplier_order_line", offer.order_lines.count()),
+        ):
+            if count:
+                found.append({"kind": kind, "price_id": offer.pk, "product_id": offer.product_id, "count": count})
+    for product in products:
+        if product.status_id and product.status.code != "DRAFT":
+            found.append({"kind": "published_card", "product_id": product.pk, "count": 1})
+        elif product.quote_items.exists():
+            found.append({"kind": "quote_line", "product_id": product.pk, "count": product.quote_items.count()})
+    return found
+
+
+def cancel(import_id: uuid.UUID) -> dict:
+    """Отмена: пока созданное не использовано, цены и черновики карточек импорта удаляются, запись об импорте остаётся
+    (журнал происхождения не стирается — он только дополняется). Использовано — отказ со списком мест."""
+    with transaction.atomic():
+        draft = load(import_id, lock=True)
+        if draft.state == ImportDraft.STATE_CANCELLED:
+            return read(draft)
+        if draft.state == ImportDraft.STATE_PARSING:
+            raise ReviewError("import_parsing", state=draft.state)
+        used = usages(import_id)
+        if used:
+            raise ReviewError("import_in_use", used=used)
+        offers, products = created_by(import_id)
+        for offer in offers:
+            offer.delete()
+        for product in products:
+            product.delete()
+        draft.state = ImportDraft.STATE_CANCELLED
+        draft.save(update_fields=["state", "updated_at"])
+    return read(draft)
