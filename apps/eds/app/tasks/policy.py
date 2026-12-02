@@ -56,6 +56,7 @@ POLICIES: Final[dict[str, JobPolicy]] = {
     "instruction_reminders": _periodic(),
     "signing_expiry_reminders": _periodic(),
     "render_sweep": _periodic(),
+    "final_pdf_sweep": _periodic(),
     "rt_bus.log_metrics": _periodic(),
     "rt_bus.pump": _periodic(),
     "rt_bus.purge": _periodic(),

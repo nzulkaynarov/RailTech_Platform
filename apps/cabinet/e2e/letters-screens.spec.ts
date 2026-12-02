@@ -5,7 +5,7 @@
  * playwright.screens.config.ts`.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { snap } from './helpers/shots';
+import { snap, WIDTHS } from './helpers/shots';
 
 async function signIn(page: Page, dataset: 'demo' | 'empty' = 'demo') {
   await page.addInitScript(
@@ -29,6 +29,21 @@ test('письма: наши с файлом, ваши с номером рег�
   await page.getByRole('button', { name: 'Ваши' }).click();
   await expect(page.getByText('IN-117/26').first()).toBeVisible();
   await snap(page, 'letters-yours');
+});
+
+test('у письма нет файла — после попытки кнопка пропадает, остаётся причина', async ({ page }) => {
+  await signIn(page);
+  await page.addInitScript(() => window.sessionStorage.setItem('cabinet.mock.letterFile', 'missing'));
+  // Раскладка списка зависит от ширины (таблица / карточки): на каждой ширине — своя загрузка и своя попытка.
+  for (const size of WIDTHS) {
+    await page.setViewportSize(size);
+    await page.goto('/letters');
+    await h1(page);
+    await page.getByRole('button', { name: /^Скачать/ }).first().click();
+    await expect(page.getByText('У письма нет файла').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Скачать/ })).toHaveCount(0);
+    await snap(page, 'letters-file-unavailable', { widths: [size] });
+  }
 });
 
 test('пустой раздел — понятное пустое состояние', async ({ page }) => {

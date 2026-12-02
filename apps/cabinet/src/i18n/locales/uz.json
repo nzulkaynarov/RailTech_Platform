@@ -840,6 +840,8 @@
         "out": "Bizniki",
         "in": "Sizniki"
       },
+      "fileUnavailable": "Xatning fayli mavjud emas",
+      "fileRetryLater": "Xat fayli hozir yuklanmayapti. Keyinroq urinib köring.",
       "searchPlaceholder": "Raqam yoki mavzu…",
       "searchLabel": "Xatlarni qidiriş",
       "columns": {

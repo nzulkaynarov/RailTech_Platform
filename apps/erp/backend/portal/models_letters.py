@@ -52,6 +52,9 @@ class PortalLetter(models.Model):
     #: Исходящее «в ответ на»: номер ВХ и id письма EDS; у входящего — номер нашего ответа.
     reply_number = models.CharField(max_length=32, blank=True, default="", verbose_name=_("Ответ или «в ответ на»"))
     in_reply_to_eds_id = models.UUIDField(null=True, blank=True, verbose_name=_("В ответ на (ID письма EDS)"))
+    #: Есть ли у исходящего PDF для кабинета. Издатель (EDS) шлёт признак в событии; у старых событий его нет — «возможно
+    #: есть», и первая попытка скачать, получив у EDS 404, выставляет `False` (письмо без текста и без PDF).
+    has_file = models.BooleanField(default=True, verbose_name=_("Есть файл"))
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

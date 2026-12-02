@@ -353,6 +353,7 @@ async def test_outgoing_letter_is_numbered_on_send_and_archived(
     assert registered["data"]["document"]["letter"] == {
         "recipient": {"name": "ООО «Пример»", "inn": "123456789", "email": None},
         "in_reply_to": {"eds_letter_id": letter.json()["id"], "number": letter.json()["number"]},
+        "has_file": False,
     }
     [archived] = await outbox(container, "document.archived")
     assert archived["data"]["reason"] == "sent"
@@ -365,6 +366,7 @@ async def test_outgoing_letter_is_numbered_on_send_and_archived(
     assert second_registered["letter"] == {
         "recipient": {"name": "Другой", "inn": None, "email": None},
         "in_reply_to": None,
+        "has_file": False,
     }
 
 

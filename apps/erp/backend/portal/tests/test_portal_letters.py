@@ -83,11 +83,56 @@ def test_file_only_for_outgoing_via_eds(portal_client, client_company, settings,
         "auth": "Bearer erp-to-eds-test-token",
     }
 
-    monkeypatch.setattr(letters.httpx, "get", lambda url, headers, timeout: httpx.Response(404))
-    assert portal_client.get(f"{API}/letters/{out.pk}/file").status_code == 404
+    # EDS ещё строит PDF из текста (409) — повторить позже, файл у письма есть.
+    monkeypatch.setattr(letters.httpx, "get", lambda url, headers, timeout: httpx.Response(409))
+    pending = portal_client.get(f"{API}/letters/{out.pk}/file")
+    assert (pending.status_code, pending.json()["detail"]) == (503, "LETTER_FILE_UNAVAILABLE")
+    out.refresh_from_db()
+    assert out.has_file is True
 
     def boom(url, headers, timeout):
         raise httpx.ConnectError("eds down")
 
     monkeypatch.setattr(letters.httpx, "get", boom)
     assert portal_client.get(f"{API}/letters/{out.pk}/file").status_code == 503
+
+
+def test_letter_without_file_is_not_offered_and_old_one_learns_it_from_eds(
+    portal_client, client_company, settings, monkeypatch
+):
+    settings.SERVICE_TOKEN_ERP_TO_EDS = "erp-to-eds-test-token"
+    settings.EDS_INTERNAL_URL = "http://eds.test"
+    old = letter(client_company, number="OUT-001/26")  # событие без признака: «возможно есть»
+    assert portal_client.get(f"{API}/letters/{old.pk}").json()["has_file"] is True
+
+    monkeypatch.setattr(letters.httpx, "get", lambda url, headers, timeout: httpx.Response(404))
+    assert portal_client.get(f"{API}/letters/{old.pk}/file").status_code == 404
+    assert portal_client.get(f"{API}/letters/{old.pk}").json()["has_file"] is False
+
+    # Дальше EDS не опрашивается: письмо без файла отвечает 404 сразу.
+    def boom(url, headers, timeout):
+        raise AssertionError("EDS must not be asked for a letter known to have no file")
+
+    monkeypatch.setattr(letters.httpx, "get", boom)
+    assert portal_client.get(f"{API}/letters/{old.pk}/file").status_code == 404
+
+
+def test_registered_event_carries_has_file(client_company):
+    document = {
+        "eds_document_id": str(uuid.uuid4()),
+        "kind": "letter_out",
+        "number": "OUT-010/26",
+        "subject": "Письмо без текста",
+        "registered_at": "2026-12-01T08:00:00Z",
+        "erp_deal_id": None,
+        "letter": {"recipient": {"name": "X", "inn": client_company.inn, "email": None}, "in_reply_to": None},
+    }
+    for flag, expected in ((False, False), (True, True)):
+        document["letter"]["has_file"] = flag
+        assert letters.apply_document_registered({"document": document}).applied
+        assert PortalLetter.objects.get(eds_id=document["eds_document_id"]).has_file is expected
+    # Событие старее поля: то, что уже известно, не затирается догадкой.
+    PortalLetter.objects.filter(eds_id=document["eds_document_id"]).update(has_file=False)
+    del document["letter"]["has_file"]
+    letters.apply_document_registered({"document": document})
+    assert PortalLetter.objects.get(eds_id=document["eds_document_id"]).has_file is False

@@ -940,7 +940,7 @@ class PortalLetterSerializer(serializers.Serializer):
         return letter.reply_number or None
 
     def get_has_file(self, letter) -> bool:
-        return letter.direction == "out"
+        return letter.direction == "out" and letter.has_file
 
 
 class AttributeItemSerializer(serializers.Serializer):

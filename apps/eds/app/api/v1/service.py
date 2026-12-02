@@ -6,12 +6,14 @@ ADR-0034 §4 п. 2): только файл, которым владеет зап
 `GET /api/v1/service/letters/{document_id}/pdf` — итоговый PDF отправленного исходящего письма для кабинета контрагента.
 Зовёт только ERP по `Authorization: Bearer <SERVICE_TOKEN_ERP_TO_EDS>` (до двух токенов при ротации). Кому письмо и
 видит ли его компания, решает ERP по своей проекции; EDS отдаёт только то, что уже ушло адресату: `letter_out` в статусе
-`sent`, с номером ИСХ и итоговым PDF. Всё остальное — 404 без подробностей.
+`sent`, с номером ИСХ и файлом: итоговым PDF из текста письма или, у письма без текста, приложенным PDF. Файла нет —
+404; итоговый PDF ещё строится — 409 (повтор позже); всё остальное — 404 без подробностей.
 """
 
 import hmac
 import uuid
-from typing import Annotated, Any
+from collections.abc import AsyncIterator
+from typing import Annotated
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -20,7 +22,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 
 from app.api.deps import get_container, get_storage
-from app.errors import not_found, unauthorized
+from app.errors import conflict, not_found, unauthorized
 from app.models import Document, DocumentRender, Employee, FileVersion, StoredFile
 from app.services import files, renders
 from app.services.storage import ObjectStorage
@@ -50,19 +52,37 @@ def erp_service(
 async def download_sent_letter_pdf(
     document_id: uuid.UUID, request: Request, storage: Annotated[ObjectStorage, Depends(get_storage)]
 ) -> StreamingResponse:
-    async with get_container(request).session_factory() as session:
+    container = get_container(request)
+    async with container.session_factory() as session:
         document = await session.get(Document, document_id)
         if document is None or document.kind != "letter_out" or document.status != "sent" or not document.number:
             raise not_found("Документ не найден.")
+        number = document.number
+        if document.body is None:
+            # Письмо внесено готовым файлом без текста блоками (бумага, курьер, ЭДО): отдаём приложенный PDF;
+            # PDF нет — файла у письма нет и не будет (404, ERP запомнит и перестанет предлагать «Скачать»).
+            attached = await renders.attached_pdf(session, document)
+            if attached is None:
+                raise not_found("У письма нет файла.")
+            return await _pdf_response(storage.stream(attached.s3_key), number, attached.sha256)
         render = await session.get(DocumentRender, document.pdf_hash) if document.pdf_hash else None
         if render is None or not render.final or render.status != "ready":
-            raise not_found("Документ не найден.")
-        number = document.number
-    chunks = renders.stream(storage, render)
-    first = await anext(chunks)
+            # Письмо ушло, а итогового PDF нет (отправлено до выдачи итогового PDF, рендер упал): строим из
+            # сохранённого текста; пока файл готовится или нет бланка — 409, повтор запроса отдаст его.
+            await session.refresh(document, with_for_update=True)
+            render = await renders.ensure_final(session, document)
+            await session.commit()
+            await container.defer_render(renders.take_pending(session))
+        if render is None or not render.final or render.status != "ready":
+            raise conflict("pdf_not_ready", "PDF письма ещё готовится.")
+    return await _pdf_response(renders.stream(storage, render), number, render.hash)
+
+
+async def _pdf_response(chunks: AsyncIterator[bytes], number: str, etag: str) -> StreamingResponse:
+    first = await anext(chunks)  # ошибка хранилища — до начала ответа, а не обрыв посреди файла
     name = quote(f"{number.replace('/', '-')}.pdf")
 
-    async def body() -> Any:
+    async def body() -> AsyncIterator[bytes]:
         yield first
         async for chunk in chunks:
             yield chunk
@@ -70,7 +90,7 @@ async def download_sent_letter_pdf(
     return StreamingResponse(
         body(),
         media_type="application/pdf",
-        headers={"Content-Disposition": f"inline; filename*=UTF-8''{name}", "ETag": f'"{render.hash}"'},
+        headers={"Content-Disposition": f"inline; filename*=UTF-8''{name}", "ETag": f'"{etag}"'},
     )
 
 

@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import clock
 from app.container import Container, get_container
-from app.models import DocumentRender
+from app.models import Document, DocumentRender
 from app.services import call_note, letter_mail, renders
 from app.tasks.queue import queue
 
@@ -62,3 +62,21 @@ async def render_sweep(timestamp: int) -> int:
         stale = await renders.stale_pending(session, clock.now())
     await defer(stale)
     return len(stale)
+
+
+@queue.periodic(cron="17 * * * *", periodic_id="final_pdf_sweep")
+@queue.task(name="final_pdf_sweep", queue="maintenance", queueing_lock="final_pdf_sweep")
+async def final_pdf_sweep(timestamp: int) -> int:
+    """Раз в час: отправленным исходящим без готового итогового PDF строим его из сохранённого текста (до 20 за раз)."""
+    container = get_container()
+    async with container.session_factory() as session:
+        ids = await renders.missing_final_ids(session)
+    queued: list[str] = []
+    for document_id in ids:
+        async with container.session_factory() as session, session.begin():
+            document = await session.get(Document, document_id, with_for_update=True)
+            if document is not None:
+                await renders.ensure_final(session, document)
+            queued += renders.take_pending(session)
+    await defer(queued)
+    return len(ids)

@@ -414,6 +414,12 @@ def test_letter_file_endpoint(contract_world, portal_client, monkeypatch):
     response = portal_client.get(api(f"/letters/{sent.pk}/file"))
     assert response.status_code == 503 and response.json()["detail"] in error_codes()
 
+    # У EDS файла (ещё) нет — он собирается из сохранённого текста: кабинет получает 404 с кодом контракта и
+    # называет причину; следующая попытка отдаёт файл.
+    monkeypatch.setattr(letters, "letter_pdf", lambda letter: None)
+    response = portal_client.get(api(f"/letters/{sent.pk}/file"))
+    assert response.status_code == 404 and response.json()["detail"] in error_codes()
+
 
 def test_catalog_document_file_endpoint(contract_world, portal_client):
     product, certificate = contract_world["product"], contract_world["certificate"]
