@@ -154,6 +154,7 @@ function Body({ card, sheet, onClose }: { card: LeadCard; sheet: boolean; onClos
               status={card.status}
               partner={card.handed_to_partner}
               discarded={card.discarded}
+              lostReason={card.lost_reason}
               duplicateOf={card.duplicate_of}
               partnerApplication={card.partner_application}
               linkable={

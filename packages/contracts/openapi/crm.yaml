@@ -6338,6 +6338,11 @@ components:
             type: string
           - type: 'null'
           title: Last Lead Msg At
+        lost_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Lost Reason
         my_access:
           anyOf:
           - $ref: '#/components/schemas/LeadMyAccess'
@@ -6557,6 +6562,15 @@ components:
           format: date-time
           title: Created At
           type: string
+        discarded_kind:
+          anyOf:
+          - enum:
+            - spam
+            - test
+            - duplicate
+            type: string
+          - type: 'null'
+          title: Discarded Kind
         display_name:
           title: Display Name
           type: string
@@ -6596,6 +6610,11 @@ components:
             type: string
           - type: 'null'
           title: Last Lead Msg At
+        lost_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Lost Reason
         need_summary:
           anyOf:
           - type: string

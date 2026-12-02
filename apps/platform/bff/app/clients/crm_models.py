@@ -1505,6 +1505,7 @@ class LeadDetail(BaseModel):
     is_test: Annotated[bool | None, Field(title="Is Test")] = False
     language: Annotated[str, Field(title="Language")]
     last_lead_msg_at: Annotated[AwareDatetime | None, Field(title="Last Lead Msg At")]
+    lost_reason: Annotated[str | None, Field(title="Lost Reason")] = None
     my_access: LeadMyAccess | None = None
     need_summary: Annotated[str | None, Field(title="Need Summary")]
     notes_count: Annotated[int, Field(title="Notes Count")]
@@ -1566,6 +1567,9 @@ class LeadOut(BaseModel):
     client_id: Annotated[int | None, Field(title="Client Id")] = None
     company_name: Annotated[str | None, Field(title="Company Name")] = None
     created_at: Annotated[AwareDatetime, Field(title="Created At")]
+    discarded_kind: Annotated[DiscardedKind | None, Field(title="Discarded Kind")] = (
+        None
+    )
     display_name: Annotated[str, Field(title="Display Name")]
     escalation: EscalationOut | None = None
     handoff_note: HandoffNote | None = None
@@ -1576,6 +1580,7 @@ class LeadOut(BaseModel):
     is_test: Annotated[bool | None, Field(title="Is Test")] = False
     language: Annotated[str, Field(title="Language")]
     last_lead_msg_at: Annotated[AwareDatetime | None, Field(title="Last Lead Msg At")]
+    lost_reason: Annotated[str | None, Field(title="Lost Reason")] = None
     need_summary: Annotated[str | None, Field(title="Need Summary")]
     owner_mode: Annotated[str, Field(title="Owner Mode")]
     platform_status: Annotated[

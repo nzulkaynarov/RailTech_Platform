@@ -124,6 +124,7 @@ export function Dialog({
         status={lc.status}
         partner={lc.handed_to_partner}
         discarded={lc.discarded}
+        lostReason={lc.lost_reason}
         duplicateOf={lc.duplicate_of}
         partnerApplication={lc.partner_application}
         linkable={canSee(me, { resource: "crm.clients" }) || canSee(me, { resource: "erp.stock" })}

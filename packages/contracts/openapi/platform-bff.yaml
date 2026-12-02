@@ -32886,6 +32886,15 @@ components:
         overdue: {type: boolean, description: 'Истёк срок ответа по передаче'}
         client_id: {type: [integer, 'null'], description: 'Клиент, если лид уже стал клиентом'}
         company: {type: [string, 'null'], description: 'Компания лида (контрагент): известный контакт или привязанный клиент; в строке — рядом с именем'}
+        discarded:
+          description: 'Закрытый лид отброшен как «Спам», «Тест» или «Дубль»; статус в «Закрытых» — по нему, не «Отказ»'
+          oneOf:
+            - type: string
+              enum: [spam, test, duplicate]
+            - type: 'null'
+        lost_reason:
+          type: [string, 'null']
+          description: 'Причина отказа, выбранная при закрытии лида; null — не отказ или спам, тест, дубль'
 
     PeopleLead:
       type: object
@@ -33109,6 +33118,11 @@ components:
             - type: string
               pattern: '^L-\d{4,}$'
             - type: 'null'
+        lost_reason:
+          description: >-
+            Причина отказа из справочника «Настроек», выбранная при закрытии лида; `null` — лид не закрыт отказом или
+            отброшен как спам, тест или дубль.
+          type: [string, 'null']
         partner_application:
           description: >-
             Лид передан как партнёр (ЛП-1): номер заявки кандидата в ERP («Заявки партнёров»); иначе `null`. Лид закрыт, в

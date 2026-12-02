@@ -362,3 +362,63 @@ async def test_lead_search_finds_by_number_and_phone_in_any_form(
     assert found(f"l{first}") == [first]
     assert found("90 123-45-67") == [first]
     assert found("+998901234567") == [first]
+
+
+async def test_closed_lead_view_carries_reason_and_discard_kind(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    lead_id = await escalated_lead(sessions)
+    manager, password = await make_user(sessions, "reasonview@railtech.uz", ["manager"])
+    headers = login(client, manager.email, password)
+    reason = client.get("/api/v1/leads/close_options", headers=headers).json()["lost_reasons"][0]
+    assert client.get(f"/api/v1/leads/{lead_id}", headers=headers).json()["lost_reason"] is None
+    assert client.post(url(lead_id, "actions/take"), headers=headers).status_code == 200
+    body = {"lost_reason": reason}
+    assert (
+        client.post(url(lead_id, "actions/close_lost"), json=body, headers=headers).status_code
+        == 200
+    )
+    card = client.get(f"/api/v1/leads/{lead_id}", headers=headers).json()
+    assert (card["lost_reason"], card["discarded_kind"]) == (reason, None)
+    listed = client.get("/api/v1/leads", params={"view": "closed"}, headers=headers).json()
+    assert [(i["id"], i["discarded_kind"], i["lost_reason"]) for i in listed["items"]] == [
+        (lead_id, None, reason)
+    ]
+
+
+async def test_spam_in_closed_view_has_kind_and_no_reason(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    lead_id = await escalated_lead(sessions)
+    manager, password = await make_user(sessions, "spamview@railtech.uz", ["manager"])
+    headers = login(client, manager.email, password)
+    assert client.post(url(lead_id, "actions/discard"), json={"kind": "spam"}, headers=headers)
+    card = client.get(f"/api/v1/leads/{lead_id}", headers=headers).json()
+    assert (card["discarded_kind"], card["lost_reason"]) == ("spam", None)
+    listed = client.get("/api/v1/leads", params={"view": "closed"}, headers=headers).json()
+    assert [(i["id"], i["discarded_kind"]) for i in listed["items"]] == [(lead_id, "spam")]
+
+
+@pytest.mark.parametrize(("kind", "joined"), [("spam", 0), ("duplicate", 0), (None, 1)])
+async def test_reopen_tells_the_client_only_if_it_was_a_real_lead(
+    client: TestClient,
+    sessions: async_sessionmaker[AsyncSession],
+    sender: FakeSender,
+    kind: str | None,
+    joined: int,
+) -> None:
+    lead_id = await escalated_lead(sessions)
+    other = await escalated_lead(sessions, 5002)
+    manager, password = await make_user(sessions, f"reopen{kind}@railtech.uz", ["manager"])
+    headers = login(client, manager.email, password)
+    if kind is None:
+        assert client.post(url(lead_id, "actions/take"), headers=headers).status_code == 200
+        done = client.post(url(lead_id, "actions/close_lost"), json={}, headers=headers)
+    else:
+        body = {"kind": kind, **({"duplicate_of": other} if kind == "duplicate" else {})}
+        done = client.post(url(lead_id, "actions/discard"), json=body, headers=headers)
+    assert done.status_code == 200, done.text
+    sender.sent.clear()
+    assert client.post(url(lead_id, "actions/take"), headers=headers).status_code == 200
+    assert len(sender.sent) == joined
+    assert (await lead_row(sessions, lead_id)).discarded_kind is None
