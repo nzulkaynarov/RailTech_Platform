@@ -313,7 +313,7 @@
   "discard": {
     "spam": {
       "title": "Spam",
-      "text": "Lid röyxatlardan çiqadi. Uni raqami böyiça topiş mumkin.",
+      "text": "Lid spam sifatida yopiladi. Uni «Yopilgan»da yoki raqami böyiça topiş mumkin.",
       "submit": "Spamga"
     },
     "test": {
@@ -323,7 +323,7 @@
     },
     "duplicate": {
       "title": "Dublikat",
-      "text": "Lid röyxatlardan çiqadi va qoladigan lidga havola qilinadi.",
+      "text": "Lid dublikat sifatida yopiladi va qoladigan lidga havola qilinadi. Uni «Yopilgan»da topiş mumkin.",
       "submit": "Bu dublikat",
       "pick": "Qoladigan lid",
       "placeholder": "Ism, telefon yoki raqam",

@@ -31,6 +31,7 @@ import { TabsBar } from "../../../shared/ui/TabsBar";
 import { actionError, channelLabel } from "../messages/labels";
 import { durationParts, useNow } from "../messages/sla";
 import { canCreateFromLead } from "../common/access";
+import { closedOutcome } from "../common/closedOutcome";
 import { Sheet } from "../../../shared/ui/Sheet";
 import {
   clientPath,
@@ -55,6 +56,25 @@ import { TestTag } from "../../../shared/ui/TestTag";
 const PAGE_SIZE = 50;
 /** Закрытый без работы: отказ или «Передан партнёру» — ни ответа, ни «Взять» */
 const isLostOrHanded = (status: string) => status === "lost" || status === "handed_partner";
+
+/** Статус строки: у отброшенного как спам, тест или дубль — тот же итог, что в «Закрыт · …», у отказа — причина под ним */
+function ListStatus({ row }: { row: LeadRow }) {
+  const { t } = useTranslation("leads");
+  return (
+    <>
+      <StatusTag kind="lead" status={row.status}>
+        {row.discarded
+          ? closedOutcome(t, { status: row.status, discarded: row.discarded })
+          : undefined}
+      </StatusTag>
+      {row.lost_reason && !row.discarded ? (
+        <div className="pf-hint" data-testid="lead-lost-reason">
+          {row.lost_reason}
+        </div>
+      ) : null}
+    </>
+  );
+}
 
 /** Порядок щелчком по шапке (Х-15): ключи, которые принимает BFF `sort` */
 const LEAD_SORT_KEYS = ["last_message"] as const;
@@ -276,7 +296,7 @@ function LeadsTable({
       width: COLS.status,
       cell: (row) => (
         <>
-          <StatusTag kind="lead" status={row.status} />
+          <ListStatus row={row} />
         </>
       ),
     },
@@ -365,7 +385,7 @@ function LeadsList({
       {items.map((row) => (
         <li key={row.lead} className="pf-crm-item" data-selected={selected === row.lead}>
           <div className="pf-crm-item-head">
-            <StatusTag kind="lead" status={row.status} />
+            <ListStatus row={row} />
             <span className="pf-hint">{row.lead}</span>
           </div>
           <NameCell row={row} params={params} selected={selected === row.lead} />

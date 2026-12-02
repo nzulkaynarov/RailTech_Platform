@@ -10,6 +10,13 @@ describe("ClosedNote: итог закрытого лида", () => {
     expect(screen.getByTestId("lead-closed")).toHaveTextContent("Закрыт · Отказ");
   });
 
+  it("отказ с причиной — «Закрыт · Отказ · Нет бюджета»; у спама причину не показываем", () => {
+    renderUi(<ClosedNote status="lost" lostReason="Нет бюджета" />);
+    expect(screen.getByTestId("lead-closed")).toHaveTextContent("Закрыт · Отказ · Нет бюджета");
+    renderUi(<ClosedNote status="lost" discarded="spam" lostReason="Нет бюджета" />);
+    expect(screen.getAllByTestId("lead-closed")[1]).toHaveTextContent(/^Закрыт · Спам$/);
+  });
+
   it("спам — «Закрыт · Спам», без «Отказ»", () => {
     renderUi(<ClosedNote status="lost" discarded="spam" />);
     const note = screen.getByTestId("lead-closed");

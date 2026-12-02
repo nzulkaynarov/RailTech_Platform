@@ -4,6 +4,7 @@
  */
 import type { Language } from "./language";
 import type { LeadPlatformStatus } from "./leadPlatformStatus";
+import type { LeadRowDiscarded } from "./leadRowDiscarded";
 import type { MessageChannel } from "./messageChannel";
 import type { PersonRef } from "./personRef";
 
@@ -40,4 +41,11 @@ export interface LeadRow {
    * @nullable
    */
   company?: string | null;
+  /** Закрытый лид отброшен как «Спам», «Тест» или «Дубль»; статус в «Закрытых» — по нему, не «Отказ» */
+  discarded?: LeadRowDiscarded;
+  /**
+   * Причина отказа, выбранная при закрытии лида; null — не отказ или спам, тест, дубль
+   * @nullable
+   */
+  lost_reason?: string | null;
 }

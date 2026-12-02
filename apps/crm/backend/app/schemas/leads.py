@@ -64,7 +64,12 @@ class LeadOut(BaseModel):
     assigned_user_name: str | None = None
     client_id: int | None = None
     # ТЕСТ-2: лид тестовой компании; `true` только при `?test=all`, без него таких лидов нет.
+    # Причина отказа из справочника «Настроек», которую выбрал закрывший лид (закрыт отказом,
+    # не спамом/тестом/дублем); берётся из сделки лида, без новой колонки.
+    lost_reason: str | None = None
     is_test: bool = False
+    # «Спам» | «тест» | «дубль» (LH-1): отброшенный лид в «Закрытых» — итог не «Отказ».
+    discarded_kind: Literal["spam", "test", "duplicate"] | None = None
     # Лид написал после последнего ответа менеджера (аудит P-23).
     unread: bool = False
     need_summary: str | None
@@ -186,8 +191,7 @@ class LeadDetail(LeadOut):
     first_response_overdue: bool = False
     # Origin facts of a web-form lead (LID-5); null for other channels and older leads.
     origin: "LeadOriginOut | None" = None
-    # «Спам» | «тест» | «дубль» (LH-1) и лид, на который указывает дубль.
-    discarded_kind: Literal["spam", "test", "duplicate"] | None = None
+    # Лид, на который указывает дубль (LH-1).
     duplicate_of_lead_id: int | None = None
     # «Передан как партнёр» (ЛП-1): заявка кандидата в ERP; `discarded_kind` у такого лида пуст.
     partner_application_id: int | None = None
