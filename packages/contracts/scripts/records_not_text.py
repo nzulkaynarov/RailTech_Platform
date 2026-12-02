@@ -103,14 +103,14 @@ def _is_record_or_choice(schema: dict[str, Any]) -> bool:
     )
 
 
-def _pattern_for(name: str) -> Pattern | None:
+def pattern_for(name: str) -> Pattern | None:
     return next((p for p in PATTERNS if re.fullmatch(p.names, name)), None)
 
 
 _SUFFIXES = ("_name", "_position", "_person", "_attention")
 
 
-def _has_pair(prop: str, siblings: Any) -> bool:
+def has_pair(prop: str, siblings: Any) -> bool:
     """Рядом есть `<имя>_id` или `<имя>_ref`, либо то же для основы (имя без `_name`, `_position` и т. п.)."""
     bases = {prop}
     for suffix in _SUFFIXES:
@@ -123,8 +123,8 @@ def _flag(properties: dict[str, Any], prop: str, sub: Any) -> Pattern | None:
     """Шаблон, если свойство — вписанный текст вместо записи; иначе None."""
     if not isinstance(sub, dict) or "$ref" in sub:
         return None
-    pattern = _pattern_for(prop)
-    if pattern and _is_text(sub) and not _is_record_or_choice(sub) and not _has_pair(prop, properties):
+    pattern = pattern_for(prop)
+    if pattern and _is_text(sub) and not _is_record_or_choice(sub) and not has_pair(prop, properties):
         return pattern
     return None
 

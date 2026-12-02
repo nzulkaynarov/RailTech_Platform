@@ -5,6 +5,8 @@
 #
 #   scripts/test_backend_local.sh [pytest-аргументы]   запустить (контейнеры поднимаются при необходимости)
 #   scripts/test_backend_local.sh --openapi            экспорт backend/schema.json и среза /api/v1 для packages/contracts (FIX-40); падает при предупреждении drf-spectacular по /api/v1 (D2-0)
+#   scripts/test_backend_local.sh --data-model         выгрузка as-is модели данных ERP в packages/contracts/data-model/as-is/erp.tables.yaml (MODEL-ASIS-1)
+#   scripts/test_backend_local.sh --data-model-check   то же во временный файл и сравнение с закоммиченным; расхождение — ошибка
 #   scripts/test_backend_local.sh --migration-check    makemigrations --check и migrate на чистой базе
 #   scripts/test_backend_local.sh --manage <args>      произвольная manage.py-команда (например, makemigrations accounts)
 #   scripts/test_backend_local.sh --down               удалить контейнеры и сеть
@@ -166,6 +168,21 @@ case "${1:-}" in
     run_in python scripts/export_internal_contract.py schema.json >"$CONTRACT.tmp"
     mv "$CONTRACT.tmp" "$CONTRACT"
     echo "▸ packages/contracts/openapi/erp-internal.yaml обновлён" ;;
+  --data-model | --data-model-check)
+    # Реестр модели данных из реестра Django; вывод детерминирован, поэтому проверка — побайтовое сравнение.
+    REGISTER="$ROOT/../../packages/contracts/data-model/as-is/erp.tables.yaml"
+    TMP="$(mktemp)"
+    trap 'rm -f "$TMP"' EXIT
+    run_in python scripts/export_data_model.py >"$TMP" # перенаправление на хосте: файл принадлежит пользователю, а не root контейнера
+    if [ "$1" = --data-model ]; then
+      chmod 644 "$TMP" && mv "$TMP" "$REGISTER"
+      echo "▸ packages/contracts/data-model/as-is/erp.tables.yaml обновлён"
+    elif cmp -s "$TMP" "$REGISTER"; then
+      echo "▸ erp.tables.yaml (as-is модель данных) совпадает с кодом"
+    else
+      echo "✘ erp.tables.yaml: модель данных как есть устарела — выполните make data-model-as-is-tables" >&2
+      exit 1
+    fi ;;
   --migration-check)
     run_in python manage.py makemigrations --check --dry-run
     run_in python manage.py migrate --noinput ;;
