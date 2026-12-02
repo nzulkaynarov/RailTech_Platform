@@ -907,6 +907,34 @@ async def test_unknown_type_import_is_unreadable_with_the_reason_and_one_click_r
     assert (await _read(client, who, import_id))["state"] == "awaiting_review"
 
 
+async def test_a_read_import_is_not_reread_with_the_same_type_but_can_switch_type(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    """Повтор того же чтения — второй платный вызов модели с тем же итогом. Мутация: убрать проверку `already_read` в
+    `services.imports.reread` — тест краснеет (второе нажатие снова ставит чтение)."""
+    who = staff["manager"]
+    import_id = await _stuck_unknown_type(client, container, who)
+    url = f"/api/v1/imports/{import_id}/reread"
+    assert (await client.post(url, json={"type_code": "price_list"}, headers=who.headers)).status_code == 200
+    await _deliver_parsed(
+        client, container, import_id, state="awaiting_review", proposed_type_code="price_list", reason=None
+    )
+
+    async def count() -> int:
+        return len([e for e in await outbox(container, "import.reread_requested") if e["subject"] == import_id])
+
+    before = await count()
+    for body in ({}, {"type_code": "price_list"}):
+        refused = await client.post(url, json=body, headers=who.headers)
+        assert refused.status_code == 409, refused.text
+        assert refused.json()["details"]["reason"] == "already_read"
+    assert await count() == before, "событий чтения не прибавилось"
+
+    switched = await client.post(url, json={"type_code": "request"}, headers=who.headers)
+    assert (switched.status_code, switched.json()["state"], switched.json()["type_code"]) == (200, "parsing", "request")
+    assert await count() == before + 1
+
+
 async def test_reread_twice_while_parsing_is_one_event_and_a_stale_parsing_can_be_restarted(
     client: httpx.AsyncClient, staff: dict[str, Person], container: Container
 ) -> None:

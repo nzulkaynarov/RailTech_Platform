@@ -19,7 +19,7 @@ from django.db import transaction
 from integration.bus import get_bus
 from integration.services import eds_files
 
-from ..models import ImportDraft, ImportDraftRow
+from ..models import ImportDraft, ImportDraftRow, ImportReadCache
 from .ai_policy import current_policy
 from .context import trace_scope
 from .recognition import STATE_REVIEW, STATE_UNREADABLE, Recognition, recognize
@@ -121,6 +121,10 @@ def apply_reread(data: dict) -> bool:
         if draft is None:
             logger.info("import %s: reread requested without a draft, skipped", import_id)
             return False
+        same = chosen in (None, draft.type_hint, draft.proposed_type_code)
+        if draft.state == ImportDraft.STATE_REVIEW and draft.rows_count and same:
+            logger.info("import %s: reread with the same type skipped, already read", import_id)
+            return False
         draft.rows.all().delete()
         if chosen:
             draft.type_hint = chosen
@@ -172,11 +176,29 @@ def run_parse(import_id: uuid.UUID) -> bool:
             user_label=f"{label}-{draft.author_ref}",
             extra_metadata={"import_number": draft.number},
         ):
-            result = no_dead_end(recognize(content, draft.file_name, type_hint=hint, policy=policy))
+            result = cached_result(draft.file_sha256, hint) or no_dead_end(
+                recognize(content, draft.file_name, type_hint=hint, policy=policy)
+            )
     except Exception:  # noqa: BLE001 — любой сбой чтения не должен оставлять импорт «Разбирается» навсегда
         logger.exception("import %s: read failed", import_id)
         result = Recognition(STATE_UNREADABLE, reason="read_failed")
+    remember(draft.file_sha256, result)
     return finish(import_id, result, hint=hint)
+
+
+def cached_result(sha256: str, type_code: str | None) -> Recognition | None:
+    """Уже прочитанный итог того же файла с тем же типом: платный вызов модели не повторяется."""
+    if not type_code:
+        return None
+    hit = ImportReadCache.objects.filter(file_sha256=sha256, type_code=type_code).first()
+    return Recognition(STATE_REVIEW, type_code, list(hit.rows)) if hit else None
+
+
+def remember(sha256: str, result: Recognition) -> None:
+    if result.state == STATE_REVIEW and result.rows and result.type_code:
+        ImportReadCache.objects.get_or_create(
+            file_sha256=sha256, type_code=result.type_code, defaults={"rows": result.rows}
+        )
 
 
 def mark_unreadable(import_id: uuid.UUID, reason: str) -> bool:

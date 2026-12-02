@@ -133,6 +133,19 @@ describe("«Документы → Импорт»: архив (доска 150)",
     expect(within(panel).getByText("Прайс")).toBeVisible();
     expect(within(panel).queryByText("Что это за файл?")).toBeNull();
     expect(within(panel).queryByText("тип файла не определён")).toBeNull();
+    // Карточка не оставляет «Ждёт проверки» без пути: куда идти дальше, и тип можно сменить, но не перечитать тем же
+    expect(within(panel).getByRole("link", { name: "Открыть загрузку прайса" })).toHaveAttribute(
+      "href",
+      "/erp/catalog?part=import",
+    );
+    expect(within(panel).getByRole("button", { name: "Прайс поставщика" })).toBeDisabled();
+    expect(within(panel).getByRole("button", { name: "Заявка клиента" })).toBeEnabled();
+    expect(within(panel).queryByRole("button", { name: "Прочитать заново" })).toBeNull();
+    fireEvent.click(within(panel).getByRole("button", { name: "Заявка клиента" }));
+    expect(await within(panel).findByRole("link", { name: "Открыть расчёты" })).toBeVisible();
+    expect(
+      await within(panel).findByRole("button", { name: /Заявка клиента/ }, { timeout: 4000 }),
+    ).toBeDisabled();
   });
 
   it("не прочитан по другой причине: «Прочитать заново», у чужого и завершённого импорта кнопок нет", async () => {

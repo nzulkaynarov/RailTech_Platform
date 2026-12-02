@@ -494,6 +494,10 @@ def test_choosing_a_type_resets_the_result_and_reads_the_file_again_with_that_ty
 def test_reread_without_a_type_keeps_the_hint_and_drops_old_rows(enqueued, file_of, django_capture_on_commit_callbacks):
     run("price.xlsx", xlsx([{"Наименование": "Болт", "Цена": "1"}]), file_of, type_hint="price_list")
     assert ImportDraftRow.objects.count() == 1
+    # прочитанное с тем же типом не перечитывается; «Прочитать заново» без типа — только после неудачного чтения
+    assert imports.apply_reread(reread(None)) is False
+    assert ImportDraft.objects.get().rows_count == 1
+    ImportDraft.objects.update(state=ImportDraft.STATE_UNREADABLE, reason="read_failed")
     with django_capture_on_commit_callbacks(execute=True):
         assert imports.apply_reread(reread(None)) is True
     draft = ImportDraft.objects.get()
@@ -541,3 +545,39 @@ def test_reread_event_through_the_bus_receiver_reads_again(enqueued, monkeypatch
         assert signed_post(envelope, secret="e" * 64, publisher="eds").json()["status"] == "received"
     assert enqueued == [IMPORT_ID]
     assert ImportDraft.objects.get().type_hint == "price_list"
+
+
+@pytest.mark.django_db
+def test_the_same_file_with_the_same_type_is_not_sent_to_the_model_twice(
+    enqueued, file_of, fake_gateway, django_capture_on_commit_callbacks
+):
+    """Платные вызовы не повторяются для того же файла и типа (прямой возврат, тот же импорт и другой импорт).
+    Мутация: убрать `cached_result` в `run_parse` — тест краснеет (второе и третье чтение зовут модель)."""
+    text = b"Bolt M12 20 pcs"
+    fake_gateway.reply_json({"items": [{"name": "Bolt M12", "quantity": 20, "unit": "pcs"}]})
+    fake_gateway.reply_json(HEADER_REPLY)
+    first = run("request.txt", text, file_of, type_hint="request")
+    assert (first.state, first.rows_count) == ("awaiting_review", 1)
+    assert fake_gateway.calls >= 1
+
+    # то же чтение с тем же типом не запускается вовсе: файл уже прочитан
+    assert imports.apply_reread(reread("request")) is False
+    assert imports.apply_reread(reread(None)) is False
+    # другой тип и обратно: возврат к уже прочитанному типу берёт итог из кеша, модель не зовётся
+    with django_capture_on_commit_callbacks(execute=True):
+        assert imports.apply_reread(reread("price_list")) is True
+    assert imports.run_parse(IMPORT_ID) is True
+    calls_after_switch = fake_gateway.calls
+    with django_capture_on_commit_callbacks(execute=True):
+        assert imports.apply_reread(reread("request")) is True
+    assert imports.run_parse(IMPORT_ID) is True
+    assert fake_gateway.calls == calls_after_switch, "тот же файл и тот же тип: модель не вызывалась"
+    back = ImportDraft.objects.get()
+    assert (back.state, back.rows_count, back.proposed_type_code) == ("awaiting_review", 1, "request")
+
+    # тот же файл другим импортом — тоже из кеша
+    other = uuid.uuid4()
+    imports.apply_registered(registered(other, name="request.txt", type_hint="request"))
+    assert imports.run_parse(other) is True
+    assert fake_gateway.calls == calls_after_switch
+    assert ImportDraft.objects.get(import_id=other).rows_count == 1

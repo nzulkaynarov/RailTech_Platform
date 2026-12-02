@@ -119,7 +119,16 @@
       "price": "Supplier price list",
       "request": "Client request",
       "again": "Read again",
-      "started": "Reading the file again."
+      "started": "Reading the file again.",
+      "change": "Wrong type? Choose another: you can until something is created from the import."
+    },
+    "next": {
+      "price_list": "The file was read as a price list. Checking and adding prices is on the \"Upload price list\" screen: upload this same file there (you can download it above).",
+      "price_listLink": "Open price list upload",
+      "request": "The file was read as a request. Lines are parsed in the calculation with \"Parse request\": upload this same file there (you can download it above).",
+      "requestLink": "Open calculations",
+      "letter_in": "This is an incoming letter: work with it in Incoming.",
+      "letter_inLink": "Open Incoming"
     }
   },
   "links": {

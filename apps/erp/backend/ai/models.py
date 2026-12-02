@@ -225,6 +225,20 @@ class ImportDraftRow(models.Model):
         constraints = [models.UniqueConstraint(fields=["draft", "position"], name="importdraftrow_unique_position")]
 
 
+class ImportReadCache(models.Model):
+    """Прочитанный итог файла: один на (`file_sha256`, `type_code`). Платный разбор модели не повторяется для того же
+    файла и того же типа (повторное чтение, переключение «Прайс» ↔ «Заявка» туда и обратно, тот же файл другим
+    импортом). Кладётся только успешное чтение со строками; сбои не кешируются — их можно повторить."""
+
+    file_sha256 = models.CharField(max_length=64)
+    type_code = models.CharField(max_length=64)
+    rows = models.JSONField(default=list)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["file_sha256", "type_code"], name="importreadcache_unique")]
+
+
 class AIPolicyProjection(models.Model):
     """Проекция политики защиты данных для ИИ (ADR-0034 §8): владелец — CRM (`ai.pii_policy`), сюда приходит событием
     `crm.ai_policy.changed`; одна строка (`id=1`). Нет строки — «Строгая». Снимок со старым `changed_at` не применяется.

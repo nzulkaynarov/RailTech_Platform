@@ -451,6 +451,10 @@ async def reread(
     used = await session.scalar(select(func.count()).select_from(ImportLink).where(ImportLink.import_id == row.id))
     if used:
         raise conflict("import_in_use", "По импорту уже создано — читать заново нельзя.", links=used)
+    if row.state == "awaiting_review" and chosen in (None, row.type_code):
+        # Уже прочитано с этим типом (строки есть: импорт без строк не ждёт проверки): второе чтение — второй платный
+        # вызов модели с тем же результатом. Сменить тип можно, перечитать с тем же — нет.
+        raise conflict("already_read", "Файл уже прочитан с этим типом.", type_code=row.type_code)
     now = clock.now()
     if row.state == "parsing":
         # Повтор того же нажатия над уже запущенным чтением — не второе событие; зависшее чтение запускается снова.

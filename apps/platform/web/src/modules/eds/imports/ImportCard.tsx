@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Skeleton } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { useUnreadReason } from "./useUnreadReason";
 
 import { useViewport } from "../../../app/shell/useViewport";
@@ -29,6 +30,13 @@ const CHOICES = [
   { code: "price_list", label: "panel.reread.price" },
   { code: "request", label: "panel.reread.request" },
 ] as const;
+
+/** Где работу по прочитанному файлу можно закончить: экран, куда идти, по коду типа (ADR-0034 §1). */
+const NEXT_STEP: Record<string, string> = {
+  price_list: "/erp/catalog?part=import",
+  request: "/erp/calc",
+  letter_in: "/eds/inbox",
+};
 
 /**
  * Импорт в боковом окне (ИМП-1г, доска 150): номер, файл со ссылкой «Скачать исходный файл», тип («—», пока не известен),
@@ -182,30 +190,34 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
             : []),
         ]}
       />
+      {item.state === "awaiting_review" && !item.source_ref?.startsWith("legacy:") ? (
+        <NextStep typeCode={item.type_code} />
+      ) : null}
       {item.can_reread ? (
         <div className="pf-import-reread" data-testid="import-reread">
-          {item.type_code === null ? (
-            <>
-              <p className="pf-import-label">{t("panel.reread.question")}</p>
-              <div className="pf-import-actions">
-                {CHOICES.map(({ code, label }) => (
-                  <Button
-                    key={code}
-                    type="primary"
-                    ghost
-                    loading={reread.isPending && reread.variables.data.type_code === code}
-                    disabled={reread.isPending}
-                    onClick={() => {
-                      doReread(code);
-                    }}
-                  >
-                    {t(label)}
-                  </Button>
-                ))}
-              </div>
-            </>
-          ) : null}
-          {item.unread_reason !== "type_unknown" ? (
+          <p className="pf-import-label">
+            {t(item.type_code === null ? "panel.reread.question" : "panel.reread.change")}
+          </p>
+          <div className="pf-import-actions">
+            {CHOICES.map(({ code, label }) => (
+              <Button
+                key={code}
+                type="primary"
+                ghost
+                loading={reread.isPending && reread.variables.data.type_code === code}
+                // Файл уже прочитан этим типом: повторное чтение — тот же итог и лишний платный вызов
+                disabled={
+                  reread.isPending || (item.state === "awaiting_review" && item.type_code === code)
+                }
+                onClick={() => {
+                  doReread(code);
+                }}
+              >
+                {t(label)}
+              </Button>
+            ))}
+          </div>
+          {item.state !== "awaiting_review" && item.unread_reason !== "type_unknown" ? (
             <div className="pf-import-actions">
               <Button
                 loading={reread.isPending && reread.variables.data.type_code === undefined}
@@ -247,6 +259,23 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
           {file?.name ?? item.number}
         </Dialog>
       ) : null}
+    </div>
+  );
+}
+
+/** «Ждёт проверки» у импорта реестра: файл прочитан, а проверка и добавление — на прежнем экране. Прямо говорим куда. */
+function NextStep({ typeCode }: { typeCode: string | null }) {
+  const { t } = useTranslation("imports");
+  const to = typeCode ? NEXT_STEP[typeCode] : undefined;
+  if (!typeCode || !to) return null;
+  return (
+    <div className="pf-import-next" data-testid="import-next">
+      <p className="pf-hint">{t(`panel.next.${typeCode}`)}</p>
+      <p>
+        <Link className="pf-focusable" to={to}>
+          {t(`panel.next.${typeCode}Link`)}
+        </Link>
+      </p>
     </div>
   );
 }

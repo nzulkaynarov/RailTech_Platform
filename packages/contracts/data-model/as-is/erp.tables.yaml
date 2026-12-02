@@ -2,7 +2,7 @@
 schema_version: 1
 system: erp
 source: "apps/erp/backend (Django model registry)"
-counts: {"tables": 174, "views": 1, "columns": 2255, "foreign_keys": 423, "constraints": 156, "indexes": 27, "soft_delete_tables": 38, "text_record_columns": 37}
+counts: {"tables": 175, "views": 1, "columns": 2260, "foreign_keys": 423, "constraints": 157, "indexes": 27, "soft_delete_tables": 38, "text_record_columns": 37}
 tables:
   - name: "accounts_companymember"
     kind: "table"
@@ -237,6 +237,20 @@ tables:
       - {"name": "data", "type": "json", "native": "jsonb", "null": false, "default": "callable:builtins.dict"}
     constraints:
       - {"kind": "unique", "name": "importdraftrow_unique_position", "columns": ["draft_id", "position"]}
+  - name: "ai_importreadcache"
+    kind: "table"
+    origin: "project"
+    model: "ai.ImportReadCache"
+    provenance: "unclassified"
+    doc: "Прочитанный итог файла: один на (`file_sha256`, `type_code`). Платный разбор модели не повторяется для того же"
+    columns:
+      - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
+      - {"name": "file_sha256", "type": "string(64)", "native": "varchar(64)", "null": false}
+      - {"name": "type_code", "type": "string(64)", "native": "varchar(64)", "null": false}
+      - {"name": "rows", "type": "json", "native": "jsonb", "null": false, "default": "callable:builtins.list"}
+      - {"name": "created_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": false}
+    constraints:
+      - {"kind": "unique", "name": "importreadcache_unique", "columns": ["file_sha256", "type_code"]}
   - name: "ai_importtask"
     kind: "table"
     origin: "project"

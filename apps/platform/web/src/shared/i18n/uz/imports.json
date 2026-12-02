@@ -119,7 +119,16 @@
       "price": "Yetkazib beruvçi prays-listi",
       "request": "Mijoz arizasi",
       "again": "Qayta öqiş",
-      "started": "Fayl qayta öqilmoqda."
+      "started": "Fayl qayta öqilmoqda.",
+      "change": "Tur noto‘g‘rimi? Boşqasini tanlang: import bo‘yiça hali hiç narsa yaratilmagan bo‘lsa, bu mümkin."
+    },
+    "next": {
+      "price_list": "Fayl prays-list sifatida öqildi. Narxlarni tekşiriş va qo‘şiş «Prays-listni yüklaş» ekranida: şu faylning özini şu yerga yüklang (uni yuqorida yüklab olişingiz mümkin).",
+      "price_listLink": "Prays-list yüklaşni oçiş",
+      "request": "Fayl ariza sifatida öqildi. Satrlar hisob-kitobda «Arizani tahlil qiliş» tugmasi bilan tahlil qilinadi: şu faylning özini yüklang (uni yuqorida yüklab olişingiz mümkin).",
+      "requestLink": "Hisob-kitoblarni oçiş",
+      "letter_in": "Bu kiruvçi xat: u bilan işlaş «Kiruvçilar» bölimida.",
+      "letter_inLink": "«Kiruvçilar»ni oçiş"
     }
   },
   "links": {
