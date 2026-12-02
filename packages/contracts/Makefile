@@ -20,13 +20,20 @@ lint: install ## Линт OpenAPI (redocly), ajv (erp-mcp, Платформа, d
 	$(UV_RUN) ruff format --check scripts tests
 
 .PHONY: generate
-generate: install ## TS-типы и orval-клиент; модели Pydantic v2 событий → generated/python (rt-contracts); as-is реестр модели данных → data-model/as-is
+generate: install ## TS-типы и orval-клиент; модели Pydantic v2 событий → generated/python (rt-contracts)
 	pnpm generate
 	$(UV_RUN) python scripts/gen_python.py
+
+.PHONY: data-model-as-is-interfaces
+data-model-as-is-interfaces: install ## Реестр интерфейсов as-is (OpenAPI, события) → data-model/as-is/interfaces.*.yaml, events.yaml, interfaces.summary.json (MODEL-ASIS-2)
 	$(UV_RUN) python scripts/data_model_as_is.py
 
+.PHONY: data-model-as-is-interfaces-check
+data-model-as-is-interfaces-check: install ## Закоммиченный реестр интерфейсов совпадает с контрактами (ничего не пишет); устарел — «выполните make data-model-as-is-interfaces»
+	$(UV_RUN) python scripts/data_model_as_is.py --check
+
 .PHONY: test
-test: install ## Схемы событий валидны, примеры проходят конверт и схему типа, AsyncAPI ↔ файлы, подписки, модели; правила L8; документы
+test: install data-model-as-is-interfaces-check ## Схемы событий валидны, примеры проходят конверт и схему типа, AsyncAPI ↔ файлы, подписки, модели; правила L8; документы; свежесть реестра интерфейсов
 	$(UV_RUN) pytest
 
 .PHONY: compat

@@ -1,0 +1,383 @@
+# As-is реестр интерфейсов (MODEL-ASIS-2): выгружается из контрактов, руками не правится.
+# Обновить: make data-model-as-is-interfaces. Формат — packages/contracts/data-model/README.interfaces.md
+openapi: "3.1.0"
+source: "openapi/erp-integration.yaml"
+operations: {"total": 18, "with_operation_id": 18}
+extensions: {}
+schemas:
+  "Error":
+    used_by: {"request": [], "response": ["acceptPairing", "createClientRequest", "createPartnerApplication", "getAiUsage", "getCompanySummary", "getDeal", "getDocumentLink", "getIntegrationHealth", "handoffClient", "inviteClientContact", "listCompanyDeals", "listDealDocuments", "provisionUser", "revokeUserSessions", "rotatePairing", "searchCatalog", "setExternalSwitch", "upsertContact"]}
+    meta: {"additionalProperties": false, "description": "Формат ошибки ERP: `{\"detail\": \"<CODE>\"}`.", "type": "object"}
+    properties:
+      "detail": {"required": true, "type": "string"}
+  "Language":
+    used_by: {"request": ["createClientRequest", "handoffClient", "upsertContact"], "response": ["upsertContact"]}
+    meta: {"enum": ["ru", "uz", "en"], "type": "string"}
+  "PreferredChannel":
+    used_by: {"request": ["createClientRequest", "handoffClient", "upsertContact"], "response": ["upsertContact"]}
+    meta: {"description": "Предпочитаемый канал контакта (ARCHITECTURE §18)", "enum": ["telegram", "email", "both"], "type": "string"}
+  "Currency":
+    used_by: {"request": [], "response": ["getCompanySummary", "getDeal", "listCompanyDeals", "searchCatalog"]}
+    meta: {"description": "Код валюты ISO-4217", "pattern": "^[A-Z]{3}$", "type": "string"}
+  "Amount":
+    used_by: {"request": [], "response": ["getCompanySummary", "getDeal", "listCompanyDeals", "searchCatalog"]}
+    meta: {"description": "Денежная сумма — строка с двумя знаками после точки", "pattern": "^-?\\d+\\.\\d{2}$", "type": "string"}
+  "Money":
+    used_by: {"request": [], "response": ["getCompanySummary", "getDeal", "searchCatalog"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "amount": {"ref": "Amount", "required": true}
+      "currency": {"ref": "Currency", "required": true}
+  "ContactFields":
+    used_by: {"request": ["createClientRequest", "handoffClient", "upsertContact"], "response": ["upsertContact"]}
+    meta: {"description": "Поля контакта без замыкания — основа `ContactIn` и `Contact` (Q-FIX35-3)", "type": "object"}
+    properties:
+      "crm_contact_id": {"format": "int64", "required": true, "type": "integer"}
+      "name": {"max_length": 200, "required": true, "type": "string"}
+      "phone": {"max_length": 32, "required": false, "type": "string"}
+      "email": {"format": "email", "required": false, "type": "string"}
+      "telegram_user_id": {"format": "int64", "required": false, "type": "integer"}
+      "language": {"ref": "Language", "required": true}
+      "is_primary": {"required": true, "type": "boolean"}
+      "preferred_channel": {"ref": "PreferredChannel", "required": true}
+  "ContactIn":
+    used_by: {"request": ["createClientRequest", "handoffClient", "upsertContact"], "response": []}
+    meta: {"allOf": [{"ref": "ContactFields"}], "description": "Контакт из CRM (запрос); лишние поля — 422"}
+  "Contact":
+    used_by: {"request": [], "response": ["upsertContact"]}
+    meta: {"allOf": [{"ref": "ContactFields"}, {"properties": {"cabinet_invited_at": {"format": "date-time", "nullable": true, "required": false, "type": "string"}, "erp_company_id": {"format": "int64", "required": true, "type": "integer"}, "erp_contact_id": {"format": "int64", "required": true, "type": "integer"}}, "type": "object"}]}
+  "Attachment":
+    used_by: {"request": ["handoffClient"], "response": []}
+    meta: {"additionalProperties": false, "description": "Вложение из CRM — подписанная ссылка на файл в хранилище CRM, ERP копирует к себе", "type": "object"}
+    properties:
+      "name": {"required": true, "type": "string"}
+      "url": {"format": "uri", "required": true, "type": "string"}
+      "content_type": {"required": false, "type": "string"}
+      "size_bytes": {"minimum": 0, "required": false, "type": "integer"}
+  "HandoffRequest":
+    used_by: {"request": ["handoffClient"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "crm_client_id": {"format": "int64", "required": true, "type": "integer"}
+      "crm_lead_id": {"format": "int64", "required": false, "type": "integer"}
+      "company": {"additionalProperties": false, "properties": {"inn": {"max_length": 20, "required": false, "type": "string"}, "language": {"ref": "Language", "required": true}, "name": {"max_length": 300, "required": true, "type": "string"}, "segment": {"max_length": 100, "required": false, "type": "string"}}, "required": true, "type": "object"}
+      "contacts": {"items": {"ref": "ContactIn"}, "required": true, "type": "array"}
+      "need": {"additionalProperties": false, "properties": {"attachments": {"items": {"ref": "Attachment"}, "required": false, "type": "array"}, "product_interest": {"items": {"type": "string"}, "required": false, "type": "array"}, "summary": {"max_length": 5000, "required": true, "type": "string"}}, "required": true, "type": "object"}
+      "owner": {"additionalProperties": false, "description": "Ответственный фронт-офиса", "properties": {"crm_user_id": {"format": "int64", "required": true, "type": "integer"}, "name": {"required": true, "type": "string"}}, "required": true, "type": "object"}
+      "consent": {"additionalProperties": false, "properties": {"given_at": {"format": "date-time", "required": true, "type": "string"}, "version": {"required": true, "type": "string"}}, "required": true, "type": "object"}
+      "create_request": {"description": "Создать заявку из резюме потребности (false — кабинет по приглашению без запроса, ARCHITECTURE §17)", "required": true, "type": "boolean"}
+      "invite": {"additionalProperties": false, "properties": {"channels": {"items": {"enum": ["telegram", "email"], "type": "string"}, "required": true, "type": "array"}, "send": {"default": true, "description": "PARTNER-GUARD: `false` — приглашение в кабинет не отправлять (сотрудник выключил переключатель «Пригласить в кабинет»; компания, по которой уже идёт заявка партнёра). Передача, контакты и заявка — как обычно; в ответе `invite.sent_via: []` и `invite.error: INVITE_NOT_REQUESTED`. Нет поля — как `true`.", "required": false, "type": "boolean"}}, "required": true, "type": "object"}
+  "HandoffResponse":
+    used_by: {"request": [], "response": ["handoffClient"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "erp_company_id": {"format": "int64", "required": true, "type": "integer"}
+      "erp_request_id": {"format": "int64", "nullable": true, "required": false, "type": "integer"}
+      "invite": {"additionalProperties": false, "properties": {"cabinet_url": {"format": "uri", "required": true, "type": "string"}, "email_request_key": {"description": "Ключ письма-приглашения в почтовом сервисе CRM (`request_key` события `uz.railtech.erp.mail.requested.v1`, B-MAIL-1): по нему CRM берёт итог доставки из своего журнала почты (в очереди · отправлено · не отправлено с причиной) и показывает менеджеру в карточке клиента. `null` — письмо не уходило.", "nullable": true, "pattern": "^erp:email_log:\\d+$", "required": false, "type": "string"}, "error": {"description": "Код причины, по которой приглашение не ушло ни одним каналом (0.8.0): `CONTACT_EMAIL_REQUIRED`, `CONTACT_TELEGRAM_REQUIRED`, `EMAIL_DELIVERY_FAILED`, `INVALID_CHANNEL`, `CONTACT_WITHOUT_COMPANY`, `COMPANY_ARCHIVED`, `COMPANY_DO_NOT_WORK` (Х-8: у компании отметка «Не работать»), `COMPANY_NOT_CLIENT`, `CONTACT_ARCHIVED`, `CONTACT_CHANNEL_REQUIRED`, `CONTACT_NOT_FOUND`, `COMPANY_LINKED_BY_INN` (передача нашла компанию по ИНН — приглашение не отправлено до проверки контактов); `INVITE_NOT_REQUESTED` (приглашение выключено в запросе, `invite.send: false`); `null` — ушло или приглашение не запрашивалось. Терпимый читатель: незнакомый код CRM показывает как «причина не определена».", "nullable": true, "required": false, "type": "string"}, "sent_via": {"items": {"enum": ["telegram", "email"], "type": "string"}, "required": true, "type": "array"}}, "required": true, "type": "object"}
+  "InviteRequest":
+    used_by: {"request": ["inviteClientContact"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "channel": {"enum": ["email", "telegram", "both"], "required": true, "type": "string"}
+      "crm_contact_id": {"description": "Контакт, которого приглашают; без него — основной контакт компании", "format": "int64", "nullable": true, "required": false, "type": "integer"}
+  "InviteResponse":
+    used_by: {"request": [], "response": ["inviteClientContact"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "sent_via": {"description": "Каналы, по которым приглашение реально ушло (`telegram` — передано боту CRM)", "items": {"enum": ["telegram", "email"], "type": "string"}, "required": true, "type": "array"}
+      "cabinet_url": {"format": "uri", "required": true, "type": "string"}
+      "error": {"description": "Код причины, если приглашение не ушло ни одним каналом (перечень — в описании операции)", "nullable": true, "required": false, "type": "string"}
+      "email_request_key": {"description": "Ключ письма-приглашения в почтовом сервисе CRM (как в `HandoffResponse.invite.email_request_key`, B-MAIL-1); `null` — письмо не уходило", "nullable": true, "pattern": "^erp:email_log:\\d+$", "required": false, "type": "string"}
+  "DealStage":
+    used_by: {"request": [], "response": ["getCompanySummary", "getDeal", "listCompanyDeals"]}
+    meta: {"description": "Стадия сделки глазами CRM — стабильные коды контракта, не коды FSM ERP. ERP вычисляет её одной функцией", "enum": ["request", "quoting", "quote_sent", "accepted", "contract", "invoiced", "paid", "fulfilment", "closing", "won", "lost"], "type": "string"}
+  "DealListItem":
+    used_by: {"request": [], "response": ["getCompanySummary", "getDeal", "listCompanyDeals"]}
+    meta: {"type": "object"}
+    properties:
+      "erp_deal_id": {"format": "int64", "required": true, "type": "integer"}
+      "number": {"required": true, "type": "string"}
+      "title": {"required": true, "type": "string"}
+      "stage": {"ref": "DealStage", "required": true}
+      "amount": {"description": "Сумма последней версии КП, отправленной клиенту (с НДС); `null` — КП клиенту ещё не отправлялось. Черновики и КП на согласовании в сумму не попадают (хвост FIX-12).", "nullable": true, "ref": "Amount", "required": true}
+      "currency": {"ref": "Currency", "required": true}
+      "next_step": {"nullable": true, "required": false, "type": "string"}
+      "updated_at": {"format": "date-time", "required": true, "type": "string"}
+  "PartnerApplicationIn":
+    used_by: {"request": ["createPartnerApplication"], "response": []}
+    meta: {"description": "Заявка кандидата в партнёры из карточки лида CRM (ЛП-1)", "type": "object"}
+    properties:
+      "crm_lead_id": {"format": "int64", "minimum": 1, "required": true, "type": "integer"}
+      "lead_number": {"description": "Номер лида (`L-0123`) — `source_ref` заявки и ключ идемпотентности", "max_length": 32, "required": true, "type": "string"}
+      "company_name": {"max_length": 255, "min_length": 1, "required": true, "type": "string"}
+      "country": {"default": "UZ", "description": "ISO 3166-1 alpha-2", "max_length": 2, "required": false, "type": "string"}
+      "inn": {"default": "", "max_length": 32, "required": false, "type": "string"}
+      "kind": {"default": "supplier", "enum": ["manufacturer", "supplier", "principal", "other"], "required": false, "type": "string"}
+      "categories_description": {"description": "Что предлагает кандидат (из запроса лида)", "max_length": 4000, "min_length": 1, "required": true, "type": "string"}
+      "contact_name": {"max_length": 255, "min_length": 1, "required": true, "type": "string"}
+      "email": {"description": "Почта кандидата (необязательна, ПК-1) — по ней ERP приглашает его в Кабинет; нет почты — приглашение позже", "format": "email", "max_length": 254, "required": false, "type": "string"}
+      "phone": {"default": "", "max_length": 32, "required": false, "type": "string"}
+      "language": {"default": "ru", "enum": ["ru", "uz", "en"], "required": false, "type": "string"}
+  "PartnerApplicationOut":
+    used_by: {"request": [], "response": ["createPartnerApplication"]}
+    meta: {"type": "object"}
+    properties:
+      "erp_application_id": {"format": "int64", "required": true, "type": "integer"}
+      "status": {"enum": ["submitted", "contract_sent", "candidate_agreed", "approved", "rejected"], "required": true, "type": "string"}
+      "created": {"description": "`false` — заявка по этому лиду уже была", "required": true, "type": "boolean"}
+  "ClientRequestIn":
+    used_by: {"request": ["createClientRequest"], "response": []}
+    meta: {"additionalProperties": false, "description": "Заявка из «Создать заявку» CRM (CRM-03); лишние поля — 422", "type": "object"}
+    properties:
+      "crm_request_id": {"description": "Заявка на стороне CRM (зеркало сделки) — ключ идемпотентности и связь события `request.created`", "format": "int64", "minimum": 1, "required": true, "type": "integer"}
+      "crm_lead_id": {"description": "Лид, из которого создана заявка; из карточки клиента — `null`", "format": "int64", "nullable": true, "required": false, "type": "integer"}
+      "contact": {"description": "Контакт заявки с каналом (телефон, Telegram или e-mail; e-mail не обязателен); нет — основной контакт компании", "nullable": true, "ref": "ContactIn", "required": false}
+      "contact_decision": {"description": "Явное решение менеджера о контакте заявки (CRM-DECISION). Нет поля (старые отправители) — как прежде: контакт по", "nullable": true, "ref": "ContactDecision", "required": false}
+      "need": {"additionalProperties": false, "properties": {"product_interest": {"items": {"type": "string"}, "required": false, "type": "array"}, "summary": {"max_length": 5000, "min_length": 1, "required": true, "type": "string"}}, "required": true, "type": "object"}
+      "owner": {"additionalProperties": false, "description": "Менеджер заявки (сотрудник CRM) — владелец сделки ERP (B-008) и отправитель КП (`quote.send`)", "properties": {"crm_user_id": {"format": "int64", "required": true, "type": "integer"}, "name": {"required": true, "type": "string"}}, "required": true, "type": "object"}
+      "urgency": {"enum": ["normal", "urgent"], "required": true, "type": "string"}
+      "letter_file_id": {"description": "Файл письма на имя директора, загруженный менеджером в EDS (`POST /files`); ERP его не читает, а передаёт в `request.created`", "format": "uuid", "nullable": true, "required": false, "type": "string"}
+      "process": {"description": "Процесс заявки (ERP-07); из CRM — только `v3`", "enum": ["v3"], "required": true, "type": "string"}
+  "ContactDecision":
+    used_by: {"request": ["createClientRequest"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "kind": {"enum": ["existing", "new_person"], "required": true, "type": "string"}
+      "erp_contact_id": {"description": "Контакт ERP, выбранный менеджером (только для `existing`); `null` — CRM номер ERP не знает", "format": "int64", "nullable": true, "required": false, "type": "integer"}
+  "ClientRequestOut":
+    used_by: {"request": [], "response": ["createClientRequest"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "erp_company_id": {"format": "int64", "required": true, "type": "integer"}
+      "erp_request_id": {"format": "int64", "required": true, "type": "integer"}
+      "number": {"description": "Номер заявки `ЗВ-ГГГГ-NNN` (ERP-09)", "required": true, "type": "string"}
+  "CompanySummary":
+    used_by: {"request": [], "response": ["getCompanySummary"]}
+    meta: {"type": "object"}
+    properties:
+      "erp_company_id": {"format": "int64", "required": true, "type": "integer"}
+      "crm_client_id": {"format": "int64", "required": true, "type": "integer"}
+      "name": {"required": true, "type": "string"}
+      "open_deals": {"items": {"ref": "DealListItem"}, "required": true, "type": "array"}
+      "last_document": {"nullable": true, "ref": "Document", "required": false}
+      "receivables": {"description": "Долг клиента в одной валюте (UZS, если есть, иначе первая по коду); остальное — `receivables_by_currency`", "ref": "Money", "required": true}
+      "receivables_by_currency": {"description": "Долг клиента по каждой валюте отдельно, без пересчёта по курсу (Q-FIX30-2); пусто — долга нет", "items": {"ref": "Money"}, "required": true, "type": "array"}
+      "next_delivery": {"nullable": true, "ref": "DeliveryLine", "required": false}
+  "QuoteStatus":
+    used_by: {"request": [], "response": ["getDeal"]}
+    meta: {"enum": ["draft", "approval", "sent", "viewed", "accepted", "rejected", "expired"], "type": "string"}
+  "QuoteSummary":
+    used_by: {"request": [], "response": ["getDeal"]}
+    meta: {"type": "object"}
+    properties:
+      "erp_quote_id": {"format": "int64", "required": true, "type": "integer"}
+      "version": {"minimum": 1, "required": true, "type": "integer"}
+      "status": {"ref": "QuoteStatus", "required": true}
+      "public_url": {"format": "uri", "nullable": true, "required": false, "type": "string"}
+      "valid_until": {"format": "date", "nullable": true, "required": false, "type": "string"}
+      "total": {"ref": "Money", "required": false}
+  "ContractStatus":
+    used_by: {"request": [], "response": ["getDeal"]}
+    meta: {"description": "`signed_by_client` — клиент согласовал редакцию в кабинете («Согласован клиентом»), это не подпись; `signed` — договор подписан (скан). Значения не переименованы ради совместимости.", "enum": ["draft", "sent", "signed_by_client", "signed_by_company", "signed", "cancelled"], "type": "string"}
+  "ContractSummary":
+    used_by: {"request": [], "response": ["getDeal"]}
+    meta: {"type": "object"}
+    properties:
+      "erp_contract_id": {"format": "int64", "required": true, "type": "integer"}
+      "number": {"required": true, "type": "string"}
+      "status": {"ref": "ContractStatus", "required": true}
+      "signed_at": {"format": "date-time", "nullable": true, "required": false, "type": "string"}
+  "InvoiceStatus":
+    used_by: {"request": [], "response": ["getDeal"]}
+    meta: {"enum": ["issued", "partially_paid", "paid", "overdue", "cancelled"], "type": "string"}
+  "InvoiceSummary":
+    used_by: {"request": [], "response": ["getDeal"]}
+    meta: {"type": "object"}
+    properties:
+      "erp_invoice_id": {"format": "int64", "required": true, "type": "integer"}
+      "number": {"required": true, "type": "string"}
+      "status": {"ref": "InvoiceStatus", "required": true}
+      "total": {"ref": "Money", "required": true}
+      "paid": {"ref": "Money", "required": false}
+      "due_date": {"format": "date", "required": true, "type": "string"}
+  "DeliveryStatus":
+    used_by: {"request": [], "response": ["getCompanySummary", "getDeal"]}
+    meta: {"description": "Проекция для клиента (BUSINESS §9): комплектуем / в пути к нам / готово к отгрузке / отгружено / доставлено;", "enum": ["assembling", "in_transit", "ready_to_ship", "shipped", "delivered", "accepted", "disputed"], "type": "string"}
+  "DeliveryLine":
+    used_by: {"request": [], "response": ["getCompanySummary", "getDeal"]}
+    meta: {"description": "Строка поставки в проекции клиента — без поставщика, цен и себестоимости", "type": "object"}
+    properties:
+      "erp_deal_id": {"format": "int64", "required": true, "type": "integer"}
+      "line_no": {"minimum": 1, "required": true, "type": "integer"}
+      "title": {"required": true, "type": "string"}
+      "quantity": {"description": "Количество как десятичная строка; null — ERP не хранит количество поставки (не выдумывается)", "nullable": true, "required": false, "type": "string"}
+      "unit": {"description": "Единица; null — нет данных", "nullable": true, "required": false, "type": "string"}
+      "status": {"ref": "DeliveryStatus", "required": true}
+      "eta": {"format": "date", "nullable": true, "required": false, "type": "string"}
+      "tracking": {"nullable": true, "required": false, "type": "string"}
+      "accepted_at": {"description": "Когда клиент принял или оспорил строку", "format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "remark": {"description": "Замечание клиента при `disputed`", "nullable": true, "required": false, "type": "string"}
+  "ActStatus":
+    used_by: {"request": [], "response": ["getDeal"]}
+    meta: {"enum": ["issued", "accepted", "returned"], "type": "string"}
+  "ActSummary":
+    used_by: {"request": [], "response": ["getDeal"]}
+    meta: {"type": "object"}
+    properties:
+      "erp_act_id": {"format": "int64", "required": true, "type": "integer"}
+      "number": {"required": true, "type": "string"}
+      "status": {"ref": "ActStatus", "required": true}
+      "issued_at": {"format": "date-time", "required": false, "type": "string"}
+  "Deal":
+    used_by: {"request": [], "response": ["getDeal"]}
+    meta: {"allOf": [{"ref": "DealListItem"}, {"properties": {"acts": {"items": {"ref": "ActSummary"}, "required": true, "type": "array"}, "contracts": {"items": {"ref": "ContractSummary"}, "required": true, "type": "array"}, "crm_client_id": {"format": "int64", "required": true, "type": "integer"}, "deliveries": {"items": {"ref": "DeliveryLine"}, "required": true, "type": "array"}, "erp_company_id": {"format": "int64", "required": true, "type": "integer"}, "invoices": {"items": {"ref": "InvoiceSummary"}, "required": true, "type": "array"}, "quotes": {"items": {"ref": "QuoteSummary"}, "required": true, "type": "array"}}, "type": "object"}]}
+  "DocumentKind":
+    used_by: {"request": [], "response": ["getCompanySummary", "listDealDocuments"]}
+    meta: {"enum": ["quote", "contract", "invoice", "act", "waybill", "receipt", "other"], "type": "string"}
+  "Document":
+    used_by: {"request": [], "response": ["getCompanySummary", "listDealDocuments"]}
+    meta: {"type": "object"}
+    properties:
+      "erp_document_id": {"description": "Идентификатор документа портала (FIX-38) — им же открывается `GET /documents/{erp_document_id}/link`", "format": "int64", "required": true, "type": "integer"}
+      "erp_deal_id": {"format": "int64", "nullable": true, "required": false, "type": "integer"}
+      "kind": {"ref": "DocumentKind", "required": true}
+      "number": {"required": true, "type": "string"}
+      "date": {"format": "date", "required": true, "type": "string"}
+      "title": {"required": true, "type": "string"}
+      "status": {"description": "Статус из словаря соответствующего вида документа", "required": true, "type": "string"}
+  "DocumentLink":
+    used_by: {"request": [], "response": ["getDocumentLink"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "url": {"format": "uri", "required": true, "type": "string"}
+      "expires_at": {"format": "date-time", "required": true, "type": "string"}
+      "file_name": {"required": true, "type": "string"}
+      "content_type": {"required": true, "type": "string"}
+      "size_bytes": {"minimum": 0, "required": false, "type": "integer"}
+  "CatalogMode":
+    used_by: {"request": ["searchCatalog"], "response": []}
+    meta: {"description": "`lead` — без цен и остатков; `client` — с ценой и наличием", "enum": ["lead", "client"], "type": "string"}
+  "Availability":
+    used_by: {"request": [], "response": ["searchCatalog"]}
+    meta: {"description": "Наличие как статус (BUSINESS §10.1): в наличии / под заказ / ожидается", "enum": ["in_stock", "on_order", "expected"], "type": "string"}
+  "CatalogItem":
+    used_by: {"request": [], "response": ["searchCatalog"]}
+    meta: {"description": "Позиция опубликованного слоя. Поля `price`, `availability`, `lead_time_days` присутствуют только в режиме `client` и только если политика карточки — `cabinet`", "type": "object"}
+    properties:
+      "erp_product_id": {"format": "int64", "required": true, "type": "integer"}
+      "kind": {"enum": ["goods", "service"], "required": true, "type": "string"}
+      "name": {"required": true, "type": "string"}
+      "description": {"required": false, "type": "string"}
+      "unit": {"required": true, "type": "string"}
+      "price": {"description": "`null` — «цена по запросу» (политика `on_request`)", "nullable": true, "ref": "Money", "required": false}
+      "availability": {"nullable": true, "ref": "Availability", "required": false}
+      "lead_time_days": {"minimum": 0, "nullable": true, "required": false, "type": "integer"}
+      "manufacturer": {"additionalProperties": false, "description": "Изготовитель (бренд) карточки; `null` — не указан (CAT-CARD-2). Присутствует в обоих режимах", "nullable": true, "properties": {"country": {"description": "Название страны изготовителя", "nullable": true, "required": true, "type": "string"}, "name": {"required": true, "type": "string"}}, "required": false, "type": "object"}
+      "manufacturer_part_number": {"description": "Артикул изготовителя (MPN); `null` — не указан. Артикул продавца и поставщика не отдаётся (CAT-CARD-2)", "nullable": true, "required": false, "type": "string"}
+      "country_of_origin": {"description": "Название страны происхождения (своя у карточки, иначе страна изготовителя); `null` — не указана (CAT-CARD-2)", "nullable": true, "required": false, "type": "string"}
+  "ProvisionUserRequest":
+    used_by: {"request": ["provisionUser"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "crm_user_id": {"format": "int64", "required": true, "type": "integer"}
+      "email": {"format": "email", "required": true, "type": "string"}
+      "name": {"required": true, "type": "string"}
+      "role": {"description": "`admin` в CRM = суперпользователь ERP; `backoffice` — роли по `permissions`", "enum": ["admin", "backoffice"], "required": true, "type": "string"}
+      "permissions": {"description": "Коды из каталога прав ERP (`ErpPermission`). Для `role: backoffice` складываются в роль сотрудника; для `role: admin` игнорируются (суперпользователь ERP имеет все права). Код вне каталога — 422. Карту «роль CRM → коды» ведёт CRM (`app/domain/erp_permissions.py`), идентификаторы ролей и прав от модели не приходят.", "items": {"ref": "ErpPermission"}, "required": true, "type": "array"}
+      "role_codes": {"description": "Системные роли бэк-офиса ERP, выданные из CRM (FIX-63, Q-FIX50-1 (1)). Необязательное: поля нет — ERP не трогает системные роли сотрудника (старый CRM); пустой список — снимает все системные роли, ранее выданные из CRM. ERP добавляет только пришедшие и снимает только те системные роли, что сама выдала по `role_codes` раньше (пометка «выдана из CRM»); роли, назначенные в ERP вручную («Настройки → Команда»), и роль «CRM Sync: <e-mail>» (права по `permissions`) этим не затрагиваются. Для `role: admin` игнорируется (суперпользователь имеет все права), ранее выданные роли снимаются. Код вне `SystemRoleCode` — 422. Читатель терпим: старый ERP поле игнорирует. Перечень ролей и их названия ведёт CRM; идентификаторы ролей от модели не приходят.", "items": {"ref": "SystemRoleCode"}, "required": false, "type": "array"}
+      "show_test": {"description": "ТЕСТ-2. «Показывать тестовые» из профиля сотрудника в CRM: только такому сотруднику ERP шлёт уведомления и письма по записям тестовых компаний. Необязательное: поля нет — прежнее значение не меняется.", "required": false, "type": "boolean"}
+      "is_active": {"default": true, "required": false, "type": "boolean"}
+  "SystemRoleCode":
+    used_by: {"request": ["provisionUser"], "response": []}
+    meta: {"description": "Код системной роли бэк-офиса ERP (`accounts.constants.BackofficeRoleCode`, docs/systems/erp/CONVENTIONS.md §6): CALCULATION «Расчёт», CATALOG_SUPPLY «Каталог и закупки», FULFILLMENT «Исполнение и логистика», FINANCE «Финансы», HEAD «Руководитель», VIEWER «Наблюдатель». Новый код появляется в ERP и здесь в одном PR; тест CRM сверяет этот список с каталогом CRM, тест ERP — с `BackofficeRoleCode`.", "enum": ["CALCULATION", "CATALOG_SUPPLY", "FULFILLMENT", "FINANCE", "HEAD", "VIEWER"], "type": "string"}
+  "ErpPermission":
+    used_by: {"request": ["provisionUser"], "response": []}
+    meta: {"description": "Снимок каталога прав бэк-офиса ERP (`accounts.constants.Permission`, docs/systems/erp/CONVENTIONS.md §6). Новый код появляется в каталоге ERP и здесь в одном PR; тест CRM сверяет этот список с каталогом и с картой прав CRM.", "enum": ["deal.manage", "deal.assign", "quote.build", "quote.edit_pricing", "quote.view_cost_margin", "quote.send", "quote.review", "quote.visa_goods", "quote.visa_services", "contract.manage", "contract.sign", "contract.approve_template", "catalog.manage", "catalog.publish", "supply.manage", "fulfillment.manage", "fulfillment.act", "finance.view", "finance.invoice", "finance.payment", "finance.rates", "settings.edit", "settings.charge_templates", "team.manage", "data.export"], "type": "string"}
+  "ProvisionUserResponse":
+    used_by: {"request": [], "response": ["provisionUser"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "erp_user_id": {"format": "int64", "required": true, "type": "integer"}
+      "crm_user_id": {"format": "int64", "required": true, "type": "integer"}
+  "AiUsageRow":
+    used_by: {"request": [], "response": ["getAiUsage"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "date": {"format": "date", "required": true, "type": "string"}
+      "system": {"const": "erp", "required": true, "type": "string"}
+      "feature": {"description": "Функция ERP: intake, match, draft, enrich, pricelist", "required": true, "type": "string"}
+      "model": {"description": "Алиас модели в LiteLLM", "required": true, "type": "string"}
+      "calls": {"minimum": 0, "required": true, "type": "integer"}
+      "input_tokens": {"minimum": 0, "required": false, "type": "integer"}
+      "output_tokens": {"minimum": 0, "required": false, "type": "integer"}
+      "cost_usd": {"pattern": "^\\d+\\.\\d{4,6}$", "required": true, "type": "string"}
+  "Health":
+    used_by: {"request": [], "response": ["getIntegrationHealth"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "status": {"enum": ["ok", "degraded"], "required": true, "type": "string"}
+      "version": {"description": "Версия ERP (git sha или тег образа)", "required": true, "type": "string"}
+      "migrations_applied": {"required": true, "type": "boolean"}
+      "queue_alive": {"description": "Celery-воркер отвечает на ping", "required": true, "type": "boolean"}
+      "checked_at": {"format": "date-time", "required": true, "type": "string"}
+      "externals": {"description": "Внешние сервисы ERP (M3-ERP-06): курсы ЦБ, ТН ВЭД/тариф, справочник банков ЦБ, почта, модели (LiteLLM), S3, Sentry. Поле необязательное: нет его — ERP старше M3-ERP-06, CRM показывает «нет данных». Строится без обращений к самим сервисам (по журналам и счётчикам ERP), ответ `/health` остаётся быстрым.", "items": {"ref": "ExternalService"}, "required": false, "type": "array"}
+  "ExternalServiceCode":
+    used_by: {"request": ["setExternalSwitch"], "response": ["getIntegrationHealth", "setExternalSwitch"]}
+    meta: {"description": "`cbu_rates` — курсы ЦБ РУз; `customs_tariff` — классификатор ТН ВЭД и тариф (tarif.customs.uz); `cbu_banks` — справочник банков из файла ЦБ (раз в месяц); `mail` — бывшая почта ERP (W18A-P1: ERP его больше не передаёт — письма отправляет почтовый сервис CRM); `litellm` — вызовы моделей через шлюз; `s3` — файловое хранилище; `sentry` — сбор ошибок. Читатель пропускает неизвестный код.", "enum": ["cbu_rates", "customs_tariff", "cbu_banks", "mail", "litellm", "s3", "sentry"], "type": "string"}
+  "ExternalService":
+    used_by: {"request": [], "response": ["getIntegrationHealth"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "code": {"ref": "ExternalServiceCode", "required": true}
+      "status": {"description": "`ok` — работает; `degraded` — последняя операция неудачна, но в последние 24 ч были успешные, либо плановая задача давно не выполнялась; `fail` — последняя операция неудачна и успешных за 24 ч нет; `unknown` — данных нет (операций ещё не было); `disabled` — не настроен или выключен из CRM (`enabled` различает).", "enum": ["ok", "degraded", "fail", "unknown", "disabled"], "required": true, "type": "string"}
+      "enabled": {"description": "`false` — сервис выключен из CRM (`PUT /externals/{code}/switch`). Не настроенный сервис — `enabled: true` и `status: disabled`.", "required": true, "type": "boolean"}
+      "switchable": {"description": "Сервис можно выключить из CRM.", "required": true, "type": "boolean"}
+      "last_success_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+      "last_error_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+      "last_error": {"description": "Короткий текст последней ошибки (класс ошибки или код) без адресов с учётными данными, ключей и тел ответов.", "max_length": 200, "nullable": true, "required": true, "type": "string"}
+      "ok_24h": {"description": "Успешных операций за последние 24 часа.", "minimum": 0, "required": true, "type": "integer"}
+      "errors_24h": {"description": "Неудачных операций за последние 24 часа.", "minimum": 0, "required": true, "type": "integer"}
+  "ExternalSwitchIn":
+    used_by: {"request": ["setExternalSwitch"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "enabled": {"required": true, "type": "boolean"}
+      "reason": {"description": "Причина выключения (для журнала ERP); при включении не нужна.", "max_length": 200, "nullable": true, "required": false, "type": "string"}
+  "ExternalSwitchState":
+    used_by: {"request": [], "response": ["setExternalSwitch"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "code": {"ref": "ExternalServiceCode", "required": true}
+      "enabled": {"required": true, "type": "boolean"}
+      "changed_at": {"format": "date-time", "required": true, "type": "string"}
+  "PairingSecret":
+    used_by: {"request": ["acceptPairing", "rotatePairing"], "response": []}
+    meta: {"description": "Секрет, сгенерированный CRM (не короче 32 символов, URL-безопасные символы)", "max_length": 512, "min_length": 32, "pattern": "^[A-Za-z0-9_\\-]+$", "type": "string", "writeOnly": true}
+  "PairingAcceptRequest":
+    used_by: {"request": ["acceptPairing"], "response": []}
+    meta: {"additionalProperties": false, "description": "Три секрета, которые CRM сгенерировала сама. Значения должны различаться между собой (иначе 422).", "type": "object"}
+    properties:
+      "crm_to_erp_token": {"allOf": [{"ref": "PairingSecret"}], "description": "Токен направления CRM→ERP (заголовок Authorization: Bearer для всех операций этого API)", "required": true}
+      "erp_to_crm_token": {"allOf": [{"ref": "PairingSecret"}], "description": "Токен направления ERP→CRM (ERP предъявляет его CRM; приёмники — M3-CRM-11)", "required": true}
+      "webhook_secret": {"allOf": [{"ref": "PairingSecret"}], "description": "Секрет подписи вебхуков ERP→CRM (CONTRACTS §3)", "required": true}
+  "PairingAccepted":
+    used_by: {"request": [], "response": ["acceptPairing"]}
+    meta: {"type": "object"}
+    properties:
+      "paired": {"const": true, "required": true, "type": "boolean"}
+      "paired_at": {"format": "date-time", "required": true, "type": "string"}
+      "erp_version": {"description": "Версия ERP (как в `Health.version`)", "required": true, "type": "string"}
+  "PairingRotateRequest":
+    used_by: {"request": ["rotatePairing"], "response": []}
+    meta: {"additionalProperties": false, "description": "Новая тройка секретов; значения различаются между собой и от действовавших до первого применения этой тройки. Точный повтор последней применённой тройки — идемпотентный 200. Частичное совпадение (хотя бы одно значение совпадает с действующим, но тройка не совпадает с последней применённой целиком) — 422 `PAIRING_PARTIAL_REPEAT`.", "type": "object"}
+    properties:
+      "crm_to_erp_token": {"ref": "PairingSecret", "required": true}
+      "erp_to_crm_token": {"ref": "PairingSecret", "required": true}
+      "webhook_secret": {"ref": "PairingSecret", "required": true}
+  "PairingRotated":
+    used_by: {"request": [], "response": ["rotatePairing"]}
+    meta: {"type": "object"}
+    properties:
+      "rotated": {"const": true, "required": true, "type": "boolean"}
+      "rotated_at": {"format": "date-time", "required": true, "type": "string"}
+      "previous_token_valid_until": {"description": "До какого момента ещё действует токен, которым вызвана ротация", "format": "date-time", "required": true, "type": "string"}
