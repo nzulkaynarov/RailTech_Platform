@@ -180,7 +180,11 @@ async def test_renumbering_keeps_import_id_and_links(
 
     got = (await client.get(f"/api/v1/imports/{created['import_id']}", headers=staff["manager"].headers)).json()
     validate("Import", got)
-    assert (got["import_id"], got["number"], got["links"]) == (created["import_id"], "IMPORT-10", [{**link, "label": None, "parent_ref": None}])
+    assert (got["import_id"], got["number"], got["links"]) == (
+        created["import_id"],
+        "IMPORT-10",
+        [{**link, "label": None, "parent_ref": None}],
+    )
     found = await client.get("/api/v1/imports", params={"q": created["number"]}, headers=staff["manager"].headers)
     assert [i["import_id"] for i in found.json()["items"]] == [created["import_id"]], "прежний номер находится поиском"
 
@@ -542,7 +546,7 @@ async def test_parsed_event_moves_the_import_to_review_with_a_proposed_type_and_
 async def test_legacy_entry_import_stays_awaiting_review_after_parse_and_can_be_cancelled(
     client: httpx.AsyncClient, staff: dict[str, Person], container: Container
 ) -> None:
-    """ИМП-1б-2: прежний вход после разбора — «Ждёт проверки» (ложного «Завершён» нет); закрывает его только применение."""
+    """ИМП-1б-2: прежний вход после разбора — «Ждёт проверки»; «Завершён» ставит только применение."""
     legacy = (await register(client, staff["manager"], name="p.pdf", source_ref="legacy:price")).json()
     await _deliver_parsed(client, container, legacy["import_id"])
     got = await _read(client, staff["manager"], legacy["import_id"])
@@ -602,7 +606,9 @@ async def test_applied_event_stores_links_confirms_the_type_and_closes_the_impor
         ("catalog_item", "4821", 1, "Реле промежуточное, S-9", None),
         ("supplier_price", "9054", 1, "Реле промежуточное, S-9", "4821"),
     ]
-    cancel = await client.patch(f"/api/v1/imports/{import_id}", headers=staff["manager"].headers, json={"state": "cancelled"})
+    cancel = await client.patch(
+        f"/api/v1/imports/{import_id}", headers=staff["manager"].headers, json={"state": "cancelled"}
+    )
     assert cancel.status_code == 409, "применённый импорт закрыт, отмены нет"
     # поздний итог чтения не возвращает «Ждёт проверки»
     await _deliver_parsed(client, container, import_id)

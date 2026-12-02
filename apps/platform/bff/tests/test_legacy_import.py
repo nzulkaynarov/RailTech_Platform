@@ -148,14 +148,21 @@ async def test_request_file_and_text_register_with_the_request_source(
     assert "Насос 2 шт".encode() in second
 
 
-# --- ИМП-1б-2: «Применить» и «Добавить выбранные» передают ERP номер своего импорта ---------------------------------
+# --- ИМП-1б-2: «Применить» и «Добавить выбранные» передают ERP номер импорта ---------
 
 
 def own_import(**fields: object) -> httpx.Response:
-    """Импорт, каким его отдаёт EDS: автор — сотрудник 7 (тот, кто вошёл), источник — прежний вход."""
+    """Импорт из EDS: автор — сотрудник 7 (тот, кто вошёл), источник — прежний вход."""
     author = {"kind": "employee", "ref": 7, "person": {"crm_user_id": 7, "full_name": "Я Сам"}}
     return httpx.Response(
-        200, json={**EDS_IMPORT, "author": author, "source_ref": "legacy:price", "state": "awaiting_review", **fields}
+        200,
+        json={
+            **EDS_IMPORT,
+            "author": author,
+            "source_ref": "legacy:price",
+            "state": "awaiting_review",
+            **fields,
+        },
     )
 
 
@@ -190,7 +197,8 @@ async def test_price_apply_passes_the_import_id_of_the_own_legacy_import_to_erp(
     [
         pytest.param(own_import(source_ref=None), id="not-a-legacy-entry"),
         pytest.param(
-            own_import(author={"kind": "employee", "ref": 4, "person": None}), id="someone-elses-import"
+            own_import(author={"kind": "employee", "ref": 4, "person": None}),
+            id="someone-elses-import",
         ),
         pytest.param(httpx.Response(404, json={"code": "NOT_FOUND", "message": "x"}), id="unknown"),
         pytest.param(httpx.Response(503, json={}), id="eds-down"),
@@ -208,7 +216,9 @@ async def test_price_apply_drops_an_import_id_that_is_not_the_users_own_legacy_i
     )
     await web.login(["SUPPLY", "REGISTRAR"])
     await apply_price(web, route, import_id=IMPORT_ID)
-    assert "import_id" not in route.calls.last.request.url.params, "применение идёт как раньше, без начала import"
+    assert "import_id" not in route.calls.last.request.url.params, (
+        "применение идёт как раньше, без начала import"
+    )
 
 
 async def test_apply_checked_and_added_request_lines_pass_the_import_id(

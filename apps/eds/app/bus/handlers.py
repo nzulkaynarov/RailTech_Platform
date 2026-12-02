@@ -167,7 +167,7 @@ async def on_import_parsed(event: Event, session: AsyncSession) -> None:
 
 
 async def on_import_applied(event: Event, session: AsyncSession) -> None:
-    """ERP применила принятое (ИМП-1б-2): ссылки «Создано», подтверждённый тип и «Завершён»; повтор вторых ссылок не даёт."""
+    """ERP применила принятое (ИМП-1б-2): ссылки «Создано», тип и «Завершён»; повтор вторых ссылок не даёт."""
     data = ImportApplied.model_validate(event.data)
     applied = await imports.apply_applied(
         session,
@@ -176,7 +176,9 @@ async def on_import_applied(event: Event, session: AsyncSession) -> None:
         records=[(r.kind, r.id, r.label, r.parent_ref) for r in data.records],
         totals={t.kind: t.created + t.updated for t in data.totals},
     )
-    log.info("import_applied", import_id=str(data.import_id), records=len(data.records), applied=applied, event_id=event.id)
+    log.info(
+        "import_applied", import_id=str(data.import_id), records=len(data.records), applied=applied, event_id=event.id
+    )
 
 
 def build_registry(get_bus: Callable[[], AsyncBus] | None = None) -> HandlerRegistry:

@@ -445,13 +445,13 @@ async def apply_applied(
     records: Iterable[tuple[str, str, str | None, str | None]],
     totals: dict[str, int],
 ) -> bool:
-    """Итог применения из ERP (`erp.import.applied`, ИМП-1б-2): ссылки «Создано», подтверждённый тип, состояние «Завершён».
+    """Итог применения из ERP (`erp.import.applied`, ИМП-1б-2): ссылки «Создано», тип, состояние «Завершён».
 
-    `records` — `(вид, идентификатор в ERP, название, где открывается)`; `totals` — сколько записей каждого вида затронуто
-    всего. Не вошедшее в список (усечение события) записывается одной строкой «ещё N» (`record_id` = `rest`).
-    Ключ ссылки — импорт и запись, поэтому повтор события и повторное применение вторых ссылок не дают, а число и название
-    обновляют. Тип подтверждён самим применением. Неизвестный `import_id` — `False`. Единственный путь в «Завершён»: «Ждёт
-    проверки» после чтения и после проверки прежнего входа остаётся, пока по нему ничего не применено."""
+    `records` — `(вид, идентификатор в ERP, название, где открывается)`; `totals` — сколько записей каждого вида
+    затронуто всего. Не вошедшее в список (усечение события) записывается одной строкой «ещё N» (`record_id` = `rest`).
+    Ключ ссылки — импорт и запись, поэтому повтор события и повторное применение вторых ссылок не дают, а число и
+    название обновляют. Тип подтверждён самим применением. Неизвестный `import_id` — `False`. Единственный путь в
+    «Завершён»: «Ждёт проверки» после чтения и после проверки прежнего входа остаётся, пока ничего не применено."""
     row = (await session.execute(select(Import).where(Import.id == import_id).with_for_update())).scalar_one_or_none()
     if row is None:
         return False
@@ -461,14 +461,18 @@ async def apply_applied(
         await add_link(
             session,
             import_id,
-            schema.ImportLinkIn(domain="erp", record_type=kind, record_id=record_id, label=label, parent_ref=parent_ref),
+            schema.ImportLinkIn(
+                domain="erp", record_type=kind, record_id=record_id, label=label, parent_ref=parent_ref
+            ),
         )
     for kind, total in totals.items():
         if total > listed.get(kind, 0):
             await add_link(
                 session,
                 import_id,
-                schema.ImportLinkIn(domain="erp", record_type=kind, record_id=REST_ID, count=total - listed.get(kind, 0)),
+                schema.ImportLinkIn(
+                    domain="erp", record_type=kind, record_id=REST_ID, count=total - listed.get(kind, 0)
+                ),
             )
     if type_code:
         row.type_code, row.type_confirmed = type_code, True

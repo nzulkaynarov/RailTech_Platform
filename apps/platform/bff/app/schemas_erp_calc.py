@@ -419,7 +419,7 @@ class CalcLinesIn(BaseModel):
     model_config = _STRICT
 
     lines: list[CalcLineIn] = Field(min_length=1, max_length=50)
-    #: ИМП-1б-2: импорт реестра («Разобрать заявку»), с которого строки добавлены; ERP публикует по нему итог
+    #: ИМП-1б-2: импорт реестра («Разобрать заявку»); по нему ERP публикует итог
     import_id: uuid.UUID | None = None
 
 
