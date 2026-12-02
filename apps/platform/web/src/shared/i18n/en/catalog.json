@@ -64,6 +64,17 @@
     "CONFLICT": "This record already exists. Refresh the list.",
     "NOT_FOUND": "The record is gone. Refresh the list.",
     "BACKEND_UNAVAILABLE": "Data did not load. Try again later.",
+    "TOO_MANY_REQUESTS": "Limit reached. Try again later.",
+    "tooMany": {
+      "minutes_one": "Limit reached. Try again in {{count}} minute.",
+      "minutes_few": "Limit reached. Try again in {{count}} minutes.",
+      "minutes_many": "Limit reached. Try again in {{count}} minutes.",
+      "minutes_other": "Limit reached. Try again in {{count}} minutes.",
+      "hours_one": "Limit reached. Try again in {{count}} hour.",
+      "hours_few": "Limit reached. Try again in {{count}} hours.",
+      "hours_many": "Limit reached. Try again in {{count}} hours.",
+      "hours_other": "Limit reached. Try again in {{count}} hours."
+    },
     "reason": {
       "merge_same_product": "Choose another card to merge with.",
       "item_name_required": "Enter the item name.",
@@ -949,6 +960,7 @@
     },
     "fileErrors": {
       "IMPORT_FAILED": "The file was not uploaded. Check it and try again.",
+      "READ_FAILED": "The file cannot be read: it is damaged or is not a spreadsheet. Use the template.",
       "NAME_COLUMN_NOT_FOUND": "The file has no “Name” column. Use the template.",
       "AI_EXTRACT_FAILED": "AI could not read the file. Try another file or the template.",
       "AI_EXTRACT_EMPTY": "AI found no item rows in the file.",

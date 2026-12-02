@@ -24,7 +24,22 @@ export class ApiError extends Error {
 }
 
 /** Из тела ответа BFF; не-JSON и чужие формы (прокси, 502) получают код `HTTP_ERROR`. */
-export function toApiError(status: number, body: unknown): ApiError {
+export function toApiError(status: number, body: unknown, retryAfter?: string | null): ApiError {
+  const error = fromBody(status, body);
+  // 429: BFF отдаёт время повтора заголовком `Retry-After` (секунды); экран читает его из `details.retry_after`
+  const seconds = Number(retryAfter);
+  if (
+    status === 429 &&
+    Number.isFinite(seconds) &&
+    seconds > 0 &&
+    !("retry_after" in error.details)
+  ) {
+    error.details["retry_after"] = Math.ceil(seconds);
+  }
+  return error;
+}
+
+function fromBody(status: number, body: unknown): ApiError {
   if (body && typeof body === "object" && "code" in body && "message" in body) {
     const b = body as {
       code: string;
