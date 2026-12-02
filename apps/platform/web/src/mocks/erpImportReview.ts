@@ -6,6 +6,7 @@ import type {
   ImportReview,
   ImportReviewRow,
 } from "../shared/api/generated/model";
+import { applyReviewedImport } from "./edsImports";
 import { readSession } from "./mockSession";
 
 /**
@@ -19,8 +20,6 @@ const REQUEST_DONE = "c0000000-0000-4000-8000-000000000141";
 const PRICE_DONE = "c0000000-0000-4000-8000-000000000131";
 /** Импорт, чей разбор закрыт для сотрудника (не автор, нет снабжения и расчёта): ERP отвечает 403 */
 const NO_ACCESS = "c0000000-0000-4000-8000-000000000198";
-/** Импорт прежнего входа («Загрузить прайс»): черновика проверки нет, ERP отвечает 404 `import_not_found` */
-const NO_DRAFT = "c0000000-0000-4000-8000-000000000199";
 
 const NAME = "Наименование";
 const BRAND = "Бренд";
@@ -445,8 +444,24 @@ export const erpImportReviewHandlers = [
     }
     const count = draft.raw.filter(accepted).length;
     if (count === 0) return failure(422, "VALIDATION", "Нет строк.", { reason: "no_rows" });
-    draft.review = { ...draft.review, state: "applied", applied_at: new Date().toISOString() };
-    return HttpResponse.json({ state: "applied", result: { created: count } });
+    const result = { created: count };
+    draft.review = {
+      ...draft.review,
+      state: "applied",
+      applied_at: new Date().toISOString(),
+      result,
+    };
+    applyReviewedImport(
+      draft.review.import_id,
+      draft.raw.filter(accepted).map((row, index) => ({
+        domain: "erp",
+        record_type: "catalog_item",
+        record_id: String(900 + index),
+        count: 1,
+        label: String(row.values[NAME] ?? ""),
+      })),
+    );
+    return HttpResponse.json({ state: "applied", result });
   }),
 
   http.post("*/erp/imports/:id/cancel-created", ({ params }) => {

@@ -63,6 +63,8 @@ test.describe("ИМП-2Б: окно проверки импорта", () => {
       await page.getByRole("button", { name: "Создать карточки и цены" }).click();
       await expect(page.getByText("Только просмотр: импорт завершён.")).toBeVisible();
       await expect(page.getByRole("button", { name: "Создать карточки и цены" })).toBeHidden();
+      await expect(page.getByTestId("import-created-list")).toBeVisible();
+      await expect(page.getByRole("link", { name: /Датчик давления/ })).toBeVisible();
       await expectNoViolations(page, `review done ${String(width)}`);
       await settledScreenshot(page, "review-applied");
       // оригинал: справа, а на 390 — отдельная вкладка рядом со строками

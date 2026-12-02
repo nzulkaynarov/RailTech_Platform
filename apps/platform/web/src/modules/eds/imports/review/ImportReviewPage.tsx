@@ -11,6 +11,7 @@ import { actionReason } from "../../../../shared/api/actionError";
 import { ApiError } from "../../../../shared/api/errors";
 import type { ImportReview, ImportReviewRow } from "../../../../shared/api/generated/model";
 import {
+  getGetEdsImportQueryKey,
   getGetImportReviewQueryKey,
   useAcceptImportProposals,
   useApplyImport,
@@ -66,15 +67,44 @@ function UsedList({ used }: { used: readonly Used[] }) {
   );
 }
 
-/** Что создано по завершённому импорту: ссылки на карточки и строки заявки — те же, что в карточке импорта */
-function CreatedBlock({ importId }: { importId: string }) {
+/** Сколько раз и как часто спрашивать реестр EDS, пока события применения в нём ещё нет */
+const LINKS_POLL_MS = 2000;
+const LINKS_POLL_LIMIT = 15;
+
+/** Число созданного из итога применения ERP; нет числа — `null` */
+function createdCount(result: ImportReview["result"]): number | null {
+  const value = result?.["created"];
+  return typeof value === "number" && value > 0 ? value : null;
+}
+
+/**
+ * Что создано по завершённому импорту: ссылки на карточки и строки заявки — те же, что в карточке импорта. Реестр EDS
+ * получает ссылки асинхронно, из события применения, поэтому пока их нет — опрашиваем реестр с ограничением, а на это время
+ * показываем итог применения из ответа проверки.
+ */
+function CreatedBlock({ importId, result }: { importId: string; result: ImportReview["result"] }) {
   const { t } = useTranslation("imports");
-  const query = useGetEdsImport(importId, { query: { retry: false, staleTime: 60_000 } });
-  if (!query.data || query.data.links.length === 0) return null;
+  const query = useGetEdsImport(importId, {
+    query: {
+      retry: false,
+      staleTime: 0,
+      refetchInterval: (q) =>
+        (q.state.data?.links.length ?? 0) > 0 || q.state.dataUpdateCount >= LINKS_POLL_LIMIT
+          ? false
+          : LINKS_POLL_MS,
+    },
+  });
+  const links = query.data?.links ?? [];
+  const count = createdCount(result);
+  if (links.length === 0 && count === null) return null;
   return (
     <section className="pf-rv-created" aria-label={t("review.created")}>
       <span className="pf-rv-label">{t("review.created")}</span>
-      <CreatedList links={query.data.links} />
+      {links.length > 0 ? (
+        <CreatedList links={links} />
+      ) : (
+        <span data-testid="review-created-summary">{t("review.createdSummary", { count })}</span>
+      )}
     </section>
   );
 }
@@ -120,7 +150,10 @@ function ReviewBody({ review }: { review: ImportReview }) {
   const canWrite =
     canEdit(me, "eds.inbox.register") || canEdit(me, "erp.stock") || canEdit(me, "erp.calc");
   const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: getGetImportReviewQueryKey(review.import_id) });
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: getGetImportReviewQueryKey(review.import_id) }),
+      queryClient.invalidateQueries({ queryKey: getGetEdsImportQueryKey(review.import_id) }),
+    ]);
   const fail = (error: unknown) => {
     setProblem(actionReason(t, error, "imports"));
     setUsed(
@@ -217,7 +250,9 @@ function ReviewBody({ review }: { review: ImportReview }) {
       !review.rows.some(isAccepted) ? (
         <p className="pf-hint">{t("review.nothingToApply")}</p>
       ) : null}
-      {state === "applied" ? <CreatedBlock importId={review.import_id} /> : null}
+      {state === "applied" ? (
+        <CreatedBlock importId={review.import_id} result={review.result} />
+      ) : null}
       {problem ? <Alert type="error" showIcon={false} message={problem} role="alert" /> : null}
       {used.length > 0 ? <UsedList used={used} /> : null}
     </div>

@@ -198,6 +198,7 @@
       "catalog": "Catalogue",
       "to": "to: {{target}}"
     },
+    "createdSummary": "Created: {{count}}. Links to the cards will appear in a few seconds.",
     "viewApplied": "View only: the import is finished.",
     "viewCancelled": "View only: the import is cancelled.",
     "parsing": "The file is still being read. The window will update by itself.",

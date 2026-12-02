@@ -191,6 +191,23 @@ export async function registerLegacyImport(
 }
 
 /**
+ * Применение в окне проверки (ERP `…/apply`): EDS принимает событие и записывает ссылки на созданное, импорт — «Завершён».
+ * Повтор той же записи ссылок не удваивает.
+ */
+export function applyReviewedImport(importId: string, links: readonly ImportLink[]): void {
+  const rows = read();
+  const item = rows.find((r) => r.id === importId);
+  if (!item) return;
+  const known = new Set(item.links.map((l) => `${l.record_type}:${l.record_id}`));
+  item.links = [
+    ...item.links,
+    ...links.filter((l) => !known.has(`${l.record_type}:${l.record_id}`)),
+  ];
+  item.state = "done";
+  write(rows);
+}
+
+/**
  * ИМП-1б-2: ERP применила принятое (`erp.import.applied`) — как у приёмника EDS: ссылки «Создано» с названиями, подтверждённый тип и
  * «Завершён». Только свой импорт прежнего входа; повтор той же записи ссылок не удваивает.
  */

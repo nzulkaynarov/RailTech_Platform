@@ -218,6 +218,33 @@ describe("Окно проверки импорта (ИМП-2Б)", () => {
     );
   });
 
+  it("ссылки на созданное приходят из EDS позже применения: реестр опрашивается, пока их нет", async () => {
+    let calls = 0;
+    server.use(
+      http.get("*/eds/imports/:id", () => {
+        calls += 1;
+        return HttpResponse.json({
+          links:
+            calls < 2
+              ? []
+              : [
+                  {
+                    domain: "erp",
+                    record_type: "catalog_item",
+                    record_id: "73",
+                    count: 1,
+                    label: "Задвижка",
+                  },
+                ],
+        });
+      }),
+    );
+    await openReview(PRICE_DONE);
+    const created = await screen.findByTestId("import-created-list", undefined, { timeout: 6000 });
+    expect(calls).toBeGreaterThanOrEqual(2);
+    expect(within(created).getByRole("link", { name: /Задвижка/ })).toBeVisible();
+  }, 10_000);
+
   it("заявка: кнопки создания нет, сказано, где заявка создаётся; у каждого кандидата своя причина", async () => {
     await openReview(REQUEST_DONE);
     expect(screen.queryByRole("button", { name: /Создать заявку/ })).toBeNull();

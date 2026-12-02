@@ -198,6 +198,7 @@
       "catalog": "Katalog",
       "to": "qayerga: {{target}}"
     },
+    "createdSummary": "Yaratilgan: {{count}}. Kartoçkalarga havolalar birneça soniyadan keyin körinadi.",
     "viewApplied": "Faqat köriş: import yakunlangan.",
     "viewCancelled": "Faqat köriş: import bekor qilingan.",
     "parsing": "Fayl hali öqilmoqda. Oyna özi yangilanadi.",
