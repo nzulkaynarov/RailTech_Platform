@@ -60,7 +60,7 @@
     "request_text_empty": "arizada matn yöq",
     "type_unknown": "fayl turi aniqlanmadi",
     "no_rows": "faylda qatorlar topilmadi",
-    "ai_unavailable": "matn va skanerlarni tahlil qilish hozir mavjud emas",
+    "ai_unavailable": "matn va skanerlarni tahlil qiliş hozir mavjud emas",
     "ai_budget_exhausted": "bügungi tahlil limiti tugagan",
     "ai_policy_strict_scan": "skaner va suratlar himoya siyosatiga köra tahlilga yuborilmaydi",
     "unknown": "sabab körsatilmagan"
@@ -116,9 +116,9 @@
     "createdMore": "va yana {{count}}",
     "reread": {
       "question": "Bu qanday fayl?",
-      "price": "Yetkazib beruvchi prays-listi",
+      "price": "Yetkazib beruvçi prays-listi",
       "request": "Mijoz arizasi",
-      "again": "Qayta öqish",
+      "again": "Qayta öqiş",
       "started": "Fayl qayta öqilmoqda."
     }
   },
