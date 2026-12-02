@@ -7,7 +7,7 @@ export interface ImportReviewCounts {
   /** @minimum 0 */
   rows: number;
   /**
-   * Предложения модели
+   * Предложения модели, ещё не принятые
    * @minimum 0
    */
   proposed: number;

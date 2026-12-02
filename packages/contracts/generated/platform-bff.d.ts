@@ -10071,6 +10071,210 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/erp/imports/{id}/review": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Импорт · Окно проверки
+     * @description ERP `GET ai/imports/{id}/review/` (ИМП-2А, ADR-0034 §3). Шапка, строки с тремя отметками (`origin`: из документа / предложено / добавлено вручную; `accepted`; `problems` — проверки кодом, не сошлись), сопоставление с каталогом (`match.status = exists` — только точная пара «изготовитель + артикул»; `match.similar` — похожие по названию, отдельно), итоги и что можно делать (`editable`, `can_apply`). Прайс несёт цены закупки: нужны цены поставщиков (ERP, 403 `SUPPLIER_PRICES_REQUIRED`). Раздел `erp.stock` или `erp.calc` — чтение.
+     */
+    get: operations["getImportReview"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/imports/{id}/rows": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Импорт · Добавить строку
+     * @description ERP `POST ai/imports/{id}/rows/`. Строка получает отметку `manual`. Закрытый импорт — 409 `import_closed`. Раздел `erp.stock` или `erp.calc` — полный.
+     */
+    post: operations["addImportRow"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/imports/{id}/rows/{row}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Импорт · Удалить строку
+     * @description ERP `DELETE ai/imports/{id}/rows/{row}/`. Закрытый импорт — 409 `import_closed`. Раздел `erp.stock` или `erp.calc` — полный.
+     */
+    delete: operations["deleteImportRow"];
+    options?: never;
+    head?: never;
+    /**
+     * Импорт · Править строку на месте
+     * @description ERP `PATCH ai/imports/{id}/rows/{row}/`. Изменённые поля запоминаются в `edited`, строка считается принятой (`accepted`), отметка «предложено» остаётся. Закрытый импорт — 409 `import_closed`. Раздел `erp.stock` или `erp.calc` — полный.
+     */
+    patch: operations["editImportRow"];
+    trace?: never;
+  };
+  "/erp/imports/{id}/rows/{row}/compare": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Импорт · Сравнить строку с карточкой
+     * @description ERP `GET ai/imports/{id}/rows/{row}/compare/?product_id=`. Значения строки и карточки по полям; расходящиеся — `differs`. Раздел `erp.stock` или `erp.calc` — чтение.
+     */
+    get: operations["compareImportRow"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/imports/{id}/accept": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Импорт · Принять предложения
+     * @description ERP `POST ai/imports/{id}/accept/`. Перечисленные строки или все (`row_ids` не передан). Отметка «предложено» остаётся. Раздел `erp.stock` или `erp.calc` — полный.
+     */
+    post: operations["acceptImportProposals"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/imports/{id}/type": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Импорт · Выбрать тип документа
+     * @description ERP `PUT ai/imports/{id}/type/`. Если строк ещё нет (тип не определился), файл читается заново с этим типом: состояние `parsing`. Раздел `erp.stock` или `erp.calc` — полный.
+     */
+    put: operations["confirmImportType"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/imports/{id}/header": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Импорт · Поставщик и срок цен
+     * @description ERP `PUT ai/imports/{id}/header/`. Поставщик проверяется правилом загрузки прайса (компания в обороте, тип «поставщик» или «изготовитель», не своя). Раздел `erp.stock` или `erp.calc` — полный.
+     */
+    put: operations["setImportHeader"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/imports/{id}/apply": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Импорт · Создать карточки и цены
+     * @description ERP `POST ai/imports/{id}/apply/`. Движок загрузки прайса с началом `import`, одной транзакцией; повтор отдаёт прежний итог. Без поставщика — 422 `SUPPLIER_REQUIRED`; тип без применения (заявка) — 409 `apply_not_supported`. Нужны цены поставщиков (BFF, 403 `restricted = supplier_prices`). Раздел `erp.stock` или `erp.calc` — полный.
+     */
+    post: operations["applyImport"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/imports/{id}/cancel-created": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Импорт · Убрать созданное и отменить
+     * @description ERP `POST ai/imports/{id}/cancel/`. Удаляет цены и черновики карточек, начало которых — этот импорт; журнал происхождения остаётся. Если что-то использовано (строка КП, заказ поставщику, опубликованная карточка) — 409 `import_in_use` и `details.used` со списком мест. Запись в реестре EDS отменой не закрывается: это отдельный вызов `POST /eds/imports/{id}/cancel`.
+     */
+    post: operations["cancelImportCreated"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/catalog/items/{id}/provenance": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Номенклатура · Происхождение и история
+     * @description ERP `GET catalog/products/{id}/provenance/` (ADR-0034 §5, §6). Начало записи и по каждому полю текущее значение с началом, автором и прежними значениями; ссылка на начало — вид и `import_id` (номер для показа берёт экран из реестра EDS). `prices` — только тому, кому открыты цены поставщиков. Раздел `erp.stock` или `erp.calc` — чтение.
+     */
+    get: operations["getCatalogItemProvenance"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/erp/catalog/price-import": {
     parameters: {
       query?: never;
@@ -16912,6 +17116,159 @@ export interface components {
       partners: number;
       unread: number;
     };
+    ImportCardRef: {
+      id: number;
+      name: string;
+      brand: string;
+      mpn: string;
+    };
+    ImportRowMatch: {
+      /** @enum {string} */
+      status: "exists" | "new";
+      product: components["schemas"]["ImportCardRef"] | null;
+      similar: components["schemas"]["ImportCardRef"][];
+    };
+    ImportReviewRow: {
+      /** Format: uuid */
+      id: string;
+      position: number;
+      /** @enum {string} */
+      origin: "document" | "proposed" | "manual";
+      accepted: boolean;
+      edited: string[];
+      values: {
+        [key: string]: string | number;
+      };
+      /** @description Непройденные проверки кодом: `name_missing`, `price_invalid`, `sum_mismatch`, `quantity_invalid` */
+      problems: string[];
+      match: components["schemas"]["ImportRowMatch"] | null;
+    };
+    ImportReviewTypeInfo: {
+      code: string | null;
+      proposed: string | null;
+      confirmed: string | null;
+      options: string[];
+    };
+    ImportReviewHeader: {
+      supplier_company_id?: number | null;
+      /** Format: date */
+      valid_from?: string | null;
+      /** Format: date */
+      valid_until?: string | null;
+    };
+    ImportReviewCounts: {
+      rows: number;
+      /** @description Предложения модели, ещё не принятые */
+      proposed: number;
+      problems: number;
+      exists: number;
+      similar: number;
+    };
+    ImportReview: {
+      /** Format: uuid */
+      import_id: string;
+      number: string;
+      /** @enum {string} */
+      state: "parsing" | "awaiting_review" | "unreadable" | "applied" | "cancelled";
+      reason: string | null;
+      file_name: string;
+      type: components["schemas"]["ImportReviewTypeInfo"];
+      header: components["schemas"]["ImportReviewHeader"];
+      rows: components["schemas"]["ImportReviewRow"][];
+      counts: components["schemas"]["ImportReviewCounts"];
+      /** @description Только «Ждёт проверки»; завершённый и отменённый — для просмотра */
+      editable: boolean;
+      can_apply: boolean;
+      /** Format: date-time */
+      applied_at: string | null;
+      result: {
+        [key: string]: unknown;
+      } | null;
+    };
+    ImportCompareField: {
+      field: string;
+      row: string;
+      card: string;
+      differs: boolean;
+    };
+    ImportCompare: {
+      product: components["schemas"]["ImportCardRef"];
+      fields: components["schemas"]["ImportCompareField"][];
+    };
+    ImportAccepted: {
+      accepted: number;
+    };
+    ImportApplied: {
+      /** @enum {string} */
+      state: "applied";
+      result: {
+        [key: string]: unknown;
+      };
+    };
+    ImportRowValues: {
+      values: {
+        [key: string]: string | number | null;
+      };
+    };
+    ImportAcceptBody: {
+      row_ids?: string[] | null;
+    };
+    ImportTypeBody: {
+      type_code: string;
+    };
+    ImportHeaderBody: {
+      supplier_company_id?: number | null;
+      /** Format: date */
+      valid_from?: string | null;
+      /** Format: date */
+      valid_until?: string | null;
+    };
+    ProvenanceEntry: {
+      value: unknown;
+      previous_value: unknown;
+      /** @description document, suggested_accepted, manual, cabinet_change */
+      how: string;
+      /** @description `{kind, ref}`: `import` — `ref.import_id` */
+      origin: {
+        [key: string]: unknown;
+      };
+      /** @description `{kind, ref}` */
+      author: {
+        [key: string]: unknown;
+      };
+      approved_by: string | null;
+      /** Format: date-time */
+      approved_at: string | null;
+      /** Format: date-time */
+      at: string;
+    };
+    ProvenanceField: {
+      field: string;
+      current: components["schemas"]["ProvenanceEntry"];
+      /** @description Прежние значения, новые первыми */
+      history: components["schemas"]["ProvenanceEntry"][];
+    };
+    ProvenancePrice: {
+      record: {
+        [key: string]: unknown;
+      };
+      beginning: {
+        [key: string]: unknown;
+      };
+      fields: components["schemas"]["ProvenanceField"][];
+      supplier_id: number;
+    };
+    CardProvenance: {
+      record: {
+        [key: string]: unknown;
+      };
+      beginning: {
+        [key: string]: unknown;
+      };
+      fields: components["schemas"]["ProvenanceField"][];
+      /** @description Только тому, кому открыты цены поставщиков */
+      prices: components["schemas"]["ProvenancePrice"][] | null;
+    };
     SigningAuthorityList: {
       items: components["schemas"]["SigningAuthority"][];
     };
@@ -21971,6 +22328,15 @@ export interface components {
         "application/json": components["schemas"]["Error"];
       };
     };
+    /** @description 409 `CONFLICT`, `details.reason`: `import_closed` (импорт завершён или отменён — только просмотр), `import_parsing` (файл ещё читается), `import_in_use` (созданное использовано: `details.used` — места), `apply_not_supported` */
+    ImportReviewConflict: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/json": components["schemas"]["Error"];
+      };
+    };
     /** @description 409 `CONFLICT` — документ не в том статусе для действия (`details.reason = invalid_state`) или объект изменился */
     EdsConflict: {
       headers: {
@@ -22215,6 +22581,7 @@ export interface components {
     /** @description Id счёта ERP (из строки `GET /eds/payments`) */
     PaymentInvoiceId: number;
     ImportId: string;
+    ImportRowId: string;
     SigningAuthorityId: string;
     /** @description Значение cookie `rt_pf_csrf` */
     CsrfToken: string;
@@ -40286,6 +40653,354 @@ export interface operations {
       };
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  getImportReview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ImportId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Окно проверки */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportReview"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  addImportRow: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        id: components["parameters"]["ImportId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ImportRowValues"];
+      };
+    };
+    responses: {
+      /** @description Строка добавлена */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportReviewRow"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ImportReviewConflict"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  deleteImportRow: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        id: components["parameters"]["ImportId"];
+        row: components["parameters"]["ImportRowId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Удалено */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ImportReviewConflict"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  editImportRow: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        id: components["parameters"]["ImportId"];
+        row: components["parameters"]["ImportRowId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ImportRowValues"];
+      };
+    };
+    responses: {
+      /** @description Строка после правки */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportReviewRow"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ImportReviewConflict"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  compareImportRow: {
+    parameters: {
+      query: {
+        product_id: number;
+      };
+      header?: never;
+      path: {
+        id: components["parameters"]["ImportId"];
+        row: components["parameters"]["ImportRowId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Сравнение */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportCompare"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  acceptImportProposals: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        id: components["parameters"]["ImportId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ImportAcceptBody"];
+      };
+    };
+    responses: {
+      /** @description Сколько принято */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportAccepted"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ImportReviewConflict"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  confirmImportType: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        id: components["parameters"]["ImportId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ImportTypeBody"];
+      };
+    };
+    responses: {
+      /** @description Окно проверки */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportReview"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ImportReviewConflict"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  setImportHeader: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        id: components["parameters"]["ImportId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ImportHeaderBody"];
+      };
+    };
+    responses: {
+      /** @description Окно проверки */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportReview"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ImportReviewConflict"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  applyImport: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        id: components["parameters"]["ImportId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Итог применения */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportApplied"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ImportReviewConflict"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  cancelImportCreated: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        id: components["parameters"]["ImportId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Импорт отменён */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportReview"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ImportReviewConflict"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  getCatalogItemProvenance: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Id объекта ERP (строкой) */
+        id: components["parameters"]["CompanyItemId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Происхождение */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CardProvenance"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
       503: components["responses"]["BackendUnavailable"];
     };
   };
