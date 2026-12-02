@@ -24697,8 +24697,8 @@ components:
         body: {$ref: '#/components/schemas/EdsDocumentBody'}
         recipient_attention: {type: [string, 'null'], maxLength: 300, description: '«Кому» — должность и ФИО получателя'}
         recipient_email: {type: [string, 'null'], format: email, maxLength: 254, description: 'Почта адресата — «Отправить адресату»'}
-        signatory_name: {type: [string, 'null'], maxLength: 255, description: '`null` — подписант бланка (директор)'}
-        signatory_position: {type: [string, 'null'], maxLength: 255, description: 'Должность в письме; без неё — из справочника сотрудников (правится для «и. о.», справочник не меняется)'}
+        signatory_name: {type: [string, 'null'], maxLength: 255, description: '`null` — подписант бланка (директор)', x-record-snapshot-of: signer_crm_user_id}
+        signatory_position: {type: [string, 'null'], maxLength: 255, description: 'Должность в письме; без неё — из справочника сотрудников (правится для «и. о.», справочник не меняется)', x-free-text: 'должность в письме вписывают по смыслу («и. о.»)'}
         signer_crm_user_id: {type: [integer, 'null'], description: 'ЕД-6: выбранный подписант (`GET /eds/signers`); имя берёт EDS из справочника, задача «Подписать» уходит ему'}
     EdsDocumentPdf:
       type: object
@@ -25980,7 +25980,7 @@ components:
       properties:
         legal_name: {type: string, maxLength: 255}
         legal_address: {type: string, maxLength: 2000}
-        signatory_position: {type: string, maxLength: 255}
+        signatory_position: {type: string, maxLength: 255, x-free-text: 'перевод должности на бланк другого языка'}
         footer_text: {type: string, maxLength: 2000}
     BrandTranslations:
       type: object
@@ -34928,7 +34928,7 @@ components:
         inn: {type: string, maxLength: 32}
         kind: {type: string, enum: [manufacturer, supplier, principal, other]}
         categories_description: {type: string, minLength: 1, maxLength: 4000}
-        contact_name: {type: string, minLength: 1, maxLength: 255}
+        contact_name: {type: string, minLength: 1, maxLength: 255, x-free-text: 'заявитель вписывает своё имя в публичной форме'}
         email: {type: string, format: email, maxLength: 254}
         phone: {type: string, maxLength: 32}
         language: {type: string, enum: [ru, uz, en]}

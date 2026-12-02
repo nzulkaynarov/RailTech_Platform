@@ -6808,10 +6808,12 @@ components:
           type: [string, 'null']
           maxLength: 255
           description: Подписант; `null` — подписант бланка (директор)
+          x-record-snapshot-of: signer_crm_user_id
         signatory_position:
           type: [string, 'null']
           maxLength: 255
           description: Должность в письме; без неё — из справочника сотрудников (правится для «и. о.», справочник не меняется)
+          x-free-text: должность в письме вписывают по смыслу («и. о.»)
         signer_crm_user_id:
           type: [integer, 'null']
           description: >-

@@ -4405,6 +4405,7 @@ components:
           minLength: 1
           maxLength: 255
           description: ФИО контактного лица
+          x-free-text: заявитель вписывает своё имя в публичной форме
         email:
           type: string
           format: email
@@ -6265,6 +6266,7 @@ components:
           description: Количество как десятичная строка, если известно
         unit:
           type: [string, 'null']
+          x-free-text: единицу пишет сам клиент своими словами, справочника единиц у него нет
       additionalProperties: false
 
     AttachmentRef:

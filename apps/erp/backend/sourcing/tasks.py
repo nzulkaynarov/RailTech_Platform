@@ -2,13 +2,15 @@ import base64
 import logging
 from decimal import Decimal
 from io import BytesIO
+from zipfile import BadZipFile
 
 import pandas as pd
-from celery import shared_task
+from celery import Task, shared_task
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Max
 from django.utils import timezone
+from openpyxl.utils.exceptions import InvalidFileException
 
 from .services import smart_match_product
 
@@ -384,8 +386,22 @@ def process_excel_import(
         return {"status": "error", "message": "Import failed. Please check the file format and try again."}
 
 
+class _CatalogImportTask(Task):
+    """Задание проверки прайса прежнего входа: когда повторы исчерпаны, реестр получает «Не прочитан» (ADR-0034 §4),
+    а не вечное «Разбирается». Тот же `report_failure`, что у ИИ-пути (`tasks_ai._reporting_legacy_read`)."""
+
+    def on_failure(self, exc, task_id, args, kwargs, einfo):
+        dry_run = args[2] if len(args) > 2 else kwargs.get("dry_run")
+        if dry_run and kwargs.get("import_id"):
+            from ai.services.legacy_read import report_failure
+
+            report_failure(kwargs["import_id"], kwargs.get("actor_id"))
+        super().on_failure(exc, task_id, args, kwargs, einfo)
+
+
 @shared_task(
     bind=True,
+    base=_CatalogImportTask,
     time_limit=1800,
     soft_time_limit=1700,
     max_retries=3,
@@ -430,6 +446,10 @@ def _run_catalog_import_task(file_content_b64, supplier_company_id, dry_run, pro
     except ValueError as exc:
         # File-level fatal error (e.g. NAME_COLUMN_NOT_FOUND).
         return {"status": "error", "message": str(exc)}
+    except (BadZipFile, InvalidFileException, EOFError):
+        # Повреждённый файл повтором не лечится: сразу отказ с кодом, экран и реестр не ждут впустую.
+        logger.warning("Catalog import: the file is not a readable workbook")
+        return {"status": "error", "message": "READ_FAILED"}
     except (KeyError, TypeError, OSError):
         logger.exception("Catalog import failed")
         return {"status": "error", "message": "Catalog import failed. Please check the file format and try again."}
