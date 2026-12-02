@@ -18,6 +18,7 @@ from app.api.eds_documents import FileStream, _read_limited
 from app.deps import Authed, require, require_any
 from app.eds_documents import API, EdsProxy, eds_error
 from app.errors import PlatformError, backend_unavailable
+from app.rbac import allows
 from app.schemas_eds_imports import (
     WAITING,
     ImportCounts,
@@ -34,8 +35,19 @@ router = APIRouter(prefix="/eds/imports", tags=["imports"])
 
 # «Импорт» — возможность раздела `eds.inbox.register` (загрузка, отмена); архив — `eds.inbox`.
 Importer = Annotated[Authed, Depends(require("eds.inbox.register", "full"))]
+# Читает архив тот, кому он открыт в меню (`MENU.eds.imports`); что видно — решает EDS: весь архив —
+# читающим письма и реестр, остальные получают только свои импорты (ADR-0034).
+# Загрузка и отмена — по-прежнему `eds.inbox.register`.
 Reader = Annotated[
-    Authed, Depends(require_any(("eds.inbox", "read"), ("eds.inbox.register", "full")))
+    Authed,
+    Depends(
+        require_any(
+            ("eds.inbox", "read"),
+            ("eds.inbox.register", "full"),
+            ("erp.stock", "full"),
+            ("erp.calc", "full"),
+        )
+    ),
 ]
 ImportId = Annotated[uuid.UUID, Path(alias="id")]
 BASE = f"{API}/imports"
@@ -48,6 +60,10 @@ _BOUNDARY = re.compile(r'boundary=(?:"([^"]+)"|([^;\s]+))', re.IGNORECASE)
 
 def _proxy(authed: Authed) -> EdsProxy:
     return EdsProxy(authed.call)
+
+
+def _can_register(authed: Authed) -> bool:
+    return allows(authed.access, "eds.inbox.register", "full")
 
 
 def _me(authed: Authed) -> int:
@@ -120,7 +136,7 @@ async def register_import(request: Request, response: Response, authed: Importer
         raise eds_error(upstream)
     try:
         raw = upstream.json()
-        detail = to_detail(raw, _me(authed))
+        detail = to_detail(raw, _me(authed), can_register=_can_register(authed))
     except (ValueError, KeyError, TypeError) as exc:
         raise backend_unavailable("eds", "bad_import") from exc
     response.status_code = upstream.status_code
@@ -173,7 +189,7 @@ async def import_counts(authed: Reader) -> ImportCounts:
 async def _one(authed: Authed, import_id: uuid.UUID) -> ImportDetail:
     raw = await _proxy(authed).request("GET", f"{BASE}/{import_id}")
     try:
-        return to_detail(raw, _me(authed))
+        return to_detail(raw, _me(authed), can_register=_can_register(authed))
     except (KeyError, TypeError) as exc:
         raise backend_unavailable("eds", "bad_import") from exc
 
@@ -187,7 +203,7 @@ async def get_import(import_id: ImportId, authed: Reader) -> ImportDetail:
 async def cancel_import(import_id: ImportId, authed: Importer) -> ImportDetail:
     raw = await _proxy(authed).request("PATCH", f"{BASE}/{import_id}", json={"state": "cancelled"})
     try:
-        return to_detail(raw, _me(authed))
+        return to_detail(raw, _me(authed), can_register=_can_register(authed))
     except (KeyError, TypeError) as exc:
         raise backend_unavailable("eds", "bad_import") from exc
 
@@ -199,11 +215,9 @@ async def cancel_import(import_id: ImportId, authed: Importer) -> ImportDetail:
     operation_id="downloadEdsImportSource",
 )
 async def download_source(import_id: ImportId, authed: Reader) -> StreamingResponse:
-    detail = await _one(authed, import_id)
-    file = detail.file or (detail.parts[0].file if detail.parts else None)
-    if file is None:
-        raise PlatformError("NOT_FOUND", "У импорта нет файла.", status_code=404)
-    response = await _proxy(authed).raw("GET", f"{API}/files/{file.id}", stream=True)
+    # Исходный файл отдаёт сам реестр по правилу видимости импорта (автор или читающий архив):
+    # общий путь `/files/{id}` автору без прав EDS закрыт.
+    response = await _proxy(authed).raw("GET", f"{BASE}/{import_id}/source", stream=True)
     if response.status_code != 200:
         try:
             await response.aread()

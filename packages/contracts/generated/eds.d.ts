@@ -1984,7 +1984,7 @@ export interface paths {
     /**
      * Архив импортов
      * @description Номер, файл, тип, откуда, кто и когда, состояние. Порядок — от новых к старым. Читающие реестр или письма
-     *     (`letters.read`, `registry.read`) видят все импорты, остальные — только свои.
+     *     (`letters.read`, `registry.read`) видят все импорты, остальные — только свои, и без возможности «Импорт» (0.30.0: автор видит своё).
      */
     get: operations["listImports"];
     put?: never;
@@ -1995,6 +1995,9 @@ export interface paths {
      *     `uz.railtech.eds.import.registered.v1` в той же транзакции. `import_id` необязателен: его выдаёт тот, кто создаёт импорт
      *     (EDS — по умолчанию); повтор с тем же `import_id` возвращает прежнюю запись (200) без нового номера и события.
      *     `duplicate_of` — прежний импорт с тем же файлом (`sha256`) от того же источника: подсказка, новый импорт не блокируется.
+     *     Любой сотрудник регистрирует только импорт прежнего входа Платформы (`source_kind = platform`, `source_ref` —
+     *     `legacy:price` или `legacy:request`, без `type_hint`): так автор без возможности «Импорт» получает номер своего
+     *     импорта (0.30.0); остальное — только с `imports.manage`, иначе 403 `imports_manage_required`.
      */
     post: operations["registerImport"];
     delete?: never;
@@ -2044,8 +2047,31 @@ export interface paths {
      *     меняется — 409 `invalid_state`; отмена, когда по импорту уже создано (есть ссылки), — 409 `import_in_use`; подтверждённый
      *     тип не правится — 409 `type_confirmed`. Явный `null` — 422. Остальные состояния, подтверждённый тип и ссылки на созданное
      *     ставит EDS по событиям `erp.import.parsed` и `erp.import.applied` (ADR-0034 §4), публичного пути записи у них нет.
+     *     Без `imports.manage` автор отменяет только свой импорт прежнего входа (`source_ref` — `legacy:…`, в теле только
+     *     `state`); остальное — 403 `imports_manage_required` (0.30.0).
      */
     patch: operations["updateImport"];
+    trace?: never;
+  };
+  "/api/v1/imports/{import_id}/source": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Исходный файл импорта (поток)
+     * @description 0.30.0. Видит автор импорта и читающие весь архив (`letters.read`, `registry.read`) — правило одно с карточкой и
+     *     списком; общий `downloadFile` автору без прав EDS закрыт. Нет файла или импорт не виден — 404.
+     */
+    get: operations["downloadImportSource"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   "/api/v1/bus/overview": {
@@ -7395,6 +7421,35 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["Conflict"];
       422: components["responses"]["ValidationFailed"];
+    };
+  };
+  downloadImportSource: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        import_id: components["parameters"]["ImportId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Содержимое файла */
+      200: {
+        headers: {
+          /** @description `attachment; filename*=UTF-8'…` */
+          "Content-Disposition"?: string;
+          /** @description SHA-256 содержимого версии */
+          ETag?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/octet-stream": string;
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
     };
   };
   busOverview: {

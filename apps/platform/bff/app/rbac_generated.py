@@ -220,6 +220,8 @@ MENU: Final[dict[ModuleCode, dict[str, tuple[str, ...]]]] = {
         "imports": (
             "eds.inbox",
             "eds.inbox.register",
+            "erp.stock",
+            "erp.calc",
         ),
         "projects": ("eds.projects",),
         "drafts": ("eds.drafts",),

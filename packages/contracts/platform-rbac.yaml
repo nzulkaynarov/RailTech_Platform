@@ -445,8 +445,9 @@ menu:
     # держатели `crm.leads` (менеджер — свои письма) и `crm.mail` (директор — вся очередь без действий).
     mail: [crm.leads.triage, crm.leads, crm.mail]
     # ИМП-1г (ADR-0034): «Документы → Импорт» — архив импортов; читают входящие (`eds.inbox`), загружает и отменяет свой импорт
-    # держатель возможности «Импорт» (`eds.inbox.register`, полный уровень).
-    imports: [eds.inbox, eds.inbox.register]
+    # держатель возможности «Импорт» (`eds.inbox.register`, полный уровень). IMP-OWN: автор видит свои импорты и без неё —
+    # пункт открыт и тем, кто загружает прайс (`erp.stock`) или разбирает заявку (`erp.calc`): EDS отдаёт им только их импорты.
+    imports: [eds.inbox, eds.inbox.register, erp.stock, erp.calc]
     projects: [eds.projects]
     drafts: [eds.drafts]
     approvals: [eds.memo.approve, eds.memo.create]

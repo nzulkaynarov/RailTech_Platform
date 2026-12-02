@@ -103,7 +103,8 @@ async def test_price_upload_survives_a_refused_or_missing_registration(
     )
     assert refused.status_code == 202
     assert refused.json() == {"job_id": "abc-123", "mode": "xlsx"}
-    # без права «Импорт» в EDS даже не обращаются
+    # IMP-OWN: снабженец без «Импорт» тоже получает номер своего импорта
+    eds = eds_for(be)
     await web.login(["SUPPLY"])
     before = len(eds.made("POST", "imports"))
     plain = await web.client.post(
@@ -113,9 +114,29 @@ async def test_price_upload_survives_a_refused_or_missing_registration(
         headers={"X-CSRF-Token": web.csrf},
     )
     assert plain.status_code == 202
-    assert "registered_import" not in plain.json()
-    assert len(eds.made("POST", "imports")) == before
+    assert plain.json()["registered_import"] == REGISTERED
+    assert len(eds.made("POST", "imports")) == before + 1
     assert route.call_count == 2
+
+
+async def test_engineer_without_the_import_capability_gets_the_number_of_the_request_import(
+    web: Web,
+    be: Backends,
+    erp: respx.MockRouter,  # noqa: F811
+) -> None:
+    """IMP-OWN: инженер без «Импорт» после «Разобрать заявку» получает номер импорта."""
+    eds = eds_for(be)
+    await web.login(["ENGINEER"])
+    erp.post(f"{CALC}/104/parse/").mock(return_value=httpx.Response(202, json={"task_id": "job-7"}))
+    response = await web.client.post(
+        f"/api/v1/erp/calc/{ENCODED}/parse",
+        json={"text": "Насос 2 шт"},
+        headers={"X-CSRF-Token": web.csrf},
+    )
+    assert response.status_code == 202, response.text
+    assert response.json()["registered_import"] == REGISTERED
+    [sent] = eds.made("POST", "imports")
+    assert b"legacy:request" in sent.read()
 
 
 async def test_request_file_and_text_register_with_the_request_source(

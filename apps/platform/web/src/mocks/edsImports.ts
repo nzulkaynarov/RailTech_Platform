@@ -34,6 +34,8 @@ interface Stored {
   sourceRef: string | null;
   /** `me` — импорт самого сотрудника, кто бы ни вошёл; `null` — партнёр из Кабинета */
   authorId: string | null;
+  /** Демо-запись архива: «своя» только у тех, кто работает с архивом; у снабженца и инженера свои — лишь заведённые в сессии */
+  seeded?: true;
   createdAt: string;
   links: ImportLink[];
 }
@@ -52,6 +54,7 @@ function seed(): Stored[] {
     source: "platform",
     sourceRef: null,
     authorId: "me",
+    seeded: true,
     links: [],
     ...over,
   });
@@ -152,7 +155,7 @@ export async function registerLegacyImport(
   text?: string,
 ): Promise<{ import_id: string; number: string } | undefined> {
   const me = who();
-  if (!me?.importer) return undefined;
+  if (!me?.importer && !me?.author) return undefined;
   const { file } = request ? await parseForm(request) : { file: null };
   if (!file && !text?.trim()) return undefined;
   // EDS не принимает текстовые файлы (415): строки разобраны, номера импорта нет.
@@ -191,7 +194,7 @@ export function applyLegacyImport(
   const me = who();
   const rows = read();
   const item = rows.find((r) => r.id === importId);
-  if (!me || !item || !item.sourceRef?.startsWith("legacy:") || item.authorId !== "me") return;
+  if (!me || !item || !item.sourceRef?.startsWith("legacy:") || !isMine(item, me)) return;
   const known = new Set(item.links.map((l) => `${l.record_type}:${l.record_id}`));
   item.links = [
     ...item.links,
@@ -221,6 +224,8 @@ function who() {
     id: user.id,
     sees: allows(me.resources, "eds.inbox", "read"),
     importer: allows(me.resources, "eds.inbox.register", "full"),
+    // IMP-OWN: загружающий прайс или разбирающий заявку видит свои импорты и без прав на архив (как в BFF).
+    author: allows(me.resources, "erp.stock", "full") || allows(me.resources, "erp.calc", "full"),
   };
 }
 
@@ -293,14 +298,18 @@ function detail(item: Stored, meId: string, importer: boolean, duplicate?: Store
 
 /** Видимость EDS: читающие входящие видят всё, остальные — только свои. */
 function visible(rows: Stored[], me: NonNullable<ReturnType<typeof who>>): Stored[] {
-  return me.sees ? rows : rows.filter((item) => item.authorId === "me");
+  return me.sees ? rows : rows.filter((item) => isMine(item, me));
+}
+
+function isMine(item: Stored, me: NonNullable<ReturnType<typeof who>>): boolean {
+  return item.authorId === "me" && (!item.seeded || me.sees || me.importer);
 }
 
 const WAITING: ImportState[] = ["awaiting_review", "awaiting_decision"];
 
-function ofView(item: Stored, view: string): boolean {
+function ofView(item: Stored, view: string, me: NonNullable<ReturnType<typeof who>>): boolean {
   if (view === "waiting") return WAITING.includes(item.state);
-  if (view === "mine") return item.authorId === "me";
+  if (view === "mine") return isMine(item, me);
   if (view === "partners") return item.source === "cabinet";
   if (view === "unread") return item.state === "unreadable";
   return true;
@@ -337,14 +346,14 @@ export const edsImportsHandlers = [
   http.get("*/eds/imports/counts", () => {
     const me = who();
     if (!me) return expired();
-    if (!me.sees && !me.importer) return forbidden();
+    if (!me.sees && !me.importer && !me.author) return forbidden();
     const rows = visible(read(), me);
     const counts: ImportCounts = {
       all: rows.length,
-      waiting: rows.filter((r) => ofView(r, "waiting")).length,
-      mine: rows.filter((r) => ofView(r, "mine")).length,
-      partners: rows.filter((r) => ofView(r, "partners")).length,
-      unread: rows.filter((r) => ofView(r, "unread")).length,
+      waiting: rows.filter((r) => ofView(r, "waiting", me)).length,
+      mine: rows.filter((r) => ofView(r, "mine", me)).length,
+      partners: rows.filter((r) => ofView(r, "partners", me)).length,
+      unread: rows.filter((r) => ofView(r, "unread", me)).length,
     };
     return HttpResponse.json(counts);
   }),
@@ -352,7 +361,7 @@ export const edsImportsHandlers = [
   http.get("*/eds/imports", ({ request }) => {
     const me = who();
     if (!me) return expired();
-    if (!me.sees && !me.importer) return forbidden();
+    if (!me.sees && !me.importer && !me.author) return forbidden();
     const url = new URL(request.url);
     const q = (url.searchParams.get("q") ?? "").toLocaleLowerCase();
     const type = url.searchParams.get("type");
@@ -363,7 +372,7 @@ export const edsImportsHandlers = [
     const limit = Number(url.searchParams.get("limit") ?? 50);
     const start = Number(url.searchParams.get("cursor") ?? 0);
     const found = visible(read(), me)
-      .filter((item) => ofView(item, view))
+      .filter((item) => ofView(item, view, me))
       .filter((item) => !type || item.typeCode === type)
       .filter((item) => !source || item.source === source)
       .filter((item) => !since || item.createdAt.slice(0, 10) >= since)
@@ -467,7 +476,7 @@ export const edsImportsHandlers = [
   http.get("*/eds/imports/:id", ({ params }) => {
     const me = who();
     if (!me) return expired();
-    if (!me.sees && !me.importer) return forbidden();
+    if (!me.sees && !me.importer && !me.author) return forbidden();
     const item = visible(read(), me).find((r) => r.id === params["id"]);
     if (!item) return failure(404, "NOT_FOUND", "Импорт не найден.");
     return HttpResponse.json(detail(item, me.id, me.importer));

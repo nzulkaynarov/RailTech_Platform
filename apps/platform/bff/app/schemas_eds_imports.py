@@ -144,17 +144,19 @@ def to_row(raw: dict[str, Any], me: int) -> ImportRow:
     )
 
 
-def to_detail(raw: dict[str, Any], me: int) -> ImportDetail:
+def to_detail(raw: dict[str, Any], me: int, *, can_register: bool) -> ImportDetail:
     row = to_row(raw, me)
     duplicate = raw.get("duplicate_of")
     parts = [
         ImportPart(number=p["number"], position=p["position"], file=_file(p["file"]))
         for p in raw.get("parts", [])
     ]
+    open_unused = row.mine and row.state not in FINAL_STATES and not row.links
     return ImportDetail(
         **row.model_dump(),
         parts=parts,
-        can_cancel=row.mine and row.state not in FINAL_STATES and not row.links,
+        # отмена — тем же правом, что и маршрут (`eds.inbox.register`): без него кнопки нет
+        can_cancel=can_register and open_unused,
         duplicate_of=(
             ImportDuplicate(id=duplicate["import_id"], number=duplicate["number"])
             if isinstance(duplicate, dict)
