@@ -949,6 +949,7 @@
     },
     "fileErrors": {
       "IMPORT_FAILED": "Fayl yuklanmadi. Tekşirib, qayta urinib köring.",
+      "READ_FAILED": "Fayl öqilmaydi: u buzilgan yoki jadval emas. Şablondan foydalaning.",
       "NAME_COLUMN_NOT_FOUND": "Faylda «Наименование» ustuni yöq. Şablonni oling.",
       "AI_EXTRACT_FAILED": "SI faylni öqiy olmadi. Boşqa fayl yoki şablonni sinang.",
       "AI_EXTRACT_EMPTY": "SI faylda tovar qatorlarini topmadi.",

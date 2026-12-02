@@ -949,6 +949,7 @@
     },
     "fileErrors": {
       "IMPORT_FAILED": "The file was not uploaded. Check it and try again.",
+      "READ_FAILED": "The file cannot be read: it is damaged or is not a spreadsheet. Use the template.",
       "NAME_COLUMN_NOT_FOUND": "The file has no “Name” column. Use the template.",
       "AI_EXTRACT_FAILED": "AI could not read the file. Try another file or the template.",
       "AI_EXTRACT_EMPTY": "AI found no item rows in the file.",

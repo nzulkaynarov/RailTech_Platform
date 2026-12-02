@@ -39,6 +39,11 @@ const xlsx = () =>
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   });
 
+const damaged = () =>
+  new File(["PK\u0003\u0004 damaged"], "damaged-price.xlsx", {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
+
 describe("Загрузка прайса партнёра", () => {
   it("новый иностранный партнёр без ИНН, проверка ничего не пишет, «Применить» загружает", async () => {
     await open("supply@demo.example", "?part=import");
@@ -78,6 +83,28 @@ describe("Загрузка прайса партнёра", () => {
       expect(within(drawer).queryByText("Изменения от партнёров")).toBeNull();
     });
     expect(screen.getByRole("dialog", { name: "Кабель силовой ВВГнг 3×2,5" })).toBeVisible();
+  });
+
+  it("повреждённый файл: сказано, что он не читается, «Проверить» снова доступна, отчёта нет", async () => {
+    await open("supply@demo.example", "?part=import");
+    const supplier = screen.getByRole("combobox", { name: "Партнёр" });
+    await addCompany(supplier, "Werk Nordlicht GmbH");
+    fireEvent.change(screen.getByLabelText("Файл прайса"), { target: { files: [damaged()] } });
+    const check = screen.getByRole("button", { name: "Проверить" });
+    await waitFor(() => {
+      expect(check).toBeEnabled();
+    });
+    fireEvent.click(check);
+
+    expect(
+      await screen.findByText(
+        "Файл не читается: он повреждён или это не таблица. Возьмите шаблон.",
+      ),
+    ).toBeVisible();
+    await waitFor(() => {
+      expect(check).toBeEnabled();
+    });
+    expect(screen.queryByText("Проверка: ничего не записано")).toBeNull();
   });
 
   it("партнёр выбирается, а не вписывается: текст партнёром не становится, роль формы — «поставщик», чужой компании роль ставится", async () => {
