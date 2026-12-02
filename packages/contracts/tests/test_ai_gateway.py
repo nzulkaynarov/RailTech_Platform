@@ -61,7 +61,19 @@ def test_schema_is_valid_and_closed_function_lists() -> None:
 
 
 def test_function_lists_cover_all_known_functions() -> None:
-    erp = {"intake", "compose", "preflight", "extract", "match", "canonicalize", "hs", "diff", "enrich", "price_list"}
+    erp = {
+        "intake",
+        "compose",
+        "preflight",
+        "extract",
+        "match",
+        "canonicalize",
+        "hs",
+        "diff",
+        "enrich",
+        "price_list",
+        "letter_header",
+    }
     eds = {"letter_intake", "letter_draft", "letter_translate"}
     by_system = {
         branch["if"]["properties"]["system"]["const"]: set(branch["then"]["properties"]["function"]["enum"])
