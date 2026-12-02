@@ -80,6 +80,9 @@ import { UnitLabel } from "../../../shared/ui/UnitLabel";
 import { unitOf } from "../../../shared/lib/unit";
 import { PageFrame } from "../../../shared/ui/PageFrame";
 
+// x-free-text: signatory_position — a letter may be signed by an acting head («и. о.»); the directory position stays as it is (ЕД-6)
+// x-record-snapshot-of: signatory_name — the name is copied from the picked employee
+
 /** Типы внутреннего документа; исходящее письмо — отдельный экран без выбора типа (план 2026-11-12 п. 0.2). */
 const INTERNAL_KINDS: readonly EdsDocumentKind[] = ["memo", "application", "report"];
 
