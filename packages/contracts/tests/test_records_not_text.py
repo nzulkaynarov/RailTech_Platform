@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
 from typing import Any
 
 from records_not_text import (
@@ -10,9 +11,11 @@ from records_not_text import (
     PATTERNS,
     event_files,
     load_allowlist,
-    scan,
     scan_event_schema,
     scan_spec,
+)
+from records_not_text import (
+    scan as _scan,
 )
 
 # Хвост ЕД-6 по контрактам: число записей в records-not-text-allowlist.json. Только вниз.
@@ -34,6 +37,12 @@ def spec_with(prop: str, schema: dict[str, Any]) -> dict[str, Any]:
 
 def keys(spec: dict[str, Any]) -> list[str]:
     return [v.key for v in scan_spec("t.yaml", spec)]
+
+
+@lru_cache(maxsize=1)
+def scan() -> list[Any]:
+    """One read of every contract document per test run (it is the slow part)."""
+    return _scan()
 
 
 def test_typed_record_fields_are_found() -> None:

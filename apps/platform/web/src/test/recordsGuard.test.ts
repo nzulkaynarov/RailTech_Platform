@@ -17,7 +17,7 @@ import {
 Object.assign(RuleTester, { afterAll, describe, it });
 
 /** Backlog of ЕД-6 on the Platform side: typed-text fields that exist today. It only goes down (lower it with the fix). */
-const BASELINE = 33;
+const BASELINE = 36;
 
 const fields = (source: string) => detectRecords(source).map((hit) => hit.field);
 
@@ -91,6 +91,14 @@ describe("records-not-text: detector (ЕД-6)", () => {
     expect(detectRecords(own, "src/modules/x/Own.tsx").map((h) => h.field)).toEqual([
       "useListEmployees",
     ]);
+    for (const hook of [
+      "useListCrmClients",
+      "useListStaffDirectory",
+      "useListCatalogSuppliers",
+      "useListStockSuppliers",
+      "useListEdsSigners",
+    ])
+      expect(Object.keys(LIST_HOOKS)).toContain(hook);
     for (const hook of Object.keys(LIST_HOOKS)) {
       expect(
         detectRecords(`import { ${hook} } from "g";`, "src/modules/x/A.tsx").map((h) => h.field),

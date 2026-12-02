@@ -34,6 +34,18 @@ export const LIST_HOOKS = {
     "pick the person with PersonPicker (shared/ui/pickers), do not build your own list",
   useListEmployees: "pick the employee with EmployeePicker (shared/ui), do not build your own list",
   useListEdsStaff: "pick the employee with EmployeePicker (shared/ui), do not build your own list",
+  useListCrmClients:
+    "pick the company with CompanyPicker (shared/ui/pickers), do not build your own list",
+  useListCatalogSuppliers:
+    "pick the company with CompanyPicker (shared/ui/pickers), do not build your own list",
+  useListStockSuppliers:
+    "pick the company with CompanyPicker (shared/ui/pickers), do not build your own list",
+  useSearchEdsAddressees:
+    "pick the addressee with PersonPicker (shared/ui/pickers), do not build your own list",
+  useListStaffDirectory:
+    "pick the employee with EmployeePicker (shared/ui), do not build your own list",
+  useListEdsSigners:
+    "pick the signatory with EmployeePicker (shared/ui), do not build your own list",
   useListEdsAddresseePeople:
     "pick the person with PersonPicker (shared/ui/pickers), do not build your own list",
 };
@@ -41,6 +53,7 @@ export const LIST_HOOKS = {
 export const ENTITY_PAGES = new Set([
   "src/modules/admin/org/OrgPage.tsx",
   "src/modules/chats/people/PeoplePage.tsx",
+  "src/modules/crm/clients/ClientsPage.tsx",
 ]);
 const PICKER_FILES = /(^|\/)(pickers\/|EmployeePicker|CompanyPicker|PersonPicker)/;
 

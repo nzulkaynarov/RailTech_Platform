@@ -36,6 +36,7 @@ OPENAPI = CONTRACTS / "openapi"
 ALLOWLIST = CONTRACTS / "records-not-text-allowlist.json"
 EVENTS = CONTRACTS / "events"
 # Все документы OpenAPI: новое текстовое поле в любом из них проходит ту же проверку, что в Платформе и Кабинете.
+_YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 OPENAPI_FILES = tuple(sorted(p.name for p in OPENAPI.glob("*.yaml")))
 EVENT_WHERE = "event"
 HTTP_METHODS = ("post", "put", "patch")
@@ -130,7 +131,7 @@ def _flag(properties: dict[str, Any], prop: str, sub: Any) -> Pattern | None:
 
 def scan_file(name: str) -> list[Violation]:
     """Нарушения одного контракта из openapi/."""
-    return scan_spec(name, yaml.safe_load((OPENAPI / name).read_text(encoding="utf-8")))
+    return scan_spec(name, yaml.load((OPENAPI / name).read_text(encoding="utf-8"), Loader=_YAML_LOADER))
 
 
 def scan_spec(name: str, spec: dict[str, Any]) -> list[Violation]:

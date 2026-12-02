@@ -15,6 +15,11 @@
     "reason": "own list in the screen (ЕД-6 backlog): take the record with the central field (CompanyPicker / PersonPicker in shared/ui/pickers, EmployeePicker in shared/ui) instead of a list built here"
   },
   {
+    "path": "src/modules/PersonRefCell.tsx",
+    "field": "useListStaffDirectory",
+    "reason": "own list in the screen (ЕД-6 backlog): take the record with the central field (CompanyPicker / PersonPicker in shared/ui/pickers, EmployeePicker in shared/ui) instead of a list built here"
+  },
+  {
     "path": "src/modules/admin/audit/AuditPage.tsx",
     "field": "useListEmployees",
     "reason": "own list in the screen (ЕД-6 backlog): take the record with the central field (CompanyPicker / PersonPicker in shared/ui/pickers, EmployeePicker in shared/ui) instead of a list built here"
@@ -50,6 +55,11 @@
     "reason": "own list in the screen (ЕД-6 backlog): take the record with the central field (CompanyPicker / PersonPicker in shared/ui/pickers, EmployeePicker in shared/ui) instead of a list built here"
   },
   {
+    "path": "src/modules/admin/settings/TelegramGroups.tsx",
+    "field": "useListCrmClients",
+    "reason": "own list in the screen (ЕД-6 backlog): take the record with the central field (CompanyPicker / PersonPicker in shared/ui/pickers, EmployeePicker in shared/ui) instead of a list built here"
+  },
+  {
     "path": "src/modules/admin/setup/SetupWizardPage.tsx",
     "field": "useListEmployees",
     "reason": "own list in the screen (ЕД-6 backlog): take the record with the central field (CompanyPicker / PersonPicker in shared/ui/pickers, EmployeePicker in shared/ui) instead of a list built here"
@@ -65,14 +75,14 @@
     "reason": "own list in the screen (ЕД-6 backlog): take the record with the central field (CompanyPicker / PersonPicker in shared/ui/pickers, EmployeePicker in shared/ui) instead of a list built here"
   },
   {
-    "path": "src/modules/crm/clients/ClientsPage.tsx",
-    "field": "useSearchCounterparties",
-    "reason": "own list in the screen (ЕД-6 backlog): take the record with the central field (CompanyPicker / PersonPicker in shared/ui/pickers, EmployeePicker in shared/ui) instead of a list built here"
-  },
-  {
     "path": "src/modules/crm/request/PartnerHandoff.tsx",
     "field": "contact_name",
     "reason": "typed text today (ЕД-6 backlog): pick the contact with PersonPicker and send its id"
+  },
+  {
+    "path": "src/modules/eds/documents/LetterSection.tsx",
+    "field": "useListEdsSigners",
+    "reason": "own list in the screen (ЕД-6 backlog): take the record with the central field (CompanyPicker / PersonPicker in shared/ui/pickers, EmployeePicker in shared/ui) instead of a list built here"
   },
   {
     "path": "src/modules/eds/drafts/ClientDecision.tsx",
@@ -93,6 +103,11 @@
     "path": "src/modules/eds/new/NewDocumentPage.tsx",
     "field": "recipient_attention",
     "reason": "typed text today (ЕД-6 backlog): pick the addressee with PersonPicker and send its id; the «To» line is built from the record"
+  },
+  {
+    "path": "src/modules/eds/new/NewDocumentPage.tsx",
+    "field": "useListEdsSigners",
+    "reason": "own list in the screen (ЕД-6 backlog): take the record with the central field (CompanyPicker / PersonPicker in shared/ui/pickers, EmployeePicker in shared/ui) instead of a list built here"
   },
   {
     "path": "src/modules/eds/new/NewDocumentPage.tsx",
