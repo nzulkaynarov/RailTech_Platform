@@ -6,6 +6,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { WEB_ROOT } from "../../ui-guards/detect.mjs";
 import plugin from "../../ui-guards/eslint-plugin.mjs";
 import {
+  LIST_HOOKS,
   PATTERNS,
   detectRecords,
   isRecordsGuarded,
@@ -16,7 +17,7 @@ import {
 Object.assign(RuleTester, { afterAll, describe, it });
 
 /** Backlog of ЕД-6 on the Platform side: typed-text fields that exist today. It only goes down (lower it with the fix). */
-const BASELINE = 16;
+const BASELINE = 33;
 
 const fields = (source: string) => detectRecords(source).map((hit) => hit.field);
 
@@ -46,7 +47,70 @@ describe("records-not-text: detector (ЕД-6)", () => {
     expect(fields(`money(x, { currency: row.currency }); const c = <Input />;`)).toEqual([]);
     expect(fields(`const p = { person: { id, name } }; const c = <Input />;`)).toEqual([]);
     expect(fields(`const a = { to_name: to.trim() };`)).toEqual([]);
-    expect(fields(`const c = <Select name="person" />; const d = <Input />;`)).toEqual(["person"]);
+    // a choice is not a typed field, even when the file has a text input elsewhere
+    expect(fields(`const c = <Select name="person" />; const d = <Input />;`)).toEqual([]);
+    expect(
+      fields(
+        `const a = <Form.Item name="currency"><Select /></Form.Item>; const b = <Form.Item name="note"><Input /></Form.Item>;`,
+      ),
+    ).toEqual([]);
+    expect(
+      fields(
+        `const a = <Form.Item name="currency"><SearchSelect /></Form.Item>; const b = <Input />;\ninterface V { currency: string }`,
+      ),
+    ).toEqual([]);
+  });
+
+  it("finds the wider set of people fields: name or position of a signer, manager, recipient, any *_person", () => {
+    for (const name of [
+      "director_name",
+      "signer_name",
+      "signer_position",
+      "manager_name",
+      "responsible_person",
+      "responsible_name",
+      "recipient_name",
+      "contact_position",
+      "recipient_attention",
+      "customer_person",
+    ]) {
+      expect(fields(`const a = <Form.Item name="${name}"><Input /></Form.Item>;`), name).toEqual([
+        name,
+      ]);
+    }
+    expect(fields(`const a = <Input value={person} />;`)).toEqual(["person"]);
+    expect(
+      fields(`const f = (setPerson) => 1; const c = <Input onChange={set_person} />;`),
+    ).toEqual([]);
+  });
+
+  it("own list of companies, people or employees is a violation: the hooks are for the central fields", () => {
+    const own = `import { useListEmployees as list } from "../../shared/api/generated/platform-bff";
+      const a = <Select options={list().data} />;`;
+    // no text input in the file, still a violation: it is a list built here
+    expect(detectRecords(own, "src/modules/x/Own.tsx").map((h) => h.field)).toEqual([
+      "useListEmployees",
+    ]);
+    for (const hook of Object.keys(LIST_HOOKS)) {
+      expect(
+        detectRecords(`import { ${hook} } from "g";`, "src/modules/x/A.tsx").map((h) => h.field),
+      ).toEqual([hook]);
+    }
+    // the pages of the entities themselves and an unrelated hook
+    expect(
+      detectRecords(
+        `import { useListEmployees } from "g";`,
+        join(WEB_ROOT, "src/modules/admin/org/OrgPage.tsx"),
+      ),
+    ).toEqual([]);
+    expect(detectRecords(`import { useListAudit } from "g";`, "src/modules/x/A.tsx")).toEqual([]);
+    // x-free-text does not switch an own list off
+    expect(
+      detectRecords(
+        `// x-free-text: useListEmployees — no\nimport { useListEmployees } from "g"; const c = <Input />;`,
+        "src/modules/x/A.tsx",
+      ).map((h) => h.field),
+    ).toEqual(["useListEmployees"]);
   });
 
   it("x-free-text and x-record-snapshot-of in the file switch the field off", () => {
@@ -66,6 +130,8 @@ describe("records-not-text: detector (ЕД-6)", () => {
     expect(isRecordsGuarded("src/shared/ui/EmployeePicker.tsx")).toBe(false);
     expect(isRecordsGuarded("src/modules/erp/stock/X.test.tsx")).toBe(false);
     expect(isRecordsGuarded("src/shared/ui/OnBehalf.tsx")).toBe(true);
+    expect(isRecordsGuarded("src/shared/ui/pickers/useCompanySearch.ts")).toBe(false);
+    expect(isRecordsGuarded("src/modules/erp/stock/useStock.ts")).toBe(true);
   });
 });
 
@@ -82,6 +148,10 @@ describe("records-not-text: ESLint rule", () => {
   const filename = join(WEB_ROOT, "src/modules/erp/new/NewForm.tsx");
   tester.run("records-not-text", rule, {
     valid: [
+      {
+        code: `const a = <Form.Item name="currency"><Select /></Form.Item>; const b = <Input />;`,
+        filename,
+      },
       { code: `const a = <Select name="unit" />;`, filename },
       {
         code: `// x-free-text: unit — the client's own wording\nconst a = <Form.Item name="unit"><Input /></Form.Item>;`,
@@ -89,6 +159,11 @@ describe("records-not-text: ESLint rule", () => {
       },
     ],
     invalid: [
+      {
+        code: `import { useListEmployees } from "g";\nconst a = useListEmployees();`,
+        filename,
+        errors: [{ messageId: "typed" }],
+      },
       {
         code: `const a = <Form.Item name="contact_person"><Input /></Form.Item>;`,
         filename,

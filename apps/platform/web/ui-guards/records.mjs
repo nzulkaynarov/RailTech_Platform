@@ -3,7 +3,11 @@
 // `shared/ui/pickers/CompanyPicker`, `PersonPicker` and `shared/ui/EmployeePicker`. The same rule for the contract lives in
 // `packages/contracts/scripts/records_not_text.py` (request bodies); this file keeps the list of Platform field names.
 //
-// How it works: in a module file that has a text input (`Input`, `Input.TextArea`, `AutoComplete`, `<input>`), every use of a
+// Two checks:
+// 1. LISTS: the hooks that list or search companies, people of a counterparty and employees may be imported only by the
+//    central fields (`shared/ui/pickers/*`, `shared/ui/EmployeePicker*`) and the pages of those entities themselves. A screen that
+//    builds its own list for its own `<Select>` is a violation (it is how every screen got its own person field).
+// 2. NAMES: in a module file that has a text input (`Input`, `Input.TextArea`, `AutoComplete`, `<input>`), every use of a
 // field name from PATTERNS (a Form.Item `name`, an object key of the request, a prop, an i18n key like `t("brand.signatoryName")`)
 // is a violation. Legitimate free text is marked IN THE FILE, not in an allow-list (a copy of a picked record: `x-record-snapshot-of`):
 //     // x-free-text: signatory_position — a letter may be signed by an acting head («и. о.»)
@@ -16,6 +20,28 @@ import { WEB_ROOT, webPath } from "./detect.mjs";
 
 /** Code a screen is built from. Unlike the raw-UI guard it includes `shared/ui` (OnBehalf lives there); the central pickers themselves are skipped. */
 export const RECORD_DIRS = ["src/modules", "src/features", "src/entities", "src/shared/ui"];
+
+/**
+ * Hooks of lists and searches whose result a screen would put into its own `<Select>`: companies (counterparties),
+ * people of a counterparty, employees (staff). Take the record with the central field instead.
+ */
+export const LIST_HOOKS = {
+  useSearchCounterparties:
+    "pick the company with CompanyPicker (shared/ui/pickers), do not build your own list",
+  useListCounterpartyPickerPeople:
+    "pick the person with PersonPicker (shared/ui/pickers), do not build your own list",
+  useListCounterpartyPeople:
+    "pick the person with PersonPicker (shared/ui/pickers), do not build your own list",
+  useListEmployees: "pick the employee with EmployeePicker (shared/ui), do not build your own list",
+  useListEdsStaff: "pick the employee with EmployeePicker (shared/ui), do not build your own list",
+  useListEdsAddresseePeople:
+    "pick the person with PersonPicker (shared/ui/pickers), do not build your own list",
+};
+/** Pages of the entities themselves (the employee directory, the people of counterparties): they own the list, not pick from it. */
+export const ENTITY_PAGES = new Set([
+  "src/modules/admin/org/OrgPage.tsx",
+  "src/modules/chats/people/PeoplePage.tsx",
+]);
 const PICKER_FILES = /(^|\/)(pickers\/|EmployeePicker|CompanyPicker|PersonPicker)/;
 
 /**
@@ -33,6 +59,16 @@ export const PATTERNS = [
     field: "signatory_position",
     use: "take the position from the picked employee; an acting-head override is free text, mark it x-free-text",
   },
+  // a name or position of a person who signs, manages, answers or receives: a record of an employee or a contact
+  {
+    field: "person_name_or_position",
+    re: /^(person|contact|signatory|signer|director|manager|responsible|recipient)_(name|position)$/,
+    use: "pick the person (EmployeePicker or PersonPicker) and send its id; name and position come from the record",
+  },
+  {
+    field: "recipient_attention",
+    use: "pick the addressee with PersonPicker and send its id; the «To» line is built from the record",
+  },
   // the person on the other side (client, supplier, partner): a contact record of the company
   {
     field: "contact_person",
@@ -49,6 +85,11 @@ export const PATTERNS = [
   {
     field: "source_person",
     use: "pick the person the information came from with PersonPicker and send its id",
+  },
+  {
+    field: "any_person",
+    re: /^(?!(set|on|in|new|is|get|has|use|with)_)[a-z0-9]+(_[a-z0-9]+)*_person$/,
+    use: "pick the person with PersonPicker and send its id",
   },
   // `keys`: the label of the field is an i18n key, not the field name («От кого» of «Внести ответ партнёра» is sent as `person`)
   {
@@ -94,9 +135,13 @@ export const snake = (name) =>
     .replace(/[-\s]+/g, "_")
     .toLowerCase();
 
+/** The pattern for a name, with `field` = the name itself (a regex pattern covers many names). */
 function matchField(name, { allowGeneric }) {
   const normalized = snake(name);
-  return PATTERNS.find((p) => p.field === normalized && (!p.exact || allowGeneric));
+  const found = PATTERNS.find(
+    (p) => (p.re ? p.re.test(normalized) : p.field === normalized) && (!p.exact || allowGeneric),
+  );
+  return found && { ...found, field: normalized };
 }
 
 /** Fields marked in the file: `x-free-text: <field>` (legitimate typed text) or `x-record-snapshot-of: <field>` (a copy filled from a picked record). */
@@ -123,6 +168,22 @@ export function detectRecords(source, fileName = "file.tsx") {
   );
   let hasInput = false;
   const uses = [];
+  const imports = [];
+  const onEntityPage = ENTITY_PAGES.has(webPath(fileName));
+  /** Is there a text input inside (or is it itself) this element? A Form.Item around a Select / picker is not a typed field. */
+  const holdsTextInput = (element) => {
+    let found = false;
+    const look = (n) => {
+      if (
+        (ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n)) &&
+        TEXT_INPUTS.has(n.tagName.getText(file))
+      )
+        found = true;
+      if (!found) ts.forEachChild(n, look);
+    };
+    look(element);
+    return found;
+  };
   const use = (node, name, generic) => {
     const pattern = matchField(name, { allowGeneric: generic });
     if (pattern === undefined) return;
@@ -131,12 +192,43 @@ export function detectRecords(source, fileName = "file.tsx") {
   };
   const visit = (node) => {
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
-      if (TEXT_INPUTS.has(node.tagName.getText(file))) hasInput = true;
+      if (TEXT_INPUTS.has(node.tagName.getText(file))) {
+        hasInput = true;
+        // a text input bound to a variable named like a record: `<Input value={person} />`, `<Input id={ids.person} />`
+        for (const attr of node.attributes.properties) {
+          if (!ts.isJsxAttribute(attr) || !ts.isIdentifier(attr.name)) continue;
+          if (!["value", "defaultValue", "id"].includes(attr.name.text)) continue;
+          const expr =
+            attr.initializer !== undefined && ts.isJsxExpression(attr.initializer)
+              ? attr.initializer.expression
+              : undefined;
+          if (expr !== undefined && ts.isIdentifier(expr)) use(attr, expr.text, true);
+          else if (expr !== undefined && ts.isPropertyAccessExpression(expr))
+            use(attr, expr.name.text, true);
+        }
+      }
+    }
+    if (ts.isImportDeclaration(node) && !onEntityPage) {
+      const named = node.importClause?.namedBindings;
+      if (named !== undefined && ts.isNamedImports(named)) {
+        for (const el of named.elements) {
+          const hook = (el.propertyName ?? el.name).text;
+          if (!Object.hasOwn(LIST_HOOKS, hook)) continue;
+          const { line, character } = file.getLineAndCharacterOfPosition(el.getStart(file));
+          imports.push({ field: hook, use: LIST_HOOKS[hook], line: line + 1, column: character });
+        }
+      }
     }
     if (ts.isJsxAttribute(node) && ts.isIdentifier(node.name)) {
       const isName = node.name.text === "name";
       if (isName && node.initializer !== undefined && ts.isStringLiteral(node.initializer)) {
-        use(node, node.initializer.text, true);
+        // `name="currency"` is a typed field only when a text input stands behind it: on a Select / picker it is a choice
+        const element = node.parent.parent;
+        const tag = element.tagName.getText(file);
+        const typed =
+          TEXT_INPUTS.has(tag) ||
+          (/(^|\.)(Item|FormItem|Field)$/.test(tag) && holdsTextInput(element.parent));
+        if (typed) use(node, node.initializer.text, true);
       } else if (!isName) {
         use(node, node.name.text, false);
       }
@@ -148,13 +240,12 @@ export function detectRecords(source, fileName = "file.tsx") {
       node.name !== undefined &&
       (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name))
     ) {
-      // a short common word is a request field only when it holds typed text: `person: value.trim()` or a `string` prop;
-      // `money(x, { currency })` and `person: { id, name }` are display, not input
-      const typedText = ts.isPropertyAssignment(node)
-        ? /\.(trim|toUpperCase)\(/.test(node.initializer.getText(file))
-        : ts.isPropertySignature(node)
-          ? node.type?.kind === ts.SyntaxKind.StringKeyword
-          : false;
+      // a short common word is a request field only when it holds typed text: `person: value.trim()`; a `currency: string`
+      // in a type, `money(x, { currency })` and `person: { id, name }` are display or form state, not input
+      // (a typed field is found through its `<Form.Item name>` with a text input behind it)
+      const typedText =
+        ts.isPropertyAssignment(node) &&
+        /\.(trim|toUpperCase)\(/.test(node.initializer.getText(file));
       use(node, node.name.text, typedText);
     }
     if (ts.isShorthandPropertyAssignment(node)) use(node, node.name.text, false);
@@ -176,22 +267,23 @@ export function detectRecords(source, fileName = "file.tsx") {
     ts.forEachChild(node, visit);
   };
   visit(file);
-  if (!hasInput) return [];
+  if (!hasInput) return imports;
   const marked = freeTextMarks(source);
   const seen = new Set();
-  return uses.filter((u) => {
+  const typed = uses.filter((u) => {
     if (marked.has(u.field) || seen.has(u.field)) return false;
     seen.add(u.field);
     return true;
   });
+  return [...imports, ...typed];
 }
 
 /** Is it a source the guard reads (screen code, not a test, not a central picker)? Path is web-relative POSIX. */
 export function isRecordsGuarded(path) {
   return (
     RECORD_DIRS.some((dir) => path.startsWith(`${dir}/`)) &&
-    /\.tsx$/.test(path) &&
-    !/\.test\.tsx$/.test(path) &&
+    /\.tsx?$/.test(path) &&
+    !/\.test\.tsx?$/.test(path) &&
     !PICKER_FILES.test(path.replace(/^src\/shared\/ui\//, ""))
   );
 }

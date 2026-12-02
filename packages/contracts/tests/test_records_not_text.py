@@ -4,10 +4,19 @@ from __future__ import annotations
 
 from typing import Any
 
-from records_not_text import PATTERNS, load_allowlist, scan, scan_spec
+from records_not_text import (
+    OPENAPI,
+    OPENAPI_FILES,
+    PATTERNS,
+    event_files,
+    load_allowlist,
+    scan,
+    scan_event_schema,
+    scan_spec,
+)
 
 # Хвост ЕД-6 по контрактам: число записей в records-not-text-allowlist.json. Только вниз.
-BASELINE = 37
+BASELINE = 83
 
 
 def spec_with(prop: str, schema: dict[str, Any]) -> dict[str, Any]:
@@ -38,6 +47,16 @@ def test_typed_record_fields_are_found() -> None:
         "currency",
         "person",
         "to_name",
+        "director_name",
+        "signer_name",
+        "signer_position",
+        "manager_name",
+        "responsible_person",
+        "responsible_name",
+        "recipient_name",
+        "contact_position",
+        "recipient_attention",
+        "customer_person",
     ):
         assert keys(spec_with(prop, {"type": "string"})) == [f"t.yaml: XIn.{prop}"], prop
     assert keys(spec_with("unit", {"type": ["string", "null"]})) == ["t.yaml: XIn.unit"]
@@ -98,3 +117,43 @@ def test_current_violations_are_exactly_the_allowlist() -> None:
 
 def test_the_backlog_only_goes_down() -> None:
     assert len(load_allowlist()) == BASELINE
+
+
+def test_a_text_field_next_to_its_record_id_is_a_label_not_a_violation() -> None:
+    spec = spec_with("contact_person", {"type": "string"})
+    props = spec["components"]["schemas"]["XIn"]["properties"]
+    assert keys(spec) == ["t.yaml: XIn.contact_person"]
+    props["contact_person_id"] = {"type": "string", "format": "uuid"}
+    assert keys(spec) == []
+    del props["contact_person_id"]
+    props["contact_person_ref"] = {"type": "string"}
+    assert keys(spec) == []
+    # основа без суффикса: signatory_name + signatory_id; чужое поле рядом пары не делает
+    spec = spec_with("signatory_name", {"type": "string"})
+    props = spec["components"]["schemas"]["XIn"]["properties"]
+    props["signatory_id"] = {"type": "string", "format": "uuid"}
+    assert keys(spec) == []
+    props["signatory_id"] = {"type": "string", "format": "uuid"}
+    del props["signatory_id"]
+    props["other_id"] = {"type": "string", "format": "uuid"}
+    assert keys(spec) == ["t.yaml: XIn.signatory_name"]
+
+
+def test_every_openapi_document_and_event_schema_is_read() -> None:
+    assert set(OPENAPI_FILES) == {p.name for p in OPENAPI.glob("*.yaml")}
+    assert {"erp-internal.yaml", "eds.yaml", "crm.yaml", "erp-integration.yaml"} <= set(OPENAPI_FILES)
+    assert any(name.startswith("events/erp/") for name in event_files())
+    assert any(name.startswith("events/crm/") for name in event_files())
+    assert any(name.startswith("events/eds/") for name in event_files())
+    files_with_hits = {v.file for v in scan()}
+    assert {"erp-internal.yaml", "eds.yaml", "crm.yaml", "erp-integration.yaml"} <= files_with_hits
+
+
+def test_event_schema_properties_are_read() -> None:
+    doc = {
+        "type": "object",
+        "properties": {"payload": {"type": "object", "properties": {"manager_name": {"type": "string"}}}},
+    }
+    assert [v.key for v in scan_event_schema("events/x.json", doc)] == ["events/x.json: event.manager_name"]
+    doc["properties"]["payload"]["properties"]["manager_id"] = {"type": "string", "format": "uuid"}
+    assert scan_event_schema("events/x.json", doc) == []

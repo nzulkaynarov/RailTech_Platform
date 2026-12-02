@@ -244,15 +244,16 @@ export default tseslint.config(
     rules: { "rt-ui/no-raw-ui": "error" },
   },
   {
-    // ЕД-6: запись выбирают, а не вписывают — человек, адрес, номер письма, единица, валюта (ui-guards/records.mjs);
+    // ЕД-6: запись выбирают, а не вписывают — человек, адрес, номер письма, единица, валюта и свои списки людей и компаний
+    // (ui-guards/records.mjs);
     // сегодняшнее — в `ui-guards/records-allowlist.json`, список только уменьшается.
     files: [
-      "src/modules/**/*.tsx",
-      "src/features/**/*.tsx",
-      "src/entities/**/*.tsx",
-      "src/shared/ui/**/*.tsx",
+      "src/modules/**/*.{ts,tsx}",
+      "src/features/**/*.{ts,tsx}",
+      "src/entities/**/*.{ts,tsx}",
+      "src/shared/ui/**/*.{ts,tsx}",
     ],
-    ignores: ["**/*.test.tsx"],
+    ignores: ["**/*.test.{ts,tsx}"],
     plugins: { "rt-ui": rtUi },
     rules: { "rt-ui/records-not-text": "error" },
   },

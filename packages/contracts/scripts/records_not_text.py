@@ -4,7 +4,10 @@
 
 Тело запроса, которое экран заполняет набранным текстом там, где есть запись (человек, адрес, письмо, единица, валюта),
 — нарушение: поле должно быть ссылкой на запись (`*_id`, `format: uuid`) или выбором из закрытого списка (`enum`).
-Проверяются контракты интерфейсов: Платформа (`platform-bff.yaml`) и Кабинет (`erp-portal.yaml`).
+Проверяются ВСЕ документы `openapi/*.yaml` (Платформа, Кабинет, ERP internal и integration, EDS, CRM)
+и все схемы событий `events/**/*.json`: поле в схеме события — тоже место, где текст подменяет запись.
+Пара: если в той же схеме рядом есть `<основа>_id` или `<основа>_ref` (`contact_person` + `contact_person_id`),
+текстовое поле — подпись к выбранной записи, а не вписанная запись, и нарушением не считается.
 
 Законный свободный текст помечается в самой схеме, а не в списке исключений:
 - `x-free-text: <почему>` — текст вписывают по смыслу (должность «и. о.» в письме, номер и тема письма корреспондента);
@@ -31,8 +34,10 @@ import yaml
 CONTRACTS = Path(__file__).resolve().parent.parent
 OPENAPI = CONTRACTS / "openapi"
 ALLOWLIST = CONTRACTS / "records-not-text-allowlist.json"
-# Контракты, по которым человек что-то заполняет на экране: Платформа и Кабинет (портальный API ERP).
-UI_CONTRACTS = ("platform-bff.yaml", "erp-portal.yaml")
+EVENTS = CONTRACTS / "events"
+# Все документы OpenAPI: новое текстовое поле в любом из них проходит ту же проверку, что в Платформе и Кабинете.
+OPENAPI_FILES = tuple(sorted(p.name for p in OPENAPI.glob("*.yaml")))
+EVENT_WHERE = "event"
 HTTP_METHODS = ("post", "put", "patch")
 MARKS = ("x-free-text", "x-record-snapshot-of", "x-record-ref")
 
@@ -47,14 +52,15 @@ class Pattern:
 
 # ЕДИНСТВЕННЫЙ список шаблонов. Имя сопоставляется целиком; у каждого — слова для разработчика.
 PATTERNS: tuple[Pattern, ...] = (
-    # подписант документа и его должность: берутся из справочника сотрудников, бланк письма читает ту же запись
+    # человек (имя или должность), который подписывает, руководит, отвечает или получает: запись сотрудника или контакта
     Pattern(
-        r"signatory_(name|position)",
-        "выберите подписанта из справочника сотрудников и передавайте его id; должность берётся из записи",
+        r"(person|contact|signatory|signer|director|manager|responsible|recipient)_(name|position)|recipient_attention",
+        "выберите человека из справочника сотрудников или контактов компании и передавайте его id; "
+        "имя и должность берутся из записи",
     ),
-    # человек на другой стороне (клиент, поставщик, партнёр): контакт компании, а не набранное имя
+    # человек на другой стороне (клиент, поставщик, партнёр) и любое `*_person`: контакт компании, а не набранное имя
     Pattern(
-        r"(contact|counterparty|confirm|source)_person|person|contact_name|to_name",
+        r"[a-z0-9]+(_[a-z0-9]+)*_person|person|to_name",
         "выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом",
     ),
     # адрес получателя письма или заказа: адрес выбранного контакта
@@ -100,6 +106,28 @@ def _pattern_for(name: str) -> Pattern | None:
     return next((p for p in PATTERNS if re.fullmatch(p.names, name)), None)
 
 
+_SUFFIXES = ("_name", "_position", "_person", "_attention")
+
+
+def _has_pair(prop: str, siblings: Any) -> bool:
+    """Рядом есть `<имя>_id` или `<имя>_ref`, либо то же для основы (имя без `_name`, `_position` и т. п.)."""
+    bases = {prop}
+    for suffix in _SUFFIXES:
+        if prop.endswith(suffix):
+            bases.add(prop[: -len(suffix)])
+    return any(f"{base}{tail}" in siblings for base in bases for tail in ("_id", "_ref"))
+
+
+def _flag(properties: dict[str, Any], prop: str, sub: Any) -> Pattern | None:
+    """Шаблон, если свойство — вписанный текст вместо записи; иначе None."""
+    if not isinstance(sub, dict) or "$ref" in sub:
+        return None
+    pattern = _pattern_for(prop)
+    if pattern and _is_text(sub) and not _is_record_or_choice(sub) and not _has_pair(prop, properties):
+        return pattern
+    return None
+
+
 def scan_file(name: str) -> list[Violation]:
     """Нарушения одного контракта из openapi/."""
     return scan_spec(name, yaml.safe_load((OPENAPI / name).read_text(encoding="utf-8")))
@@ -122,11 +150,10 @@ def scan_spec(name: str, spec: dict[str, Any]) -> list[Violation]:
                 walk(schemas[target], target)
             return
         for prop, sub in (node.get("properties") or {}).items():
-            if isinstance(sub, dict) and "$ref" not in sub:
-                pattern = _pattern_for(prop)
-                if pattern and _is_text(sub) and not _is_record_or_choice(sub):
-                    violation = Violation(name, where, prop, pattern.use)
-                    found[violation.key] = violation
+            pattern = _flag(node["properties"], prop, sub)
+            if pattern:
+                violation = Violation(name, where, prop, pattern.use)
+                found[violation.key] = violation
             walk(sub, where)
         for key in ("items", "additionalProperties"):
             walk(node.get(key), where)
@@ -142,8 +169,38 @@ def scan_spec(name: str, spec: dict[str, Any]) -> list[Violation]:
     return sorted(found.values(), key=lambda v: v.key)
 
 
+def scan_event_schema(name: str, doc: Any) -> list[Violation]:
+    """Свойства-строки схемы события: любое место документа, где есть `properties` (включая `$defs`)."""
+    found: dict[str, Violation] = {}
+
+    def walk(node: Any) -> None:
+        if isinstance(node, list):
+            for item in node:
+                walk(item)
+        elif isinstance(node, dict):
+            props = node.get("properties")
+            if isinstance(props, dict):
+                for prop, sub in props.items():
+                    pattern = _flag(props, prop, sub)
+                    if pattern:
+                        violation = Violation(name, EVENT_WHERE, prop, pattern.use)
+                        found[violation.key] = violation
+            for value in node.values():
+                walk(value)
+
+    walk(doc)
+    return sorted(found.values(), key=lambda v: v.key)
+
+
+def event_files() -> list[str]:
+    return sorted(p.relative_to(CONTRACTS).as_posix() for p in EVENTS.rglob("*.json") if "examples" not in p.parts)
+
+
 def scan() -> list[Violation]:
-    return [v for name in UI_CONTRACTS for v in scan_file(name)]
+    found = [v for name in OPENAPI_FILES for v in scan_file(name)]
+    for name in event_files():
+        found.extend(scan_event_schema(name, json.loads((CONTRACTS / name).read_text(encoding="utf-8"))))
+    return found
 
 
 def load_allowlist() -> list[dict[str, str]]:
