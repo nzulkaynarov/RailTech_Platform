@@ -1,0 +1,16 @@
+{
+  "specversion": "1.0",
+  "id": "6d1a8e34-2b57-5f90-a3c8-7e4b9d0f2a16",
+  "source": "rt://eds",
+  "type": "uz.railtech.eds.import.reread_requested.v1",
+  "time": "2026-12-02T18:40:00Z",
+  "subject": "3f6c9b2e-41a7-4d85-9e0b-7c2a5d8f1b64",
+  "datacontenttype": "application/json",
+  "dataschema": "rt://contracts/events/eds/import.reread_requested/v1",
+  "tenant": "railtech",
+  "correlationid": "c18e5a47-6f20-5b93-a7d4-2e9f0b3c6d81",
+  "data": {
+    "import_id": "3f6c9b2e-41a7-4d85-9e0b-7c2a5d8f1b64",
+    "type_code": "price_list"
+  }
+}

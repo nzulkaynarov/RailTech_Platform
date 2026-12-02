@@ -48,11 +48,11 @@ describe("«Документы → Импорт»: архив (доска 150)",
   it("виды со счётчиками, колонки и состояния словами; причина «Не прочитан»; тип «—», пока не известен", async () => {
     await openArchive();
     const tabs = screen.getByRole("tablist");
-    expect(within(tabs).getByRole("tab", { name: "Все 7" })).toBeVisible();
+    expect(within(tabs).getByRole("tab", { name: "Все 8" })).toBeVisible();
     expect(within(tabs).getByRole("tab", { name: "Ждут проверки 2" })).toBeVisible();
-    expect(within(tabs).getByRole("tab", { name: "Мои 4" })).toBeVisible();
+    expect(within(tabs).getByRole("tab", { name: "Мои 5" })).toBeVisible();
     expect(within(tabs).getByRole("tab", { name: "От партнёров 1" })).toBeVisible();
-    expect(within(tabs).getByRole("tab", { name: "Не прочитаны 1" })).toBeVisible();
+    expect(within(tabs).getByRole("tab", { name: "Не прочитаны 2" })).toBeVisible();
     for (const column of ["Номер и файл", "Тип", "Откуда", "Кто и когда", "Состояние", "Создано"]) {
       expect(screen.getByRole("columnheader", { name: column })).toBeVisible();
     }
@@ -118,6 +118,48 @@ describe("«Документы → Импорт»: архив (доска 150)",
     const panel = await panelEl();
     expect(await within(panel).findByText("Заявка · 9")).toBeVisible();
     expect(within(panel).queryByRole("button", { name: "Отменить импорт" })).toBeNull();
+  });
+
+  it("тип не определён — тупика нет: «Что это за файл?», один выбор, и импорт уходит на проверку с этим типом", async () => {
+    await openArchive();
+    fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0142/ }));
+    const panel = await panelEl();
+    expect(await within(panel).findByText("тип файла не определён")).toBeVisible();
+    expect(within(panel).getByText("Что это за файл?")).toBeVisible();
+    expect(within(panel).getByRole("button", { name: "Заявка клиента" })).toBeVisible();
+    expect(within(panel).queryByRole("button", { name: "Прочитать заново" })).toBeNull();
+    fireEvent.click(within(panel).getByRole("button", { name: "Прайс поставщика" }));
+    expect(await within(panel).findByText("Ждёт проверки")).toBeVisible();
+    expect(within(panel).getByText("Прайс")).toBeVisible();
+    expect(within(panel).queryByText("Что это за файл?")).toBeNull();
+    expect(within(panel).queryByText("тип файла не определён")).toBeNull();
+    // Карточка не оставляет «Ждёт проверки» без пути: куда идти дальше, и тип можно сменить, но не перечитать тем же
+    expect(within(panel).getByRole("link", { name: "Открыть загрузку прайса" })).toHaveAttribute(
+      "href",
+      "/erp/catalog?part=import",
+    );
+    expect(within(panel).getByRole("button", { name: "Прайс поставщика" })).toBeDisabled();
+    expect(within(panel).getByRole("button", { name: "Заявка клиента" })).toBeEnabled();
+    expect(within(panel).queryByRole("button", { name: "Прочитать заново" })).toBeNull();
+    fireEvent.click(within(panel).getByRole("button", { name: "Заявка клиента" }));
+    expect(await within(panel).findByRole("link", { name: "Открыть расчёты" })).toBeVisible();
+    expect(
+      await within(panel).findByRole("button", { name: /Заявка клиента/ }, { timeout: 4000 }),
+    ).toBeDisabled();
+  });
+
+  it("не прочитан по другой причине: «Прочитать заново», у чужого и завершённого импорта кнопок нет", async () => {
+    await openArchive();
+    fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0140/ }));
+    let panel = await panelEl();
+    expect(await within(panel).findByRole("button", { name: "Прочитать заново" })).toBeVisible();
+    cleanup();
+    await openArchive();
+    fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0141/ }));
+    panel = await panelEl();
+    await within(panel).findByText("Заявка · 9");
+    expect(within(panel).queryByRole("button", { name: "Прочитать заново" })).toBeNull();
+    expect(within(panel).queryByText("Что это за файл?")).toBeNull();
   });
 
   it("отмена своего импорта: подтверждение, затем состояние «Отменён» без кнопки", async () => {

@@ -58,6 +58,11 @@
     "ai_budget_exceeded": "bügungi tahlil limiti tugagan",
     "file_type_unsupported": "bu fayl öqilmaydi",
     "request_text_empty": "arizada matn yöq",
+    "type_unknown": "fayl turi aniqlanmadi",
+    "no_rows": "faylda qatorlar topilmadi",
+    "ai_unavailable": "matn va skanerlarni tahlil qiliş hozir mavjud emas",
+    "ai_budget_exhausted": "bügungi tahlil limiti tugagan",
+    "ai_policy_strict_scan": "skaner va suratlar himoya siyosatiga köra tahlilga yuborilmaydi",
     "unknown": "sabab körsatilmagan"
   },
   "noType": "—",
@@ -108,7 +113,23 @@
     "loadError": "Import yüklanmadi.",
     "cancelled": "Import bekor qilindi.",
     "downloadFailed": "Fayl yüklanmadi.",
-    "createdMore": "va yana {{count}}"
+    "createdMore": "va yana {{count}}",
+    "reread": {
+      "question": "Bu qanday fayl?",
+      "price": "Yetkazib beruvçi prays-listi",
+      "request": "Mijoz arizasi",
+      "again": "Qayta öqiş",
+      "started": "Fayl qayta öqilmoqda.",
+      "change": "Tur notöğrimi? Boşqasini tanlang: import böyiça hali hiç narsa yaratilmagan bölsa, bu mümkin."
+    },
+    "next": {
+      "price_list": "Fayl prays-list sifatida öqildi. Narxlarni tekşiriş va qöşiş «Prays-listni yüklaş» ekranida: şu faylning özini şu yerga yüklang (uni yuqorida yüklab olişingiz mümkin).",
+      "price_listLink": "Prays-list yüklaşni oçiş",
+      "request": "Fayl ariza sifatida öqildi. Satrlar hisob-kitobda «Arizani tahlil qiliş» tugmasi bilan tahlil qilinadi: şu faylning özini yüklang (uni yuqorida yüklab olişingiz mümkin).",
+      "requestLink": "Hisob-kitoblarni oçiş",
+      "letter_in": "Bu kiruvçi xat. Keyingi işlar — «Kiruvçilar» ekranida.",
+      "letter_inLink": "«Kiruvçilar»ni oçiş"
+    }
   },
   "links": {
     "erp": {

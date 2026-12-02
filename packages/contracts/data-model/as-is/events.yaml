@@ -1124,7 +1124,7 @@ events:
       "proposed_type_code": {"description": "Код типа документа, предложенный разбором; null — не определён. Предложение, не подтверждение", "max_length": 64, "nullable": true, "required": true, "type": "string"}
       "rows_count": {"minimum": 0, "required": true, "type": "integer"}
       "proposals_count": {"description": "Сколько строк и значений предложила модель (не прочитал код: таблицу читает код); 0, если импорт прочитан кодом", "minimum": 0, "required": true, "type": "integer"}
-      "reason": {"description": "Код причины: для `unreadable` — `file_empty`, `file_unsupported`, `file_too_large`, `file_unavailable`, `read_failed`; для прежнего входа — код отказа ERP строчными (`name_column_not_found`, `ai_extract_failed`, `ai_extract_empty`, …); для `awaiting_review` — `ai_unavailable`, `ai_budget_exhausted`, `ai_policy_strict_scan` (импорт прочитан кодом, предложений нет) либо null", "max_length": 64, "nullable": true, "required": true, "type": "string"}
+      "reason": {"description": "Код причины: для `unreadable` — `file_empty`, `file_unsupported`, `file_too_large`, `file_unavailable`, `read_failed`; для прежнего входа — код отказа ERP строчными (`name_column_not_found`, `ai_extract_failed`, `ai_extract_empty`, …); для `awaiting_review` — `ai_unavailable`, `ai_budget_exhausted`, `ai_policy_strict_scan` (импорт прочитан кодом, предложений нет, строки есть) либо null; импорт без строк не ждёт проверки, а «Не прочитан» (`unreadable`) с той же причиной либо `type_unknown` (тип не определён: человек выбирает его одним нажатием, событие `eds.import.reread_requested`) или `no_rows` (строк не найдено)", "max_length": 64, "nullable": true, "required": true, "type": "string"}
   "uz.railtech.erp.invite.requested.v1":
     action: "requested"
     domain: "erp"
@@ -1598,6 +1598,18 @@ events:
       "file": {"additionalProperties": false, "description": "Исходный файл — первая версия файла, которым владеет импорт", "properties": {"content_type": {"max_length": 128, "required": true, "type": "string"}, "eds_file_id": {"ref": "Uuid", "ref_file": "_defs.v1.json", "required": true}, "name": {"max_length": 255, "min_length": 1, "required": true, "type": "string"}, "sha256": {"pattern": "^[0-9a-f]{64}$", "required": true, "type": "string"}, "size": {"minimum": 0, "required": true, "type": "integer"}, "version": {"minimum": 1, "required": true, "type": "integer"}}, "required": true, "type": "object"}
       "source": {"additionalProperties": false, "description": "Откуда пришёл импорт: окно Платформы, Кабинет или почта", "properties": {"kind": {"enum": ["platform", "cabinet", "mail"], "required": true, "type": "string"}, "ref": {"description": "Ключ источника внутри вида (например, идентификатор письма); по нему ищется повтор файла; `legacy:price` и `legacy:request` — прежние входы Платформы (ИМП-1г-2)", "max_length": 128, "nullable": true, "required": false, "type": "string"}}, "required": true, "type": "object"}
       "author": {"additionalProperties": false, "description": "Кто загрузил: сотрудник Платформы (crm_user_id) или пользователь Кабинета", "properties": {"kind": {"enum": ["employee", "cabinet"], "required": true, "type": "string"}, "ref": {"minimum": 1, "required": true, "type": "integer"}}, "required": true, "type": "object"}
+  "uz.railtech.eds.import.reread_requested.v1":
+    action: "reread_requested"
+    domain: "eds"
+    entity: "import"
+    publisher: "eds"
+    source: "rt://eds"
+    subscribers: ["erp", "platform-bff"]
+    version: 1
+    meta: {"additionalProperties": false, "description": "Тип uz.railtech.eds.import.reread_requested.v1, источник rt://eds. Поле data конверта (envelope.v1.json). ADR-0034 §4 п. 2 (ИМП-2, «без тупика»): сотрудник выбрал тип файла одним нажатием или просит прочитать файл заново, потому что тип не определён, файл не прочитан или строк не найдено. EDS возвращает импорт в «Разбирается» и сообщает ERP; ERP сбрасывает прежний итог чтения черновика (строки и причину), берёт `type_code` как подсказку типа и читает файл заново, затем публикует `erp.import.parsed`. `type_code` = null — прочитать заново с прежней подсказкой. Только для импорта реестра: прежние входы (`legacy:…`) и импорт, ждущий решения Кабинета, заново не читаются. Ключ повтора — id события; повтор события над уже читающимся черновиком ничего не делает. Строк и персональных данных в событии нет.", "type": "object"}
+    properties:
+      "import_id": {"ref": "Uuid", "ref_file": "_defs.v1.json", "required": true}
+      "type_code": {"description": "Код типа, выбранный человеком; null — тип не меняется", "max_length": 64, "nullable": true, "required": true, "type": "string"}
   "uz.railtech.eds.letter.registered.v1":
     action: "registered"
     domain: "eds"

@@ -85,6 +85,12 @@ class ImportUpdate(Strict):
     type_code: TypeCode = None  # type: ignore[assignment]
 
 
+class ImportReread(Strict):
+    """Выбрать тип одним нажатием или прочитать заново (без `type_code` — с прежней подсказкой). Явный `null` — 422."""
+
+    type_code: TypeCode = None  # type: ignore[assignment]
+
+
 class ImportLinkIn(Strict):
     domain: Literal["erp", "crm", "eds"]
     record_type: Annotated[str, Field(min_length=1, max_length=64)]
