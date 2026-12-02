@@ -162,10 +162,32 @@ function seedServices(): ExternalService[] {
         "Поиск по базе знаний перестанет работать: честный отказ вместо ответа",
       ),
     }),
-    service("langfuse", "Langfuse (журнал работы ИИ)", "Трейсы диалогов и стоимость", {
+    service(
+      "langfuse",
+      "Журнал ИИ",
+      "Запись каждого вызова ИИ всех систем: вопрос, ответ, стоимость; записи идут сразу",
+      {
+        system: "ensemble",
+        status: "fail",
+        state: "broken",
+        cause_key: "langfuse:ai_journal_stale",
+        owner: "hosting",
+        action: "write_hosting",
+        more_actions: ["recheck"],
+        since: "2026-10-26T07:40:00Z",
+        summary:
+          "Журнал ИИ не ведётся: модели вызываются, а записи не появляются (последний вызов 26.10 08:05 UTC)",
+        hint: "Вызовы моделей идут, а в журнале ИИ новых записей нет. Это настраивает тот, кто разворачивал Платформу (хостинг). Отправьте ему: «Проверить, что сервис журнала ИИ запущен и ключи журнала заданы у сервиса моделей»",
+        uptime_24h: 0.62,
+        uptime_7d: 0.95,
+        failures_24h: 540,
+        switch: toggle("langfuse", "Вызовы ИИ перестанут записываться в журнал"),
+      },
+    ),
+    service("sms", "СМС-уведомления", "Коды входа и напоминания клиентам по СМС", {
       status: "off",
       state: "disabled",
-      cause_key: "langfuse:disabled",
+      cause_key: "sms:disabled",
       summary: "Не подключён",
       checked_at: null,
       uptime_24h: null,
@@ -174,7 +196,6 @@ function seedServices(): ExternalService[] {
       p95_ms_24h: null,
       checks_24h: 0,
       failures_24h: 0,
-      switch: toggle("langfuse", "Трейсы перестанут записываться"),
     }),
     service("s3", "Хранилище файлов (S3)", "Документы клиентов, база знаний и вложения", {
       system: "ensemble",

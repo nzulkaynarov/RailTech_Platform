@@ -1,5 +1,7 @@
 """Правила статусов внешних сервисов (M3-CRM-12, ADR-0024): таблицы кейсов."""
 
+import re
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -337,3 +339,72 @@ def test_every_unhealthy_rule_names_a_cause() -> None:
         rules.tls(TlsFacts("crm", "crm.example.uz", error="unavailable")),
     ]
     assert all(r.cause for r in samples)
+
+
+JOURNAL_NOW = datetime(2026, 12, 2, 10, 0, tzinfo=UTC)
+JOURNAL_CALL = JOURNAL_NOW - timedelta(minutes=5)
+
+
+def test_journal_gateway_not_answering_is_unknown_not_a_failure() -> None:
+    assert (
+        rules.langfuse(rules.LangfuseFacts(True, OK, True, gateway_known=False)).status == "unknown"
+    )
+
+
+def test_journal_missing_handler_or_keys_is_a_failure_with_hosting_cause() -> None:
+    no_handler = rules.langfuse(rules.LangfuseFacts(True, OK, True, handler=False))
+    no_keys = rules.langfuse(rules.LangfuseFacts(True, OK, True, keys=False))
+    for result in (no_handler, no_keys):
+        assert (result.status, result.cause) == ("fail", "ai_journal_off")
+        assert result.summary.startswith("Журнал ИИ не ведётся")
+    assert "проверки вызовов" in no_handler.summary
+    assert "ключей" in no_keys.summary
+
+
+def test_journal_calls_without_writes_is_a_failure_and_live_journal_is_ok() -> None:
+    def facts(written: bool | None) -> rules.LangfuseFacts:
+        return rules.LangfuseFacts(
+            True, OK, True, last_call_at=JOURNAL_CALL, written_since_call=written
+        )
+
+    stale = rules.langfuse(facts(False))
+    assert (stale.status, stale.cause) == ("fail", "ai_journal_stale")
+    assert "модели вызываются, а записи не появляются" in stale.summary
+    assert "02.12 09:55" in stale.summary
+    assert rules.langfuse(facts(True)).summary == "Журнал ИИ ведётся"
+    assert "не проверена" in rules.langfuse(facts(None)).summary
+    assert rules.langfuse(rules.LangfuseFacts(True, OK, True)).status == "ok"
+
+
+def test_journal_verdict_order_is_service_then_keys_then_connection_then_freshness() -> None:
+    broken = rules.LangfuseFacts(
+        True, OK, True, handler=False, last_call_at=JOURNAL_CALL, written_since_call=False
+    )
+    assert rules.langfuse(replace(broken, configured=False)).status == "off"
+    assert rules.langfuse(replace(broken, health=HttpFacts("timeout"))).cause == "server_down"
+    assert rules.langfuse(replace(broken, keys_ok=False)).cause == "langfuse_keys"
+    assert rules.langfuse(broken).cause == "ai_journal_off"
+    assert rules.langfuse(replace(broken, handler=True)).cause == "ai_journal_stale"
+
+
+def test_journal_row_texts_never_name_the_vendor() -> None:
+    base = rules.LangfuseFacts(True, OK, True, last_call_at=JOURNAL_CALL, written_since_call=False)
+    variants = [
+        rules.LangfuseFacts(False),
+        replace(base, health=HttpFacts("timeout")),
+        replace(base, keys_ok=False),
+        replace(base, gateway_known=False),
+        replace(base, handler=False),
+        replace(base, keys=False),
+        base,
+        replace(base, written_since_call=True),
+        replace(base, written_since_call=None),
+        replace(base, last_call_at=None),
+    ]
+    for facts in variants:
+        r = rules.langfuse(facts)
+        text = f"{r.summary} {r.hint or ''}"
+        assert not re.search(r"langfuse|LANGFUSE|\.env|litellm", text, re.IGNORECASE), text
+        if r.status == "fail":
+            assert r.hint
+            assert "Отправьте ему" in r.hint

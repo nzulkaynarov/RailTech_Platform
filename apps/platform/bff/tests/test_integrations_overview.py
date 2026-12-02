@@ -620,6 +620,41 @@ async def test_wal_archive_is_on_the_storage_card_and_the_bus_row_keeps_its_acti
     assert bus_row["group"]["more_actions"] == ["recheck"]
 
 
+async def test_journal_row_problem_is_on_the_services_card_and_in_attention(
+    web: Web, crm: CrmIntegrationsFake, check: ContractChecker
+) -> None:
+    """ADR-0035 (ИИ-1): «Журнал ИИ не ведётся» — на «Внешних сервисах» и в «Требует внимания»."""
+    journal = service("langfuse", "fail", state="broken", action="write_hosting")
+    crm.answer(
+        "GET",
+        "admin/external-services",
+        200,
+        services_out(
+            [journal],
+            [
+                group(
+                    "langfuse",
+                    "broken",
+                    action="write_hosting",
+                    owner="hosting",
+                    id="langfuse:ai_journal_off",
+                )
+            ],
+        ),
+    )
+    crm.answer("GET", "system/backups", 200, backups())
+    await web.login(["ADMIN"])
+
+    response = await web.client.get(URL)
+
+    check(response, "/admin/integrations", "get")
+    body = response.json()
+    assert cards(body)["services"]["status"] == "fail"
+    item = next(a for a in body["attention"] if a["id"] == "group:langfuse:ai_journal_off")
+    assert item["group"]["owner"] == "hosting"
+    assert item["group"]["service_keys"] == ["langfuse"]
+
+
 async def test_system_card_counts_what_the_attention_list_shows(
     web: Web, crm: CrmIntegrationsFake
 ) -> None:

@@ -249,20 +249,34 @@ def litellm(f: GatewayFacts) -> CheckResult:
     return CheckResult(key, "ok", "Шлюз отвечает", latency_ms=f.live.latency_ms)
 
 
+#: Запись в журнале ИИ может отставать от вызова модели не дольше этого; дольше — журнал не ведётся.
+JOURNAL_STALE_AFTER: Final = timedelta(minutes=30)
+
+
 @dataclass(frozen=True, slots=True)
 class LangfuseFacts:
+    """Строка «Журнал ИИ» (ADR-0035): сервис журнала, подключение моделей, свежесть записей."""
+
     configured: bool
     health: HttpFacts | None = None
     keys_ok: bool | None = None
+    gateway_known: bool = True  # сервис моделей ответил на запрос настроек
+    handler: bool = True  # вызовы моделей проходят проверку паспорта вызова
+    keys: bool = True  # запись журнала у сервиса моделей подключена с ключами
+    last_call_at: datetime | None = None  # последний вызов модели за сутки
+    # Запись не раньше «последний вызов минус JOURNAL_STALE_AFTER»; None — журнал не ответил.
+    written_since_call: bool | None = None
 
 
 def langfuse(f: LangfuseFacts) -> CheckResult:
+    """Порядок вердиктов: не подключён → сервис журнала не отвечает → ключи проекта не приняты →
+    модели не подключены к журналу → вызовы идут, а записей нет → журнал ведётся."""
     key = "langfuse"
     if not f.configured:
         return CheckResult(
             key,
             "off",
-            "Не подключён — трейсы ИИ не пишутся (ключи на сервере)",
+            "Не подключён — вызовы ИИ не записываются (ключи на сервере)",
             cause="intentional",  # необязательный сервис: не «Требует внимания»
         )
     health = f.health or HttpFacts("unavailable")
@@ -270,11 +284,11 @@ def langfuse(f: LangfuseFacts) -> CheckResult:
         return CheckResult(
             key,
             "fail",
-            "Langfuse недоступен — трейсы ИИ теряются, бот работает",
+            "Журнал ИИ недоступен — записи вызовов теряются, бот работает",
             error=health.detail or health.error,
             hint=hosting_hint(
-                "Сервис журнала работы ИИ (Langfuse) не запущен или не отвечает",
-                "Запустить langfuse вместе с ансамблем",
+                "Сервис журнала работы ИИ не запущен или не отвечает",
+                "Запустить сервис журнала ИИ вместе с ансамблем",
             ),
             latency_ms=health.latency_ms,
             cause="server_down",
@@ -283,15 +297,67 @@ def langfuse(f: LangfuseFacts) -> CheckResult:
         return CheckResult(
             key,
             "fail",
-            "Langfuse не принимает ключи проекта — трейсы не записываются",
+            "Журнал ИИ не принимает ключи проекта — записи не ведутся",
             hint=hosting_hint(
-                "Ключи проекта Langfuse на сервере устарели",
-                "Обновить LANGFUSE_PUBLIC_KEY и LANGFUSE_SECRET_KEY в .env сервера",
+                "Ключи проекта журнала ИИ на сервере устарели",
+                "Обновить ключи журнала ИИ в настройках сервера и перезапустить сервис моделей",
             ),
             latency_ms=health.latency_ms,
             cause="langfuse_keys",
         )
-    return CheckResult(key, "ok", "Трейсы записываются", latency_ms=health.latency_ms)
+    latency = health.latency_ms
+    if not f.gateway_known:
+        return CheckResult(
+            key,
+            "unknown",
+            "Сервис моделей не ответил — запись вызовов в журнал не проверена",
+            latency_ms=latency,
+        )
+    if not (f.handler and f.keys):
+        missing = "проверки вызовов" if not f.handler else "ключей журнала"
+        return CheckResult(
+            key,
+            "fail",
+            f"Журнал ИИ не ведётся: у сервиса моделей нет {missing}",
+            hint=hosting_hint(
+                f"У сервиса моделей нет {missing}, вызовы ИИ не попадают в журнал",
+                "Задать ключи журнала ИИ в настройках сервера и пересобрать сервис моделей",
+            ),
+            latency_ms=latency,
+            cause="ai_journal_off",
+        )
+    metrics = {"last_call": f.last_call_at.isoformat() if f.last_call_at else None}
+    if f.last_call_at is None:
+        return CheckResult(
+            key,
+            "ok",
+            "Журнал ИИ подключён, вызовов за сутки не было",
+            latency_ms=latency,
+            metrics=metrics,
+        )
+    if f.written_since_call is None:
+        return CheckResult(
+            key,
+            "ok",
+            "Журнал ИИ подключён; свежесть записей не проверена — журнал не ответил",
+            latency_ms=latency,
+            metrics=metrics,
+        )
+    if not f.written_since_call:
+        return CheckResult(
+            key,
+            "fail",
+            "Журнал ИИ не ведётся: модели вызываются, а записи не появляются "
+            f"(последний вызов {f.last_call_at:%d.%m %H:%M} UTC)",
+            hint=hosting_hint(
+                "Вызовы моделей идут, а в журнале ИИ новых записей нет",
+                "Проверить, что сервис журнала ИИ запущен и ключи журнала заданы у сервиса моделей",
+            ),
+            latency_ms=latency,
+            metrics=metrics,
+            cause="ai_journal_stale",
+        )
+    return CheckResult(key, "ok", "Журнал ИИ ведётся", latency_ms=latency, metrics=metrics)
 
 
 @dataclass(frozen=True, slots=True)

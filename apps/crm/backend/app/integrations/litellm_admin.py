@@ -161,6 +161,24 @@ class LiteLLMAdmin:
             raise
         return parse_budgets(payload)
 
+    async def journal_callbacks(self) -> tuple[bool, bool]:
+        """Журнал ИИ (ADR-0035): (есть обработчик паспорта, есть запись Langfuse с ключами).
+
+        Значения ключей не читаются — только их наличие.
+        """
+        payload = await self._call("GET", "/get/config/callbacks", None)
+        found = payload.get("callbacks")
+        items = [c for c in found if isinstance(c, dict)] if isinstance(found, list) else []
+        handler = any(str(c.get("name", "")).startswith("rt_ai_gateway.") for c in items)
+        keys = any(
+            c.get("name") == "langfuse"
+            and isinstance(c.get("variables"), dict)
+            and bool(c["variables"].get("LANGFUSE_PUBLIC_KEY"))
+            and bool(c["variables"].get("LANGFUSE_SECRET_KEY"))
+            for c in items
+        )
+        return handler, keys
+
     async def router_aliases(self) -> dict[str, str]:
         """Текущий `model_group_alias` роутера (`GET /router/settings` → `current_values`)."""
         payload = await self._call("GET", "/router/settings", None)

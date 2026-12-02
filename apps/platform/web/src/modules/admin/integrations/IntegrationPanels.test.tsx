@@ -367,6 +367,21 @@ describe("карточка «Внешние сервисы»", () => {
     });
   });
 
+  it("«Журнал ИИ» — одна строка: простыми словами, без названия поставщика и без «шлюза»", async () => {
+    const side = await openPanel("services");
+    const row = (await within(side).findByText("Журнал ИИ")).closest("li") as HTMLElement;
+    expect(within(side).getAllByText("Журнал ИИ")).toHaveLength(1);
+    expect(row).not.toHaveTextContent(/Langfuse/);
+    expect(
+      within(row).getByText(/Журнал ИИ не ведётся: модели вызываются, а записи не появляются/),
+    ).toBeVisible();
+    expect(
+      within(row).getByText(/Отправьте ему: «Проверить, что сервис журнала ИИ запущен/),
+    ).toBeVisible();
+    expect(row).not.toHaveTextContent(/шлюз|обработчик|litellm/i);
+    expect(within(row).getByRole("button", { name: "Выключить сервис: Журнал ИИ" })).toBeVisible();
+  });
+
   it("у сервиса без выключателя кнопки «Выключить» нет", async () => {
     const side = await openPanel("services");
     await within(side).findByText("Хранилище файлов (S3)");

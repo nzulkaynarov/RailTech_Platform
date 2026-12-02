@@ -13,7 +13,6 @@ from typing import Any, Protocol
 import structlog
 from openai import APIError, AsyncOpenAI
 
-from app.integrations import langfuse as lf
 from app.integrations.litellm import Alias
 from app.integrations.llm_usage import (
     COST_HEADER,
@@ -135,20 +134,19 @@ class ChatModel:
         if response_format:
             kwargs["response_format"] = response_format
         started = time.monotonic()
-        with lf.generation(name=name, model=alias, input=messages) as span:
-            raw = await self._client.chat.completions.with_raw_response.create(
-                **kwargs, extra_body=gateway_body(self._purpose, alias)
-            )
-            result = _to_result(
-                raw.parse(),
-                alias,
-                started,
-                used_fallback=alias == FALLBACK,
-                cost_usd=parse_cost(raw.headers.get(COST_HEADER)),
-            )
-            lf.finish_generation(
-                span, result.text, result.model, result.tokens_in, result.tokens_out
-            )
+        # Запись вызова модели в журнал ИИ — у шлюза (ADR-0035, ИИ-1): дубль здесь не пишем,
+        # а шлюз не отключает вызов целиком (`no-log` убрал бы и учёт расхода).
+        # Трасса хода (`lf.trace`) остаётся до ИИ-3.
+        raw = await self._client.chat.completions.with_raw_response.create(
+            **kwargs, extra_body=gateway_body(self._purpose, alias)
+        )
+        result = _to_result(
+            raw.parse(),
+            alias,
+            started,
+            used_fallback=alias == FALLBACK,
+            cost_usd=parse_cost(raw.headers.get(COST_HEADER)),
+        )
         if self._usage is not None:
             await self._usage.record(
                 UsageEvent(
