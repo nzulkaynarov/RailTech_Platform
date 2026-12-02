@@ -385,7 +385,7 @@ def _now() -> str:
 async def test_reread_is_offered_only_where_it_can_help(web: Web, eds: EdsFake) -> None:
     assert (await web.login(["REGISTRAR"])).status_code == 200
     mine = {**EDS_IMPORT, "author": {"kind": "employee", "ref": 7, "person": None}, "links": []}
-    cases = [
+    cases: list[tuple[dict[str, Any], bool]] = [
         ({"state": "awaiting_review"}, True),
         (
             {"state": "parsing", "updated_at": _now()},

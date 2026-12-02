@@ -869,9 +869,9 @@ async def test_parsed_event_does_not_reopen_a_cancelled_import_and_unknown_id_is
 # --- Без тупика: выбрать тип одним нажатием и прочитать заново (IMP-DEADEND) ---
 
 
-async def _stuck_unknown_type(client: httpx.AsyncClient, container: Container, who: Person, **fields: str) -> str:
+async def _stuck_unknown_type(client: httpx.AsyncClient, container: Container, who: Person) -> str:
     """Импорт, у которого ERP не определила тип: «Не прочитан» с причиной `type_unknown`."""
-    import_id: str = (await register(client, who, **fields)).json()["import_id"]
+    import_id: str = (await register(client, who)).json()["import_id"]
     await _deliver_parsed(
         client, container, import_id, state="unreadable", proposed_type_code=None, reason="type_unknown"
     )
