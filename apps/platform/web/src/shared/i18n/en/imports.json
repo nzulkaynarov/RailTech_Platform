@@ -104,6 +104,7 @@
     "parts": "Parts",
     "cancel": "Cancel import",
     "close": "Close",
+    "back": "Back",
     "loadError": "The import did not load.",
     "cancelled": "Import cancelled.",
     "downloadFailed": "The file did not download.",
