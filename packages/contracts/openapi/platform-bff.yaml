@@ -18200,6 +18200,7 @@ paths:
         - {name: check, in: query, required: false, description: '`true` — только проверка, без записи', schema: {type: boolean, default: true}}
         - {name: valid_from, in: query, required: false, description: Цены действуют с, schema: {type: string, format: date}}
         - {name: valid_until, in: query, required: false, description: Цены действуют до, schema: {type: string, format: date}}
+        - {name: import_id, in: query, required: false, description: 'Импорт реестра, заведённый на шаге «Проверить» (`registered_import.import_id`). BFF сверяет: свой импорт прежнего входа, иначе параметр отбрасывается. ERP пишет карточки и цены с началом `import` и публикует `erp.import.applied`', schema: {type: string, format: uuid}}
       requestBody:
         required: true
         content:
@@ -29139,6 +29140,8 @@ components:
         record_type: {type: string}
         record_id: {type: string}
         count: {type: integer, minimum: 1}
+        label: {type: [string, 'null'], description: 'Название записи для показа; `null` — строка «ещё N» или прежняя ссылка'}
+        parent_ref: {type: [string, 'null'], description: 'Карточка каталога для цены, номер заявки для строки; адрес строит Платформа по виду и ссылке'}
     ImportDuplicate:
       type: object
       additionalProperties: false
@@ -31599,6 +31602,7 @@ components:
           minItems: 1
           maxItems: 50
           items: {$ref: '#/components/schemas/CalcLineIn'}
+        import_id: {type: [string, 'null'], format: uuid, description: 'Импорт реестра, заведённый «Разобрать заявку» (`registered_import.import_id`); свой импорт прежнего входа, иначе отбрасывается. ERP публикует `erp.import.applied` со строками (ИМП-1б-2)'}
 
     CalcLinePatch:
       type: object
@@ -34990,6 +34994,7 @@ components:
         rows_token: {type: string, pattern: '^[0-9a-f]{32}$'}
         valid_from: {type: [string, 'null'], format: date}
         valid_until: {type: [string, 'null'], format: date}
+        import_id: {type: [string, 'null'], format: uuid, description: 'Импорт реестра с шага «Проверить» (ИМП-1б-2); см. `startPriceImport`'}
     PriceImportJob:
       type: object
       additionalProperties: false

@@ -16,7 +16,7 @@ import { Dialog } from "../../../shared/ui/Dialog";
 import { sourceRefText } from "../../../shared/ui/LegacyImportLink";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { PersonRefCell } from "../../PersonRefCell";
-import { CreatedText } from "./CreatedText";
+import { CreatedList } from "./CreatedList";
 import { ImportStateTag } from "./ImportStateTag";
 import { typeLabel } from "./params";
 
@@ -122,7 +122,7 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
               </>
             ),
           },
-          { label: t("panel.created"), value: <CreatedText links={item.links} /> },
+          { label: t("panel.created"), value: <CreatedList links={item.links} /> },
           ...(item.parts.length > 0
             ? [
                 {

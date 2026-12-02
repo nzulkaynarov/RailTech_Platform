@@ -143,7 +143,7 @@ function write(rows: Stored[]): void {
 
 /**
  * ИМП-1г-2: прежний вход («Загрузить прайс», «Разобрать заявку») регистрирует импорт в реестре — номер и исходный файл. Как
- * в BFF: нет права «Импорт» — `undefined`, поле в ответе не появляется; состояние «Завершён» (как в EDS: запись архива, проверять нечего).
+ * в BFF: нет права «Импорт» — `undefined`, поле в ответе не появляется; состояние «Завершён» (как в EDS после чтения: «Ждёт проверки», закрывает его только применение — `applyLegacyImport`).
  * `request` — копия запроса с multipart; `text` — вставленный текст (JSON-вход разбора заявки).
  */
 export async function registerLegacyImport(
@@ -164,7 +164,7 @@ export async function registerLegacyImport(
     fileName: file ? file.name : null,
     size: file ? file.size : (text ?? "").length,
     typeCode: null,
-    state: "done",
+    state: "awaiting_review",
     unreadReason: null,
     source: "platform",
     sourceRef: ref,
@@ -174,6 +174,30 @@ export async function registerLegacyImport(
   };
   write([item, ...rows]);
   return { import_id: item.id, number: item.number };
+}
+
+/**
+ * ИМП-1б-2: ERP применила принятое (`erp.import.applied`) — как у приёмника EDS: ссылки «Создано» с названиями, подтверждённый тип и
+ * «Завершён». Только свой импорт прежнего входа; повтор той же записи ссылок не удваивает.
+ */
+export function applyLegacyImport(
+  importId: string | null | undefined,
+  typeCode: string,
+  links: readonly ImportLink[],
+): void {
+  if (!importId) return;
+  const me = who();
+  const rows = read();
+  const item = rows.find((r) => r.id === importId);
+  if (!me || !item || !item.sourceRef?.startsWith("legacy:") || item.authorId !== "me") return;
+  const known = new Set(item.links.map((l) => `${l.record_type}:${l.record_id}`));
+  item.links = [
+    ...item.links,
+    ...links.filter((l) => !known.has(`${l.record_type}:${l.record_id}`)),
+  ];
+  item.typeCode = typeCode;
+  item.state = "done";
+  write(rows);
 }
 
 export function resetImports(): void {

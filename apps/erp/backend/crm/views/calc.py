@@ -5,6 +5,8 @@
 `{"detail": "<CODE>"}` со статусом из `CalcError`.
 """
 
+import uuid
+
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
@@ -210,7 +212,10 @@ class CalcLinesView(RoleGatedViewMixin, APIView):
             return _invalid(serializer)
         rows = [LineInput(**row) for row in serializer.validated_data["lines"]]
         try:
-            return Response(calc.add_lines(deal_id, request.user, rows), status=status.HTTP_201_CREATED)
+            return Response(
+                calc.add_lines(deal_id, request.user, rows, import_id=serializer.validated_data["import_id"]),
+                status=status.HTTP_201_CREATED,
+            )
         except CalcError as exc:
             return _fail(exc)
 
@@ -472,6 +477,14 @@ class CalcParseView(RoleGatedViewMixin, APIView):
         operation_id="calc_parse",
         summary="ИИ-разбор текста или файла заявки в строки (предложение)",
         tags=TAGS,
+        parameters=[
+            OpenApiParameter(
+                "import_id",
+                str,
+                required=False,
+                description="ИМП-1б-2: импорт реестра EDS, под которым читается заявка",
+            )
+        ],
         request={
             "application/json": CalcParseInSerializer,
             "application/x-www-form-urlencoded": CalcParseInSerializer,
@@ -508,6 +521,18 @@ class CalcParseView(RoleGatedViewMixin, APIView):
         if not getattr(settings, "AI_IMPORT_ENABLED", False):
             # Выключенный ИИ — состояние настроек компании, а не сбой сервиса: 409 (BFF не путает его с «ERP недоступна»).
             return Response({"detail": "AI_DISABLED"}, status=status.HTTP_409_CONFLICT)
+        raw_import_id = request.query_params.get("import_id")
+        if raw_import_id:
+            # ИМП-1б-2: импорт реестра EDS, под которым читается заявка; итог чтения уйдёт ему (`erp.import.parsed`).
+            from ai.services.legacy_read import is_registry_owned
+
+            try:
+                payload["import_id"] = str(uuid.UUID(raw_import_id))
+            except ValueError:
+                return Response({"detail": "IMPORT_ID_INVALID"}, status=status.HTTP_400_BAD_REQUEST)
+            if is_registry_owned(payload["import_id"]):
+                # Импорт читает разбор реестра: чужой итог запросом сотрудника не меняется.
+                return Response({"detail": "IMPORT_ID_INVALID"}, status=status.HTTP_400_BAD_REQUEST)
         return enqueue_ai_job("calc_parse_text", payload, request.user)
 
 

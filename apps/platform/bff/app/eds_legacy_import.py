@@ -5,8 +5,14 @@
 черновик и не читает файл второй раз (разбор идёт прежним путём, экран проверки не меняется до
 ИМП-2). Регистрация — приложение к прежнему входу: она не блокирует его и не меняет его ответ при
 отказе (нет права, EDS недоступен) — тогда номера просто нет.
+
+Порядок «регистрация → ERP с `import_id` → итог чтения»: импорт регистрируется ДО запроса
+к ERP, ERP получает его номер и по итогу чтения публикует `erp.import.parsed` («Ждёт
+проверки» или «Не прочитан» с причиной). Отказ ERP до постановки задания
+(`discard_legacy`) закрывает только что созданный импорт, чтобы он не висел «Разбирается».
 """
 
+import uuid
 from typing import Literal
 
 import structlog
@@ -65,3 +71,38 @@ async def register_legacy(
     except Exception as exc:  # noqa: BLE001 — регистрация не должна ронять прежний вход (сеть, таймаут EDS)
         log.warning("legacy_import_unavailable", entry=entry, error=type(exc).__name__)
         return None
+
+
+async def own_legacy_import(authed: Authed, import_id: uuid.UUID | None) -> str | None:
+    """Номер импорта для ERP при «Применить» / «Добавить выбранные» прежнего входа (ИМП-1б-2).
+
+    Только свой импорт с ключом `legacy:…`. Чужой, не прежнего входа или недоступный
+    (нет права, EDS не ответил) — `None`: ERP применяет как раньше, без начала `import`
+    и итога в архиве; применение из-за реестра не ломается.
+    """
+    if import_id is None or not allows(authed.access, "eds.inbox.register", "full"):
+        return None
+    try:
+        response = await EdsProxy(authed.call).raw("GET", f"{BASE}/{import_id}")
+        if response.status_code != 200:
+            return None
+        raw = response.json()
+        author = raw["author"]
+        mine = author["kind"] == "employee" and int(author["ref"]) == int(authed.data.user_id)
+        legacy = str(raw.get("source_ref") or "").startswith(_REF_PREFIX)
+        return str(import_id) if mine and legacy else None
+    except Exception as exc:  # noqa: BLE001 — реестр не должен ронять применение (сеть, таймаут EDS, чужой формат)
+        log.warning("legacy_import_check_failed", error=type(exc).__name__)
+        return None
+
+
+async def discard_legacy(authed: Authed, registered: LegacyImportRef | None) -> None:
+    """ERP отклонила запрос после регистрации: отменить только что созданный импорт."""
+    if registered is None:
+        return
+    try:
+        await EdsProxy(authed.call).raw(
+            "PATCH", f"{BASE}/{registered.import_id}", json={"state": "cancelled"}
+        )
+    except Exception as exc:  # noqa: BLE001 — уборка вторична: исходная ошибка ERP важнее
+        log.warning("legacy_import_discard_failed", error=type(exc).__name__)

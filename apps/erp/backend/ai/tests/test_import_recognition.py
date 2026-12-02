@@ -136,11 +136,12 @@ def test_registered_through_the_bus_receiver_is_deduplicated_by_event_id(
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("ref", ["legacy:price", "legacy:request"])
-def test_legacy_entry_import_gets_no_draft_no_read_and_only_the_review_state(
+def test_legacy_entry_import_gets_no_draft_no_read_and_no_state_of_its_own(
     ref, enqueued, file_of, fake_gateway, django_capture_on_commit_callbacks
 ):
     """ИМП-1г-2: импорт прежнего входа («Загрузить прайс», «Разобрать заявку») уже разбирает прежний путь — второго черновика
-    и второго чтения файла нет; архив получает «Ждёт проверки», повтор события даёт то же."""
+    и второго чтения файла нет. Состояние регистрация не публикует: «Ждёт проверки» или «Не прочитан» сообщает чтение
+    файла прежним путём (`legacy_read`), до этого импорт честно «Разбирается»."""
     data = {**registered(), "source": {"kind": "platform", "ref": ref}}
     with django_capture_on_commit_callbacks(execute=True):
         assert imports.apply_registered(data) == (None, False)
@@ -150,11 +151,7 @@ def test_legacy_entry_import_gets_no_draft_no_read_and_only_the_review_state(
     assert enqueued == [], "чтение файла не ставится"
     assert imports.run_parse(IMPORT_ID) is False
     assert fake_gateway.calls == 0, "модель не вызывалась"
-    events = parsed_events()
-    assert events, "итог для архива опубликован"
-    payloads = [e["data"] for e in events]
-    assert all(p["import_id"] == str(IMPORT_ID) and p["state"] == "awaiting_review" for p in payloads)
-    assert all(p["rows_count"] == 0 and p["proposals_count"] == 0 for p in payloads)
+    assert parsed_events() == [], "итога чтения регистрация не публикует"
 
 
 @pytest.mark.django_db

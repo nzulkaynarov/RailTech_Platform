@@ -32261,6 +32261,14 @@ export const getRegisterEdsImportResponseMock = (): ImportDetail =>
             record_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
             record_id: faker.string.alpha({ length: { min: 10, max: 20 } }),
             count: faker.number.int({ min: 1 }),
+            label: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
+            parent_ref: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
           }),
         ),
       },
@@ -32321,6 +32329,14 @@ export const getRegisterEdsImportResponseMock = (): ImportDetail =>
             record_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
             record_id: faker.string.alpha({ length: { min: 10, max: 20 } }),
             count: faker.number.int({ min: 1 }),
+            label: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
+            parent_ref: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
           }),
         ),
       },
@@ -32403,6 +32419,14 @@ export const getListEdsImportsResponseMock = (
         record_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
         record_id: faker.string.alpha({ length: { min: 10, max: 20 } }),
         count: faker.number.int({ min: 1 }),
+        label: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        parent_ref: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
   })),
@@ -32485,6 +32509,14 @@ export const getGetEdsImportResponseMock = (): ImportDetail => ({
         record_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
         record_id: faker.string.alpha({ length: { min: 10, max: 20 } }),
         count: faker.number.int({ min: 1 }),
+        label: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        parent_ref: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
   },
@@ -32571,6 +32603,14 @@ export const getCancelEdsImportResponseMock = (): ImportDetail => ({
         record_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
         record_id: faker.string.alpha({ length: { min: 10, max: 20 } }),
         count: faker.number.int({ min: 1 }),
+        label: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        parent_ref: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
       }),
     ),
   },

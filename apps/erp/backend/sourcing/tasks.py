@@ -401,10 +401,21 @@ def process_catalog_import(self, file_content_b64: str, supplier_company_id=None
         upserted. None ⇒ products-only (no offers).
     dry_run: validate + report counts without persisting (preview).
     """
-    from .catalog_import import run_catalog_import
 
     def progress(current, total):
         self.update_state(state="PROGRESS", meta={"current": current, "total": total})
+
+    result = _run_catalog_import_task(file_content_b64, supplier_company_id, dry_run, progress, options)
+    # ИМП-1б-2: проверка прайса прежнего входа сообщает итог чтения реестру (EDS: «Ждёт проверки» или «Не прочитан»).
+    if dry_run and options.get("import_id"):
+        from ai.services.legacy_read import report_result
+
+        report_result(options["import_id"], options.get("actor_id"), result)
+    return result
+
+
+def _run_catalog_import_task(file_content_b64, supplier_company_id, dry_run, progress, options):
+    from .catalog_import import run_catalog_import
 
     try:
         file_content = base64.b64decode(file_content_b64)

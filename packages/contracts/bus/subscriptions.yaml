@@ -137,6 +137,8 @@ subscribers:
       - uz.railtech.erp.signing.requested.v1
       # ИМП-1б (ADR-0034 §4 п. 2): итог чтения файла — состояние и проекция типа в реестре импортов.
       - uz.railtech.erp.import.parsed.v1
+      # ИМП-1б-2 (ADR-0034 §4 п. 3, §6): ERP применила принятое — ссылки «Создано», подтверждённый тип и «Завершён».
+      - uz.railtech.erp.import.applied.v1
       # D2-5: договоры, счета и акты проектов — проекция реестра «Все документы» (без общих таблиц).
       - uz.railtech.erp.contract.status_changed.v1
       - uz.railtech.erp.invoice.issued.v1

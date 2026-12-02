@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import uuid
 
 from django.db import transaction
@@ -37,23 +38,48 @@ def is_legacy(data: dict) -> bool:
     return isinstance(ref, str) and ref.startswith(LEGACY_REF_PREFIX)
 
 
-@transaction.atomic
 def apply_legacy(import_id: uuid.UUID) -> None:
-    """Импорт прежнего входа: файл читает прежний экран, поэтому черновика и чтения нет — только итог «Ждёт проверки»
-    (`erp.import.parsed`), чтобы архив не показывал «Разбирается» вечно. Повтор даёт то же состояние."""
-    get_bus().publish(
-        PARSED_EVENT,
-        {
-            "import_id": str(import_id),
-            "part_id": None,
-            "state": ImportDraft.STATE_REVIEW,
-            "proposed_type_code": None,
-            "rows_count": 0,
-            "proposals_count": 0,
-            "reason": None,
-        },
-        subject=str(import_id),
-    )
+    """Импорт прежнего входа: файл читает прежний экран, поэтому черновика и чтения при регистрации нет, и итога она
+    не публикует: состояние даёт `report_legacy_read` — когда ERP прочитала файл («Ждёт проверки») или не смогла
+    («Не прочитан» с причиной). До этого импорт честно «Разбирается»."""
+    logger.info("import %s: legacy entry, no draft", import_id)
+
+
+_REASON = re.compile(r"^[A-Za-z0-9_]{1,64}$")
+
+
+def legacy_read_failure(result) -> str | None:
+    """Код причины, если итог прежнего входа — отказ (`{"error": КОД}` или `{"status": "error", "message": КОД}`);
+    `None` — файл прочитан."""
+    if not isinstance(result, dict):
+        return None
+    code = result.get("error")
+    if code is None and result.get("status") == "error":
+        code = result.get("message")
+    if code is None:
+        return None
+    code = str(code)
+    return code.lower() if _REASON.match(code) else "read_failed"
+
+
+def report_legacy_read(import_id, author_ref: int | None, reason: str | None) -> None:
+    """Итог чтения файла прежним входом (проверка прайса, «Разобрать заявку») → `erp.import.parsed`: «Ждёт проверки»
+    или «Не прочитан» с причиной. `author_ref` — автор запроса: EDS не примет итог от чужого."""
+    with transaction.atomic():
+        get_bus().publish(
+            PARSED_EVENT,
+            {
+                "import_id": str(import_id),
+                "part_id": None,
+                "author_ref": author_ref,
+                "state": STATE_UNREADABLE if reason else ImportDraft.STATE_REVIEW,
+                "proposed_type_code": None,
+                "rows_count": 0,
+                "proposals_count": 0,
+                "reason": reason,
+            },
+            subject=str(import_id),
+        )
 
 
 def apply_registered(data: dict) -> tuple[ImportDraft | None, bool]:

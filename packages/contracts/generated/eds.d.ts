@@ -2575,6 +2575,10 @@ export interface components {
       record_type: string;
       record_id: string;
       count: number;
+      /** @description Название записи для показа (ИМП-1б-2); `null` — прежние ссылки и строка «ещё N» */
+      label?: string | null;
+      /** @description Где запись открывается (ИМП-1б-2) — карточка каталога для цены, номер заявки для строки */
+      parent_ref?: string | null;
     };
     /** @description Явный `null` в поле — 422, пропущенное поле не меняется. */
     ImportUpdate: {
