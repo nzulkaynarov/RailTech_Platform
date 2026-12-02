@@ -955,6 +955,37 @@ describe("компания и человек выбираются, а не вп�
     });
   });
 
+  it("лид из письма: организация из письма стоит в поле серым и открывает поиск, сама не выбрана (MAIL-COMPANY)", async () => {
+    const state = readLeads();
+    const lead = state.leads.find((l) => l.row.lead === "L-2041");
+    if (!lead) throw new Error("нет L-2041");
+    // CRM положила в «Компания» то, что сказано в письме, как получено; записи компании у лида нет
+    lead.card.channel = "email";
+    lead.card.contacts.company = "ООО «Ромашка Трейд»";
+    lead.card.facts.company = null;
+    writeLeads(state);
+    const asked: (string | null)[] = [];
+    server.use(
+      http.get("*/people/counterparties", ({ request }) => {
+        asked.push(new URL(request.url).searchParams.get("q"));
+        return undefined;
+      }),
+    );
+    const panel = await openForm("/crm/leads?lead=L-2041&create=1&panel=open&tab=card", false);
+    const company = within(panel).getByLabelText("Название компании");
+    expect(panel.querySelector(".ant-select-selection-placeholder")).toHaveTextContent(
+      "ООО «Ромашка Трейд»",
+    );
+    expect(selectedLabel(company)).toBe("");
+    // открытие поля ищет по названию из письма; печатать его заново не нужно
+    fireEvent.mouseDown(company);
+    await waitFor(() => {
+      expect(asked).toContain("ООО «Ромашка Трейд»");
+    });
+    expect(selectedLabel(company)).toBe("");
+    expect(within(remainingList(panel)).getByText(/Выберите компанию/)).toBeInTheDocument();
+  });
+
   it("компания уже клиент CRM: в заявку уходит id клиента, названия и ИНН в теле нет", () => {
     const payload = toRequestPayload(
       {

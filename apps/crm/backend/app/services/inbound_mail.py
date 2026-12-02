@@ -8,9 +8,11 @@
 другому — 409 «уже в работе у …». Действие подтверждает человек одной кнопкой (ИИ только
 предлагает):
 
-* «Создать лид» — лид из письма во «Входящих» без ответственного (как запрос с сайта: срок первого
-  ответа, дальше «Забрать» у менеджера-универсала); открытый лид с этим адресом есть — письмо
-  заметкой в него (DECISIONS 2026-11-01 п. 1: делопроизводитель — первая линия) → «Разобрано: лид»;
+* «Создать лид» — лид из письма во «Входящих» без ответственного (как запрос с сайта: срок
+  первого ответа, дальше «Забрать» у менеджера-универсала; организация из подписи, номера или
+  домена — подсказкой в «Компания», `services/mail_company.py`); открытый лид с этим адресом
+  есть — письмо заметкой в него (DECISIONS 2026-11-01 п. 1: делопроизводитель — первая линия)
+  → «Разобрано: лид»;
 * «Архив» — с причиной → «Разобрано: архив»; массово — `bulk_archive`;
 * «Ответить» (всем) — почтовым сервисом P1 в ту же цепочку (`In-Reply-To`, `References` последнего
   входящего), в журнале доставки с объектом `inbound_mail:<id>` → «Разобрано: ответ отправлен»,
@@ -63,6 +65,7 @@ from app.services import inbound_mail_work as work
 from app.services import web_lead_sla
 from app.services.inbound_mail_assist import record_decision
 from app.services.mail import MailService
+from app.services.mail_company import lead_company
 from app.services.mail_templates import RenderedEmail
 from app.services.settings import SettingsService
 
@@ -435,6 +438,8 @@ async def _note(session: AsyncSession, lead: Lead, row: InboundMail, who: Princi
         LeadNote(lead_id=lead.id, user_id=who.user_id, text=(_NOTE_MARK + _need(row))[:4000])
     )
     lead.notes_count += 1
+    if not lead.company_name:
+        lead.company_name = await lead_company(session, row)
     if not lead.need_summary:
         lead.need_summary = _need(row)
     await events.publish(session, "lead.updated", lead_id=lead.id)
@@ -451,6 +456,7 @@ async def _new_lead(
         owner_mode=OwnerMode.PAUSED.value,
         source=LeadSource.EMAIL.value,
         email=row.from_email or None,
+        company_name=await lead_company(session, row),
         need_summary=_need(row),
         last_lead_msg_at=row.received_at,
         first_response_due_at=due,

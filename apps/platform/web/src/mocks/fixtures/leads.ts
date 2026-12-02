@@ -563,6 +563,8 @@ function initial(): LeadsMock {
       minutes: 95,
       consent: true,
       email: "wait@demo.example",
+      // MAIL-COMPANY: организация из подписи письма, как получено; записи компании у лида нет
+      company: "ООО «Ромашка Трейд»",
       handoff: {
         reasons: ["callback_requested"],
         priority: "warm",
