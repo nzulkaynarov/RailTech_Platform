@@ -44,7 +44,7 @@ export async function downloadFile(url: string, fallbackName: string): Promise<s
     } catch {
       body = undefined;
     }
-    throw toApiError(response.status, body);
+    throw toApiError(response.status, body, response.headers.get("retry-after"));
   }
   if (response.status === 202) {
     const wait = Number(response.headers.get("retry-after"));

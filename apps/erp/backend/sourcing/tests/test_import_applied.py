@@ -274,3 +274,30 @@ def test_ai_job_wrapper_reports_failures_and_exceptions_but_not_the_apply_step(u
     )
     apply_step(base | {"dry_run": False, "rows_token": "t"})
     assert len(_parsed()) == 2, "«Применить» итога чтения не публикует"
+
+
+def test_price_check_of_a_damaged_file_reports_unreadable_and_does_not_retry(company_factory, user_factory):
+    supplier = company_factory(name="Seller", inn="710000011")
+    actor = user_factory(email="a12@example.com", username="a12")
+    CrmUserMapping.objects.create(user=actor, crm_user_id=4715)
+    result = _check(b"PK\x03\x04 not a workbook", supplier, actor)
+    assert result == {"status": "error", "message": "READ_FAILED"}
+    [data] = _parsed()
+    assert (data["state"], data["reason"], data["author_ref"]) == ("unreadable", "read_failed", 4715)
+
+
+def test_price_check_that_crashed_after_retries_reports_unreadable(user_factory):
+    from sourcing.tasks import process_catalog_import
+
+    actor = user_factory(email="a13@example.com", username="a13")
+    CrmUserMapping.objects.create(user=actor, crm_user_id=4716)
+    process_catalog_import.on_failure(
+        RuntimeError("boom"), "t1", ("", 1, True), {"import_id": IMPORT_ID, "actor_id": actor.pk}, None
+    )
+    [data] = _parsed()
+    assert (data["state"], data["reason"], data["author_ref"]) == ("unreadable", "read_failed", 4716)
+    # «Применить» файл не читает: сбой применения реестру не сообщается.
+    process_catalog_import.on_failure(
+        RuntimeError("boom"), "t2", ("", 1, False), {"import_id": IMPORT_ID, "actor_id": actor.pk}, None
+    )
+    assert len(_parsed()) == 1

@@ -1,0 +1,34 @@
+import { describe, expect, it } from "vitest";
+
+import i18n from "../../../shared/i18n";
+import { ApiError, toApiError } from "../../../shared/api/errors";
+import { catalogErrorText } from "./errors";
+
+const tooMany = (seconds?: number) =>
+  new ApiError(429, "TOO_MANY_REQUESTS", "x", "bff", seconds ? { retry_after: seconds } : {});
+
+describe("catalogErrorText: 429", () => {
+  it("время повтора из Retry-After на ru, en и uz (минуты и часы)", async () => {
+    const cases: [string, number, string][] = [
+      ["ru", 60, "Лимит исчерпан. Повторите через 1 минуту."],
+      ["ru", 1500, "Лимит исчерпан. Повторите через 25 минут."],
+      ["ru", 7200, "Лимит исчерпан. Повторите через 2 часа."],
+      ["en", 1500, "Limit reached. Try again in 25 minutes."],
+      ["en", 3600, "Limit reached. Try again in 60 minutes."],
+      ["uz", 1500, "Limit tugadi. 25 daqiqadan keyin qayta urinib köring."],
+    ];
+    for (const [lng, seconds, text] of cases) {
+      await i18n.changeLanguage(lng);
+      expect(catalogErrorText(i18n.getFixedT(lng), tooMany(seconds))).toBe(text);
+    }
+    await i18n.changeLanguage("ru");
+    expect(catalogErrorText(i18n.t, tooMany())).toBe("Лимит исчерпан. Повторите позже.");
+  });
+
+  it("toApiError кладёт заголовок Retry-After в details только для 429", () => {
+    expect(toApiError(429, { code: "TOO_MANY_REQUESTS", message: "m" }, "90").details).toEqual({
+      retry_after: 90,
+    });
+    expect(toApiError(500, undefined, "90").details).toEqual({});
+  });
+});

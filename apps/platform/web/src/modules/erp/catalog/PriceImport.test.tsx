@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { http } from "msw";
+import { http, HttpResponse } from "msw";
 
 import {
   addCompany,
@@ -36,6 +36,11 @@ async function open(email: string, search: string) {
 
 const xlsx = () =>
   new File(["PK\u0003\u0004 price"], "werk-nordlicht.xlsx", {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
+
+const damaged = () =>
+  new File(["PK\u0003\u0004 damaged"], "damaged-price.xlsx", {
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   });
 
@@ -78,6 +83,53 @@ describe("Загрузка прайса партнёра", () => {
       expect(within(drawer).queryByText("Изменения от партнёров")).toBeNull();
     });
     expect(screen.getByRole("dialog", { name: "Кабель силовой ВВГнг 3×2,5" })).toBeVisible();
+  });
+
+  it("повреждённый файл: сказано, что он не читается, «Проверить» снова доступна, отчёта нет", async () => {
+    await open("supply@demo.example", "?part=import");
+    const supplier = screen.getByRole("combobox", { name: "Партнёр" });
+    await addCompany(supplier, "Werk Nordlicht GmbH");
+    fireEvent.change(screen.getByLabelText("Файл прайса"), { target: { files: [damaged()] } });
+    const check = screen.getByRole("button", { name: "Проверить" });
+    await waitFor(() => {
+      expect(check).toBeEnabled();
+    });
+    fireEvent.click(check);
+
+    expect(
+      await screen.findByText(
+        "Файл не читается: он повреждён или это не таблица. Возьмите шаблон.",
+      ),
+    ).toBeVisible();
+    await waitFor(() => {
+      expect(check).toBeEnabled();
+    });
+    expect(screen.queryByText("Проверка: ничего не записано")).toBeNull();
+  });
+
+  it("лимит загрузок исчерпан (429): экран говорит про лимит и время повтора из Retry-After", async () => {
+    await open("supply@demo.example", "?part=import");
+    server.use(
+      http.post("*/erp/catalog/price-import", () =>
+        HttpResponse.json(
+          { code: "TOO_MANY_REQUESTS", message: "Too many requests", source: "bff" },
+          { status: 429, headers: { "Retry-After": "1500" } },
+        ),
+      ),
+    );
+    const supplier = screen.getByRole("combobox", { name: "Партнёр" });
+    await addCompany(supplier, "Werk Nordlicht GmbH");
+    fireEvent.change(screen.getByLabelText("Файл прайса"), { target: { files: [xlsx()] } });
+    const check = screen.getByRole("button", { name: "Проверить" });
+    await waitFor(() => {
+      expect(check).toBeEnabled();
+    });
+    fireEvent.click(check);
+
+    expect(await screen.findByText("Лимит исчерпан. Повторите через 25 минут.")).toBeVisible();
+    await waitFor(() => {
+      expect(check).toBeEnabled();
+    });
   });
 
   it("партнёр выбирается, а не вписывается: текст партнёром не становится, роль формы — «поставщик», чужой компании роль ставится", async () => {

@@ -113,4 +113,26 @@ test.describe("ИМП-1б-2: итог применения в архиве им�
       await settledScreenshot(page, `request-applied-panel-${String(width)}`);
     });
   }
+
+  for (const width of [1512, 390]) {
+    test(`на ${String(width)}: повреждённый прайс — экран говорит, что файл не читается, «Проверить» снова доступна`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 982 });
+      await loginAndWait(page, "director@demo.example");
+      await spaGoto(page, "/erp/catalog?part=import");
+      await chooseOrAddAddressee(page, "Werk Nordlicht GmbH", "Партнёр");
+      await pickFiles(page.getByLabel("Файл прайса"), {
+        ...PRICE_FILE,
+        name: "damaged-price.xlsx",
+      });
+      await page.getByRole("button", { name: "Проверить" }).click();
+      await expect(
+        page.getByText("Файл не читается: он повреждён или это не таблица."),
+      ).toBeVisible();
+      await expect(page.getByRole("button", { name: "Проверить" })).toBeEnabled();
+      await expectNoViolations(page, `повреждённый прайс ${String(width)}`);
+      await settledScreenshot(page, "price-unreadable");
+    });
+  }
 });

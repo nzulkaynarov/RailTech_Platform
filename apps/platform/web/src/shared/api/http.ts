@@ -65,7 +65,7 @@ export const http = async <T>(url: string, options: RequestInit): Promise<T> => 
   }
   const data = await parse(response);
   if (!response.ok) {
-    const error = toApiError(response.status, data);
+    const error = toApiError(response.status, data, response.headers.get("retry-after"));
     if (response.status === 401 && error.code === "SESSION_EXPIRED") {
       for (const listener of sessionExpiredListeners) listener();
     }
