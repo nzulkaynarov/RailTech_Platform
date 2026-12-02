@@ -81,6 +81,9 @@ class LeadRow(TestTagged):
     client_id: int | None
     # Компания, к которой относится лид (КОНТР-1а): известный контакт или привязанный клиент.
     company: str | None = None
+    # Закрытый лид отброшен как спам, тест или дубль: итог в «Закрытых» — по нему, не «Отказ».
+    discarded: Literal["spam", "test", "duplicate"] | None = None
+    lost_reason: str | None = None
 
 
 class LeadViewCounts(BaseModel):
@@ -206,6 +209,8 @@ class LeadCard(TestTagged):
     # LH-1: лид отброшен как спам, тест или дубль (и номер оставшегося лида у дубля)
     discarded: Literal["spam", "test", "duplicate"] | None = None
     duplicate_of: str | None = None
+    # Причина отказа, выбранная при закрытии лида (закрыт отказом, не спамом/тестом/дублем)
+    lost_reason: str | None = None
     # ЛП-1: лид передан как партнёр — номер заявки кандидата в ERP («Заявки партнёров»)
     partner_application: int | None = None
     # LEAD-CLOSE-2: лид передан партнёру ERP (исход «Передан партнёру»): компания, комментарий

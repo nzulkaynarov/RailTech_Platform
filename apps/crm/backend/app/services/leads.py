@@ -167,6 +167,8 @@ class LeadService:
             lead.owner_mode = OwnerMode.HUMAN.value
             lead.assigned_user_id = who.user_id
             lead.snoozed_until = None
+            # Спаму, тесту и дублю «менеджер подключился» не пишут: это сообщение отправителю спама.
+            silent_reopen = lead.discarded_kind in ("spam", "test", "duplicate")
             # Забрав отброшенный лид, сотрудник возвращает его в списки (LH-1).
             lead.discarded_kind = lead.duplicate_of_lead_id = lead.partner_application_id = None
             lead.handed_partner_company_id = lead.handed_partner_name = None
@@ -179,8 +181,11 @@ class LeadService:
                 session, who, lead, "lead.take", before, escalation, on_behalf_of=on_behalf
             )
             language = LANGUAGES.get(lead.language, "ru")
-        text = cfg.texts.manager_joined.get(language, manager=staff_name(who.full_name, language))
-        await self._messenger.send(lead_id, text, {"notice": "manager_joined"})
+        if not silent_reopen:
+            text = cfg.texts.manager_joined.get(
+                language, manager=staff_name(who.full_name, language)
+            )
+            await self._messenger.send(lead_id, text, {"notice": "manager_joined"})
         await self._notify(changed)
 
     async def return_to_bot(self, who: Principal, lead_id: int, note: str | None) -> None:

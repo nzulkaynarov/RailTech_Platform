@@ -52,7 +52,9 @@ describe("ручки лида: «Закрыть» (LH-1)", () => {
     expect(await within(element).findByRole("button", { name: "Открыть заново" })).toBeVisible();
     expect(within(element).queryByRole("button", { name: /^Закрыть: / })).toBeNull();
     // закрытая карточка: одна строка итога, ни «Ответить», ни «Забрать» — единственное действие «Открыть заново»
-    expect(await within(element).findByText("Закрыт · Отказ")).toBeVisible();
+    expect(await within(element).findByTestId("lead-closed")).toHaveTextContent(
+      "Закрыт · Отказ · Дорого",
+    );
     expect(within(element).queryByRole("link", { name: "Ответить" })).toBeNull();
     expect(within(element).queryByRole("button", { name: "Забрать" })).toBeNull();
   });
@@ -93,6 +95,8 @@ describe("ручки лида: «Закрыть» (LH-1)", () => {
       expect(leadRow("L-2050")?.card.discarded).toBe("spam");
     });
     expect(await within(element).findByText(/Спам/)).toBeVisible();
+    // «Закрытые»: строка со статусом «Спам», не «Отказ» (один маппинг с «Закрыт · …»)
+    expect(leadRow("L-2050")?.row.discarded).toBe("spam");
     expect(await within(element).findByRole("button", { name: "Открыть заново" })).toBeVisible();
   });
 

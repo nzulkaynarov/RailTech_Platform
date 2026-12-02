@@ -754,10 +754,10 @@ export function clientRow(card: ClientCard): ClientRow {
   };
 }
 
-/** Строки списка лидов: без отброшенных и заявок на подключение партнёров */
+/** Строки списка лидов: без заявок на подключение партнёров; отброшенные (спам, дубль) — только в «Закрытых» */
 export function openLeadRows(): LeadRow[] {
   return readLeads()
-    .leads.filter((l) => !l.card.discarded && l.card.partner_application == null)
+    .leads.filter((l) => l.card.partner_application == null)
     .map((l) => l.row);
 }
 

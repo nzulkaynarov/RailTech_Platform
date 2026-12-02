@@ -44056,6 +44056,14 @@ export const getListCrmLeadsResponseMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    discarded: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["spam", "test", "duplicate"] as const),
+      null,
+    ]),
+    lost_reason: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   })),
   total: faker.number.int({ min: 0 }),
   ...overrideResponse,
@@ -44394,6 +44402,10 @@ export const getGetCrmLeadResponseMock = (
     null,
   ]),
   duplicate_of: faker.helpers.arrayElement([faker.helpers.fromRegExp("^L-\\d{4,}$"), null]),
+  lost_reason: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   partner_application: faker.helpers.arrayElement([faker.number.int(), null]),
   handed_to_partner: faker.helpers.arrayElement([
     { ...getGetCrmLeadResponseHandedToPartnerMock() },

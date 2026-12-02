@@ -475,3 +475,18 @@ async def test_company_history_lists_the_handed_leads(
             "comment": "Их регион",
         }
     ]
+
+
+async def test_card_shows_the_lost_reason(
+    web: Web, crm: CrmMessagesFake, check: ContractChecker
+) -> None:
+    crm.answer(
+        "GET",
+        "leads/2041",
+        body=lead_detail(
+            2041, stage="lost", lost_reason="Нет бюджета", company_name=None, email=None
+        ),
+    )
+    await web.login(["MANAGER"])
+    card = check(await web.client.get(f"{LEAD}/L-2041"), "/crm/leads/{lead}", "get")
+    assert (card.json()["lost_reason"], card.json()["discarded"]) == ("Нет бюджета", None)

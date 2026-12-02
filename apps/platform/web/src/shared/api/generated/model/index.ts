@@ -728,6 +728,7 @@ export * from "./leadRequest";
 export * from "./leadRequestTransfer";
 export * from "./leadRequestType";
 export * from "./leadRow";
+export * from "./leadRowDiscarded";
 export * from "./leadViewCounts";
 export * from "./legacyImportRef";
 export * from "./legalAcceptance";
