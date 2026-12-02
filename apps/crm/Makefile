@@ -56,6 +56,14 @@ test-run:
 check: ## Всё вышеперечисленное — обязательно перед коммитом
 	@$(HEAVY) $(MAKE) --no-print-directory check-run
 
+.PHONY: data-model
+data-model: ## As-is модель данных из метаданных SQLAlchemy → packages/contracts/data-model/as-is/crm.tables.yaml (MODEL-ASIS-1); все три сразу — make -C ../../packages/contracts data-model-as-is-tables
+	cd $(BACKEND) && uv run python ../scripts/export_data_model.py
+
+.PHONY: data-model-check
+data-model-check: ## Реестр as-is модели данных совпадает с кодом (в check-crm и тесте tests/test_data_model_register.py; расхождение — make data-model-as-is-tables)
+	cd $(BACKEND) && uv run python ../scripts/export_data_model.py --check
+
 .PHONY: check-run
 check-run: lint typecheck test
 

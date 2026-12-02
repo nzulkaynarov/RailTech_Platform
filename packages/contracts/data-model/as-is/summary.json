@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "systems": {
+    "crm": {
+      "tables": 65,
+      "views": 0,
+      "columns": 781,
+      "foreign_keys": 91,
+      "constraints": 86,
+      "indexes": 84,
+      "soft_delete_tables": 7,
+      "text_record_columns": 2
+    },
+    "erp": {
+      "tables": 174,
+      "views": 1,
+      "columns": 2255,
+      "foreign_keys": 423,
+      "constraints": 156,
+      "indexes": 27,
+      "soft_delete_tables": 38,
+      "text_record_columns": 37
+    },
+    "eds": {
+      "tables": 38,
+      "views": 0,
+      "columns": 451,
+      "foreign_keys": 32,
+      "constraints": 55,
+      "indexes": 59,
+      "soft_delete_tables": 4,
+      "text_record_columns": 11
+    }
+  },
+  "total": {
+    "tables": 277,
+    "views": 1,
+    "columns": 3487,
+    "foreign_keys": 546,
+    "constraints": 297,
+    "indexes": 170,
+    "soft_delete_tables": 49,
+    "text_record_columns": 50
+  }
+}

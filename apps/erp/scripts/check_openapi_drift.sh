@@ -32,3 +32,5 @@ if [ "$drift" -ne 0 ]; then
   exit 1
 fi
 echo "✔ схема ERP (schema.json, erp-internal.yaml) совпадает с кодом"
+# Реестр таблиц «как есть» (MODEL-ASIS-1) проверяется тут же: это единственное задание CI ERP, которое поднимает Django без тестов.
+make --no-print-directory data-model-check

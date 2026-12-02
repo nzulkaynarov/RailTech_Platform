@@ -1,0 +1,842 @@
+# As-is data model of EDS, generated from code; do not edit (see ../README.md).
+schema_version: 1
+system: eds
+source: "apps/eds/app/models (SQLAlchemy metadata)"
+counts: {"tables": 38, "views": 0, "columns": 451, "foreign_keys": 32, "constraints": 55, "indexes": 59, "soft_delete_tables": 4, "text_record_columns": 11}
+tables:
+  - name: "ai_suggestions"
+    kind: "table"
+    origin: "project"
+    model: "app.models.ai.AiSuggestion"
+    columns:
+      - {"name": "id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "default": "callable:uuid.uuid4"}
+      - {"name": "function", "type": "string(32)", "native": "VARCHAR(32)", "null": false}
+      - {"name": "alias", "type": "string(64)", "native": "VARCHAR(64)", "null": false}
+      - {"name": "prompt_version", "type": "string(16)", "native": "VARCHAR(16)", "null": false}
+      - {"name": "source", "type": "string(8)", "native": "VARCHAR(8)", "null": false}
+      - {"name": "status", "type": "string(16)", "native": "VARCHAR(16)", "null": false}
+      - {"name": "error_code", "type": "string(32)", "native": "VARCHAR(32)", "null": true}
+      - {"name": "crm_user_id", "type": "bigint", "native": "BIGINT", "null": false}
+      - {"name": "created_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+      - {"name": "input_tokens", "type": "int", "native": "INTEGER", "null": false, "db_default": "0"}
+      - {"name": "output_tokens", "type": "int", "native": "INTEGER", "null": false, "db_default": "0"}
+      - {"name": "cost_usd", "type": "decimal(12,6)", "native": "NUMERIC(12, 6)", "null": true}
+      - {"name": "decision", "type": "string(16)", "native": "VARCHAR(16)", "null": true}
+      - {"name": "decided_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
+    constraints:
+      - {"kind": "check", "name": "ck_ai_suggestions_decision", "condition": "decision IS NULL OR decision IN ('accepted', 'edited', 'manual')"}
+      - {"kind": "check", "name": "ck_ai_suggestions_source", "condition": "source IN ('text', 'image')"}
+      - {"kind": "check", "name": "ck_ai_suggestions_status", "condition": "status IN ('ok', 'error', 'refusal', 'invalid', 'budget', 'empty')"}
+    indexes:
+      - {"name": "ix_ai_suggestions_created_at", "columns": ["created_at"]}
+      - {"name": "ix_ai_suggestions_crm_user_id", "columns": ["crm_user_id"]}
+  - name: "approval_routes"
+    kind: "table"
+    origin: "project"
+    model: "app.models.approvals.ApprovalRoute"
+    doc: "Один круг согласования документа EDS или КП ERP. Возврат закрывает маршрут; отправка открывает новый круг."
+    columns:
+      - {"name": "id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "default": "callable:uuid.uuid4"}
+      - {"name": "template", "type": "string(16)", "native": "VARCHAR(16)", "null": false}
+      - {"name": "title", "type": "string(300)", "native": "VARCHAR(300)", "null": false}
+      - {"name": "status", "type": "string(16)", "native": "VARCHAR(16)", "null": false}
+      - {"name": "round", "type": "int", "native": "INTEGER", "null": false, "default": 1, "db_default": "1"}
+      - {"name": "current_step", "type": "int", "native": "INTEGER", "null": true}
+      - {"name": "document_id", "type": "uuid", "native": "UUID", "null": true, "fk": {"table": "documents", "column": "id", "on_delete": "CASCADE"}}
+      - {"name": "erp_quote_id", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "quote_number", "type": "string(64)", "native": "VARCHAR(64)", "null": true}
+      - {"name": "quote_version", "type": "int", "native": "INTEGER", "null": true}
+      - {"name": "erp_deal_id", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "deal_number", "type": "string(64)", "native": "VARCHAR(64)", "null": true}
+      - {"name": "crm_client_id", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "erp_company_id", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "eds_letter_id", "type": "uuid", "native": "UUID", "null": true}
+      - {"name": "quote_snapshot", "type": "json", "native": "JSONB", "null": true}
+      - {"name": "signing_snapshot", "type": "json", "native": "JSONB", "null": true}
+      - {"name": "outgoing_number", "type": "string(32)", "native": "VARCHAR(32)", "null": true}
+      - {"name": "channels", "type": "json", "native": "JSONB", "null": true}
+      - {"name": "approved_late", "type": "bool", "native": "BOOLEAN", "null": false, "default": false, "db_default": "false"}
+      - {"name": "created_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+      - {"name": "closed_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
+    constraints:
+      - {"kind": "check", "name": "ck_approval_routes_status", "condition": "status IN ('open', 'approved', 'returned', 'rejected')"}
+      - {"kind": "check", "name": "ck_approval_routes_template", "condition": "template IN ('memo', 'application', 'report', 'quote', 'signing')"}
+      - {"kind": "unique", "name": "uq_approval_routes_document_round", "columns": ["document_id", "round"]}
+      - {"kind": "unique", "name": "uq_approval_routes_quote_version", "columns": ["erp_quote_id", "quote_version"]}
+    indexes:
+      - {"name": "ix_approval_routes_created_at_id", "columns": ["created_at", "id"]}
+      - {"name": "ix_approval_routes_status", "columns": ["status"]}
+      - {"name": "uq_approval_routes_signing_version", "columns": ["(signing_snapshot->>'kind')", "(signing_snapshot->>'object_id')", "(coalesce(signing_snapshot->>'version', ''))"], "unique": true, "condition": "template = 'signing' AND status IN ('open', 'approved')"}
+  - name: "approval_steps"
+    kind: "table"
+    origin: "project"
+    model: "app.models.approvals.ApprovalStep"
+    doc: "Шаг маршрута: сотрудник (`assignee_crm_user_id`) или любой с правом (`assignee_permission`) — ровно одно."
+    columns:
+      - {"name": "approval_id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "fk": {"table": "approval_routes", "column": "id", "on_delete": "CASCADE"}}
+      - {"name": "index", "type": "int", "native": "INTEGER", "null": false, "pk": true}
+      - {"name": "label", "type": "string(64)", "native": "VARCHAR(64)", "null": false}
+      - {"name": "assignee_crm_user_id", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "assignee_permission", "type": "string(64)", "native": "VARCHAR(64)", "null": true}
+      - {"name": "status", "type": "string(16)", "native": "VARCHAR(16)", "null": false}
+      - {"name": "decided_by", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "decided_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
+      - {"name": "comment", "type": "text", "native": "TEXT", "null": true}
+    constraints:
+      - {"kind": "check", "name": "ck_approval_steps_one_assignee", "condition": "(assignee_crm_user_id IS NULL) <> (assignee_permission IS NULL)"}
+      - {"kind": "check", "name": "ck_approval_steps_status", "condition": "status IN ('pending', 'current', 'approved', 'returned', 'rejected', 'skipped')"}
+    indexes:
+      - {"name": "ix_approval_steps_assignee", "columns": ["assignee_crm_user_id"]}
+  - name: "closed_deals"
+    kind: "table"
+    origin: "project"
+    model: "app.models.closed_deals.ClosedDeal"
+    columns:
+      - {"name": "erp_deal_id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true}
+      - {"name": "lost_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+  - name: "company_marks"
+    kind: "table"
+    origin: "project"
+    model: "app.models.test_companies.CompanyMark"
+    columns:
+      - {"name": "erp_company_id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true}
+      - {"name": "is_test", "type": "bool", "native": "BOOLEAN", "null": false, "db_default": "false"}
+      - {"name": "snapshot_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+  - name: "dictionary_items"
+    kind: "table"
+    origin: "project"
+    model: "app.models.dictionaries.DictionaryItem"
+    soft_delete: ["active"]
+    columns:
+      - {"name": "kind", "type": "string(32)", "native": "VARCHAR(32)", "null": false, "pk": true}
+      - {"name": "code", "type": "string(32)", "native": "VARCHAR(32)", "null": false, "pk": true}
+      - {"name": "name_ru", "type": "string(120)", "native": "VARCHAR(120)", "null": false}
+      - {"name": "name_uz", "type": "string(120)", "native": "VARCHAR(120)", "null": false, "db_default": "''"}
+      - {"name": "name_en", "type": "string(120)", "native": "VARCHAR(120)", "null": false, "db_default": "''"}
+      - {"name": "attrs", "type": "json", "native": "JSONB", "null": false, "db_default": "'{}'::jsonb"}
+      - {"name": "active", "type": "bool", "native": "BOOLEAN", "null": false, "db_default": "true"}
+      - {"name": "position", "type": "int", "native": "INTEGER", "null": false}
+      - {"name": "created_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+      - {"name": "updated_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+  - name: "docflow_settings"
+    kind: "table"
+    origin: "project"
+    model: "app.models.ai.DocflowSettings"
+    columns:
+      - {"name": "id", "type": "int", "native": "SMALLINT", "null": false, "pk": true}
+      - {"name": "recognize_scans", "type": "bool", "native": "BOOLEAN", "null": false, "db_default": "true"}
+      - {"name": "pii_policy", "type": "string(16)", "native": "VARCHAR(16)", "null": false, "db_default": "business"}
+      - {"name": "pii_policy_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
+      - {"name": "author_may_sign_own_letter", "type": "bool", "native": "BOOLEAN", "null": false, "db_default": "true"}
+      - {"name": "updated_by", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "updated_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
+    constraints:
+      - {"kind": "check", "name": "ck_docflow_settings_pii_policy", "condition": "pii_policy IN ('business', 'strict')"}
+      - {"kind": "check", "name": "ck_docflow_settings_single_row", "condition": "id = 1"}
+  - name: "document_mailings"
+    kind: "table"
+    origin: "project"
+    model: "app.models.letterhead.DocumentMailing"
+    doc: "Попытка «Отправить адресату»: ждёт итоговый PDF → запрос CRM (`mail.requested`) → итог CRM."
+    columns:
+      - {"name": "id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "default": "callable:uuid.uuid4"}
+      - {"name": "document_id", "type": "uuid", "native": "UUID", "null": false, "fk": {"table": "documents", "column": "id", "on_delete": "CASCADE"}}
+      - {"name": "request_key", "type": "string(128)", "native": "VARCHAR(128)", "null": false}
+      - {"name": "recipients", "type": "array", "native": "VARCHAR(254)[]", "null": false}
+      - {"name": "status", "type": "string(16)", "native": "VARCHAR(16)", "null": false}
+      - {"name": "reason", "type": "text", "native": "TEXT", "null": true}
+      - {"name": "render_hash", "type": "string(64)", "native": "VARCHAR(64)", "null": false, "fk": {"table": "document_renders", "column": "hash", "on_delete": "NO ACTION"}}
+      - {"name": "requested_by", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "requested_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+      - {"name": "finished_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
+    constraints:
+      - {"kind": "check", "name": "ck_document_mailings_status", "condition": "status IN ('awaiting_pdf', 'requested', 'sent', 'failed')"}
+      - {"kind": "unique", "name": "uq_document_mailings_request_key", "columns": ["request_key"]}
+    indexes:
+      - {"name": "ix_document_mailings_awaiting", "columns": ["render_hash"], "condition": "status = 'awaiting_pdf'"}
+      - {"name": "ix_document_mailings_document", "columns": ["document_id", "requested_at"]}
+  - name: "document_payments"
+    kind: "table"
+    origin: "project"
+    model: "app.models.documents.DocumentPayment"
+    doc: "Оплата согласованной служебной записки (SPEC-v3 §2.4 «Оплачена», §3.2 п. 5): дата, сумма, платёжка бухгалтера."
+    columns:
+      - {"name": "document_id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "fk": {"table": "documents", "column": "id", "on_delete": "CASCADE"}}
+      - {"name": "paid_on", "type": "date", "native": "DATE", "null": false}
+      - {"name": "amount", "type": "decimal(18,2)", "native": "NUMERIC(18, 2)", "null": false}
+      - {"name": "currency", "type": "string(3)", "native": "VARCHAR(3)", "null": false}
+      - {"name": "receipt_file_id", "type": "uuid", "native": "UUID", "null": true, "fk": {"table": "files", "column": "id", "on_delete": "SET NULL"}}
+      - {"name": "note", "type": "string(500)", "native": "VARCHAR(500)", "null": true}
+      - {"name": "paid_by_crm_user_id", "type": "bigint", "native": "BIGINT", "null": false}
+      - {"name": "created_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+    constraints:
+      - {"kind": "check", "name": "ck_document_payments_amount_positive", "condition": "amount > 0"}
+  - name: "document_renders"
+    kind: "table"
+    origin: "project"
+    model: "app.models.letterhead.DocumentRender"
+    doc: "PDF по хешу ввода. `payload` — всё, что нужно рендеру (кроме байтов логотипа): тот же ввод — тот же файл."
+    columns:
+      - {"name": "hash", "type": "string(64)", "native": "VARCHAR(64)", "null": false, "pk": true}
+      - {"name": "status", "type": "string(8)", "native": "VARCHAR(8)", "null": false}
+      - {"name": "final", "type": "bool", "native": "BOOLEAN", "null": false}
+      - {"name": "payload", "type": "json", "native": "JSONB", "null": false}
+      - {"name": "logo_sha256", "type": "string(64)", "native": "VARCHAR(64)", "null": true, "fk": {"table": "letterhead_logos", "column": "sha256", "on_delete": "NO ACTION"}}
+      - {"name": "storage_key", "type": "string(128)", "native": "VARCHAR(128)", "null": true}
+      - {"name": "size", "type": "int", "native": "INTEGER", "null": true}
+      - {"name": "pages", "type": "int", "native": "INTEGER", "null": true}
+      - {"name": "last_page_fill", "type": "float", "native": "FLOAT", "null": true}
+      - {"name": "error", "type": "text", "native": "TEXT", "null": true}
+      - {"name": "attempts", "type": "int", "native": "INTEGER", "null": false, "default": 0, "db_default": "0"}
+      - {"name": "created_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+      - {"name": "finished_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
+    constraints:
+      - {"kind": "check", "name": "ck_document_renders_status", "condition": "status IN ('pending', 'ready', 'failed')"}
+    indexes:
+      - {"name": "ix_document_renders_pending", "columns": ["created_at"], "condition": "status = 'pending'"}
+  - name: "document_versions"
+    kind: "history"
+    origin: "project"
+    model: "app.models.documents.DocumentVersion"
+    history_of: "documents"
+    doc: "Снимок тела документа на момент отправки на согласование: новая версия после возврата не затирает прежнюю."
+    columns:
+      - {"name": "document_id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "fk": {"table": "documents", "column": "id", "on_delete": "CASCADE"}}
+      - {"name": "version", "type": "int", "native": "INTEGER", "null": false, "pk": true}
+      - {"name": "body", "type": "json", "native": "JSONB", "null": false}
+      - {"name": "created_by", "type": "bigint", "native": "BIGINT", "null": false}
+      - {"name": "created_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+  - name: "documents"
+    kind: "table"
+    origin: "project"
+    model: "app.models.documents.Document"
+    history: ["document_versions"]
+    doc: "Документ реестра. Номер СЗ/ЗЯ/ОТ — при создании, `ИСХ-NNN/ГГ` у письма — при отправке (до того `NULL`)."
+    soft_delete: ["archived_at"]
+    columns:
+      - {"name": "id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "default": "callable:uuid.uuid4"}
+      - {"name": "kind", "type": "string(16)", "native": "VARCHAR(16)", "null": false}
+      - {"name": "number", "type": "string(32)", "native": "VARCHAR(32)", "null": true}
+      - {"name": "previous_number", "type": "string(32)", "native": "VARCHAR(32)", "null": true}
+      - {"name": "status", "type": "string(16)", "native": "VARCHAR(16)", "null": false}
+      - {"name": "version", "type": "int", "native": "INTEGER", "null": false, "default": 1, "db_default": "1"}
+      - {"name": "subject", "type": "string(300)", "native": "VARCHAR(300)", "null": false}
+      - {"name": "text", "type": "text", "native": "TEXT", "null": false}
+      - {"name": "author_crm_user_id", "type": "bigint", "native": "BIGINT", "null": false}
+      - {"name": "addressee_crm_user_id", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "extra_approvers", "type": "json", "native": "JSONB", "null": false, "default": "callable:builtins.list", "db_default": "[]"}
+      - {"name": "watchers", "type": "json", "native": "JSONB", "null": false, "default": "callable:builtins.list", "db_default": "[]"}
+      - {"name": "amount", "type": "decimal(18,2)", "native": "NUMERIC(18, 2)", "null": true}
+      - {"name": "currency", "type": "string(3)", "native": "VARCHAR(3)", "null": true}
+      - {"name": "due_date", "type": "date", "native": "DATE", "null": true}
+      - {"name": "invoice_later", "type": "bool", "native": "BOOLEAN", "null": false, "default": false, "db_default": "false"}
+      - {"name": "source_message_id", "type": "string(128)", "native": "VARCHAR(128)", "null": true}
+      - {"name": "erp_deal_id", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "deal_number", "type": "string(64)", "native": "VARCHAR(64)", "null": true}
+      - {"name": "recipient_name", "type": "string(255)", "native": "VARCHAR(255)", "null": true}
+      - {"name": "recipient_inn", "type": "string(14)", "native": "VARCHAR(14)", "null": true}
+      - {"name": "recipient_company_id", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "recipient_contact_id", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "in_reply_to", "type": "uuid", "native": "UUID", "null": true, "fk": {"table": "letters", "column": "id", "on_delete": "NO ACTION"}}
+      - {"name": "body", "type": "json", "native": "JSONB", "null": true}
+      - {"name": "recipient_attention", "type": "string(300)", "native": "VARCHAR(300)", "null": true}
+      - {"name": "recipient_email", "type": "string(254)", "native": "VARCHAR(254)", "null": true}
+      - {"name": "signatory_name", "type": "string(255)", "native": "VARCHAR(255)", "null": true}
+      - {"name": "signatory_position", "type": "string(255)", "native": "VARCHAR(255)", "null": true}
+      - {"name": "chosen_signer_crm_user_id", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "registered_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
+      - {"name": "pdf_hash", "type": "string(64)", "native": "VARCHAR(64)", "null": true, "fk": {"table": "document_renders", "column": "hash", "on_delete": "NO ACTION"}}
+      - {"name": "registration_requested_by", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "registration_requested_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
+      - {"name": "mail_waived_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
+      - {"name": "mail_waived_by", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "signed_by_crm_user_id", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "signed_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
+      - {"name": "signing_authority_id", "type": "uuid", "native": "UUID", "null": true, "fk": {"table": "signing_authorities", "column": "id", "on_delete": "SET NULL"}}
+      - {"name": "signatory_basis", "type": "string(24)", "native": "VARCHAR(24)", "null": true}
+      - {"name": "signatory_basis_text", "type": "text", "native": "TEXT", "null": true}
+      - {"name": "acting_for_crm_user_id", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "verification_code", "type": "string(32)", "native": "VARCHAR(32)", "null": true}
+      - {"name": "dispatch_method", "type": "string(16)", "native": "VARCHAR(16)", "null": true}
+      - {"name": "created_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+      - {"name": "updated_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+      - {"name": "archived_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
+    constraints:
+      - {"kind": "check", "name": "ck_documents_kind", "condition": "kind IN ('memo', 'application', 'report', 'letter_out')"}
+      - {"kind": "check", "name": "ck_documents_status", "condition": "status IN ('draft', 'on_approval', 'returned', 'rejected', 'approved', 'to_accountant', 'paid', 'sent')"}
+      - {"kind": "unique", "name": "uq_documents_number", "columns": ["number"]}
+    indexes:
+      - {"name": "ix_documents_author", "columns": ["author_crm_user_id"]}
+      - {"name": "ix_documents_created_at_id", "columns": ["created_at", "id"]}
+      - {"name": "ix_documents_erp_deal_id", "columns": ["erp_deal_id"]}
+      - {"name": "ix_documents_previous_number", "columns": ["previous_number"]}
+      - {"name": "ix_documents_recipient_company_id", "columns": ["recipient_company_id"]}
+      - {"name": "ix_documents_signed_by", "columns": ["signed_by_crm_user_id"]}
+      - {"name": "uq_documents_verification_code", "columns": ["verification_code"], "unique": true, "condition": "verification_code IS NOT NULL"}
+  - name: "employees"
+    kind: "table"
+    origin: "project"
+    model: "app.models.employee.Employee"
+    doc: "Сотрудник и его права EDS. Пишет только обработчик шины; из API строки не создаются и не меняются."
+    soft_delete: ["is_active"]
+    columns:
+      - {"name": "crm_user_id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true}
+      - {"name": "email", "type": "string(255)", "native": "VARCHAR(255)", "null": false}
+      - {"name": "full_name", "type": "string(255)", "native": "VARCHAR(255)", "null": false}
+      - {"name": "position", "type": "string(120)", "native": "VARCHAR(120)", "null": true}
+      - {"name": "language", "type": "string(2)", "native": "VARCHAR(2)", "null": false, "db_default": "ru"}
+      - {"name": "is_active", "type": "bool", "native": "BOOLEAN", "null": false}
+      - {"name": "permissions_eds", "type": "array", "native": "TEXT[]", "null": false, "db_default": "'{}'::text[]"}
+      - {"name": "sections", "type": "json", "native": "JSONB", "null": false, "db_default": "'{}'::jsonb"}
+      - {"name": "deputy_crm_user_id", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "deputy_from", "type": "date", "native": "DATE", "null": true}
+      - {"name": "deputy_to", "type": "date", "native": "DATE", "null": true}
+      - {"name": "updated_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+      - {"name": "last_event_id", "type": "uuid", "native": "UUID", "null": true}
+      - {"name": "synced_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false, "db_default": "now()"}
+    constraints:
+      - {"kind": "check", "name": "ck_employees_language", "condition": "language IN ('ru', 'uz', 'en')"}
+  - name: "file_versions"
+    kind: "history"
+    origin: "project"
+    model: "app.models.files.FileVersion"
+    history_of: "files"
+    columns:
+      - {"name": "file_id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "fk": {"table": "files", "column": "id", "on_delete": "CASCADE"}}
+      - {"name": "version", "type": "int", "native": "INTEGER", "null": false, "pk": true}
+      - {"name": "name", "type": "string(255)", "native": "VARCHAR(255)", "null": false}
+      - {"name": "content_type", "type": "string(128)", "native": "VARCHAR(128)", "null": false}
+      - {"name": "size", "type": "bigint", "native": "BIGINT", "null": false}
+      - {"name": "sha256", "type": "string(64)", "native": "VARCHAR(64)", "null": false}
+      - {"name": "s3_key", "type": "string(255)", "native": "VARCHAR(255)", "null": false}
+      - {"name": "uploaded_by", "type": "bigint", "native": "BIGINT", "null": false}
+      - {"name": "uploaded_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+    constraints:
+      - {"kind": "unique", "name": "uq_file_versions_s3_key", "columns": ["s3_key"]}
+    indexes:
+      - {"name": "ix_file_versions_sha256", "columns": ["sha256"]}
+  - name: "files"
+    kind: "table"
+    origin: "project"
+    model: "app.models.files.StoredFile"
+    history: ["file_versions"]
+    doc: "Цепочка версий файла. Привязана не больше чем к одному объекту; непривязанный видит только загрузивший."
+    columns:
+      - {"name": "id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "default": "callable:uuid.uuid4"}
+      - {"name": "created_by", "type": "bigint", "native": "BIGINT", "null": false}
+      - {"name": "created_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+      - {"name": "letter_id", "type": "uuid", "native": "UUID", "null": true, "fk": {"table": "letters", "column": "id", "on_delete": "CASCADE"}}
+      - {"name": "document_id", "type": "uuid", "native": "UUID", "null": true, "fk": {"table": "documents", "column": "id", "on_delete": "CASCADE"}}
+      - {"name": "instruction_id", "type": "uuid", "native": "UUID", "null": true, "fk": {"table": "instructions", "column": "id", "on_delete": "CASCADE"}}
+      - {"name": "import_id", "type": "uuid", "native": "UUID", "null": true, "fk": {"table": "imports", "column": "id", "on_delete": "CASCADE"}}
+    constraints:
+      - {"kind": "check", "name": "ck_files_one_owner", "condition": "num_nonnulls(letter_id, document_id, instruction_id, import_id) <= 1"}
+    indexes:
+      - {"name": "ix_files_document_id", "columns": ["document_id"]}
+      - {"name": "ix_files_import_id", "columns": ["import_id"]}
+      - {"name": "ix_files_instruction_id", "columns": ["instruction_id"]}
+      - {"name": "ix_files_letter_id", "columns": ["letter_id"]}
+  - name: "idempotency_keys"
+    kind: "table"
+    origin: "project"
+    model: "app.models.idempotency.IdempotencyKey"
+    doc: "Повтор с тем же ключом и телом возвращает прежний ответ; с другим телом — 409 `idempotency_key_reused`."
+    columns:
+      - {"name": "key", "type": "string(128)", "native": "VARCHAR(128)", "null": false, "pk": true}
+      - {"name": "crm_user_id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true}
+      - {"name": "scope", "type": "string(64)", "native": "VARCHAR(64)", "null": false, "pk": true}
+      - {"name": "request_hash", "type": "string(64)", "native": "VARCHAR(64)", "null": false}
+      - {"name": "status_code", "type": "int", "native": "INTEGER", "null": true}
+      - {"name": "response", "type": "json", "native": "JSONB", "null": true}
+      - {"name": "created_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+    indexes:
+      - {"name": "ix_idempotency_keys_created_at", "columns": ["created_at"]}
+  - name: "import_links"
+    kind: "table"
+    origin: "project"
+    model: "app.models.imports.ImportLink"
+    doc: "Что создано по импорту: запись в чужом домене (идентификатор и тип) и число. Ключ — `import_id` и запись."
+    columns:
+      - {"name": "id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "default": "callable:uuid.uuid4"}
+      - {"name": "import_id", "type": "uuid", "native": "UUID", "null": false, "fk": {"table": "imports", "column": "id", "on_delete": "CASCADE"}}
+      - {"name": "domain", "type": "string(16)", "native": "VARCHAR(16)", "null": false}
+      - {"name": "record_type", "type": "string(64)", "native": "VARCHAR(64)", "null": false}
+      - {"name": "record_id", "type": "string(64)", "native": "VARCHAR(64)", "null": false}
+      - {"name": "count", "type": "int", "native": "INTEGER", "null": false, "default": 1, "db_default": "1"}
+      - {"name": "label", "type": "string(200)", "native": "VARCHAR(200)", "null": true}
+      - {"name": "parent_ref", "type": "string(64)", "native": "VARCHAR(64)", "null": true}
+      - {"name": "created_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+    constraints:
+      - {"kind": "unique", "name": "uq_import_links_import_id", "columns": ["import_id", "domain", "record_type", "record_id"]}
+    indexes:
+      - {"name": "ix_import_links_import_id", "columns": ["import_id"]}
+  - name: "import_parts"
+    kind: "table"
+    origin: "project"
+    model: "app.models.imports.ImportPart"
+    doc: "Часть импорта (письмо и его вложения): `<номер импорта>/<position>`; файл — ссылка, не копия."
+    columns:
+      - {"name": "id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "default": "callable:uuid.uuid4"}
+      - {"name": "import_id", "type": "uuid", "native": "UUID", "null": false, "fk": {"table": "imports", "column": "id", "on_delete": "CASCADE"}}
+      - {"name": "position", "type": "int", "native": "INTEGER", "null": false}
+      - {"name": "file_id", "type": "uuid", "native": "UUID", "null": false, "fk": {"table": "files", "column": "id", "on_delete": "RESTRICT"}}
+      - {"name": "file_version", "type": "int", "native": "INTEGER", "null": false}
+      - {"name": "sha256", "type": "string(64)", "native": "VARCHAR(64)", "null": false}
+    constraints:
+      - {"kind": "unique", "name": "uq_import_parts_import_id", "columns": ["import_id", "position"]}
+    indexes:
+      - {"name": "ix_import_parts_import_id", "columns": ["import_id"]}
+  - name: "imports"
+    kind: "table"
+    origin: "project"
+    model: "app.models.imports.Import"
+    columns:
+      - {"name": "id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "default": "callable:uuid.uuid4"}
+      - {"name": "number", "type": "string(64)", "native": "VARCHAR(64)", "null": false}
+      - {"name": "previous_number", "type": "string(64)", "native": "VARCHAR(64)", "null": true}
+      - {"name": "number_kind", "type": "string(16)", "native": "VARCHAR(16)", "null": false, "default": "import", "db_default": "import"}
+      - {"name": "type_code", "type": "string(64)", "native": "VARCHAR(64)", "null": true}
+      - {"name": "type_confirmed", "type": "bool", "native": "BOOLEAN", "null": false, "default": false, "db_default": "false"}
+      - {"name": "state", "type": "string(24)", "native": "VARCHAR(24)", "null": false, "default": "parsing", "db_default": "parsing"}
+      - {"name": "unread_reason", "type": "string(255)", "native": "VARCHAR(255)", "null": true}
+      - {"name": "source_kind", "type": "string(16)", "native": "VARCHAR(16)", "null": false}
+      - {"name": "source_ref", "type": "string(128)", "native": "VARCHAR(128)", "null": true}
+      - {"name": "author_kind", "type": "string(16)", "native": "VARCHAR(16)", "null": false}
+      - {"name": "author_ref", "type": "bigint", "native": "BIGINT", "null": false}
+      - {"name": "created_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+      - {"name": "updated_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+    constraints:
+      - {"kind": "check", "name": "ck_imports_author_kind", "condition": "author_kind IN ('employee', 'cabinet')"}
+      - {"kind": "check", "name": "ck_imports_source_kind", "condition": "source_kind IN ('platform', 'cabinet', 'mail')"}
+      - {"kind": "check", "name": "ck_imports_state", "condition": "state IN ('parsing', 'awaiting_review', 'awaiting_decision', 'done', 'unreadable', 'cancelled')"}
+      - {"kind": "unique", "name": "uq_imports_number", "columns": ["number"]}
+    indexes:
+      - {"name": "ix_imports_author_ref", "columns": ["author_ref"]}
+      - {"name": "ix_imports_created_at_id", "columns": ["created_at", "id"]}
+      - {"name": "ix_imports_state", "columns": ["state"]}
+      - {"name": "ix_imports_type_code", "columns": ["type_code"]}
+  - name: "instruction_extensions"
+    kind: "table"
+    origin: "project"
+    model: "app.models.instructions.InstructionExtension"
+    doc: "Запрос переноса срока и решение автора резолюции. Без решения у поручения не больше одного запроса."
+    columns:
+      - {"name": "id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "default": "callable:uuid.uuid4"}
+      - {"name": "instruction_id", "type": "uuid", "native": "UUID", "null": false, "fk": {"table": "instructions", "column": "id", "on_delete": "CASCADE"}}
+      - {"name": "old_due", "type": "date", "native": "DATE", "null": false}
+      - {"name": "new_due", "type": "date", "native": "DATE", "null": false}
+      - {"name": "reason", "type": "text", "native": "TEXT", "null": false}
+      - {"name": "status", "type": "string(16)", "native": "VARCHAR(16)", "null": false}
+      - {"name": "requested_by", "type": "bigint", "native": "BIGINT", "null": false}
+      - {"name": "requested_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+      - {"name": "decided_by", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "decided_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
+      - {"name": "comment", "type": "text", "native": "TEXT", "null": true}
+    constraints:
+      - {"kind": "check", "name": "ck_instruction_extensions_status", "condition": "status IN ('pending', 'approved', 'rejected')"}
+    indexes:
+      - {"name": "ix_instruction_extensions_instruction_id", "columns": ["instruction_id"]}
+      - {"name": "uq_instruction_extensions_pending", "columns": ["instruction_id"], "unique": true, "condition": "status = 'pending'"}
+  - name: "instructions"
+    kind: "table"
+    origin: "project"
+    model: "app.models.instructions.Instruction"
+    doc: "Поручение сотруднику по письму. `reminders_sent` — какие напоминания о текущем сроке уже ушли (`d3`, `d1`, `d0`,"
+    columns:
+      - {"name": "id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "default": "callable:uuid.uuid4"}
+      - {"name": "letter_id", "type": "uuid", "native": "UUID", "null": false, "fk": {"table": "letters", "column": "id", "on_delete": "CASCADE"}}
+      - {"name": "crm_user_id", "type": "bigint", "native": "BIGINT", "null": false}
+      - {"name": "role", "type": "string(16)", "native": "VARCHAR(16)", "null": false}
+      - {"name": "kind", "type": "string(16)", "native": "VARCHAR(16)", "null": false}
+      - {"name": "due", "type": "date", "native": "DATE", "null": false}
+      - {"name": "text", "type": "text", "native": "TEXT", "null": false}
+      - {"name": "status", "type": "string(16)", "native": "VARCHAR(16)", "null": false}
+      - {"name": "report", "type": "text", "native": "TEXT", "null": true}
+      - {"name": "outgoing_document_id", "type": "uuid", "native": "UUID", "null": true, "fk": {"table": "documents", "column": "id", "on_delete": "SET NULL"}}
+      - {"name": "handed_to", "type": "json", "native": "JSONB", "null": true}
+      - {"name": "executed_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
+      - {"name": "reminders_sent", "type": "array", "native": "TEXT[]", "null": false, "db_default": "'{}'::text[]"}
+      - {"name": "created_by", "type": "bigint", "native": "BIGINT", "null": false}
+      - {"name": "created_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+      - {"name": "updated_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+    constraints:
+      - {"kind": "check", "name": "ck_instructions_kind", "condition": "kind IN ('execute', 'reply')"}
+      - {"kind": "check", "name": "ck_instructions_role", "condition": "role IN ('responsible', 'co_executor')"}
+      - {"kind": "check", "name": "ck_instructions_status", "condition": "status IN ('in_work', 'executed', 'cancelled')"}
+      - {"kind": "unique", "name": "uq_instructions_letter_person", "columns": ["letter_id", "crm_user_id"]}
+    indexes:
+      - {"name": "ix_instructions_letter_id", "columns": ["letter_id"]}
+      - {"name": "ix_instructions_person_status", "columns": ["crm_user_id", "status"]}
+      - {"name": "ix_instructions_status_due", "columns": ["status", "due"]}
+  - name: "journal"
+    kind: "history"
+    origin: "project"
+    model: "app.models.journal.JournalEntry"
+    doc: "Строка журнала. Секреты и токены сюда не попадают (CONVENTIONS.md §2 п. 7)."
+    columns:
+      - {"name": "id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true, "db_default": "identity"}
+      - {"name": "at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+      - {"name": "action", "type": "string(64)", "native": "VARCHAR(64)", "null": false}
+      - {"name": "by_crm_user_id", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "on_behalf_of_crm_user_id", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "comment", "type": "text", "native": "TEXT", "null": true}
+      - {"name": "file_id", "type": "uuid", "native": "UUID", "null": true}
+      - {"name": "version", "type": "int", "native": "INTEGER", "null": true}
+      - {"name": "letter_id", "type": "uuid", "native": "UUID", "null": true, "fk": {"table": "letters", "column": "id", "on_delete": "CASCADE"}}
+      - {"name": "document_id", "type": "uuid", "native": "UUID", "null": true, "fk": {"table": "documents", "column": "id", "on_delete": "CASCADE"}}
+      - {"name": "approval_id", "type": "uuid", "native": "UUID", "null": true, "fk": {"table": "approval_routes", "column": "id", "on_delete": "CASCADE"}}
+    indexes:
+      - {"name": "ix_journal_approval_id", "columns": ["approval_id", "id"]}
+      - {"name": "ix_journal_document_id", "columns": ["document_id", "id"]}
+      - {"name": "ix_journal_letter_id", "columns": ["letter_id", "id"]}
+  - name: "letter_acquaintances"
+    kind: "table"
+    origin: "project"
+    model: "app.models.instructions.Acquaintance"
+    doc: "«Ознакомить»: сотрудник и дата «Ознакомлен» (`None` — ждёт)."
+    columns:
+      - {"name": "id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "default": "callable:uuid.uuid4"}
+      - {"name": "letter_id", "type": "uuid", "native": "UUID", "null": false, "fk": {"table": "letters", "column": "id", "on_delete": "CASCADE"}}
+      - {"name": "crm_user_id", "type": "bigint", "native": "BIGINT", "null": false}
+      - {"name": "created_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+      - {"name": "acknowledged_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
+    constraints:
+      - {"kind": "unique", "name": "uq_letter_acquaintances_letter_person", "columns": ["letter_id", "crm_user_id"]}
+    indexes:
+      - {"name": "ix_letter_acquaintances_person", "columns": ["crm_user_id", "acknowledged_at"]}
+  - name: "letter_templates"
+    kind: "table"
+    origin: "project"
+    model: "app.models.letter_templates.LetterTemplate"
+    soft_delete: ["active"]
+    columns:
+      - {"name": "id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "default": "callable:uuid.uuid4"}
+      - {"name": "kind", "type": "string(16)", "native": "VARCHAR(16)", "null": false}
+      - {"name": "name", "type": "string(120)", "native": "VARCHAR(120)", "null": false}
+      - {"name": "variants", "type": "json", "native": "JSONB", "null": false, "db_default": "'{}'::jsonb"}
+      - {"name": "is_default", "type": "bool", "native": "BOOLEAN", "null": false, "db_default": "false"}
+      - {"name": "active", "type": "bool", "native": "BOOLEAN", "null": false, "db_default": "true"}
+      - {"name": "builtin_key", "type": "string(32)", "native": "VARCHAR(32)", "null": true}
+      - {"name": "created_by", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "updated_by", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "created_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+      - {"name": "updated_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+    constraints:
+      - {"kind": "check", "name": "ck_letter_templates_kind", "condition": "kind IN ('letter', 'memo')"}
+    indexes:
+      - {"name": "uq_letter_templates_builtin", "columns": ["builtin_key"], "unique": true, "condition": "builtin_key IS NOT NULL"}
+      - {"name": "uq_letter_templates_default", "columns": ["kind"], "unique": true, "condition": "is_default"}
+  - name: "letterhead"
+    kind: "table"
+    origin: "project"
+    model: "app.models.letterhead.Letterhead"
+    doc: "Бланк своей компании — проекция ERP. Строка одна (`id = 1`); более старое событие её не перезаписывает."
+    columns:
+      - {"name": "id", "type": "int", "native": "SMALLINT", "null": false, "pk": true, "default": 1}
+      - {"name": "erp_company_id", "type": "bigint", "native": "BIGINT", "null": false}
+      - {"name": "company_name", "type": "string(255)", "native": "VARCHAR(255)", "null": false}
+      - {"name": "inn", "type": "string(20)", "native": "VARCHAR(20)", "null": false}
+      - {"name": "legal_address", "type": "text", "native": "TEXT", "null": false}
+      - {"name": "bank_details", "type": "text", "native": "TEXT", "null": false}
+      - {"name": "signatory_name", "type": "string(255)", "native": "VARCHAR(255)", "null": false}
+      - {"name": "signatory_position", "type": "string(255)", "native": "VARCHAR(255)", "null": false}
+      - {"name": "footer_text", "type": "text", "native": "TEXT", "null": false}
+      - {"name": "translations", "type": "json", "native": "JSONB", "null": false, "db_default": "'{}'::jsonb"}
+      - {"name": "accent_color", "type": "string(7)", "native": "VARCHAR(7)", "null": false}
+      - {"name": "font_family", "type": "string(5)", "native": "VARCHAR(5)", "null": false}
+      - {"name": "logo_sha256", "type": "string(64)", "native": "VARCHAR(64)", "null": true, "fk": {"table": "letterhead_logos", "column": "sha256", "on_delete": "NO ACTION"}}
+      - {"name": "logo_omitted", "type": "string(16)", "native": "VARCHAR(16)", "null": true}
+      - {"name": "source_time", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+      - {"name": "updated_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+    constraints:
+      - {"kind": "check", "name": "ck_letterhead_single_row", "condition": "id = 1"}
+  - name: "letterhead_logos"
+    kind: "table"
+    origin: "project"
+    model: "app.models.letterhead.LetterheadLogo"
+    doc: "Логотип бланка байтами (PNG, JPEG, WebP ≤ 512 КиБ — как `rt_docs.Logo`); ключ — SHA-256 содержимого."
+    columns:
+      - {"name": "sha256", "type": "string(64)", "native": "VARCHAR(64)", "null": false, "pk": true}
+      - {"name": "content_type", "type": "string(32)", "native": "VARCHAR(32)", "null": false}
+      - {"name": "data", "type": "binary", "native": "BYTEA", "null": false}
+      - {"name": "created_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+  - name: "letters"
+    kind: "table"
+    origin: "project"
+    model: "app.models.letters.Letter"
+    doc: "Входящее письмо с номером `ВХ-NNN/ГГ`. Резолюция хранится в самом письме: она одна и конечна (`resolved`)."
+    columns:
+      - {"name": "id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "default": "callable:uuid.uuid4"}
+      - {"name": "number", "type": "string(32)", "native": "VARCHAR(32)", "null": false}
+      - {"name": "previous_number", "type": "string(32)", "native": "VARCHAR(32)", "null": true}
+      - {"name": "status", "type": "string(24)", "native": "VARCHAR(24)", "null": false}
+      - {"name": "subject", "type": "string(300)", "native": "VARCHAR(300)", "null": false}
+      - {"name": "summary", "type": "text", "native": "TEXT", "null": false}
+      - {"name": "sender_name", "type": "string(255)", "native": "VARCHAR(255)", "null": true}
+      - {"name": "sender_inn", "type": "string(14)", "native": "VARCHAR(14)", "null": true}
+      - {"name": "sender_contact", "type": "string(255)", "native": "VARCHAR(255)", "null": true}
+      - {"name": "sender_contact_id", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "sender_ref_number", "type": "string(64)", "native": "VARCHAR(64)", "null": true}
+      - {"name": "sender_ref_date", "type": "date", "native": "DATE", "null": true}
+      - {"name": "received_at", "type": "date", "native": "DATE", "null": false}
+      - {"name": "registered_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+      - {"name": "registered_by", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "addressee_crm_user_id", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "manager_crm_user_id", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "urgent", "type": "bool", "native": "BOOLEAN", "null": false, "default": false, "db_default": "false"}
+      - {"name": "erp_request_id", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "source_mail_id", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "body_text", "type": "text", "native": "TEXT", "null": true}
+      - {"name": "erp_deal_id", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "deal_number", "type": "string(64)", "native": "VARCHAR(64)", "null": true}
+      - {"name": "crm_client_id", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "erp_company_id", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "return_comment", "type": "text", "native": "TEXT", "null": true}
+      - {"name": "reject_reason", "type": "text", "native": "TEXT", "null": true}
+      - {"name": "resolution_text", "type": "text", "native": "TEXT", "null": true}
+      - {"name": "resolution_assignees", "type": "json", "native": "JSONB", "null": true}
+      - {"name": "resolution_due", "type": "date", "native": "DATE", "null": true}
+      - {"name": "resolution_min_margin_pct", "type": "decimal(5,2)", "native": "NUMERIC(5, 2)", "null": true}
+      - {"name": "resolution_decided_by", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "resolution_decided_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
+      - {"name": "doc_kind", "type": "string(32)", "native": "VARCHAR(32)", "null": true}
+      - {"name": "receipt_method", "type": "string(32)", "native": "VARCHAR(32)", "null": true}
+      - {"name": "signed_by", "type": "string(255)", "native": "VARCHAR(255)", "null": true}
+      - {"name": "document_due", "type": "date", "native": "DATE", "null": true}
+      - {"name": "related_letter_id", "type": "uuid", "native": "UUID", "null": true, "fk": {"table": "letters", "column": "id", "on_delete": "SET NULL"}}
+      - {"name": "related_document_id", "type": "uuid", "native": "UUID", "null": true, "fk": {"table": "documents", "column": "id", "on_delete": "SET NULL"}}
+      - {"name": "resolution_kind", "type": "string(16)", "native": "VARCHAR(16)", "null": true}
+      - {"name": "on_control", "type": "bool", "native": "BOOLEAN", "null": false, "default": false, "db_default": "false"}
+      - {"name": "resolution_draft", "type": "json", "native": "JSONB", "null": true}
+      - {"name": "executed_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
+      - {"name": "close_reason", "type": "string(32)", "native": "VARCHAR(32)", "null": true}
+      - {"name": "close_comment", "type": "text", "native": "TEXT", "null": true}
+      - {"name": "dedup_key", "type": "string(400)", "native": "VARCHAR(400)", "null": true}
+      - {"name": "duplicate_of_id", "type": "uuid", "native": "UUID", "null": true, "fk": {"table": "letters", "column": "id", "on_delete": "SET NULL"}}
+      - {"name": "updated_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+    constraints:
+      - {"kind": "check", "name": "ck_letters_resolution_kind", "condition": "resolution_kind IS NULL OR resolution_kind IN ('execute', 'reply', 'info')"}
+      - {"kind": "check", "name": "ck_letters_status", "condition": "status IN ('awaiting_resolution', 'resolved', 'returned', 'rejected', 'in_execution', 'executed', 'noted', 'duplicate', 'closed')"}
+      - {"kind": "unique", "name": "uq_letters_number", "columns": ["number"]}
+    indexes:
+      - {"name": "ix_letters_erp_deal_id", "columns": ["erp_deal_id"]}
+      - {"name": "ix_letters_on_control", "columns": ["on_control"], "condition": "on_control"}
+      - {"name": "ix_letters_previous_number", "columns": ["previous_number"]}
+      - {"name": "ix_letters_registered_at_id", "columns": ["registered_at", "id"]}
+      - {"name": "ix_letters_sender_ref_number", "columns": ["sender_ref_number"], "condition": "sender_ref_number IS NOT NULL"}
+      - {"name": "ix_letters_status", "columns": ["status"]}
+      - {"name": "uq_letters_dedup_key", "columns": ["dedup_key"], "unique": true, "condition": "dedup_key IS NOT NULL"}
+      - {"name": "uq_letters_erp_request_id", "columns": ["erp_request_id"], "unique": true, "condition": "erp_request_id IS NOT NULL"}
+      - {"name": "uq_letters_source_mail_id", "columns": ["source_mail_id"], "unique": true, "condition": "source_mail_id IS NOT NULL"}
+  - name: "number_counters"
+    kind: "table"
+    origin: "project"
+    model: "app.models.numbering.NumberCounter"
+    doc: "Последний выданный номер типа за год. Строка живёт в транзакции создания документа: откат возвращает счётчик."
+    columns:
+      - {"name": "kind", "type": "string(16)", "native": "VARCHAR(16)", "null": false, "pk": true}
+      - {"name": "year", "type": "int", "native": "INTEGER", "null": false, "pk": true}
+      - {"name": "last_value", "type": "bigint", "native": "BIGINT", "null": false, "default": 0, "db_default": "0"}
+  - name: "number_labels"
+    kind: "table"
+    origin: "project"
+    model: "app.models.numbering.NumberLabel"
+    doc: "Обозначение вида номера (задача «Н», решение владельца 2026-11-13): задаёт владелец в «Настройки · Нумерация»."
+    columns:
+      - {"name": "kind", "type": "string(16)", "native": "VARCHAR(16)", "null": false, "pk": true}
+      - {"name": "label", "type": "string(16)", "native": "VARCHAR(16)", "null": false}
+      - {"name": "template", "type": "string(64)", "native": "VARCHAR(64)", "null": true}
+      - {"name": "updated_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false, "db_default": "now()"}
+  - name: "project_documents"
+    kind: "table"
+    origin: "project"
+    model: "app.models.project_documents.ProjectDocument"
+    columns:
+      - {"name": "id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "default": "callable:uuid.uuid4"}
+      - {"name": "kind", "type": "string(16)", "native": "VARCHAR(16)", "null": false}
+      - {"name": "erp_id", "type": "bigint", "native": "BIGINT", "null": false}
+      - {"name": "number", "type": "string(64)", "native": "VARCHAR(64)", "null": false}
+      - {"name": "title", "type": "string(300)", "native": "VARCHAR(300)", "null": false}
+      - {"name": "status", "type": "string(24)", "native": "VARCHAR(24)", "null": false}
+      - {"name": "amount", "type": "decimal(14,2)", "native": "NUMERIC(14, 2)", "null": true}
+      - {"name": "currency", "type": "string(3)", "native": "VARCHAR(3)", "null": true}
+      - {"name": "erp_deal_id", "type": "bigint", "native": "BIGINT", "null": false}
+      - {"name": "deal_number", "type": "string(64)", "native": "VARCHAR(64)", "null": true}
+      - {"name": "erp_company_id", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "crm_client_id", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "client_name", "type": "string(255)", "native": "VARCHAR(255)", "null": true}
+      - {"name": "client_inn", "type": "string(14)", "native": "VARCHAR(14)", "null": true}
+      - {"name": "responsible_crm_user_id", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "registered_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+      - {"name": "updated_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+    constraints:
+      - {"kind": "check", "name": "ck_project_documents_kind", "condition": "kind IN ('contract', 'invoice', 'act')"}
+      - {"kind": "unique", "name": "uq_project_documents_kind_erp_id", "columns": ["kind", "erp_id"]}
+    indexes:
+      - {"name": "ix_project_documents_erp_deal_id", "columns": ["erp_deal_id"]}
+      - {"name": "ix_project_documents_registered_at_id", "columns": ["registered_at", "id"]}
+  - name: "resolution_templates"
+    kind: "table"
+    origin: "project"
+    model: "app.models.resolution_templates.ResolutionTemplate"
+    columns:
+      - {"name": "id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "default": "callable:uuid.uuid4"}
+      - {"name": "name", "type": "string(120)", "native": "VARCHAR(120)", "null": false}
+      - {"name": "scope", "type": "string(16)", "native": "VARCHAR(16)", "null": false}
+      - {"name": "owner_crm_user_id", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "kind", "type": "string(16)", "native": "VARCHAR(16)", "null": false}
+      - {"name": "text", "type": "text", "native": "TEXT", "null": false}
+      - {"name": "responsible_type", "type": "string(16)", "native": "VARCHAR(16)", "null": false, "db_default": "'none'"}
+      - {"name": "responsible_crm_user_id", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "co_executor_ids", "type": "json", "native": "JSONB", "null": false, "db_default": "'[]'::jsonb"}
+      - {"name": "acquaint_ids", "type": "json", "native": "JSONB", "null": false, "db_default": "'[]'::jsonb"}
+      - {"name": "due_days", "type": "int", "native": "INTEGER", "null": true}
+      - {"name": "created_by", "type": "bigint", "native": "BIGINT", "null": false}
+      - {"name": "created_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+      - {"name": "updated_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+    constraints:
+      - {"kind": "check", "name": "ck_resolution_templates_kind", "condition": "kind IN ('execute', 'reply', 'info')"}
+      - {"kind": "check", "name": "ck_resolution_templates_owner_by_scope", "condition": "(scope = 'personal') = (owner_crm_user_id IS NOT NULL)"}
+      - {"kind": "check", "name": "ck_resolution_templates_responsible_type", "condition": "responsible_type IN ('person', 'addressee', 'none')"}
+      - {"kind": "check", "name": "ck_resolution_templates_scope", "condition": "scope IN ('personal', 'company')"}
+    indexes:
+      - {"name": "ix_resolution_templates_owner", "columns": ["owner_crm_user_id"]}
+  - name: "rt_bus_delivery"
+    kind: "table"
+    origin: "rt_bus"
+    columns:
+      - {"name": "id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true, "db_default": "identity"}
+      - {"name": "event_id", "type": "uuid", "native": "UUID", "null": false}
+      - {"name": "event_type", "type": "string(200)", "native": "VARCHAR(200)", "null": false}
+      - {"name": "subscriber", "type": "string(64)", "native": "VARCHAR(64)", "null": false}
+      - {"name": "status", "type": "string(16)", "native": "VARCHAR(16)", "null": false}
+      - {"name": "attempts", "type": "int", "native": "INTEGER", "null": false}
+      - {"name": "next_attempt_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
+      - {"name": "lease_until", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
+      - {"name": "lease_token", "type": "uuid", "native": "UUID", "null": true}
+      - {"name": "last_attempt_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
+      - {"name": "last_status_code", "type": "int", "native": "INTEGER", "null": true}
+      - {"name": "last_error", "type": "text", "native": "TEXT", "null": true}
+      - {"name": "delivered_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
+      - {"name": "created_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+      - {"name": "updated_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+    constraints:
+      - {"kind": "unique", "name": "rt_bus_delivery_event_sub_uniq", "columns": ["event_id", "subscriber"]}
+    indexes:
+      - {"name": "rt_bus_delivery_due_idx", "columns": ["status", "next_attempt_at"]}
+      - {"name": "rt_bus_delivery_sub_status_idx", "columns": ["subscriber", "status"]}
+  - name: "rt_bus_inbox"
+    kind: "table"
+    origin: "rt_bus"
+    columns:
+      - {"name": "event_id", "type": "uuid", "native": "UUID", "null": false, "pk": true}
+      - {"name": "type", "type": "string(200)", "native": "VARCHAR(200)", "null": false}
+      - {"name": "source", "type": "string(100)", "native": "VARCHAR(100)", "null": false}
+      - {"name": "publisher", "type": "string(64)", "native": "VARCHAR(64)", "null": false}
+      - {"name": "subject", "type": "string(200)", "native": "VARCHAR(200)", "null": true}
+      - {"name": "correlation_id", "type": "string(128)", "native": "VARCHAR(128)", "null": false}
+      - {"name": "envelope", "type": "json", "native": "JSONB", "null": false}
+      - {"name": "status", "type": "string(16)", "native": "VARCHAR(16)", "null": false}
+      - {"name": "attempts", "type": "int", "native": "INTEGER", "null": false}
+      - {"name": "error", "type": "text", "native": "TEXT", "null": true}
+      - {"name": "next_attempt_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
+      - {"name": "received_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+      - {"name": "processed_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
+      - {"name": "updated_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+    indexes:
+      - {"name": "rt_bus_inbox_status_idx", "columns": ["status", "received_at"]}
+  - name: "rt_bus_outbox"
+    kind: "table"
+    origin: "rt_bus"
+    columns:
+      - {"name": "id", "type": "uuid", "native": "UUID", "null": false, "pk": true}
+      - {"name": "type", "type": "string(200)", "native": "VARCHAR(200)", "null": false}
+      - {"name": "source", "type": "string(100)", "native": "VARCHAR(100)", "null": false}
+      - {"name": "subject", "type": "string(200)", "native": "VARCHAR(200)", "null": true}
+      - {"name": "correlation_id", "type": "string(128)", "native": "VARCHAR(128)", "null": false}
+      - {"name": "envelope", "type": "json", "native": "JSONB", "null": false}
+      - {"name": "created_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+      - {"name": "dispatched_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
+    indexes:
+      - {"name": "rt_bus_outbox_pending_idx", "columns": ["created_at"], "condition": "dispatched_at IS NULL"}
+  - name: "rt_bus_subscriber_state"
+    kind: "table"
+    origin: "rt_bus"
+    columns:
+      - {"name": "id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true, "db_default": "identity"}
+      - {"name": "subscriber", "type": "string(64)", "native": "VARCHAR(64)", "null": false}
+      - {"name": "consecutive_failures", "type": "int", "native": "INTEGER", "null": false}
+      - {"name": "paused_until", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
+      - {"name": "last_failure_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
+      - {"name": "last_success_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
+      - {"name": "last_error", "type": "text", "native": "TEXT", "null": true}
+      - {"name": "updated_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+    constraints:
+      - {"kind": "unique", "name": "rt_bus_subscriber_state_uniq", "columns": ["subscriber"]}
+  - name: "signing_authorities"
+    kind: "table"
+    origin: "project"
+    model: "app.models.signing.SigningAuthority"
+    history: ["signing_authority_events"]
+    doc: "Полномочие одного сотрудника на подпись видов документов. Пересечения допустимы (устав и доверенность вместе)."
+    columns:
+      - {"name": "id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "default": "callable:uuid.uuid4"}
+      - {"name": "crm_user_id", "type": "bigint", "native": "BIGINT", "null": false}
+      - {"name": "kinds", "type": "array", "native": "VARCHAR(32)[]", "null": false}
+      - {"name": "limit_amount", "type": "decimal(18,2)", "native": "NUMERIC(18, 2)", "null": true}
+      - {"name": "limit_currency", "type": "string(3)", "native": "VARCHAR(3)", "null": true}
+      - {"name": "basis", "type": "string(24)", "native": "VARCHAR(24)", "null": false}
+      - {"name": "basis_number", "type": "string(64)", "native": "VARCHAR(64)", "null": true}
+      - {"name": "basis_date", "type": "date", "native": "DATE", "null": true}
+      - {"name": "file_id", "type": "uuid", "native": "UUID", "null": true, "fk": {"table": "files", "column": "id", "on_delete": "SET NULL"}}
+      - {"name": "vakolat_url", "type": "string(500)", "native": "VARCHAR(500)", "null": true}
+      - {"name": "valid_from", "type": "date", "native": "DATE", "null": false}
+      - {"name": "valid_to", "type": "date", "native": "DATE", "null": true}
+      - {"name": "note", "type": "text", "native": "TEXT", "null": true}
+      - {"name": "created_by", "type": "bigint", "native": "BIGINT", "null": false}
+      - {"name": "created_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+      - {"name": "updated_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+      - {"name": "revoked_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
+      - {"name": "revoked_by", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "revoke_reason", "type": "text", "native": "TEXT", "null": true}
+      - {"name": "expiry_notified_for", "type": "date", "native": "DATE", "null": true}
+    constraints:
+      - {"kind": "check", "name": "ck_signing_authorities_basis", "condition": "basis IN ('charter', 'order', 'power_of_attorney')"}
+      - {"kind": "check", "name": "ck_signing_authorities_charter_without_number", "condition": "basis <> 'charter' OR basis_number IS NULL"}
+      - {"kind": "check", "name": "ck_signing_authorities_kinds_not_empty", "condition": "cardinality(kinds) > 0"}
+      - {"kind": "check", "name": "ck_signing_authorities_limit_pair", "condition": "(limit_amount IS NULL) = (limit_currency IS NULL)"}
+      - {"kind": "check", "name": "ck_signing_authorities_limit_positive", "condition": "limit_amount IS NULL OR limit_amount > 0"}
+      - {"kind": "check", "name": "ck_signing_authorities_order_terms", "condition": "basis <> 'order' OR (basis_number IS NOT NULL AND basis_date IS NOT NULL)"}
+      - {"kind": "check", "name": "ck_signing_authorities_period", "condition": "valid_to IS NULL OR valid_to >= valid_from"}
+      - {"kind": "check", "name": "ck_signing_authorities_power_of_attorney_terms", "condition": "basis <> 'power_of_attorney' OR (basis_number IS NOT NULL AND basis_date IS NOT NULL AND valid_to IS NOT NULL AND valid_to <= (basis_date + interval '3 years')::date)"}
+      - {"kind": "check", "name": "ck_signing_authorities_revoked_pair", "condition": "(revoked_at IS NULL) = (revoked_by IS NULL)"}
+    indexes:
+      - {"name": "ix_signing_authorities_kinds", "columns": ["kinds"], "method": "gin"}
+      - {"name": "ix_signing_authorities_user", "columns": ["crm_user_id", "valid_from"]}
+  - name: "signing_authority_events"
+    kind: "history"
+    origin: "project"
+    model: "app.models.signing.SigningAuthorityEvent"
+    history_of: "signing_authorities"
+    doc: "Журнал полномочия: выдано, изменено, отозвано, основание заменено, напоминание об окончании."
+    columns:
+      - {"name": "id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true, "db_default": "identity"}
+      - {"name": "authority_id", "type": "uuid", "native": "UUID", "null": false, "fk": {"table": "signing_authorities", "column": "id", "on_delete": "CASCADE"}}
+      - {"name": "at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+      - {"name": "action", "type": "string(32)", "native": "VARCHAR(32)", "null": false}
+      - {"name": "by_crm_user_id", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "comment", "type": "text", "native": "TEXT", "null": true}
+      - {"name": "details", "type": "json", "native": "JSONB", "null": false, "db_default": "'{}'::jsonb"}
+    indexes:
+      - {"name": "ix_signing_authority_events_authority", "columns": ["authority_id", "id"]}
+  - name: "sso_jti"
+    kind: "table"
+    origin: "project"
+    model: "app.models.employee.SsoJti"
+    doc: "Использованные `jti` SSO-токенов: одноразовость обмена; хранятся 10 минут, уборка — задачей."
+    columns:
+      - {"name": "jti", "type": "string(128)", "native": "VARCHAR(128)", "null": false, "pk": true}
+      - {"name": "expires_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+      - {"name": "created_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false, "db_default": "now()"}
+    indexes:
+      - {"name": "ix_sso_jti_expires_at", "columns": ["expires_at"]}
