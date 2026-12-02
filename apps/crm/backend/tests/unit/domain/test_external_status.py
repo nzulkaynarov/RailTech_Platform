@@ -337,3 +337,59 @@ def test_every_unhealthy_rule_names_a_cause() -> None:
         rules.tls(TlsFacts("crm", "crm.example.uz", error="unavailable")),
     ]
     assert all(r.cause for r in samples)
+
+
+JOURNAL_NOW = datetime(2026, 12, 2, 10, 0, tzinfo=UTC)
+JOURNAL_CALL = JOURNAL_NOW - timedelta(minutes=5)
+
+
+def test_journal_gateway_not_answering_is_unknown_not_a_failure() -> None:
+    assert (
+        rules.langfuse(rules.LangfuseFacts(True, OK, True, gateway_known=False)).status == "unknown"
+    )
+
+
+def test_journal_missing_handler_or_keys_is_a_failure_with_hosting_cause() -> None:
+    no_handler = rules.langfuse(rules.LangfuseFacts(True, OK, True, handler=False))
+    no_keys = rules.langfuse(rules.LangfuseFacts(True, OK, True, keys=False))
+    for result in (no_handler, no_keys):
+        assert (result.status, result.cause) == ("fail", "ai_journal_off")
+        assert result.summary.startswith("Журнал ИИ не ведётся")
+    assert "проверки вызовов" in no_handler.summary
+    assert "ключей" in no_keys.summary
+
+
+def test_journal_calls_without_writes_is_a_failure_and_live_journal_is_ok() -> None:
+    def facts(written: bool | None) -> rules.LangfuseFacts:
+        return rules.LangfuseFacts(
+            True, OK, True, last_call_at=JOURNAL_CALL, written_since_call=written
+        )
+
+    stale = rules.langfuse(facts(False))
+    assert (stale.status, stale.cause) == ("fail", "ai_journal_stale")
+    assert "модели вызываются, а записи не появляются" in stale.summary
+    assert "02.12 09:55" in stale.summary
+    assert rules.langfuse(facts(True)).summary == "Журнал ИИ ведётся"
+    assert "не проверена" in rules.langfuse(facts(None)).summary
+    assert rules.langfuse(rules.LangfuseFacts(True, OK, True)).status == "ok"
+
+
+def test_journal_verdict_order_is_service_then_keys_then_connection_then_freshness() -> None:
+    broken_all = {"handler": False, "last_call_at": JOURNAL_CALL, "written_since_call": False}
+    assert rules.langfuse(rules.LangfuseFacts(False, **broken_all)).status == "off"
+    assert (
+        rules.langfuse(rules.LangfuseFacts(True, HttpFacts("timeout"), **broken_all)).cause
+        == "server_down"
+    )
+    assert (
+        rules.langfuse(rules.LangfuseFacts(True, OK, False, **broken_all)).cause == "langfuse_keys"
+    )
+    assert (
+        rules.langfuse(rules.LangfuseFacts(True, OK, True, **broken_all)).cause == "ai_journal_off"
+    )
+    assert (
+        rules.langfuse(
+            rules.LangfuseFacts(True, OK, True, last_call_at=JOURNAL_CALL, written_since_call=False)
+        ).cause
+        == "ai_journal_stale"
+    )

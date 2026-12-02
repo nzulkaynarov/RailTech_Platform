@@ -443,16 +443,6 @@
     "summary": "Working: {{ok}} · attention: {{warn}} · failure: {{fail}} · no data: {{unknown}} · not connected: {{off}}",
     "hint": "What to do: {{hint}}",
     "checkedAt": "Checked: {{date}}",
-    "ownRows": {
-      "ai_journal": {
-        "title": "AI journal",
-        "purpose": "Journal of model calls of all systems: the gateway has the handler and keys, entries keep up with calls",
-        "off": "The AI journal is not kept: the gateway has no call-passport handler or journal keys",
-        "stale": "The AI journal is not kept: calls are going on but there are no new journal entries",
-        "offHint": "Ask hosting to set the journal keys in the server settings and rebuild the model gateway",
-        "staleHint": "Ask hosting to check the AI journal service and the journal keys of the model gateway"
-      }
-    },
     "neverChecked": "Not checked yet",
     "uptime": "24-hour availability {{value}}",
     "pausedTag": "switched off manually",

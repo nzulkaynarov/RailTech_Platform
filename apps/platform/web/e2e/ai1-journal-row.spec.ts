@@ -6,7 +6,7 @@ import path from "node:path";
 import { loginAndWait, spaGoto, waitForMotionEnd } from "./support/app";
 
 // ИИ-1 (ADR-0035): проблема «Журнал ИИ не ведётся» в «Настройки · Состояние» (карточка «Внешние сервисы») на MSW:
-// строка на языке интерфейса, без названия поставщика; снимок строки и страницы на 1512 и 390, axe без нарушений.
+// одна строка «Журнал ИИ» простыми словами, без названия поставщика; снимок строки и страницы на 1512 и 390, axe без нарушений.
 // Снимки — в E2E_SCREENSHOT_DIR (docs/screens/ai1), если он задан.
 for (const width of [1512, 390] as const) {
   test(`«Журнал ИИ не ведётся» в Состоянии на ${String(width)}: строка, подсказка хостингу, axe`, async ({
@@ -18,12 +18,13 @@ for (const width of [1512, 390] as const) {
     const row = page.locator("#pf-context-panel li", { hasText: "Журнал ИИ" }).first();
     await expect(row).toBeVisible();
     await expect(
-      row.getByText(/Журнал ИИ не ведётся: вызовы идут, а новых записей в журнале нет/),
+      row.getByText(/Журнал ИИ не ведётся: модели вызываются, а записи не появляются/),
     ).toBeVisible();
+    await expect(row.getByText(/Передайте хостингу/)).toBeVisible();
     await expect(
-      row.getByText(/проверить сервис журнала ИИ и ключи журнала у шлюза/),
-    ).toBeVisible();
-    await expect(row).not.toContainText("Langfuse");
+      page.locator("#pf-context-panel").getByText("Журнал ИИ", { exact: true }),
+    ).toHaveCount(1);
+    await expect(row).not.toContainText(/Langfuse|шлюз|обработчик|litellm/i);
     await row.scrollIntoViewIfNeeded();
 
     await waitForMotionEnd(page);

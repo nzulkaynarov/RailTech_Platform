@@ -620,11 +620,11 @@ async def test_wal_archive_is_on_the_storage_card_and_the_bus_row_keeps_its_acti
     assert bus_row["group"]["more_actions"] == ["recheck"]
 
 
-async def test_ai_journal_problem_is_on_the_services_card_and_in_attention(
+async def test_journal_row_problem_is_on_the_services_card_and_in_attention(
     web: Web, crm: CrmIntegrationsFake, check: ContractChecker
 ) -> None:
     """ADR-0035 (ИИ-1): «Журнал ИИ не ведётся» — на «Внешних сервисах» и в «Требует внимания»."""
-    journal = service("ai_journal", "fail", state="broken", action="write_hosting")
+    journal = service("langfuse", "fail", state="broken", action="write_hosting")
     crm.answer(
         "GET",
         "admin/external-services",
@@ -633,11 +633,11 @@ async def test_ai_journal_problem_is_on_the_services_card_and_in_attention(
             [journal],
             [
                 group(
-                    "ai_journal",
+                    "langfuse",
                     "broken",
                     action="write_hosting",
                     owner="hosting",
-                    id="ai_journal:ai_journal_off",
+                    id="langfuse:ai_journal_off",
                 )
             ],
         ),
@@ -650,9 +650,9 @@ async def test_ai_journal_problem_is_on_the_services_card_and_in_attention(
     check(response, "/admin/integrations", "get")
     body = response.json()
     assert cards(body)["services"]["status"] == "fail"
-    item = next(a for a in body["attention"] if a["id"] == "group:ai_journal:ai_journal_off")
+    item = next(a for a in body["attention"] if a["id"] == "group:langfuse:ai_journal_off")
     assert item["group"]["owner"] == "hosting"
-    assert item["group"]["service_keys"] == ["ai_journal"]
+    assert item["group"]["service_keys"] == ["langfuse"]
 
 
 async def test_system_card_counts_what_the_attention_list_shows(

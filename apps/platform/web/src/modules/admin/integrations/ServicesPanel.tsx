@@ -26,16 +26,7 @@ function ServiceRow({ service, editable }: { service: ExternalService; editable:
     },
   });
   const paused = service.switch?.disabled ?? false;
-  // «Журнал ИИ» (ADR-0035): проблема показывается на языке интерфейса; остальные строки приходят текстом от CRM.
-  const journal = service.key === "ai_journal";
-  const journalCause = service.cause_key.includes("ai_journal_stale") ? "stale" : "off";
-  const journalProblem = journal && service.status === "fail";
-  const title = journal ? t("services.ownRows.ai_journal.title") : service.title;
-  const purpose = journal ? t("services.ownRows.ai_journal.purpose") : service.purpose;
-  const summary = journalProblem
-    ? t(`services.ownRows.ai_journal.${journalCause}`)
-    : service.summary;
-  const hint = journalProblem ? t(`services.ownRows.ai_journal.${journalCause}Hint`) : service.hint;
+  const { title, purpose, summary, hint } = service;
   const canSwitch = editable && service.switch?.available === true;
   return (
     <li>

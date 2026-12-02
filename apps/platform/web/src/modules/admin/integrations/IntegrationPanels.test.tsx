@@ -1,7 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import i18n from "../../../shared/i18n";
 import { readEmployees, writeEmployees } from "../../../mocks/fixtures/employees";
 import { readRoles, writeRoles } from "../../../mocks/fixtures/roles";
 import { readIntegrations, writeIntegrations } from "../../../mocks/fixtures/integrations";
@@ -368,24 +367,17 @@ describe("карточка «Внешние сервисы»", () => {
     });
   });
 
-  it("«Журнал ИИ не ведётся» — проблема на языке интерфейса (ru, uz, en), без названия поставщика", async () => {
+  it("«Журнал ИИ» — одна строка: простыми словами, без названия поставщика и без «шлюза»", async () => {
     const side = await openPanel("services");
-    expect(await within(side).findByText("Журнал ИИ")).toBeVisible();
+    const row = (await within(side).findByText("Журнал ИИ")).closest("li") as HTMLElement;
+    expect(within(side).getAllByText("Журнал ИИ")).toHaveLength(1);
+    expect(row).not.toHaveTextContent(/Langfuse/);
     expect(
-      within(side).getByText(/Журнал ИИ не ведётся: вызовы идут, а новых записей в журнале нет/),
+      within(row).getByText(/Журнал ИИ не ведётся: модели вызываются, а записи не появляются/),
     ).toBeVisible();
-    expect(
-      within(side).getByText(/проверить сервис журнала ИИ и ключи журнала у шлюза/),
-    ).toBeVisible();
-    for (const [lang, title, problem] of [
-      ["uz", "AI jurnali", "AI jurnali yuritilmayapti: çaqiriqlar ketmoqda"],
-      ["en", "AI journal", "The AI journal is not kept: calls are going on"],
-    ] as const) {
-      await i18n.changeLanguage(lang);
-      expect(await within(side).findByText(title)).toBeVisible();
-      expect(within(side).getByText(new RegExp(problem))).toBeVisible();
-    }
-    await i18n.changeLanguage("ru");
+    expect(within(row).getByText(/Передайте хостингу/)).toBeVisible();
+    expect(row).not.toHaveTextContent(/шлюз|обработчик|litellm/i);
+    expect(within(row).getByRole("button", { name: "Выключить сервис: Журнал ИИ" })).toBeVisible();
   });
 
   it("у сервиса без выключателя кнопки «Выключить» нет", async () => {

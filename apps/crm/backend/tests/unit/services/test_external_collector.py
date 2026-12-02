@@ -721,38 +721,86 @@ def gateway_callbacks(*, handler: bool = True, keys: bool = True) -> None:
     )
 
 
+def langfuse_up() -> None:
+    """Сам журнал (Langfuse) жив и принимает ключи проекта."""
+    respx.get("http://langfuse-web:3000/api/public/health").mock(return_value=httpx.Response(200))
+    respx.get("http://langfuse-web:3000/api/public/projects").mock(
+        return_value=httpx.Response(200, json={"data": []})
+    )
+
+
 @respx.mock
-async def test_ai_journal_row_fails_when_gateway_has_no_handler_or_keys() -> None:
+async def test_journal_row_fails_when_models_have_no_handler_or_keys() -> None:
+    langfuse_up()
     gateway_callbacks(handler=False)
-    found = await collect(deps(config=JOURNAL_CONFIG), ["ai_journal"])
-    assert (found["ai_journal"].status, found["ai_journal"].cause) == ("fail", "ai_journal_off")
+    found = await collect(deps(config=JOURNAL_CONFIG), ["langfuse"])
+    assert (found["langfuse"].status, found["langfuse"].cause) == ("fail", "ai_journal_off")
+    assert "проверки вызовов" in found["langfuse"].summary
     respx.clear()
-    gateway_callbacks(keys=False)
-    found = await collect(deps(config=JOURNAL_CONFIG), ["ai_journal"])
-    assert found["ai_journal"].cause == "ai_journal_off"
+    langfuse_up()
+    respx.get(f"{LITELLM}/get/config/callbacks").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "callbacks": [
+                    {"name": "langfuse", "variables": {}, "type": "success"},
+                    {
+                        "name": "rt_ai_gateway.handler.proxy_handler_instance",
+                        "variables": {},
+                        "type": "x",
+                    },
+                ]
+            },
+        )
+    )
+    found = await collect(deps(config=JOURNAL_CONFIG), ["langfuse"])
+    assert found["langfuse"].cause == "ai_journal_off"
+    assert "ключей журнала" in found["langfuse"].summary
 
 
 @respx.mock
-async def test_ai_journal_row_compares_last_call_with_journal_writes() -> None:
+async def test_journal_row_compares_last_call_with_journal_writes() -> None:
+    langfuse_up()
     gateway_callbacks()
     observations = respx.get("http://langfuse-web:3000/api/public/v2/observations")
     observations.mock(return_value=httpx.Response(200, json={"data": []}))
     d = deps(config=JOURNAL_CONFIG, spend_logs=FakeLogs([log_row(10)]))
-    stale = await collect(d, ["ai_journal"])
-    assert (stale["ai_journal"].status, stale["ai_journal"].cause) == ("fail", "ai_journal_stale")
+    stale = await collect(d, ["langfuse"])
+    assert (stale["langfuse"].status, stale["langfuse"].cause) == ("fail", "ai_journal_stale")
+    assert "модели вызываются, а записи не появляются" in stale["langfuse"].summary
     sent = observations.calls.last.request.url.params
     assert sent["fromStartTime"] == (NOW - timedelta(minutes=10 + 30)).strftime(
         "%Y-%m-%dT%H:%M:%SZ"
     )
     observations.mock(return_value=httpx.Response(200, json={"data": [{"id": "o1"}]}))
-    assert (await collect(d, ["ai_journal"]))["ai_journal"].status == "ok"
-    idle = await collect(deps(config=JOURNAL_CONFIG), ["ai_journal"])
-    assert idle["ai_journal"].status == "ok"
-    assert "вызовов за сутки не было" in idle["ai_journal"].summary
+    assert (await collect(d, ["langfuse"]))["langfuse"].status == "ok"
+    idle = await collect(deps(config=JOURNAL_CONFIG), ["langfuse"])
+    assert idle["langfuse"].status == "ok"
+    assert "вызовов за сутки не было" in idle["langfuse"].summary
 
 
 @respx.mock
-async def test_ai_journal_row_is_unknown_when_gateway_is_down() -> None:
+async def test_journal_row_is_unknown_when_models_service_is_down() -> None:
+    langfuse_up()
     respx.get(f"{LITELLM}/get/config/callbacks").mock(side_effect=httpx.ConnectError("x"))
-    found = await collect(deps(config=JOURNAL_CONFIG), ["ai_journal"])
-    assert found["ai_journal"].status == "unknown"
+    found = await collect(deps(config=JOURNAL_CONFIG), ["langfuse"])
+    assert found["langfuse"].status == "unknown"
+
+
+@respx.mock
+async def test_journal_row_reports_the_journal_itself_before_the_connection_checks() -> None:
+    """Порядок вердиктов: сначала сам журнал (не отвечает, ключи), потом подключение моделей."""
+    gateway_callbacks(
+        handler=False
+    )  # подключение тоже сломано, но первым называется недоступный журнал
+    respx.get("http://langfuse-web:3000/api/public/health").mock(
+        side_effect=httpx.ConnectError("x")
+    )
+    down = await collect(deps(config=JOURNAL_CONFIG), ["langfuse"])
+    assert (down["langfuse"].status, down["langfuse"].cause) == ("fail", "server_down")
+    respx.clear()
+    gateway_callbacks(handler=False)
+    respx.get("http://langfuse-web:3000/api/public/health").mock(return_value=httpx.Response(200))
+    respx.get("http://langfuse-web:3000/api/public/projects").mock(return_value=httpx.Response(401))
+    keys = await collect(deps(config=JOURNAL_CONFIG), ["langfuse"])
+    assert keys["langfuse"].cause == "langfuse_keys"

@@ -31,7 +31,6 @@ def test_registry_lists_every_external_service_of_the_ensemble() -> None:
         "vendor.gemini",
         "ai_replies",
         "langfuse",
-        "ai_journal",
         "mail",
         "mail_inbound",
         "s3",
