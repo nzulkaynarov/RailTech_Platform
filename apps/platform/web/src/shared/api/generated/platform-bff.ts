@@ -79,6 +79,7 @@ import type {
   CalendarLinkIssued,
   CallNoteView,
   CapabilityMatrix,
+  CardProvenance,
   CatalogCategory,
   CatalogCategoryIn,
   CatalogCategoryList,
@@ -127,6 +128,7 @@ import type {
   CompanyItemRef,
   CompanyProfile,
   CompanyProfileUpdate,
+  CompareImportRowParams,
   ContactConflictResponse,
   ContactEditIn,
   ContactEdited,
@@ -262,12 +264,22 @@ import type {
   ImapHistory,
   ImapHistoryIn,
   ImapSettingsIn,
+  ImportAcceptBody,
+  ImportAccepted,
+  ImportApplied,
+  ImportCompare,
   ImportCounts,
   ImportDetail,
   ImportDictionaryParams,
+  ImportHeaderBody,
   ImportPage,
   ImportRegisterIn,
   ImportReread,
+  ImportReview,
+  ImportReviewConflictResponse,
+  ImportReviewRow,
+  ImportRowValues,
+  ImportTypeBody,
   InboundMail,
   InboundMailArchiveIn,
   InboundMailAssist,
@@ -72702,6 +72714,1438 @@ export function useDownloadPriceImportTemplate<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getDownloadPriceImportTemplateQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetImportReviewUrl = (id: string) => {
+  return `/api/v1/erp/imports/${id}/review`;
+};
+
+/**
+ * ERP `GET ai/imports/{id}/review/` (ИМП-2А, ADR-0034 §3). Шапка, строки с тремя отметками (`origin`: из документа / предложено / добавлено вручную; `accepted`; `problems` — проверки кодом, не сошлись), сопоставление с каталогом (`match.status = exists` — только точная пара «изготовитель + артикул»; `match.similar` — похожие по названию, отдельно), итоги и что можно делать (`editable`, `can_apply`). Прайс несёт цены закупки: нужны цены поставщиков (ERP, 403 `SUPPLIER_PRICES_REQUIRED`). Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — чтение. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
+ * @summary Импорт · Окно проверки
+ */
+export const getImportReview = async (
+  id: string,
+  options?: Parameters<typeof http>[1],
+): Promise<ImportReview> => {
+  return http<ImportReview>(getGetImportReviewUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetImportReviewQueryKey = (id: string) => {
+  return [`/api/v1/erp/imports/${id}/review`] as const;
+};
+
+export const getGetImportReviewQueryOptions = <
+  TData = Awaited<ReturnType<typeof getImportReview>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getImportReview>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetImportReviewQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getImportReview>>> = ({ signal }) =>
+    getImportReview(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getImportReview>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetImportReviewQueryResult = NonNullable<Awaited<ReturnType<typeof getImportReview>>>;
+export type GetImportReviewQueryError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+>;
+
+export function useGetImportReview<
+  TData = Awaited<ReturnType<typeof getImportReview>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getImportReview>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getImportReview>>,
+          TError,
+          Awaited<ReturnType<typeof getImportReview>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetImportReview<
+  TData = Awaited<ReturnType<typeof getImportReview>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getImportReview>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getImportReview>>,
+          TError,
+          Awaited<ReturnType<typeof getImportReview>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetImportReview<
+  TData = Awaited<ReturnType<typeof getImportReview>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getImportReview>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Импорт · Окно проверки
+ */
+
+export function useGetImportReview<
+  TData = Awaited<ReturnType<typeof getImportReview>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getImportReview>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetImportReviewQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getAddImportRowUrl = (id: string) => {
+  return `/api/v1/erp/imports/${id}/rows`;
+};
+
+/**
+ * ERP `POST ai/imports/{id}/rows/`. Строка получает отметку `manual`. Закрытый импорт — 409 `import_closed`. Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
+ * @summary Импорт · Добавить строку
+ */
+export const addImportRow = async (
+  id: string,
+  importRowValues: ImportRowValues,
+  options?: Parameters<typeof http>[1],
+): Promise<ImportReviewRow> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<ImportReviewRow>(getAddImportRowUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(importRowValues),
+  });
+};
+
+export const getAddImportRowMutationKey = () => ["addImportRow"] as const;
+
+export const getAddImportRowMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ImportReviewConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addImportRow>>,
+    TError,
+    AddImportRowMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addImportRow>>,
+  TError,
+  AddImportRowMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAddImportRowMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addImportRow>>,
+    AddImportRowMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return addImportRow(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AddImportRowMutationResult = NonNullable<Awaited<ReturnType<typeof addImportRow>>>;
+export type AddImportRowMutationBody = ImportRowValues;
+export type AddImportRowMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ImportReviewConflictResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type AddImportRowMutationVariables = { id: string; data: ImportRowValues };
+
+/**
+ * @summary Импорт · Добавить строку
+ */
+export const useAddImportRow = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ImportReviewConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof addImportRow>>,
+      TError,
+      AddImportRowMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof addImportRow>>,
+  TError,
+  AddImportRowMutationVariables,
+  TContext
+> => {
+  return useMutation(getAddImportRowMutationOptions(options), queryClient);
+};
+
+export const getEditImportRowUrl = (id: string, row: string) => {
+  return `/api/v1/erp/imports/${id}/rows/${row}`;
+};
+
+/**
+ * ERP `PATCH ai/imports/{id}/rows/{row}/`. Изменённые поля запоминаются в `edited`, строка считается принятой (`accepted`), отметка «предложено» остаётся. Закрытый импорт — 409 `import_closed`. Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
+ * @summary Импорт · Править строку на месте
+ */
+export const editImportRow = async (
+  id: string,
+  row: string,
+  importRowValues: ImportRowValues,
+  options?: Parameters<typeof http>[1],
+): Promise<ImportReviewRow> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<ImportReviewRow>(getEditImportRowUrl(id, row), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(importRowValues),
+  });
+};
+
+export const getEditImportRowMutationKey = () => ["editImportRow"] as const;
+
+export const getEditImportRowMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ImportReviewConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof editImportRow>>,
+    TError,
+    EditImportRowMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof editImportRow>>,
+  TError,
+  EditImportRowMutationVariables,
+  TContext
+> => {
+  const mutationKey = getEditImportRowMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof editImportRow>>,
+    EditImportRowMutationVariables
+  > = (props) => {
+    const { id, row, data } = props ?? {};
+
+    return editImportRow(id, row, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type EditImportRowMutationResult = NonNullable<Awaited<ReturnType<typeof editImportRow>>>;
+export type EditImportRowMutationBody = ImportRowValues;
+export type EditImportRowMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ImportReviewConflictResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type EditImportRowMutationVariables = { id: string; row: string; data: ImportRowValues };
+
+/**
+ * @summary Импорт · Править строку на месте
+ */
+export const useEditImportRow = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ImportReviewConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof editImportRow>>,
+      TError,
+      EditImportRowMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof editImportRow>>,
+  TError,
+  EditImportRowMutationVariables,
+  TContext
+> => {
+  return useMutation(getEditImportRowMutationOptions(options), queryClient);
+};
+
+export const getDeleteImportRowUrl = (id: string, row: string) => {
+  return `/api/v1/erp/imports/${id}/rows/${row}`;
+};
+
+/**
+ * ERP `DELETE ai/imports/{id}/rows/{row}/`. Закрытый импорт — 409 `import_closed`. Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
+ * @summary Импорт · Удалить строку
+ */
+export const deleteImportRow = async (
+  id: string,
+  row: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getDeleteImportRowUrl(id, row), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteImportRowMutationKey = () => ["deleteImportRow"] as const;
+
+export const getDeleteImportRowMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ImportReviewConflictResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteImportRow>>,
+    TError,
+    DeleteImportRowMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteImportRow>>,
+  TError,
+  DeleteImportRowMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteImportRowMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteImportRow>>,
+    DeleteImportRowMutationVariables
+  > = (props) => {
+    const { id, row } = props ?? {};
+
+    return deleteImportRow(id, row, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteImportRowMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteImportRow>>
+>;
+
+export type DeleteImportRowMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ImportReviewConflictResponse
+  | BackendUnavailableResponse
+>;
+export type DeleteImportRowMutationVariables = { id: string; row: string };
+
+/**
+ * @summary Импорт · Удалить строку
+ */
+export const useDeleteImportRow = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ImportReviewConflictResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteImportRow>>,
+      TError,
+      DeleteImportRowMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteImportRow>>,
+  TError,
+  DeleteImportRowMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeleteImportRowMutationOptions(options), queryClient);
+};
+
+export const getCompareImportRowUrl = (id: string, row: string, params: CompareImportRowParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/erp/imports/${id}/rows/${row}/compare?${stringifiedParams}`
+    : `/api/v1/erp/imports/${id}/rows/${row}/compare`;
+};
+
+/**
+ * ERP `GET ai/imports/{id}/rows/{row}/compare/?product_id=`. Значения строки и карточки по полям; расходящиеся — `differs`. Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — чтение. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
+ * @summary Импорт · Сравнить строку с карточкой
+ */
+export const compareImportRow = async (
+  id: string,
+  row: string,
+  params: CompareImportRowParams,
+  options?: Parameters<typeof http>[1],
+): Promise<ImportCompare> => {
+  return http<ImportCompare>(getCompareImportRowUrl(id, row, params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getCompareImportRowQueryKey = (
+  id: string,
+  row: string,
+  params?: CompareImportRowParams,
+) => {
+  return [`/api/v1/erp/imports/${id}/rows/${row}/compare`, ...(params ? [params] : [])] as const;
+};
+
+export const getCompareImportRowQueryOptions = <
+  TData = Awaited<ReturnType<typeof compareImportRow>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  row: string,
+  params: CompareImportRowParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof compareImportRow>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getCompareImportRowQueryKey(id, row, params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof compareImportRow>>> = ({ signal }) =>
+    compareImportRow(id, row, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined && row !== null && row !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof compareImportRow>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type CompareImportRowQueryResult = NonNullable<Awaited<ReturnType<typeof compareImportRow>>>;
+export type CompareImportRowQueryError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+>;
+
+export function useCompareImportRow<
+  TData = Awaited<ReturnType<typeof compareImportRow>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  row: string,
+  params: CompareImportRowParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof compareImportRow>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof compareImportRow>>,
+          TError,
+          Awaited<ReturnType<typeof compareImportRow>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useCompareImportRow<
+  TData = Awaited<ReturnType<typeof compareImportRow>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  row: string,
+  params: CompareImportRowParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof compareImportRow>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof compareImportRow>>,
+          TError,
+          Awaited<ReturnType<typeof compareImportRow>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useCompareImportRow<
+  TData = Awaited<ReturnType<typeof compareImportRow>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  row: string,
+  params: CompareImportRowParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof compareImportRow>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Импорт · Сравнить строку с карточкой
+ */
+
+export function useCompareImportRow<
+  TData = Awaited<ReturnType<typeof compareImportRow>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  row: string,
+  params: CompareImportRowParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof compareImportRow>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getCompareImportRowQueryOptions(id, row, params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getAcceptImportProposalsUrl = (id: string) => {
+  return `/api/v1/erp/imports/${id}/accept`;
+};
+
+/**
+ * ERP `POST ai/imports/{id}/accept/`. Перечисленные строки или все (`row_ids` не передан). Отметка «предложено» остаётся. Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
+ * @summary Импорт · Принять предложения
+ */
+export const acceptImportProposals = async (
+  id: string,
+  importAcceptBody: ImportAcceptBody,
+  options?: Parameters<typeof http>[1],
+): Promise<ImportAccepted> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<ImportAccepted>(getAcceptImportProposalsUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(importAcceptBody),
+  });
+};
+
+export const getAcceptImportProposalsMutationKey = () => ["acceptImportProposals"] as const;
+
+export const getAcceptImportProposalsMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ImportReviewConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof acceptImportProposals>>,
+    TError,
+    AcceptImportProposalsMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof acceptImportProposals>>,
+  TError,
+  AcceptImportProposalsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAcceptImportProposalsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof acceptImportProposals>>,
+    AcceptImportProposalsMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return acceptImportProposals(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AcceptImportProposalsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof acceptImportProposals>>
+>;
+export type AcceptImportProposalsMutationBody = ImportAcceptBody;
+export type AcceptImportProposalsMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ImportReviewConflictResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type AcceptImportProposalsMutationVariables = { id: string; data: ImportAcceptBody };
+
+/**
+ * @summary Импорт · Принять предложения
+ */
+export const useAcceptImportProposals = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ImportReviewConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof acceptImportProposals>>,
+      TError,
+      AcceptImportProposalsMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof acceptImportProposals>>,
+  TError,
+  AcceptImportProposalsMutationVariables,
+  TContext
+> => {
+  return useMutation(getAcceptImportProposalsMutationOptions(options), queryClient);
+};
+
+export const getConfirmImportTypeUrl = (id: string) => {
+  return `/api/v1/erp/imports/${id}/type`;
+};
+
+/**
+ * ERP `PUT ai/imports/{id}/type/`. Если строк ещё нет (тип не определился), файл читается заново с этим типом: состояние `parsing`. Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
+ * @summary Импорт · Выбрать тип документа
+ */
+export const confirmImportType = async (
+  id: string,
+  importTypeBody: ImportTypeBody,
+  options?: Parameters<typeof http>[1],
+): Promise<ImportReview> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<ImportReview>(getConfirmImportTypeUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(importTypeBody),
+  });
+};
+
+export const getConfirmImportTypeMutationKey = () => ["confirmImportType"] as const;
+
+export const getConfirmImportTypeMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ImportReviewConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof confirmImportType>>,
+    TError,
+    ConfirmImportTypeMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof confirmImportType>>,
+  TError,
+  ConfirmImportTypeMutationVariables,
+  TContext
+> => {
+  const mutationKey = getConfirmImportTypeMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof confirmImportType>>,
+    ConfirmImportTypeMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return confirmImportType(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ConfirmImportTypeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof confirmImportType>>
+>;
+export type ConfirmImportTypeMutationBody = ImportTypeBody;
+export type ConfirmImportTypeMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ImportReviewConflictResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type ConfirmImportTypeMutationVariables = { id: string; data: ImportTypeBody };
+
+/**
+ * @summary Импорт · Выбрать тип документа
+ */
+export const useConfirmImportType = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ImportReviewConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof confirmImportType>>,
+      TError,
+      ConfirmImportTypeMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof confirmImportType>>,
+  TError,
+  ConfirmImportTypeMutationVariables,
+  TContext
+> => {
+  return useMutation(getConfirmImportTypeMutationOptions(options), queryClient);
+};
+
+export const getSetImportHeaderUrl = (id: string) => {
+  return `/api/v1/erp/imports/${id}/header`;
+};
+
+/**
+ * ERP `PUT ai/imports/{id}/header/`. Поставщик проверяется правилом загрузки прайса (компания в обороте, тип «поставщик» или «изготовитель», не своя). Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
+ * @summary Импорт · Поставщик и срок цен
+ */
+export const setImportHeader = async (
+  id: string,
+  importHeaderBody: ImportHeaderBody,
+  options?: Parameters<typeof http>[1],
+): Promise<ImportReview> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<ImportReview>(getSetImportHeaderUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(importHeaderBody),
+  });
+};
+
+export const getSetImportHeaderMutationKey = () => ["setImportHeader"] as const;
+
+export const getSetImportHeaderMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ImportReviewConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setImportHeader>>,
+    TError,
+    SetImportHeaderMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setImportHeader>>,
+  TError,
+  SetImportHeaderMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetImportHeaderMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setImportHeader>>,
+    SetImportHeaderMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return setImportHeader(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetImportHeaderMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setImportHeader>>
+>;
+export type SetImportHeaderMutationBody = ImportHeaderBody;
+export type SetImportHeaderMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ImportReviewConflictResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type SetImportHeaderMutationVariables = { id: string; data: ImportHeaderBody };
+
+/**
+ * @summary Импорт · Поставщик и срок цен
+ */
+export const useSetImportHeader = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ImportReviewConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setImportHeader>>,
+      TError,
+      SetImportHeaderMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof setImportHeader>>,
+  TError,
+  SetImportHeaderMutationVariables,
+  TContext
+> => {
+  return useMutation(getSetImportHeaderMutationOptions(options), queryClient);
+};
+
+export const getApplyImportUrl = (id: string) => {
+  return `/api/v1/erp/imports/${id}/apply`;
+};
+
+/**
+ * ERP `POST ai/imports/{id}/apply/`. Движок загрузки прайса с началом `import`, одной транзакцией; в базу идёт только принятое (строки из документа, добавленные и правленные, принятые предложения) — непринятые предложения не сохраняются, нечего применять — 422 `no_rows`; повтор отдаёт прежний итог. Без поставщика — 422 `SUPPLIER_REQUIRED`; тип без применения (заявка) — 409 `apply_not_supported`. Нужны цены поставщиков (BFF, 403 `restricted = supplier_prices`). Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
+ * @summary Импорт · Создать карточки и цены
+ */
+export const applyImport = async (
+  id: string,
+  options?: Parameters<typeof http>[1],
+): Promise<ImportApplied> => {
+  return http<ImportApplied>(getApplyImportUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getApplyImportMutationKey = () => ["applyImport"] as const;
+
+export const getApplyImportMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ImportReviewConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof applyImport>>,
+    TError,
+    ApplyImportMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof applyImport>>,
+  TError,
+  ApplyImportMutationVariables,
+  TContext
+> => {
+  const mutationKey = getApplyImportMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof applyImport>>,
+    ApplyImportMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return applyImport(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ApplyImportMutationResult = NonNullable<Awaited<ReturnType<typeof applyImport>>>;
+
+export type ApplyImportMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ImportReviewConflictResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type ApplyImportMutationVariables = { id: string };
+
+/**
+ * @summary Импорт · Создать карточки и цены
+ */
+export const useApplyImport = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ImportReviewConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof applyImport>>,
+      TError,
+      ApplyImportMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof applyImport>>,
+  TError,
+  ApplyImportMutationVariables,
+  TContext
+> => {
+  return useMutation(getApplyImportMutationOptions(options), queryClient);
+};
+
+export const getCancelImportCreatedUrl = (id: string) => {
+  return `/api/v1/erp/imports/${id}/cancel-created`;
+};
+
+/**
+ * ERP `POST ai/imports/{id}/cancel/`. Удаляет цены и черновики карточек, начало которых — этот импорт; журнал происхождения остаётся. Если что-то использовано (строка КП, заказ поставщику, опубликованная карточка, цена другого поставщика на той же карточке, склад, заявка и любая другая связь карточки) — 409 `import_in_use` и `details.used` со списком мест. Запись в реестре EDS отменой не закрывается: это отдельный вызов `POST /eds/imports/{id}/cancel`.
+ * @summary Импорт · Убрать созданное и отменить
+ */
+export const cancelImportCreated = async (
+  id: string,
+  options?: Parameters<typeof http>[1],
+): Promise<ImportReview> => {
+  return http<ImportReview>(getCancelImportCreatedUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getCancelImportCreatedMutationKey = () => ["cancelImportCreated"] as const;
+
+export const getCancelImportCreatedMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ImportReviewConflictResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof cancelImportCreated>>,
+    TError,
+    CancelImportCreatedMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof cancelImportCreated>>,
+  TError,
+  CancelImportCreatedMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCancelImportCreatedMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof cancelImportCreated>>,
+    CancelImportCreatedMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return cancelImportCreated(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CancelImportCreatedMutationResult = NonNullable<
+  Awaited<ReturnType<typeof cancelImportCreated>>
+>;
+
+export type CancelImportCreatedMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ImportReviewConflictResponse
+  | BackendUnavailableResponse
+>;
+export type CancelImportCreatedMutationVariables = { id: string };
+
+/**
+ * @summary Импорт · Убрать созданное и отменить
+ */
+export const useCancelImportCreated = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ImportReviewConflictResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof cancelImportCreated>>,
+      TError,
+      CancelImportCreatedMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof cancelImportCreated>>,
+  TError,
+  CancelImportCreatedMutationVariables,
+  TContext
+> => {
+  return useMutation(getCancelImportCreatedMutationOptions(options), queryClient);
+};
+
+export const getGetCatalogItemProvenanceUrl = (id: string) => {
+  return `/api/v1/erp/catalog/items/${id}/provenance`;
+};
+
+/**
+ * ERP `GET catalog/products/{id}/provenance/` (ADR-0034 §5, §6). Начало записи и по каждому полю текущее значение с началом, автором и прежними значениями; ссылка на начало — вид и `import_id` (номер для показа берёт экран из реестра EDS). `prices` — только тому, кому открыты цены поставщиков. Раздел `erp.stock` или `erp.calc` — чтение.
+ * @summary Номенклатура · Происхождение и история
+ */
+export const getCatalogItemProvenance = async (
+  id: string,
+  options?: Parameters<typeof http>[1],
+): Promise<CardProvenance> => {
+  return http<CardProvenance>(getGetCatalogItemProvenanceUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetCatalogItemProvenanceQueryKey = (id: string) => {
+  return [`/api/v1/erp/catalog/items/${id}/provenance`] as const;
+};
+
+export const getGetCatalogItemProvenanceQueryOptions = <
+  TData = Awaited<ReturnType<typeof getCatalogItemProvenance>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCatalogItemProvenance>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetCatalogItemProvenanceQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getCatalogItemProvenance>>> = ({
+    signal,
+  }) => getCatalogItemProvenance(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getCatalogItemProvenance>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetCatalogItemProvenanceQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getCatalogItemProvenance>>
+>;
+export type GetCatalogItemProvenanceQueryError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+>;
+
+export function useGetCatalogItemProvenance<
+  TData = Awaited<ReturnType<typeof getCatalogItemProvenance>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCatalogItemProvenance>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCatalogItemProvenance>>,
+          TError,
+          Awaited<ReturnType<typeof getCatalogItemProvenance>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetCatalogItemProvenance<
+  TData = Awaited<ReturnType<typeof getCatalogItemProvenance>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCatalogItemProvenance>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCatalogItemProvenance>>,
+          TError,
+          Awaited<ReturnType<typeof getCatalogItemProvenance>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetCatalogItemProvenance<
+  TData = Awaited<ReturnType<typeof getCatalogItemProvenance>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCatalogItemProvenance>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Номенклатура · Происхождение и история
+ */
+
+export function useGetCatalogItemProvenance<
+  TData = Awaited<ReturnType<typeof getCatalogItemProvenance>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCatalogItemProvenance>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetCatalogItemProvenanceQueryOptions(id, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

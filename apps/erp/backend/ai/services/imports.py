@@ -232,6 +232,7 @@ def finish(import_id: uuid.UUID, result: Recognition, *, hint: object = _ANY_HIN
         draft.rows_count = len(result.rows)
         draft.proposals_count = result.proposals_count
         draft.reason = result.reason or ""
+        draft.recognized_header = result.header or {}
         draft.save()
         get_bus().publish(
             PARSED_EVENT,

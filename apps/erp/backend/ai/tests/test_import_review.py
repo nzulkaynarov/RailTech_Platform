@@ -1,0 +1,373 @@
+"""ИМП-2А (ADR-0034 §3, §6): окно проверки импорта — отметки строк, «уже есть» только по точной паре «изготовитель +
+артикул», правка на месте, применение с началом `import`, завершённый импорт только для чтения, отмена закрыта,
+если созданное использовано."""
+
+from __future__ import annotations
+
+import uuid
+from decimal import Decimal
+
+import pytest
+from ai.models import ImportDraft, ImportDraftRow
+from ai.services import review
+from parties.models import CompanyType
+from rest_framework.test import APIClient
+
+from catalog.models import Manufacturer, Product, ProductStatus, SupplierOffer
+from core.models import FieldOrigin
+
+pytestmark = pytest.mark.django_db
+
+IMPORT_ID = uuid.UUID("5b9d2f10-7c3e-4a68-8e41-0a1f6d3c9b27")
+
+
+@pytest.fixture(autouse=True)
+def _lookups():
+    from catalog.models import StockStatus
+    from master_data.models import Currency, UnitOfMeasure
+
+    Currency.objects.get_or_create(code="UZS", defaults={"name": "Сум", "symbol": "сўм"})
+    StockStatus.objects.get_or_create(code="IN_STOCK", defaults={"name": "В наличии"})
+    ProductStatus.objects.get_or_create(code="DRAFT", defaults={"name": "Черновик"})
+    UnitOfMeasure.objects.get_or_create(code="PCS", defaults={"name": "шт"})
+
+
+@pytest.fixture
+def admin(user_factory):
+    return user_factory(email="boss@example.com", username="boss", is_superuser=True)
+
+
+@pytest.fixture
+def client(admin):
+    api = APIClient()
+    api.force_authenticate(admin)
+    return api
+
+
+@pytest.fixture
+def supplier(company_factory):
+    company = company_factory(name="Plant", inn="720000001")
+    company.types.add(CompanyType.objects.get_or_create(code="MANUFACTURER", defaults={"name": "Изготовитель"})[0])
+    return company
+
+
+def row(name="Реле", brand="Siemens", mpn="S-1", price="10", origin="document", **extra):
+    values = {
+        "Наименование": name,
+        "Бренд": brand,
+        "Артикул производителя": mpn,
+        "Цена": price,
+        "Валюта": "UZS",
+        **extra,
+    }
+    return {"origin": origin, "values": values}
+
+
+def make_draft(*rows, state=ImportDraft.STATE_REVIEW, type_code="price_list"):
+    draft = ImportDraft.objects.create(
+        import_id=IMPORT_ID,
+        number="IMP-2026-0007",
+        state=state,
+        proposed_type_code=type_code,
+        file_name="price.xlsx",
+        file_sha256="a" * 64,
+        source_kind="platform",
+        author_kind="employee",
+        author_ref=5,
+        rows_count=len(rows),
+    )
+    for position, data in enumerate(rows, start=1):
+        ImportDraftRow.objects.create(draft=draft, position=position, data=data)
+    return draft
+
+
+def url(suffix=""):
+    return f"/api/v1/ai/imports/{IMPORT_ID}/{suffix}"
+
+
+def card(name, brand, mpn):
+    maker, _ = Manufacturer.objects.get_or_create(name=brand)
+    return Product.objects.create(name=name, brand=maker, manufacturer_part_number=mpn)
+
+
+def test_review_marks_origin_and_failed_checks(client):
+    make_draft(
+        row(),
+        row(name="", mpn="S-2"),
+        row(price="abc", mpn="S-3", origin="proposed"),
+        row(mpn="S-4", price="10", **{"Количество": "3", "Сумма": "31"}),
+    )
+
+    body = client.get(url("review/")).json()
+
+    assert body["editable"] is True and body["can_apply"] is True
+    assert [r["problems"] for r in body["rows"]] == [[], ["name_missing"], ["price_invalid"], ["sum_mismatch"]]
+    assert [r["origin"] for r in body["rows"]][:3] == ["document", "document", "proposed"]
+    assert body["counts"] == {"rows": 4, "proposed": 1, "problems": 3, "exists": 0, "similar": 0}
+
+
+def test_exists_only_on_exact_manufacturer_and_article_pair(client):
+    found = card("Реле Siemens", "Siemens", "S-1")
+    card("Реле Siemens", "Siemens", "S-1X")  # двойник названия, другой артикул
+    card("Реле Siemens", "Schneider", "S-9")  # тот же артикул у другого изготовителя не нужен: S-9 только у Schneider
+    make_draft(
+        row(name="Реле Siemens", mpn="S-1"), row(name="Реле Siemens", mpn="S-9"), row(name="Реле Siemens", mpn="")
+    )
+
+    rows = client.get(url("review/")).json()["rows"]
+
+    assert rows[0]["match"]["status"] == "exists" and rows[0]["match"]["product"]["id"] == found.pk
+    # Siemens + S-9: пары нет (S-9 у Schneider) — «новая», двойники названий только «похожие»
+    assert rows[1]["match"]["status"] == "new" and rows[1]["match"]["product"] is None
+    assert rows[1]["match"]["similar"], "похожие по названию предлагаются отдельно"
+    assert rows[2]["match"]["status"] == "new"
+
+
+def test_compare_shows_differing_fields(client):
+    product = card("Реле старое", "Siemens", "S-1")
+    draft = make_draft(row(name="Реле новое"))
+    row_id = draft.rows.get().pk
+
+    body = client.get(url(f"rows/{row_id}/compare/") + f"?product_id={product.pk}").json()
+
+    by_field = {f["field"]: f for f in body["fields"]}
+    assert by_field["name"]["differs"] is True and by_field["mpn"]["differs"] is False
+
+
+def test_edit_row_in_place_remembers_the_edit_and_keeps_the_proposed_mark(client):
+    draft = make_draft(row(origin="proposed", price="abc"))
+    row_id = draft.rows.get().pk
+
+    body = client.patch(url(f"rows/{row_id}/"), {"values": {"Цена": "12,5"}}, format="json").json()
+
+    assert body["origin"] == "proposed" and body["accepted"] is True and body["edited"] == ["Цена"]
+    assert body["problems"] == []
+    assert draft.rows.get().data["values"]["Цена"] == "12,5"
+
+
+def test_add_and_delete_row_and_accept_all(client):
+    draft = make_draft(row(origin="proposed"), row(mpn="S-2", origin="proposed"))
+
+    added = client.post(url("rows/"), {"values": {"Наименование": "Контактор"}}, format="json")
+    assert added.status_code == 201 and added.json()["origin"] == "manual" and added.json()["position"] == 3
+    assert client.post(url("accept/"), {}, format="json").json() == {"accepted": 2}
+    first = draft.rows.get(position=1).pk
+    assert client.delete(url(f"rows/{first}/")).status_code == 204
+
+    draft.refresh_from_db()
+    assert draft.rows_count == 2 and draft.proposals_count == 1
+
+
+def test_unreadable_and_closed_imports_are_not_editable(client):
+    draft = make_draft(row(), state=ImportDraft.STATE_APPLIED)
+    row_id = draft.rows.get().pk
+
+    response = client.patch(url(f"rows/{row_id}/"), {"values": {"Цена": "1"}}, format="json")
+
+    assert response.status_code == 409 and response.json()["detail"] == "import_closed"
+    assert client.get(url("review/")).json()["editable"] is False
+
+
+def test_apply_creates_cards_and_prices_with_import_origin_and_is_idempotent(client, supplier):
+    make_draft(row(mpn="S-1"), row(mpn="S-2", price="20"))
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+
+    first = client.post(url("apply/"))
+    second = client.post(url("apply/"))
+
+    assert first.status_code == 200 and first.json()["state"] == "applied"
+    assert second.json() == first.json()
+    assert Product.objects.count() == 2 and SupplierOffer.objects.count() == 2
+    product = Product.objects.get(manufacturer_part_number="S-2")
+    assert (product.origin_kind, product.origin_ref) == ("import", {"import_id": str(IMPORT_ID)})
+    assert FieldOrigin.objects.filter(record_type="catalog.supplieroffer", field="base_price", value="20.00").exists()
+    assert client.get(url("review/")).json()["editable"] is False
+
+
+def test_apply_needs_a_supplier(client):
+    make_draft(row())
+    # поставщик не выбран: цены без владельца не создаются
+    assert client.post(url("apply/")).status_code == 422
+
+
+def test_cancel_removes_unused_import_records_and_keeps_the_journal(client, supplier):
+    make_draft(row())
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+    client.post(url("apply/"))
+    journal = FieldOrigin.objects.count()
+
+    response = client.post(url("cancel/"))
+
+    assert response.status_code == 200 and response.json()["state"] == "cancelled", response.json()
+    assert Product.objects.count() == 0 and SupplierOffer.objects.count() == 0
+    assert FieldOrigin.objects.count() == journal
+
+
+def test_cancel_is_closed_when_a_created_price_is_used_in_a_quote(client, supplier):
+    from sales.models import Quote, QuoteItem
+
+    make_draft(row())
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+    client.post(url("apply/"))
+    offer = SupplierOffer.objects.get()
+    from crm.models import Deal, DealStage
+
+    stage = DealStage.objects.first()
+    deal = Deal.objects.create(company=supplier, stage=stage, title="Сделка")
+    quote = Quote.objects.create(deal=deal, version=1, total_incl_vat=Decimal("0"))
+    QuoteItem.objects.create(
+        quote=quote, display_type="ITEM", quantity=1, position=1, offer=offer, product=offer.product
+    )
+
+    response = client.post(url("cancel/"))
+
+    assert response.status_code == 409 and response.json()["detail"] == "import_in_use"
+    assert {u["kind"] for u in response.json()["used"]} == {"quote_line"}
+    assert SupplierOffer.objects.count() == 1 and Product.objects.count() == 1
+    assert ImportDraft.objects.get().state == "applied"
+
+
+def test_cancel_is_closed_for_a_published_card(client, supplier):
+    make_draft(row())
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+    client.post(url("apply/"))
+    published, _ = ProductStatus.objects.get_or_create(code="PUBLISHED", defaults={"name": "Опубликован"})
+    Product.objects.update(status=published)
+
+    assert client.post(url("cancel/")).status_code == 409
+    assert Product.objects.count() == 1
+
+
+def test_confirm_type_rereads_when_there_were_no_rows(client, monkeypatch):
+    from ai.services import imports
+
+    jobs = []
+    monkeypatch.setattr(imports, "enqueue_parse", jobs.append)
+    make_draft(type_code=None)
+
+    from django.test import TestCase  # noqa: F401  (on_commit в pytest-django выполняется захватом ниже)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr("django.db.transaction.on_commit", lambda fn, *a, **k: fn())
+        body = client.put(url("type/"), {"type_code": "request"}, format="json").json()
+
+    assert body["type"]["confirmed"] == "request" and body["state"] == "parsing"
+    assert jobs == [IMPORT_ID]
+    assert client.put(url("type/"), {"type_code": "other"}, format="json").status_code in (409, 422)
+
+
+def test_roles_without_supply_or_prices_are_refused(user_factory):
+    make_draft(row())
+    api = APIClient()
+    api.force_authenticate(user_factory(email="x@example.com", username="x"))
+
+    assert api.get(url("review/")).status_code == 403
+    assert review.effective_type(ImportDraft.objects.get()) == "price_list"
+
+
+def test_product_provenance_shows_beginning_and_previous_values(client, supplier):
+    make_draft(row(mpn="S-1"))
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+    client.post(url("apply/"))
+    product = Product.objects.get()
+
+    body = client.get(f"/api/v1/catalog/products/{product.pk}/provenance/").json()
+
+    assert body["beginning"]["kind"] == "import" and body["beginning"]["ref"] == {"import_id": str(IMPORT_ID)}
+    name = next(f for f in body["fields"] if f["field"] == "name")
+    assert name["current"]["origin"]["ref"] == {"import_id": str(IMPORT_ID)} and name["current"]["how"] == "document"
+    assert body["prices"] and body["prices"][0]["fields"]
+
+
+# ───────────────────────────── review fixes (IMP-2A) ─────────────────────────────
+
+
+def test_apply_saves_only_accepted_rows_and_drops_unaccepted_proposals(client, supplier):
+    make_draft(row(mpn="S-1"), row(name="Предложено", mpn="S-77", origin="proposed"))
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+
+    assert client.post(url("apply/")).status_code == 200
+
+    assert list(Product.objects.values_list("manufacturer_part_number", flat=True)) == ["S-1"]
+    assert SupplierOffer.objects.count() == 1
+
+
+def test_apply_takes_a_proposal_once_it_is_accepted(client, supplier):
+    make_draft(row(mpn="S-1"), row(name="Предложено", mpn="S-77", origin="proposed"))
+    client.post(url("accept/"), {}, format="json")
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+
+    assert client.post(url("apply/")).status_code == 200
+
+    assert sorted(Product.objects.values_list("manufacturer_part_number", flat=True)) == ["S-1", "S-77"]
+
+
+def test_nothing_to_apply_while_only_unaccepted_proposals_remain(client, supplier):
+    make_draft(row(mpn="S-77", origin="proposed"))
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+
+    assert client.get(url("review/")).json()["can_apply"] is False
+    assert client.post(url("apply/")).status_code == 422
+    assert Product.objects.count() == 0
+
+
+def _applied_card(client, supplier):
+    make_draft(row())
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+    assert client.post(url("apply/")).status_code == 200
+    return Product.objects.get()
+
+
+def test_cancel_is_closed_when_another_supplier_priced_the_same_card(client, supplier, company_factory):
+    product = _applied_card(client, supplier)
+    other = company_factory(name="Other", inn="720000002")
+    SupplierOffer.objects.create(product=product, supplier=other, base_price=Decimal("9"))
+
+    response = client.post(url("cancel/"))
+
+    assert response.status_code == 409 and response.json()["detail"] == "import_in_use"
+    assert {(u["kind"], u["model"]) for u in response.json()["used"]} == {("card_link", "catalog.supplieroffer")}
+    assert SupplierOffer.objects.count() == 2 and Product.objects.count() == 1
+    assert ImportDraft.objects.get().state == "applied"
+
+
+def test_cancel_is_closed_for_stock_records_instead_of_a_server_error(client, supplier):
+    from inventory.models import StockBalance, Warehouse
+
+    product = _applied_card(client, supplier)
+    StockBalance.objects.create(product=product, warehouse=Warehouse.objects.create(name="Основной", code="M"))
+
+    response = client.post(url("cancel/"))
+
+    assert response.status_code == 409 and response.json()["detail"] == "import_in_use"
+    assert Product.objects.count() == 1
+
+
+def test_author_without_supply_rights_opens_and_edits_own_import(user_factory):
+    from integration.models import CrmUserMapping
+
+    make_draft(row())
+    author = user_factory(email="author@example.com", username="author")
+    stranger = user_factory(email="stranger@example.com", username="stranger")
+    CrmUserMapping.objects.create(user=author, crm_user_id=5)
+    mine, other = APIClient(), APIClient()
+    mine.force_authenticate(author)
+    other.force_authenticate(stranger)
+    row_id = str(ImportDraftRow.objects.get().pk)
+
+    assert mine.get(url("review/")).status_code == 200
+    assert mine.patch(url(f"rows/{row_id}/"), {"values": {"Цена": "11"}}, format="json").status_code == 200
+    assert other.get(url("review/")).status_code == 403
+    assert other.patch(url(f"rows/{row_id}/"), {"values": {"Цена": "12"}}, format="json").status_code == 403
+
+
+def test_review_returns_the_recognized_header_kept_by_the_read(client):
+    from ai.services import imports
+    from ai.services.recognition import Recognition
+
+    draft = make_draft(state=ImportDraft.STATE_PARSING, type_code="request")
+    header = {"party": {"candidates": [{"company_id": 1, "reason": "tax_id"}]}, "tax_ids": ["720000001"]}
+
+    imports.finish(draft.import_id, Recognition(ImportDraft.STATE_REVIEW, "request", rows=[], header=header))
+
+    assert client.get(url("review/")).json()["recognized_header"] == header

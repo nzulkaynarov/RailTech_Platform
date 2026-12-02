@@ -8745,6 +8745,946 @@
                 }
             }
         },
+        "/api/v1/ai/imports/{import_id}/accept/": {
+            "post": {
+                "operationId": "ai_import_accept",
+                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`",
+                "summary": "Принять предложения модели: перечисленные строки или все",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "import_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[^/]+$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "Imports"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ImportAcceptInRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ImportAcceptInRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ImportAcceptInRequest"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportAccepted"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/BadRequestResponse"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            }
+        },
+        "/api/v1/ai/imports/{import_id}/apply/": {
+            "post": {
+                "operationId": "ai_import_apply",
+                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`",
+                "summary": "Создать карточки и цены из проверенных строк",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "import_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[^/]+$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "Imports"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportApplied"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            }
+        },
+        "/api/v1/ai/imports/{import_id}/cancel/": {
+            "post": {
+                "operationId": "ai_import_cancel",
+                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`",
+                "summary": "Отменить импорт, пока созданное не использовано",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "import_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[^/]+$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "Imports"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportReview"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            }
+        },
+        "/api/v1/ai/imports/{import_id}/header/": {
+            "put": {
+                "operationId": "ai_import_header",
+                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`",
+                "summary": "Шапка прайса: поставщик и срок цен",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "import_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[^/]+$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "Imports"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ImportHeaderInRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ImportHeaderInRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ImportHeaderInRequest"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportReview"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/BadRequestResponse"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            }
+        },
+        "/api/v1/ai/imports/{import_id}/review/": {
+            "get": {
+                "operationId": "ai_import_review",
+                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`",
+                "summary": "Окно проверки импорта: шапка, строки, отметки",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "import_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[^/]+$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "Imports"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportReview"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            }
+        },
+        "/api/v1/ai/imports/{import_id}/rows/": {
+            "post": {
+                "operationId": "ai_import_row_add",
+                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`",
+                "summary": "Добавить строку",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "import_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[^/]+$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "Imports"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ImportRowInRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ImportRowInRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ImportRowInRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReviewRow"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/BadRequestResponse"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            }
+        },
+        "/api/v1/ai/imports/{import_id}/rows/{row_id}/": {
+            "patch": {
+                "operationId": "ai_import_row_edit",
+                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`",
+                "summary": "Править значения строки на месте",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "import_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[^/]+$"
+                        },
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "row_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[^/]+$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "Imports"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedImportRowEditRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedImportRowEditRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedImportRowEditRequest"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReviewRow"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/BadRequestResponse"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "ai_import_row_delete",
+                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`",
+                "summary": "Удалить строку",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "import_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[^/]+$"
+                        },
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "row_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[^/]+$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "Imports"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            }
+        },
+        "/api/v1/ai/imports/{import_id}/rows/{row_id}/compare/": {
+            "get": {
+                "operationId": "ai_import_row_compare",
+                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`",
+                "summary": "Сравнить строку с карточкой каталога",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "import_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[^/]+$"
+                        },
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "row_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[^/]+$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "Imports"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportCompare"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            }
+        },
+        "/api/v1/ai/imports/{import_id}/type/": {
+            "put": {
+                "operationId": "ai_import_type",
+                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`",
+                "summary": "Подтвердить тип документа",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "import_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[^/]+$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "Imports"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ImportTypeInRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ImportTypeInRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ImportTypeInRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportReview"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/BadRequestResponse"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            }
+        },
         "/api/v1/analytics/page-stats/": {
             "get": {
                 "operationId": "analytics_page_stats_retrieve",
@@ -16127,6 +17067,86 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFoundResponse"
+                    }
+                }
+            }
+        },
+        "/api/v1/catalog/products/{product_id}/provenance/": {
+            "get": {
+                "operationId": "catalog_product_provenance",
+                "description": "Вкладка «Происхождение и история» карточки каталога (ADR-0034 §6): начало записи и журнал значений по полям.\nСсылка на начало — вид и `import_id` (адрес и номер для показа собирает Платформа по реестру EDS).",
+                "summary": "Происхождение и история карточки",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "product_id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "Catalog"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProductProvenance"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportError"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
                     }
                 }
             }
@@ -46821,6 +47841,29 @@
                     "title"
                 ]
             },
+            "CompareField": {
+                "type": "object",
+                "properties": {
+                    "field": {
+                        "type": "string"
+                    },
+                    "row": {
+                        "type": "string"
+                    },
+                    "card": {
+                        "type": "string"
+                    },
+                    "differs": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "card",
+                    "differs",
+                    "field",
+                    "row"
+                ]
+            },
             "ConfirmPaymentRequest": {
                 "type": "object",
                 "properties": {
@@ -55454,6 +56497,73 @@
                     "to_email"
                 ]
             },
+            "FieldEntry": {
+                "type": "object",
+                "properties": {
+                    "value": {
+                        "nullable": true
+                    },
+                    "previous_value": {
+                        "nullable": true
+                    },
+                    "how": {
+                        "type": "string"
+                    },
+                    "origin": {
+                        "type": "object",
+                        "additionalProperties": {}
+                    },
+                    "author": {
+                        "type": "object",
+                        "additionalProperties": {}
+                    },
+                    "approved_by": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "approved_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "approved_at",
+                    "approved_by",
+                    "at",
+                    "author",
+                    "how",
+                    "origin",
+                    "previous_value",
+                    "value"
+                ]
+            },
+            "FieldTrail": {
+                "type": "object",
+                "properties": {
+                    "field": {
+                        "type": "string"
+                    },
+                    "current": {
+                        "$ref": "#/components/schemas/FieldEntry"
+                    },
+                    "history": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/FieldEntry"
+                        }
+                    }
+                },
+                "required": [
+                    "current",
+                    "field",
+                    "history"
+                ]
+            },
             "FitReasonEnum": {
                 "enum": [
                     "FUTURE_START",
@@ -56006,6 +57116,246 @@
                 ],
                 "type": "string",
                 "description": "* `in_person` - in_person\n* `paper` - paper\n* `messenger` - messenger\n* `other` - other"
+            },
+            "ImportAcceptInRequest": {
+                "type": "object",
+                "properties": {
+                    "row_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                }
+            },
+            "ImportAccepted": {
+                "type": "object",
+                "properties": {
+                    "accepted": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "accepted"
+                ]
+            },
+            "ImportApplied": {
+                "type": "object",
+                "properties": {
+                    "state": {
+                        "type": "string"
+                    },
+                    "result": {
+                        "type": "object",
+                        "additionalProperties": {}
+                    }
+                },
+                "required": [
+                    "result",
+                    "state"
+                ]
+            },
+            "ImportCompare": {
+                "type": "object",
+                "properties": {
+                    "product": {
+                        "$ref": "#/components/schemas/ProductRef"
+                    },
+                    "fields": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CompareField"
+                        }
+                    }
+                },
+                "required": [
+                    "fields",
+                    "product"
+                ]
+            },
+            "ImportError": {
+                "type": "object",
+                "properties": {
+                    "detail": {
+                        "type": "string",
+                        "description": "Код отказа; `import_in_use` — с перечнем мест в `used`"
+                    },
+                    "used": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ImportUsage"
+                        }
+                    }
+                },
+                "required": [
+                    "detail"
+                ]
+            },
+            "ImportHeaderInRequest": {
+                "type": "object",
+                "properties": {
+                    "supplier_company_id": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "valid_from": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "valid_until": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    }
+                }
+            },
+            "ImportReview": {
+                "type": "object",
+                "properties": {
+                    "import_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "number": {
+                        "type": "string"
+                    },
+                    "state": {
+                        "$ref": "#/components/schemas/ImportReviewStateEnum"
+                    },
+                    "reason": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "file_name": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "$ref": "#/components/schemas/ReviewType"
+                    },
+                    "header": {
+                        "$ref": "#/components/schemas/ReviewHeader"
+                    },
+                    "recognized_header": {
+                        "type": "object",
+                        "additionalProperties": {},
+                        "description": "Шапка письма или заявки, как её прочитал разбор: кандидаты контрагента с причиной, лицо, номера, даты; у прайса пусто"
+                    },
+                    "rows": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReviewRow"
+                        }
+                    },
+                    "counts": {
+                        "$ref": "#/components/schemas/ReviewCounts"
+                    },
+                    "editable": {
+                        "type": "boolean",
+                        "description": "Только «Ждёт проверки»; завершённый и отменённый — для просмотра"
+                    },
+                    "can_apply": {
+                        "type": "boolean"
+                    },
+                    "applied_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "result": {
+                        "type": "object",
+                        "additionalProperties": {},
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "applied_at",
+                    "can_apply",
+                    "counts",
+                    "editable",
+                    "file_name",
+                    "header",
+                    "import_id",
+                    "number",
+                    "reason",
+                    "recognized_header",
+                    "result",
+                    "rows",
+                    "state",
+                    "type"
+                ]
+            },
+            "ImportReviewStateEnum": {
+                "enum": [
+                    "parsing",
+                    "awaiting_review",
+                    "unreadable",
+                    "applied",
+                    "cancelled"
+                ],
+                "type": "string",
+                "description": "* `parsing` - parsing\n* `awaiting_review` - awaiting_review\n* `unreadable` - unreadable\n* `applied` - applied\n* `cancelled` - cancelled"
+            },
+            "ImportRowInRequest": {
+                "type": "object",
+                "properties": {
+                    "values": {
+                        "type": "object",
+                        "additionalProperties": {}
+                    }
+                },
+                "required": [
+                    "values"
+                ]
+            },
+            "ImportTypeInRequest": {
+                "type": "object",
+                "properties": {
+                    "type_code": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                },
+                "required": [
+                    "type_code"
+                ]
+            },
+            "ImportUsage": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/ImportUsageKindEnum"
+                    },
+                    "price_id": {
+                        "type": "integer"
+                    },
+                    "model": {
+                        "type": "string",
+                        "description": "`card_link`: таблица, где на карточку ссылаются (чужая цена, склад, заявка, …)"
+                    },
+                    "product_id": {
+                        "type": "integer"
+                    },
+                    "count": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "count",
+                    "kind",
+                    "product_id"
+                ]
+            },
+            "ImportUsageKindEnum": {
+                "enum": [
+                    "quote_line",
+                    "supplier_order_line",
+                    "published_card",
+                    "card_link"
+                ],
+                "type": "string",
+                "description": "* `quote_line` - quote_line\n* `supplier_order_line` - supplier_order_line\n* `published_card` - published_card\n* `card_link` - card_link"
             },
             "InviteDeliveryEnum": {
                 "enum": [
@@ -58555,6 +59905,15 @@
                     "id",
                     "name"
                 ]
+            },
+            "OriginEnum": {
+                "enum": [
+                    "document",
+                    "proposed",
+                    "manual"
+                ],
+                "type": "string",
+                "description": "* `document` - document\n* `proposed` - proposed\n* `manual` - manual"
             },
             "OutcomeEnum": {
                 "enum": [
@@ -61561,6 +62920,15 @@
                     }
                 }
             },
+            "PatchedImportRowEditRequest": {
+                "type": "object",
+                "properties": {
+                    "values": {
+                        "type": "object",
+                        "additionalProperties": {}
+                    }
+                }
+            },
             "PatchedInvoiceRequest": {
                 "type": "object",
                 "description": "Сторона зрителя по сделке документа — считается СЕРВЕРОМ, один раз на запрос.\n\nЗачем. SPA выводила роль из `activeStatus` (= первый тип компании), поэтому компания,\nкоторая одновременно покупает и продаёт, не видела продавцовских кнопок: «Сформировать\nакт» пряталась за `!isBuyer`, и у dual-компании с порядком типов [CLIENT, SUPPLIER]\nкнопки не было вовсе. Образец решения уже был рядом — `viewer_can_sign_client/manager`\nу договора.\n\nПоля-подсказки НЕ являются полным правом: подписку и стадию проверит сервис,\nвыполняющий действие, и честно откажет бизнес-кодом. Их задача — не показывать человеку\nкнопок чужой стороны.",
@@ -63253,6 +64621,34 @@
                 "type": "string",
                 "description": "* `sent` - sent\n* `failed` - failed"
             },
+            "PriceTrail": {
+                "type": "object",
+                "properties": {
+                    "record": {
+                        "type": "object",
+                        "additionalProperties": {}
+                    },
+                    "beginning": {
+                        "type": "object",
+                        "additionalProperties": {}
+                    },
+                    "fields": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/FieldTrail"
+                        }
+                    },
+                    "supplier_id": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "beginning",
+                    "fields",
+                    "record",
+                    "supplier_id"
+                ]
+            },
             "PriceVisibilityEnum": {
                 "enum": [
                     "cabinet",
@@ -64098,6 +65494,62 @@
                     "stock_status",
                     "uom_data",
                     "updated_at"
+                ]
+            },
+            "ProductProvenance": {
+                "type": "object",
+                "properties": {
+                    "record": {
+                        "type": "object",
+                        "additionalProperties": {}
+                    },
+                    "beginning": {
+                        "type": "object",
+                        "additionalProperties": {}
+                    },
+                    "fields": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/FieldTrail"
+                        }
+                    },
+                    "prices": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PriceTrail"
+                        },
+                        "nullable": true,
+                        "description": "Только тому, кому открыты цены поставщиков"
+                    }
+                },
+                "required": [
+                    "beginning",
+                    "fields",
+                    "prices",
+                    "record"
+                ]
+            },
+            "ProductRef": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "brand": {
+                        "type": "string"
+                    },
+                    "mpn": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "brand",
+                    "id",
+                    "mpn",
+                    "name"
                 ]
             },
             "ProductRequest": {
@@ -67817,6 +69269,53 @@
                 "type": "string",
                 "description": "* `never` - Никогда\n* `yearly` - Ежегодно\n* `monthly` - Ежемесячно"
             },
+            "ReviewCounts": {
+                "type": "object",
+                "properties": {
+                    "rows": {
+                        "type": "integer"
+                    },
+                    "proposed": {
+                        "type": "integer",
+                        "description": "Предложения модели, ещё не принятые"
+                    },
+                    "problems": {
+                        "type": "integer"
+                    },
+                    "exists": {
+                        "type": "integer"
+                    },
+                    "similar": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "exists",
+                    "problems",
+                    "proposed",
+                    "rows",
+                    "similar"
+                ]
+            },
+            "ReviewHeader": {
+                "type": "object",
+                "properties": {
+                    "supplier_company_id": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "valid_from": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "valid_until": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    }
+                }
+            },
             "ReviewKindEnum": {
                 "enum": [
                     "card",
@@ -67824,6 +69323,59 @@
                 ],
                 "type": "string",
                 "description": "* `card` - card\n* `changes` - changes"
+            },
+            "ReviewRow": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "position": {
+                        "type": "integer"
+                    },
+                    "origin": {
+                        "$ref": "#/components/schemas/OriginEnum"
+                    },
+                    "accepted": {
+                        "type": "boolean"
+                    },
+                    "edited": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "values": {
+                        "type": "object",
+                        "additionalProperties": {}
+                    },
+                    "problems": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Непройденные проверки кодом: name_missing, price_invalid, sum_mismatch, quantity_invalid"
+                    },
+                    "match": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/RowMatch"
+                            }
+                        ],
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "accepted",
+                    "edited",
+                    "id",
+                    "match",
+                    "origin",
+                    "position",
+                    "problems",
+                    "values"
+                ]
             },
             "ReviewStateEnum": {
                 "enum": [
@@ -67833,6 +69385,76 @@
                 ],
                 "type": "string",
                 "description": "* `approved` - approved\n* `pending` - pending\n* `rejected` - rejected"
+            },
+            "ReviewType": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "proposed": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "confirmed": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "options": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "code",
+                    "confirmed",
+                    "options",
+                    "proposed"
+                ]
+            },
+            "RowMatch": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/RowMatchStatusEnum"
+                            }
+                        ],
+                        "description": "exists — только точная пара «изготовитель + артикул»\n\n* `exists` - exists\n* `new` - new"
+                    },
+                    "product": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ProductRef"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "similar": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ProductRef"
+                        },
+                        "description": "Похожие по названию: подсказка, не «уже есть»"
+                    }
+                },
+                "required": [
+                    "product",
+                    "similar",
+                    "status"
+                ]
+            },
+            "RowMatchStatusEnum": {
+                "enum": [
+                    "exists",
+                    "new"
+                ],
+                "type": "string",
+                "description": "* `exists` - exists\n* `new` - new"
             },
             "SearchDocument": {
                 "type": "object",
