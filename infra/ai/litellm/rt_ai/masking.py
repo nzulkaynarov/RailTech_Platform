@@ -100,8 +100,17 @@ def luhn_ok(digits: str) -> bool:
     return total % 10 == 0
 
 
-def _birth(text: str) -> str:
-    return _BIRTH_AFTER.sub(r"[date]\1", _BIRTH_BEFORE.sub(r"\1[date]", text))
+def _birth(text: str, hide: Hide | None = None) -> str:
+    """Даты рождения в контексте: метка («д.р.», «г.р.») остаётся, дата скрывается (`hide("date", дата)`)."""
+    if hide is None:
+        return _BIRTH_AFTER.sub(r"[date]\1", _BIRTH_BEFORE.sub(r"\1[date]", text))
+    before = _BIRTH_BEFORE.sub(
+        lambda m: m.group(1) + hide("date", m.group(0)[len(m.group(1)) :]), text
+    )
+    return _BIRTH_AFTER.sub(
+        lambda m: hide("date", m.group(0)[: len(m.group(0)) - len(m.group(1))]) + m.group(1),
+        before,
+    )
 
 
 def _chains(text: str, hide: Hide) -> str:
@@ -123,7 +132,7 @@ def _chains(text: str, hide: Hide) -> str:
 
 def _business(text: str, hide: Hide) -> str:
     """«Деловая»: паспорт, ПИНФЛ, номера карт, даты рождения в контексте; остальное остаётся."""
-    text = _PASSPORT.sub(lambda m: hide("passport", m.group(0)), _birth(text))
+    text = _PASSPORT.sub(lambda m: hide("passport", m.group(0)), _birth(text, hide))
     text = _PINFL_LABELLED.sub(lambda m: m.group(1) + hide("pinfl", m.group(2)), text)
     text = _PINFL_GROUPED.sub(lambda m: hide("pinfl", m.group(0)), text)
     text = _PINFL.sub(lambda m: hide("pinfl", m.group(0)), text)
@@ -157,6 +166,56 @@ def mask_business(text: str) -> str:
 def mask_for_model(text: str, policy: PiiPolicy = DEFAULT_POLICY) -> str:
     """Текст, который можно отдать модели, по политике защиты данных для ИИ."""
     return mask_text(text) if policy == "strict" else mask_business(text)
+
+
+_TOKEN: Final = re.compile(r"\[[a-z]+-\d+\]")
+
+
+class TokenMap(dict[str, str]):
+    """Токен `[вид-N]` → исходное значение одного вызова; одно значение — один токен, номера общие на все тексты вызова."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._by_value: dict[tuple[str, str], str] = {}
+        self._counters: dict[str, int] = {}
+
+    def hide(self, kind: str, value: str) -> str:
+        known = self._by_value.get((kind, value))
+        if known is not None:
+            return known
+        self._counters[kind] = self._counters.get(kind, 0) + 1
+        token = f"[{kind}-{self._counters[kind]}]"
+        self._by_value[(kind, value)] = token
+        self[token] = value
+        return token
+
+
+def mask_for_model_reversible(
+    text: str, policy: PiiPolicy = DEFAULT_POLICY, tokens: TokenMap | None = None
+) -> str:
+    """Как `mask_for_model`, но скрытое заменяется токеном `[вид-N]`, а значение остаётся в `tokens`.
+
+    Модель видит токен, шлюз возвращает значение вызывающему через `restore`. Один `tokens` — на все тексты одного вызова.
+    """
+    return _mask_with(text, policy, (tokens if tokens is not None else TokenMap()).hide)
+
+
+def _mask_with(text: str, policy: PiiPolicy, hide: Hide) -> str:
+    if policy != "strict":
+        return _business(text, hide)
+    text = _birth(_EMAIL.sub(lambda m: hide("email", m.group(0)), text), hide)
+    text = _chains(
+        _PASSPORT.sub(lambda m: hide("passport", m.group(0)), text),
+        lambda _kind, value: hide("number", value),
+    )
+    return _DIGITS.sub(lambda m: hide("number", m.group(0)), text)
+
+
+def restore(text: str, tokens: Mapping[str, str]) -> str:
+    """Токены из словаря вызова — обратно в значения; чужие и незнакомые токены остаются как есть."""
+    if not tokens:
+        return text
+    return _TOKEN.sub(lambda m: tokens.get(m.group(0), m.group(0)), text)
 
 
 def mask_value(value: Any) -> Any:

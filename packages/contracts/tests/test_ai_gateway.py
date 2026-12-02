@@ -269,3 +269,147 @@ def test_masking_matches_shared_policy_vectors() -> None:
         masked = mask_text(vector["text"])
         for hidden in vector["strict_hidden"]:
             assert hidden not in masked, (vector["text"], hidden)
+
+
+def test_reversible_mask_roundtrips_every_shared_vector_and_matches_the_irreversible_one() -> None:
+    import re
+
+    from rt_ai.masking import TokenMap, mask_for_model, mask_for_model_reversible, restore
+
+    vectors = json.loads((CONTRACTS / "pii" / "policy-vectors.json").read_text(encoding="utf-8"))["vectors"]
+    for vector in vectors:
+        for policy in ("business", "strict"):
+            tokens = TokenMap()
+            masked = mask_for_model_reversible(vector["text"], policy, tokens)  # type: ignore[arg-type]
+            assert restore(masked, tokens) == vector["text"], (policy, vector["text"])
+            plain = mask_for_model(vector["text"], policy)  # type: ignore[arg-type]
+            assert re.sub(r"\[([a-z]+)-\d+\]", r"[\1]", masked) == plain, (policy, vector["text"])
+
+
+def test_reversible_tokens_are_stable_numbered_and_restore_touches_only_known_tokens() -> None:
+    from rt_ai.masking import TokenMap, mask_for_model_reversible, restore
+
+    tokens = TokenMap()
+    text = "арт. AB1234567 / GTIN 14601234567890 / снова AB1234567 / VIN-код XTA21099 / д.р. 01.02.1990"
+    first = mask_for_model_reversible(text, "business", tokens)
+    second = mask_for_model_reversible("ещё CD7654321 и AB1234567", "business", tokens)  # тот же вызов, другой текст
+    assert first.count("[passport-1]") == 2 and "[pinfl-1]" in first and "[date-1]" in first
+    assert "[passport-2]" in second and "[passport-1]" in second  # номера общие на вызов, значение — один токен
+    assert restore("[passport-1] [passport-9] [other-1]", tokens) == "AB1234567 [passport-9] [other-1]"
+    assert restore("x", {}) == "x"
+
+
+class _Fn:
+    def __init__(self, arguments: str) -> None:
+        self.arguments = arguments
+
+
+class _ToolCall:
+    def __init__(self, arguments: str) -> None:
+        self.function = _Fn(arguments)
+
+
+class _Msg:
+    def __init__(self, content: str, tool_args: str | None = None) -> None:
+        self.content = content
+        self.tool_calls = [_ToolCall(tool_args)] if tool_args else None
+
+
+class _Choice:
+    def __init__(self, content: str, tool_args: str | None = None) -> None:
+        self.message = _Msg(content, tool_args)
+
+
+class _Response:
+    def __init__(self, content: str, tool_args: str | None = None) -> None:
+        self.choices = [_Choice(content, tool_args)]
+
+
+def _echo_call(h: RtAiHandler, call_id: str, content: str, **extra: Any) -> tuple[dict[str, Any], str]:
+    """Вызов через хук до модели; «модель» возвращает ровно то, что получила (эхо)."""
+    data = {
+        "litellm_call_id": call_id,
+        "messages": [{"role": "user", "content": content}],
+        "metadata": {"passport": passport()},
+        **extra,
+    }
+    out = pre_call(h, data)
+    return out, out["messages"][0]["content"]
+
+
+def test_model_sees_tokens_and_client_gets_original_values_back() -> None:
+    h = RtAiHandler({})
+    out, seen = _echo_call(h, "call-1", "арт. AB1234567 и GTIN 14601234567890")
+    assert "AB1234567" not in seen and "14601234567890" not in seen and "[passport-1]" in seen and "[pinfl-1]" in seen
+    assert "call-1" in h._token_maps
+    response = _Response(f"Нашёл {seen}", tool_args=json.dumps({"sku": "[passport-1]", "gtin": "[pinfl-1]"}))
+    answer = run(h.async_post_call_success_hook(out, None, response))
+    assert answer.choices[0].message.content == "Нашёл арт. AB1234567 и GTIN 14601234567890"
+    assert json.loads(answer.choices[0].message.tool_calls[0].function.arguments) == {
+        "sku": "AB1234567",
+        "gtin": "14601234567890",
+    }
+    assert "call-1" not in h._token_maps  # словарь снят на успехе
+
+
+def test_token_map_is_never_in_metadata_or_logged_fields() -> None:
+    h = RtAiHandler({})
+    out, _ = _echo_call(h, "call-2", "AB1234567")
+    dumped = json.dumps({k: v for k, v in out.items() if k != "metadata"}, ensure_ascii=False, default=str)
+    meta = json.dumps({k: v for k, v in out["metadata"].items() if k != "langfuse_masking_function"}, default=str)
+    assert "AB1234567" not in dumped and "AB1234567" not in meta
+
+
+def test_restored_answer_still_reaches_the_journal_masked() -> None:
+    """Клиент получил исходные значения, но журнал (штатный логгер и маска Langfuse) их не видит: независимая строгая маска."""
+    h = RtAiHandler({})
+    out, seen = _echo_call(h, "call-3", "арт. AB1234567, GTIN 14601234567890, тел +998 90 123 45 67")
+    answer = run(h.async_post_call_success_hook(out, None, _Response(f"echo {seen}")))
+    assert "AB1234567" in answer.choices[0].message.content  # клиенту — оригинал
+    kwargs, logged = h.logging_hook(
+        {
+            "messages": [{"role": "user", "content": "AB1234567"}],
+            "standard_logging_object": {"response": {"c": "AB1234567"}},
+        },
+        answer,
+        "acompletion",
+    )
+    journal = json.dumps([kwargs, logged.choices[0].message.content], ensure_ascii=False)  # type: ignore[attr-defined]
+    assert "AB1234567" not in journal and "14601234567890" not in journal and "+998 90 123 45 67" not in journal
+    mask = out["metadata"]["langfuse_masking_function"]
+    assert "AB1234567" not in json.dumps(mask({"output": answer.choices[0].message.content}), ensure_ascii=False)
+    assert answer.choices[0].message.content != logged.choices[0].message.content  # type: ignore[attr-defined]
+
+
+def test_failure_hook_drops_the_map_and_lost_calls_are_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
+    h = RtAiHandler({})
+    out, _ = _echo_call(h, "call-4", "AB1234567")
+    assert "call-4" in h._token_maps
+    assert run(h.async_post_call_failure_hook(out, RuntimeError("boom"), None)) is None
+    assert "call-4" not in h._token_maps
+    monkeypatch.setattr(handler, "TOKEN_MAPS_LIMIT", 4)
+    for i in range(10):  # вызовы, до которых не дошёл ни один из хуков ответа
+        _echo_call(h, f"lost-{i}", "AB1234567")
+    assert len(h._token_maps) <= 4 and "lost-9" in h._token_maps and "lost-0" not in h._token_maps
+    now = [1000.0]
+    monkeypatch.setattr(handler.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(handler, "TOKEN_MAPS_LIMIT", 100)
+    h2 = RtAiHandler({})
+    for i in range(60):
+        _echo_call(h2, f"old-{i}", "AB1234567")
+    now[0] += handler.TOKEN_TTL_SECONDS + 1
+    _echo_call(h2, "fresh", "AB1234567")
+    assert list(h2._token_maps) == ["fresh"]  # просроченные выгнаны
+
+
+def test_streaming_embeddings_and_reused_ids_use_the_irreversible_mask() -> None:
+    h = RtAiHandler({})
+    _, streamed = _echo_call(h, "call-5", "AB1234567", stream=True)
+    assert streamed == "[passport]" and "call-5" not in h._token_maps
+    data = {"litellm_call_id": "call-6", "input": ["AB1234567"], "metadata": {"passport": passport()}}
+    assert pre_call(h, data, "aembedding")["input"] == ["[passport]"] and "call-6" not in h._token_maps
+    _, first = _echo_call(h, "call-7", "AB1234567")
+    _, again = _echo_call(h, "call-7", "CD7654321")  # тот же id у другого запроса: чужой словарь не затираем
+    assert first == "[passport-1]" and again == "[passport]"
+    no_id = pre_call(h, {"messages": [{"role": "user", "content": "AB1234567"}], "metadata": {}})
+    assert no_id["messages"][0]["content"] == "[passport]"
