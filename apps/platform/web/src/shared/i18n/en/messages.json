@@ -340,7 +340,7 @@
   "noteWords": {
     "source": {
       "crm": "lead",
-      "cabinet": "Cabinet",
+      "cabinet": "Account",
       "erp": "back office",
       "other": "other"
     },

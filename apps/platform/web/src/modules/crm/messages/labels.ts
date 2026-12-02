@@ -166,9 +166,9 @@ export function noteText(t: TFunction, text: string): string {
     })
     .replace(/\(источник: (\w+)\)/, (_, code: string) => `(источник: ${known("source", code)})`)
     .replace(
-      /Стадия сделки в бэк-офисе: (\w+) → (\w+)/,
-      (_, from: string, to: string) =>
-        `Стадия сделки в бэк-офисе: ${known("deal", from)} → ${known("deal", to)}`,
+      /(Стадия сделки в [^\s:]+: )(\w+) → (\w+)/,
+      (_, head: string, from: string, to: string) =>
+        `${head}${known("deal", from)} → ${known("deal", to)}`,
     )
     .replace(/ \((won|lost)\)(?=[ .])/, "");
 }
