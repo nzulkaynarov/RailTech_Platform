@@ -1,0 +1,1846 @@
+# As-is реестр интерфейсов (MODEL-ASIS-2): выгружается из контрактов, руками не правится.
+# Обновить: make data-model-as-is-interfaces. Формат — packages/contracts/data-model/README.interfaces.md
+openapi: "3.1.0"
+source: "openapi/eds.yaml"
+operations: {"total": 108, "with_operation_id": 108}
+extensions:
+  "/components/schemas/OutgoingLetterIn/properties/signatory_name": {"x-record-snapshot-of": "signer_crm_user_id"}
+  "/components/schemas/OutgoingLetterIn/properties/signatory_position": {"x-free-text": "должность в письме вписывают по смыслу («и. о.»)"}
+  "/paths//api/v1/ai-suggestions/{suggestion_id}/decision/post": {"x-rt-permissions": ["letters.register"]}
+  "/paths//api/v1/approvals/get": {"x-rt-permissions": ["memos.create", "memos.approve", "approvals.decide", "payments.confirm", "registry.read", "approvals.visa_finance", "approvals.visa_legal"]}
+  "/paths//api/v1/approvals/{approval_id}/decision/post": {"x-rt-permissions": ["memos.approve", "approvals.decide", "payments.confirm", "approvals.visa_finance", "approvals.visa_legal"]}
+  "/paths//api/v1/approvals/{approval_id}/get": {"x-rt-permissions": ["memos.create", "memos.approve", "approvals.decide", "payments.confirm", "registry.read", "approvals.visa_finance", "approvals.visa_legal"]}
+  "/paths//api/v1/bus/deliveries/get": {"x-rt-permissions": ["bus.manage"]}
+  "/paths//api/v1/bus/deliveries/retry-dead/post": {"x-rt-permissions": ["bus.manage"]}
+  "/paths//api/v1/bus/deliveries/{delivery_id}/retry/post": {"x-rt-permissions": ["bus.manage"]}
+  "/paths//api/v1/bus/inbox/get": {"x-rt-permissions": ["bus.manage"]}
+  "/paths//api/v1/bus/inbox/{event_id}/retry/post": {"x-rt-permissions": ["bus.manage"]}
+  "/paths//api/v1/bus/overview/get": {"x-rt-permissions": ["bus.manage"]}
+  "/paths//api/v1/call-notes/post": {"x-rt-permissions": ["letters.register", "letters.resolve", "memos.create", "memos.approve", "approvals.decide", "files.upload"]}
+  "/paths//api/v1/call-notes/{note_id}/get": {"x-rt-permissions": ["letters.register", "letters.resolve", "memos.create", "memos.approve", "approvals.decide", "files.upload"]}
+  "/paths//api/v1/dictionaries/get": {"x-rt-permissions": ["letters.read", "letters.register", "bus.manage", "signing.manage"]}
+  "/paths//api/v1/dictionaries/{kind}/get": {"x-rt-permissions": ["letters.read", "letters.register", "bus.manage", "signing.manage"]}
+  "/paths//api/v1/dictionaries/{kind}/import/post": {"x-rt-permissions": ["bus.manage"]}
+  "/paths//api/v1/dictionaries/{kind}/order/put": {"x-rt-permissions": ["bus.manage"]}
+  "/paths//api/v1/dictionaries/{kind}/post": {"x-rt-permissions": ["bus.manage"]}
+  "/paths//api/v1/dictionaries/{kind}/{code}/delete": {"x-rt-permissions": ["bus.manage"]}
+  "/paths//api/v1/dictionaries/{kind}/{code}/patch": {"x-rt-permissions": ["bus.manage"]}
+  "/paths//api/v1/docflow-settings/get": {"x-rt-permissions": ["letters.register", "bus.manage"]}
+  "/paths//api/v1/docflow-settings/patch": {"x-rt-permissions": ["bus.manage"]}
+  "/paths//api/v1/documents/get": {"x-rt-permissions": ["memos.create", "memos.approve", "approvals.decide", "registry.read"]}
+  "/paths//api/v1/documents/post": {"x-rt-permissions": ["memos.create", "letters.register"]}
+  "/paths//api/v1/documents/{document_id}/get": {"x-rt-permissions": ["memos.create", "memos.approve", "approvals.decide", "registry.read"]}
+  "/paths//api/v1/documents/{document_id}/mail-waive/post": {"x-rt-permissions": ["letters.register"]}
+  "/paths//api/v1/documents/{document_id}/patch": {"x-rt-permissions": ["memos.create", "letters.register"]}
+  "/paths//api/v1/documents/{document_id}/payment/post": {"x-rt-permissions": ["payments.confirm"]}
+  "/paths//api/v1/documents/{document_id}/pdf/file/get": {"x-rt-permissions": ["memos.create", "memos.approve", "approvals.decide", "registry.read"]}
+  "/paths//api/v1/documents/{document_id}/pdf/get": {"x-rt-permissions": ["memos.create", "memos.approve", "approvals.decide", "registry.read"]}
+  "/paths//api/v1/documents/{document_id}/pdf/post": {"x-rt-permissions": ["memos.create", "letters.register"]}
+  "/paths//api/v1/documents/{document_id}/registration-request/post": {"x-rt-permissions": ["memos.create", "letters.register"]}
+  "/paths//api/v1/documents/{document_id}/remind/post": {"x-rt-permissions": ["memos.create", "letters.register"]}
+  "/paths//api/v1/documents/{document_id}/send/post": {"x-rt-permissions": ["letters.register"]}
+  "/paths//api/v1/documents/{document_id}/sign/post": {"x-rt-permissions": []}
+  "/paths//api/v1/documents/{document_id}/signer/post": {"x-rt-permissions": ["memos.create", "letters.register"]}
+  "/paths//api/v1/documents/{document_id}/submit/post": {"x-rt-permissions": ["memos.create", "letters.register"]}
+  "/paths//api/v1/documents/{document_id}/withdraw/post": {"x-rt-permissions": ["memos.create", "letters.register"]}
+  "/paths//api/v1/employees/get": {"x-rt-permissions": ["letters.register", "letters.resolve", "bus.manage", "signing.manage", "memos.create"]}
+  "/paths//api/v1/employees/signers/get": {"x-rt-permissions": ["letters.register", "letters.resolve", "bus.manage", "signing.manage", "memos.create"]}
+  "/paths//api/v1/files/post": {"x-rt-permissions": ["letters.register", "letters.resolve", "memos.create", "memos.approve", "approvals.decide", "files.upload"]}
+  "/paths//api/v1/files/{file_id}/get": {"x-rt-permissions": ["letters.read", "memos.create", "memos.approve", "approvals.decide", "registry.read", "files.upload"]}
+  "/paths//api/v1/files/{file_id}/versions/get": {"x-rt-permissions": ["letters.read", "memos.create", "memos.approve", "approvals.decide", "registry.read", "files.upload"]}
+  "/paths//api/v1/imports/counts/get": {"x-rt-permissions": ["imports.manage", "letters.read", "registry.read"]}
+  "/paths//api/v1/imports/get": {"x-rt-permissions": ["imports.manage", "letters.read", "registry.read"]}
+  "/paths//api/v1/imports/post": {"x-rt-permissions": ["imports.manage"]}
+  "/paths//api/v1/imports/{import_id}/get": {"x-rt-permissions": ["imports.manage", "letters.read", "registry.read"]}
+  "/paths//api/v1/imports/{import_id}/patch": {"x-rt-permissions": ["imports.manage"]}
+  "/paths//api/v1/instructions/{instruction_id}/complete/post": {"x-rt-permissions": []}
+  "/paths//api/v1/instructions/{instruction_id}/extension/decision/post": {"x-rt-permissions": []}
+  "/paths//api/v1/instructions/{instruction_id}/extension/post": {"x-rt-permissions": []}
+  "/paths//api/v1/instructions/{instruction_id}/return/post": {"x-rt-permissions": []}
+  "/paths//api/v1/letter-assist/post": {"x-rt-permissions": ["memos.create"]}
+  "/paths//api/v1/letter-duplicates/get": {"x-rt-permissions": ["letters.read", "letters.register"]}
+  "/paths//api/v1/letter-intake/post": {"x-rt-permissions": ["letters.register"]}
+  "/paths//api/v1/letter-kinds/get": {"x-rt-permissions": ["letters.read", "letters.register"]}
+  "/paths//api/v1/letter-tasks/get": {"x-rt-permissions": []}
+  "/paths//api/v1/letterhead/get": {"x-rt-permissions": []}
+  "/paths//api/v1/letters/duplicates-check/post": {"x-rt-permissions": ["letters.read", "letters.register"]}
+  "/paths//api/v1/letters/get": {"x-rt-permissions": ["letters.read"]}
+  "/paths//api/v1/letters/post": {"x-rt-permissions": ["letters.register"]}
+  "/paths//api/v1/letters/{letter_id}/acquaint/post": {"x-rt-permissions": []}
+  "/paths//api/v1/letters/{letter_id}/close/post": {"x-rt-permissions": []}
+  "/paths//api/v1/letters/{letter_id}/co-executors/post": {"x-rt-permissions": []}
+  "/paths//api/v1/letters/{letter_id}/duplicate/post": {"x-rt-permissions": ["letters.register"]}
+  "/paths//api/v1/letters/{letter_id}/get": {"x-rt-permissions": []}
+  "/paths//api/v1/letters/{letter_id}/office-resolution/post": {"x-rt-permissions": ["letters.resolve"]}
+  "/paths//api/v1/letters/{letter_id}/reject/post": {"x-rt-permissions": ["letters.resolve"]}
+  "/paths//api/v1/letters/{letter_id}/reopen/post": {"x-rt-permissions": []}
+  "/paths//api/v1/letters/{letter_id}/resolution-draft/put": {"x-rt-permissions": ["letters.register", "letters.resolve"]}
+  "/paths//api/v1/letters/{letter_id}/resolution/post": {"x-rt-permissions": ["letters.resolve"]}
+  "/paths//api/v1/letters/{letter_id}/return/post": {"x-rt-permissions": ["letters.resolve"]}
+  "/paths//api/v1/letters/{letter_id}/similar/get": {"x-rt-permissions": ["letters.read"]}
+  "/paths//api/v1/letters/{letter_id}/submit/post": {"x-rt-permissions": ["letters.register"]}
+  "/paths//api/v1/me/get": {"x-rt-permissions": []}
+  "/paths//api/v1/numbering-labels/get": {"x-rt-permissions": []}
+  "/paths//api/v1/numbering-labels/put": {"x-rt-permissions": ["bus.manage"]}
+  "/paths//api/v1/registry/export/get": {"x-rt-permissions": ["registry.export"]}
+  "/paths//api/v1/registry/get": {"x-rt-permissions": ["registry.read"]}
+  "/paths//api/v1/resolution-templates/get": {"x-rt-permissions": ["letters.resolve", "letters.register", "bus.manage"]}
+  "/paths//api/v1/resolution-templates/post": {"x-rt-permissions": ["letters.resolve", "letters.register", "bus.manage"]}
+  "/paths//api/v1/resolution-templates/{template_id}/delete": {"x-rt-permissions": ["letters.resolve", "letters.register", "bus.manage"]}
+  "/paths//api/v1/resolution-templates/{template_id}/put": {"x-rt-permissions": ["letters.resolve", "letters.register", "bus.manage"]}
+  "/paths//api/v1/signing/authorities/get": {"x-rt-permissions": ["signing.manage"]}
+  "/paths//api/v1/signing/authorities/post": {"x-rt-permissions": ["signing.manage"]}
+  "/paths//api/v1/signing/authorities/{authority_id}/basis-file/get": {"x-rt-permissions": ["signing.manage"]}
+  "/paths//api/v1/signing/authorities/{authority_id}/basis-file/post": {"x-rt-permissions": ["signing.manage"]}
+  "/paths//api/v1/signing/authorities/{authority_id}/get": {"x-rt-permissions": ["signing.manage"]}
+  "/paths//api/v1/signing/authorities/{authority_id}/patch": {"x-rt-permissions": ["signing.manage"]}
+  "/paths//api/v1/signing/authorities/{authority_id}/revoke/post": {"x-rt-permissions": ["signing.manage"]}
+  "/paths//api/v1/signing/mine/get": {"x-rt-permissions": []}
+  "/paths//api/v1/signing/resolve/get": {"x-rt-permissions": ["signing.manage"]}
+  "/paths//api/v1/signing/setup-hint/get": {"x-rt-permissions": ["signing.manage"]}
+  "/paths//api/v1/template-previews/post": {"x-rt-permissions": ["memos.create", "letters.register", "bus.manage"]}
+  "/paths//api/v1/template-previews/{preview_id}/file/get": {"x-rt-permissions": ["memos.create", "letters.register", "bus.manage"]}
+  "/paths//api/v1/template-previews/{preview_id}/get": {"x-rt-permissions": ["memos.create", "letters.register", "bus.manage"]}
+  "/paths//api/v1/templates/get": {"x-rt-permissions": ["memos.create", "letters.register", "bus.manage"]}
+  "/paths//api/v1/templates/post": {"x-rt-permissions": ["letters.register", "bus.manage"]}
+  "/paths//api/v1/templates/{template_id}/delete": {"x-rt-permissions": ["letters.register", "bus.manage"]}
+  "/paths//api/v1/templates/{template_id}/get": {"x-rt-permissions": ["memos.create", "letters.register", "bus.manage"]}
+  "/paths//api/v1/templates/{template_id}/put": {"x-rt-permissions": ["letters.register", "bus.manage"]}
+  "/paths//api/v1/templates/{template_id}/reset/post": {"x-rt-permissions": ["letters.register", "bus.manage"]}
+  "/paths//api/v1/waiting/get": {"x-rt-permissions": []}
+  "/paths//api/v1/waiting/{kind}/{object_id}/remind/post": {"x-rt-permissions": []}
+schemas:
+  "NumberKind":
+    used_by: {"request": [], "response": ["getNumberLabels", "setNumberLabels"]}
+    meta: {"description": "Вид номера EDS — входящее, исходящее (письмо и КП), служебная записка, заявление, отчёт, импорт (IMP-ГГГГ-NNNN)", "enum": ["letter_in", "outgoing", "memo", "application", "report", "import"], "type": "string"}
+  "NumberLabelItem":
+    used_by: {"request": [], "response": ["getNumberLabels", "setNumberLabels"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "kind": {"ref": "NumberKind", "required": true}
+      "label": {"max_length": 16, "required": true, "type": "string"}
+      "template": {"description": "Шаблон номера: `{label}` — обозначение, `{year}` — год, `{yy}` — две цифры года, `{seq:N}` — счётчик года с нулями", "max_length": 64, "required": true, "type": "string"}
+      "example": {"description": "Первый номер года с этим обозначением", "required": true, "type": "string"}
+  "NumberLabels":
+    used_by: {"request": [], "response": ["getNumberLabels", "setNumberLabels"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "items": {"items": {"ref": "NumberLabelItem"}, "required": true, "type": "array"}
+  "NumberLabelsIn":
+    used_by: {"request": ["setNumberLabels"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "labels": {"additionalProperties": {"max_length": 16, "type": "string"}, "description": "Вид номера -> обозначение; только меняемые виды", "required": true, "type": "object"}
+      "templates": {"additionalProperties": {"max_length": 64, "type": "string"}, "description": "Вид номера -> шаблон (ADR-0034 §2); пока только вид `import`. Ровно один `{seq:N}` (N от 1 до 9), обязательно `{label}`", "required": false, "type": "object"}
+  "Error":
+    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "assistLetterText", "busDeliveries", "busInbox", "busOverview", "busRetryDead", "busRetryDelivery", "busRetryInbox", "changeDocumentSigner", "checkLetterDuplicates", "closeLetterWithoutReply", "completeInstruction", "createCallNote", "createDictionaryItem", "createDocument", "createLetterTemplate", "createResolutionTemplate", "createSigningAuthority", "decideAiSuggestion", "decideApproval", "decideInstructionExtension", "deleteDictionaryItem", "deleteLetterTemplate", "deleteResolutionTemplate", "downloadDocumentPdf", "downloadFile", "downloadImportFileForErp", "downloadLetterTemplatePreview", "downloadRequestFileForErp", "downloadSentLetterPdfForErp", "downloadSigningBasisFile", "exportRegistry", "findLetterDuplicates", "getApproval", "getCallNote", "getDocflowSettings", "getDocument", "getDocumentPdf", "getImport", "getImportCounts", "getLetter", "getLetterTemplate", "getLetterTemplatePreview", "getLetterhead", "getMe", "getNumberLabels", "getSigningAuthority", "getSigningSetupHint", "importDictionaryItems", "listActiveEmployees", "listApprovals", "listDictionaries", "listDictionaryItems", "listDocuments", "listFileVersions", "listImports", "listLetterKinds", "listLetterSigners", "listLetterTemplates", "listLetters", "listMyLetterTasks", "listMySigningAuthorities", "listRegistry", "listResolutionTemplates", "listSigningAuthorities", "listSimilarLetters", "listWaitingOnOthers", "markLetterDuplicate", "payDocument", "previewLetterTemplate", "registerImport", "registerLetter", "rejectLetter", "remindDocumentSigner", "remindWaitingOnOthers", "reopenLetter", "reorderDictionaryItems", "requestDocumentPdf", "requestDocumentRegistration", "requestInstructionExtension", "resetLetterTemplate", "resolveLetter", "resolveOfficeLetter", "resolveSigners", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "revokeSigningAuthority", "saveResolutionDraft", "sendDocument", "setNumberLabels", "signDocument", "ssoExchange", "submitDocument", "suggestLetterFromFile", "updateDictionaryItem", "updateDocflowSettings", "updateDocument", "updateImport", "updateLetterTemplate", "updateResolutionTemplate", "updateSigningAuthority", "uploadFile", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "code": {"description": "Стабильный код (`UNAUTHORIZED`, `INVALID_SSO_TOKEN`, `USER_NOT_PROVISIONED`, `USER_INACTIVE`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_FAILED`, `CONFLICT`, `RATE_LIMITED`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE`, `BAD_REQUEST`, `INTERNAL_ERROR`)", "required": true, "type": "string"}
+      "message": {"description": "Текст для сотрудника на его языке", "required": true, "type": "string"}
+      "source": {"enum": ["eds"], "required": true, "type": "string"}
+      "details": {"additionalProperties": true, "description": "`reason`, `permission`, `fields` — для разбора, не для показа", "required": false, "type": "object"}
+  "LocalizedName":
+    used_by: {"request": [], "response": ["createDictionaryItem", "listDictionaries", "listDictionaryItems", "reorderDictionaryItems", "updateDictionaryItem"]}
+    meta: {"additionalProperties": false, "description": "Название на трёх языках; пустые `uz` и `en` экран заменяет `ru`", "type": "object"}
+    properties:
+      "ru": {"max_length": 120, "min_length": 1, "required": true, "type": "string"}
+      "uz": {"max_length": 120, "required": true, "type": "string"}
+      "en": {"max_length": 120, "required": true, "type": "string"}
+  "LocalizedNameIn":
+    used_by: {"request": ["createDictionaryItem", "importDictionaryItems", "updateDictionaryItem"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "ru": {"max_length": 120, "min_length": 1, "required": true, "type": "string"}
+      "uz": {"max_length": 120, "required": false, "type": "string"}
+      "en": {"max_length": 120, "required": false, "type": "string"}
+  "DictionaryCode":
+    used_by: {"request": ["deleteDictionaryItem", "importDictionaryItems", "reorderDictionaryItems", "updateDictionaryItem"], "response": ["createDictionaryItem", "listDictionaryItems", "reorderDictionaryItems", "updateDictionaryItem"]}
+    meta: {"pattern": "^[a-z][a-z_]{0,31}$", "type": "string"}
+  "DictionaryAttr":
+    used_by: {"request": [], "response": ["listDictionaries"]}
+    meta: {"additionalProperties": false, "description": "Дополнительное поле значения справочника (поведение — код, значение — данные)", "type": "object"}
+    properties:
+      "key": {"pattern": "^[a-z][a-z_]{0,31}$", "required": true, "type": "string"}
+      "type": {"enum": ["boolean", "integer"], "required": true, "type": "string"}
+      "name": {"ref": "LocalizedName", "required": true}
+      "minimum": {"nullable": true, "required": false, "type": "integer"}
+      "maximum": {"nullable": true, "required": false, "type": "integer"}
+  "Dictionary":
+    used_by: {"request": [], "response": ["listDictionaries"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "kind": {"pattern": "^[a-z][a-z-]{0,31}$", "required": true, "type": "string"}
+      "name": {"ref": "LocalizedName", "required": true}
+      "closed": {"description": "Закрытый список поведения кода — только переименовать и переставить", "required": true, "type": "boolean"}
+      "attrs": {"items": {"ref": "DictionaryAttr"}, "required": true, "type": "array"}
+  "DictionaryList":
+    used_by: {"request": [], "response": ["listDictionaries"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "items": {"items": {"ref": "Dictionary"}, "required": true, "type": "array"}
+  "DictionaryAttrValues":
+    used_by: {"request": ["createDictionaryItem", "importDictionaryItems", "updateDictionaryItem"], "response": ["createDictionaryItem", "listDictionaryItems", "reorderDictionaryItems", "updateDictionaryItem"]}
+    meta: {"additionalProperties": {"nullable": true, "type": ["boolean", "integer"]}, "description": "Значения полей `attrs` вида (`urgent`, `due_days`, `due_required` у видов документа); `null` — не задано", "type": "object"}
+  "DictionaryItem":
+    used_by: {"request": [], "response": ["createDictionaryItem", "listDictionaryItems", "reorderDictionaryItems", "updateDictionaryItem"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "code": {"ref": "DictionaryCode", "required": true}
+      "name": {"ref": "LocalizedName", "required": true}
+      "attrs": {"ref": "DictionaryAttrValues", "required": true}
+      "active": {"description": "`false` — скрыто: в формах не предлагается, у старых писем остаётся", "required": true, "type": "boolean"}
+      "position": {"description": "Порядок показа", "required": true, "type": "integer"}
+      "used": {"description": "Значение уже есть у писем (удалить нельзя, только скрыть); `null` — не считалось (без `include_hidden`)", "nullable": true, "required": false, "type": "boolean"}
+  "DictionaryItemList":
+    used_by: {"request": [], "response": ["listDictionaryItems", "reorderDictionaryItems"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "items": {"items": {"ref": "DictionaryItem"}, "required": true, "type": "array"}
+  "DictionaryItemIn":
+    used_by: {"request": ["createDictionaryItem", "importDictionaryItems"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "name": {"ref": "LocalizedNameIn", "required": true}
+      "attrs": {"ref": "DictionaryAttrValues", "required": false}
+  "DictionaryItemPatch":
+    used_by: {"request": ["importDictionaryItems", "updateDictionaryItem"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "name": {"ref": "LocalizedNameIn", "required": false}
+      "attrs": {"ref": "DictionaryAttrValues", "required": false}
+      "active": {"required": false, "type": "boolean"}
+  "DictionaryOrderIn":
+    used_by: {"request": ["reorderDictionaryItems"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "codes": {"items": {"ref": "DictionaryCode"}, "required": true, "type": "array"}
+  "DictionaryImportRow":
+    used_by: {"request": ["importDictionaryItems"], "response": []}
+    meta: {"additionalProperties": false, "description": "Ровно одно из `create` и `patch`; у `patch` обязателен `code`", "type": "object"}
+    properties:
+      "line": {"description": "Строка файла", "maximum": 1000000, "minimum": 1, "required": true, "type": "integer"}
+      "code": {"nullable": true, "ref": "DictionaryCode", "required": false}
+      "create": {"ref": "DictionaryItemIn", "required": false}
+      "patch": {"ref": "DictionaryItemPatch", "required": false}
+  "DictionaryImportIn":
+    used_by: {"request": ["importDictionaryItems"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "rows": {"items": {"ref": "DictionaryImportRow"}, "required": true, "type": "array"}
+  "DictionaryImportRowResult":
+    used_by: {"request": [], "response": ["importDictionaryItems"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "line": {"required": true, "type": "integer"}
+      "code": {"description": "Код строки (у новой — выданный доменом)", "nullable": true, "required": true, "type": "string"}
+      "field": {"nullable": true, "required": false, "type": "string"}
+      "reason": {"description": "Причина ошибки строки; нет — строка применилась бы", "nullable": true, "required": false, "type": "string"}
+  "DictionaryImportOut":
+    used_by: {"request": [], "response": ["importDictionaryItems"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "applied": {"required": true, "type": "boolean"}
+      "rows": {"items": {"ref": "DictionaryImportRowResult"}, "required": true, "type": "array"}
+  "EdsPermission":
+    used_by: {"request": [], "response": ["decideApproval", "getApproval", "getMe", "listApprovals"]}
+    meta: {"description": "Код права EDS v1 (runbook волны 12 §2.2; `platform-rbac.yaml`, `backend.eds`). `payments.confirm` — шаг «бухгалтер»", "enum": ["letters.read", "letters.register", "letters.resolve", "memos.create", "memos.approve", "approvals.decide", "registry.read", "registry.export", "payments.confirm", "bus.manage", "files.upload", "signing.manage", "approvals.visa_finance", "approvals.visa_legal", "imports.manage"], "type": "string"}
+  "Uuid":
+    used_by: {"request": ["acknowledgeLetter", "addCoExecutor", "busInbox", "busRetryInbox", "changeDocumentSigner", "checkLetterDuplicates", "closeLetterWithoutReply", "completeInstruction", "createDocument", "decideAiSuggestion", "decideApproval", "decideInstructionExtension", "deleteLetterTemplate", "deleteResolutionTemplate", "downloadDocumentPdf", "downloadFile", "downloadImportFileForErp", "downloadSentLetterPdfForErp", "downloadSigningBasisFile", "getApproval", "getCallNote", "getDocument", "getDocumentPdf", "getImport", "getLetter", "getLetterTemplate", "getSigningAuthority", "listFileVersions", "listSimilarLetters", "markLetterDuplicate", "payDocument", "registerImport", "registerLetter", "rejectLetter", "remindDocumentSigner", "remindWaitingOnOthers", "reopenLetter", "requestDocumentPdf", "requestDocumentRegistration", "requestInstructionExtension", "resetLetterTemplate", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "revokeSigningAuthority", "saveResolutionDraft", "sendDocument", "signDocument", "submitDocument", "suggestLetterFromFile", "updateDocument", "updateImport", "updateLetterTemplate", "updateResolutionTemplate", "updateSigningAuthority", "uploadFile", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"], "response": ["acknowledgeLetter", "addCoExecutor", "busDeliveries", "busInbox", "changeDocumentSigner", "checkLetterDuplicates", "closeLetterWithoutReply", "completeInstruction", "createCallNote", "createDocument", "createLetterTemplate", "createResolutionTemplate", "createSigningAuthority", "decideApproval", "decideInstructionExtension", "findLetterDuplicates", "getApproval", "getCallNote", "getDocument", "getImport", "getLetter", "getLetterTemplate", "getSigningAuthority", "listApprovals", "listDocuments", "listFileVersions", "listImports", "listLetterTemplates", "listLetters", "listMyLetterTasks", "listMySigningAuthorities", "listRegistry", "listResolutionTemplates", "listSigningAuthorities", "listSimilarLetters", "listWaitingOnOthers", "markLetterDuplicate", "payDocument", "registerImport", "registerLetter", "rejectLetter", "remindDocumentSigner", "reopenLetter", "requestDocumentRegistration", "requestInstructionExtension", "resetLetterTemplate", "resolveLetter", "resolveOfficeLetter", "resolveSigners", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "revokeSigningAuthority", "saveResolutionDraft", "sendDocument", "signDocument", "submitDocument", "suggestLetterFromFile", "updateDocument", "updateImport", "updateLetterTemplate", "updateResolutionTemplate", "updateSigningAuthority", "uploadFile", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    meta: {"format": "uuid", "type": "string"}
+  "BusSubscriberName":
+    used_by: {"request": ["busDeliveries", "busRetryDead"], "response": []}
+    meta: {"description": "Имя подписчика шины (`crm`, `erp`, `platform-bff`)", "pattern": "^[a-z][a-z0-9-]{0,63}$", "type": "string"}
+  "BusDeliveryStatus":
+    used_by: {"request": ["busDeliveries"], "response": ["busDeliveries"]}
+    meta: {"enum": ["pending", "in_flight", "delivered", "dead"], "type": "string"}
+  "BusInboxStatus":
+    used_by: {"request": ["busInbox"], "response": ["busInbox"]}
+    meta: {"enum": ["received", "processed", "failed", "skipped"], "type": "string"}
+  "BusSubscriber":
+    used_by: {"request": [], "response": ["busOverview"]}
+    meta: {"additionalProperties": false, "description": "Подписчик издателя. `configured = false` — его больше нет в файле подписок, но остались доставки или состояние.", "type": "object"}
+    properties:
+      "name": {"required": true, "type": "string"}
+      "configured": {"required": true, "type": "boolean"}
+      "enabled": {"required": true, "type": "boolean"}
+      "drop": {"required": true, "type": "boolean"}
+      "endpoint": {"nullable": true, "required": true, "type": "string"}
+      "pending": {"required": true, "type": "integer"}
+      "in_flight": {"required": true, "type": "integer"}
+      "dead": {"required": true, "type": "integer"}
+      "oldest_undelivered_age_seconds": {"nullable": true, "required": true, "type": "number"}
+      "consecutive_failures": {"required": true, "type": "integer"}
+      "paused_until": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+      "last_failure_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+      "last_success_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+      "last_error": {"nullable": true, "required": true, "type": "string"}
+  "BusOverview":
+    used_by: {"request": [], "response": ["busOverview"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "service": {"required": true, "type": "string"}
+      "outbox_pending": {"required": true, "type": "integer"}
+      "oldest_undelivered_age_seconds": {"nullable": true, "required": true, "type": "number"}
+      "dlq_size": {"required": true, "type": "integer"}
+      "inbox_received": {"required": true, "type": "integer"}
+      "inbox_retrying": {"required": true, "type": "integer"}
+      "inbox_failed": {"required": true, "type": "integer"}
+      "subscribers": {"items": {"ref": "BusSubscriber"}, "required": true, "type": "array"}
+  "BusDelivery":
+    used_by: {"request": [], "response": ["busDeliveries"]}
+    meta: {"additionalProperties": false, "description": "Метаданные доставки; тела события нет.", "type": "object"}
+    properties:
+      "id": {"required": true, "type": "integer"}
+      "event_id": {"ref": "Uuid", "required": true}
+      "event_type": {"required": true, "type": "string"}
+      "subscriber": {"required": true, "type": "string"}
+      "status": {"ref": "BusDeliveryStatus", "required": true}
+      "attempts": {"required": true, "type": "integer"}
+      "next_attempt_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+      "last_attempt_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+      "last_status_code": {"nullable": true, "required": true, "type": "integer"}
+      "last_error": {"nullable": true, "required": true, "type": "string"}
+      "delivered_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+      "created_at": {"format": "date-time", "required": true, "type": "string"}
+      "subject": {"nullable": true, "required": true, "type": "string"}
+      "correlation_id": {"nullable": true, "required": true, "type": "string"}
+      "event_created_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+  "BusDeliveryPage":
+    used_by: {"request": [], "response": ["busDeliveries"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "items": {"items": {"ref": "BusDelivery"}, "required": true, "type": "array"}
+      "has_more": {"required": true, "type": "boolean"}
+  "BusInboxEntry":
+    used_by: {"request": [], "response": ["busInbox"]}
+    meta: {"additionalProperties": false, "description": "Принятое событие (метаданные; тела нет).", "type": "object"}
+    properties:
+      "event_id": {"ref": "Uuid", "required": true}
+      "type": {"required": true, "type": "string"}
+      "publisher": {"required": true, "type": "string"}
+      "subject": {"nullable": true, "required": true, "type": "string"}
+      "correlation_id": {"nullable": true, "required": true, "type": "string"}
+      "status": {"ref": "BusInboxStatus", "required": true}
+      "attempts": {"required": true, "type": "integer"}
+      "error": {"nullable": true, "required": true, "type": "string"}
+      "received_at": {"format": "date-time", "required": true, "type": "string"}
+      "processed_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+  "BusInboxPage":
+    used_by: {"request": [], "response": ["busInbox"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "items": {"items": {"ref": "BusInboxEntry"}, "required": true, "type": "array"}
+      "has_more": {"required": true, "type": "boolean"}
+  "BusRetryDeadIn":
+    used_by: {"request": ["busRetryDead"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "subscriber": {"ref": "BusSubscriberName", "required": true}
+  "BusRetryResult":
+    used_by: {"request": [], "response": ["busRetryDead", "busRetryDelivery", "busRetryInbox"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "retried": {"minimum": 0, "required": true, "type": "integer"}
+  "Amount":
+    used_by: {"request": ["createDocument", "createSigningAuthority", "payDocument", "resolveSigners", "submitDocument", "updateDocument", "updateSigningAuthority"], "response": ["changeDocumentSigner", "createDocument", "createSigningAuthority", "decideApproval", "getApproval", "getDocument", "getSigningAuthority", "listDocuments", "listMySigningAuthorities", "listRegistry", "listSigningAuthorities", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "resolveSigners", "revokeSigningAuthority", "sendDocument", "signDocument", "submitDocument", "updateDocument", "updateSigningAuthority", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    meta: {"description": "Деньги строкой с двумя знаками", "pattern": "^-?\\d+\\.\\d{2}$", "type": "string"}
+  "Currency":
+    used_by: {"request": ["createDocument", "createSigningAuthority", "payDocument", "resolveSigners", "submitDocument", "updateDocument", "updateSigningAuthority"], "response": ["changeDocumentSigner", "createDocument", "createSigningAuthority", "decideApproval", "getApproval", "getDocument", "getSigningAuthority", "listDocuments", "listMySigningAuthorities", "listRegistry", "listSigningAuthorities", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "resolveSigners", "revokeSigningAuthority", "sendDocument", "signDocument", "submitDocument", "updateDocument", "updateSigningAuthority", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    meta: {"pattern": "^[A-Z]{3}$", "type": "string"}
+  "Money":
+    used_by: {"request": ["createDocument", "payDocument", "submitDocument", "updateDocument"], "response": ["changeDocumentSigner", "createDocument", "getDocument", "listDocuments", "listRegistry", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "sendDocument", "signDocument", "submitDocument", "updateDocument", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "amount": {"ref": "Amount", "required": true}
+      "currency": {"ref": "Currency", "required": true}
+  "MarginPct":
+    used_by: {"request": ["resolveLetter"], "response": ["acknowledgeLetter", "addCoExecutor", "closeLetterWithoutReply", "completeInstruction", "decideApproval", "decideInstructionExtension", "getApproval", "getLetter", "markLetterDuplicate", "registerLetter", "rejectLetter", "reopenLetter", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "saveResolutionDraft"]}
+    meta: {"description": "Процент 0–100 строкой, до двух знаков (`15`, `12.5`)", "pattern": "^(100(\\.0{1,2})?|\\d{1,2}(\\.\\d{1,2})?)$", "type": "string"}
+  "LetterNumber":
+    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "changeDocumentSigner", "checkLetterDuplicates", "closeLetterWithoutReply", "completeInstruction", "createDocument", "decideInstructionExtension", "findLetterDuplicates", "getDocument", "getLetter", "listLetters", "listMyLetterTasks", "listSimilarLetters", "markLetterDuplicate", "payDocument", "registerLetter", "rejectLetter", "remindDocumentSigner", "reopenLetter", "requestDocumentRegistration", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "saveResolutionDraft", "sendDocument", "signDocument", "submitDocument", "updateDocument", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    meta: {"description": "Номер входящего `<обозначение>-NNN/ГГ`: обозначение задаёт владелец (задача «Н»; по умолчанию `IN`, выданные раньше — `ВХ`)", "pattern": "^[^\\s/\\-]{1,16}-\\d{3,}/\\d{2}$", "type": "string"}
+  "OutgoingNumber":
+    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "closeLetterWithoutReply", "completeInstruction", "decideApproval", "decideInstructionExtension", "getApproval", "getLetter", "markLetterDuplicate", "registerLetter", "rejectLetter", "reopenLetter", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "saveResolutionDraft"]}
+    meta: {"description": "Исходящий номер `<обозначение>-NNN/ГГ` (по умолчанию `OUT`, выданные раньше — `ИСХ`)", "pattern": "^[^\\s/\\-]{1,16}-\\d{3,}/\\d{2}$", "type": "string"}
+  "DocumentNumber":
+    used_by: {"request": [], "response": ["changeDocumentSigner", "createDocument", "decideApproval", "getApproval", "getDocument", "listApprovals", "listDocuments", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "sendDocument", "signDocument", "submitDocument", "updateDocument", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    meta: {"description": "Служебная записка, заявление, отчёт — `<обозначение>-ГГГГ/NNN`, исходящее письмо — `<обозначение>-NNN/ГГ`; обозначения задаёт владелец (задача «Н»; по умолчанию `MEMO`, `APP`, `REP`, `OUT`; выданные раньше — `СЗ`, `ЗЯ`, `ОТ`, `ИСХ`)", "pattern": "^[^\\s/\\-]{1,16}-(\\d{3,}/\\d{2}|\\d{4}/\\d{3,})$", "type": "string"}
+  "PersonRef":
+    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "changeDocumentSigner", "closeLetterWithoutReply", "completeInstruction", "createCallNote", "createDocument", "createResolutionTemplate", "createSigningAuthority", "decideApproval", "decideInstructionExtension", "getApproval", "getCallNote", "getDocument", "getImport", "getLetter", "getSigningAuthority", "getSigningSetupHint", "listApprovals", "listDocuments", "listFileVersions", "listImports", "listLetters", "listMyLetterTasks", "listMySigningAuthorities", "listRegistry", "listResolutionTemplates", "listSigningAuthorities", "listWaitingOnOthers", "markLetterDuplicate", "payDocument", "registerImport", "registerLetter", "rejectLetter", "remindDocumentSigner", "reopenLetter", "requestDocumentRegistration", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resolveSigners", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "revokeSigningAuthority", "saveResolutionDraft", "sendDocument", "signDocument", "submitDocument", "updateDocument", "updateImport", "updateResolutionTemplate", "updateSigningAuthority", "uploadFile", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "crm_user_id": {"required": true, "type": "integer"}
+      "full_name": {"required": true, "type": "string"}
+  "Me":
+    used_by: {"request": [], "response": ["getMe"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "crm_user_id": {"required": true, "type": "integer"}
+      "full_name": {"required": true, "type": "string"}
+      "email": {"format": "email", "required": true, "type": "string"}
+      "permissions": {"description": "Права по проекции на момент запроса", "items": {"ref": "EdsPermission"}, "required": true, "type": "array"}
+  "SsoExchangeIn":
+    used_by: {"request": ["ssoExchange"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "token": {"description": "Токен сотрудника CRM с `aud = eds`", "max_length": 4096, "min_length": 16, "required": true, "type": "string"}
+  "AccessToken":
+    used_by: {"request": [], "response": ["ssoExchange"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "access_token": {"required": true, "type": "string"}
+      "token_type": {"const": "bearer", "required": true, "type": "string"}
+      "expires_in": {"const": 900, "description": "Секунды; refresh нет", "required": true, "type": "integer"}
+  "Health":
+    used_by: {"request": [], "response": ["health"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "status": {"enum": ["ok", "unavailable"], "required": true, "type": "string"}
+      "version": {"description": "Версия сборки сервиса", "required": false, "type": "string"}
+      "checks": {"additionalProperties": {"enum": ["ok", "unavailable"], "type": "string"}, "description": "Зависимости (`database`, …)", "required": true, "type": "object"}
+  "ErpLinks":
+    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "closeLetterWithoutReply", "completeInstruction", "decideInstructionExtension", "getLetter", "listLetters", "listRegistry", "markLetterDuplicate", "registerLetter", "rejectLetter", "reopenLetter", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "saveResolutionDraft"]}
+    meta: {"additionalProperties": false, "description": "Ссылки на заявку и сделку ERP и клиента CRM; `null` — ещё не связано", "type": "object"}
+    properties:
+      "erp_request_id": {"nullable": true, "required": true, "type": "integer"}
+      "erp_deal_id": {"nullable": true, "required": true, "type": "integer"}
+      "deal_number": {"description": "Бизнес-номер заявки или проекта ERP (`ЗВ-ГГГГ-NNN`, `ПР-ГГГГ-NNN`)", "max_length": 64, "nullable": true, "required": true, "type": "string"}
+      "crm_client_id": {"nullable": true, "required": false, "type": "integer"}
+      "erp_company_id": {"nullable": true, "required": false, "type": "integer"}
+  "ErpLinksIn":
+    used_by: {"request": ["registerLetter", "resubmitLetter"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "erp_request_id": {"nullable": true, "required": false, "type": "integer"}
+      "erp_deal_id": {"nullable": true, "required": false, "type": "integer"}
+      "deal_number": {"max_length": 64, "nullable": true, "required": false, "type": "string"}
+      "crm_client_id": {"nullable": true, "required": false, "type": "integer"}
+      "erp_company_id": {"nullable": true, "required": false, "type": "integer"}
+  "JournalEntry":
+    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "changeDocumentSigner", "closeLetterWithoutReply", "completeInstruction", "createDocument", "decideInstructionExtension", "getDocument", "getLetter", "markLetterDuplicate", "payDocument", "registerLetter", "rejectLetter", "remindDocumentSigner", "reopenLetter", "requestDocumentRegistration", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "saveResolutionDraft", "sendDocument", "signDocument", "submitDocument", "updateDocument", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    meta: {"additionalProperties": false, "description": "Строка журнала «кто, что, когда, файл»", "type": "object"}
+    properties:
+      "at": {"format": "date-time", "required": true, "type": "string"}
+      "action": {"description": "`letter.registered`, `letter.resolved`, `document.submitted`, `approval.decided`, `file.attached`, …", "pattern": "^[a-z_.]+$", "required": true, "type": "string"}
+      "by": {"description": "`null` — система", "nullable": true, "ref": "PersonRef", "required": true}
+      "on_behalf_of": {"description": "СЦ-9: «за <имя>» — действие заместителя за замещаемого (`by` — заместитель); `null` — за себя", "nullable": true, "ref": "PersonRef", "required": false}
+      "comment": {"nullable": true, "required": false, "type": "string"}
+      "file_id": {"nullable": true, "ref": "Uuid", "required": false}
+      "version": {"minimum": 1, "nullable": true, "required": false, "type": "integer"}
+  "FileRef":
+    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "changeDocumentSigner", "closeLetterWithoutReply", "completeInstruction", "createCallNote", "createDocument", "createSigningAuthority", "decideInstructionExtension", "getCallNote", "getDocument", "getImport", "getLetter", "getSigningAuthority", "listFileVersions", "listImports", "listMySigningAuthorities", "listSigningAuthorities", "markLetterDuplicate", "payDocument", "registerImport", "registerLetter", "rejectLetter", "remindDocumentSigner", "reopenLetter", "requestDocumentRegistration", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "revokeSigningAuthority", "saveResolutionDraft", "sendDocument", "signDocument", "submitDocument", "updateDocument", "updateImport", "updateSigningAuthority", "uploadFile", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"ref": "Uuid", "required": true}
+      "name": {"max_length": 255, "required": true, "type": "string"}
+      "content_type": {"required": true, "type": "string"}
+      "size": {"minimum": 0, "required": true, "type": "integer"}
+      "version": {"minimum": 1, "required": true, "type": "integer"}
+      "sha256": {"pattern": "^[0-9a-f]{64}$", "required": true, "type": "string"}
+      "uploaded_at": {"format": "date-time", "required": true, "type": "string"}
+      "uploaded_by": {"ref": "PersonRef", "required": true}
+  "FileVersions":
+    used_by: {"request": [], "response": ["listFileVersions"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "items": {"items": {"ref": "FileRef"}, "required": true, "type": "array"}
+  "FileUploadIn":
+    used_by: {"request": ["uploadFile"], "response": []}
+    meta: {"type": "object"}
+    properties:
+      "file": {"required": true, "type": "string"}
+      "version_of": {"ref": "Uuid", "required": false}
+  "ImportState":
+    used_by: {"request": ["listImports"], "response": ["getImport", "listImports", "registerImport", "updateImport"]}
+    meta: {"description": "«Разбирается», «Ждёт проверки», «Ждёт вашего решения» (из Кабинета), «Завершён», «Не прочитан» (с причиной),", "enum": ["parsing", "awaiting_review", "awaiting_decision", "done", "unreadable", "cancelled"], "type": "string"}
+  "ImportSourceKind":
+    used_by: {"request": ["listImports", "registerImport"], "response": ["getImport", "listImports", "registerImport", "updateImport"]}
+    meta: {"enum": ["platform", "cabinet", "mail"], "type": "string"}
+  "ImportTypeCode":
+    used_by: {"request": ["listImports", "registerImport", "updateImport"], "response": []}
+    meta: {"description": "Код типа документа — проекция справочника ERP; названия на трёх языках Платформа читает у ERP", "pattern": "^[a-z][a-z0-9_]{0,63}$", "type": "string"}
+  "ImportRegisterIn":
+    used_by: {"request": ["registerImport"], "response": []}
+    meta: {"type": "object"}
+    properties:
+      "file": {"required": false, "type": "string"}
+      "text": {"description": "Вставленный текст вместо файла", "max_length": 1000000, "required": false, "type": "string"}
+      "import_id": {"ref": "Uuid", "required": false}
+      "type_hint": {"ref": "ImportTypeCode", "required": false}
+      "source_kind": {"ref": "ImportSourceKind", "required": false}
+      "source_ref": {"description": "Ключ источника внутри вида (например, идентификатор письма); по нему ищется повтор файла. `legacy:price` и `legacy:request`", "max_length": 128, "required": false, "type": "string"}
+  "ImportAuthor":
+    used_by: {"request": [], "response": ["getImport", "listImports", "registerImport", "updateImport"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "kind": {"enum": ["employee", "cabinet"], "required": true, "type": "string"}
+      "ref": {"required": true, "type": "integer"}
+      "person": {"nullable": true, "ref": "PersonRef", "required": true}
+  "ImportDuplicate":
+    used_by: {"request": [], "response": ["getImport", "registerImport", "updateImport"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "import_id": {"ref": "Uuid", "required": true}
+      "number": {"required": true, "type": "string"}
+  "ImportPart":
+    used_by: {"request": [], "response": ["getImport", "registerImport", "updateImport"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "number": {"description": "Номер импорта с окончанием `/1`, `/2`…", "required": true, "type": "string"}
+      "position": {"minimum": 1, "required": true, "type": "integer"}
+      "file": {"ref": "FileRef", "required": true}
+  "ImportLink":
+    used_by: {"request": [], "response": ["getImport", "listImports", "registerImport", "updateImport"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "domain": {"enum": ["erp", "crm", "eds"], "required": true, "type": "string"}
+      "record_type": {"max_length": 64, "required": true, "type": "string"}
+      "record_id": {"max_length": 64, "required": true, "type": "string"}
+      "count": {"minimum": 1, "required": true, "type": "integer"}
+      "label": {"description": "Название записи для показа (ИМП-1б-2); `null` — прежние ссылки и строка «ещё N»", "max_length": 200, "nullable": true, "required": false, "type": "string"}
+      "parent_ref": {"description": "Где запись открывается (ИМП-1б-2) — карточка каталога для цены, номер заявки для строки", "max_length": 64, "nullable": true, "required": false, "type": "string"}
+  "ImportUpdate":
+    used_by: {"request": ["updateImport"], "response": []}
+    meta: {"additionalProperties": false, "description": "Явный `null` в поле — 422, пропущенное поле не меняется.", "type": "object"}
+    properties:
+      "state": {"description": "Отменить свой импорт", "enum": ["cancelled"], "required": false, "type": "string"}
+      "type_code": {"ref": "ImportTypeCode", "required": false}
+  "ImportListItem":
+    used_by: {"request": [], "response": ["getImport", "listImports", "registerImport", "updateImport"]}
+    meta: {"type": "object"}
+    properties:
+      "import_id": {"ref": "Uuid", "required": true}
+      "number": {"required": true, "type": "string"}
+      "file": {"description": "Исходный файл (версия 1)", "nullable": true, "ref": "FileRef", "required": true}
+      "type_code": {"nullable": true, "required": true, "type": "string"}
+      "type_confirmed": {"description": "Тип подтверждён человеком (иначе — подсказка или предложение)", "required": true, "type": "boolean"}
+      "state": {"ref": "ImportState", "required": true}
+      "unread_reason": {"nullable": true, "required": true, "type": "string"}
+      "source_kind": {"ref": "ImportSourceKind", "required": true}
+      "source_ref": {"nullable": true, "required": true, "type": "string"}
+      "author": {"ref": "ImportAuthor", "required": true}
+      "created_at": {"format": "date-time", "required": true, "type": "string"}
+      "updated_at": {"format": "date-time", "required": true, "type": "string"}
+      "links": {"description": "Что создано по импорту (колонка «Создано» архива)", "items": {"ref": "ImportLink"}, "required": true, "type": "array"}
+  "Import":
+    used_by: {"request": [], "response": ["getImport", "registerImport", "updateImport"]}
+    meta: {"allOf": [{"ref": "ImportListItem"}, {"properties": {"duplicate_of": {"description": "Только в ответе регистрации", "nullable": true, "ref": "ImportDuplicate", "required": false}, "parts": {"items": {"ref": "ImportPart"}, "required": true, "type": "array"}}, "type": "object"}]}
+  "ImportCounts":
+    used_by: {"request": [], "response": ["getImportCounts"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "all": {"minimum": 0, "required": true, "type": "integer"}
+      "waiting": {"minimum": 0, "required": true, "type": "integer"}
+      "mine": {"minimum": 0, "required": true, "type": "integer"}
+      "partners": {"minimum": 0, "required": true, "type": "integer"}
+      "unread": {"minimum": 0, "required": true, "type": "integer"}
+  "ImportPage":
+    used_by: {"request": [], "response": ["listImports"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "items": {"items": {"ref": "ImportListItem"}, "required": true, "type": "array"}
+      "next_cursor": {"nullable": true, "required": true, "type": "string"}
+  "LetterStatus":
+    used_by: {"request": ["listLetters"], "response": ["acknowledgeLetter", "addCoExecutor", "checkLetterDuplicates", "closeLetterWithoutReply", "completeInstruction", "decideInstructionExtension", "findLetterDuplicates", "getLetter", "listLetters", "listSimilarLetters", "markLetterDuplicate", "registerLetter", "rejectLetter", "reopenLetter", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "saveResolutionDraft"]}
+    meta: {"description": "SPEC-v3 §2.4 («Зарегистрировано → Ждёт резолюции» — одним шагом): `awaiting_resolution` — зарегистрировано и ждёт", "enum": ["awaiting_resolution", "resolved", "returned", "rejected", "in_execution", "executed", "noted", "duplicate", "closed"], "type": "string"}
+  "Zone":
+    used_by: {"request": ["resolveLetter"], "response": ["acknowledgeLetter", "addCoExecutor", "closeLetterWithoutReply", "completeInstruction", "decideInstructionExtension", "getLetter", "markLetterDuplicate", "registerLetter", "rejectLetter", "reopenLetter", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "saveResolutionDraft"]}
+    meta: {"description": "Зона исполнителя резолюции: `goods` — товары, склад, цены поставщиков (снабженец); `services` — услуги, ТЗ, бригада (гл. инженер); `payment_terms` — условия оплаты (бухгалтер)", "enum": ["goods", "services", "payment_terms"], "type": "string"}
+  "Assignee":
+    used_by: {"request": ["resolveLetter"], "response": ["acknowledgeLetter", "addCoExecutor", "closeLetterWithoutReply", "completeInstruction", "decideInstructionExtension", "getLetter", "markLetterDuplicate", "registerLetter", "rejectLetter", "reopenLetter", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "saveResolutionDraft"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "crm_user_id": {"required": true, "type": "integer"}
+      "zone": {"ref": "Zone", "required": true}
+      "full_name": {"readOnly": true, "required": false, "type": "string"}
+  "ResolutionIn":
+    used_by: {"request": ["resolveLetter"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "text": {"max_length": 4000, "min_length": 1, "required": true, "type": "string"}
+      "assignees": {"items": {"ref": "Assignee"}, "required": true, "type": "array"}
+      "due": {"description": "Срок расчёта — не раньше сегодняшней даты по `Asia/Tashkent` (иначе 422, `details.fields.due`)", "format": "date", "required": true, "type": "string"}
+      "min_margin_pct": {"description": "«Маржа не ниже, %»; нет или `null` — без ограничения", "nullable": true, "ref": "MarginPct", "required": false}
+  "Resolution":
+    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "closeLetterWithoutReply", "completeInstruction", "decideInstructionExtension", "getLetter", "markLetterDuplicate", "registerLetter", "rejectLetter", "reopenLetter", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "saveResolutionDraft"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "text": {"required": true, "type": "string"}
+      "assignees": {"items": {"ref": "Assignee"}, "required": true, "type": "array"}
+      "due": {"format": "date", "required": true, "type": "string"}
+      "min_margin_pct": {"nullable": true, "ref": "MarginPct", "required": true}
+      "decided_by": {"ref": "PersonRef", "required": true}
+      "decided_at": {"format": "date-time", "required": true, "type": "string"}
+  "LetterReturnIn":
+    used_by: {"request": ["returnLetter"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "comment": {"max_length": 4000, "min_length": 1, "required": true, "type": "string"}
+  "LetterRejectIn":
+    used_by: {"request": ["rejectLetter"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "reason": {"max_length": 4000, "min_length": 1, "required": true, "type": "string"}
+  "LetterSubmitIn":
+    used_by: {"request": ["resubmitLetter"], "response": []}
+    meta: {"additionalProperties": false, "description": "Необязательные правки возвращённого письма перед повторной подачей", "type": "object"}
+    properties:
+      "subject": {"max_length": 300, "min_length": 1, "required": false, "type": "string"}
+      "summary": {"max_length": 10000, "min_length": 1, "required": false, "type": "string"}
+      "links": {"ref": "ErpLinksIn", "required": false}
+      "file_ids": {"items": {"ref": "Uuid"}, "required": false, "type": "array"}
+      "comment": {"description": "Ответ на комментарий возврата (в журнал)", "max_length": 4000, "nullable": true, "required": false, "type": "string"}
+  "LetterSender":
+    used_by: {"request": [], "response": ["listRegistry"]}
+    meta: {"additionalProperties": false, "description": "Организация — отправитель письма, адресат исходящего письма, клиент в реестре", "type": "object"}
+    properties:
+      "name": {"description": "`null` — письмо зарегистрировано по заявке ERP без названия компании, клиент — по `links.crm_client_id`", "max_length": 255, "nullable": true, "required": true, "type": "string"}
+      "inn": {"nullable": true, "pattern": "^\\d{9,14}$", "required": false, "type": "string"}
+  "LetterRecipient":
+    used_by: {"request": ["createDocument", "updateDocument"], "response": ["changeDocumentSigner", "createDocument", "getDocument", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "sendDocument", "signDocument", "submitDocument", "updateDocument", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    meta: {"additionalProperties": false, "description": "Адресат исходящего письма (ADR-0028 п. 5, СУЩ-2.6): ссылка на компанию ERP и человека; название и ИНН — снимок", "type": "object"}
+    properties:
+      "name": {"max_length": 255, "nullable": true, "required": true, "type": "string"}
+      "inn": {"nullable": true, "pattern": "^\\d{9,14}$", "required": false, "type": "string"}
+      "company_id": {"description": "Компания ERP (`parties/organizations/{id}`)", "minimum": 1, "nullable": true, "required": false, "type": "integer"}
+      "contact_id": {"description": "Человек этой компании — «Кому»", "minimum": 1, "nullable": true, "required": false, "type": "integer"}
+  "IncomingLetterSender":
+    used_by: {"request": ["checkLetterDuplicates", "registerLetter"], "response": ["acknowledgeLetter", "addCoExecutor", "closeLetterWithoutReply", "completeInstruction", "decideInstructionExtension", "getLetter", "listLetters", "markLetterDuplicate", "registerLetter", "rejectLetter", "reopenLetter", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "saveResolutionDraft"]}
+    meta: {"additionalProperties": false, "description": "Отправитель входящего письма (с 0.2.0): `LetterSender` и контактное лицо. Письмо по заявке ERP берёт название, ИНН и", "type": "object"}
+    properties:
+      "name": {"description": "`null` — письмо по заявке ERP без названия компании, клиент — по `links.crm_client_id`", "max_length": 255, "nullable": true, "required": true, "type": "string"}
+      "inn": {"nullable": true, "pattern": "^\\d{9,14}$", "required": false, "type": "string"}
+      "contact": {"description": "Контактное лицо отправителя", "max_length": 255, "nullable": true, "required": false, "type": "string"}
+      "contact_id": {"description": "Человек компании ERP (СУЩ-2.6); компания — `links.erp_company_id`", "minimum": 1, "nullable": true, "required": false, "type": "integer"}
+  "SenderRef":
+    used_by: {"request": ["checkLetterDuplicates", "registerLetter"], "response": ["acknowledgeLetter", "addCoExecutor", "closeLetterWithoutReply", "completeInstruction", "decideInstructionExtension", "getLetter", "markLetterDuplicate", "registerLetter", "rejectLetter", "reopenLetter", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "saveResolutionDraft"]}
+    meta: {"additionalProperties": false, "description": "Исходящий номер и дата письма у отправителя", "type": "object"}
+    properties:
+      "number": {"max_length": 64, "nullable": true, "required": false, "type": "string"}
+      "date": {"format": "date", "nullable": true, "required": false, "type": "string"}
+  "ReceiptMethod":
+    used_by: {"request": ["registerLetter"], "response": ["acknowledgeLetter", "addCoExecutor", "closeLetterWithoutReply", "completeInstruction", "decideInstructionExtension", "getLetter", "markLetterDuplicate", "registerLetter", "rejectLetter", "reopenLetter", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "saveResolutionDraft"]}
+    meta: {"description": "Способ получения (P8) — код справочника `receipt-methods` (EDS-REG: ведёт администратор). Стартовые коды: `post`,", "pattern": "^[a-z][a-z_]{0,31}$", "type": "string"}
+  "LetterKindCode":
+    used_by: {"request": ["registerLetter"], "response": ["listLetterKinds", "suggestLetterFromFile"]}
+    meta: {"description": "Код вида документа из `GET /letter-kinds`", "pattern": "^[a-z][a-z_]{0,31}$", "type": "string"}
+  "LetterKindItem":
+    used_by: {"request": [], "response": ["listLetterKinds"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "code": {"ref": "LetterKindCode", "required": true}
+      "name": {"additionalProperties": false, "properties": {"en": {"required": true, "type": "string"}, "ru": {"required": true, "type": "string"}, "uz": {"required": true, "type": "string"}}, "required": true, "type": "object"}
+      "urgent": {"description": "Регистрация этим видом сразу ставит «срочно»", "required": true, "type": "boolean"}
+      "due_days": {"description": "Срок исполнения по умолчанию, дней (EDS-REG); `null` — общее правило (срочно 3, обычный 10)", "maximum": 365, "minimum": 1, "nullable": true, "required": false, "type": "integer"}
+      "due_required": {"default": false, "description": "Письмо этого вида не регистрируется без срока по документу (`document_due`) — 422 `VALIDATION_FAILED`, `details.fields = [document_due]` (СЦ-11); флаг ведёт администратор в справочнике", "required": false, "type": "boolean"}
+  "LetterKindList":
+    used_by: {"request": [], "response": ["listLetterKinds"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "items": {"items": {"ref": "LetterKindItem"}, "required": true, "type": "array"}
+  "LetterDuplicate":
+    used_by: {"request": [], "response": ["checkLetterDuplicates", "findLetterDuplicates", "listSimilarLetters"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"ref": "Uuid", "required": true}
+      "number": {"ref": "LetterNumber", "required": true}
+      "subject": {"required": true, "type": "string"}
+      "received_at": {"format": "date", "required": true, "type": "string"}
+      "status": {"ref": "LetterStatus", "required": true}
+      "registered_at": {"description": "Когда зарегистрирован (EDS-DUP)", "format": "date-time", "required": false, "type": "string"}
+      "match": {"description": "Чем совпал (EDS-DUP, `POST /letters/duplicates-check`); у `GET /letter-duplicates` нет", "enum": ["exact", "same_subject", "same_ref", "same_file"], "required": false, "type": "string"}
+  "LetterDuplicateCheckIn":
+    used_by: {"request": ["checkLetterDuplicates"], "response": []}
+    meta: {"additionalProperties": false, "description": "Поля формы регистрации для проверки дублей (EDS-DUP); пустые поля в проверке не участвуют", "type": "object"}
+    properties:
+      "sender": {"ref": "IncomingLetterSender", "required": false}
+      "crm_client_id": {"nullable": true, "required": false, "type": "integer"}
+      "sender_ref": {"ref": "SenderRef", "required": false}
+      "subject": {"max_length": 300, "nullable": true, "required": false, "type": "string"}
+      "received_at": {"format": "date", "nullable": true, "required": false, "type": "string"}
+      "file_ids": {"items": {"ref": "Uuid"}, "required": false, "type": "array"}
+  "LetterDuplicateCheck":
+    used_by: {"request": [], "response": ["checkLetterDuplicates", "listSimilarLetters"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "items": {"description": "Совпадения, точные (`match = exact`) первыми", "items": {"ref": "LetterDuplicate"}, "required": true, "type": "array"}
+  "LetterMarkDuplicateIn":
+    used_by: {"request": ["markLetterDuplicate"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "original_number": {"description": "Номер оригинала, `ВХ-NNN/ГГ`", "max_length": 32, "min_length": 1, "required": true, "type": "string"}
+      "comment": {"max_length": 2000, "nullable": true, "required": false, "type": "string"}
+      "confirm": {"default": false, "description": "По письму уже есть резолюция — подтверждение, что её поручения отменяются", "required": false, "type": "boolean"}
+  "LetterDuplicateRef":
+    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "closeLetterWithoutReply", "completeInstruction", "decideInstructionExtension", "getLetter", "markLetterDuplicate", "registerLetter", "rejectLetter", "reopenLetter", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "saveResolutionDraft"]}
+    meta: {"additionalProperties": false, "description": "Оригинал письма-дубля (EDS-DUP)", "type": "object"}
+    properties:
+      "id": {"ref": "Uuid", "required": true}
+      "number": {"ref": "LetterNumber", "required": true}
+  "LetterDuplicateList":
+    used_by: {"request": [], "response": ["findLetterDuplicates"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "items": {"items": {"ref": "LetterDuplicate"}, "required": true, "type": "array"}
+  "LetterRelatedRef":
+    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "closeLetterWithoutReply", "completeInstruction", "decideInstructionExtension", "getLetter", "markLetterDuplicate", "registerLetter", "rejectLetter", "reopenLetter", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "saveResolutionDraft"]}
+    meta: {"additionalProperties": false, "description": "Связанный документ карточки — предыдущий ВХ (`letter_in`) или наш ИСХ (`letter_out`)", "type": "object"}
+    properties:
+      "kind": {"enum": ["letter_in", "letter_out"], "required": true, "type": "string"}
+      "id": {"ref": "Uuid", "required": true}
+      "number": {"required": true, "type": "string"}
+  "LetterCreate":
+    used_by: {"request": ["registerLetter"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "subject": {"max_length": 300, "min_length": 1, "required": true, "type": "string"}
+      "summary": {"description": "Суть документа (краткое содержание); не задана — тема", "max_length": 10000, "min_length": 1, "required": false, "type": "string"}
+      "sender": {"ref": "IncomingLetterSender", "required": true}
+      "sender_ref": {"ref": "SenderRef", "required": false}
+      "received_at": {"format": "date", "required": true, "type": "string"}
+      "kind": {"nullable": true, "ref": "LetterKindCode", "required": false}
+      "receipt_method": {"nullable": true, "ref": "ReceiptMethod", "required": false}
+      "signed_by": {"description": "Кто подписал у отправителя", "max_length": 255, "nullable": true, "required": false, "type": "string"}
+      "document_due": {"description": "Срок по документу (срок ответа или исполнения, указанный отправителем)", "format": "date", "nullable": true, "required": false, "type": "string"}
+      "related_number": {"description": "Номер предыдущего ВХ или нашего ИСХ, на который ссылается письмо", "max_length": 32, "min_length": 1, "nullable": true, "required": false, "type": "string"}
+      "addressee_crm_user_id": {"description": "На чьё имя (активный сотрудник); нет — директор", "nullable": true, "required": false, "type": "integer"}
+      "resolution_draft": {"description": "Проект резолюции делопроизводителя (P8b) — те же правила, что у `PUT …/resolution-draft`", "nullable": true, "ref": "ResolutionDraftIn", "required": false}
+      "manager_crm_user_id": {"description": "Ответственный менеджер", "nullable": true, "required": false, "type": "integer"}
+      "urgent": {"default": false, "required": false, "type": "boolean"}
+      "links": {"ref": "ErpLinksIn", "required": false}
+      "file_ids": {"items": {"ref": "Uuid"}, "required": false, "type": "array"}
+      "source": {"description": "Откуда письмо (W18A-P2): письмо общего ящика CRM, зарегистрированное из очереди «Входящая почта», — уходит в `letter.registered.source`, CRM снимает письмо с очереди и пишет номер ВХ", "nullable": true, "ref": "LetterSourceIn", "required": false}
+      "force": {"default": false, "description": "Зарегистрировать, хотя то же письмо уже есть (EDS-DUP); нужна `force_reason`", "required": false, "type": "boolean"}
+      "force_reason": {"description": "Почему это другое письмо (повторное письмо с тем же номером и т. п.) — в журнал ВХ", "max_length": 1000, "min_length": 1, "nullable": true, "required": false, "type": "string"}
+  "LetterSourceIn":
+    used_by: {"request": ["registerLetter"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "crm_inbound_mail_id": {"description": "id письма в CRM (`inbound_mail.id`)", "minimum": 1, "required": true, "type": "integer"}
+      "text": {"description": "Текст письма; BFF берёт его из CRM при регистрации. Хранится в карточке ВХ (`Letter.body_text`), в событие шины не уходит", "max_length": 100000, "nullable": true, "required": false, "type": "string"}
+  "LetterListItem":
+    used_by: {"request": [], "response": ["listLetters"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"ref": "Uuid", "required": true}
+      "number": {"ref": "LetterNumber", "required": true}
+      "subject": {"required": true, "type": "string"}
+      "sender": {"ref": "IncomingLetterSender", "required": true}
+      "received_at": {"format": "date", "required": true, "type": "string"}
+      "status": {"ref": "LetterStatus", "required": true}
+      "links": {"ref": "ErpLinks", "required": true}
+      "urgent": {"required": true, "type": "boolean"}
+      "due": {"description": "Срок по резолюции — расчёта (путь `calc`) или ответственного (путь `office`)", "format": "date", "nullable": true, "required": false, "type": "string"}
+      "kind": {"description": "Код вида документа (P8); у писем по заявкам — `null`", "nullable": true, "required": false, "type": "string"}
+      "track": {"ref": "LetterTrack", "required": false}
+      "on_control": {"description": "На контроле — поручения в работе (P8b)", "required": false, "type": "boolean"}
+      "is_test": {"description": "ТЕСТ-2. Запись тестовой компании; `true` только при `?test=all` (метка «Тестовая»), по умолчанию false", "required": false, "type": "boolean"}
+      "overdue": {"description": "Есть просроченное поручение (P8b)", "required": false, "type": "boolean"}
+      "executor": {"description": "Ответственный исполнитель поручения (P8b); у пути `calc` — `null`", "nullable": true, "ref": "PersonRef", "required": false}
+  "LetterPage":
+    used_by: {"request": [], "response": ["listLetters"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "items": {"items": {"ref": "LetterListItem"}, "required": true, "type": "array"}
+      "next_cursor": {"nullable": true, "required": true, "type": "string"}
+  "Letter":
+    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "closeLetterWithoutReply", "completeInstruction", "decideInstructionExtension", "getLetter", "markLetterDuplicate", "registerLetter", "rejectLetter", "reopenLetter", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "saveResolutionDraft"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"ref": "Uuid", "required": true}
+      "previous_number": {"description": "Номер до перенумерации (кириллическое обозначение → латиница, СЦ-5); `null`, если номер не менялся. Находится поиском и поиском по номеру наравне с `number`", "max_length": 32, "nullable": true, "required": true, "type": "string"}
+      "number": {"ref": "LetterNumber", "required": true}
+      "status": {"ref": "LetterStatus", "required": true}
+      "subject": {"required": true, "type": "string"}
+      "summary": {"required": true, "type": "string"}
+      "body_text": {"description": "Текст письма общего ящика, если ВХ зарегистрирован из почты; иначе `null`", "nullable": true, "required": false, "type": "string"}
+      "sender": {"ref": "IncomingLetterSender", "required": true}
+      "sender_ref": {"ref": "SenderRef", "required": false}
+      "received_at": {"format": "date", "required": true, "type": "string"}
+      "registered_at": {"format": "date-time", "required": true, "type": "string"}
+      "registered_by": {"description": "`null` — зарегистрировано системой по заявке ERP", "nullable": true, "ref": "PersonRef", "required": true}
+      "addressee": {"ref": "PersonRef", "required": true}
+      "manager": {"nullable": true, "ref": "PersonRef", "required": true}
+      "urgent": {"required": true, "type": "boolean"}
+      "links": {"ref": "ErpLinks", "required": true}
+      "files": {"items": {"ref": "FileRef"}, "required": true, "type": "array"}
+      "resolution": {"nullable": true, "ref": "Resolution", "required": true}
+      "return_comment": {"nullable": true, "required": true, "type": "string"}
+      "reject_reason": {"nullable": true, "required": true, "type": "string"}
+      "journal": {"items": {"ref": "JournalEntry"}, "required": true, "type": "array"}
+      "kind": {"description": "Код вида документа (P8); у писем по заявкам — `null`", "nullable": true, "required": false, "type": "string"}
+      "receipt_method": {"nullable": true, "ref": "ReceiptMethod", "required": false}
+      "signed_by": {"nullable": true, "required": false, "type": "string"}
+      "document_due": {"format": "date", "nullable": true, "required": false, "type": "string"}
+      "related": {"nullable": true, "ref": "LetterRelatedRef", "required": false}
+      "track": {"ref": "LetterTrack", "required": false}
+      "on_control": {"description": "На контроле (P8b) — есть поручения в работе", "required": false, "type": "boolean"}
+      "suggested_due": {"description": "Подсказка срока резолюции пути `office` (P8b, бенчмарк СЭД §6.4): срок по документу минус рабочий день; без", "format": "date", "nullable": true, "required": false, "type": "string"}
+      "resolution_draft": {"nullable": true, "ref": "ResolutionDraft", "required": false}
+      "office_resolution": {"description": "Резолюция пути делопроизводства; у пути `calc` — `resolution`", "nullable": true, "ref": "OfficeResolution", "required": false}
+      "instructions": {"description": "Поручения (ответственный первым)", "items": {"ref": "Instruction"}, "required": false, "type": "array"}
+      "acquaintances": {"items": {"ref": "Acquaintance"}, "required": false, "type": "array"}
+      "executed_at": {"description": "Когда исполнены все поручения", "format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "close_reason": {"description": "Код справочника `close-reasons`, если письмо закрыто без ответа", "nullable": true, "required": false, "type": "string"}
+      "close_comment": {"description": "Пояснение ответственного к закрытию без ответа", "nullable": true, "required": false, "type": "string"}
+      "duplicate_of": {"description": "Оригинал, если письмо закрыто как дубль (`status = duplicate`, EDS-DUP)", "nullable": true, "ref": "LetterDuplicateRef", "required": false}
+      "replies": {"description": "Ответы на это входящее (EDS-REPLY-1), новейший первым: черновик, «на подписи», ИСХ и итог его отправки.", "items": {"ref": "LetterReply"}, "required": false, "type": "array"}
+  "LetterTrack":
+    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "closeLetterWithoutReply", "completeInstruction", "decideInstructionExtension", "getLetter", "listLetters", "markLetterDuplicate", "registerLetter", "rejectLetter", "reopenLetter", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "saveResolutionDraft"]}
+    meta: {"description": "Путь резолюции (P8b, SPEC-v3 §3.2a). `calc` — письмо по заявке клиента: есть `links.erp_request_id`, или вид", "enum": ["calc", "office"], "type": "string"}
+  "ResolutionKind":
+    used_by: {"request": ["createResolutionTemplate", "registerLetter", "resolveOfficeLetter", "saveResolutionDraft", "updateResolutionTemplate"], "response": ["acknowledgeLetter", "addCoExecutor", "closeLetterWithoutReply", "completeInstruction", "createResolutionTemplate", "decideInstructionExtension", "getLetter", "listMyLetterTasks", "listResolutionTemplates", "markLetterDuplicate", "registerLetter", "rejectLetter", "reopenLetter", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "saveResolutionDraft", "updateResolutionTemplate"]}
+    meta: {"description": "Тип резолюции пути делопроизводства — `execute` «К исполнению», `reply` «Подготовить ответ», `info` «Для сведения». Это", "enum": ["execute", "reply", "info"], "type": "string"}
+  "LetterIntakeIn":
+    used_by: {"request": ["suggestLetterFromFile"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "file_id": {"ref": "Uuid", "required": true}
+      "received_at": {"description": "Дата поступления письма: от неё считается срок «в течение N дней»; нет — от дня регистрации. Позже сегодняшнего дня (дня компании) или старше года — 422 `received_at` (`in_future`, `too_old`)", "format": "date", "required": false, "type": "string"}
+      "rules_only": {"default": false, "description": "Только правила кода, без модели (пересчёт срока от новой даты поступления): платного вызова нет; срока в тексте нет — 409 `nothing_recognized`", "required": false, "type": "boolean"}
+  "LetterIntakeFields":
+    used_by: {"request": [], "response": ["suggestLetterFromFile"]}
+    meta: {"additionalProperties": false, "description": "Предложенные поля карточки; `null` — не найдено. ИНН — найден кодом в тексте файла, не моделью", "type": "object"}
+    properties:
+      "sender_name": {"max_length": 255, "nullable": true, "required": true, "type": "string"}
+      "sender_inn": {"nullable": true, "pattern": "^\\d{9,14}$", "required": true, "type": "string"}
+      "sender_ref_number": {"max_length": 64, "nullable": true, "required": true, "type": "string"}
+      "sender_ref_date": {"format": "date", "nullable": true, "required": true, "type": "string"}
+      "subject": {"max_length": 300, "nullable": true, "required": true, "type": "string"}
+      "summary": {"max_length": 2000, "nullable": true, "required": true, "type": "string"}
+      "kind": {"nullable": true, "ref": "LetterKindCode", "required": true}
+      "document_due": {"format": "date", "nullable": true, "required": true, "type": "string"}
+  "LetterAssistIn":
+    used_by: {"request": ["assistLetterText"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "action": {"enum": ["draft", "translate"], "required": true, "type": "string"}
+      "lang": {"description": "Язык текста (draft) или перевода (translate)", "enum": ["ru", "uz", "en"], "required": true, "type": "string"}
+      "brief": {"description": "О чём письмо (draft)", "max_length": 4000, "nullable": true, "required": false, "type": "string"}
+      "recipient": {"max_length": 300, "nullable": true, "required": false, "type": "string"}
+      "subject": {"max_length": 300, "nullable": true, "required": false, "type": "string"}
+      "body": {"description": "Текущее тело письма (обязательно для translate)", "nullable": true, "ref": "DocumentBody", "required": false}
+  "LetterAssistSuggestion":
+    used_by: {"request": [], "response": ["assistLetterText"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "suggestion_id": {"format": "uuid", "required": true, "type": "string"}
+      "body": {"ref": "DocumentBody", "required": true}
+      "back_translation": {"description": "Обратный перевод на русский в Markdown (translate)", "nullable": true, "required": true, "type": "string"}
+      "alias": {"required": true, "type": "string"}
+      "prompt_version": {"required": true, "type": "string"}
+  "LetterIntakeSuggestion":
+    used_by: {"request": [], "response": ["suggestLetterFromFile"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "suggestion_id": {"ref": "Uuid", "required": true}
+      "source": {"description": "`text` — текстовый слой PDF (маскированный), `image` — скан или фото (модель с изображением)", "enum": ["text", "image"], "required": true, "type": "string"}
+      "fields": {"ref": "LetterIntakeFields", "required": true}
+      "alias": {"description": "`rules` — модель не использовалась: срок по тексту письма («в течение N дней») посчитал код (СЦ-11)", "required": true, "type": "string"}
+      "prompt_version": {"required": true, "type": "string"}
+      "by_code": {"description": "Поля, которые посчитал код, а не модель (срок по обороту «в течение N дней», ИНН); экран метит их «Из текста письма». Для `alias: rules` — все предложенные поля", "items": {"enum": ["sender_inn", "document_due"], "type": "string"}, "required": false, "type": "array"}
+  "AiDecisionIn":
+    used_by: {"request": ["decideAiSuggestion"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "decision": {"enum": ["accepted", "edited", "manual"], "required": true, "type": "string"}
+  "DocflowSettings":
+    used_by: {"request": [], "response": ["getDocflowSettings", "updateDocflowSettings"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "recognize_scans": {"required": true, "type": "boolean"}
+      "pii_policy": {"description": "Политика защиты данных для ИИ: `business` — «Деловая», `strict` — «Строгая»; задаёт CRM", "enum": ["business", "strict"], "required": true, "type": "string"}
+      "ai_available": {"description": "Ключ шлюза моделей задан (помощник может работать)", "required": true, "type": "boolean"}
+      "author_may_sign_own_letter": {"description": "ГЛ-0, ADR-0024 п. 3: автор письма с правом подписи может подписать его сам (по умолчанию `true`). `false` —", "required": true, "type": "boolean"}
+  "DocflowSettingsPatch":
+    used_by: {"request": ["updateDocflowSettings"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "recognize_scans": {"required": false, "type": "boolean"}
+      "author_may_sign_own_letter": {"description": "Переданное поле меняется; остальные остаются прежними", "required": false, "type": "boolean"}
+  "SignerChangeIn":
+    used_by: {"request": ["changeDocumentSigner"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "signer_crm_user_id": {"description": "Сотрудник с правом подписи; `null` или поле не передано — подписанта снова подбирает реестр полномочий", "nullable": true, "required": false, "type": "integer"}
+  "ResolutionTemplateScope":
+    used_by: {"request": ["createResolutionTemplate", "updateResolutionTemplate"], "response": ["createResolutionTemplate", "listResolutionTemplates", "updateResolutionTemplate"]}
+    meta: {"description": "`personal` — свой шаблон сотрудника, `company` — общий, ведёт администратор", "enum": ["personal", "company"], "type": "string"}
+  "ResolutionTemplateResponsibleType":
+    used_by: {"request": ["createResolutionTemplate", "updateResolutionTemplate"], "response": ["createResolutionTemplate", "listResolutionTemplates", "updateResolutionTemplate"]}
+    meta: {"description": "Кто ответственный при применении: `person` — этот сотрудник, `addressee` — адресат письма (директор по умолчанию или", "enum": ["person", "addressee", "none"], "type": "string"}
+  "ResolutionTemplateIn":
+    used_by: {"request": ["createResolutionTemplate", "updateResolutionTemplate"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "name": {"max_length": 120, "min_length": 1, "required": true, "type": "string"}
+      "scope": {"ref": "ResolutionTemplateScope", "required": true}
+      "kind": {"ref": "ResolutionKind", "required": true}
+      "text": {"max_length": 4000, "min_length": 1, "required": true, "type": "string"}
+      "responsible_type": {"ref": "ResolutionTemplateResponsibleType", "required": false}
+      "responsible_crm_user_id": {"description": "Только при `responsible_type = person`", "nullable": true, "required": false, "type": "integer"}
+      "co_executor_ids": {"items": {"type": "integer"}, "required": false, "type": "array"}
+      "acquaint_ids": {"items": {"type": "integer"}, "required": false, "type": "array"}
+      "due_days": {"description": "Срок — через столько дней (рабочий день); `null` — подсказка срока письма", "maximum": 365, "minimum": 1, "nullable": true, "required": false, "type": "integer"}
+  "ResolutionTemplate":
+    used_by: {"request": [], "response": ["createResolutionTemplate", "listResolutionTemplates", "updateResolutionTemplate"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"ref": "Uuid", "required": true}
+      "name": {"required": true, "type": "string"}
+      "scope": {"ref": "ResolutionTemplateScope", "required": true}
+      "kind": {"ref": "ResolutionKind", "required": true}
+      "text": {"required": true, "type": "string"}
+      "responsible_type": {"ref": "ResolutionTemplateResponsibleType", "required": true}
+      "responsible": {"nullable": true, "ref": "PersonRef", "required": true}
+      "co_executors": {"items": {"ref": "PersonRef"}, "required": true, "type": "array"}
+      "acquaint": {"items": {"ref": "PersonRef"}, "required": true, "type": "array"}
+      "due_days": {"nullable": true, "required": true, "type": "integer"}
+      "owner": {"description": "Владелец личного шаблона; у общего — `null`", "nullable": true, "ref": "PersonRef", "required": true}
+      "editable": {"description": "Вызывающий может изменить и удалить шаблон", "required": true, "type": "boolean"}
+  "ResolutionTemplateList":
+    used_by: {"request": [], "response": ["listResolutionTemplates"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "items": {"items": {"ref": "ResolutionTemplate"}, "required": true, "type": "array"}
+  "SigningBasis":
+    used_by: {"request": ["createSigningAuthority", "updateSigningAuthority"], "response": ["createSigningAuthority", "getSigningAuthority", "listMySigningAuthorities", "listSigningAuthorities", "resolveSigners", "revokeSigningAuthority", "updateSigningAuthority", "uploadSigningBasisFile"]}
+    meta: {"description": "Устав (без номера), приказ (номер и дата), доверенность (номер, дата, срок — не больше 3 лет, ГК РУз ст. 139)", "enum": ["charter", "order", "power_of_attorney"], "type": "string"}
+  "SigningKindCode":
+    used_by: {"request": ["createSigningAuthority", "updateSigningAuthority"], "response": ["createSigningAuthority", "getSigningAuthority", "listMySigningAuthorities", "listSigningAuthorities", "resolveSigners", "revokeSigningAuthority", "updateSigningAuthority", "uploadSigningBasisFile"]}
+    meta: {"description": "Код значения справочника `signing-kinds` (открытый каталог видов; стартовые — letter_out, quote, contract, invoice, act, memo)", "pattern": "^[a-z][a-z_]{0,31}$", "type": "string"}
+  "SigningAuthorityStatus":
+    used_by: {"request": [], "response": ["createSigningAuthority", "getSigningAuthority", "listMySigningAuthorities", "listSigningAuthorities", "revokeSigningAuthority", "updateSigningAuthority", "uploadSigningBasisFile"]}
+    meta: {"enum": ["active", "expiring", "scheduled", "expired", "revoked"], "type": "string"}
+  "SigningAuthorityIn":
+    used_by: {"request": ["createSigningAuthority"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "crm_user_id": {"required": true, "type": "integer"}
+      "kinds": {"items": {"ref": "SigningKindCode"}, "required": true, "type": "array"}
+      "limit_amount": {"nullable": true, "ref": "Amount", "required": false}
+      "limit_currency": {"nullable": true, "ref": "Currency", "required": false}
+      "basis": {"ref": "SigningBasis", "required": true}
+      "basis_number": {"max_length": 64, "nullable": true, "required": false, "type": "string"}
+      "basis_date": {"format": "date", "nullable": true, "required": false, "type": "string"}
+      "valid_from": {"format": "date", "required": true, "type": "string"}
+      "valid_to": {"format": "date", "nullable": true, "required": false, "type": "string"}
+      "vakolat_url": {"max_length": 500, "nullable": true, "required": false, "type": "string"}
+      "note": {"max_length": 2000, "nullable": true, "required": false, "type": "string"}
+  "SigningAuthorityPatch":
+    used_by: {"request": ["updateSigningAuthority"], "response": []}
+    meta: {"additionalProperties": false, "description": "Все поля необязательны; обязательные (`kinds`, `basis`, `valid_from`) очистить нельзя", "type": "object"}
+    properties:
+      "kinds": {"items": {"ref": "SigningKindCode"}, "required": false, "type": "array"}
+      "limit_amount": {"nullable": true, "ref": "Amount", "required": false}
+      "limit_currency": {"nullable": true, "ref": "Currency", "required": false}
+      "basis": {"ref": "SigningBasis", "required": false}
+      "basis_number": {"max_length": 64, "nullable": true, "required": false, "type": "string"}
+      "basis_date": {"format": "date", "nullable": true, "required": false, "type": "string"}
+      "valid_from": {"format": "date", "required": false, "type": "string"}
+      "valid_to": {"format": "date", "nullable": true, "required": false, "type": "string"}
+      "vakolat_url": {"max_length": 500, "nullable": true, "required": false, "type": "string"}
+      "note": {"max_length": 2000, "nullable": true, "required": false, "type": "string"}
+  "SigningRevokeIn":
+    used_by: {"request": ["revokeSigningAuthority"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "reason": {"max_length": 1000, "min_length": 3, "required": true, "type": "string"}
+  "SigningBasisFileIn":
+    used_by: {"request": ["uploadSigningBasisFile"], "response": []}
+    meta: {"type": "object"}
+    properties:
+      "file": {"required": true, "type": "string"}
+  "SigningRevoked":
+    used_by: {"request": [], "response": ["createSigningAuthority", "getSigningAuthority", "listMySigningAuthorities", "listSigningAuthorities", "revokeSigningAuthority", "updateSigningAuthority", "uploadSigningBasisFile"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "at": {"format": "date-time", "required": true, "type": "string"}
+      "by": {"ref": "PersonRef", "required": true}
+      "reason": {"required": true, "type": "string"}
+  "SigningAuthority":
+    used_by: {"request": [], "response": ["listMySigningAuthorities", "listSigningAuthorities"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"ref": "Uuid", "required": true}
+      "holder": {"ref": "PersonRef", "required": true}
+      "holder_position": {"nullable": true, "required": true, "type": "string"}
+      "holder_active": {"required": true, "type": "boolean"}
+      "kinds": {"items": {"ref": "SigningKindCode"}, "required": true, "type": "array"}
+      "limit_amount": {"nullable": true, "ref": "Amount", "required": true}
+      "limit_currency": {"nullable": true, "ref": "Currency", "required": true}
+      "basis": {"ref": "SigningBasis", "required": true}
+      "basis_number": {"nullable": true, "required": true, "type": "string"}
+      "basis_date": {"format": "date", "nullable": true, "required": true, "type": "string"}
+      "valid_from": {"format": "date", "required": true, "type": "string"}
+      "valid_to": {"format": "date", "nullable": true, "required": true, "type": "string"}
+      "vakolat_url": {"nullable": true, "required": true, "type": "string"}
+      "note": {"nullable": true, "required": true, "type": "string"}
+      "file": {"nullable": true, "ref": "FileRef", "required": true}
+      "status": {"ref": "SigningAuthorityStatus", "required": true}
+      "expires_in_days": {"description": "Дней до окончания срока (0 — последний день); `null` — срока нет, отозвано или уже истекло", "nullable": true, "required": true, "type": "integer"}
+      "revoked": {"nullable": true, "ref": "SigningRevoked", "required": true}
+      "created_by": {"ref": "PersonRef", "required": true}
+      "created_at": {"format": "date-time", "required": true, "type": "string"}
+      "updated_at": {"format": "date-time", "required": true, "type": "string"}
+  "SigningAuthorityEvent":
+    used_by: {"request": [], "response": ["createSigningAuthority", "getSigningAuthority", "revokeSigningAuthority", "updateSigningAuthority", "uploadSigningBasisFile"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "at": {"format": "date-time", "required": true, "type": "string"}
+      "action": {"enum": ["issued", "updated", "revoked", "file_replaced", "expiry_reminded"], "required": true, "type": "string"}
+      "by": {"nullable": true, "ref": "PersonRef", "required": true}
+      "comment": {"nullable": true, "required": true, "type": "string"}
+      "details": {"additionalProperties": true, "description": "Что изменилось (`changed`: поле → [было, стало]), снимок выданного (`after`), имя файла; секретов нет", "required": true, "type": "object"}
+  "SigningAuthorityDetail":
+    used_by: {"request": [], "response": ["createSigningAuthority", "getSigningAuthority", "revokeSigningAuthority", "updateSigningAuthority", "uploadSigningBasisFile"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"ref": "Uuid", "required": true}
+      "holder": {"ref": "PersonRef", "required": true}
+      "holder_position": {"nullable": true, "required": true, "type": "string"}
+      "holder_active": {"required": true, "type": "boolean"}
+      "kinds": {"items": {"ref": "SigningKindCode"}, "required": true, "type": "array"}
+      "limit_amount": {"nullable": true, "ref": "Amount", "required": true}
+      "limit_currency": {"nullable": true, "ref": "Currency", "required": true}
+      "basis": {"ref": "SigningBasis", "required": true}
+      "basis_number": {"nullable": true, "required": true, "type": "string"}
+      "basis_date": {"format": "date", "nullable": true, "required": true, "type": "string"}
+      "valid_from": {"format": "date", "required": true, "type": "string"}
+      "valid_to": {"format": "date", "nullable": true, "required": true, "type": "string"}
+      "vakolat_url": {"nullable": true, "required": true, "type": "string"}
+      "note": {"nullable": true, "required": true, "type": "string"}
+      "file": {"nullable": true, "ref": "FileRef", "required": true}
+      "status": {"ref": "SigningAuthorityStatus", "required": true}
+      "expires_in_days": {"description": "Дней до окончания срока (0 — последний день); `null` — срока нет, отозвано или уже истекло", "nullable": true, "required": true, "type": "integer"}
+      "revoked": {"nullable": true, "ref": "SigningRevoked", "required": true}
+      "created_by": {"ref": "PersonRef", "required": true}
+      "created_at": {"format": "date-time", "required": true, "type": "string"}
+      "updated_at": {"format": "date-time", "required": true, "type": "string"}
+      "journal": {"items": {"ref": "SigningAuthorityEvent"}, "required": true, "type": "array"}
+  "SigningAuthorityList":
+    used_by: {"request": [], "response": ["listMySigningAuthorities", "listSigningAuthorities"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "items": {"items": {"ref": "SigningAuthority"}, "required": true, "type": "array"}
+  "SigningSetupHint":
+    used_by: {"request": [], "response": ["getSigningSetupHint"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "has_authorities": {"required": true, "type": "boolean"}
+      "signatory_name": {"nullable": true, "required": true, "type": "string"}
+      "signatory_position": {"nullable": true, "required": true, "type": "string"}
+      "director": {"nullable": true, "ref": "PersonRef", "required": true}
+  "SigningResolvedAuthority":
+    used_by: {"request": [], "response": ["resolveSigners"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"ref": "Uuid", "required": true}
+      "basis": {"ref": "SigningBasis", "required": true}
+      "basis_number": {"nullable": true, "required": true, "type": "string"}
+      "basis_date": {"format": "date", "nullable": true, "required": true, "type": "string"}
+      "valid_to": {"format": "date", "nullable": true, "required": true, "type": "string"}
+      "limit_amount": {"nullable": true, "ref": "Amount", "required": true}
+      "limit_currency": {"nullable": true, "ref": "Currency", "required": true}
+  "SignerCandidate":
+    used_by: {"request": [], "response": ["resolveSigners"]}
+    meta: {"additionalProperties": false, "description": "Кто вправе подписать; полномочие всегда своё, замещение прав не даёт", "type": "object"}
+    properties:
+      "signer": {"ref": "PersonRef", "required": true}
+      "position": {"nullable": true, "required": true, "type": "string"}
+      "acting_for": {"description": "Отсутствующие держатели, чья задача подписи пришла этому человеку по замещению; пусто — подписывает как держатель", "items": {"ref": "PersonRef"}, "required": true, "type": "array"}
+      "authority": {"ref": "SigningResolvedAuthority", "required": true}
+      "authorities": {"description": "Все подходящие полномочия; первое — основное (устав, затем приказ, затем доверенность)", "items": {"ref": "SigningResolvedAuthority"}, "required": true, "type": "array"}
+      "basis_text": {"description": "Основание для отметки на документе («Действует по доверенности № … от … (до …)»); у устава — `null`. Формулу уточняет юрист (Q-SIGN-1)", "nullable": true, "required": true, "type": "string"}
+  "SigningRejectReason":
+    used_by: {"request": [], "response": ["resolveSigners"]}
+    meta: {"enum": ["revoked", "not_started", "expired", "limit_exceeded", "currency_mismatch", "holder_inactive", "absent", "deputy_without_authority", "deputy_loop"], "type": "string"}
+  "SigningRejected":
+    used_by: {"request": [], "response": ["resolveSigners"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "signer": {"ref": "PersonRef", "required": true}
+      "authority_id": {"nullable": true, "ref": "Uuid", "required": true}
+      "reason": {"ref": "SigningRejectReason", "required": true}
+      "message": {"required": true, "type": "string"}
+  "SigningResolveStep":
+    used_by: {"request": [], "response": ["resolveSigners"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "code": {"description": "Причина из `SigningRejectReason`, `candidate`, `candidate_deputy`, `no_authority` (никому не выдано) или `no_signer`", "required": true, "type": "string"}
+      "crm_user_id": {"nullable": true, "required": true, "type": "integer"}
+      "text": {"required": true, "type": "string"}
+  "SigningResolution":
+    used_by: {"request": [], "response": ["resolveSigners"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "kind": {"ref": "SigningKindCode", "required": true}
+      "amount": {"nullable": true, "ref": "Amount", "required": true}
+      "currency": {"nullable": true, "ref": "Currency", "required": true}
+      "on_date": {"format": "date", "required": true, "type": "string"}
+      "resolved": {"required": true, "type": "boolean"}
+      "candidates": {"items": {"ref": "SignerCandidate"}, "required": true, "type": "array"}
+      "rejected": {"items": {"ref": "SigningRejected"}, "required": true, "type": "array"}
+      "explanation": {"description": "Пошаговое объяснение по-русски — для экрана и будущего помощника", "items": {"ref": "SigningResolveStep"}, "required": true, "type": "array"}
+  "ResolutionDraftIn":
+    used_by: {"request": ["registerLetter", "saveResolutionDraft"], "response": []}
+    meta: {"additionalProperties": false, "description": "Проект резолюции делопроизводителя; все поля необязательны, `kind = null` — проекта нет", "type": "object"}
+    properties:
+      "kind": {"nullable": true, "ref": "ResolutionKind", "required": false}
+      "responsible_crm_user_id": {"nullable": true, "required": false, "type": "integer"}
+      "due": {"format": "date", "nullable": true, "required": false, "type": "string"}
+      "text": {"max_length": 4000, "nullable": true, "required": false, "type": "string"}
+      "co_executor_ids": {"items": {"type": "integer"}, "required": false, "type": "array"}
+      "acquaint_ids": {"items": {"type": "integer"}, "required": false, "type": "array"}
+  "ResolutionDraft":
+    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "closeLetterWithoutReply", "completeInstruction", "decideInstructionExtension", "getLetter", "markLetterDuplicate", "registerLetter", "rejectLetter", "reopenLetter", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "saveResolutionDraft"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "kind": {"nullable": true, "ref": "ResolutionKind", "required": true}
+      "responsible": {"nullable": true, "ref": "PersonRef", "required": true}
+      "due": {"format": "date", "nullable": true, "required": true, "type": "string"}
+      "text": {"nullable": true, "required": true, "type": "string"}
+      "co_executors": {"items": {"ref": "PersonRef"}, "required": true, "type": "array"}
+      "acquaint": {"items": {"ref": "PersonRef"}, "required": true, "type": "array"}
+      "drafted_by": {"ref": "PersonRef", "required": true}
+      "drafted_at": {"format": "date-time", "required": true, "type": "string"}
+  "OfficeResolutionIn":
+    used_by: {"request": ["resolveOfficeLetter"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "kind": {"ref": "ResolutionKind", "required": true}
+      "responsible_crm_user_id": {"description": "Обязателен для `execute` и `reply`", "nullable": true, "required": false, "type": "integer"}
+      "due": {"description": "Обязателен для `execute` и `reply`; подсказка — `Letter.suggested_due`", "format": "date", "nullable": true, "required": false, "type": "string"}
+      "text": {"max_length": 4000, "min_length": 1, "required": true, "type": "string"}
+      "co_executor_ids": {"items": {"type": "integer"}, "required": false, "type": "array"}
+      "acquaint_ids": {"items": {"type": "integer"}, "required": false, "type": "array"}
+  "OfficeResolution":
+    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "closeLetterWithoutReply", "completeInstruction", "decideInstructionExtension", "getLetter", "markLetterDuplicate", "registerLetter", "rejectLetter", "reopenLetter", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "saveResolutionDraft"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "kind": {"ref": "ResolutionKind", "required": true}
+      "text": {"required": true, "type": "string"}
+      "due": {"description": "Срок ответственного (после одобренного переноса — новый)", "format": "date", "nullable": true, "required": true, "type": "string"}
+      "responsible": {"nullable": true, "ref": "PersonRef", "required": true}
+      "co_executors": {"items": {"ref": "PersonRef"}, "required": true, "type": "array"}
+      "acquaint": {"items": {"ref": "PersonRef"}, "required": true, "type": "array"}
+      "decided_by": {"ref": "PersonRef", "required": true}
+      "decided_at": {"format": "date-time", "required": true, "type": "string"}
+  "InstructionStatus":
+    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "closeLetterWithoutReply", "completeInstruction", "decideInstructionExtension", "getLetter", "markLetterDuplicate", "registerLetter", "rejectLetter", "reopenLetter", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "saveResolutionDraft"]}
+    meta: {"description": "Поручение — «В работе» → «Исполнено»; просрочка — признак `overdue`, не статус. `cancelled` — «Отменено»: письмо закрыто как дубль (EDS-DUP)", "enum": ["in_work", "executed", "cancelled"], "type": "string"}
+  "InstructionRole":
+    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "closeLetterWithoutReply", "completeInstruction", "decideInstructionExtension", "getLetter", "listMyLetterTasks", "markLetterDuplicate", "registerLetter", "rejectLetter", "reopenLetter", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "saveResolutionDraft"]}
+    meta: {"enum": ["responsible", "co_executor"], "type": "string"}
+  "WaitingKind":
+    used_by: {"request": ["remindWaitingOnOthers"], "response": ["listWaitingOnOthers"]}
+    meta: {"enum": ["letter_signature", "approval", "instruction"], "type": "string"}
+  "WaitingItem":
+    used_by: {"request": [], "response": ["listWaitingOnOthers"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "kind": {"ref": "WaitingKind", "required": true}
+      "object_id": {"ref": "Uuid", "required": true}
+      "number": {"nullable": true, "required": true, "type": "string"}
+      "title": {"required": true, "type": "string"}
+      "waiting_on": {"description": "Кто должен ответить; `null` — шаг «любой с правом» или подписанта нет (тогда `waiting_label`)", "nullable": true, "ref": "PersonRef", "required": true}
+      "waiting_label": {"nullable": true, "required": true, "type": "string"}
+      "since": {"format": "date-time", "required": true, "type": "string"}
+      "due": {"format": "date", "nullable": true, "required": true, "type": "string"}
+      "remind_available_at": {"description": "`null` — напомнить можно сейчас; иначе момент, с которого можно (после прошлого напоминания)", "format": "date-time", "nullable": true, "required": true, "type": "string"}
+      "remindable": {"required": true, "type": "boolean"}
+  "WaitingList":
+    used_by: {"request": [], "response": ["listWaitingOnOthers"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "items": {"items": {"ref": "WaitingItem"}, "required": true, "type": "array"}
+      "more": {"description": "Один из списков обрезан по пределу", "required": true, "type": "boolean"}
+  "RemindOut":
+    used_by: {"request": [], "response": ["remindWaitingOnOthers"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "reminded_at": {"format": "date-time", "required": true, "type": "string"}
+  "ReplyToLetter":
+    used_by: {"request": [], "response": ["changeDocumentSigner", "createDocument", "getDocument", "listMyLetterTasks", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "sendDocument", "signDocument", "submitDocument", "updateDocument", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    meta: {"additionalProperties": false, "description": "Входящее письмо, на которое отвечает ИСХ (EDS-REPLY-1)", "type": "object"}
+    properties:
+      "id": {"ref": "Uuid", "required": true}
+      "number": {"ref": "LetterNumber", "required": true}
+      "subject": {"required": true, "type": "string"}
+  "LetterReplyState":
+    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "closeLetterWithoutReply", "completeInstruction", "decideInstructionExtension", "getLetter", "markLetterDuplicate", "registerLetter", "rejectLetter", "reopenLetter", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "saveResolutionDraft"]}
+    meta: {"description": "Где ответ на входящее: `draft` — черновик автора, `registration_requested` — передан на подпись (`Document.awaiting_signature`),", "enum": ["draft", "registration_requested", "registered"], "type": "string"}
+  "LetterReplyMail":
+    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "closeLetterWithoutReply", "completeInstruction", "decideInstructionExtension", "getLetter", "markLetterDuplicate", "registerLetter", "rejectLetter", "reopenLetter", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "saveResolutionDraft"]}
+    meta: {"description": "Отправка ИСХ адресату почтой по последней попытке: `none` — не отправлялось (черновик или регистрация без отправки,", "enum": ["none", "sending", "sent", "failed"], "type": "string"}
+  "LetterReply":
+    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "closeLetterWithoutReply", "completeInstruction", "decideInstructionExtension", "getLetter", "markLetterDuplicate", "registerLetter", "rejectLetter", "reopenLetter", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "saveResolutionDraft"]}
+    meta: {"additionalProperties": false, "description": "Ответ на входящее письмо (EDS-REPLY-1): исходящее письмо с `in_reply_to` на это ВХ. В список попадают только ответы,", "type": "object"}
+    properties:
+      "document_id": {"ref": "Uuid", "required": true}
+      "number": {"description": "ИСХ-NNN/ГГ после регистрации, у черновика null", "nullable": true, "ref": "OutgoingNumber", "required": true}
+      "subject": {"required": true, "type": "string"}
+      "state": {"ref": "LetterReplyState", "required": true}
+      "author": {"ref": "PersonRef", "required": true}
+      "mail": {"ref": "LetterReplyMail", "required": true}
+      "mail_reason": {"description": "Причина словами, если `mail = failed`", "nullable": true, "required": true, "type": "string"}
+      "created_at": {"format": "date-time", "required": true, "type": "string"}
+  "HandoverKind":
+    used_by: {"request": ["completeInstruction"], "response": ["acknowledgeLetter", "addCoExecutor", "closeLetterWithoutReply", "completeInstruction", "decideInstructionExtension", "getLetter", "markLetterDuplicate", "registerLetter", "rejectLetter", "reopenLetter", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "saveResolutionDraft"]}
+    meta: {"description": "Во что передано письмо — заявка клиента (CRM), подключение партнёра (ERP) или служебная записка (EDS)", "enum": ["client_request", "partner_application", "memo"], "type": "string"}
+  "HandedTo":
+    used_by: {"request": ["completeInstruction"], "response": ["acknowledgeLetter", "addCoExecutor", "closeLetterWithoutReply", "completeInstruction", "decideInstructionExtension", "getLetter", "markLetterDuplicate", "registerLetter", "rejectLetter", "reopenLetter", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "saveResolutionDraft"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "kind": {"ref": "HandoverKind", "required": true}
+      "ref": {"description": "Идентификатор объекта в своей системе (id заявки CRM, id документа EDS)", "max_length": 64, "min_length": 1, "required": true, "type": "string"}
+      "number": {"description": "Номер объекта для людей; у служебной записки EDS берёт его из базы", "max_length": 32, "min_length": 1, "required": true, "type": "string"}
+  "OutgoingRef":
+    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "closeLetterWithoutReply", "completeInstruction", "decideInstructionExtension", "getLetter", "markLetterDuplicate", "registerLetter", "rejectLetter", "reopenLetter", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "saveResolutionDraft"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"ref": "Uuid", "required": true}
+      "number": {"ref": "OutgoingNumber", "required": true}
+  "ExtensionStatus":
+    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "closeLetterWithoutReply", "completeInstruction", "decideInstructionExtension", "getLetter", "markLetterDuplicate", "registerLetter", "rejectLetter", "reopenLetter", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "saveResolutionDraft"]}
+    meta: {"enum": ["pending", "approved", "rejected"], "type": "string"}
+  "InstructionExtension":
+    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "closeLetterWithoutReply", "completeInstruction", "decideInstructionExtension", "getLetter", "markLetterDuplicate", "registerLetter", "rejectLetter", "reopenLetter", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "saveResolutionDraft"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"ref": "Uuid", "required": true}
+      "old_due": {"format": "date", "required": true, "type": "string"}
+      "new_due": {"format": "date", "required": true, "type": "string"}
+      "reason": {"required": true, "type": "string"}
+      "status": {"ref": "ExtensionStatus", "required": true}
+      "requested_by": {"ref": "PersonRef", "required": true}
+      "requested_at": {"format": "date-time", "required": true, "type": "string"}
+      "decided_by": {"nullable": true, "ref": "PersonRef", "required": true}
+      "decided_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+      "comment": {"nullable": true, "required": true, "type": "string"}
+  "Instruction":
+    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "closeLetterWithoutReply", "completeInstruction", "decideInstructionExtension", "getLetter", "markLetterDuplicate", "registerLetter", "rejectLetter", "reopenLetter", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "saveResolutionDraft"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"ref": "Uuid", "required": true}
+      "kind": {"ref": "ResolutionKind", "required": true}
+      "role": {"ref": "InstructionRole", "required": true}
+      "person": {"ref": "PersonRef", "required": true}
+      "due": {"format": "date", "required": true, "type": "string"}
+      "text": {"required": true, "type": "string"}
+      "status": {"ref": "InstructionStatus", "required": true}
+      "overdue": {"description": "Срок прошёл (по `Asia/Tashkent`), поручение не исполнено", "required": true, "type": "boolean"}
+      "report": {"description": "Отчёт исполнителя", "nullable": true, "required": true, "type": "string"}
+      "files": {"description": "Файлы отчёта", "items": {"ref": "FileRef"}, "required": true, "type": "array"}
+      "outgoing": {"description": "Ответ — наш ИСХ", "nullable": true, "ref": "OutgoingRef", "required": true}
+      "handed_to": {"description": "«Передать в работу» (план 1.9) — объект, в который передано письмо", "nullable": true, "ref": "HandedTo", "required": true}
+      "executed_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+      "extensions": {"description": "История переносов, старые первыми", "items": {"ref": "InstructionExtension"}, "required": true, "type": "array"}
+  "Acquaintance":
+    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "closeLetterWithoutReply", "completeInstruction", "decideInstructionExtension", "getLetter", "markLetterDuplicate", "registerLetter", "rejectLetter", "reopenLetter", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "saveResolutionDraft"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "person": {"ref": "PersonRef", "required": true}
+      "acknowledged_at": {"description": "«Ознакомлен»; `null` — ждёт", "format": "date-time", "nullable": true, "required": true, "type": "string"}
+  "CoExecutorIn":
+    used_by: {"request": ["addCoExecutor"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "crm_user_id": {"minimum": 1, "required": true, "type": "integer"}
+      "text": {"description": "Что сделать", "max_length": 2000, "min_length": 1, "required": true, "type": "string"}
+      "due": {"description": "Не раньше сегодня и не позже срока ответственного", "format": "date", "required": true, "type": "string"}
+  "LetterCloseIn":
+    used_by: {"request": ["closeLetterWithoutReply"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "reason": {"description": "Код действующего значения справочника `close-reasons`", "pattern": "^[a-z][a-z_]{0,31}$", "required": true, "type": "string"}
+      "comment": {"description": "Пояснение; обязательно, если у причины `comment_required`", "max_length": 2000, "nullable": true, "required": false, "type": "string"}
+  "InstructionReturnIn":
+    used_by: {"request": ["returnInstructionToAuthor"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "reason": {"max_length": 4000, "min_length": 1, "required": true, "type": "string"}
+  "InstructionCompleteIn":
+    used_by: {"request": ["completeInstruction"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "report": {"max_length": 10000, "nullable": true, "required": false, "type": "string"}
+      "file_ids": {"items": {"ref": "Uuid"}, "required": false, "type": "array"}
+      "outgoing_number": {"description": "Номер нашего отправленного ИСХ — ответ на письмо", "max_length": 32, "min_length": 1, "nullable": true, "required": false, "type": "string"}
+      "handed_to": {"description": "«Передать в работу» (план 1.9): только ответственный (иначе 403 `not_responsible`); служебная записка — своя, внутренняя, с номером (иначе 422 `handed_to: not_found`); заявку клиента (CRM) и подключение партнёра (ERP) проверяет BFF", "nullable": true, "ref": "HandedTo", "required": false}
+  "ExtensionRequestIn":
+    used_by: {"request": ["requestInstructionExtension"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "new_due": {"format": "date", "required": true, "type": "string"}
+      "reason": {"max_length": 2000, "min_length": 1, "required": true, "type": "string"}
+  "ExtensionDecisionIn":
+    used_by: {"request": ["decideInstructionExtension"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "decision": {"enum": ["approve", "reject"], "required": true, "type": "string"}
+      "comment": {"max_length": 2000, "nullable": true, "required": false, "type": "string"}
+  "LetterTaskLetter":
+    used_by: {"request": [], "response": ["listMyLetterTasks"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"ref": "Uuid", "required": true}
+      "number": {"ref": "LetterNumber", "required": true}
+      "subject": {"required": true, "type": "string"}
+      "sender_name": {"nullable": true, "required": true, "type": "string"}
+      "urgent": {"required": true, "type": "boolean"}
+  "InstructionTask":
+    used_by: {"request": [], "response": ["listMyLetterTasks"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"ref": "Uuid", "required": true}
+      "letter": {"ref": "LetterTaskLetter", "required": true}
+      "kind": {"ref": "ResolutionKind", "required": true}
+      "role": {"ref": "InstructionRole", "required": true}
+      "due": {"format": "date", "required": true, "type": "string"}
+      "overdue": {"required": true, "type": "boolean"}
+      "extension_pending": {"required": true, "type": "boolean"}
+      "acting_for": {"description": "СЦ-9: пометка «за <имя>» — шаг решает действующий заместитель за замещаемого (подпись и оплата не переходят); `null` — свой шаг", "nullable": true, "ref": "PersonRef", "required": false}
+      "created_at": {"format": "date-time", "required": true, "type": "string"}
+  "ExtensionTask":
+    used_by: {"request": [], "response": ["listMyLetterTasks"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"ref": "Uuid", "required": true}
+      "instruction_id": {"ref": "Uuid", "required": true}
+      "letter": {"ref": "LetterTaskLetter", "required": true}
+      "executor": {"ref": "PersonRef", "required": true}
+      "old_due": {"format": "date", "required": true, "type": "string"}
+      "new_due": {"format": "date", "required": true, "type": "string"}
+      "reason": {"required": true, "type": "string"}
+      "acting_for": {"description": "СЦ-9: пометка «за <имя>» — шаг решает действующий заместитель за замещаемого (подпись и оплата не переходят); `null` — свой шаг", "nullable": true, "ref": "PersonRef", "required": false}
+      "requested_at": {"format": "date-time", "required": true, "type": "string"}
+  "AcquaintanceTask":
+    used_by: {"request": [], "response": ["listMyLetterTasks"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "letter": {"ref": "LetterTaskLetter", "required": true}
+      "created_at": {"format": "date-time", "required": true, "type": "string"}
+  "RegistrationTask":
+    used_by: {"request": [], "response": ["listMyLetterTasks"]}
+    meta: {"additionalProperties": false, "description": "Черновик ИСХ, переданный на регистрацию (EDS-REPLY-1), — задача делопроизводителю «Зарегистрировать ИСХ»", "type": "object"}
+    properties:
+      "document_id": {"ref": "Uuid", "required": true}
+      "subject": {"required": true, "type": "string"}
+      "in_reply_to": {"nullable": true, "ref": "ReplyToLetter", "required": true}
+      "requested_by": {"ref": "PersonRef", "required": true}
+      "requested_at": {"format": "date-time", "required": true, "type": "string"}
+  "SignatureTask":
+    used_by: {"request": [], "response": ["listMyLetterTasks"]}
+    meta: {"additionalProperties": false, "description": "Переданный черновик ИСХ — задача вычисленному подписанту «Подписать» (СЦ-9). Подписант — первый по реестру", "type": "object"}
+    properties:
+      "document_id": {"ref": "Uuid", "required": true}
+      "subject": {"required": true, "type": "string"}
+      "in_reply_to": {"nullable": true, "ref": "ReplyToLetter", "required": true}
+      "requested_by": {"ref": "PersonRef", "required": true}
+      "requested_at": {"format": "date-time", "required": true, "type": "string"}
+      "acting_for": {"nullable": true, "ref": "PersonRef", "required": true}
+  "LetterTasks":
+    used_by: {"request": [], "response": ["listMyLetterTasks"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "signatures": {"description": "Только вычисленному подписанту (СЦ-9): переданные черновики ИСХ, ждущие подписи. Единственный список задач по", "items": {"ref": "SignatureTask"}, "required": false, "type": "array"}
+      "registrations": {"description": "Устарело: с 2026-11-21 всегда пуст — исходящее письмо не регистрируется без подписи, задача «Подписать» —", "items": {"ref": "RegistrationTask"}, "required": false, "type": "array"}
+      "instructions": {"items": {"ref": "InstructionTask"}, "required": true, "type": "array"}
+      "extensions": {"items": {"ref": "ExtensionTask"}, "required": true, "type": "array"}
+      "acquaintances": {"items": {"ref": "AcquaintanceTask"}, "required": true, "type": "array"}
+  "EmployeeChoice":
+    used_by: {"request": [], "response": ["listActiveEmployees", "listLetterSigners"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "crm_user_id": {"required": true, "type": "integer"}
+      "full_name": {"required": true, "type": "string"}
+      "position": {"nullable": true, "required": true, "type": "string"}
+  "EmployeeList":
+    used_by: {"request": [], "response": ["listActiveEmployees", "listLetterSigners"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "items": {"items": {"ref": "EmployeeChoice"}, "required": true, "type": "array"}
+  "DocumentKind":
+    used_by: {"request": ["createDocument", "listDocuments"], "response": ["changeDocumentSigner", "createDocument", "getDocument", "listDocuments", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "sendDocument", "signDocument", "submitDocument", "updateDocument", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    meta: {"description": "Служебная записка (СЗ), заявление (ЗЯ), отчёт (ОТ), исходящее письмо (ИСХ)", "enum": ["memo", "application", "report", "letter_out"], "type": "string"}
+  "DocumentStatus":
+    used_by: {"request": ["listDocuments"], "response": ["changeDocumentSigner", "createDocument", "getDocument", "listDocuments", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "sendDocument", "signDocument", "submitDocument", "updateDocument", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    meta: {"description": "SPEC-v3 §2.4 «Служебная записка». Статус по решениям маршрута (шаг 1 — директор, `memos.approve`; шаг 2 — бухгалтер,", "enum": ["draft", "on_approval", "returned", "rejected", "approved", "to_accountant", "paid", "sent"], "type": "string"}
+  "LetterTemplateKind":
+    used_by: {"request": ["createLetterTemplate", "listLetterTemplates", "updateLetterTemplate"], "response": ["createLetterTemplate", "getLetterTemplate", "listLetterTemplates", "resetLetterTemplate", "updateLetterTemplate"]}
+    meta: {"enum": ["letter", "memo"], "type": "string"}
+  "LetterTemplateVariants":
+    used_by: {"request": ["createLetterTemplate", "updateLetterTemplate"], "response": ["createLetterTemplate", "getLetterTemplate", "listLetterTemplates", "resetLetterTemplate", "updateLetterTemplate"]}
+    meta: {"additionalProperties": false, "description": "Варианты по языкам — тело rt-docs, `lang` тела совпадает с ключом", "type": "object"}
+    properties:
+      "ru": {"nullable": true, "ref": "DocumentBody", "required": false}
+      "uz": {"nullable": true, "ref": "DocumentBody", "required": false}
+      "en": {"nullable": true, "ref": "DocumentBody", "required": false}
+  "LetterTemplateIn":
+    used_by: {"request": ["createLetterTemplate", "updateLetterTemplate"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "kind": {"ref": "LetterTemplateKind", "required": true}
+      "name": {"max_length": 120, "min_length": 1, "required": true, "type": "string"}
+      "variants": {"ref": "LetterTemplateVariants", "required": true}
+      "is_default": {"default": false, "required": false, "type": "boolean"}
+      "active": {"default": true, "required": false, "type": "boolean"}
+  "LetterTemplate":
+    used_by: {"request": [], "response": ["createLetterTemplate", "getLetterTemplate", "listLetterTemplates", "resetLetterTemplate", "updateLetterTemplate"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"ref": "Uuid", "required": true}
+      "kind": {"ref": "LetterTemplateKind", "required": true}
+      "name": {"required": true, "type": "string"}
+      "variants": {"ref": "LetterTemplateVariants", "required": true}
+      "languages": {"items": {"enum": ["ru", "uz", "en"], "type": "string"}, "required": true, "type": "array"}
+      "is_default": {"required": true, "type": "boolean"}
+      "active": {"required": true, "type": "boolean"}
+      "origin": {"enum": ["builtin", "custom"], "required": true, "type": "string"}
+      "changed": {"description": "Встроенный и разошёлся с исходником", "required": true, "type": "boolean"}
+      "updated_at": {"format": "date-time", "required": true, "type": "string"}
+  "LetterTemplateList":
+    used_by: {"request": [], "response": ["listLetterTemplates"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "items": {"items": {"ref": "LetterTemplate"}, "required": true, "type": "array"}
+  "TemplatePreviewIn":
+    used_by: {"request": ["previewLetterTemplate"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "body": {"ref": "DocumentBody", "required": true}
+      "kind": {"default": "letter", "description": "Вид шаблона; служебная записка — компактный лист без окна и подвала компании", "enum": ["letter", "memo"], "required": false, "type": "string"}
+  "CallNoteIn":
+    used_by: {"request": ["createCallNote"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "request_key": {"description": "Ключ формы заявки; с сотрудником даёт идентификатор файла записки", "max_length": 128, "min_length": 8, "required": true, "type": "string"}
+      "lead": {"description": "Номер лида как есть (например `L-0001`); нет — записка составлена по звонку без лида", "max_length": 32, "nullable": true, "required": false, "type": "string"}
+      "caller_name": {"max_length": 200, "min_length": 1, "required": true, "type": "string"}
+      "company": {"max_length": 200, "nullable": true, "required": false, "type": "string"}
+      "phone": {"max_length": 64, "nullable": true, "required": false, "type": "string"}
+      "email": {"max_length": 200, "nullable": true, "required": false, "type": "string"}
+      "called_at": {"format": "date-time", "required": true, "type": "string"}
+      "taken_by": {"description": "Кто принял звонок; пусто — вызывающий сотрудник", "max_length": 200, "nullable": true, "required": false, "type": "string"}
+      "need": {"description": "Что просил клиент", "max_length": 4000, "nullable": true, "required": false, "type": "string"}
+      "lang": {"enum": ["ru", "uz", "en"], "required": true, "type": "string"}
+      "channel": {"description": "Канал лида (`phone`, `web`, `cabinet`, `telegram`, …); пусто или `phone` — «Записка о звонке», иначе «Записка о запросе» с тем же телом", "max_length": 32, "nullable": true, "required": false, "type": "string"}
+      "message": {"description": "Исходное сообщение клиента (лид с сайта, из Кабинета, Telegram)", "max_length": 4000, "nullable": true, "required": false, "type": "string"}
+      "attachments": {"description": "Имена вложений исходного сообщения; в записку попадают списком", "items": {"max_length": 200, "min_length": 1, "type": "string"}, "required": false, "type": "array"}
+  "CallNote":
+    used_by: {"request": [], "response": ["createCallNote", "getCallNote"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"ref": "Uuid", "required": true}
+      "status": {"enum": ["pending", "ready", "failed"], "required": true, "type": "string"}
+      "error": {"nullable": true, "required": true, "type": "string"}
+      "file": {"nullable": true, "ref": "FileRef", "required": true}
+  "TemplatePreview":
+    used_by: {"request": [], "response": ["getLetterTemplatePreview", "previewLetterTemplate"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "hash": {"pattern": "^[0-9a-f]{64}$", "required": true, "type": "string"}
+      "status": {"enum": ["pending", "ready", "failed"], "required": true, "type": "string"}
+      "error": {"nullable": true, "required": true, "type": "string"}
+      "pages": {"nullable": true, "required": true, "type": "integer"}
+  "DocumentBody":
+    used_by: {"request": ["assistLetterText", "createDocument", "createLetterTemplate", "previewLetterTemplate", "updateDocument", "updateLetterTemplate"], "response": ["assistLetterText", "changeDocumentSigner", "createDocument", "createLetterTemplate", "getDocument", "getLetterTemplate", "listLetterTemplates", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "resetLetterTemplate", "sendDocument", "signDocument", "submitDocument", "updateDocument", "updateLetterTemplate", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    meta: {"additionalProperties": false, "description": "Тело документа на бланке — контракт `packages/contracts/documents/body.schema.json` (D-DOC1, ADR-0020): узлы ProseMirror", "type": "object"}
+    properties:
+      "version": {"const": 1, "required": true, "type": "integer"}
+      "lang": {"enum": ["ru", "uz", "en"], "required": true, "type": "string"}
+      "page": {"description": "`orientation`, `density`, `tuning` — см. схему тела", "required": false, "type": "object"}
+      "doc": {"description": "Корень `{type: doc, content: [...]}`", "required": true, "type": "object"}
+  "OutgoingLetterIn":
+    used_by: {"request": ["createDocument", "updateDocument"], "response": []}
+    meta: {"additionalProperties": false, "description": "Письмо на бланке (P4) — только `letter_out`", "type": "object"}
+    properties:
+      "body": {"ref": "DocumentBody", "required": true}
+      "recipient_attention": {"description": "«Кому» — должность и ФИО получателя («Начальнику ГНИ Мирабадского района Каримову А. А.»)", "max_length": 300, "nullable": true, "required": false, "type": "string"}
+      "recipient_email": {"description": "Почта адресата — «Отправить адресату»", "format": "email", "max_length": 254, "nullable": true, "required": false, "type": "string"}
+      "signatory_name": {"description": "Подписант; `null` — подписант бланка (директор)", "max_length": 255, "nullable": true, "required": false, "type": "string", "x": {"x-record-snapshot-of": "signer_crm_user_id"}}
+      "signatory_position": {"description": "Должность в письме; без неё — из справочника сотрудников (правится для «и. о.», справочник не меняется)", "max_length": 255, "nullable": true, "required": false, "type": "string", "x": {"x-free-text": "должность в письме вписывают по смыслу («и. о.»)"}}
+      "signer_crm_user_id": {"description": "ЕД-6: выбранный подписант — держатель действующего полномочия на письма (`GET /employees/signers`). Имя и должность по умолчанию берутся из справочника; задача «Подписать» уходит ему (при отсутствии — заместителю). 422 `signer_crm_user_id`: `no_signing_right`, `author_cannot_sign`", "nullable": true, "required": false, "type": "integer"}
+  "OutgoingLetter":
+    used_by: {"request": [], "response": ["changeDocumentSigner", "createDocument", "getDocument", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "sendDocument", "signDocument", "submitDocument", "updateDocument", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    meta: {"additionalProperties": false, "description": "Письмо на бланке (P4) — тело и реквизиты, последний PDF, журнал отправки, передача на регистрацию", "type": "object"}
+    properties:
+      "body": {"description": "`null` — письмо без бланка (до P4, только текст)", "nullable": true, "ref": "DocumentBody", "required": true}
+      "recipient_attention": {"nullable": true, "required": true, "type": "string"}
+      "recipient_email": {"nullable": true, "required": true, "type": "string"}
+      "signatory_name": {"nullable": true, "required": true, "type": "string"}
+      "signatory_position": {"nullable": true, "required": true, "type": "string"}
+      "signer_crm_user_id": {"description": "ЕД-6 — выбранный подписант; `null` у писем, созданных без выбора (подписанта подбирает реестр полномочий)", "nullable": true, "required": false, "type": "integer"}
+      "pdf": {"description": "Последний запрошенный PDF; `null` — не запрашивался", "nullable": true, "ref": "DocumentPdf", "required": true}
+      "mailings": {"description": "Журнал отправки адресату, новые ниже", "items": {"ref": "DocumentMailing"}, "required": true, "type": "array"}
+      "registration_requested": {"description": "Автор без `letters.register` передал черновик делопроизводителю (B-P8B-4)", "nullable": true, "ref": "RegistrationRequest", "required": true}
+      "undelivered": {"description": "Письмо с почтой адресата зарегистрировано, но не ушло, и отправку не сняли (СЦ-1) — остаётся в «Исходящих»", "required": true, "type": "boolean"}
+      "mail_waived_at": {"description": "«Вручено иначе» — когда сотрудник снял отправку почтой (`POST …/mail-waive`)", "format": "date-time", "nullable": true, "required": true, "type": "string"}
+  "DocumentPdf":
+    used_by: {"request": [], "response": ["changeDocumentSigner", "createDocument", "getDocument", "getDocumentPdf", "payDocument", "remindDocumentSigner", "requestDocumentPdf", "requestDocumentRegistration", "sendDocument", "signDocument", "submitDocument", "updateDocument", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    meta: {"additionalProperties": false, "description": "PDF письма на бланке из фонового воркера (B-094)", "type": "object"}
+    properties:
+      "status": {"description": "`pending` — готовится, `ready` — готов, `failed` — ошибка (`error`)", "enum": ["pending", "ready", "failed"], "required": true, "type": "string"}
+      "final": {"description": "`true` — с номером ИСХ и датой регистрации (уходит адресату); `false` — предпросмотр черновика", "required": true, "type": "boolean"}
+      "error": {"description": "Причина словами («Письмо слишком большое для PDF — сократите текст»)", "nullable": true, "required": true, "type": "string"}
+      "pages": {"minimum": 1, "nullable": true, "required": true, "type": "integer"}
+      "requested_at": {"format": "date-time", "required": true, "type": "string"}
+      "ready_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+  "DocumentMailing":
+    used_by: {"request": [], "response": ["changeDocumentSigner", "createDocument", "getDocument", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "sendDocument", "signDocument", "submitDocument", "updateDocument", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    meta: {"additionalProperties": false, "description": "Строка журнала отправки письма адресату (почтовый сервис CRM)", "type": "object"}
+    properties:
+      "id": {"ref": "Uuid", "required": true}
+      "to": {"items": {"type": "string"}, "required": true, "type": "array"}
+      "status": {"description": "`awaiting_pdf` — ждёт итогового PDF; `requested` — передано почтовому сервису; `sent`/`failed` — итог CRM", "enum": ["awaiting_pdf", "requested", "sent", "failed"], "required": true, "type": "string"}
+      "reason": {"description": "Причина неудачи словами («Почта не настроена — Настройки · Подключения · Почта»)", "nullable": true, "required": true, "type": "string"}
+      "requested_by": {"nullable": true, "ref": "PersonRef", "required": true}
+      "requested_at": {"format": "date-time", "required": true, "type": "string"}
+      "finished_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+  "RegistrationRequest":
+    used_by: {"request": [], "response": ["changeDocumentSigner", "createDocument", "getDocument", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "sendDocument", "signDocument", "submitDocument", "updateDocument", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "by": {"ref": "PersonRef", "required": true}
+      "at": {"format": "date-time", "required": true, "type": "string"}
+  "Letterhead":
+    used_by: {"request": [], "response": ["getLetterhead"]}
+    meta: {"additionalProperties": false, "description": "Бланк компании — проекция события ERP `letterhead.updated` (P4)", "type": "object"}
+    properties:
+      "mail_connected": {"description": "Почта документооборота подключена (есть секрет пары `eds → crm`); `false` — письмо зарегистрируется, но адресату не уйдёт (СЦ-1)", "required": true, "type": "boolean"}
+      "configured": {"description": "`false` — бланк из ERP ещё не получен: PDF письма не строится (409 `letterhead_missing`), пока админ не сохранит «Компания и бланки»", "required": true, "type": "boolean"}
+      "company_name": {"nullable": true, "required": true, "type": "string"}
+      "requisites": {"description": "Строки под названием — адрес, ИНН, банк", "items": {"type": "string"}, "required": true, "type": "array"}
+      "signatory_name": {"nullable": true, "required": true, "type": "string"}
+      "signatory_position": {"nullable": true, "required": true, "type": "string"}
+      "has_logo": {"required": true, "type": "boolean"}
+      "updated_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+  "DocumentCreate":
+    used_by: {"request": ["createDocument"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "kind": {"ref": "DocumentKind", "required": true}
+      "subject": {"max_length": 300, "min_length": 1, "required": true, "type": "string"}
+      "text": {"max_length": 20000, "min_length": 1, "required": true, "type": "string"}
+      "addressee_crm_user_id": {"description": "Кому; нет — директор (первый шаг маршрута — любой с `memos.approve`)", "nullable": true, "required": false, "type": "integer"}
+      "amount": {"description": "Сумма — маршрут служебной записки после директора идёт бухгалтеру", "nullable": true, "ref": "Money", "required": false}
+      "due_date": {"description": "«Нужно до»", "format": "date", "nullable": true, "required": false, "type": "string"}
+      "invoice_later": {"default": false, "description": "Служебка с суммой отправлена без счёта партнёра — автор отметил, что счёт придёт позже (Б-9)", "required": false, "type": "boolean"}
+      "file_ids": {"items": {"ref": "Uuid"}, "required": false, "type": "array"}
+      "source_message_id": {"description": "Сообщение чата, из которого создан документ (непрозрачная ссылка)", "max_length": 128, "nullable": true, "required": false, "type": "string"}
+      "erp_deal_id": {"description": "Связь с проектом (заявкой) ERP", "nullable": true, "required": false, "type": "integer"}
+      "recipient": {"description": "Только `letter_out` — адресат исходящего письма", "nullable": true, "ref": "LetterRecipient", "required": false}
+      "in_reply_to": {"description": "Только `letter_out` — входящее письмо, на которое отвечаем", "nullable": true, "ref": "Uuid", "required": false}
+      "letter": {"description": "Только `letter_out` (P4) — письмо на бланке: тело блоками, «кому», почта адресата, подписант. Создать черновик письма", "nullable": true, "ref": "OutgoingLetterIn", "required": false}
+  "DocumentSubmitIn":
+    used_by: {"request": ["submitDocument"], "response": []}
+    meta: {"additionalProperties": false, "description": "Необязательные правки перед отправкой (после возврата — новая версия)", "type": "object"}
+    properties:
+      "subject": {"max_length": 300, "min_length": 1, "required": false, "type": "string"}
+      "text": {"max_length": 20000, "min_length": 1, "required": false, "type": "string"}
+      "amount": {"nullable": true, "ref": "Money", "required": false}
+      "due_date": {"format": "date", "nullable": true, "required": false, "type": "string"}
+      "invoice_later": {"description": "Служебка с суммой отправлена без счёта партнёра — автор отметил, что счёт придёт позже (Б-9)", "nullable": true, "required": false, "type": "boolean"}
+      "file_ids": {"items": {"ref": "Uuid"}, "required": false, "type": "array"}
+      "approvers": {"description": "`crm_user_id` согласующих перед шагами шаблона, по порядку (пункт 1.6 плана); не передано — прежние. Не активный сотрудник — 422 `not_active_employee`, автор в списке — 422 `author_not_allowed`. Письму не нужно", "items": {"minimum": 1, "type": "integer"}, "required": false, "type": "array"}
+      "watchers": {"description": "`crm_user_id` получателей копии — видят документ, не решают; не передано — прежние", "items": {"minimum": 1, "type": "integer"}, "required": false, "type": "array"}
+      "send": {"default": false, "description": "Только `letter_out` (P4): после регистрации отправить письмо на `letter.recipient_email` почтовым сервисом CRM — с", "required": false, "type": "boolean"}
+      "dispatch_method": {"default": "email", "description": "Способ отправки документа адресату (EDS-REPLY-2, ADR-0024)", "nullable": true, "ref": "DispatchMethod", "required": false}
+  "DispatchMethod":
+    used_by: {"request": ["signDocument", "submitDocument"], "response": ["changeDocumentSigner", "createDocument", "getDocument", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "sendDocument", "signDocument", "submitDocument", "updateDocument", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    meta: {"description": "Способ отправки исходящего документа адресату (EDS-REPLY-2, ADR-0024):", "enum": ["email", "paper", "courier", "edo", "other"], "type": "string"}
+  "DocumentSignIn":
+    used_by: {"request": ["signDocument"], "response": []}
+    meta: {"additionalProperties": false, "description": "Параметры подписания документа уполномоченным лицом (SIGN-3, ADR-0024)", "type": "object"}
+    properties:
+      "authority_id": {"description": "Идентификатор полномочия из реестра `signing_authorities`. Если не передан (`null`), система", "nullable": true, "ref": "Uuid", "required": false}
+      "dispatch_method": {"default": "email", "ref": "DispatchMethod", "required": false}
+      "send": {"default": true, "description": "Только при `dispatch_method = email`: отправить письмо адресату по электронной почте сразу", "required": false, "type": "boolean"}
+  "DocumentPaymentIn":
+    used_by: {"request": ["payDocument"], "response": []}
+    meta: {"additionalProperties": false, "description": "«Оплачено» — дата и сумма платежа, платёжка бухгалтера", "type": "object"}
+    properties:
+      "paid_on": {"format": "date", "required": true, "type": "string"}
+      "amount": {"ref": "Money", "required": true}
+      "receipt_file_id": {"nullable": true, "ref": "Uuid", "required": false}
+      "note": {"max_length": 500, "nullable": true, "required": false, "type": "string"}
+  "DocumentPayment":
+    used_by: {"request": [], "response": ["changeDocumentSigner", "createDocument", "getDocument", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "sendDocument", "signDocument", "submitDocument", "updateDocument", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    meta: {"additionalProperties": false, "description": "Факт оплаты служебной записки", "type": "object"}
+    properties:
+      "paid_on": {"format": "date", "required": true, "type": "string"}
+      "amount": {"ref": "Money", "required": true}
+      "receipt_file_id": {"nullable": true, "ref": "Uuid", "required": true}
+      "note": {"nullable": true, "required": true, "type": "string"}
+      "paid_by": {"ref": "PersonRef", "required": true}
+      "recorded_at": {"format": "date-time", "required": true, "type": "string"}
+  "DocumentUpdate":
+    used_by: {"request": ["updateDocument"], "response": []}
+    meta: {"additionalProperties": false, "description": "Правка черновика без отправки (0.4.0, D1-5) — поля `DocumentSubmitIn` и связь с проектом", "type": "object"}
+    properties:
+      "subject": {"max_length": 300, "min_length": 1, "required": false, "type": "string"}
+      "text": {"max_length": 20000, "min_length": 1, "required": false, "type": "string"}
+      "amount": {"nullable": true, "ref": "Money", "required": false}
+      "due_date": {"format": "date", "nullable": true, "required": false, "type": "string"}
+      "invoice_later": {"description": "Служебка с суммой отправлена без счёта партнёра — автор отметил, что счёт придёт позже (Б-9)", "nullable": true, "required": false, "type": "boolean"}
+      "file_ids": {"items": {"ref": "Uuid"}, "required": false, "type": "array"}
+      "erp_deal_id": {"description": "Связь с проектом (заявкой) ERP; `null` снимает связь", "nullable": true, "required": false, "type": "integer"}
+      "recipient": {"description": "Только `letter_out` — адресат исходящего письма (другой тип — 422 `recipient`)", "nullable": true, "ref": "LetterRecipient", "required": false}
+      "letter": {"description": "Только `letter_out` (P4) — письмо на бланке целиком (другой тип — 422 `letter`)", "nullable": true, "ref": "OutgoingLetterIn", "required": false}
+  "DocumentDecision":
+    used_by: {"request": [], "response": ["changeDocumentSigner", "createDocument", "getDocument", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "sendDocument", "signDocument", "submitDocument", "updateDocument", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "round": {"description": "Круг маршрута (растёт после возврата)", "minimum": 1, "required": true, "type": "integer"}
+      "step": {"minimum": 1, "required": true, "type": "integer"}
+      "decision": {"ref": "Decision", "required": true}
+      "comment": {"nullable": true, "required": true, "type": "string"}
+      "by": {"ref": "PersonRef", "required": true}
+      "at": {"format": "date-time", "required": true, "type": "string"}
+  "DocumentListItem":
+    used_by: {"request": [], "response": ["listDocuments"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "undelivered": {"description": "Исходящее письмо с почтой адресата не ушло и отправку не сняли (СЦ-1); в списке — `stage=open`", "required": true, "type": "boolean"}
+      "awaiting_signature": {"description": "Исходящее письмо передано на подпись и не подписано (СЦ-8): `status = draft` и есть отметка передачи", "required": true, "type": "boolean"}
+      "id": {"ref": "Uuid", "required": true}
+      "kind": {"ref": "DocumentKind", "required": true}
+      "number": {"description": "`null` — исходящее письмо до отправки", "nullable": true, "ref": "DocumentNumber", "required": true}
+      "status": {"ref": "DocumentStatus", "required": true}
+      "subject": {"required": true, "type": "string"}
+      "author": {"ref": "PersonRef", "required": true}
+      "amount": {"nullable": true, "ref": "Money", "required": false}
+      "due_date": {"format": "date", "nullable": true, "required": false, "type": "string"}
+      "files_count": {"description": "Сколько файлов приложено к документу (у записки к оплате — счёт поставщика и платёжка)", "minimum": 0, "required": true, "type": "integer"}
+      "paid_on": {"description": "Дата оплаты записки; `null` — не оплачена", "format": "date", "nullable": true, "required": true, "type": "string"}
+      "created_at": {"format": "date-time", "required": true, "type": "string"}
+  "DocumentPage":
+    used_by: {"request": [], "response": ["listDocuments"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "items": {"items": {"ref": "DocumentListItem"}, "required": true, "type": "array"}
+      "next_cursor": {"nullable": true, "required": true, "type": "string"}
+  "Document":
+    used_by: {"request": [], "response": ["changeDocumentSigner", "createDocument", "getDocument", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "sendDocument", "signDocument", "submitDocument", "updateDocument", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"ref": "Uuid", "required": true}
+      "kind": {"ref": "DocumentKind", "required": true}
+      "previous_number": {"description": "Номер до перенумерации (кириллическое обозначение → латиница, СЦ-5); `null`, если номер не менялся. Находится поиском и поиском по номеру наравне с `number`", "max_length": 32, "nullable": true, "required": true, "type": "string"}
+      "number": {"nullable": true, "ref": "DocumentNumber", "required": true}
+      "status": {"ref": "DocumentStatus", "required": true}
+      "version": {"minimum": 1, "required": true, "type": "integer"}
+      "subject": {"required": true, "type": "string"}
+      "text": {"required": true, "type": "string"}
+      "author": {"ref": "PersonRef", "required": true}
+      "addressee": {"description": "`null` — директор (любой с `memos.approve`)", "nullable": true, "ref": "PersonRef", "required": true}
+      "approvers": {"description": "Согласующие, которых автор добавил перед шагами шаблона, по порядку (пункт 1.6 плана)", "items": {"ref": "PersonRef"}, "required": false, "type": "array"}
+      "watchers": {"description": "Получатели копии — видят документ, не решают (пункт 1.6 плана)", "items": {"ref": "PersonRef"}, "required": false, "type": "array"}
+      "amount": {"nullable": true, "ref": "Money", "required": true}
+      "due_date": {"format": "date", "nullable": true, "required": true, "type": "string"}
+      "invoice_later": {"default": false, "description": "Служебка с суммой отправлена без счёта партнёра — автор отметил, что счёт придёт позже (Б-9)", "required": false, "type": "boolean"}
+      "files": {"items": {"ref": "FileRef"}, "required": true, "type": "array"}
+      "source_message_id": {"nullable": true, "required": true, "type": "string"}
+      "erp_deal_id": {"nullable": true, "required": true, "type": "integer"}
+      "deal_number": {"nullable": true, "required": true, "type": "string"}
+      "recipient": {"nullable": true, "ref": "LetterRecipient", "required": false}
+      "in_reply_to": {"nullable": true, "ref": "Uuid", "required": false}
+      "reply_to": {"description": "Только `letter_out` «в ответ на ВХ» (EDS-REPLY-1): номер и тема входящего, на которое отвечаем (для ссылки «В ответ", "nullable": true, "ref": "ReplyToLetter", "required": false}
+      "letter": {"description": "Только `letter_out` — письмо на бланке (P4); у остальных типов `null`", "nullable": true, "ref": "OutgoingLetter", "required": true}
+      "approval_id": {"description": "Маршрут текущего круга; `null` — не отправлялся", "nullable": true, "ref": "Uuid", "required": true}
+      "payment": {"description": "Факт оплаты служебной записки; `null` — не оплачена", "nullable": true, "ref": "DocumentPayment", "required": true}
+      "decisions": {"items": {"ref": "DocumentDecision"}, "required": true, "type": "array"}
+      "journal": {"items": {"ref": "JournalEntry"}, "required": true, "type": "array"}
+      "created_at": {"format": "date-time", "required": true, "type": "string"}
+      "updated_at": {"format": "date-time", "required": true, "type": "string"}
+      "archived_at": {"description": "Маршрут завершён окончательно — документ в архиве (`document.archived`)", "format": "date-time", "nullable": true, "required": true, "type": "string"}
+      "signed_at": {"description": "Дата и время подписания документа уполномоченным лицом (SIGN-3, ADR-0024)", "format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "signed_by": {"description": "Фактический подписант документа", "nullable": true, "ref": "PersonRef", "required": false}
+      "signing_authority_id": {"description": "Полномочие из реестра `signing_authorities`, по которому подписан документ", "nullable": true, "ref": "Uuid", "required": false}
+      "signatory_basis": {"description": "Основание подписи (устав, приказ, доверенность)", "enum": ["charter", "order", "power_of_attorney", null], "nullable": true, "required": false, "type": "string"}
+      "signatory_basis_text": {"description": "Текст отметки основания для печатной формы", "nullable": true, "required": false, "type": "string"}
+      "acting_for": {"description": "За кого действовал подписант в случае замещения", "nullable": true, "ref": "PersonRef", "required": false}
+      "verification_code": {"description": "Код проверки подлинности (ADR-0024 п. 5)", "nullable": true, "required": false, "type": "string"}
+      "verification_url": {"description": "Ссылка публичной проверки подлинности (/v/<код>)", "nullable": true, "required": false, "type": "string"}
+      "dispatch_method": {"description": "Способ отправки документа адресату", "nullable": true, "ref": "DispatchMethod", "required": false}
+      "signing": {"description": "Только у открытого черновика исходящего письма и только в ответах, где известен спросивший (СЦ-9):", "nullable": true, "ref": "DocumentSigning", "required": false}
+      "awaiting_signature": {"description": "Исходящее письмо передано на подпись и не подписано (СЦ-8): `status = draft` и есть `letter.registration_requested`.", "required": false, "type": "boolean"}
+  "DocumentSigning":
+    used_by: {"request": [], "response": ["changeDocumentSigner", "createDocument", "getDocument", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "sendDocument", "signDocument", "submitDocument", "updateDocument", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "can_sign": {"required": true, "type": "boolean"}
+      "reason": {"description": "Код отказа, как `details.reason` у `sign`: `no_permission`, `invalid_state`, `no_authority`,", "nullable": true, "required": true, "type": "string"}
+      "signer": {"description": "Кто подпишет по реестру полномочий (выбранный автором или первый, кто не автор); `null` — подписать некому", "nullable": true, "ref": "PersonRef", "required": true}
+      "signer_position": {"description": "Должность подписанта по реестру полномочий (ГЛ-0); `null` — не задана или подписанта нет", "nullable": true, "required": false, "type": "string"}
+  "ApprovalTemplate":
+    used_by: {"request": ["listApprovals"], "response": ["decideApproval", "getApproval", "listApprovals"]}
+    meta: {"enum": ["memo", "application", "report", "quote", "signing"], "type": "string"}
+  "RouteStatus":
+    used_by: {"request": ["listApprovals"], "response": ["decideApproval", "getApproval", "listApprovals"]}
+    meta: {"enum": ["open", "approved", "returned", "rejected"], "type": "string"}
+  "Decision":
+    used_by: {"request": ["decideApproval"], "response": ["changeDocumentSigner", "createDocument", "decideApproval", "getApproval", "getDocument", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "sendDocument", "signDocument", "submitDocument", "updateDocument", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    meta: {"enum": ["approve", "return", "reject"], "type": "string"}
+  "SendChannel":
+    used_by: {"request": ["decideApproval"], "response": []}
+    meta: {"enum": ["telegram", "cabinet", "email"], "type": "string"}
+  "StepAssignee":
+    used_by: {"request": [], "response": ["decideApproval", "getApproval", "listApprovals"]}
+    meta: {"additionalProperties": false, "description": "Конкретный сотрудник или любой с правом EDS — ровно одно не `null`", "type": "object"}
+    properties:
+      "crm_user_id": {"nullable": true, "required": true, "type": "integer"}
+      "permission": {"nullable": true, "ref": "EdsPermission", "required": true}
+  "ApprovalStep":
+    used_by: {"request": [], "response": ["decideApproval", "getApproval", "listApprovals"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "index": {"minimum": 1, "required": true, "type": "integer"}
+      "label": {"description": "«Директор», «Бухгалтер»", "required": true, "type": "string"}
+      "assignee": {"ref": "StepAssignee", "required": true}
+      "status": {"enum": ["pending", "current", "approved", "returned", "rejected", "skipped"], "required": true, "type": "string"}
+      "decided_by": {"nullable": true, "ref": "PersonRef", "required": true}
+      "decided_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+      "comment": {"nullable": true, "required": true, "type": "string"}
+  "ApprovalObject":
+    used_by: {"request": [], "response": ["decideApproval", "getApproval", "listApprovals"]}
+    meta: {"additionalProperties": false, "description": "Документ EDS (`document_id`, `number`) или КП ERP (`erp_quote_id`, `quote_number`, `quote_version`, `erp_deal_id`)", "type": "object"}
+    properties:
+      "kind": {"ref": "ApprovalTemplate", "required": true}
+      "signing_kind": {"enum": ["quote", "contract", "invoice", "act"], "required": false, "type": "string"}
+      "signing_number": {"required": false, "type": "string"}
+      "signing_version": {"nullable": true, "required": false, "type": "integer"}
+      "signing_amount_tiyins": {"nullable": true, "required": false, "type": "integer"}
+      "signing_currency": {"nullable": true, "required": false, "type": "string"}
+      "document_id": {"ref": "Uuid", "required": false}
+      "number": {"ref": "DocumentNumber", "required": false}
+      "erp_quote_id": {"required": false, "type": "integer"}
+      "quote_number": {"required": false, "type": "string"}
+      "quote_version": {"description": "Версия КП ERP (`Quote.version`, сквозная в заявке); повторная отправка после возврата — версия +1", "minimum": 1, "required": false, "type": "integer"}
+      "erp_deal_id": {"nullable": true, "required": false, "type": "integer"}
+      "deal_number": {"nullable": true, "required": false, "type": "string"}
+      "superseded_by_version": {"description": "Только у КП, которое заменила более новая версия (D26G-2): номер новейшей версии того же КП или той же заявки.", "minimum": 2, "required": false, "type": "integer"}
+  "ChecklistItem":
+    used_by: {"request": [], "response": ["decideApproval", "getApproval"]}
+    meta: {"additionalProperties": false, "description": "Строка чек-листа одобрения КП (SPEC-v3 §7.3) — с датой и автором. `margin` сверяет маржу КП с порогом **резолюции EDS**", "type": "object"}
+    properties:
+      "code": {"description": "виза снабженца, виза гл. инженера, маржа ≥ порога резолюции, срок расчёта выдержан", "enum": ["visa_goods", "visa_services", "margin", "due"], "required": true, "type": "string"}
+      "label": {"required": true, "type": "string"}
+      "ok": {"required": true, "type": "boolean"}
+      "blocking": {"description": "`true` — красная строка блокирует одобрение; `false` — предупреждение (`due`). С 0.2.0", "required": true, "type": "boolean"}
+      "by": {"description": "Кто поставил визу", "nullable": true, "ref": "QuoteVisaAuthor", "required": true}
+      "at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+      "value": {"description": "Значение для показа (`17.6 % ≥ 15 %`)", "nullable": true, "required": true, "type": "string"}
+  "CalcZone":
+    used_by: {"request": [], "response": ["decideApproval", "getApproval"]}
+    meta: {"description": "Зона визы расчёта (как `CalcZone` события ERP)", "enum": ["goods", "services"], "type": "string"}
+  "QuoteVisaAuthor":
+    used_by: {"request": [], "response": ["decideApproval", "getApproval"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "crm_user_id": {"description": "`null` — сотрудник ERP без связи с CRM", "nullable": true, "required": true, "type": "integer"}
+      "full_name": {"required": true, "type": "string"}
+  "QuoteVisa":
+    used_by: {"request": [], "response": ["decideApproval", "getApproval"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "zone": {"ref": "CalcZone", "required": true}
+      "by": {"ref": "QuoteVisaAuthor", "required": true}
+      "at": {"format": "date-time", "required": true, "type": "string"}
+  "QuoteSnapshot":
+    used_by: {"request": [], "response": ["decideApproval", "getApproval"]}
+    meta: {"additionalProperties": false, "description": "Снимок КП из `uz.railtech.erp.quote.ready_for_approval.v1` (поля — как `QuoteReadyForApproval` события) — только для", "type": "object"}
+    properties:
+      "erp_quote_id": {"required": true, "type": "integer"}
+      "number": {"required": true, "type": "string"}
+      "version": {"minimum": 1, "required": true, "type": "integer"}
+      "client_name": {"nullable": true, "required": false, "type": "string"}
+      "total": {"ref": "Amount", "required": true}
+      "currency": {"ref": "Currency", "required": true}
+      "cost": {"nullable": true, "ref": "Amount", "required": false}
+      "margin_amount": {"nullable": true, "ref": "Amount", "required": false}
+      "margin_pct": {"description": "Маржа КП, % строкой; может быть отрицательной", "pattern": "^-?\\d{1,3}(\\.\\d{1,2})?$", "required": true, "type": "string"}
+      "margin_basis": {"description": "База `margin_pct`, `cost`, `margin_amount`: `deal` — сделка после всех расходов (РАСЧ-3 (3)). Поля нет у снимков, выпущенных до РАСЧ-3 (3): там это маржа и себестоимость только по строкам КП", "enum": ["deal", null], "nullable": true, "required": false, "type": "string"}
+      "min_margin_pct": {"nullable": true, "ref": "MarginPct", "required": true}
+      "required_zones": {"items": {"ref": "CalcZone"}, "required": true, "type": "array"}
+      "visas": {"items": {"ref": "QuoteVisa"}, "required": true, "type": "array"}
+      "due": {"format": "date", "nullable": true, "required": false, "type": "string"}
+      "ready_at": {"format": "date-time", "required": true, "type": "string"}
+      "valid_until": {"format": "date", "nullable": true, "required": false, "type": "string"}
+  "ApprovalListItem":
+    used_by: {"request": [], "response": ["listApprovals"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"ref": "Uuid", "required": true}
+      "template": {"ref": "ApprovalTemplate", "required": true}
+      "title": {"required": true, "type": "string"}
+      "object": {"ref": "ApprovalObject", "required": true}
+      "status": {"ref": "RouteStatus", "required": true}
+      "round": {"minimum": 1, "required": true, "type": "integer"}
+      "current_step": {"description": "`null` — маршрут закрыт", "nullable": true, "ref": "ApprovalStep", "required": true}
+      "acting_for": {"description": "СЦ-9: пометка «за <имя>» — шаг решает действующий заместитель за замещаемого (подпись и оплата не переходят); `null` — свой шаг", "nullable": true, "ref": "PersonRef", "required": false}
+      "created_at": {"format": "date-time", "required": true, "type": "string"}
+      "is_test": {"description": "ТЕСТ-2. Запись тестовой компании; `true` только при `?test=all` (метка «Тестовая»), по умолчанию false", "required": false, "type": "boolean"}
+  "ApprovalPage":
+    used_by: {"request": [], "response": ["listApprovals"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "items": {"items": {"ref": "ApprovalListItem"}, "required": true, "type": "array"}
+      "next_cursor": {"nullable": true, "required": true, "type": "string"}
+  "Approval":
+    used_by: {"request": [], "response": ["decideApproval", "getApproval"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"ref": "Uuid", "required": true}
+      "template": {"ref": "ApprovalTemplate", "required": true}
+      "title": {"required": true, "type": "string"}
+      "object": {"ref": "ApprovalObject", "required": true}
+      "status": {"ref": "RouteStatus", "required": true}
+      "round": {"minimum": 1, "required": true, "type": "integer"}
+      "steps": {"items": {"ref": "ApprovalStep"}, "required": true, "type": "array"}
+      "checklist": {"description": "Только КП; у документов — пусто", "items": {"ref": "ChecklistItem"}, "required": true, "type": "array"}
+      "quote": {"description": "Снимок КП — только тому, кто решает шаг КП; иначе `null`", "nullable": true, "ref": "QuoteSnapshot", "required": true}
+      "can_decide": {"description": "Текущий шаг ждёт этого сотрудника", "required": true, "type": "boolean"}
+      "acting_for": {"description": "СЦ-9: пометка «за <имя>» — шаг решает действующий заместитель за замещаемого (подпись и оплата не переходят); `null` — свой шаг", "nullable": true, "ref": "PersonRef", "required": false}
+      "allowed_decisions": {"description": "Что можно сейчас (`approve` нет, пока красна хотя бы одна блокирующая строка чек-листа КП)", "items": {"ref": "Decision"}, "required": true, "type": "array"}
+      "outgoing_number": {"description": "ИСХ-номер одобренного КП", "nullable": true, "ref": "OutgoingNumber", "required": true}
+      "approved_late": {"description": "КП одобрено с опозданием: готово позже срока резолюции, директор одобрил, приняв опоздание (C1-G-1, с 0.2.0).", "required": true, "type": "boolean"}
+      "created_at": {"format": "date-time", "required": true, "type": "string"}
+      "closed_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+  "DecisionIn":
+    used_by: {"request": ["decideApproval"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "decision": {"ref": "Decision", "required": true}
+      "comment": {"description": "Обязателен для `return` и `reject`", "max_length": 4000, "nullable": true, "required": false, "type": "string"}
+      "channels": {"description": "Только `approve` КП — каналы отправки клиенту (Telegram-бот, Кабинет, почта)", "items": {"ref": "SendChannel"}, "required": false, "type": "array"}
+  "RegistryKind":
+    used_by: {"request": ["exportRegistry", "listRegistry"], "response": ["listRegistry"]}
+    meta: {"description": "Вкладки «Все документы»: письма (входящие, исходящие), КП (маршруты одобрения), служебные, заявления, отчёты; с 0.7.0 — договоры, счета и акты проектов (проекция событий ERP)", "enum": ["letter_in", "letter_out", "quote", "memo", "application", "report", "contract", "invoice", "act"], "type": "string"}
+  "RegistryItem":
+    used_by: {"request": [], "response": ["listRegistry"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "undelivered": {"description": "Исходящее письмо с почтой адресата не ушло и отправку не сняли (СЦ-1); такая строка — `stage=open`", "required": true, "type": "boolean"}
+      "awaiting_signature": {"description": "Исходящее письмо передано на подпись и не подписано (СЦ-8): `status = draft` с отметкой передачи; у остальных видов — `false`", "required": true, "type": "boolean"}
+      "signer": {"description": "ГЛ-0: у кого письмо на подписи (вычисленный или выбранный подписант, как `DocumentSigning.signer`); у остальных строк — `null`", "nullable": true, "ref": "PersonRef", "required": false}
+      "kind": {"ref": "RegistryKind", "required": true}
+      "id": {"description": "Письмо (`letter_in`), документ (`letter_out`, `memo`, `application`, `report`), маршрут (`quote`) или проекция документа проекта (`contract`, `invoice`, `act`)", "ref": "Uuid", "required": true}
+      "number": {"description": "Номер реестра EDS или номер КП, договора, счёта, акта ERP; `null` — исходящее до отправки", "nullable": true, "required": true, "type": "string"}
+      "previous_number": {"description": "Номер до перенумерации (СЦ-5); `number` в фильтре и поиске совпадает и с ним", "nullable": true, "required": false, "type": "string"}
+      "title": {"required": true, "type": "string"}
+      "status": {"description": "Значение `LetterStatus`, `DocumentStatus` или `RouteStatus` по типу; у `contract`, `invoice`, `act` — слово SPEC-v3 §2.4 (см. 0.5.0)", "required": true, "type": "string"}
+      "registered_at": {"format": "date-time", "required": true, "type": "string"}
+      "responsible": {"nullable": true, "ref": "PersonRef", "required": true}
+      "client": {"nullable": true, "ref": "LetterSender", "required": true}
+      "links": {"ref": "ErpLinks", "required": true}
+      "amount": {"description": "Сумма строки (0.15.0); у письма и документа без суммы — `null`", "nullable": true, "ref": "Money", "required": true}
+      "is_test": {"description": "ТЕСТ-2. Запись тестовой компании; `true` только при `?test=all` (метка «Тестовая»), по умолчанию false", "required": false, "type": "boolean"}
+  "RegistryPage":
+    used_by: {"request": [], "response": ["listRegistry"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "items": {"items": {"ref": "RegistryItem"}, "required": true, "type": "array"}
+      "next_cursor": {"nullable": true, "required": true, "type": "string"}

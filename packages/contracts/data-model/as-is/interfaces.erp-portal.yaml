@@ -1,0 +1,1443 @@
+# As-is реестр интерфейсов (MODEL-ASIS-2): выгружается из контрактов, руками не правится.
+# Обновить: make data-model-as-is-interfaces. Формат — packages/contracts/data-model/README.interfaces.md
+openapi: "3.1.0"
+source: "openapi/erp-portal.yaml"
+operations: {"total": 106, "with_operation_id": 106}
+extensions:
+  "/components/schemas/ErrorCode": {"x-extensible-enum": ["UNAUTHORIZED", "INVALID_INIT_DATA", "FORBIDDEN", "MODULE_REQUIRED", "NOT_FOUND", "MAGIC_LINK_EXPIRED", "LOGIN_CODE_INVALID", "LOGIN_CODE_LOCKED", "IDEMPOTENCY_KEY_REQUIRED", "UNSUPPORTED_MEDIA_TYPE", "TOO_MANY_REQUESTS", "VALIDATION_ERROR", "REASON_REQUIRED", "INN_INVALID", "REQUISITES_MANAGED_BY_CRM", "TEAM_MEMBER_EXISTS", "CONTACT_EMAIL_REQUIRED", "CONTACT_CHANNEL_REQUIRED", "INVALID_CHANNEL", "FILE_REQUIRED", "FILE_TOO_LARGE", "UPLOAD_NOT_FOUND", "QUOTE_FINALIZED", "QUOTE_EXPIRED", "QUOTE_CODE_INVALID", "CONTRACT_FINALIZED", "TERM_NOTICE_PASSED", "TERM_ALREADY_DECLINED", "TERM_NOT_AVAILABLE", "TERM_NOT_DECLINED", "REMARK_OPEN", "CONTRACT_REMARK_NOT_ALLOWED", "COMMENT_REQUIRED", "ACT_FINALIZED", "DELIVERY_LINE_NOT_ACCEPTABLE", "DOCUMENT_PENDING", "DELIVERY_FAILED", "INVOICE_NOT_OPEN", "TEXT_REQUIRED", "CONFLICT", "ORDER_FINALIZED", "TRANSITION_NOT_ALLOWED", "ORDER_NOT_CONFIRMED", "SHIPMENT_NOTICE_DUPLICATE", "REQUEST_NOT_SENT", "ALREADY_ANSWERED", "FILE_CONTENT_MISMATCH", "CONTACT_NOT_IN_CRM", "TELEGRAM_LINK_UNAVAILABLE", "TELEGRAM_NOT_LINKED", "TELEGRAM_ALREADY_LINKED", "XLSX_REQUIRED", "VALID_DATE_INVALID", "OFFER_VALIDITY_RANGE_INVALID", "PRODUCT_NOT_SUBMITTABLE", "OFFER_EXPIRED", "IMPORT_FAILED", "CONSENT_REQUIRED", "LEGAL_ACCEPTANCE_REQUIRED", "LEGAL_EDITION_CHANGED", "LEGAL_DRAFT_EXISTS", "LEGAL_EDITION_PUBLISHED", "LEGAL_LABEL_TAKEN", "HONEYPOT_DETECTED", "ALREADY_PARTNER", "APPLICATION_EXISTS", "PARTNER_APPLICATION_NOT_FOUND", "SCAN_NOT_EXPECTED", "SCAN_INVALID", "RETURN_NOTE_REQUIRED", "RETURN_DOCUMENT_REQUIRED", "RETURN_DOCUMENT_INVALID", "CONTRACT_FILE_INVALID", "NOT_IN_CONTRACT_SENT_STATUS", "LAST_ADMIN_CANNOT_BE_REMOVED", "CANNOT_DEACTIVATE_SELF", "CANNOT_ELEVATE_RIGHTS", "ADMIN_REQUIRED", "BANK_CHANGE_ALREADY_PENDING", "CANNOT_MODIFY_PRIMARY_CONTACT", "TECH_DOC_KIND_INVALID", "FILE_TYPE_NOT_ALLOWED", "TECH_DOC_DATE_INVALID", "TECH_DOC_VALIDITY_RANGE_INVALID", "LETTER_FILE_UNAVAILABLE", "BANK_COUNTRY_INVALID", "BANK_CURRENCY_INVALID", "BANK_ACCOUNT_INVALID", "BANK_CODE_INVALID", "BANK_SWIFT_INVALID", "BANK_HOLDER_LATIN_INVALID", "BANK_INTERMEDIARY_INVALID", "SESSION_ALREADY_ENDED", "DOC_LINK_REVOKED", "DOC_LINK_EXPIRED", "DOC_LINK_SUPERSEDED", "CODE_RESEND_TOO_SOON", "GENERATING"]}
+  "/components/schemas/Me": {"x-role-default-modules": {"client": ["catalog_requests", "quotes", "documents", "letters", "contracts", "invoices", "acts", "deliveries", "messages", "company", "team", "profile"], "partner": ["my_products", "letters", "messages", "profile"]}, "x-role-modules": {"client": ["catalog_requests", "quotes", "documents", "letters", "contracts", "invoices", "acts", "deliveries", "messages", "company", "team", "profile"], "partner": ["my_products", "catalog_requests", "letters", "messages", "profile"]}}
+  "/components/schemas/PartnerApplicationPublicCreate/properties/contact_name": {"x-free-text": "заявитель вписывает своё имя в публичной форме"}
+  "/components/schemas/RequestLineIn/properties/unit": {"x-free-text": "единицу пишет сам клиент своими словами, справочника единиц у него нет"}
+schemas:
+  "Error":
+    used_by: {"request": [], "response": ["acceptAct", "acceptDeliveryLine", "acceptLegal", "acceptQuote", "actOnDocLink", "addQuoteComment", "agreeCompanyPartnerContract", "authTelegram", "confirmPartnerOffers", "confirmPartnerOrder", "createRequest", "createTelegramLink", "deactivateTeamMember", "declineContractRenewal", "deleteCompanyLogo", "deletePartnerProductDocument", "disputeDeliveryLine", "downloadDocLinkPdf", "endSecurityEventSession", "exchangeLoginCode", "exchangeMagicLinkToken", "getBankByMfo", "getCatalogItem", "getCatalogItemDocumentFile", "getCompany", "getCompanyLogo", "getCompanyPartnerApplication", "getCompanyPartnerContractPdf", "getCompanySecurityLog", "getContractDocx", "getDocumentFile", "getItemThumbnail", "getLegal", "getLetter", "getLetterFile", "getMe", "getNotificationSettings", "getOperatorLogo", "getPartnerFinanceSummary", "getPartnerOrder", "getPartnerPriceListTask", "getPartnerPriceRequest", "getPartnerPriceTemplate", "getPartnerProduct", "getPartnerProductDocumentFile", "getQuote", "getQuoteCodeDelivery", "getRequest", "getTelegramStatus", "inviteTeamMember", "listActs", "listCatalog", "listCatalogCategories", "listContracts", "listDeliveries", "listDocuments", "listInvoices", "listLetters", "listMessages", "listNotifications", "listPartnerOrders", "listPartnerPriceRequests", "listPartnerProductDocuments", "listPartnerProducts", "listQuotes", "listRequests", "listSessions", "listTeam", "logout", "markMessagesRead", "markNotificationsRead", "openDocLink", "postMessage", "rejectQuote", "reorderRequest", "requestDocLinkCode", "requestMagicLink", "requestPartnerOrderDateChange", "requestQuoteAcceptanceCode", "respondPartnerPriceRequest", "restoreContractRenewal", "returnAct", "returnCompanyPartnerContract", "revokeOtherSessions", "sendTelegramTest", "shipPartnerOrder", "signContract", "submitCompanyPartnerApplication", "submitContractRemarks", "submitPartnerApplication", "submitPartnerProducts", "submitPaymentProof", "unlinkTelegram", "updateCompany", "updateNotificationSettings", "updateTeamMember", "uploadCompanyLogo", "uploadCompanyPartnerSignedScan", "uploadFile", "uploadPartnerPriceList", "uploadPartnerProductDocument", "verifyDocLinkCode", "verifyDocument"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "detail": {"anyOf": [{"ref": "ErrorCode"}, {"type": "string"}], "description": "Код из `ErrorCode`; новые коды добавляются в перечень в том же PR, что и код ERP", "required": true}
+  "ErrorCode":
+    used_by: {"request": [], "response": ["acceptAct", "acceptDeliveryLine", "acceptLegal", "acceptQuote", "actOnDocLink", "addQuoteComment", "agreeCompanyPartnerContract", "authTelegram", "confirmPartnerOffers", "confirmPartnerOrder", "createRequest", "createTelegramLink", "deactivateTeamMember", "declineContractRenewal", "deleteCompanyLogo", "deletePartnerProductDocument", "disputeDeliveryLine", "downloadDocLinkPdf", "endSecurityEventSession", "exchangeLoginCode", "exchangeMagicLinkToken", "getBankByMfo", "getCatalogItem", "getCatalogItemDocumentFile", "getCompany", "getCompanyLogo", "getCompanyPartnerApplication", "getCompanyPartnerContractPdf", "getCompanySecurityLog", "getContractDocx", "getDocumentFile", "getItemThumbnail", "getLegal", "getLetter", "getLetterFile", "getMe", "getNotificationSettings", "getOperatorLogo", "getPartnerFinanceSummary", "getPartnerOrder", "getPartnerPriceListTask", "getPartnerPriceRequest", "getPartnerPriceTemplate", "getPartnerProduct", "getPartnerProductDocumentFile", "getQuote", "getQuoteCodeDelivery", "getRequest", "getTelegramStatus", "inviteTeamMember", "listActs", "listCatalog", "listCatalogCategories", "listContracts", "listDeliveries", "listDocuments", "listInvoices", "listLetters", "listMessages", "listNotifications", "listPartnerOrders", "listPartnerPriceRequests", "listPartnerProductDocuments", "listPartnerProducts", "listQuotes", "listRequests", "listSessions", "listTeam", "logout", "markMessagesRead", "markNotificationsRead", "openDocLink", "postMessage", "rejectQuote", "reorderRequest", "requestDocLinkCode", "requestMagicLink", "requestPartnerOrderDateChange", "requestQuoteAcceptanceCode", "respondPartnerPriceRequest", "restoreContractRenewal", "returnAct", "returnCompanyPartnerContract", "revokeOtherSessions", "sendTelegramTest", "shipPartnerOrder", "signContract", "submitCompanyPartnerApplication", "submitContractRemarks", "submitPartnerApplication", "submitPartnerProducts", "submitPaymentProof", "unlinkTelegram", "updateCompany", "updateNotificationSettings", "updateTeamMember", "uploadCompanyLogo", "uploadCompanyPartnerSignedScan", "uploadFile", "uploadPartnerPriceList", "uploadPartnerProductDocument", "verifyDocLinkCode", "verifyDocument"]}
+    meta: {"description": "Коды ошибок портала (Q-17) — **открытое множество** (решение архитектора 2026-11-04, CONTRACTS §7.2; эталон —", "type": "string", "x": {"x-extensible-enum": ["UNAUTHORIZED", "INVALID_INIT_DATA", "FORBIDDEN", "MODULE_REQUIRED", "NOT_FOUND", "MAGIC_LINK_EXPIRED", "LOGIN_CODE_INVALID", "LOGIN_CODE_LOCKED", "IDEMPOTENCY_KEY_REQUIRED", "UNSUPPORTED_MEDIA_TYPE", "TOO_MANY_REQUESTS", "VALIDATION_ERROR", "REASON_REQUIRED", "INN_INVALID", "REQUISITES_MANAGED_BY_CRM", "TEAM_MEMBER_EXISTS", "CONTACT_EMAIL_REQUIRED", "CONTACT_CHANNEL_REQUIRED", "INVALID_CHANNEL", "FILE_REQUIRED", "FILE_TOO_LARGE", "UPLOAD_NOT_FOUND", "QUOTE_FINALIZED", "QUOTE_EXPIRED", "QUOTE_CODE_INVALID", "CONTRACT_FINALIZED", "TERM_NOTICE_PASSED", "TERM_ALREADY_DECLINED", "TERM_NOT_AVAILABLE", "TERM_NOT_DECLINED", "REMARK_OPEN", "CONTRACT_REMARK_NOT_ALLOWED", "COMMENT_REQUIRED", "ACT_FINALIZED", "DELIVERY_LINE_NOT_ACCEPTABLE", "DOCUMENT_PENDING", "DELIVERY_FAILED", "INVOICE_NOT_OPEN", "TEXT_REQUIRED", "CONFLICT", "ORDER_FINALIZED", "TRANSITION_NOT_ALLOWED", "ORDER_NOT_CONFIRMED", "SHIPMENT_NOTICE_DUPLICATE", "REQUEST_NOT_SENT", "ALREADY_ANSWERED", "FILE_CONTENT_MISMATCH", "CONTACT_NOT_IN_CRM", "TELEGRAM_LINK_UNAVAILABLE", "TELEGRAM_NOT_LINKED", "TELEGRAM_ALREADY_LINKED", "XLSX_REQUIRED", "VALID_DATE_INVALID", "OFFER_VALIDITY_RANGE_INVALID", "PRODUCT_NOT_SUBMITTABLE", "OFFER_EXPIRED", "IMPORT_FAILED", "CONSENT_REQUIRED", "LEGAL_ACCEPTANCE_REQUIRED", "LEGAL_EDITION_CHANGED", "LEGAL_DRAFT_EXISTS", "LEGAL_EDITION_PUBLISHED", "LEGAL_LABEL_TAKEN", "HONEYPOT_DETECTED", "ALREADY_PARTNER", "APPLICATION_EXISTS", "PARTNER_APPLICATION_NOT_FOUND", "SCAN_NOT_EXPECTED", "SCAN_INVALID", "RETURN_NOTE_REQUIRED", "RETURN_DOCUMENT_REQUIRED", "RETURN_DOCUMENT_INVALID", "CONTRACT_FILE_INVALID", "NOT_IN_CONTRACT_SENT_STATUS", "LAST_ADMIN_CANNOT_BE_REMOVED", "CANNOT_DEACTIVATE_SELF", "CANNOT_ELEVATE_RIGHTS", "ADMIN_REQUIRED", "BANK_CHANGE_ALREADY_PENDING", "CANNOT_MODIFY_PRIMARY_CONTACT", "TECH_DOC_KIND_INVALID", "FILE_TYPE_NOT_ALLOWED", "TECH_DOC_DATE_INVALID", "TECH_DOC_VALIDITY_RANGE_INVALID", "LETTER_FILE_UNAVAILABLE", "BANK_COUNTRY_INVALID", "BANK_CURRENCY_INVALID", "BANK_ACCOUNT_INVALID", "BANK_CODE_INVALID", "BANK_SWIFT_INVALID", "BANK_HOLDER_LATIN_INVALID", "BANK_INTERMEDIARY_INVALID", "SESSION_ALREADY_ENDED", "DOC_LINK_REVOKED", "DOC_LINK_EXPIRED", "DOC_LINK_SUPERSEDED", "CODE_RESEND_TOO_SOON", "GENERATING"]}}
+  "PartnerKind":
+    used_by: {"request": ["submitCompanyPartnerApplication", "submitPartnerApplication"], "response": ["agreeCompanyPartnerContract", "getCompanyPartnerApplication", "returnCompanyPartnerContract", "submitCompanyPartnerApplication", "uploadCompanyPartnerSignedScan"]}
+    meta: {"description": "Вид партнёра (ADR-0022):", "enum": ["manufacturer", "supplier", "principal", "other"], "type": "string"}
+  "PartnerApplicationStatus":
+    used_by: {"request": [], "response": ["agreeCompanyPartnerContract", "getCompanyPartnerApplication", "returnCompanyPartnerContract", "submitCompanyPartnerApplication", "submitPartnerApplication", "uploadCompanyPartnerSignedScan"]}
+    meta: {"description": "Статус заявки в договорном шлюзе (DECISIONS 2026-11-05):", "enum": ["submitted", "contract_sent", "candidate_agreed", "approved", "rejected"], "type": "string"}
+  "PartnerApplication":
+    used_by: {"request": [], "response": ["agreeCompanyPartnerContract", "getCompanyPartnerApplication", "returnCompanyPartnerContract", "submitCompanyPartnerApplication", "uploadCompanyPartnerSignedScan"]}
+    meta: {"type": "object"}
+    properties:
+      "id": {"required": true, "type": "integer"}
+      "status": {"ref": "PartnerApplicationStatus", "required": true}
+      "kind": {"ref": "PartnerKind", "required": true}
+      "categories_description": {"description": "Категории и номенклатура поставляемой продукции", "required": true, "type": "string"}
+      "company_name": {"description": "Название организации", "required": true, "type": "string"}
+      "country": {"description": "Код страны ISO 3166-1 alpha-2", "nullable": true, "required": false, "type": "string"}
+      "inn": {"description": "ИНН организации (для резидентов РУз)", "nullable": true, "required": false, "type": "string"}
+      "registration_number": {"description": "Регистрационный номер компании (для нерезидентов)", "nullable": true, "required": false, "type": "string"}
+      "contact_name": {"description": "Контактное лицо", "required": true, "type": "string"}
+      "email": {"format": "email", "required": true, "type": "string"}
+      "phone": {"nullable": true, "required": false, "type": "string"}
+      "contract_number": {"description": "Номер заключённого партнёрского договора", "nullable": true, "required": false, "type": "string"}
+      "contract_date": {"description": "Дата партнёрского договора", "format": "date", "nullable": true, "required": false, "type": "string"}
+      "contract_draft_sent_at": {"description": "Дата и время направления проекта договора", "format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "candidate_agreed_at": {"description": "Дата и время согласования договора кандидатом", "format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "candidate_notes": {"description": "Примечания/комментарии кандидата при согласовании", "nullable": true, "required": false, "type": "string"}
+      "has_contract_pdf": {"description": "Договор отправлен кандидату и его можно открыть (PDF по шаблону или свой файл)", "required": false, "type": "boolean"}
+      "contract_file_kind": {"description": "Вид файла договора (ПД-1); null — файла нет", "enum": ["pdf", "docx", null], "nullable": true, "required": false, "type": "string"}
+      "documents": {"description": "Пакет базовых документов (ОСН-1), один шаг для кандидата, каждый документ открывается отдельно; пусто — договор одним файлом", "items": {"ref": "PartnerPackageDocument"}, "required": false, "type": "array"}
+      "candidate_returned_at": {"description": "Когда кандидат вернул договор с замечанием; сбрасывается при повторной отправке", "format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "has_signed_scan": {"description": "Кандидат загрузил скан подписанного договора", "required": false, "type": "boolean"}
+      "signed_scan_at": {"format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "rejected_reason": {"description": "Причина отклонения заявки", "nullable": true, "required": false, "type": "string"}
+      "created_at": {"format": "date-time", "required": true, "type": "string"}
+      "updated_at": {"format": "date-time", "required": false, "type": "string"}
+  "PartnerPackageDocument":
+    used_by: {"request": [], "response": ["agreeCompanyPartnerContract", "getCompanyPartnerApplication", "returnCompanyPartnerContract", "submitCompanyPartnerApplication", "uploadCompanyPartnerSignedScan"]}
+    meta: {"type": "object"}
+    properties:
+      "id": {"required": true, "type": "integer"}
+      "base_role": {"enum": ["partnership", "nda", "offer"], "required": true, "type": "string"}
+      "title": {"required": true, "type": "string"}
+      "number": {"required": true, "type": "string"}
+      "file_kind": {"enum": ["pdf", "docx"], "required": true, "type": "string"}
+      "remark": {"description": "Что кандидат вернул по этому документу", "required": true, "type": "string"}
+  "PartnerApplicationPublicCreate":
+    used_by: {"request": ["submitPartnerApplication"], "response": []}
+    meta: {"type": "object"}
+    properties:
+      "company_name": {"description": "Название организации", "max_length": 255, "min_length": 1, "required": true, "type": "string"}
+      "country": {"description": "Код страны ISO 3166-1 alpha-2 (UZ, KZ, RU, CN, DE...)", "max_length": 2, "nullable": true, "required": false, "type": "string"}
+      "inn": {"description": "ИНН (для резидентов РУз)", "max_length": 32, "nullable": true, "required": false, "type": "string"}
+      "registration_number": {"description": "Регистрационный номер компании (для нерезидентов)", "max_length": 64, "nullable": true, "required": false, "type": "string"}
+      "kind": {"ref": "PartnerKind", "required": true}
+      "categories_description": {"description": "Описание категорий поставляемой продукции и брендов", "max_length": 2000, "min_length": 5, "required": true, "type": "string"}
+      "contact_name": {"description": "ФИО контактного лица", "max_length": 255, "min_length": 1, "required": true, "type": "string", "x": {"x-free-text": "заявитель вписывает своё имя в публичной форме"}}
+      "email": {"description": "E-mail для связи и отправки проекта договора", "format": "email", "max_length": 254, "required": true, "type": "string"}
+      "phone": {"description": "Телефон контактного лица", "max_length": 32, "nullable": true, "required": false, "type": "string"}
+      "language": {"default": "ru", "description": "Язык взаимодействия и договора", "enum": ["ru", "uz", "en"], "required": false, "type": "string"}
+      "consent": {"description": "Согласие на обработку персональных данных (обязательно true)", "required": true, "type": "boolean"}
+      "website": {"description": "Скрытое поле-ловушка для спам-ботов (honeypot; должно быть пустым)", "nullable": true, "required": false, "type": "string"}
+  "PartnerApplicationPublicResult":
+    used_by: {"request": [], "response": ["submitPartnerApplication"]}
+    meta: {"type": "object"}
+    properties:
+      "id": {"required": true, "type": "integer"}
+      "status": {"ref": "PartnerApplicationStatus", "required": true}
+  "MagicLinkResult":
+    used_by: {"request": [], "response": ["requestMagicLink"]}
+    meta: {"type": "object"}
+    properties:
+      "status": {"description": "Запрос принят; не говорит, зарегистрирован ли адрес", "enum": ["ok"], "required": true, "type": "string"}
+      "sent": {"description": "Всегда true; письмо уходит, только если адрес зарегистрирован", "required": true, "type": "boolean"}
+      "email": {"description": "Адрес из запроса", "required": true, "type": "string"}
+  "PortalCountry":
+    used_by: {"request": [], "response": ["getCountries"]}
+    meta: {"type": "object"}
+    properties:
+      "code": {"description": "Двухбуквенный код страны ISO 3166-1 alpha-2 (UZ, KZ, RU, CN, DE...)", "required": true, "type": "string"}
+      "name": {"description": "Название страны", "required": true, "type": "string"}
+      "alpha3": {"description": "Трёхбуквенный код страны ISO 3166-1 alpha-3", "required": false, "type": "string"}
+      "phone_code": {"description": "Международный телефонный код (+998, +7, +86...)", "required": false, "type": "string"}
+      "phone_mask": {"description": "Маска ввода номера телефона", "required": false, "type": "string"}
+      "phone_placeholder": {"description": "Пример номера телефона", "required": false, "type": "string"}
+      "tax_label": {"description": "Название налогового номера (ИНН, БИН, USCC, Tax ID...)", "required": false, "type": "string"}
+      "tax_placeholder": {"description": "Пример налогового номера", "required": false, "type": "string"}
+      "tax_regex": {"description": "Регулярное выражение для проверки налогового номера", "required": false, "type": "string"}
+      "is_uzbekistan": {"description": "Является ли страна Узбекистаном (UZ)", "required": true, "type": "boolean"}
+  "PartnerApplicationClientCreate":
+    used_by: {"request": ["submitCompanyPartnerApplication"], "response": []}
+    meta: {"type": "object"}
+    properties:
+      "kind": {"ref": "PartnerKind", "required": true}
+      "categories_description": {"description": "Описание категорий поставляемой продукции и брендов", "max_length": 2000, "min_length": 5, "required": true, "type": "string"}
+  "PartnerApplicationStatusResponse":
+    used_by: {"request": [], "response": ["getCompanyPartnerApplication"]}
+    meta: {"type": "object"}
+    properties:
+      "already_partner": {"description": "Компания уже обладает активной ролью партнёра", "required": true, "type": "boolean"}
+      "has_application": {"description": "Имеется поданная или рассматриваемая заявка", "required": true, "type": "boolean"}
+      "application": {"nullable": true, "ref": "PartnerApplication", "required": false}
+  "PartnerCardStatus":
+    used_by: {"request": ["listPartnerProducts"], "response": ["getPartnerProduct", "listPartnerProducts"]}
+    meta: {"description": "Статус карточки глазами партнёра: `draft` — черновик, `review` — на проверке, `returned` — возвращена с причиной,", "enum": ["draft", "review", "returned", "published", "matched"], "type": "string"}
+  "OfferFreshness":
+    used_by: {"request": [], "response": ["getPartnerProduct", "listPartnerProducts"]}
+    meta: {"description": "Свежесть цены: `expired` — срок действия истёк (подтвердить нельзя, нужен новый прайс); `stale` — не подтверждена", "enum": ["fresh", "expiring", "stale", "expired"], "type": "string"}
+  "PartnerOffer":
+    used_by: {"request": [], "response": ["getPartnerProduct", "listPartnerProducts"]}
+    meta: {"additionalProperties": false, "description": "Цена этой компании по карточке. Цен других поставщиков в ответах нет.", "type": "object"}
+    properties:
+      "price": {"nullable": true, "ref": "Money", "required": true}
+      "valid_from": {"format": "date", "nullable": true, "required": true, "type": "string"}
+      "valid_until": {"format": "date", "nullable": true, "required": true, "type": "string"}
+      "delivery_basis": {"description": "Код Incoterms (FCA, DAP, EXW…)", "nullable": true, "required": true, "type": "string"}
+      "min_order_qty": {"minimum": 0, "required": true, "type": "integer"}
+      "confirmed_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+      "freshness": {"ref": "OfferFreshness", "required": true}
+  "PartnerIssueField":
+    used_by: {"request": [], "response": ["getPartnerProduct", "listPartnerProducts"]}
+    meta: {"description": "Поле карточки, к которому сотрудник привязал замечание при возврате; `other` — замечание не к одному полю", "enum": ["name", "description", "brand", "manufacturer_part_number", "gost_drawing", "category", "uom", "hs_code", "price", "valid_until", "other"], "type": "string"}
+  "PartnerIssue":
+    used_by: {"request": [], "response": ["getPartnerProduct", "listPartnerProducts"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "field": {"ref": "PartnerIssueField", "required": true}
+      "comment": {"max_length": 500, "required": true, "type": "string"}
+  "PartnerMissingField":
+    used_by: {"request": [], "response": ["getPartnerProduct"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "code": {"description": "Поле, которого не хватает для публикации (name, uom, category, hs_code, identity)", "required": true, "type": "string"}
+      "label": {"required": true, "type": "string"}
+  "PartnerProduct":
+    used_by: {"request": [], "response": ["listPartnerProducts"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "photo": {"description": "Id главного фото своей или опубликованной карточки (ЕД-4); миниатюра — `/items/{id}/thumbnail?v=<photo>`", "nullable": true, "required": false, "type": "integer"}
+      "id": {"format": "int64", "required": true, "type": "integer"}
+      "name": {"required": true, "type": "string"}
+      "brand": {"nullable": true, "required": true, "type": "string"}
+      "manufacturer_part_number": {"required": true, "type": "string"}
+      "category": {"nullable": true, "required": true, "type": "string"}
+      "status": {"ref": "PartnerCardStatus", "required": true}
+      "return_reason": {"description": "Общий комментарий последнего возврата — только у своей карточки в статусе `returned`", "nullable": true, "required": true, "type": "string"}
+      "return_issues": {"description": "Замечания по полям последнего возврата (поле подсвечивается рядом с комментарием); пусто вне `returned`", "items": {"ref": "PartnerIssue"}, "required": true, "type": "array"}
+      "completeness": {"description": "Полнота по полям, которые партнёр заполняет прайсом", "maximum": 100, "minimum": 0, "required": true, "type": "integer"}
+      "offer": {"nullable": true, "ref": "PartnerOffer", "required": true}
+      "has_pending_change": {"description": "У карточки есть правка этой компании, ожидающая решения сотрудника", "required": true, "type": "boolean"}
+      "is_own": {"description": "Карточка заведена из данных этой компании; чужую партнёр не отправляет на проверку", "required": true, "type": "boolean"}
+      "can_submit": {"description": "Можно отправить на проверку (своя карточка в статусе `draft` или `returned`)", "required": true, "type": "boolean"}
+      "updated_at": {"format": "date-time", "required": true, "type": "string"}
+  "PartnerStatusCounts":
+    used_by: {"request": [], "response": ["listPartnerProducts"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "all": {"minimum": 0, "required": true, "type": "integer"}
+      "draft": {"minimum": 0, "required": true, "type": "integer"}
+      "review": {"minimum": 0, "required": true, "type": "integer"}
+      "returned": {"minimum": 0, "required": true, "type": "integer"}
+      "published": {"minimum": 0, "required": true, "type": "integer"}
+      "matched": {"minimum": 0, "required": true, "type": "integer"}
+  "PartnerAttention":
+    used_by: {"request": [], "response": ["listPartnerProducts"]}
+    meta: {"additionalProperties": false, "description": "Сколько цен компании требуют внимания (по всем ценам, а не по странице); для плашки «подтвердите актуальность»", "type": "object"}
+    properties:
+      "expired": {"minimum": 0, "required": true, "type": "integer"}
+      "stale": {"minimum": 0, "required": true, "type": "integer"}
+      "expiring": {"minimum": 0, "required": true, "type": "integer"}
+  "PartnerProductPage":
+    used_by: {"request": [], "response": ["listPartnerProducts"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "items": {"items": {"ref": "PartnerProduct"}, "required": true, "type": "array"}
+      "page": {"minimum": 1, "required": true, "type": "integer"}
+      "page_size": {"minimum": 1, "required": true, "type": "integer"}
+      "total": {"minimum": 0, "required": true, "type": "integer"}
+      "counts": {"ref": "PartnerStatusCounts", "required": true}
+      "attention": {"ref": "PartnerAttention", "required": true}
+  "PartnerReviewEntry":
+    used_by: {"request": [], "response": ["getPartnerProduct"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "submitted_at": {"format": "date-time", "required": true, "type": "string"}
+      "decision": {"description": "`cancelled` — проверка закрыта без решения (карточку сняли с публикации, архивировали или отправили заново)", "enum": ["pending", "published", "returned", "cancelled"], "required": true, "type": "string"}
+      "reason": {"description": "Общий комментарий возврата", "required": true, "type": "string"}
+      "issues": {"items": {"ref": "PartnerIssue"}, "required": true, "type": "array"}
+      "decided_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+  "PartnerProductDetail":
+    used_by: {"request": [], "response": ["getPartnerProduct"]}
+    meta: {"additionalProperties": false, "description": "Карточка списка (`PartnerProduct`) и подробности; поля списка повторены, чтобы схема была закрытой", "type": "object"}
+    properties:
+      "photo": {"description": "Id главного фото своей или опубликованной карточки (ЕД-4)", "nullable": true, "required": false, "type": "integer"}
+      "id": {"format": "int64", "required": true, "type": "integer"}
+      "name": {"required": true, "type": "string"}
+      "brand": {"nullable": true, "required": true, "type": "string"}
+      "manufacturer_part_number": {"required": true, "type": "string"}
+      "category": {"nullable": true, "required": true, "type": "string"}
+      "status": {"ref": "PartnerCardStatus", "required": true}
+      "return_reason": {"description": "Общий комментарий последнего возврата — только у своей карточки в статусе `returned`", "nullable": true, "required": true, "type": "string"}
+      "return_issues": {"description": "Замечания по полям последнего возврата (поле подсвечивается рядом с комментарием); пусто вне `returned`", "items": {"ref": "PartnerIssue"}, "required": true, "type": "array"}
+      "completeness": {"description": "Полнота по полям, которые партнёр заполняет прайсом", "maximum": 100, "minimum": 0, "required": true, "type": "integer"}
+      "offer": {"nullable": true, "ref": "PartnerOffer", "required": true}
+      "has_pending_change": {"description": "У карточки есть правка этой компании, ожидающая решения сотрудника", "required": true, "type": "boolean"}
+      "is_own": {"description": "Карточка заведена из данных этой компании; чужую партнёр не отправляет на проверку", "required": true, "type": "boolean"}
+      "can_submit": {"description": "Можно отправить на проверку (своя карточка в статусе `draft` или `returned`)", "required": true, "type": "boolean"}
+      "updated_at": {"format": "date-time", "required": true, "type": "string"}
+      "description": {"required": true, "type": "string"}
+      "hs_code": {"required": true, "type": "string"}
+      "uom": {"nullable": true, "required": true, "type": "string"}
+      "missing": {"items": {"ref": "PartnerMissingField"}, "required": true, "type": "array"}
+      "history": {"description": "Отправки на проверку и решения, новые сверху; только у своей карточки", "items": {"ref": "PartnerReviewEntry"}, "required": true, "type": "array"}
+      "documents": {"description": "Документы и сертификаты товара, прикреплённые партнёром", "items": {"ref": "PartnerProductDocument"}, "required": true, "type": "array"}
+  "PartnerProductDocument":
+    used_by: {"request": [], "response": ["getPartnerProduct", "listPartnerProductDocuments", "uploadPartnerProductDocument"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"format": "int64", "required": true, "type": "integer"}
+      "kind": {"required": true, "type": "string"}
+      "kind_name": {"required": true, "type": "string"}
+      "title": {"required": true, "type": "string"}
+      "number": {"required": true, "type": "string"}
+      "issued_by": {"required": true, "type": "string"}
+      "issued_at": {"format": "date", "nullable": true, "required": true, "type": "string"}
+      "valid_until": {"format": "date", "nullable": true, "required": true, "type": "string"}
+      "original_name": {"required": true, "type": "string"}
+      "size_bytes": {"minimum": 0, "required": true, "type": "integer"}
+      "status": {"description": "Проверка сотрудником. Присланный партнёром документ — `pending` и клиенту не виден; после одобрения — `approved`; `rejected` — отклонён. Документы сотрудников, видимые партнёру, — `approved`.", "enum": ["pending", "approved", "rejected"], "required": true, "type": "string"}
+      "can_delete": {"description": "Документ прислала эта компания — его можно удалить; документы сотрудников удалить нельзя.", "required": true, "type": "boolean"}
+      "created_at": {"format": "date-time", "required": true, "type": "string"}
+  "PartnerDocumentUploadRequest":
+    used_by: {"request": ["uploadPartnerProductDocument"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "upload_id": {"description": "ID загруженного файла из POST /uploads", "required": false, "type": "string"}
+      "kind": {"default": "certificate", "required": false, "type": "string"}
+      "title": {"max_length": 255, "required": true, "type": "string"}
+      "number": {"max_length": 100, "required": false, "type": "string"}
+      "issued_by": {"max_length": 255, "required": false, "type": "string"}
+      "issued_at": {"format": "date", "nullable": true, "required": false, "type": "string"}
+      "valid_until": {"format": "date", "nullable": true, "required": false, "type": "string"}
+  "PartnerSubmitRequest":
+    used_by: {"request": ["submitPartnerProducts"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "ids": {"items": {"format": "int64", "type": "integer"}, "required": true, "type": "array"}
+  "PartnerItemError":
+    used_by: {"request": [], "response": ["confirmPartnerOffers", "submitPartnerProducts"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"format": "int64", "required": true, "type": "integer"}
+      "code": {"ref": "ErrorCode", "required": true}
+  "PartnerSubmitResult":
+    used_by: {"request": [], "response": ["submitPartnerProducts"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "submitted": {"items": {"format": "int64", "type": "integer"}, "required": true, "type": "array"}
+      "errors": {"items": {"ref": "PartnerItemError"}, "required": true, "type": "array"}
+  "PartnerConfirmRequest":
+    used_by: {"request": ["confirmPartnerOffers"], "response": []}
+    meta: {"additionalProperties": false, "description": "Либо `ids`, либо `all: true`", "type": "object"}
+    properties:
+      "ids": {"items": {"format": "int64", "type": "integer"}, "required": false, "type": "array"}
+      "all": {"required": false, "type": "boolean"}
+  "PartnerConfirmResult":
+    used_by: {"request": [], "response": ["confirmPartnerOffers"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "confirmed": {"minimum": 0, "required": true, "type": "integer"}
+      "expired": {"description": "Сколько цен не подтверждено из-за истёкшего срока (по `ids` те же цены перечислены в `errors`)", "minimum": 0, "required": true, "type": "integer"}
+      "errors": {"items": {"ref": "PartnerItemError"}, "required": true, "type": "array"}
+  "PriceListAccepted":
+    used_by: {"request": [], "response": ["uploadPartnerPriceList"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "task_id": {"required": true, "type": "string"}
+  "PriceListField":
+    used_by: {"request": [], "response": ["getPartnerPriceListTask"]}
+    meta: {"description": "Колонка шаблона, в которой проблема строки", "enum": ["name", "brand", "manufacturer_part_number", "gost_drawing", "supplier_sku", "description", "category", "hs_code", "domain_type", "uom", "price", "currency", "stock", "lead", "moq", "valid_from", "valid_until"], "type": "string"}
+  "PriceListRowIssue":
+    used_by: {"request": [], "response": ["getPartnerPriceListTask"]}
+    meta: {"additionalProperties": false, "description": "Что исправить в строке файла. Cabinet показывает текст по `code` и `field`, незнакомый код — общим «строка не загружена»", "type": "object"}
+    properties:
+      "row": {"description": "Номер строки файла (с учётом строки заголовков)", "minimum": 2, "required": true, "type": "integer"}
+      "field": {"nullable": true, "ref": "PriceListField", "required": true}
+      "code": {"description": "Код проблемы: `PRICE_NOT_A_NUMBER`, `PRICE_NOT_POSITIVE`, `UNKNOWN_CATEGORY`, `UNKNOWN_DOMAIN`, `UNKNOWN_CURRENCY`, `UNKNOWN_STOCK_STATUS`, `VALID_DATE_INVALID`, `OFFER_VALIDITY_RANGE_INVALID`, `HS_CODE_TOO_LONG`, `HS_CODE_NOT_IN_CLASSIFIER`, `HS_CODE_RETIRED`, `ROW_FAILED`", "required": true, "type": "string"}
+      "value": {"description": "Значение из файла, которое не подошло (категория, валюта, код ТН ВЭД…)", "nullable": true, "required": true, "type": "string"}
+  "PriceListProposal":
+    used_by: {"request": [], "response": ["getPartnerPriceListTask"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "row": {"required": true, "type": "integer"}
+      "field": {"description": "Поле карточки, по которому отправлено предложение изменения", "required": true, "type": "string"}
+  "PriceListMissing":
+    used_by: {"request": [], "response": ["getPartnerPriceListTask"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "code": {"required": true, "type": "string"}
+      "label": {"required": true, "type": "string"}
+      "count": {"required": true, "type": "integer"}
+  "PriceListReport":
+    used_by: {"request": [], "response": ["getPartnerPriceListTask"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "dry_run": {"required": true, "type": "boolean"}
+      "created": {"description": "Новых карточек", "required": true, "type": "integer"}
+      "updated": {"description": "Строк по уже известным карточкам", "required": true, "type": "integer"}
+      "offers_created": {"required": true, "type": "integer"}
+      "offers_updated": {"required": true, "type": "integer"}
+      "proposal_count": {"description": "Предложений изменить поля чужой, опубликованной или находящейся на проверке карточки", "required": true, "type": "integer"}
+      "proposals": {"items": {"ref": "PriceListProposal"}, "required": true, "type": "array"}
+      "error_count": {"description": "Строк с ошибкой — они не загружены", "required": true, "type": "integer"}
+      "errors": {"description": "Первые 200 строк с ошибкой", "items": {"ref": "PriceListRowIssue"}, "required": true, "type": "array"}
+      "warning_count": {"required": true, "type": "integer"}
+      "warnings": {"items": {"ref": "PriceListRowIssue"}, "required": true, "type": "array"}
+      "rows_truncated": {"description": "Сколько строк файла не прочитано из-за предела размера", "required": true, "type": "integer"}
+      "unpublishable": {"description": "Сколько карточек файла не наберут полноты для публикации", "required": true, "type": "integer"}
+      "missing_breakdown": {"items": {"ref": "PriceListMissing"}, "required": true, "type": "array"}
+  "PriceListTask":
+    used_by: {"request": [], "response": ["getPartnerPriceListTask"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "task_id": {"required": true, "type": "string"}
+      "status": {"enum": ["pending", "running", "completed", "failed"], "required": true, "type": "string"}
+      "error": {"description": "Код ошибки уровня файла при `failed` (`NAME_COLUMN_NOT_FOUND` — нет колонки наименования)", "nullable": true, "required": true, "type": "string"}
+      "report": {"nullable": true, "ref": "PriceListReport", "required": true}
+  "PartnerOrderStatus":
+    used_by: {"request": ["listPartnerOrders"], "response": ["confirmPartnerOrder", "getPartnerFinanceSummary", "getPartnerOrder", "listPartnerOrders", "requestPartnerOrderDateChange", "shipPartnerOrder"]}
+    meta: {"enum": ["draft", "sent", "confirmed", "received", "cancelled"], "type": "string"}
+  "PartnerOrderListItem":
+    used_by: {"request": [], "response": ["listPartnerOrders"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"required": true, "type": "integer"}
+      "number": {"required": true, "type": "string"}
+      "status": {"ref": "PartnerOrderStatus", "required": true}
+      "expected_date": {"format": "date", "nullable": true, "required": false, "type": "string"}
+      "created_at": {"format": "date-time", "required": true, "type": "string"}
+      "sent_at": {"format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "confirmed_at": {"format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "received_at": {"format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "cancelled_at": {"format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "lines_count": {"minimum": 0, "required": true, "type": "integer"}
+      "total_amount": {"required": true, "type": "string"}
+      "currency": {"description": "Код валюты заказа; `null` — валюта в заказе не указана", "nullable": true, "required": true, "type": "string"}
+  "PartnerOrderStatusCounts":
+    used_by: {"request": [], "response": ["listPartnerOrders"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "all": {"minimum": 0, "required": true, "type": "integer"}
+      "sent": {"minimum": 0, "required": true, "type": "integer"}
+      "confirmed": {"minimum": 0, "required": true, "type": "integer"}
+      "received": {"minimum": 0, "required": true, "type": "integer"}
+      "cancelled": {"minimum": 0, "required": true, "type": "integer"}
+  "PartnerOrderPage":
+    used_by: {"request": [], "response": ["listPartnerOrders"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "items": {"items": {"ref": "PartnerOrderListItem"}, "required": true, "type": "array"}
+      "page": {"minimum": 1, "required": true, "type": "integer"}
+      "page_size": {"minimum": 1, "required": true, "type": "integer"}
+      "total": {"minimum": 0, "required": true, "type": "integer"}
+      "counts": {"ref": "PartnerOrderStatusCounts", "required": true}
+  "PartnerOrderLineItem":
+    used_by: {"request": [], "response": ["confirmPartnerOrder", "getPartnerOrder", "requestPartnerOrderDateChange", "shipPartnerOrder"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"required": true, "type": "integer"}
+      "position": {"required": true, "type": "integer"}
+      "product_id": {"nullable": true, "required": false, "type": "integer"}
+      "name": {"required": true, "type": "string"}
+      "article": {"required": true, "type": "string"}
+      "unit": {"required": true, "type": "string"}
+      "quantity": {"minimum": 0, "required": true, "type": "number"}
+      "received_quantity": {"minimum": 0, "required": true, "type": "number"}
+      "unit_price": {"required": true, "type": "string"}
+      "total_price": {"required": true, "type": "string"}
+  "PartnerOrderLogItem":
+    used_by: {"request": [], "response": ["confirmPartnerOrder", "getPartnerOrder", "requestPartnerOrderDateChange", "shipPartnerOrder"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"required": true, "type": "integer"}
+      "kind": {"description": "Событие заказа, видимое партнёру (`sent`, `confirmed`, `receipt`, `received`, `cancelled`)", "required": true, "type": "string"}
+      "created_at": {"format": "date-time", "required": true, "type": "string"}
+  "PartnerOrderReceiptLineItem":
+    used_by: {"request": [], "response": ["confirmPartnerOrder", "getPartnerOrder", "requestPartnerOrderDateChange", "shipPartnerOrder"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"required": true, "type": "integer"}
+      "order_line_id": {"required": true, "type": "integer"}
+      "name": {"required": true, "type": "string"}
+      "article": {"required": true, "type": "string"}
+      "quantity": {"minimum": 0, "required": true, "type": "number"}
+      "unit": {"required": true, "type": "string"}
+      "warehouse_name": {"required": false, "type": "string"}
+      "conformity_doc_number": {"required": true, "type": "string"}
+      "conformity_doc_valid_until": {"format": "date", "nullable": true, "required": true, "type": "string"}
+  "PartnerOrderReceiptItem":
+    used_by: {"request": [], "response": ["confirmPartnerOrder", "getPartnerOrder", "requestPartnerOrderDateChange", "shipPartnerOrder"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"required": true, "type": "integer"}
+      "supplier_doc": {"description": "Номер накладной или документа поставщика", "required": true, "type": "string"}
+      "received_at": {"format": "date-time", "required": true, "type": "string"}
+      "lines": {"items": {"ref": "PartnerOrderReceiptLineItem"}, "required": true, "type": "array"}
+  "PartnerOrderDetail":
+    used_by: {"request": [], "response": ["confirmPartnerOrder", "getPartnerOrder", "requestPartnerOrderDateChange", "shipPartnerOrder"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"required": true, "type": "integer"}
+      "number": {"required": true, "type": "string"}
+      "status": {"ref": "PartnerOrderStatus", "required": true}
+      "expected_date": {"format": "date", "nullable": true, "required": false, "type": "string"}
+      "created_at": {"format": "date-time", "required": true, "type": "string"}
+      "sent_at": {"format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "confirmed_at": {"format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "received_at": {"format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "cancelled_at": {"format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "note": {"description": "Комментарий партнёру к заказу (он же — в письме с заказом); внутреннее примечание снабжения сюда не попадает", "required": true, "type": "string"}
+      "total_amount": {"required": true, "type": "string"}
+      "currency": {"description": "Код валюты заказа; `null` — валюта в заказе не указана", "nullable": true, "required": true, "type": "string"}
+      "date_change": {"description": "Запрос партнёра на перенос срока, пока сотрудник не поставил новую дату", "nullable": true, "ref": "PartnerOrderDateChange", "required": true}
+      "shipment_notices": {"items": {"ref": "PartnerShipmentNotice"}, "required": true, "type": "array"}
+      "lines": {"items": {"ref": "PartnerOrderLineItem"}, "required": true, "type": "array"}
+      "logs": {"items": {"ref": "PartnerOrderLogItem"}, "required": true, "type": "array"}
+      "receipts": {"items": {"ref": "PartnerOrderReceiptItem"}, "required": true, "type": "array"}
+  "PartnerOrderConfirmRequest":
+    used_by: {"request": ["confirmPartnerOrder"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "expected_date": {"description": "Дата поставки по подтверждению партнёра; не раньше сегодняшней", "format": "date", "required": true, "type": "string"}
+  "PartnerOrderDateChange":
+    used_by: {"request": [], "response": ["confirmPartnerOrder", "getPartnerOrder", "requestPartnerOrderDateChange", "shipPartnerOrder"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "requested_date": {"format": "date", "required": true, "type": "string"}
+      "reason": {"required": true, "type": "string"}
+      "requested_at": {"format": "date-time", "required": true, "type": "string"}
+  "PartnerOrderDateChangeRequest":
+    used_by: {"request": ["requestPartnerOrderDateChange"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "requested_date": {"description": "Новая дата поставки; не раньше сегодняшней и не равна текущему сроку", "format": "date", "required": true, "type": "string"}
+      "reason": {"max_length": 500, "required": false, "type": "string"}
+  "PartnerShipmentNotice":
+    used_by: {"request": [], "response": ["confirmPartnerOrder", "getPartnerOrder", "requestPartnerOrderDateChange", "shipPartnerOrder"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"required": true, "type": "integer"}
+      "supplier_doc": {"required": true, "type": "string"}
+      "carrier": {"required": true, "type": "string"}
+      "tracking_number": {"required": true, "type": "string"}
+      "note": {"required": true, "type": "string"}
+      "created_at": {"format": "date-time", "required": true, "type": "string"}
+  "PartnerShipmentNoticeRequest":
+    used_by: {"request": ["shipPartnerOrder"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "supplier_doc": {"max_length": 100, "min_length": 1, "required": true, "type": "string"}
+      "carrier": {"max_length": 120, "required": false, "type": "string"}
+      "tracking_number": {"max_length": 120, "required": false, "type": "string"}
+      "note": {"max_length": 500, "required": false, "type": "string"}
+  "PartnerPriceRequestStatus":
+    used_by: {"request": ["listPartnerPriceRequests"], "response": ["getPartnerPriceRequest", "listPartnerPriceRequests", "respondPartnerPriceRequest"]}
+    meta: {"enum": ["sent", "failed", "answered"], "type": "string"}
+  "PartnerPriceRequestListItem":
+    used_by: {"request": [], "response": ["listPartnerPriceRequests"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"required": true, "type": "integer"}
+      "requested_at": {"format": "date-time", "required": true, "type": "string"}
+      "subject": {"required": true, "type": "string"}
+      "status": {"ref": "PartnerPriceRequestStatus", "required": true}
+      "lines_count": {"minimum": 0, "required": true, "type": "integer"}
+      "answered_at": {"format": "date-time", "nullable": true, "required": false, "type": "string"}
+  "PartnerPriceRequestStatusCounts":
+    used_by: {"request": [], "response": ["listPartnerPriceRequests"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "all": {"minimum": 0, "required": true, "type": "integer"}
+      "sent": {"minimum": 0, "required": true, "type": "integer"}
+      "answered": {"minimum": 0, "required": true, "type": "integer"}
+  "PartnerPriceRequestPage":
+    used_by: {"request": [], "response": ["listPartnerPriceRequests"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "items": {"items": {"ref": "PartnerPriceRequestListItem"}, "required": true, "type": "array"}
+      "page": {"minimum": 1, "required": true, "type": "integer"}
+      "page_size": {"minimum": 1, "required": true, "type": "integer"}
+      "total": {"minimum": 0, "required": true, "type": "integer"}
+      "counts": {"ref": "PartnerPriceRequestStatusCounts", "required": true}
+  "PartnerPriceRequestLineItem":
+    used_by: {"request": [], "response": ["getPartnerPriceRequest", "respondPartnerPriceRequest"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"required": true, "type": "integer"}
+      "name": {"required": true, "type": "string"}
+      "article": {"required": true, "type": "string"}
+      "quantity": {"minimum": 0, "required": true, "type": "number"}
+      "unit": {"required": true, "type": "string"}
+      "answer_price": {"description": "Цена партнёра за единицу из его ответа", "nullable": true, "required": false, "type": "string"}
+  "PartnerPriceRequestDetail":
+    used_by: {"request": [], "response": ["getPartnerPriceRequest", "respondPartnerPriceRequest"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"required": true, "type": "integer"}
+      "requested_at": {"format": "date-time", "required": true, "type": "string"}
+      "subject": {"required": true, "type": "string"}
+      "note": {"required": true, "type": "string"}
+      "status": {"ref": "PartnerPriceRequestStatus", "required": true}
+      "answered_at": {"format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "answer_note": {"required": true, "type": "string"}
+      "answer_currency": {"description": "Валюта цен ответа", "nullable": true, "required": false, "type": "string"}
+      "lines": {"items": {"ref": "PartnerPriceRequestLineItem"}, "required": true, "type": "array"}
+  "PartnerPriceRequestResponse":
+    used_by: {"request": ["respondPartnerPriceRequest"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "answer_note": {"max_length": 1000, "min_length": 1, "required": true, "type": "string"}
+      "currency": {"description": "Валюта цен; обязательна, если заданы `lines`", "pattern": "^[A-Z]{3}$", "required": false, "type": "string"}
+      "valid_until": {"description": "Срок действия цен; не раньше сегодняшней даты", "format": "date", "nullable": true, "required": false, "type": "string"}
+      "lines": {"items": {"ref": "PartnerPriceResponseLine"}, "required": false, "type": "array"}
+  "PartnerPriceResponseLine":
+    used_by: {"request": ["respondPartnerPriceRequest"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"description": "Строка запроса цен", "required": true, "type": "integer"}
+      "unit_price": {"description": "Цена за единицу, больше нуля", "pattern": "^\\d{1,12}(\\.\\d{1,2})?$", "required": true, "type": "string"}
+  "PartnerFinanceBalance":
+    used_by: {"request": [], "response": ["getPartnerFinanceSummary"]}
+    meta: {"additionalProperties": false, "description": "Оборот по заказам в одной валюте; валюта не задана — `null`", "type": "object"}
+    properties:
+      "currency": {"nullable": true, "required": true, "type": "string"}
+      "ordered_total": {"required": true, "type": "string"}
+      "received_total": {"required": true, "type": "string"}
+      "in_transit_total": {"description": "Отгружено партнёром по его уведомлению и ещё не принято", "required": true, "type": "string"}
+      "orders_count": {"minimum": 0, "required": true, "type": "integer"}
+  "PartnerFinanceScorecard":
+    used_by: {"request": [], "response": ["getPartnerFinanceSummary"]}
+    meta: {"additionalProperties": false, "description": "Показатели поставщика; нечем измерить — `null`, а не 100", "type": "object"}
+    properties:
+      "otif_rate": {"description": "Доля заказов, принятых целиком не позже срока, среди принятых со сроком и подтверждённых с прошедшим сроком", "maximum": 100, "minimum": 0, "nullable": true, "required": true, "type": "number"}
+      "otif_orders_count": {"description": "Сколько заказов участвует в OTIF", "minimum": 0, "required": true, "type": "integer"}
+      "rfq_response_rate": {"description": "Доля отвеченных среди доставленных запросов цен", "maximum": 100, "minimum": 0, "nullable": true, "required": true, "type": "number"}
+      "rfq_avg_response_hours": {"description": "Среднее время ответа на запрос цен, часы", "minimum": 0, "nullable": true, "required": true, "type": "number"}
+      "total_rfqs_count": {"description": "Доставленные запросы цен; недоставленные нами не считаются", "minimum": 0, "required": true, "type": "integer"}
+      "price_freshness_rate": {"description": "Процент актуальных цен в каталоге", "maximum": 100, "minimum": 0, "nullable": true, "required": true, "type": "number"}
+      "active_offers_count": {"minimum": 0, "required": true, "type": "integer"}
+  "PartnerSettlementLine":
+    used_by: {"request": [], "response": ["getPartnerFinanceSummary"]}
+    meta: {"additionalProperties": false, "description": "Суммы по одному заказу партнёра", "type": "object"}
+    properties:
+      "order_id": {"required": true, "type": "integer"}
+      "order_number": {"required": true, "type": "string"}
+      "order_date": {"format": "date-time", "required": true, "type": "string"}
+      "status": {"ref": "PartnerOrderStatus", "required": true}
+      "currency": {"nullable": true, "required": true, "type": "string"}
+      "ordered_amount": {"required": true, "type": "string"}
+      "received_amount": {"required": true, "type": "string"}
+      "in_transit_amount": {"required": true, "type": "string"}
+      "receipts_count": {"minimum": 0, "required": true, "type": "integer"}
+  "PartnerFinanceSummary":
+    used_by: {"request": [], "response": ["getPartnerFinanceSummary"]}
+    meta: {"additionalProperties": false, "description": "Оборот по заказам и оценка партнёра (K4, FX-8)", "type": "object"}
+    properties:
+      "balances": {"items": {"ref": "PartnerFinanceBalance"}, "required": true, "type": "array"}
+      "scorecard": {"ref": "PartnerFinanceScorecard", "required": true}
+      "settlements": {"description": "Страница разбивки по заказам", "items": {"ref": "PartnerSettlementLine"}, "required": true, "type": "array"}
+      "settlements_total": {"minimum": 0, "required": true, "type": "integer"}
+      "page": {"minimum": 1, "required": true, "type": "integer"}
+      "page_size": {"minimum": 1, "required": true, "type": "integer"}
+  "Reason":
+    used_by: {"request": ["disputeDeliveryLine", "rejectQuote", "returnAct"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "reason": {"max_length": 2000, "min_length": 1, "required": true, "type": "string"}
+  "Language":
+    used_by: {"request": ["inviteTeamMember", "updateCompany"], "response": ["authTelegram", "deleteCompanyLogo", "exchangeLoginCode", "exchangeMagicLinkToken", "getCompany", "getMe", "inviteTeamMember", "listTeam", "updateCompany", "updateTeamMember", "uploadCompanyLogo", "verifyDocLinkCode"]}
+    meta: {"enum": ["ru", "uz", "en"], "type": "string"}
+  "PreferredChannel":
+    used_by: {"request": [], "response": ["authTelegram", "exchangeLoginCode", "exchangeMagicLinkToken", "getMe", "inviteTeamMember", "listTeam", "updateTeamMember", "verifyDocLinkCode"]}
+    meta: {"enum": ["telegram", "email", "both"], "type": "string"}
+  "Currency":
+    used_by: {"request": [], "response": ["acceptQuote", "actOnDocLink", "getCatalogItem", "getPartnerProduct", "getQuote", "listCatalog", "listInvoices", "listPartnerProducts", "listQuotes", "openDocLink", "rejectQuote", "submitPaymentProof"]}
+    meta: {"pattern": "^[A-Z]{3}$", "type": "string"}
+  "Amount":
+    used_by: {"request": ["submitPaymentProof"], "response": ["acceptQuote", "actOnDocLink", "getCatalogItem", "getPartnerProduct", "getQuote", "listCatalog", "listInvoices", "listPartnerProducts", "listQuotes", "openDocLink", "rejectQuote", "submitPaymentProof"]}
+    meta: {"pattern": "^-?\\d+\\.\\d{2}$", "type": "string"}
+  "Money":
+    used_by: {"request": [], "response": ["acceptQuote", "actOnDocLink", "getCatalogItem", "getPartnerProduct", "getQuote", "listCatalog", "listInvoices", "listPartnerProducts", "listQuotes", "openDocLink", "rejectQuote", "submitPaymentProof"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "amount": {"ref": "Amount", "required": true}
+      "currency": {"ref": "Currency", "required": true}
+  "DealRef":
+    used_by: {"request": [], "response": ["acceptAct", "acceptDeliveryLine", "acceptQuote", "createRequest", "declineContractRenewal", "disputeDeliveryLine", "getLetter", "getQuote", "getRequest", "listActs", "listContracts", "listDeliveries", "listDocuments", "listInvoices", "listLetters", "listQuotes", "listRequests", "rejectQuote", "reorderRequest", "restoreContractRenewal", "returnAct", "signContract", "submitContractRemarks"]}
+    meta: {"additionalProperties": false, "description": "Сделка глазами клиента (Q-16) — номер и название вместо внутреннего id", "type": "object"}
+    properties:
+      "id": {"format": "int64", "required": true, "type": "integer"}
+      "number": {"description": "Тот же номер, что у сотрудников (0.12, FR-37: один объект — одно имя): `ЗВ-ГГГГ-NNN` — заявка до принятия КП, `ПР-ГГГГ-NNN` — проект после. У сделки без номера — `D-<id>`.", "required": true, "type": "string"}
+      "stage": {"ref": "DealStage", "required": true}
+      "title": {"nullable": true, "required": false, "type": "string"}
+  "PortalOperator":
+    used_by: {"request": [], "response": ["getOperator"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "name": {"description": "Название компании-оператора; `null` — не задано", "nullable": true, "required": true, "type": "string"}
+      "logo_url": {"description": "Логотип компании-оператора (ДВ-3): относительный адрес `/api/portal/v1/operator/logo?v=<версия>` на домене кабинета; `null` — не загружен, кабинет показывает буквы названия", "nullable": true, "required": true, "type": "string"}
+      "bot_username": {"description": "Имя Telegram-бота без @ — для входа через Telegram, «Я новый клиент» и ссылок на бота в кабинете. Владелец — CRM (процесс бота узнаёт имя у Telegram), в ERP — проекция из `crm.bot.changed`. `null` — бот ещё не запускался: кабинет не показывает ссылки на бота", "nullable": true, "pattern": "^[A-Za-z][A-Za-z0-9_]{3,31}$", "required": true, "type": "string"}
+  "DealStage":
+    used_by: {"request": [], "response": ["acceptAct", "acceptDeliveryLine", "acceptQuote", "createRequest", "declineContractRenewal", "disputeDeliveryLine", "getLetter", "getQuote", "getRequest", "listActs", "listContracts", "listDeliveries", "listDocuments", "listInvoices", "listLetters", "listMessages", "listQuotes", "listRequests", "postMessage", "rejectQuote", "reorderRequest", "restoreContractRenewal", "returnAct", "signContract", "submitContractRemarks"]}
+    meta: {"description": "Стадия сделки для подписи (0.12): `request` — заявка до принятия КП, `project` — проект после. Подпись берётся отсюда, а не из префикса номера: префиксы задаёт владелец в настройках нумерации.", "enum": ["request", "project"], "type": "string"}
+  "AcceptanceCodeSent":
+    used_by: {"request": [], "response": ["requestQuoteAcceptanceCode"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "channel": {"enum": ["telegram", "email"], "required": true, "type": "string"}
+      "sent_to": {"description": "Куда ушёл код, в замаскированном виде: `i***@example.com`, `@u***` или `Telegram`", "required": true, "type": "string"}
+      "expires_in": {"description": "Срок действия кода, секунд", "minimum": 1, "required": true, "type": "integer"}
+      "delivery": {"description": "Письмо с кодом (0.10, FR-12): по нему Cabinet узнаёт итог доставки — `GET /quotes/{id}/code-delivery/{delivery}`. `null` — канал без журнала доставки (Telegram) или письмо передать не удалось.", "nullable": true, "pattern": "^[0-9]+$", "required": true, "type": "string"}
+  "CodeDelivery":
+    used_by: {"request": [], "response": ["getQuoteCodeDelivery"]}
+    meta: {"additionalProperties": false, "description": "Итог письма с кодом (0.10, FR-12): письмо уходит через почтовый сервис компании, итог приходит позже. `queued` — в очереди, `sent` — отправлено, `failed` — не отправлено, `reason` — код причины (`smtp_not_configured`, `rejected`, `unavailable`…; список открытый).", "type": "object"}
+    properties:
+      "state": {"enum": ["queued", "sent", "failed"], "required": true, "type": "string"}
+      "reason": {"nullable": true, "pattern": "^[a-z][a-z0-9_]{0,63}$", "required": true, "type": "string"}
+  "ActAccept":
+    used_by: {"request": ["acceptAct"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "upload_id": {"description": "Скан подписанного акта из `POST /uploads` (PDF или изображение, ≤ 10 МБ)", "required": false, "type": "string"}
+  "LegalLangText":
+    used_by: {"request": [], "response": ["acceptLegal", "getLegal", "getLegalPolicy"]}
+    meta: {"description": "Текст на трёх языках", "type": "object"}
+    properties:
+      "ru": {"required": true, "type": "string"}
+      "uz": {"required": true, "type": "string"}
+      "en": {"required": true, "type": "string"}
+  "LegalSection":
+    used_by: {"request": [], "response": ["acceptLegal", "getLegal", "getLegalPolicy"]}
+    meta: {"type": "object"}
+    properties:
+      "title": {"ref": "LegalLangText", "required": true}
+      "body": {"ref": "LegalLangText", "required": true}
+  "LegalEdition":
+    used_by: {"request": [], "response": ["acceptLegal", "getLegal", "getLegalPolicy"]}
+    meta: {"description": "Редакция документа Кабинета с заполненными подстановками реквизитов компании", "type": "object"}
+    properties:
+      "id": {"required": true, "type": "integer"}
+      "kind": {"description": "`privacy` — политика обработки персональных данных, `terms` — условия использования (оферта)", "enum": ["privacy", "terms"], "required": true, "type": "string"}
+      "label": {"description": "Название редакции, например `2026-11-23`", "required": true, "type": "string"}
+      "published_at": {"format": "date-time", "required": false, "type": "string"}
+      "accepted": {"description": "Контакт сессии уже принял эту редакцию (нет в публичной политике)", "required": false, "type": "boolean"}
+      "title": {"ref": "LegalLangText", "required": true}
+      "lead": {"ref": "LegalLangText", "required": true}
+      "sections": {"items": {"ref": "LegalSection"}, "required": true, "type": "array"}
+  "LegalCurrent":
+    used_by: {"request": [], "response": ["acceptLegal", "getLegal"]}
+    meta: {"type": "object"}
+    properties:
+      "needs_acceptance": {"required": true, "type": "boolean"}
+      "editions": {"items": {"ref": "LegalEdition"}, "required": true, "type": "array"}
+  "LegalAcceptRequest":
+    used_by: {"request": ["acceptLegal"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "edition_ids": {"description": "Редакции, которые контакт видел на экране", "items": {"minimum": 1, "type": "integer"}, "required": true, "type": "array"}
+      "language": {"description": "Язык, на котором контакт читал текст", "enum": ["ru", "uz", "en"], "required": true, "type": "string"}
+  "LegalPolicy":
+    used_by: {"request": [], "response": ["getLegalPolicy"]}
+    meta: {"type": "object"}
+    properties:
+      "policy": {"nullable": true, "ref": "LegalEdition", "required": true}
+  "Me":
+    used_by: {"request": [], "response": ["authTelegram", "exchangeLoginCode", "exchangeMagicLinkToken", "getMe", "verifyDocLinkCode"]}
+    meta: {"type": "object", "x": {"x-role-default-modules": {"client": ["catalog_requests", "quotes", "documents", "letters", "contracts", "invoices", "acts", "deliveries", "messages", "company", "team", "profile"], "partner": ["my_products", "letters", "messages", "profile"]}, "x-role-modules": {"client": ["catalog_requests", "quotes", "documents", "letters", "contracts", "invoices", "acts", "deliveries", "messages", "company", "team", "profile"], "partner": ["my_products", "catalog_requests", "letters", "messages", "profile"]}}}
+    properties:
+      "contact": {"ref": "TeamMember", "required": true}
+      "company": {"ref": "Company", "required": true}
+      "can_act": {"description": "Право «действовать» (принимать КП, подписывать, принимать акты); иначе — только смотреть", "required": true, "type": "boolean"}
+      "is_admin": {"description": "Право «администратор компании» (управление командой и реквизитами); первый приглашённый — админ", "required": false, "type": "boolean"}
+      "auth_method": {"enum": ["telegram", "magic_link"], "required": true, "type": "string"}
+      "notifications_unread": {"description": "Непрочитанные контактом уведомления колокольчика (только видимые модулям сессии); 0 — нет", "minimum": 0, "required": true, "type": "integer"}
+      "roles": {"description": "Роли компании сессии в кабинете. Клиент — по типу компании CLIENT, партнёр — по действующему отношению `partner`; роли складываются.", "items": {"ref": "PortalRole"}, "required": true, "type": "array"}
+      "modules": {"description": "Разделы кабинета для этих ролей по шаблону `x-role-modules`, в порядке меню. Пусто — разделы ещё не настроены.", "items": {"ref": "ModuleCode"}, "required": true, "type": "array"}
+      "unread": {"description": "Непрочитанные контактом ответы менеджера в чате кабинета (бейдж «Сообщения»); 0 — нет или модуля нет", "minimum": 0, "required": true, "type": "integer"}
+      "legal_pending": {"description": "У контакта есть действующая оферта или политика без его акцепта (ДВ-5) — кабинет закрыт до принятия, остальные эндпоинты отвечают 403 `LEGAL_ACCEPTANCE_REQUIRED`", "required": false, "type": "boolean"}
+  "TelegramStatus":
+    used_by: {"request": [], "response": ["getTelegramStatus", "sendTelegramTest", "unlinkTelegram"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "linked": {"description": "Telegram привязан к контакту (по проекции CRM) — уведомления приходят в бот, Mini App входит без письма", "required": true, "type": "boolean"}
+      "account": {"description": "Какой аккаунт привязан — `@имя_пользователя` или имя профиля Telegram (из проекции CRM); `null` — Telegram не привязан или CRM не прислала имени. Защита от пересланной ссылки: человек видит, чей Telegram получает коды акцепта и входит в Mini App", "max_length": 255, "nullable": true, "required": false, "type": "string"}
+      "available": {"description": "Можно ли выпустить ссылку привязки: бот настроен и контакт сопоставлен с CRM. `false` — Cabinet не предлагает «Подключить» (плашку не показывает, в Профиле — подсказка написать менеджеру)", "required": true, "type": "boolean"}
+  "TelegramLink":
+    used_by: {"request": [], "response": ["createTelegramLink"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "url": {"description": "`https://t.me/<бот>?start=<токен>`; её же Cabinet кодирует в QR", "format": "uri", "required": true, "type": "string"}
+      "expires_at": {"description": "Когда ссылка перестанет действовать (15 минут от выпуска)", "format": "date-time", "required": true, "type": "string"}
+  "PortalRole":
+    used_by: {"request": [], "response": ["authTelegram", "deleteCompanyLogo", "exchangeLoginCode", "exchangeMagicLinkToken", "getCompany", "getMe", "updateCompany", "uploadCompanyLogo", "verifyDocLinkCode"]}
+    meta: {"enum": ["client", "partner"], "type": "string"}
+  "ModuleCode":
+    used_by: {"request": [], "response": ["authTelegram", "exchangeLoginCode", "exchangeMagicLinkToken", "getMe", "verifyDocLinkCode"]}
+    meta: {"description": "Раздел кабинета. `catalog_requests` — каталог и заявки (два пункта меню). Cabinet рисует только известные ему коды,", "enum": ["catalog_requests", "quotes", "documents", "contracts", "invoices", "acts", "deliveries", "company", "team", "profile", "my_products", "messages", "letters"], "type": "string"}
+  "NotificationKind":
+    used_by: {"request": [], "response": ["listNotifications"]}
+    meta: {"description": "Вид уведомления (событие для контрагента): `quote_sent` — КП ждёт решения, `invoice_issued` — выставлен счёт,", "enum": ["quote_sent", "invoice_issued", "payment_overdue", "act_issued", "delivery_status_changed", "delivery_eta_changed", "manager_replied", "partner_card_returned", "partner_card_published", "bank_requisites_changed", "partner_order_sent", "partner_rfq_sent", "partner_goods_received", "bank_requisites_change_requested", "bank_requisites_change_rejected", "new_device_login", "contract_renewed", "contract_renewal_declined", "contract_remark_answered", "contract_awaiting_signature"], "type": "string"}
+  "NotificationGroup":
+    used_by: {"request": [], "response": ["listNotifications"]}
+    meta: {"description": "Группа событий — основа настройки «группа × канал» в профиле контакта (J3)", "enum": ["documents", "money", "deliveries", "messages", "partner_products", "security"], "type": "string"}
+  "NotificationObjectType":
+    used_by: {"request": [], "response": ["listNotifications"]}
+    meta: {"enum": ["quote", "invoice", "act", "delivery", "chat", "partner_product", "partner_order", "partner_rfq", "bank_change", "security_event", "contract"], "type": "string"}
+  "NotificationAction":
+    used_by: {"request": [], "response": ["listNotifications"]}
+    meta: {"description": "Что произошло с объектом или чего ждут от контакта", "enum": ["awaiting_decision", "issued", "overdue", "awaiting_acceptance", "status_changed", "eta_changed", "replied", "returned", "published"], "type": "string"}
+  "NotificationObject":
+    used_by: {"request": [], "response": ["listNotifications"]}
+    meta: {"additionalProperties": false, "description": "Объект уведомления — тип, id в ERP и номер для человека (`null` — номера нет, например у чата). У поставки `id` —", "type": "object"}
+    properties:
+      "type": {"ref": "NotificationObjectType", "required": true}
+      "id": {"format": "int64", "required": true, "type": "integer"}
+      "number": {"nullable": true, "required": true, "type": "string"}
+  "PortalNotification":
+    used_by: {"request": [], "response": ["listNotifications"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"format": "int64", "required": true, "type": "integer"}
+      "kind": {"ref": "NotificationKind", "required": true}
+      "group": {"ref": "NotificationGroup", "required": true}
+      "object": {"ref": "NotificationObject", "required": true}
+      "action": {"ref": "NotificationAction", "required": true}
+      "text_key": {"description": "Ключ текста в словарях Cabinet (`notifications.text.<text_key>`); текст на языке контакта рендерит Cabinet", "required": true, "type": "string"}
+      "params": {"additionalProperties": {"type": "string"}, "description": "Параметры текста (номер, сумма, дата, статус) — строки", "required": true, "type": "object"}
+      "link": {"description": "Адрес объекта в кабинете (путь от корня Cabinet, например `/quotes/42`)", "pattern": "^/", "required": true, "type": "string"}
+      "created_at": {"format": "date-time", "required": true, "type": "string"}
+      "read_at": {"description": "Когда контакт прочитал; `null` — не прочитано", "format": "date-time", "nullable": true, "required": true, "type": "string"}
+  "NotificationPage":
+    used_by: {"request": [], "response": ["listNotifications"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "items": {"items": {"ref": "PortalNotification"}, "required": true, "type": "array"}
+      "has_more": {"description": "Есть более ранние уведомления — следующая страница с `before_id` = `id` последнего элемента", "required": true, "type": "boolean"}
+  "NotificationReadMark":
+    used_by: {"request": ["markNotificationsRead"], "response": []}
+    meta: {"additionalProperties": false, "description": "Ровно одно из двух — `ids` или `all: true`", "type": "object"}
+    properties:
+      "ids": {"items": {"format": "int64", "minimum": 1, "type": "integer"}, "required": false, "type": "array"}
+      "all": {"required": false, "type": "boolean"}
+  "NotificationUnread":
+    used_by: {"request": [], "response": ["markNotificationsRead"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "unread": {"minimum": 0, "required": true, "type": "integer"}
+  "NotificationChannelSettings":
+    used_by: {"request": [], "response": ["getNotificationSettings", "updateNotificationSettings"]}
+    meta: {"additionalProperties": false, "description": "Состояние каналов доставки для группы событий (J3, ADR-0023)", "type": "object"}
+    properties:
+      "in_app": {"description": "Колокольчик в кабинете (всегда включен)", "required": true, "type": "boolean"}
+      "email": {"description": "Уведомления на email контакта", "required": true, "type": "boolean"}
+      "telegram": {"description": "Уведомления в Telegram бот", "required": true, "type": "boolean"}
+      "required": {"description": "Обязательная группа (нельзя отключить email или in_app)", "required": true, "type": "boolean"}
+  "NotificationGroupSettingsMap":
+    used_by: {"request": [], "response": ["getNotificationSettings", "updateNotificationSettings"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "documents": {"ref": "NotificationChannelSettings", "required": true}
+      "money": {"ref": "NotificationChannelSettings", "required": true}
+      "deliveries": {"ref": "NotificationChannelSettings", "required": true}
+      "messages": {"ref": "NotificationChannelSettings", "required": true}
+      "partner_products": {"ref": "NotificationChannelSettings", "required": true}
+      "security": {"ref": "NotificationChannelSettings", "required": true}
+  "NotificationSettingsResponse":
+    used_by: {"request": [], "response": ["getNotificationSettings", "updateNotificationSettings"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "telegram_connected": {"description": "Привязан ли аккаунт Telegram у контакта (NOTIFY-1)", "required": true, "type": "boolean"}
+      "groups": {"ref": "NotificationGroupSettingsMap", "required": true}
+  "NotificationChannelSettingsUpdate":
+    used_by: {"request": ["updateNotificationSettings"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "email": {"required": false, "type": "boolean"}
+      "telegram": {"required": false, "type": "boolean"}
+  "NotificationSettingsUpdate":
+    used_by: {"request": ["updateNotificationSettings"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "groups": {"additionalProperties": false, "properties": {"deliveries": {"ref": "NotificationChannelSettingsUpdate", "required": false}, "documents": {"ref": "NotificationChannelSettingsUpdate", "required": false}, "messages": {"ref": "NotificationChannelSettingsUpdate", "required": false}, "money": {"ref": "NotificationChannelSettingsUpdate", "required": false}, "partner_products": {"ref": "NotificationChannelSettingsUpdate", "required": false}}, "required": true, "type": "object"}
+  "RequestStatus":
+    used_by: {"request": ["listRequests"], "response": ["createRequest", "getRequest", "listRequests", "reorderRequest"]}
+    meta: {"description": "`closed` — запрос проигран либо проект ВЫПОЛНЕН: каждый живой акт принят клиентом в Кабинете или подписан сканом и все выставленные счета оплачены (SPEC-v3 §2.3 шаг 7; единое определение ERP, склада, CRM, Платформы и Кабинета, решение владельца 2026-11-22). Подписанный договор без этого — `in_progress`. Приёмка строк поставки не требуется.", "enum": ["new", "in_progress", "quoted", "closed"], "type": "string"}
+  "RequestLineIn":
+    used_by: {"request": ["createRequest"], "response": ["createRequest", "getRequest", "listRequests", "reorderRequest"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "text": {"max_length": 1000, "min_length": 1, "required": true, "type": "string"}
+      "quantity": {"description": "Количество как десятичная строка, если известно", "nullable": true, "required": false, "type": "string"}
+      "unit": {"nullable": true, "required": false, "type": "string", "x": {"x-free-text": "единицу пишет сам клиент своими словами, справочника единиц у него нет"}}
+  "AttachmentRef":
+    used_by: {"request": ["createRequest"], "response": ["createRequest", "getRequest", "listRequests", "reorderRequest"]}
+    meta: {"additionalProperties": false, "description": "Файл, загруженный через `POST /uploads` (`upload_id` из ответа). Лишних полей нет — размер ERP знает сам", "type": "object"}
+    properties:
+      "upload_id": {"required": true, "type": "string"}
+      "name": {"required": true, "type": "string"}
+  "ClientRequestCreate":
+    used_by: {"request": ["createRequest"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "summary": {"max_length": 5000, "min_length": 1, "required": true, "type": "string"}
+      "lines": {"description": "Нет поля или пустой список — запрос словами, без строк (Q-FIX23-4)", "items": {"ref": "RequestLineIn"}, "required": false, "type": "array"}
+      "attachments": {"items": {"ref": "AttachmentRef"}, "required": false, "type": "array"}
+  "ClientRequest":
+    used_by: {"request": [], "response": ["createRequest", "getRequest", "listRequests", "reorderRequest"]}
+    meta: {"type": "object"}
+    properties:
+      "id": {"format": "int64", "required": true, "type": "integer"}
+      "number": {"description": "Номер заявки — тот же, что у сотрудников (`ЗВ-ГГГГ-NNN`, после принятия КП — `ПР-ГГГГ-NNN`); 0.12, FR-37", "required": true, "type": "string"}
+      "status": {"ref": "RequestStatus", "required": true}
+      "outcome": {"description": "Исход закрытого запроса (B-CABFIX-2); null, пока запрос открыт. `won` — только когда проект выполнен (акт принят в Кабинете или скан, счета оплачены), а не при подписании договора", "enum": ["won", "cancelled", null], "nullable": true, "required": false, "type": "string"}
+      "summary": {"required": true, "type": "string"}
+      "source": {"enum": ["crm", "cabinet", "erp"], "required": false, "type": "string"}
+      "deal": {"description": "Сделка, в которую вырос запрос (Q-16); `null`, пока запрос не стал сделкой", "nullable": true, "ref": "DealRef", "required": false}
+      "manager_name": {"description": "Кто ведёт заявку: ответственный за клиента в CRM, которого ERP ставит заявке при создании (иначе ответственный по сделке); null — ещё не назначен (СЦ-9, аддитивно)", "nullable": true, "required": false, "type": "string"}
+      "created_at": {"format": "date-time", "required": true, "type": "string"}
+      "lines": {"items": {"ref": "RequestLineIn"}, "required": false, "type": "array"}
+      "attachments": {"items": {"ref": "AttachmentRef"}, "required": false, "type": "array"}
+  "QuoteStatus":
+    used_by: {"request": [], "response": ["acceptQuote", "getQuote", "listQuotes", "rejectQuote"]}
+    meta: {"description": "`closed` — КП закрыто вместе с заявкой (сотрудник закрыл заявку, ЛХ-2); клиенту это не отказ", "enum": ["sent", "viewed", "accepted", "rejected", "expired", "closed"], "type": "string"}
+  "QuoteListItem":
+    used_by: {"request": [], "response": ["acceptQuote", "getQuote", "listQuotes", "rejectQuote"]}
+    meta: {"type": "object"}
+    properties:
+      "id": {"format": "int64", "required": true, "type": "integer"}
+      "deal": {"ref": "DealRef", "required": true}
+      "number": {"required": true, "type": "string"}
+      "version": {"minimum": 1, "required": true, "type": "integer"}
+      "status": {"ref": "QuoteStatus", "required": true}
+      "total": {"ref": "Money", "required": true}
+      "valid_until": {"format": "date", "nullable": true, "required": false, "type": "string"}
+      "sent_at": {"format": "date-time", "required": true, "type": "string"}
+  "ItemRef":
+    used_by: {"request": [], "response": ["acceptDeliveryLine", "acceptQuote", "actOnDocLink", "disputeDeliveryLine", "getCatalogItem", "getQuote", "listCatalog", "listDeliveries", "openDocLink", "rejectQuote"]}
+    meta: {"description": "Позиция каталога в строке документа (ЕД-4, `ui-standard.md` §12) — одна форма во всех строках", "type": "object"}
+    properties:
+      "id": {"format": "int64", "required": true, "type": "integer"}
+      "name": {"description": "Название карточки каталога", "required": true, "type": "string"}
+      "sku": {"description": "Артикул оператора; пусто — его ещё нет", "required": true, "type": "string"}
+      "kind": {"enum": ["goods", "service"], "required": true, "type": "string"}
+      "photo": {"description": "Id главного фото; миниатюра — `/items/{id}/thumbnail?v=<photo>`, `null` — значок типа", "nullable": true, "required": true, "type": "integer"}
+  "DocLinkToken":
+    used_by: {"request": ["downloadDocLinkPdf", "openDocLink", "requestDocLinkCode"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "token": {"description": "Токен из адреса `/d/<токен>`", "max_length": 200, "min_length": 1, "required": true, "type": "string"}
+  "DocLinkAvailability":
+    used_by: {"request": [], "response": ["actOnDocLink", "openDocLink"]}
+    meta: {"description": "Может ли кнопка действия сработать; неактивная кнопка называет причину рядом с собой", "type": "object"}
+    properties:
+      "allowed": {"required": true, "type": "boolean"}
+      "reason": {"description": "Значения (список открыт, клиент неизвестное показывает как «нельзя»): `accepted`, `rejected`, `expired`, `paid` — документ уже решён, срок вышел или счёт оплачен; `no_actions` — у этого вида документа", "nullable": true, "required": true, "type": "string"}
+  "DocLinkCodeSent":
+    used_by: {"request": [], "response": ["requestDocLinkCode"]}
+    meta: {"type": "object"}
+    properties:
+      "sent_to": {"description": "Адрес получателя, замаскированный (`i***@example.com`)", "required": true, "type": "string"}
+      "expires_in": {"description": "Сколько секунд код действует", "required": true, "type": "integer"}
+      "resend_after": {"description": "Через сколько секунд можно запросить новый", "required": true, "type": "integer"}
+      "channels": {"description": "Куда ушёл код (ДК-4): всегда `email`; `telegram` — ещё и в бот, если у получателя привязан Telegram. Нет поля —", "items": {"enum": ["email", "telegram"], "type": "string"}, "required": false, "type": "array"}
+  "DocLinkView":
+    used_by: {"request": [], "response": ["actOnDocLink", "openDocLink"]}
+    meta: {"description": "Документ по ссылке — клиентская проекция без себестоимости, наценки и внутренних полей. Вид — `kind` (КП, договор,", "type": "object"}
+    properties:
+      "kind": {"description": "Вид документа — `quote`, `contract`, `invoice`, `act`, `price_request` или `supplier_order` (список открыт — новые виды добавляются без смены версии)", "required": true, "type": "string"}
+      "number": {"required": true, "type": "string"}
+      "version": {"required": true, "type": "integer"}
+      "from_name": {"description": "Кто прислал (продавец)", "required": true, "type": "string"}
+      "to_name": {"description": "Кому (компания клиента)", "required": true, "type": "string"}
+      "total": {"ref": "Money", "required": true}
+      "subtotal": {"ref": "Money", "required": false}
+      "vat": {"ref": "Money", "required": false}
+      "valid_until": {"format": "date", "nullable": true, "required": true, "type": "string"}
+      "state": {"description": "Значения — `open`, `accepted`, `rejected`, `expired`, `paid`, `closed` (КП закрыто вместе с заявкой — клиенту «Запрос закрыт», не отказ); у документов партнёра (ДК-5) — `answered` (ответ на запрос цены", "required": true, "type": "string"}
+      "link_expires_at": {"format": "date-time", "required": true, "type": "string"}
+      "recipient_hint": {"description": "Адрес получателя, замаскированный; на него уходит код", "required": true, "type": "string"}
+      "session": {"description": "`none` — гость; `member` — вошёл контакт той же компании (действует без кода); `other_company` — вошла сессия", "enum": ["none", "member", "other_company"], "required": true, "type": "string"}
+      "decide": {"ref": "DocLinkAvailability", "required": true}
+      "ask": {"ref": "DocLinkAvailability", "required": true}
+      "payment_terms": {"nullable": true, "required": false, "type": "string"}
+      "delivery_days": {"nullable": true, "required": false, "type": "integer"}
+      "delivery_note": {"nullable": true, "required": false, "type": "string"}
+      "lines": {"items": {"ref": "QuoteLine"}, "required": true, "type": "array"}
+      "actions": {"description": "Какие действия есть у этого вида документа (ДК-3): КП — принять, вернуть, вопрос; договор — принять (подписать);", "items": {"enum": ["accept", "reject", "question", "answer", "confirm"], "type": "string"}, "required": false, "type": "array"}
+      "partner_lines": {"description": "ДК-5, запрос цены и заказ поставщику: строки глазами партнёра — его же цены и сроки. Клиента заявки, номера проекта,", "items": {"ref": "DocLinkPartnerLine"}, "required": false, "type": "array"}
+      "partner_note": {"description": "ДК-5: комментарий партнёру (заказ) или текст запроса; внутренняя заметка сотрудников сюда не попадает", "nullable": true, "required": false, "type": "string"}
+      "expected_date": {"description": "ДК-5, заказ поставщику: ожидаемая дата поставки", "format": "date", "nullable": true, "required": false, "type": "string"}
+      "confirmed_at": {"description": "ДК-5, заказ поставщику: когда подтвердил партнёр", "format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "answered_at": {"description": "ДК-5, запрос цены: когда дан ответ", "format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "answer_note": {"description": "ДК-5, запрос цены: комментарий ответа партнёра (пометку сотрудника «ответ получен» не показываем)", "nullable": true, "required": false, "type": "string"}
+      "signed_at": {"description": "Договор — когда его подписал клиент", "format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "issued_at": {"description": "Акт — когда выставлен", "format": "date-time", "required": false, "type": "string"}
+      "due_date": {"description": "Счёт — срок оплаты", "format": "date", "nullable": true, "required": false, "type": "string"}
+      "paid": {"ref": "Money", "required": false}
+      "balance_due": {"ref": "Money", "required": false}
+      "payment_details": {"description": "Счёт — реквизиты для оплаты, как в PDF; «Оплачено?» — справка, нового пути оплаты нет", "nullable": true, "required": false, "type": "string"}
+  "DocLinkPartnerLine":
+    used_by: {"request": [], "response": ["actOnDocLink", "openDocLink"]}
+    meta: {"description": "Строка запроса цены или заказа глазами партнёра (ДК-5): его позиция, количество, его цена и срок", "type": "object"}
+    properties:
+      "id": {"description": "Строка запроса (для `prices` ответа) или заказа", "required": true, "type": "integer"}
+      "position": {"required": true, "type": "integer"}
+      "name": {"required": true, "type": "string"}
+      "article": {"required": true, "type": "string"}
+      "unit": {"required": true, "type": "string"}
+      "quantity": {"required": true, "type": "string"}
+      "unit_price": {"nullable": true, "ref": "Money", "required": false}
+      "total": {"nullable": true, "ref": "Money", "required": false}
+      "lead_days": {"description": "Срок поставки по строке, дней, — из ответа партнёра", "nullable": true, "required": false, "type": "integer"}
+  "QuoteLine":
+    used_by: {"request": [], "response": ["acceptQuote", "actOnDocLink", "getQuote", "openDocLink", "rejectQuote"]}
+    meta: {"description": "Строка КП для клиента — цена продажи без себестоимости и наценки; `unit_price` и `total` без НДС (Q-FIX21-2)", "type": "object"}
+    properties:
+      "item": {"description": "Позиция каталога строки (ЕД-4); `null` — строка без карточки", "nullable": true, "ref": "ItemRef", "required": false}
+      "line_no": {"minimum": 1, "required": true, "type": "integer"}
+      "kind": {"enum": ["item", "section", "note", "stage"], "required": true, "type": "string"}
+      "title": {"required": true, "type": "string"}
+      "description": {"required": false, "type": "string"}
+      "quantity": {"nullable": true, "required": false, "type": "string"}
+      "unit": {"nullable": true, "required": false, "type": "string"}
+      "unit_price": {"nullable": true, "ref": "Money", "required": false}
+      "total": {"nullable": true, "ref": "Money", "required": false}
+      "promised_date": {"format": "date", "nullable": true, "required": false, "type": "string"}
+  "Quote":
+    used_by: {"request": [], "response": ["acceptQuote", "getQuote", "rejectQuote"]}
+    meta: {"allOf": [{"ref": "QuoteListItem"}, {"properties": {"comments": {"description": "Комментарии к КП, старые первыми (`POST /quotes/{id}/comments`)", "items": {"ref": "QuoteComment"}, "required": true, "type": "array"}, "delivery_days": {"description": "Срок поставки, дней: срок КП, иначе самый долгий срок обязательной строки — как в PDF; `null`, если не задан", "minimum": 1, "nullable": true, "required": true, "type": "integer"}, "delivery_note": {"description": "Пояснение к сроку поставки; `null`, если его нет", "nullable": true, "required": true, "type": "string"}, "lines": {"items": {"ref": "QuoteLine"}, "required": true, "type": "array"}, "payment_terms": {"description": "Условия оплаты КП (FR-16); `null`, если не заданы", "nullable": true, "required": true, "type": "string"}, "pdf_document_id": {"format": "int64", "nullable": true, "required": false, "type": "integer"}, "public_url": {"format": "uri", "required": true, "type": "string"}, "rejected_reason": {"nullable": true, "required": false, "type": "string"}, "subtotal": {"description": "Итого без НДС — сумма `total` строк (Q-FIX21-2)", "ref": "Money", "required": true}, "vat": {"description": "НДС; `subtotal + vat = total`, как в PDF КП", "ref": "Money", "required": true}}, "type": "object"}]}
+  "QuoteCommentCreate":
+    used_by: {"request": ["addQuoteComment"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "text": {"max_length": 2000, "min_length": 1, "required": true, "type": "string"}
+  "QuoteComment":
+    used_by: {"request": [], "response": ["acceptQuote", "addQuoteComment", "getQuote", "rejectQuote"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"format": "int64", "required": true, "type": "integer"}
+      "author": {"description": "Кто написал — сотрудник компании клиента или менеджер продавца", "enum": ["client", "manager"], "required": true, "type": "string"}
+      "author_name": {"description": "Имя автора; `null`, если его нет в карточке", "nullable": true, "required": false, "type": "string"}
+      "text": {"required": true, "type": "string"}
+      "created_at": {"format": "date-time", "required": true, "type": "string"}
+  "ContractStatus":
+    used_by: {"request": [], "response": ["declineContractRenewal", "listContracts", "restoreContractRenewal", "signContract", "submitContractRemarks"]}
+    meta: {"description": "`signed_by_client` — клиент согласовал редакцию в кабинете («Согласован клиентом»), это не подпись; `signed` — договор подписан (скан). Значения не переименованы ради совместимости.", "enum": ["sent", "signed_by_client", "signed_by_company", "signed", "cancelled"], "type": "string"}
+  "Contract":
+    used_by: {"request": [], "response": ["declineContractRenewal", "listContracts", "restoreContractRenewal", "signContract", "submitContractRemarks"]}
+    meta: {"type": "object"}
+    properties:
+      "id": {"format": "int64", "required": true, "type": "integer"}
+      "deal": {"ref": "DealRef", "required": true}
+      "number": {"required": true, "type": "string"}
+      "status": {"ref": "ContractStatus", "required": true}
+      "signed_by_client_at": {"format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "signed_by_company_at": {"format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "document_id": {"format": "int64", "nullable": true, "required": false, "type": "integer"}
+      "term": {"description": "Срок подписанного договора (ДС-1); `null` — договор ещё не подписан или подписан до введения срока", "nullable": true, "ref": "ContractTerm", "required": false}
+      "remark": {"description": "Замечания клиента к редакции (ДП-1): на согласовании у компании или наш ответ; `null` — замечаний нет (или они приняты и договор согласован)", "nullable": true, "ref": "ContractRemark", "required": false}
+      "can_download_docx": {"description": "Редакцию можно скачать в DOCX для правок (`GET /contracts/{id}/docx`)", "required": false, "type": "boolean"}
+  "ContractRemarksIn":
+    used_by: {"request": ["submitContractRemarks"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "comment": {"description": "Что изменить", "max_length": 4000, "required": true, "type": "string"}
+      "upload_id": {"description": "Своя редакция (DOCX или XLSX), загруженная через `POST /uploads`", "format": "uuid", "required": false, "type": "string"}
+  "ContractRemark":
+    used_by: {"request": [], "response": ["declineContractRenewal", "listContracts", "restoreContractRenewal", "signContract", "submitContractRemarks"]}
+    meta: {"type": "object"}
+    properties:
+      "state": {"description": "`review` — замечания на согласовании у компании; `answered` — компания ответила своей редакцией", "enum": ["review", "answered"], "required": true, "type": "string"}
+      "comment": {"required": true, "type": "string"}
+      "response": {"description": "Ответ компании (при `answered`)", "nullable": true, "required": false, "type": "string"}
+      "file_name": {"nullable": true, "required": false, "type": "string"}
+      "created_at": {"format": "date-time", "required": true, "type": "string"}
+      "answered_at": {"format": "date-time", "nullable": true, "required": false, "type": "string"}
+  "ContractTerm":
+    used_by: {"request": [], "response": ["declineContractRenewal", "listContracts", "restoreContractRenewal", "signContract", "submitContractRemarks"]}
+    meta: {"description": "Срок договора считается при подписании из правила компании и шаблона. `state`: `open` — без срока, `renews` —", "type": "object"}
+    properties:
+      "state": {"enum": ["open", "renews", "ends", "expired"], "required": true, "type": "string"}
+      "valid_from": {"format": "date", "required": true, "type": "string"}
+      "valid_until": {"format": "date", "nullable": true, "required": true, "type": "string"}
+      "last_notice_date": {"format": "date", "nullable": true, "required": true, "type": "string"}
+      "declined_by": {"description": "Кто отказался от продления; `null` — никто", "enum": ["company", "client", null], "nullable": true, "required": true, "type": "string"}
+      "can_decline": {"description": "Контакт может отказаться от продления сейчас (есть `can_act`, срок отказа не вышел)", "required": true, "type": "boolean"}
+      "can_restore": {"description": "Отказ клиента можно снять (до `last_notice_date`, есть `can_act`)", "required": true, "type": "boolean"}
+  "InvoiceStatus":
+    used_by: {"request": [], "response": ["listInvoices"]}
+    meta: {"enum": ["issued", "partially_paid", "paid", "overdue", "cancelled"], "type": "string"}
+  "Invoice":
+    used_by: {"request": [], "response": ["listInvoices"]}
+    meta: {"type": "object"}
+    properties:
+      "id": {"format": "int64", "required": true, "type": "integer"}
+      "deal": {"ref": "DealRef", "required": true}
+      "number": {"required": true, "type": "string"}
+      "status": {"ref": "InvoiceStatus", "required": true}
+      "total": {"ref": "Money", "required": true}
+      "paid": {"ref": "Money", "required": true}
+      "due_date": {"format": "date", "required": true, "type": "string"}
+      "document_id": {"format": "int64", "nullable": true, "required": false, "type": "integer"}
+      "proofs": {"description": "Платёжки по счёту, старые первыми — из кабинета и те, что приложил менеджер", "items": {"ref": "PaymentProof"}, "required": true, "type": "array"}
+  "PaymentProofStatus":
+    used_by: {"request": [], "response": ["listInvoices", "submitPaymentProof"]}
+    meta: {"description": "`pending` — менеджер ещё не сверил платёжку с выпиской; `confirmed` — оплата по ней подтверждена; `rejected` — отклонена с причиной `reject_reason` (ERP пока не отклоняет платёжки — BACKLOG B-D24-7)", "enum": ["pending", "confirmed", "rejected"], "type": "string"}
+  "PaymentProofCreate":
+    used_by: {"request": ["submitPaymentProof"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "upload_id": {"description": "Файл платёжного поручения из `POST /uploads` (PDF или изображение, ≤ 10 МБ)", "required": true, "type": "string"}
+      "paid_on": {"description": "Дата платежа по словам клиента (не позже сегодняшней)", "format": "date", "nullable": true, "required": false, "type": "string"}
+      "amount": {"description": "Сумма платежа по словам клиента в валюте счёта, больше нуля", "nullable": true, "ref": "Amount", "required": false}
+      "comment": {"max_length": 500, "nullable": true, "required": false, "type": "string"}
+  "PaymentProof":
+    used_by: {"request": [], "response": ["listInvoices", "submitPaymentProof"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"format": "int64", "required": true, "type": "integer"}
+      "status": {"ref": "PaymentProofStatus", "required": true}
+      "source": {"description": "Откуда платёжка — кабинет клиента, бот, почта или её приложил менеджер", "enum": ["cabinet", "bot", "email", "manager"], "required": true, "type": "string"}
+      "file_name": {"required": true, "type": "string"}
+      "submitted_at": {"format": "date-time", "required": true, "type": "string"}
+      "paid_on": {"description": "Дата платежа, которую указал клиент; не проверена", "format": "date", "nullable": true, "required": false, "type": "string"}
+      "amount": {"description": "Сумма, которую указал клиент; не проверена — сумму подтверждает менеджер по выписке", "nullable": true, "ref": "Money", "required": false}
+      "comment": {"description": "Комментарий клиента (только у платёжек из кабинета)", "nullable": true, "required": false, "type": "string"}
+      "confirmed_at": {"format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "reject_reason": {"nullable": true, "required": false, "type": "string"}
+  "ActStatus":
+    used_by: {"request": [], "response": ["acceptAct", "listActs", "returnAct"]}
+    meta: {"enum": ["issued", "accepted", "returned"], "type": "string"}
+  "Act":
+    used_by: {"request": [], "response": ["acceptAct", "listActs", "returnAct"]}
+    meta: {"type": "object"}
+    properties:
+      "id": {"format": "int64", "required": true, "type": "integer"}
+      "deal": {"ref": "DealRef", "required": true}
+      "number": {"required": true, "type": "string"}
+      "status": {"ref": "ActStatus", "required": true}
+      "issued_at": {"format": "date-time", "required": true, "type": "string"}
+      "returned_reason": {"nullable": true, "required": false, "type": "string"}
+      "document_id": {"description": "Выпущенный акт (PDF ERP)", "format": "int64", "nullable": true, "required": false, "type": "integer"}
+      "scan_document_id": {"description": "Скан подписанного клиентом экземпляра, если загружен при приёмке", "format": "int64", "nullable": true, "required": false, "type": "integer"}
+  "DeliveryStatus":
+    used_by: {"request": [], "response": ["acceptDeliveryLine", "disputeDeliveryLine", "listDeliveries"]}
+    meta: {"description": "`accepted` и `disputed` ставит клиент (`/deliveries/{id}/accept|dispute`); остальное — ERP (M4 — со склада)", "enum": ["assembling", "in_transit", "ready_to_ship", "shipped", "delivered", "accepted", "disputed"], "type": "string"}
+  "DeliveryResolution":
+    used_by: {"request": [], "response": ["acceptDeliveryLine", "disputeDeliveryLine", "listDeliveries"]}
+    meta: {"description": "Итог претензии по строке (КЛИЕНТ-ЗА-2) — принято как есть, заменено, возврат, снижена цена", "enum": ["accepted", "replaced", "returned", "price_reduced"], "type": "string"}
+  "DeliveryLine":
+    used_by: {"request": [], "response": ["acceptDeliveryLine", "disputeDeliveryLine", "listDeliveries"]}
+    meta: {"description": "Строка поставки = строка подтверждённого заказа клиента; `id` — её идентификатор для приёмки", "type": "object"}
+    properties:
+      "item": {"description": "Позиция каталога строки (ЕД-4); `null` — строка без карточки", "nullable": true, "ref": "ItemRef", "required": false}
+      "id": {"format": "int64", "required": true, "type": "integer"}
+      "deal": {"ref": "DealRef", "required": true}
+      "line_no": {"minimum": 1, "required": true, "type": "integer"}
+      "title": {"required": true, "type": "string"}
+      "quantity": {"nullable": true, "required": false, "type": "string"}
+      "unit": {"nullable": true, "required": false, "type": "string"}
+      "status": {"ref": "DeliveryStatus", "required": true}
+      "eta": {"format": "date", "nullable": true, "required": false, "type": "string"}
+      "tracking": {"nullable": true, "required": false, "type": "string"}
+      "shipped_at": {"format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "accepted_at": {"description": "Когда клиент принял или оспорил строку", "format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "remark": {"description": "Замечание клиента при `disputed`", "nullable": true, "required": false, "type": "string"}
+      "resolution": {"description": "Итог претензии, которую закрыл сотрудник (строка при этом `accepted`); `null` — претензии не было или она открыта", "nullable": true, "ref": "DeliveryResolution", "required": false}
+      "resolution_note": {"description": "Заметка сотрудника к итогу претензии; клиент видит её в кабинете", "nullable": true, "required": false, "type": "string"}
+  "DocumentKind":
+    used_by: {"request": ["listDocuments"], "response": ["listDocuments"]}
+    meta: {"enum": ["quote", "contract", "invoice", "act", "specification", "waybill", "receipt", "other"], "type": "string"}
+  "Document":
+    used_by: {"request": [], "response": ["listDocuments"]}
+    meta: {"type": "object"}
+    properties:
+      "id": {"format": "int64", "required": true, "type": "integer"}
+      "deal": {"nullable": true, "ref": "DealRef", "required": false}
+      "kind": {"ref": "DocumentKind", "required": true}
+      "number": {"required": true, "type": "string"}
+      "date": {"format": "date", "required": true, "type": "string"}
+      "title": {"required": true, "type": "string"}
+      "file_name": {"required": false, "type": "string"}
+      "size_bytes": {"minimum": 0, "required": false, "type": "integer"}
+  "LetterDirection":
+    used_by: {"request": ["listLetters"], "response": ["getLetter", "listLetters"]}
+    meta: {"description": "`in` — письмо компании нам (квитанция о регистрации ВХ), `out` — наше письмо компании (ИСХ)", "enum": ["in", "out"], "type": "string"}
+  "LetterState":
+    used_by: {"request": [], "response": ["getLetter", "listLetters"]}
+    meta: {"description": "`registered` — входящее зарегистрировано, `answered` — на него отправлен наш ответ, `sent` — исходящее отправлено", "enum": ["registered", "answered", "sent"], "type": "string"}
+  "Letter":
+    used_by: {"request": [], "response": ["getLetter", "listLetters"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"format": "int64", "required": true, "type": "integer"}
+      "direction": {"ref": "LetterDirection", "required": true}
+      "state": {"ref": "LetterState", "required": true}
+      "number": {"description": "Номер ВХ (входящее) или ИСХ (исходящее) в нашем реестре", "required": true, "type": "string"}
+      "subject": {"required": true, "type": "string"}
+      "date": {"description": "Дата получения (входящее) или отправки (исходящее)", "format": "date", "required": true, "type": "string"}
+      "deal": {"nullable": true, "ref": "DealRef", "required": false}
+      "reply_number": {"description": "У входящего — номер нашего ответа (ИСХ); у исходящего — номер письма компании, на которое он отвечает (ВХ)", "nullable": true, "required": false, "type": "string"}
+      "has_file": {"description": "Есть PDF (`GET /letters/{id}/file`) — только у исходящего. false у исходящего — файла у письма нет (внесено без текста и без PDF); кабинет не предлагает «Скачать», а пишет причину.", "required": true, "type": "boolean"}
+  "DocumentVerificationKind":
+    used_by: {"request": [], "response": ["verifyDocument"]}
+    meta: {"description": "Вид официального документа для публичной проверки", "enum": ["letter_out", "quote", "contract", "invoice", "act", "memo", "other"], "type": "string"}
+  "DocumentVerification":
+    used_by: {"request": [], "response": ["verifyDocument"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "code": {"description": "Код проверки (с QR-кода или колонтитула)", "pattern": "^[A-Za-z0-9_-]{8,32}$", "required": true, "type": "string"}
+      "kind": {"ref": "DocumentVerificationKind", "required": true}
+      "number": {"description": "Регистрационный номер документа (например, ИСХ-042/26)", "required": true, "type": "string"}
+      "date": {"description": "Дата документа", "format": "date", "required": true, "type": "string"}
+      "company_name": {"description": "Наименование организации-эмитента", "required": true, "type": "string"}
+      "signatory_name": {"description": "ФИО подписанта", "required": true, "type": "string"}
+      "signatory_position": {"description": "Должность подписанта", "required": true, "type": "string"}
+      "signatory_basis": {"description": "Основание полномочий (Устав, приказ или доверенность)", "required": true, "type": "string"}
+      "status": {"description": "Статус документа (действует / отозван)", "enum": ["valid", "revoked"], "required": true, "type": "string"}
+      "sha256_hash": {"description": "Контрольная сумма SHA-256 итогового файла PDF", "nullable": true, "pattern": "^[0-9a-f]{64}$", "required": false, "type": "string"}
+      "signed_at": {"description": "Дата и время подписания", "format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "revoked_at": {"description": "Дата и время отзыва документа", "format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "revocation_reason": {"description": "Причина отзыва документа. Для коммерческого предложения (kind=quote) — код `quote_closed`, текст по коду показывает клиентское приложение на языке клиента.", "nullable": true, "required": false, "type": "string"}
+      "validity": {"description": "Только для коммерческого предложения (kind=quote), считается на момент запроса: по приоритету: вышла новая версия (superseded, даже если эту отклонил клиент) / клиент отклонил (declined) / закрыто нами (withdrawn, только оно отзыв) / срок истёк (expired) / действует (valid). У остальных видов — null.", "enum": ["valid", "expired", "superseded", "declined", "withdrawn", null], "nullable": true, "required": false, "type": "string"}
+      "valid_until": {"description": "Дата окончания действия предложения (только kind=quote)", "format": "date", "nullable": true, "required": false, "type": "string"}
+      "superseded_at": {"description": "День, когда клиент получил новую версию предложения (только kind=quote, validity=superseded)", "format": "date", "nullable": true, "required": false, "type": "string"}
+      "version": {"description": "Номер версии предложения (только kind=quote)", "nullable": true, "required": false, "type": "integer"}
+      "recipient": {"description": "Кому адресовано предложение (только kind=quote)", "nullable": true, "required": false, "type": "string"}
+      "total": {"description": "Итог предложения с НДС, десятичная строка (только kind=quote)", "nullable": true, "required": false, "type": "string"}
+      "currency": {"description": "Валюта итога (только kind=quote)", "nullable": true, "required": false, "type": "string"}
+  "Availability":
+    used_by: {"request": [], "response": ["getCatalogItem", "listCatalog"]}
+    meta: {"enum": ["in_stock", "on_order", "expected"], "type": "string"}
+  "CatalogItem":
+    used_by: {"request": [], "response": ["getCatalogItem", "listCatalog"]}
+    meta: {"type": "object"}
+    properties:
+      "id": {"format": "int64", "required": true, "type": "integer"}
+      "kind": {"enum": ["goods", "service"], "required": true, "type": "string"}
+      "name": {"required": true, "type": "string"}
+      "description": {"required": false, "type": "string"}
+      "unit": {"required": true, "type": "string"}
+      "category": {"description": "Название категории; справочник с id — `GET /catalog/categories` (Q-15)", "nullable": true, "required": false, "type": "string"}
+      "category_id": {"description": "Id категории для фильтра `GET /catalog?category_id=`", "format": "int64", "nullable": true, "required": false, "type": "integer"}
+      "price": {"description": "`null` — «цена по запросу»", "nullable": true, "ref": "Money", "required": true}
+      "availability": {"ref": "Availability", "required": true}
+      "lead_time_days": {"minimum": 0, "nullable": true, "required": false, "type": "integer"}
+      "images": {"description": "Ссылки на фото; главное фото — первым (CAT-CARD-2)", "items": {"format": "uri", "type": "string"}, "required": false, "type": "array"}
+      "item": {"description": "Позиция для строки списка (ЕД-4) — миниатюра `items/{id}/thumbnail?v=<photo>` и наш артикул", "nullable": true, "ref": "ItemRef", "required": false}
+      "attributes": {"items": {"additionalProperties": false, "properties": {"name": {"required": true, "type": "string"}, "value": {"required": true, "type": "string"}}, "type": "object"}, "required": false, "type": "array"}
+      "manufacturer": {"description": "Изготовитель (бренд) карточки; `null` — не указан (CAT-CARD-2)", "nullable": true, "ref": "CatalogManufacturer", "required": false}
+      "manufacturer_part_number": {"description": "Артикул изготовителя (MPN); `null` — не указан. Артикул продавца или поставщика сюда не попадает", "nullable": true, "required": false, "type": "string"}
+      "country_of_origin": {"description": "Название страны происхождения — своя у карточки, иначе страна изготовителя; `null` — нигде не указана", "nullable": true, "required": false, "type": "string"}
+      "warranty": {"description": "Гарантия — своя у карточки, иначе срок по умолчанию у компании; `null`, если нигде не задана или равна нулю", "nullable": true, "ref": "CatalogWarranty", "required": false}
+      "documents": {"description": "Только в карточке `GET /catalog/{id}`; в списке `GET /catalog`, в `erp-integration` и MCP документов нет. Только", "items": {"ref": "CatalogItemDocument"}, "required": false, "type": "array"}
+  "CatalogManufacturer":
+    used_by: {"request": [], "response": ["getCatalogItem", "listCatalog"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "name": {"required": true, "type": "string"}
+      "country": {"description": "Название страны изготовителя", "nullable": true, "required": true, "type": "string"}
+  "CatalogWarranty":
+    used_by: {"request": [], "response": ["getCatalogItem", "listCatalog"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "months": {"minimum": 1, "required": true, "type": "integer"}
+      "terms": {"description": "Условия гарантии; пустая строка — не заданы", "required": true, "type": "string"}
+  "CatalogItemDocument":
+    used_by: {"request": [], "response": ["getCatalogItem", "listCatalog"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"format": "int64", "required": true, "type": "integer"}
+      "kind_name": {"description": "Название вида документа (справочник, ведёт администратор)", "required": true, "type": "string"}
+      "title": {"required": true, "type": "string"}
+      "number": {"description": "Пустая строка — номера нет", "required": true, "type": "string"}
+      "issued_by": {"description": "Кем выдан; пустая строка — не указано", "required": true, "type": "string"}
+      "issued_at": {"format": "date", "nullable": true, "required": true, "type": "string"}
+      "valid_until": {"description": "Действует до; `null` — бессрочно", "format": "date", "nullable": true, "required": true, "type": "string"}
+  "CatalogPage":
+    used_by: {"request": [], "response": ["listCatalog"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "items": {"items": {"ref": "CatalogItem"}, "required": true, "type": "array"}
+      "page": {"minimum": 1, "required": true, "type": "integer"}
+      "page_size": {"minimum": 1, "required": true, "type": "integer"}
+      "total": {"minimum": 0, "required": true, "type": "integer"}
+  "Company":
+    used_by: {"request": [], "response": ["authTelegram", "deleteCompanyLogo", "exchangeLoginCode", "exchangeMagicLinkToken", "getCompany", "getMe", "updateCompany", "uploadCompanyLogo", "verifyDocLinkCode"]}
+    meta: {"type": "object"}
+    properties:
+      "id": {"format": "int64", "required": true, "type": "integer"}
+      "name": {"required": true, "type": "string"}
+      "inn": {"nullable": true, "required": false, "type": "string"}
+      "registration_number": {"description": "Регистрационный номер / Tax ID для компаний-нерезидентов (ОГРН, БИН, CRN и др.)", "nullable": true, "required": false, "type": "string"}
+      "country": {"description": "Страна регистрации компании", "nullable": true, "properties": {"code": {"required": false, "type": "string"}, "name": {"required": false, "type": "string"}}, "required": false, "type": "object"}
+      "legal_address": {"nullable": true, "required": false, "type": "string"}
+      "bank_details": {"description": "Основной счёт в сумах одной строкой; смена на проверке его не меняет (см. `bank_change_request`)", "nullable": true, "required": false, "type": "string"}
+      "bank_accounts": {"description": "Действующие счета компании, основные первыми (ADR-0029)", "items": {"ref": "BankAccount"}, "required": false, "type": "array"}
+      "bank_change_request": {"description": "Последний запрос на смену реквизитов; только в `GET` и `PUT /company`, `null` — запросов не было (FX-4)", "nullable": true, "ref": "BankChangeRequest", "required": false}
+      "language": {"ref": "Language", "required": true}
+      "logo_version": {"description": "Версия логотипа (ЕД-5); логотип — `/company/logo?v=<версия>`, `null` — логотипа нет, показываются буквы названия", "nullable": true, "required": false, "type": "string"}
+      "relationship_status": {"ref": "PortalRelationshipStatus", "required": false}
+      "relationships": {"description": "Действующие и архивные отношения компании с нами (роль, статус, договор)", "items": {"ref": "PortalRelationship"}, "required": false, "type": "array"}
+  "BankChangeRequest":
+    used_by: {"request": [], "response": ["authTelegram", "deleteCompanyLogo", "exchangeLoginCode", "exchangeMagicLinkToken", "getCompany", "getMe", "updateCompany", "uploadCompanyLogo", "verifyDocLinkCode"]}
+    meta: {"additionalProperties": false, "description": "Запрос на смену банковских реквизитов компании (FX-4)", "type": "object"}
+    properties:
+      "id": {"format": "int64", "required": true, "type": "integer"}
+      "status": {"description": "`pending` — на проверке у сотрудника, `approved` — подтверждён и применён, `rejected` — отклонён", "enum": ["pending", "approved", "rejected"], "required": true, "type": "string"}
+      "requested_by_name": {"description": "Кто подал", "required": true, "type": "string"}
+      "new_bank_details": {"description": "Новые реквизиты строкой — только администратору компании, остальным `null`", "nullable": true, "required": true, "type": "string"}
+      "new_bank_account": {"description": "Новый счёт полями — только администратору компании; `null` — не администратор или запрос до ADR-0029", "nullable": true, "ref": "BankAccountInput", "required": false}
+      "created_at": {"format": "date-time", "required": true, "type": "string"}
+      "decided_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+      "reject_reason": {"description": "Причина отказа; `null` — запрос не отклонён", "nullable": true, "required": true, "type": "string"}
+  "PortalRelationshipStatus":
+    used_by: {"request": [], "response": ["authTelegram", "deleteCompanyLogo", "exchangeLoginCode", "exchangeMagicLinkToken", "getCompany", "getMe", "updateCompany", "uploadCompanyLogo", "verifyDocLinkCode"]}
+    meta: {"description": "Статус отношений контрагента (ADR-0022, Counterparty Journey J7):", "enum": ["invited", "active", "suspended", "terminated"], "type": "string"}
+  "PortalRelationship":
+    used_by: {"request": [], "response": ["authTelegram", "deleteCompanyLogo", "exchangeLoginCode", "exchangeMagicLinkToken", "getCompany", "getMe", "updateCompany", "uploadCompanyLogo", "verifyDocLinkCode"]}
+    meta: {"type": "object"}
+    properties:
+      "role": {"ref": "PortalRole", "required": true}
+      "kind": {"nullable": true, "required": false, "type": "string"}
+      "status": {"ref": "PortalRelationshipStatus", "required": true}
+      "contract_number": {"nullable": true, "required": false, "type": "string"}
+      "contract_date": {"format": "date", "nullable": true, "required": false, "type": "string"}
+      "activated_at": {"format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "suspended_at": {"format": "date-time", "nullable": true, "required": false, "type": "string"}
+  "CompanySecurityLogResponse":
+    used_by: {"request": [], "response": ["getCompanySecurityLog"]}
+    meta: {"type": "object"}
+    properties:
+      "items": {"items": {"ref": "CompanySecurityLogItem"}, "required": true, "type": "array"}
+  "CompanySecurityLogItem":
+    used_by: {"request": [], "response": ["getCompanySecurityLog"]}
+    meta: {"type": "object"}
+    properties:
+      "id": {"required": true, "type": "integer"}
+      "event_type": {"enum": ["login", "logout", "revoke_sessions", "role_change", "member_deactivated", "member_invited", "bank_details_changed", "bank_details_change_requested", "bank_details_change_rejected", "login_new_device"], "required": true, "type": "string"}
+      "created_at": {"format": "date-time", "required": true, "type": "string"}
+      "actor_name": {"description": "Имя сотрудника, выполнившего действие", "required": true, "type": "string"}
+      "actor_email": {"nullable": true, "required": false, "type": "string"}
+      "ip_address": {"nullable": true, "required": false, "type": "string"}
+      "user_agent": {"nullable": true, "required": false, "type": "string"}
+      "target_name": {"description": "Имя целевого сотрудника при операциях с командой", "nullable": true, "required": false, "type": "string"}
+      "details": {"description": "Дополнительные детали события (у `login_new_device` — браузер и система, «Chrome · Windows»)", "nullable": true, "required": false, "type": "string"}
+      "can_end_session": {"description": "ДВ-6: событие `login_new_device`, и его сеанс ещё действует — администратор может завершить его (`POST /company/security-log/{id}/end-session`)", "required": true, "type": "boolean"}
+  "CompanyUpdate":
+    used_by: {"request": ["updateCompany"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "name": {"max_length": 300, "required": false, "type": "string"}
+      "inn": {"max_length": 20, "required": false, "type": "string"}
+      "registration_number": {"description": "Регистрационный номер / Tax ID для нерезидентов", "max_length": 50, "required": false, "type": "string"}
+      "country_code": {"description": "Двухбуквенный ISO-код страны", "max_length": 2, "required": false, "type": "string"}
+      "legal_address": {"max_length": 500, "required": false, "type": "string"}
+      "bank_account": {"ref": "BankAccountInput", "required": false}
+      "language": {"ref": "Language", "required": false}
+  "BankAccountInput":
+    used_by: {"request": ["updateCompany"], "response": ["authTelegram", "deleteCompanyLogo", "exchangeLoginCode", "exchangeMagicLinkToken", "getCompany", "getMe", "updateCompany", "uploadCompanyLogo", "verifyDocLinkCode"]}
+    meta: {"additionalProperties": false, "description": "Банковский счёт по ISO 20022 (ADR-0029). Номер — по стране банка: IBAN (страна из реестра IBAN), 20 цифр с кодом", "type": "object"}
+    properties:
+      "bank_country": {"description": "Страна банка, ISO 3166-1 alpha-2", "max_length": 2, "min_length": 2, "required": true, "type": "string"}
+      "currency": {"description": "Валюта счёта, ISO 4217", "max_length": 3, "min_length": 3, "required": true, "type": "string"}
+      "holder_name": {"description": "Владелец счёта; пусто — название компании", "max_length": 255, "required": false, "type": "string"}
+      "holder_name_latin": {"description": "Владелец латиницей, набор символов SWIFT", "max_length": 140, "required": false, "type": "string"}
+      "account": {"description": "IBAN или номер счёта; пробелы не важны", "max_length": 50, "required": true, "type": "string"}
+      "mfo": {"description": "Код банка в стране: МФО (5 цифр) для Узбекистана", "max_length": 15, "required": false, "type": "string"}
+      "swift": {"description": "SWIFT/BIC, ISO 9362; обязателен вне Узбекистана", "max_length": 11, "required": false, "type": "string"}
+      "bank_name": {"max_length": 255, "required": false, "type": "string"}
+      "bank_address": {"max_length": 255, "required": false, "type": "string"}
+      "intermediary_swift": {"description": "SWIFT/BIC банка-посредника", "max_length": 11, "required": false, "type": "string"}
+      "intermediary_account": {"description": "Счёт банка получателя у посредника", "max_length": 50, "required": false, "type": "string"}
+  "BankDirectoryLookup":
+    used_by: {"request": [], "response": ["getBankByMfo"]}
+    meta: {"description": "Ответ поиска банка по МФО (ADR-0029)", "type": "object"}
+    properties:
+      "bank": {"nullable": true, "ref": "BankDirectoryEntry", "required": true}
+  "BankDirectoryEntry":
+    used_by: {"request": [], "response": ["getBankByMfo"]}
+    meta: {"type": "object"}
+    properties:
+      "mfo": {"required": true, "type": "string"}
+      "name": {"description": "Название на языке контакта, иначе русское", "required": true, "type": "string"}
+      "swift": {"description": "Пусто — в справочнике нет", "required": true, "type": "string"}
+  "BankAccount":
+    used_by: {"request": [], "response": ["authTelegram", "deleteCompanyLogo", "exchangeLoginCode", "exchangeMagicLinkToken", "getCompany", "getMe", "updateCompany", "uploadCompanyLogo", "verifyDocLinkCode"]}
+    meta: {"additionalProperties": false, "description": "Действующий счёт компании (ADR-0029)", "type": "object"}
+    properties:
+      "id": {"format": "int64", "required": true, "type": "integer"}
+      "bank_country": {"description": "ISO 3166-1 alpha-2; пусто — страна не задана", "required": true, "type": "string"}
+      "currency": {"description": "ISO 4217", "required": true, "type": "string"}
+      "holder_name": {"required": true, "type": "string"}
+      "holder_name_latin": {"required": true, "type": "string"}
+      "account": {"description": "Номер без пробелов", "required": true, "type": "string"}
+      "mfo": {"required": true, "type": "string"}
+      "swift": {"required": true, "type": "string"}
+      "bank_name": {"required": true, "type": "string"}
+      "bank_address": {"required": true, "type": "string"}
+      "intermediary_swift": {"required": true, "type": "string"}
+      "intermediary_account": {"required": true, "type": "string"}
+      "is_default": {"description": "Основной для своей валюты", "required": true, "type": "boolean"}
+  "TeamMember":
+    used_by: {"request": [], "response": ["authTelegram", "exchangeLoginCode", "exchangeMagicLinkToken", "getMe", "inviteTeamMember", "listTeam", "updateTeamMember", "verifyDocLinkCode"]}
+    meta: {"type": "object"}
+    properties:
+      "id": {"format": "int64", "required": true, "type": "integer"}
+      "name": {"required": true, "type": "string"}
+      "email": {"format": "email", "nullable": true, "required": false, "type": "string"}
+      "phone": {"nullable": true, "required": false, "type": "string"}
+      "has_telegram": {"required": false, "type": "boolean"}
+      "language": {"ref": "Language", "required": true}
+      "preferred_channel": {"ref": "PreferredChannel", "required": true}
+      "can_act": {"required": true, "type": "boolean"}
+      "is_primary": {"required": true, "type": "boolean"}
+      "is_admin": {"description": "Администратор компании в кабинете", "required": false, "type": "boolean"}
+      "invited_at": {"format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "last_login_at": {"format": "date-time", "nullable": true, "required": false, "type": "string"}
+  "TeamMemberUpdate":
+    used_by: {"request": ["updateTeamMember"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "can_act": {"required": false, "type": "boolean"}
+      "is_admin": {"required": false, "type": "boolean"}
+  "TeamInvite":
+    used_by: {"request": ["inviteTeamMember"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "name": {"max_length": 200, "required": true, "type": "string"}
+      "email": {"format": "email", "required": false, "type": "string"}
+      "phone": {"max_length": 32, "required": false, "type": "string"}
+      "language": {"ref": "Language", "required": true}
+      "can_act": {"default": false, "required": false, "type": "boolean"}
+      "is_admin": {"description": "Права администратора компании (только если сам приглашающий — админ)", "required": false, "type": "boolean"}
+      "channels": {"items": {"enum": ["email", "telegram"], "type": "string"}, "required": true, "type": "array"}
+  "PortalSessionItem":
+    used_by: {"request": [], "response": ["listSessions"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"format": "int64", "required": true, "type": "integer"}
+      "auth_method": {"enum": ["telegram", "magic_link"], "required": true, "type": "string"}
+      "ip_address": {"nullable": true, "required": false, "type": "string"}
+      "user_agent": {"required": false, "type": "string"}
+      "is_current": {"required": true, "type": "boolean"}
+      "created_at": {"format": "date-time", "required": true, "type": "string"}
+      "last_used_at": {"format": "date-time", "required": true, "type": "string"}
+  "CatalogCategory":
+    used_by: {"request": [], "response": ["listCatalogCategories"]}
+    meta: {"type": "object"}
+    properties:
+      "id": {"format": "int64", "required": true, "type": "integer"}
+      "name": {"required": true, "type": "string"}
+      "count": {"minimum": 0, "required": true, "type": "integer"}
+  "PortalUploadResponse":
+    used_by: {"request": [], "response": ["uploadFile"]}
+    meta: {"type": "object"}
+    properties:
+      "upload_id": {"required": true, "type": "string"}
+      "name": {"required": true, "type": "string"}
+      "mime_type": {"required": false, "type": "string"}
+      "size_bytes": {"minimum": 0, "required": false, "type": "integer"}
+  "MessageContextKind":
+    used_by: {"request": ["postMessage"], "response": ["listMessages", "postMessage"]}
+    meta: {"description": "Вид документа метки сообщения", "enum": ["deal", "quote", "invoice", "act"], "type": "string"}
+  "MessageContextRef":
+    used_by: {"request": ["postMessage"], "response": []}
+    meta: {"additionalProperties": false, "description": "Метка документа в новом сообщении — вид и id; номер подставляет ERP", "type": "object"}
+    properties:
+      "kind": {"ref": "MessageContextKind", "required": true}
+      "id": {"format": "int64", "required": true, "type": "integer"}
+  "MessageContext":
+    used_by: {"request": [], "response": ["listMessages", "postMessage"]}
+    meta: {"additionalProperties": false, "description": "Метка документа у сообщения — вид, id и номер («КП KP-2026-0042»)", "type": "object"}
+    properties:
+      "kind": {"ref": "MessageContextKind", "required": true}
+      "id": {"format": "int64", "required": true, "type": "integer"}
+      "number": {"required": true, "type": "string"}
+      "stage": {"description": "Только у метки проекта (`kind=deal`) — стадия на момент сообщения", "ref": "DealStage", "required": false}
+  "PortalMessageCreate":
+    used_by: {"request": ["postMessage"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "text": {"description": "Текст как есть; Cabinet показывает его текстом, не HTML", "max_length": 4000, "min_length": 1, "required": true, "type": "string"}
+      "client_message_id": {"description": "Ключ повтора, выданный Cabinet при первой попытке; повтор отправки — тот же ключ", "pattern": "^[A-Za-z0-9_-]{8,64}$", "required": true, "type": "string"}
+      "context": {"nullable": true, "ref": "MessageContextRef", "required": false}
+  "PortalMessage":
+    used_by: {"request": [], "response": ["listMessages", "postMessage"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"format": "int64", "required": true, "type": "integer"}
+      "direction": {"description": "`client` — написал контакт компании, `manager` — ответ менеджера", "enum": ["client", "manager"], "required": true, "type": "string"}
+      "author_name": {"description": "Имя контакта или менеджера; `null` — имени нет", "nullable": true, "required": true, "type": "string"}
+      "mine": {"description": "Сообщение написал контакт этой сессии", "required": true, "type": "boolean"}
+      "text": {"required": true, "type": "string"}
+      "context": {"nullable": true, "ref": "MessageContext", "required": true}
+      "created_at": {"format": "date-time", "required": true, "type": "string"}
+      "client_message_id": {"description": "Ключ повтора сообщения контакта (у ответа менеджера — `null`)", "nullable": true, "required": true, "type": "string"}
+      "erased": {"description": "Автор стёр свои персональные данные: текст удалён (`text` пуст), автора нет (`author_name` — `null`), Cabinet показывает «Удалённый пользователь · сообщение удалено». Остальная лента компании не меняется", "required": true, "type": "boolean"}
+  "PortalMessagePage":
+    used_by: {"request": [], "response": ["listMessages"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "items": {"items": {"ref": "PortalMessage"}, "required": true, "type": "array"}
+      "has_more": {"description": "С `after_id` — после последнего сообщения страницы есть ещё; без него — есть более ранние", "required": true, "type": "boolean"}
+      "erased_ids": {"description": "С `after_id` — сообщения ленты не новее `after_id`, стёртые по запросу автора (CHAT-1b): опрос приносит только новые сообщения, по этому списку Cabinet заменяет уже показанные на «Удалённый пользователь» без перезагрузки. Без `after_id` — пусто (стёртые и так приходят с `erased: true`)", "items": {"format": "int64", "type": "integer"}, "required": true, "type": "array"}
+  "PortalMessageReadMark":
+    used_by: {"request": ["markMessagesRead"], "response": []}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "last_id": {"format": "int64", "minimum": 1, "required": true, "type": "integer"}
+  "PortalMessageUnread":
+    used_by: {"request": [], "response": ["markMessagesRead"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "unread": {"minimum": 0, "required": true, "type": "integer"}
