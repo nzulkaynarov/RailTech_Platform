@@ -378,7 +378,7 @@ async def add_lines(authed: Builder, number: Number, body: CalcLinesIn) -> CalcS
             row["product_id"] = int(row["product_id"])
         rows.append(row)
     payload: dict[str, Any] = {"lines": rows}
-    if (import_id := await own_legacy_import(authed, body.import_id)) is not None:
+    if (import_id := await own_legacy_import(authed, body.import_id, "request")) is not None:
         payload["import_id"] = import_id
     return await _sheet(authed, number, "POST", "lines/", payload)
 

@@ -50,6 +50,24 @@ def is_legacy_source(source_ref: str | None) -> bool:
     return source_ref is not None and source_ref.startswith("legacy:")
 
 
+LEGACY_REFS = frozenset({"legacy:price", "legacy:request"})
+
+
+def _may_manage(employee: Employee) -> bool:
+    return access.has(employee, P.IMPORTS_MANAGE)
+
+
+def ensure_can_register(employee: Employee, *, source_kind: str, source_ref: str | None, type_hint: str | None) -> None:
+    """Регистрировать импорт может держатель возможности «Импорт»; остальным сотрудникам открыт только импорт прежнего
+    входа Платформы («Загрузить прайс», «Разобрать заявку»): так автор без этой возможности получает номер своего
+    импорта и видит его в архиве (IMP-OWN). Другой источник или подсказка типа — 403."""
+    if _may_manage(employee):
+        return
+    if source_kind == "platform" and source_ref in LEGACY_REFS and type_hint is None:
+        return
+    raise forbidden_reason("imports_manage_required", "Нужна возможность «Импорт».")
+
+
 def sees_all(employee: Employee) -> bool:
     """Архив целиком — тем, кто читает реестр или письма; остальные видят только свои импорты."""
     return access.has(employee, P.REGISTRY_READ) or access.has(employee, P.LETTERS_READ)
@@ -137,6 +155,7 @@ async def register(
     source_ref: str | None = None,
 ) -> tuple[schema.Import, bool]:
     """Зарегистрировать импорт; `(импорт, создан)`. Тот же `import_id` повторно — прежний импорт, `создан = False`."""
+    ensure_can_register(employee, source_kind=source_kind, source_ref=source_ref, type_hint=type_hint)
     name, content_type = _check_source(source)
     new_id = import_id or uuid.uuid4()
     # Параллельные повторы одного import_id встают в очередь: второй увидит запись первого, а не получит ошибку ключа.
@@ -380,6 +399,9 @@ async def update(
     (ADR-0034 §4)."""
     row = await load_own(session, employee, import_id, lock=True)
     changes = data.model_dump(exclude_unset=True)
+    # Без возможности «Импорт» автор отменяет только свой импорт прежнего входа (его же создал `ensure_can_register`).
+    if not _may_manage(employee) and not (is_legacy_source(row.source_ref) and set(changes) <= {"state"}):
+        raise forbidden_reason("imports_manage_required", "Нужна возможность «Импорт».")
     if row.state in FINAL_STATES and changes:
         raise conflict("invalid_state", "Импорт уже закрыт.", state=row.state)
     if "type_code" in changes:

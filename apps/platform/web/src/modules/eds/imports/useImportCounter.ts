@@ -6,8 +6,10 @@ import type { MenuCounter } from "../../../shared/api/generated/model";
 import { useGetEdsImportCounts } from "../../../shared/api/generated/platform-bff";
 import { usePollQuery } from "../../../shared/api/polling";
 
-/** Кому открыт архив импортов (раздел `eds.imports`): тот же доступ, что у пункта меню. */
-export const IMPORTS_ACCESS = { anyOf: ["eds.inbox", "eds.inbox.register"] } as const;
+/** Кому открыт архив импортов (раздел `eds.imports`): тот же доступ, что у пункта меню; автор без прав на архив видит свои. */
+export const IMPORTS_ACCESS = {
+  anyOf: ["eds.inbox", "eds.inbox.register", "erp.stock", "erp.calc"],
+} as const;
 
 /**
  * Число «ждут проверки» в пункте меню «Импорт» (ИМП-1г): счётчик `eds.imports` в виде строки счётчиков меню, чтобы пункт и

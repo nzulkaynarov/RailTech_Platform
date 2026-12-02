@@ -29,6 +29,15 @@ log = structlog.get_logger()
 LegacyEntry = Literal["price", "request"]
 MAX_LEGACY_BYTES = 25 * 1024 * 1024
 _REF_PREFIX = "legacy:"
+# IMP-OWN: номер своего импорта получает тот, кто ведёт прежний вход, «Импорт» не нужен —
+# EDS принимает от любого сотрудника только ключи `legacy:price` и `legacy:request`.
+_ENTRY_CAPABILITY: dict[LegacyEntry, str] = {"price": "erp.stock", "request": "erp.calc"}
+
+
+def _may_register(authed: Authed, entry: LegacyEntry) -> bool:
+    return allows(authed.access, _ENTRY_CAPABILITY[entry], "full") or allows(
+        authed.access, "eds.inbox.register", "full"
+    )
 
 
 async def register_legacy(
@@ -40,7 +49,7 @@ async def register_legacy(
     text: str | None = None,
 ) -> LegacyImportRef | None:
     """Зарегистрировать импорт: `body` — multipart как пришёл от браузера, либо `text`."""
-    if not allows(authed.access, "eds.inbox.register", "full"):
+    if not _may_register(authed, entry):
         return None
     try:
         file = None
@@ -73,14 +82,16 @@ async def register_legacy(
         return None
 
 
-async def own_legacy_import(authed: Authed, import_id: uuid.UUID | None) -> str | None:
+async def own_legacy_import(
+    authed: Authed, import_id: uuid.UUID | None, entry: LegacyEntry = "price"
+) -> str | None:
     """Номер импорта для ERP при «Применить» / «Добавить выбранные» прежнего входа (ИМП-1б-2).
 
     Только свой импорт с ключом `legacy:…`. Чужой, не прежнего входа или недоступный
     (нет права, EDS не ответил) — `None`: ERP применяет как раньше, без начала `import`
     и итога в архиве; применение из-за реестра не ломается.
     """
-    if import_id is None or not allows(authed.access, "eds.inbox.register", "full"):
+    if import_id is None or not _may_register(authed, entry):
         return None
     try:
         response = await EdsProxy(authed.call).raw("GET", f"{BASE}/{import_id}")

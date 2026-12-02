@@ -2,7 +2,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { HttpResponse, http } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { resetImports } from "../../../mocks/edsImports";
+import { registerLegacyImport, resetImports } from "../../../mocks/edsImports";
 import { panelEl, renderAt, setupEdsTests, signIn } from "../../../test/edsKit";
 import { server } from "../../../test/server";
 import { setViewportWidth } from "../../../test/viewport";
@@ -26,6 +26,23 @@ function row(number: RegExp): HTMLElement {
   if (!tr) throw new Error("нет строки");
   return tr;
 }
+
+describe("«Документы → Импорт»: автор без права на архив (IMP-OWN)", () => {
+  it("снабженец без «Импорт» открывает архив: видит только свои импорты, загрузки нет", async () => {
+    signIn("supply@demo.example");
+    // Прайс проверен на прежнем экране: у снабженца появился свой импорт (чужих демо-записей у него нет).
+    const registered = await registerLegacyImport(null, "legacy:price", "Насос, 120");
+    expect(registered).toBeDefined();
+    renderAt("/eds/imports");
+    expect(await screen.findByRole("heading", { level: 1, name: "Импорт" })).toBeVisible();
+    await screen.findByRole("link", {
+      name: new RegExp(`Открыть импорт ${registered?.number ?? ""}`),
+    });
+    expect(screen.queryByRole("link", { name: /Открыть импорт IMP-\d+-0144/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Открыть импорт IMP-\d+-0141/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Импорт" })).toBeNull();
+  });
+});
 
 describe("«Документы → Импорт»: архив (доска 150)", () => {
   it("виды со счётчиками, колонки и состояния словами; причина «Не прочитан»; тип «—», пока не известен", async () => {

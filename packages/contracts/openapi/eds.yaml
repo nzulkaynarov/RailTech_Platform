@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — EDS API (электронный документооборот)
-  version: 0.29.0
+  version: 0.30.0
   summary: Пространство `/api/v1/` сервиса EDS — вызывает BFF Платформы от имени сотрудника.
   description: |
     Контракт сервиса EDS (`apps/eds`, ADR-0015; `docs/history/runbooks/wave12-eds-c1.md` §2). EDS — владелец реестра документов и
@@ -3366,8 +3366,8 @@ paths:
       summary: Архив импортов
       description: |
         Номер, файл, тип, откуда, кто и когда, состояние. Порядок — от новых к старым. Читающие реестр или письма
-        (`letters.read`, `registry.read`) видят все импорты, остальные — только свои.
-      x-rt-permissions: [imports.manage, letters.read, registry.read]
+        (`letters.read`, `registry.read`) видят все импорты, остальные — только свои, и без возможности «Импорт» (0.30.0: автор видит своё).
+      x-rt-permissions: []
       parameters:
         - name: state
           in: query
@@ -3443,7 +3443,10 @@ paths:
         `uz.railtech.eds.import.registered.v1` в той же транзакции. `import_id` необязателен: его выдаёт тот, кто создаёт импорт
         (EDS — по умолчанию); повтор с тем же `import_id` возвращает прежнюю запись (200) без нового номера и события.
         `duplicate_of` — прежний импорт с тем же файлом (`sha256`) от того же источника: подсказка, новый импорт не блокируется.
-      x-rt-permissions: [imports.manage]
+        Любой сотрудник регистрирует только импорт прежнего входа Платформы (`source_kind = platform`, `source_ref` —
+        `legacy:price` или `legacy:request`, без `type_hint`): так автор без возможности «Импорт» получает номер своего
+        импорта (0.30.0); остальное — только с `imports.manage`, иначе 403 `imports_manage_required`.
+      x-rt-permissions: []
       requestBody:
         required: true
         content:
@@ -3492,7 +3495,7 @@ paths:
       description: |
         «Все», «Ждут проверки» (`awaiting_review` и `awaiting_decision`), «Мои», «От партнёров» (`source_kind = cabinet`),
         «Не прочитаны» (`unreadable`) — по тем же правилам видимости, что и `listImports`.
-      x-rt-permissions: [imports.manage, letters.read, registry.read]
+      x-rt-permissions: []
       responses:
         '200':
           description: Числа
@@ -3510,7 +3513,7 @@ paths:
       tags: [imports]
       operationId: getImport
       summary: Импорт с частями и ссылками на созданное
-      x-rt-permissions: [imports.manage, letters.read, registry.read]
+      x-rt-permissions: []
       parameters:
         - $ref: '#/components/parameters/ImportId'
       responses:
@@ -3535,7 +3538,9 @@ paths:
         меняется — 409 `invalid_state`; отмена, когда по импорту уже создано (есть ссылки), — 409 `import_in_use`; подтверждённый
         тип не правится — 409 `type_confirmed`. Явный `null` — 422. Остальные состояния, подтверждённый тип и ссылки на созданное
         ставит EDS по событиям `erp.import.parsed` и `erp.import.applied` (ADR-0034 §4), публичного пути записи у них нет.
-      x-rt-permissions: [imports.manage]
+        Без `imports.manage` автор отменяет только свой импорт прежнего входа (`source_ref` — `legacy:…`, в теле только
+        `state`); остальное — 403 `imports_manage_required` (0.30.0).
+      x-rt-permissions: []
       parameters:
         - $ref: '#/components/parameters/ImportId'
       requestBody:
@@ -3561,6 +3566,41 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+
+  /api/v1/imports/{import_id}/source:
+    get:
+      tags: [imports]
+      operationId: downloadImportSource
+      summary: Исходный файл импорта (поток)
+      description: |
+        0.30.0. Видит автор импорта и читающие весь архив (`letters.read`, `registry.read`) — правило одно с карточкой и
+        списком; общий `downloadFile` автору без прав EDS закрыт. Нет файла или импорт не виден — 404.
+      x-rt-permissions: []
+      parameters:
+        - $ref: '#/components/parameters/ImportId'
+      responses:
+        '200':
+          description: Содержимое файла
+          headers:
+            Content-Disposition:
+              description: '`attachment; filename*=UTF-8''…`'
+              schema:
+                type: string
+            ETag:
+              description: SHA-256 содержимого версии
+              schema:
+                type: string
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                contentMediaType: application/octet-stream
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /api/v1/bus/overview:
     get:
