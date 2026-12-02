@@ -161,6 +161,7 @@ deploy-check: ## Проверка конфигурации прода без з�
 	@bash $(INFRA)/deploy/tests/redis-split-test.sh
 	@bash $(INFRA)/deploy/tests/s3-keys-test.sh
 	@bash $(INFRA)/deploy/tests/eds-prod-test.sh
+	@bash $(INFRA)/deploy/tests/ai-journal-test.sh
 	@bash $(INFRA)/deploy/tests/retry-test.sh
 	@bash $(INFRA)/deploy/tests/should-deploy-test.sh
 	@bash $(INFRA)/deploy/tests/daytime-decision-test.sh

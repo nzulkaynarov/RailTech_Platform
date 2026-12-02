@@ -83,8 +83,8 @@ docker compose -f infra/compose/base.yml -f infra/compose/dev.yml --env-file .en
 
 `make up-obs` добавляет ClickHouse, `langfuse-worker`, `langfuse-web` (≈2,6 ГБ памяти сверх стенда: по замеру 2026-10-13 — ClickHouse 0,9 ГБ, web 0,9 ГБ, worker 0,8 ГБ) и `http://langfuse.localhost`.
 Проверено 2026-10-13: `/api/public/health` через Caddy → `{"status":"OK","version":"4.56.0"}`, оба контейнера healthy. Healthcheck'и ходят по `process.env.HOSTNAME`: Next.js и воркер слушают только адрес из `HOSTNAME`, на `localhost`/`127.0.0.1` внутри контейнера — отказ.
-Первый вход — регистрация в UI Langfuse, затем Settings → API Keys → ключи в `.env` (`CRM_LANGFUSE_PUBLIC_KEY`,
-`CRM_LANGFUSE_SECRET_KEY`) и `make up`. Веб и воркер при старте применяют миграции ClickHouse; если воркер убит по памяти
+Проект журнала ИИ создаётся при старте с ключами `CRM_LANGFUSE_*` из `.env`, а если они пусты — с локальными ключами стенда
+(их же берёт шлюз); вход — `admin@stand.localhost`, пароль `LANGFUSE_ADMIN_PASSWORD` (по умолчанию `stand-admin-1`). Веб и воркер при старте применяют миграции ClickHouse; если воркер убит по памяти
 посреди миграций (код 137), веб падает с «Table … already exists». Лечение — пересоздать ClickHouse с нуля (трейсов ещё нет):
 
 ```
@@ -95,6 +95,13 @@ make up-obs
 
 При нехватке памяти Docker Desktop (текущий объём — `docker info`, HANDOFF §6) на время старта можно остановить `docling`, `crm-worker`,
 `crm-mcp-*` и вернуть их `make up`.
+
+### Журнал ИИ и подставная модель шлюза (ADR-0035, ИИ-1)
+
+Журнал всех вызовов пишет сам шлюз (штатный Langfuse, один проект, маска персональных данных до записи); вызов без паспорта
+(`metadata.passport`, схема `packages/contracts/ai`) идёт дальше, а в логе `litellm` и метке `passport-violation` остаётся нарушение.
+Пока в `.env` нет `ANTHROPIC_API_KEY` и `GEMINI_API_KEY` (или задано `RT_AI_STUB_MODE=on`), алиасы отвечают подставным текстом
+`[stub] …` без платных вызовов и без сети — путь ИИ и запись в журнал проходятся на стенде; прод всегда `off`.
 
 ### ИИ ERP: ключ шлюза, бюджет, трейсы (M1-ERP-06)
 

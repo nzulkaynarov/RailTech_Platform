@@ -699,3 +699,60 @@ async def test_eds_rights_cheap_pass_backs_off_but_heavy_and_manual_retry() -> N
     assert again["eds_rights"].error == "ConnectionError"
     await collect(eds_deps(box), ["eds_rights"], "manual", previous)
     assert box.publishes == 2  # «Перепроверить» повторяет сразу
+
+
+JOURNAL_CONFIG = CONFIG.model_copy(
+    update={"langfuse_public_key": "pk-lf-test", "langfuse_secret_key": SecretStr("sk-lf-test")}
+)
+
+
+def gateway_callbacks(*, handler: bool = True, keys: bool = True) -> None:
+    variables = {
+        "LANGFUSE_PUBLIC_KEY": "pk" if keys else None,
+        "LANGFUSE_SECRET_KEY": "sk" if keys else None,
+    }
+    items = [{"name": "langfuse", "variables": variables, "type": "success"}]
+    if handler:
+        items.append(
+            {"name": "rt_ai_gateway.handler.proxy_handler_instance", "variables": {}, "type": "x"}
+        )
+    respx.get(f"{LITELLM}/get/config/callbacks").mock(
+        return_value=httpx.Response(200, json={"callbacks": items})
+    )
+
+
+@respx.mock
+async def test_ai_journal_row_fails_when_gateway_has_no_handler_or_keys() -> None:
+    gateway_callbacks(handler=False)
+    found = await collect(deps(config=JOURNAL_CONFIG), ["ai_journal"])
+    assert (found["ai_journal"].status, found["ai_journal"].cause) == ("fail", "ai_journal_off")
+    respx.clear()
+    gateway_callbacks(keys=False)
+    found = await collect(deps(config=JOURNAL_CONFIG), ["ai_journal"])
+    assert found["ai_journal"].cause == "ai_journal_off"
+
+
+@respx.mock
+async def test_ai_journal_row_compares_last_call_with_journal_writes() -> None:
+    gateway_callbacks()
+    observations = respx.get("http://langfuse-web:3000/api/public/v2/observations")
+    observations.mock(return_value=httpx.Response(200, json={"data": []}))
+    d = deps(config=JOURNAL_CONFIG, spend_logs=FakeLogs([log_row(10)]))
+    stale = await collect(d, ["ai_journal"])
+    assert (stale["ai_journal"].status, stale["ai_journal"].cause) == ("fail", "ai_journal_stale")
+    sent = observations.calls.last.request.url.params
+    assert sent["fromStartTime"] == (NOW - timedelta(minutes=10 + 30)).strftime(
+        "%Y-%m-%dT%H:%M:%SZ"
+    )
+    observations.mock(return_value=httpx.Response(200, json={"data": [{"id": "o1"}]}))
+    assert (await collect(d, ["ai_journal"]))["ai_journal"].status == "ok"
+    idle = await collect(deps(config=JOURNAL_CONFIG), ["ai_journal"])
+    assert idle["ai_journal"].status == "ok"
+    assert "вызовов за сутки не было" in idle["ai_journal"].summary
+
+
+@respx.mock
+async def test_ai_journal_row_is_unknown_when_gateway_is_down() -> None:
+    respx.get(f"{LITELLM}/get/config/callbacks").mock(side_effect=httpx.ConnectError("x"))
+    found = await collect(deps(config=JOURNAL_CONFIG), ["ai_journal"])
+    assert found["ai_journal"].status == "unknown"

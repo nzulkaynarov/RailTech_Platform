@@ -443,6 +443,16 @@
     "summary": "Işlayapti: {{ok}} · diqqat: {{warn}} · nosozlik: {{fail}} · maʼlumot yöq: {{unknown}} · ulanmagan: {{off}}",
     "hint": "Nima qiliş kerak: {{hint}}",
     "checkedAt": "Tekşirildi: {{date}}",
+    "ownRows": {
+      "ai_journal": {
+        "title": "AI jurnali",
+        "purpose": "Barça sistemalarning model çaqiriqlari jurnali: şlyuzda işlovçi va kalitlar bor, yozuvlar çaqiriqlardan orqada qolmaydi",
+        "off": "AI jurnali yuritilmayapti: şlyuzda çaqiriq pasporti işlovçisi yoki jurnal kalitlari yöq",
+        "stale": "AI jurnali yuritilmayapti: çaqiriqlar ketmoqda, jurnalda yangi yozuvlar yöq",
+        "offHint": "Xostingga ayting: server sozlamalarida jurnal kalitlarini belgilab, model şlyuzini qayta yiğsin",
+        "staleHint": "Xostingga ayting: AI jurnali xizmatini hamda model şlyuzining jurnal kalitlarini tekşirsin"
+      }
+    },
     "neverChecked": "Hali tekşirilmagan",
     "uptime": "sutkalik mavjudlik {{value}}",
     "pausedTag": "qölda öçirilgan",

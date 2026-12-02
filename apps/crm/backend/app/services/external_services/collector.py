@@ -19,6 +19,7 @@ import structlog
 from pydantic import SecretStr
 
 from app.config import Settings
+from app.domain import external_ai_journal as journal_rules
 from app.domain import external_ai_replies as ai_rules
 from app.domain import external_erp_events as erp_events_rules
 from app.domain import external_erp_handoff as erp_handoff_rules
@@ -182,6 +183,7 @@ class _Run:
             "telegram": self.telegram,
             "litellm": self.litellm,
             "langfuse": self.langfuse,
+            "ai_journal": self.ai_journal,
             "mail": self.mail,
             "mail_inbound": self.mail_inbound,
             "s3": self.s3,
@@ -435,6 +437,37 @@ class _Run:
         found = await self.d.redis_probe(address)
         return infra_rules.redis(
             infra_rules.RedisFacts(key, True, found.error, found.latency_ms, found.info), self.now
+        )
+
+    async def ai_journal(self) -> CheckResult:
+        """Журнал ИИ ведётся: у шлюза обработчик и ключи, записи не отстают от вызовов."""
+        try:
+            handler, keys = await self.d.admin.journal_callbacks()
+        except Exception as exc:  # noqa: BLE001 — шлюз недоступен: строка «Шлюз моделей» скажет почему
+            logger.info("ai_journal_gateway_unavailable", error=type(exc).__name__)
+            return journal_rules.ai_journal(
+                journal_rules.AiJournalFacts(gateway_known=False), self.now
+            )
+        last_call: datetime | None = None
+        try:
+            logs = await self.d.spend_logs.fetch(self.now - DAY, self.now)
+            stamps = [at for raw in logs.rows if (at := vendor_rules.to_call(raw, {})) is not None]
+            last_call = max((row.at for row in stamps), default=None)
+        except Exception as exc:  # noqa: BLE001 — журнал расходов недоступен: свежесть не проверяем
+            logger.info("ai_journal_logs_unavailable", error=type(exc).__name__)
+        written: bool | None = None
+        cfg = self.d.config
+        secret = cfg.langfuse_secret_key.get_secret_value()
+        if last_call is not None and cfg.langfuse_public_key and secret:
+            written = await probes.langfuse_written_since(
+                self.http,
+                str(cfg.langfuse_host),
+                cfg.langfuse_public_key,
+                secret,
+                last_call - journal_rules.STALE_AFTER,
+            )
+        return journal_rules.ai_journal(
+            journal_rules.AiJournalFacts(True, handler, keys, last_call, written), self.now
         )
 
     async def langfuse(self) -> CheckResult:

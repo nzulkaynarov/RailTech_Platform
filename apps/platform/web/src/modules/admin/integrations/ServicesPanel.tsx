@@ -26,19 +26,29 @@ function ServiceRow({ service, editable }: { service: ExternalService; editable:
     },
   });
   const paused = service.switch?.disabled ?? false;
+  // «Журнал ИИ» (ADR-0035): проблема показывается на языке интерфейса; остальные строки приходят текстом от CRM.
+  const journal = service.key === "ai_journal";
+  const journalCause = service.cause_key.includes("ai_journal_stale") ? "stale" : "off";
+  const journalProblem = journal && service.status === "fail";
+  const title = journal ? t("services.ownRows.ai_journal.title") : service.title;
+  const purpose = journal ? t("services.ownRows.ai_journal.purpose") : service.purpose;
+  const summary = journalProblem
+    ? t(`services.ownRows.ai_journal.${journalCause}`)
+    : service.summary;
+  const hint = journalProblem ? t(`services.ownRows.ai_journal.${journalCause}Hint`) : service.hint;
   const canSwitch = editable && service.switch?.available === true;
   return (
     <li>
       <div className="pf-int-item-head">
-        <span className="pf-int-item-title">{service.title}</span>
+        <span className="pf-int-item-title">{title}</span>
         <span className="pf-int-row">
           <StateTag state={paused ? "disabled" : service.state} />
           {paused ? <span className="pf-hint">{t("services.pausedTag")}</span> : null}
         </span>
       </div>
-      <p className="pf-int-sub">{service.purpose}</p>
+      <p className="pf-int-sub">{purpose}</p>
       <p className="pf-int-sub">
-        {service.state === "not_checked" ? t("health.notChecked") : service.summary}
+        {service.state === "not_checked" ? t("health.notChecked") : summary}
       </p>
       {service.state === "broken" ||
       service.state === "unstable" ||
@@ -56,8 +66,8 @@ function ServiceRow({ service, editable }: { service: ExternalService; editable:
       {service.state === "expected" ? (
         <p className="pf-int-sub">{t("health.expectedNote")}</p>
       ) : null}
-      {service.state !== "ok" && service.state !== "expected" && service.hint ? (
-        <p className="pf-int-sub">{t("services.hint", { hint: service.hint })}</p>
+      {service.state !== "ok" && service.state !== "expected" && hint ? (
+        <p className="pf-int-sub">{t("services.hint", { hint })}</p>
       ) : null}
       {service.state === "ok" && service.last_recovered_at ? (
         <p className="pf-int-sub">
@@ -82,7 +92,7 @@ function ServiceRow({ service, editable }: { service: ExternalService; editable:
           <Button
             size="small"
             loading={check.isPending}
-            aria-label={t("services.checkAria", { title: service.title })}
+            aria-label={t("services.checkAria", { title })}
             onClick={() => {
               check.mutate({ key: service.key });
             }}

@@ -47,6 +47,12 @@ router_settings:
     - dialog-model: [fallback-model]
 
 litellm_settings:
+  # Журнал ИИ (ADR-0035, срез ИИ-1): пишет штатная запись шлюза в Langfuse (ключи LANGFUSE_* сервиса litellm, один проект);
+  # обработчик rt_ai_gateway — паспорт вызова (metadata.passport), маска перед записью, подставная модель стенда.
+  # RT_AI_PASSPORT_MODE: warn (по умолчанию: нарушение в лог и метку журнала) | reject (422 до модели).
+  callbacks: ["rt_ai_gateway.handler.proxy_handler_instance"]
+  success_callback: ["langfuse"]
+  failure_callback: ["langfuse"]
   drop_params: true
   num_retries: 1
   request_timeout: 30

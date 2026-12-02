@@ -116,6 +116,22 @@ _AFTER_VENDORS: Final = (
         switch="langfuse",
     ),
     ServiceSpec(
+        key="ai_journal",
+        title="Журнал ИИ",
+        purpose=(
+            "Журнал вызовов моделей всех систем: у шлюза есть обработчик и ключи, "
+            "записи не отстают от вызовов"
+        ),
+        system="ensemble",
+        source="crm",
+        check=(
+            "настройки шлюза, последний вызов в журнале шлюза и запись в Langfuse "
+            "(без вызова моделей)"
+        ),
+        tiers=("cheap",),
+        fix_path=None,
+    ),
+    ServiceSpec(
         key="mail",
         title="Почта (SMTP)",
         purpose=(
