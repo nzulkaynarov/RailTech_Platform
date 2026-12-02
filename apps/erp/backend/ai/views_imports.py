@@ -16,6 +16,7 @@ from rest_framework.views import APIView
 
 from accounts.services.permissions import staff_has_permission
 from catalog.desk.access import can_view_supplier_prices
+from core.permissions import RoleGatedViewMixin
 
 from .models import ImportDraft
 from .serializers_imports import (
@@ -56,8 +57,10 @@ def _gate(user, draft: ImportDraft) -> Response | None:
     return None
 
 
-class _ImportView(APIView):
+class _ImportView(RoleGatedViewMixin, APIView):
     permission_classes = [IsAuthenticated]
+    #: Изменения — сотрудник со снабжением или расчётом; чтение и права на цены закупки проверяет `_gate`.
+    required_permissions = {method: READERS for method in ("POST", "PUT", "PATCH", "DELETE")}
 
     def handle(self, request, import_id, action, *, status_code=status.HTTP_200_OK):
         """Загрузить черновик, проверить доступ, выполнить `action(draft)` → ответ; `ReviewError` → `{"detail": код}`."""

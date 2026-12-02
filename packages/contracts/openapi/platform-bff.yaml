@@ -29629,7 +29629,7 @@ components:
       required: [rows, proposed, problems, exists, similar]
       properties:
         rows: {type: integer, minimum: 0}
-        proposed: {type: integer, minimum: 0, description: Предложения модели, ещё не принятые}
+        proposed: {type: integer, minimum: 0, description: 'Предложения модели, ещё не принятые'}
         problems: {type: integer, minimum: 0}
         exists: {type: integer, minimum: 0}
         similar: {type: integer, minimum: 0}

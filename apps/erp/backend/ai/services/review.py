@@ -64,9 +64,16 @@ def effective_type(draft: ImportDraft) -> str | None:
     return None
 
 
-def load(import_id: uuid.UUID, *, lock: bool = False) -> ImportDraft:
-    query = ImportDraft.objects.select_for_update() if lock else ImportDraft.objects
-    draft = query.filter(import_id=import_id).first()
+def load(import_id: uuid.UUID) -> ImportDraft:
+    draft = ImportDraft.objects.filter(import_id=import_id).first()
+    if draft is None:
+        raise ReviewError("import_not_found", 404)
+    return draft
+
+
+def _load_locked(import_id: uuid.UUID) -> ImportDraft:
+    """Черновик под блокировкой: вызывать только внутри `transaction.atomic()` (правка строк идёт по одному)."""
+    draft = ImportDraft.objects.select_for_update().filter(import_id=import_id).first()
     if draft is None:
         raise ReviewError("import_not_found", 404)
     return draft
@@ -273,7 +280,7 @@ def edit_row(import_id: uuid.UUID, row_id: uuid.UUID, values: dict) -> dict:
     """Правка значений строки на месте: изменённые поля запоминаются (`edited`), строка считается принятой человеком."""
     cleaned = _clean(values)
     with transaction.atomic():
-        draft = load(import_id, lock=True)
+        draft = _load_locked(import_id)
         _need_open(draft)
         row = _row(draft, row_id)
         current = dict(row.data.get("values", {}))
@@ -293,7 +300,7 @@ def edit_row(import_id: uuid.UUID, row_id: uuid.UUID, values: dict) -> dict:
 def add_row(import_id: uuid.UUID, values: dict) -> dict:
     cleaned = _clean(values)
     with transaction.atomic():
-        draft = load(import_id, lock=True)
+        draft = _load_locked(import_id)
         _need_open(draft)
         last = draft.rows.order_by("-position").values_list("position", flat=True).first() or 0
         if last >= MAX_ROWS:
@@ -307,7 +314,7 @@ def add_row(import_id: uuid.UUID, values: dict) -> dict:
 
 def delete_row(import_id: uuid.UUID, row_id: uuid.UUID) -> None:
     with transaction.atomic():
-        draft = load(import_id, lock=True)
+        draft = _load_locked(import_id)
         _need_open(draft)
         _row(draft, row_id).delete()
         _recount(draft)
@@ -316,7 +323,7 @@ def delete_row(import_id: uuid.UUID, row_id: uuid.UUID) -> None:
 def accept(import_id: uuid.UUID, row_ids: list[uuid.UUID] | None) -> int:
     """Принять предложения модели: перечисленные строки или все (`None`). Отметка «предложено» остаётся."""
     with transaction.atomic():
-        draft = load(import_id, lock=True)
+        draft = _load_locked(import_id)
         _need_open(draft)
         rows = draft.rows.select_for_update().filter(data__origin=ORIGIN_PROPOSED)
         if row_ids is not None:
@@ -343,7 +350,7 @@ def confirm_type(import_id: uuid.UUID, type_code: str) -> dict:
         raise ReviewError("type_invalid", 422)
     reread = False
     with transaction.atomic():
-        draft = load(import_id, lock=True)
+        draft = _load_locked(import_id)
         _need_open(draft)
         draft.type_code = type_code
         if not draft.rows.exists() and not draft.reason:
@@ -367,7 +374,7 @@ def set_header(
     if error:
         raise ReviewError(error, 422)
     with transaction.atomic():
-        draft = load(import_id, lock=True)
+        draft = _load_locked(import_id)
         _need_open(draft)
         draft.header = {
             "supplier_company_id": supplier_company_id,
@@ -387,7 +394,7 @@ def apply(import_id: uuid.UUID, user, *, supplier: dict) -> dict:
     from sourcing.catalog_import import run_catalog_import_frame
 
     with transaction.atomic():
-        draft = load(import_id, lock=True)
+        draft = _load_locked(import_id)
         if draft.state == ImportDraft.STATE_APPLIED:
             return draft.result
         _need_open(draft)
@@ -442,7 +449,7 @@ def cancel(import_id: uuid.UUID) -> dict:
     """Отмена: пока созданное не использовано, цены и черновики карточек импорта удаляются, запись об импорте остаётся
     (журнал происхождения не стирается — он только дополняется). Использовано — отказ со списком мест."""
     with transaction.atomic():
-        draft = load(import_id, lock=True)
+        draft = _load_locked(import_id)
         if draft.state == ImportDraft.STATE_CANCELLED:
             return read(draft)
         if draft.state == ImportDraft.STATE_PARSING:

@@ -2954,13 +2954,19 @@ paths:
   /api/v1/ai/imports/{import_id}/accept/:
     post:
       operationId: ai_import_accept
+      description: |-
+        Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных
+        `permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.
+
+        Объявления на вьюхе:
+          `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
       summary: 'Принять предложения модели: перечисленные строки или все'
       parameters:
       - in: path
         name: import_id
         schema:
           type: string
-          format: uuid
+          pattern: ^[^/]+$
         required: true
       tags:
       - Imports
@@ -3015,13 +3021,19 @@ paths:
   /api/v1/ai/imports/{import_id}/apply/:
     post:
       operationId: ai_import_apply
+      description: |-
+        Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных
+        `permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.
+
+        Объявления на вьюхе:
+          `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
       summary: Создать карточки и цены из проверенных строк
       parameters:
       - in: path
         name: import_id
         schema:
           type: string
-          format: uuid
+          pattern: ^[^/]+$
         required: true
       tags:
       - Imports
@@ -3063,13 +3075,19 @@ paths:
   /api/v1/ai/imports/{import_id}/cancel/:
     post:
       operationId: ai_import_cancel
+      description: |-
+        Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных
+        `permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.
+
+        Объявления на вьюхе:
+          `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
       summary: Отменить импорт, пока созданное не использовано
       parameters:
       - in: path
         name: import_id
         schema:
           type: string
-          format: uuid
+          pattern: ^[^/]+$
         required: true
       tags:
       - Imports
@@ -3111,13 +3129,19 @@ paths:
   /api/v1/ai/imports/{import_id}/header/:
     put:
       operationId: ai_import_header
+      description: |-
+        Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных
+        `permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.
+
+        Объявления на вьюхе:
+          `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
       summary: 'Шапка прайса: поставщик и срок цен'
       parameters:
       - in: path
         name: import_id
         schema:
           type: string
-          format: uuid
+          pattern: ^[^/]+$
         required: true
       tags:
       - Imports
@@ -3172,13 +3196,19 @@ paths:
   /api/v1/ai/imports/{import_id}/review/:
     get:
       operationId: ai_import_review
+      description: |-
+        Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных
+        `permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.
+
+        Объявления на вьюхе:
+          `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
       summary: 'Окно проверки импорта: шапка, строки, отметки'
       parameters:
       - in: path
         name: import_id
         schema:
           type: string
-          format: uuid
+          pattern: ^[^/]+$
         required: true
       tags:
       - Imports
@@ -3220,13 +3250,19 @@ paths:
   /api/v1/ai/imports/{import_id}/rows/:
     post:
       operationId: ai_import_row_add
+      description: |-
+        Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных
+        `permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.
+
+        Объявления на вьюхе:
+          `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
       summary: Добавить строку
       parameters:
       - in: path
         name: import_id
         schema:
           type: string
-          format: uuid
+          pattern: ^[^/]+$
         required: true
       tags:
       - Imports
@@ -3282,19 +3318,25 @@ paths:
   /api/v1/ai/imports/{import_id}/rows/{row_id}/:
     patch:
       operationId: ai_import_row_edit
+      description: |-
+        Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных
+        `permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.
+
+        Объявления на вьюхе:
+          `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
       summary: Править значения строки на месте
       parameters:
       - in: path
         name: import_id
         schema:
           type: string
-          format: uuid
+          pattern: ^[^/]+$
         required: true
       - in: path
         name: row_id
         schema:
           type: string
-          format: uuid
+          pattern: ^[^/]+$
         required: true
       tags:
       - Imports
@@ -3348,19 +3390,25 @@ paths:
           $ref: '#/components/responses/UnauthorizedResponse'
     delete:
       operationId: ai_import_row_delete
+      description: |-
+        Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных
+        `permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.
+
+        Объявления на вьюхе:
+          `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
       summary: Удалить строку
       parameters:
       - in: path
         name: import_id
         schema:
           type: string
-          format: uuid
+          pattern: ^[^/]+$
         required: true
       - in: path
         name: row_id
         schema:
           type: string
-          format: uuid
+          pattern: ^[^/]+$
         required: true
       tags:
       - Imports
@@ -3398,19 +3446,25 @@ paths:
   /api/v1/ai/imports/{import_id}/rows/{row_id}/compare/:
     get:
       operationId: ai_import_row_compare
+      description: |-
+        Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных
+        `permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.
+
+        Объявления на вьюхе:
+          `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
       summary: Сравнить строку с карточкой каталога
       parameters:
       - in: path
         name: import_id
         schema:
           type: string
-          format: uuid
+          pattern: ^[^/]+$
         required: true
       - in: path
         name: row_id
         schema:
           type: string
-          format: uuid
+          pattern: ^[^/]+$
         required: true
       tags:
       - Imports
@@ -3452,13 +3506,19 @@ paths:
   /api/v1/ai/imports/{import_id}/type/:
     put:
       operationId: ai_import_type
+      description: |-
+        Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных
+        `permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.
+
+        Объявления на вьюхе:
+          `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
       summary: Подтвердить тип документа
       parameters:
       - in: path
         name: import_id
         schema:
           type: string
-          format: uuid
+          pattern: ^[^/]+$
         required: true
       tags:
       - Imports
