@@ -195,4 +195,11 @@ gw="$(awk '/^  eds-ai-gateway:/{f=1;next} f&&/^  [a-z]/{exit} f' "$base")"
 grep -q 'LITELLM_MASTER_KEY' <<<"$gw" || fail "base.yml: eds-ai-gateway без мастер-ключа LiteLLM"
 ! grep -q 'EDS_DATABASE_URL\|S3_ACCESS_KEY' <<<"$gw" || fail "base.yml: eds-ai-gateway не должен знать базу и S3 EDS"
 ! awk '/^x-eds-backend:/{f=1;next} f&&/^[a-z]/{exit} f' "$base" | grep -q 'LITELLM_MASTER_KEY' || fail "base.yml: мастер-ключ LiteLLM у сервисов EDS"
+# 7. Служебный токен ERP -> EDS (файлы импорта, PDF писем): ensure-secrets создаёт пустой, заданный не меняет.
+tok="$tmp/tok.env"; printf 'A=1\nSERVICE_TOKEN_ERP_TO_EDS=\n' > "$tok"; chmod 600 "$tok"
+bash "$root/infra/deploy/make-env-prod.sh" ensure-secrets "$tok" >/dev/null
+grep -qE '^SERVICE_TOKEN_ERP_TO_EDS=[0-9a-f]{48}$' "$tok" || fail "ensure-secrets: токен ERP -> EDS не создан"
+first="$(grep '^SERVICE_TOKEN_ERP_TO_EDS=' "$tok")"; bash "$root/infra/deploy/make-env-prod.sh" ensure-secrets "$tok" >/dev/null
+[[ "$(grep '^SERVICE_TOKEN_ERP_TO_EDS=' "$tok")" == "$first" ]] || fail "ensure-secrets: заданный токен ERP -> EDS изменился"
+grep -q '^SERVICE_TOKEN_ERP_TO_EDS=CHANGE_ME$' "$root/infra/.env.prod.example" || fail "infra/.env.prod.example: токен ERP -> EDS не CHANGE_ME"
 echo "eds-prod-test: ok"
