@@ -17,6 +17,10 @@ import { readSession } from "./mockSession";
 const AWAITING = "c0000000-0000-4000-8000-000000000144";
 const REQUEST_DONE = "c0000000-0000-4000-8000-000000000141";
 const PRICE_DONE = "c0000000-0000-4000-8000-000000000131";
+/** Импорт, чей разбор закрыт для сотрудника (не автор, нет снабжения и расчёта): ERP отвечает 403 */
+const NO_ACCESS = "c0000000-0000-4000-8000-000000000198";
+/** Импорт прежнего входа («Загрузить прайс»): черновика проверки нет, ERP отвечает 404 `import_not_found` */
+const NO_DRAFT = "c0000000-0000-4000-8000-000000000199";
 
 const NAME = "Наименование";
 const BRAND = "Бренд";
@@ -311,8 +315,9 @@ const failure = (
 
 function open(id: string): Draft | Response {
   if (!readSession()) return failure(401, "SESSION_EXPIRED", "Сессия истекла");
+  if (id === NO_ACCESS) return failure(403, "FORBIDDEN", "Нет доступа.");
   const draft = drafts.get(id);
-  return draft ?? failure(404, "NOT_FOUND", "Импорт не найден.");
+  return draft ?? failure(404, "NOT_FOUND", "Импорт не найден.", { reason: "import_not_found" });
 }
 function editable(id: string): Draft | Response {
   const found = open(id);

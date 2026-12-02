@@ -105,7 +105,15 @@ function seed(): Stored[] {
       typeCode: "supplier_quote",
       state: "done",
       createdAt: ago(60 * 24 * 17),
-      links: [{ domain: "erp", record_type: "catalog_item", record_id: "x", count: 9 }],
+      links: [
+        {
+          domain: "erp",
+          record_type: "catalog_item",
+          record_id: "73",
+          count: 9,
+          label: "Задвижка клиновая DN100 PN16, сталь",
+        },
+      ],
     }),
     row({
       id: "c0000000-0000-4000-8000-000000000140",

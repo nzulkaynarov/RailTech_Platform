@@ -8,6 +8,7 @@ import { actionReason } from "../../../../shared/api/actionError";
 import type { ImportReview, ImportReviewRow } from "../../../../shared/api/generated/model";
 import {
   getGetImportReviewQueryKey,
+  useAcceptImportProposals,
   useAddImportRow,
   useDeleteImportRow,
   useEditImportRow,
@@ -99,13 +100,37 @@ function CellInput({
   );
 }
 
-function Marks({ row }: { row: ImportReviewRow }) {
+function Marks({
+  row,
+  onAccept,
+}: {
+  row: ImportReviewRow;
+  /** Принять предложение этой строки; нет — только слово (просмотр) */
+  onAccept?: (row: ImportReviewRow) => void;
+}) {
   const { t } = useTranslation("imports");
   return (
     <>
       {row.origin === "proposed" ? (
         <span className="pf-rv-note">
-          {row.accepted ? t("review.marks.proposedAccepted") : t("review.marks.proposed")}
+          <span>
+            {row.accepted ? t("review.marks.proposedAccepted") : t("review.marks.proposed")}
+          </span>
+          {!row.accepted && onAccept ? (
+            <>
+              {" · "}
+              <Button
+                type="link"
+                className="pf-rv-link"
+                aria-label={t("review.acceptOneRow", { n: row.position })}
+                onClick={() => {
+                  onAccept(row);
+                }}
+              >
+                {t("review.acceptOne")}
+              </Button>
+            </>
+          ) : null}
         </span>
       ) : null}
       {row.origin === "manual" ? (
@@ -122,9 +147,11 @@ function Marks({ row }: { row: ImportReviewRow }) {
 
 function MatchCell({
   row,
+  editable,
   onCompare,
 }: {
   row: ImportReviewRow;
+  editable: boolean;
   onCompare: (row: ImportReviewRow, productId: number) => void;
 }) {
   const { t } = useTranslation("imports");
@@ -144,6 +171,8 @@ function MatchCell({
       </>
     );
   }
+  // завершённый и отменённый импорт: «Новая» и «Похоже» уже ничего не значат, остаётся только «Уже есть» со ссылкой
+  if (!editable) return null;
   const similar = match.similar[0];
   if (similar) {
     return (
@@ -182,6 +211,7 @@ export function ReviewRows({
   const { t } = useTranslation("imports");
   const queryClient = useQueryClient();
   const add = useAddImportRow();
+  const accept = useAcceptImportProposals();
   const remove = useDeleteImportRow();
   const [shown, setShown] = useState(PAGE);
   const [problem, setProblem] = useState<string | null>(null);
@@ -199,6 +229,18 @@ export function ReviewRows({
       : row.origin === "proposed"
         ? "proposed"
         : "document";
+
+  const acceptRow = (row: ImportReviewRow) => {
+    accept.mutate(
+      { id: review.import_id, data: { row_ids: [row.id] } },
+      {
+        onSuccess: refresh,
+        onError: (error) => {
+          setProblem(actionReason(t, error, "imports"));
+        },
+      },
+    );
+  };
 
   const fieldCell = (row: ImportReviewRow, column: ReviewColumn, field: string, label: string) => (
     <CellInput
@@ -232,7 +274,9 @@ export function ReviewRows({
             )}
           </div>
         ))}
-        {column.key === "name" ? <Marks row={row} /> : null}
+        {column.key === "name" ? (
+          <Marks row={row} {...(review.editable ? { onAccept: acceptRow } : {})} />
+        ) : null}
       </>
     ),
   }));
@@ -241,7 +285,7 @@ export function ReviewRows({
       id: "match",
       header: t("review.columns.price_list.match"),
       width: 240,
-      cell: (row) => <MatchCell row={row} onCompare={onCompare} />,
+      cell: (row) => <MatchCell row={row} editable={review.editable} onCompare={onCompare} />,
     });
   }
   if (review.editable) {

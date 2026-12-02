@@ -9,6 +9,8 @@ import { chooseOrAddAddressee, fillDate } from "./support/fields";
 // из разбора; вкладка «Происхождение и история» у карточки. 1512 и 390.
 const AWAITING = "c0000000-0000-4000-8000-000000000144";
 const REQUEST_DONE = "c0000000-0000-4000-8000-000000000141";
+const NO_ACCESS = "c0000000-0000-4000-8000-000000000198";
+const NO_DRAFT = "c0000000-0000-4000-8000-000000000199";
 
 test.describe("ИМП-2Б: окно проверки импорта", () => {
   test.skip(({ isMobile }) => isMobile, "ширины задаёт сам сценарий");
@@ -56,13 +58,39 @@ test.describe("ИМП-2Б: окно проверки импорта", () => {
       await expect(page.getByText("Выберите поставщика.")).toBeVisible();
       await chooseOrAddAddressee(page, "Werk Nordlicht GmbH", "Поставщик");
       await fillDate(page.getByLabel("Цены действуют до"), "2026-12-31");
-      await page.getByRole("button", { name: "Принять предложенное" }).click();
+      await page.getByRole("button", { name: "Принять предложенное", exact: true }).click();
       await settledScreenshot(page, "review-ready");
       await page.getByRole("button", { name: "Создать карточки и цены" }).click();
       await expect(page.getByText("Только просмотр: импорт завершён.")).toBeVisible();
       await expect(page.getByRole("button", { name: "Создать карточки и цены" })).toBeHidden();
       await expectNoViolations(page, `review done ${String(width)}`);
       await settledScreenshot(page, "review-applied");
+      // оригинал: справа, а на 390 — отдельная вкладка рядом со строками
+      if (width === 390) {
+        await page.getByRole("tab", { name: "Оригинал" }).click();
+        await expect(page.getByRole("complementary", { name: "Оригинал" })).toBeVisible();
+        await expectNoViolations(page, "review original 390");
+        await settledScreenshot(page, "review-original");
+      }
+    });
+
+    test(`на ${String(width)}: нет доступа к разбору и нет окна проверки — простые строки`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 982 });
+      await loginAndWait(page, "registrar@demo.example");
+      await spaGoto(page, `/eds/imports?review=${NO_ACCESS}`);
+      await expect(page.getByText("Нет доступа к разбору этого импорта")).toBeVisible();
+      await expect(page.getByText("Архив импортов вам не открыт.")).toBeHidden();
+      await expectNoViolations(page, `review no access ${String(width)}`);
+      await settledScreenshot(page, "review-no-access");
+
+      await spaGoto(page, `/eds/imports?review=${NO_DRAFT}`);
+      await expect(page.getByText("У этого импорта нет окна проверки")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Повторить" })).toBeHidden();
+      await expect(page.getByRole("link", { name: "Карточка импорта" })).toBeVisible();
+      await expectNoViolations(page, `review no draft ${String(width)}`);
+      await settledScreenshot(page, "review-no-draft");
     });
 
     test(`на ${String(width)}: заявка — шапка из разбора и вкладка «Происхождение и история»`, async ({

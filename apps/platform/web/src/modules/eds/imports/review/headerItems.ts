@@ -16,6 +16,8 @@ export interface HeaderItem {
   value: string;
   note?: string;
   proposed?: boolean;
+  /** Кандидаты контрагента: у каждого своя причина совпадения; выбрать из них в API нельзя, только показать */
+  candidates?: { name: string; reason: string }[];
 }
 
 /**
@@ -49,10 +51,13 @@ export function headerItems(
     items.push({
       key: "party",
       label: t("review.header.party"),
-      value: candidates
-        .map((c) => c.name ?? "")
-        .filter(Boolean)
-        .join(" · "),
+      value: "",
+      candidates: candidates
+        .filter((c) => c.name)
+        .map((c) => ({
+          name: c.name ?? "",
+          reason: t(`review.header.candidateReason.${c.reason ?? ""}`, { defaultValue: "" }),
+        })),
       note: t(`review.header.partyState.${party?.state ?? "none"}`, { defaultValue: "" }),
     });
   } else if (party) {

@@ -1,9 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Alert, Button, Select } from "antd";
+import { Alert, Button, Select, Tabs } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
+import { useMediaQuery } from "../../../../app/shell/useViewport";
 import { useAuth } from "../../../../app/auth/useAuth";
 import { canEdit } from "../../../../app/access";
 import { actionReason } from "../../../../shared/api/actionError";
@@ -15,13 +16,16 @@ import {
   useApplyImport,
   useCancelImportCreated,
   useConfirmImportType,
+  useGetEdsImport,
   useGetImportReview,
 } from "../../../../shared/api/generated/platform-bff";
 import { useDocumentTitle } from "../../../../shared/lib/useDocumentTitle";
 import { Dialog } from "../../../../shared/ui/Dialog";
+import { EmptyState } from "../../../../shared/ui/EmptyState";
 import { QueryState } from "../../../../shared/ui/FormParts";
 import { PageFrame } from "../../../../shared/ui/PageFrame";
 import { PageHeader } from "../../../../shared/ui/PageHeader";
+import { CreatedList } from "../CreatedList";
 import { importPath } from "../importPath";
 import { useUnreadReason } from "../useUnreadReason";
 import { typeLabel } from "../params";
@@ -32,6 +36,9 @@ import { ReviewRows } from "./ReviewRows";
 import { PRICE_LIST, REQUEST, isAccepted } from "./reviewModel";
 
 import "./review.css";
+
+/** Ниже этой ширины оригинал — вкладка рядом со строками, а не блок под ними */
+const NARROW_QUERY = "(max-width: 1100px)";
 
 type Used = { kind?: string; product_id?: number; count?: number };
 
@@ -56,6 +63,19 @@ function UsedList({ used }: { used: readonly Used[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Что создано по завершённому импорту: ссылки на карточки и строки заявки — те же, что в карточке импорта */
+function CreatedBlock({ importId }: { importId: string }) {
+  const { t } = useTranslation("imports");
+  const query = useGetEdsImport(importId, { query: { retry: false, staleTime: 60_000 } });
+  if (!query.data || query.data.links.length === 0) return null;
+  return (
+    <section className="pf-rv-created" aria-label={t("review.created")}>
+      <span className="pf-rv-label">{t("review.created")}</span>
+      <CreatedList links={query.data.links} />
+    </section>
   );
 }
 
@@ -136,14 +156,72 @@ function ReviewBody({ review }: { review: ImportReview }) {
     value: code,
     label: typeLabel(t, code),
   }));
-  const target =
-    type === PRICE_LIST
-      ? t("review.target.catalog")
-      : type === REQUEST
-        ? t("review.target.request")
-        : null;
+  const target = type === PRICE_LIST ? t("review.target.catalog") : null;
   const state = review.state;
+  const narrow = useMediaQuery(NARROW_QUERY);
 
+  const main = (
+    <div className="pf-rv-main">
+      <ReviewHeader review={review} />
+      <ReviewRows
+        review={review}
+        onCompare={(row, productId) => {
+          setCompare({ row, productId });
+        }}
+      />
+      <div className="pf-rv-foot">
+        <Summary review={review} />
+        <span className="pf-rv-actions">
+          {review.editable && review.counts.proposed > 0 ? (
+            <Button
+              loading={acceptAll.isPending}
+              onClick={() => {
+                setProblem(null);
+                acceptAll.mutate(
+                  { id: review.import_id, data: { row_ids: null } },
+                  { onSuccess: () => void refresh(), onError: fail },
+                );
+              }}
+            >
+              {t("review.acceptAll")}
+            </Button>
+          ) : null}
+          {review.editable && type === PRICE_LIST ? (
+            <Button
+              type="primary"
+              loading={apply.isPending}
+              disabled={!review.can_apply || !canWrite}
+              onClick={doApply}
+            >
+              {t("review.apply.price_list")}
+            </Button>
+          ) : null}
+          {state === "applied" && canWrite ? (
+            <Button
+              danger
+              onClick={() => {
+                setAsking(true);
+              }}
+            >
+              {t("review.cancelCreated")}
+            </Button>
+          ) : null}
+        </span>
+      </div>
+      {review.editable && type === REQUEST ? (
+        <p className="pf-hint">{t("review.requestWhere")}</p>
+      ) : null}
+      {review.editable &&
+      type === PRICE_LIST &&
+      !review.can_apply &&
+      !review.rows.some(isAccepted) ? (
+        <p className="pf-hint">{t("review.nothingToApply")}</p>
+      ) : null}
+      {state === "applied" ? <CreatedBlock importId={review.import_id} /> : null}
+      {problem ? <Alert type="error" showIcon={false} message={problem} role="alert" /> : null}
+      {used.length > 0 ? <UsedList used={used} /> : null}
+    </div>
+  );
   return (
     <>
       <div className="pf-rv-type">
@@ -209,71 +287,24 @@ function ReviewBody({ review }: { review: ImportReview }) {
         </span>
       </div>
       <div className="pf-rv-split">
-        <div className="pf-rv-main">
-          <ReviewHeader review={review} />
-          <ReviewRows
-            review={review}
-            onCompare={(row, productId) => {
-              setCompare({ row, productId });
-            }}
+        {narrow ? (
+          <Tabs
+            className="pf-rv-tabs"
+            items={[
+              { key: "rows", label: t("review.rowsLabel"), children: main },
+              {
+                key: "original",
+                label: t("review.original.title"),
+                children: <OriginalPane importId={review.import_id} fileName={review.file_name} />,
+              },
+            ]}
           />
-          <div className="pf-rv-foot">
-            <Summary review={review} />
-            <span className="pf-rv-actions">
-              {review.editable && review.counts.proposed > 0 ? (
-                <Button
-                  loading={acceptAll.isPending}
-                  onClick={() => {
-                    setProblem(null);
-                    acceptAll.mutate(
-                      { id: review.import_id, data: { row_ids: null } },
-                      { onSuccess: () => void refresh(), onError: fail },
-                    );
-                  }}
-                >
-                  {t("review.acceptAll")}
-                </Button>
-              ) : null}
-              {review.editable && type === PRICE_LIST ? (
-                <Button
-                  type="primary"
-                  loading={apply.isPending}
-                  disabled={!review.can_apply || !canWrite}
-                  onClick={doApply}
-                >
-                  {t("review.apply.price_list")}
-                </Button>
-              ) : null}
-              {review.editable && type === REQUEST ? (
-                <Button type="primary" disabled>
-                  {t("review.apply.request")}
-                </Button>
-              ) : null}
-              {state === "applied" && canWrite ? (
-                <Button
-                  danger
-                  onClick={() => {
-                    setAsking(true);
-                  }}
-                >
-                  {t("review.cancelCreated")}
-                </Button>
-              ) : null}
-            </span>
-          </div>
-          {review.editable && type === REQUEST ? (
-            <p className="pf-hint">{t("review.requestLater")}</p>
-          ) : null}
-          {review.editable &&
-          type === PRICE_LIST &&
-          !review.can_apply &&
-          !review.rows.some(isAccepted) ? (
-            <p className="pf-hint">{t("review.nothingToApply")}</p>
-          ) : null}
-          {problem ? <Alert type="error" showIcon={false} message={problem} role="alert" /> : null}
-          {used.length > 0 ? <UsedList used={used} /> : null}
-        </div>
-        <OriginalPane importId={review.import_id} fileName={review.file_name} />
+        ) : (
+          <>
+            {main}
+            <OriginalPane importId={review.import_id} fileName={review.file_name} />
+          </>
+        )}
       </div>
       {compare ? (
         <CompareSheet
@@ -324,9 +355,11 @@ export function ImportReviewPage({ id, onClose }: { id: string; onClose: () => v
     retry: t("retry"),
     loadError: { title: t("review.loadError.title"), text: t("loadError.text") },
     unavailable: { title: t("unavailable.title"), text: t("unavailable.text") },
-    forbidden: { title: t("forbidden.title"), text: t("forbidden.text") },
+    forbidden: { title: t("review.forbidden.title"), text: t("review.forbidden.text") },
   };
   const review = query.data;
+  // у импорта, завершённого прежним входом («Загрузить прайс», «Разобрать заявку»), черновика проверки нет: повтор не поможет
+  const noDraft = query.error instanceof ApiError && query.error.status === 404;
   return (
     <PageFrame layout="object">
       <div className="pf-rv">
@@ -340,9 +373,21 @@ export function ImportReviewPage({ id, onClose }: { id: string; onClose: () => v
             </Button>
           }
         />
-        <QueryState query={query} labels={labels}>
-          {(data) => <ReviewBody key={data.import_id} review={data} />}
-        </QueryState>
+        {noDraft ? (
+          <EmptyState
+            title={t("review.noReview.title")}
+            text={t("review.noReview.text")}
+            action={
+              <Link className="pf-focusable" to={importPath(id)}>
+                {t("review.openCard")}
+              </Link>
+            }
+          />
+        ) : (
+          <QueryState query={query} labels={labels}>
+            {(data) => <ReviewBody key={data.import_id} review={data} />}
+          </QueryState>
+        )}
       </div>
     </PageFrame>
   );

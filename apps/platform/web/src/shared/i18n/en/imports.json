@@ -166,7 +166,6 @@
     "unknown": "Something went wrong. Try again.",
     "SUPPLIER_REQUIRED": "Choose a supplier.",
     "no_rows": "No accepted rows to create cards from.",
-    "apply_not_supported": "Creation is not available for this type yet.",
     "import_closed": "The import is closed: it cannot be edited.",
     "import_parsing": "The file is still being read.",
     "values_invalid": "The value was not accepted.",
@@ -197,7 +196,6 @@
     "sourceSaved": "source file saved",
     "target": {
       "catalog": "Catalogue",
-      "request": "new request",
       "to": "to: {{target}}"
     },
     "viewApplied": "View only: the import is finished.",
@@ -244,6 +242,14 @@
         "contact_phone": "Phone",
         "registration_number": "Registration number",
         "country": "Country"
+      },
+      "candidateReason": {
+        "tax_id": "by tax ID",
+        "registration_number": "by registration number",
+        "contact_email": "by contact e-mail",
+        "company_email": "by company e-mail",
+        "domain": "by e-mail domain",
+        "name": "by name"
       }
     },
     "rowN": "row {{n}}",
@@ -296,10 +302,8 @@
     },
     "acceptAll": "Accept suggestions",
     "apply": {
-      "price_list": "Create cards and prices",
-      "request": "Create request"
+      "price_list": "Create cards and prices"
     },
-    "requestLater": "A request is not created from this window yet: rows can be checked and corrected.",
     "nothingToApply": "No accepted rows: accept the suggestions or add a row.",
     "cancelCreated": "Cancel what was created",
     "cancelCreatedTitle": "Cancel what {{number}} created?",
@@ -336,6 +340,18 @@
         "hs_code": "HS code"
       },
       "caption": "Fields of the row and the card"
-    }
+    },
+    "forbidden": {
+      "title": "No access to the review of this import",
+      "text": ""
+    },
+    "noReview": {
+      "title": "This import has no review window",
+      "text": "What it created is on the import card."
+    },
+    "requestWhere": "A request is created in the Calculation section, the “Parse a request” button. Here the rows can be checked and corrected.",
+    "acceptOne": "Accept",
+    "acceptOneRow": "Accept suggestion, row {{n}}",
+    "created": "Created"
   }
 }

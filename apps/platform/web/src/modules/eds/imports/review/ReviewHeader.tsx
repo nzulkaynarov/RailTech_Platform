@@ -15,26 +15,7 @@ import { CompanyPicker, type PickedCompany } from "../../../../shared/ui/pickers
 import { headerItems } from "./headerItems";
 import { PRICE_LIST } from "./reviewModel";
 
-/** Выбранный поставщик помним в браузере по номеру импорта: ответ окна отдаёт только его идентификатор */
 type Candidate = { company_id?: number; name?: string; reason?: string };
-
-const NAME_KEY = (importId: string) => `rt-pf-import-supplier-${importId}`;
-function rememberedName(importId: string, id: number): string | null {
-  try {
-    const raw = window.localStorage.getItem(NAME_KEY(importId));
-    const saved = raw ? (JSON.parse(raw) as { id: number; name: string }) : null;
-    return saved?.id === id ? saved.name : null;
-  } catch {
-    return null;
-  }
-}
-function remember(importId: string, id: number, name: string): void {
-  try {
-    window.localStorage.setItem(NAME_KEY(importId), JSON.stringify({ id, name }));
-  } catch {
-    // хранилища нет — название покажется после выбора, а не после перезагрузки
-  }
-}
 
 function SupplierField({ review }: { review: ImportReview }) {
   const { t } = useTranslation("imports");
@@ -51,10 +32,9 @@ function SupplierField({ review }: { review: ImportReview }) {
   const [picked, setPicked] = useState<PickedCompany | null>(() => {
     const id = header.supplier_company_id;
     if (id == null) return null;
+    // ответ окна отдаёт только идентификатор поставщика: название — из кандидатов разбора, иначе нейтральное слово
     const name =
-      rememberedName(review.import_id, id) ??
-      candidates.find((c) => c.company_id === id)?.name ??
-      t("review.header.supplierChosen");
+      candidates.find((c) => c.company_id === id)?.name ?? t("review.header.supplierChosen");
     return { id: String(id), name, inn: null };
   });
   const editable = review.editable;
@@ -101,12 +81,15 @@ function SupplierField({ review }: { review: ImportReview }) {
             value={picked}
             onChange={(company) => {
               setPicked(company);
-              if (company) remember(review.import_id, Number(company.id), company.name);
               send({ supplier_company_id: company ? Number(company.id) : null });
             }}
           />
         ) : (
-          <span className="pf-rv-value">{picked?.name ?? "—"}</span>
+          <span className="pf-rv-value">
+            {header.supplier_company_id == null
+              ? "—"
+              : (candidates.find((c) => c.company_id === header.supplier_company_id)?.name ?? "—")}
+          </span>
         )}
         {candidates.length === 0 || picked ? null : (
           <span className="pf-rv-note">{t("review.header.partyHint")}</span>
@@ -170,9 +153,20 @@ export function ReviewHeader({ review }: { review: ImportReview }) {
       {items.map((item) => (
         <div className="pf-rv-field" key={item.key}>
           <span className="pf-rv-label">{item.label}</span>
-          <span className={item.proposed ? "pf-rv-value pf-rv-ai" : "pf-rv-value"}>
-            {item.value}
-          </span>
+          {item.candidates ? (
+            <ul className="pf-rv-candidates" data-testid="review-candidates">
+              {item.candidates.map((candidate, index) => (
+                <li key={`${candidate.name}:${String(index)}`}>
+                  <span className="pf-rv-value">{candidate.name}</span>
+                  {candidate.reason ? <span className="pf-rv-note">{candidate.reason}</span> : null}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <span className={item.proposed ? "pf-rv-value pf-rv-ai" : "pf-rv-value"}>
+              {item.value}
+            </span>
+          )}
           {item.note ? <span className="pf-rv-note">{item.note}</span> : null}
         </div>
       ))}

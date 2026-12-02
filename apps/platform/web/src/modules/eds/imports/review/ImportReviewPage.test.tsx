@@ -6,6 +6,7 @@ import { resetImports } from "../../../../mocks/edsImports";
 import { resetImportReviewMock } from "../../../../mocks/erpImportReview";
 import { renderAt, setupEdsTests, signIn } from "../../../../test/edsKit";
 import { server } from "../../../../test/server";
+import { setViewportWidth } from "../../../../test/viewport";
 
 setupEdsTests();
 beforeEach(() => {
@@ -150,5 +151,89 @@ describe("Окно проверки импорта (ИМП-2Б)", () => {
     renderAt(`/eds/imports?review=${AWAITING}`);
     expect(await screen.findByRole("button", { name: "Повторить" })).toBeVisible();
     cleanup();
+  });
+
+  it("отказ 403: простая строка про этот импорт, а не слова архива", async () => {
+    server.use(
+      http.get("*/erp/imports/:id/review", () =>
+        HttpResponse.json({ code: "FORBIDDEN", message: "x", source: "erp" }, { status: 403 }),
+      ),
+    );
+    signIn("registrar@demo.example");
+    renderAt(`/eds/imports?review=${AWAITING}`);
+    expect(await screen.findByText("Нет доступа к разбору этого импорта")).toBeVisible();
+    expect(screen.queryByText("Недостаточно прав")).toBeNull();
+    expect(screen.queryByText(/Архив импортов вам не открыт/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Повторить" })).toBeNull();
+  });
+
+  it("404 (импорт завершён прежним входом, черновика нет): простая строка и ссылка на карточку, без «Повторить»", async () => {
+    server.use(
+      http.get("*/erp/imports/:id/review", () =>
+        HttpResponse.json(
+          {
+            code: "NOT_FOUND",
+            message: "x",
+            source: "erp",
+            details: { reason: "import_not_found" },
+          },
+          { status: 404 },
+        ),
+      ),
+    );
+    signIn("registrar@demo.example");
+    renderAt(`/eds/imports?review=${PRICE_DONE}`);
+    expect(await screen.findByText("У этого импорта нет окна проверки")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Повторить" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Карточка импорта" })).toHaveAttribute(
+      "href",
+      `/eds/imports?import=${PRICE_DONE}&panel=open`,
+    );
+  });
+
+  it("одну строку можно принять, не принимая остальные", async () => {
+    await openReview();
+    fireEvent.click(screen.getByRole("button", { name: "Принять предложенное, строка 1" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: "Принять предложенное, строка 1" })).toBeNull();
+    });
+    expect(screen.getAllByText(/предложено · принято/).length).toBe(1);
+    expect(screen.getByRole("button", { name: "Принять предложенное, строка 4" })).toBeVisible();
+  });
+
+  it("просмотр: ссылки на созданное, без «Новая» и «Похоже»; поставщик не берётся из хранилища браузера", async () => {
+    window.localStorage.setItem(
+      `rt-pf-import-supplier-${PRICE_DONE}`,
+      JSON.stringify({ id: 5, name: "Чужое название" }),
+    );
+    await openReview(PRICE_DONE);
+    expect(screen.queryByText("Новая")).toBeNull();
+    expect(screen.queryByText("Похоже")).toBeNull();
+    expect(screen.queryByText("Чужое название")).toBeNull();
+    expect(screen.queryByText("Выбранный поставщик")).toBeNull();
+    const created = await screen.findByTestId("import-created-list");
+    expect(within(created).getByRole("link", { name: /Задвижка клиновая/ })).toHaveAttribute(
+      "href",
+      "/erp/catalog?item=73",
+    );
+  });
+
+  it("заявка: кнопки создания нет, сказано, где заявка создаётся; у каждого кандидата своя причина", async () => {
+    await openReview(REQUEST_DONE);
+    expect(screen.queryByRole("button", { name: /Создать заявку/ })).toBeNull();
+    const list = screen.getByTestId("review-candidates");
+    expect(within(list).getByText("ООО «Демо-Монтаж»")).toBeVisible();
+    expect(within(list).getByText("по ИНН")).toBeVisible();
+  });
+
+  it("узкий экран: оригинал — отдельная вкладка рядом со строками", async () => {
+    setViewportWidth(390);
+    await openReview();
+    expect(screen.getByRole("tab", { name: "Оригинал" })).toBeVisible();
+    expect(screen.getByRole("tab", { name: "Строки импорта" })).toBeVisible();
+    expect(screen.queryByRole("complementary", { name: "Оригинал" })).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Оригинал" }));
+    expect(await screen.findByRole("complementary", { name: "Оригинал" })).toBeVisible();
+    setViewportWidth(1440);
   });
 });

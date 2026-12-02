@@ -166,7 +166,6 @@
     "unknown": "Bajarilmadi. Qayta uriniş körin.",
     "SUPPLIER_REQUIRED": "Yetkazib beruvçini tanlang.",
     "no_rows": "Kartoçka yaratiş uçun qabul qilingan satr yöq.",
-    "apply_not_supported": "Bu tur uçun yaratiş hali mavjud emas.",
     "import_closed": "Import yopilgan: töğrilab bölmaydi.",
     "import_parsing": "Fayl hali öqilmoqda.",
     "values_invalid": "Qiymat qabul qilinmadi.",
@@ -197,7 +196,6 @@
     "sourceSaved": "asl fayl saqlangan",
     "target": {
       "catalog": "Katalog",
-      "request": "yangi ariza",
       "to": "qayerga: {{target}}"
     },
     "viewApplied": "Faqat köriş: import yakunlangan.",
@@ -244,6 +242,14 @@
         "contact_phone": "Telefon",
         "registration_number": "Röyxat raqami",
         "country": "Mamlakat"
+      },
+      "candidateReason": {
+        "tax_id": "STIR böyiça",
+        "registration_number": "röyxat raqami böyiça",
+        "contact_email": "kontakt pöçtasi böyiça",
+        "company_email": "kompaniya pöçtasi böyiça",
+        "domain": "pöçta domeni böyiça",
+        "name": "nomi böyiça"
       }
     },
     "rowN": "{{n}}-satr",
@@ -296,10 +302,8 @@
     },
     "acceptAll": "Takliflarni qabul qiliş",
     "apply": {
-      "price_list": "Kartoçka va narxlarni yaratiş",
-      "request": "Ariza yaratiş"
+      "price_list": "Kartoçka va narxlarni yaratiş"
     },
-    "requestLater": "Bu oynadan ariza hali yaratilmaydi: satrlarni tekşirib töğrilaş mumkin.",
     "nothingToApply": "Qabul qilingan satr yöq: takliflarni qabul qiling yoki satr qöşing.",
     "cancelCreated": "Yaratilganni bekor qiliş",
     "cancelCreatedTitle": "{{number}} yaratganini bekor qilasizmi?",
@@ -336,6 +340,18 @@
         "hs_code": "TN VED kodi"
       },
       "caption": "Satr va kartoçka maydonlari"
-    }
+    },
+    "forbidden": {
+      "title": "Bu importni tekşiriş oynasi sizga ochiq emas",
+      "text": ""
+    },
+    "noReview": {
+      "title": "Bu import uçun tekşiriş oynasi yöq",
+      "text": "Uning yaratgani import kartoçkasida."
+    },
+    "requestWhere": "Ariza «Hisob-kitob» bölimida, «Arizani tahlil qiliş» tugmasi orqali yaratiladi. Bu yerda satrlarni tekşirib töğrilaş mumkin.",
+    "acceptOne": "Qabul qiliş",
+    "acceptOneRow": "Taklifni qabul qiliş, {{n}}-satr",
+    "created": "Yaratilgani"
   }
 }
