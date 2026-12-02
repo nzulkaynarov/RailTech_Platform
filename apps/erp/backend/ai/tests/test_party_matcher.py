@@ -98,6 +98,15 @@ def test_similar_name_is_only_a_candidate_with_its_score_and_a_distant_one_is_no
 
 
 @pytest.mark.django_db
+def test_long_name_with_one_letter_difference_is_not_matched_by_itself():
+    target = company("ООО «Восток Логистика»", "300100270")
+    found = match_party(PartyClues(name="ООО «Восток Логистик»"))
+    assert found.state == AMBIGUOUS and found.company_id is None
+    assert found.candidates[0].company_id == target.pk and found.candidates[0].score < 100
+    assert match_party(PartyClues(name="ООО «Восток Логистика»")).state == MATCHED
+
+
+@pytest.mark.django_db
 def test_archived_company_and_archived_contact_are_not_matched():
     gone = company("Эпсилон", "300100250", is_active=False)
     assert match_party(PartyClues(tax_id="300100250")).state == NONE

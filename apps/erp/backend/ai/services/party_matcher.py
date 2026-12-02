@@ -100,7 +100,6 @@ _CYRILLIC: Final = re.compile(r"[а-яё]")
 _LOOKALIKE: Final = str.maketrans("aceopxykmhtb", "асеорхукмнтв")
 
 NAME_THRESHOLD: Final = 0.85  # ниже — не «похоже»; выше, но не точное — только кандидат, выбирает человек
-EXACT: Final = 0.95
 
 SCORE_TAX_ID: Final = 100
 SCORE_REGISTRATION: Final = 95
@@ -232,7 +231,9 @@ def _name_candidates(companies, key: str) -> list[Candidate]:
     for pk, name, inn in rows:
         ratio = SequenceMatcher(None, key, normalize_name(name)).ratio()
         if ratio >= NAME_THRESHOLD:
-            found.append(Candidate(pk, name, inn or "", "name", round(ratio * 100)))
+            # 100 — только полное совпадение после нормализации; неточное не округляется до 100.
+            score = 100 if ratio == 1.0 else min(99, round(ratio * 100))
+            found.append(Candidate(pk, name, inn or "", "name", score))
     return found
 
 
@@ -314,5 +315,5 @@ def match_party(clues: PartyClues) -> PartyMatch:
         found = _name_candidates(companies, key)
         if found:
             # Один выбирается сам только при точном совпадении; «похожее» — кандидат, решает человек.
-            return _result(clues, found, sure=all(c.score >= EXACT * 100 for c in found))
+            return _result(clues, found, sure=all(c.score == 100 for c in found))
     return PartyMatch(facts=clues.facts())
