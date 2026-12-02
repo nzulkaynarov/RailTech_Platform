@@ -141,21 +141,59 @@ def test_other_call_types_are_not_checked() -> None:
     assert pre_call(RtAiHandler({"RT_AI_PASSPORT_MODE": "reject"}), data, "moderation") is data
 
 
-def test_strict_policy_refuses_unmasked_personal_data(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_request_text_is_masked_by_policy_and_the_call_is_not_refused() -> None:
+    secret = " ".join(PLANTED)
+
+    def request(policy: str) -> dict[str, Any]:
+        parts = [
+            {"type": "text", "text": f"part {secret}"},
+            {"type": "image_url", "image_url": {"url": "data:image/png;base64,A1B2"}},
+        ]
+        return {
+            "messages": [{"role": "user", "content": f"contact {secret}"}, {"role": "user", "content": parts}],
+            "input": [f"emb {secret}"],
+            "metadata": {"passport": passport(pii_policy=policy)},
+        }
+
+    strict = pre_call(RtAiHandler({}), request("strict"))
+    sent = json.dumps([strict["messages"], strict["input"]], ensure_ascii=False)
+    assert all(value not in sent for value in PLANTED)
+    assert "data:image/png;base64,A1B2" in sent and strict["metadata"]["trace_id"] == "trace-17"
+    business = pre_call(RtAiHandler({}), request("business"))
+    sent = json.dumps(business["messages"], ensure_ascii=False)
+    assert "AA1234567" not in sent and "4111 1111 1111 1111" not in sent  # паспорт и карта скрыты всегда
+    assert "anna.petrova@example.org" in sent and "+998 90 123 45 67" in sent  # деловая: почта и телефон остаются
+    plain = pre_call(RtAiHandler({}), {"messages": [{"role": "user", "content": f"x {secret}"}], "metadata": {}})
+    assert "AA1234567" not in json.dumps(plain["messages"])  # без паспорта — политика по умолчанию
+
+
+def test_journal_mask_is_installed_before_any_refusal_so_failed_calls_are_masked_too(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Штатная маска Langfuse (`langfuse_masking_function`) действует на успех, сбой вызова и отказ прокси."""
     fake_fastapi(monkeypatch)
-    h = RtAiHandler({})
-    for value in PLANTED:
-        data = {"messages": [{"role": "user", "content": [{"type": "text", "text": f"contact {value}"}]}]}
-        data["metadata"] = {"passport": passport(pii_policy="strict")}
-        with pytest.raises(Exception) as caught:
-            pre_call(h, data)
-        assert caught.value.detail == {"error": "pii_unmasked", "policy": "strict"}  # type: ignore[attr-defined]
-    masked = {"messages": [{"role": "user", "content": "contact [email] [number]"}], "input": "x"}
-    masked["metadata"] = {"passport": passport(pii_policy="strict")}
-    assert pre_call(h, masked)["metadata"]["trace_id"] == "trace-17"
-    business = {"messages": [{"role": "user", "content": "anna.petrova@example.org"}]}
-    business["metadata"] = {"passport": passport(pii_policy="business")}
-    assert pre_call(h, business)["metadata"]["trace_id"] == "trace-17"
+    secret = " ".join(PLANTED)
+    payload = {"messages": [{"role": "user", "content": [{"type": "text", "text": secret}]}], "n": 3}
+    for metadata in ({"passport": passport(pii_policy="business")}, {"passport": passport(pii_policy="strict")}, {}):
+        out = pre_call(RtAiHandler({}), {"metadata": dict(metadata)})
+        mask = out["metadata"]["langfuse_masking_function"]
+        masked = json.dumps(mask(payload), ensure_ascii=False)
+        assert all(value not in masked for value in PLANTED) and '"n": 3' in masked
+        assert mask("data:image/png;base64,AAAA") == "[binary]"
+    refused: dict[str, Any] = {"messages": [{"role": "user", "content": secret}], "metadata": {}}
+    with pytest.raises(Exception):  # noqa: B017 - заглушка HTTPException
+        pre_call(RtAiHandler({"RT_AI_PASSPORT_MODE": "reject"}), refused)
+    assert callable(refused["metadata"]["langfuse_masking_function"])
+    assert "AA1234567" not in json.dumps(refused["messages"])
+
+
+def test_crm_call_without_passport_is_not_journaled_by_the_gateway_until_ai3() -> None:
+    """CRM пишет трейс сам из кода; запись шлюза была бы второй. С паспортом (ИИ-3) пишет шлюз, ERP и EDS — всегда."""
+    handler_ = RtAiHandler({})
+    assert pre_call(handler_, {"metadata": {"tags": ["system=crm", "feature=dialog"]}})["no-log"] is True
+    assert "no-log" not in pre_call(handler_, {"metadata": {"tags": ["system=erp"]}})
+    with_passport = {"metadata": {"passport": passport("crm", "dialog"), "tags": ["system=crm"]}}
+    assert "no-log" not in pre_call(handler_, with_passport)
 
 
 def test_logging_hook_masks_request_and_response_but_not_the_client_answer() -> None:

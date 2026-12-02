@@ -4,9 +4,14 @@
 `litellm.config.yaml`, ключи `LANGFUSE_*`). Здесь только то, чего штатные средства не знают:
 
 * `async_pre_call_hook` — до модели: проверка паспорта (`metadata.passport`, схема `call-passport.schema.json`);
-  при политике «Строгая» текст запроса с незамаскированными персональными данными дальше не идёт; поля паспорта
-  переносятся в стандартные поля журнала (трейс, сессия, пользователь, метки, имя генерации, метаданные);
-* `async_logging_hook` / `logging_hook` — перед штатной записью журнала: единая маска текста запроса и ответа
+  текст запроса проходит маску по политике паспорта (`mask_for_model`; без паспорта — по умолчанию), вызов из-за
+  содержимого не отклоняется; поля паспорта переносятся в стандартные поля журнала (трейс, сессия, пользователь, метки,
+  имя генерации, метаданные); штатная маска Langfuse (`langfuse_masking_function`) ставится первой, до любого отказа, —
+  она одинаково работает на успехе, на сбое вызова и на отказе самого прокси, поэтому строгая маска журнала не зависит
+  от пути вызова;
+* вызов CRM без паспорта шлюз в журнал не пишет (`no-log`; расход и бюджет прокси ведёт как обычно): до ИИ-3 CRM пишет
+  трейс сам из кода, и записей было бы две; с паспортом пишет шлюз;
+* `async_logging_hook` / `logging_hook` — перед штатной записью журнала на успехе: та же строгая маска запроса и ответа
   (`rt_ai.masking`), на ответ клиенту маска не влияет;
 * подставная модель стенда — штатный `mock_response` прокси, включается на сервере (клиентское поле прокси игнорирует).
 
@@ -25,7 +30,7 @@ from pathlib import Path
 from typing import Any
 
 import jsonschema
-from rt_ai.masking import mask_text
+from rt_ai.masking import DEFAULT_POLICY, PiiPolicy, mask_for_model, mask_text
 
 try:  # в тестах без LiteLLM обработчик проверяется как обычный класс
     from litellm.integrations.custom_logger import CustomLogger
@@ -38,6 +43,7 @@ SCHEMA_PATH = Path(__file__).with_name("call-passport.schema.json")
 _VALIDATOR = jsonschema.Draft202012Validator(json.loads(SCHEMA_PATH.read_text(encoding="utf-8")))
 MODEL_CALLS = frozenset({"completion", "acompletion", "text_completion", "embeddings", "aembedding"})
 STUB_TEXT = "[stub] Подставной ответ модели стенда."
+CRM_TAG = "system=crm"
 PROVIDER_KEYS = ("ANTHROPIC_API_KEY", "GEMINI_API_KEY")
 
 
@@ -77,24 +83,18 @@ def journal_fields(passport: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-def _texts(messages: Any) -> list[str]:
-    """Тексты запроса: строки сообщений и текстовые части; бинарное содержимое не сканируется."""
-    found: list[str] = []
-    if isinstance(messages, str):
-        found.append(messages)
-    elif isinstance(messages, list | tuple):
-        for item in messages:
-            found.extend(_texts(item))
-    elif isinstance(messages, Mapping):
-        for key in ("content", "text", "input"):
-            if key in messages:
-                found.extend(_texts(messages[key]))
-    return [t for t in found if not t.startswith("data:")]
+_TEXT_KEYS = frozenset({"content", "text", "input", "prompt", "arguments", "tool_calls", "function"})
 
 
-def unmasked_personal_data(data: Mapping[str, Any]) -> bool:
-    """Строгая политика: в запросе есть то, что строгая маска скрыла бы."""
-    return any(mask_text(t) != t for t in _texts(data.get("messages")) + _texts(data.get("input")))
+def mask_request(value: Any, policy: PiiPolicy = DEFAULT_POLICY) -> Any:
+    """Запрос к модели по политике: маска строк сообщений и текстовых частей; бинарное (`data:`) не трогается."""
+    if isinstance(value, str):
+        return value if value.startswith("data:") else mask_for_model(value, policy)
+    if isinstance(value, list | tuple):
+        return [mask_request(v, policy) for v in value]
+    if isinstance(value, Mapping):
+        return {k: mask_request(v, policy) if k in _TEXT_KEYS else v for k, v in value.items()}
+    return value
 
 
 def mask_value(value: Any) -> Any:
@@ -129,24 +129,26 @@ class RtAiHandler(CustomLogger):  # type: ignore[misc]
         if call_type not in MODEL_CALLS:
             return data
         metadata = data.setdefault("metadata", {})
+        # Строгая маска журнала — первой: ниже есть отказ, а прокси пишет и отказанный вызов.
+        metadata["langfuse_masking_function"] = mask_value
         problems = passport_problems(metadata)
+        policy: PiiPolicy = DEFAULT_POLICY if problems else metadata["passport"]["pii_policy"]
+        for key in ("messages", "input", "prompt"):
+            if data.get(key) is not None:
+                data[key] = mask_request(data[key], policy)
+        tags = [t for t in metadata.get("tags") or [] if isinstance(t, str)]
         if problems:
             self.violations += 1
-            tags = [t for t in metadata.get("tags") or [] if isinstance(t, str)]
             log.warning("ai passport violation: model=%s tags=%s fields=%s", data.get("model"), tags, problems)
             if self.reject:
                 from fastapi import HTTPException
 
                 raise HTTPException(status_code=422, detail={"error": "passport_incomplete", "fields": problems})
             metadata["tags"] = [*tags, "passport-violation"]
+            if CRM_TAG in tags:
+                data["no-log"] = True  # CRM до ИИ-3 пишет трейс сам; без этого запись была бы двойной
         else:
-            passport = metadata["passport"]
-            if passport["pii_policy"] == "strict" and unmasked_personal_data(data):
-                from fastapi import HTTPException
-
-                raise HTTPException(status_code=422, detail={"error": "pii_unmasked", "policy": "strict"})
-            fields = journal_fields(passport)
-            tags = [t for t in metadata.get("tags") or [] if isinstance(t, str)]
+            fields = journal_fields(metadata["passport"])
             fields["tags"] = [*tags, *(t for t in fields["tags"] if t not in tags)]
             metadata.update(fields)
         if self.stub:
