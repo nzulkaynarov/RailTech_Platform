@@ -12,11 +12,13 @@
 from __future__ import annotations
 
 import copy
+import datetime as dt
 import logging
 import re
 import uuid
 
 from django.db import transaction
+from django.utils import timezone
 from integration.bus import get_bus
 from integration.services import eds_files
 
@@ -26,6 +28,9 @@ from .context import trace_scope
 from .recognition import STATE_REVIEW, STATE_UNREADABLE, Recognition, recognize
 
 logger = logging.getLogger(__name__)
+
+#: Читается дольше — задание потеряно, перечитать можно (то же число, что у EDS и BFF).
+STALE_PARSING = dt.timedelta(minutes=10)
 
 PARSED_EVENT = "uz.railtech.erp.import.parsed.v1"
 #: Ключ источника у прежних входов Платформы («Загрузить прайс» — `legacy:price`, «Разобрать заявку» — `legacy:request`):
@@ -116,7 +121,8 @@ def apply_reread(data: dict) -> bool:
 
     EDS не видит отмену, выбор типа и применение в ERP (они меняют только черновик ERP), поэтому защищает только ERP:
     `applied` и `cancelled` не перечитываются никогда (отменённый не оживает, применённый не стирает итог), «Разбирается»
-    с той же подсказкой — чтение уже идёт. Подтверждённый в окне проверки тип (`type_code`) против другого выбранного,
+    с той же подсказкой моложе `STALE_PARSING` — чтение уже идёт (старше — задание потеряно: воркер убит, перезапуск, не
+    поставилось, — и оно ставится заново). Подтверждённый в окне проверки тип (`type_code`) против другого выбранного,
     пока импорт «Ждёт проверки»: отказ — человек подтвердил тип осознанно, и его проверяемые строки молча не стираются.
     В «Не прочитан» (тип подтверждён, а строк не нашлось — тупик) новый выбор побеждает, как у `review.confirm_type`
     (последний выбор человека — и подсказка, и `type_code`). Перечитывание — новое чтение: `type_code` и обе шапки сбрасываются вместе со строками,
@@ -135,7 +141,11 @@ def apply_reread(data: dict) -> bool:
         if draft.state in (ImportDraft.STATE_APPLIED, ImportDraft.STATE_CANCELLED):
             logger.warning("import %s: reread refused, the import is %s", import_id, draft.state)
             return False
-        if draft.state == ImportDraft.STATE_PARSING and chosen in (None, draft.type_hint):
+        if (
+            draft.state == ImportDraft.STATE_PARSING
+            and chosen in (None, draft.type_hint)
+            and timezone.now() - draft.updated_at < STALE_PARSING
+        ):
             logger.info("import %s: reread skipped, the read is already running", import_id)
             return False
         if chosen and draft.type_code and draft.type_code != chosen and draft.state == ImportDraft.STATE_REVIEW:

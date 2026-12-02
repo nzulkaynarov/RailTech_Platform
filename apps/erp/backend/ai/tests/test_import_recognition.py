@@ -722,6 +722,18 @@ def test_reread_with_the_same_hint_while_the_read_is_running_does_not_queue_a_se
 
 
 @pytest.mark.django_db
+def test_reread_of_a_stuck_parsing_draft_queues_the_job_again(enqueued, django_capture_on_commit_callbacks):
+    """Задание потеряно (воркер убит, перезапуск), черновик «Разбирается» старше порога: перечитать можно — иначе тупик."""
+    imports.apply_registered(registered(type_hint="request"))
+    ImportDraft.objects.update(updated_at=timezone.now() - imports.STALE_PARSING - imports.dt.timedelta(seconds=1))
+    enqueued.clear()
+    with django_capture_on_commit_callbacks(execute=True):
+        assert imports.apply_reread(reread(None)) is True
+    assert len(enqueued) == 1
+    assert ImportDraft.objects.get().state == ImportDraft.STATE_PARSING
+
+
+@pytest.mark.django_db
 def test_refused_reread_through_the_bus_is_acknowledged_without_a_retry(enqueued, monkeypatch):
     from ai.services import review
     from integration.tests.test_bus_wiring import signed_post
