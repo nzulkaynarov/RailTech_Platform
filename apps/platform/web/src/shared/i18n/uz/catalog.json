@@ -64,6 +64,17 @@
     "CONFLICT": "Bunday yozuv allaqaçon bor. Röyxatni yangilang.",
     "NOT_FOUND": "Yozuv endi yöq. Röyxatni yangilang.",
     "BACKEND_UNAVAILABLE": "Maʼlumotlar yuklanmadi. Keyinroq qayta uriniş.",
+    "TOO_MANY_REQUESTS": "Limit tugadi. Keyinroq qayta urinib köring.",
+    "tooMany": {
+      "minutes_one": "Limit tugadi. {{count}} daqiqadan keyin qayta urinib köring.",
+      "minutes_few": "Limit tugadi. {{count}} daqiqadan keyin qayta urinib köring.",
+      "minutes_many": "Limit tugadi. {{count}} daqiqadan keyin qayta urinib köring.",
+      "minutes_other": "Limit tugadi. {{count}} daqiqadan keyin qayta urinib köring.",
+      "hours_one": "Limit tugadi. {{count}} soatdan keyin qayta urinib köring.",
+      "hours_few": "Limit tugadi. {{count}} soatdan keyin qayta urinib köring.",
+      "hours_many": "Limit tugadi. {{count}} soatdan keyin qayta urinib köring.",
+      "hours_other": "Limit tugadi. {{count}} soatdan keyin qayta urinib köring."
+    },
     "reason": {
       "merge_same_product": "Birlaştiriş uçun boşqa kartoçkani tanlang.",
       "item_name_required": "Pozitsiya nomini kiriting.",
@@ -949,6 +960,7 @@
     },
     "fileErrors": {
       "IMPORT_FAILED": "Fayl yuklanmadi. Tekşirib, qayta urinib köring.",
+      "READ_FAILED": "Fayl öqilmaydi: u buzilgan yoki jadval emas. Şablondan foydalaning.",
       "NAME_COLUMN_NOT_FOUND": "Faylda «Наименование» ustuni yöq. Şablonni oling.",
       "AI_EXTRACT_FAILED": "SI faylni öqiy olmadi. Boşqa fayl yoki şablonni sinang.",
       "AI_EXTRACT_EMPTY": "SI faylda tovar qatorlarini topmadi.",

@@ -536,6 +536,8 @@ function applyProposal(item: MockItem, proposal: MockProposal): void {
 
 interface ImportJob {
   report: PriceImportReport;
+  /** Файл, который ERP не смогла открыть: задание кончается отказом с кодом, а не отчётом. */
+  failed?: string;
 }
 
 const jobs = new Map<string, ImportJob>();
@@ -783,7 +785,10 @@ export const erpCatalogHandlers = [
     const write = params.get("check") === "false";
     const id = `job-${nextId()}`;
     const touched: ImportLink[] = [];
-    jobs.set(id, { report: runImport(supplier, write, from, until, mode === "ai", touched) });
+    jobs.set(id, {
+      report: runImport(supplier, write, from, until, mode === "ai", touched),
+      ...(upload.file.name.includes("damaged") ? { failed: "READ_FAILED" } : {}),
+    });
     if (write) applyLegacyImport(params.get("import_id"), "price_list", touched);
     // Как в BFF: номер заводит «Проверить»; «Применить» того же файла нового номера не получает
     const registered = write ? undefined : await registerLegacyImport(copy, "legacy:price");
@@ -797,6 +802,7 @@ export const erpCatalogHandlers = [
     if (isResponse(who)) return who;
     const job = jobs.get(String(params["job"]));
     if (!job) return notFound();
+    if (job.failed) return HttpResponse.json({ state: "failed", report: null, error: job.failed });
     return HttpResponse.json({ state: "done", report: job.report, error: null });
   }),
 
