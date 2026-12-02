@@ -325,7 +325,8 @@ async def test_import_needs_the_import_capability_not_a_random_code(
     created = (await register(client, staff["manager"])).json()
     url = f"/api/v1/imports/{created['import_id']}"
     assert (await client.get(url, headers=only_memos.headers)).status_code == 404, "чужое не видно и не раскрывается"
-    assert (await client.patch(url, json={"state": "cancelled"}, headers=only_memos.headers)).status_code == 403
+    cancel = await client.patch(url, json={"state": "cancelled"}, headers=only_memos.headers)
+    assert cancel.status_code == 404, "чужой импорт без права читать не виден и не меняется"
     listed = await client.get("/api/v1/imports", headers=only_memos.headers)
     assert (listed.status_code, listed.json()["items"]) == (200, [])
     source = await client.get(f"{url}/source", headers=only_memos.headers)
@@ -351,6 +352,7 @@ async def test_author_without_any_import_right_sees_own_import_card_list_counts_
             container.storage,
             row,
             service.Source("price.pdf", "application/pdf", PDF),
+            source_ref="legacy:price",
         )
     foreign = (await register(client, staff["manager"], PDF + b"x", name="other.pdf")).json()
 
@@ -371,7 +373,38 @@ async def test_author_without_any_import_right_sees_own_import_card_list_counts_
     general = await client.get(f"/api/v1/files/{own.file.id}", headers=author.headers)
     assert general.status_code == 403, "общий путь файлов по-прежнему требует прав"
     assert (await register(client, author)).status_code == 403, "возможность «Импорт» не выдана"
-    assert (await client.patch(url, json={"state": "cancelled"}, headers=author.headers)).status_code == 403
+    hint = await client.patch(url, json={"type_code": "supplier_price"}, headers=author.headers)
+    assert hint.status_code == 403, "подсказку типа правит держатель возможности «Импорт»"
+
+
+async def test_author_without_import_right_registers_and_cancels_only_own_legacy_import(
+    client: httpx.AsyncClient, container: Container
+) -> None:
+    """IMP-OWN: снабженец без `imports.manage` получает номер своего импорта прежнего входа («Загрузить прайс»,
+    «Разобрать заявку»), видит его в архиве и может отменить; другой источник, подсказка типа и отмена не-прежнего входа
+    закрыты (мутация: убрать `ensure_can_register` или проверку в `update` — тест краснеет)."""
+    author = Person(33, "Снабженец", [])
+    await seed_employee(
+        container, author.id, full_name=author.name, email="u33@example.com", permissions={"eds": author.permissions}
+    )
+    legacy: Any = {"source_kind": "platform", "source_ref": "legacy:price"}
+    created = await register(client, author, **legacy)
+    assert created.status_code == 201, created.text
+    body = created.json()
+    validate("Import", body)
+    assert (body["number"], body["author"]["ref"], body["source_ref"]) == (_number(), 33, "legacy:price")
+    listed = await client.get("/api/v1/imports", headers=author.headers)
+    assert [i["import_id"] for i in listed.json()["items"]] == [body["import_id"]]
+
+    assert (await register(client, author, b"2", source_kind="platform", source_ref="legacy:other")).status_code == 403
+    assert (await register(client, author, b"3", source_kind="cabinet", source_ref="legacy:price")).status_code == 403
+    assert (await register(client, author, b"4", type_hint="supplier_price", **legacy)).status_code == 403
+    assert (await register(client, author, b"5")).status_code == 403
+
+    url = f"/api/v1/imports/{body['import_id']}"
+    assert (await client.patch(url, json={"type_code": "supplier_price"}, headers=author.headers)).status_code == 403
+    cancelled = await client.patch(url, json={"state": "cancelled"}, headers=author.headers)
+    assert (cancelled.status_code, cancelled.json()["state"]) == (200, "cancelled")
 
 
 async def test_archive_filters_search_paging_and_visibility(

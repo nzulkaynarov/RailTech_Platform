@@ -1995,6 +1995,9 @@ export interface paths {
      *     `uz.railtech.eds.import.registered.v1` в той же транзакции. `import_id` необязателен: его выдаёт тот, кто создаёт импорт
      *     (EDS — по умолчанию); повтор с тем же `import_id` возвращает прежнюю запись (200) без нового номера и события.
      *     `duplicate_of` — прежний импорт с тем же файлом (`sha256`) от того же источника: подсказка, новый импорт не блокируется.
+     *     Любой сотрудник регистрирует только импорт прежнего входа Платформы (`source_kind = platform`, `source_ref` —
+     *     `legacy:price` или `legacy:request`, без `type_hint`): так автор без возможности «Импорт» получает номер своего
+     *     импорта (0.30.0); остальное — только с `imports.manage`, иначе 403 `imports_manage_required`.
      */
     post: operations["registerImport"];
     delete?: never;
@@ -2044,6 +2047,8 @@ export interface paths {
      *     меняется — 409 `invalid_state`; отмена, когда по импорту уже создано (есть ссылки), — 409 `import_in_use`; подтверждённый
      *     тип не правится — 409 `type_confirmed`. Явный `null` — 422. Остальные состояния, подтверждённый тип и ссылки на созданное
      *     ставит EDS по событиям `erp.import.parsed` и `erp.import.applied` (ADR-0034 §4), публичного пути записи у них нет.
+     *     Без `imports.manage` автор отменяет только свой импорт прежнего входа (`source_ref` — `legacy:…`, в теле только
+     *     `state`); остальное — 403 `imports_manage_required` (0.30.0).
      */
     patch: operations["updateImport"];
     trace?: never;

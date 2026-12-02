@@ -69,6 +69,10 @@ ANY_EMPLOYEE = {
     ("get", "/api/v1/imports/counts"),
     ("get", "/api/v1/imports/{import_id}"),
     ("get", "/api/v1/imports/{import_id}/source"),
+    # IMP-OWN: автор без `imports.manage` регистрирует и отменяет только свой импорт прежнего входа
+    # (`legacy:price|request`, в теле только `state`); границу ставит `services.imports` (403 `imports_manage_required`)
+    ("post", "/api/v1/imports"),
+    ("patch", "/api/v1/imports/{import_id}"),
     ("post", "/api/v1/letters/{letter_id}/acquaint"),
     # План 1.9: соисполнителя привлекает ответственный — проверка внутри операции
     ("post", "/api/v1/letters/{letter_id}/co-executors"),
@@ -451,22 +455,16 @@ def test_import_operations_hang_on_the_import_capability_only() -> None:
     чтение архива целиком — `letters.read` и `registry.read`, остальные (автор) — свои импорты без кода (IMP-OWN);
     публичного пути записи ссылок нет."""
     paths = EDS_YAML["paths"]
-    assert paths["/api/v1/imports"]["post"]["x-rt-permissions"] == [IMPORT]
-    assert paths["/api/v1/imports/{import_id}"]["patch"]["x-rt-permissions"] == [IMPORT]
     for op in (
+        paths["/api/v1/imports"]["post"],  # IMP-OWN: любой сотрудник — только импорт прежнего входа, остальное с кодом
+        paths["/api/v1/imports/{import_id}"]["patch"],  # IMP-OWN: автор отменяет свой импорт прежнего входа
         paths["/api/v1/imports"]["get"],
         paths["/api/v1/imports/counts"]["get"],  # ИМП-1г: числа видов архива, те же правила чтения
         paths["/api/v1/imports/{import_id}"]["get"],
     ):
         assert op["x-rt-permissions"] == [], "автор видит своё без кода: чужое отсекает сервис (404)"
     assert "/api/v1/imports/{import_id}/links" not in paths
-    granted = {
-        (path, method)
-        for path, ops in paths.items()
-        for method, op in ops.items()
-        if isinstance(op, dict) and IMPORT in op.get("x-rt-permissions", [])
-    }
-    assert {p for p, _ in granted} == {"/api/v1/imports", "/api/v1/imports/{import_id}"}  # запись: POST и PATCH
+    # код `imports.manage` остаётся в каталоге: его проверяет сервис (`ensure_can_register`), не x-rt-permissions
     givers = {
         r["key"]
         for r in CATALOG["resources"]

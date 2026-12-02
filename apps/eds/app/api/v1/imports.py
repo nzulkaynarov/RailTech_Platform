@@ -16,7 +16,6 @@ from app.errors import invalid_fields, not_found
 from app.models import Employee
 from app.schemas.imports import Import, ImportCounts, ImportPage, ImportState, ImportUpdate, SourceKind, TypeCode
 from app.schemas.pagination import Cursor, Limit
-from app.security.permissions import EdsPermission as P
 from app.services import files, imports
 from app.services.storage import ObjectStorage
 
@@ -27,8 +26,10 @@ upload_router = APIRouter(prefix="/api/v1", tags=["imports"], route_class=SizeGu
 # `registry.read` и `letters.read`; остальные видят только свои импорты — и без возможности «Импорт»: автор видит своё
 # (ADR-0034), правило одно — `services.imports.visible_to`. Состояния, подтверждённый тип и ссылки на
 # созданное ставит EDS по событиям ERP (ADR-0034 §4), публичного пути записи у них нет.
-Importer = Annotated[Employee, Depends(require_permission(P.IMPORTS_MANAGE))]
 Reader = Annotated[Employee, Depends(require_permission())]
+# Автор своего импорта прежнего входа (IMP-OWN): регистрирует и отменяет его и без возможности «Импорт» — границу
+# проверяет `services.imports` (источник `legacy:price|legacy:request`, только свой, только отмена).
+Author = Annotated[Employee, Depends(require_permission())]
 Session = Annotated[AsyncSession, Depends(get_session)]
 Bus = Annotated[AsyncBus, Depends(get_bus)]
 Storage = Annotated[ObjectStorage, Depends(get_storage)]
@@ -36,7 +37,7 @@ Storage = Annotated[ObjectStorage, Depends(get_storage)]
 
 @upload_router.post("/imports", response_model=Import, status_code=201, operation_id="registerImport")
 async def register_import(
-    employee: Importer,
+    employee: Author,
     session: Session,
     bus: Bus,
     storage: Storage,
@@ -101,7 +102,7 @@ async def get_import(import_id: uuid.UUID, employee: Reader, session: Session) -
 
 
 @router.patch("/imports/{import_id}", response_model=Import, operation_id="updateImport")
-async def update_import(import_id: uuid.UUID, body: ImportUpdate, employee: Importer, session: Session) -> Any:
+async def update_import(import_id: uuid.UUID, body: ImportUpdate, employee: Author, session: Session) -> Any:
     async with session.begin():
         return await imports.update(session, employee, import_id, body)
 
