@@ -324,9 +324,54 @@ async def test_import_needs_the_import_capability_not_a_random_code(
     assert (await register(client, only_memos)).status_code == 403
     created = (await register(client, staff["manager"])).json()
     url = f"/api/v1/imports/{created['import_id']}"
-    assert (await client.get(url, headers=only_memos.headers)).status_code == 403
+    assert (await client.get(url, headers=only_memos.headers)).status_code == 404, "чужое не видно и не раскрывается"
     assert (await client.patch(url, json={"state": "cancelled"}, headers=only_memos.headers)).status_code == 403
-    assert (await client.get("/api/v1/imports", headers=only_memos.headers)).status_code == 403
+    listed = await client.get("/api/v1/imports", headers=only_memos.headers)
+    assert (listed.status_code, listed.json()["items"]) == (200, [])
+    source = await client.get(f"{url}/source", headers=only_memos.headers)
+    assert source.status_code == 404, "исходный файл чужого импорта не отдаётся"
+
+
+async def test_author_without_any_import_right_sees_own_import_card_list_counts_and_source(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    """IMP-OWN: импорт, записанный на сотрудника, он видит сам — список, счётчики, карточку и исходный файл — без
+    `imports.manage`, `letters.read` и `registry.read`; чужие импорты по-прежнему не видны, менять и отменять нельзя
+    (мутация: `visible_to` без `is_author` — тест краснеет)."""
+    author = Person(32, "Снабженец", [])
+    await seed_employee(
+        container, author.id, full_name=author.name, email="u32@example.com", permissions={"eds": author.permissions}
+    )
+    async with container.session_factory() as session, session.begin():
+        row = await session.get(Employee, author.id)
+        assert row is not None
+        own, _ = await service.register(
+            session,
+            container.bus,
+            container.storage,
+            row,
+            service.Source("price.pdf", "application/pdf", PDF),
+        )
+    foreign = (await register(client, staff["manager"], PDF + b"x", name="other.pdf")).json()
+
+    url = f"/api/v1/imports/{own.import_id}"
+    card = await client.get(url, headers=author.headers)
+    assert (card.status_code, card.json()["number"]) == (200, own.number)
+    listed = await client.get("/api/v1/imports", headers=author.headers)
+    assert [i["import_id"] for i in listed.json()["items"]] == [str(own.import_id)]
+    assert (await client.get("/api/v1/imports/counts", headers=author.headers)).json()["all"] == 1
+    source = await client.get(f"{url}/source", headers=author.headers)
+    assert (source.status_code, source.content) == (200, PDF)
+    assert "price.pdf" in source.headers["content-disposition"]
+
+    assert (await client.get(f"/api/v1/imports/{foreign['import_id']}", headers=author.headers)).status_code == 404
+    other = await client.get(f"/api/v1/imports/{foreign['import_id']}/source", headers=author.headers)
+    assert other.status_code == 404
+    assert own.file is not None
+    general = await client.get(f"/api/v1/files/{own.file.id}", headers=author.headers)
+    assert general.status_code == 403, "общий путь файлов по-прежнему требует прав"
+    assert (await register(client, author)).status_code == 403, "возможность «Импорт» не выдана"
+    assert (await client.patch(url, json={"state": "cancelled"}, headers=author.headers)).status_code == 403
 
 
 async def test_archive_filters_search_paging_and_visibility(
@@ -375,7 +420,7 @@ async def test_archive_filters_search_paging_and_visibility(
     assert (await client.get(foreign, headers=staff["manager"].headers)).status_code == 200
     own_only = f"/api/v1/imports/{a['import_id']}"
     assert (await client.get(own_only, headers=staff["admin"].headers)).status_code == 404
-    assert (await client.get(own_only, headers=staff["nobody"].headers)).status_code == 403
+    assert (await client.get(own_only, headers=staff["nobody"].headers)).status_code == 404
     file_url = f"/api/v1/files/{a['file']['id']}"
     assert (await client.get(file_url, headers=staff["admin"].headers)).status_code == 404, (
         "файл импорта — по правилам импорта"
@@ -407,7 +452,9 @@ async def test_counts_follow_the_archive_visibility_and_the_views(
         "без права читать реестр — только свои"
     )
     assert mine["state"] == "parsing"
-    assert (await client.get("/api/v1/imports/counts", headers=staff["nobody"].headers)).status_code == 403
+    assert await counts("nobody") == {"all": 0, "waiting": 0, "mine": 0, "partners": 0, "unread": 0}, (
+        "чужое не считается"
+    )
 
 
 async def test_import_owned_file_cannot_be_attached_elsewhere(

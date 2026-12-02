@@ -1984,7 +1984,7 @@ export interface paths {
     /**
      * Архив импортов
      * @description Номер, файл, тип, откуда, кто и когда, состояние. Порядок — от новых к старым. Читающие реестр или письма
-     *     (`letters.read`, `registry.read`) видят все импорты, остальные — только свои.
+     *     (`letters.read`, `registry.read`) видят все импорты, остальные — только свои, и без возможности «Импорт» (0.30.0: автор видит своё).
      */
     get: operations["listImports"];
     put?: never;
@@ -2046,6 +2046,27 @@ export interface paths {
      *     ставит EDS по событиям `erp.import.parsed` и `erp.import.applied` (ADR-0034 §4), публичного пути записи у них нет.
      */
     patch: operations["updateImport"];
+    trace?: never;
+  };
+  "/api/v1/imports/{import_id}/source": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Исходный файл импорта (поток)
+     * @description 0.30.0. Видит автор импорта и читающие весь архив (`letters.read`, `registry.read`) — правило одно с карточкой и
+     *     списком; общий `downloadFile` автору без прав EDS закрыт. Нет файла или импорт не виден — 404.
+     */
+    get: operations["downloadImportSource"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   "/api/v1/bus/overview": {
@@ -7395,6 +7416,35 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["Conflict"];
       422: components["responses"]["ValidationFailed"];
+    };
+  };
+  downloadImportSource: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        import_id: components["parameters"]["ImportId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Содержимое файла */
+      200: {
+        headers: {
+          /** @description `attachment; filename*=UTF-8'…` */
+          "Content-Disposition"?: string;
+          /** @description SHA-256 содержимого версии */
+          ETag?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/octet-stream": string;
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
     };
   };
   busOverview: {

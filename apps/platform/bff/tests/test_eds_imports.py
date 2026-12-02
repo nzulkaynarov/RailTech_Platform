@@ -106,6 +106,21 @@ async def test_upload_needs_the_import_capability_and_reading_needs_the_archive(
     assert (await web.client.get(BASE)).status_code == 200  # читает архив, но не загружает
 
 
+async def test_author_without_the_import_capability_reads_own_imports_but_still_cannot_upload(
+    web: Web, eds: EdsFake
+) -> None:
+    """IMP-OWN: снабженец (загружает прайс, `erp.stock`) без `eds.inbox.register` открывает архив:
+    BFF пропускает его к EDS, а EDS отдаёт только его импорты. Загрузка и отмена — за «Импорт»."""
+    assert (await web.login(["SUPPLY"])).status_code == 200
+    eds.answer("GET", f"imports/{IMPORT_ID}/source", httpx.Response(200, content=b"x"))
+    for path in ("", "/counts", f"/{IMPORT_ID}", f"/{IMPORT_ID}/source"):
+        assert (await web.client.get(BASE + path)).status_code != 403, path
+    body, content_type = form(("file", "a.xlsx", b"x", "application/octet-stream"))
+    assert (await upload(web, body, content_type)).status_code == 403
+    assert (await web.send("POST", f"{BASE}/{IMPORT_ID}/cancel")).status_code == 403
+    assert eds.made("POST", "imports") == []
+
+
 async def test_upload_forwards_only_file_or_text_and_never_the_source_fields(
     web: Web, eds: EdsFake, check: ContractChecker
 ) -> None:
@@ -318,7 +333,7 @@ async def test_source_file_streams_as_attachment_and_has_no_cache(web: Web, eds:
     assert (await web.login(["MANAGER"])).status_code == 200
     eds.answer(
         "GET",
-        f"files/{FILE_ID}",
+        f"imports/{IMPORT_ID}/source",
         httpx.Response(
             200,
             content=b"PK-demo-bytes",
@@ -334,7 +349,7 @@ async def test_source_file_streams_as_attachment_and_has_no_cache(web: Web, eds:
 
     eds.answer(
         "GET",
-        f"files/{FILE_ID}",
+        f"imports/{IMPORT_ID}/source",
         httpx.Response(404, json=eds_error_body("NOT_FOUND", "Файл не найден.")),
     )
     missing = await web.client.get(f"{BASE}/{IMPORT_ID}/source")

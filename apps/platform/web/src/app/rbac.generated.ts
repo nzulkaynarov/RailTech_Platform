@@ -299,7 +299,7 @@ export const MENU = {
     ],
     inbox: ["eds.inbox", "eds.inbox.register"],
     mail: ["crm.leads.triage", "crm.leads", "crm.mail"],
-    imports: ["eds.inbox", "eds.inbox.register"],
+    imports: ["eds.inbox", "eds.inbox.register", "erp.stock", "erp.calc"],
     projects: ["eds.projects"],
     drafts: ["eds.drafts"],
     approvals: ["eds.memo.approve", "eds.memo.create"],

@@ -3,29 +3,32 @@
 import datetime as dt
 import uuid
 from typing import Annotated, Any
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile
+from fastapi.responses import StreamingResponse
 from rt_bus.sqlalchemy import AsyncBus
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_bus, get_session, get_storage, require_permission
 from app.api.v1.files import SizeGuardRoute, read_limited
-from app.errors import invalid_fields
+from app.errors import invalid_fields, not_found
 from app.models import Employee
 from app.schemas.imports import Import, ImportCounts, ImportPage, ImportState, ImportUpdate, SourceKind, TypeCode
 from app.schemas.pagination import Cursor, Limit
 from app.security.permissions import EdsPermission as P
-from app.services import imports
+from app.services import files, imports
 from app.services.storage import ObjectStorage
 
 router = APIRouter(prefix="/api/v1", tags=["imports"])
 upload_router = APIRouter(prefix="/api/v1", tags=["imports"], route_class=SizeGuardRoute)
 
 # Возможность «Импорт» (ADR-0033, строка словаря `import`): регистрировать и вести свой импорт. Чтение архива целиком —
-# `registry.read` и `letters.read`; остальные видят только свои импорты. Состояния, подтверждённый тип и ссылки на
+# `registry.read` и `letters.read`; остальные видят только свои импорты — и без возможности «Импорт»: автор видит своё
+# (ADR-0034), правило одно — `services.imports.visible_to`. Состояния, подтверждённый тип и ссылки на
 # созданное ставит EDS по событиям ERP (ADR-0034 §4), публичного пути записи у них нет.
 Importer = Annotated[Employee, Depends(require_permission(P.IMPORTS_MANAGE))]
-Reader = Annotated[Employee, Depends(require_permission(P.IMPORTS_MANAGE, P.LETTERS_READ, P.REGISTRY_READ))]
+Reader = Annotated[Employee, Depends(require_permission())]
 Session = Annotated[AsyncSession, Depends(get_session)]
 Bus = Annotated[AsyncBus, Depends(get_bus)]
 Storage = Annotated[ObjectStorage, Depends(get_storage)]
@@ -101,3 +104,24 @@ async def get_import(import_id: uuid.UUID, employee: Reader, session: Session) -
 async def update_import(import_id: uuid.UUID, body: ImportUpdate, employee: Importer, session: Session) -> Any:
     async with session.begin():
         return await imports.update(session, employee, import_id, body)
+
+
+@router.get("/imports/{import_id}/source", operation_id="downloadImportSource", response_class=StreamingResponse)
+async def download_import_source(
+    import_id: uuid.UUID, employee: Reader, session: Session, storage: Storage
+) -> StreamingResponse:
+    """Исходный файл импорта: автор и читающие архив (`imports.visible_to`); общий путь `/files/{id}` автору без прав
+    EDS закрыт, поэтому свой исходный файл отдаётся здесь, по тому же правилу видимости."""
+    row = await imports.load_visible(session, employee, import_id)
+    detail = await imports.read(session, row)
+    ref = detail.file or (detail.parts[0].file if detail.parts else None)
+    if ref is None:
+        raise not_found("У импорта нет файла.")
+    found = await files.get_version(session, ref.id, None)
+    headers = {
+        "Content-Disposition": f"attachment; filename*=UTF-8''{quote(found.name)}",
+        "ETag": f'"{found.sha256}"',
+        "Content-Length": str(found.size),
+        "X-Content-Type-Options": "nosniff",
+    }
+    return StreamingResponse(storage.stream(found.s3_key), media_type=found.content_type, headers=headers)

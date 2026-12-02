@@ -63,6 +63,12 @@ ANY_EMPLOYEE = {
     # Обозначения номеров документооборота (задача «Н2»): образец в настройках видит любой сотрудник
     ("get", "/api/v1/numbering-labels"),
     ("get", "/api/v1/letters/{letter_id}"),
+    # IMP-OWN (ADR-0034): автор видит свои импорты без прав EDS — архив, карточка, счётчики и исходный файл; видимость
+    # решает `imports.visible_to` в сервисе, чужое — 404
+    ("get", "/api/v1/imports"),
+    ("get", "/api/v1/imports/counts"),
+    ("get", "/api/v1/imports/{import_id}"),
+    ("get", "/api/v1/imports/{import_id}/source"),
     ("post", "/api/v1/letters/{letter_id}/acquaint"),
     # План 1.9: соисполнителя привлекает ответственный — проверка внутри операции
     ("post", "/api/v1/letters/{letter_id}/co-executors"),
@@ -295,6 +301,7 @@ def test_eds_api_global_security_is_the_eds_access_token() -> None:
     assert EDS_YAML["security"] == [{"edsAccess": []}]
     scheme = EDS_YAML["components"]["securitySchemes"]["edsAccess"]
     assert (scheme["type"], scheme["scheme"], scheme["bearerFormat"]) == ("http", "bearer", "JWT")
+    # 0.30.0 — автор видит свои импорты без кода и скачивает исходный файл `/imports/{id}/source` (IMP-OWN);
     # 0.29.0 — реестр импортов `/imports` и вид номера `import` (ИМП-1а, ADR-0034);
     # 0.27.0 — загрузка файла справочника одной транзакцией `/dictionaries/{kind}/import` (план 2.9);
     # 0.26.0 — «Передать в работу» в подключение партнёра (план 1.9);
@@ -315,7 +322,7 @@ def test_eds_api_global_security_is_the_eds_access_token() -> None:
     # 0.8.0 — статусы пути делопроизводства и поручения (P8b); 0.7.0 — договоры, счета, акты в реестре (D2-5);
     # 0.6.0 — код files.upload в перечне ответов EdsPermission (D1-2b);
     # 0.5.0 — зона исполнителя резолюции (D1-8); 0.4.0 — PATCH /documents/{id} (D1-5); 0.3.0 — журнал шины (W13-A2)
-    assert EDS_YAML["info"]["version"] == "0.29.0"
+    assert EDS_YAML["info"]["version"] == "0.30.0"
 
 
 # Коды справочников (EDS-REG) — слаги `^[a-z][a-z_-]…$` без «/», поэтому могут быть в пути.
@@ -441,7 +448,8 @@ def test_registrar_is_the_first_line_and_the_all_round_manager_covers_the_back_o
 
 def test_import_operations_hang_on_the_import_capability_only() -> None:
     """ИМП-1 (ADR-0033/0034): регистрация и ведение импорта — код `imports.manage`, а не набор кодов письма и записки;
-    чтение архива целиком — только `letters.read` и `registry.read`; публичного пути записи ссылок нет."""
+    чтение архива целиком — `letters.read` и `registry.read`, остальные (автор) — свои импорты без кода (IMP-OWN);
+    публичного пути записи ссылок нет."""
     paths = EDS_YAML["paths"]
     assert paths["/api/v1/imports"]["post"]["x-rt-permissions"] == [IMPORT]
     assert paths["/api/v1/imports/{import_id}"]["patch"]["x-rt-permissions"] == [IMPORT]
@@ -450,7 +458,7 @@ def test_import_operations_hang_on_the_import_capability_only() -> None:
         paths["/api/v1/imports/counts"]["get"],  # ИМП-1г: числа видов архива, те же правила чтения
         paths["/api/v1/imports/{import_id}"]["get"],
     ):
-        assert op["x-rt-permissions"] == [IMPORT, "letters.read", "registry.read"]
+        assert op["x-rt-permissions"] == [], "автор видит своё без кода: чужое отсекает сервис (404)"
     assert "/api/v1/imports/{import_id}/links" not in paths
     granted = {
         (path, method)
@@ -458,11 +466,7 @@ def test_import_operations_hang_on_the_import_capability_only() -> None:
         for method, op in ops.items()
         if isinstance(op, dict) and IMPORT in op.get("x-rt-permissions", [])
     }
-    assert {p for p, _ in granted} == {
-        "/api/v1/imports",
-        "/api/v1/imports/counts",
-        "/api/v1/imports/{import_id}",
-    }
+    assert {p for p, _ in granted} == {"/api/v1/imports", "/api/v1/imports/{import_id}"}  # запись: POST и PATCH
     givers = {
         r["key"]
         for r in CATALOG["resources"]

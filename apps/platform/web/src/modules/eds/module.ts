@@ -42,7 +42,7 @@ export const eds: ModuleConfig = {
       // возможности «Импорт» (`eds.inbox.register`); счётчик «Ждут проверки» — в пункте меню.
       key: "imports",
       path: "/eds/imports",
-      access: { anyOf: ["eds.inbox", "eds.inbox.register"] },
+      access: { anyOf: ["eds.inbox", "eds.inbox.register", "erp.stock", "erp.calc"] },
       defaults: { panelOpen: false },
     },
     {

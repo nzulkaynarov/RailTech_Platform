@@ -34,8 +34,19 @@ router = APIRouter(prefix="/eds/imports", tags=["imports"])
 
 # «Импорт» — возможность раздела `eds.inbox.register` (загрузка, отмена); архив — `eds.inbox`.
 Importer = Annotated[Authed, Depends(require("eds.inbox.register", "full"))]
+# Читает архив тот, кому он открыт в меню (`MENU.eds.imports`); что видно — решает EDS: весь архив —
+# читающим письма и реестр, остальные получают только свои импорты (ADR-0034).
+# Загрузка и отмена — по-прежнему `eds.inbox.register`.
 Reader = Annotated[
-    Authed, Depends(require_any(("eds.inbox", "read"), ("eds.inbox.register", "full")))
+    Authed,
+    Depends(
+        require_any(
+            ("eds.inbox", "read"),
+            ("eds.inbox.register", "full"),
+            ("erp.stock", "full"),
+            ("erp.calc", "full"),
+        )
+    ),
 ]
 ImportId = Annotated[uuid.UUID, Path(alias="id")]
 BASE = f"{API}/imports"
@@ -199,11 +210,9 @@ async def cancel_import(import_id: ImportId, authed: Importer) -> ImportDetail:
     operation_id="downloadEdsImportSource",
 )
 async def download_source(import_id: ImportId, authed: Reader) -> StreamingResponse:
-    detail = await _one(authed, import_id)
-    file = detail.file or (detail.parts[0].file if detail.parts else None)
-    if file is None:
-        raise PlatformError("NOT_FOUND", "У импорта нет файла.", status_code=404)
-    response = await _proxy(authed).raw("GET", f"{API}/files/{file.id}", stream=True)
+    # Исходный файл отдаёт сам реестр по правилу видимости импорта (автор или читающий архив):
+    # общий путь `/files/{id}` автору без прав EDS закрыт.
+    response = await _proxy(authed).raw("GET", f"{BASE}/{import_id}/source", stream=True)
     if response.status_code != 200:
         try:
             await response.aread()

@@ -219,6 +219,8 @@ function who() {
     id: user.id,
     sees: allows(me.resources, "eds.inbox", "read"),
     importer: allows(me.resources, "eds.inbox.register", "full"),
+    // IMP-OWN: загружающий прайс или разбирающий заявку видит свои импорты и без прав на архив (как в BFF).
+    author: allows(me.resources, "erp.stock", "full") || allows(me.resources, "erp.calc", "full"),
   };
 }
 
@@ -335,7 +337,7 @@ export const edsImportsHandlers = [
   http.get("*/eds/imports/counts", () => {
     const me = who();
     if (!me) return expired();
-    if (!me.sees && !me.importer) return forbidden();
+    if (!me.sees && !me.importer && !me.author) return forbidden();
     const rows = visible(read(), me);
     const counts: ImportCounts = {
       all: rows.length,
@@ -350,7 +352,7 @@ export const edsImportsHandlers = [
   http.get("*/eds/imports", ({ request }) => {
     const me = who();
     if (!me) return expired();
-    if (!me.sees && !me.importer) return forbidden();
+    if (!me.sees && !me.importer && !me.author) return forbidden();
     const url = new URL(request.url);
     const q = (url.searchParams.get("q") ?? "").toLocaleLowerCase();
     const type = url.searchParams.get("type");
@@ -465,7 +467,7 @@ export const edsImportsHandlers = [
   http.get("*/eds/imports/:id", ({ params }) => {
     const me = who();
     if (!me) return expired();
-    if (!me.sees && !me.importer) return forbidden();
+    if (!me.sees && !me.importer && !me.author) return forbidden();
     const item = visible(read(), me).find((r) => r.id === params["id"]);
     if (!item) return failure(404, "NOT_FOUND", "Импорт не найден.");
     return HttpResponse.json(detail(item, me.id, me.importer));

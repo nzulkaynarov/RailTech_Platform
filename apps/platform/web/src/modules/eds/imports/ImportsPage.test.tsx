@@ -27,6 +27,17 @@ function row(number: RegExp): HTMLElement {
   return tr;
 }
 
+describe("«Документы → Импорт»: автор без права на архив (IMP-OWN)", () => {
+  it("снабженец без «Импорт» открывает архив: видит только свои импорты, загрузки нет", async () => {
+    signIn("supply@demo.example");
+    renderAt("/eds/imports");
+    expect(await screen.findByRole("heading", { level: 1, name: "Импорт" })).toBeVisible();
+    await screen.findByRole("link", { name: /Открыть импорт IMP-\d+-0144/ });
+    expect(screen.queryByRole("link", { name: /Открыть импорт IMP-\d+-0141/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Импорт" })).toBeNull();
+  });
+});
+
 describe("«Документы → Импорт»: архив (доска 150)", () => {
   it("виды со счётчиками, колонки и состояния словами; причина «Не прочитан»; тип «—», пока не известен", async () => {
     await openArchive();
