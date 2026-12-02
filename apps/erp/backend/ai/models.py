@@ -224,6 +224,15 @@ class ImportDraft(models.Model):
             "Шапка письма или заявки, как её прочитал разбор: кандидаты контрагента с причиной, лицо, номера, даты"
         ),
     )
+    recognized_rows = models.JSONField(
+        default=list,
+        blank=True,
+        verbose_name=_("Прочитанные строки"),
+        help_text=_(
+            "Итог чтения файла как есть, до правок окна проверки: из него другой импорт того же файла и типа берёт строки "
+            "без второго платного вызова; правки, принятия, добавленные и удалённые строки сюда не попадают"
+        ),
+    )
     result = models.JSONField(default=dict, blank=True, verbose_name=_("Итог применения"))
     applied_at = models.DateTimeField(null=True, blank=True, verbose_name=_("Применён"))
     created_at = models.DateTimeField(auto_now_add=True)

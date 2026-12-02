@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+import copy
 import logging
 import re
 import uuid
@@ -110,16 +111,37 @@ def apply_registered(data: dict) -> tuple[ImportDraft | None, bool]:
 
 def apply_reread(data: dict) -> bool:
     """`eds.import.reread_requested` (без тупика): человек выбрал тип или просит прочитать заново. Прежний итог чтения
-    (строки, предложенный тип, причина) сбрасывается, выбранный тип становится подсказкой, черновик снова «Разбирается»,
-    ставится новое задание. `False` — читать нечего: черновика нет (прежний вход, ещё не дошла регистрация). Повтор
-    безопасен: задание по уже прочитанному черновику ничего не делает, а устаревший итог прежней подсказки отбрасывается
-    в `finish`."""
+    (строки, снимок прочитанного, предложенный тип, причина, шапки) сбрасывается, выбранный тип становится подсказкой,
+    черновик снова «Разбирается», ставится новое задание.
+
+    EDS не видит отмену, выбор типа и применение в ERP (они меняют только черновик ERP), поэтому защищает только ERP:
+    `applied` и `cancelled` не перечитываются никогда (отменённый не оживает, применённый не стирает итог), «Разбирается»
+    с той же подсказкой — чтение уже идёт. Подтверждённый в окне проверки тип (`type_code`) против другого выбранного,
+    пока импорт «Ждёт проверки»: отказ — человек подтвердил тип осознанно, и его проверяемые строки молча не стираются.
+    В «Не прочитан» (тип подтверждён, а строк не нашлось — тупик) новый выбор побеждает, как у `review.confirm_type`
+    (последний выбор человека — и подсказка, и `type_code`). Перечитывание — новое чтение: `type_code` и обе шапки сбрасываются вместе со строками,
+    чтобы файл не читался как один тип и не показывался как другой.
+
+    `False` — читать нечего или нельзя: черновика нет (прежний вход, ещё не дошла регистрация), отказ выше, прочитанное
+    с тем же типом. Отказ не исключение: приёмник шины подтверждает событие без повторов. Повтор безопасен: задание
+    по уже прочитанному черновику ничего не делает, а устаревший итог прежней подсказки отбрасывается в `finish`."""
     import_id = uuid.UUID(str(data["import_id"]))
     chosen = data.get("type_code")
     with transaction.atomic():
         draft = ImportDraft.objects.select_for_update().filter(import_id=import_id).first()
         if draft is None:
             logger.info("import %s: reread requested without a draft, skipped", import_id)
+            return False
+        if draft.state in (ImportDraft.STATE_APPLIED, ImportDraft.STATE_CANCELLED):
+            logger.warning("import %s: reread refused, the import is %s", import_id, draft.state)
+            return False
+        if draft.state == ImportDraft.STATE_PARSING and chosen in (None, draft.type_hint):
+            logger.info("import %s: reread skipped, the read is already running", import_id)
+            return False
+        if chosen and draft.type_code and draft.type_code != chosen and draft.state == ImportDraft.STATE_REVIEW:
+            logger.warning(
+                "import %s: reread refused, the type %s is already confirmed in the review", import_id, draft.type_code
+            )
             return False
         same = chosen in (None, draft.type_hint, draft.proposed_type_code)
         if draft.state == ImportDraft.STATE_REVIEW and draft.rows_count and same:
@@ -129,7 +151,8 @@ def apply_reread(data: dict) -> bool:
         if chosen:
             draft.type_hint = chosen
         draft.state = ImportDraft.STATE_PARSING
-        draft.proposed_type_code = None
+        draft.proposed_type_code = draft.type_code = None
+        draft.header, draft.recognized_header, draft.recognized_rows = {}, {}, []
         draft.rows_count = draft.proposals_count = 0
         draft.reason = ""
         draft.save()
@@ -186,25 +209,24 @@ def run_parse(import_id: uuid.UUID) -> bool:
 
 
 def cached_result(import_id: uuid.UUID, sha256: str, type_code: str | None) -> Recognition | None:
-    """Тот же файл уже прочитан другим импортом с тем же типом: берём его строки, платный вызов модели не повторяется.
-    Новых таблиц нет — строки лежат в `ImportDraftRow` прочитанного черновика."""
+    """Тот же файл уже прочитан другим импортом с тем же типом: берём **снимок прочитанного** (`recognized_rows` — итог
+    чтения до окна проверки), платный вызов модели не повторяется. Строки донора (`ImportDraftRow`) не копируются: в них
+    правки, принятия, добавленные и удалённые человеком строки — это решения проверяющего своего импорта, и в другой
+    импорт они не переходят (ADR-0034 §3: в базу идёт только принятое человеком этого импорта)."""
     if not type_code:
         return None
     donor = (
-        ImportDraft.objects.filter(
-            file_sha256=sha256,
-            proposed_type_code=type_code,
-            state=ImportDraft.STATE_REVIEW,
-            rows_count__gt=0,
-        )
+        ImportDraft.objects.filter(file_sha256=sha256, proposed_type_code=type_code)
         .exclude(import_id=import_id)
+        .exclude(recognized_rows=[])
         .order_by("id")
         .first()
     )
     if donor is None:
         return None
-    rows = [r.data for r in donor.rows.order_by("position")]
-    return Recognition(STATE_REVIEW, type_code, rows) if rows else None
+    return Recognition(
+        STATE_REVIEW, type_code, copy.deepcopy(donor.recognized_rows), header=copy.deepcopy(donor.recognized_header)
+    )
 
 
 def mark_unreadable(import_id: uuid.UUID, reason: str) -> bool:
@@ -233,6 +255,7 @@ def finish(import_id: uuid.UUID, result: Recognition, *, hint: object = _ANY_HIN
         draft.proposals_count = result.proposals_count
         draft.reason = result.reason or ""
         draft.recognized_header = result.header or {}
+        draft.recognized_rows = copy.deepcopy(result.rows)
         draft.save()
         get_bus().publish(
             PARSED_EVENT,

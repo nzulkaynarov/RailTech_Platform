@@ -571,3 +571,177 @@ def test_the_same_file_with_the_same_type_is_not_sent_to_the_model_twice(
     assert imports.run_parse(other) is True
     assert fake_gateway.calls == calls_after_switch
     assert ImportDraft.objects.get(import_id=other).rows_count == 1
+
+
+# ── кэш чтения не переносит решения проверяющего в другой импорт ─────────────────────────────────────────────────────────
+
+OTHER = uuid.UUID("7a1d3c5e-0b2f-4e68-9a47-1c8d5e3f2b90")
+TABLE = [
+    {"Наименование": "Болт М12", "Цена": "150.50"},
+    {"Наименование": "Гайка М12", "Цена": "20"},
+    {"Наименование": "Шайба М12", "Цена": "5"},
+]
+
+
+def _read_other(file_of, fake_gateway) -> ImportDraft:
+    """Второй импорт того же файла и типа: читает кэш, а не модель."""
+    calls = fake_gateway.calls
+    imports.apply_registered(registered(OTHER, name="price.xlsx", type_hint="price_list"))
+    assert imports.run_parse(OTHER) is True
+    assert fake_gateway.calls == calls, "кэш сохранил платный вызов"
+    return ImportDraft.objects.get(import_id=OTHER)
+
+
+@pytest.mark.django_db
+def test_review_decisions_on_the_donor_never_reach_another_import_but_an_untouched_donor_still_saves_the_call(
+    enqueued, file_of, fake_gateway
+):
+    """Мутация: брать в `cached_result` строки донора (`donor.rows`) вместо снимка `recognized_rows` — тест краснеет:
+    правка, принятие, добавленная и удалённая строки переезжают в другой импорт."""
+    from ai.services import review
+
+    donor = run("price.xlsx", xlsx(TABLE), file_of, type_hint="price_list")
+    pristine = [r.data for r in donor.rows.order_by("position")]
+    first, second, third = [r.pk for r in donor.rows.order_by("position")]
+
+    review.edit_row(IMPORT_ID, first, {"price": "999"})
+    review.add_row(IMPORT_ID, {"name": "Своя строка", "price": "1"})
+    review.delete_row(IMPORT_ID, second)
+    review.accept(IMPORT_ID, None)
+
+    other = _read_other(file_of, fake_gateway)
+    rows = [r.data for r in other.rows.order_by("position")]
+    assert rows == pristine, "строки другого импорта — чтение файла как есть, три исходные, без чужих решений"
+    assert other.rows_count == 3
+    assert not any(r.get("edited") or r.get("accepted") or r.get("origin") == "manual" for r in rows)
+    assert ImportDraftRow.objects.filter(draft=donor).count() == 3, "у донора его правки на месте (добавлена, удалена)"
+    assert third in [r.pk for r in donor.rows.all()]
+
+
+@pytest.mark.django_db
+def test_a_cancelled_or_applied_donor_still_gives_only_the_pristine_read(enqueued, file_of, fake_gateway):
+    from ai.services import review
+
+    donor = run("price.xlsx", xlsx(TABLE), file_of, type_hint="price_list")
+    review.delete_row(IMPORT_ID, donor.rows.order_by("position").first().pk)
+    review.cancel(IMPORT_ID)
+    other = _read_other(file_of, fake_gateway)
+    assert other.rows_count == 3 and not other.rows.filter(data__has_key="edited").exists()
+
+
+@pytest.mark.django_db
+def test_cache_copy_is_independent_of_the_donor_snapshot(enqueued, file_of, fake_gateway):
+    from ai.services import review
+
+    donor = run("price.xlsx", xlsx(TABLE), file_of, type_hint="price_list")
+    snapshot = list(donor.recognized_rows)
+    other = _read_other(file_of, fake_gateway)
+    review.edit_row(OTHER, other.rows.order_by("position").first().pk, {"price": "1"})
+    assert ImportDraft.objects.get(import_id=IMPORT_ID).recognized_rows == snapshot
+    assert ImportDraft.objects.get(import_id=OTHER).recognized_rows == snapshot
+
+
+# ── повторное чтение не пересекает границы импорта ───────────────────────────────────────────────────────────────────────
+
+
+def _read_request(file_of, fake_gateway) -> ImportDraft:
+    fake_gateway.reply_json({"items": [{"name": "Bolt M12", "quantity": 20, "unit": "pcs"}]})
+    fake_gateway.reply_json(HEADER_REPLY)
+    return run("request.txt", b"Bolt M12 20 pcs", file_of, type_hint="request")
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("closing", ["cancelled", "applied"])
+def test_reread_does_not_reopen_a_cancelled_or_applied_import(
+    enqueued, file_of, fake_gateway, caplog, closing, django_capture_on_commit_callbacks
+):
+    """Мутация: убрать проверку закрытых состояний в `apply_reread` — отменённый импорт снова «Разбирается»."""
+    from ai.services import review
+
+    _read_request(file_of, fake_gateway)
+    review.confirm_type(IMPORT_ID, "request")
+    if closing == "cancelled":
+        review.cancel(IMPORT_ID)
+    else:
+        ImportDraft.objects.filter(import_id=IMPORT_ID).update(state=ImportDraft.STATE_APPLIED)
+    before = ImportDraft.objects.values().get(import_id=IMPORT_ID)
+    enqueued.clear()
+    with django_capture_on_commit_callbacks(execute=True):
+        assert imports.apply_reread(reread("price_list")) is False
+        assert imports.apply_reread(reread(None)) is False
+    assert ImportDraft.objects.values().get(import_id=IMPORT_ID) == before
+    assert enqueued == []
+    assert any("reread refused" in r.message for r in caplog.records)
+
+
+@pytest.mark.django_db
+def test_reread_of_another_type_is_refused_while_a_type_is_confirmed_in_the_review(
+    enqueued, file_of, fake_gateway, caplog
+):
+    from ai.services import review
+
+    _read_request(file_of, fake_gateway)
+    review.confirm_type(IMPORT_ID, "request")
+    assert imports.apply_reread(reread("price_list")) is False
+    draft = ImportDraft.objects.get(import_id=IMPORT_ID)
+    assert (draft.state, draft.type_code, draft.type_hint, draft.rows_count) == (
+        "awaiting_review",
+        "request",
+        "request",
+        1,
+    )
+    assert any("already confirmed" in r.message for r in caplog.records)
+
+
+@pytest.mark.django_db
+def test_reread_after_a_confirmed_type_that_found_no_rows_resets_the_type_and_both_headers(
+    enqueued, file_of, django_capture_on_commit_callbacks
+):
+    """Тупик «тип подтверждён, строк нет» не должен закрываться: новый выбор сбрасывает `type_code`, шапки и строки."""
+    draft = run("odd.csv", b"alpha;beta\n1;2\n", file_of, type_hint=None)
+    ImportDraft.objects.filter(pk=draft.pk).update(
+        type_code="request", header={"supplier_company_id": 1}, recognized_header={"x": 1}, recognized_rows=[{"a": 1}]
+    )
+    with django_capture_on_commit_callbacks(execute=True):
+        assert imports.apply_reread(reread("price_list")) is True
+    draft = ImportDraft.objects.get(import_id=IMPORT_ID)
+    assert (draft.state, draft.type_hint, draft.type_code) == ("parsing", "price_list", None)
+    assert (draft.header, draft.recognized_header, draft.recognized_rows, draft.rows_count) == ({}, {}, [], 0)
+
+
+@pytest.mark.django_db
+def test_reread_with_the_same_hint_while_the_read_is_running_does_not_queue_a_second_job(
+    enqueued, file_of, django_capture_on_commit_callbacks
+):
+    imports.apply_registered(registered(type_hint="request"))
+    enqueued.clear()
+    with django_capture_on_commit_callbacks(execute=True):
+        assert imports.apply_reread(reread("request")) is False
+        assert imports.apply_reread(reread(None)) is False
+    assert enqueued == []
+
+
+@pytest.mark.django_db
+def test_refused_reread_through_the_bus_is_acknowledged_without_a_retry(enqueued, monkeypatch):
+    from ai.services import review
+    from integration.tests.test_bus_wiring import signed_post
+
+    monkeypatch.setenv("RT_BUS_SECRET_EDS_ERP", "e" * 64)
+    bus = get_bus()
+    monkeypatch.setattr(bus, "enqueue", bus.process_inbox)
+    imports.apply_registered(registered(type_hint=None))
+    ImportDraft.objects.update(state=ImportDraft.STATE_REVIEW, rows_count=1)
+    ImportDraftRow.objects.create(
+        draft=ImportDraft.objects.get(), position=1, data={"origin": "document", "values": {}}
+    )
+    review.cancel(IMPORT_ID)
+    envelope = json.loads(
+        (Path(os.environ["RT_BUS_CONTRACTS_DIR"]) / "eds/examples/import.reread_requested.v1.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    envelope["id"] = str(uuid.uuid4())
+    envelope["time"] = timezone.now().strftime("%Y-%m-%dT%H:%M:%SZ")
+    envelope["data"]["import_id"] = str(IMPORT_ID)
+    assert signed_post(envelope, secret="e" * 64, publisher="eds").json()["status"] == "received"
+    assert ImportDraft.objects.get().state == ImportDraft.STATE_CANCELLED

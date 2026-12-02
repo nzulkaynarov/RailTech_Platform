@@ -2,7 +2,7 @@
 schema_version: 1
 system: erp
 source: "apps/erp/backend (Django model registry)"
-counts: {"tables": 174, "views": 1, "columns": 2260, "foreign_keys": 423, "constraints": 156, "indexes": 27, "soft_delete_tables": 38, "text_record_columns": 37}
+counts: {"tables": 174, "views": 1, "columns": 2261, "foreign_keys": 423, "constraints": 156, "indexes": 27, "soft_delete_tables": 38, "text_record_columns": 37}
 tables:
   - name: "accounts_companymember"
     kind: "table"
@@ -223,6 +223,7 @@ tables:
       - {"name": "type_code", "type": "string(64)", "native": "varchar(64)", "null": true}
       - {"name": "header", "type": "json", "native": "jsonb", "null": false, "default": "callable:builtins.dict"}
       - {"name": "recognized_header", "type": "json", "native": "jsonb", "null": false, "default": "callable:builtins.dict"}
+      - {"name": "recognized_rows", "type": "json", "native": "jsonb", "null": false, "default": "callable:builtins.list"}
       - {"name": "result", "type": "json", "native": "jsonb", "null": false, "default": "callable:builtins.dict"}
       - {"name": "applied_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": true}
       - {"name": "created_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": false}
