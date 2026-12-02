@@ -18,7 +18,7 @@ docker run -d --rm --name "$NAME" \
   -e POSTGRES_USER=rt -e POSTGRES_PASSWORD="$PASSWORD" -e POSTGRES_DB=postgres \
   -p 127.0.0.1::5432 --tmpfs /var/lib/postgresql/data --memory 512m \
   postgres:17 >/dev/null
-trap 'docker rm -f "$NAME" >/dev/null 2>&1 || true' EXIT
+trap 'docker rm -fv "$NAME" >/dev/null 2>&1 || true' EXIT
 
 # Готовность по TCP: во время initdb временный сервер слушает только сокет.
 for _ in $(seq 1 60); do

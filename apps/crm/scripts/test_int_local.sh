@@ -48,7 +48,7 @@ EOF
 case "${1:-}" in
   -h|--help) usage; exit 0 ;;
   --down)
-    docker rm -f "$PG_NAME" "$S3_NAME" >/dev/null 2>&1 || true
+    docker rm -fv "$PG_NAME" "$S3_NAME" >/dev/null 2>&1 || true
     echo "Контейнеры $PG_NAME и $S3_NAME удалены."
     exit 0 ;;
 esac
@@ -57,13 +57,15 @@ command -v docker >/dev/null || { echo "Нужен Docker (на этом ком�
 docker info >/dev/null 2>&1 || { echo "Docker не запущен: open -a Docker, затем повторите."; exit 1; }
 # Предел тяжёлых проверок на машине (два слота): ждём слот, держим до выхода скрипта; под make/ci_local слот уже взят.
 . "$ROOT/../../scripts/heavy-lock.sh"
+# Уборка брошенных тестовых контейнеров (метка rt.test.service) и замок от неё на время прогона.
+. "$ROOT/../../scripts/docker-hygiene.sh"
 
 if ! docker inspect "$PG_NAME" >/dev/null 2>&1; then
-  docker run -d --name "$PG_NAME" -p "$PG_PUBLISH" \
+  docker run -d --name "$PG_NAME" --label rt.test.service=1 -p "$PG_PUBLISH" \
     -e POSTGRES_DB=railtech_test -e POSTGRES_USER=railtech -e POSTGRES_PASSWORD="$PASS" "$PG_IMAGE" >/dev/null
 fi
 if ! docker inspect "$S3_NAME" >/dev/null 2>&1; then
-  docker run -d --name "$S3_NAME" -p "$S3_PUBLISH" \
+  docker run -d --name "$S3_NAME" --label rt.test.service=1 -p "$S3_PUBLISH" \
     -e RUSTFS_ACCESS_KEY=railtech -e RUSTFS_SECRET_KEY="$PASS" -e RUSTFS_ADDRESS=0.0.0.0:9000 "$S3_IMAGE" >/dev/null
 fi
 docker start "$PG_NAME" "$S3_NAME" >/dev/null
