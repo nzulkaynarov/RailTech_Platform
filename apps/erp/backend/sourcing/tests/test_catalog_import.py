@@ -280,3 +280,55 @@ def test_catalog_template_download(lookups, user_factory):
     assert "spreadsheetml" in response["Content-Type"]
     assert response["Content-Disposition"].endswith('.xlsx"')
     assert len(response.content) > 0
+
+
+@pytest.mark.django_db
+def test_unit_written_as_text_matches_the_dictionary(lookups, company_factory):
+    """Шаблон предлагает «шт»: единица узнаётся по написанию, а не только по коду справочника."""
+    from catalog.models import Product
+    from master_data.models import UnitOfMeasure
+
+    UnitOfMeasure.objects.filter(code="PCS").delete()  # в справочнике «шт» одна — иначе неоднозначно
+    UnitOfMeasure.objects.get_or_create(code="H87", defaults={"name": "шт"})
+    supplier = company_factory(name="Seller", inn="111111111")
+    rows = [
+        {"Наименование": "A", "Артикул производителя": "U-1", "Ед. изм.": "шт", "Цена": "1", "Валюта": "UZS"},
+        {"Наименование": "B", "Артикул производителя": "U-2", "Ед. изм.": "h87", "Цена": "1", "Валюта": "UZS"},
+        {
+            "Наименование": "C",
+            "Артикул производителя": "U-3",
+            "Ед. изм.": "ящик-неизвестный",
+            "Цена": "1",
+            "Валюта": "UZS",
+        },
+    ]
+
+    result = run_catalog_import(_xlsx(rows), supplier_company_id=supplier.id)
+
+    assert Product.objects.get(manufacturer_part_number="U-1").uom.code == "H87"
+    assert Product.objects.get(manufacturer_part_number="U-2").uom.code == "H87"
+    assert Product.objects.get(manufacturer_part_number="U-3").uom is None
+    assert [w for w in result["warnings"] if w["message"].startswith("UNIT_NOT_RECOGNIZED:")] == [
+        {"row": 4, "message": "UNIT_NOT_RECOGNIZED:ящик-неизвестный"}
+    ]
+
+
+@pytest.mark.django_db
+def test_same_article_twice_in_one_file_check_and_apply_agree(lookups, company_factory):
+    """Второй строки с тем же артикулом в файле нет ни в проверке, ни в применении; первая не перезаписана."""
+    from catalog.models import Product
+
+    supplier = company_factory(name="Seller", inn="111111111")
+    rows = [
+        {"Наименование": "Первая", "Бренд": "ACME", "Артикул производителя": "D-1", "Цена": "10", "Валюта": "UZS"},
+        {"Наименование": "Другая", "Бренд": "ACME", "Артикул производителя": "D-2", "Цена": "5", "Валюта": "UZS"},
+        {"Наименование": "Вторая", "Бренд": "ACME", "Артикул производителя": "d-1", "Цена": "99", "Валюта": "UZS"},
+    ]
+
+    check = run_catalog_import(_xlsx(rows), supplier_company_id=supplier.id, dry_run=True)
+    applied = run_catalog_import(_xlsx(rows), supplier_company_id=supplier.id)
+
+    for report in (check, applied):
+        assert (report["created"], report["updated"], report["skipped"]) == (2, 0, 1)
+        assert report["errors"] == [{"row": 4, "message": "DUPLICATE_IN_FILE:2"}]
+    assert Product.objects.get(manufacturer_part_number="D-1").name == "Первая"

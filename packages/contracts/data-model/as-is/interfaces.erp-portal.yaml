@@ -302,7 +302,7 @@ schemas:
     properties:
       "row": {"description": "Номер строки файла (с учётом строки заголовков)", "minimum": 2, "required": true, "type": "integer"}
       "field": {"nullable": true, "ref": "PriceListField", "required": true}
-      "code": {"description": "Код проблемы: `PRICE_NOT_A_NUMBER`, `PRICE_NOT_POSITIVE`, `UNKNOWN_CATEGORY`, `UNKNOWN_DOMAIN`, `UNKNOWN_CURRENCY`, `UNKNOWN_STOCK_STATUS`, `VALID_DATE_INVALID`, `OFFER_VALIDITY_RANGE_INVALID`, `HS_CODE_TOO_LONG`, `HS_CODE_NOT_IN_CLASSIFIER`, `HS_CODE_RETIRED`, `ROW_FAILED`", "required": true, "type": "string"}
+      "code": {"description": "Код проблемы: `PRICE_NOT_A_NUMBER`, `PRICE_NOT_POSITIVE`, `UNKNOWN_CATEGORY`, `UNKNOWN_DOMAIN`, `UNKNOWN_CURRENCY`, `UNKNOWN_STOCK_STATUS`, `VALID_DATE_INVALID`, `OFFER_VALIDITY_RANGE_INVALID`, `HS_CODE_TOO_LONG`, `HS_CODE_NOT_IN_CLASSIFIER`, `HS_CODE_RETIRED`, `UNIT_NOT_RECOGNIZED`, `DUPLICATE_IN_FILE`, `ROW_FAILED`", "required": true, "type": "string"}
       "value": {"description": "Значение из файла, которое не подошло (категория, валюта, код ТН ВЭД…)", "nullable": true, "required": true, "type": "string"}
   "PriceListProposal":
     used_by: {"request": [], "response": ["getPartnerPriceListTask"]}

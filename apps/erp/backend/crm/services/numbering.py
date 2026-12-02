@@ -156,6 +156,11 @@ def _resolve_scheme(scheme_company_id) -> SchemeSpec:
     return SchemeSpec.from_row(row)
 
 
+def _company_now():
+    """«Сейчас» по часовому поясу компании (`TIME_ZONE`): в 00:00-05:00 1 января по Ташкенту в UTC ещё старый год."""
+    return timezone.localtime()
+
+
 def _period_key(reset_period: str, now) -> str:
     """Counter period key: never → "ALL", monthly → "YYYY-MM", yearly (default) → "YYYY"."""
     if reset_period == RESET_MONTHLY:
@@ -202,7 +207,7 @@ def next_document_number(doc_type: str, label: str = "", company=None) -> str:
     scheme_company_id = _scheme_company_id(company, prefix)
     scheme = _resolve_scheme(scheme_company_id)
 
-    now = timezone.now()
+    now = _company_now()
     period = _period_key(scheme.reset_period, now)
 
     # select_for_update locks the row; get_or_create's internal IntegrityError retry
@@ -234,7 +239,7 @@ def peek_document_number(doc_type: str, label: str = "", company=None) -> str:
     prefix = _company_prefix(company)
     scheme_company_id = _scheme_company_id(company, prefix)
     scheme = _resolve_scheme(scheme_company_id)
-    now = timezone.now()
+    now = _company_now()
     last = (
         DocumentSequence.objects.filter(
             company_id=scheme_company_id, doc_type=doc_type, period=_period_key(scheme.reset_period, now)
@@ -328,7 +333,7 @@ def preview_scheme_numbers(
 
     spec = SchemeSpec.from_row(candidate)
     effective_prefix = prefix.strip() if prefix is not None else _company_prefix(company)
-    now = timezone.now()
+    now = _company_now()
     displayed = spec.start_value + 1
     rows = []
     for type_code in PREVIEW_TYPE_CODES:
@@ -349,7 +354,7 @@ def sample_numbers(company=None) -> dict:
     a broken stored mask falls back to the code-level default scheme, never to a literal.
     """
     prefix = _company_prefix(company)
-    now = timezone.now()
+    now = _company_now()
     candidates = [(_resolve_scheme(_scheme_company_id(company, prefix)), prefix), (DEFAULT_SCHEME, "")]
     for spec, render_prefix in candidates:
         try:

@@ -1834,6 +1834,8 @@
       "HS_CODE_TOO_LONG": "The HS code “{{value}}” is too long and was not saved. Check the code.",
       "HS_CODE_NOT_IN_CLASSIFIER": "The HS code “{{value}}” is not in the classifier. The row was uploaded — check the code.",
       "HS_CODE_RETIRED": "The HS code “{{value}}” is no longer valid. The row was uploaded — confirm the code.",
+      "UNIT_NOT_RECOGNIZED": "The unit “{{value}}” was not recognised — the card has no unit. Use e.g. pcs, t, m or code H87.",
+      "DUPLICATE_IN_FILE": "This article is already in row {{value}} of the file — the row was not loaded. Keep one.",
       "ROW_FAILED": "The row could not be processed. Check its values.",
       "NAME": "The name is missing."
     },

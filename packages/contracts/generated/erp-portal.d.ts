@@ -2443,7 +2443,7 @@ export interface components {
       /** @description Номер строки файла (с учётом строки заголовков) */
       row: number;
       field: components["schemas"]["PriceListField"] | null;
-      /** @description Код проблемы: `PRICE_NOT_A_NUMBER`, `PRICE_NOT_POSITIVE`, `UNKNOWN_CATEGORY`, `UNKNOWN_DOMAIN`, `UNKNOWN_CURRENCY`, `UNKNOWN_STOCK_STATUS`, `VALID_DATE_INVALID`, `OFFER_VALIDITY_RANGE_INVALID`, `HS_CODE_TOO_LONG`, `HS_CODE_NOT_IN_CLASSIFIER`, `HS_CODE_RETIRED`, `ROW_FAILED` */
+      /** @description Код проблемы: `PRICE_NOT_A_NUMBER`, `PRICE_NOT_POSITIVE`, `UNKNOWN_CATEGORY`, `UNKNOWN_DOMAIN`, `UNKNOWN_CURRENCY`, `UNKNOWN_STOCK_STATUS`, `VALID_DATE_INVALID`, `OFFER_VALIDITY_RANGE_INVALID`, `HS_CODE_TOO_LONG`, `HS_CODE_NOT_IN_CLASSIFIER`, `HS_CODE_RETIRED`, `UNIT_NOT_RECOGNIZED`, `DUPLICATE_IN_FILE`, `ROW_FAILED` */
       code: string;
       /** @description Значение из файла, которое не подошло (категория, валюта, код ТН ВЭД…) */
       value: string | null;

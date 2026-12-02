@@ -46,6 +46,7 @@ from django.db import transaction
 from catalog.lead_time import lead_days_from_text
 from core import provenance
 from core.models import FieldHow
+from core.units import unit_resolver
 
 logger = logging.getLogger(__name__)
 
@@ -267,6 +268,10 @@ class _Ctx:
     #: считается сводка публикуемости.
     touched_products: dict
     dry_run: bool
+    #: Единица текстом → единица справочника (`core.units`); те же написания, что в КП.
+    unit_match: object = None
+    #: Строки файла, уже обработанные по артикулу: ключ → номер строки. Второй такой строки файл «не знает».
+    seen_articles: dict = field(default_factory=dict)
     #: CAT-1: предложения по полям чужих карточек, кто загрузил, срок цены на весь файл.
     Proposal: object = None
     actor: object = None
@@ -524,13 +529,24 @@ def _propose_differences(ctx: _Ctx, existing, fields: dict, uom) -> list:
     return proposals
 
 
+def _resolve_uom(ctx: _Ctx, text: str):
+    """Единица из ячейки: код справочника, иначе тот же разбор написаний, что у КП («шт», «т», «м2» — core/units.py)."""
+    if not text:
+        return None
+    unit = ctx.uom.get(text.lower())
+    if unit is None:
+        matched = ctx.unit_match(text)
+        unit = ctx.uom.get(matched[0].lower()) if matched else None
+    return unit
+
+
 def _apply_product(ctx: _Ctx, fields: dict, supplier_sku: str = ""):
     """Create or update the canonical Product card. Returns (product, created, proposals)."""
     brand = _resolve_brand(ctx, fields["brand_name"])
     existing = _find_existing_product(ctx, brand, fields["mpn"], fields["gost"])
     if existing is None:
         existing = _find_by_own_offer(ctx, fields, supplier_sku)
-    uom = ctx.uom.get(fields["uom_code"]) if fields["uom_code"] else None
+    uom = _resolve_uom(ctx, fields["uom_code"])
 
     if existing:
         if _is_foreign_card(ctx, existing):
@@ -674,6 +690,10 @@ def _process_one_row(ctx: _Ctx, row, columns: dict):
     taxonomy, warnings = _row_taxonomy(ctx, row, columns)
     valid_from, valid_until = _row_validity(ctx, row, columns)
     supplier_sku = _cell(row, columns["supplier_sku"])
+    uom_text = _cell(row, columns["uom"])
+    if uom_text and _resolve_uom(ctx, uom_text) is None:
+        # Строка загружается, но карточка без единицы не опубликуется — об этом говорим сразу, а не молчим.
+        warnings.append(f"UNIT_NOT_RECOGNIZED:{uom_text}")
 
     product, created, proposals = _apply_product(
         ctx,
@@ -683,7 +703,7 @@ def _process_one_row(ctx: _Ctx, row, columns: dict):
             "brand_name": _cell(row, columns["brand"]),
             "mpn": _cell(row, columns["mpn"]),
             "gost": _cell(row, columns["gost"]),
-            "uom_code": _cell(row, columns["uom"]).lower(),
+            "uom_code": uom_text,
             **taxonomy,
         },
         supplier_sku,
@@ -764,6 +784,7 @@ def _build_context(supplier, dry_run: bool, hs_status: dict = None, **extra) -> 
         hs_code_max_length=Product._meta.get_field("hs_code").max_length,
         status_draft=ProductStatus.objects.filter(code="DRAFT").first(),
         brand_cache={},
+        unit_match=unit_resolver(),
         touched_products={},
         dry_run=dry_run,
         Proposal=ProductFieldProposal,
@@ -771,10 +792,26 @@ def _build_context(supplier, dry_run: bool, hs_status: dict = None, **extra) -> 
     )
 
 
+def _article_key(row, columns: dict):
+    """Ключ артикула строки (бренд + артикул производителя, иначе артикул поставщика); None — артикула нет или строка пустая."""
+    if not _cell(row, columns["name"]):
+        return None
+    mpn = _cell(row, columns["mpn"]).lower()
+    if mpn:
+        return ("mpn", _cell(row, columns["brand"]).lower(), mpn)
+    sku = _cell(row, columns["supplier_sku"]).lower()
+    return ("sku", sku) if sku else None
+
+
 def _iterate_rows(ctx: _Ctx, data_frame, columns: dict, result: ImportResult, progress_callback) -> None:
     total = len(data_frame)
     for index, row in data_frame.iterrows():
         row_number = index + 2  # +1 for header, +1 for 1-based display
+        article = _article_key(row, columns)
+        if article in ctx.seen_articles:
+            # Тот же артикул дважды в одном файле: вторая строка не перезаписывает первую и в проверке, и в применении.
+            result.add_error(row_number, f"DUPLICATE_IN_FILE:{ctx.seen_articles[article]}")
+            continue
         try:
             with transaction.atomic():
                 outcome = _process_one_row(ctx, row, columns)
@@ -788,6 +825,8 @@ def _iterate_rows(ctx: _Ctx, data_frame, columns: dict, result: ImportResult, pr
 
         if outcome is None:
             continue
+        if article is not None:
+            ctx.seen_articles[article] = row_number
         if outcome["created"]:
             result.created += 1
         else:
