@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -11,7 +12,7 @@ from app.services.erp_event_handlers import _DEAL_STAGE_WORDS, _word
 def _contract_stages() -> list[str]:
     root = Path(__file__).resolve().parents[5]
     defs = json.loads((root / "packages/contracts/events/erp/_defs.v1.json").read_text())
-    return defs["$defs"]["DealStage"]["enum"]
+    return cast("list[str]", defs["$defs"]["DealStage"]["enum"])
 
 
 def test_every_contract_stage_has_a_word() -> None:
