@@ -34,6 +34,11 @@ class Owner(_Base):
     __tablename__ = "fx_owners"
     id: Mapped[int] = mapped_column(primary_key=True)
     full_name: Mapped[str] = mapped_column(sa.String(120))
+    # A record typed as text (no `manager_id` next to it) — counted by the register.
+    manager_name: Mapped[str | None] = mapped_column(sa.String(120))
+    # A label of a referenced record (`signer_id` is its pair) — not counted.
+    signer_id: Mapped[int | None] = mapped_column()
+    signer_name: Mapped[str | None] = mapped_column(sa.String(120))
     is_active: Mapped[bool] = mapped_column(server_default=sa.true())
 
 
@@ -89,7 +94,7 @@ def test_extractor_gives_doc_soft_delete_and_history() -> None:
     assert tables["fx_things"]["extra"]["history"] == ["fx_thing_events"]
     text = render("x", "s", list(tables.values()))
     assert 'soft_delete: ["is_active"]' in text
-    assert '"text_person_columns": 1' in text  # fx_owners.full_name
+    assert '"text_record_columns": 1' in text  # fx_owners.manager_name; signer_name has its pair
 
 
 def test_check_fails_on_a_register_that_is_behind_the_code(
