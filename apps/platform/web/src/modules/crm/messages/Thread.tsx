@@ -7,7 +7,7 @@ import { LinkButton } from "../../../shared/ui/LinkButton";
 import { getCrmThread, useGetCrmThread } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DeliveryMark } from "./DeliveryMark";
-import { contextLabel } from "./labels";
+import { contextLabel, noteText } from "./labels";
 import { type Entry, PAGE_SIZE, mergeThread } from "./logic";
 
 function Attachment({ file }: { file: ThreadAttachment }) {
@@ -67,7 +67,7 @@ function Bubble({ entry, lead, canCreate }: { entry: Entry; lead: string; canCre
           {note.author_name ? <span>{note.author_name}</span> : null}
           <time dateTime={note.created_at}>{fmt.activity(note.created_at)}</time>
         </div>
-        <div className="pf-msg-bubble">{note.text}</div>
+        <div className="pf-msg-bubble">{noteText(t, note.text)}</div>
       </li>
     );
   }

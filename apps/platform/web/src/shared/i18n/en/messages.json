@@ -336,5 +336,28 @@
     "open": "Hand to a colleague",
     "title": "Hand to a colleague",
     "submit": "Hand over"
+  },
+  "noteWords": {
+    "source": {
+      "crm": "lead",
+      "cabinet": "Account",
+      "erp": "back office",
+      "other": "other"
+    },
+    "deal": {
+      "request": "request",
+      "quoting": "quoting",
+      "quote_sent": "quote sent",
+      "accepted": "quote accepted",
+      "contract": "contract",
+      "invoiced": "invoiced",
+      "paid": "paid",
+      "fulfilment": "fulfilment",
+      "closing": "closing",
+      "won": "won",
+      "lost": "lost",
+      "open": "open",
+      "other": "other"
+    }
   }
 }

@@ -11,7 +11,7 @@ import "./help.css";
 
 /**
  * «Платформа обновлена — что нового» (W-REL): ненавязчивое окно в углу при первом входе после выкладки с новой записью.
- * Не модальное — работать можно сразу; «Закрыть» и «Что нового» снимают окно навсегда (отметка `shown` в CRM), отметка
+ * На телефоне — под шапкой, а не внизу: снизу остаются основные кнопки экрана. Не модальное — работать можно сразу; «Закрыть» и «Что нового» снимают окно навсегда (отметка `shown` в CRM), отметка
  * «Новое» у «?» остаётся, пока сотрудник не откроет «Что нового». На первом входе окно ждёт, пока закроют приветствие.
  * Фокус окно не забирает; текст — `role="status"`, скринридер его объявит.
  */
@@ -43,7 +43,11 @@ export function WhatsNewNotice() {
       aria-labelledby={titleId}
       aria-describedby={textId}
       className="pf-whats-new"
-      style={mobile ? { left: 8, right: 8, bottom: 72 } : { right: 24, bottom: 24, width: 360 }}
+      style={
+        mobile
+          ? { left: 8, right: 8, top: "calc(56px + env(safe-area-inset-top, 0px) + 8px)" }
+          : { right: 24, bottom: 24, width: 360 }
+      }
     >
       <h2 id={titleId} style={{ margin: 0, fontSize: 16, lineHeight: "24px", fontWeight: 600 }}>
         {t("whatsNew.title")}

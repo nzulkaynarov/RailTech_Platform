@@ -155,6 +155,8 @@ export async function registerLegacyImport(
   if (!me?.importer) return undefined;
   const { file } = request ? await parseForm(request) : { file: null };
   if (!file && !text?.trim()) return undefined;
+  // EDS не принимает текстовые файлы (415): строки разобраны, номера импорта нет.
+  if (file && /\.(txt|csv|tsv)$/i.test(file.name)) return undefined;
   const rows = read();
   const year = new Date().getFullYear();
   const next = Math.max(...rows.map((r) => Number(r.number.slice(-4)))) + 1;

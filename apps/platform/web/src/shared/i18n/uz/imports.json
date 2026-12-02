@@ -104,6 +104,7 @@
     "parts": "Qismlar",
     "cancel": "Importni bekor qiliş",
     "close": "Yopiş",
+    "back": "Orqaga",
     "loadError": "Import yüklanmadi.",
     "cancelled": "Import bekor qilindi.",
     "downloadFailed": "Fayl yüklanmadi.",

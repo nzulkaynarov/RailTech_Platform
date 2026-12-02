@@ -84,7 +84,11 @@ export function ImportWindow({ onClose }: { onClose: () => void }) {
 
   return (
     <Dialog
-      title={t("window.title")}
+      title={
+        step.kind === "done"
+          ? t("window.doneTitle", { number: step.result.number })
+          : t("window.title")
+      }
       footer={null}
       onCancel={onClose}
       width={mobile ? undefined : IMPORT_WINDOW_WIDTH}
@@ -156,9 +160,13 @@ export function ImportWindow({ onClose }: { onClose: () => void }) {
             <FilePicker
               loading={busy}
               disabled={busy}
-              buttonLabel={busy ? t("window.uploading") : t("window.choose")}
               inputLabel={t("window.choose")}
               onPick={pick}
+              trigger={
+                <Button type="primary" loading={busy} disabled={busy}>
+                  {busy ? t("window.uploading") : t("window.choose")}
+                </Button>
+              }
             />
             <Button
               type="link"
@@ -199,7 +207,6 @@ function ImportDone({
   const duplicate = result.duplicate_of;
   return (
     <div className="pf-import-done">
-      <h3 className="pf-import-done-title">{t("window.doneTitle", { number: result.number })}</h3>
       <DefinitionList
         items={[
           { label: t("window.doneFile"), value: result.file?.name ?? t("textName") },

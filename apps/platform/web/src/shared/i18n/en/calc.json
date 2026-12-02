@@ -237,6 +237,7 @@
     "textHint": "Edit the text or paste a table from Excel — it is parsed at once.",
     "start": "Parse",
     "pending": "Parsing the text… This usually takes up to a minute.",
+    "notArchived": "The file was read, but it was not added to the Import archive: it accepts {{formats}} files. Lines are added as usual.",
     "proposal": "AI suggestion: tick the lines to add",
     "pasted": "Rows from the table: tick what to add",
     "nothing": "AI found no lines in this text. Add lines manually.",

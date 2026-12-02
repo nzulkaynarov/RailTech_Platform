@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.bus.erp_event import INLINE_TYPES, NOT_FOR_CRM, OWN_HANDLER, PARTNER_REQUEST
 from app.models.clients import Client, Document
 from app.models.leads import LeadNote
+from app.services.erp_event_handlers import _DEAL_STAGE_WORDS as STAGE_WORDS
 from tests.bus_events import event_types, example_envelope
 from tests.integration.bus_harness import Harness
 
@@ -152,7 +153,9 @@ async def test_stage_and_outcome_follow_the_payload_of_the_event(harness: Harnes
     [deal] = await harness.deals()
     assert deal.external_stage == payload["to"]
     [note] = await notes(harness, lead_id)
-    assert f"{payload['from']} → {payload['to']}" in note
+    # The note speaks plain words: stage names from the dictionary, never the raw codes.
+    assert f"{STAGE_WORDS[payload['from']]} → {STAGE_WORDS[payload['to']]}" in note
+    assert payload["to"] not in note
     assert payload["reason"] in note
 
 
