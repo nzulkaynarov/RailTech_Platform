@@ -551,8 +551,9 @@ def test_reread_event_through_the_bus_receiver_reads_again(enqueued, monkeypatch
 def test_the_same_file_with_the_same_type_is_not_sent_to_the_model_twice(
     enqueued, file_of, fake_gateway, django_capture_on_commit_callbacks
 ):
-    """Платные вызовы не повторяются для того же файла и типа (прямой возврат, тот же импорт и другой импорт).
-    Мутация: убрать `cached_result` в `run_parse` — тест краснеет (второе и третье чтение зовут модель)."""
+    """Платные вызовы не повторяются для того же файла и типа: повторное чтение с тем же типом отклоняется, тот же файл
+    другим импортом берёт строки прочитанного черновика (без новых таблиц).
+    Мутация: убрать `cached_result` в `run_parse` — тест краснеет (другой импорт зовёт модель)."""
     text = b"Bolt M12 20 pcs"
     fake_gateway.reply_json({"items": [{"name": "Bolt M12", "quantity": 20, "unit": "pcs"}]})
     fake_gateway.reply_json(HEADER_REPLY)
@@ -563,19 +564,8 @@ def test_the_same_file_with_the_same_type_is_not_sent_to_the_model_twice(
     # то же чтение с тем же типом не запускается вовсе: файл уже прочитан
     assert imports.apply_reread(reread("request")) is False
     assert imports.apply_reread(reread(None)) is False
-    # другой тип и обратно: возврат к уже прочитанному типу берёт итог из кеша, модель не зовётся
-    with django_capture_on_commit_callbacks(execute=True):
-        assert imports.apply_reread(reread("price_list")) is True
-    assert imports.run_parse(IMPORT_ID) is True
+    # тот же файл другим импортом — строки прочитанного черновика, модель не зовётся
     calls_after_switch = fake_gateway.calls
-    with django_capture_on_commit_callbacks(execute=True):
-        assert imports.apply_reread(reread("request")) is True
-    assert imports.run_parse(IMPORT_ID) is True
-    assert fake_gateway.calls == calls_after_switch, "тот же файл и тот же тип: модель не вызывалась"
-    back = ImportDraft.objects.get()
-    assert (back.state, back.rows_count, back.proposed_type_code) == ("awaiting_review", 1, "request")
-
-    # тот же файл другим импортом — тоже из кеша
     other = uuid.uuid4()
     imports.apply_registered(registered(other, name="request.txt", type_hint="request"))
     assert imports.run_parse(other) is True

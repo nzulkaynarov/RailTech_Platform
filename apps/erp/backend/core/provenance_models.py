@@ -68,7 +68,6 @@ SERVICE_MODELS = (
     "ai.AIPolicyProjection",
     "ai.ImportDraft",
     "ai.ImportDraftRow",
-    "ai.ImportReadCache",
     "ai.ImportTask",
     "catalog.Brigade",
     "catalog.Category",
