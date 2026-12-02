@@ -90,6 +90,7 @@ describe("«Документы → Импорт»: архив (доска 150)",
     expect(within(panel).getByText("КП Демо-насосы 28.11.pdf")).toBeVisible();
     expect(within(panel).getByRole("button", { name: "Скачать исходный файл" })).toBeVisible();
     expect(within(panel).getByText("Ждёт проверки")).toBeVisible();
+    expect(within(panel).getByText("Вы")).toBeVisible();
     expect(within(panel).getByRole("button", { name: "Отменить импорт" })).toBeVisible();
     expect(within(panel).queryByRole("button", { name: /Продолжить/ })).toBeNull();
   });

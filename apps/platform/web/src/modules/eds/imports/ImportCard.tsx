@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useUnreadReason } from "./useUnreadReason";
 
+import { useViewport } from "../../../app/shell/useViewport";
+
 import { useFormat } from "../../../shared/lib/useFormat";
 import { actionReason } from "../../../shared/api/actionError";
 import { downloadFile } from "../../../shared/api/download";
@@ -13,6 +15,7 @@ import {
   useGetEdsImport,
 } from "../../../shared/api/generated/platform-bff";
 import { Dialog } from "../../../shared/ui/Dialog";
+import { ArrowLeftIcon } from "../../../shared/ui/lucide";
 import { sourceRefText } from "../../../shared/ui/LegacyImportLink";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { PersonRefCell } from "../../PersonRefCell";
@@ -29,6 +32,7 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
   const { t } = useTranslation("imports");
   const reasonText = useUnreadReason();
   const { rowTime } = useFormat();
+  const { mobile } = useViewport();
   const queryClient = useQueryClient();
   const query = useGetEdsImport(id);
   const cancel = useCancelEdsImport();
@@ -76,6 +80,11 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
 
   return (
     <div className="pf-import-card">
+      {mobile ? (
+        <Button type="link" className="pf-import-back" icon={<ArrowLeftIcon />} onClick={onClose}>
+          {t("panel.back")}
+        </Button>
+      ) : null}
       <DefinitionList
         items={[
           {
@@ -106,7 +115,13 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
             label: t("panel.author"),
             value: (
               <>
-                {item.author ? <PersonRefCell person={item.author} caption={null} /> : t("partner")}
+                {item.mine ? (
+                  t("you")
+                ) : item.author ? (
+                  <PersonRefCell person={item.author} caption={null} />
+                ) : (
+                  t("partner")
+                )}
                 <span className="pf-import-reason">{rowTime(item.created_at)}</span>
               </>
             ),

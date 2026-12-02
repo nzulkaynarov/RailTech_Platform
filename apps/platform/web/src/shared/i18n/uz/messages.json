@@ -336,5 +336,28 @@
     "open": "Hamkasbga topşiriş",
     "title": "Hamkasbga topşiriş",
     "submit": "Topşiriş"
+  },
+  "noteWords": {
+    "source": {
+      "crm": "lid",
+      "cabinet": "Kabinet",
+      "erp": "bek-ofis",
+      "other": "boşqa"
+    },
+    "deal": {
+      "request": "sörov",
+      "quoting": "KP hisoblanmoqda",
+      "quote_sent": "Mijozga KP",
+      "accepted": "KP qabul qilindi",
+      "contract": "şartnoma",
+      "invoiced": "hisob berildi",
+      "paid": "tölangan",
+      "fulfilment": "bajarilmoqda",
+      "closing": "yopilmoqda",
+      "won": "yutilgan",
+      "lost": "rad etilgan",
+      "open": "oçiq",
+      "other": "boşqa"
+    }
   }
 }
