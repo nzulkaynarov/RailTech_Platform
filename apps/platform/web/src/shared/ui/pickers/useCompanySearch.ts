@@ -8,15 +8,17 @@ const LIMIT = 10;
 /**
  * Единый поиск контрагентов для поля выбора компании (ЕД-6): ввод обрезается и задерживается на 300 мс, пустой ввод
  * показывает первые строки (роль формы поднимает свои выше). Пока список закрыт, запрос не идёт.
+ * `onlyRole` — сервер оставляет только компании с ролью (поиск по названию идёт по ним же, а не по первым десяти).
  */
 export function useCompanySearch(
   search: string,
   role: CounterpartyPickRole | undefined,
   open: boolean,
+  onlyRole = false,
 ): { items: CounterpartyPick[]; query: string; loading: boolean; settled: boolean } {
   const query = useDebounced(search.trim());
   const found = useSearchCounterparties(
-    { q: query || undefined, role, limit: LIMIT },
+    { q: query || undefined, role, limit: LIMIT, ...(onlyRole && role ? { only_role: true } : {}) },
     { query: { enabled: open, staleTime: 30_000, retry: false } },
   );
   return {

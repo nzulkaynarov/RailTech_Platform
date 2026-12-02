@@ -837,9 +837,16 @@ async def search_counterparties(
         Literal["only", "all"] | None,
         Query(description="ТЕСТ-1: без параметра тестовых нет; only — только они; all — все"),
     ] = None,
+    only_role: Annotated[
+        bool,
+        Query(description="Со `role`: только с ролью; `partner` — как «Контрагенты → Партнёры»"),
+    ] = False,
 ) -> CounterpartyPickList:
-    """Название или точный ИНН; `role` поднимает компании с ролью, остальных не скрывает."""
+    """Название или точный ИНН; `role` поднимает компании с ролью, остальных не скрывает,
+    а с `only_role` — оставляет только их."""
     wanted = {"q": (q or "").strip(), "role": role, "limit": limit, "test": test}
+    if only_role and role:
+        wanted["only_role"] = "true"
     params = {k: v for k, v in wanted.items() if v not in (None, "")}
     data = await ErpCompany(authed.call).data("GET", "parties/organizations/", params=params)
     return CounterpartyPickList(

@@ -93,6 +93,45 @@ def test_role_raises_matching_rows_but_hides_nobody(world):
     assert [r["name"] for r in rows(client.get(ORGS, {"role": "нет-такой"}))] == plain
 
 
+def test_only_partner_role_is_the_partners_tab_set(world):
+    """PARTNER-PICK: `role=partner&only_role=1` — те же компании, что на вкладке «Контрагенты → Партнёры»: поставщики и
+    изготовители каталога, которые не клиенты, и клиенты с ролью «партнёр». Организация-адресат без других ролей
+    («Роль не указана»), кандидат с заявкой, не клиент и не поставщик, и клиент-поставщик без роли партнёра не входят.
+    """
+    client = world["clients"]["supply"]
+    supplier = Company.objects.create(name="ООО Поставщик Запад", inn="500000444")
+    supplier.types.add(CompanyType.objects.get_or_create(code="SUPPLIER", defaults={"name": "Поставщик"})[0])
+    candidate = Company.objects.create(name="ООО Кандидат", inn="500000333")
+    PartnerApplication.objects.create(
+        company=candidate,
+        kind=PartnerKind.SUPPLIER,
+        status=PartnerApplicationStatus.SUBMITTED,
+        source=PartnerApplicationSource.PUBLIC,
+    )
+    both = Company.objects.create(name="ООО Клиент и поставщик", inn="500000222")
+    both.types.add(CompanyType.objects.get_or_create(code="CLIENT", defaults={"name": "Клиент"})[0])
+    both.types.add(CompanyType.objects.get_or_create(code="SUPPLIER", defaults={"name": "Поставщик"})[0])
+    found = {r["name"] for r in rows(client.get(ORGS, {"role": "partner", "only_role": "1", "limit": 20}))}
+    assert {"ООО Поставщик Запад", world["supplier"].name} <= found
+    assert "ООО Клиент Юг" not in found
+    assert "ООО Чужой" not in found
+    # отрицательные случаи: этих компаний на вкладке «Партнёры» нет
+    assert "Банк Образец" not in found  # адресат: «Роль не указана»
+    assert "ООО Кандидат" not in found  # заявка рассматривается — только в «Заявках»
+    assert "ООО Клиент и поставщик" not in found  # на вкладке он «Клиент»
+    # поиск по названию — на сервере, в том же наборе
+    named = [r["name"] for r in rows(client.get(ORGS, {"role": "partner", "only_role": "1", "q": "Запад"}))]
+    assert named == ["ООО Поставщик Запад"]
+
+
+def test_only_role_by_id_accepts_a_partner_and_refuses_the_rest(world):
+    client = world["clients"]["supply"]
+    base = {"role": "partner", "only_role": "1"}
+    assert [r["id"] for r in rows(client.get(ORGS, {**base, "id": world["supplier"].pk}))] == [world["supplier"].pk]
+    assert rows(client.get(ORGS, {**base, "id": world["client_company"].pk})) == []
+    assert rows(client.get(ORGS, {**base, "id": world["bank"].pk})) == []  # адресат без ролей — «Роль не указана»
+
+
 def test_limit_is_capped_at_twenty(world):
     for i in range(25):
         extra = Company.objects.create(name=f"Орг {i:02d}", inn=f"4000000{i:02d}")

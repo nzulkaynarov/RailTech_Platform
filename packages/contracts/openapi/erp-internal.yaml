@@ -19646,10 +19646,21 @@ paths:
       summary: Search counterparty organizations
       parameters:
       - in: query
+        name: id
+        schema:
+          type: integer
+        description: Одна компания по номеру (в тех же границах)
+      - in: query
         name: limit
         schema:
           type: integer
         description: 'Поле выбора: первые N строк (до 20) одним списком, без страниц'
+      - in: query
+        name: only_role
+        schema:
+          type: boolean
+        description: 'Со `role`: в списке только компании с этой ролью; `partner` — как «Контрагенты → Партнёры» (колонка
+          «Тип»), а не отношение «партнёр с кабинетом»'
       - in: query
         name: page
         schema:
