@@ -69,8 +69,12 @@ def ensure_can_register(employee: Employee, *, source_kind: str, source_ref: str
 
 
 def sees_all(employee: Employee) -> bool:
-    """Архив целиком — тем, кто читает реестр или письма; остальные видят только свои импорты."""
-    return access.has(employee, P.REGISTRY_READ) or access.has(employee, P.LETTERS_READ)
+    """Архив целиком — тем, кто читает письма («Входящие»), и держателю возможности «Импорт», читающему реестр;
+    остальные видят только свои импорты. Одного права читать реестр документов мало: оно есть почти у всех, а в
+    исходных файлах импортов лежат цены поставщиков (ADR-0034: доступ к импорту — возможностью человека)."""
+    if access.has(employee, P.LETTERS_READ):
+        return True
+    return _may_manage(employee) and access.has(employee, P.REGISTRY_READ)
 
 
 def is_author(employee: Employee, row: Import) -> bool:

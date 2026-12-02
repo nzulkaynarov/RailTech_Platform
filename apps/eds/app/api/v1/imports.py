@@ -23,7 +23,8 @@ router = APIRouter(prefix="/api/v1", tags=["imports"])
 upload_router = APIRouter(prefix="/api/v1", tags=["imports"], route_class=SizeGuardRoute)
 
 # Возможность «Импорт» (ADR-0033, строка словаря `import`): регистрировать и вести свой импорт. Чтение архива целиком —
-# `registry.read` и `letters.read`; остальные видят только свои импорты — и без возможности «Импорт»: автор видит своё
+# `letters.read` либо «Импорт» вместе с `registry.read`; остальные видят только свои импорты — и без
+# возможности «Импорт»: автор видит своё
 # (ADR-0034), правило одно — `services.imports.visible_to`. Состояния, подтверждённый тип и ссылки на
 # созданное ставит EDS по событиям ERP (ADR-0034 §4), публичного пути записи у них нет.
 Reader = Annotated[Employee, Depends(require_permission())]
