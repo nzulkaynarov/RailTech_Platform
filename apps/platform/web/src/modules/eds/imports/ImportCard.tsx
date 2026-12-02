@@ -13,6 +13,7 @@ import {
   getDownloadEdsImportSourceUrl,
   useCancelEdsImport,
   useGetEdsImport,
+  useRereadEdsImport,
 } from "../../../shared/api/generated/platform-bff";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { ArrowLeftIcon } from "../../../shared/ui/lucide";
@@ -22,6 +23,12 @@ import { PersonRefCell } from "../../PersonRefCell";
 import { CreatedList } from "./CreatedList";
 import { ImportStateTag } from "./ImportStateTag";
 import { typeLabel } from "./params";
+
+/** Тип одним нажатием (ADR-0034 §1): коды типов ERP, которые читает служба распознавания. */
+const CHOICES = [
+  { code: "price_list", label: "panel.reread.price" },
+  { code: "request", label: "panel.reread.request" },
+] as const;
 
 /**
  * Импорт в боковом окне (ИМП-1г, доска 150): номер, файл со ссылкой «Скачать исходный файл», тип («—», пока не известен),
@@ -34,8 +41,12 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
   const { rowTime } = useFormat();
   const { mobile } = useViewport();
   const queryClient = useQueryClient();
-  const query = useGetEdsImport(id);
+  // Пока ERP читает файл, карточка сама подхватывает итог.
+  const query = useGetEdsImport(id, {
+    query: { refetchInterval: (q) => (q.state.data?.state === "parsing" ? 3000 : false) },
+  });
   const cancel = useCancelEdsImport();
+  const reread = useRereadEdsImport();
   const [asking, setAsking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -65,6 +76,21 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
         },
         onError: (error) => {
           setAsking(false);
+          setProblem(actionReason(t, error, "imports"));
+        },
+      },
+    );
+  };
+  // Выход из тупика: тип не определён — выбрать его одним нажатием; иначе — прочитать заново с прежней подсказкой.
+  const doReread = (typeCode?: string) => {
+    setProblem(null);
+    reread.mutate(
+      { id, data: typeCode ? { type_code: typeCode } : {} },
+      {
+        onSuccess: () => {
+          void refresh();
+        },
+        onError: (error) => {
           setProblem(actionReason(t, error, "imports"));
         },
       },
@@ -156,6 +182,44 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
             : []),
         ]}
       />
+      {item.can_reread ? (
+        <div className="pf-import-reread" data-testid="import-reread">
+          {item.type_code === null ? (
+            <>
+              <p className="pf-import-label">{t("panel.reread.question")}</p>
+              <div className="pf-import-actions">
+                {CHOICES.map(({ code, label }) => (
+                  <Button
+                    key={code}
+                    type="primary"
+                    ghost
+                    loading={reread.isPending && reread.variables.data.type_code === code}
+                    disabled={reread.isPending}
+                    onClick={() => {
+                      doReread(code);
+                    }}
+                  >
+                    {t(label)}
+                  </Button>
+                ))}
+              </div>
+            </>
+          ) : null}
+          {item.unread_reason !== "type_unknown" ? (
+            <div className="pf-import-actions">
+              <Button
+                loading={reread.isPending && reread.variables.data.type_code === undefined}
+                disabled={reread.isPending}
+                onClick={() => {
+                  doReread();
+                }}
+              >
+                {t("panel.reread.again")}
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
       {problem ? <Alert type="error" showIcon={false} message={problem} role="alert" /> : null}
       {item.can_cancel ? (
         <div className="pf-import-actions">

@@ -1,6 +1,7 @@
 """EDS · Реестр импортов (ИМП-1г, ADR-0034): права раздела, multipart только `file`/`text`, виды
 архива в фильтры EDS, ошибки EDS как есть, исходный файл потоком. EDS — на respx."""
 
+import datetime as dt
 import json
 from typing import Any
 from urllib.parse import parse_qs
@@ -340,6 +341,82 @@ async def test_cancel_goes_as_patch_and_the_refusal_text_is_kept(
     assert refused.status_code == 409
     assert refused.json()["message"] == "По импорту уже создано — отмена закрыта."
     assert refused.json()["details"]["reason"] == "import_in_use"
+
+
+async def test_stuck_own_import_can_be_reread_with_a_chosen_type(
+    web: Web, eds: EdsFake, check: ContractChecker
+) -> None:
+    assert (await web.login(["REGISTRAR"])).status_code == 200
+    stuck = {
+        **EDS_IMPORT,
+        "author": {"kind": "employee", "ref": 7, "person": None},
+        "state": "unreadable",
+        "unread_reason": "type_unknown",
+        "type_code": None,
+        "links": [],
+    }
+    eds.answer("GET", f"imports/{IMPORT_ID}", httpx.Response(200, json=stuck))
+    card = (await web.client.get(f"{BASE}/{IMPORT_ID}")).json()
+    assert (card["mine"], card["state"], card["can_reread"]) == (True, "unreadable", True)
+
+    eds.answer(
+        "POST",
+        f"imports/{IMPORT_ID}/reread",
+        httpx.Response(200, json={**stuck, "state": "parsing"}),
+    )
+    done = await web.send("POST", f"{BASE}/{IMPORT_ID}/reread", json={"type_code": "price_list"})
+    assert done.status_code == 200, done.text
+    check(done, "/eds/imports/{id}/reread", "post")
+    assert done.json()["state"] == "parsing"
+    [sent] = eds.made("POST", f"imports/{IMPORT_ID}/reread")
+    assert json.loads(sent.read()) == {"type_code": "price_list"}
+    again = await web.send("POST", f"{BASE}/{IMPORT_ID}/reread", json={})
+    assert again.status_code == 200
+    assert json.loads(eds.made("POST", f"imports/{IMPORT_ID}/reread")[-1].read()) == {}
+    assert (
+        await web.send("POST", f"{BASE}/{IMPORT_ID}/reread", json={"type_code": "Bad Code"})
+    ).status_code == 422
+
+
+def _now() -> str:
+    return dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+async def test_reread_is_offered_only_where_it_can_help(web: Web, eds: EdsFake) -> None:
+    assert (await web.login(["REGISTRAR"])).status_code == 200
+    mine = {**EDS_IMPORT, "author": {"kind": "employee", "ref": 7, "person": None}, "links": []}
+    cases = [
+        ({"state": "awaiting_review"}, True),
+        (
+            {"state": "parsing", "updated_at": _now()},
+            False,
+        ),  # только что загружен: ждать, а не нажимать
+        (
+            {"state": "parsing", "updated_at": "2026-12-01T08:00:00Z"},
+            True,
+        ),  # читается слишком долго — зависло
+        ({"state": "done"}, False),
+        ({"state": "cancelled"}, False),
+        ({"state": "awaiting_decision"}, False),
+        (
+            {"state": "unreadable", "source_ref": "legacy:price"},
+            False,
+        ),  # прежний вход читает свой экран
+        (
+            {
+                "state": "unreadable",
+                "links": [{"domain": "erp", "record_type": "price", "record_id": "1", "count": 1}],
+            },
+            False,
+        ),
+    ]
+    for change, expected in cases:
+        eds.answer("GET", f"imports/{IMPORT_ID}", httpx.Response(200, json={**mine, **change}))
+        card = (await web.client.get(f"{BASE}/{IMPORT_ID}")).json()
+        assert card["can_reread"] is expected, change
+    others = {**EDS_IMPORT, "state": "unreadable", "links": []}  # чужой импорт
+    eds.answer("GET", f"imports/{IMPORT_ID}", httpx.Response(200, json=others))
+    assert (await web.client.get(f"{BASE}/{IMPORT_ID}")).json()["can_reread"] is False
 
 
 async def test_source_file_streams_as_attachment_and_has_no_cache(web: Web, eds: EdsFake) -> None:

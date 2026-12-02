@@ -864,3 +864,99 @@ async def test_parsed_event_does_not_reopen_a_cancelled_import_and_unknown_id_is
     await _deliver_parsed(client, container, created["import_id"], proposed_type_code="price_list")
     assert (await _read(client, staff["manager"], created["import_id"]))["state"] == "cancelled"
     await _deliver_parsed(client, container, str(uuid.uuid4()))  # неизвестный импорт — без ошибки и без записи
+
+
+# --- Без тупика: выбрать тип одним нажатием и прочитать заново (IMP-DEADEND) ---
+
+
+async def _stuck_unknown_type(client: httpx.AsyncClient, container: Container, who: Person, **fields: str) -> str:
+    """Импорт, у которого ERP не определила тип: «Не прочитан» с причиной `type_unknown`."""
+    import_id: str = (await register(client, who, **fields)).json()["import_id"]
+    await _deliver_parsed(
+        client, container, import_id, state="unreadable", proposed_type_code=None, reason="type_unknown"
+    )
+    return import_id
+
+
+async def test_unknown_type_import_is_unreadable_with_the_reason_and_one_click_returns_it_to_parsing(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    who = staff["manager"]
+    import_id = await _stuck_unknown_type(client, container, who)
+    stuck = await _read(client, who, import_id)
+    assert (stuck["state"], stuck["unread_reason"], stuck["type_code"]) == ("unreadable", "type_unknown", None)
+
+    chosen = await client.post(
+        f"/api/v1/imports/{import_id}/reread", json={"type_code": "price_list"}, headers=who.headers
+    )
+    assert chosen.status_code == 200, chosen.text
+    validate("Import", chosen.json())
+    assert (chosen.json()["state"], chosen.json()["unread_reason"], chosen.json()["type_code"]) == (
+        "parsing",
+        None,
+        "price_list",
+    )
+    assert chosen.json()["type_confirmed"] is False  # подтверждает только применение
+    sent = [e for e in await outbox(container, "import.reread_requested") if e["subject"] == import_id]
+    assert [e["data"] for e in sent] == [{"import_id": import_id, "type_code": "price_list"}]
+
+    # ERP прочитала заново — итог применяется как обычно
+    await _deliver_parsed(
+        client, container, import_id, state="awaiting_review", proposed_type_code="price_list", reason=None
+    )
+    assert (await _read(client, who, import_id))["state"] == "awaiting_review"
+
+
+async def test_reread_twice_while_parsing_is_one_event_and_a_stale_parsing_can_be_restarted(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    who = staff["manager"]
+    import_id = await _stuck_unknown_type(client, container, who)
+    url = f"/api/v1/imports/{import_id}/reread"
+    for _ in range(2):
+        assert (await client.post(url, json={"type_code": "request"}, headers=who.headers)).status_code == 200
+    assert len([e for e in await outbox(container, "import.reread_requested") if e["subject"] == import_id]) == 1
+    # другой выбор над читающимся импортом — новое чтение
+    assert (await client.post(url, json={"type_code": "price_list"}, headers=who.headers)).status_code == 200
+    assert len([e for e in await outbox(container, "import.reread_requested") if e["subject"] == import_id]) == 2
+    # чтение, которое ERP не завершила, можно запустить снова
+    async with container.session_factory() as session, session.begin():
+        await session.execute(
+            text("UPDATE imports SET updated_at = updated_at - interval '1 hour' WHERE id = :id"), {"id": import_id}
+        )
+    assert (await client.post(url, json={}, headers=who.headers)).status_code == 200
+    assert len([e for e in await outbox(container, "import.reread_requested") if e["subject"] == import_id]) == 3
+
+
+async def test_reread_is_only_for_the_author_of_an_open_registry_import_without_created_records(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    who = staff["manager"]
+    import_id = await _stuck_unknown_type(client, container, who)
+    url = f"/api/v1/imports/{import_id}/reread"
+    assert (await client.post(url, json={"type_code": None}, headers=who.headers)).status_code == 422
+    assert (await client.post(url, json={"type_code": "Bad Code"}, headers=who.headers)).status_code == 422
+    assert (
+        await client.post(f"/api/v1/imports/{uuid.uuid4()}/reread", json={}, headers=who.headers)
+    ).status_code == 404
+
+    # чужой импорт: читающий архив видит, но заново читать не может
+    denied = await client.post(url, json={}, headers=staff["registrar"].headers)
+    assert (denied.status_code, denied.json()["details"]["reason"]) == (403, "not_author")
+
+    # прежний вход, закрытый и уже давший записи импорт заново не читаются
+    legacy = (await register(client, who, PDF + b"L", source_kind="platform", source_ref="legacy:price")).json()[
+        "import_id"
+    ]
+    refused = await client.post(f"/api/v1/imports/{legacy}/reread", json={}, headers=who.headers)
+    assert (refused.status_code, refused.json()["details"]["reason"]) == (409, "invalid_state")
+    async with container.session_factory() as session, session.begin():
+        await service.add_link(
+            session, uuid.UUID(import_id), ImportLinkIn(domain="erp", record_type="supplier_price", record_id="1")
+        )
+    used = await client.post(url, json={}, headers=who.headers)
+    assert (used.status_code, used.json()["details"]["reason"]) == (409, "import_in_use")
+    cancelled = (await register(client, who, PDF + b"C")).json()["import_id"]
+    await client.patch(f"/api/v1/imports/{cancelled}", json={"state": "cancelled"}, headers=who.headers)
+    closed = await client.post(f"/api/v1/imports/{cancelled}/reread", json={}, headers=who.headers)
+    assert (closed.status_code, closed.json()["details"]["reason"]) == (409, "invalid_state")

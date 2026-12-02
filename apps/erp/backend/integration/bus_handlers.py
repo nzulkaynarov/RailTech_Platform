@@ -136,6 +136,14 @@ def on_import_registered(event: Event) -> None:
     imports.apply_registered(event.data)
 
 
+@subscribe("uz.railtech.eds.import.reread_requested.v1")
+def on_import_reread_requested(event: Event) -> None:
+    """Без тупика (ADR-0034 §1): человек выбрал тип файла или просит прочитать заново — итог чтения сбрасывается."""
+    from ai.services import imports
+
+    imports.apply_reread(event.data)
+
+
 @subscribe("uz.railtech.crm.ai_policy.changed.v1")
 def on_ai_policy_changed(event: Event) -> None:
     """ИМП-1б (ADR-0034 §8): политика защиты данных для ИИ из CRM — проекция службы распознавания."""

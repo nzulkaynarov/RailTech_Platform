@@ -180,6 +180,12 @@ channels:
     messages:
       uz.railtech.eds.import.registered.v1:
         $ref: '#/components/messages/uz.railtech.eds.import.registered.v1'
+  uz.railtech.eds.import.reread_requested.v1:
+    address: uz.railtech.eds.import.reread_requested.v1
+    title: 'Импорт — прочитать заново'
+    messages:
+      uz.railtech.eds.import.reread_requested.v1:
+        $ref: '#/components/messages/uz.railtech.eds.import.reread_requested.v1'
   uz.railtech.eds.letter.registered.v1:
     address: uz.railtech.eds.letter.registered.v1
     title: Входящее письмо зарегистрировано
@@ -764,6 +770,15 @@ operations:
       $ref: '#/channels/uz.railtech.eds.document.signed.v2'
     messages:
       - $ref: '#/channels/uz.railtech.eds.document.signed.v2/messages/uz.railtech.eds.document.signed.v2'
+    bindings:
+      $ref: '#/components/operationBindings/delivery'
+  publish.uz.railtech.eds.import.reread_requested.v1:
+    action: send
+    summary: rt://eds публикует uz.railtech.eds.import.reread_requested.v1
+    channel:
+      $ref: '#/channels/uz.railtech.eds.import.reread_requested.v1'
+    messages:
+      - $ref: '#/channels/uz.railtech.eds.import.reread_requested.v1/messages/uz.railtech.eds.import.reread_requested.v1'
     bindings:
       $ref: '#/components/operationBindings/delivery'
   publish.uz.railtech.eds.import.registered.v1:
@@ -1941,6 +1956,31 @@ components:
                   const: rt://contracts/events/eds/document.signed/v2
                 data:
                   $ref: './eds/document.signed.v2.json'
+    uz.railtech.eds.import.reread_requested.v1:
+      name: uz.railtech.eds.import.reread_requested.v1
+      title: 'Импорт — прочитать заново'
+      contentType: application/cloudevents+json
+      correlationId:
+        location: '$message.payload#/correlationid'
+      headers:
+        $ref: '#/components/schemas/DeliveryHeaders'
+      bindings:
+        $ref: '#/components/messageBindings/delivery'
+      payload:
+        schemaFormat: application/schema+json;version=draft-07
+        schema:
+          allOf:
+            - $ref: './envelope.v1.json'
+            - type: object
+              properties:
+                source:
+                  const: rt://eds
+                type:
+                  const: uz.railtech.eds.import.reread_requested.v1
+                dataschema:
+                  const: rt://contracts/events/eds/import.reread_requested/v1
+                data:
+                  $ref: './eds/import.reread_requested.v1.json'
     uz.railtech.eds.import.registered.v1:
       name: uz.railtech.eds.import.registered.v1
       title: Импорт зарегистрирован

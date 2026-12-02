@@ -267,6 +267,7 @@ import type {
   ImportDictionaryParams,
   ImportPage,
   ImportRegisterIn,
+  ImportReread,
   InboundMail,
   InboundMailArchiveIn,
   InboundMailAssist,
@@ -48546,6 +48547,138 @@ export const useCancelEdsImport = <
   TContext
 > => {
   return useMutation(getCancelEdsImportMutationOptions(options), queryClient);
+};
+
+export const getRereadEdsImportUrl = (id: string) => {
+  return `/api/v1/eds/imports/${id}/reread`;
+};
+
+/**
+ * Выход из тупика «тип не определён», «не прочитан», «строк не найдено» (ИМП-2): EDS `POST /imports/{id}/reread`. Тело — `type_code` (выбор типа одним нажатием) или пустое (прочитать заново с прежней подсказкой). Импорт возвращается в «Разбирается», ERP читает файл заново. Только автор (403 `not_author`); прежний вход, закрытый импорт и импорт, ждущий решения Кабинета, — 409 `invalid_state`; по импорту уже создано — 409 `import_in_use`. Кнопки показываются по `can_reread`.
+ * @summary Импорт · Выбрать тип файла или прочитать заново
+ */
+export const rereadEdsImport = async (
+  id: string,
+  importReread: ImportReread,
+  options?: Parameters<typeof http>[1],
+): Promise<ImportDetail> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<ImportDetail>(getRereadEdsImportUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(importReread),
+  });
+};
+
+export const getRereadEdsImportMutationKey = () => ["rereadEdsImport"] as const;
+
+export const getRereadEdsImportMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | EdsConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof rereadEdsImport>>,
+    TError,
+    RereadEdsImportMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof rereadEdsImport>>,
+  TError,
+  RereadEdsImportMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRereadEdsImportMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof rereadEdsImport>>,
+    RereadEdsImportMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return rereadEdsImport(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RereadEdsImportMutationResult = NonNullable<
+  Awaited<ReturnType<typeof rereadEdsImport>>
+>;
+export type RereadEdsImportMutationBody = ImportReread;
+export type RereadEdsImportMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | EdsConflictResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type RereadEdsImportMutationVariables = { id: string; data: ImportReread };
+
+/**
+ * @summary Импорт · Выбрать тип файла или прочитать заново
+ */
+export const useRereadEdsImport = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | EdsConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof rereadEdsImport>>,
+      TError,
+      RereadEdsImportMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof rereadEdsImport>>,
+  TError,
+  RereadEdsImportMutationVariables,
+  TContext
+> => {
+  return useMutation(getRereadEdsImportMutationOptions(options), queryClient);
 };
 
 export const getDownloadEdsImportSourceUrl = (id: string) => {

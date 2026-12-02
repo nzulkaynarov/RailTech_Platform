@@ -18,7 +18,7 @@ import pandas as pd
 import pytest
 from ai.models import AIPolicyProjection, ImportDraft, ImportDraftRow
 from ai.services import ai_policy, imports
-from ai.services.recognition import detect_type
+from ai.services.recognition import Recognition, detect_type
 from django.utils import timezone
 from integration.bus import get_bus
 from integration.services import eds_files
@@ -322,7 +322,7 @@ def test_strict_policy_sends_no_scan_to_the_model_and_reads_by_code(enqueued, fi
     draft = run("scan.png", b"\x89PNG\r\n\x1a\n" + b"0" * 64, file_of)
     assert fake_gateway.calls == 0
     assert (draft.state, draft.rows_count, draft.proposals_count, draft.reason) == (
-        "awaiting_review",
+        "unreadable",  # строк нет: «Ждёт проверки» без действия — тупик, поэтому «Не прочитан» с причиной
         0,
         0,
         "ai_policy_strict_scan",
@@ -369,7 +369,7 @@ def test_exhausted_budget_gives_a_code_only_result_without_fake_proposals(enqueu
     fake_gateway.reply_budget_exceeded()
     draft = run("request.txt", b"Bolt M12 100 pcs", file_of)
     assert (draft.state, draft.rows_count, draft.proposals_count, draft.reason) == (
-        "awaiting_review",
+        "unreadable",
         0,
         0,
         "ai_budget_exhausted",
@@ -407,3 +407,114 @@ def test_policy_projection_ignores_older_snapshots_and_bad_values():
     assert not ai_policy.apply_policy_changed({"pii_policy": "everything", "changed_at": "2026-12-02T09:00:00Z"})
     assert ai_policy.apply_policy_changed({"pii_policy": "strict", "changed_at": "2026-12-02T09:00:00Z"})
     assert ai_policy.current_policy() == "strict"
+
+
+# ── без тупика: тип не определён, строк нет, «прочитать заново» ───────────────────────────────────────────────────────
+
+
+def reread(type_code: str | None = None) -> dict:
+    return {"import_id": str(IMPORT_ID), "type_code": type_code}
+
+
+@pytest.mark.django_db
+def test_unknown_type_is_unreadable_with_a_reason_instead_of_waiting_for_a_review_nobody_can_do(
+    enqueued, file_of, fake_gateway
+):
+    note = run("note.txt", b"just some words", file_of, type_hint=None)
+    assert (note.state, note.proposed_type_code, note.rows_count, note.reason) == (
+        "unreadable",
+        None,
+        0,
+        "type_unknown",
+    )
+    event = parsed_events()[0]
+    bus_support.assert_matches_contract(event)
+    assert (event["data"]["state"], event["data"]["reason"]) == ("unreadable", "type_unknown")
+    assert fake_gateway.calls == 0
+
+
+@pytest.mark.django_db
+def test_known_type_without_rows_is_unreadable_not_an_empty_review(enqueued, file_of, settings):
+    settings.AI_IMPORT_ENABLED = False
+    stuck = run("scan.pdf", b"%PDF-1.4 no text", file_of, type_hint="price_list")
+    assert (stuck.state, stuck.rows_count) == ("unreadable", 0)
+    assert stuck.reason in {"ai_unavailable", "ai_policy_strict_scan", "no_rows"}
+    assert stuck.proposed_type_code == "price_list"
+
+
+@pytest.mark.django_db
+def test_choosing_a_type_resets_the_result_and_reads_the_file_again_with_that_type(
+    enqueued, file_of, django_capture_on_commit_callbacks
+):
+    table = xlsx([{"Наименование": "Болт М12", "Цена": "150.50"}])
+    file_of("odd.xlsx", xlsx([{"alpha": "1", "beta": "2"}]))
+    imports.apply_registered(registered(name="odd.xlsx", type_hint=None))
+    assert imports.run_parse(IMPORT_ID) is True
+    assert ImportDraft.objects.get().reason == "type_unknown"
+    enqueued.clear()
+
+    with django_capture_on_commit_callbacks(execute=True):
+        assert imports.apply_reread(reread("price_list")) is True
+    draft = ImportDraft.objects.get()
+    assert (draft.state, draft.type_hint, draft.reason, draft.rows_count) == ("parsing", "price_list", "", 0)
+    assert enqueued == [IMPORT_ID]
+
+    file_of("odd.xlsx", table)
+    assert imports.run_parse(IMPORT_ID) is True
+    draft.refresh_from_db()
+    assert (draft.state, draft.proposed_type_code, draft.rows_count) == ("awaiting_review", "price_list", 1)
+    assert [e["data"]["state"] for e in parsed_events()] == ["unreadable", "awaiting_review"]
+    assert imports.run_parse(IMPORT_ID) is False
+
+
+@pytest.mark.django_db
+def test_reread_without_a_type_keeps_the_hint_and_drops_old_rows(enqueued, file_of, django_capture_on_commit_callbacks):
+    run("price.xlsx", xlsx([{"Наименование": "Болт", "Цена": "1"}]), file_of, type_hint="price_list")
+    assert ImportDraftRow.objects.count() == 1
+    with django_capture_on_commit_callbacks(execute=True):
+        assert imports.apply_reread(reread(None)) is True
+    draft = ImportDraft.objects.get()
+    assert (draft.state, draft.type_hint, draft.rows_count) == ("parsing", "price_list", 0)
+    assert not ImportDraftRow.objects.exists(), "прежние строки сброшены: новое чтение не смешивается со старым"
+
+
+@pytest.mark.django_db
+def test_reread_for_an_import_without_a_draft_is_skipped(enqueued):
+    assert imports.apply_reread(reread("request")) is False
+    assert enqueued == []
+
+
+@pytest.mark.django_db
+def test_a_stale_result_of_the_old_hint_does_not_overwrite_the_newly_chosen_type(enqueued, file_of):
+    """Мутация: убрать сравнение подсказки в `finish` — тест краснеет (старое чтение затирает выбор человека)."""
+    file_of("odd.csv", b"alpha;beta\n1;2\n")
+    imports.apply_registered(registered(name="odd.csv", type_hint=None))
+    stale = Recognition("unreadable", reason="type_unknown")
+    imports.apply_reread(reread("request"))  # человек выбрал тип, пока первое чтение ещё шло
+    assert imports.finish(IMPORT_ID, stale, hint=None) is False
+    draft = ImportDraft.objects.get()
+    assert (draft.state, draft.type_hint) == ("parsing", "request")
+    assert not parsed_events()
+
+
+@pytest.mark.django_db
+def test_reread_event_through_the_bus_receiver_reads_again(enqueued, monkeypatch, django_capture_on_commit_callbacks):
+    from integration.tests.test_bus_wiring import signed_post
+
+    monkeypatch.setenv("RT_BUS_SECRET_EDS_ERP", "e" * 64)
+    bus = get_bus()
+    monkeypatch.setattr(bus, "enqueue", bus.process_inbox)
+    imports.apply_registered(registered(type_hint=None))
+    enqueued.clear()
+    envelope = json.loads(
+        (Path(os.environ["RT_BUS_CONTRACTS_DIR"]) / "eds/examples/import.reread_requested.v1.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    envelope["id"] = str(uuid.uuid4())
+    envelope["time"] = timezone.now().strftime("%Y-%m-%dT%H:%M:%SZ")
+    envelope["data"]["import_id"] = str(IMPORT_ID)
+    with django_capture_on_commit_callbacks(execute=True):
+        assert signed_post(envelope, secret="e" * 64, publisher="eds").json()["status"] == "received"
+    assert enqueued == [IMPORT_ID]
+    assert ImportDraft.objects.get().type_hint == "price_list"

@@ -12711,6 +12711,46 @@ paths:
         '503':
           $ref: '#/components/responses/BackendUnavailable'
 
+  /eds/imports/{id}/reread:
+    post:
+      tags: [imports]
+      operationId: rereadEdsImport
+      summary: 'Импорт · Выбрать тип файла или прочитать заново'
+      description: >-
+        Выход из тупика «тип не определён», «не прочитан», «строк не найдено» (ИМП-2): EDS `POST /imports/{id}/reread`.
+        Тело — `type_code` (выбор типа одним нажатием) или пустое (прочитать заново с прежней подсказкой). Импорт
+        возвращается в «Разбирается», ERP читает файл заново. Только автор (403 `not_author`); прежний вход, закрытый
+        импорт и импорт, ждущий решения Кабинета, — 409 `invalid_state`; по импорту уже создано — 409 `import_in_use`.
+        Кнопки показываются по `can_reread`.
+      parameters:
+        - $ref: '#/components/parameters/ImportId'
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportReread'
+      responses:
+        '200':
+          description: Импорт «Разбирается»
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportDetail'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/EdsConflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
   /eds/imports/{id}/source:
     get:
       tags: [imports]
@@ -29174,16 +29214,22 @@ components:
           type: array
           items: {$ref: '#/components/schemas/ImportLink'}
           description: Что создано по импорту (чужой домен — идентификатор и тип); колонка «Создано» архива
+    ImportReread:
+      type: object
+      additionalProperties: false
+      properties:
+        type_code: {type: string, pattern: '^[a-z][a-z0-9_]{0,63}$', description: 'Код типа, выбранный человеком; без поля — читать заново с прежней подсказкой'}
     ImportDetail:
       allOf:
         - $ref: '#/components/schemas/ImportRow'
         - type: object
-          required: [parts, can_cancel]
+          required: [parts, can_cancel, can_reread]
           properties:
             parts:
               type: array
               items: {$ref: '#/components/schemas/ImportPart'}
             can_cancel: {type: boolean, description: 'Свой, не закрыт и ничего не создано; отказ по другой причине даёт EDS'}
+            can_reread: {type: boolean, description: 'Можно выбрать тип или прочитать заново: свой импорт реестра, «Ждёт проверки», «Не прочитан» или читается слишком долго, ничего не создано; отказ по другой причине даёт EDS'}
             duplicate_of:
               oneOf: [{$ref: '#/components/schemas/ImportDuplicate'}, {type: 'null'}]
               description: Только в ответе регистрации

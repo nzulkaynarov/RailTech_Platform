@@ -226,6 +226,8 @@ EDS_EVENTS = {
     "document.signed",
     # ИМП-1а (ADR-0034): EDS зарегистрировал импорт — ERP читает файл и разбирает (срез ИМП-1б).
     "import.registered",
+    # ИМП-2 (без тупика): человек выбрал тип файла или просит прочитать заново — ERP читает файл ещё раз.
+    "import.reread_requested",
     # SIGN-4: решение уполномоченного лица по коммерческому документу ERP (подписан/отклонён).
     "signing.decided",
     # Х-1: состояние виз перед подписью (ERP не отправляет договор клиенту до виз).
@@ -462,6 +464,7 @@ def test_initial_subscriptions_v1() -> None:
         "uz.railtech.eds.document.signed.v1",
         "uz.railtech.eds.document.signed.v2",
         "uz.railtech.eds.import.registered.v1",  # ИМП-1б (ADR-0034): файл импорта читает и разбирает ERP
+        "uz.railtech.eds.import.reread_requested.v1",  # ИМП-2: выбор типа или «прочитать заново»
         "uz.railtech.eds.letter.registered.v2",  # ЛИД-8 (ADR-0026): квитанция о регистрации письма компании
         "uz.railtech.eds.letter.rejected.v1",
         "uz.railtech.eds.letter.rejected.v2",

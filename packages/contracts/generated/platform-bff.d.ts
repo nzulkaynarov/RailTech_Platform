@@ -6811,6 +6811,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/eds/imports/{id}/reread": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Импорт · Выбрать тип файла или прочитать заново
+     * @description Выход из тупика «тип не определён», «не прочитан», «строк не найдено» (ИМП-2): EDS `POST /imports/{id}/reread`. Тело — `type_code` (выбор типа одним нажатием) или пустое (прочитать заново с прежней подсказкой). Импорт возвращается в «Разбирается», ERP читает файл заново. Только автор (403 `not_author`); прежний вход, закрытый импорт и импорт, ждущий решения Кабинета, — 409 `invalid_state`; по импорту уже создано — 409 `import_in_use`. Кнопки показываются по `can_reread`.
+     */
+    post: operations["rereadEdsImport"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/eds/imports/{id}/source": {
     parameters: {
       query?: never;
@@ -16894,10 +16914,16 @@ export interface components {
       /** @description Что создано по импорту (чужой домен — идентификатор и тип); колонка «Создано» архива */
       links: components["schemas"]["ImportLink"][];
     };
+    ImportReread: {
+      /** @description Код типа, выбранный человеком; без поля — читать заново с прежней подсказкой */
+      type_code?: string;
+    };
     ImportDetail: components["schemas"]["ImportRow"] & {
       parts: components["schemas"]["ImportPart"][];
       /** @description Свой, не закрыт и ничего не создано; отказ по другой причине даёт EDS */
       can_cancel: boolean;
+      /** @description Можно выбрать тип или прочитать заново: свой импорт реестра, «Ждёт проверки», «Не прочитан» или читается слишком долго, ничего не создано; отказ по другой причине даёт EDS */
+      can_reread: boolean;
       /** @description Только в ответе регистрации */
       duplicate_of?: components["schemas"]["ImportDuplicate"] | null;
     };
@@ -34492,6 +34518,41 @@ export interface operations {
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
       409: components["responses"]["EdsConflict"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  rereadEdsImport: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        id: components["parameters"]["ImportId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ImportReread"];
+      };
+    };
+    responses: {
+      /** @description Импорт «Разбирается» */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportDetail"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["EdsConflict"];
+      422: components["responses"]["ValidationFailed"];
       503: components["responses"]["BackendUnavailable"];
     };
   };

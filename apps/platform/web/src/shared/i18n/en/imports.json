@@ -58,6 +58,11 @@
     "ai_budget_exceeded": "today's parsing limit is used up",
     "file_type_unsupported": "this file type is not supported",
     "request_text_empty": "the request has no text",
+    "type_unknown": "the file type is not recognized",
+    "no_rows": "no rows were found in the file",
+    "ai_unavailable": "text and scan parsing is unavailable right now",
+    "ai_budget_exhausted": "today's parsing limit is used up",
+    "ai_policy_strict_scan": "scans and photos are not sent to parsing under the data protection policy",
     "unknown": "no reason given"
   },
   "noType": "—",
@@ -108,7 +113,14 @@
     "loadError": "The import did not load.",
     "cancelled": "Import cancelled.",
     "downloadFailed": "The file did not download.",
-    "createdMore": "and {{count}} more"
+    "createdMore": "and {{count}} more",
+    "reread": {
+      "question": "What is this file?",
+      "price": "Supplier price list",
+      "request": "Client request",
+      "again": "Read again",
+      "started": "Reading the file again."
+    }
   },
   "links": {
     "erp": {

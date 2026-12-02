@@ -22,7 +22,7 @@ from integration.services import eds_files
 from ..models import ImportDraft, ImportDraftRow
 from .ai_policy import current_policy
 from .context import trace_scope
-from .recognition import STATE_UNREADABLE, Recognition, recognize
+from .recognition import STATE_REVIEW, STATE_UNREADABLE, Recognition, recognize
 
 logger = logging.getLogger(__name__)
 
@@ -108,6 +108,41 @@ def apply_registered(data: dict) -> tuple[ImportDraft | None, bool]:
     return draft, created
 
 
+def apply_reread(data: dict) -> bool:
+    """`eds.import.reread_requested` (без тупика): человек выбрал тип или просит прочитать заново. Прежний итог чтения
+    (строки, предложенный тип, причина) сбрасывается, выбранный тип становится подсказкой, черновик снова «Разбирается»,
+    ставится новое задание. `False` — читать нечего: черновика нет (прежний вход, ещё не дошла регистрация). Повтор
+    безопасен: задание по уже прочитанному черновику ничего не делает, а устаревший итог прежней подсказки отбрасывается
+    в `finish`."""
+    import_id = uuid.UUID(str(data["import_id"]))
+    chosen = data.get("type_code")
+    with transaction.atomic():
+        draft = ImportDraft.objects.select_for_update().filter(import_id=import_id).first()
+        if draft is None:
+            logger.info("import %s: reread requested without a draft, skipped", import_id)
+            return False
+        draft.rows.all().delete()
+        if chosen:
+            draft.type_hint = chosen
+        draft.state = ImportDraft.STATE_PARSING
+        draft.proposed_type_code = None
+        draft.rows_count = draft.proposals_count = 0
+        draft.reason = ""
+        draft.save()
+        transaction.on_commit(lambda: enqueue_parse(import_id))
+    return True
+
+
+def no_dead_end(result: Recognition) -> Recognition:
+    """Импорт без строк не остаётся «Ждёт проверки»: проверять нечего, а у человека нет действия. Он «Не прочитан» с
+    причиной — тип не определён (`type_unknown`: выбрать тип одним нажатием), строк не найдено (`no_rows`) или причина
+    чтения кодом (`ai_unavailable`…), и «Прочитать заново» открыто."""
+    if result.state != STATE_REVIEW or result.rows:
+        return result
+    reason = result.reason or ("no_rows" if result.type_code else "type_unknown")
+    return Recognition(STATE_UNREADABLE, result.type_code, [], reason)
+
+
 def enqueue_parse(import_id: uuid.UUID) -> None:
     from ai.tasks import parse_import
 
@@ -124,6 +159,7 @@ def run_parse(import_id: uuid.UUID) -> bool:
     if fetched is None:
         return finish(import_id, Recognition(STATE_UNREADABLE, reason="file_unavailable"))
     _name, content = fetched
+    hint = draft.type_hint
     policy = current_policy()
     label = "cabinet-user" if draft.author_kind == "cabinet" else "crm-user"
     try:
@@ -136,22 +172,28 @@ def run_parse(import_id: uuid.UUID) -> bool:
             user_label=f"{label}-{draft.author_ref}",
             extra_metadata={"import_number": draft.number},
         ):
-            result = recognize(content, draft.file_name, type_hint=draft.type_hint, policy=policy)
+            result = no_dead_end(recognize(content, draft.file_name, type_hint=hint, policy=policy))
     except Exception:  # noqa: BLE001 — любой сбой чтения не должен оставлять импорт «Разбирается» навсегда
         logger.exception("import %s: read failed", import_id)
         result = Recognition(STATE_UNREADABLE, reason="read_failed")
-    return finish(import_id, result)
+    return finish(import_id, result, hint=hint)
 
 
 def mark_unreadable(import_id: uuid.UUID, reason: str) -> bool:
     return finish(import_id, Recognition(STATE_UNREADABLE, reason=reason))
 
 
-def finish(import_id: uuid.UUID, result: Recognition) -> bool:
-    """Строки, черновик и `erp.import.parsed` — одной транзакцией; уже прочитанный черновик не трогается."""
+_ANY_HINT = object()
+
+
+def finish(import_id: uuid.UUID, result: Recognition, *, hint: object = _ANY_HINT) -> bool:
+    """Строки, черновик и `erp.import.parsed` — одной транзакцией; уже прочитанный черновик не трогается. Итог чтения
+    с прежней подсказкой типа (`hint`), пока человек уже выбрал другой тип, отбрасывается: новое чтение в очереди."""
     with transaction.atomic():
         draft = ImportDraft.objects.select_for_update().filter(import_id=import_id).first()
         if draft is None or draft.state != ImportDraft.STATE_PARSING:
+            return False
+        if hint is not _ANY_HINT and draft.type_hint != hint:
             return False
         ImportDraftRow.objects.bulk_create(
             ImportDraftRow(draft=draft, position=position, data=row)

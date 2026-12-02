@@ -3567,6 +3567,47 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationFailed'
 
+  /api/v1/imports/{import_id}/reread:
+    post:
+      tags: [imports]
+      operationId: rereadImport
+      summary: Выбрать тип файла или прочитать импорт заново
+      description: |
+        Выход из тупика «тип не определён», «не прочитан», «строк не найдено» (ИМП-2, ADR-0034 §1): автор одним нажатием выбирает
+        тип (`type_code`) или просит прочитать файл заново (без `type_code` — с прежней подсказкой). Импорт возвращается в
+        «Разбирается» (причина чтения сбрасывается), выбранный тип показывается, но подтверждается только применением, публикуется
+        `uz.railtech.eds.import.reread_requested.v1`; ERP читает файл заново и сообщает `erp.import.parsed`. Только автор
+        импорта с `imports.manage` (чужой — 403 `not_author`, не виден — 404). Только импорт реестра в состоянии «Ждёт
+        проверки» или «Не прочитан»: прежний вход (`legacy:…`) и любое другое состояние — 409 `invalid_state`; уже созданное по
+        импорту (есть ссылки) — 409 `import_in_use`; подтверждённый тип другим не заменяется — 409 `type_confirmed`.
+        Читающийся импорт перечитывается, только если выбран другой тип или чтение длится дольше десяти минут (зависло); повтор того же выбора — 200 без нового события.
+      x-rt-permissions: [imports.manage]
+      parameters:
+        - $ref: '#/components/parameters/ImportId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportReread'
+      responses:
+        '200':
+          description: Импорт «Разбирается»
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Import'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+
   /api/v1/imports/{import_id}/source:
     get:
       tags: [imports]
@@ -4810,6 +4851,13 @@ components:
           type: string
           enum: [cancelled]
           description: Отменить свой импорт
+        type_code:
+          $ref: '#/components/schemas/ImportTypeCode'
+    ImportReread:
+      type: object
+      additionalProperties: false
+      description: Явный `null` в `type_code` — 422; без поля — читать заново с прежней подсказкой.
+      properties:
         type_code:
           $ref: '#/components/schemas/ImportTypeCode'
     ImportListItem:

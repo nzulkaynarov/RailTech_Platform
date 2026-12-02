@@ -2,7 +2,7 @@
 # Обновить: make data-model-as-is-interfaces. Формат — packages/contracts/data-model/README.interfaces.md
 openapi: "3.1.0"
 source: "openapi/eds.yaml"
-operations: {"total": 109, "with_operation_id": 109}
+operations: {"total": 110, "with_operation_id": 110}
 extensions:
   "/components/schemas/OutgoingLetterIn/properties/signatory_name": {"x-record-snapshot-of": "signer_crm_user_id"}
   "/components/schemas/OutgoingLetterIn/properties/signatory_position": {"x-free-text": "должность в письме вписывают по смыслу («и. о.»)"}
@@ -53,6 +53,7 @@ extensions:
   "/paths//api/v1/imports/post": {"x-rt-permissions": []}
   "/paths//api/v1/imports/{import_id}/get": {"x-rt-permissions": []}
   "/paths//api/v1/imports/{import_id}/patch": {"x-rt-permissions": []}
+  "/paths//api/v1/imports/{import_id}/reread/post": {"x-rt-permissions": ["imports.manage"]}
   "/paths//api/v1/imports/{import_id}/source/get": {"x-rt-permissions": []}
   "/paths//api/v1/instructions/{instruction_id}/complete/post": {"x-rt-permissions": []}
   "/paths//api/v1/instructions/{instruction_id}/extension/decision/post": {"x-rt-permissions": []}
@@ -134,7 +135,7 @@ schemas:
       "labels": {"additionalProperties": {"max_length": 16, "type": "string"}, "description": "Вид номера -> обозначение; только меняемые виды", "required": true, "type": "object"}
       "templates": {"additionalProperties": {"max_length": 64, "type": "string"}, "description": "Вид номера -> шаблон (ADR-0034 §2); пока только вид `import`. Ровно один `{seq:N}` (N от 1 до 9), обязательно `{label}`", "required": false, "type": "object"}
   "Error":
-    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "assistLetterText", "busDeliveries", "busInbox", "busOverview", "busRetryDead", "busRetryDelivery", "busRetryInbox", "changeDocumentSigner", "checkLetterDuplicates", "closeLetterWithoutReply", "completeInstruction", "createCallNote", "createDictionaryItem", "createDocument", "createLetterTemplate", "createResolutionTemplate", "createSigningAuthority", "decideAiSuggestion", "decideApproval", "decideInstructionExtension", "deleteDictionaryItem", "deleteLetterTemplate", "deleteResolutionTemplate", "downloadDocumentPdf", "downloadFile", "downloadImportFileForErp", "downloadImportSource", "downloadLetterTemplatePreview", "downloadRequestFileForErp", "downloadSentLetterPdfForErp", "downloadSigningBasisFile", "exportRegistry", "findLetterDuplicates", "getApproval", "getCallNote", "getDocflowSettings", "getDocument", "getDocumentPdf", "getImport", "getImportCounts", "getLetter", "getLetterTemplate", "getLetterTemplatePreview", "getLetterhead", "getMe", "getNumberLabels", "getSigningAuthority", "getSigningSetupHint", "importDictionaryItems", "listActiveEmployees", "listApprovals", "listDictionaries", "listDictionaryItems", "listDocuments", "listFileVersions", "listImports", "listLetterKinds", "listLetterSigners", "listLetterTemplates", "listLetters", "listMyLetterTasks", "listMySigningAuthorities", "listRegistry", "listResolutionTemplates", "listSigningAuthorities", "listSimilarLetters", "listWaitingOnOthers", "markLetterDuplicate", "payDocument", "previewLetterTemplate", "registerImport", "registerLetter", "rejectLetter", "remindDocumentSigner", "remindWaitingOnOthers", "reopenLetter", "reorderDictionaryItems", "requestDocumentPdf", "requestDocumentRegistration", "requestInstructionExtension", "resetLetterTemplate", "resolveLetter", "resolveOfficeLetter", "resolveSigners", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "revokeSigningAuthority", "saveResolutionDraft", "sendDocument", "setNumberLabels", "signDocument", "ssoExchange", "submitDocument", "suggestLetterFromFile", "updateDictionaryItem", "updateDocflowSettings", "updateDocument", "updateImport", "updateLetterTemplate", "updateResolutionTemplate", "updateSigningAuthority", "uploadFile", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "assistLetterText", "busDeliveries", "busInbox", "busOverview", "busRetryDead", "busRetryDelivery", "busRetryInbox", "changeDocumentSigner", "checkLetterDuplicates", "closeLetterWithoutReply", "completeInstruction", "createCallNote", "createDictionaryItem", "createDocument", "createLetterTemplate", "createResolutionTemplate", "createSigningAuthority", "decideAiSuggestion", "decideApproval", "decideInstructionExtension", "deleteDictionaryItem", "deleteLetterTemplate", "deleteResolutionTemplate", "downloadDocumentPdf", "downloadFile", "downloadImportFileForErp", "downloadImportSource", "downloadLetterTemplatePreview", "downloadRequestFileForErp", "downloadSentLetterPdfForErp", "downloadSigningBasisFile", "exportRegistry", "findLetterDuplicates", "getApproval", "getCallNote", "getDocflowSettings", "getDocument", "getDocumentPdf", "getImport", "getImportCounts", "getLetter", "getLetterTemplate", "getLetterTemplatePreview", "getLetterhead", "getMe", "getNumberLabels", "getSigningAuthority", "getSigningSetupHint", "importDictionaryItems", "listActiveEmployees", "listApprovals", "listDictionaries", "listDictionaryItems", "listDocuments", "listFileVersions", "listImports", "listLetterKinds", "listLetterSigners", "listLetterTemplates", "listLetters", "listMyLetterTasks", "listMySigningAuthorities", "listRegistry", "listResolutionTemplates", "listSigningAuthorities", "listSimilarLetters", "listWaitingOnOthers", "markLetterDuplicate", "payDocument", "previewLetterTemplate", "registerImport", "registerLetter", "rejectLetter", "remindDocumentSigner", "remindWaitingOnOthers", "reopenLetter", "reorderDictionaryItems", "requestDocumentPdf", "requestDocumentRegistration", "requestInstructionExtension", "rereadImport", "resetLetterTemplate", "resolveLetter", "resolveOfficeLetter", "resolveSigners", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "revokeSigningAuthority", "saveResolutionDraft", "sendDocument", "setNumberLabels", "signDocument", "ssoExchange", "submitDocument", "suggestLetterFromFile", "updateDictionaryItem", "updateDocflowSettings", "updateDocument", "updateImport", "updateLetterTemplate", "updateResolutionTemplate", "updateSigningAuthority", "uploadFile", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "code": {"description": "Стабильный код (`UNAUTHORIZED`, `INVALID_SSO_TOKEN`, `USER_NOT_PROVISIONED`, `USER_INACTIVE`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_FAILED`, `CONFLICT`, `RATE_LIMITED`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE`, `BAD_REQUEST`, `INTERNAL_ERROR`)", "required": true, "type": "string"}
@@ -247,7 +248,7 @@ schemas:
     used_by: {"request": [], "response": ["decideApproval", "getApproval", "getMe", "listApprovals"]}
     meta: {"description": "Код права EDS v1 (runbook волны 12 §2.2; `platform-rbac.yaml`, `backend.eds`). `payments.confirm` — шаг «бухгалтер»", "enum": ["letters.read", "letters.register", "letters.resolve", "memos.create", "memos.approve", "approvals.decide", "registry.read", "registry.export", "payments.confirm", "bus.manage", "files.upload", "signing.manage", "approvals.visa_finance", "approvals.visa_legal", "imports.manage"], "type": "string"}
   "Uuid":
-    used_by: {"request": ["acknowledgeLetter", "addCoExecutor", "busInbox", "busRetryInbox", "changeDocumentSigner", "checkLetterDuplicates", "closeLetterWithoutReply", "completeInstruction", "createDocument", "decideAiSuggestion", "decideApproval", "decideInstructionExtension", "deleteLetterTemplate", "deleteResolutionTemplate", "downloadDocumentPdf", "downloadFile", "downloadImportFileForErp", "downloadImportSource", "downloadSentLetterPdfForErp", "downloadSigningBasisFile", "getApproval", "getCallNote", "getDocument", "getDocumentPdf", "getImport", "getLetter", "getLetterTemplate", "getSigningAuthority", "listFileVersions", "listSimilarLetters", "markLetterDuplicate", "payDocument", "registerImport", "registerLetter", "rejectLetter", "remindDocumentSigner", "remindWaitingOnOthers", "reopenLetter", "requestDocumentPdf", "requestDocumentRegistration", "requestInstructionExtension", "resetLetterTemplate", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "revokeSigningAuthority", "saveResolutionDraft", "sendDocument", "signDocument", "submitDocument", "suggestLetterFromFile", "updateDocument", "updateImport", "updateLetterTemplate", "updateResolutionTemplate", "updateSigningAuthority", "uploadFile", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"], "response": ["acknowledgeLetter", "addCoExecutor", "busDeliveries", "busInbox", "changeDocumentSigner", "checkLetterDuplicates", "closeLetterWithoutReply", "completeInstruction", "createCallNote", "createDocument", "createLetterTemplate", "createResolutionTemplate", "createSigningAuthority", "decideApproval", "decideInstructionExtension", "findLetterDuplicates", "getApproval", "getCallNote", "getDocument", "getImport", "getLetter", "getLetterTemplate", "getSigningAuthority", "listApprovals", "listDocuments", "listFileVersions", "listImports", "listLetterTemplates", "listLetters", "listMyLetterTasks", "listMySigningAuthorities", "listRegistry", "listResolutionTemplates", "listSigningAuthorities", "listSimilarLetters", "listWaitingOnOthers", "markLetterDuplicate", "payDocument", "registerImport", "registerLetter", "rejectLetter", "remindDocumentSigner", "reopenLetter", "requestDocumentRegistration", "requestInstructionExtension", "resetLetterTemplate", "resolveLetter", "resolveOfficeLetter", "resolveSigners", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "revokeSigningAuthority", "saveResolutionDraft", "sendDocument", "signDocument", "submitDocument", "suggestLetterFromFile", "updateDocument", "updateImport", "updateLetterTemplate", "updateResolutionTemplate", "updateSigningAuthority", "uploadFile", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    used_by: {"request": ["acknowledgeLetter", "addCoExecutor", "busInbox", "busRetryInbox", "changeDocumentSigner", "checkLetterDuplicates", "closeLetterWithoutReply", "completeInstruction", "createDocument", "decideAiSuggestion", "decideApproval", "decideInstructionExtension", "deleteLetterTemplate", "deleteResolutionTemplate", "downloadDocumentPdf", "downloadFile", "downloadImportFileForErp", "downloadImportSource", "downloadSentLetterPdfForErp", "downloadSigningBasisFile", "getApproval", "getCallNote", "getDocument", "getDocumentPdf", "getImport", "getLetter", "getLetterTemplate", "getSigningAuthority", "listFileVersions", "listSimilarLetters", "markLetterDuplicate", "payDocument", "registerImport", "registerLetter", "rejectLetter", "remindDocumentSigner", "remindWaitingOnOthers", "reopenLetter", "requestDocumentPdf", "requestDocumentRegistration", "requestInstructionExtension", "rereadImport", "resetLetterTemplate", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "revokeSigningAuthority", "saveResolutionDraft", "sendDocument", "signDocument", "submitDocument", "suggestLetterFromFile", "updateDocument", "updateImport", "updateLetterTemplate", "updateResolutionTemplate", "updateSigningAuthority", "uploadFile", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"], "response": ["acknowledgeLetter", "addCoExecutor", "busDeliveries", "busInbox", "changeDocumentSigner", "checkLetterDuplicates", "closeLetterWithoutReply", "completeInstruction", "createCallNote", "createDocument", "createLetterTemplate", "createResolutionTemplate", "createSigningAuthority", "decideApproval", "decideInstructionExtension", "findLetterDuplicates", "getApproval", "getCallNote", "getDocument", "getImport", "getLetter", "getLetterTemplate", "getSigningAuthority", "listApprovals", "listDocuments", "listFileVersions", "listImports", "listLetterTemplates", "listLetters", "listMyLetterTasks", "listMySigningAuthorities", "listRegistry", "listResolutionTemplates", "listSigningAuthorities", "listSimilarLetters", "listWaitingOnOthers", "markLetterDuplicate", "payDocument", "registerImport", "registerLetter", "rejectLetter", "remindDocumentSigner", "reopenLetter", "requestDocumentRegistration", "requestInstructionExtension", "rereadImport", "resetLetterTemplate", "resolveLetter", "resolveOfficeLetter", "resolveSigners", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "revokeSigningAuthority", "saveResolutionDraft", "sendDocument", "signDocument", "submitDocument", "suggestLetterFromFile", "updateDocument", "updateImport", "updateLetterTemplate", "updateResolutionTemplate", "updateSigningAuthority", "uploadFile", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
     meta: {"format": "uuid", "type": "string"}
   "BusSubscriberName":
     used_by: {"request": ["busDeliveries", "busRetryDead"], "response": []}
@@ -368,7 +369,7 @@ schemas:
     used_by: {"request": [], "response": ["changeDocumentSigner", "createDocument", "decideApproval", "getApproval", "getDocument", "listApprovals", "listDocuments", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "sendDocument", "signDocument", "submitDocument", "updateDocument", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
     meta: {"description": "Служебная записка, заявление, отчёт — `<обозначение>-ГГГГ/NNN`, исходящее письмо — `<обозначение>-NNN/ГГ`; обозначения задаёт владелец (задача «Н»; по умолчанию `MEMO`, `APP`, `REP`, `OUT`; выданные раньше — `СЗ`, `ЗЯ`, `ОТ`, `ИСХ`)", "pattern": "^[^\\s/\\-]{1,16}-(\\d{3,}/\\d{2}|\\d{4}/\\d{3,})$", "type": "string"}
   "PersonRef":
-    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "changeDocumentSigner", "closeLetterWithoutReply", "completeInstruction", "createCallNote", "createDocument", "createResolutionTemplate", "createSigningAuthority", "decideApproval", "decideInstructionExtension", "getApproval", "getCallNote", "getDocument", "getImport", "getLetter", "getSigningAuthority", "getSigningSetupHint", "listApprovals", "listDocuments", "listFileVersions", "listImports", "listLetters", "listMyLetterTasks", "listMySigningAuthorities", "listRegistry", "listResolutionTemplates", "listSigningAuthorities", "listWaitingOnOthers", "markLetterDuplicate", "payDocument", "registerImport", "registerLetter", "rejectLetter", "remindDocumentSigner", "reopenLetter", "requestDocumentRegistration", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resolveSigners", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "revokeSigningAuthority", "saveResolutionDraft", "sendDocument", "signDocument", "submitDocument", "updateDocument", "updateImport", "updateResolutionTemplate", "updateSigningAuthority", "uploadFile", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "changeDocumentSigner", "closeLetterWithoutReply", "completeInstruction", "createCallNote", "createDocument", "createResolutionTemplate", "createSigningAuthority", "decideApproval", "decideInstructionExtension", "getApproval", "getCallNote", "getDocument", "getImport", "getLetter", "getSigningAuthority", "getSigningSetupHint", "listApprovals", "listDocuments", "listFileVersions", "listImports", "listLetters", "listMyLetterTasks", "listMySigningAuthorities", "listRegistry", "listResolutionTemplates", "listSigningAuthorities", "listWaitingOnOthers", "markLetterDuplicate", "payDocument", "registerImport", "registerLetter", "rejectLetter", "remindDocumentSigner", "reopenLetter", "requestDocumentRegistration", "requestInstructionExtension", "rereadImport", "resolveLetter", "resolveOfficeLetter", "resolveSigners", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "revokeSigningAuthority", "saveResolutionDraft", "sendDocument", "signDocument", "submitDocument", "updateDocument", "updateImport", "updateResolutionTemplate", "updateSigningAuthority", "uploadFile", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "crm_user_id": {"required": true, "type": "integer"}
@@ -430,7 +431,7 @@ schemas:
       "file_id": {"nullable": true, "ref": "Uuid", "required": false}
       "version": {"minimum": 1, "nullable": true, "required": false, "type": "integer"}
   "FileRef":
-    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "changeDocumentSigner", "closeLetterWithoutReply", "completeInstruction", "createCallNote", "createDocument", "createSigningAuthority", "decideInstructionExtension", "getCallNote", "getDocument", "getImport", "getLetter", "getSigningAuthority", "listFileVersions", "listImports", "listMySigningAuthorities", "listSigningAuthorities", "markLetterDuplicate", "payDocument", "registerImport", "registerLetter", "rejectLetter", "remindDocumentSigner", "reopenLetter", "requestDocumentRegistration", "requestInstructionExtension", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "revokeSigningAuthority", "saveResolutionDraft", "sendDocument", "signDocument", "submitDocument", "updateDocument", "updateImport", "updateSigningAuthority", "uploadFile", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "changeDocumentSigner", "closeLetterWithoutReply", "completeInstruction", "createCallNote", "createDocument", "createSigningAuthority", "decideInstructionExtension", "getCallNote", "getDocument", "getImport", "getLetter", "getSigningAuthority", "listFileVersions", "listImports", "listMySigningAuthorities", "listSigningAuthorities", "markLetterDuplicate", "payDocument", "registerImport", "registerLetter", "rejectLetter", "remindDocumentSigner", "reopenLetter", "requestDocumentRegistration", "requestInstructionExtension", "rereadImport", "resolveLetter", "resolveOfficeLetter", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "revokeSigningAuthority", "saveResolutionDraft", "sendDocument", "signDocument", "submitDocument", "updateDocument", "updateImport", "updateSigningAuthority", "uploadFile", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "id": {"ref": "Uuid", "required": true}
@@ -453,13 +454,13 @@ schemas:
       "file": {"required": true, "type": "string"}
       "version_of": {"ref": "Uuid", "required": false}
   "ImportState":
-    used_by: {"request": ["listImports"], "response": ["getImport", "listImports", "registerImport", "updateImport"]}
+    used_by: {"request": ["listImports"], "response": ["getImport", "listImports", "registerImport", "rereadImport", "updateImport"]}
     meta: {"description": "«Разбирается», «Ждёт проверки», «Ждёт вашего решения» (из Кабинета), «Завершён», «Не прочитан» (с причиной),", "enum": ["parsing", "awaiting_review", "awaiting_decision", "done", "unreadable", "cancelled"], "type": "string"}
   "ImportSourceKind":
-    used_by: {"request": ["listImports", "registerImport"], "response": ["getImport", "listImports", "registerImport", "updateImport"]}
+    used_by: {"request": ["listImports", "registerImport"], "response": ["getImport", "listImports", "registerImport", "rereadImport", "updateImport"]}
     meta: {"enum": ["platform", "cabinet", "mail"], "type": "string"}
   "ImportTypeCode":
-    used_by: {"request": ["listImports", "registerImport", "updateImport"], "response": []}
+    used_by: {"request": ["listImports", "registerImport", "rereadImport", "updateImport"], "response": []}
     meta: {"description": "Код типа документа — проекция справочника ERP; названия на трёх языках Платформа читает у ERP", "pattern": "^[a-z][a-z0-9_]{0,63}$", "type": "string"}
   "ImportRegisterIn":
     used_by: {"request": ["registerImport"], "response": []}
@@ -472,27 +473,27 @@ schemas:
       "source_kind": {"ref": "ImportSourceKind", "required": false}
       "source_ref": {"description": "Ключ источника внутри вида (например, идентификатор письма); по нему ищется повтор файла. `legacy:price` и `legacy:request`", "max_length": 128, "required": false, "type": "string"}
   "ImportAuthor":
-    used_by: {"request": [], "response": ["getImport", "listImports", "registerImport", "updateImport"]}
+    used_by: {"request": [], "response": ["getImport", "listImports", "registerImport", "rereadImport", "updateImport"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "kind": {"enum": ["employee", "cabinet"], "required": true, "type": "string"}
       "ref": {"required": true, "type": "integer"}
       "person": {"nullable": true, "ref": "PersonRef", "required": true}
   "ImportDuplicate":
-    used_by: {"request": [], "response": ["getImport", "registerImport", "updateImport"]}
+    used_by: {"request": [], "response": ["getImport", "registerImport", "rereadImport", "updateImport"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "import_id": {"ref": "Uuid", "required": true}
       "number": {"required": true, "type": "string"}
   "ImportPart":
-    used_by: {"request": [], "response": ["getImport", "registerImport", "updateImport"]}
+    used_by: {"request": [], "response": ["getImport", "registerImport", "rereadImport", "updateImport"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "number": {"description": "Номер импорта с окончанием `/1`, `/2`…", "required": true, "type": "string"}
       "position": {"minimum": 1, "required": true, "type": "integer"}
       "file": {"ref": "FileRef", "required": true}
   "ImportLink":
-    used_by: {"request": [], "response": ["getImport", "listImports", "registerImport", "updateImport"]}
+    used_by: {"request": [], "response": ["getImport", "listImports", "registerImport", "rereadImport", "updateImport"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "domain": {"enum": ["erp", "crm", "eds"], "required": true, "type": "string"}
@@ -507,8 +508,13 @@ schemas:
     properties:
       "state": {"description": "Отменить свой импорт", "enum": ["cancelled"], "required": false, "type": "string"}
       "type_code": {"ref": "ImportTypeCode", "required": false}
+  "ImportReread":
+    used_by: {"request": ["rereadImport"], "response": []}
+    meta: {"additionalProperties": false, "description": "Явный `null` в `type_code` — 422; без поля — читать заново с прежней подсказкой.", "type": "object"}
+    properties:
+      "type_code": {"ref": "ImportTypeCode", "required": false}
   "ImportListItem":
-    used_by: {"request": [], "response": ["getImport", "listImports", "registerImport", "updateImport"]}
+    used_by: {"request": [], "response": ["getImport", "listImports", "registerImport", "rereadImport", "updateImport"]}
     meta: {"type": "object"}
     properties:
       "import_id": {"ref": "Uuid", "required": true}
@@ -525,7 +531,7 @@ schemas:
       "updated_at": {"format": "date-time", "required": true, "type": "string"}
       "links": {"description": "Что создано по импорту (колонка «Создано» архива)", "items": {"ref": "ImportLink"}, "required": true, "type": "array"}
   "Import":
-    used_by: {"request": [], "response": ["getImport", "registerImport", "updateImport"]}
+    used_by: {"request": [], "response": ["getImport", "registerImport", "rereadImport", "updateImport"]}
     meta: {"allOf": [{"ref": "ImportListItem"}, {"properties": {"duplicate_of": {"description": "Только в ответе регистрации", "nullable": true, "ref": "ImportDuplicate", "required": false}, "parts": {"items": {"ref": "ImportPart"}, "required": true, "type": "array"}}, "type": "object"}]}
   "ImportCounts":
     used_by: {"request": [], "response": ["getImportCounts"]}

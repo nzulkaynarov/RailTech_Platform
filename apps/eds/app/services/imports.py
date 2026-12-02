@@ -423,6 +423,51 @@ async def update(
     return await read(session, row)
 
 
+#: Импорт «Разбирается» дольше этого срока считается зависшим: читать его заново можно (ERP не ответила).
+STALE_PARSING = dt.timedelta(minutes=10)
+#: Состояния, из которых можно выбрать тип или прочитать заново; «Разбирается» — только зависший.
+REREAD_STATES = frozenset({"awaiting_review", "unreadable"})
+
+
+async def reread(
+    session: AsyncSession, bus: AsyncBus, employee: Employee, import_id: uuid.UUID, data: schema.ImportReread
+) -> schema.Import:
+    """Выход из тупика (ИМП-2, ADR-0034 §1): автор выбрал тип одним нажатием или просит прочитать файл заново.
+
+    Импорт возвращается в «Разбирается», причина сбрасывается, выбранный тип показывается, но не подтверждается (его
+    подтверждает только применение), и в той же транзакции публикуется `eds.import.reread_requested` — ERP читает файл
+    заново. Только импорт реестра: прежний вход читает свой экран, а импорт, ждущий решения Кабинета, — не наш.
+    Повтор того же выбора над уже читающимся импортом — то же состояние без второго события."""
+    row = await load_own(session, employee, import_id, lock=True)
+    if not _may_manage(employee):
+        raise forbidden_reason("imports_manage_required", "Нужна возможность «Импорт».")
+    chosen = data.model_dump(exclude_unset=True).get("type_code")
+    if is_legacy_source(row.source_ref) or row.state in FINAL_STATES or row.state == "awaiting_decision":
+        raise conflict(
+            "invalid_state", "Этот импорт заново не читается.", state=row.state
+        )  # прежний вход, закрытый, Кабинет
+    if row.type_confirmed and chosen not in (None, row.type_code):
+        raise conflict("type_confirmed", "Тип уже подтверждён.")
+    used = await session.scalar(select(func.count()).select_from(ImportLink).where(ImportLink.import_id == row.id))
+    if used:
+        raise conflict("import_in_use", "По импорту уже создано — читать заново нельзя.", links=used)
+    now = clock.now()
+    if row.state == "parsing":
+        # Повтор того же нажатия над уже запущенным чтением — не второе событие; зависшее чтение запускается снова.
+        if chosen in (None, row.type_code) and now - row.updated_at < STALE_PARSING:
+            return await read(session, row)
+    elif row.state not in REREAD_STATES:
+        raise conflict("invalid_state", "Этот импорт заново не читается.", state=row.state)
+    if chosen is not None:
+        row.type_code = chosen
+    row.state, row.unread_reason, row.updated_at = "parsing", None, now
+    await session.flush()
+    await events.publish(
+        bus, session, "import.reread_requested", {"import_id": str(row.id), "type_code": chosen}, subject=row.id
+    )
+    return await read(session, row)
+
+
 #: Состояния, из которых итог чтения ERP ещё применим: закрытый и ждущий решения Кабинета импорт не трогаем.
 PARSE_TARGETS = frozenset({"parsing", "awaiting_review", "unreadable"})
 #: Состояния, в которых импорт прежнего входа ещё принимает итог применения: открытый или уже применённый (повтор

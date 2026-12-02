@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railtech.uz/contracts/events/eds/import.reread_requested.v1.json",
+  "title": "Импорт — прочитать заново",
+  "description": "Тип uz.railtech.eds.import.reread_requested.v1, источник rt://eds. Поле data конверта (envelope.v1.json). ADR-0034 §4 п. 2 (ИМП-2, «без тупика»): сотрудник выбрал тип файла одним нажатием или просит прочитать файл заново, потому что тип не определён, файл не прочитан или строк не найдено. EDS возвращает импорт в «Разбирается» и сообщает ERP; ERP сбрасывает прежний итог чтения черновика (строки и причину), берёт `type_code` как подсказку типа и читает файл заново, затем публикует `erp.import.parsed`. `type_code` = null — прочитать заново с прежней подсказкой. Только для импорта реестра: прежние входы (`legacy:…`) и импорт, ждущий решения Кабинета, заново не читаются. Ключ повтора — id события; повтор события над уже читающимся черновиком ничего не делает. Строк и персональных данных в событии нет.",
+  "type": "object",
+  "required": [
+    "import_id",
+    "type_code"
+  ],
+  "properties": {
+    "import_id": {
+      "$ref": "_defs.v1.json#/$defs/Uuid"
+    },
+    "type_code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64,
+      "description": "Код типа, выбранный человеком; null — тип не меняется"
+    }
+  },
+  "additionalProperties": false
+}

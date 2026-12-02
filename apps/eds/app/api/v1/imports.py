@@ -14,8 +14,18 @@ from app.api.deps import get_bus, get_session, get_storage, require_permission
 from app.api.v1.files import SizeGuardRoute, read_limited
 from app.errors import invalid_fields, not_found
 from app.models import Employee
-from app.schemas.imports import Import, ImportCounts, ImportPage, ImportState, ImportUpdate, SourceKind, TypeCode
+from app.schemas.imports import (
+    Import,
+    ImportCounts,
+    ImportPage,
+    ImportReread,
+    ImportState,
+    ImportUpdate,
+    SourceKind,
+    TypeCode,
+)
 from app.schemas.pagination import Cursor, Limit
+from app.security.permissions import EdsPermission as P
 from app.services import files, imports
 from app.services.storage import ObjectStorage
 
@@ -31,6 +41,8 @@ Reader = Annotated[Employee, Depends(require_permission())]
 # Автор своего импорта прежнего входа (IMP-OWN): регистрирует и отменяет его и без возможности «Импорт» — границу
 # проверяет `services.imports` (источник `legacy:price|legacy:request`, только свой, только отмена).
 Author = Annotated[Employee, Depends(require_permission())]
+# Читать заново и выбирать тип — возможность «Импорт»: автору импорта реестра, а не прежнего входа.
+Manager = Annotated[Employee, Depends(require_permission(P.IMPORTS_MANAGE))]
 Session = Annotated[AsyncSession, Depends(get_session)]
 Bus = Annotated[AsyncBus, Depends(get_bus)]
 Storage = Annotated[ObjectStorage, Depends(get_storage)]
@@ -106,6 +118,12 @@ async def get_import(import_id: uuid.UUID, employee: Reader, session: Session) -
 async def update_import(import_id: uuid.UUID, body: ImportUpdate, employee: Author, session: Session) -> Any:
     async with session.begin():
         return await imports.update(session, employee, import_id, body)
+
+
+@router.post("/imports/{import_id}/reread", response_model=Import, operation_id="rereadImport")
+async def reread_import(import_id: uuid.UUID, body: ImportReread, employee: Manager, session: Session, bus: Bus) -> Any:
+    async with session.begin():
+        return await imports.reread(session, bus, employee, import_id, body)
 
 
 @router.get("/imports/{import_id}/source", operation_id="downloadImportSource", response_class=StreamingResponse)
