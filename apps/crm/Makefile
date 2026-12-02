@@ -56,8 +56,16 @@ test-run:
 check: ## Всё вышеперечисленное — обязательно перед коммитом
 	@$(HEAVY) $(MAKE) --no-print-directory check-run
 
+.PHONY: data-model
+data-model: ## As-is модель данных из метаданных SQLAlchemy → docs/architecture/data-model/as-is/crm.yaml (MODEL-ASIS-1); затем make -C ../../packages/contracts data-model-summary
+	cd $(BACKEND) && uv run python ../scripts/export_data_model.py
+
+.PHONY: data-model-check
+data-model-check: ## Реестр as-is модели данных совпадает с кодом (в check-crm; расхождение — make data-model)
+	cd $(BACKEND) && uv run python ../scripts/export_data_model.py --check
+
 .PHONY: check-run
-check-run: lint typecheck test
+check-run: lint typecheck test data-model-check
 
 .PHONY: test-int
 test-int: ## Integration-тесты (нужны Postgres+pgvector и RustFS; см. CI)
