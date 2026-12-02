@@ -1360,8 +1360,11 @@ export const handlers = [
     withSession<IdParams>(({ db, params }) => {
       const letter = byId(db.letters, params.id);
       if (!letter || !letter.has_file) return error(404, 'NOT_FOUND');
-      // dev, снимки: `sessionStorage['cabinet.mock.letterFile'] = 'missing'` — у EDS итогового файла (ещё) нет.
-      if (readSessionFlag('cabinet.mock.letterFile') === 'missing') return error(404, 'NOT_FOUND');
+      // dev, снимки: `sessionStorage['cabinet.mock.letterFile'] = 'missing'` — у письма нет файла: как ERP, запоминаем.
+      if (readSessionFlag('cabinet.mock.letterFile') === 'missing') {
+        letter.has_file = false;
+        return error(404, 'NOT_FOUND');
+      }
       const fileName = `${letter.number.replace('/', '-')}.pdf`;
       return new HttpResponse('%PDF-1.4\n% mock letter\n', {
         headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename*=UTF-8''${fileName}` },

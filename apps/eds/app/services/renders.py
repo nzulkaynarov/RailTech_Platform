@@ -29,7 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app import clock
 from app.config import get_settings
 from app.errors import EdsError, conflict
-from app.models import Document, DocumentRender, Employee, Letter, LetterheadLogo
+from app.models import Document, DocumentRender, Employee, FileVersion, Letter, LetterheadLogo, StoredFile
 from app.schemas.documents import DocumentPdf
 from app.services import letterhead
 from app.services.people import load_directory
@@ -354,6 +354,25 @@ async def ensure_final(session: AsyncSession, document: Document) -> DocumentRen
         return None  # нет бланка: `build_payload` отвечает 409, а письмо остаётся без файла
 
 
+async def attached_pdf(session: AsyncSession, document: Document) -> FileVersion | None:
+    """Приложенный к исходящему письму PDF — файл письма без текста блоками (бумага, курьер, ЭДО: письмо вносят
+    готовым файлом, `file_ids`). Берётся последняя версия самого свежего PDF; нет PDF — `None`."""
+    return (
+        await session.execute(
+            select(FileVersion)
+            .join(StoredFile, StoredFile.id == FileVersion.file_id)
+            .where(StoredFile.document_id == document.id, FileVersion.content_type == "application/pdf")
+            .order_by(StoredFile.created_at.desc(), FileVersion.version.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+
+async def has_letter_file(session: AsyncSession, document: Document) -> bool:
+    """Будет ли у письма PDF для кабинета: текст блоками (итоговый PDF строится из него) или приложенный PDF."""
+    return document.body is not None or await attached_pdf(session, document) is not None
+
+
 async def missing_final_ids(session: AsyncSession, limit: int = 20) -> list[uuid.UUID]:
     """Отправленные исходящие с текстом, у которых нет готового итогового PDF (старые письма, сбой рендера).
     Те, чей итоговый рендер упал три раза подряд, не берутся — их строит только явный запрос ERP."""
@@ -470,9 +489,11 @@ async def stale_pending(session: AsyncSession, now: datetime) -> list[str]:
 
 __all__ = [
     "LETTERHEAD_MISSING",
+    "attached_pdf",
     "build_payload",
     "digest",
     "ensure_final",
+    "has_letter_file",
     "is_draft_render",
     "is_final",
     "is_unmarked_draft",

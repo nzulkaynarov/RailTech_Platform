@@ -1,7 +1,8 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 
+import { letters } from '@/mocks/fixtures';
 import { portalServer } from '@/mocks/server';
 
 import { renderApp, signedIn } from '@/test/render';
@@ -31,20 +32,41 @@ describe('Письма (ЛИД-8, ADR-0026)', () => {
     expect(screen.queryByText('О переносе графика поставки')).not.toBeInTheDocument();
   });
 
-  it.each([
-    [404, 'NOT_FOUND', 'Файл письма пока недоступен'],
-    [503, 'LETTER_FILE_UNAVAILABLE', 'Файл письма сейчас не загружается. Попробуйте позже.'],
-  ])('скачивание не удалось (%i) — коротко называем причину, кнопка остаётся для повтора', async (status, code, text) => {
+  it('PDF ещё строится (503) — коротко называем причину, кнопка остаётся для повтора', async () => {
     portalServer.use(
-      http.get('*/api/portal/v1/letters/:id/file', () => HttpResponse.json({ detail: code }, { status })),
+      http.get('*/api/portal/v1/letters/:id/file', () =>
+        HttpResponse.json({ detail: 'LETTER_FILE_UNAVAILABLE' }, { status: 503 }),
+      ),
     );
     signedIn();
     const user = userEvent.setup();
     renderApp('/letters');
     await heading('Письма');
     await user.click((await screen.findAllByRole('button', { name: /^Скачать/ }))[0]);
+    const text = 'Файл письма сейчас не загружается. Попробуйте позже.';
     expect((await screen.findAllByRole('alert')).some((node) => node.textContent === text)).toBe(true);
     expect(screen.getAllByRole('button', { name: /^Скачать/ })[0]).toBeEnabled();
+    await expectNoAxeViolations();
+  });
+
+  it('у письма нет файла (has_file = false) — кнопки нет, написано почему; 404 при скачивании убирает кнопку', async () => {
+    let missing = false;
+    portalServer.use(
+      http.get('*/api/portal/v1/letters', () => {
+        return HttpResponse.json(letters.map((row) => ({ ...row, has_file: row.direction === 'out' && !missing })));
+      }),
+      http.get('*/api/portal/v1/letters/:id/file', () => {
+        missing = true;
+        return HttpResponse.json({ detail: 'NOT_FOUND' }, { status: 404 });
+      }),
+    );
+    signedIn();
+    const user = userEvent.setup();
+    renderApp('/letters');
+    await heading('Письма');
+    await user.click((await screen.findAllByRole('button', { name: /^Скачать/ }))[0]);
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Скачать/ })).not.toBeInTheDocument());
+    expect(screen.getAllByText('У письма нет файла').length).toBeGreaterThan(0);
     await expectNoAxeViolations();
   });
 

@@ -845,7 +845,7 @@
         "out": "Ours",
         "in": "Yours"
       },
-      "fileUnavailable": "The letter file is not available yet",
+      "fileUnavailable": "This letter has no file",
       "fileRetryLater": "The letter file cannot be loaded right now. Try again later.",
       "searchPlaceholder": "Number or subject…",
       "searchLabel": "Search letters",

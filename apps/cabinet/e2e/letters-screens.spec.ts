@@ -31,16 +31,17 @@ test('письма: наши с файлом, ваши с номером рег�
   await snap(page, 'letters-yours');
 });
 
-test('скачивание не удалось — под кнопкой названа причина', async ({ page }) => {
+test('у письма нет файла — после попытки кнопка пропадает, остаётся причина', async ({ page }) => {
   await signIn(page);
   await page.addInitScript(() => window.sessionStorage.setItem('cabinet.mock.letterFile', 'missing'));
-  await page.goto('/letters');
-  await h1(page);
-  // На узком экране список другой (карточки): состояние кнопки не переживает смену раскладки, поэтому нажимаем заново.
+  // Раскладка списка зависит от ширины (таблица / карточки): на каждой ширине — своя загрузка и своя попытка.
   for (const size of WIDTHS) {
     await page.setViewportSize(size);
+    await page.goto('/letters');
+    await h1(page);
     await page.getByRole('button', { name: /^Скачать/ }).first().click();
-    await expect(page.getByRole('alert').filter({ hasText: 'Файл письма пока недоступен' }).first()).toBeVisible();
+    await expect(page.getByText('У письма нет файла').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Скачать/ })).toHaveCount(0);
     await snap(page, 'letters-file-unavailable', { widths: [size] });
   }
 });

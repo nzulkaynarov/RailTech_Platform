@@ -1129,7 +1129,7 @@ export interface paths {
         };
         /**
          * PDF нашего исходящего письма (поток)
-         * @description Только исходящее (`direction = out`) с `has_file`. Файл входящего письма — у самой компании, здесь не отдаётся (404). Хранилище писем временно недоступно — 503 `LETTER_FILE_UNAVAILABLE`.
+         * @description Только исходящее (`direction = out`) с `has_file`. Файл входящего письма — у самой компании, здесь не отдаётся (404). 404 у исходящего — файла у письма нет и не будет (письмо внесено без текста и без PDF): ERP запоминает это, дальше у письма `has_file = false`. Хранилище писем недоступно или PDF ещё строится из текста письма — 503 `LETTER_FILE_UNAVAILABLE`, повторить позже.
          */
         get: operations["getLetterFile"];
         put?: never;
@@ -3480,7 +3480,7 @@ export interface components {
             deal?: components["schemas"]["DealRef"] | null;
             /** @description У входящего — номер нашего ответа (ИСХ); у исходящего — номер письма компании, на которое он отвечает (ВХ) */
             reply_number?: string | null;
-            /** @description Есть PDF (`GET /letters/{id}/file`) — только у исходящего */
+            /** @description Есть PDF (`GET /letters/{id}/file`) — только у исходящего. false у исходящего — файла у письма нет (внесено без текста и без PDF); кабинет не предлагает «Скачать», а пишет причину. */
             has_file: boolean;
         };
         /**

@@ -856,7 +856,7 @@
         "out": "Наши",
         "in": "Ваши"
       },
-      "fileUnavailable": "Файл письма пока недоступен",
+      "fileUnavailable": "У письма нет файла",
       "fileRetryLater": "Файл письма сейчас не загружается. Попробуйте позже.",
       "searchPlaceholder": "Номер или тема…",
       "searchLabel": "Поиск писем",

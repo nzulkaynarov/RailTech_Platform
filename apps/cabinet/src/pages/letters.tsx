@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Download, Loader2, Mail } from 'lucide-react';
 
@@ -31,7 +32,7 @@ const STATE_TONE: Record<PortalLetter['state'], StatusTone> = {
   sent: 'neutral',
 };
 
-/** Почему файл письма не скачался: 404 — у письма ещё нет файла, 503 — хранилище писем недоступно; остальное — общий текст. */
+/** Почему файл письма не скачался: 404 — у письма нет файла (и не будет), 503 — хранилище писем недоступно или PDF ещё строится; остальное — общий текст. */
 function fileErrorKey(error: unknown): string {
   if (isPortalApiError(error, 404)) return 'pages.letters.fileUnavailable';
   if (isPortalApiError(error, 503) && error.code === 'LETTER_FILE_UNAVAILABLE') return 'pages.letters.fileRetryLater';
@@ -41,6 +42,7 @@ function fileErrorKey(error: unknown): string {
 function LetterFileButton({ letter }: { letter: PortalLetter }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
+  const queryClient = useQueryClient();
   const [reason, setReason] = useState<string | null>(null);
   const download = async () => {
     setBusy(true);
@@ -49,6 +51,8 @@ function LetterFileButton({ letter }: { letter: PortalLetter }) {
       await downloadLetter(letter.id, `${letter.number.replace('/', '-')}.pdf`);
     } catch (error) {
       setReason(t(fileErrorKey(error)));
+      // Файла нет — список узнаёт это от API (`has_file`), и кнопка пропадает, остаётся причина.
+      if (isPortalApiError(error, 404)) void queryClient.invalidateQueries({ queryKey: ['letters'] });
     } finally {
       setBusy(false);
     }
@@ -164,7 +168,12 @@ export function LettersPage() {
           ]}
           actions={{
             header: t('common.actions'),
-            cell: (row) => (row.has_file ? <LetterFileButton letter={row} /> : null),
+            cell: (row) => {
+              if (row.has_file) return <LetterFileButton letter={row} />;
+              return row.direction === 'out' ? (
+                <span className="text-xs text-muted-foreground">{t('pages.letters.fileUnavailable')}</span>
+              ) : null;
+            },
           }}
         />
       )}

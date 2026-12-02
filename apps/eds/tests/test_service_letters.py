@@ -37,8 +37,8 @@ async def test_erp_reads_only_the_final_pdf_of_a_sent_letter(
 
     sent = await sign_out(client, staff, doc["id"])
     assert sent.status_code == 200 and sent.json()["status"] == "sent", sent.text
-    # Номер выдан, итоговый PDF ещё готовится — 404.
-    assert_error(await client.get(path, headers=bearer(ERP_SERVICE_TOKEN)), 404, "NOT_FOUND")
+    # Номер выдан, итоговый PDF ещё готовится — 409: файл будет, повторить позже.
+    assert_error(await client.get(path, headers=bearer(ERP_SERVICE_TOKEN)), 409, "CONFLICT")
     assert await run(container, StubRenderer(), deferred[-1]) == "ready"
 
     for token in (ERP_SERVICE_TOKEN, ERP_SERVICE_TOKEN_PREVIOUS):
@@ -138,8 +138,8 @@ async def test_old_sent_letter_without_final_pdf_is_built_from_the_stored_text(
     await _forget_final_pdf(container, document_id, registered_at=None)  # и даты регистрации у него нет — есть подпись
     queued = len(deferred)
 
-    # Первый запрос ставит сборку в очередь и отвечает 404 «пока нет файла»; второй, после рендера, отдаёт PDF.
-    assert_error(await client.get(path, headers=bearer(ERP_SERVICE_TOKEN)), 404, "NOT_FOUND")
+    # Первый запрос ставит сборку в очередь и отвечает 409 «готовится»; второй, после рендера, отдаёт PDF.
+    assert_error(await client.get(path, headers=bearer(ERP_SERVICE_TOKEN)), 409, "CONFLICT")
     assert len(deferred) == queued + 1
     assert await run(container, StubRenderer(), deferred[-1]) == "ready"
     pdf = await client.get(path, headers=bearer(ERP_SERVICE_TOKEN))
@@ -183,3 +183,58 @@ async def test_sweep_finds_old_sent_letters_and_skips_ones_without_text(
     path = f"/api/v1/service/letters/{document_id}/pdf"
     assert_error(await client.get(path, headers=bearer(ERP_SERVICE_TOKEN)), 404, "NOT_FOUND")
     assert len(deferred) == queued
+
+
+async def _sent_letter_without_text(
+    client: httpx.AsyncClient, staff: dict[str, Person], *, file_ids: list[str]
+) -> dict[str, str]:
+    """Письмо, внесённое файлом без текста блоками (бумага, курьер, ЭДО): `letter` не передаётся."""
+    body = letter_json(file_ids=file_ids)
+    del body["letter"]
+    created = await client.post("/api/v1/documents", json=body, headers=staff["registrar"].headers)
+    assert created.status_code == 201, created.text
+    signed = await sign_out(client, staff, created.json()["id"])
+    assert signed.status_code == 200 and signed.json()["status"] == "sent", signed.text
+    return {"id": created.json()["id"], "number": signed.json()["number"]}
+
+
+async def test_letter_without_text_serves_its_attached_pdf_and_says_so_in_the_event(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    from tests.domain import outbox
+    from tests.test_files import PDF as ATTACHED
+    from tests.test_files import upload
+
+    ref = (await upload(client, staff["registrar"])).json()
+    letter = await _sent_letter_without_text(client, staff, file_ids=[ref["id"]])
+
+    pdf = await client.get(f"/api/v1/service/letters/{letter['id']}/pdf", headers=bearer(ERP_SERVICE_TOKEN))
+    assert pdf.status_code == 200 and pdf.content == ATTACHED
+    assert letter["number"].replace("/", "-") in pdf.headers["content-disposition"]
+    [event] = [
+        e for e in await outbox(container, "document.registered") if e["data"]["document"]["kind"] == "letter_out"
+    ]
+    assert event["data"]["document"]["letter"]["has_file"] is True
+
+
+async def test_letter_without_text_and_without_pdf_has_no_file_for_good(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container, deferred: list[str]
+) -> None:
+    from tests.domain import outbox
+    from tests.test_files import PNG, upload
+
+    # Ни файла, ни приложенной картинки вместо PDF: ждать нечего — 404 (не «готовится»), в событии has_file = false.
+    scan = (await upload(client, staff["registrar"], PNG, name="скан.png", content_type="image/png")).json()
+    for ids in ([], [scan["id"]]):
+        queued = len(deferred)
+        letter = await _sent_letter_without_text(client, staff, file_ids=ids)
+        assert_error(
+            await client.get(f"/api/v1/service/letters/{letter['id']}/pdf", headers=bearer(ERP_SERVICE_TOKEN)),
+            404,
+            "NOT_FOUND",
+        )
+        assert len(deferred) == queued
+    events = [
+        e for e in await outbox(container, "document.registered") if e["data"]["document"]["kind"] == "letter_out"
+    ]
+    assert [e["data"]["document"]["letter"]["has_file"] for e in events] == [False, False]
