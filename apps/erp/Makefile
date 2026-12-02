@@ -64,18 +64,18 @@ check: ## Всё — обязательно перед PR (make check-erp из �
 	@$(HEAVY) $(MAKE) --no-print-directory check-run
 
 .PHONY: check-run
-check-run: lint test data-model-check
+check-run: lint test
 
 .PHONY: openapi
 openapi: ## Экспорт OpenAPI: backend/schema.json и packages/contracts/openapi/erp-internal.yaml (срез /api/v1, FIX-40)
 	./scripts/test_backend_local.sh --openapi
 
 .PHONY: data-model
-data-model: ## As-is модель данных ERP из кода → docs/architecture/data-model/as-is/erp.yaml (MODEL-ASIS-1); затем make -C ../.. data-model-summary
+data-model: ## As-is модель данных ERP из кода → packages/contracts/data-model/as-is/erp.tables.yaml (MODEL-ASIS-1); все три сразу — make -C ../../packages/contracts data-model-as-is-tables
 	./scripts/test_backend_local.sh --data-model
 
 .PHONY: data-model-check
-data-model-check: ## Реестр as-is модели данных совпадает с кодом (в check-erp; расхождение — make data-model)
+data-model-check: ## Реестр as-is модели данных совпадает с кодом (в openapi-check/erp-schema и check-erp; расхождение — make data-model-as-is-tables)
 	./scripts/test_backend_local.sh --data-model-check
 
 .PHONY: openapi-check

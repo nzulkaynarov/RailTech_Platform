@@ -2,13 +2,15 @@
 schema_version: 1
 system: erp
 source: "apps/erp/backend (Django model registry)"
-counts: {"tables": 174, "views": 1, "columns": 2255, "foreign_keys": 423, "constraints": 156, "indexes": 27}
+counts: {"tables": 174, "views": 1, "columns": 2255, "foreign_keys": 423, "constraints": 156, "indexes": 27, "soft_delete_tables": 38, "text_person_columns": 8, "text_company_columns": 12, "text_number_columns": 39}
 tables:
   - name: "accounts_companymember"
     kind: "table"
     origin: "project"
     model: "accounts.CompanyMember"
     provenance: "service"
+    doc: "Связь «Пользователь ↔ Компания» с ролью."
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "user_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "accounts_customuser", "column": "id", "on_delete": "CASCADE"}}
@@ -46,6 +48,7 @@ tables:
     origin: "project"
     model: "accounts.CompanyRole"
     provenance: "service"
+    doc: "Роль бэк-офиса с набором прав (M1-ERP-05; ERPNext «Role + Role Permission», Odoo «группа»)."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "company_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "parties_company", "column": "id", "on_delete": "CASCADE"}}
@@ -65,6 +68,8 @@ tables:
     origin: "project"
     model: "accounts.CustomUser"
     provenance: "service"
+    doc: "Пользователь системы."
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "password", "type": "string(128)", "native": "varchar(128)", "null": false}
@@ -113,6 +118,8 @@ tables:
     origin: "project"
     model: "accounts.SystemRole"
     provenance: "service"
+    doc: "Системная роль пользователя на уровне платформы."
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "code", "type": "string(50)", "native": "varchar(50)", "null": false}
@@ -126,6 +133,8 @@ tables:
     origin: "project"
     model: "accounts.WorkspaceRole"
     provenance: "service"
+    doc: "Роль пользователя внутри компании."
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "code", "type": "string(50)", "native": "varchar(50)", "null": false}
@@ -149,6 +158,7 @@ tables:
     origin: "project"
     model: "ai.AICall"
     provenance: "service"
+    doc: "Журнал вызовов шлюза LiteLLM — одна строка на вызов модели (M1-ERP-06)."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "created_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": false}
@@ -169,6 +179,7 @@ tables:
     origin: "project"
     model: "ai.AIJob"
     provenance: "service"
+    doc: "Ownership record for off-thread AI jobs (ARCH-01)."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "celery_task_id", "type": "string(255)", "native": "varchar(255)", "null": false}
@@ -183,6 +194,7 @@ tables:
     origin: "project"
     model: "ai.AIPolicyProjection"
     provenance: "service"
+    doc: "Проекция политики защиты данных для ИИ (ADR-0034 §8): владелец — CRM (`ai.pii_policy`), сюда приходит событием"
     columns:
       - {"name": "id", "type": "int", "native": "smallint", "null": false, "pk": true, "default": 1}
       - {"name": "pii_policy", "type": "string(16)", "native": "varchar(16)", "null": false}
@@ -192,6 +204,7 @@ tables:
     origin: "project"
     model: "ai.ImportDraft"
     provenance: "service"
+    doc: "Черновик разбора импорта из реестра EDS (ADR-0034 §1, §4 п. 2; ИМП-1б)."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "import_id", "type": "uuid", "native": "uuid", "null": false}
@@ -216,6 +229,7 @@ tables:
     origin: "project"
     model: "ai.ImportDraftRow"
     provenance: "service"
+    doc: "Строка черновика: постоянный `id` — ключ повтора применения (ИМП-1в), порядок `position` — только для показа"
     columns:
       - {"name": "id", "type": "uuid", "native": "uuid", "null": false, "pk": true, "default": "callable:uuid.uuid4"}
       - {"name": "draft_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "ai_importdraft", "column": "id", "on_delete": "CASCADE"}}
@@ -228,6 +242,7 @@ tables:
     origin: "project"
     model: "ai.ImportTask"
     provenance: "service"
+    doc: "Persistent tracking of Celery import tasks."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "celery_task_id", "type": "string(255)", "native": "varchar(255)", "null": false}
@@ -243,6 +258,7 @@ tables:
     kind: "table"
     origin: "third_party"
     model: "auth.Group"
+    doc: "Groups are a generic way of categorizing users to apply permissions, or"
     columns:
       - {"name": "id", "type": "int", "native": "integer", "null": false, "pk": true}
       - {"name": "name", "type": "string(150)", "native": "varchar(150)", "null": false}
@@ -262,6 +278,7 @@ tables:
     kind: "table"
     origin: "third_party"
     model: "auth.Permission"
+    doc: "The permissions system provides a way to assign permissions to specific"
     columns:
       - {"name": "id", "type": "int", "native": "integer", "null": false, "pk": true}
       - {"name": "name", "type": "string(255)", "native": "varchar(255)", "null": false}
@@ -274,6 +291,7 @@ tables:
     origin: "project"
     model: "catalog.Brigade"
     provenance: "service"
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "name", "type": "string(255)", "native": "varchar(255)", "null": false}
@@ -292,6 +310,8 @@ tables:
     origin: "project"
     model: "catalog.Category"
     provenance: "service"
+    doc: "Иерархическое дерево категорий товаров."
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "name_uz", "type": "string(255)", "native": "varchar(255)", "null": false, "default": ""}
@@ -309,6 +329,7 @@ tables:
     origin: "project"
     model: "catalog.CategoryRequest"
     provenance: "service"
+    doc: "Обращение продавца: «нужной категории нет — заведите вот такую»."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "company_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "parties_company", "column": "id", "on_delete": "CASCADE"}}
@@ -331,6 +352,8 @@ tables:
     origin: "project"
     model: "catalog.DocumentKind"
     provenance: "service"
+    doc: "Вид документа товара — справочник-данные (CAT-CARD-1, эталоны: 1С:УТ «Сертификаты номенклатуры», GS1 GDSN)."
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "code", "type": "string(32)", "native": "varchar(32)", "null": false}
@@ -346,6 +369,8 @@ tables:
     origin: "project"
     model: "catalog.DomainType"
     provenance: "service"
+    doc: "Домен каталога (Критический справочник)."
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "code", "type": "string(50)", "native": "varchar(50)", "null": false}
@@ -360,6 +385,7 @@ tables:
     origin: "project"
     model: "catalog.HSCode"
     provenance: "service"
+    doc: "Классификатор ТН ВЭД / HS — справочник товарных кодов."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "code", "type": "string(14)", "native": "varchar(14)", "null": false}
@@ -380,6 +406,8 @@ tables:
     origin: "project"
     model: "catalog.Manufacturer"
     provenance: "not_yet_covered"
+    doc: "Бренд — марка на товаре (OEM); в интерфейсе — справочник «Бренды» (ADR-0028 п. 4)."
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "name_uz", "type": "string(255)", "native": "varchar(255)", "null": false, "default": ""}
@@ -399,6 +427,7 @@ tables:
     origin: "project"
     model: "catalog.Product"
     provenance: "covered"
+    doc: "Эталонная карточка товара (Product Information Management)."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "origin_kind", "type": "enum", "native": "varchar(24)", "null": false, "choices": ["import", "letter", "channel", "cabinet", "record", "manual", "bus_event", "before_provenance"]}
@@ -451,6 +480,7 @@ tables:
     origin: "project"
     model: "catalog.ProductDocument"
     provenance: "not_yet_covered"
+    doc: "Технические документы (паспорта, сертификаты ГОСТ)."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "product_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "catalog_product", "column": "id", "on_delete": "CASCADE"}}
@@ -486,6 +516,7 @@ tables:
     origin: "project"
     model: "catalog.ProductImage"
     provenance: "not_yet_covered"
+    doc: "Галерея фото товара."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "product_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "catalog_product", "column": "id", "on_delete": "CASCADE"}}
@@ -517,6 +548,8 @@ tables:
     origin: "project"
     model: "catalog.ProductStatus"
     provenance: "service"
+    doc: "Жизненный цикл товара."
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "code", "type": "string(50)", "native": "varchar(50)", "null": false}
@@ -530,6 +563,8 @@ tables:
     origin: "project"
     model: "catalog.StockStatus"
     provenance: "service"
+    doc: "Статус наличия."
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "code", "type": "string(50)", "native": "varchar(50)", "null": false}
@@ -544,6 +579,8 @@ tables:
     model: "catalog.SupplierOffer"
     history: ["catalog_supplierofferevent"]
     provenance: "covered"
+    doc: "Коммерческое предложение поставщика на конкретный товар."
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "origin_kind", "type": "enum", "native": "varchar(24)", "null": false, "choices": ["import", "letter", "channel", "cabinet", "record", "manual", "bus_event", "before_provenance"]}
@@ -583,6 +620,7 @@ tables:
     origin: "project"
     model: "catalog.SupplierOfferEvent"
     history_of: "catalog_supplieroffer"
+    soft_delete: ["is_active"]
     columns:
       - {"name": "pgh_id", "type": "int", "native": "integer", "null": false, "pk": true}
       - {"name": "pgh_created_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": false}
@@ -649,6 +687,8 @@ tables:
     origin: "project"
     model: "core.Bank"
     provenance: "service"
+    doc: "Банки (план 2.9, исследование 2026-11-11 «Справочники» §D п. 7): код — МФО, название; список ведёт файл ЦБ"
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "code", "type": "string(50)", "native": "varchar(50)", "null": false}
@@ -669,6 +709,8 @@ tables:
     origin: "project"
     model: "core.Country"
     provenance: "service"
+    doc: "Справочник стран по ISO 3166-1."
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "code", "type": "string(50)", "native": "varchar(50)", "null": false}
@@ -688,6 +730,8 @@ tables:
     origin: "project"
     model: "core.Currency"
     provenance: "service"
+    doc: "Справочник валют (ISO 4217). Список, названия и цифровой код ведёт ЦБ РУз (`master_data/cbu.py`); символ —"
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "code", "type": "string(50)", "native": "varchar(50)", "null": false}
@@ -709,6 +753,8 @@ tables:
     origin: "project"
     model: "core.DeliveryBasis"
     provenance: "service"
+    doc: "Базисы поставок Incoterms (FCA, DAP, CIP, EXW)."
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "code", "type": "string(50)", "native": "varchar(50)", "null": false}
@@ -729,6 +775,7 @@ tables:
     origin: "project"
     model: "core.EmailLog"
     provenance: "service"
+    doc: "Audit log of every email the platform attempts to send."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "template", "type": "string(100)", "native": "varchar(100)", "null": false}
@@ -747,6 +794,8 @@ tables:
     origin: "project"
     model: "core.EmailTemplate"
     provenance: "service"
+    doc: "DB-editable override for the file-based email templates."
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "key", "type": "string(100)", "native": "varchar(100)", "null": false}
@@ -765,6 +814,7 @@ tables:
     origin: "project"
     model: "core.ExchangeRate"
     provenance: "service"
+    doc: "Курс валюты к UZS на дату. Источник: ЦБ РУз (авто, Celery beat) или ручной (MANUAL)."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "currency_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "core_currency", "column": "id", "on_delete": "PROTECT"}}
@@ -779,6 +829,7 @@ tables:
     origin: "project"
     model: "core.ExternalServiceSwitch"
     provenance: "service"
+    doc: "Выключатель внешнего сервиса ERP, поставленный из центра внешних сервисов CRM (M3-ERP-06)."
     columns:
       - {"name": "code", "type": "string(32)", "native": "varchar(32)", "null": false, "pk": true}
       - {"name": "enabled", "type": "bool", "native": "boolean", "null": false, "default": true}
@@ -789,6 +840,7 @@ tables:
     origin: "project"
     model: "core.FieldOrigin"
     provenance: "service"
+    doc: "Append-only journal: one row per changed field value of a record, with how and from where it was obtained."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "record_type", "type": "string(64)", "native": "varchar(64)", "null": false}
@@ -814,6 +866,7 @@ tables:
     origin: "project"
     model: "core.Notification"
     provenance: "service"
+    doc: "Системные уведомления."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "audience", "type": "enum", "native": "varchar(20)", "null": false, "default": "USER", "choices": ["USER", "PLATFORM_ADMIN"]}
@@ -834,6 +887,8 @@ tables:
     origin: "project"
     model: "core.NotificationType"
     provenance: "service"
+    doc: "Типы уведомлений."
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "code", "type": "string(50)", "native": "varchar(50)", "null": false}
@@ -848,6 +903,7 @@ tables:
     model: "core.SystemSetting"
     history: ["core_systemsettingevent"]
     provenance: "service"
+    doc: "Singleton table for platform-wide business parameters."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "vat_rate", "type": "decimal(5,2)", "native": "numeric(5, 2)", "null": false, "default": "Decimal('12.00')"}
@@ -891,6 +947,8 @@ tables:
     origin: "project"
     model: "core.UnitOfMeasure"
     provenance: "service"
+    doc: "Единицы измерения (шт, кг, км, час)."
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "code", "type": "string(50)", "native": "varchar(50)", "null": false}
@@ -918,6 +976,7 @@ tables:
     kind: "table"
     origin: "third_party"
     model: "django_celery_beat.ClockedSchedule"
+    doc: "clocked schedule."
     columns:
       - {"name": "id", "type": "int", "native": "integer", "null": false, "pk": true}
       - {"name": "clocked_time", "type": "datetime_tz", "native": "timestamp with time zone", "null": false}
@@ -925,6 +984,7 @@ tables:
     kind: "table"
     origin: "third_party"
     model: "django_celery_beat.CrontabSchedule"
+    doc: "Timezone Aware Crontab-like schedule."
     columns:
       - {"name": "id", "type": "int", "native": "integer", "null": false, "pk": true}
       - {"name": "minute", "type": "string(240)", "native": "varchar(240)", "null": false, "default": "*"}
@@ -937,6 +997,7 @@ tables:
     kind: "table"
     origin: "third_party"
     model: "django_celery_beat.IntervalSchedule"
+    doc: "Schedule executing on a regular interval."
     columns:
       - {"name": "id", "type": "int", "native": "integer", "null": false, "pk": true}
       - {"name": "every", "type": "int", "native": "integer", "null": false}
@@ -945,6 +1006,7 @@ tables:
     kind: "table"
     origin: "third_party"
     model: "django_celery_beat.PeriodicTask"
+    doc: "Model representing a periodic task."
     columns:
       - {"name": "id", "type": "int", "native": "integer", "null": false, "pk": true}
       - {"name": "name", "type": "string(200)", "native": "varchar(200)", "null": false}
@@ -975,6 +1037,7 @@ tables:
     kind: "table"
     origin: "third_party"
     model: "django_celery_beat.PeriodicTasks"
+    doc: "Helper table for tracking updates to periodic tasks."
     columns:
       - {"name": "ident", "type": "int", "native": "smallint", "null": false, "pk": true, "default": 1}
       - {"name": "last_update", "type": "datetime_tz", "native": "timestamp with time zone", "null": false}
@@ -982,6 +1045,7 @@ tables:
     kind: "table"
     origin: "third_party"
     model: "django_celery_beat.SolarSchedule"
+    doc: "Schedule following astronomical patterns."
     columns:
       - {"name": "id", "type": "int", "native": "integer", "null": false, "pk": true}
       - {"name": "event", "type": "enum", "native": "varchar(24)", "null": false, "choices": ["dawn_astronomical", "dawn_civil", "dawn_nautical", "dusk_astronomical", "dusk_civil", "dusk_nautical", "solar_noon", "sunrise", "sunset"]}
@@ -1003,6 +1067,7 @@ tables:
     kind: "table"
     origin: "third_party"
     model: "sessions.Session"
+    doc: "Django provides full support for anonymous sessions. The session"
     columns:
       - {"name": "session_key", "type": "string(40)", "native": "varchar(40)", "null": false, "pk": true}
       - {"name": "session_data", "type": "text", "native": "text", "null": false}
@@ -1012,6 +1077,7 @@ tables:
     origin: "project"
     model: "documents.CompanyWordingVariant"
     provenance: "service"
+    doc: "Согласованная альтернативная редакция формулировки документа (E4, playbook-канон)."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "company_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "parties_company", "column": "id", "on_delete": "CASCADE"}}
@@ -1029,6 +1095,7 @@ tables:
     origin: "project"
     model: "documents.DocumentNumberingScheme"
     provenance: "service"
+    doc: "Configurable, per-company document numbering scheme (N1)."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "company_id", "type": "bigint", "native": "bigint", "null": true, "fk": {"table": "parties_company", "column": "id", "on_delete": "CASCADE"}}
@@ -1046,6 +1113,7 @@ tables:
     origin: "project"
     model: "documents.DocumentSequence"
     provenance: "service"
+    doc: "Race-safe, gap-free, per-period document numbering counter."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "company_id", "type": "bigint", "native": "bigint", "null": true, "fk": {"table": "parties_company", "column": "id", "on_delete": "CASCADE"}}
@@ -1060,6 +1128,8 @@ tables:
     origin: "project"
     model: "documents.DocumentTemplate"
     provenance: "service"
+    doc: "Company template with `{{placeholder}}` tokens, rendered to a GeneratedDocument."
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "company_id", "type": "bigint", "native": "bigint", "null": true, "fk": {"table": "parties_company", "column": "id", "on_delete": "CASCADE"}}
@@ -1099,6 +1169,8 @@ tables:
     origin: "project"
     model: "documents.DocumentTemplateKind"
     provenance: "service"
+    doc: "Вид шаблона документа. Seed: LETTER, REPORT, CUSTOM."
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "code", "type": "string(50)", "native": "varchar(50)", "null": false}
@@ -1112,6 +1184,7 @@ tables:
     origin: "project"
     model: "documents.GeneratedDocument"
     provenance: "not_yet_covered"
+    doc: "A single rendered document. Immutable snapshot once issued."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "company_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "parties_company", "column": "id", "on_delete": "CASCADE"}}
@@ -1144,6 +1217,8 @@ tables:
     origin: "project"
     model: "documents.GeneratedDocumentStatus"
     provenance: "service"
+    doc: "Статус сгенерированного документа. Seed: DRAFT, ISSUED, CANCELLED."
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "code", "type": "string(50)", "native": "varchar(50)", "null": false}
@@ -1158,6 +1233,7 @@ tables:
     model: "finance.Act"
     history: ["finance_actevent"]
     provenance: "not_yet_covered"
+    doc: "Акт выполненных работ / приёма-передачи."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "deal_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "sales_deal", "column": "id", "on_delete": "PROTECT"}}
@@ -1235,6 +1311,8 @@ tables:
     origin: "project"
     model: "finance.ActStatus"
     provenance: "service"
+    doc: "Статусы акта. Seed: DRAFT, ISSUED, SIGNED, CANCELLED."
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "code", "type": "string(50)", "native": "varchar(50)", "null": false}
@@ -1248,6 +1326,7 @@ tables:
     origin: "project"
     model: "finance.DealPurchaseActual"
     provenance: "not_yet_covered"
+    doc: "Фактическая закупка по сделке в одной валюте себестоимости (M1-ERP-08)."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "deal_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "sales_deal", "column": "id", "on_delete": "CASCADE"}}
@@ -1267,6 +1346,7 @@ tables:
     model: "finance.Invoice"
     history: ["finance_invoiceevent"]
     provenance: "not_yet_covered"
+    doc: "Инвойс на оплату по контракту."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "deal_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "sales_deal", "column": "id", "on_delete": "PROTECT"}}
@@ -1340,6 +1420,7 @@ tables:
     origin: "project"
     model: "finance.InvoiceItem"
     provenance: "not_yet_covered"
+    doc: "Позиция инвойса (копия QuoteItem на момент выставления)."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "invoice_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "finance_invoice", "column": "id", "on_delete": "CASCADE"}}
@@ -1356,6 +1437,8 @@ tables:
     origin: "project"
     model: "finance.InvoiceStatus"
     provenance: "service"
+    doc: "Статусы инвойса. Seed: DRAFT, ISSUED, PARTIAL, PAID, OVERDUE, CANCELLED."
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "code", "type": "string(50)", "native": "varchar(50)", "null": false}
@@ -1370,6 +1453,7 @@ tables:
     model: "finance.Payment"
     history: ["finance_paymentevent"]
     provenance: "not_yet_covered"
+    doc: "Платёж по инвойсу."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "invoice_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "finance_invoice", "column": "id", "on_delete": "PROTECT"}}
@@ -1389,6 +1473,7 @@ tables:
     origin: "project"
     model: "finance.PaymentConfirmation"
     provenance: "not_yet_covered"
+    doc: "Платёжка клиента на подтверждение (SPEC-v3 §2.1 «Платёжка», integration-map ERP-04)."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "invoice_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "finance_invoice", "column": "id", "on_delete": "PROTECT"}}
@@ -1433,6 +1518,7 @@ tables:
     origin: "project"
     model: "integration.CommercialSigningRequest"
     provenance: "service"
+    doc: "Запрос подписи коммерческого документа в EDS (SIGN-4, FX-10): какая редакция ушла на подпись и чем закончилось."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "kind", "type": "string(16)", "native": "varchar(16)", "null": false}
@@ -1456,6 +1542,7 @@ tables:
     origin: "project"
     model: "integration.CrmClientMapping"
     provenance: "service"
+    doc: "Маппинг клиента CRM на компанию-контрагента в ERP."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "crm_client_id", "type": "bigint", "native": "bigint", "null": false}
@@ -1475,6 +1562,7 @@ tables:
     origin: "project"
     model: "integration.CrmContactMapping"
     provenance: "service"
+    doc: "Маппинг контакта CRM на контакт контрагента в ERP."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "crm_contact_id", "type": "bigint", "native": "bigint", "null": false}
@@ -1489,6 +1577,7 @@ tables:
     origin: "project"
     model: "integration.CrmProjectionState"
     provenance: "service"
+    doc: "Какой снимок CRM применён к проекции ERP (B3, ADR-0015 п. 5, CONTRACTS §9): порядок событий не гарантирован."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "kind", "type": "enum", "native": "varchar(16)", "null": false, "choices": ["client", "contact"]}
@@ -1503,6 +1592,7 @@ tables:
     origin: "project"
     model: "integration.CrmUserMapping"
     provenance: "service"
+    doc: "Маппинг сотрудника CRM на пользователя бэк-офиса ERP."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "crm_user_id", "type": "bigint", "native": "bigint", "null": false}
@@ -1518,6 +1608,7 @@ tables:
     origin: "project"
     model: "integration.DeferredRequestEvent"
     provenance: "service"
+    doc: "Заявка партнёра из кабинета, чей `request.created` не ушёл: компания не сопоставлена клиенту CRM (PART-CRM)."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "deal_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "sales_deal", "column": "id", "on_delete": "CASCADE"}}
@@ -1532,6 +1623,7 @@ tables:
     origin: "project"
     model: "integration.IntegrationIdempotencyKey"
     provenance: "service"
+    doc: "Ключ идемпотентности для POST-запросов CRM → ERP."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "key", "type": "uuid", "native": "uuid", "null": false}
@@ -1547,6 +1639,7 @@ tables:
     origin: "project"
     model: "integration.PairingCode"
     provenance: "service"
+    doc: "Одноразовый код сопряжения с CRM (M3-ERP-05, CONTRACTS §2 «Сопряжение»)."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "code_hash", "type": "string(64)", "native": "varchar(64)", "null": false}
@@ -1561,6 +1654,7 @@ tables:
     origin: "project"
     model: "integration.PairingState"
     provenance: "service"
+    doc: "Постоянное состояние сопряжения (одна строка, pk=1)."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "bootstrap_used_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": true}
@@ -1569,6 +1663,7 @@ tables:
     origin: "project"
     model: "integration.PartnerCrmLink"
     provenance: "service"
+    doc: "Что известно о клиенте CRM для приглашённого партнёра, пока сопоставления `CrmClientMapping` нет (PART-CRM)."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "company_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "parties_company", "column": "id", "on_delete": "CASCADE"}}
@@ -1586,6 +1681,7 @@ tables:
     origin: "project"
     model: "integration.ServiceCredential"
     provenance: "service"
+    doc: "Секрет шва CRM ↔ ERP, выданный сопряжением (M3-ERP-05): значение шифровано, в API и логи не уходит."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "slot", "type": "enum", "native": "varchar(32)", "null": false, "choices": ["crm_to_erp", "crm_to_erp_previous", "erp_to_crm", "webhook_secret", "webhook_secret_previous"]}
@@ -1602,6 +1698,7 @@ tables:
     origin: "project"
     model: "inventory.DocumentCounter"
     provenance: "service"
+    doc: "Счётчик NNN номеров складских документов по виду и году (PO-2026-001, SHP-2026-001): строка берётся под"
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "kind", "type": "string(8)", "native": "varchar(8)", "null": false}
@@ -1614,6 +1711,7 @@ tables:
     origin: "project"
     model: "inventory.Reservation"
     provenance: "service"
+    doc: "Резерв товара под строку расчёта проекта (заявки ЗВ / проекта ПР). Действует, пока не снят или не отгружен;"
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "product_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "catalog_product", "column": "id", "on_delete": "PROTECT"}}
@@ -1637,6 +1735,7 @@ tables:
     origin: "project"
     model: "inventory.Shipment"
     provenance: "not_yet_covered"
+    doc: "Отгрузка по проекту со склада: строки, внутренняя накладная (номер SHP-2026-001), трек."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "number", "type": "string(32)", "native": "varchar(32)", "null": false}
@@ -1672,6 +1771,7 @@ tables:
     origin: "project"
     model: "inventory.StockBalance"
     provenance: "service"
+    doc: "Остаток товара в ячейке склада. Меняется только сервисом `inventory.services.stock` вместе с движением."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "product_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "catalog_product", "column": "id", "on_delete": "PROTECT"}}
@@ -1686,6 +1786,7 @@ tables:
     origin: "project"
     model: "inventory.StockMovement"
     provenance: "service"
+    doc: "Журнал движений: знаковое количество, источник (приёмка, отгрузка, корректировка) — мягкой ссылкой, чтобы"
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "product_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "catalog_product", "column": "id", "on_delete": "PROTECT"}}
@@ -1704,6 +1805,7 @@ tables:
     origin: "project"
     model: "inventory.TraceAllocation"
     provenance: "service"
+    doc: "Какие единицы ушли строкой отгрузки клиенту и сколько (партия может уйти несколькими отгрузками)."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "unit_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "inventory_traceunit", "column": "id", "on_delete": "PROTECT"}}
@@ -1716,6 +1818,7 @@ tables:
     origin: "project"
     model: "inventory.TraceUnit"
     provenance: "service"
+    doc: "Единица прослеживаемости (ADR-0021): серийный номер (одна единица) или партия изготовителя (количество, срок годности)."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "kind", "type": "enum", "native": "varchar(8)", "null": false, "choices": ["serial", "lot"]}
@@ -1736,6 +1839,8 @@ tables:
     origin: "project"
     model: "inventory.Warehouse"
     provenance: "service"
+    doc: "Склад. Основной (`is_default`) заводится при первом обращении; ячейки — строкой в остатке (A-03-2)."
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "code", "type": "string(32)", "native": "varchar(32)", "null": false}
@@ -1751,6 +1856,8 @@ tables:
     model: "parties.Company"
     history: ["parties_companyevent"]
     provenance: "not_yet_covered"
+    doc: "Юридическое лицо / Организация."
+    soft_delete: ["is_active", "archived_at"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "name", "type": "string(255)", "native": "varchar(255)", "null": false}
@@ -1804,6 +1911,7 @@ tables:
     origin: "project"
     model: "parties.CompanyBankAccount"
     provenance: "not_yet_covered"
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "company_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "parties_company", "column": "id", "on_delete": "CASCADE"}}
@@ -1832,6 +1940,7 @@ tables:
     origin: "project"
     model: "parties.CompanyDocumentProfile"
     provenance: "service"
+    doc: "Branded requisites a company prints on its OWN commercial documents (КП, договор)."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "company_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "parties_company", "column": "id", "on_delete": "CASCADE"}}
@@ -1868,6 +1977,7 @@ tables:
     origin: "project"
     model: "parties.CompanyEvent"
     history_of: "parties_company"
+    soft_delete: ["is_active", "archived_at"]
     columns:
       - {"name": "pgh_id", "type": "int", "native": "integer", "null": false, "pk": true}
       - {"name": "pgh_created_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": false}
@@ -1966,6 +2076,7 @@ tables:
     origin: "project"
     model: "parties.CompanySettings"
     provenance: "service"
+    doc: "Per-company КП defaults + the document-numbering scheme."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "company_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "parties_company", "column": "id", "on_delete": "CASCADE"}}
@@ -2017,6 +2128,8 @@ tables:
     origin: "project"
     model: "parties.CompanyType"
     provenance: "service"
+    doc: "Тип/роль компании на платформе."
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "code", "type": "string(50)", "native": "varchar(50)", "null": false}
@@ -2030,6 +2143,8 @@ tables:
     origin: "project"
     model: "parties.Contact"
     provenance: "not_yet_covered"
+    doc: "A person at a client company who has NO platform login (the CRM \"Contact\")."
+    soft_delete: ["archived_at"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "company_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "parties_company", "column": "id", "on_delete": "CASCADE"}}
@@ -2124,6 +2239,7 @@ tables:
     origin: "project"
     model: "parties.PartnerApplicationDocument"
     provenance: "not_yet_covered"
+    doc: "ОСН-1: документ пакета базовых документов кандидата в партнёры."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "application_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "parties_partnerapplication", "column": "id", "on_delete": "CASCADE"}}
@@ -2158,6 +2274,7 @@ tables:
     kind: "view"
     origin: "third_party"
     model: "pghistory.Events"
+    doc: "A proxy model for aggregating events together across tables and"
     columns:
       - {"name": "pgh_slug", "type": "text", "native": "text", "null": false, "pk": true}
       - {"name": "pgh_model", "type": "string(64)", "native": "varchar(64)", "null": false}
@@ -2276,6 +2393,7 @@ tables:
     origin: "project"
     model: "portal.MagicLinkToken"
     provenance: "service"
+    doc: "Одноразовое письмо входа: ссылка и код (B-MAIL-1) — вход по запросу клиента (60 минут) или приглашение (24 часа)."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "token_hash", "type": "string(64)", "native": "varchar(64)", "null": false}
@@ -2294,6 +2412,7 @@ tables:
     origin: "project"
     model: "portal.PortalChatErasure"
     provenance: "service"
+    doc: "Лента компании стёрта по `crm.lead.erased` (ПД клиента): ответ менеджера, отправленный не позже `erased_at`,"
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "company_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "parties_company", "column": "id", "on_delete": "CASCADE"}}
@@ -2305,6 +2424,7 @@ tables:
     origin: "project"
     model: "portal.PortalChatReader"
     provenance: "service"
+    doc: "Прочитанность и присутствие контакта в чате кабинета: `last_read_id` — до какого сообщения прочитано (бейдж"
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "company_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "parties_company", "column": "id", "on_delete": "CASCADE"}}
@@ -2318,6 +2438,7 @@ tables:
     origin: "project"
     model: "portal.PortalDocumentVerification"
     provenance: "service"
+    doc: "Проекция официального документа для публичной проверки подлинности по /v/<код> (ADR-0024 §6, SIGN-VERIFY-1)."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "code", "type": "string(64)", "native": "varchar(64)", "null": false}
@@ -2345,6 +2466,7 @@ tables:
     origin: "project"
     model: "portal.PortalKnownDevice"
     provenance: "service"
+    doc: "Устройство, с которого контакт уже входил в кабинет (ДВ-6): в базе — хеш метки из cookie, не сама метка."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "contact_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "parties_contact", "column": "id", "on_delete": "CASCADE"}}
@@ -2383,6 +2505,7 @@ tables:
     origin: "project"
     model: "portal.PortalMessage"
     provenance: "service"
+    doc: "Лента чата кабинета компании (CHAT-1, ADR-0023): проекция переписки, видят все контакты компании."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "company_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "parties_company", "column": "id", "on_delete": "CASCADE"}}
@@ -2438,6 +2561,7 @@ tables:
     origin: "project"
     model: "portal.PortalRequestLine"
     provenance: "not_yet_covered"
+    doc: "Строка спецификации клиентского запроса (Q-16)."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "deal_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "sales_deal", "column": "id", "on_delete": "CASCADE"}}
@@ -2451,6 +2575,7 @@ tables:
     origin: "project"
     model: "portal.PortalRequestSummary"
     provenance: "not_yet_covered"
+    doc: "Суть запроса клиента как он её написал (до 5000 знаков по контракту, FIX-21)."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "deal_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "sales_deal", "column": "id", "on_delete": "CASCADE"}}
@@ -2463,6 +2588,7 @@ tables:
     origin: "project"
     model: "portal.PortalSecurityEvent"
     provenance: "service"
+    doc: "Журнал событий безопасности компании в портале (J2-audit, ADR-0022)."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "company_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "parties_company", "column": "id", "on_delete": "CASCADE"}}
@@ -2482,6 +2608,7 @@ tables:
     origin: "project"
     model: "portal.PortalSession"
     provenance: "service"
+    doc: "Изолированная сессия клиента в портале (Cabinet → ERP)."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "token_hash", "type": "string(64)", "native": "varchar(64)", "null": false}
@@ -2500,6 +2627,7 @@ tables:
     origin: "project"
     model: "portal.PortalUpload"
     provenance: "not_yet_covered"
+    doc: "Временный или постоянный загруженный файл из Cabinet (Q-14)."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "upload_id", "type": "uuid", "native": "uuid", "null": false, "default": "callable:uuid.uuid4"}
@@ -2518,6 +2646,7 @@ tables:
     origin: "project"
     model: "portal.QuoteComment"
     provenance: "service"
+    doc: "Комментарий к КП (SPEC-v3 §8 «КП — принять / отклонить с причиной / комментарий», B-CABFIX-1)."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "quote_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "sales_quote", "column": "id", "on_delete": "CASCADE"}}
@@ -2606,6 +2735,7 @@ tables:
     origin: "project"
     model: "sales.ActivityLog"
     provenance: "service"
+    doc: "Аудит-трейл системных событий и действий менеджеров."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "action", "type": "string(255)", "native": "varchar(255)", "null": false}
@@ -2633,6 +2763,7 @@ tables:
     origin: "project"
     model: "sales.AIMatchOutcome"
     provenance: "service"
+    doc: "One row per AI fuzzy top-candidate proposed for a draft-КП line."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "quote_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "sales_quote", "column": "id", "on_delete": "CASCADE"}}
@@ -2678,6 +2809,7 @@ tables:
     origin: "project"
     model: "sales.CalcTask"
     provenance: "not_yet_covered"
+    doc: "Задание расчёта по сделке — проекция резолюции EDS на входящее письмо."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "deal_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "sales_deal", "column": "id", "on_delete": "CASCADE"}}
@@ -2701,6 +2833,7 @@ tables:
     origin: "project"
     model: "sales.CalcTaskAssignee"
     provenance: "service"
+    doc: "Исполнитель задания расчёта: сотрудник CRM, зона и пользователь ERP (если сопоставлен)."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "task_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "sales_calctask", "column": "id", "on_delete": "CASCADE"}}
@@ -2714,6 +2847,8 @@ tables:
     origin: "project"
     model: "sales.ChargeTemplate"
     provenance: "service"
+    doc: "Шаблон статей расхода для базиса поставки (Incoterm cost profile)."
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "company_id", "type": "bigint", "native": "bigint", "null": true, "fk": {"table": "parties_company", "column": "id", "on_delete": "CASCADE"}}
@@ -2731,6 +2866,8 @@ tables:
     origin: "project"
     model: "sales.ChargeType"
     provenance: "service"
+    doc: "Справочник статей расхода уровня КП (UBL 2.1 document-level cac:AllowanceCharge)."
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "code", "type": "string(50)", "native": "varchar(50)", "null": false}
@@ -2745,6 +2882,7 @@ tables:
     model: "sales.Contract"
     history: ["sales_contractevent"]
     provenance: "not_yet_covered"
+    doc: "Контракт, формируемый из одобренного Quote. Двусторонняя подпись."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "deal_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "sales_deal", "column": "id", "on_delete": "PROTECT"}}
@@ -2854,6 +2992,7 @@ tables:
     origin: "project"
     model: "sales.ContractRemark"
     provenance: "not_yet_covered"
+    doc: "ДП-1: замечания контрагента к редакции договора («Есть замечания», один ответ: комментарий + своя редакция DOCX/XLSX)."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "contract_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "sales_contract", "column": "id", "on_delete": "CASCADE"}}
@@ -2876,6 +3015,7 @@ tables:
     origin: "project"
     model: "sales.ContractRemarkVote"
     provenance: "service"
+    doc: "Ответ одного из ответственных за договор на замечания: «Согласен» или «Не согласен» (с комментарием)."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "remark_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "sales_contractremark", "column": "id", "on_delete": "CASCADE"}}
@@ -2890,6 +3030,8 @@ tables:
     origin: "project"
     model: "sales.ContractStatus"
     provenance: "service"
+    doc: "Статусы контракта. Seed: DRAFT, PENDING_CLIENT, PENDING_MANAGER, SIGNED, CANCELLED."
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "code", "type": "string(50)", "native": "varchar(50)", "null": false}
@@ -2904,6 +3046,7 @@ tables:
     model: "sales.Deal"
     history: ["sales_dealevent"]
     provenance: "not_yet_covered"
+    doc: "Сделка — процесс переговоров с клиентом."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "company_id", "type": "bigint", "native": "bigint", "null": true, "fk": {"table": "parties_company", "column": "id", "on_delete": "CASCADE"}}
@@ -2940,6 +3083,8 @@ tables:
     origin: "project"
     model: "sales.DealCloseReason"
     provenance: "service"
+    doc: "Причины «Закрыть заявку» (ЛХ-2): справочник как данные, правится в «Настройки · Справочники»."
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "code", "type": "string(50)", "native": "varchar(50)", "null": false}
@@ -2994,6 +3139,7 @@ tables:
     origin: "project"
     model: "sales.DealNumberCounter"
     provenance: "service"
+    doc: "Счётчик NNN номеров заявок по году (ERP-09): строка года берётся под блокировкой, номер — без пропусков."
     columns:
       - {"name": "year", "type": "int", "native": "integer", "null": false, "pk": true}
       - {"name": "last_value", "type": "int", "native": "integer", "null": false, "default": 0}
@@ -3002,6 +3148,8 @@ tables:
     origin: "project"
     model: "sales.DealStage"
     provenance: "service"
+    doc: "Этапы воронки сделки."
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "code", "type": "string(50)", "native": "varchar(50)", "null": false}
@@ -3015,6 +3163,7 @@ tables:
     origin: "project"
     model: "sales.DeliveryLine"
     provenance: "not_yet_covered"
+    doc: "Строка поставки = строка подтверждённого заказа клиента (FIX-22, BUSINESS §9 шаг 9)."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "deal_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "sales_deal", "column": "id", "on_delete": "CASCADE"}}
@@ -3041,6 +3190,7 @@ tables:
     origin: "project"
     model: "sales.Fulfillment"
     provenance: "not_yet_covered"
+    doc: "Исполнение сделки после подписания: отгрузка, доставка, приёмка."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "deal_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "sales_deal", "column": "id", "on_delete": "CASCADE"}}
@@ -3065,6 +3215,8 @@ tables:
     origin: "project"
     model: "sales.FulfillmentStatus"
     provenance: "service"
+    doc: "Статусы исполнения/отгрузки. Seed: PENDING, SHIPPED, IN_TRANSIT, DELIVERED, ACCEPTED, DISPUTED."
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "code", "type": "string(50)", "native": "varchar(50)", "null": false}
@@ -3079,6 +3231,7 @@ tables:
     model: "sales.Quote"
     history: ["sales_quoteevent"]
     provenance: "not_yet_covered"
+    doc: "Коммерческое Предложение (КП) — версионированный документ."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "deal_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "sales_deal", "column": "id", "on_delete": "CASCADE"}}
@@ -3141,6 +3294,7 @@ tables:
     origin: "project"
     model: "sales.QuoteAcceptanceCode"
     provenance: "service"
+    doc: "A single-use, hashed, short-lived email code proving a contact may accept a specific КП."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "quote_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "sales_quote", "column": "id", "on_delete": "CASCADE"}}
@@ -3160,6 +3314,7 @@ tables:
     model: "sales.QuoteApprovalStep"
     history: ["sales_quoteapprovalstepevent"]
     provenance: "service"
+    doc: "One node in a КП's approval chain."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "quote_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "sales_quote", "column": "id", "on_delete": "CASCADE"}}
@@ -3207,6 +3362,7 @@ tables:
     origin: "project"
     model: "sales.QuoteCharge"
     provenance: "not_yet_covered"
+    doc: "Статья расхода уровня КП — UBL 2.1 document-level cac:AllowanceCharge."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "quote_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "sales_quote", "column": "id", "on_delete": "CASCADE"}}
@@ -3298,6 +3454,7 @@ tables:
     model: "sales.QuoteItem"
     history: ["sales_quoteitemevent"]
     provenance: "not_yet_covered"
+    doc: "Позиция в КП — Financial Pipeline Engine."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "quote_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "sales_quote", "column": "id", "on_delete": "CASCADE"}}
@@ -3377,6 +3534,7 @@ tables:
     origin: "project"
     model: "sales.QuoteItemHistory"
     provenance: "service"
+    doc: "Immutable audit trail for financial changes on QuoteItems."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "quote_item_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "sales_quoteitem", "column": "id", "on_delete": "CASCADE"}}
@@ -3396,6 +3554,8 @@ tables:
     origin: "project"
     model: "sales.QuoteStatus"
     provenance: "service"
+    doc: "Статусы коммерческих предложений."
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "code", "type": "string(50)", "native": "varchar(50)", "null": false}
@@ -3409,6 +3569,7 @@ tables:
     origin: "project"
     model: "sourcing.Attachment"
     provenance: "not_yet_covered"
+    doc: "Универсальный файл-вложение."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "file", "type": "file", "native": "varchar(100)", "null": false}
@@ -3427,6 +3588,7 @@ tables:
     origin: "project"
     model: "supply.GoodsReceipt"
     provenance: "not_yet_covered"
+    doc: "Приёмка от поставщика по строкам ЗП (частичная): увеличивает остаток склада."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "order_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "supply_supplierorder", "column": "id", "on_delete": "PROTECT"}}
@@ -3455,6 +3617,7 @@ tables:
     origin: "project"
     model: "supply.PriceRequest"
     provenance: "not_yet_covered"
+    doc: "Запрос цены у поставщика из расчёта или из черновика заказа (СЦ-10): письмо и журнал — кто, когда, кому, по каким"
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "supplier_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "parties_company", "column": "id", "on_delete": "PROTECT"}}
@@ -3567,6 +3730,7 @@ tables:
     origin: "project"
     model: "supply.SupplierOrderLog"
     provenance: "service"
+    doc: "Журнал заказа: любое изменение статуса и приёмка — запись с автором и временем (SPEC-v3 §11.2 п. 8)."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "order_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "supply_supplierorder", "column": "id", "on_delete": "CASCADE"}}
@@ -3579,6 +3743,7 @@ tables:
     origin: "project"
     model: "supply.SupplierOrderShipmentNotice"
     provenance: "not_yet_covered"
+    doc: "Уведомление партнёра об отгрузке (ASN, FX-7): одна накладная — одна запись на заказ."
     columns:
       - {"name": "id", "type": "bigint", "native": "bigint", "null": false, "pk": true}
       - {"name": "order_id", "type": "bigint", "native": "bigint", "null": false, "fk": {"table": "supply_supplierorder", "column": "id", "on_delete": "CASCADE"}}

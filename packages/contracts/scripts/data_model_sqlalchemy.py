@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 import sqlalchemy as sa
-from data_model_common import normalise_native
+from data_model_common import first_doc_line, mark_history, normalise_native
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.schema import CheckConstraint, UniqueConstraint
 
@@ -117,9 +117,11 @@ def tables_from_metadata(metadata: sa.MetaData, registry: Any, bus_prefix: str =
                 "kind": "table",
                 "origin": "rt_bus" if table.name.startswith(bus_prefix) else "project",
                 "extra": {"model": f"{cls.__module__}.{cls.__qualname__}" if cls else None},
+                "doc": first_doc_line(cls.__dict__.get("__doc__")) if cls else None,
                 "columns": [_column(c) for c in table.columns],
                 "constraints": _constraints(table),
                 "indexes": _indexes(table),
             }
         )
+    mark_history(tables)
     return tables

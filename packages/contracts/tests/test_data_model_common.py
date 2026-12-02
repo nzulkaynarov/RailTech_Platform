@@ -64,7 +64,7 @@ def test_render_is_deterministic_sorted_and_one_line_per_column():
 def test_registers_are_valid_flow_yaml_and_summary_matches_them():
     yaml = pytest.importorskip("yaml")
     for system in SYSTEMS:
-        path = AS_IS / f"{system}.yaml"
+        path = AS_IS / f"{system}.tables.yaml"
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
         assert data["system"] == system
         header = parse_counts(path)
@@ -73,4 +73,5 @@ def test_registers_are_valid_flow_yaml_and_summary_matches_them():
         known = {v.split("(")[0] for v in VOCABULARY}
         assert all(c["type"].split("(")[0] in known for t in data["tables"] for c in t["columns"])
     assert (AS_IS / "summary.json").read_text(encoding="utf-8") == build()
-    assert json.loads(build())["total"]["tables"] == sum(parse_counts(AS_IS / f"{s}.yaml")["tables"] for s in SYSTEMS)
+    tables = sum(parse_counts(AS_IS / f"{s}.tables.yaml")["tables"] for s in SYSTEMS)
+    assert json.loads(build())["total"]["tables"] == tables

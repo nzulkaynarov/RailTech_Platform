@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -96,7 +97,63 @@ def _col(col: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+SOFT_DELETE_COLUMNS = ("is_active", "archived_at", "deleted_at", "active")
+HISTORY_SUFFIXES = ("_history", "_events", "_log", "_versions", "_transitions")
+HISTORY_TABLES = ("journal",)
+
+# Free-text columns that hold a person, a company or a number instead of a reference (ED6 guard candidates).
+# Heuristic by column name on string/text columns without a foreign key; it counts candidates, it does not judge them.
+_PERSON = re.compile(
+    r"(^|_)(person|fio|full_name|first_name|last_name|middle_name|contact_name|employee_name|manager_name|signer)($|_)"
+)
+_COMPANY = re.compile(
+    r"(^|_)(company|organization|organisation|counterparty|client_name|customer|supplier|buyer|seller)($|_)"
+)
+_NUMBER = re.compile(r"(^|_)(number|num|no)$")
+
+
+def soft_delete_of(table: dict[str, Any]) -> list[str]:
+    """Columns that mark a row inactive instead of deleting it (is_active, archived_at, deleted_at, active)."""
+    names = {c["name"] for c in table["columns"]}
+    return [n for n in SOFT_DELETE_COLUMNS if n in names]
+
+
+def text_identity_kind(column: dict[str, Any]) -> str | None:
+    """`person`, `company` or `number` for a free-text column named like one, else None."""
+    if column.get("fk") or column["type"].split("(")[0] not in ("string", "text"):
+        return None
+    for kind, pattern in (("person", _PERSON), ("company", _COMPANY), ("number", _NUMBER)):
+        if pattern.search(column["name"]):
+            return kind
+    return None
+
+
+def mark_history(tables: list[dict[str, Any]]) -> None:
+    """History of CRM and EDS (SQLAlchemy has no tracking): append-only tables by name, linked to the table they record.
+
+    Sets kind `history` and `extra.history_of` on the journal table and `extra.history` on the recorded table.
+    ERP gets this from pghistory and does not call it.
+    """
+    by_name = {t["name"]: t for t in tables}
+    for table in tables:
+        name = table["name"]
+        suffix = next((s for s in HISTORY_SUFFIXES if name.endswith(s)), None)
+        if suffix is None and name not in HISTORY_TABLES:
+            continue
+        table["kind"] = "history"
+        stem = name[: -len(suffix)] if suffix else ""
+        targets = {c["fk"]["table"] for c in table["columns"] if c.get("fk")}
+        for candidate in (stem, stem + "s", stem + "es", stem[:-1] + "ies" if stem.endswith("y") else ""):
+            if candidate and candidate in by_name and candidate != name and (not targets or candidate in targets):
+                table["extra"] = {**(table.get("extra") or {}), "history_of": candidate}
+                parent = by_name[candidate]
+                known = (parent.get("extra") or {}).get("history", [])
+                parent["extra"] = {**(parent.get("extra") or {}), "history": sorted({*known, name})}
+                break
+
+
 def counts(tables: list[dict[str, Any]]) -> dict[str, int]:
+    identity = [text_identity_kind(c) for t in tables for c in t["columns"]]
     return {
         "tables": sum(1 for t in tables if t.get("kind") != "view"),
         "views": sum(1 for t in tables if t.get("kind") == "view"),
@@ -104,6 +161,10 @@ def counts(tables: list[dict[str, Any]]) -> dict[str, int]:
         "foreign_keys": sum(1 for t in tables for c in t["columns"] if c.get("fk")),
         "constraints": sum(len(t["constraints"]) for t in tables),
         "indexes": sum(len(t["indexes"]) for t in tables),
+        "soft_delete_tables": sum(1 for t in tables if soft_delete_of(t)),
+        "text_person_columns": identity.count("person"),
+        "text_company_columns": identity.count("company"),
+        "text_number_columns": identity.count("number"),
     }
 
 
@@ -126,6 +187,10 @@ def render(system: str, source: str, tables: list[dict[str, Any]]) -> str:
         for key, value in (table.get("extra") or {}).items():
             if value not in (None, [], {}):
                 lines.append(f"    {key}: {_flow(value)}")
+        if table.get("doc"):
+            lines.append(f"    doc: {json.dumps(table['doc'], ensure_ascii=False)}")
+        if soft_delete_of(table):
+            lines.append(f"    soft_delete: {_flow(soft_delete_of(table))}")
         lines.append("    columns:")
         lines += [f"      - {_flow(_col(c))}" for c in table["columns"]]
         for key in ("constraints", "indexes"):
@@ -143,12 +208,23 @@ def parse_counts(path: Path) -> dict[str, int]:
     raise ValueError(f"{path}: no counts header")
 
 
+def first_doc_line(doc: str | None) -> str | None:
+    """First non-empty line of a class docstring, or None."""
+    for line in (doc or "").strip().splitlines():
+        if line.strip():
+            return line.strip()
+    return None
+
+
+STALE_HINT = "модель данных как есть устарела — выполните make data-model-as-is-tables"
+
+
 def write_or_check(text: str, target: Path, check: bool, label: str) -> int:
     """`--check`: compare byte-for-byte with the committed file; otherwise (re)write it. Returns a process exit code."""
     if check:
         current = target.read_text(encoding="utf-8") if target.exists() else ""
         if current != text:
-            print(f"{label}: {target} is stale, regenerate it (make data-model) and commit")
+            print(f"{label}: {target} — {STALE_HINT}", file=sys.stderr)
             return 1
         print(f"{label}: {target} is up to date")
         return 0

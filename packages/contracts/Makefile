@@ -37,6 +37,13 @@ compat: install ## Совместимость схем events/** и bus/subscrip
 openapi-compat: install ## oasdiff: ломающие изменения openapi/*.yaml против базы (ADR-0016); oasdiff закреплён, одноразовый контейнер Docker
 	$(UV_RUN) python scripts/openapi_compat.py
 
+.PHONY: data-model-as-is-tables
+data-model-as-is-tables: install ## Единая команда: реестры таблиц ERP, CRM, EDS из кода в каждом своём окружении + summary.json (MODEL-ASIS-1)
+	$(MAKE) -C ../../apps/erp data-model
+	$(MAKE) -C ../../apps/crm data-model
+	$(MAKE) -C ../../apps/eds data-model
+	$(MAKE) data-model-summary
+
 .PHONY: data-model-summary
 data-model-summary: install ## summary.json реестра as-is модели данных из erp/crm/eds.yaml (MODEL-ASIS-1)
 	$(UV_RUN) python scripts/data_model_summary.py

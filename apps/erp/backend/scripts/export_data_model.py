@@ -7,6 +7,7 @@ Output is deterministic: the same code gives the same bytes.
 """
 
 import functools
+import importlib
 import json
 import os
 import sys
@@ -17,7 +18,10 @@ import django
 # In the image the contracts are mounted at /packages/contracts; on the host they sit next to apps/.
 _HERE = Path(__file__).resolve()
 sys.path.insert(0, str(_HERE.parents[1]))  # backend root (settings package `core`)
-for _root in ("/packages/contracts", *(str(p / "packages/contracts") for p in _HERE.parents)):
+for _root in (
+    "/packages/contracts",
+    *(str(p / "packages/contracts") for p in _HERE.parents),
+):
     if Path(_root, "scripts/data_model_common.py").exists():
         sys.path.insert(0, f"{_root}/scripts")
         break
@@ -25,13 +29,23 @@ for _root in ("/packages/contracts", *(str(p / "packages/contracts") for p in _H
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "core.settings")
 django.setup()
 
-from data_model_common import normalise_native, render  # noqa: E402
-from django.apps import apps  # noqa: E402
-from django.conf import settings  # noqa: E402
-from django.db import connection, models  # noqa: E402
-
-from core.models import ProvenanceMixin  # noqa: E402
-from core.provenance_models import NOT_YET_COVERED, SERVICE_MODELS  # noqa: E402
+# Imports that need `django.setup()` or the contracts path: by name, so that flake8 (E402) and ruff agree.
+_common = importlib.import_module("data_model_common")
+first_doc_line, normalise_native, render = (
+    _common.first_doc_line,
+    _common.normalise_native,
+    _common.render,
+)
+apps = importlib.import_module("django.apps").apps
+settings = importlib.import_module("django.conf").settings
+connection = importlib.import_module("django.db").connection
+models = importlib.import_module("django.db").models
+ProvenanceMixin = importlib.import_module("core.models").ProvenanceMixin
+_provenance = importlib.import_module("core.provenance_models")
+NOT_YET_COVERED, SERVICE_MODELS = (
+    _provenance.NOT_YET_COVERED,
+    _provenance.SERVICE_MODELS,
+)
 
 BASE = Path(settings.BASE_DIR).resolve()
 
@@ -114,9 +128,23 @@ def constraints_of(model):
     found = []
     for field in meta.concrete_fields:
         if field.unique and not field.primary_key and field.column:
-            found.append({"kind": "unique", "name": None, "columns": [field.column], "condition": None})
+            found.append(
+                {
+                    "kind": "unique",
+                    "name": None,
+                    "columns": [field.column],
+                    "condition": None,
+                }
+            )
     for group in meta.unique_together:
-        found.append({"kind": "unique", "name": None, "columns": cols_of(model, group), "condition": None})
+        found.append(
+            {
+                "kind": "unique",
+                "name": None,
+                "columns": cols_of(model, group),
+                "condition": None,
+            }
+        )
     for con in meta.constraints:
         if isinstance(con, models.UniqueConstraint):
             item = {
@@ -133,10 +161,27 @@ def constraints_of(model):
             found.append(item)
         elif isinstance(con, models.CheckConstraint):
             cond = getattr(con, "condition", None) or getattr(con, "check", None)
-            found.append({"kind": "check", "name": con.name, "columns": [], "condition": str(cond)})
+            found.append(
+                {
+                    "kind": "check",
+                    "name": con.name,
+                    "columns": [],
+                    "condition": str(cond),
+                }
+            )
         else:
-            found.append({"kind": type(con).__name__.lower(), "name": con.name, "columns": [], "condition": None})
-    return sorted(found, key=lambda c: (c["kind"], c["name"] or "", c["columns"], c["condition"] or ""))
+            found.append(
+                {
+                    "kind": type(con).__name__.lower(),
+                    "name": con.name,
+                    "columns": [],
+                    "condition": None,
+                }
+            )
+    return sorted(
+        found,
+        key=lambda c: (c["kind"], c["name"] or "", c["columns"], c["condition"] or ""),
+    )
 
 
 def indexes_of(model):
@@ -153,6 +198,12 @@ def indexes_of(model):
             }
         )
     return sorted(out, key=lambda i: i["name"] or "")
+
+
+def doc_of(model):
+    """First docstring line of the model class itself; Django's auto-generated `Model(field, ...)` text does not count."""
+    doc = first_doc_line(model.__dict__.get("__doc__"))
+    return None if doc is None or doc.startswith(f"{model.__name__}(") else doc
 
 
 def main() -> None:
@@ -202,6 +253,7 @@ def main() -> None:
                 "kind": kind,
                 "origin": "project" if project else "third_party",
                 "extra": extra,
+                "doc": doc_of(m),
                 "columns": columns,
                 "constraints": constraints_of(m),
                 "indexes": indexes_of(m),
@@ -212,4 +264,5 @@ def main() -> None:
     sys.stdout.write(render("erp", "apps/erp/backend (Django model registry)", tables))
 
 
-main()
+if __name__ == "__main__":
+    main()

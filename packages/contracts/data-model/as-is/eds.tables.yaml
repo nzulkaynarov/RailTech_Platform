@@ -2,7 +2,7 @@
 schema_version: 1
 system: eds
 source: "apps/eds/app/models (SQLAlchemy metadata)"
-counts: {"tables": 38, "views": 0, "columns": 451, "foreign_keys": 32, "constraints": 55, "indexes": 59}
+counts: {"tables": 38, "views": 0, "columns": 451, "foreign_keys": 32, "constraints": 55, "indexes": 59, "soft_delete_tables": 4, "text_person_columns": 1, "text_company_columns": 2, "text_number_columns": 15}
 tables:
   - name: "ai_suggestions"
     kind: "table"
@@ -34,6 +34,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.approvals.ApprovalRoute"
+    doc: "Один круг согласования документа EDS или КП ERP. Возврат закрывает маршрут; отправка открывает новый круг."
     columns:
       - {"name": "id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "default": "callable:uuid.uuid4"}
       - {"name": "template", "type": "string(16)", "native": "VARCHAR(16)", "null": false}
@@ -70,6 +71,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.approvals.ApprovalStep"
+    doc: "Шаг маршрута: сотрудник (`assignee_crm_user_id`) или любой с правом (`assignee_permission`) — ровно одно."
     columns:
       - {"name": "approval_id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "fk": {"table": "approval_routes", "column": "id", "on_delete": "CASCADE"}}
       - {"name": "index", "type": "int", "native": "INTEGER", "null": false, "pk": true}
@@ -104,6 +106,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.dictionaries.DictionaryItem"
+    soft_delete: ["active"]
     columns:
       - {"name": "kind", "type": "string(32)", "native": "VARCHAR(32)", "null": false, "pk": true}
       - {"name": "code", "type": "string(32)", "native": "VARCHAR(32)", "null": false, "pk": true}
@@ -134,6 +137,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.letterhead.DocumentMailing"
+    doc: "Попытка «Отправить адресату»: ждёт итоговый PDF → запрос CRM (`mail.requested`) → итог CRM."
     columns:
       - {"name": "id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "default": "callable:uuid.uuid4"}
       - {"name": "document_id", "type": "uuid", "native": "UUID", "null": false, "fk": {"table": "documents", "column": "id", "on_delete": "CASCADE"}}
@@ -155,6 +159,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.documents.DocumentPayment"
+    doc: "Оплата согласованной служебной записки (SPEC-v3 §2.4 «Оплачена», §3.2 п. 5): дата, сумма, платёжка бухгалтера."
     columns:
       - {"name": "document_id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "fk": {"table": "documents", "column": "id", "on_delete": "CASCADE"}}
       - {"name": "paid_on", "type": "date", "native": "DATE", "null": false}
@@ -170,6 +175,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.letterhead.DocumentRender"
+    doc: "PDF по хешу ввода. `payload` — всё, что нужно рендеру (кроме байтов логотипа): тот же ввод — тот же файл."
     columns:
       - {"name": "hash", "type": "string(64)", "native": "VARCHAR(64)", "null": false, "pk": true}
       - {"name": "status", "type": "string(8)", "native": "VARCHAR(8)", "null": false}
@@ -189,9 +195,11 @@ tables:
     indexes:
       - {"name": "ix_document_renders_pending", "columns": ["created_at"], "condition": "status = 'pending'"}
   - name: "document_versions"
-    kind: "table"
+    kind: "history"
     origin: "project"
     model: "app.models.documents.DocumentVersion"
+    history_of: "documents"
+    doc: "Снимок тела документа на момент отправки на согласование: новая версия после возврата не затирает прежнюю."
     columns:
       - {"name": "document_id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "fk": {"table": "documents", "column": "id", "on_delete": "CASCADE"}}
       - {"name": "version", "type": "int", "native": "INTEGER", "null": false, "pk": true}
@@ -202,6 +210,9 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.documents.Document"
+    history: ["document_versions"]
+    doc: "Документ реестра. Номер СЗ/ЗЯ/ОТ — при создании, `ИСХ-NNN/ГГ` у письма — при отправке (до того `NULL`)."
+    soft_delete: ["archived_at"]
     columns:
       - {"name": "id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "default": "callable:uuid.uuid4"}
       - {"name": "kind", "type": "string(16)", "native": "VARCHAR(16)", "null": false}
@@ -266,6 +277,8 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.employee.Employee"
+    doc: "Сотрудник и его права EDS. Пишет только обработчик шины; из API строки не создаются и не меняются."
+    soft_delete: ["is_active"]
     columns:
       - {"name": "crm_user_id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true}
       - {"name": "email", "type": "string(255)", "native": "VARCHAR(255)", "null": false}
@@ -284,9 +297,10 @@ tables:
     constraints:
       - {"kind": "check", "name": "ck_employees_language", "condition": "language IN ('ru', 'uz', 'en')"}
   - name: "file_versions"
-    kind: "table"
+    kind: "history"
     origin: "project"
     model: "app.models.files.FileVersion"
+    history_of: "files"
     columns:
       - {"name": "file_id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "fk": {"table": "files", "column": "id", "on_delete": "CASCADE"}}
       - {"name": "version", "type": "int", "native": "INTEGER", "null": false, "pk": true}
@@ -305,6 +319,8 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.files.StoredFile"
+    history: ["file_versions"]
+    doc: "Цепочка версий файла. Привязана не больше чем к одному объекту; непривязанный видит только загрузивший."
     columns:
       - {"name": "id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "default": "callable:uuid.uuid4"}
       - {"name": "created_by", "type": "bigint", "native": "BIGINT", "null": false}
@@ -324,6 +340,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.idempotency.IdempotencyKey"
+    doc: "Повтор с тем же ключом и телом возвращает прежний ответ; с другим телом — 409 `idempotency_key_reused`."
     columns:
       - {"name": "key", "type": "string(128)", "native": "VARCHAR(128)", "null": false, "pk": true}
       - {"name": "crm_user_id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true}
@@ -338,6 +355,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.imports.ImportLink"
+    doc: "Что создано по импорту: запись в чужом домене (идентификатор и тип) и число. Ключ — `import_id` и запись."
     columns:
       - {"name": "id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "default": "callable:uuid.uuid4"}
       - {"name": "import_id", "type": "uuid", "native": "UUID", "null": false, "fk": {"table": "imports", "column": "id", "on_delete": "CASCADE"}}
@@ -356,6 +374,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.imports.ImportPart"
+    doc: "Часть импорта (письмо и его вложения): `<номер импорта>/<position>`; файл — ссылка, не копия."
     columns:
       - {"name": "id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "default": "callable:uuid.uuid4"}
       - {"name": "import_id", "type": "uuid", "native": "UUID", "null": false, "fk": {"table": "imports", "column": "id", "on_delete": "CASCADE"}}
@@ -400,6 +419,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.instructions.InstructionExtension"
+    doc: "Запрос переноса срока и решение автора резолюции. Без решения у поручения не больше одного запроса."
     columns:
       - {"name": "id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "default": "callable:uuid.uuid4"}
       - {"name": "instruction_id", "type": "uuid", "native": "UUID", "null": false, "fk": {"table": "instructions", "column": "id", "on_delete": "CASCADE"}}
@@ -421,6 +441,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.instructions.Instruction"
+    doc: "Поручение сотруднику по письму. `reminders_sent` — какие напоминания о текущем сроке уже ушли (`d3`, `d1`, `d0`,"
     columns:
       - {"name": "id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "default": "callable:uuid.uuid4"}
       - {"name": "letter_id", "type": "uuid", "native": "UUID", "null": false, "fk": {"table": "letters", "column": "id", "on_delete": "CASCADE"}}
@@ -448,9 +469,10 @@ tables:
       - {"name": "ix_instructions_person_status", "columns": ["crm_user_id", "status"]}
       - {"name": "ix_instructions_status_due", "columns": ["status", "due"]}
   - name: "journal"
-    kind: "table"
+    kind: "history"
     origin: "project"
     model: "app.models.journal.JournalEntry"
+    doc: "Строка журнала. Секреты и токены сюда не попадают (CONVENTIONS.md §2 п. 7)."
     columns:
       - {"name": "id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true, "db_default": "identity"}
       - {"name": "at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
@@ -471,6 +493,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.instructions.Acquaintance"
+    doc: "«Ознакомить»: сотрудник и дата «Ознакомлен» (`None` — ждёт)."
     columns:
       - {"name": "id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "default": "callable:uuid.uuid4"}
       - {"name": "letter_id", "type": "uuid", "native": "UUID", "null": false, "fk": {"table": "letters", "column": "id", "on_delete": "CASCADE"}}
@@ -485,6 +508,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.letter_templates.LetterTemplate"
+    soft_delete: ["active"]
     columns:
       - {"name": "id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "default": "callable:uuid.uuid4"}
       - {"name": "kind", "type": "string(16)", "native": "VARCHAR(16)", "null": false}
@@ -506,6 +530,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.letterhead.Letterhead"
+    doc: "Бланк своей компании — проекция ERP. Строка одна (`id = 1`); более старое событие её не перезаписывает."
     columns:
       - {"name": "id", "type": "int", "native": "SMALLINT", "null": false, "pk": true, "default": 1}
       - {"name": "erp_company_id", "type": "bigint", "native": "BIGINT", "null": false}
@@ -529,6 +554,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.letterhead.LetterheadLogo"
+    doc: "Логотип бланка байтами (PNG, JPEG, WebP ≤ 512 КиБ — как `rt_docs.Logo`); ключ — SHA-256 содержимого."
     columns:
       - {"name": "sha256", "type": "string(64)", "native": "VARCHAR(64)", "null": false, "pk": true}
       - {"name": "content_type", "type": "string(32)", "native": "VARCHAR(32)", "null": false}
@@ -538,6 +564,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.letters.Letter"
+    doc: "Входящее письмо с номером `ВХ-NNN/ГГ`. Резолюция хранится в самом письме: она одна и конечна (`resolved`)."
     columns:
       - {"name": "id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "default": "callable:uuid.uuid4"}
       - {"name": "number", "type": "string(32)", "native": "VARCHAR(32)", "null": false}
@@ -605,6 +632,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.numbering.NumberCounter"
+    doc: "Последний выданный номер типа за год. Строка живёт в транзакции создания документа: откат возвращает счётчик."
     columns:
       - {"name": "kind", "type": "string(16)", "native": "VARCHAR(16)", "null": false, "pk": true}
       - {"name": "year", "type": "int", "native": "INTEGER", "null": false, "pk": true}
@@ -613,6 +641,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.numbering.NumberLabel"
+    doc: "Обозначение вида номера (задача «Н», решение владельца 2026-11-13): задаёт владелец в «Настройки · Нумерация»."
     columns:
       - {"name": "kind", "type": "string(16)", "native": "VARCHAR(16)", "null": false, "pk": true}
       - {"name": "label", "type": "string(16)", "native": "VARCHAR(16)", "null": false}
@@ -748,6 +777,8 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.signing.SigningAuthority"
+    history: ["signing_authority_events"]
+    doc: "Полномочие одного сотрудника на подпись видов документов. Пересечения допустимы (устав и доверенность вместе)."
     columns:
       - {"name": "id", "type": "uuid", "native": "UUID", "null": false, "pk": true, "default": "callable:uuid.uuid4"}
       - {"name": "crm_user_id", "type": "bigint", "native": "BIGINT", "null": false}
@@ -783,9 +814,11 @@ tables:
       - {"name": "ix_signing_authorities_kinds", "columns": ["kinds"], "method": "gin"}
       - {"name": "ix_signing_authorities_user", "columns": ["crm_user_id", "valid_from"]}
   - name: "signing_authority_events"
-    kind: "table"
+    kind: "history"
     origin: "project"
     model: "app.models.signing.SigningAuthorityEvent"
+    history_of: "signing_authorities"
+    doc: "Журнал полномочия: выдано, изменено, отозвано, основание заменено, напоминание об окончании."
     columns:
       - {"name": "id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true, "db_default": "identity"}
       - {"name": "authority_id", "type": "uuid", "native": "UUID", "null": false, "fk": {"table": "signing_authorities", "column": "id", "on_delete": "CASCADE"}}
@@ -800,6 +833,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.employee.SsoJti"
+    doc: "Использованные `jti` SSO-токенов: одноразовость обмена; хранятся 10 минут, уборка — задачей."
     columns:
       - {"name": "jti", "type": "string(128)", "native": "VARCHAR(128)", "null": false, "pk": true}
       - {"name": "expires_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}

@@ -2,10 +2,10 @@
 schema_version: 1
 system: crm
 source: "apps/crm/backend/app/models (SQLAlchemy metadata)"
-counts: {"tables": 65, "views": 0, "columns": 781, "foreign_keys": 91, "constraints": 86, "indexes": 84}
+counts: {"tables": 65, "views": 0, "columns": 781, "foreign_keys": 91, "constraints": 86, "indexes": 84, "soft_delete_tables": 7, "text_person_columns": 3, "text_company_columns": 1, "text_number_columns": 5}
 tables:
   - name: "audit_log"
-    kind: "table"
+    kind: "history"
     origin: "project"
     model: "app.models.auth.AuditLog"
     columns:
@@ -28,6 +28,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.system.BotRuntimeState"
+    doc: "Единственная строка: связь `crm-api` и `crm-bot` через БД (S0-4, ADR-0017)."
     columns:
       - {"name": "id", "type": "int", "native": "SMALLINT", "null": false, "pk": true, "default": 1}
       - {"name": "running", "type": "bool", "native": "BOOLEAN", "null": false, "default": false}
@@ -47,6 +48,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.auth.CasbinRule"
+    doc: "Таблица адаптера `casbin-async-sqlalchemy-adapter` (те же колонки)."
     columns:
       - {"name": "id", "type": "int", "native": "INTEGER", "null": false, "pk": true, "db_default": "identity"}
       - {"name": "ptype", "type": "string(255)", "native": "VARCHAR(255)", "null": true}
@@ -60,6 +62,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.clients.ClientContact"
+    doc: "Контактное лицо клиента (Q-011); основной — не более одного на клиента."
     columns:
       - {"name": "id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true, "db_default": "identity"}
       - {"name": "client_id", "type": "bigint", "native": "BIGINT", "null": false, "fk": {"table": "clients", "column": "id", "on_delete": "CASCADE"}}
@@ -111,6 +114,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.clients.Client"
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true, "db_default": "identity"}
       - {"name": "name", "type": "string(255)", "native": "VARCHAR(255)", "null": false}
@@ -141,6 +145,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.company_articles.CompanyArticle"
+    doc: "Статья компании: заголовок, Markdown, язык (ru/uz/en), «Черновик» или «Опубликовано»."
     columns:
       - {"name": "id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true, "db_default": "identity"}
       - {"name": "title", "type": "string(200)", "native": "VARCHAR(200)", "null": false}
@@ -161,6 +166,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.leads.Conversation"
+    doc: "Беседа лида в канале: `telegram` (чат бота), `group` (группа с секретарём, ADR-0032)"
     columns:
       - {"name": "id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true, "db_default": "identity"}
       - {"name": "lead_id", "type": "bigint", "native": "BIGINT", "null": false, "fk": {"table": "leads", "column": "id", "on_delete": "CASCADE"}}
@@ -225,7 +231,7 @@ tables:
       - {"name": "uq_deals_erp_deal_id", "columns": ["erp_deal_id"], "unique": true}
       - {"name": "uq_deals_request_key", "columns": ["request_key"], "unique": true}
   - name: "document_access_log"
-    kind: "table"
+    kind: "history"
     origin: "project"
     model: "app.models.clients.DocumentAccessLog"
     columns:
@@ -270,7 +276,7 @@ tables:
       - {"name": "ix_documents_tsv", "columns": ["tsv"], "method": "gin"}
       - {"name": "uq_documents_client_erp_document", "columns": ["client_id", "erp_document_id"], "unique": true, "condition": "erp_document_id IS NOT NULL"}
   - name: "email_log"
-    kind: "table"
+    kind: "history"
     origin: "project"
     model: "app.models.email.EmailLog"
     columns:
@@ -318,6 +324,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.email.EmailUndeliverable"
+    doc: "An address that mail servers report as unreachable (delivery status notifications)."
     columns:
       - {"name": "id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true, "db_default": "identity"}
       - {"name": "email", "type": "string(255)", "native": "VARCHAR(255)", "null": false}
@@ -340,6 +347,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.integrations.ErpEventNotice"
+    doc: "Сообщения в Telegram по входящему событию ERP (B4: шина rt_bus, CONTRACTS §9)."
     columns:
       - {"name": "event_id", "type": "uuid", "native": "UUID", "null": false, "pk": true}
       - {"name": "items", "type": "json", "native": "JSONB", "null": false}
@@ -385,6 +393,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.external_services.ExternalCauseAlert"
+    doc: "Эпизод «Сломано» по причине (общий корень сервисов) и отметки оповещений (W15-H3)."
     columns:
       - {"name": "id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true, "db_default": "identity"}
       - {"name": "cause_key", "type": "string(96)", "native": "VARCHAR(96)", "null": false}
@@ -453,6 +462,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.system.IdentityCatalogState"
+    doc: "Отпечаток каталога, по которому CRM последний раз опубликовала снимки сотрудников на шину."
     columns:
       - {"name": "key", "type": "string(64)", "native": "VARCHAR(64)", "null": false, "pk": true}
       - {"name": "fingerprint", "type": "string(64)", "native": "VARCHAR(64)", "null": false}
@@ -553,6 +563,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.inbound_mail.InboundMailRead"
+    doc: "«Прочитано» на человека: письмо непрочитано, пока нет отметки или она старше"
     columns:
       - {"name": "mail_id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true, "fk": {"table": "inbound_mail", "column": "id", "on_delete": "CASCADE"}}
       - {"name": "user_id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true, "fk": {"table": "users", "column": "id", "on_delete": "CASCADE"}}
@@ -575,6 +586,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.integrations.IntegrationSecret"
+    doc: "Секрет интеграции, зашифрованный ключом `SECRETS_KEY` (Fernet); открытого текста нет."
     columns:
       - {"name": "key", "type": "string(64)", "native": "VARCHAR(64)", "null": false, "pk": true}
       - {"name": "ciphertext", "type": "binary", "native": "BYTEA", "null": false}
@@ -605,6 +617,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.kb.KbDocument"
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true, "db_default": "identity"}
       - {"name": "title", "type": "string(500)", "native": "VARCHAR(500)", "null": false}
@@ -731,6 +744,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.system.LlmUsage"
+    doc: "Единый учёт вызовов моделей (аудит 2026-10-12 §3 п. 5): каждый вызов — строка."
     columns:
       - {"name": "id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true, "db_default": "identity"}
       - {"name": "at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false, "db_default": "now()"}
@@ -763,6 +777,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.mail_types.MailType"
+    soft_delete: ["active"]
     columns:
       - {"name": "code", "type": "string(32)", "native": "VARCHAR(32)", "null": false, "pk": true}
       - {"name": "name_ru", "type": "string(120)", "native": "VARCHAR(120)", "null": false}
@@ -806,6 +821,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.clients.PartnerClientRequest"
+    doc: "Запрос ERP «завести клиента для партнёра», ждущий решения менеджера (PART-CRM)."
     columns:
       - {"name": "id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true, "db_default": "identity"}
       - {"name": "client_id", "type": "bigint", "native": "BIGINT", "null": false, "fk": {"table": "clients", "column": "id", "on_delete": "CASCADE"}}
@@ -827,6 +843,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.auth.PasswordResetToken"
+    doc: "Токен сброса пароля по ссылке (W15-H6): одноразовый, хеш, срок 60 минут."
     columns:
       - {"name": "id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true, "db_default": "identity"}
       - {"name": "user_id", "type": "bigint", "native": "BIGINT", "null": false, "fk": {"table": "users", "column": "id", "on_delete": "CASCADE"}}
@@ -844,6 +861,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.platform_roles.PlatformRole"
+    doc: "Роль Платформы: матрица `access` (раздел -> full|read, скрытые не хранятся) и поля."
     columns:
       - {"name": "id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true, "db_default": "identity"}
       - {"name": "code", "type": "string(32)", "native": "VARCHAR(32)", "null": true}
@@ -872,6 +890,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.kb.Product"
+    soft_delete: ["is_active"]
     columns:
       - {"name": "key", "type": "string(64)", "native": "VARCHAR(64)", "null": false, "pk": true}
       - {"name": "name", "type": "string(255)", "native": "VARCHAR(255)", "null": false}
@@ -937,6 +956,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.responsibility_zones.ResponsibilityZone"
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true, "db_default": "identity"}
       - {"name": "code", "type": "string(40)", "native": "VARCHAR(40)", "null": false}
@@ -1080,6 +1100,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.auth.SsoReplayToken"
+    doc: "Использованные одноразовые jti SSO-токенов (M3-CRM-06, CONTRACTS §6)."
     columns:
       - {"name": "jti", "type": "string(64)", "native": "VARCHAR(64)", "null": false, "pk": true}
       - {"name": "created_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false, "db_default": "now()"}
@@ -1089,6 +1110,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.staff_tickets.StaffNotification"
+    doc: "Уведомление сотруднику от CRM для колокольчика Платформы (ответ на обращение и др.)."
     columns:
       - {"name": "id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true, "db_default": "identity"}
       - {"name": "user_id", "type": "bigint", "native": "BIGINT", "null": false, "fk": {"table": "users", "column": "id", "on_delete": "CASCADE"}}
@@ -1111,6 +1133,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.auth.StaffTelegramLink"
+    doc: "Одноразовый код привязки Telegram сотрудником (W15-H6): в БД только хеш, срок 10 минут."
     columns:
       - {"name": "id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true, "db_default": "identity"}
       - {"name": "user_id", "type": "bigint", "native": "BIGINT", "null": false, "fk": {"table": "users", "column": "id", "on_delete": "CASCADE"}}
@@ -1126,6 +1149,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.staff_tickets.StaffTicketMessage"
+    doc: "Ответ администратора (или пометка автора) в обращении; первое сообщение — сам `body`."
     columns:
       - {"name": "id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true, "db_default": "identity"}
       - {"name": "ticket_id", "type": "bigint", "native": "BIGINT", "null": false, "fk": {"table": "staff_tickets", "column": "id", "on_delete": "CASCADE"}}
@@ -1138,6 +1162,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.staff_tickets.StaffTicket"
+    doc: "Обращение сотрудника: тема из списка, текст, страница и роль на момент написания."
     columns:
       - {"name": "id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true, "db_default": "identity"}
       - {"name": "author_id", "type": "bigint", "native": "BIGINT", "null": false, "fk": {"table": "users", "column": "id", "on_delete": "CASCADE"}}
@@ -1156,7 +1181,7 @@ tables:
       - {"name": "ix_staff_tickets_author_id", "columns": ["author_id", "created_at"]}
       - {"name": "ix_staff_tickets_status", "columns": ["status", "updated_at"]}
   - name: "stage_transitions"
-    kind: "table"
+    kind: "history"
     origin: "project"
     model: "app.models.qualification.StageTransition"
     columns:
@@ -1179,6 +1204,8 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.system.SystemAlert"
+    doc: "Состояние проверки монитора: активна ли, с какого момента и когда ушло в канал."
+    soft_delete: ["active"]
     columns:
       - {"name": "key", "type": "string(160)", "native": "VARCHAR(160)", "null": false, "pk": true}
       - {"name": "active", "type": "bool", "native": "BOOLEAN", "null": false, "default": false}
@@ -1191,6 +1218,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.integrations.TelegramChatCandidate"
+    doc: "Канал/группа, куда бота добавили администратором (`my_chat_member`)."
     columns:
       - {"name": "chat_id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true}
       - {"name": "title", "type": "string(255)", "native": "VARCHAR(255)", "null": false}
@@ -1200,6 +1228,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.integrations.TelegramGroup"
+    doc: "Группа Telegram с секретарём (ADR-0032): ждёт привязки, привязана к клиенту или отключена."
     columns:
       - {"name": "chat_id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true}
       - {"name": "title", "type": "string(255)", "native": "VARCHAR(255)", "null": false}
@@ -1250,6 +1279,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.leads.TelegramLinkNonce"
+    doc: "Погашенный токен привязки Telegram контактом (NOTIFY-1, ADR-0023 п. 3): nonce уникален —"
     columns:
       - {"name": "nonce", "type": "string(18)", "native": "VARCHAR(18)", "null": false, "pk": true}
       - {"name": "crm_contact_id", "type": "bigint", "native": "BIGINT", "null": false}
@@ -1267,6 +1297,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.platform_roles.UserPlatformRole"
+    doc: "Связь сотрудника с его личной строкой прав (`kind='personal'`, ДОСТ-2, ADR-0033)."
     columns:
       - {"name": "user_id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true, "fk": {"table": "users", "column": "id", "on_delete": "CASCADE"}}
       - {"name": "role_id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true, "fk": {"table": "platform_roles", "column": "id", "on_delete": "RESTRICT"}}
@@ -1278,6 +1309,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.platform_roles.UserPlatformRoleReserve"
+    doc: "Прежние связи «сотрудник — набор» (резерв ДОСТ-2, ADR-0033 п. 8)."
     columns:
       - {"name": "user_id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true, "fk": {"table": "users", "column": "id", "on_delete": "CASCADE"}}
       - {"name": "role_id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true, "fk": {"table": "platform_roles", "column": "id", "on_delete": "RESTRICT"}}
@@ -1298,6 +1330,7 @@ tables:
     kind: "table"
     origin: "project"
     model: "app.models.auth.User"
+    soft_delete: ["is_active"]
     columns:
       - {"name": "id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true, "db_default": "identity"}
       - {"name": "email", "type": "string(255)", "native": "VARCHAR(255)", "null": false}
