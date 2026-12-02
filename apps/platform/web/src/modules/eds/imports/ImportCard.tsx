@@ -15,18 +15,20 @@ import {
   useGetEdsImport,
 } from "../../../shared/api/generated/platform-bff";
 import { Dialog } from "../../../shared/ui/Dialog";
+import { LinkButton } from "../../../shared/ui/LinkButton";
 import { ArrowLeftIcon } from "../../../shared/ui/lucide";
 import { sourceRefText } from "../../../shared/ui/LegacyImportLink";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { PersonRefCell } from "../../PersonRefCell";
 import { CreatedList } from "./CreatedList";
 import { ImportStateTag } from "./ImportStateTag";
+import { reviewPath } from "./importPath";
 import { typeLabel } from "./params";
 
 /**
  * Импорт в боковом окне (ИМП-1г, доска 150): номер, файл со ссылкой «Скачать исходный файл», тип («—», пока не известен),
- * откуда, кто и когда, состояние с причиной, что создано, «Отменить импорт» для автора, пока EDS разрешает. Экран проверки
- * и «Продолжить» — ИМП-2: у незаконченного импорта здесь действия нет.
+ * откуда, кто и когда, состояние с причиной, что создано, «Отменить импорт» для автора, пока EDS разрешает. «Продолжить»
+ * ведёт в окно проверки (ИМП-2Б), у завершённого — «Открыть проверку» (только просмотр).
  */
 export function ImportCard({ id, onClose }: { id: string; onClose: () => void }) {
   const { t } = useTranslation("imports");
@@ -157,6 +159,16 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
         ]}
       />
       {problem ? <Alert type="error" showIcon={false} message={problem} role="alert" /> : null}
+      {item.state === "awaiting_review" || item.state === "done" ? (
+        <div className="pf-import-actions">
+          <LinkButton
+            to={reviewPath(id)}
+            {...(item.state === "awaiting_review" ? { type: "primary" as const } : {})}
+          >
+            {t(item.state === "awaiting_review" ? "panel.continue" : "panel.openReview")}
+          </LinkButton>
+        </div>
+      ) : null}
       {item.can_cancel ? (
         <div className="pf-import-actions">
           <Button

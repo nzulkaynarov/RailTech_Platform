@@ -10,6 +10,7 @@ import type {
   ImportState,
   PersonRef,
 } from "../shared/api/generated/model";
+import sampleUrl from "./fixtures/contract-sample.pdf?url";
 import { personOf } from "./edsInstructions";
 import { buildMe, readSession, sessionRoles } from "./mockSession";
 
@@ -435,11 +436,26 @@ export const edsImportsHandlers = [
     return HttpResponse.json(detail(item, me.id, me.importer, same), { status: 201 });
   }),
 
-  http.get("*/eds/imports/:id/source", ({ params }) => {
+  http.get("*/eds/imports/:id/source", async ({ params }) => {
     const me = who();
     if (!me) return expired();
     const item = visible(read(), me).find((r) => r.id === params["id"]);
     if (!item) return failure(404, "NOT_FOUND", "Импорт не найден.");
+    if (item.fileName?.toLowerCase().endsWith(".pdf")) {
+      // PDF отдаёт образец: окно проверки показывает оригинал рядом
+      let pdf: ArrayBuffer;
+      try {
+        pdf = await (await fetch(sampleUrl)).arrayBuffer();
+      } catch {
+        pdf = new TextEncoder().encode("%PDF-1.7\n%%EOF\n").buffer;
+      }
+      return new HttpResponse(pdf, {
+        headers: {
+          "content-type": "application/pdf",
+          "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(item.fileName)}`,
+        },
+      });
+    }
     return new HttpResponse("source-bytes-demo", {
       headers: {
         "content-type": "application/octet-stream",

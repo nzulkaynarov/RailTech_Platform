@@ -1,0 +1,326 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { Alert, Button, Input } from "antd";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
+
+import { actionReason } from "../../../../shared/api/actionError";
+import type { ImportReview, ImportReviewRow } from "../../../../shared/api/generated/model";
+import {
+  getGetImportReviewQueryKey,
+  useAddImportRow,
+  useDeleteImportRow,
+  useEditImportRow,
+} from "../../../../shared/api/generated/platform-bff";
+import { DataTable, type DataColumn } from "../../../../shared/ui/DataTable/DataTable";
+import { CrossIcon } from "../../../../shared/ui/icons";
+import { StatusTag } from "../../../../shared/ui/StatusTag";
+import {
+  COLUMNS,
+  PRICE_LIST,
+  type ReviewColumn,
+  cellText,
+  newRowValues,
+  problemField,
+} from "./reviewModel";
+
+/** Сколько строк показываем сразу; остальные — «Ещё N» (в импорте их до 5000) */
+const PAGE = 25;
+
+/**
+ * Поле значения строки: правится на месте и сохраняется при уходе из поля или Enter, если значение изменилось.
+ * Отметка ячейки — класс и слово рядом (цвет сам не несёт смысла): из документа, предложено, проверка не сошлась.
+ */
+function CellInput({
+  review,
+  row,
+  field,
+  label,
+  mark,
+  numeric,
+  multiline,
+  onSaved,
+  onProblem,
+}: {
+  review: ImportReview;
+  row: ImportReviewRow;
+  field: string;
+  label: string;
+  mark: "document" | "proposed" | "doubt";
+  numeric?: boolean;
+  multiline?: boolean;
+  onSaved: () => void;
+  onProblem: (text: string) => void;
+}) {
+  const { t } = useTranslation("imports");
+  const edit = useEditImportRow();
+  const text = cellText(row, field);
+  if (!review.editable) return <span className={`pf-rv-cell pf-rv-${mark}`}>{text || "—"}</span>;
+  const commit = (next: string) => {
+    if (next.trim() === text.trim()) return;
+    edit.mutate(
+      { id: review.import_id, row: row.id, data: { values: { [field]: next } } },
+      {
+        onSuccess: onSaved,
+        onError: (error) => {
+          onProblem(actionReason(t, error, "imports"));
+        },
+      },
+    );
+  };
+  const common = {
+    key: `${row.id}:${field}:${text}`,
+    className: `pf-rv-input pf-rv-${mark}`,
+    defaultValue: text,
+    "aria-label": `${label}, ${t("review.rowN", { n: row.position })}`,
+  };
+  const onBlur = (event: { target: { value: string } }) => {
+    commit(event.target.value);
+  };
+  return multiline ? (
+    <Input.TextArea
+      {...common}
+      autoSize={{ minRows: 1, maxRows: 4 }}
+      onBlur={onBlur}
+      onPressEnter={(event) => {
+        event.preventDefault();
+        event.currentTarget.blur();
+      }}
+    />
+  ) : (
+    <Input
+      {...common}
+      inputMode={numeric ? "decimal" : "text"}
+      onBlur={onBlur}
+      onPressEnter={(event) => {
+        event.currentTarget.blur();
+      }}
+    />
+  );
+}
+
+function Marks({ row }: { row: ImportReviewRow }) {
+  const { t } = useTranslation("imports");
+  return (
+    <>
+      {row.origin === "proposed" ? (
+        <span className="pf-rv-note">
+          {row.accepted ? t("review.marks.proposedAccepted") : t("review.marks.proposed")}
+        </span>
+      ) : null}
+      {row.origin === "manual" ? (
+        <span className="pf-rv-note">{t("review.marks.manual")}</span>
+      ) : null}
+      {row.problems.map((code) => (
+        <span className="pf-rv-note pf-rv-problem" key={code} data-problem={code}>
+          {t(`review.problems.${code}`, { defaultValue: t("review.problems.unknown") })}
+        </span>
+      ))}
+    </>
+  );
+}
+
+function MatchCell({
+  row,
+  onCompare,
+}: {
+  row: ImportReviewRow;
+  onCompare: (row: ImportReviewRow, productId: number) => void;
+}) {
+  const { t } = useTranslation("imports");
+  const match = row.match;
+  if (!match) return null;
+  if (match.status === "exists" && match.product) {
+    return (
+      <>
+        <StatusTag tone="green">{t("review.match.exists")}</StatusTag>
+        <span className="pf-rv-note">
+          <Link className="pf-focusable" to={`/erp/catalog?item=${String(match.product.id)}`}>
+            {match.product.name}
+          </Link>
+          {" · "}
+          {t("review.match.priceToCard")}
+        </span>
+      </>
+    );
+  }
+  const similar = match.similar[0];
+  if (similar) {
+    return (
+      <>
+        <StatusTag tone="blue">{t("review.match.similar")}</StatusTag>
+        <span className="pf-rv-note">
+          {similar.name}
+          {" · "}
+          <Button
+            type="link"
+            className="pf-rv-link"
+            onClick={() => {
+              onCompare(row, similar.id);
+            }}
+          >
+            {t("review.match.compare")}
+          </Button>
+        </span>
+      </>
+    );
+  }
+  return <StatusTag tone="default">{t("review.match.new")}</StatusTag>;
+}
+
+/**
+ * Строки проверки (доска 151, 153): столбцы по типу (`COLUMNS`), правка на месте, «В каталоге» у прайса, удаление
+ * строки, «Добавить строку» и «Ещё N». Таблицу даёт `DataTable`, отметки — слова и подчёркивание ячейки.
+ */
+export function ReviewRows({
+  review,
+  onCompare,
+}: {
+  review: ImportReview;
+  onCompare: (row: ImportReviewRow, productId: number) => void;
+}) {
+  const { t } = useTranslation("imports");
+  const queryClient = useQueryClient();
+  const add = useAddImportRow();
+  const remove = useDeleteImportRow();
+  const [shown, setShown] = useState(PAGE);
+  const [problem, setProblem] = useState<string | null>(null);
+  const type = review.type.code;
+  const columns = COLUMNS[type ?? ""];
+  if (!columns) return <p className="pf-hint">{t("review.pickType")}</p>;
+
+  const refresh = () => {
+    setProblem(null);
+    void queryClient.invalidateQueries({ queryKey: getGetImportReviewQueryKey(review.import_id) });
+  };
+  const markOf = (row: ImportReviewRow, field: string): "document" | "proposed" | "doubt" =>
+    row.problems.some((code) => problemField(type, code) === field)
+      ? "doubt"
+      : row.origin === "proposed"
+        ? "proposed"
+        : "document";
+
+  const fieldCell = (row: ImportReviewRow, column: ReviewColumn, field: string, label: string) => (
+    <CellInput
+      review={review}
+      row={row}
+      field={field}
+      label={label}
+      mark={markOf(row, field)}
+      {...(column.numeric ? { numeric: true } : {})}
+      {...(column.key === "name" ? { multiline: true } : {})}
+      onSaved={refresh}
+      onProblem={setProblem}
+    />
+  );
+
+  const dataColumns: DataColumn<ImportReviewRow>[] = columns.map((column) => ({
+    id: column.key,
+    header: t(`review.columns.${type ?? ""}.${column.key}`),
+    width: column.key === "name" ? null : column.numeric ? 110 : 190,
+    ...(column.key === "name" ? { minWidth: 220 } : {}),
+    ...(column.numeric ? { numeric: true } : {}),
+    cell: (row: ImportReviewRow) => (
+      <>
+        {column.fields.map((field, index) => (
+          <div key={field} className={index > 0 ? "pf-rv-second" : undefined}>
+            {fieldCell(
+              row,
+              column,
+              field,
+              t(`review.columns.${type ?? ""}.${column.key}${index > 0 ? "Second" : ""}`),
+            )}
+          </div>
+        ))}
+        {column.key === "name" ? <Marks row={row} /> : null}
+      </>
+    ),
+  }));
+  if (type === PRICE_LIST) {
+    dataColumns.push({
+      id: "match",
+      header: t("review.columns.price_list.match"),
+      width: 240,
+      cell: (row) => <MatchCell row={row} onCompare={onCompare} />,
+    });
+  }
+  if (review.editable) {
+    dataColumns.push({
+      id: "remove",
+      header: t("review.columns.remove"),
+      headerHidden: true,
+      width: 48,
+      cell: (row) => (
+        <Button
+          type="text"
+          icon={<CrossIcon />}
+          aria-label={t("review.removeRow", { n: row.position })}
+          loading={remove.isPending && remove.variables.row === row.id}
+          onClick={() => {
+            remove.mutate(
+              { id: review.import_id, row: row.id },
+              {
+                onSuccess: refresh,
+                onError: (error) => {
+                  setProblem(actionReason(t, error, "imports"));
+                },
+              },
+            );
+          }}
+        />
+      ),
+    });
+  }
+
+  const rows = review.rows.slice(0, shown);
+  const rest = review.rows.length - rows.length;
+  return (
+    <section className="pf-rv-rows" aria-label={t("review.rowsLabel")}>
+      {review.rows.length === 0 ? (
+        <p className="pf-hint">{t("review.noRows")}</p>
+      ) : (
+        <DataTable
+          tableId={`eds.import.review.${type ?? ""}`}
+          caption={t("review.rowsLabel")}
+          scrollLabel={t("review.rowsLabel")}
+          className="pf-rv-table"
+          columns={dataColumns}
+          rows={rows}
+          rowKey={(row) => row.id}
+        />
+      )}
+      {rest > 0 ? (
+        <Button
+          type="link"
+          onClick={() => {
+            setShown((value) => value + PAGE);
+          }}
+        >
+          {t("review.more", { count: rest })}
+        </Button>
+      ) : null}
+      {review.editable ? (
+        <Button
+          loading={add.isPending}
+          onClick={() => {
+            add.mutate(
+              { id: review.import_id, data: { values: newRowValues(type) } },
+              {
+                onSuccess: () => {
+                  setShown(Number.MAX_SAFE_INTEGER);
+                  refresh();
+                },
+                onError: (error) => {
+                  setProblem(actionReason(t, error, "imports"));
+                },
+              },
+            );
+          }}
+        >
+          {t("review.addRow")}
+        </Button>
+      ) : null}
+      {problem ? <Alert type="error" showIcon={false} message={problem} role="alert" /> : null}
+    </section>
+  );
+}

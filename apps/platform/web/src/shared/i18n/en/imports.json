@@ -108,7 +108,9 @@
     "loadError": "The import did not load.",
     "cancelled": "Import cancelled.",
     "downloadFailed": "The file did not download.",
-    "createdMore": "and {{count}} more"
+    "createdMore": "and {{count}} more",
+    "continue": "Continue",
+    "openReview": "Open review"
   },
   "links": {
     "erp": {
@@ -161,7 +163,15 @@
     "forbidden": "Not enough rights.",
     "conflict": "The import has changed. Refresh the page.",
     "unavailable": "The import register is unavailable now. Try later.",
-    "unknown": "Something went wrong. Try again."
+    "unknown": "Something went wrong. Try again.",
+    "SUPPLIER_REQUIRED": "Choose a supplier.",
+    "no_rows": "No accepted rows to create cards from.",
+    "apply_not_supported": "Creation is not available for this type yet.",
+    "import_closed": "The import is closed: it cannot be edited.",
+    "import_parsing": "The file is still being read.",
+    "values_invalid": "The value was not accepted.",
+    "restricted": "Access to supplier prices is needed.",
+    "product_not_found": "Card not found."
   },
   "types": {
     "supplier_quote": "Supplier quote",
@@ -174,5 +184,158 @@
     "open": "Open import {{number}} in the archive",
     "price": "Price list upload",
     "request": "Request parsing"
+  },
+  "review": {
+    "title": "Import review",
+    "close": "Close",
+    "closeLater": "Close — continue later",
+    "loadError": {
+      "title": "The review window did not load"
+    },
+    "changeType": "Change type",
+    "pickType": "Choose the file type",
+    "sourceSaved": "source file saved",
+    "target": {
+      "catalog": "Catalogue",
+      "request": "new request",
+      "to": "to: {{target}}"
+    },
+    "viewApplied": "View only: the import is finished.",
+    "viewCancelled": "View only: the import is cancelled.",
+    "parsing": "The file is still being read. The window will update by itself.",
+    "reason": {
+      "ai_unavailable": "No suggestions: file reading is unavailable now, rows were read without it.",
+      "ai_budget_exhausted": "No suggestions: today's reading limit is used up.",
+      "ai_policy_strict_scan": "No suggestions: under the data protection policy a scan is not sent for reading.",
+      "type_unknown": "The file type is not recognised.",
+      "no_rows": "No rows were found in the file."
+    },
+    "legend": {
+      "label": "Marks",
+      "sample": "text",
+      "document": "from the document",
+      "proposed": "suggested — kept after acceptance",
+      "doubt": "check does not add up"
+    },
+    "header": {
+      "label": "Document header",
+      "supplier": "Supplier",
+      "supplierChosen": "Chosen supplier",
+      "validFrom": "Prices valid from",
+      "validUntil": "Prices valid until",
+      "party": "Counterparty",
+      "partyNone": "not found among counterparties",
+      "partyHint": "Pick the supplier from counterparties",
+      "partyState": {
+        "matched": "found in counterparties",
+        "ambiguous": "several similar",
+        "none": ""
+      },
+      "emails": "Addresses",
+      "phones": "Phones",
+      "dates": "Dates in the text",
+      "fields": {
+        "tax_id": "Tax ID",
+        "sender_ref_number": "Document number",
+        "sender_ref_date": "Document date",
+        "document_due": "Needed by",
+        "sender_name": "Sender",
+        "contact_name": "Contact",
+        "contact_phone": "Phone",
+        "registration_number": "Registration number",
+        "country": "Country"
+      }
+    },
+    "rowN": "row {{n}}",
+    "rowsLabel": "Import rows",
+    "noRows": "The import has no rows.",
+    "more": "{{count}} more",
+    "addRow": "Add row",
+    "removeRow": "Delete row {{n}}",
+    "marks": {
+      "proposed": "suggested",
+      "proposedAccepted": "suggested · accepted",
+      "manual": "added by hand"
+    },
+    "problems": {
+      "name_missing": "no name",
+      "price_invalid": "price is not a number or not above zero",
+      "quantity_invalid": "quantity is not a number or not above zero",
+      "sum_mismatch": "quantity × price ≠ total",
+      "unknown": "check does not add up"
+    },
+    "columns": {
+      "remove": "Delete",
+      "price_list": {
+        "name": "Name",
+        "maker": "Manufacturer",
+        "makerSecond": "Part number",
+        "quantity": "Qty",
+        "price": "Price",
+        "match": "In the catalogue"
+      },
+      "request": {
+        "name": "Name in the request",
+        "quantity": "Qty",
+        "unit": "Unit"
+      }
+    },
+    "match": {
+      "exists": "Already there",
+      "similar": "Similar",
+      "new": "New",
+      "compare": "Compare",
+      "priceToCard": "price for this item"
+    },
+    "summary": {
+      "rows": "Rows: {{count}}",
+      "exists": "already there: {{count}}",
+      "similar": "similar: {{count}}",
+      "check": "To check: {{count}}.",
+      "proposed": "Suggested: {{count}}."
+    },
+    "acceptAll": "Accept suggestions",
+    "apply": {
+      "price_list": "Create cards and prices",
+      "request": "Create request"
+    },
+    "requestLater": "A request is not created from this window yet: rows can be checked and corrected.",
+    "nothingToApply": "No accepted rows: accept the suggestions or add a row.",
+    "cancelCreated": "Cancel what was created",
+    "cancelCreatedTitle": "Cancel what {{number}} created?",
+    "cancelCreatedText": "Draft cards and prices of this import will be deleted. The import record and its log stay.",
+    "openCard": "Import card",
+    "used": {
+      "quote_line": "price in a quote line",
+      "supplier_order_line": "price in a supplier order",
+      "published_card": "card is published",
+      "card_link": "card is already in use",
+      "card": "open the card"
+    },
+    "original": {
+      "label": "Original",
+      "title": "Original",
+      "noPreview": "This file cannot be shown — download it.",
+      "failed": "The original did not load."
+    },
+    "compare": {
+      "title": "Compare",
+      "loadError": "The comparison did not load",
+      "field": "Field",
+      "row": "In the import",
+      "card": "In the catalogue",
+      "diff": "Difference",
+      "differs": "differs",
+      "same": "same",
+      "fields": {
+        "name": "Name",
+        "brand": "Manufacturer",
+        "mpn": "Part number",
+        "gost": "Standard / drawing",
+        "description": "Description",
+        "hs_code": "HS code"
+      },
+      "caption": "Fields of the row and the card"
+    }
   }
 }

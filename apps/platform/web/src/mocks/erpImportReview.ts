@@ -1,0 +1,535 @@
+import { HttpResponse, http } from "msw";
+
+import type {
+  CardProvenance,
+  ImportCardRef,
+  ImportReview,
+  ImportReviewRow,
+} from "../shared/api/generated/model";
+import { readSession } from "./mockSession";
+
+/**
+ * Моки окна проверки импорта (ИМП-2Б; BFF `/erp/imports/{id}/…`, `/erp/catalog/items/{id}/provenance`). Правила — как у ERP:
+ * строки правятся на месте, отметки считает «код» (пустое название, цена, количество × цена = сумма), «уже есть» — только
+ * точная пара «изготовитель + артикул», похожие по названию — отдельно; применять можно только принятое; завершённый и
+ * отменённый — только просмотр. Состояние держится в памяти страницы. Названия, артикулы и компании вымышленные.
+ */
+const AWAITING = "c0000000-0000-4000-8000-000000000144";
+const REQUEST_DONE = "c0000000-0000-4000-8000-000000000141";
+const PRICE_DONE = "c0000000-0000-4000-8000-000000000131";
+
+const NAME = "Наименование";
+const BRAND = "Бренд";
+const MPN = "Артикул производителя";
+const PRICE = "Цена";
+const QTY = "Количество";
+const TOTAL = "Сумма";
+
+const CATALOG: (ImportCardRef & { gost: string; description: string; hs: string })[] = [
+  {
+    id: 73,
+    name: "Задвижка клиновая стальная DN100",
+    brand: "Демо-насос",
+    mpn: "GV100-16",
+    gost: "",
+    description: "Задвижка с выдвижным шпинделем",
+    hs: "8481 80",
+  },
+  {
+    id: 78,
+    name: "Комплект торцевых уплотнений 45 мм",
+    brand: "Демо-уплотнение",
+    mpn: "MG1/45",
+    gost: "",
+    description: "",
+    hs: "",
+  },
+];
+
+type Values = Record<string, string | number>;
+interface Draft {
+  review: ImportReview;
+  raw: {
+    id: string;
+    values: Values;
+    origin: "document" | "proposed" | "manual";
+    accepted: boolean;
+    edited: string[];
+  }[];
+}
+
+const text = (values: Values, key: string) => String(values[key] ?? "").trim();
+const number = (value: string) => {
+  const parsed = Number(value.replace(/\s/g, "").replace(",", "."));
+  return value !== "" && Number.isFinite(parsed) ? parsed : null;
+};
+
+function problemsOf(type: string | null, values: Values): string[] {
+  const found: string[] = [];
+  if (type === "price_list") {
+    if (!text(values, NAME)) found.push("name_missing");
+    const price = text(values, PRICE);
+    const parsed = price ? number(price) : null;
+    if (price && (parsed === null || parsed <= 0)) found.push("price_invalid");
+    const quantity = text(values, QTY);
+    const total = text(values, TOTAL);
+    if (price && parsed !== null && quantity && total) {
+      const q = number(quantity);
+      const t = number(total);
+      if (q === null || t === null || Math.abs(q * parsed - t) > 0.01) found.push("sum_mismatch");
+    }
+  } else if (type === "request") {
+    if (!text(values, "name")) found.push("name_missing");
+    const quantity = text(values, "quantity");
+    const parsed = quantity ? number(quantity) : null;
+    if (quantity && (parsed === null || parsed <= 0)) found.push("quantity_invalid");
+  }
+  return found;
+}
+
+function matchOf(type: string | null, values: Values): ImportReviewRow["match"] {
+  if (type !== "price_list") return { status: "new", product: null, similar: [] };
+  const exact = CATALOG.find(
+    (card) =>
+      card.brand.toLowerCase() === text(values, BRAND).toLowerCase() &&
+      card.mpn.toLowerCase() === text(values, MPN).toLowerCase() &&
+      text(values, MPN) !== "",
+  );
+  if (exact) return { status: "exists", product: ref(exact), similar: [] };
+  const words = text(values, NAME)
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((w) => w.length > 3);
+  const similar = CATALOG.filter((card) => words.some((w) => card.name.toLowerCase().includes(w)));
+  return { status: "new", product: null, similar: similar.slice(0, 3).map(ref) };
+}
+
+const ref = (card: ImportCardRef): ImportCardRef => ({
+  id: card.id,
+  name: card.name,
+  brand: card.brand,
+  mpn: card.mpn,
+});
+
+const accepted = (row: Draft["raw"][number]) => row.origin !== "proposed" || row.accepted;
+
+function render(draft: Draft): ImportReview {
+  const type = draft.review.type.code;
+  const rows: ImportReviewRow[] = draft.raw.map((row, index) => ({
+    id: row.id,
+    position: index + 1,
+    origin: row.origin,
+    accepted: row.accepted,
+    edited: row.edited,
+    values: row.values,
+    problems: problemsOf(type, row.values),
+    match: matchOf(type, row.values),
+  }));
+  const open = draft.review.state === "awaiting_review";
+  return {
+    ...draft.review,
+    rows,
+    counts: {
+      rows: rows.length,
+      proposed: rows.filter((r) => r.origin === "proposed" && !r.accepted).length,
+      problems: rows.filter((r) => r.problems.length > 0).length,
+      exists: rows.filter((r) => r.match?.status === "exists").length,
+      similar: rows.filter((r) => (r.match?.similar.length ?? 0) > 0).length,
+    },
+    editable: open,
+    can_apply: open && type === "price_list" && draft.raw.some(accepted),
+  };
+}
+
+function base(
+  id: string,
+  number_: string,
+  fileName: string,
+  type: string | null,
+  state: ImportReview["state"],
+  header: ImportReview["header"],
+  recognized: ImportReview["recognized_header"],
+): ImportReview {
+  return {
+    import_id: id,
+    number: number_,
+    state,
+    reason: null,
+    file_name: fileName,
+    type: {
+      code: type,
+      proposed: type,
+      confirmed: state === "awaiting_review" ? null : type,
+      options: ["price_list", "request"],
+    },
+    header,
+    recognized_header: recognized,
+    rows: [],
+    counts: { rows: 0, proposed: 0, problems: 0, exists: 0, similar: 0 },
+    editable: false,
+    can_apply: false,
+    applied_at: state === "applied" ? new Date().toISOString() : null,
+    result: null,
+  };
+}
+
+const year = new Date().getFullYear();
+const num = (n: number) => `IMP-${String(year)}-${String(n).padStart(4, "0")}`;
+
+function seed(): Map<string, Draft> {
+  const row = (
+    id: string,
+    values: Values,
+    origin: "document" | "proposed" | "manual" = "document",
+    accepted = false,
+  ) => ({ id, values, origin, accepted, edited: [] });
+  const drafts = new Map<string, Draft>();
+  drafts.set(AWAITING, {
+    review: base(
+      AWAITING,
+      num(144),
+      "КП Демо-насосы 28.11.pdf",
+      "price_list",
+      "awaiting_review",
+      {
+        supplier_company_id: null,
+        valid_from: null,
+        valid_until: null,
+      },
+      {},
+    ),
+    raw: [
+      row(
+        "r1",
+        {
+          [NAME]: "Задвижка клиновая DN100 PN16, сталь",
+          [BRAND]: "Демо-насос",
+          [MPN]: "GV-100-16",
+          [QTY]: 8,
+          [PRICE]: "412,00",
+        },
+        "proposed",
+      ),
+      row("r2", {
+        [NAME]: "Агрегат насосный 45 м³/ч, 7,5 кВт",
+        [BRAND]: "Демо-насос",
+        [MPN]: "CP-45-75",
+        [QTY]: 2,
+        [PRICE]: "1860,00",
+      }),
+      row("r3", {
+        [NAME]: "Комплект торцевых уплотнений 45 мм",
+        [BRAND]: "Демо-уплотнение",
+        [MPN]: "MG1/45",
+        [QTY]: 10,
+        [PRICE]: "118,00",
+        [TOTAL]: "1800,00",
+      }),
+      row(
+        "r4",
+        {
+          [NAME]: "Датчик давления 0–1,6 МПа, 4–20 мА",
+          [BRAND]: "",
+          [MPN]: "PS-16",
+          [QTY]: 12,
+          [PRICE]: "64,50",
+        },
+        "proposed",
+      ),
+    ],
+  });
+  const requestDraft = base(
+    REQUEST_DONE,
+    num(141),
+    "Заявка кабель и муфты.docx",
+    "request",
+    "applied",
+    {},
+    {
+      fields: {
+        sender_name: { value: "ООО «Демо-Монтаж»", origin: "document" },
+        contact_name: { value: "Анвар Демов", origin: "document" },
+        document_due: { value: "2026-12-20", origin: "proposed" },
+      },
+      party: {
+        state: "matched",
+        company_id: 1,
+        candidates: [
+          { company_id: 1, name: "ООО «Демо-Монтаж»", inn: "", reason: "tax_id", score: 100 },
+        ],
+      },
+      emails: ["snab@demo-montazh.example"],
+    },
+  );
+  drafts.set(REQUEST_DONE, {
+    review: requestDraft,
+    raw: [
+      row("q1", { name: "Кабель силовой 3×95", quantity: 300, unit: "м" }),
+      row("q2", { name: "Муфта соединительная 70–120", quantity: 6, unit: "шт." }),
+      row("q3", { name: "Лоток перфорированный 200×50", quantity: "50 (150 м)", unit: "шт." }),
+    ],
+  });
+  drafts.set(PRICE_DONE, {
+    review: base(
+      PRICE_DONE,
+      num(131),
+      "КП Демо-насосы 14.11.pdf",
+      "price_list",
+      "applied",
+      {
+        supplier_company_id: 5,
+        valid_from: null,
+        valid_until: "2026-12-31",
+      },
+      {},
+    ),
+    raw: [
+      row("p1", {
+        [NAME]: "Задвижка клиновая DN100 PN16, сталь",
+        [BRAND]: "Демо-насос",
+        [MPN]: "GV-100-16",
+        [QTY]: 8,
+        [PRICE]: "412,00",
+      }),
+    ],
+  });
+  return drafts;
+}
+
+let drafts = seed();
+export function resetImportReviewMock(): void {
+  drafts = seed();
+}
+
+const failure = (
+  status: number,
+  code: string,
+  message: string,
+  details?: Record<string, unknown>,
+) =>
+  HttpResponse.json({ code, message, source: "erp", ...(details ? { details } : {}) }, { status });
+
+function open(id: string): Draft | Response {
+  if (!readSession()) return failure(401, "SESSION_EXPIRED", "Сессия истекла");
+  const draft = drafts.get(id);
+  return draft ?? failure(404, "NOT_FOUND", "Импорт не найден.");
+}
+function editable(id: string): Draft | Response {
+  const found = open(id);
+  if (found instanceof Response) return found;
+  if (found.review.state !== "awaiting_review") {
+    return failure(409, "CONFLICT", "Импорт закрыт.", { reason: "import_closed" });
+  }
+  return found;
+}
+const rowOf = (draft: Draft, id: string) => draft.raw.find((r) => r.id === id);
+const bodyOf = async (request: Request): Promise<Values> =>
+  ((await request.json()) as { values: Values }).values;
+
+export const erpImportReviewHandlers = [
+  http.get("*/erp/imports/:id/review", ({ params }) => {
+    const draft = open(String(params["id"]));
+    return draft instanceof Response ? draft : HttpResponse.json(render(draft));
+  }),
+
+  http.post("*/erp/imports/:id/rows", async ({ params, request }) => {
+    const draft = editable(String(params["id"]));
+    if (draft instanceof Response) return draft;
+    const values = await bodyOf(request);
+    const id = `n${String(draft.raw.length + 1)}${String(Date.now() % 1000)}`;
+    draft.raw.push({ id, values, origin: "manual", accepted: false, edited: [] });
+    return HttpResponse.json(
+      render(draft).rows.find((r) => r.id === id),
+      { status: 201 },
+    );
+  }),
+
+  http.patch("*/erp/imports/:id/rows/:row", async ({ params, request }) => {
+    const draft = editable(String(params["id"]));
+    if (draft instanceof Response) return draft;
+    const row = rowOf(draft, String(params["row"]));
+    if (!row) return failure(404, "NOT_FOUND", "Строка не найдена.");
+    const values = await bodyOf(request);
+    row.values = { ...row.values, ...values };
+    row.edited = [...new Set([...row.edited, ...Object.keys(values)])];
+    if (row.origin === "proposed") row.accepted = true; // правка человеком — принятое предложение
+    return HttpResponse.json(render(draft).rows.find((r) => r.id === row.id));
+  }),
+
+  http.delete("*/erp/imports/:id/rows/:row", ({ params }) => {
+    const draft = editable(String(params["id"]));
+    if (draft instanceof Response) return draft;
+    draft.raw = draft.raw.filter((r) => r.id !== params["row"]);
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.get("*/erp/imports/:id/rows/:row/compare", ({ params, request }) => {
+    const draft = open(String(params["id"]));
+    if (draft instanceof Response) return draft;
+    const row = rowOf(draft, String(params["row"]));
+    const card = CATALOG.find(
+      (c) => c.id === Number(new URL(request.url).searchParams.get("product_id")),
+    );
+    if (!row || !card)
+      return failure(404, "NOT_FOUND", "Не найдено.", { reason: "product_not_found" });
+    const mine: Record<string, string> = {
+      name: text(row.values, NAME),
+      brand: text(row.values, BRAND),
+      mpn: text(row.values, MPN),
+      gost: "",
+      description: "",
+      hs_code: "",
+    };
+    const theirs: Record<string, string> = {
+      name: card.name,
+      brand: card.brand,
+      mpn: card.mpn,
+      gost: card.gost,
+      description: card.description,
+      hs_code: card.hs,
+    };
+    return HttpResponse.json({
+      product: ref(card),
+      fields: Object.keys(theirs).map((field) => ({
+        field,
+        row: mine[field] ?? "",
+        card: theirs[field] ?? "",
+        differs: (mine[field] ?? "").toLowerCase() !== (theirs[field] ?? "").toLowerCase(),
+      })),
+    });
+  }),
+
+  http.post("*/erp/imports/:id/accept", async ({ params, request }) => {
+    const draft = editable(String(params["id"]));
+    if (draft instanceof Response) return draft;
+    const body = (await request.json().catch(() => ({}))) as { row_ids?: string[] | null };
+    for (const row of draft.raw) {
+      if (row.origin === "proposed" && (!body.row_ids || body.row_ids.includes(row.id))) {
+        row.accepted = true;
+      }
+    }
+    return HttpResponse.json({ accepted: draft.raw.filter((r) => r.accepted).length });
+  }),
+
+  http.put("*/erp/imports/:id/type", async ({ params, request }) => {
+    const draft = editable(String(params["id"]));
+    if (draft instanceof Response) return draft;
+    const body = (await request.json()) as { type_code: string };
+    draft.review = {
+      ...draft.review,
+      type: { ...draft.review.type, code: body.type_code, confirmed: body.type_code },
+    };
+    return HttpResponse.json(render(draft));
+  }),
+
+  http.put("*/erp/imports/:id/header", async ({ params, request }) => {
+    const draft = editable(String(params["id"]));
+    if (draft instanceof Response) return draft;
+    draft.review = { ...draft.review, header: (await request.json()) as ImportReview["header"] };
+    return HttpResponse.json(render(draft));
+  }),
+
+  http.post("*/erp/imports/:id/apply", ({ params }) => {
+    const draft = editable(String(params["id"]));
+    if (draft instanceof Response) return draft;
+    if (draft.review.type.code !== "price_list") {
+      return failure(409, "CONFLICT", "Применение недоступно.", { reason: "apply_not_supported" });
+    }
+    if (!draft.review.header.supplier_company_id) {
+      return failure(422, "VALIDATION", "Выберите поставщика.", { reason: "SUPPLIER_REQUIRED" });
+    }
+    const count = draft.raw.filter(accepted).length;
+    if (count === 0) return failure(422, "VALIDATION", "Нет строк.", { reason: "no_rows" });
+    draft.review = { ...draft.review, state: "applied", applied_at: new Date().toISOString() };
+    return HttpResponse.json({ state: "applied", result: { created: count } });
+  }),
+
+  http.post("*/erp/imports/:id/cancel-created", ({ params }) => {
+    const draft = open(String(params["id"]));
+    if (draft instanceof Response) return draft;
+    if (draft.review.state === "applied" && draft.review.import_id === PRICE_DONE) {
+      return failure(409, "CONFLICT", "Созданное уже используется.", {
+        reason: "import_in_use",
+        used: [{ kind: "published_card", product_id: 73, count: 1 }],
+      });
+    }
+    draft.review = { ...draft.review, state: "cancelled" };
+    return HttpResponse.json(render(draft));
+  }),
+
+  http.get("*/erp/catalog/items/:id/provenance", ({ params }) => {
+    if (!readSession()) return failure(401, "SESSION_EXPIRED", "Сессия истекла");
+    const entry = (
+      how: string,
+      value: unknown,
+      previous: unknown,
+      origin: Record<string, unknown>,
+      approved: string | null,
+      at: string,
+    ) => ({
+      value,
+      previous_value: previous,
+      how,
+      origin,
+      author: { kind: "employee", ref: null },
+      approved_by: approved,
+      approved_at: approved ? at : null,
+      at,
+    });
+    const fromImport = { kind: "import", ref: { import_id: PRICE_DONE } };
+    const body: CardProvenance = {
+      record: { type: "catalog.product", id: Number(params["id"]) },
+      beginning: {
+        kind: "import",
+        ref: { import_id: PRICE_DONE },
+        author: { kind: "employee", ref: null },
+        created_at: "2026-11-14T15:40:00Z",
+      },
+      fields: [
+        {
+          field: "name",
+          current: entry(
+            "suggested_accepted",
+            "Задвижка клиновая DN100 PN16, сталь",
+            null,
+            fromImport,
+            "Вы",
+            "2026-11-14T15:40:00Z",
+          ),
+          history: [],
+        },
+        {
+          field: "manufacturer_part_number",
+          current: entry("document", "GV-100-16", null, fromImport, null, "2026-11-14T15:40:00Z"),
+          history: [],
+        },
+        {
+          field: "description",
+          current: entry(
+            "manual",
+            "Задвижка с выдвижным шпинделем",
+            null,
+            { kind: "manual", ref: {} },
+            "Вы",
+            "2026-11-20T09:10:00Z",
+          ),
+          history: [],
+        },
+        {
+          field: "hs_code",
+          current: entry(
+            "manual",
+            "8481 80",
+            null,
+            { kind: "before_provenance", ref: {} },
+            null,
+            "2026-11-01T00:00:00Z",
+          ),
+          history: [],
+        },
+      ],
+      prices: null,
+    };
+    return HttpResponse.json(body);
+  }),
+];

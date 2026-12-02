@@ -108,7 +108,9 @@
     "loadError": "Import yüklanmadi.",
     "cancelled": "Import bekor qilindi.",
     "downloadFailed": "Fayl yüklanmadi.",
-    "createdMore": "va yana {{count}}"
+    "createdMore": "va yana {{count}}",
+    "continue": "Davom ettiriş",
+    "openReview": "Tekşiruvni oçiş"
   },
   "links": {
     "erp": {
@@ -161,7 +163,15 @@
     "forbidden": "Huquq yetarli emas.",
     "conflict": "Import özgargan. Sahifani yangilang.",
     "unavailable": "Importlar reyestri hozir mavjud emas. Keyinroq uriniş körin.",
-    "unknown": "Bajarilmadi. Qayta uriniş körin."
+    "unknown": "Bajarilmadi. Qayta uriniş körin.",
+    "SUPPLIER_REQUIRED": "Yetkazib beruvçini tanlang.",
+    "no_rows": "Kartoçka yaratiş uçun qabul qilingan satr yöq.",
+    "apply_not_supported": "Bu tur uçun yaratiş hali mavjud emas.",
+    "import_closed": "Import yopilgan: töğrilab bölmaydi.",
+    "import_parsing": "Fayl hali öqilmoqda.",
+    "values_invalid": "Qiymat qabul qilinmadi.",
+    "restricted": "Yetkazib beruvçi narxlariga ruxsat kerak.",
+    "product_not_found": "Kartoçka topilmadi."
   },
   "types": {
     "supplier_quote": "Yetkazib beruvçi TT",
@@ -174,5 +184,158 @@
     "open": "{{number}} importini arxivda oçiş",
     "price": "Narxnoma yuklaş",
     "request": "Buyurtmani tahlil qiliş"
+  },
+  "review": {
+    "title": "Importni tekşiriş",
+    "close": "Yopiş",
+    "closeLater": "Yopiş — keyinroq davom ettiriş",
+    "loadError": {
+      "title": "Tekşiruv oynasi yüklanmadi"
+    },
+    "changeType": "Turni özgartiriş",
+    "pickType": "Fayl turini tanlang",
+    "sourceSaved": "asl fayl saqlangan",
+    "target": {
+      "catalog": "Katalog",
+      "request": "yangi ariza",
+      "to": "qayerga: {{target}}"
+    },
+    "viewApplied": "Faqat köriş: import yakunlangan.",
+    "viewCancelled": "Faqat köriş: import bekor qilingan.",
+    "parsing": "Fayl hali öqilmoqda. Oyna özi yangilanadi.",
+    "reason": {
+      "ai_unavailable": "Takliflar yöq: fayllarni öqiş hozir mavjud emas, satrlar usiz öqildi.",
+      "ai_budget_exhausted": "Takliflar yöq: bugungi öqiş limiti tügagan.",
+      "ai_policy_strict_scan": "Takliflar yöq: maʼlumotlarni himoya siyosatiga köra skan öqişga yuborilmaydi.",
+      "type_unknown": "Fayl turi aniqlanmadi.",
+      "no_rows": "Faylda satrlar topilmadi."
+    },
+    "legend": {
+      "label": "Belgilar",
+      "sample": "matn",
+      "document": "hujjatdan",
+      "proposed": "taklif — qabul qilingaç saqlanadi",
+      "doubt": "tekşiruv mos kelmadi"
+    },
+    "header": {
+      "label": "Hujjat başi",
+      "supplier": "Yetkazib beruvçi",
+      "supplierChosen": "Tanlangan yetkazib beruvçi",
+      "validFrom": "Narxlar şu sanadan amal qiladi",
+      "validUntil": "Narxlar şu sanagaça amal qiladi",
+      "party": "Kontragent",
+      "partyNone": "kontragentlar orasida topilmadi",
+      "partyHint": "Yetkazib beruvçini kontragentlardan tanlang",
+      "partyState": {
+        "matched": "kontragentlarda bor",
+        "ambiguous": "bir neçta öxşaşi bor",
+        "none": ""
+      },
+      "emails": "Manzillar",
+      "phones": "Telefonlar",
+      "dates": "Matndagi sanalar",
+      "fields": {
+        "tax_id": "STIR",
+        "sender_ref_number": "Hujjat raqami",
+        "sender_ref_date": "Hujjat sanasi",
+        "document_due": "Muddat",
+        "sender_name": "Yuboruvçi",
+        "contact_name": "Aloqa şaxsi",
+        "contact_phone": "Telefon",
+        "registration_number": "Röyxat raqami",
+        "country": "Mamlakat"
+      }
+    },
+    "rowN": "{{n}}-satr",
+    "rowsLabel": "Import satrlari",
+    "noRows": "Importda satrlar yöq.",
+    "more": "Yana {{count}}",
+    "addRow": "Satr qöşiş",
+    "removeRow": "{{n}}-satrni öçiriş",
+    "marks": {
+      "proposed": "taklif",
+      "proposedAccepted": "taklif · qabul qilingan",
+      "manual": "qöl bilan qöşilgan"
+    },
+    "problems": {
+      "name_missing": "nomi yöq",
+      "price_invalid": "narx son emas yoki nöldan katta emas",
+      "quantity_invalid": "miqdor son emas yoki nöldan katta emas",
+      "sum_mismatch": "miqdor × narx ≠ jami",
+      "unknown": "tekşiruv mos kelmadi"
+    },
+    "columns": {
+      "remove": "Öçiriş",
+      "price_list": {
+        "name": "Nomi",
+        "maker": "Işlab çiqaruvçi",
+        "makerSecond": "Artikul",
+        "quantity": "Miqdor",
+        "price": "Narx",
+        "match": "Katalogda"
+      },
+      "request": {
+        "name": "Mijozdagi nomi",
+        "quantity": "Miqdor",
+        "unit": "Birlik"
+      }
+    },
+    "match": {
+      "exists": "Allaqaçon bor",
+      "similar": "Öxşaş",
+      "new": "Yangi",
+      "compare": "Solıştiriş",
+      "priceToCard": "bu pozitsiyaga narx"
+    },
+    "summary": {
+      "rows": "Satrlar: {{count}}",
+      "exists": "allaqaçon bor: {{count}}",
+      "similar": "öxşaş: {{count}}",
+      "check": "Tekşiriş kerak: {{count}}.",
+      "proposed": "Taklif: {{count}}."
+    },
+    "acceptAll": "Takliflarni qabul qiliş",
+    "apply": {
+      "price_list": "Kartoçka va narxlarni yaratiş",
+      "request": "Ariza yaratiş"
+    },
+    "requestLater": "Bu oynadan ariza hali yaratilmaydi: satrlarni tekşirib töğrilaş mumkin.",
+    "nothingToApply": "Qabul qilingan satr yöq: takliflarni qabul qiling yoki satr qöşing.",
+    "cancelCreated": "Yaratilganni bekor qiliş",
+    "cancelCreatedTitle": "{{number}} yaratganini bekor qilasizmi?",
+    "cancelCreatedText": "Bu importning kartoçka qoralamalari va narxlari öçiriladi. Import yozuvi va jurnal qoladi.",
+    "openCard": "Import kartoçkasi",
+    "used": {
+      "quote_line": "TT satridagi narx",
+      "supplier_order_line": "yetkazib beruvçi buyurtmasidagi narx",
+      "published_card": "kartoçka çop etilgan",
+      "card_link": "kartoçka allaqaçon işlatilmoqda",
+      "card": "kartoçkani oçiş"
+    },
+    "original": {
+      "label": "Asl nusxa",
+      "title": "Asl nusxa",
+      "noPreview": "Bu faylni körsatib bölmaydi — yükläb oling.",
+      "failed": "Asl nusxa yüklanmadi."
+    },
+    "compare": {
+      "title": "Solıştiriş",
+      "loadError": "Solıştiriş yüklanmadi",
+      "field": "Maydon",
+      "row": "Importda",
+      "card": "Katalogda",
+      "diff": "Farq",
+      "differs": "farq qiladi",
+      "same": "bir xil",
+      "fields": {
+        "name": "Nomi",
+        "brand": "Işlab çiqaruvçi",
+        "mpn": "Artikul",
+        "gost": "GOST / çizma",
+        "description": "Taʼrif",
+        "hs_code": "TN VED kodi"
+      },
+      "caption": "Satr va kartoçka maydonlari"
+    }
   }
 }

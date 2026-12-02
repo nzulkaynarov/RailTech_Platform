@@ -68,7 +68,7 @@ describe("«Документы → Импорт»: архив (доска 150)",
     expect(within(row(/Открыть импорт IMP-\d+-0141/)).getByText("Заявка · 9")).toBeVisible();
   });
 
-  it("«Продолжить» нет нигде: экран проверки — следующий срез", async () => {
+  it("«Продолжить» нет в строках архива: проверка открывается из бокового окна", async () => {
     await openArchive();
     expect(screen.queryByRole("button", { name: /Продолжить/ })).toBeNull();
     expect(screen.queryByRole("link", { name: /Продолжить/ })).toBeNull();
@@ -109,7 +109,11 @@ describe("«Документы → Импорт»: архив (доска 150)",
     expect(within(panel).getByText("Ждёт проверки")).toBeVisible();
     expect(within(panel).getByText("Вы")).toBeVisible();
     expect(within(panel).getByRole("button", { name: "Отменить импорт" })).toBeVisible();
-    expect(within(panel).queryByRole("button", { name: /Продолжить/ })).toBeNull();
+    // «Ждёт проверки» ведёт в окно проверки (ИМП-2Б)
+    expect(within(panel).getByRole("link", { name: "Продолжить" })).toHaveAttribute(
+      "href",
+      expect.stringMatching(/^\/eds\/imports\?review=c0000000-/),
+    );
   });
 
   it("чужой и завершённый импорт отменить нельзя: кнопки нет, созданное названо", async () => {

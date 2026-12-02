@@ -1324,5 +1324,59 @@
       "scanHint": "Ixtiyoriy: PDF yoki 20 MB gaça rasm"
     }
   },
-  "backToItems": "Pozitsiyalarga"
+  "backToItems": "Pozitsiyalarga",
+  "provenance": {
+    "tabsLabel": "Kartoçka bölimlari",
+    "tab": "Kelib çiqişi va tarixi",
+    "tabDetails": "Maʼlumotlar",
+    "beginning": "Boşlanişi",
+    "created": "Yaratilgan",
+    "import": "Import {{number}}",
+    "was": "avval: {{value}}",
+    "noFields": "Qiymatlar hali yozilmagan.",
+    "fieldsCaption": "Qiymatlar va ularning kelib çiqişi",
+    "prices": "Yetkazib beruvçi narxlari",
+    "note": "Har bir qiymat öz boşlanişiga olib boradi: import, qöl bilan kiritiş yoki Kabinetdagi özgariş.",
+    "columns": {
+      "field": "Maydon",
+      "value": "Hozirgi qiymat",
+      "origin": "Qayerdan",
+      "approved": "Kim tasdiqlagan",
+      "when": "Qaçon"
+    },
+    "origin": {
+      "import": "Import",
+      "letter": "Xat",
+      "channel": "Murojaat",
+      "cabinet": "Kabinet",
+      "record": "Boşqa yozuv",
+      "manual": "Qöl bilan kiritilgan",
+      "bus_event": "Boşqa tizim",
+      "before_provenance": "Kelib çiqişi hisobidan avval yaratilgan",
+      "unknown": "—"
+    },
+    "how": {
+      "document": "hujjatdan",
+      "suggested_accepted": "taklif qilingan va qabul qilingan",
+      "manual": "qöl bilan kiritilgan",
+      "cabinet_change": "Kabinetda özgartirilgan"
+    },
+    "author": {
+      "label": "Kim",
+      "employee": "Xodim",
+      "cabinet_user": "Kabinet foydalanuvçisi",
+      "external_sender": "Tashqi yuboruvçi",
+      "system_rule": "Tizim qoidasi"
+    },
+    "fields": {
+      "name": "Nomi",
+      "description": "Taʼrif",
+      "manufacturer_part_number": "Artikul",
+      "hs_code": "TN VED kodi",
+      "gost_drawing": "GOST / çizma",
+      "price": "Narx",
+      "lead_time_days": "Yetkazib beriş muddati",
+      "valid_until": "Narxlar şu sanagaça amal qiladi"
+    }
+  }
 }

@@ -1324,5 +1324,59 @@
       "scanHint": "Optional: PDF or image up to 20 MB"
     }
   },
-  "backToItems": "Back to items"
+  "backToItems": "Back to items",
+  "provenance": {
+    "tabsLabel": "Card sections",
+    "tab": "Origin and history",
+    "tabDetails": "Details",
+    "beginning": "Beginning",
+    "created": "Created",
+    "import": "Import {{number}}",
+    "was": "was: {{value}}",
+    "noFields": "No values recorded yet.",
+    "fieldsCaption": "Values and where they came from",
+    "prices": "Supplier prices",
+    "note": "Every value leads to its beginning: an import, manual entry or a change in the Cabinet.",
+    "columns": {
+      "field": "Field",
+      "value": "Value now",
+      "origin": "From",
+      "approved": "Approved by",
+      "when": "When"
+    },
+    "origin": {
+      "import": "Import",
+      "letter": "Letter",
+      "channel": "Enquiry",
+      "cabinet": "Cabinet",
+      "record": "Another record",
+      "manual": "Entered by hand",
+      "bus_event": "Another system",
+      "before_provenance": "Created before origin tracking",
+      "unknown": "—"
+    },
+    "how": {
+      "document": "from the document",
+      "suggested_accepted": "suggested and accepted",
+      "manual": "entered by hand",
+      "cabinet_change": "changed in the Cabinet"
+    },
+    "author": {
+      "label": "Who",
+      "employee": "Employee",
+      "cabinet_user": "Cabinet user",
+      "external_sender": "External sender",
+      "system_rule": "System rule"
+    },
+    "fields": {
+      "name": "Name",
+      "description": "Description",
+      "manufacturer_part_number": "Part number",
+      "hs_code": "HS code",
+      "gost_drawing": "Standard / drawing",
+      "price": "Price",
+      "lead_time_days": "Lead time",
+      "valid_until": "Prices valid until"
+    }
+  }
 }
