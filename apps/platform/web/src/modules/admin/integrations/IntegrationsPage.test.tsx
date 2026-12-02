@@ -126,9 +126,9 @@ describe("Admin · Внешние интеграции: обзор", () => {
 
     const mail = rows.find((r) => within(r).queryByText("В очереди 3 письма дольше 15 минут"));
     expect(within(mail as HTMLElement).getByText("Работает с перебоями")).toBeVisible();
-    // «Ожидаемо на стенде» (docling) и «Выключено намеренно» (Langfuse) в «Требует внимания» не попадают
+    // «Ожидаемо на стенде» (docling) и «Выключено намеренно» (СМС) в «Требует внимания» не попадают
     expect(within(section).queryByText(/Распознавание документов недоступно/)).toBeNull();
-    expect(within(section).queryByText(/Langfuse/)).toBeNull();
+    expect(within(section).queryByText(/СМС-уведомления/)).toBeNull();
   });
 
   it("клик по карточке открывает её в боковом окне (?card=)", async () => {

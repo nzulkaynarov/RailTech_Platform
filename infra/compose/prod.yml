@@ -169,6 +169,11 @@ services:
     build: !reset null
     environment:
       DATABASE_URL: postgresql://litellm_app:${DB_LITELLM_PASSWORD:?set in .env}@${DB_INTERNAL_IP}:5432/litellm?sslmode=require&sslaccept=accept_invalid_certs
+      # Журнал ИИ (ADR-0035): в проде ключи обязательны — без них compose не соберётся, журнал не может молча не вестись.
+      LANGFUSE_PUBLIC_KEY: ${CRM_LANGFUSE_PUBLIC_KEY:?set in .env}
+      LANGFUSE_SECRET_KEY: ${CRM_LANGFUSE_SECRET_KEY:?set in .env}
+      # Подставная модель на проде не включается никогда, что бы ни лежало в .env.
+      RT_AI_STUB_MODE: "off"
     depends_on: !override {}
 
   litellm-seed:

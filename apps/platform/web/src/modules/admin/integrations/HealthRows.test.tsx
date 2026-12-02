@@ -256,13 +256,8 @@ describe("Внешние сервисы: состояние словом", () =>
     expect(within(erpFiles).getByText("Не проверено")).toBeVisible();
     expect(within(erpFiles).getByText("Не проверено — нажмите «Проверить»")).toBeVisible();
 
-    const langfuse = within(side).getByText("Langfuse (журнал работы ИИ)").closest("li");
-    if (!langfuse) throw new Error("нет строки Langfuse");
-    expect(within(langfuse).getByText("Выключено намеренно")).toBeVisible();
-
     const section = await attention();
     expect(within(section).queryByText(/Распознавание документов/)).toBeNull();
-    expect(within(section).queryByText(/Langfuse/)).toBeNull();
   });
 
   it("ошибки провайдера у карточки «Модели ИИ» — словами, сырой текст под «Техническими подробностями»", async () => {

@@ -156,6 +156,29 @@ async def langfuse(
     return health, response.status_code < 400
 
 
+async def langfuse_written_since(
+    client: httpx.AsyncClient, host: str, public_key: str, secret_key: str, since: datetime
+) -> bool | None:
+    """Есть ли в журнале ИИ запись не раньше `since` (v4: `/api/public/v2/observations`).
+
+    Порядок выдачи не важен — нужна любая запись окна. None — Langfuse не ответил или не разобран.
+    """
+    url = f"{host.rstrip('/')}/api/public/v2/observations"
+    params = {
+        "limit": "1",
+        "fields": "core",
+        "fromStartTime": since.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+    try:
+        response = await client.get(url, params=params, auth=(public_key, secret_key))
+        body = response.json() if response.status_code < 400 else None
+    except (httpx.HTTPError, ValueError) as exc:
+        logger.info("langfuse_written_since_failed", error=type(exc).__name__)
+        return None
+    rows = body.get("data") if isinstance(body, dict) else None
+    return bool(rows) if isinstance(rows, list) else None
+
+
 @dataclass(frozen=True, slots=True)
 class TlsProbe:
     not_after: datetime | None

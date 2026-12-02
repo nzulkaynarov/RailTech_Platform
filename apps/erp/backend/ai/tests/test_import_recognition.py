@@ -247,15 +247,18 @@ def _sent_text(fake_gateway) -> str:
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("policy", ["business", "strict"])
-def test_passport_and_pinfl_from_the_file_never_reach_the_gateway(enqueued, file_of, fake_gateway, policy):
+def test_personal_data_from_the_file_is_hidden_by_erp_only_under_strict(enqueued, file_of, fake_gateway, policy):
+    """«Строгая» скрывает необратимо здесь; «Деловая» отдаёт текст шлюзу как есть: шлюз скрывает паспорт и ПИНФЛ
+    обратимо (ADR-0035 §2), поэтому в ответе модели значения возвращаются, а артикулы и штрихкоды не искажаются."""
     set_policy(policy)
     fake_gateway.reply_json({"items": []})
     run("request.txt", f"Болт М12 100 шт\n{PERSONAL}".encode(), file_of)
 
     sent = _sent_text(fake_gateway)
     assert fake_gateway.calls == 1 and "Болт М12" in sent
-    assert PASSPORT not in sent and PINFL not in sent
-    assert (PHONE in sent) == (policy == "business"), "реквизиты компании «Деловая» оставляет, «Строгая» скрывает"
+    assert (PASSPORT in sent and PINFL in sent and PHONE in sent) == (policy == "business")
+    if policy == "strict":
+        assert PASSPORT not in sent and PINFL not in sent and PHONE not in sent
 
 
 def text_pdf(lines: list[str]) -> bytes:
@@ -282,7 +285,7 @@ def text_pdf(lines: list[str]) -> bytes:
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("hint", ["request", "price_list"])
-def test_text_pdf_goes_to_the_model_as_masked_text_not_as_the_file(enqueued, file_of, fake_gateway, hint):
+def test_text_pdf_goes_to_the_gateway_as_text_not_as_the_file(enqueued, file_of, fake_gateway, hint):
     set_policy("business")
     fake_gateway.reply_json({"items": [], "rows": []})
     pdf = text_pdf(["Bolt M12 100 pcs", f"Passport {PASSPORT} PINFL {PINFL}"])
@@ -291,7 +294,7 @@ def test_text_pdf_goes_to_the_model_as_masked_text_not_as_the_file(enqueued, fil
     assert fake_gateway.calls == 1
     body = json.dumps(fake_gateway.last_body["messages"])
     assert "Bolt M12" in _sent_text(fake_gateway), "модель получает текст файла"
-    assert PASSPORT not in body and PINFL not in body, "паспорт и ПИНФЛ из текстового слоя не уходят"
+    assert PASSPORT in body and PINFL in body, "«Деловая»: текст слоя идёт в шлюз как есть, паспорт и ПИНФЛ скроет шлюз"
     assert base64.standard_b64encode(pdf).decode() not in body and '"file"' not in body, "сам PDF не уходит"
     assert fake_gateway.last_body["metadata"]["mask_input"] is True
 

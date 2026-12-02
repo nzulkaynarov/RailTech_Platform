@@ -47,6 +47,16 @@ router_settings:
     - dialog-model: [fallback-model]
 
 litellm_settings:
+  # Журнал ИИ (ADR-0035, срез ИИ-1): пишет штатная запись шлюза в Langfuse (ключи LANGFUSE_* сервиса litellm, один проект);
+  # обработчик rt_ai_gateway — паспорт вызова (metadata.passport), маска запроса по политике паспорта (вызов из-за содержимого
+  # не отклоняется), строгая маска журнала через штатную `langfuse_masking_function` (успех, сбой и отказ прокси; хук
+  # `logging_hook` LiteLLM на сбое не вызывается), подставная модель стенда.
+  # Записей не две: ERP и EDS пишет шлюз колбэком ключа (`metadata.logging` подменяет глобальный langfuse того же вызова, повтор
+  # LiteLLM убирает) — до ИИ-2; генерацию CRM тоже пишет шлюз (CRM из кода её не пишет), а `no-log` не ставится — он отключил бы и учёт расхода.
+  # RT_AI_PASSPORT_MODE: warn (по умолчанию: нарушение в лог и метку журнала) | reject (422 до модели).
+  callbacks: ["rt_ai_gateway.handler.proxy_handler_instance"]
+  success_callback: ["langfuse"]
+  failure_callback: ["langfuse"]
   drop_params: true
   num_retries: 1
   request_timeout: 30

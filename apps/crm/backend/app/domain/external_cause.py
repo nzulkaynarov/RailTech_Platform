@@ -127,6 +127,8 @@ ROUTES: Final[dict[str, Route]] = {
     "server_down": _HOSTING,
     "gateway_db": _HOSTING,
     "langfuse_keys": _HOSTING,
+    "ai_journal_off": _HOSTING,
+    "ai_journal_stale": _HOSTING,
     "not_configured": Route("admin", "open_settings"),
     "smtp_auth_failed": _ADMIN_FIX,
     "smtp_tls_failed": _ADMIN_FIX,

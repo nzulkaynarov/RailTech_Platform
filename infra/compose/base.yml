@@ -314,6 +314,16 @@ services:
       LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:?set in .env}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      # Журнал ИИ (ADR-0035): штатная запись шлюза в Langfuse, ключи единственного проекта (те же CRM_LANGFUSE_*, что у headless
+      # init Langfuse); в проде ключи обязательны (prod.yml), на стенде без профиля observability запись молча не доходит.
+      LANGFUSE_HOST: http://langfuse-web:3000
+      LANGFUSE_PUBLIC_KEY: ${CRM_LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${CRM_LANGFUSE_SECRET_KEY:-}
+      # warn — вызов без полного паспорта идёт к модели, нарушение пишется в лог и метку журнала; reject — 422 до модели (после ИИ-3).
+      RT_AI_PASSPORT_MODE: ${RT_AI_PASSPORT_MODE:-warn}
+      # Подставная модель (штатный mock_response прокси): auto — пока нет ключей провайдеров; on — всегда; off — никогда.
+      # Прод — всегда off (prod.yml).
+      RT_AI_STUB_MODE: ${RT_AI_STUB_MODE:-auto}
     volumes:
       - ../ai/litellm.config.yaml:/app/config.yaml:ro
     depends_on:

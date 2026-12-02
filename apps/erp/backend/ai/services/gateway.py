@@ -295,13 +295,16 @@ def call_json(call: JsonCall) -> JsonResult:
 
 
 def _apply_pii_policy(call: JsonCall, policy: str) -> JsonCall | None:
-    """Политика защиты данных (ADR-0034 §8): текстовые блоки сообщения `user` маскируются до вызова модели; блок с
-    файлом или изображением при «Строгой» не уходит (`None`). Неизвестное значение политики — как «Строгая»."""
+    """Политика защиты данных (ADR-0034 §8, ADR-0035 §2): при «Деловой» текст идёт в шлюз как есть — шлюз скрывает
+    паспорт, ПИНФЛ, карты и даты рождения обратимо (модель видит токен, ответ возвращается с исходным значением), и
+    результат разбора не искажается; при «Строгой» текстовые блоки маскируются здесь необратимо, а блок с файлом или
+    изображением не уходит (`None`). Неизвестное значение политики — как «Строгая»."""
     safe = "business" if policy == "business" else "strict"
     blocks = []
     for block in call.user_content:
         if block.get("type") == "text":
-            block = {**block, "text": mask_for_model(block["text"], safe)}
+            if safe == "strict":
+                block = {**block, "text": mask_for_model(block["text"], safe)}
         elif not allows_scans(safe):
             return None
         blocks.append(block)
