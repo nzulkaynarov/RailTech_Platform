@@ -16605,6 +16605,11 @@ paths:
           required: false
           description: 'ТЕСТ-1: без параметра тестовых компаний нет; `only` — вкладка «Тестовые»; `all` — все вместе'
           schema: {type: string, enum: [only, all]}
+        - name: only_role
+          in: query
+          required: false
+          description: 'Со `role`: только компании с этой ролью; `partner` — как «Контрагенты → Партнёры» (колонка «Тип»)'
+          schema: {type: boolean, default: false}
       responses:
         '200':
           description: Строки выбора

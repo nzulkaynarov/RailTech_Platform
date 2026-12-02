@@ -14,7 +14,7 @@ import type {
   SnoozeLeadIn,
 } from "../shared/api/generated/model";
 import { failure } from "./adminUsers";
-import { pickedCompanyById } from "./counterpartyPick";
+import { isPartnerRow, pickedCompanyById } from "./counterpartyPick";
 import { leadManagers } from "./crmMessages";
 import { readLeads, writeLeads, type LeadMockRow } from "./fixtures/leads";
 import { readMessages, writeMessages, type LeadMock } from "./fixtures/messages";
@@ -232,7 +232,7 @@ export const crmLeadActionsHandlers = [
       });
     }
     const company = pickedCompanyById(body.partner);
-    if (!company?.roles.partner) {
+    if (!company || !isPartnerRow(company)) {
       return failure(422, "VALIDATION_FAILED", "Выберите партнёра из списка.", "bff", {
         fields: ["partner"],
         reason: "partner_invalid",

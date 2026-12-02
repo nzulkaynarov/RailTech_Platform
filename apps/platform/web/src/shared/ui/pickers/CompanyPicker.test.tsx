@@ -61,34 +61,66 @@ function Harness({
 }
 
 describe("CompanyPicker (ЕД-6)", () => {
-  it("onlyRole: в списке только компании с ролью формы и нет строки «Завести»", async () => {
-    const row = (id: string, name: string, partner: boolean) => ({
-      id,
-      name,
+  it("onlyRole: отбор и поиск уходят на сервер (only_role), строки не режутся по флагу роли и нет «Завести»", async () => {
+    let asked: URLSearchParams | undefined;
+    // тип «Партнёр» в «Контрагентах» — поставщик без отношения «партнёр с кабинетом»: флаг roles.partner у него выключен
+    const supplierOnly = {
+      id: "16",
+      name: "Поставщик Запад",
       inn: null,
       country: null,
       roles: {
-        client: !partner,
-        supplier: false,
+        client: false,
+        supplier: true,
         manufacturer: false,
-        partner,
+        partner: false,
         organization: false,
       },
       crm_client_id: null,
       email: null,
-    });
+    };
     server.use(
-      http.get("*/people/counterparties", () =>
-        HttpResponse.json({
-          items: [row("1", "Клиент Юг", false), row("2", "Партнёр Юг", true)],
-        }),
-      ),
+      http.get("*/people/counterparties", ({ request }) => {
+        asked = new URL(request.url).searchParams;
+        return HttpResponse.json({ items: [supplierOnly] });
+      }),
     );
     renderUi(<Harness onChange={() => undefined} role="partner" onlyRole />);
-    searchCompany(screen.getByLabelText("Организация"), "Юг");
-    expect(await screen.findByText("Партнёр Юг")).toBeInTheDocument();
-    expect(screen.queryByText("Клиент Юг")).toBeNull();
+    searchCompany(screen.getByLabelText("Организация"), "Запад");
+    expect(await screen.findByText("Поставщик Запад")).toBeInTheDocument();
+    expect(asked?.get("role")).toBe("partner");
+    expect(asked?.get("only_role")).toBe("true");
+    await waitFor(() => {
+      expect(asked?.get("q")).toBe("Запад");
+    });
     expect(screen.queryByText(/Завести/)).toBeNull();
+  });
+
+  it("пустой результат — одна строка «Ничего не найдено», не пустой listbox; выбрать её нельзя", async () => {
+    const picked: (PickedCompany | null)[] = [];
+    server.use(http.get("*/people/counterparties", () => HttpResponse.json({ items: [] })));
+    renderUi(<Harness onChange={(c) => picked.push(c)} role="partner" onlyRole />);
+    const field = screen.getByLabelText("Организация");
+    searchCompany(field, "Нет такого");
+    const row = await screen.findByText("Ничего не найдено");
+    fireEvent.click(row);
+    expect(picked).toEqual([]);
+  });
+
+  it("без onlyRole роль только поднимает строки: only_role не отправляется", async () => {
+    let asked: URLSearchParams | undefined;
+    server.use(
+      http.get("*/people/counterparties", ({ request }) => {
+        asked = new URL(request.url).searchParams;
+        return HttpResponse.json({ items: [] });
+      }),
+    );
+    renderUi(<Harness onChange={() => undefined} role="partner" />);
+    searchCompany(screen.getByLabelText("Организация"), "Юг");
+    await waitFor(() => {
+      expect(asked?.get("role")).toBe("partner");
+    });
+    expect(asked?.has("only_role")).toBe(false);
   });
 
   it("значение появляется только выбором строки: набранный текст компанией не становится", async () => {
