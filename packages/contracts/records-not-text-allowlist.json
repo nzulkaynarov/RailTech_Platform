@@ -1,0 +1,500 @@
+[
+  {
+    "file": "crm.yaml",
+    "schema": "PartnerHandoffIn",
+    "property": "contact_name",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из справочника сотрудников или контактов компании и передавайте его id; имя и должность берутся из записи"
+  },
+  {
+    "file": "eds.yaml",
+    "schema": "InstructionCompleteIn",
+    "property": "outgoing_number",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите отправленное письмо из реестра и передавайте его id, а не номер текстом"
+  },
+  {
+    "file": "eds.yaml",
+    "schema": "OutgoingLetterIn",
+    "property": "recipient_attention",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из справочника сотрудников или контактов компании и передавайте его id; имя и должность берутся из записи"
+  },
+  {
+    "file": "eds.yaml",
+    "schema": "OutgoingLetterIn",
+    "property": "recipient_email",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите контакт и один из его адресов, а не вписывайте адрес"
+  },
+  {
+    "file": "erp-integration.yaml",
+    "schema": "PartnerApplicationIn",
+    "property": "contact_name",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из справочника сотрудников или контактов компании и передавайте его id; имя и должность берутся из записи"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "ActAcceptedInRequest",
+    "property": "counterparty_person",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "CalcLineInRequest",
+    "property": "unit",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите единицу из справочника единиц (enum или ссылка), а не вписывайте"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "ClientDecisionInRequest",
+    "property": "counterparty_person",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "CompanyBankAccountWriteRequest",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "CompanyRequest",
+    "property": "contact_person",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "ContractTransitionInRequest",
+    "property": "counterparty_person",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "DeliveryClientRecordInRequest",
+    "property": "counterparty_person",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "DeskCrewRateInRequest",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "DeskMoneyInRequest",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "DeskPartnerApplicationCreateInRequest",
+    "property": "contact_name",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из справочника сотрудников или контактов компании и передавайте его id; имя и должность берутся из записи"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "DeskSupplierInRequest",
+    "property": "contact_person",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "DeskSupplierInRequest",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "EmailTemplateTestSendRequest",
+    "property": "to_email",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите контакт и один из его адресов, а не вписывайте адрес"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "HandOverInRequest",
+    "property": "to_name",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "ManualRateInRequest",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "OfflineClientCreateRequest",
+    "property": "contact_name",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из справочника сотрудников или контактов компании и передавайте его id; имя и должность берутся из записи"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "OrderConfirmInRequest",
+    "property": "person",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "OrderCreateInRequest",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "OrderLineInRequest",
+    "property": "unit",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите единицу из справочника единиц (enum или ссылка), а не вписывайте"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "OrderShipInRequest",
+    "property": "person",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "PatchedCalcLinePatchRequest",
+    "property": "purchase_currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "PatchedCalcLinePatchRequest",
+    "property": "unit",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите единицу из справочника единиц (enum или ссылка), а не вписывайте"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "PatchedCompanyBankAccountWriteRequest",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "PatchedCompanyDocumentProfileRequest",
+    "property": "signatory_name",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из справочника сотрудников или контактов компании и передавайте его id; имя и должность берутся из записи"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "PatchedCompanyDocumentProfileRequest",
+    "property": "signatory_position",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из справочника сотрудников или контактов компании и передавайте его id; имя и должность берутся из записи"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "PatchedCompanyRequest",
+    "property": "contact_person",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "PatchedCompanySettingsUpdateRequest",
+    "property": "default_cost_currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "PatchedDeskSupplierInRequest",
+    "property": "contact_person",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "PatchedDeskSupplierInRequest",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "PatchedOrderPatchInRequest",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "PatchedQuoteItemRequest",
+    "property": "unit",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите единицу из справочника единиц (enum или ссылка), а не вписывайте"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "PriceRequestAnswerOnBehalfInRequest",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "PurchaseActualRequest",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "QuoteFxOverrideRequest",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "erp-internal.yaml",
+    "schema": "QuoteItemRequest",
+    "property": "unit",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите единицу из справочника единиц (enum или ссылка), а не вписывайте"
+  },
+  {
+    "file": "erp-portal.yaml",
+    "schema": "BankAccountInput",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "erp-portal.yaml",
+    "schema": "PartnerPriceRequestResponse",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "erp-portal.yaml",
+    "schema": "post /doc-links/act",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "BrandProfileUpdate",
+    "property": "signatory_name",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите подписанта из справочника сотрудников и передавайте его id; должность берётся из записи"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "BrandProfileUpdate",
+    "property": "signatory_position",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите подписанта из справочника сотрудников и передавайте его id; должность берётся из записи"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "CalcLineIn",
+    "property": "unit",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите единицу из справочника единиц (enum или ссылка), а не вписывайте"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "CalcLinePatch",
+    "property": "purchase_currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "CalcLinePatch",
+    "property": "unit",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите единицу из справочника единиц (enum или ссылка), а не вписывайте"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "CatalogMoneyIn",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "CompanyBankAccountIn",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "CompanyBankAccountUpdate",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "CompanyProfileUpdate",
+    "property": "contact_person",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "EdsLetterIn",
+    "property": "recipient_attention",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из справочника сотрудников или контактов компании и передавайте его id; имя и должность берутся из записи"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "EdsLetterIn",
+    "property": "recipient_email",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите контакт и один из его адресов, а не вписывайте адрес"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "EdsMoney",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "FxRateIn",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "InstructionCompleteIn",
+    "property": "outgoing_number",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите отправленное письмо из реестра и передавайте его id, а не номер текстом"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "PartnerHandoffIn",
+    "property": "contact_name",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "PaymentMemoPayIn",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "PriceRequestAnswerOnBehalfIn",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "PriceRequestIn",
+    "property": "to_email",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите контакт и один из его адресов, а не вписывайте адрес"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "ProjectActAcceptedIn",
+    "property": "counterparty_person",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "ProjectContractActionIn",
+    "property": "counterparty_person",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "ProjectDeliveryClientIn",
+    "property": "counterparty_person",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "QuoteClientDecisionIn",
+    "property": "counterparty_person",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "QuoteDefaultsUpdate",
+    "property": "default_cost_currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "QuoteHandOverIn",
+    "property": "to_name",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "SupplierCreate",
+    "property": "contact_person",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "SupplierCreate",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "SupplierOrderConfirmIn",
+    "property": "person",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "SupplierOrderCreate",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "SupplierOrderLineIn",
+    "property": "unit",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите единицу из справочника единиц (enum или ссылка), а не вписывайте"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "SupplierOrderPatch",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "SupplierOrderPriceRequestIn",
+    "property": "to_email",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите контакт и один из его адресов, а не вписывайте адрес"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "SupplierOrderSendIn",
+    "property": "to_email",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите контакт и один из его адресов, а не вписывайте адрес"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "SupplierOrderShipIn",
+    "property": "person",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "SupplierUpdate",
+    "property": "contact_person",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "SupplierUpdate",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "events/crm/cabinet.message_sent.v1.json",
+    "schema": "event",
+    "property": "manager_name",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): в событии копия имени или должности записи; добавьте рядом id записи (`*_id`) и отдавайте его потребителям"
+  },
+  {
+    "file": "events/erp/_defs.v1.json",
+    "schema": "event",
+    "property": "contact_name",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): в событии копия имени или должности записи; добавьте рядом id записи (`*_id`) и отдавайте его потребителям"
+  },
+  {
+    "file": "events/erp/_defs.v1.json",
+    "schema": "event",
+    "property": "counterparty_person",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): в событии копия имени или должности записи; добавьте рядом id записи (`*_id`) и отдавайте его потребителям"
+  },
+  {
+    "file": "events/erp/letterhead.updated.v1.json",
+    "schema": "event",
+    "property": "signatory_name",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): в событии копия имени или должности записи; добавьте рядом id записи (`*_id`) и отдавайте его потребителям"
+  },
+  {
+    "file": "events/erp/letterhead.updated.v1.json",
+    "schema": "event",
+    "property": "signatory_position",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): в событии копия имени или должности записи; добавьте рядом id записи (`*_id`) и отдавайте его потребителям"
+  }
+]
