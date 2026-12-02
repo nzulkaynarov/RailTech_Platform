@@ -162,6 +162,7 @@ async def on_import_parsed(event: Event, session: AsyncSession) -> None:
         state=data.state,
         proposed_type_code=data.proposed_type_code,
         reason=data.reason,
+        author_ref=data.author_ref,
     )
     log.info("import_parsed", import_id=str(data.import_id), state=data.state, applied=applied, event_id=event.id)
 
@@ -172,6 +173,7 @@ async def on_import_applied(event: Event, session: AsyncSession) -> None:
     applied = await imports.apply_applied(
         session,
         data.import_id,
+        author_ref=data.author_ref,
         type_code=data.type_code,
         records=[(r.kind, r.id, r.label, r.parent_ref) for r in data.records],
         totals={t.kind: t.created + t.updated for t in data.totals},

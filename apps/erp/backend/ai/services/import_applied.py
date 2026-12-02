@@ -21,6 +21,16 @@ KINDS = ("catalog_item", "supplier_price", "request_line")
 MAX_LABEL = 200
 
 
+def crm_user_id_of(user) -> int | None:
+    """CRM-идентификатор сотрудника ERP (`CrmUserMapping`); `None` — сопоставления нет (EDS такой итог не примет)."""
+    from integration.models import CrmUserMapping
+
+    pk = getattr(user, "pk", user)
+    if pk is None:
+        return None
+    return CrmUserMapping.objects.filter(user_id=pk).values_list("crm_user_id", flat=True).first()
+
+
 class AppliedRecords:
     """Созданное и обновлённое одним применением импорта: записи вида (усечённо) и числа по видам."""
 
@@ -51,8 +61,11 @@ class AppliedRecords:
     def __bool__(self) -> bool:
         return bool(self._totals)
 
-    def publish(self, import_id, type_code: str | None, *, part_id=None) -> bool:
-        """Событие в outbox, если по импорту что-то записано; `False` — писать было нечего, события нет."""
+    def publish(self, import_id, type_code: str | None, *, author_ref: int | None, part_id=None) -> bool:
+        """Событие в outbox, если по импорту что-то записано; `False` — писать было нечего, события нет.
+
+        `author_ref` — CRM-идентификатор того, кто применяет (`crm_user_id_of`): EDS принимает итог только от автора
+        импорта, чужой `import_id` в запросе к ERP ссылок и «Завершён» чужому импорту не даёт."""
         if not self:
             return False
         get_bus().publish(
@@ -60,6 +73,7 @@ class AppliedRecords:
             {
                 "import_id": str(import_id),
                 "part_id": None if part_id is None else str(part_id),
+                "author_ref": author_ref,
                 "type_code": type_code,
                 "records": [row for kind in KINDS for row in self._records.get(kind, [])],
                 "totals": [{"kind": kind, **self._totals[kind]} for kind in KINDS if kind in self._totals],

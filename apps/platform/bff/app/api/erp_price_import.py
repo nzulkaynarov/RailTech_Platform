@@ -24,7 +24,7 @@ from app.api.erp_catalog import _erp, show_prices
 from app.api.erp_docs import _read_limited
 from app.clients.erp_company import erp_error
 from app.deps import Authed, require
-from app.eds_legacy_import import own_legacy_import, register_legacy
+from app.eds_legacy_import import discard_legacy, own_legacy_import, register_legacy
 from app.errors import PlatformError
 from app.schemas_erp_catalog import (
     ImportMode,
@@ -117,26 +117,36 @@ async def start_import(
             details={"fields": ["file"], "reason": "multipart_required"},
         )
     body = await _read_limited(request)
-    response = await _erp(authed).request(
-        "POST",
-        _UPLOAD[mode],
-        params=_params(
-            supplier_company_id=supplier_id,
-            dry_run="true" if check else "false",
-            valid_from=valid_from,
-            valid_until=valid_until,
-            import_id=await own_legacy_import(authed, import_id),
-        ),
-        content=body,
-        content_type=content_type,
+    # ИМП-1г-2: файл прайса попадает и в реестр импортов; экран проверки — прежний.
+    # Один номер на загрузку: регистрация на шаге «Проверить» (ДО запроса к ERP: она знает
+    # номер и сообщит итог чтения); «Применить» шлёт тот же файл с номером своего импорта.
+    registered = (
+        await register_legacy(authed, "price", body=body, content_type=content_type)
+        if check
+        else None
     )
+    try:
+        response = await _erp(authed).request(
+            "POST",
+            _UPLOAD[mode],
+            params=_params(
+                supplier_company_id=supplier_id,
+                dry_run="true" if check else "false",
+                valid_from=valid_from,
+                valid_until=valid_until,
+                import_id=str(registered.import_id)
+                if registered
+                else await own_legacy_import(authed, import_id),
+            ),
+            content=body,
+            content_type=content_type,
+        )
+    except BaseException:
+        await discard_legacy(authed, registered)
+        raise
     job = _job(response.json(), mode)
-    # ИМП-1г-2: файл прайса попадает и в реестр импортов; разбор и экран проверки — прежние.
-    # Один номер на загрузку: регистрация на шаге «Проверить»; «Применить» шлёт тот же файл снова.
-    if check:
-        registered = await register_legacy(authed, "price", body=body, content_type=content_type)
-        if registered is not None:
-            job.registered_import = registered
+    if registered is not None:
+        job.registered_import = registered
     return job
 
 

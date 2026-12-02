@@ -47,6 +47,9 @@ async def test_price_upload_registers_an_import_with_the_legacy_source_and_keeps
     check(response, "/erp/catalog/price-import", "post")
     assert response.json() == {"job_id": "abc-123", "mode": "xlsx", "registered_import": REGISTERED}
     assert b"PK\x03\x04xlsx" in route.calls.last.request.content  # прежний путь — как был
+    assert route.calls.last.request.url.params["import_id"] == IMPORT_ID, (
+        "ERP знает номер и сообщит итог чтения"
+    )
     [sent] = eds.made("POST", "imports")
     out = sent.read()
     assert b'name="source_kind"' in out
@@ -140,12 +143,37 @@ async def test_request_file_and_text_register_with_the_request_source(
     assert by_text.status_code == 202, by_text.text
     check(by_text, "/erp/calc/{number}/parse", "post")
     assert by_text.json()["registered_import"] == REGISTERED
+    parses = [c.request for c in erp.calls if c.request.url.path.endswith("/parse/")]
+    assert len(parses) == 2
+    assert all(r.url.params["import_id"] == IMPORT_ID for r in parses), "ERP получает номер импорта"
     first, second = (r.read() for r in eds.made("POST", "imports"))
     assert b"legacy:request" in first
     assert "заявка.xlsx".encode() in first
     assert b"legacy:request" in second
     assert b'name="text"' in second
     assert "Насос 2 шт".encode() in second
+
+
+async def test_a_refusal_of_erp_after_registration_cancels_the_new_import(
+    web: Web,
+    be: Backends,
+    erp: respx.MockRouter,  # noqa: F811
+) -> None:
+    """Регистрация идёт до запроса к ERP; отказ ERP не оставляет импорт «Разбирается» навсегда."""
+    eds = eds_for(be)
+    eds.answer("PATCH", f"imports/{IMPORT_ID}", httpx.Response(200, json=EDS_IMPORT))
+    await web.login(["SUPPLY", "REGISTRAR"])
+    erp.post(f"{CALC}/104/parse/").mock(
+        return_value=httpx.Response(409, json={"detail": "AI_DISABLED"})
+    )
+    refused = await web.client.post(
+        f"/api/v1/erp/calc/{ENCODED}/parse",
+        json={"text": "Насос 2 шт"},
+        headers={"X-CSRF-Token": web.csrf},
+    )
+    assert refused.status_code == 409, refused.text
+    [patch] = eds.made("PATCH", f"imports/{IMPORT_ID}")
+    assert json.loads(patch.read()) == {"state": "cancelled"}
 
 
 # --- ИМП-1б-2: «Применить» и «Добавить выбранные» передают ERP номер импорта ---------

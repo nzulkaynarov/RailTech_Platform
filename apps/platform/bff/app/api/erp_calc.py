@@ -16,7 +16,7 @@ from fastapi.responses import StreamingResponse
 
 from app.clients.erp_company import ErpCompany, erp_error
 from app.deps import Authed, require, require_any
-from app.eds_legacy_import import own_legacy_import, register_legacy
+from app.eds_legacy_import import discard_legacy, own_legacy_import, register_legacy
 from app.erp_request_files import stream_request_file
 from app.errors import PlatformError
 from app.feeds.numbers import deal_number
@@ -636,9 +636,20 @@ async def parse_text(
     erp = _erp(authed)
     deal_id = await erp.deal_id(number)
     text = body.text if body is not None and body.text else ""
-    data = await erp.call_calc("POST", f"{deal_id}/parse/", json={"text": text})
     registered = await register_legacy(authed, "request", text=text)
+    try:
+        data = await erp.call_calc(
+            "POST", f"{deal_id}/parse/", json={"text": text}, params=_import_params(registered)
+        )
+    except BaseException:
+        await discard_legacy(authed, registered)
+        raise
     return _job(data, registered)
+
+
+def _import_params(registered: LegacyImportRef | None) -> dict[str, Any] | None:
+    """Номер импорта реестра для ERP: по нему она сообщит итог чтения (ИМП-1б-2)."""
+    return {"import_id": str(registered.import_id)} if registered is not None else None
 
 
 def _job(data: Any, registered: LegacyImportRef | None) -> CalcParseJob:
@@ -687,10 +698,18 @@ async def parse_file(request: Request, authed: Builder, number: Number) -> CalcP
             raise _file_too_large()
     erp = _erp(authed)
     deal_id = await erp.deal_id(number)
-    data = await erp.call_calc(
-        "POST", f"{deal_id}/parse/", content=bytes(body), content_type=content_type
-    )
     registered = await register_legacy(
         authed, "request", body=bytes(body), content_type=content_type
     )
+    try:
+        data = await erp.call_calc(
+            "POST",
+            f"{deal_id}/parse/",
+            content=bytes(body),
+            content_type=content_type,
+            params=_import_params(registered),
+        )
+    except BaseException:
+        await discard_legacy(authed, registered)
+        raise
     return _job(data, registered)

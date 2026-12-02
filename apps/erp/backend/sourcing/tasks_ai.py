@@ -340,14 +340,40 @@ def _handle_calc_parse_text(payload: dict) -> dict:
     return parse_proposal(checked["text"])
 
 
+def _reporting_legacy_read(handler, *, reads):
+    """ИМП-1б-2: у задания прежнего входа (`import_id` в задании) итог чтения уходит реестру — «Ждёт проверки» или
+    «Не прочитан» с причиной. `reads(payload)` — читает ли это задание файл (проверка прайса — да, «Применить» — нет).
+    """
+
+    def wrapped(payload: dict) -> dict:
+        import_id = payload.get("import_id")
+        if not import_id or not reads(payload):
+            return handler(payload)
+        from ai.services.legacy_read import report_failure, report_result
+
+        actor = payload.get("actor_id") or payload.get("user_id")
+        try:
+            result = handler(payload)
+        except Exception:
+            report_failure(import_id, actor)
+            raise
+        report_result(import_id, actor, result)
+        return result
+
+    wrapped.__name__ = getattr(handler, "__name__", "wrapped")
+    return wrapped
+
+
 FEATURE_HANDLERS = {
-    "calc_parse_text": _handle_calc_parse_text,
+    "calc_parse_text": _reporting_legacy_read(_handle_calc_parse_text, reads=lambda payload: True),
     "match": _handle_match,
     "preflight": _handle_preflight,
     "extract": _handle_extract,
     "import_lines": _handle_import_lines,
     "parse_request_text": _handle_parse_request_text,
-    "catalog_import_ai": _handle_catalog_import_ai,
+    "catalog_import_ai": _reporting_legacy_read(
+        _handle_catalog_import_ai, reads=lambda payload: bool(payload.get("dry_run")) and not payload.get("rows_token")
+    ),
     "compose": _handle_compose,
     "enrich": _handle_enrich,
     "quote_diff": _handle_quote_diff,

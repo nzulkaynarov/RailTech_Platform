@@ -12,6 +12,7 @@
   "data": {
     "import_id": "3f6c9b2e-41a7-4d85-9e0b-7c2a5d8f1b64",
     "part_id": null,
+    "author_ref": 42,
     "type_code": "price_list",
     "records": [
       {

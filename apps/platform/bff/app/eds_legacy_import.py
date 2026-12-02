@@ -5,6 +5,11 @@
 черновик и не читает файл второй раз (разбор идёт прежним путём, экран проверки не меняется до
 ИМП-2). Регистрация — приложение к прежнему входу: она не блокирует его и не меняет его ответ при
 отказе (нет права, EDS недоступен) — тогда номера просто нет.
+
+Порядок «регистрация → ERP с `import_id` → итог чтения»: импорт регистрируется ДО запроса
+к ERP, ERP получает его номер и по итогу чтения публикует `erp.import.parsed` («Ждёт
+проверки» или «Не прочитан» с причиной). Отказ ERP до постановки задания
+(`discard_legacy`) закрывает только что созданный импорт, чтобы он не висел «Разбирается».
 """
 
 import uuid
@@ -89,3 +94,15 @@ async def own_legacy_import(authed: Authed, import_id: uuid.UUID | None) -> str 
     except Exception as exc:  # noqa: BLE001 — реестр не должен ронять применение (сеть, таймаут EDS, чужой формат)
         log.warning("legacy_import_check_failed", error=type(exc).__name__)
         return None
+
+
+async def discard_legacy(authed: Authed, registered: LegacyImportRef | None) -> None:
+    """ERP отклонила запрос после регистрации: отменить только что созданный импорт."""
+    if registered is None:
+        return
+    try:
+        await EdsProxy(authed.call).raw(
+            "PATCH", f"{BASE}/{registered.import_id}", json={"state": "cancelled"}
+        )
+    except Exception as exc:  # noqa: BLE001 — уборка вторична: исходная ошибка ERP важнее
+        log.warning("legacy_import_discard_failed", error=type(exc).__name__)

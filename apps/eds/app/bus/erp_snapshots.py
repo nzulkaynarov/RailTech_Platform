@@ -148,6 +148,7 @@ class ImportParsed(_Tolerant):
 
     import_id: uuid.UUID
     part_id: uuid.UUID | None = None
+    author_ref: int | None = None
     state: Literal["awaiting_review", "unreadable"]
     proposed_type_code: str | None = None
     rows_count: int = 0
@@ -174,6 +175,7 @@ class ImportApplied(_Tolerant):
 
     import_id: uuid.UUID
     part_id: uuid.UUID | None = None
+    author_ref: int | None = None
     type_code: str | None = None
     records: list[ImportAppliedRecord] = []
     totals: list[ImportAppliedTotal] = []

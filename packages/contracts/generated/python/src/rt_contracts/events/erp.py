@@ -926,6 +926,10 @@ class ImportAppliedV1(BaseModel):
     """
     Часть импорта (письмо и вложения, ИМП-4); null — импорт целиком
     """
+    author_ref: int | None
+    """
+    CRM-идентификатор сотрудника, применившего импорт (сопоставление ERP-пользователя с CRM). EDS применяет итог только к открытому импорту прежнего входа этого автора; null или чужой автор — итог отклоняется
+    """
     type_code: Annotated[str | None, Field(max_length=64)]
     """
     Подтверждённый тип документа (`price_list`, `request`); применение и есть подтверждение. null — тип не определён
@@ -963,6 +967,10 @@ class ImportParsedV1(BaseModel):
     """
     Часть импорта (письмо и вложения, ИМП-4); null — импорт целиком
     """
+    author_ref: int | None = None
+    """
+    Только для импорта прежнего входа (`legacy:…`, ИМП-1б-2): CRM-идентификатор сотрудника, чей запрос читал файл. EDS принимает итог такого импорта только от его автора; для остальных импортов не задаётся
+    """
     state: State
     """
     `awaiting_review` — «Ждёт проверки»; `unreadable` — «Не прочитан» (с причиной)
@@ -978,7 +986,7 @@ class ImportParsedV1(BaseModel):
     """
     reason: Annotated[str | None, Field(max_length=64)]
     """
-    Код причины: для `unreadable` — `file_empty`, `file_unsupported`, `file_too_large`, `file_unavailable`, `read_failed`; для `awaiting_review` — `ai_unavailable`, `ai_budget_exhausted`, `ai_policy_strict_scan` (импорт прочитан кодом, предложений нет) либо null
+    Код причины: для `unreadable` — `file_empty`, `file_unsupported`, `file_too_large`, `file_unavailable`, `read_failed`; для прежнего входа — код отказа ERP строчными (`name_column_not_found`, `ai_extract_failed`, `ai_extract_empty`, …); для `awaiting_review` — `ai_unavailable`, `ai_budget_exhausted`, `ai_policy_strict_scan` (импорт прочитан кодом, предложений нет) либо null
     """
 
 

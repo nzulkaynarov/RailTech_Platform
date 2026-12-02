@@ -51,6 +51,13 @@
     "file_too_large": "файл слишком большой",
     "file_unavailable": "файл не удалось получить",
     "read_failed": "файл не удалось прочитать",
+    "name_column_not_found": "в таблице нет столбца с названием товара",
+    "ai_extract_failed": "файл не удалось разобрать",
+    "ai_extract_empty": "в файле не нашлось строк",
+    "ai_disabled": "разбор файлов выключен",
+    "ai_budget_exceeded": "лимит разбора на сегодня исчерпан",
+    "file_type_unsupported": "такой файл не читается",
+    "request_text_empty": "в заявке нет текста",
     "unknown": "причина не указана"
   },
   "noType": "—",
@@ -158,7 +165,8 @@
   "types": {
     "supplier_quote": "КП поставщика",
     "price_list": "Прайс",
-    "client_request": "Запрос клиента"
+    "client_request": "Запрос клиента",
+    "request": "Запрос клиента"
   },
   "legacy": {
     "link": "Импорт {{number}}",

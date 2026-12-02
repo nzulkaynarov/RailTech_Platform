@@ -6,6 +6,7 @@ from io import BytesIO
 import pandas as pd
 import pytest
 from integration.bus import get_bus
+from integration.models import CrmUserMapping
 from integration.tests import bus_support
 from rt_bus.django.models import Outbox
 
@@ -54,6 +55,7 @@ def _events():
 def test_apply_publishes_one_event_with_cards_and_prices_and_import_provenance(company_factory, user_factory):
     supplier = company_factory(name="Seller", inn="710000001")
     actor = user_factory(email="a1@example.com", username="a1")
+    CrmUserMapping.objects.create(user=actor, crm_user_id=4711)
 
     run_catalog_import(_xlsx("S-1", "S-2"), supplier_company_id=supplier.id, actor_id=actor.pk, import_id=IMPORT_ID)
 
@@ -61,6 +63,7 @@ def test_apply_publishes_one_event_with_cards_and_prices_and_import_provenance(c
     bus_support.assert_matches_contract(event)
     data = event["data"]
     assert data["import_id"] == IMPORT_ID and data["type_code"] == "price_list"
+    assert data["author_ref"] == 4711, "автор — CRM-идентификатор того, кто применил"
     assert data["totals"] == [
         {"kind": "catalog_item", "created": 2, "updated": 0},
         {"kind": "supplier_price", "created": 2, "updated": 0},
@@ -176,3 +179,98 @@ def test_request_lines_without_import_id_publish_nothing(world):  # noqa: F811
     response = supply.post(_url(world, "lines/"), {"lines": [{"name": "Болт", "quantity": 1}]}, format="json")
     assert response.status_code == 201
     assert _events() == []
+
+
+def test_applier_without_a_crm_mapping_publishes_a_null_author_that_eds_rejects(company_factory, user_factory):
+    supplier = company_factory(name="Seller", inn="710000007")
+    actor = user_factory(email="a7@example.com", username="a7")
+    run_catalog_import(_xlsx("S-11"), supplier_company_id=supplier.id, actor_id=actor.pk, import_id=IMPORT_ID)
+    [event] = _events()
+    bus_support.assert_matches_contract(event)
+    assert event["data"]["author_ref"] is None
+
+
+def _parsed():
+    return [e["data"] for e in bus_support.published() if e["type"] == "uz.railtech.erp.import.parsed.v1"]
+
+
+def _check(content: bytes, supplier, actor, **extra):
+    import base64
+
+    from sourcing.tasks import process_catalog_import
+
+    return process_catalog_import(
+        base64.b64encode(content).decode(),
+        supplier.id,
+        True,
+        actor_id=actor.pk,
+        import_id=IMPORT_ID,
+        **extra,
+    )
+
+
+def test_price_check_reports_the_read_to_the_registry_with_the_author(company_factory, user_factory):
+    supplier = company_factory(name="Seller", inn="710000008")
+    actor = user_factory(email="a8@example.com", username="a8")
+    CrmUserMapping.objects.create(user=actor, crm_user_id=4712)
+    _check(_xlsx("S-12"), supplier, actor)
+    [event] = [e for e in bus_support.published() if e["type"] == "uz.railtech.erp.import.parsed.v1"]
+    bus_support.assert_matches_contract(event)
+    data = event["data"]
+    assert (data["import_id"], data["author_ref"], data["state"], data["reason"]) == (
+        IMPORT_ID,
+        4712,
+        "awaiting_review",
+        None,
+    )
+
+
+def test_price_check_that_erp_could_not_read_reports_unreadable_with_the_reason(company_factory, user_factory):
+    supplier = company_factory(name="Seller", inn="710000009")
+    actor = user_factory(email="a9@example.com", username="a9")
+    CrmUserMapping.objects.create(user=actor, crm_user_id=4713)
+    buffer = BytesIO()
+    pd.DataFrame([{"Цвет": "красный", "Вес": "3"}]).to_excel(buffer, index=False)
+    result = _check(buffer.getvalue(), supplier, actor)
+    assert result == {"status": "error", "message": "NAME_COLUMN_NOT_FOUND"}
+    [event] = [e for e in bus_support.published() if e["type"] == "uz.railtech.erp.import.parsed.v1"]
+    bus_support.assert_matches_contract(event)
+    data = event["data"]
+    assert (data["state"], data["reason"], data["author_ref"]) == ("unreadable", "name_column_not_found", 4713)
+
+
+def test_price_check_without_registry_import_publishes_no_read_result(company_factory, user_factory):
+    import base64
+
+    from sourcing.tasks import process_catalog_import
+
+    supplier = company_factory(name="Seller", inn="710000010")
+    actor = user_factory(email="a10@example.com", username="a10")
+    process_catalog_import(base64.b64encode(_xlsx("S-13")).decode(), supplier.id, True, actor_id=actor.pk)
+    assert _parsed() == []
+
+
+def test_ai_job_wrapper_reports_failures_and_exceptions_but_not_the_apply_step(user_factory):
+    from sourcing.tasks_ai import _reporting_legacy_read
+
+    actor = user_factory(email="a11@example.com", username="a11")
+    CrmUserMapping.objects.create(user=actor, crm_user_id=4714)
+    base = {"import_id": IMPORT_ID, "actor_id": actor.pk}
+
+    failing = _reporting_legacy_read(lambda payload: {"status": "error", "message": "AI_EXTRACT_FAILED"}, reads=bool)
+    failing(base | {"dry_run": True})
+    [data] = _parsed()
+    assert (data["state"], data["reason"], data["author_ref"]) == ("unreadable", "ai_extract_failed", 4714)
+
+    def crash(payload):
+        raise RuntimeError("model down")
+
+    with pytest.raises(RuntimeError):
+        _reporting_legacy_read(crash, reads=bool)(base | {"dry_run": True})
+    assert [d["reason"] for d in _parsed()] == ["ai_extract_failed", "read_failed"]
+
+    apply_step = _reporting_legacy_read(
+        lambda payload: {"status": "error", "message": "ROWS_TOKEN_EXPIRED"}, reads=lambda p: False
+    )
+    apply_step(base | {"dry_run": False, "rows_token": "t"})
+    assert len(_parsed()) == 2, "«Применить» итога чтения не публикует"

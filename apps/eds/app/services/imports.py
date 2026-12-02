@@ -399,6 +399,20 @@ async def update(
 
 #: Состояния, из которых итог чтения ERP ещё применим: закрытый и ждущий решения Кабинета импорт не трогаем.
 PARSE_TARGETS = frozenset({"parsing", "awaiting_review", "unreadable"})
+#: Состояния, в которых импорт прежнего входа ещё принимает итог применения: открытый или уже применённый (повтор
+#: «Применить» того же файла); отменённый и ждущий решения Кабинета — нет.
+APPLY_TARGETS = frozenset({"parsing", "awaiting_review", "unreadable", "done"})
+
+
+def _legacy_of_author(row: Import, author_ref: int | None) -> bool:
+    """Импорт прежнего входа, и итог пришёл от его автора. ERP сообщает автора запроса; без него (или чужой) итог не
+    применяется: `import_id` в запросе к ERP задаёт клиент, а реестр ему не верит."""
+    return (
+        is_legacy_source(row.source_ref)
+        and row.author_kind == "employee"
+        and author_ref is not None
+        and row.author_ref == author_ref
+    )
 
 
 async def apply_parsed(
@@ -408,6 +422,7 @@ async def apply_parsed(
     state: str,
     proposed_type_code: str | None,
     reason: str | None,
+    author_ref: int | None = None,
 ) -> bool:
     """Итог чтения файла из ERP (`erp.import.parsed`): состояние «Ждёт проверки» или «Не прочитан» (с причиной) и
     проекция типа. Тип лишь предложен: `type_confirmed` не ставится, подтверждённый тип не затирается. Повтор того же
@@ -415,6 +430,9 @@ async def apply_parsed(
     (регистрация и итог идут из разных баз, но итог без записи реестра применять некуда, повтор его не оживит)."""
     row = (await session.execute(select(Import).where(Import.id == import_id).with_for_update())).scalar_one_or_none()
     if row is None or row.state not in PARSE_TARGETS:
+        return False
+    # Импорт прежнего входа читает запрос сотрудника, а не фоновое задание по событию: итог принимается от автора.
+    if is_legacy_source(row.source_ref) and not _legacy_of_author(row, author_ref):
         return False
     row.state = state
     row.unread_reason = reason if state == "unreadable" else None
@@ -441,6 +459,7 @@ async def apply_applied(
     session: AsyncSession,
     import_id: uuid.UUID,
     *,
+    author_ref: int | None,
     type_code: str | None,
     records: Iterable[tuple[str, str, str | None, str | None]],
     totals: dict[str, int],
@@ -450,10 +469,12 @@ async def apply_applied(
     `records` — `(вид, идентификатор в ERP, название, где открывается)`; `totals` — сколько записей каждого вида
     затронуто всего. Не вошедшее в список (усечение события) записывается одной строкой «ещё N» (`record_id` = `rest`).
     Ключ ссылки — импорт и запись, поэтому повтор события и повторное применение вторых ссылок не дают, а число и
-    название обновляют. Тип подтверждён самим применением. Неизвестный `import_id` — `False`. Единственный путь в
+    название обновляют. Тип подтверждён самим применением. Применяется только к открытому (или уже применённому)
+    импорту прежнего входа и только от его автора (`author_ref`): неизвестный, чужой, не прежнего входа, отменённый
+    и ждущий решения Кабинета импорт — `False`, ссылок и «Завершён» он не получает. Единственный путь в
     «Завершён»: «Ждёт проверки» после чтения и после проверки прежнего входа остаётся, пока ничего не применено."""
     row = (await session.execute(select(Import).where(Import.id == import_id).with_for_update())).scalar_one_or_none()
-    if row is None:
+    if row is None or row.state not in APPLY_TARGETS or not _legacy_of_author(row, author_ref):
         return False
     listed: dict[str, int] = {}
     for kind, record_id, label, parent_ref in records:

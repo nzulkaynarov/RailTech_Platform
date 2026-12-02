@@ -7,6 +7,7 @@
   "required": [
     "import_id",
     "part_id",
+    "author_ref",
     "type_code",
     "records",
     "totals"
@@ -23,6 +24,13 @@
       ],
       "format": "uuid",
       "description": "Часть импорта (письмо и вложения, ИМП-4); null — импорт целиком"
+    },
+    "author_ref": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "CRM-идентификатор сотрудника, применившего импорт (сопоставление ERP-пользователя с CRM). EDS применяет итог только к открытому импорту прежнего входа этого автора; null или чужой автор — итог отклоняется"
     },
     "type_code": {
       "type": [

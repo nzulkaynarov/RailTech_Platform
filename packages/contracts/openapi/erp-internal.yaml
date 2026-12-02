@@ -4146,6 +4146,11 @@ paths:
         schema:
           type: integer
         required: true
+      - in: query
+        name: import_id
+        schema:
+          type: string
+        description: 'ИМП-1б-2: импорт реестра EDS, под которым читается заявка'
       tags:
       - Calc
       requestBody:

@@ -40,7 +40,7 @@ from io import BytesIO
 
 import pandas as pd
 import pghistory
-from ai.services.import_applied import PRICE_LIST_TYPE, AppliedRecords
+from ai.services.import_applied import PRICE_LIST_TYPE, AppliedRecords, crm_user_id_of
 from django.db import transaction
 
 from catalog.lead_time import lead_days_from_text
@@ -966,7 +966,7 @@ def run_catalog_import_frame(
         with transaction.atomic(), pghistory.context(user=actor_id, source="price_list", **extra):
             _iterate_rows(ctx, data_frame, columns, result, progress_callback)
             if applied is not None:
-                applied.publish(import_id, PRICE_LIST_TYPE)
+                applied.publish(import_id, PRICE_LIST_TYPE, author_ref=crm_user_id_of(actor))
         _summarize_publishability(ctx, result)
 
     return result.as_dict()
