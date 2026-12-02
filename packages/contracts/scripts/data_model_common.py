@@ -17,6 +17,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from records_not_text import has_pair, pattern_for
+
 SCHEMA_VERSION = 1
 VOCABULARY = (
     "string(n)", "text", "int", "bigint", "decimal(p,s)", "bool", "date", "datetime_tz", "uuid", "json", "file", "enum",
@@ -101,16 +103,6 @@ SOFT_DELETE_COLUMNS = ("is_active", "archived_at", "deleted_at", "active")
 HISTORY_SUFFIXES = ("_history", "_events", "_log", "_versions", "_transitions")
 HISTORY_TABLES = ("journal",)
 
-# Free-text columns that hold a person, a company or a number instead of a reference (ED6 guard candidates).
-# Heuristic by column name on string/text columns without a foreign key; it counts candidates, it does not judge them.
-_PERSON = re.compile(
-    r"(^|_)(person|fio|full_name|first_name|last_name|middle_name|contact_name|employee_name|manager_name|signer)($|_)"
-)
-_COMPANY = re.compile(
-    r"(^|_)(company|organization|organisation|counterparty|client_name|customer|supplier|buyer|seller)($|_)"
-)
-_NUMBER = re.compile(r"(^|_)(number|num|no)$")
-
 
 def soft_delete_of(table: dict[str, Any]) -> list[str]:
     """Columns that mark a row inactive instead of deleting it (is_active, archived_at, deleted_at, active)."""
@@ -118,14 +110,16 @@ def soft_delete_of(table: dict[str, Any]) -> list[str]:
     return [n for n in SOFT_DELETE_COLUMNS if n in names]
 
 
-def text_identity_kind(column: dict[str, Any]) -> str | None:
-    """`person`, `company` or `number` for a free-text column named like one, else None."""
+def is_text_instead_of_record(table: dict[str, Any], column: dict[str, Any]) -> bool:
+    """A string/text column without a foreign key that the ED6 guard (records_not_text.PATTERNS) names as a record.
+
+    Same list and pair rule as the guard: a sibling `<base>_id` or `<base>_ref` makes the column a label.
+    """
     if column.get("fk") or column["type"].split("(")[0] not in ("string", "text"):
-        return None
-    for kind, pattern in (("person", _PERSON), ("company", _COMPANY), ("number", _NUMBER)):
-        if pattern.search(column["name"]):
-            return kind
-    return None
+        return False
+    if pattern_for(column["name"]) is None:
+        return False
+    return not has_pair(column["name"], {c["name"] for c in table["columns"]})
 
 
 def mark_history(tables: list[dict[str, Any]]) -> None:
@@ -153,7 +147,6 @@ def mark_history(tables: list[dict[str, Any]]) -> None:
 
 
 def counts(tables: list[dict[str, Any]]) -> dict[str, int]:
-    identity = [text_identity_kind(c) for t in tables for c in t["columns"]]
     return {
         "tables": sum(1 for t in tables if t.get("kind") != "view"),
         "views": sum(1 for t in tables if t.get("kind") == "view"),
@@ -162,9 +155,7 @@ def counts(tables: list[dict[str, Any]]) -> dict[str, int]:
         "constraints": sum(len(t["constraints"]) for t in tables),
         "indexes": sum(len(t["indexes"]) for t in tables),
         "soft_delete_tables": sum(1 for t in tables if soft_delete_of(t)),
-        "text_person_columns": identity.count("person"),
-        "text_company_columns": identity.count("company"),
-        "text_number_columns": identity.count("number"),
+        "text_record_columns": sum(1 for t in tables for c in t["columns"] if is_text_instead_of_record(t, c)),
     }
 
 

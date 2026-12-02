@@ -9,9 +9,7 @@
       "constraints": 86,
       "indexes": 84,
       "soft_delete_tables": 7,
-      "text_person_columns": 3,
-      "text_company_columns": 1,
-      "text_number_columns": 5
+      "text_record_columns": 2
     },
     "erp": {
       "tables": 174,
@@ -21,9 +19,7 @@
       "constraints": 156,
       "indexes": 27,
       "soft_delete_tables": 38,
-      "text_person_columns": 8,
-      "text_company_columns": 12,
-      "text_number_columns": 39
+      "text_record_columns": 37
     },
     "eds": {
       "tables": 38,
@@ -33,9 +29,7 @@
       "constraints": 55,
       "indexes": 59,
       "soft_delete_tables": 4,
-      "text_person_columns": 1,
-      "text_company_columns": 2,
-      "text_number_columns": 15
+      "text_record_columns": 11
     }
   },
   "total": {
@@ -46,8 +40,6 @@
     "constraints": 297,
     "indexes": 170,
     "soft_delete_tables": 49,
-    "text_person_columns": 12,
-    "text_company_columns": 15,
-    "text_number_columns": 59
+    "text_record_columns": 50
   }
 }

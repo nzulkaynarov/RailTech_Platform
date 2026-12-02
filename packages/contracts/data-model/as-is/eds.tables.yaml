@@ -2,7 +2,7 @@
 schema_version: 1
 system: eds
 source: "apps/eds/app/models (SQLAlchemy metadata)"
-counts: {"tables": 38, "views": 0, "columns": 451, "foreign_keys": 32, "constraints": 55, "indexes": 59, "soft_delete_tables": 4, "text_person_columns": 1, "text_company_columns": 2, "text_number_columns": 15}
+counts: {"tables": 38, "views": 0, "columns": 451, "foreign_keys": 32, "constraints": 55, "indexes": 59, "soft_delete_tables": 4, "text_record_columns": 11}
 tables:
   - name: "ai_suggestions"
     kind: "table"
