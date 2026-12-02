@@ -336,5 +336,17 @@
     "open": "Hand to a colleague",
     "title": "Hand to a colleague",
     "submit": "Hand over"
+  },
+  "noteWords": {
+    "source": {
+      "crm": "lead",
+      "cabinet": "Cabinet",
+      "erp": "back office"
+    },
+    "deal": {
+      "open": "open",
+      "won": "won",
+      "lost": "lost"
+    }
   }
 }

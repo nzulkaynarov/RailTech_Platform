@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { renderAt, setupCalcTests, signIn } from "../../../test/calcKit";
@@ -47,5 +47,32 @@ describe("«Создать · Расчёт»: список заявок (Б-6)",
     await waitFor(() => {
       expect(within(document.body).getByText(/Выберите заявку/)).toBeVisible();
     });
+  });
+});
+
+describe("«Разобрать заявку»: файл, который архив «Импорт» не принимает", () => {
+  async function upload(name: string) {
+    signIn("all@demo.example");
+    renderAt(path(IN_WORK));
+    const dialog = await screen.findByRole("dialog", { name: "Разбор заявки" });
+    const input = dialog.querySelector<HTMLInputElement>('input[type="file"]');
+    expect(input).not.toBeNull();
+    fireEvent.change(input as HTMLInputElement, {
+      target: { files: [new File(["a;1"], name, { type: "text/plain" })] },
+    });
+    return dialog;
+  }
+
+  it(".txt — строки разбираются, а словами сказано, какие файлы идут в архив", async () => {
+    const dialog = await upload("заявка.txt");
+    expect(
+      await within(dialog).findByText(/не записан: туда принимаются файлы \.docx/),
+    ).toBeVisible();
+  });
+
+  it(".xlsx — сообщения нет, ссылка на импорт есть", async () => {
+    const dialog = await upload("заявка.xlsx");
+    expect(await within(dialog).findByTestId("legacy-import")).toBeVisible();
+    expect(within(dialog).queryByText(/не записан/)).toBeNull();
   });
 });

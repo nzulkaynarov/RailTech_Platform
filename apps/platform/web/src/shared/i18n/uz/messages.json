@@ -336,5 +336,17 @@
     "open": "Hamkasbga topşiriş",
     "title": "Hamkasbga topşiriş",
     "submit": "Topşiriş"
+  },
+  "noteWords": {
+    "source": {
+      "crm": "lid",
+      "cabinet": "Kabinet",
+      "erp": "bek-ofis"
+    },
+    "deal": {
+      "open": "oçiq",
+      "won": "yutilgan",
+      "lost": "rad etilgan"
+    }
   }
 }

@@ -56,6 +56,11 @@ for (const width of [1440, 390] as const) {
       await expect(
         page.getByRole("button", { name: "Помощь (клавиша ?), есть новое" }),
       ).toBeVisible();
+      if (width === 390) {
+        // на телефоне окно под шапкой: внизу экрана остаются основные кнопки
+        const box = await notice.boundingBox();
+        expect(box?.y ?? 999).toBeLessThan(120);
+      }
       await noHorizontalScroll(page);
       await expectNoViolations(page, `окно «Платформа обновлена» ${String(width)}`);
       await settledScreenshot(page, "whats-new-notice");

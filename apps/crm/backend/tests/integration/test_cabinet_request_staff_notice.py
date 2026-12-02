@@ -195,7 +195,7 @@ async def test_lead_feed_names_the_request_and_quote_by_number_not_internal_id(
 
     async with sessions() as session:
         texts = (await session.scalars(select(LeadNote.text).order_by(LeadNote.id))).all()
-    assert texts[0] == f"В бэк-офисе создана заявка D-{ERP_DEAL} (источник: cabinet)."
+    assert texts[0] == f"В бэк-офисе создана заявка D-{ERP_DEAL} (источник: Кабинет)."
     assert texts[1].startswith(f"Клиенту отправлено КП по D-{ERP_DEAL}, версия 1")
     assert not any("#" in text for text in texts)
 
