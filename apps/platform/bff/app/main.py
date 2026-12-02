@@ -51,6 +51,7 @@ from app.api import (
     erp_catalog,
     erp_docs,
     erp_images,
+    erp_import_review,
     erp_partner_applications,
     erp_price_import,
     erp_stock,
@@ -184,6 +185,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(erp_docs.router, prefix=API_PREFIX)
     app.include_router(erp_images.router, prefix=API_PREFIX)
     app.include_router(erp_price_import.router, prefix=API_PREFIX)
+    app.include_router(erp_import_review.router, prefix=API_PREFIX)
     app.include_router(eds_bank_changes.router, prefix=API_PREFIX)
     app.include_router(eds_payments.router, prefix=API_PREFIX)
     app.include_router(erp_calc.router, prefix=API_PREFIX)

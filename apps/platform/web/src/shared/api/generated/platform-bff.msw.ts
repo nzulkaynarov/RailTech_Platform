@@ -154,6 +154,7 @@ import type {
   CalendarLinkIssued,
   CallNoteView,
   CapabilityMatrix,
+  CardProvenance,
   CatalogCategory,
   CatalogCategoryList,
   CatalogDuplicateRef,
@@ -269,11 +270,18 @@ import type {
   ImapConnector,
   ImapFolders,
   ImapHistory,
+  ImportAccepted,
+  ImportApplied,
+  ImportCardRef,
+  ImportCompare,
   ImportCounts,
   ImportDetail,
   ImportDuplicate,
   ImportFile,
   ImportPage,
+  ImportReview,
+  ImportReviewRow,
+  ImportRowMatch,
   InboundMail,
   InboundMailAssist,
   InboundMailBulkArchiveResult,
@@ -52210,6 +52218,663 @@ export const getUpdateSupplierOfferResponseMock = (
 export const getDownloadPriceImportTemplateResponseMock = (): Blob =>
   new Blob([new Uint8Array(faker.number.int({ min: 1, max: 64 }))]);
 
+export const getGetImportReviewResponseImportCardRefMock = (
+  overrideResponse: Partial<ImportCardRef> = {},
+): ImportCardRef => ({
+  ...{
+    id: faker.number.int(),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    brand: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    mpn: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
+export const getGetImportReviewResponseImportRowMatchMock = (
+  overrideResponse: Partial<ImportRowMatch> = {},
+): ImportRowMatch => ({
+  ...{
+    status: faker.helpers.arrayElement(["exists", "new"] as const),
+    product: faker.helpers.arrayElement([
+      { ...getGetImportReviewResponseImportCardRefMock() },
+      null,
+    ]),
+    similar: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        brand: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        mpn: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      }),
+    ),
+  },
+  ...overrideResponse,
+});
+
+export const getGetImportReviewResponseMock = (
+  overrideResponse: Partial<Extract<ImportReview, object>> = {},
+): ImportReview => ({
+  import_id: faker.string.uuid(),
+  number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  state: faker.helpers.arrayElement([
+    "parsing",
+    "awaiting_review",
+    "unreadable",
+    "applied",
+    "cancelled",
+  ] as const),
+  reason: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  file_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  type: {
+    code: faker.helpers.arrayElement([faker.helpers.fromRegExp("^[a-z][a-z0-9_]{0,63}$"), null]),
+    proposed: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^[a-z][a-z0-9_]{0,63}$"),
+      null,
+    ]),
+    confirmed: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^[a-z][a-z0-9_]{0,63}$"),
+      null,
+    ]),
+    options: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => faker.helpers.fromRegExp("^[a-z][a-z0-9_]{0,63}$"),
+    ),
+  },
+  header: {
+    supplier_company_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    valid_from: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  recognized_header: {},
+  rows: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    id: faker.string.uuid(),
+    position: faker.number.int({ min: 1 }),
+    origin: faker.helpers.arrayElement(["document", "proposed", "manual"] as const),
+    accepted: faker.datatype.boolean(),
+    edited: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    values: {
+      [faker.string.alphanumeric(5)]: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        faker.number.float({ fractionDigits: 2 }),
+      ]),
+    },
+    problems: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    match: faker.helpers.arrayElement([
+      { ...getGetImportReviewResponseImportRowMatchMock() },
+      null,
+    ]),
+  })),
+  counts: {
+    rows: faker.number.int({ min: 0 }),
+    proposed: faker.number.int({ min: 0 }),
+    problems: faker.number.int({ min: 0 }),
+    exists: faker.number.int({ min: 0 }),
+    similar: faker.number.int({ min: 0 }),
+  },
+  editable: faker.datatype.boolean(),
+  can_apply: faker.datatype.boolean(),
+  applied_at: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
+  result: faker.helpers.arrayElement([null]),
+  ...overrideResponse,
+});
+
+export const getAddImportRowResponseImportCardRefMock = (
+  overrideResponse: Partial<ImportCardRef> = {},
+): ImportCardRef => ({
+  ...{
+    id: faker.number.int(),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    brand: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    mpn: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
+export const getAddImportRowResponseImportRowMatchMock = (
+  overrideResponse: Partial<ImportRowMatch> = {},
+): ImportRowMatch => ({
+  ...{
+    status: faker.helpers.arrayElement(["exists", "new"] as const),
+    product: faker.helpers.arrayElement([{ ...getAddImportRowResponseImportCardRefMock() }, null]),
+    similar: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        brand: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        mpn: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      }),
+    ),
+  },
+  ...overrideResponse,
+});
+
+export const getAddImportRowResponseMock = (
+  overrideResponse: Partial<Extract<ImportReviewRow, object>> = {},
+): ImportReviewRow => ({
+  id: faker.string.uuid(),
+  position: faker.number.int({ min: 1 }),
+  origin: faker.helpers.arrayElement(["document", "proposed", "manual"] as const),
+  accepted: faker.datatype.boolean(),
+  edited: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ),
+  values: {
+    [faker.string.alphanumeric(5)]: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      faker.number.float({ fractionDigits: 2 }),
+    ]),
+  },
+  problems: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ),
+  match: faker.helpers.arrayElement([{ ...getAddImportRowResponseImportRowMatchMock() }, null]),
+  ...overrideResponse,
+});
+
+export const getEditImportRowResponseImportCardRefMock = (
+  overrideResponse: Partial<ImportCardRef> = {},
+): ImportCardRef => ({
+  ...{
+    id: faker.number.int(),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    brand: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    mpn: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
+export const getEditImportRowResponseImportRowMatchMock = (
+  overrideResponse: Partial<ImportRowMatch> = {},
+): ImportRowMatch => ({
+  ...{
+    status: faker.helpers.arrayElement(["exists", "new"] as const),
+    product: faker.helpers.arrayElement([{ ...getEditImportRowResponseImportCardRefMock() }, null]),
+    similar: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        brand: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        mpn: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      }),
+    ),
+  },
+  ...overrideResponse,
+});
+
+export const getEditImportRowResponseMock = (
+  overrideResponse: Partial<Extract<ImportReviewRow, object>> = {},
+): ImportReviewRow => ({
+  id: faker.string.uuid(),
+  position: faker.number.int({ min: 1 }),
+  origin: faker.helpers.arrayElement(["document", "proposed", "manual"] as const),
+  accepted: faker.datatype.boolean(),
+  edited: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ),
+  values: {
+    [faker.string.alphanumeric(5)]: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      faker.number.float({ fractionDigits: 2 }),
+    ]),
+  },
+  problems: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ),
+  match: faker.helpers.arrayElement([{ ...getEditImportRowResponseImportRowMatchMock() }, null]),
+  ...overrideResponse,
+});
+
+export const getCompareImportRowResponseMock = (
+  overrideResponse: Partial<Extract<ImportCompare, object>> = {},
+): ImportCompare => ({
+  product: {
+    id: faker.number.int(),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    brand: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    mpn: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  fields: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      field: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      row: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      card: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      differs: faker.datatype.boolean(),
+    }),
+  ),
+  ...overrideResponse,
+});
+
+export const getAcceptImportProposalsResponseMock = (
+  overrideResponse: Partial<Extract<ImportAccepted, object>> = {},
+): ImportAccepted => ({ accepted: faker.number.int({ min: 0 }), ...overrideResponse });
+
+export const getConfirmImportTypeResponseImportCardRefMock = (
+  overrideResponse: Partial<ImportCardRef> = {},
+): ImportCardRef => ({
+  ...{
+    id: faker.number.int(),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    brand: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    mpn: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
+export const getConfirmImportTypeResponseImportRowMatchMock = (
+  overrideResponse: Partial<ImportRowMatch> = {},
+): ImportRowMatch => ({
+  ...{
+    status: faker.helpers.arrayElement(["exists", "new"] as const),
+    product: faker.helpers.arrayElement([
+      { ...getConfirmImportTypeResponseImportCardRefMock() },
+      null,
+    ]),
+    similar: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        brand: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        mpn: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      }),
+    ),
+  },
+  ...overrideResponse,
+});
+
+export const getConfirmImportTypeResponseMock = (
+  overrideResponse: Partial<Extract<ImportReview, object>> = {},
+): ImportReview => ({
+  import_id: faker.string.uuid(),
+  number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  state: faker.helpers.arrayElement([
+    "parsing",
+    "awaiting_review",
+    "unreadable",
+    "applied",
+    "cancelled",
+  ] as const),
+  reason: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  file_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  type: {
+    code: faker.helpers.arrayElement([faker.helpers.fromRegExp("^[a-z][a-z0-9_]{0,63}$"), null]),
+    proposed: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^[a-z][a-z0-9_]{0,63}$"),
+      null,
+    ]),
+    confirmed: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^[a-z][a-z0-9_]{0,63}$"),
+      null,
+    ]),
+    options: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => faker.helpers.fromRegExp("^[a-z][a-z0-9_]{0,63}$"),
+    ),
+  },
+  header: {
+    supplier_company_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    valid_from: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  recognized_header: {},
+  rows: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    id: faker.string.uuid(),
+    position: faker.number.int({ min: 1 }),
+    origin: faker.helpers.arrayElement(["document", "proposed", "manual"] as const),
+    accepted: faker.datatype.boolean(),
+    edited: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    values: {
+      [faker.string.alphanumeric(5)]: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        faker.number.float({ fractionDigits: 2 }),
+      ]),
+    },
+    problems: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    match: faker.helpers.arrayElement([
+      { ...getConfirmImportTypeResponseImportRowMatchMock() },
+      null,
+    ]),
+  })),
+  counts: {
+    rows: faker.number.int({ min: 0 }),
+    proposed: faker.number.int({ min: 0 }),
+    problems: faker.number.int({ min: 0 }),
+    exists: faker.number.int({ min: 0 }),
+    similar: faker.number.int({ min: 0 }),
+  },
+  editable: faker.datatype.boolean(),
+  can_apply: faker.datatype.boolean(),
+  applied_at: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
+  result: faker.helpers.arrayElement([null]),
+  ...overrideResponse,
+});
+
+export const getSetImportHeaderResponseImportCardRefMock = (
+  overrideResponse: Partial<ImportCardRef> = {},
+): ImportCardRef => ({
+  ...{
+    id: faker.number.int(),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    brand: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    mpn: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
+export const getSetImportHeaderResponseImportRowMatchMock = (
+  overrideResponse: Partial<ImportRowMatch> = {},
+): ImportRowMatch => ({
+  ...{
+    status: faker.helpers.arrayElement(["exists", "new"] as const),
+    product: faker.helpers.arrayElement([
+      { ...getSetImportHeaderResponseImportCardRefMock() },
+      null,
+    ]),
+    similar: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        brand: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        mpn: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      }),
+    ),
+  },
+  ...overrideResponse,
+});
+
+export const getSetImportHeaderResponseMock = (
+  overrideResponse: Partial<Extract<ImportReview, object>> = {},
+): ImportReview => ({
+  import_id: faker.string.uuid(),
+  number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  state: faker.helpers.arrayElement([
+    "parsing",
+    "awaiting_review",
+    "unreadable",
+    "applied",
+    "cancelled",
+  ] as const),
+  reason: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  file_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  type: {
+    code: faker.helpers.arrayElement([faker.helpers.fromRegExp("^[a-z][a-z0-9_]{0,63}$"), null]),
+    proposed: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^[a-z][a-z0-9_]{0,63}$"),
+      null,
+    ]),
+    confirmed: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^[a-z][a-z0-9_]{0,63}$"),
+      null,
+    ]),
+    options: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => faker.helpers.fromRegExp("^[a-z][a-z0-9_]{0,63}$"),
+    ),
+  },
+  header: {
+    supplier_company_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    valid_from: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  recognized_header: {},
+  rows: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    id: faker.string.uuid(),
+    position: faker.number.int({ min: 1 }),
+    origin: faker.helpers.arrayElement(["document", "proposed", "manual"] as const),
+    accepted: faker.datatype.boolean(),
+    edited: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    values: {
+      [faker.string.alphanumeric(5)]: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        faker.number.float({ fractionDigits: 2 }),
+      ]),
+    },
+    problems: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    match: faker.helpers.arrayElement([
+      { ...getSetImportHeaderResponseImportRowMatchMock() },
+      null,
+    ]),
+  })),
+  counts: {
+    rows: faker.number.int({ min: 0 }),
+    proposed: faker.number.int({ min: 0 }),
+    problems: faker.number.int({ min: 0 }),
+    exists: faker.number.int({ min: 0 }),
+    similar: faker.number.int({ min: 0 }),
+  },
+  editable: faker.datatype.boolean(),
+  can_apply: faker.datatype.boolean(),
+  applied_at: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
+  result: faker.helpers.arrayElement([null]),
+  ...overrideResponse,
+});
+
+export const getApplyImportResponseMock = (
+  overrideResponse: Partial<Extract<ImportApplied, object>> = {},
+): ImportApplied => ({
+  state: faker.helpers.arrayElement(["applied"] as const),
+  result: {},
+  ...overrideResponse,
+});
+
+export const getCancelImportCreatedResponseImportCardRefMock = (
+  overrideResponse: Partial<ImportCardRef> = {},
+): ImportCardRef => ({
+  ...{
+    id: faker.number.int(),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    brand: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    mpn: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
+export const getCancelImportCreatedResponseImportRowMatchMock = (
+  overrideResponse: Partial<ImportRowMatch> = {},
+): ImportRowMatch => ({
+  ...{
+    status: faker.helpers.arrayElement(["exists", "new"] as const),
+    product: faker.helpers.arrayElement([
+      { ...getCancelImportCreatedResponseImportCardRefMock() },
+      null,
+    ]),
+    similar: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        brand: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        mpn: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      }),
+    ),
+  },
+  ...overrideResponse,
+});
+
+export const getCancelImportCreatedResponseMock = (
+  overrideResponse: Partial<Extract<ImportReview, object>> = {},
+): ImportReview => ({
+  import_id: faker.string.uuid(),
+  number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  state: faker.helpers.arrayElement([
+    "parsing",
+    "awaiting_review",
+    "unreadable",
+    "applied",
+    "cancelled",
+  ] as const),
+  reason: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  file_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  type: {
+    code: faker.helpers.arrayElement([faker.helpers.fromRegExp("^[a-z][a-z0-9_]{0,63}$"), null]),
+    proposed: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^[a-z][a-z0-9_]{0,63}$"),
+      null,
+    ]),
+    confirmed: faker.helpers.arrayElement([
+      faker.helpers.fromRegExp("^[a-z][a-z0-9_]{0,63}$"),
+      null,
+    ]),
+    options: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => faker.helpers.fromRegExp("^[a-z][a-z0-9_]{0,63}$"),
+    ),
+  },
+  header: {
+    supplier_company_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    valid_from: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  recognized_header: {},
+  rows: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    id: faker.string.uuid(),
+    position: faker.number.int({ min: 1 }),
+    origin: faker.helpers.arrayElement(["document", "proposed", "manual"] as const),
+    accepted: faker.datatype.boolean(),
+    edited: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    values: {
+      [faker.string.alphanumeric(5)]: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        faker.number.float({ fractionDigits: 2 }),
+      ]),
+    },
+    problems: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    match: faker.helpers.arrayElement([
+      { ...getCancelImportCreatedResponseImportRowMatchMock() },
+      null,
+    ]),
+  })),
+  counts: {
+    rows: faker.number.int({ min: 0 }),
+    proposed: faker.number.int({ min: 0 }),
+    problems: faker.number.int({ min: 0 }),
+    exists: faker.number.int({ min: 0 }),
+    similar: faker.number.int({ min: 0 }),
+  },
+  editable: faker.datatype.boolean(),
+  can_apply: faker.datatype.boolean(),
+  applied_at: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
+  result: faker.helpers.arrayElement([null]),
+  ...overrideResponse,
+});
+
+export const getGetCatalogItemProvenanceResponseMock = (
+  overrideResponse: Partial<Extract<CardProvenance, object>> = {},
+): CardProvenance => ({
+  record: {},
+  beginning: {},
+  fields: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      field: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      current: {
+        value: {},
+        previous_value: {},
+        how: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        origin: {},
+        author: {},
+        approved_by: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        approved_at: faker.helpers.arrayElement([
+          faker.date.past().toISOString().slice(0, 19) + "Z",
+          null,
+        ]),
+        at: faker.date.past().toISOString().slice(0, 19) + "Z",
+      },
+      history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          value: {},
+          previous_value: {},
+          how: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          origin: {},
+          author: {},
+          approved_by: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+          approved_at: faker.helpers.arrayElement([
+            faker.date.past().toISOString().slice(0, 19) + "Z",
+            null,
+          ]),
+          at: faker.date.past().toISOString().slice(0, 19) + "Z",
+        }),
+      ),
+    }),
+  ),
+  prices: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      record: {},
+      beginning: {},
+      fields: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          field: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          current: {
+            value: {},
+            previous_value: {},
+            how: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            origin: {},
+            author: {},
+            approved_by: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
+            approved_at: faker.helpers.arrayElement([
+              faker.date.past().toISOString().slice(0, 19) + "Z",
+              null,
+            ]),
+            at: faker.date.past().toISOString().slice(0, 19) + "Z",
+          },
+          history: Array.from(
+            { length: faker.number.int({ min: 1, max: 10 }) },
+            (_, i) => i + 1,
+          ).map(() => ({
+            value: {},
+            previous_value: {},
+            how: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            origin: {},
+            author: {},
+            approved_by: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
+            approved_at: faker.helpers.arrayElement([
+              faker.date.past().toISOString().slice(0, 19) + "Z",
+              null,
+            ]),
+            at: faker.date.past().toISOString().slice(0, 19) + "Z",
+          })),
+        }),
+      ),
+      supplier_id: faker.number.int(),
+    })),
+    null,
+  ]),
+  ...overrideResponse,
+});
+
 export const getStartPriceImportResponseMock = (
   overrideResponse: Partial<Extract<PriceImportJob, object>> = {},
 ): PriceImportJob => ({
@@ -66163,6 +66828,264 @@ export const getDownloadPriceImportTemplateMockHandler = (
   );
 };
 
+export const getGetImportReviewMockHandler = (
+  overrideResponse?:
+    | ImportReview
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<ImportReview> | ImportReview),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/erp/imports/:id/review",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetImportReviewResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getAddImportRowMockHandler = (
+  overrideResponse?:
+    | ImportReviewRow
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<ImportReviewRow> | ImportReviewRow),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/erp/imports/:id/rows",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getAddImportRowResponseMock(),
+        { status: 201 },
+      );
+    },
+    options,
+  );
+};
+
+export const getEditImportRowMockHandler = (
+  overrideResponse?:
+    | ImportReviewRow
+    | ((
+        info: Parameters<Parameters<typeof http.patch>[1]>[0],
+      ) => Promise<ImportReviewRow> | ImportReviewRow),
+  options?: RequestHandlerOptions,
+) => {
+  return http.patch(
+    "*/erp/imports/:id/rows/:row",
+    async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getEditImportRowResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getDeleteImportRowMockHandler = (
+  overrideResponse?:
+    void | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void),
+  options?: RequestHandlerOptions,
+) => {
+  return http.delete(
+    "*/erp/imports/:id/rows/:row",
+    async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+      if (typeof overrideResponse === "function") {
+        await overrideResponse(info);
+      }
+
+      return new HttpResponse(null, { status: 204 });
+    },
+    options,
+  );
+};
+
+export const getCompareImportRowMockHandler = (
+  overrideResponse?:
+    | ImportCompare
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<ImportCompare> | ImportCompare),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/erp/imports/:id/rows/:row/compare",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getCompareImportRowResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getAcceptImportProposalsMockHandler = (
+  overrideResponse?:
+    | ImportAccepted
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<ImportAccepted> | ImportAccepted),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/erp/imports/:id/accept",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getAcceptImportProposalsResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getConfirmImportTypeMockHandler = (
+  overrideResponse?:
+    | ImportReview
+    | ((
+        info: Parameters<Parameters<typeof http.put>[1]>[0],
+      ) => Promise<ImportReview> | ImportReview),
+  options?: RequestHandlerOptions,
+) => {
+  return http.put(
+    "*/erp/imports/:id/type",
+    async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getConfirmImportTypeResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getSetImportHeaderMockHandler = (
+  overrideResponse?:
+    | ImportReview
+    | ((
+        info: Parameters<Parameters<typeof http.put>[1]>[0],
+      ) => Promise<ImportReview> | ImportReview),
+  options?: RequestHandlerOptions,
+) => {
+  return http.put(
+    "*/erp/imports/:id/header",
+    async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getSetImportHeaderResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getApplyImportMockHandler = (
+  overrideResponse?:
+    | ImportApplied
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<ImportApplied> | ImportApplied),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/erp/imports/:id/apply",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getApplyImportResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getCancelImportCreatedMockHandler = (
+  overrideResponse?:
+    | ImportReview
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<ImportReview> | ImportReview),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/erp/imports/:id/cancel-created",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getCancelImportCreatedResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getGetCatalogItemProvenanceMockHandler = (
+  overrideResponse?:
+    | CardProvenance
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<CardProvenance> | CardProvenance),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/erp/catalog/items/:id/provenance",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetCatalogItemProvenanceResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getStartPriceImportMockHandler = (
   overrideResponse?:
     | PriceImportJob
@@ -67263,6 +68186,17 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getDownloadPartnerApplicationDocumentMockHandler(),
   getUpdateSupplierOfferMockHandler(),
   getDownloadPriceImportTemplateMockHandler(),
+  getGetImportReviewMockHandler(),
+  getAddImportRowMockHandler(),
+  getEditImportRowMockHandler(),
+  getDeleteImportRowMockHandler(),
+  getCompareImportRowMockHandler(),
+  getAcceptImportProposalsMockHandler(),
+  getConfirmImportTypeMockHandler(),
+  getSetImportHeaderMockHandler(),
+  getApplyImportMockHandler(),
+  getCancelImportCreatedMockHandler(),
+  getGetCatalogItemProvenanceMockHandler(),
   getStartPriceImportMockHandler(),
   getApplyCheckedPriceImportMockHandler(),
   getGetPriceImportMockHandler(),

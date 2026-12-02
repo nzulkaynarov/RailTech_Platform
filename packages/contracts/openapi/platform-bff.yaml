@@ -1,12 +1,14 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.136.0
+  version: 0.137.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
     сессия, профиль, счётчики меню, «Моя очередь», лента «Сегодня», уведомления, поиск. Экраны фаз P2–P4 добавляются
     в этот файл до кода (`docs/architecture/integration-map.md` §1).
+
+    **0.137.0 (ИМП-2А) — аддитивно: окно проверки импорта — `GET /erp/imports/{id}/review`, правка строк (`POST /erp/imports/{id}/rows`, `PATCH`/`DELETE …/rows/{row}`), `GET …/rows/{row}/compare`, `POST …/accept`, `PUT …/type`, `PUT …/header`, `POST …/apply`, `POST …/cancel-created`, и `GET /erp/catalog/items/{id}/provenance` («Происхождение и история» карточки).
 
     **0.136.0 (LEAD-CLOSE-2) — ломающее по oasdiff (до 1.0 допустимо): новое значение `LeadPlatformStatus = handed_partner`** — лид,
     закрытый как «Передан партнёру», в списке и карточке показан этим исходом, а не «Отказом»; фильтр `lost` его не находит.
@@ -18186,6 +18188,348 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '503':
           $ref: '#/components/responses/BackendUnavailable'
+  /erp/imports/{id}/review:
+    get:
+      tags: [imports]
+      operationId: getImportReview
+      summary: 'Импорт · Окно проверки'
+      description: >-
+        ERP `GET ai/imports/{id}/review/` (ИМП-2А, ADR-0034 §3). Шапка, строки с тремя отметками (`origin`: из документа / предложено / добавлено вручную; `accepted`; `problems` — проверки кодом, не сошлись), сопоставление с каталогом (`match.status = exists` — только точная пара «изготовитель + артикул»; `match.similar` — похожие по названию, отдельно), итоги и что можно делать (`editable`, `can_apply`). Прайс несёт цены закупки: нужны цены поставщиков (ERP, 403 `SUPPLIER_PRICES_REQUIRED`). Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — чтение. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
+      parameters:
+        - $ref: '#/components/parameters/ImportId'
+      responses:
+        '200':
+          description: Окно проверки
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportReview'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
+  /erp/imports/{id}/rows:
+    post:
+      tags: [imports]
+      operationId: addImportRow
+      summary: 'Импорт · Добавить строку'
+      description: >-
+        ERP `POST ai/imports/{id}/rows/`. Строка получает отметку `manual`. Закрытый импорт — 409 `import_closed`. Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
+      parameters:
+        - $ref: '#/components/parameters/ImportId'
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportRowValues'
+      responses:
+        '201':
+          description: Строка добавлена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportReviewRow'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ImportReviewConflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
+  /erp/imports/{id}/rows/{row}:
+    patch:
+      tags: [imports]
+      operationId: editImportRow
+      summary: 'Импорт · Править строку на месте'
+      description: >-
+        ERP `PATCH ai/imports/{id}/rows/{row}/`. Изменённые поля запоминаются в `edited`, строка считается принятой (`accepted`), отметка «предложено» остаётся. Закрытый импорт — 409 `import_closed`. Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
+      parameters:
+        - $ref: '#/components/parameters/ImportId'
+        - $ref: '#/components/parameters/ImportRowId'
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportRowValues'
+      responses:
+        '200':
+          description: Строка после правки
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportReviewRow'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ImportReviewConflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+    delete:
+      tags: [imports]
+      operationId: deleteImportRow
+      summary: 'Импорт · Удалить строку'
+      description: >-
+        ERP `DELETE ai/imports/{id}/rows/{row}/`. Закрытый импорт — 409 `import_closed`. Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
+      parameters:
+        - $ref: '#/components/parameters/ImportId'
+        - $ref: '#/components/parameters/ImportRowId'
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204':
+          description: Удалено
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ImportReviewConflict'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
+  /erp/imports/{id}/rows/{row}/compare:
+    get:
+      tags: [imports]
+      operationId: compareImportRow
+      summary: 'Импорт · Сравнить строку с карточкой'
+      description: >-
+        ERP `GET ai/imports/{id}/rows/{row}/compare/?product_id=`. Значения строки и карточки по полям; расходящиеся — `differs`. Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — чтение. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
+      parameters:
+        - $ref: '#/components/parameters/ImportId'
+        - $ref: '#/components/parameters/ImportRowId'
+        - name: product_id
+          in: query
+          required: true
+          schema: {type: integer, minimum: 1}
+      responses:
+        '200':
+          description: Сравнение
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportCompare'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
+  /erp/imports/{id}/accept:
+    post:
+      tags: [imports]
+      operationId: acceptImportProposals
+      summary: 'Импорт · Принять предложения'
+      description: >-
+        ERP `POST ai/imports/{id}/accept/`. Перечисленные строки или все (`row_ids` не передан). Отметка «предложено» остаётся. Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
+      parameters:
+        - $ref: '#/components/parameters/ImportId'
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportAcceptBody'
+      responses:
+        '200':
+          description: Сколько принято
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportAccepted'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ImportReviewConflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
+  /erp/imports/{id}/type:
+    put:
+      tags: [imports]
+      operationId: confirmImportType
+      summary: 'Импорт · Выбрать тип документа'
+      description: >-
+        ERP `PUT ai/imports/{id}/type/`. Если строк ещё нет (тип не определился), файл читается заново с этим типом: состояние `parsing`. Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
+      parameters:
+        - $ref: '#/components/parameters/ImportId'
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportTypeBody'
+      responses:
+        '200':
+          description: Окно проверки
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportReview'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ImportReviewConflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
+  /erp/imports/{id}/header:
+    put:
+      tags: [imports]
+      operationId: setImportHeader
+      summary: 'Импорт · Поставщик и срок цен'
+      description: >-
+        ERP `PUT ai/imports/{id}/header/`. Поставщик проверяется правилом загрузки прайса (компания в обороте, тип «поставщик» или «изготовитель», не своя). Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
+      parameters:
+        - $ref: '#/components/parameters/ImportId'
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportHeaderBody'
+      responses:
+        '200':
+          description: Окно проверки
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportReview'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ImportReviewConflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
+  /erp/imports/{id}/apply:
+    post:
+      tags: [imports]
+      operationId: applyImport
+      summary: 'Импорт · Создать карточки и цены'
+      description: >-
+        ERP `POST ai/imports/{id}/apply/`. Движок загрузки прайса с началом `import`, одной транзакцией; в базу идёт только принятое (строки из документа, добавленные и правленные, принятые предложения) — непринятые предложения не сохраняются, нечего применять — 422 `no_rows`; повтор отдаёт прежний итог. Без поставщика — 422 `SUPPLIER_REQUIRED`; тип без применения (заявка) — 409 `apply_not_supported`. Нужны цены поставщиков (BFF, 403 `restricted = supplier_prices`). Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
+      parameters:
+        - $ref: '#/components/parameters/ImportId'
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '200':
+          description: Итог применения
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportApplied'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ImportReviewConflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
+  /erp/imports/{id}/cancel-created:
+    post:
+      tags: [imports]
+      operationId: cancelImportCreated
+      summary: 'Импорт · Убрать созданное и отменить'
+      description: >-
+        ERP `POST ai/imports/{id}/cancel/`. Удаляет цены и черновики карточек, начало которых — этот импорт; журнал происхождения остаётся. Если что-то использовано (строка КП, заказ поставщику, опубликованная карточка, цена другого поставщика на той же карточке, склад, заявка и любая другая связь карточки) — 409 `import_in_use` и `details.used` со списком мест. Запись в реестре EDS отменой не закрывается: это отдельный вызов `POST /eds/imports/{id}/cancel`.
+      parameters:
+        - $ref: '#/components/parameters/ImportId'
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '200':
+          description: Импорт отменён
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportReview'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ImportReviewConflict'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
+  /erp/catalog/items/{id}/provenance:
+    get:
+      tags: [imports]
+      operationId: getCatalogItemProvenance
+      summary: 'Номенклатура · Происхождение и история'
+      description: >-
+        ERP `GET catalog/products/{id}/provenance/` (ADR-0034 §5, §6). Начало записи и по каждому полю текущее значение с началом, автором и прежними значениями; ссылка на начало — вид и `import_id` (номер для показа берёт экран из реестра EDS). `prices` — только тому, кому открыты цены поставщиков. Раздел `erp.stock` или `erp.calc` — чтение.
+      parameters:
+        - $ref: '#/components/parameters/CompanyItemId'
+      responses:
+        '200':
+          description: Происхождение
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardProvenance'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
   /erp/catalog/price-import:
     post:
       tags: [erp-catalog]
@@ -19142,6 +19486,11 @@ components:
       in: path
       required: true
       schema: {type: string, format: uuid}
+    ImportRowId:
+      name: row
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
     SigningAuthorityId:
       name: id
       in: path
@@ -19359,6 +19708,14 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
 
+    ImportReviewConflict:
+      description: >-
+        409 `CONFLICT`, `details.reason`: `import_closed` (импорт завершён или отменён — только просмотр), `import_parsing`
+        (файл ещё читается), `import_in_use` (созданное использовано: `details.used` — места), `apply_not_supported`
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
     EdsConflict:
       description: >-
         409 `CONFLICT` — документ не в том статусе для действия (`details.reason = invalid_state`) или объект изменился
@@ -29206,6 +29563,221 @@ components:
         mine: {type: integer, minimum: 0}
         partners: {type: integer, minimum: 0}
         unread: {type: integer, minimum: 0}
+    ImportCardRef:
+      type: object
+      additionalProperties: false
+      required: [id, name, brand, mpn]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        brand: {type: string}
+        mpn: {type: string}
+    ImportRowMatch:
+      type: object
+      additionalProperties: false
+      required: [status, product, similar]
+      properties:
+        status: {type: string, enum: [exists, new]}
+        product:
+          oneOf:
+            - $ref: '#/components/schemas/ImportCardRef'
+            - type: 'null'
+        similar:
+          type: array
+          items: {$ref: '#/components/schemas/ImportCardRef'}
+    ImportReviewRow:
+      type: object
+      additionalProperties: false
+      required: [id, position, origin, accepted, edited, values, problems, match]
+      properties:
+        id: {type: string, format: uuid}
+        position: {type: integer, minimum: 1}
+        origin: {type: string, enum: [document, proposed, manual]}
+        accepted: {type: boolean}
+        edited: {type: array, items: {type: string}}
+        values:
+          type: object
+          additionalProperties:
+            oneOf: [{type: string}, {type: number}]
+        problems:
+          type: array
+          description: 'Непройденные проверки кодом: `name_missing`, `price_invalid`, `sum_mismatch`, `quantity_invalid`'
+          items: {type: string}
+        match:
+          oneOf:
+            - $ref: '#/components/schemas/ImportRowMatch'
+            - type: 'null'
+    ImportReviewTypeInfo:
+      type: object
+      additionalProperties: false
+      required: [code, proposed, confirmed, options]
+      properties:
+        code: {type: [string, 'null'], pattern: '^[a-z][a-z0-9_]{0,63}$'}
+        proposed: {type: [string, 'null'], pattern: '^[a-z][a-z0-9_]{0,63}$'}
+        confirmed: {type: [string, 'null'], pattern: '^[a-z][a-z0-9_]{0,63}$'}
+        options: {type: array, items: {type: string, pattern: '^[a-z][a-z0-9_]{0,63}$'}}
+    ImportReviewHeader:
+      type: object
+      additionalProperties: false
+      properties:
+        supplier_company_id: {type: [integer, 'null']}
+        valid_from: {type: [string, 'null'], format: date}
+        valid_until: {type: [string, 'null'], format: date}
+    ImportReviewCounts:
+      type: object
+      additionalProperties: false
+      required: [rows, proposed, problems, exists, similar]
+      properties:
+        rows: {type: integer, minimum: 0}
+        proposed: {type: integer, minimum: 0, description: 'Предложения модели, ещё не принятые'}
+        problems: {type: integer, minimum: 0}
+        exists: {type: integer, minimum: 0}
+        similar: {type: integer, minimum: 0}
+    ImportReview:
+      type: object
+      additionalProperties: false
+      required: [import_id, number, state, reason, file_name, type, header, recognized_header, rows, counts, editable, can_apply, applied_at, result]
+      properties:
+        import_id: {type: string, format: uuid}
+        number: {type: string}
+        state: {type: string, enum: [parsing, awaiting_review, unreadable, applied, cancelled]}
+        reason: {type: [string, 'null']}
+        file_name: {type: string}
+        type: {$ref: '#/components/schemas/ImportReviewTypeInfo'}
+        header: {$ref: '#/components/schemas/ImportReviewHeader'}
+        recognized_header:
+          type: object
+          additionalProperties: true
+          description: 'Шапка письма или заявки, как её прочитал разбор: кандидаты контрагента с причиной, лицо, номера, даты; у прайса пусто'
+        rows:
+          type: array
+          items: {$ref: '#/components/schemas/ImportReviewRow'}
+        counts: {$ref: '#/components/schemas/ImportReviewCounts'}
+        editable: {type: boolean, description: 'Только «Ждёт проверки»; завершённый и отменённый — для просмотра'}
+        can_apply: {type: boolean}
+        applied_at: {type: [string, 'null'], format: date-time}
+        result:
+          type: [object, 'null']
+          additionalProperties: true
+    ImportCompareField:
+      type: object
+      additionalProperties: false
+      required: [field, row, card, differs]
+      properties:
+        field: {type: string}
+        row: {type: string}
+        card: {type: string}
+        differs: {type: boolean}
+    ImportCompare:
+      type: object
+      additionalProperties: false
+      required: [product, fields]
+      properties:
+        product: {$ref: '#/components/schemas/ImportCardRef'}
+        fields:
+          type: array
+          items: {$ref: '#/components/schemas/ImportCompareField'}
+    ImportAccepted:
+      type: object
+      additionalProperties: false
+      required: [accepted]
+      properties:
+        accepted: {type: integer, minimum: 0}
+    ImportApplied:
+      type: object
+      additionalProperties: false
+      required: [state, result]
+      properties:
+        state: {type: string, enum: [applied]}
+        result:
+          type: object
+          additionalProperties: true
+    ImportRowValues:
+      type: object
+      additionalProperties: false
+      required: [values]
+      properties:
+        values:
+          type: object
+          maxProperties: 40
+          additionalProperties:
+            oneOf: [{type: string}, {type: number}, {type: 'null'}]
+    ImportAcceptBody:
+      type: object
+      additionalProperties: false
+      properties:
+        row_ids:
+          type: [array, 'null']
+          maxItems: 5000
+          items: {type: string, format: uuid}
+    ImportTypeBody:
+      type: object
+      additionalProperties: false
+      required: [type_code]
+      properties:
+        type_code: {type: string, pattern: '^[a-z][a-z0-9_]{0,63}$'}
+    ImportHeaderBody:
+      type: object
+      additionalProperties: false
+      properties:
+        supplier_company_id: {type: [integer, 'null']}
+        valid_from: {type: [string, 'null'], format: date}
+        valid_until: {type: [string, 'null'], format: date}
+    ProvenanceEntry:
+      type: object
+      additionalProperties: false
+      required: [value, previous_value, how, origin, author, approved_by, approved_at, at]
+      properties:
+        value: {}
+        previous_value: {}
+        how: {type: string, description: 'document, suggested_accepted, manual, cabinet_change'}
+        origin:
+          type: object
+          additionalProperties: true
+          description: '`{kind, ref}`: `import` — `ref.import_id`'
+        author:
+          type: object
+          additionalProperties: true
+          description: '`{kind, ref}`'
+        approved_by: {type: [string, 'null']}
+        approved_at: {type: [string, 'null'], format: date-time}
+        at: {type: string, format: date-time}
+    ProvenanceField:
+      type: object
+      additionalProperties: false
+      required: [field, current, history]
+      properties:
+        field: {type: string}
+        current: {$ref: '#/components/schemas/ProvenanceEntry'}
+        history:
+          type: array
+          description: Прежние значения, новые первыми
+          items: {$ref: '#/components/schemas/ProvenanceEntry'}
+    ProvenancePrice:
+      type: object
+      additionalProperties: false
+      required: [record, beginning, fields, supplier_id]
+      properties:
+        record: {type: object, additionalProperties: true}
+        beginning: {type: object, additionalProperties: true}
+        fields:
+          type: array
+          items: {$ref: '#/components/schemas/ProvenanceField'}
+        supplier_id: {type: integer}
+    CardProvenance:
+      type: object
+      additionalProperties: false
+      required: [record, beginning, fields, prices]
+      properties:
+        record: {type: object, additionalProperties: true}
+        beginning: {type: object, additionalProperties: true}
+        fields:
+          type: array
+          items: {$ref: '#/components/schemas/ProvenanceField'}
+        prices:
+          type: [array, 'null']
+          description: Только тому, кому открыты цены поставщиков
+          items: {$ref: '#/components/schemas/ProvenancePrice'}
     SigningAuthorityList:
       type: object
       additionalProperties: false
