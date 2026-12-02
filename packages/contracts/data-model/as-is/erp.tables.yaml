@@ -2,7 +2,7 @@
 schema_version: 1
 system: erp
 source: "apps/erp/backend (Django model registry)"
-counts: {"tables": 174, "views": 1, "columns": 2255, "foreign_keys": 423, "constraints": 156, "indexes": 27, "soft_delete_tables": 38, "text_record_columns": 37}
+counts: {"tables": 174, "views": 1, "columns": 2256, "foreign_keys": 423, "constraints": 156, "indexes": 27, "soft_delete_tables": 38, "text_record_columns": 37}
 tables:
   - name: "accounts_companymember"
     kind: "table"
@@ -220,6 +220,7 @@ tables:
       - {"name": "rows_count", "type": "int", "native": "integer", "null": false, "default": 0}
       - {"name": "proposals_count", "type": "int", "native": "integer", "null": false, "default": 0}
       - {"name": "reason", "type": "string(64)", "native": "varchar(64)", "null": false, "default": ""}
+      - {"name": "header", "type": "json", "native": "jsonb", "null": false, "default": "callable:builtins.dict"}
       - {"name": "created_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": false}
       - {"name": "updated_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": false}
     constraints:

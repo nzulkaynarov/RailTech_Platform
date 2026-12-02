@@ -27,14 +27,15 @@ from django.conf import settings
 
 from core.external_status import is_enabled
 
-from . import intake, price_list
+from . import intake, letter, price_list
 from .errors import AIBudgetExceeded
-from .payloads import IMAGE_TYPES, WORD_TYPES, _extension
+from .payloads import IMAGE_TYPES, WORD_TYPES, _extension, file_to_payload, pdf_text
 
 logger = logging.getLogger(__name__)
 
 TYPE_PRICE_LIST = "price_list"
 TYPE_REQUEST = "request"
+TYPE_LETTER = "letter"  # входящее письмо: шапка и контрагент, строк нет (ЗАЯВКА-ПИСЬМО L1)
 
 STATE_REVIEW = "awaiting_review"
 STATE_UNREADABLE = "unreadable"
@@ -53,10 +54,12 @@ class Recognition:
     type_code: str | None = None
     rows: list[dict] = field(default_factory=list)
     reason: str | None = None
+    header: dict = field(default_factory=dict)  # шапка письма и сопоставленный контрагент; у прайса и заявки пусто
 
     @property
     def proposals_count(self) -> int:
-        return sum(1 for row in self.rows if row["origin"] == ORIGIN_PROPOSED)
+        proposed_header = sum(1 for item in self.header.get("fields", {}).values() if item["origin"] == ORIGIN_PROPOSED)
+        return sum(1 for row in self.rows if row["origin"] == ORIGIN_PROPOSED) + proposed_header
 
 
 def _unreadable(reason: str) -> Recognition:
@@ -117,6 +120,8 @@ def recognize(content: bytes, filename: str, *, type_hint: str | None, policy: s
     if len(content) > getattr(settings, "AI_IMPORT_MAX_BYTES", 10 * 1024 * 1024):
         return _unreadable("file_too_large")
 
+    if type_hint == TYPE_LETTER:
+        return _recognize_letter(content, filename, policy)
     type_code = type_hint if type_hint in (TYPE_PRICE_LIST, TYPE_REQUEST) else detect_type(content, filename)
     if type_code is None:
         return Recognition(state=STATE_REVIEW)  # тип не определён, строки не разбираются: тип выберет человек
@@ -142,3 +147,30 @@ def recognize(content: bytes, filename: str, *, type_hint: str | None, policy: s
     except RuntimeError as exc:
         logger.warning("import recognition: model path unavailable: %s", str(exc)[:200])
         return Recognition(STATE_REVIEW, type_code, reason="ai_unavailable")
+
+
+def _recognize_letter(content: bytes, filename: str, policy: str) -> Recognition:
+    """Письмо: код читает текст, номер и адреса; модель (если можно) предлагает шапку; контрагента находит сопоставитель.
+
+    Тип письма пока только по подсказке точки входа: определение типа моделью — срез ИМП-3. Скан при «Строгой» политике в
+    модель не уходит; без текста кодом читать нечего — шапка пустая, причина названа.
+    """
+    extension = _extension(filename)
+    if extension in SCAN_EXTENSIONS and policy != "business" and not _has_text_layer(content, extension):
+        header, _unused = letter.read_header(None, use_model=False)
+        return Recognition(STATE_REVIEW, TYPE_LETTER, reason="ai_policy_strict_scan", header=header)
+    try:
+        text, vision_block = file_to_payload(content, filename)
+    except RuntimeError as exc:  # docx без docling-serve и подобное: читать нечем
+        logger.warning("letter recognition: file not readable: %s", str(exc)[:200])
+        return _unreadable("file_unreadable")
+    except Exception:  # noqa: BLE001 — повреждённый файл не должен ронять задание
+        logger.exception("letter recognition: file not readable")
+        return _unreadable("file_unreadable")
+    ready = _ai_ready()
+    header, reason = letter.read_header(text, vision_block=vision_block, use_model=ready)
+    return Recognition(STATE_REVIEW, TYPE_LETTER, reason=reason or (None if ready else "ai_unavailable"), header=header)
+
+
+def _has_text_layer(content: bytes, extension: str) -> bool:
+    return extension == "pdf" and bool(pdf_text(content))

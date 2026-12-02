@@ -199,6 +199,8 @@ class ImportDraft(models.Model):
     rows_count = models.PositiveIntegerField(default=0)
     proposals_count = models.PositiveIntegerField(default=0)
     reason = models.CharField(max_length=64, blank=True, default="", verbose_name=_("Причина"))
+    # Шапка письма и сопоставленный контрагент (ЗАЯВКА-ПИСЬМО L1); у прайса и заявки пусто. Идентификатор компании — из базы.
+    header = models.JSONField(default=dict, blank=True, verbose_name=_("Шапка документа"))
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
