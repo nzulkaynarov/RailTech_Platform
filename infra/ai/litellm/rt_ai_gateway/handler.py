@@ -9,8 +9,10 @@
   имя генерации, метаданные); штатная маска Langfuse (`langfuse_masking_function`) ставится первой, до любого отказа, —
   она одинаково работает на успехе, на сбое вызова и на отказе самого прокси, поэтому строгая маска журнала не зависит
   от пути вызова;
-* вызов CRM без паспорта шлюз в журнал не пишет (`no-log`; расход и бюджет прокси ведёт как обычно): до ИИ-3 CRM пишет
-  трейс сам из кода, и записей было бы две; с паспортом пишет шлюз;
+* вызов шлюза целиком не отключается от колбэков (`no-log` не ставится никому): LiteLLM при `no-log` пропускает и
+  колбэки учёта расхода (`_ProxyDBLogger`, `RouterBudgetLimiting`), и CRM выпала бы из расхода ключа, «Расходов» и
+  дневного предела поставщика. Дубль записи до ИИ-3 снимает CRM: она не пишет генерацию из кода (`agents/llm.py`),
+  запись вызова модели — у шлюза;
 * `async_logging_hook` / `logging_hook` — перед штатной записью журнала на успехе: та же строгая маска запроса и ответа
   (`rt_ai.masking`), на ответ клиенту маска не влияет;
 * подставная модель стенда — штатный `mock_response` прокси, включается на сервере (клиентское поле прокси игнорирует).
@@ -43,7 +45,6 @@ SCHEMA_PATH = Path(__file__).with_name("call-passport.schema.json")
 _VALIDATOR = jsonschema.Draft202012Validator(json.loads(SCHEMA_PATH.read_text(encoding="utf-8")))
 MODEL_CALLS = frozenset({"completion", "acompletion", "text_completion", "embeddings", "aembedding"})
 STUB_TEXT = "[stub] Подставной ответ модели стенда."
-CRM_TAG = "system=crm"
 PROVIDER_KEYS = ("ANTHROPIC_API_KEY", "GEMINI_API_KEY")
 
 
@@ -128,6 +129,7 @@ class RtAiHandler(CustomLogger):  # type: ignore[misc]
     async def async_pre_call_hook(self, user_api_key_dict: Any, cache: Any, data: dict, call_type: str) -> dict:
         if call_type not in MODEL_CALLS:
             return data
+        data.pop("no-log", None)  # отключило бы и колбэки учёта расхода и бюджета; клиенту этот флаг не отдаём
         metadata = data.setdefault("metadata", {})
         # Строгая маска журнала — первой: ниже есть отказ, а прокси пишет и отказанный вызов.
         metadata["langfuse_masking_function"] = mask_value
@@ -145,8 +147,6 @@ class RtAiHandler(CustomLogger):  # type: ignore[misc]
 
                 raise HTTPException(status_code=422, detail={"error": "passport_incomplete", "fields": problems})
             metadata["tags"] = [*tags, "passport-violation"]
-            if CRM_TAG in tags:
-                data["no-log"] = True  # CRM до ИИ-3 пишет трейс сам; без этого запись была бы двойной
         else:
             fields = journal_fields(metadata["passport"])
             fields["tags"] = [*tags, *(t for t in fields["tags"] if t not in tags)]

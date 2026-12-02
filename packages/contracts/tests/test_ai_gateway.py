@@ -187,13 +187,24 @@ def test_journal_mask_is_installed_before_any_refusal_so_failed_calls_are_masked
     assert "AA1234567" not in json.dumps(refused["messages"])
 
 
-def test_crm_call_without_passport_is_not_journaled_by_the_gateway_until_ai3() -> None:
-    """CRM пишет трейс сам из кода; запись шлюза была бы второй. С паспортом (ИИ-3) пишет шлюз, ERP и EDS — всегда."""
+def test_gateway_never_disables_callbacks_so_spend_and_budget_count_every_call() -> None:
+    """LiteLLM при `no-log` пропускает все колбэки без `_PROXY_` в имени класса — `_ProxyDBLogger` (расход ключа,
+    «Расходы» CRM) и `RouterBudgetLimiting` (дневной предел поставщика). Поэтому ни один вызов, в том числе CRM без
+    паспорта, не получает флага отключения колбэков: красный тест — расход вызова CRM не учтён."""
     handler_ = RtAiHandler({})
-    assert pre_call(handler_, {"metadata": {"tags": ["system=crm", "feature=dialog"]}})["no-log"] is True
-    assert "no-log" not in pre_call(handler_, {"metadata": {"tags": ["system=erp"]}})
-    with_passport = {"metadata": {"passport": passport("crm", "dialog"), "tags": ["system=crm"]}}
-    assert "no-log" not in pre_call(handler_, with_passport)
+    disabling = {"no-log", "no_log", "litellm_disable_callbacks", "disable_callbacks"}
+    calls = [
+        {"metadata": {"tags": ["system=crm", "feature=dialog"]}},
+        {"metadata": {"passport": passport("crm", "dialog"), "tags": ["system=crm"]}},
+        {"metadata": {"tags": ["system=erp"]}},
+        {"metadata": {}},
+    ]
+    for call in calls:
+        out = pre_call(handler_, call)
+        assert not disabling & set(out), out
+        assert not disabling & set(out["metadata"]), out["metadata"]
+    with_flag = {"no-log": True, "metadata": {"tags": ["system=crm"]}}  # чужое поле клиента шлюз не сохраняет
+    assert pre_call(handler_, with_flag).get("no-log") is not True
 
 
 def test_logging_hook_masks_request_and_response_but_not_the_client_answer() -> None:

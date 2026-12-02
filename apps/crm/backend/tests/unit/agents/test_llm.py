@@ -118,3 +118,21 @@ async def test_finish_reason_and_max_tokens_are_passed_through() -> None:
     result = await model.complete([{"role": "user", "content": "hi"}])
     assert result.finish_reason == "length"
     assert sent["max_tokens"] == 4096
+
+
+async def test_model_call_writes_no_generation_of_its_own(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Запись вызова модели — у шлюза (ADR-0035, ИИ-1): CRM не пишет вторую; иначе шлюзу пришлось бы
+    отключать вызов целиком (`no-log`), а с ним выпадает учёт расхода и дневной предел."""
+    from app.integrations import langfuse
+
+    opened: list[dict[str, Any]] = []
+
+    class Recorder:
+        def start_as_current_observation(self, **kwargs: Any) -> Any:
+            opened.append(kwargs)
+            raise AssertionError("CRM opened a Langfuse observation for a model call")
+
+    monkeypatch.setattr(langfuse, "client", lambda: Recorder())
+    result = await ChatModel(FakeClient(set()), "dialog-model").complete([])  # type: ignore[arg-type]
+    assert result.text == "ok"
+    assert opened == []
