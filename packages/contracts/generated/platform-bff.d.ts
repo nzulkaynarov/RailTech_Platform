@@ -16860,6 +16860,10 @@ export interface components {
       record_type: string;
       record_id: string;
       count: number;
+      /** @description Название записи для показа; `null` — строка «ещё N» или прежняя ссылка */
+      label?: string | null;
+      /** @description Карточка каталога для цены, номер заявки для строки; адрес строит Платформа по виду и ссылке */
+      parent_ref?: string | null;
     };
     ImportDuplicate: {
       /** Format: uuid */
@@ -18605,6 +18609,11 @@ export interface components {
     };
     CalcLinesIn: {
       lines: components["schemas"]["CalcLineIn"][];
+      /**
+       * Format: uuid
+       * @description Импорт реестра, заведённый «Разобрать заявку» (`registered_import.import_id`); свой импорт прежнего входа, иначе отбрасывается. ERP публикует `erp.import.applied` со строками (ИМП-1б-2)
+       */
+      import_id?: string | null;
     };
     CalcLinePatch: {
       name?: string;
@@ -21562,6 +21571,11 @@ export interface components {
       valid_from?: string | null;
       /** Format: date */
       valid_until?: string | null;
+      /**
+       * Format: uuid
+       * @description Импорт реестра с шага «Проверить» (ИМП-1б-2); см. `startPriceImport`
+       */
+      import_id?: string | null;
     };
     PriceImportJob: {
       job_id: string;
@@ -40280,6 +40294,8 @@ export interface operations {
         valid_from?: string;
         /** @description Цены действуют до */
         valid_until?: string;
+        /** @description Импорт реестра, заведённый на шаге «Проверить» (`registered_import.import_id`). BFF сверяет: свой импорт прежнего входа, иначе параметр отбрасывается. ERP пишет карточки и цены с началом `import` и публикует `erp.import.applied` */
+        import_id?: string;
       };
       header: {
         /** @description Значение cookie `rt_pf_csrf` */

@@ -153,3 +153,27 @@ class ImportParsed(_Tolerant):
     rows_count: int = 0
     proposals_count: int = 0
     reason: str | None = None
+
+
+class ImportAppliedRecord(_Tolerant):
+    kind: str
+    id: str
+    label: str | None = None
+    parent_ref: str | None = None
+    action: Literal["created", "updated"] = "created"
+
+
+class ImportAppliedTotal(_Tolerant):
+    kind: str
+    created: int = 0
+    updated: int = 0
+
+
+class ImportApplied(_Tolerant):
+    """`data` события `erp.import.applied` (ИМП-1б-2, ADR-0034 §4 п. 3): что ERP создала и обновила по импорту."""
+
+    import_id: uuid.UUID
+    part_id: uuid.UUID | None = None
+    type_code: str | None = None
+    records: list[ImportAppliedRecord] = []
+    totals: list[ImportAppliedTotal] = []

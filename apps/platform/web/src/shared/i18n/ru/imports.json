@@ -99,13 +99,16 @@
     "close": "Закрыть",
     "loadError": "Импорт не загрузился.",
     "cancelled": "Импорт отменён.",
-    "downloadFailed": "Файл не скачался."
+    "downloadFailed": "Файл не скачался.",
+    "createdMore": "и ещё {{count}}"
   },
   "links": {
     "erp": {
       "request": "Заявка",
-      "catalog_item": "Карточки каталога",
-      "price": "Цены"
+      "catalog_item": "Карточки",
+      "price": "Цены",
+      "supplier_price": "Цены",
+      "request_line": "Строки заявки"
     },
     "crm": {
       "lead": "Лид"

@@ -210,7 +210,10 @@ class CalcLinesView(RoleGatedViewMixin, APIView):
             return _invalid(serializer)
         rows = [LineInput(**row) for row in serializer.validated_data["lines"]]
         try:
-            return Response(calc.add_lines(deal_id, request.user, rows), status=status.HTTP_201_CREATED)
+            return Response(
+                calc.add_lines(deal_id, request.user, rows, import_id=serializer.validated_data["import_id"]),
+                status=status.HTTP_201_CREATED,
+            )
         except CalcError as exc:
             return _fail(exc)
 

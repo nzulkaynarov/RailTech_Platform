@@ -7,6 +7,7 @@
 отказе (нет права, EDS недоступен) — тогда номера просто нет.
 """
 
+import uuid
 from typing import Literal
 
 import structlog
@@ -64,4 +65,24 @@ async def register_legacy(
         return None
     except Exception as exc:  # noqa: BLE001 — регистрация не должна ронять прежний вход (сеть, таймаут EDS)
         log.warning("legacy_import_unavailable", entry=entry, error=type(exc).__name__)
+        return None
+
+
+async def own_legacy_import(authed: Authed, import_id: uuid.UUID | None) -> str | None:
+    """Номер импорта для ERP при «Применить» / «Добавить выбранные» прежнего входа (ИМП-1б-2): только свой импорт с
+    ключом `legacy:…`. Чужой, не прежнего входа или недоступный (нет права, EDS не ответил) — `None`: ERP применяет как
+    раньше, без начала `import` и итога в архиве; применение из-за реестра не ломается."""
+    if import_id is None or not allows(authed.access, "eds.inbox.register", "full"):
+        return None
+    try:
+        response = await EdsProxy(authed.call).raw("GET", f"{BASE}/{import_id}")
+        if response.status_code != 200:
+            return None
+        raw = response.json()
+        author = raw["author"]
+        mine = author["kind"] == "employee" and int(author["ref"]) == int(authed.data.user_id)
+        legacy = str(raw.get("source_ref") or "").startswith(_REF_PREFIX)
+        return str(import_id) if mine and legacy else None
+    except Exception as exc:  # noqa: BLE001 — реестр не должен ронять применение (сеть, таймаут EDS, чужой формат)
+        log.warning("legacy_import_check_failed", error=type(exc).__name__)
         return None

@@ -143,7 +143,25 @@ def _import_options(request):
     validity, error = _resolve_validity(request)
     if error is not None:
         return None, error
-    return {**options, **validity, "actor_id": request.user.pk}, None
+    import_id, error = _resolve_import_id(request)
+    if error is not None:
+        return None, error
+    return {**options, **validity, **import_id, "actor_id": request.user.pk}, None
+
+
+def _resolve_import_id(request):
+    """ИМП-1б-2: номер импорта реестра EDS (`import_id`), если загрузку вёл прежний вход Платформы → `({import_id}, error)`.
+    Применение пишет карточки и цены с началом `import` и публикует `erp.import.applied`; без `import_id` — как прежде.
+    """
+    import uuid
+
+    raw = _param(request, "import_id")
+    if not raw:
+        return {}, None
+    try:
+        return {"import_id": str(uuid.UUID(raw))}, None
+    except ValueError:
+        return None, _refuse("IMPORT_ID_INVALID")
 
 
 def _check_deal_access(user, deal) -> bool:

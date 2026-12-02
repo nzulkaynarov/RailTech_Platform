@@ -45,8 +45,8 @@ ASYNCAPI = yaml.safe_load((EVENTS / "asyncapi.yaml").read_text(encoding="utf-8")
 def test_types_present() -> None:
     domains = {t.domain for t in TYPES}
     assert {"erp", "crm", "identity", "eds"} <= domains
-    assert len([t for t in TYPES if t.domain == "erp"]) == 38
-    # + import.parsed (ИМП-1б), contract.status_changed (D2-5), mail.requested (W18A-P1),
+    assert len([t for t in TYPES if t.domain == "erp"]) == 39
+    # + import.parsed (ИМП-1б), import.applied (ИМП-1б-2), contract.status_changed (D2-5), mail.requested (W18A-P1),
     # letterhead.updated (W18A-P4), FX-4, CHAT-1,
     # NOTIFY-1, partner (PART-CRM), signing.requested (SIGN-4), company.updated (СУЩ-2.7),
     # document_link.telegram_requested (ДК-4), company.client_role_removed (NOT-CLIENT-TAIL)
@@ -181,7 +181,7 @@ ERP_EVENTS_SIGN = {"signing.requested"}
 ERP_EVENTS_ENTITIES = {"company.updated", "company.client_role_removed"}
 
 #: ИМП-1б (ADR-0034): итог чтения файла импорта — получает EDS (состояние и проекция типа в реестре).
-ERP_EVENTS_IMPORT = {"import.parsed"}
+ERP_EVENTS_IMPORT = {"import.parsed", "import.applied"}
 
 
 def test_erp_types_are_the_22_events_of_the_former_webhook_and_the_c1_ones() -> None:
@@ -484,6 +484,7 @@ def test_crm_gets_every_erp_event_except_those_for_eds() -> None:
         "uz.railtech.erp.letterhead.updated.v1",
         "uz.railtech.erp.signing.requested.v1",
         "uz.railtech.erp.import.parsed.v1",
+        "uz.railtech.erp.import.applied.v1",
     }
     # от EDS — запрос письма (W18A-P1), уведомления сотрудникам (P8b) и ВХ из очереди «Входящая почта» (W18A-P2)
     assert _gets(crm) - erp_got == {
@@ -517,6 +518,8 @@ def test_eds_subscription_c1() -> None:
         "uz.railtech.erp.signing.requested.v1",
         # ИМП-1б: итог чтения файла импорта — состояние и проекция типа в реестре импортов.
         "uz.railtech.erp.import.parsed.v1",
+        # ИМП-1б-2: ERP применила принятое — ссылки «Создано», тип и «Завершён».
+        "uz.railtech.erp.import.applied.v1",
         # D2-5: проекция документов проектов (договор, счёт, акт) в реестре «Все документы».
         "uz.railtech.erp.contract.status_changed.v1",
         "uz.railtech.erp.invoice.issued.v1",
@@ -641,3 +644,17 @@ def test_mail_requests_go_to_crm_and_results_to_erp() -> None:
     assert {"uz.railtech.erp.mail.requested.v1", "uz.railtech.eds.mail.requested.v1"} <= _gets(subs["crm"])
     assert {"uz.railtech.crm.mail.sent.v1", "uz.railtech.crm.mail.failed.v1"} <= _gets(subs["erp"])
     assert not {n for n in _gets(subs["eds"]) | _gets(subs["erp"]) if n.endswith(".mail.requested.v1")}
+
+
+def test_import_applied_schema_closes_the_kinds_and_keeps_examples_valid() -> None:
+    """ИМП-1б-2: перечень видов записей закрыт схемой (расширяется новой версией), в записи нет лишних полей."""
+    schema = next(t for t in TYPES if t.name == "uz.railtech.erp.import.applied.v1")
+    checker = type_validator(schema)
+    example = load_json(EVENTS / "erp" / "examples" / "import.applied.v1.json")["data"]
+    assert not list(checker.iter_errors(example))
+    unknown_kind = {**example, "records": [{**example["records"][0], "kind": "deal"}]}
+    assert list(checker.iter_errors(unknown_kind))
+    extra_field = {**example, "records": [{**example["records"][0], "price": "10"}]}
+    assert list(checker.iter_errors(extra_field))
+    no_totals = {k: v for k, v in example.items() if k != "totals"}
+    assert list(checker.iter_errors(no_totals))

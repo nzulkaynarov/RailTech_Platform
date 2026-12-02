@@ -115,6 +115,7 @@ export function ParseModal({ sheet, onClose }: { sheet: CalcSheet; onClose: () =
         add.mutate({
           number: calcRef(sheet.number),
           data: {
+            ...(registered ? { import_id: registered.import_id } : {}),
             lines: chosen.map(({ line, index }) => ({
               name: line.name,
               quantity: line.quantity,
@@ -159,6 +160,7 @@ export function ParseModal({ sheet, onClose }: { sheet: CalcSheet; onClose: () =
           const pasted = pastedRows(text);
           if (pasted) {
             setJobId(null);
+            setRegistered(null);
             setPicked({});
             setKinds({});
             setLocal(pasted);

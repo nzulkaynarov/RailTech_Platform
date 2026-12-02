@@ -26,4 +26,8 @@ export type StartPriceImportParams = {
    * Цены действуют до
    */
   valid_until?: string;
+  /**
+   * Импорт реестра, заведённый на шаге «Проверить» (`registered_import.import_id`). BFF сверяет: свой импорт прежнего входа, иначе параметр отбрасывается. ERP пишет карточки и цены с началом `import` и публикует `erp.import.applied`
+   */
+  import_id?: string;
 };

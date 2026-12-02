@@ -142,13 +142,29 @@ export function PriceImportPanel() {
       }
       if (!check && mode === "ai" && checked?.rows_token) {
         applyChecked.mutate({
-          data: { supplier_id: supplier.id, rows_token: checked.rows_token, ...validity },
+          data: {
+            supplier_id: supplier.id,
+            rows_token: checked.rows_token,
+            ...validity,
+            // ИМП-1б-2: применение закрывает импорт, заведённый на шаге «Проверить», и пишет в записи его номер
+            ...(checkJob?.registered_import
+              ? { import_id: checkJob.registered_import.import_id }
+              : {}),
+          },
         });
         return;
       }
       start.mutate({
         data: { file },
-        params: { supplier_id: supplier.id, mode, check, ...validity },
+        params: {
+          supplier_id: supplier.id,
+          mode,
+          check,
+          ...validity,
+          ...(!check && checkJob?.registered_import
+            ? { import_id: checkJob.registered_import.import_id }
+            : {}),
+        },
       });
     });
   };

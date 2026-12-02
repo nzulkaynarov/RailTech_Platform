@@ -2,6 +2,7 @@ import { HttpResponse, http } from "msw";
 
 import type {
   Brigade,
+  ImportLink,
   BrigadeCreate,
   BrigadeUpdate,
   CatalogItem,
@@ -60,7 +61,7 @@ import {
   validityOf,
   outsidePhoto,
 } from "./fixtures/erpCatalog";
-import { registerLegacyImport } from "./edsImports";
+import { applyLegacyImport, registerLegacyImport } from "./edsImports";
 import { pickedCompanyById } from "./counterpartyPick";
 import { readCompanyMock, updateCompanyMock } from "./fixtures/company";
 import { partnerPriceVisibility } from "./erpSupplierAccess";
@@ -594,6 +595,7 @@ function runImport(
   validFrom: string | null,
   validUntil: string | null,
   ai: boolean,
+  touched?: ImportLink[],
 ): PriceImportReport {
   const state = readErpCatalog();
   const report: PriceImportReport = {
@@ -697,6 +699,24 @@ function runImport(
       updated_at: "",
       history: [],
     };
+    // ИМП-1б-2: что применение создало и обновило — для ссылок «Создано» импорта прежнего входа
+    const label = `${line.name}, ${line.mpn}`;
+    if (!foreign)
+      touched?.push({
+        domain: "erp",
+        record_type: "catalog_item",
+        record_id: item.id,
+        count: 1,
+        label,
+      });
+    touched?.push({
+      domain: "erp",
+      record_type: "supplier_price",
+      record_id: offer.id,
+      count: 1,
+      label,
+      parent_ref: item.id,
+    });
     offer.amount = line.amount;
     offer.currency = line.currency;
     offer.lead_time = line.lead;
@@ -728,9 +748,18 @@ export const erpCatalogHandlers = [
     const supplier = supplierOf(data.supplier_id);
     if (!supplier || !data.rows_token) return invalid("rows_token", "rows_token_invalid");
     const id = `job-${nextId()}`;
+    const touched: ImportLink[] = [];
     jobs.set(id, {
-      report: runImport(supplier, true, data.valid_from ?? null, data.valid_until ?? null, true),
+      report: runImport(
+        supplier,
+        true,
+        data.valid_from ?? null,
+        data.valid_until ?? null,
+        true,
+        touched,
+      ),
     });
+    applyLegacyImport(data.import_id, "price_list", touched);
     return HttpResponse.json({ job_id: id, mode: "ai" }, { status: 202 });
   }),
   http.post("*/erp/catalog/price-import", async ({ request }) => {
@@ -753,8 +782,11 @@ export const erpCatalogHandlers = [
     const mode = params.get("mode") === "ai" ? "ai" : "xlsx";
     const write = params.get("check") === "false";
     const id = `job-${nextId()}`;
-    jobs.set(id, { report: runImport(supplier, write, from, until, mode === "ai") });
-    const registered = await registerLegacyImport(copy, "legacy:price");
+    const touched: ImportLink[] = [];
+    jobs.set(id, { report: runImport(supplier, write, from, until, mode === "ai", touched) });
+    if (write) applyLegacyImport(params.get("import_id"), "price_list", touched);
+    // Как в BFF: номер заводит «Проверить»; «Применить» того же файла нового номера не получает
+    const registered = write ? undefined : await registerLegacyImport(copy, "legacy:price");
     return HttpResponse.json(
       { job_id: id, mode, ...(registered ? { registered_import: registered } : {}) },
       { status: 202 },

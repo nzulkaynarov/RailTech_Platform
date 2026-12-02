@@ -16,7 +16,7 @@ from fastapi.responses import StreamingResponse
 
 from app.clients.erp_company import ErpCompany, erp_error
 from app.deps import Authed, require, require_any
-from app.eds_legacy_import import register_legacy
+from app.eds_legacy_import import own_legacy_import, register_legacy
 from app.erp_request_files import stream_request_file
 from app.errors import PlatformError
 from app.feeds.numbers import deal_number
@@ -377,7 +377,10 @@ async def add_lines(authed: Builder, number: Number, body: CalcLinesIn) -> CalcS
         if "product_id" in row:
             row["product_id"] = int(row["product_id"])
         rows.append(row)
-    return await _sheet(authed, number, "POST", "lines/", {"lines": rows})
+    payload: dict[str, Any] = {"lines": rows}
+    if (import_id := await own_legacy_import(authed, body.import_id)) is not None:
+        payload["import_id"] = import_id
+    return await _sheet(authed, number, "POST", "lines/", payload)
 
 
 async def _previous(authed: Authed, deal_id: int) -> list[dict[str, Any]]:

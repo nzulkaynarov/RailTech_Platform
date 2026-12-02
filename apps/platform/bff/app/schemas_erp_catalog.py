@@ -13,6 +13,7 @@
 
 import datetime as dt
 import re
+import uuid
 from collections.abc import Mapping
 from typing import Annotated, Any, ClassVar, Literal, Self
 
@@ -874,6 +875,8 @@ class PriceImportApplyIn(Body):
     rows_token: str = Field(pattern=r"^[0-9a-f]{32}$")
     valid_from: str | None = None
     valid_until: str | None = None
+    #: ИМП-1б-2: импорт реестра, заведённый прежним входом на шаге «Проверить»; ERP по нему пишет начало и публикует итог
+    import_id: uuid.UUID | None = None
 
 
 class RowNote(Out):

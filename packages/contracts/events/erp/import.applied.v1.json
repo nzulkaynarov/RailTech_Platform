@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railtech.uz/contracts/events/erp/import.applied.v1.json",
+  "title": "Результат импорта применён",
+  "description": "Тип uz.railtech.erp.import.applied.v1, источник rt://erp. Поле data конверта (envelope.v1.json). ADR-0034 §4 п. 3, §6: человек утвердил принятое, ERP записала карточки, цены и строки с началом `import` и сообщает, что создано и обновлено. EDS записывает ссылки в реестр импорта (по ним архив и боковое окно показывают «Создано»), ставит подтверждённый тип и состояние «Завершён». Ключ повтора — `import_id` и запись (`kind`, `id`): повтор события и повтор применения вторых ссылок не дают. Список `records` усечён (не больше 200 записей каждого вида), полные числа — в `totals`. Содержимого файла и персональных данных в событии нет, `label` — название записи для показа (название товара, артикул).",
+  "type": "object",
+  "required": [
+    "import_id",
+    "part_id",
+    "type_code",
+    "records",
+    "totals"
+  ],
+  "properties": {
+    "import_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "part_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid",
+      "description": "Часть импорта (письмо и вложения, ИМП-4); null — импорт целиком"
+    },
+    "type_code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64,
+      "description": "Подтверждённый тип документа (`price_list`, `request`); применение и есть подтверждение. null — тип не определён"
+    },
+    "records": {
+      "type": "array",
+      "maxItems": 600,
+      "description": "Созданные и обновлённые записи; не больше 200 каждого вида (остальное — только в `totals`)",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "label",
+          "action"
+        ],
+        "properties": {
+          "kind": {
+            "$ref": "#/$defs/kind"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Идентификатор записи в ERP"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Название для показа: товар и артикул, строка заявки"
+          },
+          "parent_ref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 64,
+            "description": "Где запись открывается: для `supplier_price` — идентификатор карточки каталога, для `request_line` — номер заявки (ЗВ-…); для `catalog_item` null"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "created",
+              "updated"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "totals": {
+      "type": "array",
+      "maxItems": 3,
+      "description": "Сколько записей каждого вида затронуто всего, включая не вошедшие в `records`",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "created",
+          "updated"
+        ],
+        "properties": {
+          "kind": {
+            "$ref": "#/$defs/kind"
+          },
+          "created": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "updated": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "kind": {
+      "type": "string",
+      "enum": [
+        "catalog_item",
+        "supplier_price",
+        "request_line"
+      ],
+      "description": "`catalog_item` — карточка каталога, `supplier_price` — цена поставщика, `request_line` — строка расчёта по заявке. Перечень расширяют только новой версией"
+    }
+  }
+}

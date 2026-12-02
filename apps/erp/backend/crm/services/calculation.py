@@ -32,6 +32,7 @@ from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Iterable, Optional
 
+from ai.services.import_applied import REQUEST_TYPE, AppliedRecords
 from django.db import DataError, transaction
 from django.db.models import Max, Q
 from django.utils import timezone
@@ -1404,9 +1405,12 @@ def _hint_catalog(quote: Quote) -> None:
 
 
 @transaction.atomic
-def add_lines(deal_id: int, user, rows: list[LineInput]) -> dict:
+def add_lines(deal_id: int, user, rows: list[LineInput], import_id=None) -> dict:
     """Новые строки в черновик расчёта (вручную или подтверждённое предложение ИИ-разбора). Строка услуги — право
-    `quote.visa_services`, товара — `quote.visa_goods`. Расчёт не начат — сначала черновик из заявки."""
+    `quote.visa_services`, товара — `quote.visa_goods`. Расчёт не начат — сначала черновик из заявки.
+
+    `import_id` (ИМП-1б-2) — импорт реестра EDS, с которого сотрудник добавил строки из «Разобрать заявку»: в той же
+    транзакции публикуется `erp.import.applied` со строками (у строки расчёта своей модели происхождения пока нет)."""
     _require_staff(user)
     _require(user, Permission.QUOTE_BUILD.value)
     if not rows:
@@ -1434,6 +1438,7 @@ def add_lines(deal_id: int, user, rows: list[LineInput]) -> dict:
 
     resolve_unit = unit_resolver()
     created = []
+    applied = AppliedRecords() if import_id else None
     for offset, (row, product) in enumerate(prepared):
         name = (row.name or (product.name if product else "")).strip()
         if not name:
@@ -1467,6 +1472,10 @@ def add_lines(deal_id: int, user, rows: list[LineInput]) -> dict:
         calc.item = item
         calc.save()
         created.append(item.id)
+        if applied is not None:
+            applied.add("request_line", item.id, item.imported_raw_name, "created", parent_ref=deal.number or None)
+    if applied is not None:
+        applied.publish(import_id, REQUEST_TYPE)
     _link_catalog(quote)
     _prefill_linked(quote)
     _recalc(quote)

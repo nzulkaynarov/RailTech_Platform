@@ -85,4 +85,7 @@ class ImportLink(Base):
     record_type: Mapped[str] = mapped_column(String(64))
     record_id: Mapped[str] = mapped_column(String(64))
     count: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    # ИМП-1б-2: название записи для показа и «где открывается» (карточка каталога для цены, номер заявки для строки)
+    label: Mapped[str | None] = mapped_column(String(200))
+    parent_ref: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

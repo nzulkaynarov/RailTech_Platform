@@ -13,6 +13,7 @@ pricelist» (тестовый прогон перед записью), 1С:ERP �
 сопоставлением номенклатуры.
 """
 
+import uuid
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Path, Query, Request, Response, status
@@ -23,7 +24,7 @@ from app.api.erp_catalog import _erp, show_prices
 from app.api.erp_docs import _read_limited
 from app.clients.erp_company import erp_error
 from app.deps import Authed, require
-from app.eds_legacy_import import register_legacy
+from app.eds_legacy_import import own_legacy_import, register_legacy
 from app.errors import PlatformError
 from app.schemas_erp_catalog import (
     ImportMode,
@@ -104,6 +105,7 @@ async def start_import(
     check: bool = True,
     valid_from: DateQuery = None,
     valid_until: DateQuery = None,
+    import_id: uuid.UUID | None = None,
 ) -> PriceImportJob:
     _need_prices(authed)
     content_type = request.headers.get("content-type", "")
@@ -123,6 +125,7 @@ async def start_import(
             dry_run="true" if check else "false",
             valid_from=valid_from,
             valid_until=valid_until,
+            import_id=await own_legacy_import(authed, import_id),
         ),
         content=body,
         content_type=content_type,
@@ -154,6 +157,7 @@ async def apply_checked(body: PriceImportApplyIn, authed: Writer) -> PriceImport
             rows_token=body.rows_token,
             valid_from=body.valid_from,
             valid_until=body.valid_until,
+            import_id=await own_legacy_import(authed, body.import_id),
         ),
     )
     return _job(response.json(), "ai")

@@ -99,13 +99,16 @@
     "close": "Close",
     "loadError": "The import did not load.",
     "cancelled": "Import cancelled.",
-    "downloadFailed": "The file did not download."
+    "downloadFailed": "The file did not download.",
+    "createdMore": "and {{count}} more"
   },
   "links": {
     "erp": {
       "request": "Request",
-      "catalog_item": "Catalogue cards",
-      "price": "Prices"
+      "catalog_item": "Cards",
+      "price": "Prices",
+      "supplier_price": "Prices",
+      "request_line": "Request lines"
     },
     "crm": {
       "lead": "Lead"

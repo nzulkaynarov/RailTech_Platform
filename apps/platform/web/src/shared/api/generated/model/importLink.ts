@@ -10,4 +10,14 @@ export interface ImportLink {
   record_id: string;
   /** @minimum 1 */
   count: number;
+  /**
+   * Название записи для показа; `null` — строка «ещё N» или прежняя ссылка
+   * @nullable
+   */
+  label?: string | null;
+  /**
+   * Карточка каталога для цены, номер заявки для строки; адрес строит Платформа по виду и ссылке
+   * @nullable
+   */
+  parent_ref?: string | null;
 }

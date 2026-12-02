@@ -99,13 +99,16 @@
     "close": "Yopiş",
     "loadError": "Import yüklanmadi.",
     "cancelled": "Import bekor qilindi.",
-    "downloadFailed": "Fayl yüklanmadi."
+    "downloadFailed": "Fayl yüklanmadi.",
+    "createdMore": "va yana {{count}}"
   },
   "links": {
     "erp": {
       "request": "Ariza",
-      "catalog_item": "Katalog kartoçkalari",
-      "price": "Narxlar"
+      "catalog_item": "Kartoçkalar",
+      "price": "Narxlar",
+      "supplier_price": "Narxlar",
+      "request_line": "Ariza qatorlari"
     },
     "crm": {
       "lead": "Lid"

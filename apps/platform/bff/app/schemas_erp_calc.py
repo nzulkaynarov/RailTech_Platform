@@ -9,6 +9,7 @@ ERP-09 номер составляет BFF, `app.feeds.numbers`), вырезан
 """
 
 import datetime as dt
+import uuid
 from collections.abc import Collection, Mapping
 from typing import Annotated, Any, Literal
 
@@ -418,6 +419,8 @@ class CalcLinesIn(BaseModel):
     model_config = _STRICT
 
     lines: list[CalcLineIn] = Field(min_length=1, max_length=50)
+    #: ИМП-1б-2: импорт реестра («Разобрать заявку»), с которого строки добавлены; ERP публикует по нему итог
+    import_id: uuid.UUID | None = None
 
 
 class CalcLinePatch(BaseModel):

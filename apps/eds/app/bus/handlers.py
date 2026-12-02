@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bus.erp_snapshots import (
     DealLost,
+    ImportApplied,
     ImportParsed,
     ProjectDocumentEvent,
     QuoteReady,
@@ -59,6 +60,7 @@ MAIL_FAILED = "uz.railtech.crm.mail.failed.v1"
 AI_POLICY_CHANGED = "uz.railtech.crm.ai_policy.changed.v1"
 SIGNING_REQUESTED = "uz.railtech.erp.signing.requested.v1"
 IMPORT_PARSED = "uz.railtech.erp.import.parsed.v1"
+IMPORT_APPLIED = "uz.railtech.erp.import.applied.v1"
 
 
 async def on_user_snapshot(event: Event, session: AsyncSession) -> None:
@@ -164,6 +166,19 @@ async def on_import_parsed(event: Event, session: AsyncSession) -> None:
     log.info("import_parsed", import_id=str(data.import_id), state=data.state, applied=applied, event_id=event.id)
 
 
+async def on_import_applied(event: Event, session: AsyncSession) -> None:
+    """ERP применила принятое (ИМП-1б-2): ссылки «Создано», подтверждённый тип и «Завершён»; повтор вторых ссылок не даёт."""
+    data = ImportApplied.model_validate(event.data)
+    applied = await imports.apply_applied(
+        session,
+        data.import_id,
+        type_code=data.type_code,
+        records=[(r.kind, r.id, r.label, r.parent_ref) for r in data.records],
+        totals={t.kind: t.created + t.updated for t in data.totals},
+    )
+    log.info("import_applied", import_id=str(data.import_id), records=len(data.records), applied=applied, event_id=event.id)
+
+
 def build_registry(get_bus: Callable[[], AsyncBus] | None = None) -> HandlerRegistry:
     """Реестр обработчиков EDS; свой, а не общий `default_registry` — тесты и процессы не делят состояние.
 
@@ -191,6 +206,7 @@ def build_registry(get_bus: Callable[[], AsyncBus] | None = None) -> HandlerRegi
     registry.add(MAIL_FAILED, on_mail_result)
     registry.add(AI_POLICY_CHANGED, on_ai_policy)
     registry.add(IMPORT_PARSED, on_import_parsed)
+    registry.add(IMPORT_APPLIED, on_import_applied)
     if get_bus is not None:
 
         async def request_created(event: Event, session: AsyncSession) -> None:

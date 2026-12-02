@@ -43874,6 +43874,12 @@
                         "items": {
                             "$ref": "#/components/schemas/CalcLineInRequest"
                         }
+                    },
+                    "import_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true,
+                        "description": "ИМП-1б-2: импорт реестра EDS, с которого строки добавлены («Разобрать заявку»); по нему публикуется erp.import.applied"
                     }
                 },
                 "required": [

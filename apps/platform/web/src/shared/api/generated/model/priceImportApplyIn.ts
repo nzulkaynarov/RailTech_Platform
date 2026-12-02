@@ -12,4 +12,9 @@ export interface PriceImportApplyIn {
   valid_from?: string | null;
   /** @nullable */
   valid_until?: string | null;
+  /**
+   * Импорт реестра с шага «Проверить» (ИМП-1б-2); см. `startPriceImport`
+   * @nullable
+   */
+  import_id?: string | null;
 }

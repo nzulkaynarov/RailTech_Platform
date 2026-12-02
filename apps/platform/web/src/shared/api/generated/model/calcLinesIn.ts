@@ -10,4 +10,9 @@ export interface CalcLinesIn {
    * @maxItems 50
    */
   lines: CalcLineIn[];
+  /**
+   * Импорт реестра, заведённый «Разобрать заявку» (`registered_import.import_id`); свой импорт прежнего входа, иначе отбрасывается. ERP публикует `erp.import.applied` со строками (ИМП-1б-2)
+   * @nullable
+   */
+  import_id?: string | null;
 }
