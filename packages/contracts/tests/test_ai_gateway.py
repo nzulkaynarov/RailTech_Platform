@@ -361,7 +361,7 @@ def test_token_map_is_never_in_metadata_or_logged_fields() -> None:
 
 
 def test_restored_answer_still_reaches_the_journal_masked() -> None:
-    """Клиент получил исходные значения, но журнал (штатный логгер и маска Langfuse) их не видит: независимая строгая маска."""
+    """Клиент получил исходные значения, но журнал (логгер и маска Langfuse) их не видит: строгая маска независима."""
     h = RtAiHandler({})
     out, seen = _echo_call(h, "call-3", "арт. AB1234567, GTIN 14601234567890, тел +998 90 123 45 67")
     answer = run(h.async_post_call_success_hook(out, None, _Response(f"echo {seen}")))

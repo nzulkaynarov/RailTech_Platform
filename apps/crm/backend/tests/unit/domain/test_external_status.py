@@ -1,5 +1,6 @@
 """Правила статусов внешних сервисов (M3-CRM-12, ADR-0024): таблицы кейсов."""
 
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -375,21 +376,11 @@ def test_journal_calls_without_writes_is_a_failure_and_live_journal_is_ok() -> N
 
 
 def test_journal_verdict_order_is_service_then_keys_then_connection_then_freshness() -> None:
-    broken_all = {"handler": False, "last_call_at": JOURNAL_CALL, "written_since_call": False}
-    assert rules.langfuse(rules.LangfuseFacts(False, **broken_all)).status == "off"
-    assert (
-        rules.langfuse(rules.LangfuseFacts(True, HttpFacts("timeout"), **broken_all)).cause
-        == "server_down"
+    broken = rules.LangfuseFacts(
+        True, OK, True, handler=False, last_call_at=JOURNAL_CALL, written_since_call=False
     )
-    assert (
-        rules.langfuse(rules.LangfuseFacts(True, OK, False, **broken_all)).cause == "langfuse_keys"
-    )
-    assert (
-        rules.langfuse(rules.LangfuseFacts(True, OK, True, **broken_all)).cause == "ai_journal_off"
-    )
-    assert (
-        rules.langfuse(
-            rules.LangfuseFacts(True, OK, True, last_call_at=JOURNAL_CALL, written_since_call=False)
-        ).cause
-        == "ai_journal_stale"
-    )
+    assert rules.langfuse(replace(broken, configured=False)).status == "off"
+    assert rules.langfuse(replace(broken, health=HttpFacts("timeout"))).cause == "server_down"
+    assert rules.langfuse(replace(broken, keys_ok=False)).cause == "langfuse_keys"
+    assert rules.langfuse(broken).cause == "ai_journal_off"
+    assert rules.langfuse(replace(broken, handler=True)).cause == "ai_journal_stale"
