@@ -524,9 +524,14 @@ class CalcParseView(RoleGatedViewMixin, APIView):
         raw_import_id = request.query_params.get("import_id")
         if raw_import_id:
             # ИМП-1б-2: импорт реестра EDS, под которым читается заявка; итог чтения уйдёт ему (`erp.import.parsed`).
+            from ai.services.legacy_read import is_registry_owned
+
             try:
                 payload["import_id"] = str(uuid.UUID(raw_import_id))
             except ValueError:
+                return Response({"detail": "IMPORT_ID_INVALID"}, status=status.HTTP_400_BAD_REQUEST)
+            if is_registry_owned(payload["import_id"]):
+                # Импорт читает разбор реестра: чужой итог запросом сотрудника не меняется.
                 return Response({"detail": "IMPORT_ID_INVALID"}, status=status.HTTP_400_BAD_REQUEST)
         return enqueue_ai_job("calc_parse_text", payload, request.user)
 

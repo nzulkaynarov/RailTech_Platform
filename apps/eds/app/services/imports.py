@@ -432,7 +432,12 @@ async def apply_parsed(
     if row is None or row.state not in PARSE_TARGETS:
         return False
     # Импорт прежнего входа читает запрос сотрудника, а не фоновое задание по событию: итог принимается от автора.
-    if is_legacy_source(row.source_ref) and not _legacy_of_author(row, author_ref):
+    if is_legacy_source(row.source_ref):
+        if not _legacy_of_author(row, author_ref):
+            return False
+    elif author_ref is not None:
+        # Итог с автором даёт только запрос сотрудника прежнего входа; для почты, Кабинета и реестра его присылает
+        # разбор ERP без автора. Автор у такого импорта — подмена (`import_id` в запросе к ERP задаёт клиент).
         return False
     row.state = state
     row.unread_reason = reason if state == "unreadable" else None

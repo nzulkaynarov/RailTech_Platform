@@ -586,6 +586,23 @@ async def test_legacy_entry_parse_result_from_another_author_or_without_one_is_i
         assert (got["state"], got["unread_reason"]) == ("parsing", None), author
 
 
+async def test_parse_result_with_an_author_is_ignored_for_a_non_legacy_import(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    """Подмена через `import_id` в запросе к ERP: итог с автором чужому импорту (не прежнего входа) не применяется;
+    собственный разбор ERP (автор `null`) проходит."""
+    created = (await register(client, staff["manager"], name="p.pdf", source_ref="mail-17")).json()
+    import_id = created["import_id"]
+    await _deliver_parsed(client, container, import_id, author_ref=None, proposed_type_code="price_list")
+    assert (await _read(client, staff["manager"], import_id))["state"] == "awaiting_review"
+    for author in (staff["registrar"].id, staff["manager"].id):
+        await _deliver_parsed(
+            client, container, import_id, author_ref=author, state="unreadable", reason="name_column_not_found"
+        )
+        got = await _read(client, staff["manager"], import_id)
+        assert (got["state"], got["unread_reason"]) == ("awaiting_review", None), author
+
+
 async def _deliver_applied(
     client: httpx.AsyncClient, container: Container, import_id: str, *, new_id: bool = True, **fields: Any
 ) -> dict[str, Any]:

@@ -159,9 +159,14 @@ def _resolve_import_id(request):
     if not raw:
         return {}, None
     try:
-        return {"import_id": str(uuid.UUID(raw))}, None
+        import_id = str(uuid.UUID(raw))
     except ValueError:
         return None, _refuse("IMPORT_ID_INVALID")
+    from ai.services.legacy_read import is_registry_owned
+
+    if is_registry_owned(import_id):
+        return None, _refuse("IMPORT_ID_INVALID")
+    return {"import_id": import_id}, None
 
 
 def _check_deal_access(user, deal) -> bool:
