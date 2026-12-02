@@ -47,7 +47,8 @@ def test_sequence_row_reused_not_recreated():
 @pytest.mark.django_db
 def test_year_follows_company_time_zone_not_utc(settings):
     """1 января 02:00 по Ташкенту — ещё 31 декабря в UTC: номер уже нового года."""
-    from datetime import datetime, timezone as dt_timezone
+    from datetime import datetime
+    from datetime import timezone as dt_timezone
     from unittest import mock
 
     from crm.services.numbering import next_document_number
