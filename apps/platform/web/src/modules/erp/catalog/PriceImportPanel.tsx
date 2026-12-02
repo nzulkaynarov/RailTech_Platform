@@ -125,6 +125,15 @@ export function PriceImportPanel() {
     void queryClient.invalidateQueries({ queryKey: getListCatalogSuppliersQueryKey() });
   }, [isApplied, queryClient]);
 
+  // Архив импортов (EDS) показывает итог применения: список не должен жить в кэше до применения (staleTime 5 с).
+  const registeredId = (applyJob?.registered_import ?? checkJob?.registered_import)?.import_id;
+  useEffect(() => {
+    if (registeredId === undefined && !isApplied) return;
+    void queryClient.invalidateQueries({
+      predicate: (query) => String(query.queryKey[0]).startsWith("/api/v1/eds/imports"),
+    });
+  }, [registeredId, isApplied, queryClient]);
+
   const file = files[0];
   const ready = supplier !== null && file !== undefined;
   const validity = {
