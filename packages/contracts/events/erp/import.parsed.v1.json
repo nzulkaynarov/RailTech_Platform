@@ -26,6 +26,13 @@
       "format": "uuid",
       "description": "Часть импорта (письмо и вложения, ИМП-4); null — импорт целиком"
     },
+    "author_ref": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Только для импорта прежнего входа (`legacy:…`, ИМП-1б-2): CRM-идентификатор сотрудника, чей запрос читал файл. EDS принимает итог такого импорта только от его автора; для остальных импортов не задаётся"
+    },
     "state": {
       "type": "string",
       "enum": [
@@ -57,7 +64,7 @@
         "null"
       ],
       "maxLength": 64,
-      "description": "Код причины: для `unreadable` — `file_empty`, `file_unsupported`, `file_too_large`, `file_unavailable`, `read_failed`; для `awaiting_review` — `ai_unavailable`, `ai_budget_exhausted`, `ai_policy_strict_scan` (импорт прочитан кодом, предложений нет) либо null"
+      "description": "Код причины: для `unreadable` — `file_empty`, `file_unsupported`, `file_too_large`, `file_unavailable`, `read_failed`; для прежнего входа — код отказа ERP строчными (`name_column_not_found`, `ai_extract_failed`, `ai_extract_empty`, …); для `awaiting_review` — `ai_unavailable`, `ai_budget_exhausted`, `ai_policy_strict_scan` (импорт прочитан кодом, предложений нет) либо null"
     }
   },
   "additionalProperties": false

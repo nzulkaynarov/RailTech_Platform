@@ -2,6 +2,7 @@ import { HttpResponse, http } from "msw";
 
 import type {
   CalcCatalogPage,
+  ImportLink,
   CalcMismatch,
   CalcLine,
   CalcLinePatch,
@@ -20,7 +21,7 @@ import type {
 } from "../shared/api/generated/model";
 import { CATALOG, type MockCalc, type MockLine, PARSE_PROPOSAL, seedCalcs } from "./fixtures/calc";
 import { stockOfLine } from "./erpStock";
-import { registerLegacyImport } from "./edsImports";
+import { applyLegacyImport, registerLegacyImport } from "./edsImports";
 import { UNITS } from "./fixtures/erpCatalog";
 import { mockFlag } from "./fixtures/messages";
 import { buildMe, readSession } from "./mockSession";
@@ -888,11 +889,20 @@ export const erpCalcHandlers = [
       }
     }
     calc.started = true;
+    const added: ImportLink[] = [];
     for (const item of body.lines) {
       const product = CATALOG.find((p) => String(p.id) === item.product_id);
       const kind = product ? product.kind : item.kind === "service" ? "service" : "goods";
       nextId += 1;
       const name = item.name || product?.name || "Позиция";
+      added.push({
+        domain: "erp",
+        record_type: "request_line",
+        record_id: String(nextId),
+        count: 1,
+        label: name,
+        parent_ref: calc.number,
+      });
       const similar = product ? null : similarCard(name);
       calc.lines.push({
         id: nextId,
@@ -916,6 +926,7 @@ export const erpCalcHandlers = [
       });
     }
     write(calcs);
+    applyLegacyImport(body.import_id, "request", added);
     return HttpResponse.json<CalcSheet>(present(calc, held.user));
   }),
 

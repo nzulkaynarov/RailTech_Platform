@@ -1,0 +1,38 @@
+{
+  "specversion": "1.0",
+  "id": "a2c47e19-5d83-4f06-b1a9-7e3d0c8f5b62",
+  "source": "rt://erp",
+  "type": "uz.railtech.erp.import.applied.v1",
+  "time": "2026-12-02T09:42:10Z",
+  "subject": "3f6c9b2e-41a7-4d85-9e0b-7c2a5d8f1b64",
+  "datacontenttype": "application/json",
+  "dataschema": "rt://contracts/events/erp/import.applied/v1",
+  "tenant": "railtech",
+  "correlationid": "d49b1e63-2a05-5c78-8f1e-b6a3c7d90e24",
+  "data": {
+    "import_id": "3f6c9b2e-41a7-4d85-9e0b-7c2a5d8f1b64",
+    "part_id": null,
+    "author_ref": 42,
+    "type_code": "price_list",
+    "records": [
+      {
+        "kind": "catalog_item",
+        "id": "4821",
+        "label": "Реле промежуточное, S-9",
+        "parent_ref": null,
+        "action": "created"
+      },
+      {
+        "kind": "supplier_price",
+        "id": "9054",
+        "label": "Реле промежуточное, S-9",
+        "parent_ref": "4821",
+        "action": "created"
+      }
+    ],
+    "totals": [
+      {"kind": "catalog_item", "created": 1, "updated": 0},
+      {"kind": "supplier_price", "created": 1, "updated": 0}
+    ]
+  }
+}

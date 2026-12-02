@@ -38,6 +38,8 @@ class ImportLink(BaseModel):
     record_type: str
     record_id: str
     count: int
+    label: str | None = None  # название записи для показа; нет у прежних ссылок и у строки «ещё N»
+    parent_ref: str | None = None  # где открывается: карточка каталога для цены, номер заявки для строки
 
 
 class ImportListItem(BaseModel):
@@ -88,3 +90,5 @@ class ImportLinkIn(Strict):
     record_type: Annotated[str, Field(min_length=1, max_length=64)]
     record_id: Annotated[str, Field(min_length=1, max_length=64)]
     count: Annotated[int, Field(ge=1)] = 1
+    label: Annotated[str, Field(max_length=200)] | None = None
+    parent_ref: Annotated[str, Field(max_length=64)] | None = None

@@ -251,7 +251,15 @@ async def test_counts_and_card_with_parts_links_and_cancel_right(
                     "person": {"crm_user_id": 7, "full_name": "Я Сам"},
                 },
                 "links": [
-                    {"domain": "erp", "record_type": "request", "record_id": "12", "count": 9}
+                    {"domain": "erp", "record_type": "request", "record_id": "12", "count": 9},
+                    {
+                        "domain": "erp",
+                        "record_type": "supplier_price",
+                        "record_id": "9054",
+                        "count": 1,
+                        "label": "Реле промежуточное, S-9",
+                        "parent_ref": "4821",
+                    },
                 ],
                 "parts": [{"number": "IMP-2026-0144/1", "position": 1, "file": EDS_FILE}],
             },
@@ -260,6 +268,10 @@ async def test_counts_and_card_with_parts_links_and_cancel_right(
     used = (await web.client.get(f"{BASE}/{IMPORT_ID}")).json()
     assert (used["mine"], used["can_cancel"]) == (True, False), "что-то создано — отмена закрыта"
     assert used["links"][0]["count"] == 9
+    assert (used["links"][1]["label"], used["links"][1]["parent_ref"]) == (
+        "Реле промежуточное, S-9",
+        "4821",
+    )
     assert used["parts"][0]["number"] == "IMP-2026-0144/1"
 
 

@@ -2,7 +2,9 @@
 
 Модуль `letters` — у обеих ролей и не выключается (`roles.ALWAYS_ON`). Компания — только из сессии: чужое письмо
 отвечает 404. Файл есть только у нашего исходящего: ERP берёт его у EDS по сервисному токену и отдаёт кабинету;
-EDS недоступен или токен не задан — 503 `LETTER_FILE_UNAVAILABLE`. Логика — `portal/services/letters.py`.
+EDS недоступен, токен не задан или PDF ещё строится — 503 `LETTER_FILE_UNAVAILABLE`. У письма без файла
+(`has_file = false`: внесено без текста и без PDF) — 404; признак приходит в событии, а у старых писем выставляется,
+когда EDS ответил, что файла нет. Логика — `portal/services/letters.py`.
 """
 
 import datetime
@@ -77,7 +79,7 @@ class LetterFileView(BasePortalView):
 
     def get(self, request, pk):
         letter = portal_letters.find_company_letter(request.portal_company, pk)
-        if letter is None or letter.direction != LetterDirection.OUT:
+        if letter is None or letter.direction != LetterDirection.OUT or not letter.has_file:
             raise Http404
         try:
             pdf = portal_letters.letter_pdf(letter)

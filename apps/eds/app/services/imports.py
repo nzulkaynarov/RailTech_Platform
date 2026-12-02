@@ -28,6 +28,8 @@ from app.services.people import Directory, load_directory
 from app.services.storage import ObjectStorage
 
 FINAL_STATES = frozenset({"done", "cancelled"})
+#: `record_id` строки «ещё N» у ссылок импорта: записи, не вошедшие в усечённый список события `erp.import.applied`.
+REST_ID = "rest"
 WAITING_STATES = ("awaiting_review", "awaiting_decision")
 TEXT_TYPE = "text/plain"
 MAX_TEXT = files.MAX_BYTES
@@ -239,7 +241,12 @@ async def _links(session: AsyncSession, ids: list[uuid.UUID]) -> dict[uuid.UUID,
     for link in rows.scalars():
         found.setdefault(link.import_id, []).append(
             schema.ImportLink(
-                domain=link.domain, record_type=link.record_type, record_id=link.record_id, count=link.count
+                domain=link.domain,
+                record_type=link.record_type,
+                record_id=link.record_id,
+                count=link.count,
+                label=link.label,
+                parent_ref=link.parent_ref,
             )
         )
     return found
@@ -392,6 +399,20 @@ async def update(
 
 #: Состояния, из которых итог чтения ERP ещё применим: закрытый и ждущий решения Кабинета импорт не трогаем.
 PARSE_TARGETS = frozenset({"parsing", "awaiting_review", "unreadable"})
+#: Состояния, в которых импорт прежнего входа ещё принимает итог применения: открытый или уже применённый (повтор
+#: «Применить» того же файла); отменённый и ждущий решения Кабинета — нет.
+APPLY_TARGETS = frozenset({"parsing", "awaiting_review", "unreadable", "done"})
+
+
+def _legacy_of_author(row: Import, author_ref: int | None) -> bool:
+    """Импорт прежнего входа, и итог пришёл от его автора. ERP сообщает автора запроса; без него (или чужой) итог не
+    применяется: `import_id` в запросе к ERP задаёт клиент, а реестр ему не верит."""
+    return (
+        is_legacy_source(row.source_ref)
+        and row.author_kind == "employee"
+        and author_ref is not None
+        and row.author_ref == author_ref
+    )
 
 
 async def apply_parsed(
@@ -401,6 +422,7 @@ async def apply_parsed(
     state: str,
     proposed_type_code: str | None,
     reason: str | None,
+    author_ref: int | None = None,
 ) -> bool:
     """Итог чтения файла из ERP (`erp.import.parsed`): состояние «Ждёт проверки» или «Не прочитан» (с причиной) и
     проекция типа. Тип лишь предложен: `type_confirmed` не ставится, подтверждённый тип не затирается. Повтор того же
@@ -409,10 +431,14 @@ async def apply_parsed(
     row = (await session.execute(select(Import).where(Import.id == import_id).with_for_update())).scalar_one_or_none()
     if row is None or row.state not in PARSE_TARGETS:
         return False
-    if state == "awaiting_review" and is_legacy_source(row.source_ref):
-        # Файл прежнего входа проверяет и применяет прежний экран: «Ждёт проверки» в архиве было бы ложным,
-        # красило бы значок «Импорт» навсегда и предлагало отмену уже применённого. Запись закрыта: «Принят».
-        state = "done"
+    # Импорт прежнего входа читает запрос сотрудника, а не фоновое задание по событию: итог принимается от автора.
+    if is_legacy_source(row.source_ref):
+        if not _legacy_of_author(row, author_ref):
+            return False
+    elif author_ref is not None:
+        # Итог с автором даёт только запрос сотрудника прежнего входа; для почты, Кабинета и реестра его присылает
+        # разбор ERP без автора. Автор у такого импорта — подмена (`import_id` в запросе к ERP задаёт клиент).
+        return False
     row.state = state
     row.unread_reason = reason if state == "unreadable" else None
     if proposed_type_code and not row.type_confirmed:
@@ -429,9 +455,57 @@ async def add_link(session: AsyncSession, import_id: uuid.UUID, data: schema.Imp
         .values(id=uuid.uuid4(), import_id=import_id, created_at=clock.now(), **data.model_dump())
         .on_conflict_do_update(
             index_elements=[ImportLink.import_id, ImportLink.domain, ImportLink.record_type, ImportLink.record_id],
-            set_={"count": data.count},
+            set_={"count": data.count, "label": data.label, "parent_ref": data.parent_ref},
         )
     )
+
+
+async def apply_applied(
+    session: AsyncSession,
+    import_id: uuid.UUID,
+    *,
+    author_ref: int | None,
+    type_code: str | None,
+    records: Iterable[tuple[str, str, str | None, str | None]],
+    totals: dict[str, int],
+) -> bool:
+    """Итог применения из ERP (`erp.import.applied`, ИМП-1б-2): ссылки «Создано», тип, состояние «Завершён».
+
+    `records` — `(вид, идентификатор в ERP, название, где открывается)`; `totals` — сколько записей каждого вида
+    затронуто всего. Не вошедшее в список (усечение события) записывается одной строкой «ещё N» (`record_id` = `rest`).
+    Ключ ссылки — импорт и запись, поэтому повтор события и повторное применение вторых ссылок не дают, а число и
+    название обновляют. Тип подтверждён самим применением. Применяется только к открытому (или уже применённому)
+    импорту прежнего входа и только от его автора (`author_ref`): неизвестный, чужой, не прежнего входа, отменённый
+    и ждущий решения Кабинета импорт — `False`, ссылок и «Завершён» он не получает. Единственный путь в
+    «Завершён»: «Ждёт проверки» после чтения и после проверки прежнего входа остаётся, пока ничего не применено."""
+    row = (await session.execute(select(Import).where(Import.id == import_id).with_for_update())).scalar_one_or_none()
+    if row is None or row.state not in APPLY_TARGETS or not _legacy_of_author(row, author_ref):
+        return False
+    listed: dict[str, int] = {}
+    for kind, record_id, label, parent_ref in records:
+        listed[kind] = listed.get(kind, 0) + 1
+        await add_link(
+            session,
+            import_id,
+            schema.ImportLinkIn(
+                domain="erp", record_type=kind, record_id=record_id, label=label, parent_ref=parent_ref
+            ),
+        )
+    for kind, total in totals.items():
+        if total > listed.get(kind, 0):
+            await add_link(
+                session,
+                import_id,
+                schema.ImportLinkIn(
+                    domain="erp", record_type=kind, record_id=REST_ID, count=total - listed.get(kind, 0)
+                ),
+            )
+    if type_code:
+        row.type_code, row.type_confirmed = type_code, True
+    row.state, row.unread_reason = "done", None
+    row.updated_at = clock.now()
+    await session.flush()
+    return True
 
 
 async def add_part(session: AsyncSession, import_id: uuid.UUID, file_id: uuid.UUID, version: int) -> ImportPart:

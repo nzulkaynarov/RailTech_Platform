@@ -40,6 +40,7 @@ from io import BytesIO
 
 import pandas as pd
 import pghistory
+from ai.services.import_applied import PRICE_LIST_TYPE, AppliedRecords, crm_user_id_of
 from django.db import transaction
 
 from catalog.lead_time import lead_days_from_text
@@ -278,6 +279,8 @@ class _Ctx:
     #: ИМП-1в: начало и автор записей этой загрузки (`core.provenance`); значения строк — «из документа».
     origin: object = None
     author: object = None
+    #: ИМП-1б-2: что создано и обновлено применением импорта реестра (`erp.import.applied`); None — импорта реестра нет.
+    applied: object = None
 
 
 def _resolve_brand(ctx: _Ctx, name: str):
@@ -539,8 +542,8 @@ def _apply_product(ctx: _Ctx, fields: dict, supplier_sku: str = ""):
     return _create_product(ctx, fields, brand, uom), True, []
 
 
-def _upsert_offer(ctx: _Ctx, product, offer: dict) -> bool:
-    """Upsert the supplier's SupplierOffer for this product (unique per supplier). True — предложение новое.
+def _upsert_offer(ctx: _Ctx, product, offer: dict):
+    """Upsert the supplier's SupplierOffer for this product (unique per supplier). `(предложение, новое ли)`.
 
     Срок действия цены пишется, только если он задан (строкой или на весь файл): прайс без срока не стирает срок,
     поставленный раньше вручную.
@@ -580,7 +583,7 @@ def _upsert_offer(ctx: _Ctx, product, offer: dict) -> bool:
         if until is None or until >= timezone.localdate():
             defaults["confirmed_at"] = timezone.now()
             defaults["confirmed_by_contact"] = ctx.contact
-    _, created = provenance.upsert(
+    saved, created = provenance.upsert(
         ctx.SupplierOffer,
         lookup={"product": product, "supplier": ctx.supplier},
         defaults=defaults,
@@ -588,7 +591,7 @@ def _upsert_offer(ctx: _Ctx, product, offer: dict) -> bool:
         author=ctx.author,
         how=FieldHow.DOCUMENT,
     )
-    return created
+    return saved, created
 
 
 def _row_validity(ctx: _Ctx, row, columns: dict):
@@ -687,8 +690,9 @@ def _process_one_row(ctx: _Ctx, row, columns: dict):
     )
 
     offer_written = None  # None — без предложения, True — новое, False — обновлённая цена
+    offer = None
     if ctx.supplier and price is not None:
-        offer_written = _upsert_offer(
+        offer, offer_written = _upsert_offer(
             ctx,
             product,
             {
@@ -709,6 +713,7 @@ def _process_one_row(ctx: _Ctx, row, columns: dict):
     return {
         "created": created,
         "offer": offer_written,
+        "offer_record": offer,
         "product": product,
         "warnings": warnings,
         "proposals": proposals,
@@ -798,6 +803,8 @@ def _iterate_rows(ctx: _Ctx, data_frame, columns: dict, result: ImportResult, pr
         # Предупреждения записываются ТОЛЬКО после успеха строки: у откатанной строки их нет.
         for message in outcome["warnings"]:
             result.add_warning(row_number, message)
+        if ctx.applied is not None:
+            _note_applied(ctx, outcome)
         if not _hidden_from_contact(ctx, outcome["product"]):
             # Полноту чужой неопубликованной карточки в отчёт партнёра не считаем (PART-2)
             ctx.touched_products[outcome["product"].pk] = outcome["product"]
@@ -805,6 +812,23 @@ def _iterate_rows(ctx: _Ctx, data_frame, columns: dict, result: ImportResult, pr
         processed = result.created + result.updated + result.skipped
         if progress_callback and processed % 500 == 0:
             progress_callback(processed, total)
+
+
+def _note_applied(ctx: _Ctx, outcome: dict) -> None:
+    """Запись строки в перечень `erp.import.applied`. Чужая карточка не менялась (расхождение ушло на одобрение) — её в
+    перечне нет; цена поставщика — всегда его."""
+    product = outcome["product"]
+    label = f"{product.name}, {product.manufacturer_part_number}" if product.manufacturer_part_number else product.name
+    if outcome["created"] or not _is_foreign_card(ctx, product):
+        ctx.applied.add("catalog_item", product.pk, label, "created" if outcome["created"] else "updated")
+    if outcome["offer_record"] is not None:
+        ctx.applied.add(
+            "supplier_price",
+            outcome["offer_record"].pk,
+            label,
+            "created" if outcome["offer"] else "updated",
+            parent_ref=product.pk,
+        )
 
 
 def _count_file_rows(file_content: bytes) -> int:
@@ -912,6 +936,7 @@ def run_catalog_import_frame(
 
     actor, contact = _actor(actor_id), _contact(contact_id)
     origin, author = _origin_and_author(import_id, actor, contact)
+    applied = AppliedRecords() if import_id and not dry_run else None
     ctx = _build_context(
         supplier,
         dry_run,
@@ -920,6 +945,7 @@ def run_catalog_import_frame(
         contact=contact,
         origin=origin,
         author=author,
+        applied=applied,
         owner=Company.objects.filter(id=owner_company_id).first() if owner_company_id else supplier,
         valid_from=_as_date(valid_from),
         valid_until=_as_date(valid_until),
@@ -936,8 +962,11 @@ def run_catalog_import_frame(
         # История цены (pghistory, CAT-1): кто загрузил и откуда цена — в контексте каждого снимка предложения.
         # PART-2: загрузка из кабинета — автор контакт (`contact`), пользователя ERP нет.
         extra = {"contact": contact_id} if contact_id else {}
-        with pghistory.context(user=actor_id, source="price_list", **extra):
+        # ИМП-1б-2: у импорта реестра записи и `erp.import.applied` — одна транзакция (событие не уходит без записей).
+        with transaction.atomic(), pghistory.context(user=actor_id, source="price_list", **extra):
             _iterate_rows(ctx, data_frame, columns, result, progress_callback)
+            if applied is not None:
+                applied.publish(import_id, PRICE_LIST_TYPE, author_ref=crm_user_id_of(actor))
         _summarize_publishability(ctx, result)
 
     return result.as_dict()

@@ -4753,6 +4753,14 @@ components:
         count:
           type: integer
           minimum: 1
+        label:
+          type: [string, 'null']
+          maxLength: 200
+          description: Название записи для показа (ИМП-1б-2); `null` — прежние ссылки и строка «ещё N»
+        parent_ref:
+          type: [string, 'null']
+          maxLength: 64
+          description: Где запись открывается (ИМП-1б-2) — карточка каталога для цены, номер заявки для строки
     ImportUpdate:
       type: object
       additionalProperties: false

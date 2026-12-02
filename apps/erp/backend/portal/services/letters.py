@@ -121,6 +121,8 @@ def apply_document_registered(data: dict[str, Any]) -> Outcome:
         "reply_number": reply_to.get("number") or "",
         "in_reply_to_eds_id": reply_to.get("eds_letter_id"),
     }
+    if "has_file" in block:  # старее поля — не трогаем: что узнали при скачивании, не затираем догадкой
+        values["has_file"] = bool(block["has_file"])
     _, created = PortalLetter.objects.update_or_create(eds_id=document["eds_document_id"], defaults=values)
     if reply_to.get("eds_letter_id"):
         # Ответ закрывает входящее только той же компании: чужое письмо по совпадению id не трогаем.
@@ -170,7 +172,9 @@ def find_company_letter(company: Company, pk: int) -> Optional[PortalLetter]:
 
 
 def letter_pdf(letter: PortalLetter) -> Optional[bytes]:
-    """PDF нашего исходящего у EDS по сервисному токену (ADR-0026 п. 4). `None` — у EDS такого файла нет (404)."""
+    """PDF нашего исходящего у EDS по сервисному токену (ADR-0026 п. 4). `None` — у письма файла нет и не будет (404:
+    внесено без текста и без PDF), это запоминается в `has_file`. EDS ещё строит PDF из текста (409) — как недоступность.
+    """
     token = settings.SERVICE_TOKEN_ERP_TO_EDS
     if not token:
         raise LetterFileUnavailable("SERVICE_TOKEN_ERP_TO_EDS is not set")
@@ -180,6 +184,8 @@ def letter_pdf(letter: PortalLetter) -> Optional[bytes]:
     except httpx.HTTPError as exc:
         raise LetterFileUnavailable(str(exc)) from exc
     if response.status_code == 404:
+        if letter.has_file:
+            PortalLetter.objects.filter(pk=letter.pk).update(has_file=False)
         return None
     if response.status_code != 200:
         logger.warning("eds letter pdf %s: HTTP %s", letter.eds_id, response.status_code)

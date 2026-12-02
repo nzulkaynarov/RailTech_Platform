@@ -424,6 +424,12 @@ class CalcLineInSerializer(serializers.Serializer):
 
 class CalcLinesInSerializer(serializers.Serializer):
     lines = CalcLineInSerializer(many=True, allow_empty=False)
+    import_id = serializers.UUIDField(
+        required=False,
+        allow_null=True,
+        default=None,
+        help_text="ИМП-1б-2: импорт реестра EDS, с которого строки добавлены («Разобрать заявку»); по нему публикуется erp.import.applied",
+    )
 
 
 class CalcLinePatchSerializer(serializers.Serializer):

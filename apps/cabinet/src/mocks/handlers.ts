@@ -219,6 +219,14 @@ function me(session: MockSession): Schemas['Me'] {
   };
 }
 
+function readSessionFlag(key: string): string | null {
+  try {
+    return window.sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
 // --- Оферта и политика Кабинета (ДВ-5) --------------------------------------------------------------------------
 // По умолчанию в моке ничего не опубликовано — кабинет открыт, как в ERP до первой публикации. `setMockLegal` (тесты) или
 // `sessionStorage['cabinet.mock.legal']` (dev, снимки) включает публикацию; принятие запоминается в той же записи.
@@ -1352,6 +1360,11 @@ export const handlers = [
     withSession<IdParams>(({ db, params }) => {
       const letter = byId(db.letters, params.id);
       if (!letter || !letter.has_file) return error(404, 'NOT_FOUND');
+      // dev, снимки: `sessionStorage['cabinet.mock.letterFile'] = 'missing'` — у письма нет файла: как ERP, запоминаем.
+      if (readSessionFlag('cabinet.mock.letterFile') === 'missing') {
+        letter.has_file = false;
+        return error(404, 'NOT_FOUND');
+      }
       const fileName = `${letter.number.replace('/', '-')}.pdf`;
       return new HttpResponse('%PDF-1.4\n% mock letter\n', {
         headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename*=UTF-8''${fileName}` },

@@ -15,20 +15,21 @@
 import asyncio
 import hashlib
 import json
+import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from datetime import datetime, timedelta
 from typing import Any, Final
 
 import structlog
 from rt_docs.labels import grid_label
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app import clock
 from app.config import get_settings
-from app.errors import conflict
-from app.models import Document, DocumentRender, Employee, Letter, LetterheadLogo
+from app.errors import EdsError, conflict
+from app.models import Document, DocumentRender, Employee, FileVersion, Letter, LetterheadLogo, StoredFile
 from app.schemas.documents import DocumentPdf
 from app.services import letterhead
 from app.services.people import load_directory
@@ -156,8 +157,13 @@ def grid_letterhead(head: Any, lang: str) -> dict[str, Any]:
     }
 
 
+def issued_at(document: Document) -> datetime | None:
+    """Когда письмо ушло: дата регистрации, у старых писем без неё — момент подписи; иначе `None`."""
+    return document.registered_at or document.signed_at
+
+
 def is_final(document: Document) -> bool:
-    return document.status == "sent" and document.number is not None and document.registered_at is not None
+    return document.status == "sent" and document.number is not None and issued_at(document) is not None
 
 
 async def build_payload(session: AsyncSession, document: Document) -> tuple[dict[str, Any], str | None]:
@@ -176,7 +182,8 @@ async def build_payload(session: AsyncSession, document: Document) -> tuple[dict
     addressee = [line for line in (document.recipient_name, document.recipient_attention) if line and line.strip()]
     author = await session.get(Employee, document.author_crm_user_id)
     reply_to = await _reply_to(session, document, lang)
-    registered = clock.company_date(document.registered_at) if final and document.registered_at else None
+    issued = issued_at(document)
+    registered = clock.company_date(issued) if final and issued else None
     day = registered.isoformat() if registered else None
     signed_text = (
         document.signed_at.astimezone(clock.COMPANY_TZ).strftime("%d.%m.%Y %H:%M")
@@ -332,6 +339,65 @@ async def request(session: AsyncSession, document: Document) -> DocumentRender:
     return row
 
 
+async def ensure_final(session: AsyncSession, document: Document) -> DocumentRender | None:
+    """Итоговый PDF отправленного исходящего письма: готовый — он же; иначе строится заново из сохранённого текста
+    письма (тот же ввод, что при выдаче номера), задача ставится после коммита (`take_pending`). Идемпотентно: тот же
+    ввод — та же строка по хешу. Нет текста блоками, номера, даты выдачи или бланка — `None`, ничего не выдумываем."""
+    if document.kind != "letter_out" or not is_final(document) or document.body is None:
+        return None
+    current = await session.get(DocumentRender, document.pdf_hash) if document.pdf_hash else None
+    if current is not None and current.final and current.status == "ready":
+        return current
+    try:
+        return await request(session, document)
+    except EdsError:
+        return None  # нет бланка: `build_payload` отвечает 409, а письмо остаётся без файла
+
+
+async def attached_pdf(session: AsyncSession, document: Document) -> FileVersion | None:
+    """Приложенный к исходящему письму PDF — файл письма без текста блоками (бумага, курьер, ЭДО: письмо вносят
+    готовым файлом, `file_ids`). Берётся последняя версия самого свежего PDF; нет PDF — `None`."""
+    return (
+        await session.execute(
+            select(FileVersion)
+            .join(StoredFile, StoredFile.id == FileVersion.file_id)
+            .where(StoredFile.document_id == document.id, FileVersion.content_type == "application/pdf")
+            .order_by(StoredFile.created_at.desc(), FileVersion.version.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+
+async def has_letter_file(session: AsyncSession, document: Document) -> bool:
+    """Будет ли у письма PDF для кабинета: текст блоками (итоговый PDF строится из него) или приложенный PDF."""
+    return document.body is not None or await attached_pdf(session, document) is not None
+
+
+async def missing_final_ids(session: AsyncSession, limit: int = 20) -> list[uuid.UUID]:
+    """Отправленные исходящие с текстом, у которых нет готового итогового PDF (старые письма, сбой рендера).
+    Те, чей итоговый рендер упал три раза подряд, не берутся — их строит только явный запрос ERP."""
+    rows = await session.execute(
+        select(Document.id)
+        .outerjoin(DocumentRender, DocumentRender.hash == Document.pdf_hash)
+        .where(
+            Document.kind == "letter_out",
+            Document.status == "sent",
+            Document.number.is_not(None),
+            Document.body.is_not(None),
+            or_(Document.registered_at.is_not(None), Document.signed_at.is_not(None)),
+            or_(
+                DocumentRender.hash.is_(None),
+                DocumentRender.final.is_(False),
+                DocumentRender.status != "ready",
+            ),
+            or_(DocumentRender.hash.is_(None), DocumentRender.status != "failed", DocumentRender.attempts < 3),
+        )
+        .order_by(Document.created_at)
+        .limit(limit)
+    )
+    return list(rows.scalars())
+
+
 def is_draft_render(row: DocumentRender) -> bool:
     """Проект: рендер не итоговый и ввод помечен `draft` (SIGN-1)."""
     return not row.final and bool(row.payload.get("draft"))
@@ -423,11 +489,16 @@ async def stale_pending(session: AsyncSession, now: datetime) -> list[str]:
 
 __all__ = [
     "LETTERHEAD_MISSING",
+    "attached_pdf",
     "build_payload",
     "digest",
+    "ensure_final",
+    "has_letter_file",
     "is_draft_render",
     "is_final",
     "is_unmarked_draft",
+    "issued_at",
+    "missing_final_ids",
     "present",
     "request",
     "run",

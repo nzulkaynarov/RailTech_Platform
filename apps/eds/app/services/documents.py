@@ -226,6 +226,7 @@ async def _letter_block(session: AsyncSession, document: Document) -> dict[str, 
             "email": document.recipient_email,
         },
         "in_reply_to": None if reply_to is None else {"eds_letter_id": str(reply_to.id), "number": reply_to.number},
+        "has_file": await renders.has_letter_file(session, document),
     }
 
 

@@ -180,7 +180,11 @@ async def test_renumbering_keeps_import_id_and_links(
 
     got = (await client.get(f"/api/v1/imports/{created['import_id']}", headers=staff["manager"].headers)).json()
     validate("Import", got)
-    assert (got["import_id"], got["number"], got["links"]) == (created["import_id"], "IMPORT-10", [link])
+    assert (got["import_id"], got["number"], got["links"]) == (
+        created["import_id"],
+        "IMPORT-10",
+        [{**link, "label": None, "parent_ref": None}],
+    )
     found = await client.get("/api/v1/imports", params={"q": created["number"]}, headers=staff["manager"].headers)
     assert [i["import_id"] for i in found.json()["items"]] == [created["import_id"]], "прежний номер находится поиском"
 
@@ -345,7 +349,7 @@ async def test_archive_filters_search_paging_and_visibility(
         await service.add_link(session, uuid.UUID(b["import_id"]), link)
     listed = (await client.get("/api/v1/imports", headers=staff["manager"].headers)).json()["items"]
     assert [i["links"] for i in listed] == [
-        [{"domain": "erp", "record_type": "request", "record_id": "7", "count": 9}],
+        [{"domain": "erp", "record_type": "request", "record_id": "7", "count": 9, "label": None, "parent_ref": None}],
         [],
         [],
     ], "ссылки на созданное — в строках архива (колонка «Создано»)"
@@ -539,22 +543,195 @@ async def test_parsed_event_moves_the_import_to_review_with_a_proposed_type_and_
     assert (again["state"], again["type_code"], again["number"]) == ("awaiting_review", "price_list", created["number"])
 
 
-async def test_legacy_entry_import_is_closed_on_parsed_and_never_counts_as_waiting(
+async def test_legacy_entry_import_stays_awaiting_review_after_parse_and_can_be_cancelled(
     client: httpx.AsyncClient, staff: dict[str, Person], container: Container
 ) -> None:
+    """ИМП-1б-2: прежний вход после разбора — «Ждёт проверки»; «Завершён» ставит только применение."""
     legacy = (await register(client, staff["manager"], name="p.pdf", source_ref="legacy:price")).json()
-    plain = (await register(client, staff["manager"], PDF + b"9", name="q.pdf")).json()
-    for item in (legacy, plain):
-        await _deliver_parsed(client, container, item["import_id"])
-    assert (await _read(client, staff["manager"], legacy["import_id"]))["state"] == "done"
-    assert (await _read(client, staff["manager"], plain["import_id"]))["state"] == "awaiting_review"
-    counts = (await client.get("/api/v1/imports/counts", headers=staff["manager"].headers)).json()
-    assert counts["waiting"] == 1, "прежний вход не растит значок «Ждут проверки»"
-    # закрытый — отмены нет: применённый прайс не получит ложный «Отменён»
+    await _deliver_parsed(client, container, legacy["import_id"], author_ref=staff["manager"].id)
+    got = await _read(client, staff["manager"], legacy["import_id"])
+    assert (got["state"], got["links"]) == ("awaiting_review", [])
     cancel = await client.patch(
         f"/api/v1/imports/{legacy['import_id']}", headers=staff["manager"].headers, json={"state": "cancelled"}
     )
-    assert cancel.status_code == 409
+    assert cancel.status_code == 200, "ничего не создано — отмена открыта"
+
+
+async def test_legacy_entry_failed_parse_is_unreadable_with_the_reason(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    legacy = (await register(client, staff["manager"], name="p.pdf", source_ref="legacy:request")).json()
+    await _deliver_parsed(
+        client,
+        container,
+        legacy["import_id"],
+        author_ref=staff["manager"].id,
+        state="unreadable",
+        reason="name_column_not_found",
+    )
+    got = await _read(client, staff["manager"], legacy["import_id"])
+    assert (got["state"], got["unread_reason"]) == ("unreadable", "name_column_not_found")
+
+
+async def test_legacy_entry_parse_result_from_another_author_or_without_one_is_ignored(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    """Итог чтения прежнего входа принимается только от автора: чужой `import_id` в запросе к ERP не страшен."""
+    legacy = (await register(client, staff["manager"], name="p.pdf", source_ref="legacy:price")).json()
+    for author in (staff["registrar"].id, None):
+        await _deliver_parsed(
+            client, container, legacy["import_id"], author_ref=author, state="unreadable", reason="read_failed"
+        )
+        got = await _read(client, staff["manager"], legacy["import_id"])
+        assert (got["state"], got["unread_reason"]) == ("parsing", None), author
+
+
+async def test_parse_result_with_an_author_is_ignored_for_a_non_legacy_import(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    """Подмена через `import_id` в запросе к ERP: итог с автором чужому импорту (не прежнего входа) не применяется;
+    собственный разбор ERP (автор `null`) проходит."""
+    created = (await register(client, staff["manager"], name="p.pdf", source_ref="mail-17")).json()
+    import_id = created["import_id"]
+    await _deliver_parsed(client, container, import_id, author_ref=None, proposed_type_code="price_list")
+    assert (await _read(client, staff["manager"], import_id))["state"] == "awaiting_review"
+    for author in (staff["registrar"].id, staff["manager"].id):
+        await _deliver_parsed(
+            client, container, import_id, author_ref=author, state="unreadable", reason="name_column_not_found"
+        )
+        got = await _read(client, staff["manager"], import_id)
+        assert (got["state"], got["unread_reason"]) == ("awaiting_review", None), author
+
+
+async def _deliver_applied(
+    client: httpx.AsyncClient, container: Container, import_id: str, *, new_id: bool = True, **fields: Any
+) -> dict[str, Any]:
+    envelope = example("erp/import.applied.v1")
+    envelope["data"].update(import_id=import_id, **fields)
+    if new_id:
+        envelope["id"] = str(uuid.uuid4())
+    headers, body = signed(envelope, publisher="erp", secret=BUS_SECRET_ERP_EDS)
+    response = await client.post("/bus/v1/events", headers=headers, content=body)
+    assert response.status_code == 200, response.text
+    assert await container.bus.process_inbox(envelope["id"]) == "processed", "приёмник отработал без ошибки"
+    return envelope
+
+
+async def _link_rows(container: Container, import_id: str) -> list[tuple[str, str, int, str | None, str | None]]:
+    async with container.session_factory() as session:
+        rows = await session.execute(
+            select(
+                ImportLink.record_type, ImportLink.record_id, ImportLink.count, ImportLink.label, ImportLink.parent_ref
+            )
+            .where(ImportLink.import_id == uuid.UUID(import_id))
+            .order_by(ImportLink.record_type, ImportLink.record_id)
+        )
+        return [tuple(r) for r in rows]  # type: ignore[misc]
+
+
+async def test_applied_event_stores_links_confirms_the_type_and_closes_the_import(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    created = (await register(client, staff["manager"], name="p.pdf", source_ref="legacy:price")).json()
+    import_id = created["import_id"]
+    await _deliver_parsed(client, container, import_id, author_ref=staff["manager"].id)
+    await _deliver_applied(client, container, import_id, author_ref=staff["manager"].id)
+    got = await _read(client, staff["manager"], import_id)
+    validate("Import", got)
+    assert (got["state"], got["type_code"], got["type_confirmed"]) == ("done", "price_list", True)
+    assert [(x["record_type"], x["record_id"], x["count"], x["label"], x["parent_ref"]) for x in got["links"]] == [
+        ("catalog_item", "4821", 1, "Реле промежуточное, S-9", None),
+        ("supplier_price", "9054", 1, "Реле промежуточное, S-9", "4821"),
+    ]
+    cancel = await client.patch(
+        f"/api/v1/imports/{import_id}", headers=staff["manager"].headers, json={"state": "cancelled"}
+    )
+    assert cancel.status_code == 409, "применённый импорт закрыт, отмены нет"
+    # поздний итог чтения не возвращает «Ждёт проверки»
+    await _deliver_parsed(client, container, import_id, author_ref=staff["manager"].id)
+    assert (await _read(client, staff["manager"], import_id))["state"] == "done"
+
+
+async def test_applied_event_replay_and_reapply_make_no_second_links(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    created = (await register(client, staff["manager"], name="p.pdf", source_ref="legacy:price")).json()
+    import_id = created["import_id"]
+    me = staff["manager"].id
+    envelope = await _deliver_applied(client, container, import_id, author_ref=me)
+    before = await _link_rows(container, import_id)
+    assert len(before) == 2
+    headers, body = signed(envelope, publisher="erp", secret=BUS_SECRET_ERP_EDS)
+    assert (await client.post("/bus/v1/events", headers=headers, content=body)).status_code == 200  # то же событие
+    await _deliver_applied(
+        client, container, import_id, author_ref=me
+    )  # новое событие (второе применение того же файла)
+    assert await _link_rows(container, import_id) == before
+
+
+async def test_applied_event_truncated_list_keeps_the_full_count_as_one_rest_row(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    created = (await register(client, staff["manager"], name="p.pdf", source_ref="legacy:price")).json()
+    import_id = created["import_id"]
+    data = example("erp/import.applied.v1")["data"]
+    await _deliver_applied(
+        client,
+        container,
+        import_id,
+        author_ref=staff["manager"].id,
+        totals=[
+            {"kind": "catalog_item", "created": 250, "updated": 0},
+            {"kind": "supplier_price", "created": 200, "updated": 51},
+        ],
+        records=data["records"],
+    )
+    rows = await _link_rows(container, import_id)
+    assert ("catalog_item", "rest", 249, None, None) in rows
+    assert ("supplier_price", "rest", 250, None, None) in rows
+    assert len(rows) == 4
+
+
+async def test_applied_event_for_an_unknown_import_is_skipped(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    unknown = str(uuid.uuid4())
+    await _deliver_applied(client, container, unknown, author_ref=staff["manager"].id)
+    assert await _link_rows(container, unknown) == []
+
+
+async def test_applied_event_is_applied_only_to_an_open_legacy_import_of_the_same_author(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    """Защита от подмены `import_id`: сотрудник мог отправить в ERP чужой номер. Чужой, не прежнего входа, отменённый,
+    ждущий решения Кабинета импорт и итог без автора ссылок и «Завершён» не получают."""
+    me, other = staff["manager"], staff["registrar"]
+    foreign = (await register(client, other, name="p.pdf", source_ref="legacy:price")).json()["import_id"]
+    plain = (await register(client, me, name="p.pdf", source_ref="mail-17")).json()["import_id"]
+    cancelled = (await register(client, me, name="p.pdf", source_ref="legacy:price")).json()["import_id"]
+    assert (
+        await client.patch(f"/api/v1/imports/{cancelled}", headers=me.headers, json={"state": "cancelled"})
+    ).status_code == 200
+    waiting = (await register(client, me, name="p.pdf", source_ref="legacy:price")).json()["import_id"]
+    async with container.session_factory() as session, session.begin():
+        (await service.load(session, uuid.UUID(waiting))).state = "awaiting_decision"
+    mine = (await register(client, me, name="p.pdf", source_ref="legacy:price")).json()["import_id"]
+    before = {i: (await _read(client, who, i))["state"] for i, who in ((foreign, other), (plain, me))}
+
+    for import_id in (foreign, plain, cancelled, waiting):
+        await _deliver_applied(client, container, import_id, author_ref=me.id)
+        assert await _link_rows(container, import_id) == [], import_id
+    await _deliver_applied(client, container, mine, author_ref=None)
+    assert await _link_rows(container, mine) == []
+
+    assert (await _read(client, other, foreign))["state"] == before[foreign]
+    assert (await _read(client, me, plain))["state"] == before[plain]
+    assert (await _read(client, me, cancelled))["state"] == "cancelled"
+    assert (await _read(client, me, waiting))["state"] == "awaiting_decision"
+    got = await _read(client, me, mine)
+    assert (got["state"], got["type_confirmed"], got["links"]) == ("parsing", False, [])
+    await _deliver_applied(client, container, mine, author_ref=me.id)
+    assert (await _read(client, me, mine))["state"] == "done"
 
 
 async def test_parsed_event_unreadable_keeps_reason_and_never_confirms_or_overwrites_a_confirmed_type(

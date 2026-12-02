@@ -95,6 +95,11 @@ class ActReturnedV1(BaseModel):
     payload: ActEvent
 
 
+class Action(StrEnum):
+    created = "created"
+    updated = "updated"
+
+
 class Actor(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -908,6 +913,47 @@ class FontFamily(StrEnum):
     serif = "serif"
 
 
+class ImportAppliedV1(BaseModel):
+    """
+    Тип uz.railtech.erp.import.applied.v1, источник rt://erp. Поле data конверта (envelope.v1.json). ADR-0034 §4 п. 3, §6: человек утвердил принятое, ERP записала карточки, цены и строки с началом `import` и сообщает, что создано и обновлено. EDS записывает ссылки в реестр импорта (по ним архив и боковое окно показывают «Создано»), ставит подтверждённый тип и состояние «Завершён». Ключ повтора — `import_id` и запись (`kind`, `id`): повтор события и повтор применения вторых ссылок не дают. Список `records` усечён (не больше 200 записей каждого вида), полные числа — в `totals`. Содержимого файла и персональных данных в событии нет, `label` — название записи для показа (название товара, артикул).
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    import_id: UUID
+    part_id: UUID | None
+    """
+    Часть импорта (письмо и вложения, ИМП-4); null — импорт целиком
+    """
+    author_ref: int | None
+    """
+    CRM-идентификатор сотрудника, применившего импорт (сопоставление ERP-пользователя с CRM). EDS применяет итог только к открытому импорту прежнего входа этого автора; null или чужой автор — итог отклоняется
+    """
+    type_code: Annotated[str | None, Field(max_length=64)]
+    """
+    Подтверждённый тип документа (`price_list`, `request`); применение и есть подтверждение. null — тип не определён
+    """
+    records: Annotated[list[Record], Field(max_length=600)]
+    """
+    Созданные и обновлённые записи; не больше 200 каждого вида (остальное — только в `totals`)
+    """
+    totals: Annotated[list[Total], Field(max_length=3)]
+    """
+    Сколько записей каждого вида затронуто всего, включая не вошедшие в `records`
+    """
+
+
+class ImportAppliedV1kind(StrEnum):
+    """
+    `catalog_item` — карточка каталога, `supplier_price` — цена поставщика, `request_line` — строка расчёта по заявке. Перечень расширяют только новой версией
+    """
+
+    catalog_item = "catalog_item"
+    supplier_price = "supplier_price"
+    request_line = "request_line"
+
+
 class ImportParsedV1(BaseModel):
     """
     Тип uz.railtech.erp.import.parsed.v1, источник rt://erp. Поле data конверта (envelope.v1.json). ADR-0034 §4 п. 2: ERP прочитала файл импорта (событие eds.import.registered), создала черновик разбора и сообщает итог: состояние, предложенный тип, число строк и предложений. EDS обновляет состояние импорта и проекцию типа (`type_confirmed` остаётся false: тип подтверждает человек). Строк, текста и персональных данных в событии нет. Ключ повтора — `import_id` и `part_id`; повтор даёт то же состояние. Если ИИ недоступен или расходы исчерпаны, импорт читается кодом: `proposals_count` = 0, причина — в `reason`. Не прочитан (`unreadable`) — файл пустой, закрыт паролем или не поддерживается; `reason` — стабильный код, текст по нему строит интерфейс.
@@ -920,6 +966,10 @@ class ImportParsedV1(BaseModel):
     part_id: UUID | None
     """
     Часть импорта (письмо и вложения, ИМП-4); null — импорт целиком
+    """
+    author_ref: int | None = None
+    """
+    Только для импорта прежнего входа (`legacy:…`, ИМП-1б-2): CRM-идентификатор сотрудника, чей запрос читал файл. EDS принимает итог такого импорта только от его автора; для остальных импортов не задаётся
     """
     state: State
     """
@@ -936,7 +986,7 @@ class ImportParsedV1(BaseModel):
     """
     reason: Annotated[str | None, Field(max_length=64)]
     """
-    Код причины: для `unreadable` — `file_empty`, `file_unsupported`, `file_too_large`, `file_unavailable`, `read_failed`; для `awaiting_review` — `ai_unavailable`, `ai_budget_exhausted`, `ai_policy_strict_scan` (импорт прочитан кодом, предложений нет) либо null
+    Код причины: для `unreadable` — `file_empty`, `file_unsupported`, `file_too_large`, `file_unavailable`, `read_failed`; для прежнего входа — код отказа ERP строчными (`name_column_not_found`, `ai_extract_failed`, `ai_extract_empty`, …); для `awaiting_review` — `ai_unavailable`, `ai_budget_exhausted`, `ai_policy_strict_scan` (импорт прочитан кодом, предложений нет) либо null
     """
 
 
@@ -1782,6 +1832,26 @@ class Reason(StrEnum):
     rejected_by_staff = "rejected_by_staff"
 
 
+class Record(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    kind: ImportAppliedV1kind
+    id: Annotated[str, Field(max_length=64, min_length=1)]
+    """
+    Идентификатор записи в ERP
+    """
+    label: Annotated[str, Field(max_length=200)]
+    """
+    Название для показа: товар и артикул, строка заявки
+    """
+    parent_ref: Annotated[str | None, Field(max_length=64)] = None
+    """
+    Где запись открывается: для `supplier_price` — идентификатор карточки каталога, для `request_line` — номер заявки (ЗВ-…); для `catalog_item` null
+    """
+    action: Action
+
+
 class RecordedByStaff(BaseModel):
     """
     Решение внешней стороны записал сотрудник по подтверждению клиента — письмо, переписка, скан (A1 волны 18a, «Отметить за контрагента»); нет поля — решение принято онлайн (Cabinet, публичная ссылка)
@@ -1972,6 +2042,15 @@ class Status2(StrEnum):
 
 class ToItem(RootModel[EmailStr]):
     root: Annotated[EmailStr, Field(max_length=255)]
+
+
+class Total(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    kind: ImportAppliedV1kind
+    created: Annotated[int, Field(ge=0)]
+    updated: Annotated[int, Field(ge=0)]
 
 
 class Translations(BaseModel):

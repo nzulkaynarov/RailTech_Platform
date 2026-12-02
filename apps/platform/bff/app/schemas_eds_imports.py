@@ -51,6 +51,8 @@ class ImportLink(BaseModel):
     record_type: str
     record_id: str
     count: int
+    label: str | None = None
+    parent_ref: str | None = None
 
 
 class ImportDuplicate(BaseModel):
