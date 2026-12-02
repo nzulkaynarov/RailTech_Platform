@@ -85,6 +85,25 @@ def run(file_name: str, content: bytes | None, file_of, *, type_hint: str | None
     return ImportDraft.objects.get(import_id=IMPORT_ID)
 
 
+HEADER_REPLY = {
+    key: None
+    for key in (
+        "sender_name",
+        "sender_ref_number",
+        "sender_ref_date",
+        "subject",
+        "summary",
+        "kind",
+        "document_due",
+        "contact_name",
+        "contact_position",
+        "contact_phone",
+        "registration_number",
+        "country",
+    )
+}
+
+
 def set_policy(policy: str) -> None:
     assert ai_policy.apply_policy_changed({"pii_policy": policy, "changed_at": "2026-12-01T09:00:00Z"})
 
@@ -252,10 +271,11 @@ def test_personal_data_from_the_file_is_hidden_by_erp_only_under_strict(enqueued
     обратимо (ADR-0035 §2), поэтому в ответе модели значения возвращаются, а артикулы и штрихкоды не искажаются."""
     set_policy(policy)
     fake_gateway.reply_json({"items": []})
+    fake_gateway.reply_json(HEADER_REPLY)  # шапка заявки — второй вызов, тот же путь маскирования
     run("request.txt", f"Болт М12 100 шт\n{PERSONAL}".encode(), file_of)
 
     sent = _sent_text(fake_gateway)
-    assert fake_gateway.calls == 1 and "Болт М12" in sent
+    assert fake_gateway.calls == 2 and "Болт М12" in sent
     assert (PASSPORT in sent and PINFL in sent and PHONE in sent) == (policy == "business")
     if policy == "strict":
         assert PASSPORT not in sent and PINFL not in sent and PHONE not in sent
@@ -288,10 +308,11 @@ def text_pdf(lines: list[str]) -> bytes:
 def test_text_pdf_goes_to_the_gateway_as_text_not_as_the_file(enqueued, file_of, fake_gateway, hint):
     set_policy("business")
     fake_gateway.reply_json({"items": [], "rows": []})
+    fake_gateway.reply_json(HEADER_REPLY)  # у заявки есть шапка (второй вызов), у прайса нет
     pdf = text_pdf(["Bolt M12 100 pcs", f"Passport {PASSPORT} PINFL {PINFL}"])
     run("request.pdf", pdf, file_of, type_hint=hint)
 
-    assert fake_gateway.calls == 1
+    assert fake_gateway.calls == (2 if hint == "request" else 1)
     body = json.dumps(fake_gateway.last_body["messages"])
     assert "Bolt M12" in _sent_text(fake_gateway), "модель получает текст файла"
     assert PASSPORT in body and PINFL in body, "«Деловая»: текст слоя идёт в шлюз как есть, паспорт и ПИНФЛ скроет шлюз"
@@ -303,8 +324,9 @@ def test_text_pdf_goes_to_the_gateway_as_text_not_as_the_file(enqueued, file_of,
 def test_pdf_without_a_text_layer_is_a_scan_and_goes_as_a_file_only_under_business(enqueued, file_of, fake_gateway):
     set_policy("business")
     fake_gateway.reply_json({"items": []})
+    fake_gateway.reply_json(HEADER_REPLY)
     run("scan.pdf", text_pdf([]), file_of)
-    assert fake_gateway.calls == 1 and '"file"' in json.dumps(fake_gateway.last_body["messages"])
+    assert fake_gateway.calls == 2 and '"file"' in json.dumps(fake_gateway.last_body["messages"])
 
 
 @pytest.mark.django_db
@@ -349,8 +371,9 @@ def test_business_policy_may_send_a_scan_and_the_trace_has_no_file_content(enque
             ]
         }
     )
+    fake_gateway.reply_json(HEADER_REPLY)
     draft = run("scan.png", b"\x89PNG\r\n\x1a\n" + b"0" * 64, file_of)
-    assert fake_gateway.calls == 1
+    assert fake_gateway.calls == 2
     assert (draft.rows_count, draft.proposals_count) == (1, 1), "строки от модели помечены как предложенные"
     metadata = fake_gateway.last_body["metadata"]
     assert metadata["session_id"] == str(IMPORT_ID), "сессия трейса — import_id"

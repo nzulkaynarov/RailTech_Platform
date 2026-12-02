@@ -35,7 +35,7 @@ logger = logging.getLogger(__name__)
 
 TYPE_PRICE_LIST = "price_list"
 TYPE_REQUEST = "request"
-TYPE_LETTER = "letter"  # входящее письмо: шапка и контрагент, строк нет (ЗАЯВКА-ПИСЬМО L1)
+TYPE_LETTER = "letter_in"  # входящее письмо: шапка и контрагент, строк нет (ЗАЯВКА-ПИСЬМО L1)
 
 STATE_REVIEW = "awaiting_review"
 STATE_UNREADABLE = "unreadable"
@@ -54,12 +54,11 @@ class Recognition:
     type_code: str | None = None
     rows: list[dict] = field(default_factory=list)
     reason: str | None = None
-    header: dict = field(default_factory=dict)  # шапка письма и сопоставленный контрагент; у прайса и заявки пусто
+    header: dict = field(default_factory=dict)  # шапка письма и контрагент: у письма и заявки; у прайса пусто
 
     @property
     def proposals_count(self) -> int:
-        proposed_header = sum(1 for item in self.header.get("fields", {}).values() if item["origin"] == ORIGIN_PROPOSED)
-        return sum(1 for row in self.rows if row["origin"] == ORIGIN_PROPOSED) + proposed_header
+        return sum(1 for row in self.rows if row["origin"] == ORIGIN_PROPOSED)
 
 
 def _unreadable(reason: str) -> Recognition:
@@ -107,7 +106,13 @@ def _cell(value: object) -> str | int | float:
 
 
 def _rows(items: list[dict], origin: str) -> list[dict]:
-    return [{"origin": origin, "values": {str(key): _cell(value) for key, value in item.items()}} for item in items]
+    return [
+        {
+            "origin": origin,
+            "values": {str(key): _cell(value) for key, value in item.items()},
+        }
+        for item in items
+    ]
 
 
 def recognize(content: bytes, filename: str, *, type_hint: str | None, policy: str) -> Recognition:
@@ -132,21 +137,65 @@ def recognize(content: bytes, filename: str, *, type_hint: str | None, policy: s
         if table_rows is not None:
             return Recognition(STATE_REVIEW, type_code, _rows(table_rows, ORIGIN_DOCUMENT))
 
-    if extension in SCAN_EXTENSIONS and policy != "business":
-        return Recognition(STATE_REVIEW, type_code, reason="ai_policy_strict_scan")
+    scan_blocked = extension in SCAN_EXTENSIONS and policy != "business"
+    if scan_blocked:
+        return Recognition(
+            STATE_REVIEW,
+            type_code,
+            reason="ai_policy_strict_scan",
+            header=_header_for(type_code, content, filename, use_model=False),
+        )
     if not _ai_ready():
-        return Recognition(STATE_REVIEW, type_code, reason="ai_unavailable")
+        return Recognition(
+            STATE_REVIEW,
+            type_code,
+            reason="ai_unavailable",
+            header=_header_for(type_code, content, filename, use_model=False),
+        )
     try:
         if type_code == TYPE_PRICE_LIST:
             rows, used_ai = price_list.extract_price_rows(content, filename)
-            return Recognition(STATE_REVIEW, type_code, _rows(rows, ORIGIN_PROPOSED if used_ai else ORIGIN_DOCUMENT))
+            return Recognition(
+                STATE_REVIEW,
+                type_code,
+                _rows(rows, ORIGIN_PROPOSED if used_ai else ORIGIN_DOCUMENT),
+            )
         items = intake.extract_request_items(content, filename)
-        return Recognition(STATE_REVIEW, type_code, _rows(items, ORIGIN_PROPOSED))
+        rows = _rows(items, ORIGIN_PROPOSED)
     except AIBudgetExceeded:
-        return Recognition(STATE_REVIEW, type_code, reason="ai_budget_exhausted")
+        return Recognition(
+            STATE_REVIEW,
+            type_code,
+            reason="ai_budget_exhausted",
+            header=_header_for(type_code, content, filename, use_model=False),
+        )
     except RuntimeError as exc:
         logger.warning("import recognition: model path unavailable: %s", str(exc)[:200])
-        return Recognition(STATE_REVIEW, type_code, reason="ai_unavailable")
+        return Recognition(
+            STATE_REVIEW,
+            type_code,
+            reason="ai_unavailable",
+            header=_header_for(type_code, content, filename, use_model=False),
+        )
+    return Recognition(
+        STATE_REVIEW,
+        type_code,
+        rows,
+        header=_header_for(type_code, content, filename, use_model=True),
+    )
+
+
+def _header_for(type_code: str | None, content: bytes, filename: str, *, use_model: bool) -> dict:
+    """Шапка заявки (письмо-заявка): код читает текст, модель дополняет. Для прайса шапки нет; сбой чтения шапки не
+    должен ронять разбор строк — строки важнее."""
+    if type_code != TYPE_REQUEST:
+        return {}
+    try:
+        text, vision_block = file_to_payload(content, filename)
+        return letter.read_header(text, use_model=use_model, vision_block=vision_block)[0]
+    except Exception:  # noqa: BLE001
+        logger.warning("request header: not readable", exc_info=True)
+        return {}
 
 
 def _recognize_letter(content: bytes, filename: str, policy: str) -> Recognition:
@@ -169,7 +218,12 @@ def _recognize_letter(content: bytes, filename: str, policy: str) -> Recognition
         return _unreadable("file_unreadable")
     ready = _ai_ready()
     header, reason = letter.read_header(text, vision_block=vision_block, use_model=ready)
-    return Recognition(STATE_REVIEW, TYPE_LETTER, reason=reason or (None if ready else "ai_unavailable"), header=header)
+    return Recognition(
+        STATE_REVIEW,
+        TYPE_LETTER,
+        reason=reason or (None if ready else "ai_unavailable"),
+        header=header,
+    )
 
 
 def _has_text_layer(content: bytes, extension: str) -> bool:

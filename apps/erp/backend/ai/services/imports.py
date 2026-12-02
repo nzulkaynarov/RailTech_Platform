@@ -161,7 +161,6 @@ def finish(import_id: uuid.UUID, result: Recognition) -> bool:
         draft.proposed_type_code = result.type_code
         draft.rows_count = len(result.rows)
         draft.proposals_count = result.proposals_count
-        draft.header = result.header
         draft.reason = result.reason or ""
         draft.save()
         get_bus().publish(
