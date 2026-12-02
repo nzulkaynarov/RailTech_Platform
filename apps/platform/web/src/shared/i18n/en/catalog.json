@@ -67,8 +67,12 @@
     "TOO_MANY_REQUESTS": "Limit reached. Try again later.",
     "tooMany": {
       "minutes_one": "Limit reached. Try again in {{count}} minute.",
+      "minutes_few": "Limit reached. Try again in {{count}} minutes.",
+      "minutes_many": "Limit reached. Try again in {{count}} minutes.",
       "minutes_other": "Limit reached. Try again in {{count}} minutes.",
       "hours_one": "Limit reached. Try again in {{count}} hour.",
+      "hours_few": "Limit reached. Try again in {{count}} hours.",
+      "hours_many": "Limit reached. Try again in {{count}} hours.",
       "hours_other": "Limit reached. Try again in {{count}} hours."
     },
     "reason": {
