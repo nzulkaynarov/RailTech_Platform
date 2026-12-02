@@ -4,6 +4,10 @@ openapi: "3.1.0"
 source: "openapi/platform-bff.yaml"
 operations: {"total": 600, "with_operation_id": 600}
 extensions:
+  "/components/schemas/BrandVariant/properties/signatory_position": {"x-free-text": "перевод должности на бланк другого языка"}
+  "/components/schemas/EdsLetterIn/properties/signatory_name": {"x-record-snapshot-of": "signer_crm_user_id"}
+  "/components/schemas/EdsLetterIn/properties/signatory_position": {"x-free-text": "должность в письме вписывают по смыслу («и. о.»)"}
+  "/components/schemas/PartnerApplicationCreateRequest/properties/contact_name": {"x-free-text": "заявитель вписывает своё имя в публичной форме"}
   "/paths//admin/company/brand/preview/post": {"x-sunset": "2027-06-01"}
   "/paths//admin/company/document-templates/preview/post": {"x-sunset": "2027-06-01"}
 schemas:
@@ -2681,8 +2685,8 @@ schemas:
       "body": {"ref": "EdsDocumentBody", "required": true}
       "recipient_attention": {"description": "«Кому» — должность и ФИО получателя", "max_length": 300, "nullable": true, "required": false, "type": "string"}
       "recipient_email": {"description": "Почта адресата — «Отправить адресату»", "format": "email", "max_length": 254, "nullable": true, "required": false, "type": "string"}
-      "signatory_name": {"description": "`null` — подписант бланка (директор)", "max_length": 255, "nullable": true, "required": false, "type": "string"}
-      "signatory_position": {"description": "Должность в письме; без неё — из справочника сотрудников (правится для «и. о.», справочник не меняется)", "max_length": 255, "nullable": true, "required": false, "type": "string"}
+      "signatory_name": {"description": "`null` — подписант бланка (директор)", "max_length": 255, "nullable": true, "required": false, "type": "string", "x": {"x-record-snapshot-of": "signer_crm_user_id"}}
+      "signatory_position": {"description": "Должность в письме; без неё — из справочника сотрудников (правится для «и. о.», справочник не меняется)", "max_length": 255, "nullable": true, "required": false, "type": "string", "x": {"x-free-text": "должность в письме вписывают по смыслу («и. о.»)"}}
       "signer_crm_user_id": {"description": "ЕД-6: выбранный подписант (`GET /eds/signers`); имя берёт EDS из справочника, задача «Подписать» уходит ему", "nullable": true, "required": false, "type": "integer"}
   "EdsDocumentPdf":
     used_by: {"request": [], "response": ["changeEdsDocumentSigner", "createEdsDocument", "getEdsDocument", "getEdsDocumentPdf", "remindEdsDocumentSigner", "requestEdsDocumentPdf", "requestEdsDocumentRegistration", "sendEdsDocument", "signEdsDocument", "updateEdsDocument", "waiveEdsDocumentMail", "withdrawEdsDocumentFromSigning"]}
@@ -3425,7 +3429,7 @@ schemas:
     properties:
       "legal_name": {"max_length": 255, "required": false, "type": "string"}
       "legal_address": {"max_length": 2000, "required": false, "type": "string"}
-      "signatory_position": {"max_length": 255, "required": false, "type": "string"}
+      "signatory_position": {"max_length": 255, "required": false, "type": "string", "x": {"x-free-text": "перевод должности на бланк другого языка"}}
       "footer_text": {"max_length": 2000, "required": false, "type": "string"}
   "BrandTranslations":
     used_by: {"request": ["previewBrandDocument", "requestDocumentSample", "updateBrandProfile"], "response": ["getBrandProfile", "updateBrandProfile", "uploadBrandLogo"]}
@@ -8540,7 +8544,7 @@ schemas:
       "inn": {"max_length": 32, "required": false, "type": "string"}
       "kind": {"enum": ["manufacturer", "supplier", "principal", "other"], "required": false, "type": "string"}
       "categories_description": {"max_length": 4000, "min_length": 1, "required": true, "type": "string"}
-      "contact_name": {"max_length": 255, "min_length": 1, "required": true, "type": "string"}
+      "contact_name": {"max_length": 255, "min_length": 1, "required": true, "type": "string", "x": {"x-free-text": "заявитель вписывает своё имя в публичной форме"}}
       "email": {"format": "email", "max_length": 254, "required": true, "type": "string"}
       "phone": {"max_length": 32, "required": false, "type": "string"}
       "language": {"enum": ["ru", "uz", "en"], "required": false, "type": "string"}

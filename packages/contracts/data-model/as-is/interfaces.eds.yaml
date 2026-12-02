@@ -4,6 +4,8 @@ openapi: "3.1.0"
 source: "openapi/eds.yaml"
 operations: {"total": 108, "with_operation_id": 108}
 extensions:
+  "/components/schemas/OutgoingLetterIn/properties/signatory_name": {"x-record-snapshot-of": "signer_crm_user_id"}
+  "/components/schemas/OutgoingLetterIn/properties/signatory_position": {"x-free-text": "должность в письме вписывают по смыслу («и. о.»)"}
   "/paths//api/v1/ai-suggestions/{suggestion_id}/decision/post": {"x-rt-permissions": ["letters.register"]}
   "/paths//api/v1/approvals/get": {"x-rt-permissions": ["memos.create", "memos.approve", "approvals.decide", "payments.confirm", "registry.read", "approvals.visa_finance", "approvals.visa_legal"]}
   "/paths//api/v1/approvals/{approval_id}/decision/post": {"x-rt-permissions": ["memos.approve", "approvals.decide", "payments.confirm", "approvals.visa_finance", "approvals.visa_legal"]}
@@ -1458,8 +1460,8 @@ schemas:
       "body": {"ref": "DocumentBody", "required": true}
       "recipient_attention": {"description": "«Кому» — должность и ФИО получателя («Начальнику ГНИ Мирабадского района Каримову А. А.»)", "max_length": 300, "nullable": true, "required": false, "type": "string"}
       "recipient_email": {"description": "Почта адресата — «Отправить адресату»", "format": "email", "max_length": 254, "nullable": true, "required": false, "type": "string"}
-      "signatory_name": {"description": "Подписант; `null` — подписант бланка (директор)", "max_length": 255, "nullable": true, "required": false, "type": "string"}
-      "signatory_position": {"description": "Должность в письме; без неё — из справочника сотрудников (правится для «и. о.», справочник не меняется)", "max_length": 255, "nullable": true, "required": false, "type": "string"}
+      "signatory_name": {"description": "Подписант; `null` — подписант бланка (директор)", "max_length": 255, "nullable": true, "required": false, "type": "string", "x": {"x-record-snapshot-of": "signer_crm_user_id"}}
+      "signatory_position": {"description": "Должность в письме; без неё — из справочника сотрудников (правится для «и. о.», справочник не меняется)", "max_length": 255, "nullable": true, "required": false, "type": "string", "x": {"x-free-text": "должность в письме вписывают по смыслу («и. о.»)"}}
       "signer_crm_user_id": {"description": "ЕД-6: выбранный подписант — держатель действующего полномочия на письма (`GET /employees/signers`). Имя и должность по умолчанию берутся из справочника; задача «Подписать» уходит ему (при отсутствии — заместителю). 422 `signer_crm_user_id`: `no_signing_right`, `author_cannot_sign`", "nullable": true, "required": false, "type": "integer"}
   "OutgoingLetter":
     used_by: {"request": [], "response": ["changeDocumentSigner", "createDocument", "getDocument", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "sendDocument", "signDocument", "submitDocument", "updateDocument", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
