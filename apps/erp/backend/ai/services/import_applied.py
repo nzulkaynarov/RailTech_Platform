@@ -11,7 +11,6 @@ from __future__ import annotations
 from collections import defaultdict
 
 from django.db import transaction
-
 from integration.bus import get_bus
 
 APPLIED_EVENT = "uz.railtech.erp.import.applied.v1"
