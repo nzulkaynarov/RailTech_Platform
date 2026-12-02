@@ -280,3 +280,38 @@ def test_catalog_template_download(lookups, user_factory):
     assert "spreadsheetml" in response["Content-Type"]
     assert response["Content-Disposition"].endswith('.xlsx"')
     assert len(response.content) > 0
+
+
+@pytest.mark.django_db
+def test_unit_written_as_text_matches_the_dictionary(lookups, company_factory):
+    """Шаблон предлагает «шт»: единица узнаётся по написанию (с точкой, синоним, название, код), а не только по коду."""
+    from catalog.models import Product
+    from master_data.models import UnitOfMeasure
+
+    UnitOfMeasure.objects.filter(code="PCS").delete()  # в справочнике «шт» одна — иначе неоднозначно
+    UnitOfMeasure.objects.get_or_create(code="H87", defaults={"name": "шт"})
+    UnitOfMeasure.objects.get_or_create(code="TNE", defaults={"name": "т"})
+    supplier = company_factory(name="Seller", inn="111111111")
+    written = [
+        ("U-1", "шт", "H87"),
+        ("U-2", "шт.", "H87"),
+        ("U-3", "pcs", "H87"),
+        ("U-4", "h87", "H87"),
+        ("U-5", "т", "TNE"),
+        ("U-6", "Тонна", "TNE"),
+        ("U-7", "dona", "H87"),
+        ("U-8", "ящик-неизвестный", None),
+    ]
+    rows = [
+        {"Наименование": f"P{n}", "Артикул производителя": part, "Ед. изм.": unit, "Цена": "1", "Валюта": "UZS"}
+        for n, (part, unit, _code) in enumerate(written)
+    ]
+
+    result = run_catalog_import(_xlsx(rows), supplier_company_id=supplier.id)
+
+    for part, unit, code in written:
+        uom = Product.objects.get(manufacturer_part_number=part).uom
+        assert (uom.code if uom else None) == code, unit
+    assert [w for w in result["warnings"] if w["message"].startswith("UNIT_NOT_RECOGNIZED:")] == [
+        {"row": len(written) + 1, "message": "UNIT_NOT_RECOGNIZED:ящик-неизвестный"}
+    ]

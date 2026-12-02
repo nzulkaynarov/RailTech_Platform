@@ -33,6 +33,14 @@ SYNONYMS: dict[str, str] = {
     "уп": "XPK",
     "ч": "HUR",
     "сут": "DAY",
+    # латиница: написания из подсказки отчёта на uz/en (UNIT_NOT_RECOGNIZED в Cabinet)
+    "dona": "H87",
+    "t": "TNE",
+    "tonna": "TNE",
+    "tonne": "TNE",
+    "m": "MTR",
+    "metr": "MTR",
+    "kg": "KGM",
 }
 
 UnitMatch = Callable[[Optional[str]], Optional[tuple[str, str]]]

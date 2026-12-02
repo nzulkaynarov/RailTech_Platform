@@ -956,7 +956,8 @@
       "ROW_FAILED": "Could not upload the row",
       "HS_CODE_TOO_LONG": "HS code longer than 10 digits — not saved: {{value}}",
       "HS_CODE_NOT_IN_CLASSIFIER": "HS code not in the classifier: {{value}}",
-      "HS_CODE_RETIRED": "HS code no longer valid: {{value}}"
+      "HS_CODE_RETIRED": "HS code no longer valid: {{value}}",
+      "UNIT_NOT_RECOGNIZED": "Unit not recognised, card has none: {{value}}"
     },
     "fileErrors": {
       "IMPORT_FAILED": "The file was not uploaded. Check it and try again.",

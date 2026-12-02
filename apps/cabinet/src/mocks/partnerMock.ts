@@ -304,8 +304,11 @@ export function taskView(taskId: string, task: Task, items: Product[]): Schemas[
       { row: 7, field: 'category', code: 'UNKNOWN_CATEGORY', value: 'Крепёж' },
       { row: 12, field: 'currency', code: 'UNKNOWN_CURRENCY', value: 'US' },
     ];
-    report.warning_count = 1;
-    report.warnings = [{ row: 9, field: 'hs_code', code: 'HS_CODE_NOT_IN_CLASSIFIER', value: '8708309999' }];
+    report.warning_count = 2;
+    report.warnings = [
+      { row: 9, field: 'hs_code', code: 'HS_CODE_NOT_IN_CLASSIFIER', value: '8708309999' },
+      { row: 10, field: 'uom', code: 'UNIT_NOT_RECOGNIZED', value: 'ящ.' },
+    ];
   } else if (task.fileName.includes('existing')) {
     report.created = 1;
     report.updated = 2;

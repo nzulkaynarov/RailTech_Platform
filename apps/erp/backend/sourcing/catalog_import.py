@@ -46,6 +46,7 @@ from django.db import transaction
 from catalog.lead_time import lead_days_from_text
 from core import provenance
 from core.models import FieldHow
+from core.units import unit_resolver
 
 logger = logging.getLogger(__name__)
 
@@ -267,6 +268,8 @@ class _Ctx:
     #: считается сводка публикуемости.
     touched_products: dict
     dry_run: bool
+    #: Единица текстом → единица справочника (`core.units`); те же написания, что в КП.
+    unit_match: object = None
     #: CAT-1: предложения по полям чужих карточек, кто загрузил, срок цены на весь файл.
     Proposal: object = None
     actor: object = None
@@ -524,13 +527,24 @@ def _propose_differences(ctx: _Ctx, existing, fields: dict, uom) -> list:
     return proposals
 
 
+def _resolve_uom(ctx: _Ctx, text: str):
+    """Единица из ячейки: код справочника, иначе тот же разбор написаний, что у КП («шт», «т», «м2» — core/units.py)."""
+    if not text:
+        return None
+    unit = ctx.uom.get(text.lower())
+    if unit is None:
+        matched = ctx.unit_match(text)
+        unit = ctx.uom.get(matched[0].lower()) if matched else None
+    return unit
+
+
 def _apply_product(ctx: _Ctx, fields: dict, supplier_sku: str = ""):
     """Create or update the canonical Product card. Returns (product, created, proposals)."""
     brand = _resolve_brand(ctx, fields["brand_name"])
     existing = _find_existing_product(ctx, brand, fields["mpn"], fields["gost"])
     if existing is None:
         existing = _find_by_own_offer(ctx, fields, supplier_sku)
-    uom = ctx.uom.get(fields["uom_code"]) if fields["uom_code"] else None
+    uom = _resolve_uom(ctx, fields["uom_code"])
 
     if existing:
         if _is_foreign_card(ctx, existing):
@@ -674,6 +688,10 @@ def _process_one_row(ctx: _Ctx, row, columns: dict):
     taxonomy, warnings = _row_taxonomy(ctx, row, columns)
     valid_from, valid_until = _row_validity(ctx, row, columns)
     supplier_sku = _cell(row, columns["supplier_sku"])
+    uom_text = _cell(row, columns["uom"])
+    if uom_text and _resolve_uom(ctx, uom_text) is None:
+        # Строка загружается, но карточка без единицы не опубликуется — об этом говорим сразу, а не молчим.
+        warnings.append(f"UNIT_NOT_RECOGNIZED:{uom_text}")
 
     product, created, proposals = _apply_product(
         ctx,
@@ -683,7 +701,7 @@ def _process_one_row(ctx: _Ctx, row, columns: dict):
             "brand_name": _cell(row, columns["brand"]),
             "mpn": _cell(row, columns["mpn"]),
             "gost": _cell(row, columns["gost"]),
-            "uom_code": _cell(row, columns["uom"]).lower(),
+            "uom_code": uom_text,
             **taxonomy,
         },
         supplier_sku,
@@ -764,6 +782,7 @@ def _build_context(supplier, dry_run: bool, hs_status: dict = None, **extra) -> 
         hs_code_max_length=Product._meta.get_field("hs_code").max_length,
         status_draft=ProductStatus.objects.filter(code="DRAFT").first(),
         brand_cache={},
+        unit_match=unit_resolver(),
         touched_products={},
         dry_run=dry_run,
         Proposal=ProductFieldProposal,

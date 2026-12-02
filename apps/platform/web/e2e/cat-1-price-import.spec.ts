@@ -66,6 +66,12 @@ async function uploadScenario(page: Page, width: number): Promise<void> {
   await expectNoViolations(page, "отчёт проверки");
   await settledScreenshot(page, "cat1-import-checked");
 
+  // единица не узнана: строка загружается, отчёт называет строку и написание из файла
+  const unitNote = page.getByText("Единица не узнана, карточка без неё: ящ.");
+  await unitNote.scrollIntoViewIfNeeded();
+  await expect(unitNote).toBeVisible();
+  await settledScreenshot(page, "cat1-import-unit-warning");
+
   await page.getByRole("button", { name: "Применить" }).click();
   await expect(page.getByText("Прайс загружен")).toBeVisible();
   await expectNoViolations(page, "прайс загружен");

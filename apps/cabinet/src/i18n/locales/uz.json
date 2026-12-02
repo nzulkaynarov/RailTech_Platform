@@ -1829,6 +1829,7 @@
       "HS_CODE_TOO_LONG": "“{{value}}” TN VED kodi juda uzun — yozilmadi. Kodni tekşiring.",
       "HS_CODE_NOT_IN_CLASSIFIER": "“{{value}}” TN VED kodi klassifikatorda yöq. Qator yuklandi — kodni tekşiring.",
       "HS_CODE_RETIRED": "“{{value}}” TN VED kodi endi amal qilmaydi. Qator yuklandi — kodni aniqlaştiring.",
+      "UNIT_NOT_RECOGNIZED": "“{{value}}” birligi tanilmadi — kartada birlik yöq. Masalan: dona, t, m yoki H87.",
       "ROW_FAILED": "Qatorni qayta işlab bölmadi. Qiymatlarini tekşiring.",
       "NAME": "Nomi körsatilmagan."
     },
