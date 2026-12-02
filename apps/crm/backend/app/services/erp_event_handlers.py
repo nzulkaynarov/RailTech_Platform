@@ -77,7 +77,26 @@ def _set_stage(deal: Deal | None, stage: str) -> None:
 
 # Words for the request source and ERP deal stage codes: staff read notes, codes stay on the bus.
 _SOURCE_WORDS = {"crm": "лид", "cabinet": "Кабинет", "erp": "бэк-офис"}
-_DEAL_STAGE_WORDS = {"open": "открыта", "won": "выиграна", "lost": "отказ"}
+# Все значения DealStage контракта (events/erp/_defs.v1.json); «open» — слово старых записей.
+_DEAL_STAGE_WORDS = {
+    "request": "заявка",
+    "quoting": "расчёт КП",
+    "quote_sent": "КП клиенту",
+    "accepted": "КП принято",
+    "contract": "договор",
+    "invoiced": "счёт выставлен",
+    "paid": "оплачено",
+    "fulfilment": "исполнение",
+    "closing": "закрытие",
+    "won": "выиграна",
+    "lost": "отказ",
+    "open": "открыта",
+}
+_UNKNOWN_WORD = "другое"  # код вне контракта в заметку не попадает
+
+
+def _word(words: dict[str, str], code: object) -> str:
+    return words.get(str(code), _UNKNOWN_WORD)
 
 
 def _request_created(env: ErpEvent) -> str:
@@ -85,7 +104,7 @@ def _request_created(env: ErpEvent) -> str:
     number = _deal_number(env)
     return (
         f"В бэк-офисе создана заявка{f' {number}' if number else ''} "
-        f"(источник: {_SOURCE_WORDS.get(str(plain(payload.source)), plain(payload.source))})."
+        f"(источник: {_word(_SOURCE_WORDS, plain(payload.source))})."
     )
 
 
@@ -107,8 +126,8 @@ def _stage_changed(env: ErpEvent, deal: Deal | None) -> str:
     _set_stage(deal, to)
     before = str(plain(payload.from_))
     note = (
-        f"Стадия сделки в бэк-офисе: {_DEAL_STAGE_WORDS.get(before, before)} → "
-        f"{_DEAL_STAGE_WORDS.get(to, to)}"
+        f"Стадия сделки в бэк-офисе: {_word(_DEAL_STAGE_WORDS, before)} → "
+        f"{_word(_DEAL_STAGE_WORDS, to)}"
     )
     return note + (f" ({payload.reason})" if payload.reason else "")
 

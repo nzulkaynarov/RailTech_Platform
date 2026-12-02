@@ -341,12 +341,23 @@
     "source": {
       "crm": "lead",
       "cabinet": "Cabinet",
-      "erp": "back office"
+      "erp": "back office",
+      "other": "other"
     },
     "deal": {
-      "open": "open",
+      "request": "request",
+      "quoting": "quoting",
+      "quote_sent": "quote sent",
+      "accepted": "quote accepted",
+      "contract": "contract",
+      "invoiced": "invoiced",
+      "paid": "paid",
+      "fulfilment": "fulfilment",
+      "closing": "closing",
       "won": "won",
-      "lost": "lost"
+      "lost": "lost",
+      "open": "open",
+      "other": "other"
     }
   }
 }

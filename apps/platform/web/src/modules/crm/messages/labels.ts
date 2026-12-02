@@ -131,14 +131,32 @@ const LEAD_STATUS_OF_STAGE: Record<string, string> = {
   lost: "lost",
 };
 
+// Источники и стадии сделки (DealStage контракта; open — старые записи); прочий код — нейтральное слово.
+const NOTE_CODES = {
+  source: new Set(["crm", "cabinet", "erp"]),
+  deal: new Set([
+    "request",
+    "quoting",
+    "quote_sent",
+    "accepted",
+    "contract",
+    "invoiced",
+    "paid",
+    "fulfilment",
+    "closing",
+    "won",
+    "lost",
+    "open",
+  ]),
+};
+
 /**
  * Текст заметки команды: у старых заметок CRM внутри остались коды («стадия «lost»», «источник: crm», «(won)»). Известные
  * коды показываются словами интерфейса; новые заметки CRM пишет уже словами, и они проходят без изменений.
  */
 export function noteText(t: TFunction, text: string): string {
-  const CODES = { source: ["crm", "cabinet", "erp"], deal: ["open", "won", "lost"] };
   const known = (group: "source" | "deal", code: string) =>
-    CODES[group].includes(code) ? t(`messages:noteWords.${group}.${code}`) : code;
+    t(`messages:noteWords.${group}.${NOTE_CODES[group].has(code) ? code : "other"}`);
   return text
     .replace(/прежний лид №(\d+) \(стадия «(\w+)»\)/, (whole, id: string, stage: string) => {
       const status = LEAD_STATUS_OF_STAGE[stage];

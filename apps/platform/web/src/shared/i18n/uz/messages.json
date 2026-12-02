@@ -341,12 +341,23 @@
     "source": {
       "crm": "lid",
       "cabinet": "Kabinet",
-      "erp": "bek-ofis"
+      "erp": "bek-ofis",
+      "other": "boshqa"
     },
     "deal": {
-      "open": "oçiq",
+      "request": "so‘rov",
+      "quoting": "KP hisoblanmoqda",
+      "quote_sent": "Mijozga KP",
+      "accepted": "KP qabul qilindi",
+      "contract": "shartnoma",
+      "invoiced": "hisob berildi",
+      "paid": "to‘langan",
+      "fulfilment": "bajarilmoqda",
+      "closing": "yopilmoqda",
       "won": "yutilgan",
-      "lost": "rad etilgan"
+      "lost": "rad etilgan",
+      "open": "oçiq",
+      "other": "boshqa"
     }
   }
 }
