@@ -298,6 +298,7 @@ function HsView() {
   );
 }
 
+// x-free-text: unit — the customs unit is the text of this reference entry itself: the employee fills the reference, there is no unit record behind it (ЕД-6)
 function HsForm({ code, onClose }: { code?: HsCode | undefined; onClose: () => void }) {
   const { t } = useTranslation("catalog");
   const queryClient = useQueryClient();
