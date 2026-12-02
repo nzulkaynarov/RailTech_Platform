@@ -1018,10 +1018,7 @@
       "U pozitsiya kartasida va «Texnik hujjatlar» bölimida paydo böladi.",
       "«Mijozga körinadi» belgisi saqlanadi."
     ],
-    "editSteps": [
-      "Özgarişlar hujjatda saqlanadi.",
-      "Faylning özi özgarmaydi."
-    ],
+    "editSteps": ["Özgarişlar hujjatda saqlanadi.", "Faylning özi özgarmaydi."],
     "saved": "Hujjat saqlandi."
   },
   "queue": {
