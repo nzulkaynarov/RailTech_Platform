@@ -30,7 +30,10 @@ const REASONS = new Set([
   "file_too_large",
 ]);
 /** План 1.1: какие файлы заявки принимает разбор (тип и подпись проверяет ERP). */
-const FILE_TYPES = ".docx,.xlsx,.xls,.pdf,.png,.jpg,.jpeg,.webp,.csv,.txt,.tsv";
+const ARCHIVE_TYPES = [".docx", ".xlsx", ".xls", ".pdf", ".png", ".jpg", ".jpeg", ".webp"];
+/** Текстовые файлы ERP разбирает, но архив «Импорт» (EDS) их не принимает — ответ 415, номера импорта нет. */
+const TEXT_TYPES = [".csv", ".txt", ".tsv"];
+const FILE_TYPES = [...ARCHIVE_TYPES, ...TEXT_TYPES].join(",");
 type Kind = "goods" | "service";
 
 /**
@@ -48,6 +51,7 @@ export function ParseModal({ sheet, onClose }: { sheet: CalcSheet; onClose: () =
   const [jobId, setJobId] = useState<string | null>(null);
   const [registered, setRegistered] = useState<LegacyImportRef | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
+  const [notArchived, setNotArchived] = useState(false);
   const [picked, setPicked] = useState<Record<number, boolean>>({});
   const [kinds, setKinds] = useState<Record<number, Kind>>({});
   const [local, setLocal] = useState<CalcProposalLine[] | null>(null);
@@ -142,6 +146,7 @@ export function ParseModal({ sheet, onClose }: { sheet: CalcSheet; onClose: () =
           showUploadList={false}
           beforeUpload={(file) => {
             setStartError(null);
+            setNotArchived(TEXT_TYPES.some((type) => file.name.toLowerCase().endsWith(type)));
             startFile.mutate({ number: calcRef(sheet.number), data: { file } });
             return false;
           }}
@@ -156,6 +161,7 @@ export function ParseModal({ sheet, onClose }: { sheet: CalcSheet; onClose: () =
         layout="vertical"
         onFinish={() => {
           setStartError(null);
+          setNotArchived(false);
           // Таблица из Excel — строки сразу, без ИИ (план 1.1); иначе текст уходит на ИИ-разбор.
           const pasted = pastedRows(text);
           if (pasted) {
@@ -189,6 +195,14 @@ export function ParseModal({ sheet, onClose }: { sheet: CalcSheet; onClose: () =
         <Alert type="error" showIcon message={startError} className="pf-calc-gap" />
       ) : null}
       <LegacyImportLink registered={registered} />
+      {notArchived && jobId !== null && registered === null ? (
+        <Alert
+          type="info"
+          showIcon={false}
+          className="pf-calc-gap"
+          message={t("parse.notArchived", { formats: ARCHIVE_TYPES.join(", ") })}
+        />
+      ) : null}
       {jobId !== null && (data === undefined || data.status === "pending") ? (
         <div className="pf-calc-gap" role="status">
           <Spin size="small" /> {t("parse.pending")}

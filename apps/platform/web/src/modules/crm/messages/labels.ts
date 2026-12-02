@@ -118,3 +118,57 @@ export function sendFailure(
     return { text: t("messages:errors.BACKEND_UNAVAILABLE"), retry: true };
   return { text: actionError(t, error), retry: false };
 }
+
+const LEAD_STATUS_OF_STAGE: Record<string, string> = {
+  new: "new",
+  engaged: "dialog",
+  qualified: "dialog",
+  handoff: "dialog",
+  in_progress: "dialog",
+  unresponsive: "no_answer",
+  won: "client",
+  customer: "client",
+  lost: "lost",
+};
+
+// Источники и стадии сделки (DealStage контракта; open — старые записи); прочий код — нейтральное слово.
+const NOTE_CODES = {
+  source: new Set(["crm", "cabinet", "erp"]),
+  deal: new Set([
+    "request",
+    "quoting",
+    "quote_sent",
+    "accepted",
+    "contract",
+    "invoiced",
+    "paid",
+    "fulfilment",
+    "closing",
+    "won",
+    "lost",
+    "open",
+  ]),
+};
+
+/**
+ * Текст заметки команды: у старых заметок CRM внутри остались коды («стадия «lost»», «источник: crm», «(won)»). Известные
+ * коды показываются словами интерфейса; новые заметки CRM пишет уже словами, и они проходят без изменений.
+ */
+export function noteText(t: TFunction, text: string): string {
+  const known = (group: "source" | "deal", code: string) =>
+    t(`messages:noteWords.${group}.${NOTE_CODES[group].has(code) ? code : "other"}`);
+  return text
+    .replace(/прежний лид №(\d+) \(стадия «(\w+)»\)/, (whole, id: string, stage: string) => {
+      const status = LEAD_STATUS_OF_STAGE[stage];
+      return status
+        ? `прежний лид L-${id.padStart(4, "0")} (стадия «${t(`dictionary:status.lead.${status}`)}»)`
+        : whole;
+    })
+    .replace(/\(источник: (\w+)\)/, (_, code: string) => `(источник: ${known("source", code)})`)
+    .replace(
+      /(Стадия сделки в [^\s:]+: )(\w+) → (\w+)/,
+      (_, head: string, from: string, to: string) =>
+        `${head}${known("deal", from)} → ${known("deal", to)}`,
+    )
+    .replace(/ \((won|lost)\)(?=[ .])/, "");
+}

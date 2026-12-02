@@ -75,12 +75,36 @@ def _set_stage(deal: Deal | None, stage: str) -> None:
         deal.external_stage = stage
 
 
+# Words for the request source and ERP deal stage codes: staff read notes, codes stay on the bus.
+_SOURCE_WORDS = {"crm": "лид", "cabinet": "Кабинет", "erp": "бэк-офис"}
+# Все значения DealStage контракта (events/erp/_defs.v1.json); «open» — слово старых записей.
+_DEAL_STAGE_WORDS = {
+    "request": "заявка",
+    "quoting": "расчёт КП",
+    "quote_sent": "КП клиенту",
+    "accepted": "КП принято",
+    "contract": "договор",
+    "invoiced": "счёт выставлен",
+    "paid": "оплачено",
+    "fulfilment": "исполнение",
+    "closing": "закрытие",
+    "won": "выиграна",
+    "lost": "отказ",
+    "open": "открыта",
+}
+_UNKNOWN_WORD = "другое"  # код вне контракта в заметку не попадает
+
+
+def _word(words: dict[str, str], code: object) -> str:
+    return words.get(str(code), _UNKNOWN_WORD)
+
+
 def _request_created(env: ErpEvent) -> str:
     payload = env.payload
     number = _deal_number(env)
     return (
         f"В бэк-офисе создана заявка{f' {number}' if number else ''} "
-        f"(источник: {plain(payload.source)})."
+        f"(источник: {_word(_SOURCE_WORDS, plain(payload.source))})."
     )
 
 
@@ -100,7 +124,11 @@ def _stage_changed(env: ErpEvent, deal: Deal | None) -> str:
     payload = env.payload
     to = str(plain(payload.to))
     _set_stage(deal, to)
-    note = f"Стадия сделки в бэк-офисе: {plain(payload.from_)} → {to}"
+    before = str(plain(payload.from_))
+    note = (
+        f"Стадия сделки в бэк-офисе: {_word(_DEAL_STAGE_WORDS, before)} → "
+        f"{_word(_DEAL_STAGE_WORDS, to)}"
+    )
     return note + (f" ({payload.reason})" if payload.reason else "")
 
 
@@ -120,9 +148,9 @@ def _outcome(env: ErpEvent, deal: Deal | None, deal_title: str) -> str:
         else:
             deal.lost_reason = plan.lost_reason
     if won:
-        return f"Сделка «{deal_title}» успешно закрыта (won) на сумму {amount} {currency}."
+        return f"Сделка «{deal_title}» успешно закрыта на сумму {amount} {currency}."
     reason = payload.lost_reason or "не указана"
-    return f"Сделка «{deal_title}» закрыта отказом (lost). Причина: {reason}."
+    return f"Сделка «{deal_title}» закрыта отказом. Причина: {reason}."
 
 
 def _quote_sent(env: ErpEvent, deal: Deal | None) -> str:

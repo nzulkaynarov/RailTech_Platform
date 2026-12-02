@@ -237,6 +237,7 @@
     "textHint": "Matnni tuzating yoki Excel jadvalini qöying — u darhol tahlil qilinadi.",
     "start": "Ajratiş",
     "pending": "Matnni ajratyapmiz… Odatda bir daqiqagaça davom etadi.",
+    "notArchived": "Fayl ajratildi, lekin «Import» arxiviga yozilmadi: arxivga {{formats}} fayllari qabul qilinadi. Qatorlarni odatdagidek qöşing.",
     "proposal": "SI taklifi: qöşiladigan qatorlarni belgilang",
     "pasted": "Jadval qatorlari: qöşiladiganlarini belgilang",
     "nothing": "SI bu matnda qatorlar topmadi. Qatorlarni qölda qöşing.",

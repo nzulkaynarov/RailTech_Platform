@@ -286,7 +286,7 @@ async def test_deal_won_closes_the_mirror_and_writes_the_feed_and_messages_nobod
     assert deal.closed_at is not None
     notes = [item for item in session.added if isinstance(item, LeadNote)]
     assert len(notes) == 1
-    assert "won" in notes[0].text.lower()
+    assert "успешно закрыта" in notes[0].text
     assert notes[0].visible_to_bot is False
     assert notices.items == [], "для deal.won сообщение клиенту не уходит"
 

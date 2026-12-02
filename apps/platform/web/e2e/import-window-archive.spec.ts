@@ -33,12 +33,16 @@ test.describe("Импорт документа", () => {
       await create.getByRole("button", { name: /^Импорт документа/ }).click();
       const window = page.getByRole("dialog", { name: "Импорт" });
       await expect(window.getByText("Перетащите файл или письмо сюда")).toBeVisible();
+      await expect(window.locator("button", { hasText: "Выбрать файл" })).toHaveClass(
+        /ant-btn-primary/,
+      );
       await expect(window.getByText(/^Ждут проверки: \d+$/)).toBeVisible();
       await expectNoViolations(page, `window ${String(width)}`);
       await settledScreenshot(page, "import-window");
 
       await upload(page);
-      await expect(window.getByRole("heading", { name: /^Импорт IMP-\d{4}-\d{4}$/ })).toBeVisible();
+      // один заголовок: номер стоит в названии окна
+      await expect(page.getByRole("dialog", { name: /^Импорт IMP-\d{4}-\d{4}$/ })).toBeVisible();
       await expect(window.getByText(PRICE.name)).toBeVisible();
       await expect(window.getByText("Разбирается")).toBeVisible();
       await expectNoViolations(page, `window uploaded ${String(width)}`);
@@ -56,8 +60,16 @@ test.describe("Импорт документа", () => {
       const panel = width === 390 ? page.getByRole("dialog") : page.locator("#pf-context-panel");
       await expect(panel.getByRole("button", { name: "Скачать исходный файл" })).toBeVisible();
       await expect(panel.getByRole("button", { name: "Отменить импорт" })).toBeVisible();
+      await expect(panel.getByText(/^Вы/)).toBeVisible();
       await expectNoViolations(page, `panel ${String(width)}`);
       await settledScreenshot(page, "import-panel");
+      if (width === 390) {
+        // на телефоне карточка закрывает экран: крестик в шапке и «Назад» к списку
+        await expect(panel.getByRole("button", { name: "Закрыть" })).toBeVisible();
+        await panel.getByRole("button", { name: "Назад" }).click();
+        await expect(page.getByRole("button", { name: "Скачать исходный файл" })).toBeHidden();
+        await expect(page.getByRole("heading", { level: 1, name: "Импорт" })).toBeVisible();
+      }
     });
 
     test(`на ${String(width)}: архив — виды, поиск, строки с состояниями и причиной`, async ({

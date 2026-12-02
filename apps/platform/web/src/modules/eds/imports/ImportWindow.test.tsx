@@ -27,7 +27,9 @@ describe("«+» → «Импорт документа»: окно «Импорт
   it("зона перетаскивания, «Выбрать файл», «или вставить текст», внизу — ждут проверки и ссылка на архив", async () => {
     const { dialog } = await openWindow();
     expect(within(dialog).getByText("Перетащите файл или письмо сюда")).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "Выбрать файл" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Выбрать файл" })).toHaveClass(
+      "ant-btn-primary",
+    );
     expect(within(dialog).getByRole("button", { name: "или вставить текст" })).toBeInTheDocument();
     expect(await within(dialog).findByText("Ждут проверки: 2")).toBeInTheDocument();
     expect(within(dialog).getByRole("link", { name: "Документы → Импорт" })).toHaveAttribute(
@@ -43,6 +45,8 @@ describe("«+» → «Импорт документа»: окно «Импорт
     });
     expect(await within(dialog).findByText(/Импорт IMP-\d+-0145/)).toBeInTheDocument();
     expect(within(dialog).getByText("КП нового поставщика.pdf")).toBeInTheDocument();
+    // Один заголовок: номер стоит в названии окна, а не во втором заголовке внутри
+    expect(within(dialog).queryByRole("heading", { name: /IMP-/, level: 3 })).toBeNull();
     expect(within(dialog).getByText("Разбирается")).toBeInTheDocument();
     expect(within(dialog).queryByText(/уже импортирован/)).toBeNull();
     const open = within(dialog).getByRole("link", { name: "Открыть в архиве" });
