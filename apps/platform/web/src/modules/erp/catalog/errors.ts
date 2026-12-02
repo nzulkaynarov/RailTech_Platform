@@ -134,6 +134,14 @@ export function catalogErrorText(t: TFunction, error: unknown): string {
     if (backend === "CREW_RATES_REQUIRED") return t(`${base}CREW_RATES_REQUIRED`);
     return t(error.source === "erp" ? `${base}ERP_FORBIDDEN` : `${base}FORBIDDEN`);
   }
+  if (error.code === "TOO_MANY_REQUESTS") {
+    const wait = Number(error.details["retry_after"]);
+    if (!Number.isFinite(wait) || wait <= 0) return t(`${base}TOO_MANY_REQUESTS`);
+    const minutes = Math.ceil(wait / 60);
+    return minutes > 60
+      ? t(`${base}tooMany.hours`, { count: Math.ceil(minutes / 60) })
+      : t(`${base}tooMany.minutes`, { count: minutes });
+  }
   if (["VALIDATION_FAILED", "CONFLICT", "BACKEND_UNAVAILABLE", "NOT_FOUND"].includes(error.code)) {
     return t(`${base}${error.code}`);
   }

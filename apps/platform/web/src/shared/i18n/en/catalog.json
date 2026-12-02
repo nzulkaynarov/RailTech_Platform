@@ -64,6 +64,13 @@
     "CONFLICT": "This record already exists. Refresh the list.",
     "NOT_FOUND": "The record is gone. Refresh the list.",
     "BACKEND_UNAVAILABLE": "Data did not load. Try again later.",
+    "TOO_MANY_REQUESTS": "Limit reached. Try again later.",
+    "tooMany": {
+      "minutes_one": "Limit reached. Try again in {{count}} minute.",
+      "minutes_other": "Limit reached. Try again in {{count}} minutes.",
+      "hours_one": "Limit reached. Try again in {{count}} hour.",
+      "hours_other": "Limit reached. Try again in {{count}} hours."
+    },
     "reason": {
       "merge_same_product": "Choose another card to merge with.",
       "item_name_required": "Enter the item name.",
