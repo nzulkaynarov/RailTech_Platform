@@ -46,6 +46,12 @@ export const LIST_HOOKS = {
     "pick the employee with EmployeePicker (shared/ui), do not build your own list",
   useListEdsSigners:
     "pick the signatory with EmployeePicker (shared/ui), do not build your own list",
+  useListCrmLeadManagers:
+    "pick the employee with EmployeePicker (shared/ui), do not build your own list",
+  useListCrmLeadColleagues:
+    "pick the employee with EmployeePicker (shared/ui), do not build your own list",
+  useListDeputyCandidates:
+    "pick the employee with EmployeePicker (shared/ui), do not build your own list",
   useListEdsAddresseePeople:
     "pick the person with PersonPicker (shared/ui/pickers), do not build your own list",
 };

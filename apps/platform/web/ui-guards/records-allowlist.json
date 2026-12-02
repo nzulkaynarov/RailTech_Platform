@@ -15,6 +15,11 @@
     "reason": "own list in the screen (ЕД-6 backlog): take the record with the central field (CompanyPicker / PersonPicker in shared/ui/pickers, EmployeePicker in shared/ui) instead of a list built here"
   },
   {
+    "path": "src/features/profile/DeputySection.tsx",
+    "field": "useListDeputyCandidates",
+    "reason": "own list in the screen (ЕД-6 backlog): take the record with the central field (CompanyPicker / PersonPicker in shared/ui/pickers, EmployeePicker in shared/ui) instead of a list built here"
+  },
+  {
     "path": "src/modules/PersonRefCell.tsx",
     "field": "useListStaffDirectory",
     "reason": "own list in the screen (ЕД-6 backlog): take the record with the central field (CompanyPicker / PersonPicker in shared/ui/pickers, EmployeePicker in shared/ui) instead of a list built here"
@@ -72,6 +77,16 @@
   {
     "path": "src/modules/admin/zones/ZoneSheet.tsx",
     "field": "useListEmployees",
+    "reason": "own list in the screen (ЕД-6 backlog): take the record with the central field (CompanyPicker / PersonPicker in shared/ui/pickers, EmployeePicker in shared/ui) instead of a list built here"
+  },
+  {
+    "path": "src/modules/crm/messages/HandOver.tsx",
+    "field": "useListCrmLeadColleagues",
+    "reason": "own list in the screen (ЕД-6 backlog): take the record with the central field (CompanyPicker / PersonPicker in shared/ui/pickers, EmployeePicker in shared/ui) instead of a list built here"
+  },
+  {
+    "path": "src/modules/crm/messages/HandOver.tsx",
+    "field": "useListCrmLeadManagers",
     "reason": "own list in the screen (ЕД-6 backlog): take the record with the central field (CompanyPicker / PersonPicker in shared/ui/pickers, EmployeePicker in shared/ui) instead of a list built here"
   },
   {
