@@ -6,6 +6,8 @@ import { ApiError } from "../../../shared/api/errors";
 import { useSearchMxik } from "../../../shared/api/generated/platform-bff";
 import { useDebounced } from "./useDebounced";
 
+// x-record-snapshot-of: unit — the unit comes from the picked classifier record, it is not typed (ЕД-6)
+
 /** Выбранный МХИК (ИКПУ): из классификатора — с названием, единицей и упаковкой; вручную — только код. */
 export interface MxikValue {
   code: string;

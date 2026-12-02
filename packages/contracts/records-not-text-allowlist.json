@@ -1,0 +1,224 @@
+[
+  {
+    "file": "platform-bff.yaml",
+    "schema": "BrandProfileUpdate",
+    "property": "signatory_name",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите подписанта из справочника сотрудников и передавайте его id; должность берётся из записи"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "BrandProfileUpdate",
+    "property": "signatory_position",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите подписанта из справочника сотрудников и передавайте его id; должность берётся из записи"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "CalcLineIn",
+    "property": "unit",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите единицу из справочника единиц (enum или ссылка), а не вписывайте"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "CalcLinePatch",
+    "property": "purchase_currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "CalcLinePatch",
+    "property": "unit",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите единицу из справочника единиц (enum или ссылка), а не вписывайте"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "CatalogMoneyIn",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "CompanyBankAccountIn",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "CompanyBankAccountUpdate",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "CompanyProfileUpdate",
+    "property": "contact_person",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "EdsLetterIn",
+    "property": "recipient_email",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите контакт и один из его адресов, а не вписывайте адрес"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "EdsMoney",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "FxRateIn",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "InstructionCompleteIn",
+    "property": "outgoing_number",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите отправленное письмо из реестра и передавайте его id, а не номер текстом"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "PartnerHandoffIn",
+    "property": "contact_name",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "PaymentMemoPayIn",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "PriceRequestAnswerOnBehalfIn",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "PriceRequestIn",
+    "property": "to_email",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите контакт и один из его адресов, а не вписывайте адрес"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "ProjectActAcceptedIn",
+    "property": "counterparty_person",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "ProjectContractActionIn",
+    "property": "counterparty_person",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "ProjectDeliveryClientIn",
+    "property": "counterparty_person",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "QuoteClientDecisionIn",
+    "property": "counterparty_person",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "QuoteDefaultsUpdate",
+    "property": "default_cost_currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "QuoteHandOverIn",
+    "property": "to_name",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "SupplierCreate",
+    "property": "contact_person",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "SupplierCreate",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "SupplierOrderConfirmIn",
+    "property": "person",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "SupplierOrderCreate",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "SupplierOrderLineIn",
+    "property": "unit",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите единицу из справочника единиц (enum или ссылка), а не вписывайте"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "SupplierOrderPatch",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "SupplierOrderPriceRequestIn",
+    "property": "to_email",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите контакт и один из его адресов, а не вписывайте адрес"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "SupplierOrderSendIn",
+    "property": "to_email",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите контакт и один из его адресов, а не вписывайте адрес"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "SupplierOrderShipIn",
+    "property": "person",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "SupplierUpdate",
+    "property": "contact_person",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите человека из контактов компании и передавайте его id (поле `*_id`), а не имя текстом"
+  },
+  {
+    "file": "platform-bff.yaml",
+    "schema": "SupplierUpdate",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "erp-portal.yaml",
+    "schema": "BankAccountInput",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "erp-portal.yaml",
+    "schema": "PartnerPriceRequestResponse",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  },
+  {
+    "file": "erp-portal.yaml",
+    "schema": "post /doc-links/act",
+    "property": "currency",
+    "reason": "вписывается текстом сегодня (ЕД-6, хвост): выберите валюту из списка валют (enum), а не вписывайте код"
+  }
+]

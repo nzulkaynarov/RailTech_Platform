@@ -1,0 +1,82 @@
+[
+  {
+    "path": "src/modules/admin/company/tabs/BankAccounts.tsx",
+    "field": "currency",
+    "reason": "typed text today (ЕД-6 backlog): pick the currency from the currency list (Select), do not type its code"
+  },
+  {
+    "path": "src/modules/admin/company/tabs/BrandTab.tsx",
+    "field": "signatory_name",
+    "reason": "typed text today (ЕД-6 backlog): pick the signatory with EmployeePicker (shared/ui) and send its id"
+  },
+  {
+    "path": "src/modules/admin/company/tabs/BrandTab.tsx",
+    "field": "signatory_position",
+    "reason": "typed text today (ЕД-6 backlog): take the position from the picked employee; an acting-head override is free text, mark it x-free-text"
+  },
+  {
+    "path": "src/modules/admin/company/tabs/DetailsTab.tsx",
+    "field": "contact_person",
+    "reason": "typed text today (ЕД-6 backlog): pick the contact with PersonPicker (shared/ui/pickers) and send its id"
+  },
+  {
+    "path": "src/modules/admin/company/tabs/FxRateSection.tsx",
+    "field": "currency",
+    "reason": "typed text today (ЕД-6 backlog): pick the currency from the currency list (Select), do not type its code"
+  },
+  {
+    "path": "src/modules/eds/drafts/ClientDecision.tsx",
+    "field": "counterparty_person",
+    "reason": "typed text today (ЕД-6 backlog): pick the person of the counterparty with PersonPicker and send its id"
+  },
+  {
+    "path": "src/modules/eds/drafts/HandOver.tsx",
+    "field": "to_name",
+    "reason": "typed text today (ЕД-6 backlog): pick the addressee with PersonPicker and send its id"
+  },
+  {
+    "path": "src/modules/eds/projects/ClientRecord.tsx",
+    "field": "counterparty_person",
+    "reason": "typed text today (ЕД-6 backlog): pick the person of the counterparty with PersonPicker and send its id"
+  },
+  {
+    "path": "src/modules/eds/tasks/TaskActions.tsx",
+    "field": "outgoing_number",
+    "reason": "typed text today (ЕД-6 backlog): pick the sent letter from the register, do not type its number"
+  },
+  {
+    "path": "src/modules/erp/calc/AddLineForm.tsx",
+    "field": "unit",
+    "reason": "typed text today (ЕД-6 backlog): pick the unit from the unit list (Select), do not type it"
+  },
+  {
+    "path": "src/modules/erp/calc/PriceRequestForm.tsx",
+    "field": "to_email",
+    "reason": "typed text today (ЕД-6 backlog): pick the contact and one of its e-mail addresses; do not type the address"
+  },
+  {
+    "path": "src/modules/erp/catalog/supplierForms.tsx",
+    "field": "contact_person",
+    "reason": "typed text today (ЕД-6 backlog): pick the contact with PersonPicker (shared/ui/pickers) and send its id"
+  },
+  {
+    "path": "src/modules/erp/stock/OrderModals.tsx",
+    "field": "person",
+    "reason": "typed text today (ЕД-6 backlog): pick the person with PersonPicker and send its id"
+  },
+  {
+    "path": "src/modules/erp/stock/OrderModals.tsx",
+    "field": "to_email",
+    "reason": "typed text today (ЕД-6 backlog): pick the contact and one of its e-mail addresses; do not type the address"
+  },
+  {
+    "path": "src/modules/erp/stock/PartnerSource.tsx",
+    "field": "person",
+    "reason": "typed text today (ЕД-6 backlog): pick the person with PersonPicker and send its id"
+  },
+  {
+    "path": "src/shared/ui/OnBehalf.tsx",
+    "field": "person",
+    "reason": "typed text today (ЕД-6 backlog): pick the person with PersonPicker and send its id"
+  }
+]
