@@ -377,6 +377,26 @@ async def test_author_without_any_import_right_sees_own_import_card_list_counts_
     assert hint.status_code == 403, "подсказку типа правит держатель возможности «Импорт»"
 
 
+async def test_reader_of_the_document_registry_does_not_get_the_whole_import_archive(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    """Право читать реестр документов есть почти у всех, а в исходных файлах импортов лежат цены поставщиков:
+    архив целиком оно не открывает — такой сотрудник видит только свои импорты, чужой отвечает 404
+    (мутация: `sees_all` снова принимает `registry.read` — тест краснеет)."""
+    reader = Person(34, "Менеджер проектов", ["registry.read"])
+    await seed_employee(
+        container, reader.id, full_name=reader.name, email="u34@example.com", permissions={"eds": reader.permissions}
+    )
+    foreign = (await register(client, staff["manager"], PDF + b"y", name="partner-price.pdf")).json()
+
+    listed = await client.get("/api/v1/imports", headers=reader.headers)
+    assert (listed.status_code, listed.json()["items"]) == (200, [])
+    assert (await client.get("/api/v1/imports/counts", headers=reader.headers)).json()["all"] == 0
+    url = f"/api/v1/imports/{foreign['import_id']}"
+    assert (await client.get(url, headers=reader.headers)).status_code == 404
+    assert (await client.get(f"{url}/source", headers=reader.headers)).status_code == 404
+
+
 async def test_author_without_import_right_registers_and_cancels_only_own_legacy_import(
     client: httpx.AsyncClient, container: Container
 ) -> None:
