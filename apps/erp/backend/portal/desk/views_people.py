@@ -99,6 +99,20 @@ def row_roles(company_id: int, states: list, client_ids: set, partner_ids: set, 
     return roles
 
 
+def partner_company_ids(user) -> set[int]:
+    """Компании вкладки «Контрагенты → Партнёры» (ClientsPage `relationOf` + `rowsOf`): поставщики каталога, которые не клиенты
+    (по компании или ИНН), и клиенты с ролью «партнёр» в `role-states`. Организация-адресат без других ролей («Роль не
+    указана») и кандидат с заявкой, не клиент и не поставщик, — не партнёры. Одно определение на поле «Передан партнёру» и
+    проверку партнёра на сервере (PARTNER-PICK)."""
+    client_ids = set(seller_clients(user).values_list("pk", flat=True))
+    client_inns = {inn for inn in Company.objects.filter(pk__in=client_ids).values_list("inn", flat=True) if inn}
+    supplier_rows = suppliers.supplier_queryset({}).values_list("pk", "inn")
+    suppliers_only = {pk for pk, inn in supplier_rows if pk not in client_ids and not (inn and inn in client_inns)}
+    states = company_roles.role_states_for(client_ids)
+    partner_clients = {pk for pk in client_ids if any(s["role"] == "partner" for s in states.get(pk, []))}
+    return suppliers_only | partner_clients
+
+
 def person_row(contact: Contact, client_ids: set, partner_ids: set, states=None, supplier_ids=None) -> dict:
     roles = (
         row_roles(contact.company_id, states, client_ids, partner_ids, supplier_ids or set())
@@ -359,6 +373,13 @@ def _role_match(role: str, client_ids: set):
     return Q(types__code="ORGANIZATION")
 
 
+def _only_role(queryset, role: str, user, client_ids: set):
+    """Только компании с ролью `role`: партнёр — как в «Контрагенты → Партнёры» (`partner_company_ids`)."""
+    if role == "partner":
+        return queryset.filter(pk__in=partner_company_ids(user))
+    return queryset.filter(pk__in=Company.objects.filter(_role_match(role, client_ids)).values("pk"))
+
+
 def _picker_order(queryset, q: str, role: str | None, client_ids: set):
     """Порядок поля выбора: точный ИНН, затем компании с нужной ролью, затем название."""
     keys = []
@@ -419,6 +440,16 @@ class OrganizationsDeskViewSet(DeskViewSet):
                 enum=["only", "all"],
                 description="ТЕСТ-1: без параметра тестовые компании не входят; `only` — только они; `all` — все вместе",
             ),
+            OpenApiParameter(
+                "only_role",
+                bool,
+                required=False,
+                description=(
+                    "Со `role`: в списке только компании с этой ролью; `partner` — как «Контрагенты → Партнёры» "
+                    "(колонка «Тип»), а не отношение «партнёр с кабинетом»"
+                ),
+            ),
+            OpenApiParameter("id", int, required=False, description="Одна компания по номеру (в тех же границах)"),
             OpenApiParameter("page", int, required=False),
             OpenApiParameter("page_size", int, required=False),
         ],
@@ -437,6 +468,11 @@ class OrganizationsDeskViewSet(DeskViewSet):
         role = role if role in ROLE_FILTERS else None
         if role in ORDER_PICKER_ROLES:
             queryset = queryset.filter(active_company_q()).exclude(pk=own_company_id() or 0)
+        if role and request.query_params.get("only_role") in ("1", "true"):
+            queryset = _only_role(queryset, role, request.user, client_ids)
+        wanted_id = request.query_params.get("id")
+        if wanted_id and wanted_id.isdigit():
+            queryset = queryset.filter(pk=int(wanted_id))
         queryset = _picker_order(queryset.select_related("country"), q, role, client_ids)
         limit = request.query_params.get("limit")
         if limit and limit.isdigit() and int(limit) > 0:

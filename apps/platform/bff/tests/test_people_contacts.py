@@ -248,6 +248,30 @@ async def test_addressees_from_counterparties(web: Web, be: Any, check: Contract
     assert dict(route.calls.last.request.url.params) == {"q": "ооо", "page_size": "10"}
 
 
+async def test_picker_asks_erp_for_the_partner_set_only_on_request(
+    web: Web, be: Any, check: ContractChecker
+) -> None:
+    """«Передан партнёру»: `only_role` уходит в ERP с ролью и поиском; без него — как был."""
+    await web.login(["MANAGER"])
+    route = be.router.get(f"{API}/parties/organizations/").mock(
+        return_value=httpx.Response(200, json=ORGS)
+    )
+    response = await web.client.get(
+        "/api/v1/people/counterparties",
+        params={"q": "юг", "role": "partner", "only_role": "true", "limit": 10},
+    )
+    assert response.status_code == 200, response.text
+    check(response, "/people/counterparties", "get")
+    assert dict(route.calls.last.request.url.params) == {
+        "q": "юг",
+        "role": "partner",
+        "only_role": "true",
+        "limit": "10",
+    }
+    await web.client.get("/api/v1/people/counterparties", params={"role": "partner"})
+    assert "only_role" not in route.calls.last.request.url.params
+
+
 async def test_addressees_need_two_letters(web: Web, be: Any) -> None:
     await web.login(["MANAGER"])
     response = await web.client.get("/api/v1/eds/addressees", params={"q": "о"})

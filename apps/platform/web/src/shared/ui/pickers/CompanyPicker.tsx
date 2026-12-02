@@ -22,6 +22,8 @@ import "./pickers.css";
 
 /** Значение последней строки «Завести» — это не id компании */
 const CREATE = "__create__";
+/** Значение единственной строки пустого списка («Ничего не найдено») — тоже не id компании */
+const EMPTY = "__empty__";
 /** Минимум букв, после которых «Завести» предлагается по введённому тексту */
 const MIN_CREATE = 2;
 
@@ -134,7 +136,10 @@ export function CompanyPicker({
    * `supply.manage`) — выбор сам ничего не пишет.
    */
   assignRole?: boolean;
-  /** В списке только компании с ролью `role` (закрытие лида «Передан партнёру»); «Завести» в таком поле не предлагается */
+  /**
+   * В списке только компании с ролью `role`, отбор и поиск — на сервере (закрытие лида «Передан партнёру»: `partner` —
+   * то же, что «Контрагенты → Партнёры»); «Завести» в таком поле не предлагается
+   */
   onlyRole?: boolean;
   invalid?: boolean;
   disabled?: boolean;
@@ -146,9 +151,7 @@ export function CompanyPicker({
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState<string | null>(null);
-  const found = useCompanySearch(search, role, open);
-  const { query, loading, settled } = found;
-  const items = onlyRole && role ? found.items.filter((row) => row.roles[role]) : found.items;
+  const { items, query, loading, settled } = useCompanySearch(search, role, open, onlyRole);
 
   // Выбор строки: роль формы запоминается в значении и ставится при сохранении формы (`useApplyCompanyRole`)
   const choose = (row: CounterpartyPick) => {
@@ -177,8 +180,54 @@ export function CompanyPicker({
       ),
       text: row.name,
       title: row.name,
+      // видимая строка списка — только для указателя: для чтения с экрана antd держит скрытый `listbox` с теми же
+      // строками; без `aria-hidden` у видимой строки остаётся `aria-selected` без роли (axe aria-allowed-attr)
+      "aria-hidden": true,
     };
   };
+
+  const rows = [
+    // выбранная компания остаётся в списке, пока поиск её не показал, — иначе поле теряет название
+    ...(value && !items.some((item) => item.id === value.id)
+      ? [
+          {
+            value: value.id,
+            label: value.name,
+            text: value.name,
+            title: value.name,
+            "aria-hidden": true,
+          },
+        ]
+      : []),
+    ...items.map(rowOf),
+    ...(offerCreate
+      ? [
+          {
+            value: CREATE,
+            label: (
+              <span className="pf-pick-create">
+                {t("picker.company.create.option", { name: query })}
+              </span>
+            ),
+            text: query,
+            "aria-hidden": true,
+          },
+        ]
+      : []),
+  ];
+  // Пустой список antd рисует `listbox` без строк и `aria-activedescendant` на несуществующую (axe aria-required-children,
+  // aria-valid-attr-value, color-contrast): вместо него стоит одна строка «Ищем…» / «Ничего не найдено»
+  const options =
+    open && rows.length === 0
+      ? [
+          {
+            value: EMPTY,
+            label: loading ? t("picker.searching") : t("picker.company.empty"),
+            text: "",
+            "aria-hidden": true,
+          },
+        ]
+      : rows;
 
   return (
     <>
@@ -197,7 +246,7 @@ export function CompanyPicker({
         loading={loading}
         searchValue={search}
         optionLabelProp="text"
-        notFoundContent={loading ? t("picker.searching") : t("picker.company.empty")}
+        notFoundContent={null}
         onOpenChange={(next) => {
           setOpen(next);
           // название из письма сразу становится запросом: найти компанию или завести её
@@ -208,6 +257,7 @@ export function CompanyPicker({
           onChange?.(null);
         }}
         onSelect={(picked) => {
+          if (picked === EMPTY) return;
           if (picked === CREATE) {
             setCreating(query);
             setOpen(false);
@@ -216,26 +266,7 @@ export function CompanyPicker({
           const row = items.find((item) => item.id === picked);
           if (row) choose(row);
         }}
-        options={[
-          // выбранная компания остаётся в списке, пока поиск её не показал, — иначе поле теряет название
-          ...(value && !items.some((item) => item.id === value.id)
-            ? [{ value: value.id, label: value.name, text: value.name, title: value.name }]
-            : []),
-          ...items.map(rowOf),
-          ...(offerCreate
-            ? [
-                {
-                  value: CREATE,
-                  label: (
-                    <span className="pf-pick-create">
-                      {t("picker.company.create.option", { name: query })}
-                    </span>
-                  ),
-                  text: query,
-                },
-              ]
-            : []),
-        ]}
+        options={options}
       />
       {creating !== null ? (
         <NewCompany

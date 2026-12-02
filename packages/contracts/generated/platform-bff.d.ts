@@ -19649,6 +19649,10 @@ export interface components {
       client_id: number | null;
       /** @description Компания лида (контрагент): известный контакт или привязанный клиент; в строке — рядом с именем */
       company?: string | null;
+      /** @description Закрытый лид отброшен как «Спам», «Тест» или «Дубль»; статус в «Закрытых» — по нему, не «Отказ» */
+      discarded?: ("spam" | "test" | "duplicate") | null;
+      /** @description Причина отказа, выбранная при закрытии лида; null — не отказ или спам, тест, дубль */
+      lost_reason?: string | null;
     };
     PeopleLead: {
       lead: string;
@@ -19809,6 +19813,8 @@ export interface components {
       discarded?: ("spam" | "test" | "duplicate") | null;
       /** @description Номер оставшегося лида, если `discarded = duplicate` */
       duplicate_of?: string | null;
+      /** @description Причина отказа из справочника «Настроек», выбранная при закрытии лида; `null` — лид не закрыт отказом или отброшен как спам, тест или дубль. */
+      lost_reason?: string | null;
       /** @description Лид передан как партнёр (ЛП-1): номер заявки кандидата в ERP («Заявки партнёров»); иначе `null`. Лид закрыт, в списках его нет, карточка открывается по номеру. */
       partner_application?: number | null;
       /** @description Исход «Передан партнёру» (LEAD-CLOSE-2): компания ERP, которой отдан лид, и комментарий; иначе `null`. Лид закрыт, в списках его нет; в карточке «Передан партнёру: <компания>» со ссылкой на карточку контрагента. */
@@ -38585,6 +38591,8 @@ export interface operations {
         limit?: number;
         /** @description ТЕСТ-1: без параметра тестовых компаний нет; `only` — вкладка «Тестовые»; `all` — все вместе */
         test?: "only" | "all";
+        /** @description Со `role`: только компании с этой ролью; `partner` — как «Контрагенты → Партнёры» (колонка «Тип») */
+        only_role?: boolean;
       };
       header?: never;
       path?: never;

@@ -74,6 +74,7 @@ from app.services import (
     request_contacts,
     web_lead_sla,
 )
+from app.services import deals as deals_service
 from app.services import team as team_service
 from app.services.bounces import undeliverable_out
 
@@ -169,6 +170,7 @@ def lead_out(
     via: ReplyVia | None = None,
     bot_channel: bool | None = None,
     test_clients: frozenset[int] = frozenset(),
+    lost_reason: str | None = None,
 ) -> LeadOut:
     owner = lead.assigned_user_id
     tg = identities or crm.IdentityFlags()
@@ -183,6 +185,10 @@ def lead_out(
         assigned_user_name=(names or {}).get(owner) if owner is not None else None,
         client_id=lead.client_id,
         is_test=lead.client_id in test_clients,
+        lost_reason=lost_reason,
+        discarded_kind=None
+        if lead.discarded_kind in ("partner", "handed_partner")
+        else lead.discarded_kind,
         unread=_unread(lead),
         need_summary=lead.need_summary,
         product_interest=list(lead.product_interest or []),
@@ -325,9 +331,18 @@ async def list_leads(
         names = await crm.user_names(session, rows, _handed_by(escalations))
         flags = await crm.identity_flags(session, [r.id for r in rows])
         tests = await crm.test_client_ids(session, rows)
+        reasons = await deals_service.lead_lost_reasons(session, rows)
     return LeadPage(
         items=[
-            lead_out(r, escalations.get(r.id), names, None, flags.get(r.id), test_clients=tests)
+            lead_out(
+                r,
+                escalations.get(r.id),
+                names,
+                None,
+                flags.get(r.id),
+                test_clients=tests,
+                lost_reason=reasons.get(r.id),
+            )
             for r in rows
         ],
         total=total,
@@ -471,8 +486,17 @@ async def get_lead(lead_id: int, who: Reader, container: ContainerDep) -> LeadDe
         flags = await crm.identity_flags(session, [lead_id])
         tests = await crm.test_client_ids(session, [lead])
         access = await lead_close_access.my_access(session, lead, who)
+        lost_reason = (await deals_service.lead_lost_reasons(session, [lead])).get(lead_id)
     base = lead_out(
-        lead, escalation, names, reply_channel, flags.get(lead_id), via, bot_channel, tests
+        lead,
+        escalation,
+        names,
+        reply_channel,
+        flags.get(lead_id),
+        via,
+        bot_channel,
+        tests,
+        lost_reason,
     )
     mode = await container.backoffice_mode()
     now = datetime.now(UTC)
@@ -502,9 +526,6 @@ async def get_lead(lead_id: int, who: Reader, container: ContainerDep) -> LeadDe
             lead.first_response_due_at, lead.assigned_user_id, now
         ),
         origin=_origin_out(lead),
-        discarded_kind=None
-        if lead.discarded_kind in ("partner", "handed_partner")
-        else lead.discarded_kind,
         partner_application_id=lead.partner_application_id,
         handed_to_partner=handed_partner_out(lead),
         duplicate_of_lead_id=lead.duplicate_of_lead_id,

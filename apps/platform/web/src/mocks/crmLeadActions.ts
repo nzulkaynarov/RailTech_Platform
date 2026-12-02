@@ -14,7 +14,7 @@ import type {
   SnoozeLeadIn,
 } from "../shared/api/generated/model";
 import { failure } from "./adminUsers";
-import { pickedCompanyById } from "./counterpartyPick";
+import { isPartnerRow, pickedCompanyById } from "./counterpartyPick";
 import { leadManagers } from "./crmMessages";
 import { readLeads, writeLeads, type LeadMockRow } from "./fixtures/leads";
 import { readMessages, writeMessages, type LeadMock } from "./fixtures/messages";
@@ -156,6 +156,11 @@ export const crmLeadActionsHandlers = [
     }
     takeFor(found, me());
     setStatus(found, body.outcome === "won" ? "client" : "lost");
+    if (found.row) {
+      const reason = body.outcome === "lost" ? (body.lost_reason ?? null) : null;
+      found.row.row.lost_reason = reason;
+      found.row.card.lost_reason = reason;
+    }
     leaveQueue(found);
     save(found);
     return ok();
@@ -211,6 +216,7 @@ export const crmLeadActionsHandlers = [
     setStatus(found, "lost");
     if (found.row) {
       found.row.card.discarded = body.kind;
+      found.row.row.discarded = body.kind;
       found.row.card.duplicate_of = body.duplicate_of ?? null;
     }
     leaveQueue(found);
@@ -232,7 +238,7 @@ export const crmLeadActionsHandlers = [
       });
     }
     const company = pickedCompanyById(body.partner);
-    if (!company?.roles.partner) {
+    if (!company || !isPartnerRow(company)) {
       return failure(422, "VALIDATION_FAILED", "Выберите партнёра из списка.", "bff", {
         fields: ["partner"],
         reason: "partner_invalid",
@@ -287,6 +293,9 @@ export const crmLeadActionsHandlers = [
       found.row.card.assigned = taker;
       found.row.row.assigned = taker;
       found.row.card.discarded = null;
+      found.row.row.discarded = null;
+      found.row.card.lost_reason = null;
+      found.row.row.lost_reason = null;
       found.row.card.duplicate_of = null;
       found.row.card.handed_to_partner = null;
     }

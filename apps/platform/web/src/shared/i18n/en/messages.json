@@ -313,7 +313,7 @@
   "discard": {
     "spam": {
       "title": "Spam",
-      "text": "The lead leaves the lists. You can still find it by number.",
+      "text": "The lead closes as spam. You can find it in Closed or by number.",
       "submit": "Mark as spam"
     },
     "test": {
@@ -323,7 +323,7 @@
     },
     "duplicate": {
       "title": "Duplicate",
-      "text": "The lead leaves the lists and points to the one that stays.",
+      "text": "The lead closes as a duplicate and points to the one that stays. You can find it in Closed.",
       "submit": "It is a duplicate",
       "pick": "The lead that stays",
       "placeholder": "Name, phone or number",

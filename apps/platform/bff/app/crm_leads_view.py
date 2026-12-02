@@ -123,6 +123,8 @@ def lead_row(
         client_id=lead.client_id,
         company=lead.company_name if lead.client_id is not None else None,
         is_test=bool(lead.is_test),
+        discarded=_discarded(lead.discarded_kind),
+        lost_reason=lead.lost_reason,
     )
 
 
@@ -224,6 +226,7 @@ def lead_card(
         origin=origin_of(lead.origin),
         is_test=bool(lead.is_test),
         discarded=_discarded(lead.discarded_kind),
+        lost_reason=lead.lost_reason,
         duplicate_of=lead_number(lead.duplicate_of_lead_id) if lead.duplicate_of_lead_id else None,
         partner_application=lead.partner_application_id,
         handed_to_partner=_handed_to_partner(lead.handed_to_partner),

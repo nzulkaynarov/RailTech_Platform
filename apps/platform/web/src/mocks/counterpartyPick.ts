@@ -93,6 +93,28 @@ const COMPANIES: CounterpartyPick[] = [
     email: null,
   },
   {
+    // PARTNER-PICK: тип «Партнёр» в «Контрагентах» (поставщик каталога), но без отношения «партнёр с кабинетом»:
+    // окно «Передан партнёру» обязано её находить
+    id: "16",
+    name: "ООО «Поставщик Запад»",
+    inn: "300001616",
+    country: "Узбекистан",
+    roles: roles({ supplier: true }),
+    crm_client_id: null,
+    email: null,
+  },
+  {
+    // PARTNER-PICK: кандидат с заявкой на рассмотрении — на вкладке «Партнёры» его нет, только в «Заявках»
+    id: "17",
+    name: "ООО «Кандидат Север»",
+    inn: "300001717",
+    country: "Узбекистан",
+    roles: roles({ partner: true }),
+    crm_client_id: null,
+    email: null,
+    partner_hint: "application",
+  },
+  {
     id: "12",
     name: "ГНИ Мирабадского района",
     inn: "200145778",
@@ -111,6 +133,14 @@ const COMPANIES: CounterpartyPick[] = [
     email: "sales@lokotrans.example",
   },
 ];
+
+/**
+ * «Партнёр» на вкладке «Контрагенты → Партнёры» (ERP `partner_company_ids`, ClientsPage `relationOf`): поставщик или
+ * изготовитель каталога, который не клиент, либо клиент с ролью «партнёр». Организация-адресат без других ролей («Роль не
+ * указана») и кандидат без поставщика не входят. Одно определение на поле «Передан партнёру» и его проверку.
+ */
+export const isPartnerRow = (row: CounterpartyPick): boolean =>
+  row.roles.client ? row.roles.partner : row.roles.supplier || row.roles.manufacturer;
 
 /** Компания без роли: поиск её не показывает, а ИНН у неё занят — «Завести» по этому ИНН отдаёт её в 409 */
 const HIDDEN: CounterpartyPick[] = [
@@ -191,9 +221,11 @@ export const counterpartyPickHandlers = [
     const q = (url.searchParams.get("q") ?? "").trim().toLocaleLowerCase("ru");
     const role = url.searchParams.get("role") as keyof CounterpartyPick["roles"] | null;
     const limit = Number(url.searchParams.get("limit") ?? "10");
+    const onlyPartners = role === "partner" && url.searchParams.get("only_role") === "true";
     const found = COMPANIES.filter(
       (row) =>
         inScope(row.id, url.searchParams.get("test")) &&
+        (!onlyPartners || isPartnerRow(row)) &&
         (row.name.toLocaleLowerCase("ru").includes(q) || (row.inn ?? "").includes(q)),
     );
     const rank = (row: CounterpartyPick) =>

@@ -4,6 +4,7 @@
 открытую сессию: закрытие лида и его сделки — одна транзакция (данные согласованы).
 """
 
+from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -71,6 +72,23 @@ async def open_deal(session: AsyncSession, lead_id: int) -> Deal | None:
         .limit(1)
     )
     return (await session.scalars(stmt)).first()
+
+
+async def lead_lost_reasons(session: AsyncSession, leads: Sequence[Lead]) -> dict[int, str]:
+    """Причина отказа, выбранная при закрытии лида: у лида в «Отказе», не отброшенного как
+    спам, тест или дубль (у них причина системная), — из его последней проигранной сделки."""
+    ids = [lead.id for lead in leads if lead.stage == "lost" and lead.discarded_kind is None]
+    if not ids:
+        return {}
+    stmt = (
+        select(Deal.lead_id, Deal.lost_reason)
+        .where(Deal.lead_id.in_(ids), Deal.stage == DealStage.LOST.value)
+        .order_by(Deal.id)
+    )
+    rows = (await session.execute(stmt)).all()
+    return {
+        lead_id: reason for lead_id, reason in rows if lead_id is not None and reason
+    }  # последняя сделка — последняя
 
 
 async def title_for(session: AsyncSession, lead: Lead) -> str:

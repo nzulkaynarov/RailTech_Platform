@@ -357,19 +357,22 @@ async def test_duplicate_client_is_named_only_for_those_who_read_clients(
 
 # --- LEAD-CLOSE-2: «Передан партнёру» ----------------------------------------------------------
 
-ORG = f"{ERP_URL}/api/v1/parties/organizations/77/"
-PARTNER_ROLES = {"client": False, "supplier": False, "manufacturer": False, "partner": True}
+ORG = f"{ERP_URL}/api/v1/parties/organizations/"
 
 
-def erp_company(be: Any, roles: dict[str, bool], status: int = 200) -> None:
-    body = {"id": 77, "name": " Партнёр-Юг ", "roles": roles} if status == 200 else {"detail": "x"}
-    be.router.get(ORG).mock(return_value=httpx.Response(status, json=body))
+def erp_company(be: Any, listed: bool = True) -> Any:
+    """ERP `parties/organizations/?role=partner&only_role=true&id=77`: компания в наборе
+    «Партнёры» — одна строка, иначе пустой список (клиент без роли партнёра, чужой номер)."""
+    rows = [{"id": 77, "name": " Партнёр-Юг ", "roles": {"client": True}}] if listed else []
+    return be.router.get(ORG).mock(
+        return_value=httpx.Response(200, json={"count": len(rows), "results": rows})
+    )
 
 
 async def test_hand_to_partner_sends_the_id_name_and_comment_and_nothing_else(
     web: Web, be: Any, crm: CrmMessagesFake, check: ContractChecker
 ) -> None:
-    erp_company(be, PARTNER_ROLES)
+    asked = erp_company(be)
     await web.login(["MANAGER"])
     done = await web.send(
         "POST",
@@ -380,6 +383,9 @@ async def test_hand_to_partner_sends_the_id_name_and_comment_and_nothing_else(
     assert done.status_code == 200
     request = crm.last("POST", "leads/2041/actions/hand_to_partner")
     assert request.headers["authorization"].startswith("Bearer crm-access-")
+    # the partner is checked against the «Контрагенты → Партнёры» set
+    query = dict(asked.calls.last.request.url.params)
+    assert (query["role"], query["only_role"], query["id"]) == ("partner", "true", "77")
     assert json.loads(request.content) == {
         "partner_company_id": 77,
         "partner_name": "Партнёр-Юг",
@@ -399,23 +405,11 @@ async def test_hand_to_partner_sends_the_id_name_and_comment_and_nothing_else(
     assert erp_writes == [], "nothing is written to ERP"
 
 
-@pytest.mark.parametrize(
-    ("roles", "status"),
-    [
-        ({"client": True, "partner": False}, 200),  # a client, not a partner
-        ({}, 200),
-        (PARTNER_ROLES, 404),  # no such company
-    ],
-)
-async def test_hand_to_partner_refuses_a_company_without_the_partner_role(
-    web: Web,
-    be: Any,
-    crm: CrmMessagesFake,
-    check: ContractChecker,
-    roles: dict[str, bool],
-    status: int,
+async def test_hand_to_partner_refuses_a_company_outside_the_partner_set(
+    web: Web, be: Any, crm: CrmMessagesFake, check: ContractChecker
 ) -> None:
-    erp_company(be, roles, status)
+    """Клиент без роли партнёра и чужой номер: ERP не вернул строку — 422 по полю."""
+    erp_company(be, listed=False)
     await web.login(["MANAGER"])
     refused = check(
         await web.send("POST", f"{BASE}/L-2041/hand-to-partner", json={"partner": "77"}),
@@ -441,7 +435,7 @@ async def test_hand_to_partner_needs_a_partner(
 async def test_hand_to_partner_translates_the_crm_refusals(
     web: Web, be: Any, crm: CrmMessagesFake
 ) -> None:
-    erp_company(be, PARTNER_ROLES)
+    erp_company(be)
     crm.error(
         "POST", "leads/2041/actions/hand_to_partner", 409, "conflict", reason="request_not_allowed"
     )
@@ -481,3 +475,18 @@ async def test_company_history_lists_the_handed_leads(
             "comment": "Их регион",
         }
     ]
+
+
+async def test_card_shows_the_lost_reason(
+    web: Web, crm: CrmMessagesFake, check: ContractChecker
+) -> None:
+    crm.answer(
+        "GET",
+        "leads/2041",
+        body=lead_detail(
+            2041, stage="lost", lost_reason="Нет бюджета", company_name=None, email=None
+        ),
+    )
+    await web.login(["MANAGER"])
+    card = check(await web.client.get(f"{LEAD}/L-2041"), "/crm/leads/{lead}", "get")
+    assert (card.json()["lost_reason"], card.json()["discarded"]) == ("Нет бюджета", None)

@@ -8,7 +8,7 @@ BFF проксирует к CRM с токеном сотрудника и про
 """
 
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path
 
@@ -36,6 +36,7 @@ from app.schemas_crm_lead_actions import (
     SnoozePeriod,
 )
 from app.schemas_crm_messages import LeadManagerList
+from app.schemas_erp_catalog import rows_of
 from app.schemas_integrations import ActionOk
 
 router = APIRouter(tags=["messages"])
@@ -84,23 +85,22 @@ async def close(lead: LeadParam, body: CloseLeadIn, authed: Editor) -> ActionOk:
 
 
 async def _partner_of(authed: Authed, partner: str) -> str:
-    """Название партнёра из ERP: компания есть и у неё роль «партнёр», иначе 422 по `partner`."""
+    """Название партнёра из ERP: компания входит в тот же набор, что «Контрагенты → Партнёры» и поле
+    выбора (`role=partner&only_role`), иначе 422 по `partner`. Тестовые не скрываются."""
     refused = PlatformError(
         "VALIDATION_FAILED",
         "Выберите партнёра из списка.",
         status_code=422,
         details={"fields": ["partner"], "reason": "partner_invalid"},
     )
-    try:
-        card = await ErpCompany(authed.call).data("GET", f"parties/organizations/{partner}/")
-    except PlatformError as exc:
-        if exc.status_code == 404:
-            raise refused from exc
-        raise
-    row: dict[str, Any] = card if isinstance(card, dict) else {}
-    roles: dict[str, Any] = row["roles"] if isinstance(row.get("roles"), dict) else {}
-    name = row.get("name")
-    if not roles.get("partner") or not isinstance(name, str) or not name.strip():
+    data = await ErpCompany(authed.call).data(
+        "GET",
+        "parties/organizations/",
+        params={"role": "partner", "only_role": "true", "id": partner, "test": "all", "limit": 1},
+    )
+    row = next((r for r in rows_of(data) if str(r.get("id")) == partner), None)
+    name = row.get("name") if row else None
+    if not isinstance(name, str) or not name.strip():
         raise refused
     return name.strip()
 

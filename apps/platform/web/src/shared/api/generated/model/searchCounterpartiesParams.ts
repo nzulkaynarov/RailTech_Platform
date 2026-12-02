@@ -24,4 +24,8 @@ export type SearchCounterpartiesParams = {
    * ТЕСТ-1: без параметра тестовых компаний нет; `only` — вкладка «Тестовые»; `all` — все вместе
    */
   test?: SearchCounterpartiesTest;
+  /**
+   * Со `role`: только компании с этой ролью; `partner` — как «Контрагенты → Партнёры» (колонка «Тип»)
+   */
+  only_role?: boolean;
 };

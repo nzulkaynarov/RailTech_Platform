@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 
 import type { HandedToPartner, LeadPlatformStatus } from "../../../shared/api/generated/model";
 import { LinkButton } from "../../../shared/ui/LinkButton";
+import { closedOutcome } from "./closedOutcome";
 
 /**
  * Закрытый лид одной строкой: «Закрыт · Отказ» или «Закрыт · Передан партнёру · <компания>» (компания — ссылка на карточку
@@ -14,8 +15,11 @@ export function ClosedNote({
   discarded,
   duplicateOf,
   partnerApplication,
+  lostReason,
 }: {
   status: LeadPlatformStatus;
+  /** Причина отказа из списка при закрытии: показывается после «Отказ» */
+  lostReason?: string | null;
   /** Отброшен как спам/тест/дубль: итог — по нему, а не «Отказ» */
   discarded?: "spam" | "test" | "duplicate" | null;
   /** Номер оставшегося лида при дубле */
@@ -27,15 +31,16 @@ export function ClosedNote({
   linkable?: boolean;
 }) {
   const { t } = useTranslation("leads");
-  const handedPartner = status === "handed_partner";
-  const outcomeText = discarded
-    ? t(`discarded.${discarded}`)
-    : partnerApplication != null
-      ? t("card.partner")
-      : t(`closed.${handedPartner ? "handed_partner" : "lost"}`);
+  const outcomeText = closedOutcome(t, { status, discarded, partnerApplication });
   return (
     <span className="pf-hint" data-testid="lead-closed">
       {t("closed.line", { outcome: outcomeText })}
+      {lostReason && !discarded && partnerApplication == null && status === "lost" ? (
+        <>
+          {" · "}
+          <span data-testid="lead-lost-reason">{lostReason}</span>
+        </>
+      ) : null}
       {discarded === "duplicate" && duplicateOf ? (
         <>
           {" · "}
