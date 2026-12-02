@@ -20,9 +20,10 @@ lint: install ## Линт OpenAPI (redocly), ajv (erp-mcp, Платформа, d
 	$(UV_RUN) ruff format --check scripts tests
 
 .PHONY: generate
-generate: install ## TS-типы и orval-клиент; модели Pydantic v2 событий → generated/python (rt-contracts)
+generate: install ## TS-типы и orval-клиент; модели Pydantic v2 событий → generated/python (rt-contracts); as-is реестр модели данных → data-model/as-is
 	pnpm generate
 	$(UV_RUN) python scripts/gen_python.py
+	$(UV_RUN) python scripts/data_model_as_is.py
 
 .PHONY: test
 test: install ## Схемы событий валидны, примеры проходят конверт и схему типа, AsyncAPI ↔ файлы, подписки, модели; правила L8; документы

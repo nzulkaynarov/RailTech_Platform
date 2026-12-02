@@ -1,0 +1,1510 @@
+{
+  "openapi": "3.1.0",
+  "schemas": {
+    "ActStatus": {
+      "enum": [
+        "issued",
+        "accepted",
+        "returned"
+      ],
+      "type": "string"
+    },
+    "ActSummary": {
+      "properties": {
+        "erp_act_id": {
+          "format": "int64",
+          "required": true,
+          "type": "integer"
+        },
+        "issued_at": {
+          "format": "date-time",
+          "required": false,
+          "type": "string"
+        },
+        "number": {
+          "required": true,
+          "type": "string"
+        },
+        "status": {
+          "ref": "ActStatus",
+          "required": true
+        }
+      },
+      "type": "object"
+    },
+    "AiUsageRow": {
+      "additionalProperties": false,
+      "properties": {
+        "calls": {
+          "required": true,
+          "type": "integer"
+        },
+        "cost_usd": {
+          "required": true,
+          "type": "string"
+        },
+        "date": {
+          "format": "date",
+          "required": true,
+          "type": "string"
+        },
+        "feature": {
+          "required": true,
+          "type": "string"
+        },
+        "input_tokens": {
+          "required": false,
+          "type": "integer"
+        },
+        "model": {
+          "required": true,
+          "type": "string"
+        },
+        "output_tokens": {
+          "required": false,
+          "type": "integer"
+        },
+        "system": {
+          "const": "erp",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Amount": {
+      "type": "string"
+    },
+    "Attachment": {
+      "additionalProperties": false,
+      "properties": {
+        "content_type": {
+          "required": false,
+          "type": "string"
+        },
+        "name": {
+          "required": true,
+          "type": "string"
+        },
+        "size_bytes": {
+          "required": false,
+          "type": "integer"
+        },
+        "url": {
+          "format": "uri",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Availability": {
+      "enum": [
+        "in_stock",
+        "on_order",
+        "expected"
+      ],
+      "type": "string"
+    },
+    "CatalogItem": {
+      "properties": {
+        "availability": {
+          "nullable": true,
+          "ref": "Availability",
+          "required": false
+        },
+        "country_of_origin": {
+          "nullable": true,
+          "required": false,
+          "type": "string"
+        },
+        "description": {
+          "required": false,
+          "type": "string"
+        },
+        "erp_product_id": {
+          "format": "int64",
+          "required": true,
+          "type": "integer"
+        },
+        "kind": {
+          "enum": [
+            "goods",
+            "service"
+          ],
+          "required": true,
+          "type": "string"
+        },
+        "lead_time_days": {
+          "nullable": true,
+          "required": false,
+          "type": "integer"
+        },
+        "manufacturer": {
+          "additionalProperties": false,
+          "nullable": true,
+          "properties": {
+            "country": {
+              "nullable": true,
+              "required": true,
+              "type": "string"
+            },
+            "name": {
+              "required": true,
+              "type": "string"
+            }
+          },
+          "required": false,
+          "type": "object"
+        },
+        "manufacturer_part_number": {
+          "nullable": true,
+          "required": false,
+          "type": "string"
+        },
+        "name": {
+          "required": true,
+          "type": "string"
+        },
+        "price": {
+          "nullable": true,
+          "ref": "Money",
+          "required": false
+        },
+        "unit": {
+          "required": true,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "CatalogMode": {
+      "enum": [
+        "lead",
+        "client"
+      ],
+      "type": "string"
+    },
+    "ClientRequestIn": {
+      "additionalProperties": false,
+      "properties": {
+        "contact": {
+          "nullable": true,
+          "ref": "ContactIn",
+          "required": false
+        },
+        "contact_decision": {
+          "nullable": true,
+          "ref": "ContactDecision",
+          "required": false
+        },
+        "crm_lead_id": {
+          "format": "int64",
+          "nullable": true,
+          "required": false,
+          "type": "integer"
+        },
+        "crm_request_id": {
+          "format": "int64",
+          "required": true,
+          "type": "integer"
+        },
+        "letter_file_id": {
+          "format": "uuid",
+          "nullable": true,
+          "required": false,
+          "type": "string"
+        },
+        "need": {
+          "additionalProperties": false,
+          "properties": {
+            "product_interest": {
+              "items": {
+                "type": "string"
+              },
+              "required": false,
+              "type": "array"
+            },
+            "summary": {
+              "required": true,
+              "type": "string"
+            }
+          },
+          "required": true,
+          "type": "object"
+        },
+        "owner": {
+          "additionalProperties": false,
+          "properties": {
+            "crm_user_id": {
+              "format": "int64",
+              "required": true,
+              "type": "integer"
+            },
+            "name": {
+              "required": true,
+              "type": "string"
+            }
+          },
+          "required": true,
+          "type": "object"
+        },
+        "process": {
+          "enum": [
+            "v3"
+          ],
+          "required": true,
+          "type": "string"
+        },
+        "urgency": {
+          "enum": [
+            "normal",
+            "urgent"
+          ],
+          "required": true,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ClientRequestOut": {
+      "additionalProperties": false,
+      "properties": {
+        "erp_company_id": {
+          "format": "int64",
+          "required": true,
+          "type": "integer"
+        },
+        "erp_request_id": {
+          "format": "int64",
+          "required": true,
+          "type": "integer"
+        },
+        "number": {
+          "required": true,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "CompanySummary": {
+      "properties": {
+        "crm_client_id": {
+          "format": "int64",
+          "required": true,
+          "type": "integer"
+        },
+        "erp_company_id": {
+          "format": "int64",
+          "required": true,
+          "type": "integer"
+        },
+        "last_document": {
+          "nullable": true,
+          "ref": "Document",
+          "required": false
+        },
+        "name": {
+          "required": true,
+          "type": "string"
+        },
+        "next_delivery": {
+          "nullable": true,
+          "ref": "DeliveryLine",
+          "required": false
+        },
+        "open_deals": {
+          "items": {
+            "ref": "DealListItem"
+          },
+          "required": true,
+          "type": "array"
+        },
+        "receivables": {
+          "ref": "Money",
+          "required": true
+        },
+        "receivables_by_currency": {
+          "items": {
+            "ref": "Money"
+          },
+          "required": true,
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "Contact": {
+      "allOf": [
+        {
+          "ref": "ContactFields"
+        },
+        {
+          "properties": {
+            "cabinet_invited_at": {
+              "format": "date-time",
+              "nullable": true,
+              "required": false,
+              "type": "string"
+            },
+            "erp_company_id": {
+              "format": "int64",
+              "required": true,
+              "type": "integer"
+            },
+            "erp_contact_id": {
+              "format": "int64",
+              "required": true,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        }
+      ]
+    },
+    "ContactDecision": {
+      "additionalProperties": false,
+      "properties": {
+        "erp_contact_id": {
+          "format": "int64",
+          "nullable": true,
+          "required": false,
+          "type": "integer"
+        },
+        "kind": {
+          "enum": [
+            "existing",
+            "new_person"
+          ],
+          "required": true,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ContactFields": {
+      "properties": {
+        "crm_contact_id": {
+          "format": "int64",
+          "required": true,
+          "type": "integer"
+        },
+        "email": {
+          "format": "email",
+          "required": false,
+          "type": "string"
+        },
+        "is_primary": {
+          "required": true,
+          "type": "boolean"
+        },
+        "language": {
+          "ref": "Language",
+          "required": true
+        },
+        "name": {
+          "required": true,
+          "type": "string"
+        },
+        "phone": {
+          "required": false,
+          "type": "string"
+        },
+        "preferred_channel": {
+          "ref": "PreferredChannel",
+          "required": true
+        },
+        "telegram_user_id": {
+          "format": "int64",
+          "required": false,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "ContactIn": {
+      "allOf": [
+        {
+          "ref": "ContactFields"
+        }
+      ]
+    },
+    "ContractStatus": {
+      "enum": [
+        "draft",
+        "sent",
+        "signed_by_client",
+        "signed_by_company",
+        "signed",
+        "cancelled"
+      ],
+      "type": "string"
+    },
+    "ContractSummary": {
+      "properties": {
+        "erp_contract_id": {
+          "format": "int64",
+          "required": true,
+          "type": "integer"
+        },
+        "number": {
+          "required": true,
+          "type": "string"
+        },
+        "signed_at": {
+          "format": "date-time",
+          "nullable": true,
+          "required": false,
+          "type": "string"
+        },
+        "status": {
+          "ref": "ContractStatus",
+          "required": true
+        }
+      },
+      "type": "object"
+    },
+    "Currency": {
+      "type": "string"
+    },
+    "Deal": {
+      "allOf": [
+        {
+          "ref": "DealListItem"
+        },
+        {
+          "properties": {
+            "acts": {
+              "items": {
+                "ref": "ActSummary"
+              },
+              "required": true,
+              "type": "array"
+            },
+            "contracts": {
+              "items": {
+                "ref": "ContractSummary"
+              },
+              "required": true,
+              "type": "array"
+            },
+            "crm_client_id": {
+              "format": "int64",
+              "required": true,
+              "type": "integer"
+            },
+            "deliveries": {
+              "items": {
+                "ref": "DeliveryLine"
+              },
+              "required": true,
+              "type": "array"
+            },
+            "erp_company_id": {
+              "format": "int64",
+              "required": true,
+              "type": "integer"
+            },
+            "invoices": {
+              "items": {
+                "ref": "InvoiceSummary"
+              },
+              "required": true,
+              "type": "array"
+            },
+            "quotes": {
+              "items": {
+                "ref": "QuoteSummary"
+              },
+              "required": true,
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      ]
+    },
+    "DealListItem": {
+      "properties": {
+        "amount": {
+          "nullable": true,
+          "ref": "Amount",
+          "required": true
+        },
+        "currency": {
+          "ref": "Currency",
+          "required": true
+        },
+        "erp_deal_id": {
+          "format": "int64",
+          "required": true,
+          "type": "integer"
+        },
+        "next_step": {
+          "nullable": true,
+          "required": false,
+          "type": "string"
+        },
+        "number": {
+          "required": true,
+          "type": "string"
+        },
+        "stage": {
+          "ref": "DealStage",
+          "required": true
+        },
+        "title": {
+          "required": true,
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "DealStage": {
+      "enum": [
+        "request",
+        "quoting",
+        "quote_sent",
+        "accepted",
+        "contract",
+        "invoiced",
+        "paid",
+        "fulfilment",
+        "closing",
+        "won",
+        "lost"
+      ],
+      "type": "string"
+    },
+    "DeliveryLine": {
+      "properties": {
+        "accepted_at": {
+          "format": "date-time",
+          "nullable": true,
+          "required": false,
+          "type": "string"
+        },
+        "erp_deal_id": {
+          "format": "int64",
+          "required": true,
+          "type": "integer"
+        },
+        "eta": {
+          "format": "date",
+          "nullable": true,
+          "required": false,
+          "type": "string"
+        },
+        "line_no": {
+          "required": true,
+          "type": "integer"
+        },
+        "quantity": {
+          "nullable": true,
+          "required": false,
+          "type": "string"
+        },
+        "remark": {
+          "nullable": true,
+          "required": false,
+          "type": "string"
+        },
+        "status": {
+          "ref": "DeliveryStatus",
+          "required": true
+        },
+        "title": {
+          "required": true,
+          "type": "string"
+        },
+        "tracking": {
+          "nullable": true,
+          "required": false,
+          "type": "string"
+        },
+        "unit": {
+          "nullable": true,
+          "required": false,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "DeliveryStatus": {
+      "enum": [
+        "assembling",
+        "in_transit",
+        "ready_to_ship",
+        "shipped",
+        "delivered",
+        "accepted",
+        "disputed"
+      ],
+      "type": "string"
+    },
+    "Document": {
+      "properties": {
+        "date": {
+          "format": "date",
+          "required": true,
+          "type": "string"
+        },
+        "erp_deal_id": {
+          "format": "int64",
+          "nullable": true,
+          "required": false,
+          "type": "integer"
+        },
+        "erp_document_id": {
+          "format": "int64",
+          "required": true,
+          "type": "integer"
+        },
+        "kind": {
+          "ref": "DocumentKind",
+          "required": true
+        },
+        "number": {
+          "required": true,
+          "type": "string"
+        },
+        "status": {
+          "required": true,
+          "type": "string"
+        },
+        "title": {
+          "required": true,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "DocumentKind": {
+      "enum": [
+        "quote",
+        "contract",
+        "invoice",
+        "act",
+        "waybill",
+        "receipt",
+        "other"
+      ],
+      "type": "string"
+    },
+    "DocumentLink": {
+      "additionalProperties": false,
+      "properties": {
+        "content_type": {
+          "required": true,
+          "type": "string"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "required": true,
+          "type": "string"
+        },
+        "file_name": {
+          "required": true,
+          "type": "string"
+        },
+        "size_bytes": {
+          "required": false,
+          "type": "integer"
+        },
+        "url": {
+          "format": "uri",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ErpPermission": {
+      "enum": [
+        "deal.manage",
+        "deal.assign",
+        "quote.build",
+        "quote.edit_pricing",
+        "quote.view_cost_margin",
+        "quote.send",
+        "quote.review",
+        "quote.visa_goods",
+        "quote.visa_services",
+        "contract.manage",
+        "contract.sign",
+        "contract.approve_template",
+        "catalog.manage",
+        "catalog.publish",
+        "supply.manage",
+        "fulfillment.manage",
+        "fulfillment.act",
+        "finance.view",
+        "finance.invoice",
+        "finance.payment",
+        "finance.rates",
+        "settings.edit",
+        "settings.charge_templates",
+        "team.manage",
+        "data.export"
+      ],
+      "type": "string"
+    },
+    "Error": {
+      "additionalProperties": false,
+      "properties": {
+        "detail": {
+          "required": true,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ExternalService": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "ref": "ExternalServiceCode",
+          "required": true
+        },
+        "enabled": {
+          "required": true,
+          "type": "boolean"
+        },
+        "errors_24h": {
+          "required": true,
+          "type": "integer"
+        },
+        "last_error": {
+          "nullable": true,
+          "required": true,
+          "type": "string"
+        },
+        "last_error_at": {
+          "format": "date-time",
+          "nullable": true,
+          "required": true,
+          "type": "string"
+        },
+        "last_success_at": {
+          "format": "date-time",
+          "nullable": true,
+          "required": true,
+          "type": "string"
+        },
+        "ok_24h": {
+          "required": true,
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "degraded",
+            "fail",
+            "unknown",
+            "disabled"
+          ],
+          "required": true,
+          "type": "string"
+        },
+        "switchable": {
+          "required": true,
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "ExternalServiceCode": {
+      "enum": [
+        "cbu_rates",
+        "customs_tariff",
+        "cbu_banks",
+        "mail",
+        "litellm",
+        "s3",
+        "sentry"
+      ],
+      "type": "string"
+    },
+    "ExternalSwitchIn": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "required": true,
+          "type": "boolean"
+        },
+        "reason": {
+          "nullable": true,
+          "required": false,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ExternalSwitchState": {
+      "additionalProperties": false,
+      "properties": {
+        "changed_at": {
+          "format": "date-time",
+          "required": true,
+          "type": "string"
+        },
+        "code": {
+          "ref": "ExternalServiceCode",
+          "required": true
+        },
+        "enabled": {
+          "required": true,
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "HandoffRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "company": {
+          "additionalProperties": false,
+          "properties": {
+            "inn": {
+              "required": false,
+              "type": "string"
+            },
+            "language": {
+              "ref": "Language",
+              "required": true
+            },
+            "name": {
+              "required": true,
+              "type": "string"
+            },
+            "segment": {
+              "required": false,
+              "type": "string"
+            }
+          },
+          "required": true,
+          "type": "object"
+        },
+        "consent": {
+          "additionalProperties": false,
+          "properties": {
+            "given_at": {
+              "format": "date-time",
+              "required": true,
+              "type": "string"
+            },
+            "version": {
+              "required": true,
+              "type": "string"
+            }
+          },
+          "required": true,
+          "type": "object"
+        },
+        "contacts": {
+          "items": {
+            "ref": "ContactIn"
+          },
+          "required": true,
+          "type": "array"
+        },
+        "create_request": {
+          "required": true,
+          "type": "boolean"
+        },
+        "crm_client_id": {
+          "format": "int64",
+          "required": true,
+          "type": "integer"
+        },
+        "crm_lead_id": {
+          "format": "int64",
+          "required": false,
+          "type": "integer"
+        },
+        "invite": {
+          "additionalProperties": false,
+          "properties": {
+            "channels": {
+              "items": {
+                "enum": [
+                  "telegram",
+                  "email"
+                ],
+                "type": "string"
+              },
+              "required": true,
+              "type": "array"
+            },
+            "send": {
+              "required": false,
+              "type": "boolean"
+            }
+          },
+          "required": true,
+          "type": "object"
+        },
+        "need": {
+          "additionalProperties": false,
+          "properties": {
+            "attachments": {
+              "items": {
+                "ref": "Attachment"
+              },
+              "required": false,
+              "type": "array"
+            },
+            "product_interest": {
+              "items": {
+                "type": "string"
+              },
+              "required": false,
+              "type": "array"
+            },
+            "summary": {
+              "required": true,
+              "type": "string"
+            }
+          },
+          "required": true,
+          "type": "object"
+        },
+        "owner": {
+          "additionalProperties": false,
+          "properties": {
+            "crm_user_id": {
+              "format": "int64",
+              "required": true,
+              "type": "integer"
+            },
+            "name": {
+              "required": true,
+              "type": "string"
+            }
+          },
+          "required": true,
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "HandoffResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "erp_company_id": {
+          "format": "int64",
+          "required": true,
+          "type": "integer"
+        },
+        "erp_request_id": {
+          "format": "int64",
+          "nullable": true,
+          "required": false,
+          "type": "integer"
+        },
+        "invite": {
+          "additionalProperties": false,
+          "properties": {
+            "cabinet_url": {
+              "format": "uri",
+              "required": true,
+              "type": "string"
+            },
+            "email_request_key": {
+              "nullable": true,
+              "required": false,
+              "type": "string"
+            },
+            "error": {
+              "nullable": true,
+              "required": false,
+              "type": "string"
+            },
+            "sent_via": {
+              "items": {
+                "enum": [
+                  "telegram",
+                  "email"
+                ],
+                "type": "string"
+              },
+              "required": true,
+              "type": "array"
+            }
+          },
+          "required": true,
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "Health": {
+      "additionalProperties": false,
+      "properties": {
+        "checked_at": {
+          "format": "date-time",
+          "required": true,
+          "type": "string"
+        },
+        "externals": {
+          "items": {
+            "ref": "ExternalService"
+          },
+          "required": false,
+          "type": "array"
+        },
+        "migrations_applied": {
+          "required": true,
+          "type": "boolean"
+        },
+        "queue_alive": {
+          "required": true,
+          "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "degraded"
+          ],
+          "required": true,
+          "type": "string"
+        },
+        "version": {
+          "required": true,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "InviteRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "enum": [
+            "email",
+            "telegram",
+            "both"
+          ],
+          "required": true,
+          "type": "string"
+        },
+        "crm_contact_id": {
+          "format": "int64",
+          "nullable": true,
+          "required": false,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "InviteResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "cabinet_url": {
+          "format": "uri",
+          "required": true,
+          "type": "string"
+        },
+        "email_request_key": {
+          "nullable": true,
+          "required": false,
+          "type": "string"
+        },
+        "error": {
+          "nullable": true,
+          "required": false,
+          "type": "string"
+        },
+        "sent_via": {
+          "items": {
+            "enum": [
+              "telegram",
+              "email"
+            ],
+            "type": "string"
+          },
+          "required": true,
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "InvoiceStatus": {
+      "enum": [
+        "issued",
+        "partially_paid",
+        "paid",
+        "overdue",
+        "cancelled"
+      ],
+      "type": "string"
+    },
+    "InvoiceSummary": {
+      "properties": {
+        "due_date": {
+          "format": "date",
+          "required": true,
+          "type": "string"
+        },
+        "erp_invoice_id": {
+          "format": "int64",
+          "required": true,
+          "type": "integer"
+        },
+        "number": {
+          "required": true,
+          "type": "string"
+        },
+        "paid": {
+          "ref": "Money",
+          "required": false
+        },
+        "status": {
+          "ref": "InvoiceStatus",
+          "required": true
+        },
+        "total": {
+          "ref": "Money",
+          "required": true
+        }
+      },
+      "type": "object"
+    },
+    "Language": {
+      "enum": [
+        "ru",
+        "uz",
+        "en"
+      ],
+      "type": "string"
+    },
+    "Money": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "ref": "Amount",
+          "required": true
+        },
+        "currency": {
+          "ref": "Currency",
+          "required": true
+        }
+      },
+      "type": "object"
+    },
+    "PairingAcceptRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "crm_to_erp_token": {
+          "allOf": [
+            {
+              "ref": "PairingSecret"
+            }
+          ],
+          "required": true
+        },
+        "erp_to_crm_token": {
+          "allOf": [
+            {
+              "ref": "PairingSecret"
+            }
+          ],
+          "required": true
+        },
+        "webhook_secret": {
+          "allOf": [
+            {
+              "ref": "PairingSecret"
+            }
+          ],
+          "required": true
+        }
+      },
+      "type": "object"
+    },
+    "PairingAccepted": {
+      "properties": {
+        "erp_version": {
+          "required": true,
+          "type": "string"
+        },
+        "paired": {
+          "const": true,
+          "required": true,
+          "type": "boolean"
+        },
+        "paired_at": {
+          "format": "date-time",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "PairingRotateRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "crm_to_erp_token": {
+          "ref": "PairingSecret",
+          "required": true
+        },
+        "erp_to_crm_token": {
+          "ref": "PairingSecret",
+          "required": true
+        },
+        "webhook_secret": {
+          "ref": "PairingSecret",
+          "required": true
+        }
+      },
+      "type": "object"
+    },
+    "PairingRotated": {
+      "properties": {
+        "previous_token_valid_until": {
+          "format": "date-time",
+          "required": true,
+          "type": "string"
+        },
+        "rotated": {
+          "const": true,
+          "required": true,
+          "type": "boolean"
+        },
+        "rotated_at": {
+          "format": "date-time",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "PairingSecret": {
+      "type": "string"
+    },
+    "PartnerApplicationIn": {
+      "properties": {
+        "categories_description": {
+          "required": true,
+          "type": "string"
+        },
+        "company_name": {
+          "required": true,
+          "type": "string"
+        },
+        "contact_name": {
+          "required": true,
+          "type": "string"
+        },
+        "country": {
+          "required": false,
+          "type": "string"
+        },
+        "crm_lead_id": {
+          "format": "int64",
+          "required": true,
+          "type": "integer"
+        },
+        "email": {
+          "format": "email",
+          "required": false,
+          "type": "string"
+        },
+        "inn": {
+          "required": false,
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "manufacturer",
+            "supplier",
+            "principal",
+            "other"
+          ],
+          "required": false,
+          "type": "string"
+        },
+        "language": {
+          "enum": [
+            "ru",
+            "uz",
+            "en"
+          ],
+          "required": false,
+          "type": "string"
+        },
+        "lead_number": {
+          "required": true,
+          "type": "string"
+        },
+        "phone": {
+          "required": false,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "PartnerApplicationOut": {
+      "properties": {
+        "created": {
+          "required": true,
+          "type": "boolean"
+        },
+        "erp_application_id": {
+          "format": "int64",
+          "required": true,
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "submitted",
+            "contract_sent",
+            "candidate_agreed",
+            "approved",
+            "rejected"
+          ],
+          "required": true,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "PreferredChannel": {
+      "enum": [
+        "telegram",
+        "email",
+        "both"
+      ],
+      "type": "string"
+    },
+    "ProvisionUserRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "crm_user_id": {
+          "format": "int64",
+          "required": true,
+          "type": "integer"
+        },
+        "email": {
+          "format": "email",
+          "required": true,
+          "type": "string"
+        },
+        "is_active": {
+          "required": false,
+          "type": "boolean"
+        },
+        "name": {
+          "required": true,
+          "type": "string"
+        },
+        "permissions": {
+          "items": {
+            "ref": "ErpPermission"
+          },
+          "required": true,
+          "type": "array"
+        },
+        "role": {
+          "enum": [
+            "admin",
+            "backoffice"
+          ],
+          "required": true,
+          "type": "string"
+        },
+        "role_codes": {
+          "items": {
+            "ref": "SystemRoleCode"
+          },
+          "required": false,
+          "type": "array"
+        },
+        "show_test": {
+          "required": false,
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "ProvisionUserResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "crm_user_id": {
+          "format": "int64",
+          "required": true,
+          "type": "integer"
+        },
+        "erp_user_id": {
+          "format": "int64",
+          "required": true,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "QuoteStatus": {
+      "enum": [
+        "draft",
+        "approval",
+        "sent",
+        "viewed",
+        "accepted",
+        "rejected",
+        "expired"
+      ],
+      "type": "string"
+    },
+    "QuoteSummary": {
+      "properties": {
+        "erp_quote_id": {
+          "format": "int64",
+          "required": true,
+          "type": "integer"
+        },
+        "public_url": {
+          "format": "uri",
+          "nullable": true,
+          "required": false,
+          "type": "string"
+        },
+        "status": {
+          "ref": "QuoteStatus",
+          "required": true
+        },
+        "total": {
+          "ref": "Money",
+          "required": false
+        },
+        "valid_until": {
+          "format": "date",
+          "nullable": true,
+          "required": false,
+          "type": "string"
+        },
+        "version": {
+          "required": true,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "SystemRoleCode": {
+      "enum": [
+        "CALCULATION",
+        "CATALOG_SUPPLY",
+        "FULFILLMENT",
+        "FINANCE",
+        "HEAD",
+        "VIEWER"
+      ],
+      "type": "string"
+    }
+  },
+  "source": "openapi/erp-integration.yaml"
+}

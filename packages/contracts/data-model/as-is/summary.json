@@ -1,0 +1,2212 @@
+{
+  "concept_variants": {
+    "act": {
+      "definitions": [
+        "openapi/erp-internal:Act",
+        "openapi/erp-portal:Act"
+      ],
+      "distinct_structures": 2
+    },
+    "actor": {
+      "definitions": [
+        "events/crm/_defs.v1:Actor",
+        "events/eds/_defs.v1:Actor",
+        "events/eds/_defs.v2:Actor",
+        "events/erp/_defs.v1:Actor",
+        "events/identity/_defs.v1:Actor"
+      ],
+      "distinct_structures": 2
+    },
+    "actstatus": {
+      "definitions": [
+        "openapi/erp-integration:ActStatus",
+        "openapi/erp-portal:ActStatus"
+      ],
+      "distinct_structures": 1
+    },
+    "aibudgetoverrun": {
+      "definitions": [
+        "openapi/crm:AiBudgetOverrun",
+        "openapi/platform-bff:AiBudgetOverrun"
+      ],
+      "distinct_structures": 1
+    },
+    "aidecisionin": {
+      "definitions": [
+        "openapi/eds:AiDecisionIn",
+        "openapi/platform-bff:AiDecisionIn"
+      ],
+      "distinct_structures": 1
+    },
+    "aispendreport": {
+      "definitions": [
+        "openapi/crm:AiSpendReport",
+        "openapi/platform-bff:AiSpendReport"
+      ],
+      "distinct_structures": 1
+    },
+    "aispendrow": {
+      "definitions": [
+        "openapi/crm:AiSpendRow",
+        "openapi/platform-bff:AiSpendRow"
+      ],
+      "distinct_structures": 2
+    },
+    "aispendtotals": {
+      "definitions": [
+        "openapi/crm:AiSpendTotals",
+        "openapi/platform-bff:AiSpendTotals"
+      ],
+      "distinct_structures": 1
+    },
+    "aisystembudget": {
+      "definitions": [
+        "openapi/crm:AiSystemBudget",
+        "openapi/platform-bff:AiSystemBudget"
+      ],
+      "distinct_structures": 1
+    },
+    "amount": {
+      "definitions": [
+        "events/eds/_defs.v1:Amount",
+        "events/eds/_defs.v2:Amount",
+        "events/erp/_defs.v1:Amount",
+        "openapi/eds:Amount",
+        "openapi/erp-integration:Amount",
+        "openapi/erp-portal:Amount"
+      ],
+      "distinct_structures": 1
+    },
+    "approvalobject": {
+      "definitions": [
+        "events/eds/_defs.v1:ApprovalObject",
+        "events/eds/_defs.v2:ApprovalObject",
+        "openapi/eds:ApprovalObject"
+      ],
+      "distinct_structures": 2
+    },
+    "approvaltemplate": {
+      "definitions": [
+        "events/eds/_defs.v1:ApprovalTemplate",
+        "events/eds/_defs.v2:ApprovalTemplate",
+        "openapi/eds:ApprovalTemplate"
+      ],
+      "distinct_structures": 1
+    },
+    "assignee": {
+      "definitions": [
+        "events/eds/_defs.v1:Assignee",
+        "events/eds/_defs.v2:Assignee",
+        "openapi/eds:Assignee"
+      ],
+      "distinct_structures": 2
+    },
+    "attachment": {
+      "definitions": [
+        "openapi/erp-integration:Attachment",
+        "openapi/erp-internal:Attachment"
+      ],
+      "distinct_structures": 2
+    },
+    "auditpage": {
+      "definitions": [
+        "openapi/crm:AuditPage",
+        "openapi/platform-bff:AuditPage"
+      ],
+      "distinct_structures": 2
+    },
+    "availability": {
+      "definitions": [
+        "openapi/erp-integration:Availability",
+        "openapi/erp-portal:Availability"
+      ],
+      "distinct_structures": 1
+    },
+    "backupdatabase": {
+      "definitions": [
+        "openapi/crm:BackupDatabase",
+        "openapi/platform-bff:BackupDatabase"
+      ],
+      "distinct_structures": 1
+    },
+    "backupitem": {
+      "definitions": [
+        "openapi/crm:BackupItem",
+        "openapi/platform-bff:BackupItem"
+      ],
+      "distinct_structures": 1
+    },
+    "busdelivery": {
+      "definitions": [
+        "openapi/eds:BusDelivery",
+        "openapi/erp-internal:BusDelivery",
+        "openapi/platform-bff:BusDelivery"
+      ],
+      "distinct_structures": 3
+    },
+    "busdeliverypage": {
+      "definitions": [
+        "openapi/eds:BusDeliveryPage",
+        "openapi/erp-internal:BusDeliveryPage",
+        "openapi/platform-bff:BusDeliveryPage"
+      ],
+      "distinct_structures": 2
+    },
+    "busdeliverystatus": {
+      "definitions": [
+        "openapi/eds:BusDeliveryStatus",
+        "openapi/platform-bff:BusDeliveryStatus"
+      ],
+      "distinct_structures": 1
+    },
+    "businboxentry": {
+      "definitions": [
+        "openapi/eds:BusInboxEntry",
+        "openapi/erp-internal:BusInboxEntry",
+        "openapi/platform-bff:BusInboxEntry"
+      ],
+      "distinct_structures": 3
+    },
+    "businboxpage": {
+      "definitions": [
+        "openapi/eds:BusInboxPage",
+        "openapi/erp-internal:BusInboxPage",
+        "openapi/platform-bff:BusInboxPage"
+      ],
+      "distinct_structures": 2
+    },
+    "businboxstatus": {
+      "definitions": [
+        "openapi/eds:BusInboxStatus",
+        "openapi/platform-bff:BusInboxStatus"
+      ],
+      "distinct_structures": 1
+    },
+    "busoverview": {
+      "definitions": [
+        "openapi/eds:BusOverview",
+        "openapi/erp-internal:BusOverview"
+      ],
+      "distinct_structures": 2
+    },
+    "busretrydeadin": {
+      "definitions": [
+        "openapi/crm:BusRetryDeadIn",
+        "openapi/eds:BusRetryDeadIn",
+        "openapi/platform-bff:BusRetryDeadIn"
+      ],
+      "distinct_structures": 2
+    },
+    "busretryresult": {
+      "definitions": [
+        "openapi/eds:BusRetryResult",
+        "openapi/erp-internal:BusRetryResult",
+        "openapi/platform-bff:BusRetryResult"
+      ],
+      "distinct_structures": 1
+    },
+    "bussubscriber": {
+      "definitions": [
+        "openapi/eds:BusSubscriber",
+        "openapi/erp-internal:BusSubscriber",
+        "openapi/platform-bff:BusSubscriber"
+      ],
+      "distinct_structures": 3
+    },
+    "bussubscribername": {
+      "definitions": [
+        "openapi/eds:BusSubscriberName",
+        "openapi/platform-bff:BusSubscriberName"
+      ],
+      "distinct_structures": 1
+    },
+    "calcassignee": {
+      "definitions": [
+        "openapi/erp-internal:CalcAssignee",
+        "openapi/platform-bff:CalcAssignee"
+      ],
+      "distinct_structures": 2
+    },
+    "calccataloghint": {
+      "definitions": [
+        "openapi/erp-internal:CalcCatalogHint",
+        "openapi/platform-bff:CalcCatalogHint"
+      ],
+      "distinct_structures": 2
+    },
+    "calccatalogitem": {
+      "definitions": [
+        "openapi/erp-internal:CalcCatalogItem",
+        "openapi/platform-bff:CalcCatalogItem"
+      ],
+      "distinct_structures": 2
+    },
+    "calcclosereason": {
+      "definitions": [
+        "openapi/erp-internal:CalcCloseReason",
+        "openapi/platform-bff:CalcCloseReason"
+      ],
+      "distinct_structures": 1
+    },
+    "calcclosereasonlist": {
+      "definitions": [
+        "openapi/erp-internal:CalcCloseReasonList",
+        "openapi/platform-bff:CalcCloseReasonList"
+      ],
+      "distinct_structures": 2
+    },
+    "calccopyresult": {
+      "definitions": [
+        "openapi/erp-internal:CalcCopyResult",
+        "openapi/platform-bff:CalcCopyResult"
+      ],
+      "distinct_structures": 2
+    },
+    "calcline": {
+      "definitions": [
+        "openapi/erp-internal:CalcLine",
+        "openapi/platform-bff:CalcLine"
+      ],
+      "distinct_structures": 2
+    },
+    "calcmismatch": {
+      "definitions": [
+        "openapi/erp-internal:CalcMismatch",
+        "openapi/platform-bff:CalcMismatch"
+      ],
+      "distinct_structures": 1
+    },
+    "calcpartnerexpired": {
+      "definitions": [
+        "openapi/erp-internal:CalcPartnerExpired",
+        "openapi/platform-bff:CalcPartnerExpired"
+      ],
+      "distinct_structures": 1
+    },
+    "calcpartneroption": {
+      "definitions": [
+        "openapi/erp-internal:CalcPartnerOption",
+        "openapi/platform-bff:CalcPartnerOption"
+      ],
+      "distinct_structures": 2
+    },
+    "calcpartnerprice": {
+      "definitions": [
+        "openapi/erp-internal:CalcPartnerPrice",
+        "openapi/platform-bff:CalcPartnerPrice"
+      ],
+      "distinct_structures": 2
+    },
+    "calcprevious": {
+      "definitions": [
+        "openapi/erp-internal:CalcPrevious",
+        "openapi/platform-bff:CalcPrevious"
+      ],
+      "distinct_structures": 2
+    },
+    "calcquote": {
+      "definitions": [
+        "openapi/erp-internal:CalcQuote",
+        "openapi/platform-bff:CalcQuote"
+      ],
+      "distinct_structures": 2
+    },
+    "calcready": {
+      "definitions": [
+        "openapi/erp-internal:CalcReady",
+        "openapi/platform-bff:CalcReady"
+      ],
+      "distinct_structures": 2
+    },
+    "calcrequestcard": {
+      "definitions": [
+        "openapi/erp-internal:CalcRequestCard",
+        "openapi/platform-bff:CalcRequestCard"
+      ],
+      "distinct_structures": 2
+    },
+    "calcrights": {
+      "definitions": [
+        "openapi/erp-internal:CalcRights",
+        "openapi/platform-bff:CalcRights"
+      ],
+      "distinct_structures": 1
+    },
+    "calcsheet": {
+      "definitions": [
+        "openapi/erp-internal:CalcSheet",
+        "openapi/platform-bff:CalcSheet"
+      ],
+      "distinct_structures": 2
+    },
+    "calcstock": {
+      "definitions": [
+        "openapi/erp-internal:CalcStock",
+        "openapi/platform-bff:CalcStock"
+      ],
+      "distinct_structures": 1
+    },
+    "calcsupplier": {
+      "definitions": [
+        "openapi/erp-internal:CalcSupplier",
+        "openapi/platform-bff:CalcSupplier"
+      ],
+      "distinct_structures": 2
+    },
+    "calcterms": {
+      "definitions": [
+        "openapi/erp-internal:CalcTerms",
+        "openapi/platform-bff:CalcTerms"
+      ],
+      "distinct_structures": 1
+    },
+    "calctotals": {
+      "definitions": [
+        "openapi/erp-internal:CalcTotals",
+        "openapi/platform-bff:CalcTotals"
+      ],
+      "distinct_structures": 2
+    },
+    "calcvisagroup": {
+      "definitions": [
+        "openapi/erp-internal:CalcVisaGroup",
+        "openapi/platform-bff:CalcVisaGroup"
+      ],
+      "distinct_structures": 2
+    },
+    "calcvisagroups": {
+      "definitions": [
+        "openapi/erp-internal:CalcVisaGroups",
+        "openapi/platform-bff:CalcVisaGroups"
+      ],
+      "distinct_structures": 1
+    },
+    "calczone": {
+      "definitions": [
+        "events/erp/_defs.v1:CalcZone",
+        "openapi/eds:CalcZone",
+        "openapi/platform-bff:CalcZone"
+      ],
+      "distinct_structures": 1
+    },
+    "catalogcategory": {
+      "definitions": [
+        "openapi/erp-portal:CatalogCategory",
+        "openapi/platform-bff:CatalogCategory"
+      ],
+      "distinct_structures": 2
+    },
+    "catalogitem": {
+      "definitions": [
+        "openapi/erp-integration:CatalogItem",
+        "openapi/erp-portal:CatalogItem",
+        "openapi/platform-bff:CatalogItem"
+      ],
+      "distinct_structures": 3
+    },
+    "catalogwarranty": {
+      "definitions": [
+        "openapi/erp-portal:CatalogWarranty",
+        "openapi/platform-bff:CatalogWarranty"
+      ],
+      "distinct_structures": 2
+    },
+    "categoryrequest": {
+      "definitions": [
+        "openapi/erp-internal:CategoryRequest",
+        "openapi/platform-bff:CategoryRequest"
+      ],
+      "distinct_structures": 2
+    },
+    "chargetemplate": {
+      "definitions": [
+        "openapi/erp-internal:ChargeTemplate",
+        "openapi/platform-bff:ChargeTemplate"
+      ],
+      "distinct_structures": 2
+    },
+    "chargetype": {
+      "definitions": [
+        "openapi/erp-internal:ChargeType",
+        "openapi/platform-bff:ChargeType"
+      ],
+      "distinct_structures": 2
+    },
+    "checklistitem": {
+      "definitions": [
+        "openapi/crm:ChecklistItem",
+        "openapi/eds:ChecklistItem"
+      ],
+      "distinct_structures": 2
+    },
+    "closeoptions": {
+      "definitions": [
+        "openapi/crm:CloseOptions",
+        "openapi/platform-bff:CloseOptions"
+      ],
+      "distinct_structures": 1
+    },
+    "coexecutorin": {
+      "definitions": [
+        "openapi/eds:CoExecutorIn",
+        "openapi/platform-bff:CoExecutorIn"
+      ],
+      "distinct_structures": 2
+    },
+    "company": {
+      "definitions": [
+        "openapi/erp-internal:Company",
+        "openapi/erp-portal:Company"
+      ],
+      "distinct_structures": 2
+    },
+    "companybankaccount": {
+      "definitions": [
+        "openapi/erp-internal:CompanyBankAccount",
+        "openapi/platform-bff:CompanyBankAccount"
+      ],
+      "distinct_structures": 2
+    },
+    "contact": {
+      "definitions": [
+        "events/crm/_defs.v1:Contact",
+        "openapi/erp-integration:Contact",
+        "openapi/erp-internal:Contact"
+      ],
+      "distinct_structures": 3
+    },
+    "contactin": {
+      "definitions": [
+        "openapi/crm:ContactIn",
+        "openapi/erp-integration:ContactIn"
+      ],
+      "distinct_structures": 2
+    },
+    "contract": {
+      "definitions": [
+        "openapi/erp-internal:Contract",
+        "openapi/erp-portal:Contract"
+      ],
+      "distinct_structures": 2
+    },
+    "contractstatus": {
+      "definitions": [
+        "openapi/erp-integration:ContractStatus",
+        "openapi/erp-portal:ContractStatus"
+      ],
+      "distinct_structures": 1
+    },
+    "currency": {
+      "definitions": [
+        "events/eds/_defs.v1:Currency",
+        "events/eds/_defs.v2:Currency",
+        "events/erp/_defs.v1:Currency",
+        "openapi/eds:Currency",
+        "openapi/erp-integration:Currency",
+        "openapi/erp-internal:Currency",
+        "openapi/erp-portal:Currency"
+      ],
+      "distinct_structures": 2
+    },
+    "dealref": {
+      "definitions": [
+        "events/erp/_defs.v1:DealRef",
+        "openapi/erp-portal:DealRef"
+      ],
+      "distinct_structures": 2
+    },
+    "dealstage": {
+      "definitions": [
+        "events/erp/_defs.v1:DealStage",
+        "openapi/erp-integration:DealStage",
+        "openapi/erp-portal:DealStage"
+      ],
+      "distinct_structures": 1
+    },
+    "decision": {
+      "definitions": [
+        "events/eds/_defs.v1:Decision",
+        "events/eds/_defs.v2:Decision",
+        "openapi/eds:Decision"
+      ],
+      "distinct_structures": 1
+    },
+    "deliveryline": {
+      "definitions": [
+        "openapi/erp-integration:DeliveryLine",
+        "openapi/erp-portal:DeliveryLine"
+      ],
+      "distinct_structures": 2
+    },
+    "deliverystatus": {
+      "definitions": [
+        "openapi/erp-integration:DeliveryStatus",
+        "openapi/erp-portal:DeliveryStatus"
+      ],
+      "distinct_structures": 1
+    },
+    "dictionary": {
+      "definitions": [
+        "openapi/crm:Dictionary",
+        "openapi/eds:Dictionary",
+        "openapi/platform-bff:Dictionary"
+      ],
+      "distinct_structures": 2
+    },
+    "dictionaryattr": {
+      "definitions": [
+        "openapi/crm:DictionaryAttr",
+        "openapi/eds:DictionaryAttr",
+        "openapi/platform-bff:DictionaryAttr"
+      ],
+      "distinct_structures": 2
+    },
+    "dictionaryattroption": {
+      "definitions": [
+        "openapi/crm:DictionaryAttrOption",
+        "openapi/platform-bff:DictionaryAttrOption"
+      ],
+      "distinct_structures": 1
+    },
+    "dictionaryattrvalues": {
+      "definitions": [
+        "openapi/eds:DictionaryAttrValues",
+        "openapi/platform-bff:DictionaryAttrValues"
+      ],
+      "distinct_structures": 1
+    },
+    "dictionaryimportin": {
+      "definitions": [
+        "openapi/crm:DictionaryImportIn",
+        "openapi/eds:DictionaryImportIn"
+      ],
+      "distinct_structures": 1
+    },
+    "dictionaryimportout": {
+      "definitions": [
+        "openapi/crm:DictionaryImportOut",
+        "openapi/eds:DictionaryImportOut"
+      ],
+      "distinct_structures": 1
+    },
+    "dictionaryimportrow": {
+      "definitions": [
+        "openapi/crm:DictionaryImportRow",
+        "openapi/eds:DictionaryImportRow",
+        "openapi/platform-bff:DictionaryImportRow"
+      ],
+      "distinct_structures": 3
+    },
+    "dictionaryimportrowresult": {
+      "definitions": [
+        "openapi/crm:DictionaryImportRowResult",
+        "openapi/eds:DictionaryImportRowResult"
+      ],
+      "distinct_structures": 1
+    },
+    "dictionaryitem": {
+      "definitions": [
+        "openapi/crm:DictionaryItem",
+        "openapi/eds:DictionaryItem",
+        "openapi/platform-bff:DictionaryItem"
+      ],
+      "distinct_structures": 3
+    },
+    "dictionaryitemin": {
+      "definitions": [
+        "openapi/crm:DictionaryItemIn",
+        "openapi/eds:DictionaryItemIn",
+        "openapi/platform-bff:DictionaryItemIn"
+      ],
+      "distinct_structures": 3
+    },
+    "dictionaryitemlist": {
+      "definitions": [
+        "openapi/crm:DictionaryItemList",
+        "openapi/eds:DictionaryItemList",
+        "openapi/platform-bff:DictionaryItemList"
+      ],
+      "distinct_structures": 1
+    },
+    "dictionaryitempatch": {
+      "definitions": [
+        "openapi/crm:DictionaryItemPatch",
+        "openapi/eds:DictionaryItemPatch",
+        "openapi/platform-bff:DictionaryItemPatch"
+      ],
+      "distinct_structures": 2
+    },
+    "dictionarylist": {
+      "definitions": [
+        "openapi/crm:DictionaryList",
+        "openapi/eds:DictionaryList",
+        "openapi/platform-bff:DictionaryList"
+      ],
+      "distinct_structures": 2
+    },
+    "dictionaryorderin": {
+      "definitions": [
+        "openapi/crm:DictionaryOrderIn",
+        "openapi/eds:DictionaryOrderIn",
+        "openapi/platform-bff:DictionaryOrderIn"
+      ],
+      "distinct_structures": 1
+    },
+    "docflowsettings": {
+      "definitions": [
+        "openapi/eds:DocflowSettings",
+        "openapi/platform-bff:DocflowSettings"
+      ],
+      "distinct_structures": 1
+    },
+    "docflowsettingspatch": {
+      "definitions": [
+        "openapi/eds:DocflowSettingsPatch",
+        "openapi/platform-bff:DocflowSettingsPatch"
+      ],
+      "distinct_structures": 1
+    },
+    "document": {
+      "definitions": [
+        "openapi/eds:Document",
+        "openapi/erp-integration:Document",
+        "openapi/erp-portal:Document"
+      ],
+      "distinct_structures": 3
+    },
+    "documentclientlinks": {
+      "definitions": [
+        "openapi/erp-internal:DocumentClientLinks",
+        "openapi/platform-bff:DocumentClientLinks"
+      ],
+      "distinct_structures": 1
+    },
+    "documentkind": {
+      "definitions": [
+        "events/eds/_defs.v1:DocumentKind",
+        "events/eds/_defs.v2:DocumentKind",
+        "openapi/eds:DocumentKind",
+        "openapi/erp-integration:DocumentKind",
+        "openapi/erp-portal:DocumentKind",
+        "openapi/platform-bff:DocumentKind"
+      ],
+      "distinct_structures": 1
+    },
+    "documentplaceholder": {
+      "definitions": [
+        "openapi/erp-internal:DocumentPlaceholder",
+        "openapi/platform-bff:DocumentPlaceholder"
+      ],
+      "distinct_structures": 2
+    },
+    "documentplaceholdergroup": {
+      "definitions": [
+        "openapi/erp-internal:DocumentPlaceholderGroup",
+        "openapi/platform-bff:DocumentPlaceholderGroup"
+      ],
+      "distinct_structures": 2
+    },
+    "documentref": {
+      "definitions": [
+        "events/eds/_defs.v1:DocumentRef",
+        "events/eds/_defs.v2:DocumentRef"
+      ],
+      "distinct_structures": 1
+    },
+    "documenttemplate": {
+      "definitions": [
+        "openapi/erp-internal:DocumentTemplate",
+        "openapi/platform-bff:DocumentTemplate"
+      ],
+      "distinct_structures": 2
+    },
+    "documentupdate": {
+      "definitions": [
+        "openapi/crm:DocumentUpdate",
+        "openapi/eds:DocumentUpdate"
+      ],
+      "distinct_structures": 2
+    },
+    "edspermission": {
+      "definitions": [
+        "events/eds/_defs.v1:EdsPermission",
+        "events/eds/_defs.v2:EdsPermission",
+        "events/identity/_defs.v1:EdsPermission",
+        "openapi/eds:EdsPermission"
+      ],
+      "distinct_structures": 1
+    },
+    "email": {
+      "definitions": [
+        "events/crm/_defs.v1:Email",
+        "events/identity/_defs.v1:Email"
+      ],
+      "distinct_structures": 1
+    },
+    "emailtemplate": {
+      "definitions": [
+        "openapi/erp-internal:EmailTemplate",
+        "openapi/platform-bff:EmailTemplate"
+      ],
+      "distinct_structures": 2
+    },
+    "employeelist": {
+      "definitions": [
+        "openapi/eds:EmployeeList",
+        "openapi/platform-bff:EmployeeList"
+      ],
+      "distinct_structures": 1
+    },
+    "erplinks": {
+      "definitions": [
+        "events/eds/_defs.v1:ErpLinks",
+        "events/eds/_defs.v2:ErpLinks",
+        "openapi/eds:ErpLinks"
+      ],
+      "distinct_structures": 1
+    },
+    "erppairin": {
+      "definitions": [
+        "openapi/crm:ErpPairIn",
+        "openapi/platform-bff:ErpPairIn"
+      ],
+      "distinct_structures": 1
+    },
+    "error": {
+      "definitions": [
+        "openapi/eds:Error",
+        "openapi/erp-integration:Error",
+        "openapi/erp-portal:Error",
+        "openapi/platform-bff:Error"
+      ],
+      "distinct_structures": 3
+    },
+    "externalservice": {
+      "definitions": [
+        "openapi/erp-integration:ExternalService",
+        "openapi/platform-bff:ExternalService"
+      ],
+      "distinct_structures": 2
+    },
+    "forgotpasswordrequest": {
+      "definitions": [
+        "openapi/crm:ForgotPasswordRequest",
+        "openapi/erp-internal:ForgotPasswordRequest"
+      ],
+      "distinct_structures": 2
+    },
+    "handofffacts": {
+      "definitions": [
+        "openapi/crm:HandoffFacts",
+        "openapi/platform-bff:HandoffFacts"
+      ],
+      "distinct_structures": 1
+    },
+    "handoffnote": {
+      "definitions": [
+        "openapi/crm:HandoffNote",
+        "openapi/platform-bff:HandoffNote"
+      ],
+      "distinct_structures": 2
+    },
+    "handoverin": {
+      "definitions": [
+        "openapi/platform-bff:HandOverIn",
+        "openapi/platform-bff:HandoverIn"
+      ],
+      "distinct_structures": 2
+    },
+    "handoverkind": {
+      "definitions": [
+        "openapi/eds:HandoverKind",
+        "openapi/platform-bff:HandoverKind"
+      ],
+      "distinct_structures": 1
+    },
+    "health": {
+      "definitions": [
+        "openapi/eds:Health",
+        "openapi/erp-integration:Health",
+        "openapi/platform-bff:Health"
+      ],
+      "distinct_structures": 2
+    },
+    "imapfolderin": {
+      "definitions": [
+        "openapi/crm:ImapFolderIn",
+        "openapi/platform-bff:ImapFolderIn"
+      ],
+      "distinct_structures": 1
+    },
+    "imaphistoryin": {
+      "definitions": [
+        "openapi/crm:ImapHistoryIn",
+        "openapi/platform-bff:ImapHistoryIn"
+      ],
+      "distinct_structures": 1
+    },
+    "imapserverfolder": {
+      "definitions": [
+        "openapi/crm:ImapServerFolder",
+        "openapi/platform-bff:ImapServerFolder"
+      ],
+      "distinct_structures": 1
+    },
+    "importcounts": {
+      "definitions": [
+        "openapi/eds:ImportCounts",
+        "openapi/platform-bff:ImportCounts"
+      ],
+      "distinct_structures": 1
+    },
+    "importduplicate": {
+      "definitions": [
+        "openapi/eds:ImportDuplicate",
+        "openapi/platform-bff:ImportDuplicate"
+      ],
+      "distinct_structures": 2
+    },
+    "importlink": {
+      "definitions": [
+        "openapi/eds:ImportLink",
+        "openapi/platform-bff:ImportLink"
+      ],
+      "distinct_structures": 1
+    },
+    "importpage": {
+      "definitions": [
+        "openapi/eds:ImportPage",
+        "openapi/platform-bff:ImportPage"
+      ],
+      "distinct_structures": 1
+    },
+    "importpart": {
+      "definitions": [
+        "openapi/eds:ImportPart",
+        "openapi/platform-bff:ImportPart"
+      ],
+      "distinct_structures": 2
+    },
+    "importregisterin": {
+      "definitions": [
+        "openapi/eds:ImportRegisterIn",
+        "openapi/platform-bff:ImportRegisterIn"
+      ],
+      "distinct_structures": 2
+    },
+    "importstate": {
+      "definitions": [
+        "openapi/eds:ImportState",
+        "openapi/platform-bff:ImportState"
+      ],
+      "distinct_structures": 1
+    },
+    "inboundmailaddress": {
+      "definitions": [
+        "openapi/crm:InboundMailAddress",
+        "openapi/platform-bff:InboundMailAddress"
+      ],
+      "distinct_structures": 1
+    },
+    "inboundmailarchivein": {
+      "definitions": [
+        "openapi/crm:InboundMailArchiveIn",
+        "openapi/platform-bff:InboundMailArchiveIn"
+      ],
+      "distinct_structures": 1
+    },
+    "inboundmailassist": {
+      "definitions": [
+        "openapi/crm:InboundMailAssist",
+        "openapi/platform-bff:InboundMailAssist"
+      ],
+      "distinct_structures": 1
+    },
+    "inboundmailattachment": {
+      "definitions": [
+        "openapi/crm:InboundMailAttachment",
+        "openapi/platform-bff:InboundMailAttachment"
+      ],
+      "distinct_structures": 1
+    },
+    "inboundmailbulkarchivein": {
+      "definitions": [
+        "openapi/crm:InboundMailBulkArchiveIn",
+        "openapi/platform-bff:InboundMailBulkArchiveIn"
+      ],
+      "distinct_structures": 1
+    },
+    "inboundmailcounts": {
+      "definitions": [
+        "openapi/crm:InboundMailCounts",
+        "openapi/platform-bff:InboundMailCounts"
+      ],
+      "distinct_structures": 1
+    },
+    "inboundmailevent": {
+      "definitions": [
+        "openapi/crm:InboundMailEvent",
+        "openapi/platform-bff:InboundMailEvent"
+      ],
+      "distinct_structures": 1
+    },
+    "inboundmailhandoverin": {
+      "definitions": [
+        "openapi/crm:InboundMailHandoverIn",
+        "openapi/platform-bff:InboundMailHandoverIn"
+      ],
+      "distinct_structures": 1
+    },
+    "inboundmailhandovertargets": {
+      "definitions": [
+        "openapi/crm:InboundMailHandoverTargets",
+        "openapi/platform-bff:InboundMailHandoverTargets"
+      ],
+      "distinct_structures": 1
+    },
+    "inboundmailitem": {
+      "definitions": [
+        "openapi/crm:InboundMailItem",
+        "openapi/platform-bff:InboundMailItem"
+      ],
+      "distinct_structures": 2
+    },
+    "inboundmaillink": {
+      "definitions": [
+        "openapi/crm:InboundMailLink",
+        "openapi/platform-bff:InboundMailLink"
+      ],
+      "distinct_structures": 2
+    },
+    "inboundmailmessage": {
+      "definitions": [
+        "openapi/crm:InboundMailMessage",
+        "openapi/platform-bff:InboundMailMessage"
+      ],
+      "distinct_structures": 1
+    },
+    "inboundmailpage": {
+      "definitions": [
+        "openapi/crm:InboundMailPage",
+        "openapi/platform-bff:InboundMailPage"
+      ],
+      "distinct_structures": 2
+    },
+    "inboundmailperson": {
+      "definitions": [
+        "openapi/crm:InboundMailPerson",
+        "openapi/platform-bff:InboundMailPerson"
+      ],
+      "distinct_structures": 1
+    },
+    "inboundmailreply": {
+      "definitions": [
+        "openapi/crm:InboundMailReply",
+        "openapi/platform-bff:InboundMailReply"
+      ],
+      "distinct_structures": 1
+    },
+    "inboundmailreplyin": {
+      "definitions": [
+        "openapi/crm:InboundMailReplyIn",
+        "openapi/platform-bff:InboundMailReplyIn"
+      ],
+      "distinct_structures": 1
+    },
+    "inboundmailresult": {
+      "definitions": [
+        "openapi/crm:InboundMailResult",
+        "openapi/platform-bff:InboundMailResult"
+      ],
+      "distinct_structures": 2
+    },
+    "inboundmailskipped": {
+      "definitions": [
+        "openapi/crm:InboundMailSkipped",
+        "openapi/platform-bff:InboundMailSkipped"
+      ],
+      "distinct_structures": 1
+    },
+    "inboundmailtakein": {
+      "definitions": [
+        "openapi/crm:InboundMailTakeIn",
+        "openapi/platform-bff:InboundMailTakeIn"
+      ],
+      "distinct_structures": 1
+    },
+    "inboundmailtype": {
+      "definitions": [
+        "openapi/crm:InboundMailType",
+        "openapi/platform-bff:InboundMailType"
+      ],
+      "distinct_structures": 1
+    },
+    "inboundmailtypein": {
+      "definitions": [
+        "openapi/crm:InboundMailTypeIn",
+        "openapi/platform-bff:InboundMailTypeIn"
+      ],
+      "distinct_structures": 1
+    },
+    "instructioncompletein": {
+      "definitions": [
+        "openapi/eds:InstructionCompleteIn",
+        "openapi/platform-bff:InstructionCompleteIn"
+      ],
+      "distinct_structures": 2
+    },
+    "instructionreturnin": {
+      "definitions": [
+        "openapi/eds:InstructionReturnIn",
+        "openapi/platform-bff:InstructionReturnIn"
+      ],
+      "distinct_structures": 1
+    },
+    "inviterequest": {
+      "definitions": [
+        "openapi/crm:InviteRequest",
+        "openapi/erp-integration:InviteRequest"
+      ],
+      "distinct_structures": 2
+    },
+    "invoice": {
+      "definitions": [
+        "openapi/erp-internal:Invoice",
+        "openapi/erp-portal:Invoice"
+      ],
+      "distinct_structures": 2
+    },
+    "invoicestatus": {
+      "definitions": [
+        "openapi/erp-integration:InvoiceStatus",
+        "openapi/erp-portal:InvoiceStatus"
+      ],
+      "distinct_structures": 1
+    },
+    "itemref": {
+      "definitions": [
+        "openapi/erp-internal:ItemRef",
+        "openapi/erp-portal:ItemRef",
+        "openapi/platform-bff:ItemRef"
+      ],
+      "distinct_structures": 3
+    },
+    "journalentry": {
+      "definitions": [
+        "openapi/eds:JournalEntry",
+        "openapi/erp-internal:JournalEntry"
+      ],
+      "distinct_structures": 2
+    },
+    "kbdocumentpatch": {
+      "definitions": [
+        "openapi/crm:KbDocumentPatch",
+        "openapi/platform-bff:KbDocumentPatch"
+      ],
+      "distinct_structures": 1
+    },
+    "kbgappage": {
+      "definitions": [
+        "openapi/crm:KbGapPage",
+        "openapi/platform-bff:KbGapPage"
+      ],
+      "distinct_structures": 1
+    },
+    "language": {
+      "definitions": [
+        "events/crm/_defs.v1:Language",
+        "events/identity/_defs.v1:Language",
+        "openapi/erp-integration:Language",
+        "openapi/erp-portal:Language",
+        "openapi/platform-bff:Language"
+      ],
+      "distinct_structures": 1
+    },
+    "leadpage": {
+      "definitions": [
+        "openapi/crm:LeadPage",
+        "openapi/platform-bff:LeadPage"
+      ],
+      "distinct_structures": 1
+    },
+    "leadviewcounts": {
+      "definitions": [
+        "openapi/crm:LeadViewCounts",
+        "openapi/platform-bff:LeadViewCounts"
+      ],
+      "distinct_structures": 1
+    },
+    "legallangtext": {
+      "definitions": [
+        "openapi/erp-portal:LegalLangText",
+        "openapi/platform-bff:LegalLangText"
+      ],
+      "distinct_structures": 1
+    },
+    "legalsection": {
+      "definitions": [
+        "openapi/erp-portal:LegalSection",
+        "openapi/platform-bff:LegalSection"
+      ],
+      "distinct_structures": 1
+    },
+    "letter": {
+      "definitions": [
+        "openapi/eds:Letter",
+        "openapi/erp-portal:Letter"
+      ],
+      "distinct_structures": 2
+    },
+    "letterassistin": {
+      "definitions": [
+        "openapi/eds:LetterAssistIn",
+        "openapi/platform-bff:LetterAssistIn"
+      ],
+      "distinct_structures": 2
+    },
+    "letterassistsuggestion": {
+      "definitions": [
+        "openapi/eds:LetterAssistSuggestion",
+        "openapi/platform-bff:LetterAssistSuggestion"
+      ],
+      "distinct_structures": 2
+    },
+    "letterclosein": {
+      "definitions": [
+        "openapi/eds:LetterCloseIn",
+        "openapi/platform-bff:LetterCloseIn"
+      ],
+      "distinct_structures": 1
+    },
+    "letterduplicate": {
+      "definitions": [
+        "openapi/eds:LetterDuplicate",
+        "openapi/platform-bff:LetterDuplicate"
+      ],
+      "distinct_structures": 2
+    },
+    "letterduplicatecheckin": {
+      "definitions": [
+        "openapi/eds:LetterDuplicateCheckIn",
+        "openapi/platform-bff:LetterDuplicateCheckIn"
+      ],
+      "distinct_structures": 2
+    },
+    "letterduplicatelist": {
+      "definitions": [
+        "openapi/eds:LetterDuplicateList",
+        "openapi/platform-bff:LetterDuplicateList"
+      ],
+      "distinct_structures": 1
+    },
+    "letterintakefields": {
+      "definitions": [
+        "openapi/eds:LetterIntakeFields",
+        "openapi/platform-bff:LetterIntakeFields"
+      ],
+      "distinct_structures": 2
+    },
+    "letterintakein": {
+      "definitions": [
+        "openapi/eds:LetterIntakeIn",
+        "openapi/platform-bff:LetterIntakeIn"
+      ],
+      "distinct_structures": 2
+    },
+    "letterintakesuggestion": {
+      "definitions": [
+        "openapi/eds:LetterIntakeSuggestion",
+        "openapi/platform-bff:LetterIntakeSuggestion"
+      ],
+      "distinct_structures": 2
+    },
+    "letterkindlist": {
+      "definitions": [
+        "openapi/eds:LetterKindList",
+        "openapi/platform-bff:LetterKindList"
+      ],
+      "distinct_structures": 1
+    },
+    "lettermarkduplicatein": {
+      "definitions": [
+        "openapi/eds:LetterMarkDuplicateIn",
+        "openapi/platform-bff:LetterMarkDuplicateIn"
+      ],
+      "distinct_structures": 1
+    },
+    "letternumber": {
+      "definitions": [
+        "events/eds/_defs.v1:LetterNumber",
+        "events/eds/_defs.v2:LetterNumber",
+        "openapi/eds:LetterNumber"
+      ],
+      "distinct_structures": 1
+    },
+    "letterpage": {
+      "definitions": [
+        "openapi/eds:LetterPage",
+        "openapi/platform-bff:LetterPage"
+      ],
+      "distinct_structures": 1
+    },
+    "letterref": {
+      "definitions": [
+        "events/eds/_defs.v1:LetterRef",
+        "events/eds/_defs.v2:LetterRef"
+      ],
+      "distinct_structures": 1
+    },
+    "letterrejectin": {
+      "definitions": [
+        "openapi/eds:LetterRejectIn",
+        "openapi/platform-bff:LetterRejectIn"
+      ],
+      "distinct_structures": 1
+    },
+    "letterreply": {
+      "definitions": [
+        "openapi/eds:LetterReply",
+        "openapi/platform-bff:LetterReply"
+      ],
+      "distinct_structures": 2
+    },
+    "letterreturnin": {
+      "definitions": [
+        "openapi/eds:LetterReturnIn",
+        "openapi/platform-bff:LetterReturnIn"
+      ],
+      "distinct_structures": 1
+    },
+    "lettersender": {
+      "definitions": [
+        "openapi/eds:LetterSender",
+        "openapi/platform-bff:LetterSender"
+      ],
+      "distinct_structures": 2
+    },
+    "letterstatus": {
+      "definitions": [
+        "openapi/eds:LetterStatus",
+        "openapi/platform-bff:LetterStatus"
+      ],
+      "distinct_structures": 1
+    },
+    "lettertrack": {
+      "definitions": [
+        "openapi/eds:LetterTrack",
+        "openapi/platform-bff:LetterTrack"
+      ],
+      "distinct_structures": 1
+    },
+    "localizedname": {
+      "definitions": [
+        "openapi/crm:LocalizedName",
+        "openapi/eds:LocalizedName",
+        "openapi/platform-bff:LocalizedName"
+      ],
+      "distinct_structures": 1
+    },
+    "localizednamein": {
+      "definitions": [
+        "openapi/crm:LocalizedNameIn",
+        "openapi/eds:LocalizedNameIn",
+        "openapi/platform-bff:LocalizedNameIn"
+      ],
+      "distinct_structures": 1
+    },
+    "localizedtext": {
+      "definitions": [
+        "openapi/crm:LocalizedText",
+        "openapi/platform-bff:LocalizedText"
+      ],
+      "distinct_structures": 1
+    },
+    "mailsenderrule": {
+      "definitions": [
+        "openapi/crm:MailSenderRule",
+        "openapi/platform-bff:MailSenderRule"
+      ],
+      "distinct_structures": 1
+    },
+    "mailsenderrulein": {
+      "definitions": [
+        "openapi/crm:MailSenderRuleIn",
+        "openapi/platform-bff:MailSenderRuleIn"
+      ],
+      "distinct_structures": 1
+    },
+    "mailsenderrulelist": {
+      "definitions": [
+        "openapi/crm:MailSenderRuleList",
+        "openapi/platform-bff:MailSenderRuleList"
+      ],
+      "distinct_structures": 1
+    },
+    "mailsenderruleout": {
+      "definitions": [
+        "openapi/crm:MailSenderRuleOut",
+        "openapi/platform-bff:MailSenderRuleOut"
+      ],
+      "distinct_structures": 1
+    },
+    "manufacturer": {
+      "definitions": [
+        "openapi/erp-internal:Manufacturer",
+        "openapi/erp-internal:_Manufacturer",
+        "openapi/platform-bff:Manufacturer"
+      ],
+      "distinct_structures": 3
+    },
+    "marginpct": {
+      "definitions": [
+        "events/eds/_defs.v1:MarginPct",
+        "events/eds/_defs.v2:MarginPct",
+        "openapi/eds:MarginPct"
+      ],
+      "distinct_structures": 1
+    },
+    "me": {
+      "definitions": [
+        "openapi/eds:Me",
+        "openapi/erp-portal:Me",
+        "openapi/platform-bff:Me"
+      ],
+      "distinct_structures": 3
+    },
+    "messagecontext": {
+      "definitions": [
+        "openapi/erp-portal:MessageContext",
+        "openapi/platform-bff:MessageContext"
+      ],
+      "distinct_structures": 2
+    },
+    "modulecode": {
+      "definitions": [
+        "openapi/erp-portal:ModuleCode",
+        "openapi/platform-bff:ModuleCode"
+      ],
+      "distinct_structures": 1
+    },
+    "money": {
+      "definitions": [
+        "events/eds/_defs.v1:Money",
+        "events/eds/_defs.v2:Money",
+        "openapi/eds:Money",
+        "openapi/erp-integration:Money",
+        "openapi/erp-internal:Money",
+        "openapi/erp-internal:_Money",
+        "openapi/erp-portal:Money"
+      ],
+      "distinct_structures": 2
+    },
+    "noticedocumentref": {
+      "definitions": [
+        "events/eds/_defs.v1:NoticeDocumentRef",
+        "events/eds/_defs.v2:NoticeDocumentRef"
+      ],
+      "distinct_structures": 1
+    },
+    "notification": {
+      "definitions": [
+        "openapi/erp-internal:Notification",
+        "openapi/platform-bff:Notification"
+      ],
+      "distinct_structures": 2
+    },
+    "notificationpage": {
+      "definitions": [
+        "openapi/erp-portal:NotificationPage",
+        "openapi/platform-bff:NotificationPage"
+      ],
+      "distinct_structures": 2
+    },
+    "notificationsettingsupdate": {
+      "definitions": [
+        "openapi/erp-portal:NotificationSettingsUpdate",
+        "openapi/platform-bff:NotificationSettingsUpdate"
+      ],
+      "distinct_structures": 2
+    },
+    "numberingpreviewitem": {
+      "definitions": [
+        "openapi/erp-internal:NumberingPreviewItem",
+        "openapi/platform-bff:NumberingPreviewItem"
+      ],
+      "distinct_structures": 2
+    },
+    "numberingscheme": {
+      "definitions": [
+        "openapi/erp-internal:NumberingScheme",
+        "openapi/platform-bff:NumberingScheme"
+      ],
+      "distinct_structures": 2
+    },
+    "officeresolutionin": {
+      "definitions": [
+        "openapi/eds:OfficeResolutionIn",
+        "openapi/platform-bff:OfficeResolutionIn"
+      ],
+      "distinct_structures": 2
+    },
+    "onbehalfnote": {
+      "definitions": [
+        "openapi/erp-internal:OnBehalfNote",
+        "openapi/platform-bff:OnBehalfNote"
+      ],
+      "distinct_structures": 2
+    },
+    "outgoingnumber": {
+      "definitions": [
+        "events/eds/_defs.v1:OutgoingNumber",
+        "events/eds/_defs.v2:OutgoingNumber",
+        "openapi/eds:OutgoingNumber"
+      ],
+      "distinct_structures": 1
+    },
+    "partnerapplicationstatus": {
+      "definitions": [
+        "openapi/erp-portal:PartnerApplicationStatus",
+        "openapi/platform-bff:PartnerApplicationStatus"
+      ],
+      "distinct_structures": 1
+    },
+    "partnerhandoffin": {
+      "definitions": [
+        "openapi/crm:PartnerHandoffIn",
+        "openapi/platform-bff:PartnerHandoffIn"
+      ],
+      "distinct_structures": 2
+    },
+    "partnerpackagedocument": {
+      "definitions": [
+        "openapi/erp-portal:PartnerPackageDocument",
+        "openapi/platform-bff:PartnerPackageDocument"
+      ],
+      "distinct_structures": 2
+    },
+    "paymentproof": {
+      "definitions": [
+        "openapi/erp-portal:PaymentProof",
+        "openapi/platform-bff:PaymentProof"
+      ],
+      "distinct_structures": 2
+    },
+    "personref": {
+      "definitions": [
+        "events/eds/_defs.v1:PersonRef",
+        "events/eds/_defs.v2:PersonRef",
+        "openapi/eds:PersonRef",
+        "openapi/erp-internal:PersonRef",
+        "openapi/platform-bff:PersonRef"
+      ],
+      "distinct_structures": 3
+    },
+    "preferredchannel": {
+      "definitions": [
+        "openapi/erp-integration:PreferredChannel",
+        "openapi/erp-portal:PreferredChannel"
+      ],
+      "distinct_structures": 1
+    },
+    "pricerequest": {
+      "definitions": [
+        "openapi/erp-internal:PriceRequest",
+        "openapi/platform-bff:PriceRequest"
+      ],
+      "distinct_structures": 2
+    },
+    "pricerequestanswersource": {
+      "definitions": [
+        "openapi/erp-internal:PriceRequestAnswerSource",
+        "openapi/platform-bff:PriceRequestAnswerSource"
+      ],
+      "distinct_structures": 2
+    },
+    "pricerequestline": {
+      "definitions": [
+        "openapi/erp-internal:PriceRequestLine",
+        "openapi/platform-bff:PriceRequestLine"
+      ],
+      "distinct_structures": 2
+    },
+    "pricerequestlist": {
+      "definitions": [
+        "openapi/erp-internal:PriceRequestList",
+        "openapi/platform-bff:PriceRequestList"
+      ],
+      "distinct_structures": 2
+    },
+    "pricerequestpreview": {
+      "definitions": [
+        "openapi/erp-internal:PriceRequestPreview",
+        "openapi/platform-bff:PriceRequestPreview"
+      ],
+      "distinct_structures": 2
+    },
+    "pricerequestpreviewline": {
+      "definitions": [
+        "openapi/erp-internal:PriceRequestPreviewLine",
+        "openapi/platform-bff:PriceRequestPreviewLine"
+      ],
+      "distinct_structures": 2
+    },
+    "projectawaiting": {
+      "definitions": [
+        "openapi/erp-internal:ProjectAwaiting",
+        "openapi/platform-bff:ProjectAwaiting"
+      ],
+      "distinct_structures": 2
+    },
+    "projectcard": {
+      "definitions": [
+        "openapi/erp-internal:ProjectCard",
+        "openapi/platform-bff:ProjectCard"
+      ],
+      "distinct_structures": 2
+    },
+    "projectdocuments": {
+      "definitions": [
+        "openapi/erp-internal:ProjectDocuments",
+        "openapi/platform-bff:ProjectDocuments"
+      ],
+      "distinct_structures": 2
+    },
+    "projectjournalentry": {
+      "definitions": [
+        "openapi/erp-internal:ProjectJournalEntry",
+        "openapi/platform-bff:ProjectJournalEntry"
+      ],
+      "distinct_structures": 2
+    },
+    "projectmoney": {
+      "definitions": [
+        "openapi/erp-internal:ProjectMoney",
+        "openapi/platform-bff:ProjectMoney"
+      ],
+      "distinct_structures": 1
+    },
+    "projectpage": {
+      "definitions": [
+        "openapi/erp-internal:ProjectPage",
+        "openapi/platform-bff:ProjectPage"
+      ],
+      "distinct_structures": 2
+    },
+    "projectrow": {
+      "definitions": [
+        "openapi/erp-internal:ProjectRow",
+        "openapi/platform-bff:ProjectRow"
+      ],
+      "distinct_structures": 2
+    },
+    "projectwhocan": {
+      "definitions": [
+        "openapi/erp-internal:ProjectWhoCan",
+        "openapi/platform-bff:ProjectWhoCan"
+      ],
+      "distinct_structures": 1
+    },
+    "providerkeyin": {
+      "definitions": [
+        "openapi/crm:ProviderKeyIn",
+        "openapi/platform-bff:ProviderKeyIn"
+      ],
+      "distinct_structures": 1
+    },
+    "providerkeyresult": {
+      "definitions": [
+        "openapi/crm:ProviderKeyResult",
+        "openapi/platform-bff:ProviderKeyResult"
+      ],
+      "distinct_structures": 1
+    },
+    "providertoday": {
+      "definitions": [
+        "openapi/crm:ProviderToday",
+        "openapi/platform-bff:ProviderToday"
+      ],
+      "distinct_structures": 1
+    },
+    "quote": {
+      "definitions": [
+        "openapi/erp-internal:Quote",
+        "openapi/erp-portal:Quote"
+      ],
+      "distinct_structures": 2
+    },
+    "quoteclientcomment": {
+      "definitions": [
+        "openapi/erp-internal:QuoteClientComment",
+        "openapi/platform-bff:QuoteClientComment"
+      ],
+      "distinct_structures": 2
+    },
+    "quoteclientlink": {
+      "definitions": [
+        "openapi/erp-internal:QuoteClientLink",
+        "openapi/platform-bff:QuoteClientLink"
+      ],
+      "distinct_structures": 2
+    },
+    "quoteline": {
+      "definitions": [
+        "openapi/erp-portal:QuoteLine",
+        "openapi/platform-bff:QuoteLine"
+      ],
+      "distinct_structures": 2
+    },
+    "quotestatus": {
+      "definitions": [
+        "openapi/erp-integration:QuoteStatus",
+        "openapi/erp-portal:QuoteStatus"
+      ],
+      "distinct_structures": 1
+    },
+    "quotevisa": {
+      "definitions": [
+        "events/erp/_defs.v1:QuoteVisa",
+        "openapi/eds:QuoteVisa"
+      ],
+      "distinct_structures": 1
+    },
+    "quotevisaauthor": {
+      "definitions": [
+        "events/erp/_defs.v1:QuoteVisaAuthor",
+        "openapi/eds:QuoteVisaAuthor"
+      ],
+      "distinct_structures": 1
+    },
+    "reason": {
+      "definitions": [
+        "openapi/crm:Reason",
+        "openapi/erp-portal:Reason"
+      ],
+      "distinct_structures": 2
+    },
+    "registrynumber": {
+      "definitions": [
+        "events/eds/_defs.v1:RegistryNumber",
+        "events/eds/_defs.v2:RegistryNumber"
+      ],
+      "distinct_structures": 1
+    },
+    "replytemplatein": {
+      "definitions": [
+        "openapi/crm:ReplyTemplateIn",
+        "openapi/platform-bff:ReplyTemplateIn"
+      ],
+      "distinct_structures": 1
+    },
+    "requestcreated": {
+      "definitions": [
+        "events/erp/_defs.v1:RequestCreated",
+        "openapi/crm:RequestCreated"
+      ],
+      "distinct_structures": 2
+    },
+    "requestfile": {
+      "definitions": [
+        "openapi/erp-internal:RequestFile",
+        "openapi/platform-bff:RequestFile"
+      ],
+      "distinct_structures": 1
+    },
+    "resetpasswordrequest": {
+      "definitions": [
+        "openapi/crm:ResetPasswordRequest",
+        "openapi/erp-internal:ResetPasswordRequest"
+      ],
+      "distinct_structures": 2
+    },
+    "resolutiondraftin": {
+      "definitions": [
+        "openapi/eds:ResolutionDraftIn",
+        "openapi/platform-bff:ResolutionDraftIn"
+      ],
+      "distinct_structures": 2
+    },
+    "resolutionin": {
+      "definitions": [
+        "openapi/eds:ResolutionIn",
+        "openapi/platform-bff:ResolutionIn"
+      ],
+      "distinct_structures": 2
+    },
+    "resolutiontemplate": {
+      "definitions": [
+        "openapi/eds:ResolutionTemplate",
+        "openapi/platform-bff:ResolutionTemplate"
+      ],
+      "distinct_structures": 2
+    },
+    "resolutiontemplatein": {
+      "definitions": [
+        "openapi/eds:ResolutionTemplateIn",
+        "openapi/platform-bff:ResolutionTemplateIn"
+      ],
+      "distinct_structures": 2
+    },
+    "resolutiontemplatelist": {
+      "definitions": [
+        "openapi/eds:ResolutionTemplateList",
+        "openapi/platform-bff:ResolutionTemplateList"
+      ],
+      "distinct_structures": 1
+    },
+    "resolutiontemplateresponsibletype": {
+      "definitions": [
+        "openapi/eds:ResolutionTemplateResponsibleType",
+        "openapi/platform-bff:ResolutionTemplateResponsibleType"
+      ],
+      "distinct_structures": 1
+    },
+    "resolutiontemplatescope": {
+      "definitions": [
+        "openapi/eds:ResolutionTemplateScope",
+        "openapi/platform-bff:ResolutionTemplateScope"
+      ],
+      "distinct_structures": 1
+    },
+    "routestatus": {
+      "definitions": [
+        "events/eds/_defs.v1:RouteStatus",
+        "events/eds/_defs.v2:RouteStatus",
+        "openapi/eds:RouteStatus"
+      ],
+      "distinct_structures": 1
+    },
+    "sandboxmessagein": {
+      "definitions": [
+        "openapi/crm:SandboxMessageIn",
+        "openapi/platform-bff:SandboxMessageIn"
+      ],
+      "distinct_structures": 2
+    },
+    "sandboxreply": {
+      "definitions": [
+        "openapi/crm:SandboxReply",
+        "openapi/platform-bff:SandboxReply"
+      ],
+      "distinct_structures": 1
+    },
+    "sandboxwhy": {
+      "definitions": [
+        "openapi/crm:SandboxWhy",
+        "openapi/platform-bff:SandboxWhy"
+      ],
+      "distinct_structures": 1
+    },
+    "sectionlevel": {
+      "definitions": [
+        "openapi/crm:SectionLevel",
+        "openapi/platform-bff:SectionLevel"
+      ],
+      "distinct_structures": 2
+    },
+    "sendchannel": {
+      "definitions": [
+        "events/eds/_defs.v1:SendChannel",
+        "events/eds/_defs.v2:SendChannel",
+        "openapi/eds:SendChannel"
+      ],
+      "distinct_structures": 1
+    },
+    "sentmailbody": {
+      "definitions": [
+        "openapi/crm:SentMailBody",
+        "openapi/platform-bff:SentMailBody"
+      ],
+      "distinct_structures": 2
+    },
+    "sentmailpage": {
+      "definitions": [
+        "openapi/crm:SentMailPage",
+        "openapi/platform-bff:SentMailPage"
+      ],
+      "distinct_structures": 1
+    },
+    "serviceswitchin": {
+      "definitions": [
+        "openapi/crm:ServiceSwitchIn",
+        "openapi/platform-bff:ServiceSwitchIn"
+      ],
+      "distinct_structures": 1
+    },
+    "setupchecklist": {
+      "definitions": [
+        "openapi/crm:SetupChecklist",
+        "openapi/platform-bff:SetupChecklist"
+      ],
+      "distinct_structures": 2
+    },
+    "setupstate": {
+      "definitions": [
+        "openapi/crm:SetupState",
+        "openapi/platform-bff:SetupState"
+      ],
+      "distinct_structures": 2
+    },
+    "signercandidate": {
+      "definitions": [
+        "openapi/eds:SignerCandidate",
+        "openapi/platform-bff:SignerCandidate"
+      ],
+      "distinct_structures": 1
+    },
+    "signingauthority": {
+      "definitions": [
+        "openapi/eds:SigningAuthority",
+        "openapi/platform-bff:SigningAuthority"
+      ],
+      "distinct_structures": 2
+    },
+    "signingauthoritydetail": {
+      "definitions": [
+        "openapi/eds:SigningAuthorityDetail",
+        "openapi/platform-bff:SigningAuthorityDetail"
+      ],
+      "distinct_structures": 2
+    },
+    "signingauthorityin": {
+      "definitions": [
+        "openapi/eds:SigningAuthorityIn",
+        "openapi/platform-bff:SigningAuthorityIn"
+      ],
+      "distinct_structures": 2
+    },
+    "signingauthoritylist": {
+      "definitions": [
+        "openapi/eds:SigningAuthorityList",
+        "openapi/platform-bff:SigningAuthorityList"
+      ],
+      "distinct_structures": 1
+    },
+    "signingauthoritypatch": {
+      "definitions": [
+        "openapi/eds:SigningAuthorityPatch",
+        "openapi/platform-bff:SigningAuthorityPatch"
+      ],
+      "distinct_structures": 2
+    },
+    "signingauthoritystatus": {
+      "definitions": [
+        "openapi/eds:SigningAuthorityStatus",
+        "openapi/platform-bff:SigningAuthorityStatus"
+      ],
+      "distinct_structures": 1
+    },
+    "signingbasis": {
+      "definitions": [
+        "openapi/eds:SigningBasis",
+        "openapi/platform-bff:SigningBasis"
+      ],
+      "distinct_structures": 1
+    },
+    "signingkindcode": {
+      "definitions": [
+        "openapi/eds:SigningKindCode",
+        "openapi/platform-bff:SigningKindCode"
+      ],
+      "distinct_structures": 1
+    },
+    "signingrejected": {
+      "definitions": [
+        "openapi/eds:SigningRejected",
+        "openapi/platform-bff:SigningRejected"
+      ],
+      "distinct_structures": 2
+    },
+    "signingresolution": {
+      "definitions": [
+        "openapi/eds:SigningResolution",
+        "openapi/platform-bff:SigningResolution"
+      ],
+      "distinct_structures": 2
+    },
+    "signingresolvedauthority": {
+      "definitions": [
+        "openapi/eds:SigningResolvedAuthority",
+        "openapi/platform-bff:SigningResolvedAuthority"
+      ],
+      "distinct_structures": 2
+    },
+    "signingresolvestep": {
+      "definitions": [
+        "openapi/eds:SigningResolveStep",
+        "openapi/platform-bff:SigningResolveStep"
+      ],
+      "distinct_structures": 2
+    },
+    "signingrevoked": {
+      "definitions": [
+        "openapi/eds:SigningRevoked",
+        "openapi/platform-bff:SigningRevoked"
+      ],
+      "distinct_structures": 1
+    },
+    "signingrevokein": {
+      "definitions": [
+        "openapi/eds:SigningRevokeIn",
+        "openapi/platform-bff:SigningRevokeIn"
+      ],
+      "distinct_structures": 1
+    },
+    "signingsetuphint": {
+      "definitions": [
+        "openapi/eds:SigningSetupHint",
+        "openapi/platform-bff:SigningSetupHint"
+      ],
+      "distinct_structures": 1
+    },
+    "spendday": {
+      "definitions": [
+        "openapi/crm:SpendDay",
+        "openapi/platform-bff:SpendDay"
+      ],
+      "distinct_structures": 1
+    },
+    "spendreport": {
+      "definitions": [
+        "openapi/crm:SpendReport",
+        "openapi/platform-bff:SpendReport"
+      ],
+      "distinct_structures": 2
+    },
+    "spendslice": {
+      "definitions": [
+        "openapi/crm:SpendSlice",
+        "openapi/platform-bff:SpendSlice"
+      ],
+      "distinct_structures": 1
+    },
+    "staffcard": {
+      "definitions": [
+        "openapi/crm:StaffCard",
+        "openapi/platform-bff:StaffCard"
+      ],
+      "distinct_structures": 2
+    },
+    "step": {
+      "definitions": [
+        "events/eds/_defs.v1:Step",
+        "events/eds/_defs.v2:Step"
+      ],
+      "distinct_structures": 1
+    },
+    "stepassignee": {
+      "definitions": [
+        "events/eds/_defs.v1:StepAssignee",
+        "events/eds/_defs.v2:StepAssignee",
+        "openapi/eds:StepAssignee"
+      ],
+      "distinct_structures": 1
+    },
+    "stockbalancelist": {
+      "definitions": [
+        "openapi/erp-internal:StockBalanceList",
+        "openapi/platform-bff:StockBalanceList"
+      ],
+      "distinct_structures": 2
+    },
+    "stockcell": {
+      "definitions": [
+        "openapi/erp-internal:StockCell",
+        "openapi/platform-bff:StockCell"
+      ],
+      "distinct_structures": 1
+    },
+    "stockincomingorder": {
+      "definitions": [
+        "openapi/erp-internal:StockIncomingOrder",
+        "openapi/platform-bff:StockIncomingOrder"
+      ],
+      "distinct_structures": 2
+    },
+    "stockmovement": {
+      "definitions": [
+        "openapi/erp-internal:StockMovement",
+        "openapi/platform-bff:StockMovement"
+      ],
+      "distinct_structures": 2
+    },
+    "stockproduct": {
+      "definitions": [
+        "openapi/erp-internal:StockProduct",
+        "openapi/platform-bff:StockProduct"
+      ],
+      "distinct_structures": 2
+    },
+    "stockreservation": {
+      "definitions": [
+        "openapi/erp-internal:StockReservation",
+        "openapi/platform-bff:StockReservation"
+      ],
+      "distinct_structures": 2
+    },
+    "stockreservationlist": {
+      "definitions": [
+        "openapi/erp-internal:StockReservationList",
+        "openapi/platform-bff:StockReservationList"
+      ],
+      "distinct_structures": 2
+    },
+    "stockrights": {
+      "definitions": [
+        "openapi/erp-internal:StockRights",
+        "openapi/platform-bff:StockRights"
+      ],
+      "distinct_structures": 1
+    },
+    "stockrow": {
+      "definitions": [
+        "openapi/erp-internal:StockRow",
+        "openapi/platform-bff:StockRow"
+      ],
+      "distinct_structures": 2
+    },
+    "stockshipment": {
+      "definitions": [
+        "openapi/erp-internal:StockShipment",
+        "openapi/platform-bff:StockShipment"
+      ],
+      "distinct_structures": 2
+    },
+    "stockshipmentline": {
+      "definitions": [
+        "openapi/erp-internal:StockShipmentLine",
+        "openapi/platform-bff:StockShipmentLine"
+      ],
+      "distinct_structures": 2
+    },
+    "stockshipmentlist": {
+      "definitions": [
+        "openapi/erp-internal:StockShipmentList",
+        "openapi/platform-bff:StockShipmentList"
+      ],
+      "distinct_structures": 2
+    },
+    "stocksupplierlist": {
+      "definitions": [
+        "openapi/erp-internal:StockSupplierList",
+        "openapi/platform-bff:StockSupplierList"
+      ],
+      "distinct_structures": 2
+    },
+    "stocktracelist": {
+      "definitions": [
+        "openapi/erp-internal:StockTraceList",
+        "openapi/platform-bff:StockTraceList"
+      ],
+      "distinct_structures": 2
+    },
+    "stocktraceunit": {
+      "definitions": [
+        "openapi/erp-internal:StockTraceUnit",
+        "openapi/platform-bff:StockTraceUnit"
+      ],
+      "distinct_structures": 2
+    },
+    "teammember": {
+      "definitions": [
+        "openapi/crm:TeamMember",
+        "openapi/erp-portal:TeamMember"
+      ],
+      "distinct_structures": 2
+    },
+    "telegramgroupbindin": {
+      "definitions": [
+        "openapi/crm:TelegramGroupBindIn",
+        "openapi/platform-bff:TelegramGroupBindIn"
+      ],
+      "distinct_structures": 2
+    },
+    "telegramlink": {
+      "definitions": [
+        "openapi/erp-portal:TelegramLink",
+        "openapi/platform-bff:TelegramLink"
+      ],
+      "distinct_structures": 2
+    },
+    "telegramtokenin": {
+      "definitions": [
+        "openapi/crm:TelegramTokenIn",
+        "openapi/platform-bff:TelegramTokenIn"
+      ],
+      "distinct_structures": 1
+    },
+    "ticketcounts": {
+      "definitions": [
+        "openapi/crm:TicketCounts",
+        "openapi/platform-bff:TicketCounts"
+      ],
+      "distinct_structures": 1
+    },
+    "user": {
+      "definitions": [
+        "events/identity/_defs.v1:User",
+        "openapi/erp-internal:User"
+      ],
+      "distinct_structures": 2
+    },
+    "uuid": {
+      "definitions": [
+        "events/eds/_defs.v1:Uuid",
+        "events/eds/_defs.v2:Uuid",
+        "openapi/eds:Uuid"
+      ],
+      "distinct_structures": 1
+    },
+    "waitingkind": {
+      "definitions": [
+        "openapi/eds:WaitingKind",
+        "openapi/platform-bff:WaitingKind"
+      ],
+      "distinct_structures": 1
+    },
+    "zone": {
+      "definitions": [
+        "events/eds/_defs.v1:Zone",
+        "events/eds/_defs.v2:Zone",
+        "openapi/eds:Zone",
+        "openapi/platform-bff:Zone"
+      ],
+      "distinct_structures": 2
+    },
+    "zoneperson": {
+      "definitions": [
+        "openapi/crm:ZonePerson",
+        "openapi/platform-bff:ZonePerson"
+      ],
+      "distinct_structures": 2
+    },
+    "zonetext": {
+      "definitions": [
+        "openapi/crm:ZoneText",
+        "openapi/platform-bff:ZoneText"
+      ],
+      "distinct_structures": 1
+    }
+  },
+  "concepts_by_variant_count": {
+    "1": 1928,
+    "2": 253,
+    "3": 39,
+    "4": 3,
+    "5": 3,
+    "6": 2,
+    "7": 2
+  },
+  "counts": {
+    "concepts": 2230,
+    "concepts_with_variants": 302,
+    "envelope_properties": 12,
+    "event_defs": 97,
+    "event_types": 88,
+    "openapi_files": 6,
+    "openapi_schemas": 2507,
+    "properties_all_nested": 13970,
+    "properties_top_level_events": 451,
+    "properties_top_level_named": 13049,
+    "schemas_total": 2692
+  }
+}
