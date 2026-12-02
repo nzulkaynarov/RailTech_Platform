@@ -1,5 +1,6 @@
 """Правила статусов внешних сервисов (M3-CRM-12, ADR-0024): таблицы кейсов."""
 
+import re
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
@@ -384,3 +385,26 @@ def test_journal_verdict_order_is_service_then_keys_then_connection_then_freshne
     assert rules.langfuse(replace(broken, keys_ok=False)).cause == "langfuse_keys"
     assert rules.langfuse(broken).cause == "ai_journal_off"
     assert rules.langfuse(replace(broken, handler=True)).cause == "ai_journal_stale"
+
+
+def test_journal_row_texts_never_name_the_vendor() -> None:
+    base = rules.LangfuseFacts(True, OK, True, last_call_at=JOURNAL_CALL, written_since_call=False)
+    variants = [
+        rules.LangfuseFacts(False),
+        replace(base, health=HttpFacts("timeout")),
+        replace(base, keys_ok=False),
+        replace(base, gateway_known=False),
+        replace(base, handler=False),
+        replace(base, keys=False),
+        base,
+        replace(base, written_since_call=True),
+        replace(base, written_since_call=None),
+        replace(base, last_call_at=None),
+    ]
+    for facts in variants:
+        r = rules.langfuse(facts)
+        text = f"{r.summary} {r.hint or ''}"
+        assert not re.search(r"langfuse|LANGFUSE|\.env|litellm", text, re.IGNORECASE), text
+        if r.status == "fail":
+            assert r.hint
+            assert "Отправьте ему" in r.hint

@@ -375,7 +375,9 @@ describe("карточка «Внешние сервисы»", () => {
     expect(
       within(row).getByText(/Журнал ИИ не ведётся: модели вызываются, а записи не появляются/),
     ).toBeVisible();
-    expect(within(row).getByText(/Передайте хостингу/)).toBeVisible();
+    expect(
+      within(row).getByText(/Отправьте ему: «Проверить, что сервис журнала ИИ запущен/),
+    ).toBeVisible();
     expect(row).not.toHaveTextContent(/шлюз|обработчик|litellm/i);
     expect(within(row).getByRole("button", { name: "Выключить сервис: Журнал ИИ" })).toBeVisible();
   });

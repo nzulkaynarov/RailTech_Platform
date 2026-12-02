@@ -20,11 +20,13 @@ for (const width of [1512, 390] as const) {
     await expect(
       row.getByText(/Журнал ИИ не ведётся: модели вызываются, а записи не появляются/),
     ).toBeVisible();
-    await expect(row.getByText(/Передайте хостингу/)).toBeVisible();
+    await expect(
+      row.getByText(/Отправьте ему: «Проверить, что сервис журнала ИИ запущен/),
+    ).toBeVisible();
     await expect(
       page.locator("#pf-context-panel").getByText("Журнал ИИ", { exact: true }),
     ).toHaveCount(1);
-    await expect(row).not.toContainText(/Langfuse|шлюз|обработчик|litellm/i);
+    await expect(row).not.toContainText(/Langfuse|шлюз|обработчик|litellm|\.env/i);
     await row.scrollIntoViewIfNeeded();
 
     await waitForMotionEnd(page);

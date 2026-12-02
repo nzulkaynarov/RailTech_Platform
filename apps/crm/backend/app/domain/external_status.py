@@ -288,7 +288,7 @@ def langfuse(f: LangfuseFacts) -> CheckResult:
             error=health.detail or health.error,
             hint=hosting_hint(
                 "Сервис журнала работы ИИ не запущен или не отвечает",
-                "Запустить langfuse вместе с ансамблем",
+                "Запустить сервис журнала ИИ вместе с ансамблем",
             ),
             latency_ms=health.latency_ms,
             cause="server_down",
@@ -300,7 +300,7 @@ def langfuse(f: LangfuseFacts) -> CheckResult:
             "Журнал ИИ не принимает ключи проекта — записи не ведутся",
             hint=hosting_hint(
                 "Ключи проекта журнала ИИ на сервере устарели",
-                "Обновить LANGFUSE_PUBLIC_KEY и LANGFUSE_SECRET_KEY в .env сервера",
+                "Обновить ключи журнала ИИ в настройках сервера и перезапустить сервис моделей",
             ),
             latency_ms=health.latency_ms,
             cause="langfuse_keys",
@@ -321,8 +321,7 @@ def langfuse(f: LangfuseFacts) -> CheckResult:
             f"Журнал ИИ не ведётся: у сервиса моделей нет {missing}",
             hint=hosting_hint(
                 f"У сервиса моделей нет {missing}, вызовы ИИ не попадают в журнал",
-                "Задать LANGFUSE_PUBLIC_KEY и LANGFUSE_SECRET_KEY в .env сервера "
-                "и пересобрать сервис моделей",
+                "Задать ключи журнала ИИ в настройках сервера и пересобрать сервис моделей",
             ),
             latency_ms=latency,
             cause="ai_journal_off",
@@ -352,7 +351,7 @@ def langfuse(f: LangfuseFacts) -> CheckResult:
             f"(последний вызов {f.last_call_at:%d.%m %H:%M} UTC)",
             hint=hosting_hint(
                 "Вызовы моделей идут, а в журнале ИИ новых записей нет",
-                "Проверить, что сервис журнала запущен, и ключи журнала у моделей",
+                "Проверить, что сервис журнала ИИ запущен и ключи журнала заданы у сервиса моделей",
             ),
             latency_ms=latency,
             metrics=metrics,
