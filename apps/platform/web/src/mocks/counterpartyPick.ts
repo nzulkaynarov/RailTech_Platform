@@ -104,6 +104,17 @@ const COMPANIES: CounterpartyPick[] = [
     email: null,
   },
   {
+    // PARTNER-PICK: кандидат с заявкой на рассмотрении — на вкладке «Партнёры» его нет, только в «Заявках»
+    id: "17",
+    name: "ООО «Кандидат Север»",
+    inn: "300001717",
+    country: "Узбекистан",
+    roles: roles({ partner: true }),
+    crm_client_id: null,
+    email: null,
+    partner_hint: "application",
+  },
+  {
     id: "12",
     name: "ГНИ Мирабадского района",
     inn: "200145778",
@@ -124,14 +135,12 @@ const COMPANIES: CounterpartyPick[] = [
 ];
 
 /**
- * «Партнёр» в «Контрагенты → Партнёры» (колонка «Тип», ERP `partner_company_ids`): поставщик, изготовитель, партнёр с
- * кабинетом или организация-адресат, которая не клиент. Одно определение на поле «Передан партнёру» и его проверку.
+ * «Партнёр» на вкладке «Контрагенты → Партнёры» (ERP `partner_company_ids`, ClientsPage `relationOf`): поставщик или
+ * изготовитель каталога, который не клиент, либо клиент с ролью «партнёр». Организация-адресат без других ролей («Роль не
+ * указана») и кандидат без поставщика не входят. Одно определение на поле «Передан партнёру» и его проверку.
  */
 export const isPartnerRow = (row: CounterpartyPick): boolean =>
-  row.roles.partner ||
-  row.roles.supplier ||
-  row.roles.manufacturer ||
-  (row.roles.organization && !row.roles.client);
+  row.roles.client ? row.roles.partner : row.roles.supplier || row.roles.manufacturer;
 
 /** Компания без роли: поиск её не показывает, а ИНН у неё занят — «Завести» по этому ИНН отдаёт её в 409 */
 const HIDDEN: CounterpartyPick[] = [

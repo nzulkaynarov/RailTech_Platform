@@ -100,16 +100,17 @@ def row_roles(company_id: int, states: list, client_ids: set, partner_ids: set, 
 
 
 def partner_company_ids(user) -> set[int]:
-    """Компании, которые «Контрагенты → Партнёры» подписывают «Партнёр» (`row_roles`): одно определение на колонку «Тип»,
-    поле выбора «Передан партнёру» и проверку партнёра на сервере (PARTNER-PICK)."""
-    client_ids, partner_ids = counterparty_ids(user)
-    supplier_ids = set(suppliers.supplier_queryset({}).values_list("pk", flat=True))
-    states = company_roles.role_states_for(partner_ids | client_ids)
-    return {
-        pk
-        for pk in partner_ids | client_ids
-        if "partner" in row_roles(pk, states.get(pk, []), client_ids, partner_ids, supplier_ids)
-    }
+    """Компании вкладки «Контрагенты → Партнёры» (ClientsPage `relationOf` + `rowsOf`): поставщики каталога, которые не клиенты
+    (по компании или ИНН), и клиенты с ролью «партнёр» в `role-states`. Организация-адресат без других ролей («Роль не
+    указана») и кандидат с заявкой, не клиент и не поставщик, — не партнёры. Одно определение на поле «Передан партнёру» и
+    проверку партнёра на сервере (PARTNER-PICK)."""
+    client_ids = set(seller_clients(user).values_list("pk", flat=True))
+    client_inns = {inn for inn in Company.objects.filter(pk__in=client_ids).values_list("inn", flat=True) if inn}
+    supplier_rows = suppliers.supplier_queryset({}).values_list("pk", "inn")
+    suppliers_only = {pk for pk, inn in supplier_rows if pk not in client_ids and not (inn and inn in client_inns)}
+    states = company_roles.role_states_for(client_ids)
+    partner_clients = {pk for pk in client_ids if any(s["role"] == "partner" for s in states.get(pk, []))}
+    return suppliers_only | partner_clients
 
 
 def person_row(contact: Contact, client_ids: set, partner_ids: set, states=None, supplier_ids=None) -> dict:

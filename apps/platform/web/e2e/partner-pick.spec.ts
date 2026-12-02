@@ -37,6 +37,9 @@ test.describe("PARTNER-PICK: партнёр в окне «Передан пар�
       await expect(page.getByTitle("ООО «Поставщик Запад»")).toBeVisible();
       await expect(page.getByTitle("АО «Южный Металл»")).toBeVisible();
       await expect(page.getByTitle("АО «Демо-Путь»")).toHaveCount(0);
+      // организация-адресат («Роль не указана») и кандидат с заявкой — не партнёры вкладки
+      await expect(page.getByTitle("ГНИ Мирабадского района")).toHaveCount(0);
+      await expect(page.getByTitle("ООО «Кандидат Север»")).toHaveCount(0);
       await shot(page, "list-open");
       await expectNoViolations(page, `открытый список партнёров ${String(width)}`);
 
