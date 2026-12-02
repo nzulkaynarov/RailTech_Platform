@@ -1,7 +1,9 @@
 """API окна проверки импорта (ADR-0034 §3, §6; ИМП-2А): чтение и правка черновика разбора, применение, отмена,
 происхождение карточки. Ничего не решает сам: проверки, сопоставление и применение — `ai.services.review`.
 
-Доступ: сотрудник с правом снабжения или расчёта; цены закупки в прайсе видит только тот, кому они открыты
+Доступ: автор импорта (его строки он сам загрузил) или сотрудник с правом снабжения или расчёта; чужие импорты
+дополнительно сужает реестр EDS на стороне Платформы (письма и заявки — только тем, кому реестр их показывает). Цены
+закупки в чужом прайсе и применение (создание цен) — только тому, кому цены закупки открыты
 (`SUPPLIER_PRICES_REQUIRED`, как у загрузки прайса). Платформа (BFF) ходит сюда от имени сотрудника.
 """
 
@@ -16,7 +18,7 @@ from rest_framework.views import APIView
 
 from accounts.services.permissions import staff_has_permission
 from catalog.desk.access import can_view_supplier_prices
-from core.permissions import RoleGatedViewMixin
+from core.permissions import SELF_SERVICE, RoleGatedViewMixin
 
 from .models import ImportDraft
 from .serializers_imports import (
@@ -49,24 +51,26 @@ def _refuse(code: str, http_status=status.HTTP_403_FORBIDDEN) -> Response:
     return Response({"detail": code}, status=http_status)
 
 
-def _gate(user, draft: ImportDraft) -> Response | None:
-    if not (user.is_superuser or staff_has_permission(user, READERS)):
+def _gate(user, draft: ImportDraft, *, applying: bool = False) -> Response | None:
+    author = review.is_author(user, draft)
+    if not (author or user.is_superuser or staff_has_permission(user, READERS)):
         return _refuse("ROLE_NOT_PERMITTED")
-    if review.effective_type(draft) == review.PRICE_LIST_TYPE and not can_view_supplier_prices(user):
+    is_price_list = review.effective_type(draft) == review.PRICE_LIST_TYPE
+    if is_price_list and (applying or not author) and not can_view_supplier_prices(user):
         return _refuse("SUPPLIER_PRICES_REQUIRED")
     return None
 
 
 class _ImportView(RoleGatedViewMixin, APIView):
     permission_classes = [IsAuthenticated]
-    #: Изменения — сотрудник со снабжением или расчётом; чтение и права на цены закупки проверяет `_gate`.
-    required_permissions = {method: READERS for method in ("POST", "PUT", "PATCH", "DELETE")}
+    #: Право проверяет `_gate` по самому импорту (автор или снабжение/расчёт): автору право снабжения не нужно.
+    required_permissions = {method: SELF_SERVICE for method in ("POST", "PUT", "PATCH", "DELETE")}
 
-    def handle(self, request, import_id, action, *, status_code=status.HTTP_200_OK):
+    def handle(self, request, import_id, action, *, status_code=status.HTTP_200_OK, applying=False):
         """Загрузить черновик, проверить доступ, выполнить `action(draft)` → ответ; `ReviewError` → `{"detail": код}`."""
         try:
             draft = review.load(import_id)
-            denied = _gate(request.user, draft)
+            denied = _gate(request.user, draft, applying=applying)
             if denied is not None:
                 return denied
             return Response(action(draft), status=status_code)
@@ -253,7 +257,7 @@ class ImportApplyView(_ImportView):
             result = review.apply(import_id, request.user, supplier=options)
             return {"state": ImportDraft.STATE_APPLIED, "result": result}
 
-        return self.handle(request, import_id, run)
+        return self.handle(request, import_id, run, applying=True)
 
 
 class ImportCancelView(_ImportView):

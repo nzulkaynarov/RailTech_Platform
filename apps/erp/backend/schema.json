@@ -57237,6 +57237,11 @@
                     "header": {
                         "$ref": "#/components/schemas/ReviewHeader"
                     },
+                    "recognized_header": {
+                        "type": "object",
+                        "additionalProperties": {},
+                        "description": "Шапка письма или заявки, как её прочитал разбор: кандидаты контрагента с причиной, лицо, номера, даты; у прайса пусто"
+                    },
                     "rows": {
                         "type": "array",
                         "items": {
@@ -57274,6 +57279,7 @@
                     "import_id",
                     "number",
                     "reason",
+                    "recognized_header",
                     "result",
                     "rows",
                     "state",
@@ -57324,6 +57330,10 @@
                     "price_id": {
                         "type": "integer"
                     },
+                    "model": {
+                        "type": "string",
+                        "description": "`card_link`: таблица, где на карточку ссылаются (чужая цена, склад, заявка, …)"
+                    },
                     "product_id": {
                         "type": "integer"
                     },
@@ -57341,10 +57351,11 @@
                 "enum": [
                     "quote_line",
                     "supplier_order_line",
-                    "published_card"
+                    "published_card",
+                    "card_link"
                 ],
                 "type": "string",
-                "description": "* `quote_line` - quote_line\n* `supplier_order_line` - supplier_order_line\n* `published_card` - published_card"
+                "description": "* `quote_line` - quote_line\n* `supplier_order_line` - supplier_order_line\n* `published_card` - published_card\n* `card_link` - card_link"
             },
             "InviteDeliveryEnum": {
                 "enum": [

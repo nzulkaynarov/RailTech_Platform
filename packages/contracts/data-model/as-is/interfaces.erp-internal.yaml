@@ -3531,6 +3531,7 @@ schemas:
       "file_name": {"required": true, "type": "string"}
       "type": {"ref": "ReviewType", "required": true}
       "header": {"ref": "ReviewHeader", "required": true}
+      "recognized_header": {"additionalProperties": {}, "description": "Шапка письма или заявки, как её прочитал разбор: кандидаты контрагента с причиной, лицо, номера, даты; у прайса пусто", "required": true, "type": "object"}
       "rows": {"items": {"ref": "ReviewRow"}, "required": true, "type": "array"}
       "counts": {"ref": "ReviewCounts", "required": true}
       "editable": {"description": "Только «Ждёт проверки»; завершённый и отменённый — для просмотра", "required": true, "type": "boolean"}
@@ -3556,11 +3557,12 @@ schemas:
     properties:
       "kind": {"ref": "ImportUsageKindEnum", "required": true}
       "price_id": {"required": false, "type": "integer"}
+      "model": {"description": "`card_link`: таблица, где на карточку ссылаются (чужая цена, склад, заявка, …)", "required": false, "type": "string"}
       "product_id": {"required": true, "type": "integer"}
       "count": {"required": true, "type": "integer"}
   "ImportUsageKindEnum":
     used_by: {"request": [], "response": ["ai_import_accept", "ai_import_apply", "ai_import_cancel", "ai_import_header", "ai_import_review", "ai_import_row_add", "ai_import_row_compare", "ai_import_row_delete", "ai_import_row_edit", "ai_import_type", "catalog_product_provenance"]}
-    meta: {"description": "* `quote_line` - quote_line", "enum": ["quote_line", "supplier_order_line", "published_card"], "type": "string"}
+    meta: {"description": "* `quote_line` - quote_line", "enum": ["quote_line", "supplier_order_line", "published_card", "card_link"], "type": "string"}
   "InviteDeliveryEnum":
     used_by: {"request": [], "response": ["catalog_partner_applications_approve", "catalog_partner_applications_contract_decision", "catalog_partner_applications_create", "catalog_partner_applications_from_archive", "catalog_partner_applications_invite", "catalog_partner_applications_list", "catalog_partner_applications_prepare_contract", "catalog_partner_applications_reject", "catalog_partner_applications_retrieve", "catalog_partner_applications_send_contract", "catalog_partner_applications_signed_scan", "catalog_supplier_access_contact_create", "catalog_supplier_access_contact_update", "catalog_supplier_access_crm_client_confirm", "catalog_supplier_access_crm_client_reject", "catalog_supplier_access_invite", "catalog_supplier_access_relationship_update", "catalog_supplier_access_retrieve", "catalog_supplier_access_suspend", "stock_order_cancel", "stock_order_confirm", "stock_order_create", "stock_order_detail", "stock_order_from_deal", "stock_order_receive", "stock_order_send", "stock_order_ship", "stock_order_update", "stock_orders_list"]}
     meta: {"description": "* `queued` - queued", "enum": ["queued", "sent", "failed"], "type": "string"}

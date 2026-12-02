@@ -10,8 +10,12 @@
 * **Правка на месте** — значения строки, добавление и удаление строк, принятие предложений; только пока черновик
   «Ждёт проверки». Завершённый и отменённый импорт читается, но не меняется.
 * **Применение** — тот же движок, что у прайса (`run_catalog_import_frame`) с началом `import`; одной транзакцией, повтор
-  возвращает прежний итог. **Отмена** удаляет только созданное этим импортом и только если ничего из созданного не
-  использовано (строка КП, заказ поставщику, опубликованная карточка); иначе отказ со списком, где использовано.
+  возвращает прежний итог. В базу идёт только принятое: строки из документа, добавленные и правленные человеком и
+  принятые предложения модели; непринятые предложения не сохраняются (ADR-0034 §3). **Отмена** удаляет только
+  созданное этим импортом и только если ничего из созданного не использовано: любая связь карточки или цены,
+  кроме цен этого же импорта (КП, заказ поставщику, склад, чужая цена, опубликованная карточка), закрывает отмену;
+  иначе отказ со списком, где использовано.
+* **Доступ** — автор импорта и сотрудники по правам (`can_open`); что видно чужому, решает реестр EDS (BFF).
 
 Заявка (`request`): чтение и правка строк есть, применение — отдельным срезом.
 """
@@ -62,6 +66,15 @@ def effective_type(draft: ImportDraft) -> str | None:
         if code in TYPES:
             return code
     return None
+
+
+def is_author(user, draft: ImportDraft) -> bool:
+    """Автор импорта: сотрудник, чей идентификатор в CRM записан автором (тот же, что у реестра EDS)."""
+    if draft.author_kind != "employee" or not getattr(user, "pk", None):
+        return False
+    from integration.models import CrmUserMapping
+
+    return CrmUserMapping.objects.filter(user=user, crm_user_id=draft.author_ref).exists()
 
 
 def load(import_id: uuid.UUID) -> ImportDraft:
@@ -204,6 +217,11 @@ def compare(draft: ImportDraft, row: ImportDraftRow, product_id: int) -> dict:
 # ───────────────────────────── чтение ─────────────────────────────
 
 
+def accepted_row(data: dict) -> bool:
+    """Строка попадёт в базу: из документа, добавлена или правлена человеком, либо принятое предложение модели."""
+    return data.get("origin", ORIGIN_DOCUMENT) != ORIGIN_PROPOSED or bool(data.get("accepted"))
+
+
 def _row_view(kind: str | None, row: ImportDraftRow, *, with_match: bool) -> dict:
     data = row.data
     values = data.get("values", {})
@@ -238,6 +256,7 @@ def read(draft: ImportDraft) -> dict:
             "options": list(TYPES),
         },
         "header": draft.header or {},
+        "recognized_header": draft.recognized_header or {},
         "rows": rows,
         "counts": {
             "rows": len(rows),
@@ -247,7 +266,9 @@ def read(draft: ImportDraft) -> dict:
             "similar": sum(1 for row in rows if row["match"]["similar"]),
         },
         "editable": is_open,
-        "can_apply": is_open and kind == PRICE_LIST_TYPE and bool(rows),
+        "can_apply": is_open
+        and kind == PRICE_LIST_TYPE
+        and any(accepted_row({"origin": row["origin"], "accepted": row["accepted"]}) for row in rows),
         "applied_at": draft.applied_at,
         "result": draft.result or None,
     }
@@ -400,7 +421,8 @@ def apply(import_id: uuid.UUID, user, *, supplier: dict) -> dict:
         _need_open(draft)
         if effective_type(draft) != PRICE_LIST_TYPE:
             raise ReviewError("apply_not_supported", type=effective_type(draft))
-        rows = [row.data.get("values", {}) for row in draft.rows.all()]
+        # В базу — только принятое; непринятые предложения модели не сохраняются (ADR-0034 §3).
+        rows = [row.data.get("values", {}) for row in draft.rows.all() if accepted_row(row.data)]
         if not rows:
             raise ReviewError("no_rows", 422)
         header = draft.header or {}
@@ -426,9 +448,38 @@ def created_by(import_id) -> tuple[list, list]:
     return list(SupplierOffer.objects.filter(**origin)), list(Product.objects.filter(**origin))
 
 
+#: Вид использования для связей, у которых он уже есть в контракте; остальные — `card_link` с таблицей связи.
+_USAGE_KINDS = {"sales.quoteitem": "quote_line", "supply.supplierorderline": "supplier_order_line"}
+
+
+def _links_of(product, own_offer_ids: list[int]) -> list[tuple[str, int]]:
+    """Все записи, ссылающиеся на карточку (прямые и обратные связи модели), кроме цен самого импорта: `(модель, число)`.
+    Перечень берётся из реестра моделей, а не из списка «известных мест»: новая связь закрывает отмену сама."""
+    from catalog.models import SupplierOffer
+
+    found: list[tuple[str, int]] = []
+    for relation in product._meta.get_fields(include_hidden=True):
+        if not (relation.auto_created and not relation.concrete and relation.is_relation):
+            continue
+        if not (relation.one_to_many or relation.one_to_one or relation.many_to_many):
+            continue
+        model = relation.related_model
+        if any(field.name == "pgh_id" for field in model._meta.concrete_fields):
+            continue  # журнал изменений (pghistory) не использование: он удаляется вместе с записью
+        query = model._base_manager.filter(**{relation.field.name: product})
+        if model is SupplierOffer:
+            query = query.exclude(pk__in=own_offer_ids)
+        count = query.count()
+        if count:
+            found.append((model._meta.label_lower, count))
+    return found
+
+
 def usages(import_id) -> list[dict]:
-    """Где использовано созданное импортом: строки КП и заказов поставщику по ценам, опубликованные карточки."""
+    """Где использовано созданное импортом: строки КП и заказов поставщику по ценам, опубликованные карточки и любые
+    другие связи карточки (чужие цены, склад, заявки, расчёт, отзывы, файлы); цены самого импорта не в счёт."""
     offers, products = created_by(import_id)
+    own = [offer.pk for offer in offers]
     found: list[dict] = []
     for offer in offers:
         for kind, count in (
@@ -440,8 +491,11 @@ def usages(import_id) -> list[dict]:
     for product in products:
         if product.status_id and product.status.code != "DRAFT":
             found.append({"kind": "published_card", "product_id": product.pk, "count": 1})
-        elif product.quote_items.exists():
-            found.append({"kind": "quote_line", "product_id": product.pk, "count": product.quote_items.count()})
+        for label, count in _links_of(product, own):
+            kind = _USAGE_KINDS.get(label, "card_link")
+            if kind != "card_link" and any(f["kind"] == kind and f["product_id"] == product.pk for f in found):
+                continue  # строки КП и заказов уже названы по цене
+            found.append({"kind": kind, "product_id": product.pk, "count": count, "model": label})
     return found
 
 

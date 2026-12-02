@@ -72594,7 +72594,7 @@ export const getGetImportReviewUrl = (id: string) => {
 };
 
 /**
- * ERP `GET ai/imports/{id}/review/` (ИМП-2А, ADR-0034 §3). Шапка, строки с тремя отметками (`origin`: из документа / предложено / добавлено вручную; `accepted`; `problems` — проверки кодом, не сошлись), сопоставление с каталогом (`match.status = exists` — только точная пара «изготовитель + артикул»; `match.similar` — похожие по названию, отдельно), итоги и что можно делать (`editable`, `can_apply`). Прайс несёт цены закупки: нужны цены поставщиков (ERP, 403 `SUPPLIER_PRICES_REQUIRED`). Раздел `erp.stock` или `erp.calc` — чтение.
+ * ERP `GET ai/imports/{id}/review/` (ИМП-2А, ADR-0034 §3). Шапка, строки с тремя отметками (`origin`: из документа / предложено / добавлено вручную; `accepted`; `problems` — проверки кодом, не сошлись), сопоставление с каталогом (`match.status = exists` — только точная пара «изготовитель + артикул»; `match.similar` — похожие по названию, отдельно), итоги и что можно делать (`editable`, `can_apply`). Прайс несёт цены закупки: нужны цены поставщиков (ERP, 403 `SUPPLIER_PRICES_REQUIRED`). Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — чтение. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
  * @summary Импорт · Окно проверки
  */
 export const getImportReview = async (
@@ -72731,7 +72731,7 @@ export const getAddImportRowUrl = (id: string) => {
 };
 
 /**
- * ERP `POST ai/imports/{id}/rows/`. Строка получает отметку `manual`. Закрытый импорт — 409 `import_closed`. Раздел `erp.stock` или `erp.calc` — полный.
+ * ERP `POST ai/imports/{id}/rows/`. Строка получает отметку `manual`. Закрытый импорт — 409 `import_closed`. Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
  * @summary Импорт · Добавить строку
  */
 export const addImportRow = async (
@@ -72861,7 +72861,7 @@ export const getEditImportRowUrl = (id: string, row: string) => {
 };
 
 /**
- * ERP `PATCH ai/imports/{id}/rows/{row}/`. Изменённые поля запоминаются в `edited`, строка считается принятой (`accepted`), отметка «предложено» остаётся. Закрытый импорт — 409 `import_closed`. Раздел `erp.stock` или `erp.calc` — полный.
+ * ERP `PATCH ai/imports/{id}/rows/{row}/`. Изменённые поля запоминаются в `edited`, строка считается принятой (`accepted`), отметка «предложено» остаётся. Закрытый импорт — 409 `import_closed`. Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
  * @summary Импорт · Править строку на месте
  */
 export const editImportRow = async (
@@ -72992,7 +72992,7 @@ export const getDeleteImportRowUrl = (id: string, row: string) => {
 };
 
 /**
- * ERP `DELETE ai/imports/{id}/rows/{row}/`. Закрытый импорт — 409 `import_closed`. Раздел `erp.stock` или `erp.calc` — полный.
+ * ERP `DELETE ai/imports/{id}/rows/{row}/`. Закрытый импорт — 409 `import_closed`. Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
  * @summary Импорт · Удалить строку
  */
 export const deleteImportRow = async (
@@ -73112,7 +73112,7 @@ export const getCompareImportRowUrl = (id: string, row: string, params: CompareI
 };
 
 /**
- * ERP `GET ai/imports/{id}/rows/{row}/compare/?product_id=`. Значения строки и карточки по полям; расходящиеся — `differs`. Раздел `erp.stock` или `erp.calc` — чтение.
+ * ERP `GET ai/imports/{id}/rows/{row}/compare/?product_id=`. Значения строки и карточки по полям; расходящиеся — `differs`. Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — чтение. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
  * @summary Импорт · Сравнить строку с карточкой
  */
 export const compareImportRow = async (
@@ -73265,7 +73265,7 @@ export const getAcceptImportProposalsUrl = (id: string) => {
 };
 
 /**
- * ERP `POST ai/imports/{id}/accept/`. Перечисленные строки или все (`row_ids` не передан). Отметка «предложено» остаётся. Раздел `erp.stock` или `erp.calc` — полный.
+ * ERP `POST ai/imports/{id}/accept/`. Перечисленные строки или все (`row_ids` не передан). Отметка «предложено» остаётся. Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
  * @summary Импорт · Принять предложения
  */
 export const acceptImportProposals = async (
@@ -73397,7 +73397,7 @@ export const getConfirmImportTypeUrl = (id: string) => {
 };
 
 /**
- * ERP `PUT ai/imports/{id}/type/`. Если строк ещё нет (тип не определился), файл читается заново с этим типом: состояние `parsing`. Раздел `erp.stock` или `erp.calc` — полный.
+ * ERP `PUT ai/imports/{id}/type/`. Если строк ещё нет (тип не определился), файл читается заново с этим типом: состояние `parsing`. Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
  * @summary Импорт · Выбрать тип документа
  */
 export const confirmImportType = async (
@@ -73529,7 +73529,7 @@ export const getSetImportHeaderUrl = (id: string) => {
 };
 
 /**
- * ERP `PUT ai/imports/{id}/header/`. Поставщик проверяется правилом загрузки прайса (компания в обороте, тип «поставщик» или «изготовитель», не своя). Раздел `erp.stock` или `erp.calc` — полный.
+ * ERP `PUT ai/imports/{id}/header/`. Поставщик проверяется правилом загрузки прайса (компания в обороте, тип «поставщик» или «изготовитель», не своя). Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
  * @summary Импорт · Поставщик и срок цен
  */
 export const setImportHeader = async (
@@ -73661,7 +73661,7 @@ export const getApplyImportUrl = (id: string) => {
 };
 
 /**
- * ERP `POST ai/imports/{id}/apply/`. Движок загрузки прайса с началом `import`, одной транзакцией; повтор отдаёт прежний итог. Без поставщика — 422 `SUPPLIER_REQUIRED`; тип без применения (заявка) — 409 `apply_not_supported`. Нужны цены поставщиков (BFF, 403 `restricted = supplier_prices`). Раздел `erp.stock` или `erp.calc` — полный.
+ * ERP `POST ai/imports/{id}/apply/`. Движок загрузки прайса с началом `import`, одной транзакцией; в базу идёт только принятое (строки из документа, добавленные и правленные, принятые предложения) — непринятые предложения не сохраняются, нечего применять — 422 `no_rows`; повтор отдаёт прежний итог. Без поставщика — 422 `SUPPLIER_REQUIRED`; тип без применения (заявка) — 409 `apply_not_supported`. Нужны цены поставщиков (BFF, 403 `restricted = supplier_prices`). Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
  * @summary Импорт · Создать карточки и цены
  */
 export const applyImport = async (
@@ -73769,7 +73769,7 @@ export const getCancelImportCreatedUrl = (id: string) => {
 };
 
 /**
- * ERP `POST ai/imports/{id}/cancel/`. Удаляет цены и черновики карточек, начало которых — этот импорт; журнал происхождения остаётся. Если что-то использовано (строка КП, заказ поставщику, опубликованная карточка) — 409 `import_in_use` и `details.used` со списком мест. Запись в реестре EDS отменой не закрывается: это отдельный вызов `POST /eds/imports/{id}/cancel`.
+ * ERP `POST ai/imports/{id}/cancel/`. Удаляет цены и черновики карточек, начало которых — этот импорт; журнал происхождения остаётся. Если что-то использовано (строка КП, заказ поставщику, опубликованная карточка, цена другого поставщика на той же карточке, склад, заявка и любая другая связь карточки) — 409 `import_in_use` и `details.used` со списком мест. Запись в реестре EDS отменой не закрывается: это отдельный вызов `POST /eds/imports/{id}/cancel`.
  * @summary Импорт · Убрать созданное и отменить
  */
 export const cancelImportCreated = async (

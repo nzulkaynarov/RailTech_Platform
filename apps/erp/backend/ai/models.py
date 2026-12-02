@@ -216,6 +216,14 @@ class ImportDraft(models.Model):
         verbose_name=_("Шапка документа"),
         help_text=_("Поставщик и срок цен, которые человек указал в окне проверки"),
     )
+    recognized_header = models.JSONField(
+        default=dict,
+        blank=True,
+        verbose_name=_("Прочитанная шапка"),
+        help_text=_(
+            "Шапка письма или заявки, как её прочитал разбор: кандидаты контрагента с причиной, лицо, номера, даты"
+        ),
+    )
     result = models.JSONField(default=dict, blank=True, verbose_name=_("Итог применения"))
     applied_at = models.DateTimeField(null=True, blank=True, verbose_name=_("Применён"))
     created_at = models.DateTimeField(auto_now_add=True)

@@ -10080,7 +10080,7 @@ export interface paths {
     };
     /**
      * Импорт · Окно проверки
-     * @description ERP `GET ai/imports/{id}/review/` (ИМП-2А, ADR-0034 §3). Шапка, строки с тремя отметками (`origin`: из документа / предложено / добавлено вручную; `accepted`; `problems` — проверки кодом, не сошлись), сопоставление с каталогом (`match.status = exists` — только точная пара «изготовитель + артикул»; `match.similar` — похожие по названию, отдельно), итоги и что можно делать (`editable`, `can_apply`). Прайс несёт цены закупки: нужны цены поставщиков (ERP, 403 `SUPPLIER_PRICES_REQUIRED`). Раздел `erp.stock` или `erp.calc` — чтение.
+     * @description ERP `GET ai/imports/{id}/review/` (ИМП-2А, ADR-0034 §3). Шапка, строки с тремя отметками (`origin`: из документа / предложено / добавлено вручную; `accepted`; `problems` — проверки кодом, не сошлись), сопоставление с каталогом (`match.status = exists` — только точная пара «изготовитель + артикул»; `match.similar` — похожие по названию, отдельно), итоги и что можно делать (`editable`, `can_apply`). Прайс несёт цены закупки: нужны цены поставщиков (ERP, 403 `SUPPLIER_PRICES_REQUIRED`). Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — чтение. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
      */
     get: operations["getImportReview"];
     put?: never;
@@ -10102,7 +10102,7 @@ export interface paths {
     put?: never;
     /**
      * Импорт · Добавить строку
-     * @description ERP `POST ai/imports/{id}/rows/`. Строка получает отметку `manual`. Закрытый импорт — 409 `import_closed`. Раздел `erp.stock` или `erp.calc` — полный.
+     * @description ERP `POST ai/imports/{id}/rows/`. Строка получает отметку `manual`. Закрытый импорт — 409 `import_closed`. Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
      */
     post: operations["addImportRow"];
     delete?: never;
@@ -10123,14 +10123,14 @@ export interface paths {
     post?: never;
     /**
      * Импорт · Удалить строку
-     * @description ERP `DELETE ai/imports/{id}/rows/{row}/`. Закрытый импорт — 409 `import_closed`. Раздел `erp.stock` или `erp.calc` — полный.
+     * @description ERP `DELETE ai/imports/{id}/rows/{row}/`. Закрытый импорт — 409 `import_closed`. Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
      */
     delete: operations["deleteImportRow"];
     options?: never;
     head?: never;
     /**
      * Импорт · Править строку на месте
-     * @description ERP `PATCH ai/imports/{id}/rows/{row}/`. Изменённые поля запоминаются в `edited`, строка считается принятой (`accepted`), отметка «предложено» остаётся. Закрытый импорт — 409 `import_closed`. Раздел `erp.stock` или `erp.calc` — полный.
+     * @description ERP `PATCH ai/imports/{id}/rows/{row}/`. Изменённые поля запоминаются в `edited`, строка считается принятой (`accepted`), отметка «предложено» остаётся. Закрытый импорт — 409 `import_closed`. Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
      */
     patch: operations["editImportRow"];
     trace?: never;
@@ -10144,7 +10144,7 @@ export interface paths {
     };
     /**
      * Импорт · Сравнить строку с карточкой
-     * @description ERP `GET ai/imports/{id}/rows/{row}/compare/?product_id=`. Значения строки и карточки по полям; расходящиеся — `differs`. Раздел `erp.stock` или `erp.calc` — чтение.
+     * @description ERP `GET ai/imports/{id}/rows/{row}/compare/?product_id=`. Значения строки и карточки по полям; расходящиеся — `differs`. Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — чтение. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
      */
     get: operations["compareImportRow"];
     put?: never;
@@ -10166,7 +10166,7 @@ export interface paths {
     put?: never;
     /**
      * Импорт · Принять предложения
-     * @description ERP `POST ai/imports/{id}/accept/`. Перечисленные строки или все (`row_ids` не передан). Отметка «предложено» остаётся. Раздел `erp.stock` или `erp.calc` — полный.
+     * @description ERP `POST ai/imports/{id}/accept/`. Перечисленные строки или все (`row_ids` не передан). Отметка «предложено» остаётся. Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
      */
     post: operations["acceptImportProposals"];
     delete?: never;
@@ -10185,7 +10185,7 @@ export interface paths {
     get?: never;
     /**
      * Импорт · Выбрать тип документа
-     * @description ERP `PUT ai/imports/{id}/type/`. Если строк ещё нет (тип не определился), файл читается заново с этим типом: состояние `parsing`. Раздел `erp.stock` или `erp.calc` — полный.
+     * @description ERP `PUT ai/imports/{id}/type/`. Если строк ещё нет (тип не определился), файл читается заново с этим типом: состояние `parsing`. Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
      */
     put: operations["confirmImportType"];
     post?: never;
@@ -10205,7 +10205,7 @@ export interface paths {
     get?: never;
     /**
      * Импорт · Поставщик и срок цен
-     * @description ERP `PUT ai/imports/{id}/header/`. Поставщик проверяется правилом загрузки прайса (компания в обороте, тип «поставщик» или «изготовитель», не своя). Раздел `erp.stock` или `erp.calc` — полный.
+     * @description ERP `PUT ai/imports/{id}/header/`. Поставщик проверяется правилом загрузки прайса (компания в обороте, тип «поставщик» или «изготовитель», не своя). Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
      */
     put: operations["setImportHeader"];
     post?: never;
@@ -10226,7 +10226,7 @@ export interface paths {
     put?: never;
     /**
      * Импорт · Создать карточки и цены
-     * @description ERP `POST ai/imports/{id}/apply/`. Движок загрузки прайса с началом `import`, одной транзакцией; повтор отдаёт прежний итог. Без поставщика — 422 `SUPPLIER_REQUIRED`; тип без применения (заявка) — 409 `apply_not_supported`. Нужны цены поставщиков (BFF, 403 `restricted = supplier_prices`). Раздел `erp.stock` или `erp.calc` — полный.
+     * @description ERP `POST ai/imports/{id}/apply/`. Движок загрузки прайса с началом `import`, одной транзакцией; в базу идёт только принятое (строки из документа, добавленные и правленные, принятые предложения) — непринятые предложения не сохраняются, нечего применять — 422 `no_rows`; повтор отдаёт прежний итог. Без поставщика — 422 `SUPPLIER_REQUIRED`; тип без применения (заявка) — 409 `apply_not_supported`. Нужны цены поставщиков (BFF, 403 `restricted = supplier_prices`). Раздел `erp.stock`, `erp.calc` или возможность «Импорт» (`eds.inbox.register`) — полный. Видимость — как у реестра EDS: автор импорта и те, кому реестр показывает весь архив; остальным 403, ERP не вызывается.
      */
     post: operations["applyImport"];
     delete?: never;
@@ -10246,7 +10246,7 @@ export interface paths {
     put?: never;
     /**
      * Импорт · Убрать созданное и отменить
-     * @description ERP `POST ai/imports/{id}/cancel/`. Удаляет цены и черновики карточек, начало которых — этот импорт; журнал происхождения остаётся. Если что-то использовано (строка КП, заказ поставщику, опубликованная карточка) — 409 `import_in_use` и `details.used` со списком мест. Запись в реестре EDS отменой не закрывается: это отдельный вызов `POST /eds/imports/{id}/cancel`.
+     * @description ERP `POST ai/imports/{id}/cancel/`. Удаляет цены и черновики карточек, начало которых — этот импорт; журнал происхождения остаётся. Если что-то использовано (строка КП, заказ поставщику, опубликованная карточка, цена другого поставщика на той же карточке, склад, заявка и любая другая связь карточки) — 409 `import_in_use` и `details.used` со списком мест. Запись в реестре EDS отменой не закрывается: это отдельный вызов `POST /eds/imports/{id}/cancel`.
      */
     post: operations["cancelImportCreated"];
     delete?: never;
@@ -17174,6 +17174,10 @@ export interface components {
       file_name: string;
       type: components["schemas"]["ImportReviewTypeInfo"];
       header: components["schemas"]["ImportReviewHeader"];
+      /** @description Шапка письма или заявки, как её прочитал разбор: кандидаты контрагента с причиной, лицо, номера, даты; у прайса пусто */
+      recognized_header: {
+        [key: string]: unknown;
+      };
       rows: components["schemas"]["ImportReviewRow"][];
       counts: components["schemas"]["ImportReviewCounts"];
       /** @description Только «Ждёт проверки»; завершённый и отменённый — для просмотра */

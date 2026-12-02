@@ -61,6 +61,10 @@ class ImportReviewSerializer(serializers.Serializer):
     file_name = serializers.CharField()
     type = ReviewTypeSerializer()
     header = ReviewHeaderSerializer()
+    recognized_header = serializers.DictField(
+        help_text="Шапка письма или заявки, как её прочитал разбор: кандидаты контрагента с причиной, лицо, номера, даты; "
+        "у прайса пусто"
+    )
     rows = ReviewRowSerializer(many=True)
     counts = ReviewCountsSerializer()
     editable = serializers.BooleanField(help_text="Только «Ждёт проверки»; завершённый и отменённый — для просмотра")
@@ -91,8 +95,11 @@ class ImportAppliedSerializer(serializers.Serializer):
 
 
 class ImportUsageSerializer(serializers.Serializer):
-    kind = serializers.ChoiceField(choices=["quote_line", "supplier_order_line", "published_card"])
+    kind = serializers.ChoiceField(choices=["quote_line", "supplier_order_line", "published_card", "card_link"])
     price_id = serializers.IntegerField(required=False)
+    model = serializers.CharField(
+        required=False, help_text="`card_link`: таблица, где на карточку ссылаются (чужая цена, склад, заявка, …)"
+    )
     product_id = serializers.IntegerField()
     count = serializers.IntegerField()
 

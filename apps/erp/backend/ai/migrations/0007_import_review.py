@@ -22,6 +22,11 @@ class Migration(migrations.Migration):
         ),
         migrations.AddField(
             model_name='importdraft',
+            name='recognized_header',
+            field=models.JSONField(blank=True, default=dict, help_text='Шапка письма или заявки, как её прочитал разбор: кандидаты контрагента с причиной, лицо, номера, даты', verbose_name='Прочитанная шапка'),
+        ),
+        migrations.AddField(
+            model_name='importdraft',
             name='result',
             field=models.JSONField(blank=True, default=dict, verbose_name='Итог применения'),
         ),

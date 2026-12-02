@@ -198,7 +198,7 @@ def test_cancel_removes_unused_import_records_and_keeps_the_journal(client, supp
 
     response = client.post(url("cancel/"))
 
-    assert response.status_code == 200 and response.json()["state"] == "cancelled"
+    assert response.status_code == 200 and response.json()["state"] == "cancelled", response.json()
     assert Product.objects.count() == 0 and SupplierOffer.objects.count() == 0
     assert FieldOrigin.objects.count() == journal
 
@@ -277,3 +277,97 @@ def test_product_provenance_shows_beginning_and_previous_values(client, supplier
     name = next(f for f in body["fields"] if f["field"] == "name")
     assert name["current"]["origin"]["ref"] == {"import_id": str(IMPORT_ID)} and name["current"]["how"] == "document"
     assert body["prices"] and body["prices"][0]["fields"]
+
+
+# ───────────────────────────── review fixes (IMP-2A) ─────────────────────────────
+
+
+def test_apply_saves_only_accepted_rows_and_drops_unaccepted_proposals(client, supplier):
+    make_draft(row(mpn="S-1"), row(name="Предложено", mpn="S-77", origin="proposed"))
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+
+    assert client.post(url("apply/")).status_code == 200
+
+    assert list(Product.objects.values_list("manufacturer_part_number", flat=True)) == ["S-1"]
+    assert SupplierOffer.objects.count() == 1
+
+
+def test_apply_takes_a_proposal_once_it_is_accepted(client, supplier):
+    make_draft(row(mpn="S-1"), row(name="Предложено", mpn="S-77", origin="proposed"))
+    client.post(url("accept/"), {}, format="json")
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+
+    assert client.post(url("apply/")).status_code == 200
+
+    assert sorted(Product.objects.values_list("manufacturer_part_number", flat=True)) == ["S-1", "S-77"]
+
+
+def test_nothing_to_apply_while_only_unaccepted_proposals_remain(client, supplier):
+    make_draft(row(mpn="S-77", origin="proposed"))
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+
+    assert client.get(url("review/")).json()["can_apply"] is False
+    assert client.post(url("apply/")).status_code == 422
+    assert Product.objects.count() == 0
+
+
+def _applied_card(client, supplier):
+    make_draft(row())
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+    assert client.post(url("apply/")).status_code == 200
+    return Product.objects.get()
+
+
+def test_cancel_is_closed_when_another_supplier_priced_the_same_card(client, supplier, company_factory):
+    product = _applied_card(client, supplier)
+    other = company_factory(name="Other", inn="720000002")
+    SupplierOffer.objects.create(product=product, supplier=other, base_price=Decimal("9"))
+
+    response = client.post(url("cancel/"))
+
+    assert response.status_code == 409 and response.json()["detail"] == "import_in_use"
+    assert {(u["kind"], u["model"]) for u in response.json()["used"]} == {("card_link", "catalog.supplieroffer")}
+    assert SupplierOffer.objects.count() == 2 and Product.objects.count() == 1
+    assert ImportDraft.objects.get().state == "applied"
+
+
+def test_cancel_is_closed_for_stock_records_instead_of_a_server_error(client, supplier):
+    from inventory.models import StockBalance, Warehouse
+
+    product = _applied_card(client, supplier)
+    StockBalance.objects.create(product=product, warehouse=Warehouse.objects.create(name="Основной", code="M"))
+
+    response = client.post(url("cancel/"))
+
+    assert response.status_code == 409 and response.json()["detail"] == "import_in_use"
+    assert Product.objects.count() == 1
+
+
+def test_author_without_supply_rights_opens_and_edits_own_import(user_factory):
+    from integration.models import CrmUserMapping
+
+    make_draft(row())
+    author = user_factory(email="author@example.com", username="author")
+    stranger = user_factory(email="stranger@example.com", username="stranger")
+    CrmUserMapping.objects.create(user=author, crm_user_id=5)
+    mine, other = APIClient(), APIClient()
+    mine.force_authenticate(author)
+    other.force_authenticate(stranger)
+    row_id = str(ImportDraftRow.objects.get().pk)
+
+    assert mine.get(url("review/")).status_code == 200
+    assert mine.patch(url(f"rows/{row_id}/"), {"values": {"Цена": "11"}}, format="json").status_code == 200
+    assert other.get(url("review/")).status_code == 403
+    assert other.patch(url(f"rows/{row_id}/"), {"values": {"Цена": "12"}}, format="json").status_code == 403
+
+
+def test_review_returns_the_recognized_header_kept_by_the_read(client):
+    from ai.services import imports
+    from ai.services.recognition import Recognition
+
+    draft = make_draft(state=ImportDraft.STATE_PARSING, type_code="request")
+    header = {"party": {"candidates": [{"company_id": 1, "reason": "tax_id"}]}, "tax_ids": ["720000001"]}
+
+    imports.finish(draft.import_id, Recognition(ImportDraft.STATE_REVIEW, "request", rows=[], header=header))
+
+    assert client.get(url("review/")).json()["recognized_header"] == header

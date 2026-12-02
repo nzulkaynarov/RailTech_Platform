@@ -628,6 +628,7 @@ export * from "./importReview";
 export * from "./importReviewConflictResponse";
 export * from "./importReviewCounts";
 export * from "./importReviewHeader";
+export * from "./importReviewRecognizedHeader";
 export * from "./importReviewResult";
 export * from "./importReviewRow";
 export * from "./importReviewRowOrigin";

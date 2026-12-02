@@ -74,6 +74,10 @@ class ImportReview(Strict):
     file_name: str
     type: ImportReviewTypeInfo
     header: ImportReviewHeader
+    recognized_header: dict[str, Any] = Field(
+        description="Шапка письма или заявки, как её прочитал разбор: кандидаты контрагента с "
+        "причиной, лицо, номера, даты; у прайса пусто"
+    )
     rows: list[ImportReviewRow]
     counts: ImportReviewCounts
     editable: bool

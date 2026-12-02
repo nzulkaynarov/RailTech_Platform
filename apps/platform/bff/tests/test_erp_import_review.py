@@ -8,9 +8,12 @@ import json
 from typing import Any
 
 import httpx
+import pytest
 
 from tests.conftest import ContractChecker, Web
 from tests.consts import ERP_URL
+from tests.eds_letters_support import EdsFake, eds_error_body
+from tests.roles import custom
 from tests.test_erp_catalog import call, erp_data_calls, mock
 
 API = f"{ERP_URL}/api/v1/ai/imports"
@@ -41,6 +44,7 @@ REVIEW = {
         "options": ["price_list", "request"],
     },
     "header": {"supplier_company_id": 12, "valid_from": None, "valid_until": "2027-01-31"},
+    "recognized_header": {},
     "rows": [ROW],
     "counts": {"rows": 1, "proposed": 1, "problems": 1, "exists": 1, "similar": 0},
     "editable": True,
@@ -88,6 +92,14 @@ def body_for(path: str) -> Any:
     if leaf == ROW_ID:
         return BODIES["rows"]
     return BODIES.get(leaf)
+
+
+@pytest.fixture(autouse=True)
+def eds(be: Any) -> EdsFake:
+    """Видимость импорта — решение реестра EDS; по умолчанию здесь «видно»."""
+    fake = EdsFake(be)
+    fake.answer("GET", f"imports/{IMPORT_ID}", httpx.Response(200, json={"import_id": IMPORT_ID}))
+    return fake
 
 
 async def test_roles_without_the_section_never_reach_erp(web: Web, be: Any) -> None:
@@ -217,4 +229,42 @@ async def test_row_values_are_checked_before_erp(web: Web, be: Any) -> None:
     await web.login(["SUPPLY"])
     nested = await call(web, "PATCH", f"{BASE}/rows/{ROW_ID}", {"values": {"Цена": {"a": 1}}})
     assert nested.status_code == 422
+    assert erp_data_calls(be.router) == []
+
+
+async def test_author_with_only_the_import_capability_opens_and_edits_own_import(
+    web: Web, be: Any
+) -> None:
+    router = mock(be)
+    router.get(f"{API}/{IMPORT_ID}/review/").mock(return_value=httpx.Response(200, json=REVIEW))
+    router.patch(f"{API}/{IMPORT_ID}/rows/{ROW_ID}/").mock(
+        return_value=httpx.Response(200, json=ROW)
+    )
+    await web.login([custom(71, "Только импорт", {"eds.inbox.register": "full"})])
+
+    assert (await call(web, "GET", f"{BASE}/review")).status_code == 200
+    edited = await call(web, "PATCH", f"{BASE}/rows/{ROW_ID}", {"values": {"Цена": "12"}})
+    assert edited.status_code == 200
+
+
+async def test_an_import_the_registry_hides_is_not_opened_from_erp(
+    web: Web, be: Any, eds: EdsFake
+) -> None:
+    """Держатель `erp.calc` без доступа к чужим импортам: реестр отказал — до ERP не доходит."""
+    eds.answer(
+        "GET",
+        f"imports/{IMPORT_ID}",
+        httpx.Response(403, json=eds_error_body("forbidden", "Нет доступа к импорту.")),
+    )
+    route = (
+        mock(be)
+        .get(f"{API}/{IMPORT_ID}/review/")
+        .mock(return_value=httpx.Response(200, json=REVIEW))
+    )
+    await web.login([custom(72, "Расчёт", {"erp.calc": "full"})])
+
+    assert (await call(web, "GET", f"{BASE}/review")).status_code == 403
+    changed = await call(web, "PUT", f"{BASE}/header", {"supplier_company_id": 12})
+    assert changed.status_code == 403
+    assert not route.called
     assert erp_data_calls(be.router) == []

@@ -5084,6 +5084,7 @@ schemas:
       "file_name": {"required": true, "type": "string"}
       "type": {"ref": "ImportReviewTypeInfo", "required": true}
       "header": {"ref": "ImportReviewHeader", "required": true}
+      "recognized_header": {"additionalProperties": true, "description": "Шапка письма или заявки, как её прочитал разбор: кандидаты контрагента с причиной, лицо, номера, даты; у прайса пусто", "required": true, "type": "object"}
       "rows": {"items": {"ref": "ImportReviewRow"}, "required": true, "type": "array"}
       "counts": {"ref": "ImportReviewCounts", "required": true}
       "editable": {"description": "Только «Ждёт проверки»; завершённый и отменённый — для просмотра", "required": true, "type": "boolean"}

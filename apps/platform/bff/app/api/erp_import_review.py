@@ -2,7 +2,9 @@
 
 Черновик разбора, отметки, «уже есть» по точной паре «изготовитель + артикул», правка на
 месте, применение и отмена живут в ERP (`ai/imports/…`). BFF — права раздела и перевод
-отказов ERP с кодом причины; завершённый и отменённый импорт ERP отдаёт только для чтения
+отказов ERP с кодом причины; видимость импорта — то же правило, что у реестра: автор и те, кому
+реестр показывает весь архив (спрашиваем EDS, своих правил не заводим), остальным не открывается;
+завершённый и отменённый импорт ERP отдаёт только для чтения
 (409 `import_closed`). Применение создаёт карточки и цены закупки: тому, кому они открыты.
 """
 
@@ -16,6 +18,8 @@ from pydantic import BaseModel
 from app.api.erp_catalog import show_prices
 from app.clients.erp_company import erp_error
 from app.deps import Authed, require_any
+from app.eds_documents import API as EDS_API
+from app.eds_documents import EdsProxy
 from app.errors import PlatformError
 from app.schemas_erp_import_review import (
     CardProvenance,
@@ -32,10 +36,39 @@ from app.schemas_erp_import_review import (
 
 router = APIRouter(tags=["imports"])
 
-Reader = Annotated[Authed, Depends(require_any(("erp.stock", "read"), ("erp.calc", "read")))]
-Writer = Annotated[Authed, Depends(require_any(("erp.stock", "full"), ("erp.calc", "full")))]
+# Раздел — снабжение и расчёт либо возможность «Импорт» (`eds.inbox.register`): её держатель — автор
+# своего импорта и без снабжения. Кто из них видит именно этот импорт, решает реестр EDS (`_shown`);
+# права на изменения и цены — в ERP (автор или снабжение/расчёт).
+Open = Annotated[
+    Authed,
+    Depends(
+        require_any(("erp.stock", "read"), ("erp.calc", "read"), ("eds.inbox.register", "full"))
+    ),
+]
+Change = Annotated[
+    Authed,
+    Depends(
+        require_any(("erp.stock", "full"), ("erp.calc", "full"), ("eds.inbox.register", "full"))
+    ),
+]
 ImportId = Annotated[uuid.UUID, Path(alias="id")]
+
+
+async def _shown(import_id: ImportId, authed: Open) -> Authed:
+    """Импорт виден тому, кому его показывает реестр EDS (автор, читающий письма, «Импорт»)."""
+    await EdsProxy(authed.call).request("GET", f"{EDS_API}/imports/{import_id}")
+    return authed
+
+
+async def _shown_for_change(import_id: ImportId, authed: Change) -> Authed:
+    await EdsProxy(authed.call).request("GET", f"{EDS_API}/imports/{import_id}")
+    return authed
+
+
+Reader = Annotated[Authed, Depends(_shown)]
+Writer = Annotated[Authed, Depends(_shown_for_change)]
 RowId = Annotated[uuid.UUID, Path(alias="row")]
+CardReader = Annotated[Authed, Depends(require_any(("erp.stock", "read"), ("erp.calc", "read")))]
 ItemId = Annotated[str, Path(alias="id", pattern=r"^[0-9]{1,18}$")]
 
 #: Отказы ERP окна проверки: код причины → (код контракта, текст для сотрудника).
@@ -196,5 +229,5 @@ async def cancel_created(import_id: ImportId, authed: Writer) -> ImportReview:
     response_model=CardProvenance,
     operation_id="getCatalogItemProvenance",
 )
-async def card_provenance(item_id: ItemId, authed: Reader) -> CardProvenance:
+async def card_provenance(item_id: ItemId, authed: CardReader) -> CardProvenance:
     return await _send(authed, CardProvenance, "GET", f"catalog/products/{item_id}/provenance/")  # type: ignore[return-value]

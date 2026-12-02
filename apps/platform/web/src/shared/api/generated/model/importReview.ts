@@ -4,6 +4,7 @@
  */
 import type { ImportReviewCounts } from "./importReviewCounts";
 import type { ImportReviewHeader } from "./importReviewHeader";
+import type { ImportReviewRecognizedHeader } from "./importReviewRecognizedHeader";
 import type { ImportReviewResult } from "./importReviewResult";
 import type { ImportReviewRow } from "./importReviewRow";
 import type { ImportReviewState } from "./importReviewState";
@@ -18,6 +19,8 @@ export interface ImportReview {
   file_name: string;
   type: ImportReviewTypeInfo;
   header: ImportReviewHeader;
+  /** Шапка письма или заявки, как её прочитал разбор: кандидаты контрагента с причиной, лицо, номера, даты; у прайса пусто */
+  recognized_header: ImportReviewRecognizedHeader;
   rows: ImportReviewRow[];
   counts: ImportReviewCounts;
   /** Только «Ждёт проверки»; завершённый и отменённый — для просмотра */

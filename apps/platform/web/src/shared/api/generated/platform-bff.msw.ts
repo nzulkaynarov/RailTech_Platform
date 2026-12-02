@@ -52284,6 +52284,7 @@ export const getGetImportReviewResponseMock = (
     valid_from: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
+  recognized_header: {},
   rows: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     id: faker.string.uuid(),
     position: faker.number.int({ min: 1 }),
@@ -52519,6 +52520,7 @@ export const getConfirmImportTypeResponseMock = (
     valid_from: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
+  recognized_header: {},
   rows: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     id: faker.string.uuid(),
     position: faker.number.int({ min: 1 }),
@@ -52624,6 +52626,7 @@ export const getSetImportHeaderResponseMock = (
     valid_from: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
+  recognized_header: {},
   rows: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     id: faker.string.uuid(),
     position: faker.number.int({ min: 1 }),
@@ -52737,6 +52740,7 @@ export const getCancelImportCreatedResponseMock = (
     valid_from: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
+  recognized_header: {},
   rows: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     id: faker.string.uuid(),
     position: faker.number.int({ min: 1 }),
