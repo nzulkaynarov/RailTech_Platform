@@ -86,6 +86,7 @@ class AppliedRecords:
         return True
 
 
+@transaction.atomic
 def publish_cancelled(import_id, *, author_ref: int | None, removed: dict[str, int], part_id=None) -> None:
     """`erp.import.cancelled` в outbox: отмена импорта дошла до реестра EDS («Отменён», ссылки «Создано» сняты).
     Вызывать в той же транзакции, что и удаление созданного: откатилось удаление — события нет. `removed` — сколько
