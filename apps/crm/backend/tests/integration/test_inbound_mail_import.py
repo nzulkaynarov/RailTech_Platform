@@ -18,10 +18,17 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import Settings
+from app.domain.errors import ForbiddenError
 from app.main import create_app
 from app.models.inbound_mail import InboundMail
+from app.repositories import platform_roles as prepo
+from app.security.audit import Actor
+from app.security.principal import Principal
 from app.services.inbound_mail import InboundMailService
+from app.services.user_views import UserPatch
+from app.services.users import UserService
 from tests.fake_imap import FakeImapServer
+from tests.integration.crm_helpers import make_user
 from tests.integration.test_inbound_mail import BUCKET, SECRETS_KEY, Stand, _staff
 from tests.integration.test_inbound_mail_work import IVANOV, _box, _ingest, _raw
 
@@ -203,3 +210,25 @@ async def test_registered_event_writes_the_number_and_never_opens_a_second_mail(
             await accept(session, event("IMP-2026-0042"))
     assert (await _mail(sessions, mail.id)).import_number == "IMP-2026-0042"
     assert len(await stand.mails()) == 1, "второго обращения нет"
+
+
+async def test_service_refuses_a_holder_of_the_work_right_without_the_import_capability(
+    client: tuple[TestClient, Stand], sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    """Право работать с письмами возможности «Импорт» не даёт: её проверяет сам сервис."""
+    http, stand = client
+    account, _ = await make_user(sessions, "no-import@railtech.uz", ["viewer"])
+    async with sessions() as session:
+        (role,) = await prepo.by_codes(session, ["tpl:MANAGER_ALL"])
+    await UserService(sessions).update(
+        Actor.system(), account.id, UserPatch(platform_role_ids=[role.id])
+    )
+    who = Principal(account.id, "Менеджер", ("viewer",))
+    await _ingest(stand, (1, _raw(1)))
+    (mail,) = await stand.mails()
+    container: Any = http.app.state.container  # type: ignore[attr-defined]
+
+    with pytest.raises(ForbiddenError):
+        await container.inbound_mail_import.submit(who, mail.id)
+    assert await _submitted(sessions) == []
+    assert (await _mail(sessions, mail.id)).import_id is None
