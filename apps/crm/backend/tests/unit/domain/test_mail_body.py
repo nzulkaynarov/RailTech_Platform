@@ -76,3 +76,29 @@ def test_mail_address_link_text_is_not_repeated() -> None:
 def test_empty_body_is_refused() -> None:
     with pytest.raises(MailBodyError):
         render_mail_body(_body(_p()))
+
+
+def _nest(kind: str, depth: int, leaf: dict[str, Any]) -> dict[str, Any]:
+    node = leaf
+    for _ in range(depth):
+        node = {"type": kind, "content": [node]}
+    return node
+
+
+def test_hostile_bodies_are_rejected_as_body_errors_not_crashes() -> None:
+    deep_inline = _nest("unknownInline", 1200, _text("x"))
+    deep_list = _nest("bulletList", 1200, _p(_text("x")))
+    deep_para = {"type": "paragraph", "content": [deep_inline]}
+    unknown = {"type": "script", "content": [_text("x")]}
+    row = {"type": "tableRow", "content": [{"type": "tableCell", "content": [_p(_text("a"))]}]}
+    big_table = {"type": "table", "content": [row] * 501}
+    for hostile in (deep_para, deep_list, unknown, big_table):
+        with pytest.raises(MailBodyError):
+            render_mail_body(_body(hostile))
+
+
+def test_nesting_within_limit_still_renders() -> None:
+    out = render_mail_body(
+        _body(_nest("bulletList", 1, {"type": "listItem", "content": [_p(_text("ok"))]}))
+    )
+    assert "ok" in out.text

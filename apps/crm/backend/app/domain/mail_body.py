@@ -16,6 +16,16 @@ from typing import Any, Final
 
 MAX_DEPTH: Final = 20
 MAX_TEXT: Final = 20000
+MAX_NODES: Final = 20000
+MAX_TABLE_ROWS: Final = 500
+# node types of documents/body.schema.json; anything else is rejected, not guessed into text
+_KNOWN: Final = frozenset(
+    {
+        "paragraph", "heading", "listItem", "bulletList", "orderedList", "table", "tableRow",
+        "tableCell", "tableHeader", "pageBreak", "signature", "block", "text", "variable",
+        "hardBreak",
+    }
+)  # fmt: skip
 _LINK: Final = re.compile(r"^(https?://|mailto:|tel:)[^\s<>\"']+$")
 _ALIGN: Final = {"center", "right", "justify"}
 _LIST_TYPES: Final = {"bulletList", "orderedList"}
@@ -31,6 +41,29 @@ class MailBodyError(ValueError):
 class MailBody:
     text: str
     html: str
+
+
+def _validate(body: dict[str, Any]) -> None:
+    """Iterative walk (no recursion, so a hostile tree cannot overflow the stack): depth, node
+    count, table rows and known node types - the limits of the body schema."""
+    doc = body.get("doc")
+    if not isinstance(doc, dict):
+        raise MailBodyError("body has no text")
+    stack: list[tuple[dict[str, Any], int]] = [(doc, 0)]
+    seen = 0
+    while stack:
+        node, depth = stack.pop()
+        seen += 1
+        if seen > MAX_NODES:
+            raise MailBodyError("body is too large")
+        if depth > MAX_DEPTH:
+            raise MailBodyError("body is nested too deep")
+        if depth and node.get("type") not in _KNOWN:
+            raise MailBodyError("body has an unknown node")
+        kids = _children(node)
+        if node.get("type") == "table" and len(kids) > MAX_TABLE_ROWS:
+            raise MailBodyError("table has too many rows")
+        stack.extend((kid, depth + 1) for kid in kids)
 
 
 def _children(node: Any) -> list[dict[str, Any]]:
@@ -149,8 +182,6 @@ def _cell(node: dict[str, Any]) -> tuple[str, str]:
 
 
 def _block(node: dict[str, Any], depth: int) -> tuple[str, str] | None:
-    if depth > MAX_DEPTH:
-        raise MailBodyError("body is nested too deep")
     kind = node.get("type")
     if kind in _LIST_TYPES:
         text, html = _list(node, 0)
@@ -169,6 +200,7 @@ def _block(node: dict[str, Any], depth: int) -> tuple[str, str] | None:
 
 def render_mail_body(body: dict[str, Any]) -> MailBody:
     """Plain and HTML parts of the letter; an empty or oversized body raises `MailBodyError`."""
+    _validate(body)
     parts = [part for node in _children(body.get("doc")) if (part := _block(node, 1)) is not None]
     text = "\n\n".join(t for t, _ in parts).strip()
     if not text:
