@@ -45,8 +45,9 @@ ASYNCAPI = yaml.safe_load((EVENTS / "asyncapi.yaml").read_text(encoding="utf-8")
 def test_types_present() -> None:
     domains = {t.domain for t in TYPES}
     assert {"erp", "crm", "identity", "eds"} <= domains
-    assert len([t for t in TYPES if t.domain == "erp"]) == 39
-    # + import.parsed (ИМП-1б), import.applied (ИМП-1б-2), contract.status_changed (D2-5), mail.requested (W18A-P1),
+    assert len([t for t in TYPES if t.domain == "erp"]) == 40
+    # + import.parsed (ИМП-1б), import.applied (ИМП-1б-2), import.cancelled (IMP-UNDO),
+    # contract.status_changed (D2-5), mail.requested (W18A-P1),
     # letterhead.updated (W18A-P4), FX-4, CHAT-1,
     # NOTIFY-1, partner (PART-CRM), signing.requested (SIGN-4), company.updated (СУЩ-2.7),
     # document_link.telegram_requested (ДК-4), company.client_role_removed (NOT-CLIENT-TAIL)
@@ -181,7 +182,7 @@ ERP_EVENTS_SIGN = {"signing.requested"}
 ERP_EVENTS_ENTITIES = {"company.updated", "company.client_role_removed"}
 
 #: ИМП-1б (ADR-0034): итог чтения файла импорта — получает EDS (состояние и проекция типа в реестре).
-ERP_EVENTS_IMPORT = {"import.parsed", "import.applied"}
+ERP_EVENTS_IMPORT = {"import.parsed", "import.applied", "import.cancelled"}
 
 
 def test_erp_types_are_the_22_events_of_the_former_webhook_and_the_c1_ones() -> None:
@@ -488,6 +489,7 @@ def test_crm_gets_every_erp_event_except_those_for_eds() -> None:
         "uz.railtech.erp.signing.requested.v1",
         "uz.railtech.erp.import.parsed.v1",
         "uz.railtech.erp.import.applied.v1",
+        "uz.railtech.erp.import.cancelled.v1",
     }
     # от EDS — запрос письма (W18A-P1), уведомления сотрудникам (P8b) и ВХ из очереди «Входящая почта» (W18A-P2)
     assert _gets(crm) - erp_got == {
@@ -523,6 +525,8 @@ def test_eds_subscription_c1() -> None:
         "uz.railtech.erp.import.parsed.v1",
         # ИМП-1б-2: ERP применила принятое — ссылки «Создано», тип и «Завершён».
         "uz.railtech.erp.import.applied.v1",
+        # Отмена импорта: «Отменён» и снятие ссылок «Создано».
+        "uz.railtech.erp.import.cancelled.v1",
         # D2-5: проекция документов проектов (договор, счёт, акт) в реестре «Все документы».
         "uz.railtech.erp.contract.status_changed.v1",
         "uz.railtech.erp.invoice.issued.v1",

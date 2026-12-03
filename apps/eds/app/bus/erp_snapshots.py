@@ -179,3 +179,11 @@ class ImportApplied(_Tolerant):
     type_code: str | None = None
     records: list[ImportAppliedRecord] = []
     totals: list[ImportAppliedTotal] = []
+
+
+class ImportCancelled(_Tolerant):
+    """`data` события `erp.import.cancelled` (ADR-0034 §2): ERP отменила импорт и удалила созданное им."""
+
+    import_id: uuid.UUID
+    part_id: uuid.UUID | None = None
+    author_ref: int | None = None

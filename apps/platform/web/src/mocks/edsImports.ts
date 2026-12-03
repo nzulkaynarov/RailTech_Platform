@@ -225,6 +225,19 @@ export function applyReviewedImport(importId: string, links: readonly ImportLink
 }
 
 /**
+ * Отмена в окне проверки (ERP `…/cancel-created`): EDS принимает `erp.import.cancelled` — импорт «Отменён», ссылки
+ * «Создано» на удалённые записи ERP убраны. Только открытый или завершённый импорт.
+ */
+export function cancelReviewedImport(importId: string): void {
+  const rows = read();
+  const item = rows.find((r) => r.id === importId);
+  if (!item || item.state === "cancelled") return;
+  item.links = item.links.filter((l) => l.domain !== "erp");
+  item.state = "cancelled";
+  write(rows);
+}
+
+/**
  * ИМП-1б-2: ERP применила принятое (`erp.import.applied`) — как у приёмника EDS: ссылки «Создано» с названиями, подтверждённый тип и
  * «Завершён». Только свой импорт прежнего входа; повтор той же записи ссылок не удваивает.
  */

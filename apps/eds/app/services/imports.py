@@ -12,7 +12,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 from rt_bus.sqlalchemy import AsyncBus
-from sqlalchemy import ColumnElement, func, or_, select, text
+from sqlalchemy import ColumnElement, delete, func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -586,6 +586,21 @@ async def apply_applied(
     if type_code:
         row.type_code, row.type_confirmed = type_code, True
     row.state, row.unread_reason = "done", None
+    row.updated_at = clock.now()
+    await session.flush()
+    return True
+
+
+async def apply_cancelled(session: AsyncSession, import_id: uuid.UUID, *, author_ref: int | None) -> bool:
+    """Отмена из ERP (`erp.import.cancelled`, ADR-0034 §2): ERP удалила неиспользованное созданное, реестр ставит
+    «Отменён» и убирает ссылки «Создано» на записи ERP: они ведут на то, чего больше нет. Применяется к тем же импортам и
+    тем же автором, что и итог применения (`APPLY_TARGETS`, `_by_author`); отменённый, чужой, ждущий решения Кабинета и
+    неизвестный импорт — `False`. Повтор события ничего не меняет."""
+    row = (await session.execute(select(Import).where(Import.id == import_id).with_for_update())).scalar_one_or_none()
+    if row is None or row.state not in APPLY_TARGETS or not _by_author(row, author_ref):
+        return False
+    await session.execute(delete(ImportLink).where(ImportLink.import_id == import_id, ImportLink.domain == "erp"))
+    row.state, row.unread_reason = "cancelled", None
     row.updated_at = clock.now()
     await session.flush()
     return True

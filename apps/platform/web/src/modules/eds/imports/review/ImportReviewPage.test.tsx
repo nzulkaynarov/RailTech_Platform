@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LINKS_POLL_LIMIT, LINKS_POLL_MS, nextLinksPoll } from "./reviewModel";
 import { resetImports } from "../../../../mocks/edsImports";
@@ -130,6 +130,35 @@ describe("Окно проверки импорта (ИМП-2Б)", () => {
       "/erp/catalog?item=73",
     );
   });
+
+  it("отмена созданного: архив импортов помечается устаревшим сразу и ещё раз позже, когда событие дошло до реестра", async () => {
+    server.use(
+      http.post("*/erp/imports/:id/cancel-created", async ({ request }) => {
+        const review = (await (
+          await fetch(request.url.replace("cancel-created", "review"))
+        ).json()) as object;
+        return HttpResponse.json({ ...review, state: "cancelled" });
+      }),
+    );
+    signIn("registrar@demo.example");
+    const { queryClient } = renderAt(`/eds/imports?review=${PRICE_DONE}`);
+    await screen.findByRole("table");
+    const spy = vi.spyOn(queryClient, "invalidateQueries");
+    const registryCalls = () =>
+      spy.mock.calls.filter(([filters]) => filters?.predicate !== undefined).length;
+    fireEvent.click(screen.getByRole("button", { name: "Отменить созданное" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Отменить созданное" }));
+    await waitFor(() => {
+      expect(registryCalls()).toBe(1);
+    });
+    await waitFor(
+      () => {
+        expect(registryCalls()).toBe(2);
+      },
+      { timeout: 5000 },
+    );
+  }, 10_000);
 
   it("заявка: шапка из разбора для любого типа (контрагент, поля, предложено словом), без столбца «В каталоге»", async () => {
     await openReview(REQUEST_DONE);

@@ -223,6 +223,39 @@ def test_cancel_removes_unused_import_records_and_keeps_the_journal(client, supp
     assert FieldOrigin.objects.count() == journal
 
 
+def test_cancel_reaches_the_register_with_the_draft_author_and_counts(client, supplier):
+    """Реестр EDS узнаёт об отмене по событию: автор — автор черновика, в `removed` — что удалено."""
+    from integration.tests import bus_support
+
+    make_draft(row(mpn="S-1"))
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+    client.post(url("apply/"))
+
+    assert client.post(url("cancel/")).status_code == 200
+
+    events = [e for e in bus_support.published() if e["type"] == "uz.railtech.erp.import.cancelled.v1"]
+    assert [(e["data"]["author_ref"], e["data"]["removed"]) for e in events] == [
+        (5, [{"kind": "catalog_item", "count": 1}, {"kind": "supplier_price", "count": 1}])
+    ]
+    # повторная отмена — тот же итог без второго события
+    assert client.post(url("cancel/")).status_code == 200
+    assert len([e for e in bus_support.published() if e["type"] == "uz.railtech.erp.import.cancelled.v1"]) == 1
+
+
+def test_refused_cancel_publishes_nothing(client, supplier):
+    """Отмена закрыта (опубликованная карточка) — реестр не узнаёт о ней, запись остаётся «Завершён»."""
+    from integration.tests import bus_support
+
+    make_draft(row())
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+    client.post(url("apply/"))
+    published, _ = ProductStatus.objects.get_or_create(code="PUBLISHED", defaults={"name": "Опубликован"})
+    Product.objects.update(status=published)
+
+    assert client.post(url("cancel/")).status_code == 409
+    assert not [e for e in bus_support.published() if e["type"] == "uz.railtech.erp.import.cancelled.v1"]
+
+
 def test_cancel_is_closed_when_a_created_price_is_used_in_a_quote(client, supplier):
     from sales.models import Quote, QuoteItem
 

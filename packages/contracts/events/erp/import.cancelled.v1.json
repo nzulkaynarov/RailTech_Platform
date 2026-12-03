@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railtech.uz/contracts/events/erp/import.cancelled.v1.json",
+  "title": "Импорт отменён",
+  "description": "Тип uz.railtech.erp.import.cancelled.v1, источник rt://erp. Поле data конверта (envelope.v1.json). ADR-0034 §2 (состояния, отмена): человек отменил импорт в окне проверки, ERP удалила неиспользованные цены и черновики карточек этого импорта. EDS ставит импорту состояние «Отменён» и убирает ссылки «Создано» на удалённые записи, чтобы архив и боковое окно не вели на то, чего больше нет. Применяется только к открытому или завершённому импорту сотрудника с этим автором; повтор события ничего не меняет (отменённый импорт остаётся отменённым, ссылок уже нет). Содержимого файла и персональных данных в событии нет.",
+  "type": "object",
+  "required": [
+    "import_id",
+    "part_id",
+    "author_ref"
+  ],
+  "properties": {
+    "import_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "part_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid",
+      "description": "Часть импорта (письмо и вложения, ИМП-4); null — импорт целиком"
+    },
+    "author_ref": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "CRM-идентификатор автора импорта (автор черновика): отменить чужой черновик вправе и снабжение, итог всё равно попадает в реестр автора. EDS применяет отмену только к импорту сотрудника с этим автором; null или чужой автор — отмена отклоняется"
+    },
+    "removed": {
+      "type": "array",
+      "maxItems": 3,
+      "description": "Сколько записей каждого вида удалено отменой (для журнала и проверки); EDS по ним ссылки не ищет — убирает все ссылки на записи ERP этого импорта",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "count"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "catalog_item",
+              "supplier_price",
+              "request_line"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

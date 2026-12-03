@@ -834,6 +834,70 @@ async def test_applied_event_is_applied_only_to_an_open_import_of_the_same_autho
     assert (await _read(client, me, mine))["state"] == "done"
 
 
+async def _deliver_cancelled(
+    client: httpx.AsyncClient, container: Container, import_id: str, *, new_id: bool = True, **fields: Any
+) -> dict[str, Any]:
+    envelope = example("erp/import.cancelled.v1")
+    envelope["data"].update(import_id=import_id, **fields)
+    if new_id:
+        envelope["id"] = str(uuid.uuid4())
+    headers, body = signed(envelope, publisher="erp", secret=BUS_SECRET_ERP_EDS)
+    response = await client.post("/bus/v1/events", headers=headers, content=body)
+    assert response.status_code == 200, response.text
+    assert await container.bus.process_inbox(envelope["id"]) == "processed", "приёмник отработал без ошибки"
+    return envelope
+
+
+async def test_cancelled_event_closes_a_done_import_and_removes_the_links_to_deleted_records(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    """«Отменить созданное» в ERP доходит до реестра: «Отменён», ссылок «Создано» на удалённое нет; повтор ничего не меняет."""
+    me = staff["manager"]
+    import_id = (await register(client, me, name="p.pdf", source_ref="legacy:price")).json()["import_id"]
+    await _deliver_applied(client, container, import_id, author_ref=me.id)
+    assert (await _read(client, me, import_id))["state"] == "done" and await _link_rows(container, import_id)
+
+    envelope = await _deliver_cancelled(client, container, import_id, author_ref=me.id)
+
+    got = await _read(client, me, import_id)
+    validate("Import", got)
+    assert (got["state"], got["links"]) == ("cancelled", [])
+    assert await _link_rows(container, import_id) == []
+    headers, body = signed(envelope, publisher="erp", secret=BUS_SECRET_ERP_EDS)
+    assert (await client.post("/bus/v1/events", headers=headers, content=body)).status_code == 200  # то же событие
+    await _deliver_cancelled(client, container, import_id, author_ref=me.id)  # новое событие
+    assert (await _read(client, me, import_id))["state"] == "cancelled"
+
+
+async def test_cancelled_event_closes_an_import_waiting_for_review(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    me = staff["manager"]
+    import_id = (await register(client, me, name="p.pdf", source_ref="legacy:price")).json()["import_id"]
+    await _deliver_parsed(client, container, import_id, author_ref=me.id)
+    assert (await _read(client, me, import_id))["state"] == "awaiting_review"
+    await _deliver_cancelled(client, container, import_id, author_ref=me.id)
+    assert (await _read(client, me, import_id))["state"] == "cancelled"
+
+
+async def test_cancelled_event_is_applied_only_to_the_import_of_its_author(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    """Подмена `import_id` или автора: чужой импорт, итог без автора и неизвестный импорт не отменяются, ссылки остаются."""
+    me, other = staff["manager"], staff["registrar"]
+    mine = (await register(client, me, name="p.pdf", source_ref="legacy:price")).json()["import_id"]
+    await _deliver_applied(client, container, mine, author_ref=me.id)
+    links = await _link_rows(container, mine)
+    assert links
+
+    await _deliver_cancelled(client, container, mine, author_ref=other.id)
+    await _deliver_cancelled(client, container, mine, author_ref=None)
+    await _deliver_cancelled(client, container, str(uuid.uuid4()), author_ref=me.id)
+
+    assert (await _read(client, me, mine))["state"] == "done"
+    assert await _link_rows(container, mine) == links
+
+
 async def test_parsed_event_unreadable_keeps_reason_and_never_confirms_or_overwrites_a_confirmed_type(
     client: httpx.AsyncClient, staff: dict[str, Person], container: Container
 ) -> None:

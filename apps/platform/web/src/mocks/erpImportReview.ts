@@ -6,7 +6,7 @@ import type {
   ImportReview,
   ImportReviewRow,
 } from "../shared/api/generated/model";
-import { applyReviewedImport } from "./edsImports";
+import { applyReviewedImport, cancelReviewedImport } from "./edsImports";
 import { readSession } from "./mockSession";
 
 /**
@@ -555,6 +555,7 @@ export const erpImportReviewHandlers = [
       });
     }
     draft.review = { ...draft.review, state: "cancelled" };
+    cancelReviewedImport(draft.review.import_id);
     return HttpResponse.json(render(draft));
   }),
 

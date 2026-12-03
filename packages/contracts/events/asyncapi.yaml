@@ -378,6 +378,12 @@ channels:
     messages:
       uz.railtech.erp.import.applied.v1:
         $ref: '#/components/messages/uz.railtech.erp.import.applied.v1'
+  uz.railtech.erp.import.cancelled.v1:
+    address: uz.railtech.erp.import.cancelled.v1
+    title: Импорт отменён
+    messages:
+      uz.railtech.erp.import.cancelled.v1:
+        $ref: '#/components/messages/uz.railtech.erp.import.cancelled.v1'
   uz.railtech.erp.partner.client_requested.v1:
     address: uz.railtech.erp.partner.client_requested.v1
     title: Партнёр приглашён в кабинет, нужен клиент в CRM
@@ -1076,6 +1082,15 @@ operations:
       $ref: '#/channels/uz.railtech.erp.import.applied.v1'
     messages:
       - $ref: '#/channels/uz.railtech.erp.import.applied.v1/messages/uz.railtech.erp.import.applied.v1'
+    bindings:
+      $ref: '#/components/operationBindings/delivery'
+  publish.uz.railtech.erp.import.cancelled.v1:
+    action: send
+    summary: rt://erp публикует uz.railtech.erp.import.cancelled.v1
+    channel:
+      $ref: '#/channels/uz.railtech.erp.import.cancelled.v1'
+    messages:
+      - $ref: '#/channels/uz.railtech.erp.import.cancelled.v1/messages/uz.railtech.erp.import.cancelled.v1'
     bindings:
       $ref: '#/components/operationBindings/delivery'
   publish.uz.railtech.erp.partner.client_requested.v1:
@@ -2806,6 +2821,31 @@ components:
                   const: rt://contracts/events/erp/import.applied/v1
                 data:
                   $ref: './erp/import.applied.v1.json'
+    uz.railtech.erp.import.cancelled.v1:
+      name: uz.railtech.erp.import.cancelled.v1
+      title: Импорт отменён
+      contentType: application/cloudevents+json
+      correlationId:
+        location: '$message.payload#/correlationid'
+      headers:
+        $ref: '#/components/schemas/DeliveryHeaders'
+      bindings:
+        $ref: '#/components/messageBindings/delivery'
+      payload:
+        schemaFormat: application/schema+json;version=draft-07
+        schema:
+          allOf:
+            - $ref: './envelope.v1.json'
+            - type: object
+              properties:
+                source:
+                  const: rt://erp
+                type:
+                  const: uz.railtech.erp.import.cancelled.v1
+                dataschema:
+                  const: rt://contracts/events/erp/import.cancelled/v1
+                data:
+                  $ref: './erp/import.cancelled.v1.json'
     uz.railtech.erp.partner.client_requested.v1:
       name: uz.railtech.erp.partner.client_requested.v1
       title: Партнёр приглашён в кабинет, нужен клиент в CRM

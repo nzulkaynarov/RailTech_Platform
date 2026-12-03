@@ -14,6 +14,7 @@ from django.db import transaction
 from integration.bus import get_bus
 
 APPLIED_EVENT = "uz.railtech.erp.import.applied.v1"
+CANCELLED_EVENT = "uz.railtech.erp.import.cancelled.v1"
 PRICE_LIST_TYPE = "price_list"
 REQUEST_TYPE = "request"
 #: Не больше стольких записей каждого вида в списке события; остальное — только в `totals`.
@@ -83,3 +84,19 @@ class AppliedRecords:
             subject=str(import_id),
         )
         return True
+
+
+def publish_cancelled(import_id, *, author_ref: int | None, removed: dict[str, int], part_id=None) -> None:
+    """`erp.import.cancelled` в outbox: отмена импорта дошла до реестра EDS («Отменён», ссылки «Создано» сняты).
+    Вызывать в той же транзакции, что и удаление созданного: откатилось удаление — события нет. `removed` — сколько
+    записей каждого вида удалено."""
+    get_bus().publish(
+        CANCELLED_EVENT,
+        {
+            "import_id": str(import_id),
+            "part_id": None if part_id is None else str(part_id),
+            "author_ref": author_ref,
+            "removed": [{"kind": kind, "count": removed[kind]} for kind in KINDS if removed.get(kind)],
+        },
+        subject=str(import_id),
+    )

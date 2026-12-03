@@ -954,6 +954,29 @@ class ImportAppliedV1kind(StrEnum):
     request_line = "request_line"
 
 
+class ImportCancelledV1(BaseModel):
+    """
+    Тип uz.railtech.erp.import.cancelled.v1, источник rt://erp. Поле data конверта (envelope.v1.json). ADR-0034 §2 (состояния, отмена): человек отменил импорт в окне проверки, ERP удалила неиспользованные цены и черновики карточек этого импорта. EDS ставит импорту состояние «Отменён» и убирает ссылки «Создано» на удалённые записи, чтобы архив и боковое окно не вели на то, чего больше нет. Применяется только к открытому или завершённому импорту сотрудника с этим автором; повтор события ничего не меняет (отменённый импорт остаётся отменённым, ссылок уже нет). Содержимого файла и персональных данных в событии нет.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    import_id: UUID
+    part_id: UUID | None
+    """
+    Часть импорта (письмо и вложения, ИМП-4); null — импорт целиком
+    """
+    author_ref: int | None
+    """
+    CRM-идентификатор автора импорта (автор черновика): отменить чужой черновик вправе и снабжение, итог всё равно попадает в реестр автора. EDS применяет отмену только к импорту сотрудника с этим автором; null или чужой автор — отмена отклоняется
+    """
+    removed: Annotated[list[RemovedItem] | None, Field(max_length=3)] = None
+    """
+    Сколько записей каждого вида удалено отменой (для журнала и проверки); EDS по ним ссылки не ищет — убирает все ссылки на записи ERP этого импорта
+    """
+
+
 class ImportParsedV1(BaseModel):
     """
     Тип uz.railtech.erp.import.parsed.v1, источник rt://erp. Поле data конверта (envelope.v1.json). ADR-0034 §4 п. 2: ERP прочитала файл импорта (событие eds.import.registered), создала черновик разбора и сообщает итог: состояние, предложенный тип, число строк и предложений. EDS обновляет состояние импорта и проекцию типа (`type_confirmed` остаётся false: тип подтверждает человек). Строк, текста и персональных данных в событии нет. Ключ повтора — `import_id` и `part_id`; повтор даёт то же состояние. Если ИИ недоступен или расходы исчерпаны, импорт читается кодом: `proposals_count` = 0, причина — в `reason`. Не прочитан (`unreadable`) — файл пустой, закрыт паролем или не поддерживается; `reason` — стабильный код, текст по нему строит интерфейс.
@@ -1181,6 +1204,12 @@ class Kind3(StrEnum):
 
 
 class Kind4(StrEnum):
+    catalog_item = "catalog_item"
+    supplier_price = "supplier_price"
+    request_line = "request_line"
+
+
+class Kind5(StrEnum):
     """
     Вид коммерческого документа
     """
@@ -1378,7 +1407,7 @@ class Object(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
     )
-    kind: Kind4
+    kind: Kind5
     """
     Вид коммерческого документа
     """
@@ -1888,6 +1917,14 @@ class Ref(BaseModel):
     )
     kind: Annotated[str, Field(pattern="^[a-z][a-z0-9_.-]{0,31}$")]
     id: Annotated[str, Field(max_length=64, min_length=1)]
+
+
+class RemovedItem(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    kind: Kind4
+    count: Annotated[int, Field(ge=0)]
 
 
 class RequestCreated(BaseModel):

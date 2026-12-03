@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.bus.erp_snapshots import (
     DealLost,
     ImportApplied,
+    ImportCancelled,
     ImportParsed,
     ProjectDocumentEvent,
     QuoteReady,
@@ -61,6 +62,7 @@ AI_POLICY_CHANGED = "uz.railtech.crm.ai_policy.changed.v1"
 SIGNING_REQUESTED = "uz.railtech.erp.signing.requested.v1"
 IMPORT_PARSED = "uz.railtech.erp.import.parsed.v1"
 IMPORT_APPLIED = "uz.railtech.erp.import.applied.v1"
+IMPORT_CANCELLED = "uz.railtech.erp.import.cancelled.v1"
 
 
 async def on_user_snapshot(event: Event, session: AsyncSession) -> None:
@@ -183,6 +185,13 @@ async def on_import_applied(event: Event, session: AsyncSession) -> None:
     )
 
 
+async def on_import_cancelled(event: Event, session: AsyncSession) -> None:
+    """Отмена импорта в ERP: «Отменён» и без ссылок «Создано» на удалённые записи; повтор ничего не меняет."""
+    data = ImportCancelled.model_validate(event.data)
+    applied = await imports.apply_cancelled(session, data.import_id, author_ref=data.author_ref)
+    log.info("import_cancelled", import_id=str(data.import_id), applied=applied, event_id=event.id)
+
+
 def build_registry(get_bus: Callable[[], AsyncBus] | None = None) -> HandlerRegistry:
     """Реестр обработчиков EDS; свой, а не общий `default_registry` — тесты и процессы не делят состояние.
 
@@ -211,6 +220,7 @@ def build_registry(get_bus: Callable[[], AsyncBus] | None = None) -> HandlerRegi
     registry.add(AI_POLICY_CHANGED, on_ai_policy)
     registry.add(IMPORT_PARSED, on_import_parsed)
     registry.add(IMPORT_APPLIED, on_import_applied)
+    registry.add(IMPORT_CANCELLED, on_import_cancelled)
     if get_bus is not None:
 
         async def request_created(event: Event, session: AsyncSession) -> None:

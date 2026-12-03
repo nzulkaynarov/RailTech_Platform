@@ -32,7 +32,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from ..models import ImportDraft, ImportDraftRow
-from .import_applied import PRICE_LIST_TYPE, REQUEST_TYPE
+from .import_applied import PRICE_LIST_TYPE, REQUEST_TYPE, publish_cancelled
 from .recognition import ORIGIN_DOCUMENT, ORIGIN_PROPOSED
 
 ORIGIN_MANUAL = "manual"  # строку добавил человек в окне проверки
@@ -529,4 +529,10 @@ def cancel(import_id: uuid.UUID) -> dict:
             product.delete()
         draft.state = ImportDraft.STATE_CANCELLED
         draft.save(update_fields=["state", "updated_at"])
+        # Реестр EDS узнаёт об отмене по событию: «Отменён» и без ссылок «Создано» на удалённые записи (ADR-0034 §2).
+        publish_cancelled(
+            import_id,
+            author_ref=draft.author_ref if draft.author_kind == "employee" else None,
+            removed={"supplier_price": len(offers), "catalog_item": len(products)},
+        )
     return read(draft)
