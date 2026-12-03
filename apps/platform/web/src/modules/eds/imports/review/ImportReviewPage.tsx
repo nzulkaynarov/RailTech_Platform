@@ -275,7 +275,7 @@ function ReviewBody({ review }: { review: ImportReview }) {
           {review.request?.company ? ` · ${review.request.company.name}` : ""}
         </p>
       ) : null}
-      {state === "applied" && type !== REQUEST ? (
+      {state === "applied" && !(type === REQUEST && requestNumber) ? (
         <CreatedBlock importId={review.import_id} result={review.result} />
       ) : null}
       {problem ? <Alert type="error" showIcon={false} message={problem} role="alert" /> : null}

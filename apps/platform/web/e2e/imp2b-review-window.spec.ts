@@ -178,8 +178,8 @@ test.describe("ИМП-2Б: окно проверки импорта", () => {
       await expect(page.getByRole("heading", { level: 1, name: "Проверка импорта" })).toBeVisible();
       await expect(page.getByText("Клиент", { exact: true })).toBeVisible();
       await expect(page.getByRole("columnheader", { name: "Название у клиента" })).toBeVisible();
-      // созданная заявка — ссылка с номером; «Карточки:» перед каждой строкой нет
-      await expect(page.getByRole("link", { name: "ЗВ-2026-021" })).toBeVisible();
+      // созданная заявка — ссылка с номером (из итога применения или из ссылок реестра); «Карточки:» перед строкой нет
+      await expect(page.getByRole("link", { name: /ЗВ-2026-021/ })).toBeVisible();
       await expectNoPageScroll(page, `review request ${String(width)}`);
       await expectNoViolations(page, `review request ${String(width)}`);
       await settledScreenshot(page, "review-request");
