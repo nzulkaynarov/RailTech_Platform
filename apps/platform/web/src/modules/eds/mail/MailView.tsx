@@ -84,9 +84,11 @@ function Content({ mail, own, reload }: { mail: InboundMail; own: boolean; reloa
             <Thread mail={mail} />
           </Card>
           {held || (own && !mine) ? null : <Reply mail={mail} reload={reload} />}
-          <Card size="small">
-            <Journal mail={mail} />
-          </Card>
+          {mail.journal.length > 0 ? (
+            <Card size="small">
+              <Journal mail={mail} />
+            </Card>
+          ) : null}
         </div>
         <aside className="pf-letters-side" aria-label={t("mail.actions.title")}>
           <Card size="small">

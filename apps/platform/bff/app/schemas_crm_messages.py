@@ -10,9 +10,10 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.feeds.models import PersonRef
+from app.schemas_inbound_mail import InboundMailReplyBody
 
 Language = Literal["ru", "uz", "en"]
 OwnerMode = Literal["bot", "waiting", "manager"]
@@ -168,8 +169,16 @@ class ConversationThread(BaseModel):
 
 
 class ReplyIn(BaseModel):
-    text: str = Field(min_length=1, max_length=4000)
+    text: str | None = Field(default=None, min_length=1, max_length=4000)
+    # MAIL-ED2: структурное тело ответа по почте (редактор письма); без него — простой `text`
+    body: InboundMailReplyBody | None = None
     client_message_id: str = Field(pattern=CLIENT_MESSAGE_ID)
+
+    @model_validator(mode="after")
+    def _has_content(self) -> "ReplyIn":
+        if self.text is None and self.body is None:
+            raise ValueError("text or body is required")
+        return self
 
 
 class SentMessage(BaseModel):

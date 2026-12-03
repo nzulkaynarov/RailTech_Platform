@@ -154,6 +154,54 @@ async def test_web_lead_with_email_is_answered_by_one_letter_and_a_repeat_sends_
     assert lead.last_human_msg_at is not None
 
 
+async def test_structured_body_goes_out_as_html_and_text_parts_and_the_log_keeps_the_text(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    """MAIL-ED2: ответ лиду по почте — тот же редактор, что у письма: оформление доходит."""
+    await connect_smtp(sessions, client)
+    lead_id, me = await taken_web_lead(sessions, client, live_settings, "ch1-rich")
+    link = {"type": "link", "attrs": {"href": "https://rail.example/kp"}}
+    doc = {
+        "type": "doc",
+        "content": [
+            {
+                "type": "paragraph",
+                "content": [
+                    {"type": "text", "text": "КП "},
+                    {"type": "text", "text": "здесь", "marks": [link]},
+                    {"type": "text", "text": " <b>", "marks": [{"type": "bold"}]},
+                ],
+            }
+        ],
+    }
+    body = {"version": 1, "lang": "ru", "doc": doc}
+
+    sent = client.post(
+        f"/api/v1/leads/{lead_id}/messages",
+        json={"body": body, "client_message_id": "mail-rich-1"},
+        headers=me,
+    )
+
+    assert sent.status_code == 200, sent.text
+    async with sessions() as session:
+        letter = (await session.scalars(select(EmailLog).where(EmailLog.ref_kind == "lead"))).one()
+        message = await session.get(Message, sent.json()["id"])
+    assert letter.html_ciphertext is not None
+    html = SecretCipher(SECRETS_KEY).decrypt(letter.html_ciphertext)
+    assert '<a href="https://rail.example/kp">здесь</a>' in html
+    assert "&lt;b&gt;" in html
+    assert message is not None
+    assert message.text == "КП здесь (https://rail.example/kp) <b>"
+
+
+async def test_reply_without_text_and_body_is_rejected(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    lead_id, me = await taken_web_lead(sessions, client, live_settings, "ch1-empty")
+    sent = client.post(f"/api/v1/leads/{lead_id}/messages", json={}, headers=me)
+    assert sent.status_code == 422
+
+
 async def test_without_the_mail_connector_the_reply_is_refused_and_leaves_no_trace(
     client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
 ) -> None:

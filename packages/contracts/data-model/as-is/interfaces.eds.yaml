@@ -59,7 +59,7 @@ extensions:
   "/paths//api/v1/instructions/{instruction_id}/extension/decision/post": {"x-rt-permissions": []}
   "/paths//api/v1/instructions/{instruction_id}/extension/post": {"x-rt-permissions": []}
   "/paths//api/v1/instructions/{instruction_id}/return/post": {"x-rt-permissions": []}
-  "/paths//api/v1/letter-assist/post": {"x-rt-permissions": ["memos.create"]}
+  "/paths//api/v1/letter-assist/post": {"x-rt-permissions": []}
   "/paths//api/v1/letter-duplicates/get": {"x-rt-permissions": ["letters.read", "letters.register"]}
   "/paths//api/v1/letter-intake/post": {"x-rt-permissions": ["letters.register"]}
   "/paths//api/v1/letter-kinds/get": {"x-rt-permissions": ["letters.read", "letters.register"]}
@@ -828,6 +828,7 @@ schemas:
       "recipient": {"max_length": 300, "nullable": true, "required": false, "type": "string"}
       "subject": {"max_length": 300, "nullable": true, "required": false, "type": "string"}
       "body": {"description": "Текущее тело письма (обязательно для translate)", "nullable": true, "ref": "DocumentBody", "required": false}
+      "incoming_text": {"description": "Текст письма, на которое отвечают (draft; для лида — последнее письмо клиента). Контекст для модели, маскируется как тело; не сохраняется", "max_length": 20000, "nullable": true, "required": false, "type": "string"}
   "LetterAssistSuggestion":
     used_by: {"request": [], "response": ["assistLetterText"]}
     meta: {"additionalProperties": false, "type": "object"}

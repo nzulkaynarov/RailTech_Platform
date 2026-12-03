@@ -2,8 +2,6 @@ import { Alert, App, Button, Card, Checkbox, Select } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { canEdit } from "../../../app/access";
-import { useAuth } from "../../../app/auth/useAuth";
 import { ApiError } from "../../../shared/api/errors";
 import type { InboundMail } from "../../../shared/api/generated/model";
 import { replyInboundMail } from "../../../shared/api/generated/platform-bff";
@@ -24,14 +22,13 @@ const MAX_TEXT = 20000;
 /**
  * Ответ из карточки в ту же цепочку. «Ответить» — только отправителю, «Ответить всем» — с копией остальным адресам письма
  * (без самого общего ящика). Текст набирается в том же редакторе и с тем же помощником, что исходящее письмо
- * («Подготовить текст», «Перевести на английский»); в CRM уходит структурное тело (`body`), и письмо уходит HTML-частью и
+ * («Подготовить текст», «Перевести на английский»; помощник — всем сотрудникам); в CRM уходит структурное тело (`body`), и письмо уходит HTML-частью и
  * текстовой частью, собранными из него: заголовки, жирный, курсив, подчёркивание, списки, таблицы и ссылки доходят до
  * получателя. Плоский `text` тут только для проверки «пусто» и счётчика — адрес ссылки в него не входит. Обычный ответ делает письмо «Разобрано: ответ отправлен»; «Ждём ответа» оставляет его в работе.
  */
 export function Reply({ mail, reload }: { mail: InboundMail; reload: () => void }) {
   const { t } = useTranslation("letters");
   const { message } = App.useApp();
-  const { me } = useAuth();
   const { i18n } = useTranslation();
   const refresh = useRefreshMail();
   const [doc, setDoc] = useState<BodyNode>(emptyDoc());
@@ -85,19 +82,18 @@ export function Reply({ mail, reload }: { mail: InboundMail; reload: () => void 
           revision={revision}
           onChange={setDoc}
         />
-        {canEdit(me, "eds.memo.create") ? (
-          <LetterAssist
-            value={doc}
-            lang={lang}
-            subject={mail.subject}
-            recipient={to}
-            onReplace={(next, nextLang) => {
-              setDoc(next);
-              setLang(nextLang);
-              setRevision((n) => n + 1);
-            }}
-          />
-        ) : null}
+        <LetterAssist
+          value={doc}
+          lang={lang}
+          subject={mail.subject}
+          recipient={to}
+          incoming={mail.text}
+          onReplace={(next, nextLang) => {
+            setDoc(next);
+            setLang(nextLang);
+            setRevision((n) => n + 1);
+          }}
+        />
         <Checkbox
           checked={awaiting}
           onChange={(event) => {

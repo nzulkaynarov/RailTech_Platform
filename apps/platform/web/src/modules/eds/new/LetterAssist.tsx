@@ -28,12 +28,15 @@ export function LetterAssist({
   lang,
   subject,
   recipient,
+  incoming = "",
   onReplace,
 }: {
   value: BodyNode;
   lang: BodyLang;
   subject: string;
   recipient: string;
+  /** Текст письма, на которое отвечают (для лида — последнее письмо клиента): контекст для «Подготовить текст» */
+  incoming?: string;
   onReplace: (doc: BodyNode, lang: BodyLang) => void;
 }) {
   const { t } = useTranslation("documents");
@@ -61,6 +64,9 @@ export function LetterAssist({
         ...(action === "draft" ? { brief: brief.trim() } : {}),
         ...(subject.trim() ? { subject: subject.trim() } : {}),
         ...(recipient.trim() ? { recipient: recipient.trim() } : {}),
+        ...(action === "draft" && incoming.trim()
+          ? { incoming_text: incoming.trim().slice(0, 20000) }
+          : {}),
         ...(blank ? {} : { body: toBody(value, lang) }),
       });
       if (action === "draft") {

@@ -1489,7 +1489,7 @@ schemas:
       "subject": {"required": true, "type": "string"}
       "to_email": {"required": true, "type": "string"}
   "InboundMailReplyBody":
-    used_by: {"request": ["reply_inbound_mail"], "response": []}
+    used_by: {"request": ["reply", "reply_inbound_mail"], "response": []}
     meta: {"additionalProperties": false, "description": "Structured letter body (`documents/body.schema.json`).", "type": "object"}
     properties:
       "doc": {"additionalProperties": true, "required": true, "type": "object"}
@@ -2318,8 +2318,9 @@ schemas:
     used_by: {"request": ["reply"], "response": []}
     meta: {"type": "object"}
     properties:
+      "body": {"nullable": true, "ref": "InboundMailReplyBody", "required": false}
       "client_message_id": {"nullable": true, "pattern": "^[A-Za-z0-9_-]{8,64}$", "required": false, "type": "string"}
-      "text": {"max_length": 4000, "min_length": 1, "required": true, "type": "string"}
+      "text": {"max_length": 4000, "min_length": 1, "nullable": true, "required": false, "type": "string"}
   "ReplyTemplateIn":
     used_by: {"request": ["create_reply_template", "update_reply_template"], "response": []}
     meta: {"additionalProperties": false, "type": "object"}

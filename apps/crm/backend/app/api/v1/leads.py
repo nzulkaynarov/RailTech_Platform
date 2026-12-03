@@ -561,7 +561,11 @@ async def reply(
     `details.blocked` — причина), `no_consent` (Telegram есть, согласия нет), `smtp_not_configured`
     (письмо, почта не подключена), `take_first`, `delivery_unconfirmed`."""
     message_id = await container.lead_service.reply(
-        who, lead_id, body.text, client_message_id=body.client_message_id
+        who,
+        lead_id,
+        body.text or "",
+        client_message_id=body.client_message_id,
+        body=body.body.model_dump(exclude_none=True) if body.body else None,
     )
     return ActionResult(id=message_id)
 

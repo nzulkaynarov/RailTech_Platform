@@ -8929,6 +8929,10 @@ components:
       type: object
     Reply:
       properties:
+        body:
+          anyOf:
+          - $ref: '#/components/schemas/InboundMailReplyBody'
+          - type: 'null'
         client_message_id:
           anyOf:
           - pattern: ^[A-Za-z0-9_-]{8,64}$
@@ -8936,12 +8940,12 @@ components:
           - type: 'null'
           title: Client Message Id
         text:
-          maxLength: 4000
-          minLength: 1
+          anyOf:
+          - maxLength: 4000
+            minLength: 1
+            type: string
+          - type: 'null'
           title: Text
-          type: string
-      required:
-      - text
       title: Reply
       type: object
     ReplyTemplateIn:

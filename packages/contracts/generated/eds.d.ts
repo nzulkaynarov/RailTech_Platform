@@ -1114,7 +1114,8 @@ export interface paths {
      *     сотрудник проверил смысл. Модель пишет Markdown, тело собирает мост `rt_docs.markdown_to_body` (план 1.3); в документ
      *     ничего не сохраняется — тело вставляет человек. Шлюз — алиас `draft-model` ключом EDS, вызов — строка `ai_suggestions`.
      *     Пустое поручение — 422 `details.fields.brief = required`; перевод без текста — `body = required`; помощник не настроен
-     *     или не ответил — 409 `ai_unavailable`; дневной лимит — 409 `ai_budget_exceeded`.
+     *     или не ответил — 409 `ai_unavailable`; дневной лимит — 409 `ai_budget_exceeded`. Любой активный сотрудник
+     *     (общий помощник — всем сотрудникам, DECISIONS 2026-11-12): им же отвечают на входящее письмо и лиду.
      */
     post: operations["assistLetterText"];
     delete?: never;
@@ -3069,6 +3070,8 @@ export interface components {
       subject?: string | null;
       /** @description Текущее тело письма (обязательно для translate) */
       body?: components["schemas"]["DocumentBody"] | null;
+      /** @description Текст письма, на которое отвечают (draft; для лида — последнее письмо клиента). Контекст для модели, маскируется как тело; не сохраняется */
+      incoming_text?: string | null;
     };
     LetterAssistSuggestion: {
       /** Format: uuid */

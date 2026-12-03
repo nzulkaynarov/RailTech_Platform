@@ -26,8 +26,9 @@ from app.services.storage import ObjectStorage
 router = APIRouter(prefix="/api/v1", tags=["letters"])
 
 Registrar = Annotated[Employee, Depends(require_permission(P.LETTERS_REGISTER))]
-# План 1.4: исходящее письмо пишет автор документов (`memos.create`) — ему и помощник текста
-Author = Annotated[Employee, Depends(require_permission(P.MEMOS_CREATE))]
+# План 1.4, MAIL-ED2: помощник текста — любому активному сотруднику (DECISIONS 2026-11-12: «всем сотрудникам»);
+# автор письма и тот, кто отвечает на входящее или лиду, пользуются одной кнопкой
+Author = Annotated[Employee, Depends(require_permission())]
 SettingsReader = Annotated[Employee, Depends(require_permission(P.LETTERS_REGISTER, P.BUS_MANAGE))]
 Admin = Annotated[Employee, Depends(require_permission(P.BUS_MANAGE))]
 Session = Annotated[AsyncSession, Depends(get_session)]

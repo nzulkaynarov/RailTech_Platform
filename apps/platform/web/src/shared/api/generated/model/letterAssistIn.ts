@@ -28,4 +28,10 @@ export interface LetterAssistIn {
   subject?: string | null;
   /** Текущее тело письма (обязательно для translate) */
   body?: EdsDocumentBody | null;
+  /**
+   * Текст письма, на которое отвечают (draft; для лида — последнее письмо клиента). Контекст для модели, маскируется как тело; не сохраняется
+   * @maxLength 20000
+   * @nullable
+   */
+  incoming_text?: string | null;
 }

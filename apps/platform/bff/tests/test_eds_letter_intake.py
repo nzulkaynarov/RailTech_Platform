@@ -204,10 +204,43 @@ async def test_author_gets_a_translation_with_back_translation(
     assert json.loads(sent.read()) == {"action": "translate", "lang": "en", "body": source}
 
 
-async def test_assist_needs_the_author_section(web: Web, eds: EdsFake) -> None:
+async def test_assist_is_open_to_any_staff_user_without_the_author_section(
+    web: Web, eds: EdsFake
+) -> None:
+    """MAIL-ED2: общий помощник — всем сотрудникам, право `eds.memo.create` не нужно."""
+    eds.answer(
+        "POST",
+        "letter-assist",
+        httpx.Response(
+            200,
+            json={
+                "suggestion_id": SUGGESTION_ID,
+                "body": BODY,
+                "back_translation": None,
+                "alias": "draft-model",
+                "prompt_version": "0123456789ab",
+            },
+        ),
+    )
     assert (
-        await web.login([custom(77, "Без документов", {"dashboard.queue": "full"})])
+        await web.login([custom(77, "Без документов", {"crm.leads": "full"})])
     ).status_code == 200
+    payload = {
+        "action": "draft",
+        "lang": "ru",
+        "brief": "ответить клиенту",
+        "subject": "L-0042",
+        "recipient": "client@example.com",
+        "incoming_text": "Просим подтвердить срок поставки.",
+    }
+    response = await web.send("POST", f"{BASE}/letter-assist", json=payload)
+    assert response.status_code == 200, response.text
+    [sent] = eds.made("POST", "letter-assist")
+    assert json.loads(sent.read()) == payload
+
+
+async def test_assist_is_closed_to_a_role_without_any_section(web: Web, eds: EdsFake) -> None:
+    assert (await web.login([custom(78, "Пустая роль", {})])).status_code == 200
     response = await web.send(
         "POST", f"{BASE}/letter-assist", json={"action": "draft", "lang": "ru", "brief": "x"}
     )

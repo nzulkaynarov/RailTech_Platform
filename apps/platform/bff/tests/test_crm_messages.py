@@ -372,6 +372,32 @@ async def test_reply_passes_the_retry_key_and_reports_telegram_failure(
     assert bad.status_code == 422
 
 
+async def test_reply_carries_the_structured_body_and_needs_text_or_body(
+    web: Web, crm: CrmMessagesFake, check: ContractChecker
+) -> None:
+    """MAIL-ED2: структурное тело ответа лиду уходит в CRM как есть, `None` не подставляется."""
+    await web.login(["MANAGER"])
+    doc = {
+        "type": "doc",
+        "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Добрый день"}]}],
+    }
+    body = {
+        "body": {"version": 1, "lang": "ru", "doc": doc},
+        "client_message_id": "draft-2041-rich1",
+    }
+    sent = check(
+        await web.send("POST", f"{BASE}/L-2041/reply", json=body),
+        "/crm/messages/{lead}/reply",
+        "post",
+    )
+    assert sent.status_code == 200
+    assert crm.body("POST", "leads/2041/messages") == body
+    empty = await web.send(
+        "POST", f"{BASE}/L-2041/reply", json={"client_message_id": "draft-2041-rich2"}
+    )
+    assert empty.status_code == 422
+
+
 async def test_note_assist_return_and_templates(
     web: Web, crm: CrmMessagesFake, check: ContractChecker
 ) -> None:

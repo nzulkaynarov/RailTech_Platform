@@ -427,6 +427,11 @@
   padding-bottom: 8px;
 }
 
+/* Письмо в редакторе высокое: на телефоне оно не прилипает к низу и не закрывает переписку */
+.pf-msg--mobile .pf-msg-composer--rich {
+  position: static;
+}
+
 .pf-msg-composer-bar {
   display: flex;
   align-items: center;

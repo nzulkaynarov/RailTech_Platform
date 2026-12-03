@@ -46475,7 +46475,7 @@ export const getAssistLetterTextUrl = () => {
 };
 
 /**
- * План 1.4. EDS `POST /letter-assist`: `draft` — текст письма по поручению (`brief`) на языке `lang`; `translate` — перевод тела `body` на язык `lang` и обратный перевод на русский (`back_translation`). Тело собирает EDS из Markdown модели (мост `rt_docs`, план 1.3); в документ ничего не сохраняется — тело вставляет человек. Пустое поручение — 422 `details.fields.brief`; перевод без текста — `details.fields.body`; помощник не настроен или не ответил — 409 `details.reason = ai_unavailable`; дневной лимит — 409 `ai_budget_exceeded`. Раздел `eds.memo.create` — полный.
+ * План 1.4. EDS `POST /letter-assist`: `draft` — текст письма по поручению (`brief`) на языке `lang`; `translate` — перевод тела `body` на язык `lang` и обратный перевод на русский (`back_translation`). Тело собирает EDS из Markdown модели (мост `rt_docs`, план 1.3); в документ ничего не сохраняется — тело вставляет человек. Пустое поручение — 422 `details.fields.brief`; перевод без текста — `details.fields.body`; помощник не настроен или не ответил — 409 `details.reason = ai_unavailable`; дневной лимит — 409 `ai_budget_exceeded`. Любой сотрудник с разделом каталога (общий помощник — всем): им же отвечают на входящее письмо и лиду (MAIL-ED2).
  * @summary EDS · Помощник письма: подготовить текст или перевести
  */
 export const assistLetterText = async (

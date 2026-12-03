@@ -4,8 +4,9 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.schemas.inbound_mail import InboundMailReplyBody
 from app.schemas.notices import EmailUndeliverableOut, InvitationOut, NoticeOut
 
 
@@ -311,9 +312,18 @@ class NoteCreate(BaseModel):
 
 
 class Reply(BaseModel):
-    text: str = Field(min_length=1, max_length=4000)
+    text: str | None = Field(default=None, min_length=1, max_length=4000)
+    # Структурное тело письма (MAIL-ED2): по почте уходит HTML- и текстовой частью из одного
+    # дерева; без `body` — простой `text` (Telegram, кабинет, прежние клиенты).
+    body: InboundMailReplyBody | None = None
     # Ключ повтора от экрана (D1-1): тот же ключ — тот же ответ, второго сообщения клиенту нет.
     client_message_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{8,64}$")
+
+    @model_validator(mode="after")
+    def _has_content(self) -> "Reply":
+        if self.text is None and self.body is None:
+            raise ValueError("text or body is required")
+        return self
 
 
 class AssistRequest(BaseModel):

@@ -9,6 +9,7 @@ import type {
   ReplyIn,
   TeamNoteIn,
 } from "../shared/api/generated/model";
+import { bodyText } from "../shared/ui/BodyEditor/bodyModel";
 import { failure } from "./adminUsers";
 import { emitMockHint } from "./eventStream";
 import { readKb } from "./fixtures/kb";
@@ -32,6 +33,11 @@ import { buildMe, currentActor, readSession } from "./mockSession";
  * и e2e видели настоящее поведение. Повтор ответа с тем же `client_message_id` не добавляет второе сообщение.
  */
 type Level = "read" | "full" | "triage";
+
+/** Текст ответа: простой `text` или текстовая часть структурного тела (письмо из редактора, MAIL-ED2). */
+function replyText(body: ReplyIn): string {
+  return body.text ?? (body.body ? bodyText(body.body) : "");
+}
 
 /** Чтение — `crm.leads` от чтения или первая линия (`crm.leads.triage`, D17G-1); действия — `crm.leads` полный. */
 function guard(need: Level) {
@@ -221,7 +227,7 @@ export const crmMessagesHandlers = [
         id: state.nextId,
         author: "manager",
         author_name: me().name,
-        text: body.text,
+        text: replyText(body),
         created_at: new Date().toISOString(),
         attachments: [],
         delivery: "sending",
@@ -246,7 +252,7 @@ export const crmMessagesHandlers = [
       id: state.nextId,
       author: "manager",
       author_name: me().name,
-      text: body.text,
+      text: replyText(body),
       created_at: new Date().toISOString(),
       attachments: [],
       channel: row.card.reply_via ?? row.card.reply_channel ?? "telegram",
