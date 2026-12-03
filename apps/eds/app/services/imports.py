@@ -593,9 +593,9 @@ async def apply_applied(
 
 async def apply_cancelled(session: AsyncSession, import_id: uuid.UUID, *, author_ref: int | None) -> bool:
     """Отмена из ERP (`erp.import.cancelled`, ADR-0034 §2): ERP удалила неиспользованное созданное, реестр ставит
-    «Отменён» и убирает ссылки «Создано» на записи ERP: они ведут на то, чего больше нет. Применяется к тем же импортам и
-    тем же автором, что и итог применения (`APPLY_TARGETS`, `_by_author`); отменённый, чужой, ждущий решения Кабинета и
-    неизвестный импорт — `False`. Повтор события ничего не меняет."""
+    «Отменён» и убирает ссылки «Создано» на записи ERP: они ведут на то, чего больше нет. Применяется к тем же
+    импортам и тем же автором, что и итог применения (`APPLY_TARGETS`, `_by_author`); отменённый, чужой, ждущий решения
+    Кабинета и неизвестный импорт — `False`. Повтор события ничего не меняет."""
     row = (await session.execute(select(Import).where(Import.id == import_id).with_for_update())).scalar_one_or_none()
     if row is None or row.state not in APPLY_TARGETS or not _by_author(row, author_ref):
         return False

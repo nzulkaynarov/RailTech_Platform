@@ -851,7 +851,7 @@ async def _deliver_cancelled(
 async def test_cancelled_event_closes_a_done_import_and_removes_the_links_to_deleted_records(
     client: httpx.AsyncClient, staff: dict[str, Person], container: Container
 ) -> None:
-    """«Отменить созданное» в ERP доходит до реестра: «Отменён», ссылок «Создано» на удалённое нет; повтор ничего не меняет."""
+    """«Отменить созданное» в ERP доходит до реестра: «Отменён», ссылок на удалённое нет; повтор ничего не меняет."""
     me = staff["manager"]
     import_id = (await register(client, me, name="p.pdf", source_ref="legacy:price")).json()["import_id"]
     await _deliver_applied(client, container, import_id, author_ref=me.id)
@@ -883,7 +883,7 @@ async def test_cancelled_event_closes_an_import_waiting_for_review(
 async def test_cancelled_event_is_applied_only_to_the_import_of_its_author(
     client: httpx.AsyncClient, staff: dict[str, Person], container: Container
 ) -> None:
-    """Подмена `import_id` или автора: чужой импорт, итог без автора и неизвестный импорт не отменяются, ссылки остаются."""
+    """Подмена `import_id` или автора: чужой импорт, итог без автора и неизвестный импорт не отменяются."""
     me, other = staff["manager"], staff["registrar"]
     mine = (await register(client, me, name="p.pdf", source_ref="legacy:price")).json()["import_id"]
     await _deliver_applied(client, container, mine, author_ref=me.id)
