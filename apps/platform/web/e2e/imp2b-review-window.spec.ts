@@ -4,7 +4,7 @@ import { loginAndWait, settledScreenshot, spaGoto } from "./support/app";
 import { expectNoViolations } from "./support/axe";
 import { chooseOrAddAddressee, fillDate } from "./support/fields";
 
-// ИМП-2Б (ADR-0034 §3, доски 151–153, 158): «Ждёт проверки» → «Продолжить» → окно проверки: строки правятся на месте, три
+// ИМП-2Б (ADR-0034 §3, доски 151–153, 158): «Ждёт проверки» → «Открыть проверку» → окно проверки: строки правятся на месте, три
 // отметки, «Похоже / Сравнить», поставщик выбирается из контрагентов, «Создать карточки и цены» → просмотр; шапка заявки
 // из разбора; вкладка «Происхождение и история» у карточки. 1512 и 390.
 const AWAITING = "c0000000-0000-4000-8000-000000000144";
@@ -32,9 +32,9 @@ test.describe("ИМП-2Б: окно проверки импорта", () => {
       await loginAndWait(page, "registrar@demo.example");
       await spaGoto(page, `/eds/imports?import=${AWAITING}&panel=open`);
 
-      // боковое окно ведёт дальше: «Продолжить» — настоящая ссылка в окно проверки
+      // боковое окно ведёт дальше: «Открыть проверку» — настоящая ссылка в окно проверки
       const panel = width === 390 ? page.getByRole("dialog") : page.locator("#pf-context-panel");
-      await panel.getByRole("link", { name: "Продолжить" }).click();
+      await panel.getByRole("link", { name: "Открыть проверку" }).click();
       await expect(page).toHaveURL(new RegExp(`/eds/imports\\?review=${AWAITING}`));
       await expect(page.getByRole("heading", { level: 1, name: "Проверка импорта" })).toBeVisible();
       await expect(page.getByRole("button", { name: "Закрыть — продолжить позже" })).toBeVisible();
@@ -116,6 +116,27 @@ test.describe("ИМП-2Б: окно проверки импорта", () => {
       await settledScreenshot(page, "review-no-draft");
     });
 
+    test(`на ${String(width)}: тип выбран на карточке → «Открыть проверку» → окно`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 982 });
+      await loginAndWait(page, "registrar@demo.example");
+      await page.goto("/eds/imports");
+      await page.getByRole("link", { name: /Открыть импорт IMP-\d+-0142/ }).click();
+      const panel = width === 390 ? page.getByRole("dialog") : page.locator("#pf-context-panel");
+      await panel.getByRole("button", { name: "Прайс поставщика" }).click();
+      await expect(panel.getByText("Ждёт проверки")).toBeVisible();
+      const open = panel.getByRole("link", { name: "Открыть проверку" });
+      await expect(open).toBeVisible();
+      await expectNoPageScroll(page, `card open review ${String(width)}`);
+      await expectNoViolations(page, `card open review ${String(width)}`);
+      await settledScreenshot(page, "card-open-review");
+      await open.click();
+      await expect(page).toHaveURL(/\/eds\/imports\?review=c0000000-0000-4000-8000-000000000142/);
+      await expect(page.getByRole("heading", { level: 1, name: "Проверка импорта" })).toBeVisible();
+      await expect(page.getByLabel("Название, строка 1")).toBeVisible();
+    });
+
     test(`на ${String(width)}: заявка в «Ждёт проверки» — строки правятся, применения нет`, async ({
       page,
     }) => {
@@ -127,6 +148,10 @@ test.describe("ИМП-2Б: окно проверки импорта", () => {
       await expect(page.getByTestId("review-candidates")).toBeVisible();
       await expect(page.getByRole("button", { name: "Создать карточки и цены" })).toBeHidden();
       await expect(page.getByText(/Заявку создаёт кнопка «Разобрать заявку»/)).toBeVisible();
+      await expect(page.getByRole("link", { name: "«Разобрать заявку»" })).toHaveAttribute(
+        "href",
+        "/erp/calc",
+      );
       const name = page.getByLabel("Название у клиента, строка 1");
       await name.fill("Насос консольный 50 м³/ч");
       await name.blur();

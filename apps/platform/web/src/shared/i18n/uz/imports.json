@@ -58,6 +58,11 @@
     "ai_budget_exceeded": "bügungi tahlil limiti tugagan",
     "file_type_unsupported": "bu fayl öqilmaydi",
     "request_text_empty": "arizada matn yöq",
+    "type_unknown": "fayl turi aniqlanmadi",
+    "no_rows": "faylda qatorlar topilmadi",
+    "ai_unavailable": "matn va skanerlarni tahlil qiliş hozir mavjud emas",
+    "ai_budget_exhausted": "bügungi tahlil limiti tugagan",
+    "ai_policy_strict_scan": "skaner va suratlar himoya siyosatiga köra tahlilga yuborilmaydi",
     "unknown": "sabab körsatilmagan"
   },
   "noType": "—",
@@ -110,7 +115,19 @@
     "downloadFailed": "Fayl yüklanmadi.",
     "createdMore": "va yana {{count}}",
     "continue": "Davom ettiriş",
-    "openReview": "Tekşiruvni oçiş"
+    "openReview": "Tekşiruvni oçiş",
+    "reread": {
+      "question": "Bu qanday fayl?",
+      "price": "Yetkazib beruvçi prays-listi",
+      "request": "Mijoz arizasi",
+      "again": "Qayta öqiş",
+      "started": "Fayl qayta öqilmoqda.",
+      "change": "Tur notöğrimi? Boşqasini tanlang: import böyiça hali hiç narsa yaratilmagan bölsa, bu mümkin."
+    },
+    "next": {
+      "letter_in": "Bu kiruvçi xat. Keyingi işlar — «Kiruvçilar» ekranida.",
+      "letter_inLink": "«Kiruvçilar»ni oçiş"
+    }
   },
   "links": {
     "erp": {
@@ -350,7 +367,7 @@
       "title": "Bu import uçun tekşiriş oynasi yöq",
       "text": "Uning yaratgani import kartoçkasida."
     },
-    "requestWhere": "Arizani hisob-kitobdagi «Arizani tahlil qiliş» tugmasi yaratadi. Bu yerda satrlarni tekşirib töğrilaş mumkin.",
+    "requestWhere": "Arizani hisob-kitobdagi <0>«Arizani tahlil qiliş»</0> tugmasi yaratadi. Bu yerda satrlarni tekşirib töğrilaş mumkin.",
     "acceptOne": "Qabul qiliş",
     "acceptOneRow": "Taklifni qabul qiliş, {{n}}-satr",
     "created": "Yaratilgani"

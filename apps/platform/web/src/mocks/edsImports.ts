@@ -133,6 +133,14 @@ function seed(): Stored[] {
       createdAt: ago(60 * 20),
     }),
     row({
+      id: "c0000000-0000-4000-8000-000000000142",
+      number: n(142),
+      fileName: "Тестовый файл.xlsx",
+      state: "unreadable",
+      unreadReason: "type_unknown",
+      createdAt: ago(60 * 3),
+    }),
+    row({
       id: "c0000000-0000-4000-8000-000000000139",
       number: n(139),
       fileName: "Старый прайс.xlsx",
@@ -321,6 +329,14 @@ function detail(item: Stored, meId: string, importer: boolean, duplicate?: Store
   return {
     ...row,
     parts: [],
+    can_reread:
+      importer &&
+      row.mine &&
+      item.links.length === 0 &&
+      !(item.sourceRef ?? "").startsWith("legacy:") &&
+      (item.state === "awaiting_review" ||
+        item.state === "unreadable" ||
+        (item.state === "parsing" && Date.now() - Date.parse(item.createdAt) > 10 * 60_000)),
     can_cancel:
       importer &&
       row.mine &&
@@ -519,6 +535,33 @@ export const edsImportsHandlers = [
       });
     }
     const saved: Stored = { ...item, state: "cancelled" };
+    write(rows.map((r) => (r.id === saved.id ? saved : r)));
+    return HttpResponse.json(detail(saved, me.id, me.importer));
+  }),
+
+  // Читает ERP; мок отвечает сразу итогом: с выбранным типом — «Ждёт проверки», без выбора — «Не прочитан» с той же причиной.
+  http.post("*/eds/imports/:id/reread", async ({ params, request }) => {
+    const me = who();
+    if (!me) return expired();
+    if (!me.importer) return forbidden();
+    const rows = read();
+    const item = visible(rows, me).find((r) => r.id === params["id"]);
+    if (!item) return failure(404, "NOT_FOUND", "Импорт не найден.");
+    if (item.authorId !== "me") {
+      return failure(403, "FORBIDDEN", "Читать заново может только автор импорта.", {
+        reason: "not_author",
+      });
+    }
+    if (!detail(item, me.id, me.importer).can_reread) {
+      return failure(409, "CONFLICT", "Этот импорт заново не читается.", {
+        reason: "invalid_state",
+      });
+    }
+    const body = (await request.json()) as { type_code?: string };
+    const typeCode = body.type_code ?? item.typeCode;
+    const saved: Stored = typeCode
+      ? { ...item, typeCode, state: "awaiting_review", unreadReason: null }
+      : { ...item, state: "unreadable", unreadReason: item.unreadReason ?? "type_unknown" };
     write(rows.map((r) => (r.id === saved.id ? saved : r)));
     return HttpResponse.json(detail(saved, me.id, me.importer));
   }),

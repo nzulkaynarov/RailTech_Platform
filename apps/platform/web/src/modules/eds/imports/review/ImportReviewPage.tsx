@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Select, Skeleton, Tabs } from "antd";
 import { useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
 import { useMediaQuery } from "../../../../app/shell/useViewport";
@@ -248,7 +248,13 @@ function ReviewBody({ review }: { review: ImportReview }) {
         </span>
       </div>
       {review.editable && type === REQUEST ? (
-        <p className="pf-hint">{t("review.requestWhere")}</p>
+        <p className="pf-hint">
+          <Trans
+            t={t}
+            i18nKey="review.requestWhere"
+            components={[<Link key="calc" className="pf-focusable" to="/erp/calc" />]}
+          />
+        </p>
       ) : null}
       {review.editable &&
       type === PRICE_LIST &&

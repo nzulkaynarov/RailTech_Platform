@@ -58,6 +58,11 @@
     "ai_budget_exceeded": "today's parsing limit is used up",
     "file_type_unsupported": "this file type is not supported",
     "request_text_empty": "the request has no text",
+    "type_unknown": "the file type is not recognized",
+    "no_rows": "no rows were found in the file",
+    "ai_unavailable": "text and scan parsing is unavailable right now",
+    "ai_budget_exhausted": "today's parsing limit is used up",
+    "ai_policy_strict_scan": "scans and photos are not sent to parsing under the data protection policy",
     "unknown": "no reason given"
   },
   "noType": "—",
@@ -110,7 +115,19 @@
     "downloadFailed": "The file did not download.",
     "createdMore": "and {{count}} more",
     "continue": "Continue",
-    "openReview": "Open review"
+    "openReview": "Open review",
+    "reread": {
+      "question": "What is this file?",
+      "price": "Supplier price list",
+      "request": "Client request",
+      "again": "Read again",
+      "started": "Reading the file again.",
+      "change": "Wrong type? Choose another: you can until something is created from the import."
+    },
+    "next": {
+      "letter_in": "This is an incoming letter: work with it in Incoming.",
+      "letter_inLink": "Open Incoming"
+    }
   },
   "links": {
     "erp": {
@@ -350,7 +367,7 @@
       "title": "This import has no review window",
       "text": "What it created is on the import card."
     },
-    "requestWhere": "A request is created by the “Parse a request” button in Calculation. Here the rows can be checked and corrected.",
+    "requestWhere": "A request is created by the <0>“Parse a request”</0> button in Calculation. Here the rows can be checked and corrected.",
     "acceptOne": "Accept",
     "acceptOneRow": "Accept suggestion, row {{n}}",
     "created": "Created"

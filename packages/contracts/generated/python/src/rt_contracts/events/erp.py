@@ -986,7 +986,7 @@ class ImportParsedV1(BaseModel):
     """
     reason: Annotated[str | None, Field(max_length=64)]
     """
-    Код причины: для `unreadable` — `file_empty`, `file_unsupported`, `file_too_large`, `file_unavailable`, `read_failed`; для прежнего входа — код отказа ERP строчными (`name_column_not_found`, `ai_extract_failed`, `ai_extract_empty`, …); для `awaiting_review` — `ai_unavailable`, `ai_budget_exhausted`, `ai_policy_strict_scan` (импорт прочитан кодом, предложений нет) либо null
+    Код причины: для `unreadable` — `file_empty`, `file_unsupported`, `file_too_large`, `file_unavailable`, `read_failed`; для прежнего входа — код отказа ERP строчными (`name_column_not_found`, `ai_extract_failed`, `ai_extract_empty`, …); для `awaiting_review` — `ai_unavailable`, `ai_budget_exhausted`, `ai_policy_strict_scan` (импорт прочитан кодом, предложений нет, строки есть) либо null; импорт без строк не ждёт проверки, а «Не прочитан» (`unreadable`) с той же причиной либо `type_unknown` (тип не определён: человек выбирает его одним нажатием, событие `eds.import.reread_requested`) или `no_rows` (строк не найдено)
     """
 
 

@@ -10,7 +10,7 @@ import datetime as dt
 import uuid
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.feeds.models import PersonRef
 from app.schemas import initials_of
@@ -21,6 +21,8 @@ ImportState = Literal[
 ImportSource = Literal["platform", "cabinet", "mail"]
 ImportView = Literal["all", "waiting", "mine", "partners", "unread"]
 FINAL_STATES = frozenset({"done", "cancelled"})
+#: Читается дольше — зависло: повторить чтение можно (то же число, что у EDS, `STALE_PARSING`).
+STALE_PARSING = dt.timedelta(minutes=10)
 WAITING = ("awaiting_review", "awaiting_decision")
 TypeCode = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,63}$")]
 
@@ -87,8 +89,19 @@ class ImportDetail(ImportRow):
     parts: list[ImportPart]
     #: Отмена открыта: свой, не закрыт, ничего не создано (причину отказа даёт EDS)
     can_cancel: bool
+    #: Тип можно выбрать или прочитать файл заново: свой импорт реестра, «Ждёт проверки»,
+    #: «Не прочитан»
+    #: или читается слишком долго; ничего не создано. Отказ по другой причине даёт EDS
+    can_reread: bool
     #: Только в ответе регистрации: тот же файл от того же источника уже импортирован (не запрет)
     duplicate_of: ImportDuplicate | None = None
+
+
+class ImportReread(BaseModel):
+    """Тело «Выбрать тип / прочитать заново»: без `type_code` — с прежней подсказкой."""
+
+    model_config = ConfigDict(extra="forbid")
+    type_code: TypeCode | None = Field(default=None)
 
 
 class ImportPage(BaseModel):
@@ -152,8 +165,16 @@ def to_detail(raw: dict[str, Any], me: int, *, can_register: bool) -> ImportDeta
         for p in raw.get("parts", [])
     ]
     open_unused = row.mine and row.state not in FINAL_STATES and not row.links
+    source_ref = row.source_ref or ""
+    stale = row.state == "parsing" and dt.datetime.now(dt.UTC) - row.updated_at >= STALE_PARSING
+    rereadable = row.state in ("awaiting_review", "unreadable") or stale
     return ImportDetail(
         **row.model_dump(),
+        can_reread=can_register
+        and row.mine
+        and rereadable
+        and not row.links
+        and not source_ref.startswith("legacy:"),
         parts=parts,
         # отмена — тем же правом, что и маршрут (`eds.inbox.register`): без него кнопки нет
         can_cancel=can_register and open_unused,
