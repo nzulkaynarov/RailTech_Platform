@@ -5067,6 +5067,7 @@ schemas:
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "supplier_company_id": {"nullable": true, "required": false, "type": "integer"}
+      "supplier_name": {"description": "Название выбранного поставщика", "nullable": true, "required": false, "type": "string"}
       "valid_from": {"format": "date", "nullable": true, "required": false, "type": "string"}
       "valid_until": {"format": "date", "nullable": true, "required": false, "type": "string"}
   "ImportReviewCounts":

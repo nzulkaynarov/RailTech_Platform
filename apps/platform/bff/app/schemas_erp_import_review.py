@@ -54,6 +54,7 @@ class ImportReviewTypeInfo(Strict):
 
 class ImportReviewHeader(Strict):
     supplier_company_id: int | None = None
+    supplier_name: str | None = None
     valid_from: dt.date | None = None
     valid_until: dt.date | None = None
 

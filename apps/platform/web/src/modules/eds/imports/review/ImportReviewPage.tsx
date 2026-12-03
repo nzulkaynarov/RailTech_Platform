@@ -406,7 +406,13 @@ export function ImportReviewPage({ id, onClose }: { id: string; onClose: () => v
   };
   const review = query.data;
   // у импорта, завершённого прежним входом («Загрузить прайс», «Разобрать заявку»), черновика проверки нет: повтор не поможет
-  const noDraft = query.error instanceof ApiError && query.error.status === 404;
+  // ERP отвечает 404 `import_not_found`; 404 от EDS (реестр не показывает импорт) — это «нет доступа», как и 403
+  const error = query.error instanceof ApiError ? query.error : null;
+  const noDraft =
+    error?.status === 404 &&
+    error.source === "erp" &&
+    error.details["reason"] === "import_not_found";
+  const noAccess = error !== null && (error.status === 403 || (error.status === 404 && !noDraft));
   return (
     <PageFrame layout="object">
       <div className="pf-rv">
@@ -430,6 +436,8 @@ export function ImportReviewPage({ id, onClose }: { id: string; onClose: () => v
               </Link>
             }
           />
+        ) : noAccess ? (
+          <EmptyState title={labels.forbidden.title} text={labels.forbidden.text} />
         ) : (
           <QueryState query={query} labels={labels}>
             {(data) => <ReviewBody key={data.import_id} review={data} />}

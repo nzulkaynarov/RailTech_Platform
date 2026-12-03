@@ -17177,6 +17177,8 @@ export interface components {
     };
     ImportReviewHeader: {
       supplier_company_id?: number | null;
+      /** @description Название выбранного поставщика */
+      supplier_name?: string | null;
       /** Format: date */
       valid_from?: string | null;
       /** Format: date */
