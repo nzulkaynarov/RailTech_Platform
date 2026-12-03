@@ -391,7 +391,13 @@ function open(id: string): Draft | Response {
   if (!readSession()) return failure(401, "SESSION_EXPIRED", "Сессия истекла");
   if (id === NO_ACCESS) return failure(403, "FORBIDDEN", "Нет доступа.");
   const draft = drafts.get(id);
-  return draft ?? failure(404, "NOT_FOUND", "Импорт не найден.", { reason: "import_not_found" });
+  return (
+    draft ??
+    failure(404, "NOT_FOUND", "Импорт не найден.", {
+      backend_status: 404,
+      reason: "import_not_found",
+    })
+  );
 }
 function editable(id: string): Draft | Response {
   const found = open(id);

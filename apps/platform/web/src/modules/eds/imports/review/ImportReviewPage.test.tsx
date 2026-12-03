@@ -178,7 +178,7 @@ describe("Окно проверки импорта (ИМП-2Б)", () => {
             code: "NOT_FOUND",
             message: "x",
             source: "erp",
-            details: { reason: "import_not_found" },
+            details: { backend_status: 404, reason: "import_not_found" },
           },
           { status: 404 },
         ),
