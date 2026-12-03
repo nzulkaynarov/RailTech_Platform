@@ -12,9 +12,12 @@ export interface ProvenanceEntry {
   how: string;
   /** `{kind, ref}`: `import` — `ref.import_id` */
   origin: ProvenanceEntryOrigin;
-  /** `{kind, ref}` */
+  /** `{kind, ref, name}`: `name` — имя сотрудника, если автор — сотрудник и он известен, иначе `null` */
   author: ProvenanceEntryAuthor;
-  /** @nullable */
+  /**
+   * Имя того, кто утвердил; если отметки нет, а автор — известный сотрудник, его имя
+   * @nullable
+   */
   approved_by: string | null;
   /** @nullable */
   approved_at: string | null;

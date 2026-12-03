@@ -568,23 +568,29 @@ export const erpImportReviewHandlers = [
       origin: Record<string, unknown>,
       approved: string | null,
       at: string,
-    ) => ({
-      value,
-      previous_value: previous,
-      how,
-      origin,
-      author: { kind: "employee", ref: null },
-      approved_by: approved,
-      approved_at: approved ? at : null,
-      at,
-    });
+    ) => {
+      const employee = origin["kind"] !== "before_provenance";
+      return {
+        value,
+        previous_value: previous,
+        how,
+        origin,
+        // как отвечает ERP: у сотрудника-автора имя приходит в `author.name`, а без отметки об утверждении «кто утвердил» — он же
+        author: employee
+          ? { kind: "employee", ref: "30", name: "Анна Каримова" }
+          : { kind: "system_rule", ref: null, name: null },
+        approved_by: approved ?? (employee ? "Анна Каримова" : null),
+        approved_at: approved ? at : null,
+        at,
+      };
+    };
     const fromImport = { kind: "import", ref: { import_id: PRICE_DONE } };
     const body: CardProvenance = {
       record: { type: "catalog.product", id: Number(params["id"]) },
       beginning: {
         kind: "import",
         ref: { import_id: PRICE_DONE },
-        author: { kind: "employee", ref: null },
+        author: { kind: "employee", ref: "30", name: "Анна Каримова" },
         created_at: "2026-11-14T15:40:00Z",
       },
       fields: [

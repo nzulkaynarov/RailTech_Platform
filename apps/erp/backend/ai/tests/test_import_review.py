@@ -400,6 +400,26 @@ def test_provenance_shows_lookup_names_without_codes_and_the_approver_by_name(cl
     assert uom and all("(" not in str(f["current"]["value"]) for f in uom)
 
 
+def test_provenance_of_an_imported_card_names_the_person_without_a_manual_approver(client, supplier, admin):
+    """Карточка, созданная импортом: в журнале `approved_by` пуст, но человек известен по `author.ref` — «Кто» и «Кто
+    утвердил» называют его по имени, а не словом «Сотрудник»."""
+    make_draft(row(mpn="S-1"))
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+    client.post(url("apply/"))
+    product = Product.objects.get()
+    admin.first_name, admin.last_name = "Анна", "Каримова"
+    admin.save()
+    journal = FieldOrigin.objects.filter(record_type="catalog.product", record_id=str(product.pk))
+    assert journal.exists() and not journal.exclude(approved_by="").exists()
+
+    body = client.get(f"/api/v1/catalog/products/{product.pk}/provenance/").json()
+
+    assert body["beginning"]["author"]["name"] == "Анна Каримова"
+    for field in body["fields"] + body["prices"][0]["fields"]:
+        assert field["current"]["author"]["name"] == "Анна Каримова"
+        assert field["current"]["approved_by"] == "Анна Каримова"
+
+
 def test_review_header_carries_the_supplier_name_for_the_closed_window(client, supplier):
     """Название поставщика приходит с шапкой: после перезагрузки и в «Только просмотр» его не восстановить из разбора."""
     make_draft(row())

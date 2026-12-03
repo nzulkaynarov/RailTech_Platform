@@ -25,6 +25,9 @@ describe("Карточка товара: «Происхождение и ист�
     // «заведено до учёта происхождения» названо словами, а не пустой ячейкой
     expect(within(drawer).getByText("Заведено до учёта происхождения")).toBeVisible();
     expect(within(drawer).getByText("предложено и принято")).toBeVisible();
+    // человек известен — в колонках «Кто утвердил» и «Кто» его имя, а не слово «Сотрудник»
+    expect(within(row).getByText("Анна Каримова")).toBeVisible();
+    expect(within(drawer).queryByText("Сотрудник")).toBeNull();
   });
 
   it("нет доступа к происхождению — слова вместо пустой вкладки", async () => {

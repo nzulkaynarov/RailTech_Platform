@@ -8,11 +8,25 @@ from core.models.lookups import AbstractLookup
 from core.person_ref import person_name
 
 
-def _beginning(record) -> dict:
+def _person(raw: str, people: dict) -> str | None:
+    """Имя сотрудника по номеру в `author_ref`; не номер или нет такого сотрудника — пусто (экран тогда пишет вид автора)."""
+    if not raw or not raw.isdigit():
+        return None
+    return _approver(raw, people)
+
+
+def _author(kind: str, ref: str, people: dict) -> dict:
+    """`{kind, ref, name}`: имя — только у сотрудника с известным номером; экран не пишет «Сотрудник», когда человек известен."""
+    name = _person(ref or "", people) if kind == "employee" else None
+    return {"kind": kind, "ref": ref or None, "name": name}
+
+
+def _beginning(record, people: dict | None = None) -> dict:
+    people = {} if people is None else people
     return {
         "kind": record.origin_kind,
         "ref": record.origin_ref,
-        "author": {"kind": record.author_kind, "ref": record.author_ref or None},
+        "author": _author(record.author_kind, record.author_ref, people),
         "created_at": getattr(record, "created_at", None),
     }
 
@@ -40,8 +54,13 @@ def _entry(row: FieldOrigin, names: dict | None = None, people: dict | None = No
         "previous_value": _shown(names, row.field, row.previous_value),
         "how": row.how,
         "origin": {"kind": row.origin_kind, "ref": row.origin_ref},
-        "author": {"kind": row.author_kind, "ref": row.author_ref or None},
-        "approved_by": _approver(row.approved_by, people),
+        "author": _author(row.author_kind, row.author_ref, people),
+        # отметки об утверждении нет (импорт, правка руками) — утвердил автор-сотрудник: его имя, а не пусто
+        "approved_by": (
+            _approver(row.approved_by, people)
+            if row.approved_by
+            else _author(row.author_kind, row.author_ref, people)["name"]
+        ),
         "approved_at": row.approved_at,
         "at": row.created_at,
     }
@@ -88,9 +107,10 @@ def fields_of(record) -> list[dict]:
 
 
 def of_product(product, *, with_prices: bool) -> dict:
+    people: dict = {}
     view = {
         "record": {"type": "catalog.product", "id": product.pk},
-        "beginning": _beginning(product),
+        "beginning": _beginning(product, people),
         "fields": fields_of(product),
         "prices": None,
     }
@@ -99,7 +119,7 @@ def of_product(product, *, with_prices: bool) -> dict:
             {
                 "record": {"type": "catalog.supplieroffer", "id": offer.pk},
                 "supplier_id": offer.supplier_id,
-                "beginning": _beginning(offer),
+                "beginning": _beginning(offer, people),
                 "fields": fields_of(offer),
             }
             for offer in product.offers.all()
