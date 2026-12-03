@@ -13,7 +13,19 @@ from pathlib import Path
 
 import jsonschema
 import pytest
-from ai.services import compose, intake, letter, price_list
+from ai.services import (
+    compose,
+    documents,
+    enrich,
+    gateway,
+    hs_lookup,
+    intake,
+    letter,
+    matching,
+    preflight,
+    price_list,
+    quote_diff,
+)
 
 RELATIVE = Path("packages") / "contracts" / "ai" / "stub-answers.json"
 # В контейнере тестов ERP контракты смонтированы в /packages/contracts, на хосте — в корне репозитория.
@@ -35,9 +47,18 @@ def test_every_stub_answer_matches_its_function_schema() -> None:
         "compose": compose.COMPOSE_RESULT_SCHEMA,
         "price_list": price_list.PRICE_RESULT_SCHEMA,
         "letter_header": letter.SCHEMA,
+        "preflight": preflight.PREFLIGHT_RESULT_SCHEMA,
+        "extract": documents.DOC_RESULT_SCHEMA,
+        "match": matching.MATCH_RESULT_SCHEMA,
+        "canonicalize": matching.CANONICALIZE_RESULT_SCHEMA,
+        "hs": hs_lookup.LOOKUP_SCHEMA,
+        "diff": quote_diff.DIFF_RESULT_SCHEMA,
+        "enrich": enrich.ENRICH_RESULT_SCHEMA,
     }
     data = answers()
-    assert set(data) - {"$comment"} == set(schemas)
+    # Файл общий с EDS: здесь проверяются только функции ERP, но каждая функция ERP в нём обязана быть.
+    assert set(gateway.FEATURE_ALIASES) == set(schemas)
+    assert set(schemas) <= set(data)
     for function, schema in schemas.items():
         jsonschema.validate(data[function], schema)
 

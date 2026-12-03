@@ -34,6 +34,7 @@ import copy
 import json
 import logging
 import os
+import re
 import time
 from collections.abc import Mapping
 from pathlib import Path
@@ -182,10 +183,55 @@ def _load_stub_answers() -> dict[str, Any]:
 STUB_ANSWERS = _load_stub_answers()
 
 
-def stub_answer(metadata: Mapping[str, Any] | None) -> str:
+STUB_CONTEXT_TAGS = ("subject", "brief", "incoming", "letter")
+STUB_CONTEXT_LIMIT = 160
+STUB_CONTEXT_EMPTY = "(не передано)"
+
+
+def _message_text(messages: Any) -> str:
+    """Текст сообщений пользователя запроса (строка или части `text`) одной строкой."""
+    chunks: list[str] = []
+    for message in messages if isinstance(messages, list | tuple) else []:
+        if not isinstance(message, Mapping) or message.get("role") == "system":
+            continue
+        content = message.get("content")
+        if isinstance(content, str):
+            chunks.append(content)
+        elif isinstance(content, list):
+            chunks.extend(p["text"] for p in content if isinstance(p, Mapping) and isinstance(p.get("text"), str))
+    return "\n".join(chunks)
+
+
+def _stub_context(messages: Any) -> dict[str, str]:
+    text = _message_text(messages)
+    found: dict[str, str] = {}
+    for tag in STUB_CONTEXT_TAGS:
+        match = re.search(rf"<{tag}>(.*?)</{tag}>", text, flags=re.DOTALL)
+        value = " ".join(match.group(1).split()) if match else ""
+        if len(value) > STUB_CONTEXT_LIMIT:
+            value = value[: STUB_CONTEXT_LIMIT - 1] + "…"
+        found[tag] = value or STUB_CONTEXT_EMPTY
+    return found
+
+
+def _fill(value: Any, context: Mapping[str, str]) -> Any:
+    if isinstance(value, str):
+        for tag, text in context.items():
+            value = value.replace("{{" + tag + "}}", text)
+        return value
+    if isinstance(value, list):
+        return [_fill(v, context) for v in value]
+    if isinstance(value, dict):
+        return {k: _fill(v, context) for k, v in value.items()}
+    return value
+
+
+def stub_answer(metadata: Mapping[str, Any] | None, messages: Any = None) -> str:
     """Подставной ответ по функции вызова: JSON из `stub-answers.json` или текст-заглушка.
 
     Функция — из паспорта, а пока клиент его не шлёт (до ИИ-2), из метки `feature=<функция>`.
+    Строки `{{subject}}`, `{{brief}}`, `{{incoming}}`, `{{letter}}` в ответе заменяются текстом одноимённых
+    тегов запроса (уже после маскирования ПД): на стенде видно, что контекст дошёл до модели.
     """
     passport = (metadata or {}).get("passport")
     function = passport.get("function") if isinstance(passport, Mapping) else None
@@ -193,7 +239,9 @@ def stub_answer(metadata: Mapping[str, Any] | None) -> str:
         tags = (metadata or {}).get("tags") or []
         function = next((t[8:] for t in tags if isinstance(t, str) and t.startswith("feature=")), None)
     answer = STUB_ANSWERS.get(function) if isinstance(function, str) else None
-    return STUB_TEXT if answer is None else json.dumps(answer, ensure_ascii=False)
+    if answer is None:
+        return STUB_TEXT
+    return json.dumps(_fill(answer, _stub_context(messages)), ensure_ascii=False)
 
 
 def stub_enabled(env: Mapping[str, str] | None = None) -> bool:
@@ -269,7 +317,7 @@ class RtAiHandler(CustomLogger):  # type: ignore[misc]
             fields["tags"] = [*tags, *(t for t in fields["tags"] if t not in tags)]
             metadata.update(fields)
         if self.stub:
-            data["mock_response"] = stub_answer(metadata)
+            data["mock_response"] = stub_answer(metadata, data.get("messages"))
         return data
 
     async def async_post_call_success_hook(self, data: dict, user_api_key_dict: Any, response: Any) -> Any:

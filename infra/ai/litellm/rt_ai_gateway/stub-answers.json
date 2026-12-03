@@ -1,5 +1,5 @@
 {
-  "$comment": "Подставные ответы шлюза ИИ на стенде приёмки (ADR-0035 п. 4г): ключ — функция из паспорта вызова, значение — тело ответа модели по схеме этой функции в её домене. Данные вымышленные. Копия для образа шлюза — infra/ai/litellm/rt_ai_gateway/stub-answers.json (совпадение проверяет тест шлюза); схему и разбор ответа проверяет тест ERP ai/tests/test_stub_answers.py.",
+  "$comment": "Подставные ответы шлюза ИИ на стенде приёмки (ADR-0035 п. 4г): ключ — функция из паспорта вызова, значение — тело ответа модели по схеме этой функции в её домене. Данные вымышленные. Копия для образа шлюза — infra/ai/litellm/rt_ai_gateway/stub-answers.json (совпадение проверяет тест шлюза); схему и разбор ответа проверяют тесты ERP ai/tests/test_stub_answers.py и EDS tests/test_stub_answers.py, покрытие функций всех вызывающих — packages/contracts/tests/test_stub_answers_coverage.py. Строки {{subject}}, {{brief}}, {{incoming}}, {{letter}} шлюз подставляет из текста запроса (теги <subject>…</subject> и т. п.): на стенде видно, что контекст дошёл до модели.",
   "intake": {
     "items": [
       {"name": "Подшипник 6205 2RS", "name_canonical": "Подшипник 6205 2RS", "quantity": 20, "unit": "шт", "unit_code": "H87", "mpn": "6205-2RS", "gost_drawing": "ГОСТ 8338-75", "note": "[stub] подставной разбор файла"},
@@ -31,5 +31,29 @@
     "contact_phone": "+998 71 000 00 00",
     "registration_number": null,
     "country": "UZ"
+  },
+  "preflight": {"findings": [{"line_index": 0, "severity": "info", "issue": "[stub] Подставное замечание: не указан артикул", "suggestion": "Добавьте артикул или чертёж"}]},
+  "diff": {"findings": []},
+  "match": {"matches": []},
+  "canonicalize": {"items": []},
+  "hs": {"hs_code_choice": "", "explanation": "[stub] Подставной ответ: подходящий код среди кандидатов не выбран."},
+  "extract": {"total": "1250000.00", "currency_code": "UZS", "valid_until": "2026-12-31", "bank_details": "[stub] Банк «Демо», р/с 20208000000000000001, МФО 00000", "line_totals": [{"description": "Подшипник 6205 2RS", "line_total": "1250000.00"}]},
+  "enrich": {"description": "[stub] Подставное описание позиции для каталога.", "specifications": [{"key": "Материал", "value": "Сталь"}], "suggested_category_hint": "Метизы и подшипники", "hs_code_choice": "", "category_id": 0, "uom_code": ""},
+  "letter_intake": {
+    "sender_name": "ООО «Демо Поставка»",
+    "sender_ref_number": "ДП-117",
+    "sender_ref_date": "2026-11-28",
+    "subject": "Запрос коммерческого предложения",
+    "summary": "[stub] Просят выставить коммерческое предложение на перечисленные позиции.",
+    "kind": "supplier",
+    "document_due": null
+  },
+  "letter_draft": {
+    "markdown": "Уважаемые коллеги!\n\n[stub] Подставной черновик помощника. Тема: «{{subject}}». Поручение: {{brief}}. Входящее письмо: {{incoming}}.\n\nБлагодарим за обращение и просим подтвердить сроки поставки.\n\nС уважением,\nОтдел продаж",
+    "back_translation": null
+  },
+  "letter_translate": {
+    "markdown": "Dear colleagues,\n\n[stub] Placeholder translation by the assistant. Source starts with: {{letter}}\n\nPlease confirm the delivery dates.\n\nBest regards,\nSales department",
+    "back_translation": "Уважаемые коллеги,\n\n[stub] Подставной перевод помощника. Исходное письмо начинается так: {{letter}}\n\nПросим подтвердить сроки поставки.\n\nС уважением,\nОтдел продаж"
   }
 }
