@@ -379,7 +379,11 @@ def apply(import_id: uuid.UUID, user, draft: ImportDraft, rows: list[ImportDraft
         )
         if not tgt["historical"]:
             _start_calculation(deal, user)
-        applied.publish(import_id, REQUEST_TYPE, author_ref=crm_user_id_of(user))
+        # автор в событии — автор черновика, как в пути прайса: EDS принимает итог только от автора импорта,
+        # а применить чужой черновик ERP разрешает
+        applied.publish(
+            import_id, REQUEST_TYPE, author_ref=draft.author_ref if draft.author_kind == "employee" else None
+        )
     return {
         "created": len(lines),
         "request": {"id": deal.pk, "number": deal.number or f"D-{deal.pk}"},

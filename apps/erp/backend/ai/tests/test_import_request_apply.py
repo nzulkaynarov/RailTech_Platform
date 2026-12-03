@@ -280,6 +280,18 @@ def test_apply_sends_nothing_outward_and_repeat_creates_no_second_request(api, c
     assert bus_support.types().count("import.applied") == 1
 
 
+def test_applied_event_names_the_draft_author_not_the_one_who_applies_it(api, client_company):
+    """EDS принимает итог только от автора импорта; черновик автора 5 применяет администратор без привязки к CRM."""
+    make_draft(ROWS, header(client_company.pk))
+    choose(api, client_company)
+    bus_support.reset()
+
+    assert api.post(url("apply/")).status_code == 200
+
+    events = [e for e in bus_support.published() if e["type"] == "uz.railtech.erp.import.applied.v1"]
+    assert [e["data"]["author_ref"] for e in events] == [5]
+
+
 def applied_contact(api, company):
     result = api.post(url("apply/")).json()["result"]
     return Deal.objects.get(pk=result["request"]["id"]).contact_id, result
