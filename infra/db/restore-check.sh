@@ -28,7 +28,7 @@ for dump in "$dir"/*.dump; do
   tables="$(psql_su -d "$tmp" -tAc "SELECT count(*) FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog','information_schema')")"
   extra=""
   if [[ "$name" == crm ]]; then
-    if psql_su -d "$tmp" -tAc "SELECT 1 FROM pg_extension WHERE extname='vector'" | grep -q 1; then
+    if [[ "$(psql_su -d "$tmp" -tAc "SELECT 1 FROM pg_extension WHERE extname='vector'")" == *1* ]]; then
       extra=", vector ok"
     else
       extra=", НЕТ vector"; failed=1

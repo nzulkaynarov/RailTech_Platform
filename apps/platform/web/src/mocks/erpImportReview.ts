@@ -5,8 +5,10 @@ import type {
   ImportCardRef,
   ImportReview,
   ImportReviewRow,
+  RequestContact,
+  RequestTarget,
 } from "../shared/api/generated/model";
-import { applyReviewedImport } from "./edsImports";
+import { applyReviewedImport, cancelReviewedImport } from "./edsImports";
 import { readSession } from "./mockSession";
 
 /**
@@ -53,6 +55,44 @@ const CATALOG: (ImportCardRef & { gost: string; description: string; hs: string 
   },
 ];
 
+/** Контрагенты и их люди для заявки из письма (вымышленные); единицы справочника — как в ERP (`core.units`) */
+const CLIENTS: {
+  id: number;
+  name: string;
+  inn: string;
+  contacts: (RequestContact & { id: number })[];
+}[] = [
+  {
+    id: 1,
+    name: "ООО «Демо-Монтаж»",
+    inn: "300000001",
+    contacts: [
+      {
+        id: 11,
+        name: "Анвар Демов",
+        position: "Начальник снабжения",
+        phone: "+998 90 000 00 11",
+        email: "snab@demo-montazh.example",
+      },
+      { id: 12, name: "Мария Демова", position: "Инженер", phone: "", email: "" },
+    ],
+  },
+  { id: 2, name: "ООО «Демо-Монтаж Плюс»", inn: "300000002", contacts: [] },
+];
+const UNITS: Record<string, { code: string; label: string }> = {
+  шт: { code: "H87", label: "шт." },
+  м: { code: "MTR", label: "м" },
+  компл: { code: "SET", label: "компл." },
+};
+const UNIT_LIST = Object.values(UNITS);
+/** Единица строки: код, который выбрал человек, иначе узнанное написание; нет кода — null (как в ERP) */
+const unitOf = (values: Values) => {
+  const picked = UNIT_LIST.find((u) => u.code === text(values, "unit_code"));
+  if (picked) return picked;
+  const key = text(values, "unit").toLowerCase().replace(/[.\s]/g, "");
+  return key ? (UNITS[key] ?? null) : null;
+};
+
 type Values = Record<string, string | number>;
 interface Draft {
   review: ImportReview;
@@ -90,6 +130,7 @@ function problemsOf(type: string | null, values: Values): string[] {
     const quantity = text(values, "quantity");
     const parsed = quantity ? number(quantity) : null;
     if (quantity && (parsed === null || parsed <= 0)) found.push("quantity_invalid");
+    if (!unitOf(values)) found.push("unit_unknown");
   }
   return found;
 }
@@ -131,6 +172,7 @@ function render(draft: Draft): ImportReview {
     values: row.values,
     problems: problemsOf(type, row.values),
     match: matchOf(type, row.values),
+    unit: type === "request" ? unitOf(row.values) : null,
   }));
   const open = draft.review.state === "awaiting_review";
   return {
@@ -144,7 +186,88 @@ function render(draft: Draft): ImportReview {
       similar: rows.filter((r) => (r.match?.similar.length ?? 0) > 0).length,
     },
     editable: open,
-    can_apply: open && type === "price_list" && draft.raw.some(accepted),
+    can_apply:
+      open &&
+      draft.raw.some(accepted) &&
+      (type === "price_list" ||
+        (type === "request" &&
+          targetOf(draft)?.company != null &&
+          draft.raw.filter(accepted).every((row) => unitOf(row.values) != null))),
+    request: type === "request" ? targetOf(draft) : null,
+  };
+}
+
+/** Для кого заявка: компания, которую выбрал человек (кандидат только показан), человек — выбранный или из подписи */
+function targetOf(draft: Draft): RequestTarget | null {
+  const header = draft.review.header;
+  const party = draft.review.recognized_header["party"] as
+    | {
+        state?: string;
+        company_id?: number;
+        candidates?: { company_id: number; name: string; inn?: string; reason?: string }[];
+      }
+    | undefined;
+  const company = CLIENTS.find((c) => c.id === header.company_id);
+  const fields = (draft.review.recognized_header["fields"] ?? {}) as Record<
+    string,
+    { value?: string }
+  >;
+  const name = fields["contact_name"]?.value ?? "";
+  const fromLetter = name
+    ? {
+        name,
+        position: fields["contact_position"]?.value ?? "",
+        phone: fields["contact_phone"]?.value ?? "",
+        email: "",
+      }
+    : null;
+  const summary =
+    fields["summary"]?.value ?? draft.raw.map((r) => text(r.values, "name")).join("; ");
+  const proposed = fields["document_due"]?.value ?? null;
+  const neededBy = header.needed_by ?? null;
+  const candidates = [...(party?.candidates ?? [])]
+    .sort(
+      (a, b) =>
+        Number(b.company_id === party?.company_id && party.state === "matched") -
+        Number(a.company_id === party?.company_id && party.state === "matched"),
+    )
+    .map((c) => ({
+      company_id: c.company_id,
+      name: c.name,
+      inn: c.inn ?? "",
+      reason: c.reason ?? "",
+    }));
+  const common = {
+    candidates,
+    units: UNIT_LIST,
+    from_letter: fromLetter,
+    summary,
+    needed_by: neededBy,
+    needed_by_proposed: proposed && proposed !== neededBy ? proposed : null,
+    request_date: fields["sender_ref_date"]?.value ?? null,
+    historical: false,
+  };
+  if (!company)
+    return { company: null, contact: null, contact_hint: null, contacts: [], ...common };
+  const picked = company.contacts.find((c) => c.id === header.contact_id);
+  const same = fromLetter?.phone
+    ? company.contacts.find(
+        (c) => c.phone.replace(/\D/g, "") === fromLetter.phone.replace(/\D/g, ""),
+      )
+    : undefined;
+  const contact: RequestContact | null = picked
+    ? { ...picked, source: "chosen" }
+    : same
+      ? { ...same, source: "letter_match" }
+      : fromLetter && (fromLetter.phone || fromLetter.email)
+        ? { id: null, ...fromLetter, source: "from_letter" }
+        : null;
+  return {
+    company: { id: company.id, name: company.name, inn: company.inn, source: "chosen" },
+    contact,
+    contact_hint: null,
+    contacts: company.contacts,
+    ...common,
   };
 }
 
@@ -176,6 +299,7 @@ function base(
     editable: false,
     can_apply: false,
     applied_at: state === "applied" ? new Date().toISOString() : null,
+    request: null,
     result: null,
   };
 }
@@ -251,7 +375,7 @@ function seed(): Map<string, Draft> {
     "Заявка кабель и муфты.docx",
     "request",
     "applied",
-    {},
+    { company_id: 1, contact_id: null, needed_by: "2026-12-20" },
     {
       fields: {
         sender_name: { value: "ООО «Демо-Монтаж»", origin: "document" },
@@ -315,6 +439,7 @@ function seed(): Map<string, Draft> {
         fields: {
           sender_name: { value: "ООО «Демо-Монтаж»", origin: "document" },
           contact_name: { value: "Анвар Демов", origin: "document" },
+          contact_phone: { value: "+998 90 000 00 11", origin: "document" },
           document_due: { value: "2026-12-22", origin: "proposed" },
         },
         party: {
@@ -330,7 +455,7 @@ function seed(): Map<string, Draft> {
     raw: [
       row("w1", { name: "Насос консольный 45 м³/ч", quantity: 2, unit: "шт." }),
       row("w2", { name: "Задвижка клиновая DN100", quantity: 8, unit: "шт." }, "proposed"),
-      row("w3", { name: "Фланец стальной DN100", quantity: 16, unit: "шт." }),
+      row("w3", { name: "Фланец стальной DN100", quantity: 16, unit: "пар" }),
     ],
   });
   drafts.set(PRICE_DONE, {
@@ -406,6 +531,43 @@ function editable(id: string): Draft | Response {
     return failure(409, "CONFLICT", "Импорт закрыт.", { reason: "import_closed" });
   }
   return found;
+}
+function applyRequest(draft: Draft): Response {
+  const target = targetOf(draft);
+  if (!target?.company) {
+    return failure(422, "VALIDATION", "Выберите компанию.", { reason: "counterparty_required" });
+  }
+  if (draft.raw.filter(accepted).some((row) => unitOf(row.values) == null)) {
+    return failure(422, "VALIDATION", "Нужна единица.", { reason: "unit_required" });
+  }
+  const lines = draft.raw.filter(accepted);
+  if (lines.length === 0) return failure(422, "VALIDATION", "Нет строк.", { reason: "no_rows" });
+  const number_ = `ZV-${String(year)}-${String(100 + lines.length)}`;
+  const result = {
+    created: lines.length,
+    request: { id: 7, number: number_ },
+    company_id: target.company.id,
+    contact_id: target.contact?.id ?? null,
+    contact_created: target.contact?.source === "from_letter",
+  };
+  draft.review = {
+    ...draft.review,
+    state: "applied",
+    applied_at: new Date().toISOString(),
+    result,
+  };
+  applyReviewedImport(
+    draft.review.import_id,
+    lines.map((row, index) => ({
+      domain: "erp",
+      record_type: "request_line",
+      record_id: String(500 + index),
+      count: 1,
+      label: String(row.values["name"] ?? ""),
+      parent_ref: number_,
+    })),
+  );
+  return HttpResponse.json({ state: "applied", result });
 }
 const rowOf = (draft: Draft, id: string) => draft.raw.find((r) => r.id === id);
 const bodyOf = async (request: Request): Promise<Values> =>
@@ -510,13 +672,28 @@ export const erpImportReviewHandlers = [
   http.put("*/erp/imports/:id/header", async ({ params, request }) => {
     const draft = editable(String(params["id"]));
     if (draft instanceof Response) return draft;
-    draft.review = { ...draft.review, header: (await request.json()) as ImportReview["header"] };
+    const body = (await request.json()) as ImportReview["header"];
+    if (draft.review.type.code === "request") {
+      // ключи, которых нет в теле, остаются прежними (срок принимается отдельно от выбора компании)
+      if ("company_id" in body) {
+        const owner = CLIENTS.find((c) => c.id === body.company_id);
+        if (body.contact_id != null && !owner?.contacts.some((c) => c.id === body.contact_id)) {
+          return failure(404, "NOT_FOUND", "Нет такого человека.", {
+            reason: "contact_not_found",
+          });
+        }
+      }
+      draft.review = { ...draft.review, header: { ...draft.review.header, ...body } };
+      return HttpResponse.json(render(draft));
+    }
+    draft.review = { ...draft.review, header: body };
     return HttpResponse.json(render(draft));
   }),
 
   http.post("*/erp/imports/:id/apply", ({ params }) => {
     const draft = editable(String(params["id"]));
     if (draft instanceof Response) return draft;
+    if (draft.review.type.code === "request") return applyRequest(draft);
     if (draft.review.type.code !== "price_list") {
       return failure(409, "CONFLICT", "Применение недоступно.", { reason: "apply_not_supported" });
     }
@@ -548,6 +725,11 @@ export const erpImportReviewHandlers = [
   http.post("*/erp/imports/:id/cancel-created", ({ params }) => {
     const draft = open(String(params["id"]));
     if (draft instanceof Response) return draft;
+    if (draft.review.state === "applied" && draft.review.type.code === "request") {
+      return failure(409, "CONFLICT", "Заявку отменой не убрать.", {
+        reason: "cancel_not_supported",
+      });
+    }
     if (draft.review.state === "applied" && draft.review.import_id === PRICE_DONE) {
       return failure(409, "CONFLICT", "Созданное уже используется.", {
         reason: "import_in_use",
@@ -555,6 +737,7 @@ export const erpImportReviewHandlers = [
       });
     }
     draft.review = { ...draft.review, state: "cancelled" };
+    cancelReviewedImport(draft.review.import_id);
     return HttpResponse.json(render(draft));
   }),
 
@@ -567,23 +750,29 @@ export const erpImportReviewHandlers = [
       origin: Record<string, unknown>,
       approved: string | null,
       at: string,
-    ) => ({
-      value,
-      previous_value: previous,
-      how,
-      origin,
-      author: { kind: "employee", ref: null },
-      approved_by: approved,
-      approved_at: approved ? at : null,
-      at,
-    });
+    ) => {
+      const employee = origin["kind"] !== "before_provenance";
+      return {
+        value,
+        previous_value: previous,
+        how,
+        origin,
+        // как отвечает ERP: у сотрудника-автора имя приходит в `author.name`, а без отметки об утверждении «кто утвердил» — он же
+        author: employee
+          ? { kind: "employee", ref: "30", name: "Анна Каримова" }
+          : { kind: "system_rule", ref: null, name: null },
+        approved_by: approved ?? (employee ? "Анна Каримова" : null),
+        approved_at: approved ? at : null,
+        at,
+      };
+    };
     const fromImport = { kind: "import", ref: { import_id: PRICE_DONE } };
     const body: CardProvenance = {
       record: { type: "catalog.product", id: Number(params["id"]) },
       beginning: {
         kind: "import",
         ref: { import_id: PRICE_DONE },
-        author: { kind: "employee", ref: null },
+        author: { kind: "employee", ref: "30", name: "Анна Каримова" },
         created_at: "2026-11-14T15:40:00Z",
       },
       fields: [
@@ -594,7 +783,7 @@ export const erpImportReviewHandlers = [
             "Кабель силовой ВВГнг 3×2,5",
             null,
             fromImport,
-            "Вы",
+            "Анна Каримова",
             "2026-11-14T15:40:00Z",
           ),
           history: [],
@@ -611,7 +800,14 @@ export const erpImportReviewHandlers = [
         },
         {
           field: "base_price",
-          current: entry("document", "412,00", null, fromImport, "Вы", "2026-11-14T15:40:00Z"),
+          current: entry(
+            "document",
+            "412,00",
+            null,
+            fromImport,
+            "Анна Каримова",
+            "2026-11-14T15:40:00Z",
+          ),
           history: [],
         },
         {
@@ -636,9 +832,14 @@ export const erpImportReviewHandlers = [
             "Кабель медный с ПВХ-изоляцией, негорючий",
             null,
             { kind: "manual", ref: {} },
-            "Вы",
+            "Анна Каримова",
             "2026-11-20T09:10:00Z",
           ),
+          history: [],
+        },
+        {
+          field: "supplier_sku",
+          current: entry("document", "WK-2150", null, fromImport, null, "2026-11-14T15:40:00Z"),
           history: [],
         },
         {

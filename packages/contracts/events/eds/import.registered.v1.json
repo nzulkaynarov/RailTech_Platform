@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://railtech.uz/contracts/events/eds/import.registered.v1.json",
   "title": "Импорт зарегистрирован",
-  "description": "Тип uz.railtech.eds.import.registered.v1, источник rt://eds. Поле data конверта (envelope.v1.json). ADR-0034 §4 п. 1: EDS зарегистрировал импорт (файл или вставленный текст), выдал номер и сохранил исходный файл первой версией. `import_id` — постоянный идентификатор (ключ связей, повтора и дедупликации; номер можно изменить, `import_id` не меняется никогда). Подписчик (ERP, срез ИМП-1б) читает файл у EDS по служебному токену и запускает разбор; код номер не разбирает. Исключение — источник `platform` с ключом `legacy:price` или `legacy:request` (прежние входы «Загрузить прайс» и «Разобрать заявку», ИМП-1г-2): файл разбирает прежний путь, подписчик черновик не заводит и файл не читает, а лишь сообщает `erp.import.parsed` «Ждёт проверки» — экран проверки прежний до ИМП-2.",
+  "description": "Тип uz.railtech.eds.import.registered.v1, источник rt://eds. Поле data конверта (envelope.v1.json). ADR-0034 §4 п. 1: EDS зарегистрировал импорт (файл или вставленный текст), выдал номер и сохранил исходный файл первой версией. `import_id` — постоянный идентификатор (ключ связей, повтора и дедупликации; номер можно изменить, `import_id` не меняется никогда). Подписчик (ERP, срез ИМП-1б) читает файл у EDS по служебному токену и запускает разбор; код номер не разбирает. Исключение — источник `platform` с ключом `legacy:price` или `legacy:request` (прежние входы «Загрузить прайс» и «Разобрать заявку», ИМП-1г-2): файл разбирает прежний путь, подписчик черновик не заводит и файл не читает, а лишь сообщает `erp.import.parsed` «Ждёт проверки» — экран проверки прежний до ИМП-2. Письмо из почты CRM (`source.kind = mail`, ИМП-4, кнопка «Импорт»): `file` — текст письма с заголовком (`.txt`), `type_hint = letter_in`, `parts` — вложения письма; `source.ref` — `mail:<id письма в CRM>`, `import_id` — тот, что назначил CRM (`crm.import.submitted`).",
   "type": "object",
   "required": [
     "import_id",
@@ -116,6 +116,70 @@
         }
       },
       "additionalProperties": false
+    },
+    "parts": {
+      "type": "array",
+      "description": "Части письма (ИМП-4): вложения, у каждой свой номер `<номер импорта>/<n>` и файл-оригинал в EDS. Только `source.kind = mail`; в остальных источниках поля нет. Само письмо — `file`. Подписчик может читать только `file`: части разбираются отдельным срезом",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "required": [
+          "position",
+          "number",
+          "file"
+        ],
+        "properties": {
+          "position": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "number": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "file": {
+            "type": "object",
+            "description": "Исходный файл — первая версия файла, которым владеет импорт",
+            "required": [
+              "eds_file_id",
+              "version",
+              "name",
+              "content_type",
+              "size",
+              "sha256"
+            ],
+            "properties": {
+              "eds_file_id": {
+                "$ref": "_defs.v1.json#/$defs/Uuid"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              },
+              "content_type": {
+                "type": "string",
+                "maxLength": 128
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
     }
   },
   "additionalProperties": false

@@ -264,6 +264,8 @@ async def build_card(
         too_large=row.too_large,
         inns=list(row.inns or []),
         eds_letter_id=row.eds_letter_id,
+        import_id=row.import_id,
+        import_number=row.import_number,
         messages=messages,
         replies=[
             dto.InboundMailReply(

@@ -3,9 +3,10 @@
 цепочки, адресаты — W18A-P2-3, 0.36.0; показ письма: безопасный HTML, текст без цитаты — P2-4)."""
 
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
+from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, model_validator
 
 from app.clients import crm_models as crm
 from app.feeds.numbers import lead_number, letter_ref
@@ -321,7 +322,17 @@ class InboundMailEvent(_Out):
     detail: str | None
 
 
+class InboundMailImportResult(_Out):
+    """«Импорт» у письма (ИМП-4): письмо в едином импорте; номер придёт из реестра EDS позже."""
+
+    import_id: UUID
+    import_number: str | None
+    created: bool
+
+
 class InboundMail(InboundMailItem):
+    import_id: UUID | None
+    import_number: str | None
     to: list[InboundMailAddress]
     cc: list[InboundMailAddress]
     text: str
@@ -350,13 +361,31 @@ class InboundMailArchiveIn(BaseModel):
     reason: str = Field(min_length=3, max_length=500)
 
 
+class InboundMailReplyBody(BaseModel):
+    """Тело ответа по `documents/body.schema.json` (заголовки, списки, таблицы, метки, ссылки)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    version: Literal[1]
+    lang: Literal["ru", "uz", "en"]
+    page: dict[str, Any] | None = None
+    doc: dict[str, Any]
+
+
 class InboundMailReplyIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    text: str = Field(min_length=1, max_length=20000)
+    text: str | None = Field(default=None, min_length=1, max_length=20000)
+    body: InboundMailReplyBody | None = None
     to: str | None = Field(default=None, max_length=255)
     reply_all: bool = False
     awaiting: bool = False
+
+    @model_validator(mode="after")
+    def _has_content(self) -> "InboundMailReplyIn":
+        if self.text is None and self.body is None:
+            raise ValueError("text or body is required")
+        return self
 
 
 class InboundMailTakeIn(BaseModel):
@@ -526,6 +555,8 @@ def _message(src: crm.InboundMailMessage) -> InboundMailMessage:
 def to_mail(src: crm.InboundMailOut) -> InboundMail:
     return InboundMail(
         **to_item(src).model_dump(),
+        import_id=src.import_id,
+        import_number=src.import_number,
         to=[_address(a) for a in src.to],
         cc=[_address(a) for a in src.cc],
         text=src.text,

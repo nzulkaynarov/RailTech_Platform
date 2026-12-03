@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railtech.uz/contracts/events/crm/import.submitted.v1.json",
+  "title": "Письмо передано в импорт",
+  "description": "Тип uz.railtech.crm.import.submitted.v1, источник rt://crm. Поле data конверта (envelope.v1.json). ADR-0034 §4 п. 5 (ИМП-4): сотрудник нажал «Импорт» у письма во «Входящей почте». `import_id` назначает CRM (постоянный ключ связи; повтор нажатия возвращает прежний и события не публикует). Текста письма в событии нет, есть опись вложений (`attachments[]`: индекс, имя, тип, размер, sha256 байтов) — по ней EDS сверяет то, что получил по публичному API CRM (`GET /api/v1/service/mail/{import_id}`, служебный токен EDS → CRM), с тем, что передал сотрудник, регистрирует импорт с тем же `import_id` (источник `mail`) и публикует `eds.import.registered`; распознаёт письмо служба `recognition` ERP. Само по приходу письмо в импорт не уходит. Прямой записи CRM в EDS нет.",
+  "type": "object",
+  "required": [
+    "import_id",
+    "mail",
+    "attachments",
+    "type_hint",
+    "author"
+  ],
+  "properties": {
+    "import_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Постоянный идентификатор импорта (UUID), назначен CRM"
+    },
+    "mail": {
+      "type": "object",
+      "description": "Письмо входящей почты CRM, переданное в импорт",
+      "required": [
+        "id",
+        "message_id"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Идентификатор записи письма в CRM"
+        },
+        "message_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Message-ID письма; ключ повтора файла у источника"
+        }
+      },
+      "additionalProperties": false
+    },
+    "attachments": {
+      "type": "array",
+      "maxItems": 100,
+      "description": "Опись вложений письма (без картинок подписи) на момент нажатия «Импорт»; `index` — номер для `GET …/attachments/{index}`, `sha256` — по байтам из хранилища CRM. EDS принимает вложение, только если sha256 полученного файла совпал",
+      "items": {
+        "type": "object",
+        "required": [
+          "index",
+          "name",
+          "content_type",
+          "size",
+          "sha256"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "content_type": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "type_hint": {
+      "type": "string",
+      "maxLength": 64,
+      "description": "Код типа документа — подсказка точки входа (`letter_in`); подтверждает тип человек"
+    },
+    "author": {
+      "type": "object",
+      "description": "Кто нажал «Импорт»: сотрудник Платформы (crm_user_id)",
+      "required": [
+        "kind",
+        "ref"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "employee"
+          ]
+        },
+        "ref": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

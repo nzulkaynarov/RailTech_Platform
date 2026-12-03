@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LINKS_POLL_LIMIT, LINKS_POLL_MS, nextLinksPoll } from "./reviewModel";
 import { resetImports } from "../../../../mocks/edsImports";
@@ -17,6 +17,7 @@ beforeEach(() => {
 
 const AWAITING = "c0000000-0000-4000-8000-000000000144";
 const REQUEST_DONE = "c0000000-0000-4000-8000-000000000141";
+const REQUEST_PENDING = "c0000000-0000-4000-8000-000000000145";
 const PRICE_DONE = "c0000000-0000-4000-8000-000000000131";
 
 async function openReview(id = AWAITING) {
@@ -131,11 +132,39 @@ describe("Окно проверки импорта (ИМП-2Б)", () => {
     );
   });
 
+  it("отмена созданного: архив импортов помечается устаревшим сразу и ещё раз позже, когда событие дошло до реестра", async () => {
+    server.use(
+      http.post("*/erp/imports/:id/cancel-created", async ({ request }) => {
+        const review = (await (
+          await fetch(request.url.replace("cancel-created", "review"))
+        ).json()) as object;
+        return HttpResponse.json({ ...review, state: "cancelled" });
+      }),
+    );
+    signIn("registrar@demo.example");
+    const { queryClient } = renderAt(`/eds/imports?review=${PRICE_DONE}`);
+    await screen.findByRole("table");
+    const spy = vi.spyOn(queryClient, "invalidateQueries");
+    const registryCalls = () =>
+      spy.mock.calls.filter(([filters]) => filters?.predicate !== undefined).length;
+    fireEvent.click(screen.getByRole("button", { name: "Отменить созданное" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Отменить созданное" }));
+    await waitFor(() => {
+      expect(registryCalls()).toBe(1);
+    });
+    await waitFor(
+      () => {
+        expect(registryCalls()).toBe(2);
+      },
+      { timeout: 5000 },
+    );
+  }, 10_000);
+
   it("заявка: шапка из разбора для любого типа (контрагент, поля, предложено словом), без столбца «В каталоге»", async () => {
     await openReview(REQUEST_DONE);
-    expect(screen.getByText("Контрагент")).toBeVisible();
+    expect(screen.getByText("Клиент")).toBeVisible();
     expect(screen.getAllByText("ООО «Демо-Монтаж»").length).toBeGreaterThan(0);
-    expect(screen.getByText("есть в контрагентах")).toBeVisible();
     expect(screen.getByText("Нужно к")).toBeVisible();
     expect(screen.getByText("20.12.2026")).toBeVisible();
     expect(screen.getByRole("columnheader", { name: "Название у клиента" })).toBeVisible();
@@ -249,12 +278,64 @@ describe("Окно проверки импорта (ИМП-2Б)", () => {
     expect(within(created).getByRole("link", { name: /Задвижка/ })).toBeVisible();
   }, 10_000);
 
-  it("заявка: кнопки создания нет, сказано, где заявка создаётся; у каждого кандидата своя причина", async () => {
-    await openReview(REQUEST_DONE);
-    expect(screen.queryByRole("button", { name: /Создать заявку/ })).toBeNull();
+  it("заявка: клиент выбирается из найденных (не подставляется), с ним — человек из записей; «Создать заявку» ждёт и клиента, и единицу", async () => {
+    await openReview(REQUEST_PENDING);
+    expect(
+      screen.getByText("Выберите компанию заявки: из найденных или из контрагентов."),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Создать заявку" })).toBeDisabled();
     const list = screen.getByTestId("review-candidates");
-    expect(within(list).getByText("ООО «Демо-Монтаж»")).toBeVisible();
     expect(within(list).getByText("по ИНН")).toBeVisible();
+    expect(within(list).getByText("по названию")).toBeVisible();
+    fireEvent.click(within(list).getByRole("button", { name: "Выбрать: ООО «Демо-Монтаж»" }));
+    // человек — тот же, что уже есть у компании, а не новая запись из текста письма
+    expect(await screen.findByText("Анвар Демов, Начальник снабжения")).toBeVisible();
+    // у третьей строки единицы нет в справочнике: пока её не выбрали, заявка закрыта
+    expect(
+      await screen.findByText(
+        "У каждой строки должна быть единица из справочника: выберите её в столбце «Ед.».",
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Создать заявку" })).toBeDisabled();
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Ед., строка 3" }));
+    fireEvent.click(await screen.findByText("компл."));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Создать заявку" })).toBeEnabled();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Создать заявку" }));
+    const link = await screen.findByRole("link", { name: /Открыть заявку ZV-/ });
+    expect(link.getAttribute("href")).toMatch(/^\/erp\/calc\/ZV-/);
+    // один итог — ссылка с клиентом: ни блока «Создано», ни заглушки, ни слова «предложено» в просмотре
+    expect(screen.queryByTestId("review-created-summary")).toBeNull();
+    expect(screen.queryByText(/предложено/i)).toBeNull();
+    expect(link.parentElement?.textContent).toContain("ООО «Демо-Монтаж»");
+    expect(screen.queryByRole("button", { name: "Создать заявку" })).toBeNull();
+    // созданную заявку отменой импорта не убрать: кнопки «Отменить созданное» нет
+    expect(screen.queryByRole("button", { name: "Отменить созданное" })).toBeNull();
+  }, 10_000);
+
+  it("заявка: единица — выбор из справочника, под ним «в документе: …», без кода строка не сошлась", async () => {
+    await openReview(REQUEST_PENDING);
+    expect(screen.getByText("в документе: пар")).toBeVisible();
+    expect(screen.getByText("выберите единицу из справочника")).toBeVisible();
+    expect(screen.queryByRole("textbox", { name: "Ед., строка 3" })).toBeNull(); // не свободное поле
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Ед., строка 3" }));
+    fireEvent.click(await screen.findByText("компл."));
+    await waitFor(() => {
+      expect(screen.queryByText("выберите единицу из справочника")).toBeNull();
+    });
+    expect(screen.getByText("в документе: пар")).toBeVisible();
+  }, 10_000);
+
+  it("заявка: срок «Нужно к» предложен и в заявку идёт только после «Принять»", async () => {
+    await openReview(REQUEST_PENDING);
+    fireEvent.click(screen.getByRole("button", { name: /Принять срок/ }));
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: /Принять срок/ })).toBeNull();
+    });
+    await waitFor(() => {
+      expect(screen.getByLabelText("Нужно к")).toHaveValue("22.12.2026");
+    });
   });
 
   it("опрос ссылок: общий лимит попыток, сбои считаются, после ссылок стоп", () => {

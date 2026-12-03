@@ -6550,6 +6550,39 @@ paths:
         '503':
           $ref: '#/components/responses/BackendUnavailable'
 
+  /inbound-mail/{id}/import:
+    post:
+      tags: [inbound-mail]
+      operationId: importInboundMail
+      summary: 'Входящая почта: передать письмо в импорт'
+      description: >-
+        CRM `POST /inbound-mail/{id}/import` (ИМП-4, ADR-0034 §4 п. 5): действие сотрудника «Импорт» у письма. Письмо
+        берётся в работу, CRM назначает постоянный `import_id` и публикует `crm.import.submitted`; реестр EDS читает
+        письмо и вложения, хранит оригиналы и выдаёт номер импорта, распознаёт единая служба. Само по приходу письмо в
+        импорт не уходит. Нужна возможность «Импорт» (раздел `eds.inbox.register`): без неё — 403. Повтор — прежний
+        `import_id`, `created = false`, второго импорта нет. Ведёт другой — 409 (`mail_in_work_by_other`), разобрано —
+        409 (`mail_handled`).
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/InboundMailId'
+      responses:
+        '200':
+          description: Письмо передано в импорт
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboundMailImportResult'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/InboundMailConflict'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
   /inbound-mail/bulk-archive:
     post:
       tags: [inbound-mail]
@@ -29632,6 +29665,13 @@ components:
         similar:
           type: array
           items: {$ref: '#/components/schemas/ImportCardRef'}
+    ImportRowUnit:
+      type: object
+      additionalProperties: false
+      required: [code, label]
+      properties:
+        code: {type: string}
+        label: {type: string}
     ImportReviewRow:
       type: object
       additionalProperties: false
@@ -29648,11 +29688,16 @@ components:
             oneOf: [{type: string}, {type: number}]
         problems:
           type: array
-          description: 'Непройденные проверки кодом: `name_missing`, `price_invalid`, `sum_mismatch`, `quantity_invalid`'
+          description: 'Непройденные проверки кодом: `name_missing`, `price_invalid`, `sum_mismatch`, `quantity_invalid`, `unit_unknown` (у строки нет кода справочника)'
           items: {type: string}
         match:
           oneOf:
             - $ref: '#/components/schemas/ImportRowMatch'
+            - type: 'null'
+        unit:
+          description: 'Единица строки заявки по справочнику; null — единицы нет или её не узнали'
+          oneOf:
+            - $ref: '#/components/schemas/ImportRowUnit'
             - type: 'null'
     ImportReviewTypeInfo:
       type: object
@@ -29671,6 +29716,87 @@ components:
         supplier_name: {type: [string, 'null'], description: 'Название выбранного поставщика'}
         valid_from: {type: [string, 'null'], format: date}
         valid_until: {type: [string, 'null'], format: date}
+        company_id: {type: [integer, 'null'], description: 'Заявка: выбранная компания'}
+        company_name: {type: [string, 'null'], description: 'Заявка: название компании'}
+        contact_id: {type: [integer, 'null'], description: 'Заявка: выбранный человек'}
+        needed_by: {type: [string, 'null'], format: date, description: 'Заявка: принятый срок «Нужно к»'}
+    RequestCompany:
+      type: object
+      additionalProperties: false
+      required: [id, name, inn, source]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        inn: {type: string}
+        source: {type: string, enum: [chosen], description: 'Компанию выбирает человек, сама она не подставляется'}
+    RequestCandidate:
+      type: object
+      additionalProperties: false
+      required: [company_id, name, inn, reason]
+      properties:
+        company_id: {type: integer}
+        name: {type: string}
+        inn: {type: string}
+        reason: {type: string, description: 'Почему кандидат: `tax_id`, `contact_email`, `name`… — пусто, если сопоставитель не назвал'}
+    RequestContact:
+      type: object
+      additionalProperties: false
+      required: [id, name, position, phone, email]
+      properties:
+        id: {type: [integer, 'null'], description: 'null — человека ещё нет, он заведётся из подписи письма'}
+        name: {type: string}
+        position: {type: string}
+        phone: {type: string}
+        email: {type: string}
+        source: {type: string, enum: [chosen, letter_match, from_letter, primary]}
+    RequestLetterPerson:
+      type: object
+      additionalProperties: false
+      required: [name, position, phone, email]
+      properties:
+        name: {type: string}
+        position: {type: string}
+        phone: {type: string}
+        email: {type: string}
+    RequestTarget:
+      type: object
+      additionalProperties: false
+      required: [company, contact, contact_hint, contacts, candidates, units, from_letter, summary, needed_by, needed_by_proposed, request_date, historical]
+      properties:
+        company:
+          oneOf:
+            - $ref: '#/components/schemas/RequestCompany'
+            - type: 'null'
+        contact:
+          oneOf:
+            - $ref: '#/components/schemas/RequestContact'
+            - type: 'null'
+        contact_hint:
+          description: 'Человек компании с тем же именем: подсказка, к заявке сам не привязывается'
+          oneOf:
+            - $ref: '#/components/schemas/RequestContact'
+            - type: 'null'
+        contacts:
+          type: array
+          description: 'Люди выбранной компании'
+          items: {$ref: '#/components/schemas/RequestContact'}
+        candidates:
+          type: array
+          description: 'Кандидаты сопоставителя, надёжное совпадение первым; выбор — действие человека'
+          items: {$ref: '#/components/schemas/RequestCandidate'}
+        units:
+          type: array
+          description: 'Единицы справочника для выбора в строке'
+          items: {$ref: '#/components/schemas/ImportRowUnit'}
+        from_letter:
+          oneOf:
+            - $ref: '#/components/schemas/RequestLetterPerson'
+            - type: 'null'
+        summary: {type: string, description: 'Суть заявки: из письма, иначе наименования строк'}
+        needed_by: {type: [string, 'null'], format: date, description: 'Принятый срок «Нужно к»; в заявку идёт только он'}
+        needed_by_proposed: {type: [string, 'null'], format: date, description: 'Срок, который предложил разбор и человек пока не принял'}
+        request_date: {type: [string, 'null'], format: date, description: 'Дата документа; заявка датируется ею'}
+        historical: {type: boolean, description: 'Документ прошлых дат: расчёт и стадия не запускаются'}
     ImportReviewCounts:
       type: object
       additionalProperties: false
@@ -29704,6 +29830,11 @@ components:
         editable: {type: boolean, description: 'Только «Ждёт проверки»; завершённый и отменённый — для просмотра'}
         can_apply: {type: boolean}
         applied_at: {type: [string, 'null'], format: date-time}
+        request:
+          description: 'Только у заявки: для кого и что будет создано'
+          oneOf:
+            - $ref: '#/components/schemas/RequestTarget'
+            - type: 'null'
         result:
           type: [object, 'null']
           additionalProperties: true
@@ -29771,6 +29902,9 @@ components:
         supplier_company_id: {type: [integer, 'null']}
         valid_from: {type: [string, 'null'], format: date}
         valid_until: {type: [string, 'null'], format: date}
+        company_id: {type: [integer, 'null'], description: 'Заявка: компания, выбранная из записей'}
+        contact_id: {type: [integer, 'null'], description: 'Заявка: человек этой компании'}
+        needed_by: {type: [string, 'null'], format: date, description: 'Заявка: принятый срок «Нужно к» (ключ не прислан — прежний остаётся)'}
     ProvenanceEntry:
       type: object
       additionalProperties: false
@@ -29786,8 +29920,10 @@ components:
         author:
           type: object
           additionalProperties: true
-          description: '`{kind, ref}`'
-        approved_by: {type: [string, 'null']}
+          description: '`{kind, ref, name}`: `name` — имя сотрудника, если автор — сотрудник и он известен, иначе `null`'
+        approved_by:
+          type: [string, 'null']
+          description: Имя того, кто утвердил; если отметки нет, а автор — известный сотрудник, его имя
         approved_at: {type: [string, 'null'], format: date-time}
         at: {type: string, format: date-time}
     ProvenanceField:
@@ -30734,15 +30870,36 @@ components:
             - $ref: '#/components/schemas/InboundMailPerson'
             - type: 'null'
         detail: {type: [string, 'null'], description: 'Причина архива; текстов писем нет'}
+    InboundMailImportResult:
+      type: object
+      additionalProperties: false
+      description: Итог «Импорт» у письма
+      required: [import_id, import_number, created]
+      properties:
+        import_id: {type: string, format: uuid}
+        import_number:
+          type: [string, 'null']
+          maxLength: 64
+          description: Номер импорта, если реестр EDS уже ответил; иначе `null`
+        created: {type: boolean, description: '`false` — письмо уже было передано, второго импорта нет'}
+
     InboundMail:
       type: object
       additionalProperties: false
       description: Карточка письма общего ящика
       required: [id, status, from_email, from_name, subject, received_at, sent_at, activity_at, preview, attachments_count,
         assist, type, sender_check, client, lead, from_history, assignee, assigned_at, personal, thread_reply, unread, messages_count, eds_waiting,
-        result, to, cc, text, attachments, skipped, too_large, inns, messages, replies, journal, reply_all_copy,
-        personal_label, reply_to, reply_options]
+        result, import_id, import_number, to, cc, text, attachments, skipped, too_large, inns, messages, replies, journal,
+        reply_all_copy, personal_label, reply_to, reply_options]
       properties:
+        import_id:
+          type: [string, 'null']
+          format: uuid
+          description: Письмо передано в единый импорт («Импорт», ИМП-4); `null` — нет
+        import_number:
+          type: [string, 'null']
+          maxLength: 64
+          description: Номер импорта в реестре EDS; `null` — не передавалось или реестр ещё не ответил
         id: {type: integer}
         status: {$ref: '#/components/schemas/InboundMailStatus'}
         from_email: {type: string}
@@ -30842,12 +30999,28 @@ components:
       required: [reason]
       properties:
         reason: {type: string, minLength: 3, maxLength: 500}
+    InboundMailReplyBody:
+      type: object
+      additionalProperties: false
+      required: [version, lang, doc]
+      description: >-
+        Тело ответа — контракт `packages/contracts/documents/body.schema.json`: абзацы, заголовки, списки, таблицы, жирный,
+        курсив, подчёркивание, ссылки (`http(s)`, `mailto`, `tel`); без цветов и шрифтов. Неверное тело — 422, `details.field = body`.
+      properties:
+        version: {type: integer, const: 1}
+        lang: {type: string, enum: [ru, uz, en]}
+        page: {type: object}
+        doc: {type: object, description: 'Корень `{type: doc, content: [...]}`'}
     InboundMailReplyIn:
       type: object
       additionalProperties: false
-      required: [text]
       properties:
-        text: {type: string, minLength: 1, maxLength: 20000}
+        text: {type: string, minLength: 1, maxLength: 20000, description: 'Обычный текст ответа; нужен `text` или `body`; с `body` письмо собирается из `body`, а `text` не используется'}
+        body:
+          oneOf:
+            - $ref: '#/components/schemas/InboundMailReplyBody'
+            - type: 'null'
+          description: 'Структурное тело: письмо уходит HTML-частью и текстовой частью, собранными из него; ссылки сохраняют адрес'
         to: {type: [string, 'null'], maxLength: 255, description: 'Кому: один из `reply_options`; не задан — `reply_to` карточки'}
         reply_all: {type: boolean, default: false, description: '«Ответить всем»: копия — остальные адреса письма, кроме общего ящика'}
         awaiting: {type: boolean, default: false, description: '«Ждём ответа»: письмо остаётся «в работе»'}

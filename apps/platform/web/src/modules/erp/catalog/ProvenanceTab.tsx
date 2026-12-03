@@ -57,6 +57,8 @@ function authorText(
   entry: ProvenanceEntry,
 ): string {
   if (entry.approved_by) return entry.approved_by;
+  const name = entry.author["name"];
+  if (typeof name === "string" && name) return name; // человек известен — его имя, не слово «Сотрудник»
   const kind = typeof entry.author["kind"] === "string" ? entry.author["kind"] : "";
   return kind ? t(`provenance.author.${kind}`, { defaultValue: "—" }) : "—";
 }
@@ -133,9 +135,13 @@ function FieldsTable({ fields, caption }: { fields: readonly ProvenanceField[]; 
 function Body({ data }: { data: CardProvenance }) {
   const { t } = useTranslation("catalog");
   const { rowTime } = useFormat();
-  const beginning = data.beginning as Ref & { created_at?: unknown; author?: Ref };
+  const beginning = data.beginning as Ref & {
+    created_at?: unknown;
+    author?: Ref & { name?: unknown };
+  };
   const created = typeof beginning.created_at === "string" ? rowTime(beginning.created_at) : "—";
   const author = beginning.author?.kind;
+  const authorName = beginning.author?.name;
   return (
     <div className="pf-cat pf-cat-prov">
       <DefinitionList
@@ -147,9 +153,11 @@ function Body({ data }: { data: CardProvenance }) {
           {
             label: t("provenance.author.label"),
             value:
-              typeof author === "string"
-                ? t(`provenance.author.${author}`, { defaultValue: "—" })
-                : "—",
+              typeof authorName === "string" && authorName
+                ? authorName
+                : typeof author === "string"
+                  ? t(`provenance.author.${author}`, { defaultValue: "—" })
+                  : "—",
           },
           { label: t("provenance.created"), value: created },
         ]}

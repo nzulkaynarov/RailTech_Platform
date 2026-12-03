@@ -1,11 +1,68 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resetInboundMailMock } from "../../../mocks/inboundMail";
 import { renderAt, setupLetterTests, signIn } from "../../../test/lettersKit";
 import { server } from "../../../test/server";
 import { reveal } from "../../../test/steps";
+
+// Редактор в jsdom не принимает ввод (contenteditable): здесь — поле с тем же id и подписью; сам редактор проверяют
+// BodyEditor.test и e2e в браузере.
+vi.mock("../../../shared/ui/BodyEditor/BodyEditor", async () => {
+  const { paragraphOf } = await import("../../../shared/ui/BodyEditor/bodyModel");
+  // «[слово](адрес)» в поле — слово со ссылкой, как после кнопки «Ссылка» в настоящем редакторе
+  const paragraphWithLinks = (line: string) => {
+    const base = paragraphOf(line);
+    if (!/\[[^\]]+\]\([^)]+\)/.test(line)) return base;
+    const content = line.split(/(\[[^\]]+\]\([^)]+\))/).flatMap((part): unknown[] => {
+      const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part);
+      if (link) {
+        return [
+          { type: "text", text: link[1], marks: [{ type: "link", attrs: { href: link[2] } }] },
+        ];
+      }
+      return part ? [{ type: "text", text: part }] : [];
+    });
+    return { type: "paragraph", content };
+  };
+  return {
+    BodyEditor: ({
+      id,
+      label,
+      value,
+      revision = 0,
+      onChange,
+    }: {
+      id: string;
+      label: string;
+      value: { content?: { content?: { text?: string }[] }[] };
+      revision?: number;
+      onChange: (doc: unknown) => void;
+    }) => (
+      <textarea
+        key={revision}
+        defaultValue={(value.content ?? [])
+          .map((block) => (block.content ?? []).map((node) => node.text ?? "").join(""))
+          .join("\n\n")}
+        id={id}
+        aria-label={label}
+        onChange={(event) => {
+          onChange({
+            type: "doc",
+            content: event.target.value.split("\n\n").map(paragraphWithLinks),
+          });
+        }}
+      />
+    ),
+  };
+});
+
+type SentNode = { text?: string; marks?: unknown[]; content?: SentNode[] };
+type SentBody = { version: number; doc: { content?: SentNode[] } };
+/** Абзацы тела ответа — по тексту, как их увидит получатель в текстовой части. */
+const bodyLines = (body: SentBody | undefined): string[] =>
+  (body?.doc.content ?? []).map((block) => (block.content ?? []).map((n) => n.text ?? "").join(""));
 
 setupLetterTests();
 beforeEach(() => {
@@ -214,6 +271,79 @@ describe("Ответ (W18A-P2-3)", () => {
       await screen.findByText("Разобрано", { selector: ".ant-tag *, .ant-tag" }),
     ).toBeVisible();
     expect(screen.getByText("Ответ отправлен")).toBeVisible();
+  });
+
+  it("ответ набирается в общем редакторе с помощником: черновик встаёт в поле, уходит структурным телом", async () => {
+    signIn(REGISTRAR);
+    renderAt("/eds/mail/18");
+    const text = await screen.findByLabelText("Текст ответа");
+    fireEvent.click(screen.getByRole("button", { name: "Подготовить текст" }));
+    fireEvent.change(await screen.findByLabelText("О чём письмо"), {
+      target: { value: "Подтвердить срок поставки" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Подготовить" }));
+    await waitFor(() => {
+      expect(screen.getByLabelText("Текст ответа")).toHaveValue(
+        "Уважаемые коллеги!\n\nПросим подтвердить срок поставки.\n\nС уважением,",
+      );
+    });
+    expect(text).toBeDefined();
+    let sent: { body?: SentBody } = {};
+    server.use(
+      http.post("*/inbound-mail/18/reply", async ({ request }) => {
+        sent = (await request.json()) as { body?: SentBody };
+        return HttpResponse.json({
+          id: 1,
+          to_email: "x@y.example",
+          subject: "Re",
+          status: "queued",
+          created_at: new Date().toISOString(),
+          sent_at: null,
+          by: null,
+        });
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Отправить ответ" }));
+    await waitFor(() => {
+      expect(bodyLines(sent.body)).toEqual([
+        "Уважаемые коллеги!",
+        "Просим подтвердить срок поставки.",
+        "С уважением,",
+      ]);
+    });
+    expect(sent.body?.version).toBe(1);
+  });
+
+  it("ссылка из редактора уходит в теле ответа с адресом, а не голым словом", async () => {
+    signIn(REGISTRAR);
+    renderAt("/eds/mail/18");
+    let sent: { body?: SentBody; text?: string } = {};
+    server.use(
+      http.post("*/inbound-mail/18/reply", async ({ request }) => {
+        sent = (await request.json()) as { body?: SentBody; text?: string };
+        return HttpResponse.json({
+          id: 1,
+          to_email: "x@y.example",
+          subject: "Re",
+          status: "queued",
+          created_at: new Date().toISOString(),
+          sent_at: null,
+          by: null,
+        });
+      }),
+    );
+    fireEvent.change(await screen.findByLabelText("Текст ответа"), {
+      target: { value: "Смотрите [здесь](https://example.test/act)" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Отправить ответ" }));
+    await waitFor(() => {
+      expect(sent.body).toBeDefined();
+    });
+    const marks = (sent.body?.doc.content ?? [])
+      .flatMap((block) => block.content ?? [])
+      .flatMap((node) => node.marks ?? []);
+    expect(marks).toEqual([{ type: "link", attrs: { href: "https://example.test/act" } }]);
+    expect(sent.text).toBeUndefined();
   });
 
   it("у письма без копии «Ответить всем» недоступно", async () => {

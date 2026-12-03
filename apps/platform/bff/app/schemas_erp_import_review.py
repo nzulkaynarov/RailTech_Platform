@@ -34,6 +34,11 @@ class ImportRowMatch(Strict):
     similar: list[ImportCardRef]
 
 
+class ImportRowUnit(Strict):
+    code: str
+    label: str
+
+
 class ImportReviewRow(Strict):
     id: uuid.UUID
     position: int
@@ -43,6 +48,10 @@ class ImportReviewRow(Strict):
     values: dict[str, Cell]
     problems: list[str]
     match: ImportRowMatch | None
+    unit: ImportRowUnit | None = Field(
+        default=None,
+        description="Единица строки заявки по справочнику; null — единицы нет или её не узнали",
+    )
 
 
 class ImportReviewTypeInfo(Strict):
@@ -57,6 +66,67 @@ class ImportReviewHeader(Strict):
     supplier_name: str | None = None
     valid_from: dt.date | None = None
     valid_until: dt.date | None = None
+    company_id: int | None = Field(default=None, description="Заявка: выбранная компания")
+    company_name: str | None = Field(default=None, description="Заявка: название компании")
+    contact_id: int | None = Field(default=None, description="Заявка: выбранный человек")
+    needed_by: dt.date | None = Field(default=None, description="Заявка: принятый срок «Нужно к»")
+
+
+class RequestCompany(Strict):
+    id: int
+    name: str
+    inn: str
+    source: Literal["chosen"] = Field(
+        description="Компанию выбирает человек, сама она не подставляется"
+    )
+
+
+class RequestCandidate(Strict):
+    company_id: int
+    name: str
+    inn: str
+    reason: str = Field(
+        description="Почему кандидат: tax_id, email, name… — пусто, если сопоставитель не назвал"
+    )
+
+
+class RequestContact(Strict):
+    id: int | None = Field(description="null — человека ещё нет, он заведётся из подписи письма")
+    name: str
+    position: str
+    phone: str
+    email: str
+    source: Literal["chosen", "letter_match", "from_letter", "primary"] | None = None
+
+
+class RequestLetterPerson(Strict):
+    name: str
+    position: str
+    phone: str
+    email: str
+
+
+class RequestTarget(Strict):
+    company: RequestCompany | None
+    contact: RequestContact | None
+    contact_hint: RequestContact | None = Field(
+        description="Человек компании с тем же именем: подсказка, к заявке сам не привязывается"
+    )
+    contacts: list[RequestContact] = Field(description="Люди выбранной компании")
+    candidates: list[RequestCandidate] = Field(
+        description="Кандидаты сопоставителя, надёжное совпадение первым; выбор — действие человека"
+    )
+    units: list[ImportRowUnit] = Field(description="Единицы справочника для выбора в строке")
+    from_letter: RequestLetterPerson | None
+    summary: str = Field(description="Суть заявки: из письма, иначе наименования строк")
+    needed_by: dt.date | None = Field(
+        description="Принятый срок «Нужно к»; в заявку идёт только он"
+    )
+    needed_by_proposed: dt.date | None = Field(
+        description="Срок, который предложил разбор и человек пока не принял"
+    )
+    request_date: dt.date | None = Field(description="Дата документа; заявка датируется ею")
+    historical: bool = Field(description="Документ прошлых дат: расчёт и стадия не запускаются")
 
 
 class ImportReviewCounts(Strict):
@@ -84,6 +154,9 @@ class ImportReview(Strict):
     editable: bool
     can_apply: bool
     applied_at: dt.datetime | None
+    request: RequestTarget | None = Field(
+        default=None, description="Только у заявки: для кого и что будет создано"
+    )
     result: dict[str, Any] | None
 
 
@@ -124,6 +197,9 @@ class ImportHeaderBody(Strict):
     supplier_company_id: int | None = None
     valid_from: dt.date | None = None
     valid_until: dt.date | None = None
+    company_id: int | None = None
+    contact_id: int | None = None
+    needed_by: dt.date | None = None
 
 
 class ProvenanceEntry(Strict):

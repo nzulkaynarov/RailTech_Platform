@@ -378,6 +378,12 @@ channels:
     messages:
       uz.railtech.erp.import.applied.v1:
         $ref: '#/components/messages/uz.railtech.erp.import.applied.v1'
+  uz.railtech.erp.import.cancelled.v1:
+    address: uz.railtech.erp.import.cancelled.v1
+    title: Импорт отменён
+    messages:
+      uz.railtech.erp.import.cancelled.v1:
+        $ref: '#/components/messages/uz.railtech.erp.import.cancelled.v1'
   uz.railtech.erp.partner.client_requested.v1:
     address: uz.railtech.erp.partner.client_requested.v1
     title: Партнёр приглашён в кабинет, нужен клиент в CRM
@@ -474,6 +480,12 @@ channels:
     messages:
       uz.railtech.identity.user.updated.v1:
         $ref: '#/components/messages/uz.railtech.identity.user.updated.v1'
+  uz.railtech.crm.import.submitted.v1:
+    address: uz.railtech.crm.import.submitted.v1
+    title: Письмо передано в импорт
+    messages:
+      uz.railtech.crm.import.submitted.v1:
+        $ref: '#/components/messages/uz.railtech.crm.import.submitted.v1'
   uz.railtech.crm.ai_policy.changed.v1:
     address: uz.railtech.crm.ai_policy.changed.v1
     title: Политика защиты данных для ИИ изменена
@@ -1078,6 +1090,15 @@ operations:
       - $ref: '#/channels/uz.railtech.erp.import.applied.v1/messages/uz.railtech.erp.import.applied.v1'
     bindings:
       $ref: '#/components/operationBindings/delivery'
+  publish.uz.railtech.erp.import.cancelled.v1:
+    action: send
+    summary: rt://erp публикует uz.railtech.erp.import.cancelled.v1
+    channel:
+      $ref: '#/channels/uz.railtech.erp.import.cancelled.v1'
+    messages:
+      - $ref: '#/channels/uz.railtech.erp.import.cancelled.v1/messages/uz.railtech.erp.import.cancelled.v1'
+    bindings:
+      $ref: '#/components/operationBindings/delivery'
   publish.uz.railtech.erp.partner.client_requested.v1:
     action: send
     summary: rt://erp публикует uz.railtech.erp.partner.client_requested.v1
@@ -1220,6 +1241,15 @@ operations:
       $ref: '#/channels/uz.railtech.identity.user.updated.v1'
     messages:
       - $ref: '#/channels/uz.railtech.identity.user.updated.v1/messages/uz.railtech.identity.user.updated.v1'
+    bindings:
+      $ref: '#/components/operationBindings/delivery'
+  publish.uz.railtech.crm.import.submitted.v1:
+    action: send
+    summary: rt://crm публикует uz.railtech.crm.import.submitted.v1
+    channel:
+      $ref: '#/channels/uz.railtech.crm.import.submitted.v1'
+    messages:
+      - $ref: '#/channels/uz.railtech.crm.import.submitted.v1/messages/uz.railtech.crm.import.submitted.v1'
     bindings:
       $ref: '#/components/operationBindings/delivery'
   publish.uz.railtech.crm.ai_policy.changed.v1:
@@ -2806,6 +2836,31 @@ components:
                   const: rt://contracts/events/erp/import.applied/v1
                 data:
                   $ref: './erp/import.applied.v1.json'
+    uz.railtech.erp.import.cancelled.v1:
+      name: uz.railtech.erp.import.cancelled.v1
+      title: Импорт отменён
+      contentType: application/cloudevents+json
+      correlationId:
+        location: '$message.payload#/correlationid'
+      headers:
+        $ref: '#/components/schemas/DeliveryHeaders'
+      bindings:
+        $ref: '#/components/messageBindings/delivery'
+      payload:
+        schemaFormat: application/schema+json;version=draft-07
+        schema:
+          allOf:
+            - $ref: './envelope.v1.json'
+            - type: object
+              properties:
+                source:
+                  const: rt://erp
+                type:
+                  const: uz.railtech.erp.import.cancelled.v1
+                dataschema:
+                  const: rt://contracts/events/erp/import.cancelled/v1
+                data:
+                  $ref: './erp/import.cancelled.v1.json'
     uz.railtech.erp.partner.client_requested.v1:
       name: uz.railtech.erp.partner.client_requested.v1
       title: Партнёр приглашён в кабинет, нужен клиент в CRM
@@ -3206,6 +3261,31 @@ components:
                   const: rt://contracts/events/identity/user.updated/v1
                 data:
                   $ref: './identity/user.updated.v1.json'
+    uz.railtech.crm.import.submitted.v1:
+      name: uz.railtech.crm.import.submitted.v1
+      title: Письмо передано в импорт
+      contentType: application/cloudevents+json
+      correlationId:
+        location: '$message.payload#/correlationid'
+      headers:
+        $ref: '#/components/schemas/DeliveryHeaders'
+      bindings:
+        $ref: '#/components/messageBindings/delivery'
+      payload:
+        schemaFormat: application/schema+json;version=draft-07
+        schema:
+          allOf:
+            - $ref: './envelope.v1.json'
+            - type: object
+              properties:
+                source:
+                  const: rt://crm
+                type:
+                  const: uz.railtech.crm.import.submitted.v1
+                dataschema:
+                  const: rt://contracts/events/crm/import.submitted/v1
+                data:
+                  $ref: './crm/import.submitted.v1.json'
     uz.railtech.crm.ai_policy.changed.v1:
       name: uz.railtech.crm.ai_policy.changed.v1
       title: Политика защиты данных для ИИ изменена

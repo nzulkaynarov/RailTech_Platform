@@ -106,6 +106,10 @@
 .pf-rv-input.ant-input {
   padding-inline: 6px;
 }
+.pf-rv-unit.ant-select {
+  width: 100%;
+  min-width: 96px;
+}
 .pf-rv-link.ant-btn {
   height: auto;
   padding: 0;

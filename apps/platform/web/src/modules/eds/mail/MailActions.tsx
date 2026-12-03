@@ -7,6 +7,7 @@ import type { InboundMail } from "../../../shared/api/generated/model";
 import { takeInboundMail } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { Assist } from "./MailAssist";
+import { MailImport } from "./MailImport";
 import { MailOutcome } from "./MailOutcome";
 import { SpamActions } from "./SpamActions";
 import { MailTypeBlock } from "./MailTypeBlock";
@@ -170,6 +171,7 @@ export function MailActions({
         {type}
         <h3 className="pf-res-subhead">{t("mail.result.title")}</h3>
         <Result mail={mail} own={own} reload={changed} />
+        <MailImport mail={mail} reload={changed} showButton={false} />
       </div>
     );
   }
@@ -188,6 +190,7 @@ export function MailActions({
     <div className="pf-mail-actions">
       {type}
       {held ? null : <Assist mail={mail} onChange={reload} />}
+      <MailImport mail={mail} reload={changed} showButton={!held} />
       <Panel title={t("mail.actions.title")}>
         {held ? (
           <Held mail={mail} reload={changed} />

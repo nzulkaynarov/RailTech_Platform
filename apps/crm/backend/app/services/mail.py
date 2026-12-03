@@ -222,6 +222,8 @@ class MailService:
             # СЦ-3: письмо без секрета хранится, чтобы уйти после подключения почты («Отправить»).
             if connection is None and self._cipher is not None and keeps_body(row):
                 row.body_ciphertext = self._cipher.encrypt(rendered.body)
+                if rendered.html:
+                    row.html_ciphertext = self._cipher.encrypt(rendered.html)
             view = await self._insert(row)
             logger.warning("email_skipped_no_smtp", template=template, email_log_id=view.id)
             if connection is None:
@@ -230,6 +232,8 @@ class MailService:
                 )
             raise ConflictError("SECRETS_KEY is not set", reason=Reason.SECRETS_KEY_MISSING)
         row.body_ciphertext = self._cipher.encrypt(rendered.body)
+        if rendered.html:
+            row.html_ciphertext = self._cipher.encrypt(rendered.html)
         view = await self._insert(row)
         if await self._paused():
             logger.info("email_held_paused", template=template, email_log_id=view.id)

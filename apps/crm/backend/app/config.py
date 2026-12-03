@@ -130,6 +130,10 @@ class Settings(BaseSettings):
     erp_service_token: SecretStr = SecretStr("")
     # Секрет подписи вебхуков ERP → CRM (CONTRACTS §3, `X-Signature`); приёмник — M3-CRM-04.
     erp_webhook_secret: SecretStr = SecretStr("")
+    # EDS → CRM (ADR-0034 §4 п. 5, ИМП-4): EDS читает письмо и вложения, переданные кнопкой
+    # «Импорт»; один или два токена
+    # через запятую (ротация). Пусто — служебный путь закрыт (401).
+    service_token_eds_to_crm: SecretStr = SecretStr("")
     # Подпись вебхуков — только v2 (FIX-61); старая (HMAC только тела) отключена (S0-5).
 
     # Коннектор «Почта» (M3-CRM-08, ADR-0018): SMTP-релей для писем сотрудникам (приглашение,
@@ -178,6 +182,12 @@ class Settings(BaseSettings):
     # `rustfs` — бакет `backups`, куда пишет VPS 2 (прод), `auto` — том, если он смонтирован
     # в api, иначе бакет. Переменная BACKUP_SOURCE; на стенде и в проде менять не нужно.
     backup_source: Literal["auto", "volume", "rustfs"] = "auto"
+
+    @property
+    def eds_service_tokens(self) -> list[str]:
+        """Служебные токены EDS → CRM (до двух при ротации); пустой список закрывает путь."""
+        raw = self.service_token_eds_to_crm.get_secret_value()
+        return [part.strip() for part in raw.split(",") if part.strip()]
 
     @property
     def platform_base_url(self) -> str | None:

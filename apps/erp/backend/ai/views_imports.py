@@ -205,11 +205,20 @@ def _date(value):
     return parsed
 
 
+def _int(value):
+    if value in (None, ""):
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        raise ReviewError("values_invalid", 422) from None
+
+
 class ImportHeaderView(_ImportView):
     @extend_schema(
         operation_id="ai_import_header",
         responses={200: ImportReviewSerializer, **ERRORS},
-        summary="Шапка прайса: поставщик и срок цен",
+        summary="Шапка: у прайса поставщик и срок цен, у заявки компания и человек",
         tags=TAGS,
         request=inline_serializer(
             "ImportHeaderIn",
@@ -217,11 +226,22 @@ class ImportHeaderView(_ImportView):
                 "supplier_company_id": serializers.IntegerField(required=False, allow_null=True),
                 "valid_from": serializers.DateField(required=False, allow_null=True),
                 "valid_until": serializers.DateField(required=False, allow_null=True),
+                "company_id": serializers.IntegerField(required=False, allow_null=True),
+                "contact_id": serializers.IntegerField(required=False, allow_null=True),
+                "needed_by": serializers.DateField(required=False, allow_null=True),
             },
         ),
     )
     def put(self, request, import_id: uuid.UUID):
         def run(draft):
+            if review.effective_type(draft) == review.REQUEST_TYPE:
+                changes: dict = {}
+                if "company_id" in request.data:
+                    changes["company_id"] = _int(request.data.get("company_id"))
+                    changes["contact_id"] = _int(request.data.get("contact_id"))
+                if "needed_by" in request.data:
+                    changes["needed_by"] = _date(request.data.get("needed_by"))
+                return review.set_request_header(import_id, changes)
             supplier_id = request.data.get("supplier_company_id")
             if supplier_id not in (None, ""):
                 _options, error = _supplier_options(request.user, supplier_id)
@@ -249,15 +269,19 @@ class ImportApplyView(_ImportView):
         def run(draft):
             if draft.state == ImportDraft.STATE_APPLIED:
                 return {"state": draft.state, "result": draft.result}
-            # без поставщика — причина, а не «нет прав» прежнего пути продавца
-            if not (draft.header or {}).get("supplier_company_id"):
-                raise ReviewError("SUPPLIER_REQUIRED", 422)
-            options, error = _supplier_options(request.user, (draft.header or {}).get("supplier_company_id"))
-            if error is not None:
-                raise ReviewError(error.data["detail"], error.status_code)
-            if not options.get("supplier_company_id"):
-                raise ReviewError("SUPPLIER_REQUIRED", 422)
-            result = review.apply(import_id, request.user, supplier=options)
+
+            def resolve_supplier(header: dict) -> dict:
+                # поставщик нужен только прайсу; без него — причина, а не «нет прав» прежнего пути продавца
+                if not header.get("supplier_company_id"):
+                    raise ReviewError("SUPPLIER_REQUIRED", 422)
+                options, error = _supplier_options(request.user, header.get("supplier_company_id"))
+                if error is not None:
+                    raise ReviewError(error.data["detail"], error.status_code)
+                if not options.get("supplier_company_id"):
+                    raise ReviewError("SUPPLIER_REQUIRED", 422)
+                return options
+
+            result = review.apply(import_id, request.user, resolve_supplier=resolve_supplier)
             return {"state": ImportDraft.STATE_APPLIED, "result": result}
 
         return self.handle(request, import_id, run, applying=True)
@@ -272,7 +296,7 @@ class ImportCancelView(_ImportView):
         tags=TAGS,
     )
     def post(self, request, import_id: uuid.UUID):
-        return self.handle(request, import_id, lambda draft: review.cancel(import_id))
+        return self.handle(request, import_id, lambda draft: review.cancel(import_id, request.user))
 
 
 class ProductProvenanceView(APIView):

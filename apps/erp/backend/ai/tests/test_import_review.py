@@ -223,6 +223,66 @@ def test_cancel_removes_unused_import_records_and_keeps_the_journal(client, supp
     assert FieldOrigin.objects.count() == journal
 
 
+def _cancelled_events():
+    from integration.tests import bus_support
+
+    return [e["data"] for e in bus_support.published() if e["type"] == "uz.railtech.erp.import.cancelled.v1"]
+
+
+def test_cancel_reaches_the_register_with_who_cancelled_and_the_removed_records(client, supplier, admin):
+    """Реестр EDS узнаёт об отмене по событию: автор черновика, кто отменил, какие записи (вид и id) удалены."""
+    from integration.models import CrmUserMapping
+
+    CrmUserMapping.objects.create(user=admin, crm_user_id=9)  # отменяет не автор черновика (5), а снабжение
+    make_draft(row(mpn="S-1"))
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+    client.post(url("apply/"))
+    ids = {("catalog_item", str(Product.objects.get().pk)), ("supplier_price", str(SupplierOffer.objects.get().pk))}
+
+    assert client.post(url("cancel/")).status_code == 200
+
+    (event,) = _cancelled_events()
+    assert (event["author_ref"], event["cancelled_by"]) == (5, 9)
+    assert event["cancelled_at"]
+    assert {(r["kind"], r["id"]) for r in event["removed_records"]} == ids
+    assert not Product.objects.exists() and not SupplierOffer.objects.exists()
+    # повторная отмена — тот же итог без второго события
+    assert client.post(url("cancel/")).status_code == 200
+    assert len(_cancelled_events()) == 1
+
+
+def test_cancel_event_names_only_deleted_records_not_the_existing_card_the_import_updated(client, supplier):
+    """Прайс обновил чужую карточку по паре «изготовитель + артикул»: отмена её не удаляет и в событии её нет —
+    иначе реестр потерял бы ссылку на живую запись."""
+    existing = card("Реле Siemens", "Siemens", "S-1")
+    make_draft(row(mpn="S-1"), row(name="Новое", mpn="S-2"))
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+    client.post(url("apply/"))
+
+    assert client.post(url("cancel/")).status_code == 200
+
+    (event,) = _cancelled_events()
+    removed = {(r["kind"], r["id"]) for r in event["removed_records"]}
+    assert ("catalog_item", str(existing.pk)) not in removed
+    assert Product.objects.filter(pk=existing.pk).exists()
+    created = [r for r in event["removed_records"] if r["kind"] == "catalog_item"]
+    assert len(created) == 1 and created[0]["id"] != str(existing.pk)
+
+
+def test_refused_cancel_publishes_nothing(client, supplier):
+    """Отмена закрыта (опубликованная карточка) — реестр не узнаёт о ней, запись остаётся «Завершён»."""
+    from integration.tests import bus_support
+
+    make_draft(row())
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+    client.post(url("apply/"))
+    published, _ = ProductStatus.objects.get_or_create(code="PUBLISHED", defaults={"name": "Опубликован"})
+    Product.objects.update(status=published)
+
+    assert client.post(url("cancel/")).status_code == 409
+    assert not [e for e in bus_support.published() if e["type"] == "uz.railtech.erp.import.cancelled.v1"]
+
+
 def test_cancel_is_closed_when_a_created_price_is_used_in_a_quote(client, supplier):
     from sales.models import Quote, QuoteItem
 
@@ -302,6 +362,62 @@ def test_product_provenance_shows_beginning_and_previous_values(client, supplier
     assert brand["current"]["value"] == str(product.brand) == "Siemens"
     owner = next(f for f in body["prices"][0]["fields"] if f["field"] == "supplier")
     assert owner["current"]["value"] == str(supplier)
+
+
+def test_provenance_shows_lookup_names_without_codes_and_the_approver_by_name(client, supplier, admin):
+    """Справочник — названием без кода в скобках; «Кто утвердил» — имя сотрудника, а не номер пользователя."""
+    make_draft(row(mpn="S-1"))
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+    client.post(url("apply/"))
+    product = Product.objects.get()
+    admin.first_name, admin.last_name = "Анна", "Каримова"
+    admin.save()
+    for field, approver in (("name", str(admin.pk)), ("brand", "999999")):  # у второго сотрудника с таким номером нет
+        last = FieldOrigin.objects.filter(record_type="catalog.product", record_id=str(product.pk), field=field).last()
+        FieldOrigin.objects.create(
+            record_type=last.record_type,
+            record_id=last.record_id,
+            field=field,
+            value=last.value,
+            how=last.how,
+            origin_kind=last.origin_kind,
+            origin_ref=last.origin_ref,
+            author_kind=last.author_kind,
+            author_ref=last.author_ref,
+            approved_by=approver,
+        )
+
+    body = client.get(f"/api/v1/catalog/products/{product.pk}/provenance/").json()
+
+    fields = {f["field"]: f["current"] for f in body["fields"]}
+    assert fields["name"]["approved_by"] == "Анна Каримова"
+    assert fields["brand"]["approved_by"] is None
+    shown = [f["current"]["value"] for f in body["fields"] + body["prices"][0]["fields"]]
+    assert not [
+        v for v in shown if isinstance(v, str) and v.endswith(")") and "(" in v and v.rsplit("(", 1)[1][:-1].isupper()
+    ]
+    uom = [f for f in body["fields"] + body["prices"][0]["fields"] if f["field"] in ("uom", "currency")]
+    assert uom and all("(" not in str(f["current"]["value"]) for f in uom)
+
+
+def test_provenance_of_an_imported_card_names_the_person_without_a_manual_approver(client, supplier, admin):
+    """Карточка, созданная импортом: в журнале `approved_by` пуст, но человек известен по `author.ref` — «Кто» и «Кто
+    утвердил» называют его по имени, а не словом «Сотрудник»."""
+    make_draft(row(mpn="S-1"))
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+    client.post(url("apply/"))
+    product = Product.objects.get()
+    admin.first_name, admin.last_name = "Анна", "Каримова"
+    admin.save()
+    journal = FieldOrigin.objects.filter(record_type="catalog.product", record_id=str(product.pk))
+    assert journal.exists() and not journal.exclude(approved_by="").exists()
+
+    body = client.get(f"/api/v1/catalog/products/{product.pk}/provenance/").json()
+
+    assert body["beginning"]["author"]["name"] == "Анна Каримова"
+    for field in body["fields"] + body["prices"][0]["fields"]:
+        assert field["current"]["author"]["name"] == "Анна Каримова"
+        assert field["current"]["approved_by"] == "Анна Каримова"
 
 
 def test_review_header_carries_the_supplier_name_for_the_closed_window(client, supplier):

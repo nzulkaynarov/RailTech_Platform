@@ -1,0 +1,33 @@
+{
+  "specversion": "1.0",
+  "id": "8c2e5f19-7a40-5d36-b1e8-3f9a6c0d4b72",
+  "source": "rt://crm",
+  "type": "uz.railtech.crm.import.submitted.v1",
+  "time": "2026-12-03T05:20:00Z",
+  "datacontenttype": "application/json",
+  "dataschema": "rt://contracts/events/crm/import.submitted/v1",
+  "tenant": "railtech",
+  "correlationid": "e4a7b1c9-2d63-4f80-a5b7-9c1e3d5f7a02",
+  "subject": "import/3f6c9b2e-41a7-4d85-9e0b-7c2a5d8f1b64",
+  "data": {
+    "import_id": "3f6c9b2e-41a7-4d85-9e0b-7c2a5d8f1b64",
+    "mail": {
+      "id": 412,
+      "message_id": "<req-2026-12-03-001@client.example>"
+    },
+    "attachments": [
+      {
+        "index": 0,
+        "name": "заявка.pdf",
+        "content_type": "application/pdf",
+        "size": 48213,
+        "sha256": "9f2b6c1d0a7e4b83c5d1e6f7a8091b2c3d4e5f60718293a4b5c6d7e8f9012345"
+      }
+    ],
+    "type_hint": "letter_in",
+    "author": {
+      "kind": "employee",
+      "ref": 3
+    }
+  }
+}

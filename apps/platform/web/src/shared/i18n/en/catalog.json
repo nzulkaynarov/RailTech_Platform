@@ -1399,7 +1399,8 @@
       "uom": "Unit",
       "category": "Category",
       "manufacturer": "Manufacturer",
-      "country_of_origin": "Country of origin"
+      "country_of_origin": "Country of origin",
+      "supplier_sku": "Supplier article"
     },
     "yes": "Yes",
     "no": "No",

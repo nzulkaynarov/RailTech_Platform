@@ -49,6 +49,8 @@ subscribers:
       # текст готовит EDS, доставляет CRM. Секрет пары eds → crm — тот же RT_BUS_SECRET_EDS_CRM.
       - uz.railtech.eds.notice.requested.v1
       - uz.railtech.eds.notice.requested.v2  # задача «Н»: номер с обозначением из настроек
+      # ИМП-4 (ADR-0034 §4 п. 5): реестр EDS зарегистрировал импорт письма из почты — письму дописывается номер импорта.
+      - uz.railtech.eds.import.registered.v1
       # SIGN-2 (ADR-0024 п. 1): напоминание держателям права `signing.manage` — полномочие подписи заканчивается через 14 дней;
       # доставка — тем же путём, что `notice.requested` (колокольчик и Telegram).
       - uz.railtech.eds.signing_authority.expiring.v1
@@ -133,6 +135,8 @@ subscribers:
       - uz.railtech.identity.user.*.v1
       - uz.railtech.erp.request.created.v1
       - uz.railtech.erp.quote.ready_for_approval.v1
+      # ИМП-4 (ADR-0034 §4 п. 5): сотрудник нажал «Импорт» у письма — EDS читает письмо по API CRM и регистрирует импорт.
+      - uz.railtech.crm.import.submitted.v1
       # ЛХ-2: заявка закрыта в ERP — открытый круг одобрения КП по ней снимается.
       - uz.railtech.erp.deal.lost.v1
       # SIGN-4 (ADR-0024 п. 7): запрос на подпись коммерческого документа по реестру SigningAuthority.
@@ -141,6 +145,8 @@ subscribers:
       - uz.railtech.erp.import.parsed.v1
       # ИМП-1б-2 (ADR-0034 §4 п. 3, §6): ERP применила принятое — ссылки «Создано», подтверждённый тип и «Завершён».
       - uz.railtech.erp.import.applied.v1
+      # Отмена импорта в окне проверки: «Отменён» и снятие ссылок «Создано» на удалённые записи.
+      - uz.railtech.erp.import.cancelled.v1
       # D2-5: договоры, счета и акты проектов — проекция реестра «Все документы» (без общих таблиц).
       - uz.railtech.erp.contract.status_changed.v1
       - uz.railtech.erp.invoice.issued.v1

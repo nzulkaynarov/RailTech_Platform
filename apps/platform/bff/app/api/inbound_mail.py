@@ -53,6 +53,7 @@ from app.schemas_inbound_mail import (
     InboundMailBulkArchiveIn,
     InboundMailBulkArchiveResult,
     InboundMailCheck,
+    InboundMailImportResult,
     InboundMailLeadResult,
     InboundMailPage,
     InboundMailReply,
@@ -198,6 +199,20 @@ async def take(body: InboundMailTakeIn, authed: Clerk, id: MailId) -> Response:
     """«Взять в работу»; `takeover` — «Забрать себе» у того, кто ведёт письмо (запись в журнал)."""
     await _json(authed, "POST", f"{CRM}/{id}/take", json={"takeover": body.takeover})
     return Response(status_code=204)
+
+
+@router.post(
+    "/inbound-mail/{id}/import",
+    response_model=InboundMailImportResult,
+    operation_id="importInboundMail",
+)
+async def import_mail(authed: Clerk, id: MailId) -> InboundMailImportResult:
+    """«Импорт» (ИМП-4, ADR-0034 §4 п. 5): письмо с вложениями уходит в единый импорт действием
+    сотрудника — берётся в работу, CRM назначает номер связи, реестр EDS регистрирует импорт и
+    хранит оригиналы, распознаёт единая служба. Нужна возможность «Импорт» (403 без неё); повтор —
+    `created = false`, второго импорта нет; ведёт другой — 409, разобрано — 409."""
+    raw = await _json(authed, "POST", f"{CRM}/{id}/import")
+    return InboundMailImportResult.model_validate(raw)
 
 
 @router.post("/inbound-mail/{id}/release", status_code=204, operation_id="releaseInboundMail")
@@ -356,6 +371,7 @@ async def discard(authed: Clerk, id: MailId) -> Response:
 async def reply(body: InboundMailReplyIn, authed: Member, id: MailId) -> InboundMailReply:
     payload = {
         "text": body.text,
+        "body": body.body.model_dump(exclude_none=True) if body.body else None,
         "to": body.to,
         "reply_all": body.reply_all,
         "awaiting": body.awaiting,

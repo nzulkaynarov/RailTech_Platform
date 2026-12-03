@@ -3487,6 +3487,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/inbound-mail/{id}/import": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Входящая почта: передать письмо в импорт
+     * @description CRM `POST /inbound-mail/{id}/import` (ИМП-4, ADR-0034 §4 п. 5): действие сотрудника «Импорт» у письма. Письмо берётся в работу, CRM назначает постоянный `import_id` и публикует `crm.import.submitted`; реестр EDS читает письмо и вложения, хранит оригиналы и выдаёт номер импорта, распознаёт единая служба. Само по приходу письмо в импорт не уходит. Нужна возможность «Импорт» (раздел `eds.inbox.register`): без неё — 403. Повтор — прежний `import_id`, `created = false`, второго импорта нет. Ведёт другой — 409 (`mail_in_work_by_other`), разобрано — 409 (`mail_handled`).
+     */
+    post: operations["importInboundMail"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/inbound-mail/bulk-archive": {
     parameters: {
       query?: never;
@@ -17154,6 +17174,10 @@ export interface components {
       product: components["schemas"]["ImportCardRef"] | null;
       similar: components["schemas"]["ImportCardRef"][];
     };
+    ImportRowUnit: {
+      code: string;
+      label: string;
+    };
     ImportReviewRow: {
       /** Format: uuid */
       id: string;
@@ -17165,9 +17189,11 @@ export interface components {
       values: {
         [key: string]: string | number;
       };
-      /** @description Непройденные проверки кодом: `name_missing`, `price_invalid`, `sum_mismatch`, `quantity_invalid` */
+      /** @description Непройденные проверки кодом: `name_missing`, `price_invalid`, `sum_mismatch`, `quantity_invalid`, `unit_unknown` (у строки нет кода справочника) */
       problems: string[];
       match: components["schemas"]["ImportRowMatch"] | null;
+      /** @description Единица строки заявки по справочнику; null — единицы нет или её не узнали */
+      unit?: components["schemas"]["ImportRowUnit"] | null;
     };
     ImportReviewTypeInfo: {
       code: string | null;
@@ -17183,6 +17209,82 @@ export interface components {
       valid_from?: string | null;
       /** Format: date */
       valid_until?: string | null;
+      /** @description Заявка: выбранная компания */
+      company_id?: number | null;
+      /** @description Заявка: название компании */
+      company_name?: string | null;
+      /** @description Заявка: выбранный человек */
+      contact_id?: number | null;
+      /**
+       * Format: date
+       * @description Заявка: принятый срок «Нужно к»
+       */
+      needed_by?: string | null;
+    };
+    RequestCompany: {
+      id: number;
+      name: string;
+      inn: string;
+      /**
+       * @description Компанию выбирает человек, сама она не подставляется
+       * @enum {string}
+       */
+      source: "chosen";
+    };
+    RequestCandidate: {
+      company_id: number;
+      name: string;
+      inn: string;
+      /** @description Почему кандидат: `tax_id`, `contact_email`, `name`… — пусто, если сопоставитель не назвал */
+      reason: string;
+    };
+    RequestContact: {
+      /** @description null — человека ещё нет, он заведётся из подписи письма */
+      id: number | null;
+      name: string;
+      position: string;
+      phone: string;
+      email: string;
+      /** @enum {string} */
+      source?: "chosen" | "letter_match" | "from_letter" | "primary";
+    };
+    RequestLetterPerson: {
+      name: string;
+      position: string;
+      phone: string;
+      email: string;
+    };
+    RequestTarget: {
+      company: components["schemas"]["RequestCompany"] | null;
+      contact: components["schemas"]["RequestContact"] | null;
+      /** @description Человек компании с тем же именем: подсказка, к заявке сам не привязывается */
+      contact_hint: components["schemas"]["RequestContact"] | null;
+      /** @description Люди выбранной компании */
+      contacts: components["schemas"]["RequestContact"][];
+      /** @description Кандидаты сопоставителя, надёжное совпадение первым; выбор — действие человека */
+      candidates: components["schemas"]["RequestCandidate"][];
+      /** @description Единицы справочника для выбора в строке */
+      units: components["schemas"]["ImportRowUnit"][];
+      from_letter: components["schemas"]["RequestLetterPerson"] | null;
+      /** @description Суть заявки: из письма, иначе наименования строк */
+      summary: string;
+      /**
+       * Format: date
+       * @description Принятый срок «Нужно к»; в заявку идёт только он
+       */
+      needed_by: string | null;
+      /**
+       * Format: date
+       * @description Срок, который предложил разбор и человек пока не принял
+       */
+      needed_by_proposed: string | null;
+      /**
+       * Format: date
+       * @description Дата документа; заявка датируется ею
+       */
+      request_date: string | null;
+      /** @description Документ прошлых дат: расчёт и стадия не запускаются */
+      historical: boolean;
     };
     ImportReviewCounts: {
       rows: number;
@@ -17213,6 +17315,8 @@ export interface components {
       can_apply: boolean;
       /** Format: date-time */
       applied_at: string | null;
+      /** @description Только у заявки: для кого и что будет создано */
+      request?: components["schemas"]["RequestTarget"] | null;
       result: {
         [key: string]: unknown;
       } | null;
@@ -17254,6 +17358,15 @@ export interface components {
       valid_from?: string | null;
       /** Format: date */
       valid_until?: string | null;
+      /** @description Заявка: компания, выбранная из записей */
+      company_id?: number | null;
+      /** @description Заявка: человек этой компании */
+      contact_id?: number | null;
+      /**
+       * Format: date
+       * @description Заявка: принятый срок «Нужно к» (ключ не прислан — прежний остаётся)
+       */
+      needed_by?: string | null;
     };
     ProvenanceEntry: {
       value: unknown;
@@ -17264,10 +17377,11 @@ export interface components {
       origin: {
         [key: string]: unknown;
       };
-      /** @description `{kind, ref}` */
+      /** @description `{kind, ref, name}`: `name` — имя сотрудника, если автор — сотрудник и он известен, иначе `null` */
       author: {
         [key: string]: unknown;
       };
+      /** @description Имя того, кто утвердил; если отметки нет, а автор — известный сотрудник, его имя */
       approved_by: string | null;
       /** Format: date-time */
       approved_at: string | null;
@@ -18031,8 +18145,24 @@ export interface components {
       /** @description Причина архива; текстов писем нет */
       detail: string | null;
     };
+    /** @description Итог «Импорт» у письма */
+    InboundMailImportResult: {
+      /** Format: uuid */
+      import_id: string;
+      /** @description Номер импорта, если реестр EDS уже ответил; иначе `null` */
+      import_number: string | null;
+      /** @description `false` — письмо уже было передано, второго импорта нет */
+      created: boolean;
+    };
     /** @description Карточка письма общего ящика */
     InboundMail: {
+      /**
+       * Format: uuid
+       * @description Письмо передано в единый импорт («Импорт», ИМП-4); `null` — нет
+       */
+      import_id: string | null;
+      /** @description Номер импорта в реестре EDS; `null` — не передавалось или реестр ещё не ответил */
+      import_number: string | null;
       id: number;
       status: components["schemas"]["InboundMailStatus"];
       from_email: string;
@@ -18102,8 +18232,21 @@ export interface components {
     InboundMailArchiveIn: {
       reason: string;
     };
+    /** @description Тело ответа — контракт `packages/contracts/documents/body.schema.json`: абзацы, заголовки, списки, таблицы, жирный, курсив, подчёркивание, ссылки (`http(s)`, `mailto`, `tel`); без цветов и шрифтов. Неверное тело — 422, `details.field = body`. */
+    InboundMailReplyBody: {
+      /** @constant */
+      version: 1;
+      /** @enum {string} */
+      lang: "ru" | "uz" | "en";
+      page?: Record<string, never>;
+      /** @description Корень `{type: doc, content: [...]}` */
+      doc: Record<string, never>;
+    };
     InboundMailReplyIn: {
-      text: string;
+      /** @description Обычный текст ответа; нужен `text` или `body`; с `body` письмо собирается из `body`, а `text` не используется */
+      text?: string;
+      /** @description Структурное тело: письмо уходит HTML-частью и текстовой частью, собранными из него; ссылки сохраняют адрес */
+      body?: components["schemas"]["InboundMailReplyBody"] | null;
       /** @description Кому: один из `reply_options`; не задан — `reply_to` карточки */
       to?: string | null;
       /**
@@ -28593,6 +28736,37 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["InboundMailConflict"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  importInboundMail: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description id письма общего ящика (CRM `inbound_mail.id`) */
+        id: components["parameters"]["InboundMailId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Письмо передано в импорт */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InboundMailImportResult"];
+        };
       };
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];

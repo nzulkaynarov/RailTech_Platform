@@ -9,6 +9,7 @@ import type { ImportReviewResult } from "./importReviewResult";
 import type { ImportReviewRow } from "./importReviewRow";
 import type { ImportReviewState } from "./importReviewState";
 import type { ImportReviewTypeInfo } from "./importReviewTypeInfo";
+import type { RequestTarget } from "./requestTarget";
 
 export interface ImportReview {
   import_id: string;
@@ -28,6 +29,8 @@ export interface ImportReview {
   can_apply: boolean;
   /** @nullable */
   applied_at: string | null;
+  /** Только у заявки: для кого и что будет создано */
+  request?: RequestTarget | null;
   /** @nullable */
   result: ImportReviewResult;
 }

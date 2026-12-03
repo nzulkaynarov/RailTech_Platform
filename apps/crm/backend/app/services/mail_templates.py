@@ -34,6 +34,8 @@ class RenderedEmail:
     subject: str
     body: str
     lang: str
+    #: HTML part built from the structured body; `None` - a plain-text letter
+    html: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
