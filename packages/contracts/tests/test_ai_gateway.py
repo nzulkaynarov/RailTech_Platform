@@ -268,6 +268,10 @@ def test_stub_answers_by_function_from_passport_or_feature_tag() -> None:
     for system, function in [("erp", "intake"), ("erp", "price_list"), ("erp", "letter_header")]:
         out = pre_call(h, {"metadata": {"passport": passport(system, function)}})
         assert json.loads(out["mock_response"]) == handler.STUB_ANSWERS[function]
+    # EDS: помощник письма — функции без паспорта (до ИИ-2), только метка feature=
+    for function in ("letter_intake", "letter_draft", "letter_translate"):
+        out = pre_call(h, {"metadata": {"tags": ["system=eds", f"feature={function}"]}})
+        assert json.loads(out["mock_response"]) == handler.STUB_ANSWERS[function]
     # клиент без паспорта (до ИИ-2): функция — из метки feature=
     out = pre_call(h, {"metadata": {"tags": ["system=erp", "feature=letter_header"]}})
     assert json.loads(out["mock_response"])["kind"] == "request"
