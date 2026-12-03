@@ -15,6 +15,7 @@ EDS.
 заводится.
 """
 
+import hashlib
 import uuid
 from datetime import UTC, datetime
 
@@ -67,6 +68,7 @@ class InboundMailImport:
             await work.claim(session, row, who, now)
             row.import_id = uuid.uuid4()
             row.import_by, row.import_at = who.user_id, now
+            inventory = await self._inventory(row)
             await bus_events.import_submitted(
                 session,
                 import_id=row.import_id,
@@ -74,6 +76,7 @@ class InboundMailImport:
                 message_id=row.message_id,
                 author_user_id=who.user_id,
                 type_hint=LETTER_TYPE,
+                attachments=inventory,
             )
             await audit.record(
                 session,
@@ -89,6 +92,33 @@ class InboundMailImport:
             return dto.InboundMailImportOut(
                 import_id=row.import_id, import_number=None, created=True
             )
+
+    async def _inventory(self, row: InboundMail) -> list[dict[str, object]]:
+        """Опись вложений для события: sha256 по байтам хранилища на момент нажатия.
+
+        Хранилище недоступно — 502, нажатие откатывается целиком (события и взятия в работу нет).
+        """
+        out: list[dict[str, object]] = []
+        for index, item in enumerate(row.attachments or []):
+            if item.get("inline"):
+                continue
+            try:
+                data = await self._storage.get(self._bucket, str(item["storage_key"]))
+            except Exception as exc:
+                logger.warning(
+                    "import_inventory_read_failed", mail_id=row.id, error=type(exc).__name__
+                )
+                raise UpstreamUnavailableError("attachment storage unavailable") from exc
+            out.append(
+                {
+                    "index": index,
+                    "name": str(item["name"])[:500],
+                    "content_type": str(item["content_type"])[:200],
+                    "size": len(data),
+                    "sha256": hashlib.sha256(data).hexdigest(),
+                }
+            )
+        return out
 
     @staticmethod
     async def _require_capability(session: AsyncSession, who: Principal) -> None:

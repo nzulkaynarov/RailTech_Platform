@@ -6,6 +6,7 @@ CRM здесь — подставной читатель: письмо и вло
 """
 
 import asyncio
+import hashlib
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -72,12 +73,37 @@ def mail(container: Container) -> FakeMail:
     return fake
 
 
+def inventory(files: list[AttachmentFile]) -> list[dict[str, Any]]:
+    """Опись вложений, как её публикует CRM: индекс, имя, тип, размер, sha256 байтов."""
+    return [
+        {
+            "index": i,
+            "name": f.name,
+            "content_type": f.content_type,
+            "size": len(f.data),
+            "sha256": hashlib.sha256(f.data).hexdigest(),
+        }
+        for i, f in enumerate(files)
+    ]
+
+
 async def _submit(
-    client: httpx.AsyncClient, container: Container, import_id: uuid.UUID, *, mail_id: int = 41, author: int = 5
+    client: httpx.AsyncClient,
+    container: Container,
+    import_id: uuid.UUID,
+    *,
+    mail_id: int = 41,
+    author: int = 5,
+    announced: list[dict[str, Any]] | None = None,
 ) -> str:
     envelope = example("crm/import.submitted.v1")
     envelope["id"] = str(uuid.uuid4())
     envelope["data"].update(import_id=str(import_id), author={"kind": "employee", "ref": author})
+    if announced is None:  # опись по тем вложениям, что отдаёт подставной CRM
+        fake = container.__dict__.get("mail_reader")
+        found = fake.letters.get(import_id) if fake is not None else None
+        announced = inventory(found[1]) if found else []
+    envelope["data"]["attachments"] = announced
     envelope["data"]["mail"]["id"] = mail_id
     headers, body = signed(envelope, publisher="crm", secret=BUS_SECRET_CRM_EDS)
     response = await client.post("/bus/v1/events", headers=headers, content=body)
@@ -154,6 +180,7 @@ async def test_parallel_deliveries_of_one_import_id_give_one_number(
         "mail": {"id": 41},
         "author": {"kind": "employee", "ref": 5},
         "type_hint": "letter_in",
+        "attachments": inventory(mail.letters[import_id][1]),
     }
 
     async def deliver() -> bool:
@@ -217,3 +244,55 @@ async def test_letter_the_crm_does_not_give_is_skipped_and_crm_outage_is_retried
             text("SELECT status FROM rt_bus_inbox WHERE event_id = :id"), {"id": uuid.UUID(event_id)}
         )
     assert status != "processed", "событие не подтверждено: повторится, когда CRM ответит"
+
+
+async def test_attachment_whose_bytes_differ_from_the_announced_sha256_is_skipped(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container, mail: FakeMail
+) -> None:
+    """EDS сверяет полученные от CRM байты с описью события: подмена или расхождение — вложение не принимается."""
+    import_id = uuid.uuid4()
+    files = [AttachmentFile("заявка.pdf", "application/pdf", PDF), AttachmentFile("схема.png", "image/png", PNG)]
+    mail.put(import_id, 41, files)
+    announced = inventory(files)
+    announced[0]["sha256"] = hashlib.sha256(b"other bytes").hexdigest()
+    await _submit(client, container, import_id, announced=announced)
+
+    (event,) = await outbox(container, "import.registered")
+    assert [p["file"]["name"] for p in event["data"]["parts"]] == ["схема.png"]
+    assert event["data"]["parts"][0]["file"]["sha256"] == announced[1]["sha256"]
+
+
+async def test_attachment_missing_from_the_inventory_is_skipped(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container, mail: FakeMail
+) -> None:
+    import_id = uuid.uuid4()
+    files = [AttachmentFile("заявка.pdf", "application/pdf", PDF), AttachmentFile("схема.png", "image/png", PNG)]
+    mail.put(import_id, 41, files)
+    await _submit(client, container, import_id, announced=inventory(files)[1:])
+    (event,) = await outbox(container, "import.registered")
+    assert [p["file"]["name"] for p in event["data"]["parts"]] == ["схема.png"]
+
+
+async def test_same_attachment_is_stored_once_and_parts_refer_to_the_original(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container, mail: FakeMail
+) -> None:
+    """ADR-0034 §1–2: дубль по sha256 — часть ссылается на оригинал, второй записи файла и объекта нет."""
+    first, second = uuid.uuid4(), uuid.uuid4()
+    twin = [AttachmentFile("заявка.pdf", "application/pdf", PDF), AttachmentFile("копия.pdf", "application/pdf", PDF)]
+    mail.put(first, 41, twin)  # дубль внутри одного письма
+    mail.put(second, 42, [AttachmentFile("пересылка.pdf", "application/pdf", PDF)])  # то же в другом письме
+    await _submit(client, container, first)
+    await _submit(client, container, second, mail_id=42)
+
+    async with container.session_factory() as session:
+        parts = list((await session.scalars(select(ImportPart).order_by(ImportPart.position))).all())
+        assert len(parts) == 3
+        assert len({p.file_id for p in parts}) == 1, "все части — ссылки на один оригинал"
+        versions = await session.scalar(
+            text("SELECT count(*) FROM file_versions WHERE sha256 = :s"), {"s": hashlib.sha256(PDF).hexdigest()}
+        )
+        assert versions == 1, "второй копии файла нет"
+    first_event, second_event = await outbox(container, "import.registered")
+    ids = {p["file"]["eds_file_id"] for e in (first_event, second_event) for p in e["data"]["parts"]}
+    assert len(ids) == 1
+    assert [p["number"] for p in second_event["data"]["parts"]] == [f"{second_event['data']['number']}/1"]

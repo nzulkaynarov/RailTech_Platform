@@ -7,8 +7,9 @@
 
 Автор — тот, кто нажал кнопку, и только если у него есть возможность «Импорт» (её проверяет и CRM): нет сотрудника или
 возможности — импорт не заводится, событие подтверждается (повтор ничего не изменит). Повтор события и повторная
-доставка с тем же `import_id` вторых номера, файлов и события не дают. Вложение, которое нельзя принять (тип не из
-списка, больше предела, пусто), пропускается: письмо и остальные части не теряются.
+доставка с тем же `import_id` вторых номера, файлов и события не дают. Опись вложений события (`attachments[]` с
+sha256) сверяется с байтами, полученными от CRM: не совпало или не объявлено — вложение пропускается. Вложение,
+которое нельзя принять (тип не из списка, больше предела, пусто), пропускается: письмо и остальные части не теряются.
 """
 
 import uuid
@@ -64,10 +65,17 @@ async def register_from_mail(
     if letter is None or letter.mail_id != mail_id:
         log.warning("mail_import_skipped", reason="letter_not_found", import_id=str(import_id))
         return False
+    announced = {int(a["index"]): str(a["sha256"]) for a in data.get("attachments") or []}
     parts: list[imports.Source] = []
     for item in letter.attachments[:MAX_ATTACHMENTS]:
+        if item.index not in announced:
+            log.warning("mail_import_part_skipped", import_id=str(import_id), index=item.index, code="not_announced")
+            continue
         attachment = await reader.attachment(import_id, item.index)
         if attachment is None:
+            continue
+        if files.digest(attachment.data) != announced[item.index]:  # байты не те, что передал сотрудник
+            log.warning("mail_import_part_skipped", import_id=str(import_id), index=item.index, code="sha256_mismatch")
             continue
         part = imports.Source(name=attachment.name, content_type=attachment.content_type, data=attachment.data)
         try:

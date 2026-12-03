@@ -79,6 +79,36 @@ async def _submitted(sessions: async_sessionmaker[AsyncSession]) -> list[dict[st
         return [row[0] for row in rows]
 
 
+#: Всё, что «заводится» у клиента или уходит наружу: лиды, обращения, сообщения, тикеты, журнал
+#: исходящей почты, уведомления. Импорт письма не должен менять ни одну из этих таблиц.
+_UNTOUCHED = (
+    "leads",
+    "conversations",
+    "messages",
+    "service_requests",
+    "partner_client_requests",
+    "staff_tickets",
+    "staff_ticket_messages",
+    "staff_notifications",
+    "email_log",
+    "email_undeliverable",
+)
+
+
+async def _footprint(sessions: async_sessionmaker[AsyncSession]) -> dict[str, Any]:
+    """Число строк в таблицах, которые импорт трогать не должен, и типы событий в outbox."""
+    async with sessions() as session:
+        counts: dict[str, Any] = {
+            table: await session.scalar(text(f"SELECT count(*) FROM {table}"))  # noqa: S608
+            for table in _UNTOUCHED
+        }
+        types = await session.execute(
+            text("SELECT type FROM rt_bus_outbox WHERE type <> :t ORDER BY type"), {"t": SUBMITTED}
+        )
+        counts["other_events"] = [row[0] for row in types]
+    return counts
+
+
 async def _mail(sessions: async_sessionmaker[AsyncSession], mail_id: int) -> InboundMail:
     async with sessions() as session:
         row = await session.get(InboundMail, mail_id)
@@ -176,9 +206,11 @@ async def test_registered_event_writes_the_number_and_never_opens_a_second_mail(
     clerk = await _staff(http, sessions, "clerk-i5@railtech.uz", "tpl:REGISTRAR")
     await _ingest(stand, (1, _raw(1)))
     (mail,) = await stand.mails()
+    before = await _footprint(sessions)
     import_id = http.post(f"/api/v1/inbound-mail/{mail.id}/import", headers=clerk).json()[
         "import_id"
     ]
+    assert await _footprint(sessions) == before, "«Импорт» не заводит лид, обращение, сообщение"
 
     from rt_bus import Event
 
@@ -210,6 +242,74 @@ async def test_registered_event_writes_the_number_and_never_opens_a_second_mail(
             await accept(session, event("IMP-2026-0042"))
     assert (await _mail(sessions, mail.id)).import_number == "IMP-2026-0042"
     assert len(await stand.mails()) == 1, "второго обращения нет"
+    assert await _footprint(sessions) == before, "номер не заводит лид, обращение, сообщение"
+
+
+async def test_nothing_is_sent_to_the_sender_on_import(
+    client: tuple[TestClient, Stand], sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    """Отправителю письма ничего не уходит: ни ответа, ни приглашения, ни события отправки."""
+    http, stand = client
+    clerk = await _staff(http, sessions, "clerk-i6@railtech.uz", "tpl:REGISTRAR")
+    await _ingest(stand, (1, _raw(1, attach=True)))
+    (mail,) = await stand.mails()
+    before = await _footprint(sessions)
+    pressed = http.post(f"/api/v1/inbound-mail/{mail.id}/import", headers=clerk)
+    import_id = pressed.json()["import_id"]
+    container: Any = http.app.state.container  # type: ignore[attr-defined]
+    async with sessions() as session, session.begin():
+        from rt_bus import Event
+
+        await container.inbound_mail_import.accept_registered(
+            session,
+            Event.from_dict(
+                {
+                    "specversion": "1.0",
+                    "id": str(uuid.uuid4()),
+                    "source": "rt://eds",
+                    "type": "uz.railtech.eds.import.registered.v1",
+                    "time": "2026-12-03T05:21:00Z",
+                    "subject": import_id,
+                    "datacontenttype": "application/json",
+                    "dataschema": "rt://contracts/events/eds/import.registered/v1",
+                    "tenant": "railtech",
+                    "correlationid": str(uuid.uuid4()),
+                    "data": {
+                        "import_id": import_id,
+                        "number": "IMP-2026-0043",
+                        "source": {"kind": "mail"},
+                    },
+                }
+            ),
+        )
+    after = await _footprint(sessions)
+    assert after["email_log"] == before["email_log"] == 0, "письма отправителю не уходят"
+    assert after["email_undeliverable"] == before["email_undeliverable"]
+    assert after["other_events"] == [], "в outbox только `import.submitted`, приглашений нет"
+    assert len(await _submitted(sessions)) == 1
+
+
+async def test_event_carries_the_attachment_inventory_with_sha256(
+    client: tuple[TestClient, Stand], sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    import hashlib
+
+    http, stand = client
+    clerk = await _staff(http, sessions, "clerk-i7@railtech.uz", "tpl:REGISTRAR")
+    await _ingest(stand, (1, _raw(1, attach=True)), (2, _raw(2)))
+    with_file, plain = [m.id for m in await stand.mails()]
+    for mail_id in (with_file, plain):
+        assert http.post(f"/api/v1/inbound-mail/{mail_id}/import", headers=clerk).status_code == 200
+    first, second = await _submitted(sessions)
+    auth = {"Authorization": f"Bearer {TOKEN}"}
+    url = f"/api/v1/service/mail/{first['import_id']}/attachments/0"
+    body = http.get(url, headers=auth).content
+    (item,) = first["attachments"]
+    assert item["index"] == 0
+    assert item["name"] == "документ-1.pdf"
+    assert item["size"] == len(body)
+    assert item["sha256"] == hashlib.sha256(body).hexdigest(), "опись сверена с байтами из CRM"
+    assert second["attachments"] == []
 
 
 async def test_service_refuses_a_holder_of_the_work_right_without_the_import_capability(

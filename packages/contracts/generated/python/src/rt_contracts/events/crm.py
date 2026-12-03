@@ -43,6 +43,17 @@ class AiPolicyChangedV1(BaseModel):
     actor: Actor
 
 
+class Attachment(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    index: Annotated[int, Field(ge=0)]
+    name: Annotated[str, Field(max_length=500)]
+    content_type: Annotated[str, Field(max_length=200)]
+    size: Annotated[int, Field(ge=0)]
+    sha256: Annotated[str, Field(pattern="^[0-9a-f]{64}$")]
+
+
 class Author(BaseModel):
     """
     Кто нажал «Импорт»: сотрудник Платформы (crm_user_id)
@@ -344,7 +355,7 @@ class Email(RootModel[EmailStr]):
 
 class ImportSubmittedV1(BaseModel):
     """
-    Тип uz.railtech.crm.import.submitted.v1, источник rt://crm. Поле data конверта (envelope.v1.json). ADR-0034 §4 п. 5 (ИМП-4): сотрудник нажал «Импорт» у письма во «Входящей почте». `import_id` назначает CRM (постоянный ключ связи; повтор нажатия возвращает прежний и события не публикует). Письма и вложений в событии нет — подписчик EDS читает их по публичному API CRM (`GET /api/v1/service/mail/{import_id}`, служебный токен EDS → CRM), регистрирует импорт с тем же `import_id` (источник `mail`) и публикует `eds.import.registered`; распознаёт письмо служба `recognition` ERP. Само по приходу письмо в импорт не уходит. Прямой записи CRM в EDS нет.
+    Тип uz.railtech.crm.import.submitted.v1, источник rt://crm. Поле data конверта (envelope.v1.json). ADR-0034 §4 п. 5 (ИМП-4): сотрудник нажал «Импорт» у письма во «Входящей почте». `import_id` назначает CRM (постоянный ключ связи; повтор нажатия возвращает прежний и события не публикует). Текста письма в событии нет, есть опись вложений (`attachments[]`: индекс, имя, тип, размер, sha256 байтов) — по ней EDS сверяет то, что получил по публичному API CRM (`GET /api/v1/service/mail/{import_id}`, служебный токен EDS → CRM), с тем, что передал сотрудник, регистрирует импорт с тем же `import_id` (источник `mail`) и публикует `eds.import.registered`; распознаёт письмо служба `recognition` ERP. Само по приходу письмо в импорт не уходит. Прямой записи CRM в EDS нет.
     """
 
     model_config = ConfigDict(
@@ -357,6 +368,10 @@ class ImportSubmittedV1(BaseModel):
     mail: Mail
     """
     Письмо входящей почты CRM, переданное в импорт
+    """
+    attachments: Annotated[list[Attachment], Field(max_length=100)]
+    """
+    Опись вложений письма (без картинок подписи) на момент нажатия «Импорт»; `index` — номер для `GET …/attachments/{index}`, `sha256` — по байтам из хранилища CRM. EDS принимает вложение, только если sha256 полученного файла совпал
     """
     type_hint: Annotated[str, Field(max_length=64)]
     """

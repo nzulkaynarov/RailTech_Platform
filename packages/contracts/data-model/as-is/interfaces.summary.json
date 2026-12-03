@@ -506,12 +506,12 @@
     "openapi_schemas": 2558,
     "operations": 1708,
     "operations_with_operation_id": 1708,
-    "properties_all_nested": 14177,
-    "properties_all_nested_events": 727,
-    "properties_with_description": 4605,
+    "properties_all_nested": 14183,
+    "properties_all_nested_events": 733,
+    "properties_with_description": 4606,
     "properties_with_extension": 8,
-    "properties_with_max_length": 1385,
-    "properties_with_pattern": 408
+    "properties_with_max_length": 1387,
+    "properties_with_pattern": 409
   },
   "enum_case": {
     "enums_by_family": {

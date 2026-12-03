@@ -447,16 +447,18 @@ async def import_submitted(
     message_id: str,
     author_user_id: int,
     type_hint: str,
+    attachments: list[dict[str, object]],
 ) -> None:
     """Письмо передано в единый импорт действием сотрудника (ИМП-4, ADR-0034 §4 п. 5, L2).
 
-    Только ключи: самого письма и вложений в событии нет — EDS читает их по публичному API CRM
-    (служебный токен).
+    Текста письма нет — EDS читает его по публичному API CRM (служебный токен); есть опись вложений
+    (`index`, `name`, `content_type`, `size`, `sha256`), по ней EDS сверяет полученные байты.
     """
     _require_transaction(session)
     data = {
         "import_id": str(import_id),
         "mail": {"id": mail_id, "message_id": message_id[:500]},
+        "attachments": attachments,
         "type_hint": type_hint,
         "author": {"kind": "employee", "ref": author_user_id},
     }

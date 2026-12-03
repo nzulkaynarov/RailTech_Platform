@@ -139,6 +139,26 @@ def _part_files() -> Select[tuple[uuid.UUID]]:
     return select(ImportPart.file_id)
 
 
+async def _find_part_original(
+    session: AsyncSession, sha256: str, importing: uuid.UUID, source_kind: str
+) -> tuple[uuid.UUID, FileVersion] | None:
+    """Оригинал вложения с тем же sha256 (ADR-0034 §1–2: «дубль по sha256», второй копии не создаётся): часть этого
+    же импорта или импорта того же источника. Версия — та, что записана у части (первая)."""
+    found = (
+        await session.execute(
+            select(ImportPart.file_id, ImportPart.file_version)
+            .join(Import, Import.id == ImportPart.import_id)
+            .join(StoredFile, StoredFile.id == ImportPart.file_id)
+            .where(ImportPart.sha256 == sha256, Import.source_kind == source_kind)
+            .order_by(StoredFile.created_at, ImportPart.id)
+            .limit(1)
+        )
+    ).first()
+    if found is None:
+        return None
+    return found[0], await files.get_version(session, found[0], found[1])
+
+
 def _check_source(source: Source) -> tuple[str, str]:
     name = files.clean_name(source.name)
     if source.is_text:
@@ -189,9 +209,9 @@ async def _store_file(
     return stored, version
 
 
-def _file_payload(stored: StoredFile, version: FileVersion) -> dict[str, object]:
+def _file_payload(file_id: uuid.UUID, version: FileVersion) -> dict[str, object]:
     return {
-        "eds_file_id": str(stored.id),
+        "eds_file_id": str(file_id),
         "version": 1,
         "name": version.name,
         "content_type": version.content_type,
@@ -246,24 +266,31 @@ async def register(
     digest = version.sha256
     part_payload: list[dict[str, object]] = []
     for position, part in enumerate(parts, start=1):
-        part_stored, part_version = await _store_file(
-            session, storage, employee, row.id, part, now + dt.timedelta(microseconds=position)
-        )
+        _check_source(part)
+        original = await _find_part_original(session, files.digest(part.data), row.id, source_kind)
+        if original is not None:  # тот же файл уже сохранён: часть ссылается на оригинал, второй копии нет
+            part_file_id, part_version = original
+        else:
+            part_stored, part_version = await _store_file(
+                session, storage, employee, row.id, part, now + dt.timedelta(microseconds=position)
+            )
+            part_file_id = part_stored.id
         session.add(
             ImportPart(
                 id=uuid.uuid4(),
                 import_id=row.id,
                 position=position,
-                file_id=part_stored.id,
-                file_version=1,
+                file_id=part_file_id,
+                file_version=part_version.version,
                 sha256=part_version.sha256,
             )
         )
+        await session.flush()
         part_payload.append(
             {
                 "position": position,
                 "number": f"{row.number}/{position}",
-                "file": _file_payload(part_stored, part_version),
+                "file": _file_payload(part_file_id, part_version),
             }
         )
     await session.flush()
@@ -271,7 +298,7 @@ async def register(
         "import_id": str(row.id),
         "number": row.number,
         "type_hint": row.type_code,
-        "file": _file_payload(stored, version),
+        "file": _file_payload(stored.id, version),
         "source": {"kind": source_kind, "ref": source_ref},
         "author": {"kind": "employee", "ref": employee.crm_user_id},
     }
