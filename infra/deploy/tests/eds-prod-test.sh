@@ -202,4 +202,7 @@ grep -qE '^SERVICE_TOKEN_ERP_TO_EDS=[0-9a-f]{48}$' "$tok" || fail "ensure-secret
 first="$(grep '^SERVICE_TOKEN_ERP_TO_EDS=' "$tok")"; bash "$root/infra/deploy/make-env-prod.sh" ensure-secrets "$tok" >/dev/null
 [[ "$(grep '^SERVICE_TOKEN_ERP_TO_EDS=' "$tok")" == "$first" ]] || fail "ensure-secrets: заданный токен ERP -> EDS изменился"
 grep -q '^SERVICE_TOKEN_ERP_TO_EDS=CHANGE_ME$' "$root/infra/.env.prod.example" || fail "infra/.env.prod.example: токен ERP -> EDS не CHANGE_ME"
+# 8. Служебный токен EDS -> CRM (письмо в импорт, L2): тот же порядок.
+grep -qE '^SERVICE_TOKEN_EDS_TO_CRM=[0-9a-f]{48}$' "$tok" || fail "ensure-secrets: токен EDS -> CRM не создан"
+grep -q '^SERVICE_TOKEN_EDS_TO_CRM=CHANGE_ME$' "$root/infra/.env.prod.example" || fail "infra/.env.prod.example: токен EDS -> CRM не CHANGE_ME"
 echo "eds-prod-test: ok"

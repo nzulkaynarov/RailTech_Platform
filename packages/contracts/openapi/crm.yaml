@@ -5020,6 +5020,28 @@ components:
       - items
       title: InboundMailHandoverTargets
       type: object
+    InboundMailImportOut:
+      description: 'Итог «Импорт» у письма: `import_id` — постоянный ключ; номер придёт из реестра EDS позже.'
+      properties:
+        created:
+          description: false — письмо уже передано, второго импорта нет
+          title: Created
+          type: boolean
+        import_id:
+          format: uuid
+          title: Import Id
+          type: string
+        import_number:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Номер импорта, если реестр EDS уже ответил; иначе пусто
+          title: Import Number
+      required:
+      - import_id
+      - created
+      title: InboundMailImportOut
+      type: object
     InboundMailItem:
       properties:
         activity_at:
@@ -5295,6 +5317,19 @@ components:
         id:
           title: Id
           type: integer
+        import_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          description: Письмо передано в единый импорт (кнопка «Импорт», ИМП-4)
+          title: Import Id
+        import_number:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Номер импорта в реестре EDS; пусто, пока реестр не ответил
+          title: Import Number
         inns:
           items:
             type: string
@@ -9985,6 +10020,96 @@ components:
       - message
       - flaps_24h
       title: ServiceGroupOut
+      type: object
+    ServiceMailAttachment:
+      properties:
+        content_type:
+          title: Content Type
+          type: string
+        index:
+          minimum: 0.0
+          title: Index
+          type: integer
+        name:
+          title: Name
+          type: string
+        size:
+          minimum: 0.0
+          title: Size
+          type: integer
+      required:
+      - index
+      - name
+      - content_type
+      - size
+      title: ServiceMailAttachment
+      type: object
+    ServiceMailLetter:
+      description: 'Письмо для регистрации импорта в EDS: заголовок, текст без цитаты и подписи, вложения (без
+
+        картинок подписи).'
+      properties:
+        attachments:
+          items:
+            $ref: '#/components/schemas/ServiceMailAttachment'
+          title: Attachments
+          type: array
+        cc:
+          items:
+            type: string
+          title: Cc
+          type: array
+        from_email:
+          title: From Email
+          type: string
+        from_name:
+          title: From Name
+          type: string
+        import_id:
+          format: uuid
+          title: Import Id
+          type: string
+        mail_id:
+          title: Mail Id
+          type: integer
+        message_id:
+          title: Message Id
+          type: string
+        received_at:
+          format: date-time
+          title: Received At
+          type: string
+        sent_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Sent At
+        subject:
+          title: Subject
+          type: string
+        text:
+          title: Text
+          type: string
+        to:
+          items:
+            type: string
+          title: To
+          type: array
+      required:
+      - import_id
+      - mail_id
+      - message_id
+      - from_email
+      - from_name
+      - to
+      - cc
+      - subject
+      - sent_at
+      - received_at
+      - text
+      - attachments
+      title: ServiceMailLetter
       type: object
     ServiceRequestClose:
       properties:
@@ -15121,6 +15246,48 @@ paths:
       summary: Handover Inbound Mail
       tags:
       - mail-types
+  /api/v1/inbound-mail/{mail_id}/import:
+    post:
+      description: '«Импорт» (ИМП-4, ADR-0034 §4 п. 5): письмо уходит в единый импорт действием сотрудника —
+
+        берётся в
+
+        работу, получает `import_id`, шина несёт `crm.import.submitted`; EDS читает письмо и вложения,
+
+        номер приходит
+
+        позже. Нужна возможность «Импорт» (403 без неё). Повтор — прежний `import_id`, `created =
+
+        false`; ведёт другой —
+
+        409 `mail_in_work_by_other`; разобрано или подозрительное — 409 `mail_handled`.'
+      operationId: import_inbound_mail
+      parameters:
+      - in: path
+        name: mail_id
+        required: true
+        schema:
+          minimum: 1
+          title: Mail Id
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboundMailImportOut'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: Import Inbound Mail
+      tags:
+      - inbound-mail
   /api/v1/inbound-mail/{mail_id}/lead:
     post:
       description: '«Создать лид»: лид без ответственного во «Входящих» или заметка в открытом лиде с этим
@@ -19700,6 +19867,72 @@ paths:
       summary: Close Service Request
       tags:
       - clients
+  /api/v1/service/mail/{import_id}:
+    get:
+      description: Письмо по `import_id`, назначенному кнопкой «Импорт».
+      operationId: readImportedMailForEds
+      parameters:
+      - in: path
+        name: import_id
+        required: true
+        schema:
+          format: uuid
+          title: Import Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceMailLetter'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: Read Imported Mail
+      tags:
+      - service
+  /api/v1/service/mail/{import_id}/attachments/{index}:
+    get:
+      description: Файл вложения; картинки подписи (inline) не отдаются.
+      operationId: readImportedMailAttachmentForEds
+      parameters:
+      - in: path
+        name: import_id
+        required: true
+        schema:
+          format: uuid
+          title: Import Id
+          type: string
+      - in: path
+        name: index
+        required: true
+        schema:
+          exclusiveMaximum: 50
+          minimum: 0
+          title: Index
+          type: integer
+      responses:
+        '200':
+          content:
+            application/octet-stream: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: Read Imported Mail Attachment
+      tags:
+      - service
   /api/v1/settings:
     get:
       operationId: get_settings

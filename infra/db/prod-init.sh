@@ -19,7 +19,7 @@ SQL
 }
 
 ensure_db() { # база, владелец
-  if ! psql_su -tAc "SELECT 1 FROM pg_database WHERE datname = '$1'" | grep -q 1; then
+  if [[ "$(psql_su -tAc "SELECT 1 FROM pg_database WHERE datname = '$1'")" != *1* ]]; then
     psql_su -c "CREATE DATABASE \"$1\" OWNER \"$2\""
     echo "db created: $1"
   else

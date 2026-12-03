@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from app import db
 from app.bus.runtime import build_bus
 from app.config import Settings, get_settings
+from app.services.crm_mail import HttpMailReader, MailReader
 from app.services.render_process import ProcessRenderer
 from app.services.storage import ObjectStorage, build_storage
 
@@ -30,12 +31,23 @@ class Container:
         return build_storage(self.settings)
 
     @cached_property
+    def mail_reader(self) -> MailReader:
+        """Чтение письма из почты CRM для импорта (ИМП-4): публичный API CRM, служебный токен, только чтение."""
+        return HttpMailReader(self.settings)
+
+    @cached_property
     def bus(self) -> AsyncBus:
         if self.settings.app_env == "test":  # очереди в тестах нет: обработку inbox и пробуждение вызывает сам тест
-            return build_bus(self.session_factory)
+            return build_bus(self.session_factory, storage=self.storage, mail_reader=self.mail_reader)
         from app.tasks.bus import tasks  # лениво: модуль задач сам берёт контейнер
 
-        return build_bus(self.session_factory, enqueue=tasks.enqueue, wakeup=tasks.wakeup)
+        return build_bus(
+            self.session_factory,
+            enqueue=tasks.enqueue,
+            wakeup=tasks.wakeup,
+            storage=self.storage,
+            mail_reader=self.mail_reader,
+        )
 
     @cached_property
     def renderer(self) -> ProcessRenderer:

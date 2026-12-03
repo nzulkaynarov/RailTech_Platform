@@ -49,7 +49,7 @@ attempt() {
     code="$(code_of "$pd" /api/v1/health)"
     pbody="$(body_of "$pd" /api/v1/health)"
     printf '  %-32s /api/v1/health → %s %s\n' "$pd" "$code" "$(printf '%s' "$pbody" | head -c 120)"
-    if [[ "$code" != 200 ]] || ! printf '%s' "$pbody" | grep -Eq '"status" *: *"ok"'; then ok=0; fi
+    if [[ "$code" != 200 ]] || ! grep -Eq '"status" *: *"ok"' <<<"$pbody"; then ok=0; fi
     code="$(code_of "$pd" /mcp/x)"
     printf '  %-32s /mcp/x → %s (ожидается 404)\n' "$pd" "$code"
     [[ "$code" == 404 ]] || ok=0

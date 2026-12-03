@@ -151,7 +151,8 @@ async def download_request_file(
 async def download_import_file(
     import_id: uuid.UUID, request: Request, storage: Annotated[ObjectStorage, Depends(get_storage)]
 ) -> StreamingResponse:
-    """Исходный файл импорта (последняя версия файла, которым владеет импорт). Нет импорта или у него нет файла — 404;
+    """Исходный файл импорта: главный файл (самый ранний из файлов импорта; части письма создаются позже), его
+    последняя версия. Нет импорта или у него нет файла — 404;
     файл письма, документа и поручения этим путём не выдаётся: условие — `files.import_id`."""
     async with get_container(request).session_factory() as session:
         found = (
@@ -159,7 +160,7 @@ async def download_import_file(
                 select(FileVersion)
                 .join(StoredFile, StoredFile.id == FileVersion.file_id)
                 .where(StoredFile.import_id == import_id)
-                .order_by(FileVersion.version.desc())
+                .order_by(StoredFile.created_at, FileVersion.version.desc())
                 .limit(1)
             )
         ).scalar_one_or_none()

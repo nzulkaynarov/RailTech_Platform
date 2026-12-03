@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date
 from enum import StrEnum
 from typing import Annotated, Any, Literal
+from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, RootModel
 
@@ -1145,6 +1146,14 @@ class InboundMailOut(BaseModel):
     """
     from_name: Annotated[str, Field(title="From Name")]
     id: Annotated[int, Field(title="Id")]
+    import_id: Annotated[UUID | None, Field(title="Import Id")] = None
+    """
+    Письмо передано в единый импорт (кнопка «Импорт», ИМП-4)
+    """
+    import_number: Annotated[str | None, Field(title="Import Number")] = None
+    """
+    Номер импорта в реестре EDS; пусто, пока реестр не ответил
+    """
     inns: Annotated[list[str], Field(title="Inns")]
     journal: Annotated[list[InboundMailEvent], Field(title="Journal")]
     lead: InboundMailLink | None = None

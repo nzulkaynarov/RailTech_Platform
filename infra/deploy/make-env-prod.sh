@@ -109,7 +109,7 @@ case "$cmd" in
     [[ -f "$file" ]] || { echo "нет $file — сначала init" >&2; exit 1; }
     # Имя или имя:префикс (ключи LiteLLM начинаются с sk-).
     # Ключи проекта Langfuse (pk-lf-/sk-lf-) и пароль его администратора — для headless init в prod.yml (профиль observability).
-    for entry in REDIS_PROBE_PASSWORD S3_OFFSITE_ACCESS_KEY S3_OFFSITE_SECRET_KEY EDS_LITELLM_API_KEY:sk- SERVICE_TOKEN_ERP_TO_EDS \
+    for entry in REDIS_PROBE_PASSWORD S3_OFFSITE_ACCESS_KEY S3_OFFSITE_SECRET_KEY EDS_LITELLM_API_KEY:sk- SERVICE_TOKEN_ERP_TO_EDS SERVICE_TOKEN_EDS_TO_CRM \
         CRM_LANGFUSE_PUBLIC_KEY:pk-lf- CRM_LANGFUSE_SECRET_KEY:sk-lf- LANGFUSE_ADMIN_PASSWORD; do
       name="${entry%%:*}"; prefix=""; [[ "$entry" == *:* ]] && prefix="${entry#*:}"
       current="$(grep -E "^${name}=" "$file" | tail -n1 | cut -d= -f2- || true)"
