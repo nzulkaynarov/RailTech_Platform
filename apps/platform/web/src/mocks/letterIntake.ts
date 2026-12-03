@@ -119,9 +119,7 @@ export const letterIntakeHandlers = [
   http.post("*/eds/letter-assist", async ({ request }) => {
     const held = resources();
     if (!held) return fail(401, "SESSION_EXPIRED", "Сессия истекла");
-    if (!allows(held, "eds.memo.create", "full")) {
-      return fail(403, "FORBIDDEN", "Раздел или действие не положены вашей роли.");
-    }
+    // MAIL-ED2: общий помощник — всем сотрудникам, право автора документов не нужно
     const body = (await request.json()) as LetterAssistIn;
     const suggestion_id = "7b1c0d2e-3f4a-4b5c-8d6e-0f1a2b3c4d5e";
     if (body.action === "draft") {

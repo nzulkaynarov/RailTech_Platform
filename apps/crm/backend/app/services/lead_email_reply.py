@@ -50,6 +50,7 @@ async def send_reply(
     *,
     sent_by_user_id: int,
     on_behalf_of: int | None = None,
+    html: str | None = None,
 ) -> int:
     """Письмо клиенту и сообщение в переписке одной транзакцией: без почты (409
     `smtp_not_configured`) сообщения в переписке не остаётся. Возвращает id сообщения."""
@@ -83,7 +84,7 @@ async def send_reply(
         sent = await mail.send_rendered(
             TEMPLATE,
             lead.email or "",
-            RenderedEmail(subject=f"L-{lead_id:04d}", body=text, lang=lead.language),
+            RenderedEmail(subject=f"L-{lead_id:04d}", body=text, lang=lead.language, html=html),
             requested_by=sent_by_user_id,
             ref=("lead", str(lead_id)),
         )

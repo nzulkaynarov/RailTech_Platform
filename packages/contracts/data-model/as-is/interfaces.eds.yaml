@@ -59,7 +59,7 @@ extensions:
   "/paths//api/v1/instructions/{instruction_id}/extension/decision/post": {"x-rt-permissions": []}
   "/paths//api/v1/instructions/{instruction_id}/extension/post": {"x-rt-permissions": []}
   "/paths//api/v1/instructions/{instruction_id}/return/post": {"x-rt-permissions": []}
-  "/paths//api/v1/letter-assist/post": {"x-rt-permissions": ["memos.create"]}
+  "/paths//api/v1/letter-assist/post": {"x-rt-permissions": []}
   "/paths//api/v1/letter-duplicates/get": {"x-rt-permissions": ["letters.read", "letters.register"]}
   "/paths//api/v1/letter-intake/post": {"x-rt-permissions": ["letters.register"]}
   "/paths//api/v1/letter-kinds/get": {"x-rt-permissions": ["letters.read", "letters.register"]}

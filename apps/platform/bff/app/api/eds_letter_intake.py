@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, Path, Response
 from pydantic import BaseModel, ValidationError
 
 from app.clients.eds import eds_error
-from app.deps import Authed, require, require_any
+from app.deps import Authed, require, require_any, require_any_section
 from app.errors import backend_unavailable
 from app.schemas_eds_intake import (
     AiDecisionIn,
@@ -36,8 +36,8 @@ SettingsReader = Annotated[
     Authed, Depends(require_any(("eds.inbox.register", "full"), ("admin", "read")))
 ]
 Admin = Annotated[Authed, Depends(require("admin", "full"))]
-# План 1.4: исходящее письмо пишет автор документов (`eds.memo.create`)
-Author = Annotated[Authed, Depends(require("eds.memo.create", "full"))]
+# План 1.4, MAIL-ED2: общий помощник — всем сотрудникам (DECISIONS 2026-11-12)
+Author = Annotated[Authed, Depends(require_any_section)]
 SuggestionId = Annotated[uuid.UUID, Path(alias="id")]
 
 

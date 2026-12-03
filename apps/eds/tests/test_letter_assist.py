@@ -90,8 +90,16 @@ async def test_empty_input_and_rights(client: httpx.AsyncClient, staff: dict[str
         await assist(client, staff["manager"], action="draft", lang="ru", brief="  "), 422, "VALIDATION_FAILED"
     )
     assert_error(await assist(client, staff["manager"], action="translate", lang="en"), 422, "VALIDATION_FAILED")
-    assert_error(await assist(client, staff["nobody"], action="draft", lang="ru", brief="x"), 403, "FORBIDDEN")
     assert model.bodies == [], "модель не вызывалась"
+
+
+async def test_any_active_employee_may_use_the_assistant(
+    client: httpx.AsyncClient, staff: dict[str, Person], model: FakeModel
+) -> None:
+    """MAIL-ED2: общий помощник — всем сотрудникам, право `memos.create` не нужно (ответ на письмо и лиду)."""
+    response = await assist(client, staff["nobody"], action="draft", lang="ru", brief="Ответить клиенту")
+    assert response.status_code == 200, response.text
+    assert len(model.bodies) == 1
 
 
 async def test_without_a_key_the_helper_says_so(

@@ -237,7 +237,10 @@ async def take(lead: LeadParam, authed: Worker) -> ActionOk:
 async def reply(lead: LeadParam, body: ReplyIn, authed: Worker) -> SentMessage:
     # Отправка ждёт Telegram: таймаут пробы, 502 CRM (`delivery_failed`) — итог, а не сбой CRM.
     out = await _Crm(authed).json(
-        "POST", f"{API}/leads/{_lead_id(lead)}/messages", body=body.model_dump(), probe=True
+        "POST",
+        f"{API}/leads/{_lead_id(lead)}/messages",
+        body=body.model_dump(exclude_none=True),
+        probe=True,
     )
     return SentMessage(id=crm.ActionResult.model_validate(out).id or 0)
 

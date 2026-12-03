@@ -11,11 +11,24 @@ import {
   useNoteCrmLead,
   useReplyCrmLead,
 } from "../../../shared/api/generated/platform-bff";
+import { BodyEditor } from "../../../shared/ui/BodyEditor/BodyEditor";
+import {
+  type BodyLang,
+  type BodyNode,
+  bodyLang,
+  bodyText,
+  emptyDoc,
+  paragraphOf,
+  toBody,
+} from "../../../shared/ui/BodyEditor/bodyModel";
+import { LetterAssist } from "../../eds/new/LetterAssist";
 import { useRefreshMessages } from "./actions";
 import { type SendFailure, actionError, sendFailure } from "./labels";
 import { fillTemplate } from "./logic";
 import { ReplyState } from "./ReplyState";
 import { newMessageKey } from "./sla";
+
+import "../../eds/new/new.css";
 
 export type ComposerMode = "self" | "note";
 
@@ -25,6 +38,10 @@ export type ComposerMode = "self" | "note";
  * ответ» (ИИ через CRM; текст вставляется в поле, отправляет человек). Ключ повтора создаётся на черновик и меняется вместе
  * с текстом: «Повторить» после «Telegram не ответил» шлёт тот же ключ — CRM не продублирует сообщение, а текст остаётся
  * в поле до успешной отправки.
+ *
+ * Ответ по почте (`reply_via = email`, MAIL-ED2) набирается в том же редакторе и с тем же помощником («Подготовить текст»,
+ * «Перевести на английский»), что исходящее письмо и ответ на входящее: письмо уходит с оформлением, а ссылки не теряют
+ * адреса. Telegram, кабинет и «Заметка команде» — простое поле, как раньше.
  */
 export function Composer({ card }: { card: ConversationCard }) {
   const { t } = useTranslation("messages");
@@ -39,21 +56,38 @@ export function Composer({ card }: { card: ConversationCard }) {
   const via = card.reply_via ?? null;
   const mode: ComposerMode = via ? chosen : "note";
   const [text, setText] = useState("");
+  // Редактор — только для письма клиенту: в мессенджере оформления нет, заметка — простой текст
+  const rich = mode === "self" && via === "email";
+  const { i18n } = useTranslation();
+  const [doc, setDoc] = useState<BodyNode>(emptyDoc());
+  const [revision, setRevision] = useState(0);
+  const [lang, setLang] = useState<BodyLang>(bodyLang(i18n.language));
+  const letter = toBody(doc, lang);
+  const filled = rich ? bodyText(letter).trim() !== "" : text.trim() !== "";
   const [key, setKey] = useState(newMessageKey);
   const [failed, setFailed] = useState<SendFailure | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const mine = card.owner_mode === "manager" && card.assigned?.id === me.id;
   const templates = useListCrmReplyTemplates({ query: { staleTime: 60_000 } });
 
-  const edit = (value: string) => {
+  const touched = () => {
     // Итог прежней отправки неизвестен: правленый текст уйдёт новым сообщением — говорим об этом прямо.
     if (failed?.unknown) setNotice(t("composer.editAfterUnknown"));
-    setText(value);
     setKey(newMessageKey());
     setFailed(null);
   };
+  const edit = (value: string) => {
+    setText(value);
+    touched();
+  };
+  const editDoc = (next: BodyNode) => {
+    setDoc(next);
+    touched();
+  };
   const done = (note: string) => {
     setText("");
+    setDoc(emptyDoc());
+    setRevision((n) => n + 1);
     setKey(newMessageKey());
     setFailed(null);
     setNotice(null);
@@ -100,16 +134,16 @@ export function Composer({ card }: { card: ConversationCard }) {
   const blocked = mode === "self" && !mine;
   const busy = reply.isPending || note.isPending;
   const send = () => {
-    const body = text.trim();
-    if (!body || busy) return;
+    if (!filled || busy) return;
     setFailed(null);
-    if (mode === "note") note.mutate({ lead: card.lead, data: { text: body } });
-    else reply.mutate({ lead: card.lead, data: { text: body, client_message_id: key } });
+    if (rich) reply.mutate({ lead: card.lead, data: { body: letter, client_message_id: key } });
+    else if (mode === "note") note.mutate({ lead: card.lead, data: { text: text.trim() } });
+    else reply.mutate({ lead: card.lead, data: { text: text.trim(), client_message_id: key } });
   };
 
   return (
     <form
-      className="pf-msg-composer"
+      className={rich ? "pf-msg-composer pf-msg-composer--rich" : "pf-msg-composer"}
       onSubmit={(event) => {
         event.preventDefault();
         send();
@@ -156,42 +190,81 @@ export function Composer({ card }: { card: ConversationCard }) {
               }))}
               onChange={(id: number | null) => {
                 const tpl = templates.data?.items.find((x) => x.id === id);
-                if (tpl) edit(fillTemplate(tpl.text, card.language, card.name, me.name));
+                if (!tpl) return;
+                const filledText = fillTemplate(tpl.text, card.language, card.name, me.name);
+                if (rich) {
+                  editDoc({ type: "doc", content: filledText.split("\n\n").map(paragraphOf) });
+                  setRevision((n) => n + 1);
+                } else edit(filledText);
               }}
             />
-            <Button
-              size="small"
-              loading={assist.isPending}
-              onClick={() => {
-                assist.mutate({
-                  lead: card.lead,
-                  data: text.trim() ? { mode: "improve", text: text.trim() } : { mode: "draft" },
-                });
-              }}
-            >
-              {t("composer.assist")}
-            </Button>
+            {rich ? null : (
+              <Button
+                size="small"
+                loading={assist.isPending}
+                onClick={() => {
+                  assist.mutate({
+                    lead: card.lead,
+                    data: text.trim() ? { mode: "improve", text: text.trim() } : { mode: "draft" },
+                  });
+                }}
+              >
+                {t("composer.assist")}
+              </Button>
+            )}
           </div>
         ) : null}
       </div>
-      <label htmlFor={fieldId} className="pf-msg-composer-label">
-        {mode === "self" ? t("composer.selfLabel") : t("composer.noteLabel")}
-      </label>
-      <Input.TextArea
-        id={fieldId}
-        ref={area}
-        value={text}
-        autoSize={{ minRows: 2, maxRows: 6 }}
-        maxLength={4000}
-        disabled={blocked}
-        aria-describedby={hintId}
-        onChange={(event) => {
-          edit(event.target.value);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) send();
-        }}
-      />
+      {rich ? (
+        <span className="pf-msg-composer-label">{t("composer.selfLabel")}</span>
+      ) : (
+        <label htmlFor={fieldId} className="pf-msg-composer-label">
+          {mode === "self" ? t("composer.selfLabel") : t("composer.noteLabel")}
+        </label>
+      )}
+      {rich ? (
+        <>
+          <BodyEditor
+            id={fieldId}
+            label={t("composer.selfLabel")}
+            value={doc}
+            revision={revision}
+            disabled={blocked}
+            describedBy={hintId}
+            onChange={editDoc}
+          />
+          {mine ? (
+            <LetterAssist
+              value={doc}
+              lang={lang}
+              subject={card.lead}
+              recipient={card.contacts.email ?? ""}
+              onReplace={(next, nextLang) => {
+                setDoc(next);
+                setLang(nextLang);
+                setRevision((n) => n + 1);
+                touched();
+              }}
+            />
+          ) : null}
+        </>
+      ) : (
+        <Input.TextArea
+          id={fieldId}
+          ref={area}
+          value={text}
+          autoSize={{ minRows: 2, maxRows: 6 }}
+          maxLength={4000}
+          disabled={blocked}
+          aria-describedby={hintId}
+          onChange={(event) => {
+            edit(event.target.value);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) send();
+          }}
+        />
+      )}
       <div className="pf-msg-composer-foot">
         <span
           id={hintId}
@@ -205,7 +278,7 @@ export function Composer({ card }: { card: ConversationCard }) {
                 : t(via === "cabinet" ? "composer.selfHintCabinet" : "composer.selfHint")
               : t("composer.noteHint")}
         </span>
-        <Button type="primary" htmlType="submit" loading={busy} disabled={blocked || !text.trim()}>
+        <Button type="primary" htmlType="submit" loading={busy} disabled={blocked || !filled}>
           {mode === "self" ? t("composer.send") : t("composer.save")}
         </Button>
       </div>

@@ -5819,7 +5819,7 @@ schemas:
     properties:
       "reason": {"max_length": 500, "min_length": 3, "required": true, "type": "string"}
   "InboundMailReplyBody":
-    used_by: {"request": ["replyInboundMail"], "response": []}
+    used_by: {"request": ["replyCrmLead", "replyInboundMail"], "response": []}
     meta: {"additionalProperties": false, "description": "Тело ответа — контракт `packages/contracts/documents/body.schema.json`: абзацы, заголовки, списки, таблицы, жирный, курсив, подчёркивание, ссылки (`http(s)`, `mailto`, `tel`); без цветов и шрифтов. Неверное тело — 422, `details.field = body`.", "type": "object"}
     properties:
       "version": {"const": 1, "required": true, "type": "integer"}
@@ -6161,9 +6161,10 @@ schemas:
       "has_more": {"description": "Есть сообщения старше — «Показать раньше»", "required": true, "type": "boolean"}
   "ReplyIn":
     used_by: {"request": ["replyCrmLead"], "response": []}
-    meta: {"additionalProperties": false, "type": "object"}
+    meta: {"additionalProperties": false, "description": "Нужен `text` или `body`. `body` — структурное тело письма (тот же редактор, что у исходящего): по почте уходит HTML-частью и текстовой частью из него, в переписку и в мессенджер — текстовая часть; ссылки сохраняют адрес.", "type": "object"}
     properties:
-      "text": {"max_length": 4000, "min_length": 1, "required": true, "type": "string"}
+      "text": {"max_length": 4000, "min_length": 1, "required": false, "type": "string"}
+      "body": {"nullable": true, "ref": "InboundMailReplyBody", "required": false}
       "client_message_id": {"description": "Ключ повтора черновика — тот же при «Повторить»", "pattern": "^[A-Za-z0-9_-]{8,64}$", "required": true, "type": "string"}
   "SentMessage":
     used_by: {"request": [], "response": ["replyCrmLead"]}

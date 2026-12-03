@@ -12241,7 +12241,8 @@ paths:
         перевод тела `body` на язык `lang` и обратный перевод на русский (`back_translation`). Тело собирает EDS из Markdown
         модели (мост `rt_docs`, план 1.3); в документ ничего не сохраняется — тело вставляет человек. Пустое поручение —
         422 `details.fields.brief`; перевод без текста — `details.fields.body`; помощник не настроен или не ответил — 409
-        `details.reason = ai_unavailable`; дневной лимит — 409 `ai_budget_exceeded`. Раздел `eds.memo.create` — полный.
+        `details.reason = ai_unavailable`; дневной лимит — 409 `ai_budget_exceeded`. Любой сотрудник с разделом каталога
+        (общий помощник — всем): им же отвечают на входящее письмо и лиду (MAIL-ED2).
       parameters:
         - $ref: '#/components/parameters/CsrfToken'
       requestBody:
@@ -31624,9 +31625,16 @@ components:
     ReplyIn:
       type: object
       additionalProperties: false
-      required: [text, client_message_id]
+      required: [client_message_id]
+      description: >-
+        Нужен `text` или `body`. `body` — структурное тело письма (тот же редактор, что у исходящего): по почте уходит HTML-частью
+        и текстовой частью из него, в переписку и в мессенджер — текстовая часть; ссылки сохраняют адрес.
       properties:
         text: {type: string, minLength: 1, maxLength: 4000}
+        body:
+          oneOf:
+            - $ref: '#/components/schemas/InboundMailReplyBody'
+            - type: 'null'
         client_message_id:
           type: string
           pattern: '^[A-Za-z0-9_-]{8,64}$'

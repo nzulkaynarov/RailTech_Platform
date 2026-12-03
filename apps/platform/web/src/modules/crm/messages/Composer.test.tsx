@@ -1,0 +1,174 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { AuthContext } from "../../../app/auth/useAuth";
+import { AppProviders } from "../../../app/providers";
+import { readMessages, resetMessages } from "../../../mocks/fixtures/messages";
+import type { ConversationCard, Me } from "../../../shared/api/generated/model";
+import { setupBotTests } from "../../../test/botKit";
+import { server } from "../../../test/server";
+import { Composer } from "./Composer";
+
+// Редактор в jsdom не принимает ввод (contenteditable): поле с тем же id и подписью, но с отметкой, что это именно редактор.
+vi.mock("../../../shared/ui/BodyEditor/BodyEditor", async () => {
+  const { paragraphOf } = await import("../../../shared/ui/BodyEditor/bodyModel");
+  return {
+    BodyEditor: ({
+      id,
+      label,
+      value,
+      revision = 0,
+      onChange,
+    }: {
+      id: string;
+      label: string;
+      value: { content?: { content?: { text?: string }[] }[] };
+      revision?: number;
+      onChange: (doc: unknown) => void;
+    }) => (
+      <textarea
+        key={revision}
+        data-testid="body-editor"
+        defaultValue={(value.content ?? [])
+          .map((block) => (block.content ?? []).map((node) => node.text ?? "").join(""))
+          .join("\n\n")}
+        id={id}
+        aria-label={label}
+        onChange={(event) => {
+          onChange({ type: "doc", content: event.target.value.split("\n\n").map(paragraphOf) });
+        }}
+      />
+    ),
+  };
+});
+
+setupBotTests();
+beforeEach(() => {
+  resetMessages();
+});
+
+// Сотрудник с лидами и без `eds.memo.create`: помощник письма ему всё равно положен (общий помощник — всем сотрудникам)
+const STAFF: Me = {
+  id: "77",
+  email: "staff@demo.example",
+  name: "Сотрудник Без Документов",
+  initials: "СБ",
+  language: "ru",
+  roles: [],
+  modules: ["crm"],
+  resources: { "crm.leads": "full" },
+} as unknown as Me;
+
+function cardOf(lead: string): ConversationCard {
+  const row = readMessages().leads.find((l) => l.item.lead === lead);
+  if (!row) throw new Error(lead);
+  return {
+    ...row.card,
+    owner_mode: "manager",
+    assigned: { id: STAFF.id, name: STAFF.name },
+  } as ConversationCard;
+}
+
+function show(card: ConversationCard) {
+  render(
+    <AppProviders>
+      <AuthContext.Provider value={{ me: STAFF, mustChangePassword: false }}>
+        <Composer card={card} />
+      </AuthContext.Provider>
+    </AppProviders>,
+  );
+}
+
+describe("Поле ответа лиду: один редактор для письма", () => {
+  it("по почте — общий редактор и помощник письма, даже без права автора документов; старой подсказки нет", () => {
+    show(cardOf("L-2081"));
+    expect(screen.getByTestId("body-editor")).toHaveAccessibleName("Сообщение клиенту");
+    expect(screen.getByRole("button", { name: "Подготовить текст" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Перевести на английский" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Подсказать ответ" })).toBeNull();
+  });
+
+  it("в Telegram — простое поле и прежняя подсказка, редактора нет", () => {
+    show(cardOf("L-2050"));
+    expect(screen.queryByTestId("body-editor")).toBeNull();
+    expect(screen.getByLabelText("Сообщение клиенту").tagName).toBe("TEXTAREA");
+    expect(screen.getByRole("button", { name: "Подсказать ответ" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Подготовить текст" })).toBeNull();
+  });
+
+  it("«Заметка команде» по почте — простое поле без редактора", () => {
+    show(cardOf("L-2081"));
+    fireEvent.click(screen.getByText("Заметка команде"));
+    expect(screen.queryByTestId("body-editor")).toBeNull();
+    expect(screen.getByLabelText("Заметка для команды")).toBeVisible();
+  });
+
+  it("помощник получает контекст письма (тема, адресат), черновик встаёт в редактор и уходит структурным телом", async () => {
+    show(cardOf("L-2081"));
+    let asked: Record<string, unknown> = {};
+    let sent: { text?: string; body?: { version: number; doc: unknown } } = {};
+    server.use(
+      http.post("*/eds/letter-assist", async ({ request }) => {
+        asked = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({
+          suggestion_id: "7b1c0d2e-3f4a-4b5c-8d6e-0f1a2b3c4d5e",
+          body: {
+            version: 1,
+            lang: "ru",
+            doc: {
+              type: "doc",
+              content: [{ type: "paragraph", content: [{ type: "text", text: "Прайс пришлём." }] }],
+            },
+          },
+          back_translation: null,
+        });
+      }),
+      http.post("*/crm/messages/:lead/reply", async ({ request }) => {
+        sent = (await request.json()) as typeof sent;
+        return HttpResponse.json({ id: 501 });
+      }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Подготовить текст" }));
+    fireEvent.change(await screen.findByLabelText("О чём письмо"), {
+      target: { value: "Прислать прайс" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Подготовить" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("body-editor")).toHaveValue("Прайс пришлём.");
+    });
+    expect(asked).toMatchObject({
+      action: "draft",
+      brief: "Прислать прайс",
+      subject: "L-2081",
+      recipient: "dilbar@example.org",
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Отправить" }));
+    await waitFor(() => {
+      expect(sent.body?.version).toBe(1);
+    });
+    expect(sent.text).toBeUndefined();
+    expect(JSON.stringify(sent.body?.doc)).toContain("Прайс пришлём.");
+  });
+
+  it("в Telegram уходит простой текст, как раньше", async () => {
+    show(cardOf("L-2050"));
+    let sent: Record<string, unknown> = {};
+    server.use(
+      http.post("*/crm/messages/:lead/reply", async ({ request }) => {
+        sent = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({ id: 502 });
+      }),
+    );
+    fireEvent.change(screen.getByLabelText("Сообщение клиенту"), {
+      target: { value: "Счёт пришлю до 17:00" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Отправить" }));
+    await waitFor(() => {
+      expect(sent["text"]).toBe("Счёт пришлю до 17:00");
+    });
+    expect(sent["body"]).toBeUndefined();
+  });
+});

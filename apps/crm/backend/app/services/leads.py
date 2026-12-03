@@ -29,6 +29,7 @@ from app.domain.errors import (
 from app.domain.escalation import HANDED_OVER, HANDOFF_FROM
 from app.domain.lead_access import may_acknowledge
 from app.domain.lead_sources import normalize_phone_e164
+from app.domain.mail_body import MailBodyError, render_mail_body
 from app.domain.stage_machine import stage_before_handoff
 from app.domain.stages import OwnerMode, Stage, TransitionSource
 from app.domain.text import staff_name
@@ -672,9 +673,17 @@ class LeadService:
             return note.id
 
     async def reply(
-        self, who: Principal, lead_id: int, text: str, *, client_message_id: str | None = None
+        self,
+        who: Principal,
+        lead_id: int,
+        text: str,
+        *,
+        client_message_id: str | None = None,
+        body: dict[str, Any] | None = None,
     ) -> int:
-        message_id, fresh, on_behalf = await self._reply(who, lead_id, text, client_message_id)
+        message_id, fresh, on_behalf = await self._reply(
+            who, lead_id, text, client_message_id, body
+        )
         if fresh:
             # Аудит — после успешной отправки: отказ канала записью «ответил» не становится.
             async with self._sessions() as session, session.begin():
@@ -689,9 +698,24 @@ class LeadService:
         return message_id
 
     async def _reply(
-        self, who: Principal, lead_id: int, text: str, client_message_id: str | None
+        self,
+        who: Principal,
+        lead_id: int,
+        text: str,
+        client_message_id: str | None,
+        structured: dict[str, Any] | None = None,
     ) -> tuple[int, bool, int | None]:
-        """Ответ лиду: (id сообщения, отправлено этим вызовом, за кого ответил заместитель)."""
+        """Ответ лиду: (id сообщения, отправлено этим вызовом, за кого ответил заместитель).
+
+        `structured` (MAIL-ED2) — тело письма из редактора: текстовая часть и HTML собираются
+        из одного дерева; в Telegram, кабинет и переписку идёт текстовая часть."""
+        html: str | None = None
+        if structured is not None:
+            try:
+                rendered = render_mail_body(structured)
+            except MailBodyError as exc:
+                raise ValidationFailedError(str(exc), field="body") from None
+            text, html = rendered.text, rendered.html
         body = text.strip()
         if not body or len(body) > 4000:
             raise ValidationFailedError("message must be 1..4000 characters", field="text")
@@ -732,6 +756,7 @@ class LeadService:
                 client_message_id,
                 sent_by_user_id=who.user_id,
                 on_behalf_of=on_behalf,
+                html=html,
             )
             return email_id, True, on_behalf
         if channel == cabinet_repo.CABINET:
