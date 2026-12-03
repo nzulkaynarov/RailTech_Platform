@@ -34,6 +34,7 @@ const MAIL = {
   id: 18,
   subject: "Срок поставки",
   status: "in_work",
+  text: "Просим подтвердить срок поставки партии.",
   reply_to: "supplier@example.org",
   reply_options: ["supplier@example.org"],
   reply_all_copy: [],
@@ -71,6 +72,7 @@ describe("Ответ на письмо: общий помощник", () => {
       brief: "Подтвердить срок",
       subject: "Срок поставки",
       recipient: "supplier@example.org",
+      incoming_text: "Просим подтвердить срок поставки партии.",
     });
   });
 });

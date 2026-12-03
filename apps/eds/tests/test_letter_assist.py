@@ -110,3 +110,28 @@ async def test_without_a_key_the_helper_says_so(
     settings.litellm_api_key = Secret("")
     response = await assist(client, staff["manager"], action="draft", lang="ru", brief="Письмо")
     assert_error(response, 409, "CONFLICT")
+
+
+async def test_incoming_letter_reaches_the_model_masked(
+    client: httpx.AsyncClient, staff: dict[str, Person], model: FakeModel
+) -> None:
+    """MAIL-ED2: текст письма, на которое отвечают, идёт в тот же промпт и проходит то же маскирование ПД (до первого
+    события политики — «Строгая»: почта, паспорт и длинные числа скрыты)."""
+    incoming = "Просим ответить. Пишет client@example.org, паспорт AA1234567, счёт 20208000900123456001."
+    response = await assist(
+        client, staff["manager"], action="draft", lang="ru", brief="Ответить", incoming_text=incoming
+    )
+    assert response.status_code == 200, response.text
+    text = model.bodies[0]["messages"][1]["content"][0]["text"]
+    assert "<incoming>\nПросим ответить." in text
+    for secret in ("client@example.org", "AA1234567", "20208000900123456001"):
+        assert secret not in text
+    assert "[email]" in text and "[number_1]" in text
+
+
+async def test_without_incoming_text_the_prompt_is_as_before(
+    client: httpx.AsyncClient, staff: dict[str, Person], model: FakeModel
+) -> None:
+    response = await assist(client, staff["manager"], action="draft", lang="ru", brief="Ответить")
+    assert response.status_code == 200, response.text
+    assert "<incoming>" not in model.bodies[0]["messages"][1]["content"][0]["text"]

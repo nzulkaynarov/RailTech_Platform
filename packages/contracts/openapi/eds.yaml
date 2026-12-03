@@ -5636,6 +5636,10 @@ components:
         body:
           oneOf: [{$ref: '#/components/schemas/DocumentBody'}, {type: 'null'}]
           description: Текущее тело письма (обязательно для translate)
+        incoming_text:
+          type: [string, 'null']
+          maxLength: 20000
+          description: Текст письма, на которое отвечают (draft; для лида — последнее письмо клиента). Контекст для модели, маскируется как тело; не сохраняется
 
     LetterAssistSuggestion:
       type: object

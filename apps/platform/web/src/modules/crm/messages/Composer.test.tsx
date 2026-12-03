@@ -104,8 +104,38 @@ describe("Поле ответа лиду: один редактор для пи�
     expect(screen.getByLabelText("Заметка для команды")).toBeVisible();
   });
 
-  it("помощник получает контекст письма (тема, адресат), черновик встаёт в редактор и уходит структурным телом", async () => {
+  it("помощник получает контекст письма (тема, адресат, последнее письмо клиента), черновик встаёт в редактор и уходит структурным телом", async () => {
+    let served = false;
+    const message = (id: number, author: string, text: string) => ({
+      id,
+      author,
+      author_name: null,
+      text,
+      channel: "telegram",
+      context: null,
+      created_at: "2026-11-30T09:00:00Z",
+      attachments: [],
+      delivery: null,
+    });
+    server.use(
+      http.get("*/crm/messages/:lead/thread", () => {
+        served = true;
+        return HttpResponse.json({
+          items: [
+            message(1, "lead", "Первое письмо"),
+            message(2, "lead", "Пришлите прайс на рельсовые скрепления"),
+            message(3, "manager", "Уточню и отвечу"),
+          ],
+          notes: [],
+          has_more: false,
+        });
+      }),
+    );
     show(cardOf("L-2081"));
+    await waitFor(() => {
+      expect(served).toBe(true);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
     let asked: Record<string, unknown> = {};
     let sent: { text?: string; body?: { version: number; doc: unknown } } = {};
     server.use(
@@ -143,6 +173,7 @@ describe("Поле ответа лиду: один редактор для пи�
       brief: "Прислать прайс",
       subject: "L-2081",
       recipient: "dilbar@example.org",
+      incoming_text: "Пришлите прайс на рельсовые скрепления",
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Отправить" }));

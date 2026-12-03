@@ -68,6 +68,7 @@ class LetterAssistIn(BaseModel):
     recipient: str | None = Field(default=None, max_length=300)
     subject: str | None = Field(default=None, max_length=300)
     body: EdsDocumentBody | None = None
+    incoming_text: str | None = Field(default=None, max_length=20000)
 
 
 class LetterAssistSuggestion(BaseModel):

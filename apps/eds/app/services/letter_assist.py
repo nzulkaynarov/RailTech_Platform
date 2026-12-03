@@ -22,6 +22,8 @@ from app.config import Settings
 from app.errors import conflict, invalid_fields
 from app.models import AiSuggestion, Employee
 from app.schemas.ai import LetterAssistIn, LetterAssistSuggestion
+from app.security.pii import mask_numbered
+from app.services import docflow_settings
 from app.services.letter_intake import _spent_today
 
 log = structlog.get_logger(__name__)
@@ -42,7 +44,7 @@ SCHEMA: Final[dict[str, Any]] = {
 _LANG_NAMES = {"ru": "ru", "uz": "uz", "en": "en"}
 
 
-def _user_text(data: LetterAssistIn, current: str) -> str:
+def _user_text(data: LetterAssistIn, current: str, incoming: str = "") -> str:
     if data.action == "translate":
         return f"<lang>{data.lang}</lang>\n<letter>\n{current}\n</letter>"
     parts = [f"<lang>{data.lang}</lang>", f"<brief>\n{(data.brief or '').strip()}\n</brief>"]
@@ -50,6 +52,8 @@ def _user_text(data: LetterAssistIn, current: str) -> str:
         parts.append(f"<recipient>{data.recipient.strip()}</recipient>")
     if data.subject:
         parts.append(f"<subject>{data.subject.strip()}</subject>")
+    if incoming:
+        parts.append(f"<incoming>\n{incoming}\n</incoming>")
     if current:
         parts.append(f"<current>\n{current}\n</current>")
     return "\n".join(parts)
@@ -66,21 +70,25 @@ async def suggest(
         raise invalid_fields("Напишите, о чём письмо.", brief="required")
     if len(current) > MAX_SOURCE:
         raise invalid_fields("Письмо слишком длинное для помощника.", body="too_long")
+    incoming_raw = (data.incoming_text or "").strip() if data.action == "draft" else ""
     if not gateway.available(settings):
         raise conflict("ai_unavailable", "Помощник не настроен — напишите текст сами.")
     async with session.begin():
         spent = await _spent_today(session)
+        policy = await docflow_settings.pii_policy(session)
     budget = Decimal(str(settings.ai_daily_budget_usd))
     if budget > 0 and spent >= budget:
         raise conflict("ai_budget_exceeded", "Дневной лимит помощника исчерпан — напишите текст сами.")
 
+    # Входящее письмо — чужие данные: те же правила маскирования ПД, что у разбора входящего (политика компании)
+    incoming = mask_numbered(incoming_raw, policy).text if incoming_raw else ""
     function = TRANSLATE if data.action == "translate" else DRAFT
     prompt = gateway.load_prompt(function)
     suggestion_id = uuid.uuid4()
     body = gateway.body_for(
         function=function,
         prompt=prompt,
-        user_content=[{"type": "text", "text": _user_text(data, current)}],
+        user_content=[{"type": "text", "text": _user_text(data, current, incoming)}],
         schema=SCHEMA,
         max_tokens=MAX_TOKENS,
         user_id=employee.crm_user_id,

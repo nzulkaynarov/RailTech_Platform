@@ -231,6 +231,7 @@ async def test_assist_is_open_to_any_staff_user_without_the_author_section(
         "brief": "ответить клиенту",
         "subject": "L-0042",
         "recipient": "client@example.com",
+        "incoming_text": "Просим подтвердить срок поставки.",
     }
     response = await web.send("POST", f"{BASE}/letter-assist", json=payload)
     assert response.status_code == 200, response.text

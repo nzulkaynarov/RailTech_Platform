@@ -7,6 +7,7 @@ import { useAuth } from "../../../app/auth/useAuth";
 import type { ConversationCard } from "../../../shared/api/generated/model";
 import {
   useAssistCrmReply,
+  useGetCrmThread,
   useListCrmReplyTemplates,
   useNoteCrmLead,
   useReplyCrmLead,
@@ -24,7 +25,7 @@ import {
 import { LetterAssist } from "../../eds/new/LetterAssist";
 import { useRefreshMessages } from "./actions";
 import { type SendFailure, actionError, sendFailure } from "./labels";
-import { fillTemplate } from "./logic";
+import { PAGE_SIZE, fillTemplate } from "./logic";
 import { ReplyState } from "./ReplyState";
 import { newMessageKey } from "./sla";
 
@@ -68,6 +69,9 @@ export function Composer({ card }: { card: ConversationCard }) {
   const [failed, setFailed] = useState<SendFailure | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const mine = card.owner_mode === "manager" && card.assigned?.id === me.id;
+  // Тот же запрос, что у ленты (общий кэш): последнее письмо клиента — контекст помощника ответа по почте
+  const thread = useGetCrmThread(card.lead, { limit: PAGE_SIZE }, { query: { enabled: rich } });
+  const incoming = thread.data?.items.filter((m) => m.author === "lead").at(-1)?.text ?? "";
   const templates = useListCrmReplyTemplates({ query: { staleTime: 60_000 } });
 
   const touched = () => {
@@ -239,6 +243,7 @@ export function Composer({ card }: { card: ConversationCard }) {
               lang={lang}
               subject={card.lead}
               recipient={card.contacts.email ?? ""}
+              incoming={incoming}
               onReplace={(next, nextLang) => {
                 setDoc(next);
                 setLang(nextLang);

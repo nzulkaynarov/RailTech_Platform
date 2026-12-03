@@ -4604,6 +4604,7 @@ schemas:
       "recipient": {"max_length": 300, "nullable": true, "required": false, "type": "string"}
       "subject": {"max_length": 300, "nullable": true, "required": false, "type": "string"}
       "body": {"description": "Текущее тело письма (обязательно для translate)", "nullable": true, "ref": "EdsDocumentBody", "required": false}
+      "incoming_text": {"description": "Текст письма, на которое отвечают (draft; для лида — последнее письмо клиента). Контекст для модели, маскируется как тело; не сохраняется", "max_length": 20000, "nullable": true, "required": false, "type": "string"}
   "LetterAssistSuggestion":
     used_by: {"request": [], "response": ["assistLetterText"]}
     meta: {"additionalProperties": false, "type": "object"}

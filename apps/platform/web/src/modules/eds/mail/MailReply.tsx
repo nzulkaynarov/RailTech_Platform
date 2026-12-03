@@ -87,6 +87,7 @@ export function Reply({ mail, reload }: { mail: InboundMail; reload: () => void 
           lang={lang}
           subject={mail.subject}
           recipient={to}
+          incoming={mail.text}
           onReplace={(next, nextLang) => {
             setDoc(next);
             setLang(nextLang);

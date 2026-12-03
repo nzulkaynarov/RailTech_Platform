@@ -51,6 +51,7 @@ class LetterAssistIn(Strict):
     recipient: Annotated[str | None, Field(max_length=300)] = None
     subject: Annotated[str | None, Field(max_length=300)] = None
     body: dict[str, Any] | None = None
+    incoming_text: Annotated[str | None, Field(max_length=20000)] = None
 
 
 class LetterAssistSuggestion(BaseModel):

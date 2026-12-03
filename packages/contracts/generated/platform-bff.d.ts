@@ -16676,6 +16676,8 @@ export interface components {
       subject?: string | null;
       /** @description Текущее тело письма (обязательно для translate) */
       body?: components["schemas"]["EdsDocumentBody"] | null;
+      /** @description Текст письма, на которое отвечают (draft; для лида — последнее письмо клиента). Контекст для модели, маскируется как тело; не сохраняется */
+      incoming_text?: string | null;
     };
     LetterAssistSuggestion: {
       /** Format: uuid */
