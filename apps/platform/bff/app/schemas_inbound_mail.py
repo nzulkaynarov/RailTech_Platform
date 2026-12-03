@@ -362,7 +362,7 @@ class InboundMailArchiveIn(BaseModel):
 
 
 class InboundMailReplyBody(BaseModel):
-    """Тело ответа по `documents/body.schema.json`: заголовки, списки, таблицы, жирный, курсив, ссылки."""
+    """Тело ответа по `documents/body.schema.json` (заголовки, списки, таблицы, метки, ссылки)."""
 
     model_config = ConfigDict(extra="forbid")
 
