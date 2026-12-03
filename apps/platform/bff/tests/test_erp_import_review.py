@@ -203,7 +203,12 @@ async def test_apply_needs_supplier_prices_before_erp(web: Web, be: Any) -> None
 
 async def test_request_apply_does_not_need_supplier_prices(web: Web, be: Any) -> None:
     router = mock(be)
-    kind = {"code": "request", "proposed": "request", "confirmed": None, "options": []}
+    kind: dict[str, Any] = {
+        "code": "request",
+        "proposed": "request",
+        "confirmed": None,
+        "options": [],
+    }
     request_review: dict[str, Any] = {**REVIEW, "type": kind}
     router.get(f"{API}/{IMPORT_ID}/review/").mock(
         return_value=httpx.Response(200, json=request_review)
