@@ -64,7 +64,9 @@ export function LetterAssist({
         ...(action === "draft" ? { brief: brief.trim() } : {}),
         ...(subject.trim() ? { subject: subject.trim() } : {}),
         ...(recipient.trim() ? { recipient: recipient.trim() } : {}),
-        ...(action === "draft" && incoming.trim() ? { incoming_text: incoming.trim().slice(0, 20000) } : {}),
+        ...(action === "draft" && incoming.trim()
+          ? { incoming_text: incoming.trim().slice(0, 20000) }
+          : {}),
         ...(blank ? {} : { body: toBody(value, lang) }),
       });
       if (action === "draft") {
