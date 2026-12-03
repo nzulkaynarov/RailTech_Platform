@@ -250,7 +250,9 @@ async def test_a_request_without_calc_task_is_listed_with_no_due_date(
     web: Web, be: Backends, check: ContractChecker
 ) -> None:
     """Заявка ждёт резолюции (задания расчёта нет): строка реестра без срока, но со строками."""
-    waiting = task_row(letter_number="", due=None, state="not_started", lines=2, assignees=[])
+    waiting = task_row(
+        letter_number="", due="2026-10-20", waiting=True, state="not_started", lines=2, assignees=[]
+    )
     be.router.get(f"{CALC}/tasks/").mock(
         return_value=httpx.Response(200, json={"results": [waiting], "count": 1})
     )

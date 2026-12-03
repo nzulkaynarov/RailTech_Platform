@@ -53,8 +53,11 @@ class CalcTaskRowSerializer(serializers.Serializer):
         allow_blank=True, help_text="Номер письма с резолюцией; пусто — расчёт без резолюции (РЕЗ-1)"
     )
     due = serializers.DateField(
-        allow_null=True,
-        help_text="Срок расчёта по резолюции; null — заявка ещё без задания расчёта (ждёт резолюции директора)",
+        help_text="Срок расчёта по резолюции; у заявки без задания расчёта (`waiting`) — день её поступления"
+    )
+    waiting = serializers.BooleanField(
+        required=False,
+        help_text="Заявка ещё без задания расчёта: ждёт резолюции директора, срока у неё нет (`due` — день поступления)",
     )
     state = serializers.ChoiceField(choices=CALC_STATES)
     rejected_by = serializers.ChoiceField(

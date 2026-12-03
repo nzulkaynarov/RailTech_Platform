@@ -26965,8 +26965,10 @@ components:
         due:
           type: string
           format: date
-          nullable: true
-          description: Срок расчёта по резолюции; null — заявка ещё без задания расчёта (ждёт резолюции директора)
+          description: Срок расчёта по резолюции; у заявки без задания расчёта (`waiting`) — день её поступления
+        waiting:
+          type: boolean
+          description: 'Заявка ещё без задания расчёта: ждёт резолюции директора, срока у неё нет (`due` — день поступления)'
         state:
           $ref: '#/components/schemas/CalcStateEnum'
         rejected_by:

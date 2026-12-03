@@ -355,7 +355,7 @@ def test_default_setting_the_request_is_in_the_register_and_its_card_shows_the_l
 
     listed = api.get("/api/v1/calc/tasks/", {"state": "open"}).json()["results"]
     row = next(r for r in listed if r["deal"]["id"] == result["id"])
-    assert row["deal"]["number"] == result["number"] and row["due"] is None and row["lines"] == 2
+    assert row["deal"]["number"] == result["number"] and row["waiting"] is True and row["lines"] == 2
 
     card = api.get(f"/api/v1/calc/{result['id']}/request/").json()
     assert card["has_task"] is False

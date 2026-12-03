@@ -823,7 +823,8 @@ def _waiting_row(deal: Deal) -> dict:
     return {
         "deal": _deal_brief(deal),
         "letter_number": "",
-        "due": None,
+        "due": deal.created_at.date().isoformat(),  # срока нет: поле — день поступления, признак — `waiting`
+        "waiting": True,
         "state": "not_started",
         "rejected_by": None,
         "reject_reason": None,

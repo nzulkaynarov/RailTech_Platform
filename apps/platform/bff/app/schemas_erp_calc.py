@@ -507,7 +507,7 @@ def to_row(raw: dict[str, Any]) -> CalcRequestRow:
         client=deal.get("client_name"),
         step=deal_step(deal),
         state=raw["state"],
-        due=raw["due"],
+        due=None if raw.get("waiting") is True else raw["due"],
         letter_number=raw["letter_number"],
         lines=raw["lines"],
         visas=CalcVisaIndicators(**raw["visas"]),

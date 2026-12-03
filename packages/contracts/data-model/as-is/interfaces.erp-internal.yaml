@@ -755,7 +755,8 @@ schemas:
     properties:
       "deal": {"ref": "CalcDeal", "required": true}
       "letter_number": {"description": "Номер письма с резолюцией; пусто — расчёт без резолюции (РЕЗ-1)", "required": true, "type": "string"}
-      "due": {"description": "Срок расчёта по резолюции; null — заявка ещё без задания расчёта (ждёт резолюции директора)", "format": "date", "nullable": true, "required": true, "type": "string"}
+      "due": {"description": "Срок расчёта по резолюции; у заявки без задания расчёта (`waiting`) — день её поступления", "format": "date", "required": true, "type": "string"}
+      "waiting": {"description": "Заявка ещё без задания расчёта: ждёт резолюции директора, срока у неё нет (`due` — день поступления)", "required": false, "type": "boolean"}
       "state": {"ref": "CalcStateEnum", "required": true}
       "rejected_by": {"description": "Кто отклонил КП при `state = rejected`; иначе null", "nullable": true, "oneOf": [{"ref": "RejectedByEnum"}, {"ref": "NullEnum"}], "required": true}
       "reject_reason": {"description": "Причина клиента или комментарий директора при `state = rejected`", "nullable": true, "required": true, "type": "string"}
