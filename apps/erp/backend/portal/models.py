@@ -225,6 +225,15 @@ class PortalRequestLine(models.Model):
         blank=True,
         verbose_name=_("Единица измерения"),
     )
+    unit_code = models.CharField(
+        max_length=8,
+        blank=True,
+        default="",
+        verbose_name=_("Код единицы (справочник)"),
+        help_text=_("Код единицы справочника, когда строка заведена из импорта; пусто — единица как написал клиент"),
+    )
+    origin_kind = models.CharField(max_length=24, blank=True, default="", verbose_name=_("Начало записи"))
+    origin_ref = models.JSONField(default=dict, blank=True, verbose_name=_("Ссылка на начало"))
     sort_order = models.PositiveIntegerField(
         default=1,
         verbose_name=_("Порядок сортировки"),

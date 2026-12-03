@@ -16,6 +16,20 @@ const LEGACY_REASONS = [
   "request_text_empty",
 ];
 
+/** Отказы окна проверки по `details.reason` (BFF `_REFUSALS`): одно отображение «код → слова» на все три языка. */
+const REFUSAL_REASONS = [
+  "SUPPLIER_REQUIRED",
+  "counterparty_required",
+  "unit_required",
+  "no_rows",
+  "import_closed",
+  "import_parsing",
+  "apply_not_supported",
+  "company_not_found",
+  "contact_not_found",
+  "cancel_not_supported",
+];
+
 describe("словарь импортов: ru / uz / en", () => {
   for (const [lng, dict] of [
     ["ru", ru],
@@ -25,6 +39,9 @@ describe("словарь импортов: ru / uz / en", () => {
     it(`${lng}: подтверждаемые типы и причины отказа прежнего входа названы словами`, () => {
       for (const code of CONFIRMED_TYPES) expect(dict.types, code).toHaveProperty(code);
       for (const code of LEGACY_REASONS) expect(dict.reason, code).toHaveProperty(code);
+    });
+    it(`${lng}: каждый отказ ERP окна проверки (в том числе заявки) назван словами`, () => {
+      for (const code of REFUSAL_REASONS) expect(dict.errors, code).toHaveProperty(code);
     });
   }
 });

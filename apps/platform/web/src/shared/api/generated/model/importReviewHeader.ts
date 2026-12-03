@@ -15,4 +15,24 @@ export interface ImportReviewHeader {
   valid_from?: string | null;
   /** @nullable */
   valid_until?: string | null;
+  /**
+   * Заявка: выбранная компания
+   * @nullable
+   */
+  company_id?: number | null;
+  /**
+   * Заявка: название компании
+   * @nullable
+   */
+  company_name?: string | null;
+  /**
+   * Заявка: выбранный человек
+   * @nullable
+   */
+  contact_id?: number | null;
+  /**
+   * Заявка: принятый срок «Нужно к»
+   * @nullable
+   */
+  needed_by?: string | null;
 }

@@ -57,6 +57,7 @@ export function problemField(type: string | null, problem: string): string | nul
   if (type === REQUEST) {
     if (problem === "name_missing") return "name";
     if (problem === "quantity_invalid") return "quantity";
+    if (problem === "unit_unknown") return "unit";
   }
   return null;
 }

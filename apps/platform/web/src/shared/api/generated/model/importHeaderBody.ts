@@ -10,4 +10,19 @@ export interface ImportHeaderBody {
   valid_from?: string | null;
   /** @nullable */
   valid_until?: string | null;
+  /**
+   * Заявка: компания, выбранная из записей
+   * @nullable
+   */
+  company_id?: number | null;
+  /**
+   * Заявка: человек этой компании
+   * @nullable
+   */
+  contact_id?: number | null;
+  /**
+   * Заявка: принятый срок «Нужно к» (ключ не прислан — прежний остаётся)
+   * @nullable
+   */
+  needed_by?: string | null;
 }

@@ -149,21 +149,17 @@ test.describe("ИМП-2Б: окно проверки импорта", () => {
       await expect(page.getByLabel("Название, строка 1")).toBeVisible();
     });
 
-    test(`на ${String(width)}: заявка в «Ждёт проверки» — строки правятся, применения нет`, async ({
+    test(`на ${String(width)}: заявка в «Ждёт проверки» — строки правятся, без клиента создать нельзя`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 982 });
       await loginAndWait(page, "registrar@demo.example");
       await spaGoto(page, `/eds/imports?review=${REQUEST_PENDING}`);
       await expect(page.getByRole("heading", { level: 1, name: "Проверка импорта" })).toBeVisible();
-      await expect(page.getByText("несколько похожих")).toBeVisible();
       await expect(page.getByTestId("review-candidates")).toBeVisible();
       await expect(page.getByRole("button", { name: "Создать карточки и цены" })).toBeHidden();
-      await expect(page.getByText(/Заявку создаёт кнопка «Разобрать заявку»/)).toBeVisible();
-      await expect(page.getByRole("link", { name: "«Разобрать заявку»" })).toHaveAttribute(
-        "href",
-        "/erp/calc",
-      );
+      // клиент ещё не выбран (несколько похожих): создать заявку нельзя, сказано почему (создание — ИМП-2В)
+      await expect(page.getByRole("button", { name: "Создать заявку" })).toBeDisabled();
       const name = page.getByLabel("Название у клиента, строка 1");
       await name.fill("Насос консольный 50 м³/ч");
       await name.blur();
@@ -180,10 +176,10 @@ test.describe("ИМП-2Б: окно проверки импорта", () => {
       await loginAndWait(page, "director@demo.example");
       await spaGoto(page, `/eds/imports?review=${REQUEST_DONE}`);
       await expect(page.getByRole("heading", { level: 1, name: "Проверка импорта" })).toBeVisible();
-      await expect(page.getByText("есть в контрагентах")).toBeVisible();
+      await expect(page.getByText("Клиент", { exact: true })).toBeVisible();
       await expect(page.getByRole("columnheader", { name: "Название у клиента" })).toBeVisible();
-      // созданная заявка — ссылка с номером; «Карточки:» перед каждой строкой нет
-      await expect(page.getByRole("link", { name: "ЗВ-2026-021" })).toBeVisible();
+      // созданная заявка — ссылка с номером (из итога применения или из ссылок реестра); «Карточки:» перед строкой нет
+      await expect(page.getByRole("link", { name: /ЗВ-2026-021/ })).toBeVisible();
       await expectNoPageScroll(page, `review request ${String(width)}`);
       await expectNoViolations(page, `review request ${String(width)}`);
       await settledScreenshot(page, "review-request");

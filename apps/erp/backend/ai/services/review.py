@@ -17,12 +17,14 @@
   иначе отказ со списком, где использовано.
 * **Доступ** — автор импорта и сотрудники по правам (`can_open`); что видно чужому, решает реестр EDS (BFF).
 
-Заявка (`request`): чтение и правка строк есть, применение — отдельным срезом.
+Заявка (`request`): те же строки и отметки; применение — «Создать заявку» (`request_apply`, ИМП-2В): компания и человек
+выбираются из записей, единицы сверяются со справочником, строки идут в строки заявки.
 """
 
 from __future__ import annotations
 
 import uuid
+from collections.abc import Callable
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -31,7 +33,10 @@ import pandas as pd
 from django.db import transaction
 from django.utils import timezone
 
+from core.units import unit_resolver
+
 from ..models import ImportDraft, ImportDraftRow
+from . import request_apply
 from .import_applied import PRICE_LIST_TYPE, REQUEST_TYPE, crm_user_id_of, publish_cancelled
 from .recognition import ORIGIN_DOCUMENT, ORIGIN_PROPOSED
 
@@ -115,7 +120,7 @@ def _number(text: str) -> Decimal | None:
         return None
 
 
-def problems_of(kind: str | None, values: dict) -> list[str]:
+def problems_of(kind: str | None, values: dict, resolve_unit=None) -> list[str]:
     """Коды непройденных проверок строки; пусто — «проверка сошлась»."""
     found: list[str] = []
     if kind == PRICE_LIST_TYPE:
@@ -137,6 +142,8 @@ def problems_of(kind: str | None, values: dict) -> list[str]:
         number = _number(quantity) if quantity else None
         if quantity and (number is None or number <= 0):
             found.append("quantity_invalid")
+        if resolve_unit is not None and request_apply.unit_problem(values, resolve_unit):
+            found.append("unit_unknown")  # у строки нет кода справочника: без него заявка не создаётся
     return found
 
 
@@ -222,9 +229,10 @@ def accepted_row(data: dict) -> bool:
     return data.get("origin", ORIGIN_DOCUMENT) != ORIGIN_PROPOSED or bool(data.get("accepted"))
 
 
-def _row_view(kind: str | None, row: ImportDraftRow, *, with_match: bool) -> dict:
+def _row_view(kind: str | None, row: ImportDraftRow, *, with_match: bool, resolve_unit=None) -> dict:
     data = row.data
     values = data.get("values", {})
+    resolve_unit = resolve_unit or (unit_resolver() if kind == REQUEST_TYPE else None)
     view = {
         "id": str(row.id),
         "position": row.position,
@@ -232,26 +240,44 @@ def _row_view(kind: str | None, row: ImportDraftRow, *, with_match: bool) -> dic
         "accepted": bool(data.get("accepted")),
         "edited": list(data.get("edited", [])),
         "values": values,
-        "problems": problems_of(kind, values),
+        "problems": problems_of(kind, values, resolve_unit),
+        "unit": request_apply.unit_of(values, resolve_unit) if resolve_unit is not None else None,
     }
     view["match"] = match_of(kind, values) if with_match else None
     return view
 
 
+def _can_apply(draft: ImportDraft, kind: str | None, rows: list[dict]) -> bool:
+    if kind not in (PRICE_LIST_TYPE, REQUEST_TYPE):
+        return False
+    if not any(accepted_row({"origin": row["origin"], "accepted": row["accepted"]}) for row in rows):
+        return False
+    if kind == PRICE_LIST_TYPE:
+        return True
+    if request_apply.chosen_company(draft)[0] is None:
+        return False  # контрагента выбирает человек, даже если кандидат один
+    return not any(
+        row["unit"] is None for row in rows if accepted_row({"origin": row["origin"], "accepted": row["accepted"]})
+    )
+
+
 def _header_view(header: dict) -> dict:
-    """Шапка для окна: к выбранному поставщику добавлено название (хранится только идентификатор)."""
-    supplier_id = header.get("supplier_company_id")
-    if not supplier_id:
-        return header
+    """Шапка для окна: к выбранным компаниям добавлены названия (хранятся только идентификаторы): поставщик прайса и
+    клиент заявки одной формы, чтобы окно только для просмотра показывало их и после перезагрузки."""
     from parties.models import Company
 
-    return {**header, "supplier_name": Company.objects.filter(pk=supplier_id).values_list("name", flat=True).first()}
+    view = dict(header)
+    for id_key, name_key in (("supplier_company_id", "supplier_name"), ("company_id", "company_name")):
+        if header.get(id_key):
+            view[name_key] = Company.objects.filter(pk=header[id_key]).values_list("name", flat=True).first()
+    return view
 
 
 def read(draft: ImportDraft) -> dict:
     """Всё окно проверки одним ответом: шапка, строки с отметками и сопоставлением, итоги, что можно делать."""
     kind = effective_type(draft)
-    rows = [_row_view(kind, row, with_match=True) for row in draft.rows.all()]
+    resolve_unit = unit_resolver() if kind == REQUEST_TYPE else None
+    rows = [_row_view(kind, row, with_match=True, resolve_unit=resolve_unit) for row in draft.rows.all()]
     is_open = draft.state == ImportDraft.STATE_REVIEW
     return {
         "import_id": str(draft.import_id),
@@ -276,9 +302,8 @@ def read(draft: ImportDraft) -> dict:
             "similar": sum(1 for row in rows if row["match"]["similar"]),
         },
         "editable": is_open,
-        "can_apply": is_open
-        and kind == PRICE_LIST_TYPE
-        and any(accepted_row({"origin": row["origin"], "accepted": row["accepted"]}) for row in rows),
+        "can_apply": is_open and _can_apply(draft, kind, rows),
+        "request": request_apply.target(draft) if kind == REQUEST_TYPE else None,
         "applied_at": draft.applied_at,
         "result": draft.result or None,
     }
@@ -416,12 +441,44 @@ def set_header(
     return read(load(import_id))
 
 
+def set_request_header(import_id: uuid.UUID, changes: dict) -> dict:
+    """Шапка заявки: компания и человек выбираются из записей, срок «Нужно к» принимается человеком. Ключ, которого нет в
+    `changes`, остаётся как был. Человек должен быть из этой компании; смена компании сбрасывает выбранного человека."""
+    from parties.models import Company
+
+    company_id = changes.get("company_id")
+    if company_id is not None and not Company.objects.filter(pk=company_id, archived_at__isnull=True).exists():
+        raise ReviewError("company_not_found", 404)
+    with transaction.atomic():
+        draft = _load_locked(import_id)
+        _need_open(draft)
+        header = dict(draft.header or {})
+        if "company_id" in changes:
+            contact_id = changes.get("contact_id")
+            if contact_id is not None:
+                owned = (
+                    company_id is not None
+                    and Company.objects.get(pk=company_id)
+                    .contacts.filter(pk=contact_id, archived_at__isnull=True)
+                    .exists()
+                )
+                if not owned:
+                    raise ReviewError("contact_not_found", 404)
+            header["company_id"], header["contact_id"] = company_id, contact_id
+        if "needed_by" in changes:
+            header["needed_by"] = changes["needed_by"].isoformat() if changes["needed_by"] else None
+        draft.header = header
+        draft.save(update_fields=["header", "updated_at"])
+    return read(load(import_id))
+
+
 # ───────────────────────────── применение и отмена ─────────────────────────────
 
 
-def apply(import_id: uuid.UUID, user, *, supplier: dict) -> dict:
+def apply(import_id: uuid.UUID, user, *, resolve_supplier: Callable[[dict], dict] | None = None) -> dict:
     """«Создать карточки и цены»: строки черновика → прайс с началом `import`. Повтор отдаёт прежний итог, а не вторые
-    карточки. `supplier` — параметры поставщика, уже проверенные вызывающим (`_resolve_supplier` вьюхи)."""
+    карточки. `resolve_supplier(header)` — проверка поставщика вызывающим (`_resolve_supplier` вьюхи); нужна только прайсу,
+    заявке поставщик не нужен — у неё свой контрагент."""
     from sourcing.catalog_import import run_catalog_import_frame
 
     with transaction.atomic():
@@ -429,8 +486,11 @@ def apply(import_id: uuid.UUID, user, *, supplier: dict) -> dict:
         if draft.state == ImportDraft.STATE_APPLIED:
             return draft.result
         _need_open(draft)
-        if effective_type(draft) != PRICE_LIST_TYPE:
+        if effective_type(draft) == REQUEST_TYPE:
+            return _apply_request(draft, user)
+        if effective_type(draft) != PRICE_LIST_TYPE or resolve_supplier is None:
             raise ReviewError("apply_not_supported", type=effective_type(draft))
+        supplier = resolve_supplier(draft.header or {})
         # В базу — только принятое; непринятые предложения модели не сохраняются (ADR-0034 §3).
         rows = [row.data.get("values", {}) for row in draft.rows.all() if accepted_row(row.data)]
         if not rows:
@@ -449,6 +509,17 @@ def apply(import_id: uuid.UUID, user, *, supplier: dict) -> dict:
         draft.applied_at = timezone.now()
         draft.save()
         return result
+
+
+def _apply_request(draft: ImportDraft, user) -> dict:
+    rows = [row for row in draft.rows.all() if accepted_row(row.data)]
+    if not rows:
+        raise ReviewError("no_rows", 422)
+    result = request_apply.apply(draft.import_id, user, draft, rows)
+    draft.state, draft.type_code, draft.result = ImportDraft.STATE_APPLIED, REQUEST_TYPE, result
+    draft.applied_at = timezone.now()
+    draft.save()
+    return result
 
 
 def created_by(import_id) -> tuple[list, list]:
@@ -520,6 +591,9 @@ def cancel(import_id: uuid.UUID, user=None) -> dict:
             return read(draft)
         if draft.state == ImportDraft.STATE_PARSING:
             raise ReviewError("import_parsing", state=draft.state)
+        if draft.state == ImportDraft.STATE_APPLIED and draft.type_code == REQUEST_TYPE:
+            # созданная заявка уже живёт своей жизнью (расчёт, письма): её не удаляют отменой импорта
+            raise ReviewError("cancel_not_supported", type=REQUEST_TYPE)
         used = usages(import_id)
         if used:
             raise ReviewError("import_in_use", used=used)
