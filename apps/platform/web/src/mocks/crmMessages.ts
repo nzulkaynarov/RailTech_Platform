@@ -9,7 +9,7 @@ import type {
   ReplyIn,
   TeamNoteIn,
 } from "../shared/api/generated/model";
-import { type Body, bodyText } from "../shared/ui/BodyEditor/bodyModel";
+import { bodyText } from "../shared/ui/BodyEditor/bodyModel";
 import { failure } from "./adminUsers";
 import { emitMockHint } from "./eventStream";
 import { readKb } from "./fixtures/kb";
@@ -36,7 +36,7 @@ type Level = "read" | "full" | "triage";
 
 /** Текст ответа: простой `text` или текстовая часть структурного тела (письмо из редактора, MAIL-ED2). */
 function replyText(body: ReplyIn): string {
-  return body.text ?? (body.body ? bodyText(body.body as unknown as Body) : "");
+  return body.text ?? (body.body ? bodyText(body.body) : "");
 }
 
 /** Чтение — `crm.leads` от чтения или первая линия (`crm.leads.triage`, D17G-1); действия — `crm.leads` полный. */
