@@ -341,8 +341,8 @@
       "rows": "Satrlar: {{count}}",
       "exists": "allaqaçon bor: {{count}}",
       "similar": "öxşaş: {{count}}",
-      "check": "Tekşiriş kerak: {{count}}.",
-      "proposed": "Taklif: {{count}}."
+      "check": "tekşiriş kerak: {{count}}",
+      "proposed": "taklif: {{count}}"
     },
     "acceptAll": "Takliflarni qabul qiliş",
     "apply": {

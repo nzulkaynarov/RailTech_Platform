@@ -171,12 +171,12 @@ function Marks({
   const { t } = useTranslation("imports");
   return (
     <>
-      {row.origin === "proposed" ? (
+      {row.origin === "proposed" && onAccept ? (
         <span className="pf-rv-note">
           <span>
             {row.accepted ? t("review.marks.proposedAccepted") : t("review.marks.proposed")}
           </span>
-          {!row.accepted && onAccept ? (
+          {!row.accepted ? (
             <>
               {" · "}
               <Button
@@ -286,7 +286,7 @@ export function ReviewRows({
   const markOf = (row: ImportReviewRow, field: string): "document" | "proposed" | "doubt" =>
     row.problems.some((code) => problemField(type, code) === field)
       ? "doubt"
-      : row.origin === "proposed"
+      : row.origin === "proposed" && review.editable
         ? "proposed"
         : "document";
 

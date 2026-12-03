@@ -276,6 +276,10 @@ describe("Окно проверки импорта (ИМП-2Б)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Создать заявку" }));
     const link = await screen.findByRole("link", { name: /Открыть заявку ZV-/ });
     expect(link.getAttribute("href")).toMatch(/^\/erp\/calc\/ZV-/);
+    // один итог — ссылка с клиентом: ни блока «Создано», ни заглушки, ни слова «предложено» в просмотре
+    expect(screen.queryByTestId("review-created-summary")).toBeNull();
+    expect(screen.queryByText(/предложено/i)).toBeNull();
+    expect(link.parentElement?.textContent).toContain("ООО «Демо-Монтаж»");
     expect(screen.queryByRole("button", { name: "Создать заявку" })).toBeNull();
     // созданную заявку отменой импорта не убрать: кнопки «Отменить созданное» нет
     expect(screen.queryByRole("button", { name: "Отменить созданное" })).toBeNull();

@@ -341,8 +341,8 @@
       "rows": "Строк: {{count}}",
       "exists": "уже есть: {{count}}",
       "similar": "похожих: {{count}}",
-      "check": "Проверить: {{count}}.",
-      "proposed": "Предложено: {{count}}."
+      "check": "проверить: {{count}}",
+      "proposed": "предложено: {{count}}"
     },
     "acceptAll": "Принять предложенное",
     "apply": {

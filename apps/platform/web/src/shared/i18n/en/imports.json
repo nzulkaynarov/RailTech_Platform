@@ -341,8 +341,8 @@
       "rows": "Rows: {{count}}",
       "exists": "already there: {{count}}",
       "similar": "similar: {{count}}",
-      "check": "To check: {{count}}.",
-      "proposed": "Suggested: {{count}}."
+      "check": "to check: {{count}}",
+      "proposed": "suggested: {{count}}"
     },
     "acceptAll": "Accept suggestions",
     "apply": {

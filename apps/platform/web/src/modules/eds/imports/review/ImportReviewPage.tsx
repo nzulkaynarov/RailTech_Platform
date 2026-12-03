@@ -130,13 +130,11 @@ function Summary({ review }: { review: ImportReview }) {
           t("review.summary.rows", { count: counts.rows }),
           t("review.summary.similar", { count: counts.similar }),
         ];
-  return (
-    <span className="pf-rv-summary">
-      {parts.join(" · ")}.{" "}
-      {counts.problems > 0 ? `${t("review.summary.check", { count: counts.problems })} ` : ""}
-      {counts.proposed > 0 ? t("review.summary.proposed", { count: counts.proposed }) : ""}
-    </span>
-  );
+  if (counts.problems > 0) parts.push(t("review.summary.check", { count: counts.problems }));
+  if (review.editable && counts.proposed > 0) {
+    parts.push(t("review.summary.proposed", { count: counts.proposed }));
+  }
+  return <span className="pf-rv-summary">{parts.join(" · ")}</span>;
 }
 
 function ReviewBody({ review }: { review: ImportReview }) {
@@ -274,9 +272,10 @@ function ReviewBody({ review }: { review: ImportReview }) {
           <Link className="pf-focusable" to={`/erp/calc/${encodeURIComponent(requestNumber)}`}>
             {t("review.openRequest", { n: requestNumber })}
           </Link>
+          {review.request?.company ? ` · ${review.request.company.name}` : ""}
         </p>
       ) : null}
-      {state === "applied" ? (
+      {state === "applied" && type !== REQUEST ? (
         <CreatedBlock importId={review.import_id} result={review.result} />
       ) : null}
       {problem ? <Alert type="error" showIcon={false} message={problem} role="alert" /> : null}
@@ -338,10 +337,12 @@ function ReviewBody({ review }: { review: ImportReview }) {
           <span className="pf-rv-cell pf-rv-document">{t("review.legend.sample")}</span>{" "}
           {t("review.legend.document")}
         </span>
-        <span className="pf-rv-lg">
-          <span className="pf-rv-cell pf-rv-proposed">{t("review.legend.sample")}</span>{" "}
-          {t("review.legend.proposed")}
-        </span>
+        {review.editable ? (
+          <span className="pf-rv-lg">
+            <span className="pf-rv-cell pf-rv-proposed">{t("review.legend.sample")}</span>{" "}
+            {t("review.legend.proposed")}
+          </span>
+        ) : null}
         <span className="pf-rv-lg">
           <span className="pf-rv-cell pf-rv-doubt">{t("review.legend.sample")}</span>{" "}
           {t("review.legend.doubt")}
