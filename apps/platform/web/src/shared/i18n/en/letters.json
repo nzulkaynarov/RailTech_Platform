@@ -1111,12 +1111,11 @@
     },
     "import": {
       "title": "Import",
-      "hint": "The letter and its attachments are kept as originals and read by the shared recognition.",
       "button": "Import",
       "sent": "The letter was sent to import.",
       "done": "The letter is in import {{number}}.",
       "waiting": "The letter was sent to import, the number will appear in a minute.",
-      "open": "Open import"
+      "open": "Open review"
     }
   },
   "settings": {

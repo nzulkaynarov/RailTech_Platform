@@ -1111,12 +1111,11 @@
     },
     "import": {
       "title": "Import",
-      "hint": "Xat va qoşimçalar asl nusxa sifatida saqlanadi, umumiy tanib oliş orqali öqiladi.",
       "button": "Import",
       "sent": "Xat importga yuborildi.",
       "done": "Xat {{number}} importida.",
       "waiting": "Xat importga yuborildi, raqam bir daqiqadan keyin çiqadi.",
-      "open": "Importni oçiş"
+      "open": "Tekşiruvni oçiş"
     }
   },
   "settings": {

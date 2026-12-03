@@ -4,9 +4,9 @@ import { loginAndWait, spaGoto } from "./support/app";
 import { expectNoViolations } from "./support/axe";
 
 // L2 на MSW: делопроизводитель открывает письмо во «Входящей почте» и нажимает «Импорт» — письмо с вложениями уходит в
-// единый импорт действием сотрудника; в карточке появляются номер импорта и ссылка в архив, письмо «в работе». Обе
+// единый импорт действием сотрудника; в карточке появляются номер импорта и «Открыть проверку», письмо «в работе». Обе
 // ширины, axe (WCAG 2.1 AA), снимки в docs/screens/l2mail/. Данные вымышленные.
-const WIDTHS = [1440, 390] as const;
+const WIDTHS = [1512, 390] as const;
 const REGISTRAR = "registrar@demo.example";
 const KEYS = ["rt-pf-mock-session", "rt-pf-mock-inbound-mail"];
 
@@ -26,7 +26,7 @@ async function expectFits(page: Page, context: string): Promise<void> {
 }
 
 for (const width of WIDTHS) {
-  test(`@mobile «Импорт» у письма: номер и ссылка в архив · ${String(width)}`, async ({ page }) => {
+  test(`@mobile «Импорт» у письма: номер и «Открыть проверку» · ${String(width)}`, async ({ page }) => {
     await page.setViewportSize({ width, height: width < 768 ? 844 : 900 });
     if (page.url().startsWith("http")) {
       await page.evaluate(KEYS.map((key) => `window.localStorage.removeItem("${key}");`).join(" "));
@@ -46,9 +46,9 @@ for (const width of WIDTHS) {
 
     await block.getByRole("button", { name: "Импорт" }).click();
     await expect(block.getByText("Письмо в импорте IMP-2026-0042.")).toBeVisible();
-    await expect(block.getByRole("link", { name: "Открыть импорт" })).toHaveAttribute(
+    await expect(block.getByRole("link", { name: "Открыть проверку" })).toHaveAttribute(
       "href",
-      /\/eds\/imports\?import=3f6c9b2e-41a7-4d85-9e0b-7c2a5d8f1b64&panel=open$/,
+      /\/eds\/imports\?review=3f6c9b2e-41a7-4d85-9e0b-7c2a5d8f1b64$/,
     );
     await expect(block.getByRole("button", { name: "Импорт" })).toHaveCount(0);
     await expectNoViolations(page, "письмо после импорта");

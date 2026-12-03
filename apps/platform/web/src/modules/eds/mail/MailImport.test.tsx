@@ -12,7 +12,7 @@ beforeEach(() => {
 const REGISTRAR = "registrar@demo.example";
 
 describe("Письмо в единый импорт: действие сотрудника (ИМП-4)", () => {
-  it("«Импорт» берёт письмо в работу и показывает номер со ссылкой в архив; повтор кнопки не нужен", async () => {
+  it("«Импорт» берёт письмо в работу и показывает номер и «Открыть проверку»; повтор кнопки не нужен", async () => {
     signIn(REGISTRAR);
     renderAt("/eds/mail/18");
     expect(await screen.findByRole("heading", { level: 3, name: "Импорт" })).toBeVisible();
@@ -23,9 +23,9 @@ describe("Письмо в единый импорт: действие сотру
 
     expect(await screen.findByText("Письмо в импорте IMP-2026-0042.")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Импорт" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Открыть импорт" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Открыть проверку" })).toHaveAttribute(
       "href",
-      "/eds/imports?import=3f6c9b2e-41a7-4d85-9e0b-7c2a5d8f1b64&panel=open",
+      "/eds/imports?review=3f6c9b2e-41a7-4d85-9e0b-7c2a5d8f1b64",
     );
     // импорт берёт письмо в работу, как любое действие первой линии: «Взять в работу» больше не нужна
     expect(await screen.findByText("В работе", { selector: ".ant-tag *, .ant-tag" })).toBeVisible();

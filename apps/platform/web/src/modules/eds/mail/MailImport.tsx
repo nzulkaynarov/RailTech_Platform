@@ -6,13 +6,13 @@ import { useAuth } from "../../../app/auth/useAuth";
 import type { InboundMail } from "../../../shared/api/generated/model";
 import { importInboundMail } from "../../../shared/api/generated/platform-bff";
 import { LinkButton } from "../../../shared/ui/LinkButton";
-import { importPath } from "../imports/importPath";
+import { reviewPath } from "../imports/importPath";
 import { useMailRun } from "./useMailRun";
 
 /**
  * «Импорт» у письма (ИМП-4, ADR-0034 §4 п. 5): письмо с вложениями уходит в единый импорт действием сотрудника —
  * оригиналы хранит реестр, распознаёт общая служба, итог проверяют в окне импорта. Само письмо в импорт не уходит.
- * После нажатия вместо кнопки — номер импорта и ссылка в архив.
+ * После нажатия вместо кнопки — номер импорта и «Открыть проверку»: окно проверки этого импорта.
  */
 export function MailImport({
   mail,
@@ -37,7 +37,7 @@ export function MailImport({
           {number ? t("mail.import.done", { number }) : t("mail.import.waiting")}
         </p>
         <div className="pf-fp-row">
-          <LinkButton to={importPath(mail.import_id)}>{t("mail.import.open")}</LinkButton>
+          <LinkButton to={reviewPath(mail.import_id)}>{t("mail.import.open")}</LinkButton>
           {number ? null : <Button onClick={reload}>{t("mail.refresh")}</Button>}
         </div>
       </section>
@@ -49,7 +49,6 @@ export function MailImport({
       <h3 id="mail-import-title" className="pf-res-subhead">
         {t("mail.import.title")}
       </h3>
-      <p className="pf-hint pf-mail-what">{t("mail.import.hint")}</p>
       <div>
         <Button
           loading={pending}
