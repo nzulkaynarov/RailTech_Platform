@@ -16,6 +16,8 @@ function mail(over: Partial<InboundMail> = {}): InboundMail {
     activity_at: "2026-11-01T20:30:00Z",
     preview: "",
     attachments_count: 0,
+    import_id: null,
+    import_number: null,
     assist: { status: "done", kind: null, summary: "Письмо банка", action: null },
     type: null,
     sender_check: null,

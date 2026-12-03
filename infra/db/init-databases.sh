@@ -5,7 +5,7 @@
 set -euo pipefail
 
 for db in "$@"; do
-  if psql -tAc "SELECT 1 FROM pg_database WHERE datname = '${db}'" | grep -q 1; then
+  if [[ "$(psql -tAc "SELECT 1 FROM pg_database WHERE datname = '${db}'")" == *1* ]]; then
     echo "db ok: ${db}"
   else
     psql -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"${db}\""

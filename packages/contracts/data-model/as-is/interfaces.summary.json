@@ -177,11 +177,11 @@
     "created": {
       "distinct_names": 3,
       "names": {
-        "created": 15,
+        "created": 17,
         "created_at": 148,
         "event_created_at": 3
       },
-      "occurrences": 166,
+      "occurrences": 168,
       "pattern": "(created|create_date|creation_date|date_created)(_(at|on|date))?|.*_created_at"
     },
     "currency": {
@@ -237,7 +237,7 @@
         "email_signature": 5,
         "email_undeliverable": 2,
         "entered_by_email": 1,
-        "from_email": 10,
+        "from_email": 11,
         "recipient_email": 4,
         "requested_by_email": 3,
         "support_email": 5,
@@ -246,7 +246,7 @@
         "uploaded_by_email": 1,
         "user_email": 1
       },
-      "occurrences": 171,
+      "occurrences": 172,
       "pattern": "(.*_)?(e_?mail)(_.*)?"
     },
     "inn": {
@@ -261,7 +261,7 @@
       "pattern": "(.*_)?(inn|tin|tax_id|taxpayer_id)(_.*)?"
     },
     "number": {
-      "distinct_names": 32,
+      "distinct_names": 33,
       "names": {
         "agreement_number": 2,
         "basis_number": 12,
@@ -270,6 +270,7 @@
         "deal_number": 16,
         "doc_number": 8,
         "erp_number": 1,
+        "import_number": 4,
         "in_reply_to_number": 1,
         "lead_number": 2,
         "letter_number": 6,
@@ -277,7 +278,7 @@
         "manufacturer_part_number": 14,
         "no_offer": 2,
         "no_progress_turns": 2,
-        "number": 197,
+        "number": 198,
         "object_number": 1,
         "order_number": 7,
         "original_number": 2,
@@ -296,7 +297,7 @@
         "supplier_order_number": 1,
         "tracking_number": 10
       },
-      "occurrences": 371,
+      "occurrences": 376,
       "pattern": "(number|num|no|numero)(_.*)?|.*_(number|num|no)"
     },
     "person_ref": {
@@ -304,7 +305,7 @@
       "names": {
         "assignee": 9,
         "assignee_id": 1,
-        "author": 28,
+        "author": 29,
         "author_id": 3,
         "author_name": 13,
         "author_ref": 2,
@@ -335,7 +336,7 @@
         "user_name": 2,
         "username": 15
       },
-      "occurrences": 263,
+      "occurrences": 264,
       "pattern": "(person|employee|user|manager|owner|author|assignee|contact|client_contact|responsible|signer|signatory|deputy|member|staff|worker)(_?(id|ids|uuid|ref|name))?"
     },
     "phone": {
@@ -361,13 +362,13 @@
         "line": 5,
         "line_id": 8,
         "line_ids": 4,
-        "position": 74,
+        "position": 75,
         "product": 20,
         "product_id": 29,
         "product_name": 6,
         "sku": 14
       },
-      "occurrences": 191,
+      "occurrences": 192,
       "pattern": "(product|goods|good|item|sku|nomenclature|commodity|cargo|position|line)(_?(id|ids|uuid|ref|name|code))?"
     },
     "quantity": {
@@ -498,24 +499,24 @@
   "counts": {
     "envelope_properties": 12,
     "event_defs": 97,
-    "event_types": 89,
+    "event_types": 90,
     "events_without_subscribers": 1,
     "openapi_extensions": 121,
     "openapi_files": 6,
-    "openapi_schemas": 2568,
-    "operations": 1704,
-    "operations_with_operation_id": 1704,
-    "properties_all_nested": 14217,
-    "properties_all_nested_events": 709,
-    "properties_with_description": 4631,
+    "openapi_schemas": 2572,
+    "operations": 1708,
+    "operations_with_operation_id": 1708,
+    "properties_all_nested": 14267,
+    "properties_all_nested_events": 733,
+    "properties_with_description": 4648,
     "properties_with_extension": 8,
-    "properties_with_max_length": 1378,
-    "properties_with_pattern": 407
+    "properties_with_max_length": 1387,
+    "properties_with_pattern": 409
   },
   "enum_case": {
     "enums_by_family": {
       "UPPER": 23,
-      "lower": 884,
+      "lower": 885,
       "mixed": 10,
       "other": 5
     },
@@ -542,7 +543,7 @@
       },
       "events": {
         "UPPER": 1,
-        "lower": 75,
+        "lower": 76,
         "other": 1
       },
       "platform-bff": {
@@ -555,7 +556,7 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3437,
+      "lower": 3438,
       "other": 56
     }
   },
@@ -567,9 +568,9 @@
         "ContractConflict": 12,
         "DocumentTemplateError": 12,
         "EmailTemplateRenderError": 2,
-        "Error": 3604,
+        "Error": 3609,
         "ErrorDetail": 1503,
-        "ErrorOut": 269,
+        "ErrorOut": 272,
         "Health": 2,
         "ImportError": 44,
         "ReadyResponse": 1,
@@ -670,7 +671,7 @@
         "object{crm_user_id,full_name,position}": 1,
         "object{crm_user_id,name}": 2,
         "object{email,id,name}": 1,
-        "object{kind,ref}": 1,
+        "object{kind,ref}": 2,
         "object{}": 2,
         "ref:CapabilityPerson": 3,
         "ref:CompanyItemRef": 1,
@@ -708,7 +709,7 @@
         "array<integer>": 2,
         "array<string>": 2,
         "boolean": 2,
-        "integer": 54,
+        "integer": 55,
         "object{article,id,item,name}": 1,
         "ref:CatalogProductRef": 2,
         "ref:CompanyItemRef": 3,
@@ -733,11 +734,11 @@
     "crm": {
       "extensions": 0,
       "openapi": "3.1.0",
-      "operations": 268,
-      "operations_with_operation_id": 268,
-      "properties_all_nested": 1825,
-      "properties_top_level": 1825,
-      "schemas": 332
+      "operations": 271,
+      "operations_with_operation_id": 271,
+      "properties_all_nested": 1846,
+      "properties_top_level": 1846,
+      "schemas": 335
     },
     "eds": {
       "extensions": 107,
@@ -778,11 +779,11 @@
     "platform-bff": {
       "extensions": 6,
       "openapi": "3.1.0",
-      "operations": 612,
-      "operations_with_operation_id": 612,
-      "properties_all_nested": 5249,
-      "properties_top_level": 5108,
-      "schemas": 1033
+      "operations": 613,
+      "operations_with_operation_id": 613,
+      "properties_all_nested": 5254,
+      "properties_top_level": 5113,
+      "schemas": 1034
     }
   }
 }

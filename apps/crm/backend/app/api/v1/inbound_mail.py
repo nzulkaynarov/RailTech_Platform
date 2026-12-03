@@ -38,6 +38,7 @@ from app.schemas.inbound_mail import (
     InboundMailReplyIn,
     InboundMailTakeIn,
 )
+from app.schemas.inbound_mail_import import InboundMailImportOut
 from app.security.principal import Principal
 from app.security.rbac import Rbac
 from app.services.inbound_mail import MailAccess
@@ -143,6 +144,20 @@ async def assist_inbound_mail(
     второго вызова. Модель недоступна — `status = unavailable` (разберите вручную). Помощник
     выключен админом — 409 `assist_disabled`."""
     return await container.inbound_mail_assist.suggest(who, mail_id)
+
+
+@router.post("/inbound-mail/{mail_id}/import", response_model=InboundMailImportOut)
+async def import_inbound_mail(
+    mail_id: MailId, who: Worker, container: ContainerDep
+) -> InboundMailImportOut:
+    """«Импорт» (ИМП-4, ADR-0034 §4 п. 5): письмо уходит в единый импорт действием сотрудника —
+    берётся в
+    работу, получает `import_id`, шина несёт `crm.import.submitted`; EDS читает письмо и вложения,
+    номер приходит
+    позже. Нужна возможность «Импорт» (403 без неё). Повтор — прежний `import_id`, `created =
+    false`; ведёт другой —
+    409 `mail_in_work_by_other`; разобрано или подозрительное — 409 `mail_handled`."""
+    return await container.inbound_mail_import.submit(who, mail_id)
 
 
 @router.post("/inbound-mail/{mail_id}/take", status_code=204)

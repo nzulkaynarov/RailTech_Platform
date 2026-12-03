@@ -38,6 +38,8 @@ x-crm-backend: &crm-backend
     S3_SECRET_KEY: ${S3_CRM_SECRET_KEY:?set in .env}
     LITELLM_BASE_URL: http://litellm:4000
     LITELLM_API_KEY: ${LITELLM_MASTER_KEY}
+    # EDS читает письмо для импорта по публичному API CRM (ADR-0034 §4 п. 5); пусто — служебный путь закрыт (401).
+    SERVICE_TOKEN_EDS_TO_CRM: ${SERVICE_TOKEN_EDS_TO_CRM:-}
     DOCLING_URL: http://docling:5001
     DOCLING_API_KEY: ${DOCLING_API_KEY}
     AGENT_CONTEXT_KEY: ${CRM_AGENT_CONTEXT_KEY}
@@ -112,6 +114,10 @@ x-eds-backend: &eds-backend
     PLATFORM_SSO_SECRET: ${PLATFORM_SSO_SECRET:?set in .env}
     # ERP читает PDF отправленных писем для кабинета (ADR-0026); пусто — сервисный путь закрыт (401), файла в кабинете нет.
     SERVICE_TOKEN_ERP_TO_EDS: ${SERVICE_TOKEN_ERP_TO_EDS:-}
+    # EDS читает письмо и вложения у CRM, когда сотрудник нажал «Импорт» в почте (ADR-0034 §4 п. 5, L2); пусто — письмо в импорт
+    # не уходит (событие ждёт повтора). Одно значение в CRM и EDS, ротация — через запятую.
+    SERVICE_TOKEN_EDS_TO_CRM: ${SERVICE_TOKEN_EDS_TO_CRM:-}
+    CRM_INTERNAL_URL: ${CRM_INTERNAL_URL:-http://crm-api:8000}
     # Свой ключ EDS (S0-9): чтение и запись только в бакет eds-private.
     S3_ENDPOINT: http://rustfs:9000
     S3_ACCESS_KEY: ${S3_EDS_ACCESS_KEY:?set in .env}

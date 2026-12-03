@@ -201,7 +201,7 @@ image_platform() { docker image inspect -f '{{.Os}}/{{.Architecture}}' "$1" 2>/d
 # check_image <имя> <образ> <skip_missing:0|1> — 0 ок, 1 падение, 2 пропуск (нет образа или не amd64)
 check_image() {
   local name="$1" image="$2" skip="$3" plat
-  cpu_baseline_names | grep -qx "$name" || fail "нет правила для образа '$name' (infra/deploy/cpu-baseline-rules.sh)"
+  grep -qx "$name" < <(cpu_baseline_names) || fail "нет правила для образа '$name' (infra/deploy/cpu-baseline-rules.sh)"
   plat="$(image_platform "$image")"
   if [[ "$plat" != linux/amd64 ]] && ! build_spec "$name" >/dev/null 2>&1; then
     say "подтягиваю $(pulled_ref "$name") (linux/amd64) как $image"
@@ -303,7 +303,7 @@ expect_fail() { # <описание> <образ> <шаблон причины> 
     printf '✘ selftest: %s — ожидалось падение под qemu64, а проверка прошла (механика не ловит проблему)\n' "$what" >&2
     return 1
   fi
-  if ! printf '%s' "$PROBE_OUT" | grep -Eiq "$pattern" && [[ "$rc" != 132 ]]; then
+  if ! grep -Eiq "$pattern" <<<"$PROBE_OUT" && [[ "$rc" != 132 ]]; then
     printf '✘ selftest: %s — упало, но не по причине CPU (код %s):\n%s\n' "$what" "$rc" "$(printf '%s' "$PROBE_OUT" | tail -n 6 | sed 's/^/    /')" >&2
     return 1
   fi

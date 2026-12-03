@@ -752,6 +752,20 @@ async def test_applied_event_stores_links_confirms_the_type_and_closes_the_impor
     assert (await _read(client, staff["manager"], import_id))["state"] == "done"
 
 
+async def test_applied_event_closes_a_mail_import_with_links(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    created = (
+        await register(client, staff["manager"], name="letter.eml", source_kind="mail", source_ref="mail-7")
+    ).json()
+    import_id = created["import_id"]
+    await _deliver_applied(client, container, import_id, author_ref=staff["manager"].id)
+    got = await _read(client, staff["manager"], import_id)
+    validate("Import", got)
+    assert (got["source_kind"], got["state"]) == ("mail", "done")
+    assert [x["record_type"] for x in got["links"]] == ["catalog_item", "supplier_price"]
+
+
 async def test_applied_event_replay_and_reapply_make_no_second_links(
     client: httpx.AsyncClient, staff: dict[str, Person], container: Container
 ) -> None:
