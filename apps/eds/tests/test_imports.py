@@ -996,7 +996,7 @@ async def test_applied_event_closes_a_window_import_for_its_author_and_not_for_a
     """Окно проверки (не прежний вход): итог от автора импорта даёт ссылки «Создано» и «Завершён» — так ERP называет
     автора и тогда, когда прайс применил другой сотрудник со снабжением; чужой автор в событии ничего не меняет."""
     me, other = staff["manager"], staff["registrar"]
-    for source_ref in (None, "mail-17"):
+    for source_ref in ("window", "mail-17"):
         import_id = (await register(client, me, name="p.pdf", source_ref=source_ref)).json()["import_id"]
         await _deliver_parsed(client, container, import_id, author_ref=None, proposed_type_code="price_list")
         await _deliver_applied(client, container, import_id, author_ref=other.id)
