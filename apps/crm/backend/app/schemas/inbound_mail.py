@@ -2,9 +2,9 @@
 
 import uuid
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, model_validator
 
 from app.schemas.mail_types import InboundMailType
 
@@ -257,8 +257,28 @@ class InboundMailArchiveIn(BaseModel):
     reason: str = Field(min_length=3, max_length=500)
 
 
+class InboundMailReplyBody(BaseModel):
+    """Structured letter body (`documents/body.schema.json`)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    version: Literal[1]
+    lang: Literal["ru", "uz", "en"]
+    page: dict[str, Any] | None = None
+    doc: dict[str, Any]
+
+
 class InboundMailReplyIn(BaseModel):
-    text: str = Field(min_length=1, max_length=20000)
+    text: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=20000,
+        description="Plain text of the reply; with `body` the plain part is built from `body`",
+    )
+    body: InboundMailReplyBody | None = Field(
+        default=None,
+        description="Structured body: HTML and plain parts are built from it, links keep their URL",
+    )
     to: str | None = Field(
         default=None,
         max_length=255,
@@ -271,6 +291,12 @@ class InboundMailReplyIn(BaseModel):
         default=False,
         description="«Ждём ответа»: письмо остаётся «в работе», а не «Разобрано: ответ отправлен»",
     )
+
+    @model_validator(mode="after")
+    def _has_content(self) -> "InboundMailReplyIn":
+        if self.text is None and self.body is None:
+            raise ValueError("text or body is required")
+        return self
 
 
 class InboundMailTakeIn(BaseModel):
