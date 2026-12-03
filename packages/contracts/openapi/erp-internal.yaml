@@ -45584,6 +45584,10 @@ components:
         supplier_company_id:
           type: integer
           nullable: true
+        supplier_name:
+          type: string
+          nullable: true
+          description: Название выбранного поставщика
         valid_from:
           type: string
           format: date
@@ -45596,6 +45600,10 @@ components:
           type: integer
           nullable: true
           description: 'Заявка: выбранная компания'
+        company_name:
+          type: string
+          nullable: true
+          description: 'Заявка: название компании'
         contact_id:
           type: integer
           nullable: true

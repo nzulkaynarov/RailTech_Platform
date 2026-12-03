@@ -24,6 +24,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Callable
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -260,6 +261,18 @@ def _can_apply(draft: ImportDraft, kind: str | None, rows: list[dict]) -> bool:
     )
 
 
+def _header_view(header: dict) -> dict:
+    """Шапка для окна: к выбранным компаниям добавлены названия (хранятся только идентификаторы): поставщик прайса и
+    клиент заявки одной формы, чтобы окно только для просмотра показывало их и после перезагрузки."""
+    from parties.models import Company
+
+    view = dict(header)
+    for id_key, name_key in (("supplier_company_id", "supplier_name"), ("company_id", "company_name")):
+        if header.get(id_key):
+            view[name_key] = Company.objects.filter(pk=header[id_key]).values_list("name", flat=True).first()
+    return view
+
+
 def read(draft: ImportDraft) -> dict:
     """Всё окно проверки одним ответом: шапка, строки с отметками и сопоставлением, итоги, что можно делать."""
     kind = effective_type(draft)
@@ -278,7 +291,7 @@ def read(draft: ImportDraft) -> dict:
             "confirmed": draft.type_code,
             "options": list(TYPES),
         },
-        "header": draft.header or {},
+        "header": _header_view(draft.header or {}),
         "recognized_header": draft.recognized_header or {},
         "rows": rows,
         "counts": {
@@ -462,9 +475,10 @@ def set_request_header(import_id: uuid.UUID, changes: dict) -> dict:
 # ───────────────────────────── применение и отмена ─────────────────────────────
 
 
-def apply(import_id: uuid.UUID, user, *, supplier: dict | None = None) -> dict:
+def apply(import_id: uuid.UUID, user, *, resolve_supplier: Callable[[dict], dict] | None = None) -> dict:
     """«Создать карточки и цены»: строки черновика → прайс с началом `import`. Повтор отдаёт прежний итог, а не вторые
-    карточки. `supplier` — параметры поставщика, уже проверенные вызывающим (`_resolve_supplier` вьюхи)."""
+    карточки. `resolve_supplier(header)` — проверка поставщика вызывающим (`_resolve_supplier` вьюхи); нужна только прайсу,
+    заявке поставщик не нужен — у неё свой контрагент."""
     from sourcing.catalog_import import run_catalog_import_frame
 
     with transaction.atomic():
@@ -474,8 +488,9 @@ def apply(import_id: uuid.UUID, user, *, supplier: dict | None = None) -> dict:
         _need_open(draft)
         if effective_type(draft) == REQUEST_TYPE:
             return _apply_request(draft, user)
-        if effective_type(draft) != PRICE_LIST_TYPE or supplier is None:
+        if effective_type(draft) != PRICE_LIST_TYPE or resolve_supplier is None:
             raise ReviewError("apply_not_supported", type=effective_type(draft))
+        supplier = resolve_supplier(draft.header or {})
         # В базу — только принятое; непринятые предложения модели не сохраняются (ADR-0034 §3).
         rows = [row.data.get("values", {}) for row in draft.rows.all() if accepted_row(row.data)]
         if not rows:
@@ -488,6 +503,7 @@ def apply(import_id: uuid.UUID, user, *, supplier: dict | None = None) -> dict:
             valid_until=header.get("valid_until"),
             actor_id=user.pk,
             import_id=str(draft.import_id),
+            applied_author_ref=draft.author_ref if draft.author_kind == "employee" else None,
         )
         draft.state, draft.type_code, draft.result = ImportDraft.STATE_APPLIED, PRICE_LIST_TYPE, result
         draft.applied_at = timezone.now()

@@ -192,7 +192,8 @@
     "contact_not_found": "No such person in this company.",
     "cancel_not_supported": "A created request cannot be removed by cancelling the import: close it in the request itself.",
     "counterparty_required": "Choose the request company.",
-    "unit_required": "Every row needs a unit from the dictionary."
+    "unit_required": "Every row needs a unit from the dictionary.",
+    "apply_not_supported": "Creating from this document type is not available yet."
   },
   "types": {
     "supplier_quote": "Supplier quote",

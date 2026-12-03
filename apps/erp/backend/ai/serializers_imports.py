@@ -50,9 +50,11 @@ class ReviewTypeSerializer(serializers.Serializer):
 
 class ReviewHeaderSerializer(serializers.Serializer):
     supplier_company_id = serializers.IntegerField(allow_null=True, required=False)
+    supplier_name = serializers.CharField(allow_null=True, required=False, help_text="Название выбранного поставщика")
     valid_from = serializers.DateField(allow_null=True, required=False)
     valid_until = serializers.DateField(allow_null=True, required=False)
     company_id = serializers.IntegerField(allow_null=True, required=False, help_text="Заявка: выбранная компания")
+    company_name = serializers.CharField(allow_null=True, required=False, help_text="Заявка: название компании")
     contact_id = serializers.IntegerField(allow_null=True, required=False, help_text="Заявка: выбранный человек")
     needed_by = serializers.DateField(allow_null=True, required=False, help_text="Заявка: принятый срок «Нужно к»")
 

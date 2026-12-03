@@ -29680,9 +29680,11 @@ components:
       additionalProperties: false
       properties:
         supplier_company_id: {type: [integer, 'null']}
+        supplier_name: {type: [string, 'null'], description: 'Название выбранного поставщика'}
         valid_from: {type: [string, 'null'], format: date}
         valid_until: {type: [string, 'null'], format: date}
         company_id: {type: [integer, 'null'], description: 'Заявка: выбранная компания'}
+        company_name: {type: [string, 'null'], description: 'Заявка: название компании'}
         contact_id: {type: [integer, 'null'], description: 'Заявка: выбранный человек'}
         needed_by: {type: [string, 'null'], format: date, description: 'Заявка: принятый срок «Нужно к»'}
     RequestCompany:

@@ -52495,9 +52495,17 @@ export const getGetImportReviewResponseMock = (
   },
   header: {
     supplier_company_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    supplier_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     valid_from: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     company_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    company_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
     needed_by: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
@@ -52868,9 +52876,17 @@ export const getConfirmImportTypeResponseMock = (
   },
   header: {
     supplier_company_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    supplier_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     valid_from: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     company_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    company_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
     needed_by: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
@@ -53095,9 +53111,17 @@ export const getSetImportHeaderResponseMock = (
   },
   header: {
     supplier_company_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    supplier_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     valid_from: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     company_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    company_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
     needed_by: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
@@ -53324,9 +53348,17 @@ export const getCancelImportCreatedResponseMock = (
   },
   header: {
     supplier_company_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    supplier_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     valid_from: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     company_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    company_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
     needed_by: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },

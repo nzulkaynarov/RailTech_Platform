@@ -114,6 +114,8 @@ describe("Окно проверки импорта (ИМП-2Б)", () => {
     expect(screen.queryByRole("button", { name: "Создать карточки и цены" })).toBeNull();
     expect(screen.queryByLabelText(/^Название, строка/)).toBeNull();
     expect(screen.getByRole("button", { name: "Закрыть" })).toBeVisible();
+    // название поставщика приходит с шапкой окна, а не из кандидатов разбора
+    expect(screen.getByText("Werk Nordlicht")).toBeVisible();
   });
 
   it("отмена созданного: вопрос, затем отказ со ссылкой на карточку, если она уже используется", async () => {
@@ -176,7 +178,7 @@ describe("Окно проверки импорта (ИМП-2Б)", () => {
             code: "NOT_FOUND",
             message: "x",
             source: "erp",
-            details: { reason: "import_not_found" },
+            details: { backend_status: 404, reason: "import_not_found" },
           },
           { status: 404 },
         ),
@@ -185,6 +187,7 @@ describe("Окно проверки импорта (ИМП-2Б)", () => {
     signIn("registrar@demo.example");
     renderAt(`/eds/imports?review=${PRICE_DONE}`);
     expect(await screen.findByText("У этого импорта нет окна проверки")).toBeVisible();
+    expect(screen.queryByText("Нет доступа к разбору этого импорта")).toBeNull();
     expect(screen.queryByRole("button", { name: "Повторить" })).toBeNull();
     expect(screen.getByRole("link", { name: "Карточка импорта" })).toHaveAttribute(
       "href",
@@ -309,10 +312,27 @@ describe("Окно проверки импорта (ИМП-2Б)", () => {
     expect(nextLinksPoll(2, 1)).toBe(false);
   });
 
-  it("нет доступа и нет окна проверки: наверху просто «Закрыть»", async () => {
+  it("импорт невидим в реестре EDS (404 от EDS): «нет доступа», не «нет окна проверки» и без «Повторить»", async () => {
+    server.use(
+      http.get("*/erp/imports/:id/review", () =>
+        HttpResponse.json(
+          { code: "NOT_FOUND", message: "x", source: "eds", details: {} },
+          { status: 404 },
+        ),
+      ),
+    );
     signIn("registrar@demo.example");
-    renderAt("/eds/imports?review=c0000000-0000-4000-8000-000000000199");
-    expect(await screen.findByText("У этого импорта нет окна проверки")).toBeVisible();
+    renderAt(`/eds/imports?review=${AWAITING}`);
+    expect(await screen.findByText("Нет доступа к разбору этого импорта")).toBeVisible();
+    expect(screen.queryByText("У этого импорта нет окна проверки")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Повторить" })).toBeNull();
+  });
+
+  it("нет доступа (403): наверху просто «Закрыть»", async () => {
+    signIn("registrar@demo.example");
+    renderAt("/eds/imports?review=c0000000-0000-4000-8000-000000000198");
+    expect(await screen.findByText("Нет доступа к разбору этого импорта")).toBeVisible();
+    expect(screen.queryByText("У этого импорта нет окна проверки")).toBeNull();
     expect(screen.getByRole("button", { name: "Закрыть" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Закрыть — продолжить позже" })).toBeNull();
   });

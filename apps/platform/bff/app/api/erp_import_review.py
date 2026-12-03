@@ -106,6 +106,15 @@ def _fail(response: httpx.Response) -> PlatformError:
             source="erp",
             details=details,
         )
+    if response.status_code == 404 and reason == "import_not_found":
+        # у импорта нет окна проверки (завершён прежним входом) — отличается от «нет доступа» (403)
+        return PlatformError(
+            "NOT_FOUND",
+            "У этого импорта нет окна проверки.",
+            status_code=404,
+            source="erp",
+            details={"backend_status": 404, "reason": reason},
+        )
     return erp_error(response)
 
 

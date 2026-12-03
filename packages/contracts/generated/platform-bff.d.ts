@@ -17183,12 +17183,16 @@ export interface components {
     };
     ImportReviewHeader: {
       supplier_company_id?: number | null;
+      /** @description Название выбранного поставщика */
+      supplier_name?: string | null;
       /** Format: date */
       valid_from?: string | null;
       /** Format: date */
       valid_until?: string | null;
       /** @description Заявка: выбранная компания */
       company_id?: number | null;
+      /** @description Заявка: название компании */
+      company_name?: string | null;
       /** @description Заявка: выбранный человек */
       contact_id?: number | null;
       /**

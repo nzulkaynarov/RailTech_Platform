@@ -72,6 +72,7 @@ test.describe("ИМП-2Б: окно проверки импорта", () => {
       // без поставщика кнопка отвечает словами; поставщик — из контрагентов
       await page.getByRole("button", { name: "Создать карточки и цены" }).click();
       await expect(page.getByText("Выберите поставщика.")).toBeVisible();
+      await settledScreenshot(page, "review-supplier-required");
       await chooseOrAddAddressee(page, "Werk Nordlicht GmbH", "Поставщик");
       await fillDate(page.getByLabel("Цены действуют до"), "2026-12-31");
       await page.getByRole("button", { name: "Принять предложенное", exact: true }).click();
@@ -84,6 +85,16 @@ test.describe("ИМП-2Б: окно проверки импорта", () => {
       await expectNoPageScroll(page, `review done ${String(width)}`);
       await expectNoViolations(page, `review done ${String(width)}`);
       await settledScreenshot(page, "review-applied");
+      // карточка завершённого импорта: проверка открывается, «Не тот тип?» и «Отменить импорт» нет
+      await spaGoto(page, `/eds/imports?import=${AWAITING}&panel=open`);
+      const doneCard = width === 390 ? page.getByRole("dialog") : page.locator("#pf-context-panel");
+      await expect(doneCard.getByText("Завершён")).toBeVisible();
+      await expect(doneCard.getByRole("link", { name: "Открыть проверку" })).toBeVisible();
+      await expect(doneCard.getByText("Не тот тип?")).toBeHidden();
+      await expect(doneCard.getByRole("button", { name: "Отменить импорт" })).toBeHidden();
+      await expectNoViolations(page, `card done ${String(width)}`);
+      await settledScreenshot(page, "card-done");
+      await page.goBack();
       // оригинал: справа, а на 390 — отдельная вкладка рядом со строками
       if (width === 390) {
         await page.getByRole("tab", { name: "Оригинал" }).click();
@@ -108,6 +119,7 @@ test.describe("ИМП-2Б: окно проверки импорта", () => {
 
       await spaGoto(page, `/eds/imports?review=${NO_DRAFT}`);
       await expect(page.getByText("У этого импорта нет окна проверки")).toBeVisible();
+      await expect(page.getByText("Нет доступа к разбору этого импорта")).toBeHidden();
       await expect(page.getByRole("button", { name: "Повторить" })).toBeHidden();
       await expect(page.getByRole("link", { name: "Карточка импорта" })).toBeVisible();
       await expect(page.getByRole("button", { name: "Закрыть", exact: true })).toBeVisible();

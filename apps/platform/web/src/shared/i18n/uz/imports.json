@@ -192,7 +192,8 @@
     "contact_not_found": "Bu kompaniyada bunday şaxs yöq.",
     "cancel_not_supported": "Yaratilgan arizani import bekor qiliş bilan olib taşlab bölmaydi: uni arizaning özida yoping.",
     "counterparty_required": "Ariza kompaniyasını tanlang.",
-    "unit_required": "Har bir satrda luğatdan ölçov birligi bölişi kerak."
+    "unit_required": "Har bir satrda luğatdan ölçov birligi bölişi kerak.",
+    "apply_not_supported": "Bu hujjat turi uçun yaratiş hozircha mavjud emas."
   },
   "types": {
     "supplier_quote": "Yetkazib beruvçi TT",

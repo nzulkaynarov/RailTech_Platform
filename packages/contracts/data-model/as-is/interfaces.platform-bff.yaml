@@ -5074,9 +5074,11 @@ schemas:
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "supplier_company_id": {"nullable": true, "required": false, "type": "integer"}
+      "supplier_name": {"description": "Название выбранного поставщика", "nullable": true, "required": false, "type": "string"}
       "valid_from": {"format": "date", "nullable": true, "required": false, "type": "string"}
       "valid_until": {"format": "date", "nullable": true, "required": false, "type": "string"}
       "company_id": {"description": "Заявка: выбранная компания", "nullable": true, "required": false, "type": "integer"}
+      "company_name": {"description": "Заявка: название компании", "nullable": true, "required": false, "type": "string"}
       "contact_id": {"description": "Заявка: выбранный человек", "nullable": true, "required": false, "type": "integer"}
       "needed_by": {"description": "Заявка: принятый срок «Нужно к»", "format": "date", "nullable": true, "required": false, "type": "string"}
   "RequestCompany":

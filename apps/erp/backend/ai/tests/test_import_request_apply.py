@@ -358,3 +358,19 @@ def test_applied_request_import_cannot_be_cancelled(api, client_company):
     assert response.status_code == 409 and response.json()["detail"] == "cancel_not_supported"
     assert Deal.objects.count() == 1
     assert review.load(IMPORT_ID).state == ImportDraft.STATE_APPLIED
+
+
+def test_request_apply_needs_no_supplier_and_the_read_only_header_names_the_client(api, client_company):
+    """Прайсу нужен поставщик, заявке — нет (`SUPPLIER_REQUIRED` — только путь прайса); выбранный клиент приходит
+    ссылкой с названием, как поставщик, — окно только для просмотра показывает его и после перезагрузки."""
+    draft = make_draft(ONE_ROW, header(client_company.pk))
+    assert not (draft.header or {}).get("supplier_company_id")
+    choose(api, client_company)
+
+    response = api.post(url("apply/"))
+
+    assert response.status_code == 200, response.content
+    assert response.json()["state"] == ImportDraft.STATE_APPLIED
+    body = api.get(url("review/")).json()
+    assert body["header"]["company_id"] == client_company.pk and body["header"]["company_name"] == "Рельсы Тест"
+    assert body["request"]["company"]["name"] == "Рельсы Тест"

@@ -5,6 +5,10 @@
   gap: 16px;
   min-width: 0;
 }
+/* вкладка «Происхождение и история»: «Начало» не вплотную к полосе вкладок */
+.pf-cat-prov {
+  padding-top: 16px;
+}
 .pf-cat-controls {
   display: flex;
   flex-wrap: wrap;

@@ -63,9 +63,11 @@ class ImportReviewTypeInfo(Strict):
 
 class ImportReviewHeader(Strict):
     supplier_company_id: int | None = None
+    supplier_name: str | None = None
     valid_from: dt.date | None = None
     valid_until: dt.date | None = None
     company_id: int | None = Field(default=None, description="Заявка: выбранная компания")
+    company_name: str | None = Field(default=None, description="Заявка: название компании")
     contact_id: int | None = Field(default=None, description="Заявка: выбранный человек")
     needed_by: dt.date | None = Field(default=None, description="Заявка: принятый срок «Нужно к»")
 

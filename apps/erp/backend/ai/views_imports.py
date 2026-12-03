@@ -269,14 +269,19 @@ class ImportApplyView(_ImportView):
         def run(draft):
             if draft.state == ImportDraft.STATE_APPLIED:
                 return {"state": draft.state, "result": draft.result}
-            if review.effective_type(draft) == review.REQUEST_TYPE:
-                return {"state": ImportDraft.STATE_APPLIED, "result": review.apply(import_id, request.user)}
-            options, error = _supplier_options(request.user, (draft.header or {}).get("supplier_company_id"))
-            if error is not None:
-                raise ReviewError(error.data["detail"], error.status_code)
-            if not options.get("supplier_company_id"):
-                raise ReviewError("SUPPLIER_REQUIRED", 422)
-            result = review.apply(import_id, request.user, supplier=options)
+
+            def resolve_supplier(header: dict) -> dict:
+                # поставщик нужен только прайсу; без него — причина, а не «нет прав» прежнего пути продавца
+                if not header.get("supplier_company_id"):
+                    raise ReviewError("SUPPLIER_REQUIRED", 422)
+                options, error = _supplier_options(request.user, header.get("supplier_company_id"))
+                if error is not None:
+                    raise ReviewError(error.data["detail"], error.status_code)
+                if not options.get("supplier_company_id"):
+                    raise ReviewError("SUPPLIER_REQUIRED", 422)
+                return options
+
+            result = review.apply(import_id, request.user, resolve_supplier=resolve_supplier)
             return {"state": ImportDraft.STATE_APPLIED, "result": result}
 
         return self.handle(request, import_id, run, applying=True)

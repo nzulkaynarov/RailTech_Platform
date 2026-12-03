@@ -108,9 +108,11 @@ function SupplierField({ review }: { review: ImportReview }) {
   const [picked, setPicked] = useState<PickedCompany | null>(() => {
     const id = header.supplier_company_id;
     if (id == null) return null;
-    // ответ окна отдаёт только идентификатор поставщика: название — из кандидатов разбора, иначе нейтральное слово
+    // название приходит с шапкой окна; запасной путь — кандидаты разбора, затем нейтральное слово
     const name =
-      candidates.find((c) => c.company_id === id)?.name ?? t("review.header.supplierChosen");
+      header.supplier_name ??
+      candidates.find((c) => c.company_id === id)?.name ??
+      t("review.header.supplierChosen");
     return { id: String(id), name, inn: null };
   });
   // выбранный в этом окне контрагент: после применения окно остаётся открытым и показывает его по названию
@@ -168,6 +170,7 @@ function SupplierField({ review }: { review: ImportReview }) {
             {header.supplier_company_id == null
               ? "—"
               : (chosen?.name ??
+                header.supplier_name ??
                 candidates.find((c) => c.company_id === header.supplier_company_id)?.name ??
                 "—")}
           </span>

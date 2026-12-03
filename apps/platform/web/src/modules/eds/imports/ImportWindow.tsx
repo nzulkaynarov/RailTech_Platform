@@ -7,6 +7,7 @@ import { Link } from "react-router";
 import { useViewport } from "../../../app/shell/useViewport";
 import type { ImportDetail } from "../../../shared/api/generated/model";
 import {
+  useGetEdsImport,
   useGetEdsImportCounts,
   useRegisterEdsImport,
 } from "../../../shared/api/generated/platform-bff";
@@ -205,12 +206,17 @@ function ImportDone({
 }) {
   const { t } = useTranslation("imports");
   const duplicate = result.duplicate_of;
+  // Состояние в окне не застывает на «Разбирается»: пока ERP читает файл, окно спрашивает реестр, как карточка архива.
+  const live = useGetEdsImport(result.id, {
+    query: { refetchInterval: (q) => (q.state.data?.state === "parsing" ? 3000 : false) },
+  });
+  const state = live.data?.state ?? result.state;
   return (
     <div className="pf-import-done">
       <DefinitionList
         items={[
           { label: t("window.doneFile"), value: result.file?.name ?? t("textName") },
-          { label: t("window.doneState"), value: <ImportStateTag state={result.state} /> },
+          { label: t("window.doneState"), value: <ImportStateTag state={state} /> },
         ]}
       />
       {duplicate ? (

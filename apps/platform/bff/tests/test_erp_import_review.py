@@ -251,6 +251,19 @@ async def test_erp_refusals_keep_the_reason_and_the_places_of_use(web: Web, be: 
     assert unset.json()["details"]["reason"] == "SUPPLIER_REQUIRED"
 
 
+async def test_erp_import_not_found_keeps_the_reason_for_the_screen(web: Web, be: Any) -> None:
+    router = mock(be)
+    router.get(f"{API}/{IMPORT_ID}/review/").mock(
+        return_value=httpx.Response(404, json={"detail": "import_not_found"})
+    )
+    await web.login(["SUPPLY"])
+
+    missing = await call(web, "GET", f"{BASE}/review")
+    assert missing.status_code == 404
+    assert missing.json()["source"] == "erp"
+    assert missing.json()["details"]["reason"] == "import_not_found"
+
+
 async def test_row_values_are_checked_before_erp(web: Web, be: Any) -> None:
     await web.login(["SUPPLY"])
     nested = await call(web, "PATCH", f"{BASE}/rows/{ROW_ID}", {"values": {"Цена": {"a": 1}}})

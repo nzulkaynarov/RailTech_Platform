@@ -467,6 +467,7 @@ function seed(): Map<string, Draft> {
       "applied",
       {
         supplier_company_id: 5,
+        supplier_name: "Werk Nordlicht",
         valid_from: null,
         valid_until: "2026-12-31",
       },
@@ -515,7 +516,13 @@ function open(id: string): Draft | Response {
   if (!readSession()) return failure(401, "SESSION_EXPIRED", "Сессия истекла");
   if (id === NO_ACCESS) return failure(403, "FORBIDDEN", "Нет доступа.");
   const draft = drafts.get(id);
-  return draft ?? failure(404, "NOT_FOUND", "Импорт не найден.", { reason: "import_not_found" });
+  return (
+    draft ??
+    failure(404, "NOT_FOUND", "Импорт не найден.", {
+      backend_status: 404,
+      reason: "import_not_found",
+    })
+  );
 }
 function editable(id: string): Draft | Response {
   const found = open(id);
@@ -772,6 +779,31 @@ export const erpImportReviewHandlers = [
             "Вы",
             "2026-11-14T15:40:00Z",
           ),
+          history: [],
+        },
+        {
+          field: "uom",
+          current: entry("document", "шт", null, fromImport, null, "2026-11-14T15:40:00Z"),
+          history: [],
+        },
+        {
+          field: "brand",
+          current: entry("document", "Демо-Кабель", null, fromImport, null, "2026-11-14T15:40:00Z"),
+          history: [],
+        },
+        {
+          field: "base_price",
+          current: entry("document", "412,00", null, fromImport, "Вы", "2026-11-14T15:40:00Z"),
+          history: [],
+        },
+        {
+          field: "source",
+          current: entry("document", "price_list", null, fromImport, null, "2026-11-14T15:40:00Z"),
+          history: [],
+        },
+        {
+          field: "is_active",
+          current: entry("document", true, null, fromImport, null, "2026-11-14T15:40:00Z"),
           history: [],
         },
         {
