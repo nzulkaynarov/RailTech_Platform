@@ -56,7 +56,7 @@ worktree.
 | `git push --no-verify`, `git commit --no-verify` | обходит gitleaks и pre-commit (§3 п. 6) |
 | `commit`, `merge` (кроме `--ff-only`), `cherry-pick`, `revert`, `am` в ветке `main` | работа — только в worktree своей задачи (§4.1) |
 | `git clean -x/-X` | стирает `.env` и зависимости |
-| `docker … prune`, `docker compose down -v` без `-p` | общие очистки запрещены, тома общего стенда — не трогать (HANDOFF §5, ORCHESTRATOR §4.2) |
+| `docker … prune`, `docker compose down -v` без `-p` | общие очистки запрещены, тома общего стенда — не трогать (HANDOFF §5, ORCHESTRATOR §4.2); за тестовыми прогонами убирает `scripts/docker-hygiene.sh` — только по меткам `rt.test.*` (DECISIONS 2026-12-03) |
 | `rm -r` по `/`, `~`, `.`, `..`, `*`, `.git` | слишком широкая цель |
 | `cat`, `head`, `tail`, `less`, `base64` … файлов `.env*` (кроме `.example`, `.mock`), `~/.ssh/…`, `~/RailTech-secrets/…` | секреты не попадают в контекст модели; несекретный ключ — `grep '^ИМЯ=' .env` |
 
