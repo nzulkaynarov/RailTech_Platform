@@ -21,7 +21,7 @@
   "letter_header": {
     "sender_name": "ООО «Демо Поставка»",
     "sender_ref_number": "ДП-117",
-    "sender_ref_date": null,
+    "sender_ref_date": "2026-11-28",
     "subject": "Запрос коммерческого предложения",
     "summary": "[stub] Просят выставить коммерческое предложение на перечисленные позиции.",
     "kind": "request",
