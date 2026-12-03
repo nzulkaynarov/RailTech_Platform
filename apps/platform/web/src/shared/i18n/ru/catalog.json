@@ -1383,7 +1383,7 @@
       "product": "Карточка",
       "supplier": "Поставщик",
       "currency": "Валюта",
-      "base_price": "Цена закупки",
+      "base_price": "Цена поставщика",
       "stock_quantity": "Остаток",
       "in_stock_lead_time_days": "Срок из наличия, дней",
       "order_lead_time_days": "Срок под заказ, дней",
