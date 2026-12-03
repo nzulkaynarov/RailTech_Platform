@@ -47,6 +47,8 @@ NOT_FOR_CRM: Final = frozenset(
         "uz.railtech.erp.import.parsed.v1",
         # IMP-1b-2 (ADR-0034): подтверждение применения импорта адресовано EDS.
         "uz.railtech.erp.import.applied.v1",
+        # IMP-UNDO (ADR-0034): отмена применённого импорта адресована EDS (реестр документов).
+        "uz.railtech.erp.import.cancelled.v1",
     }
 )
 #: Типы ERP со своим обработчиком вне `ErpEventsService`: запрос письма почтовому сервису CRM

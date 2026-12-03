@@ -47,6 +47,7 @@ from app.domain.errors import (
 from app.domain.inbound_mail import reply_subject, thread_references
 from app.domain.inbound_mail_flow import can_see, chain_addresses, reply_all_copy, reply_default
 from app.domain.lead_sources import LeadSource
+from app.domain.mail_body import MailBodyError, render_mail_body
 from app.domain.stages import OwnerMode, Stage
 from app.models.inbound_mail import InboundMail
 from app.models.leads import Lead, LeadNote
@@ -318,10 +319,20 @@ class InboundMailService:
         reply_all: bool = False,
         awaiting: bool = False,
         to: str | None = None,
+        body: dict[str, Any] | None = None,
     ) -> dto.InboundMailReply:
         """Ответ на последнее входящее письмо записи; письмо берётся (первое действие) и после
         отправки — «Разобрано: ответ отправлен», если не «Ждём ответа»."""
         who, now = access.who, datetime.now(UTC)
+        plain, html = text.strip(), None
+        if body is not None:  # structured body: HTML and plain parts from the same tree
+            try:
+                rendered_body = render_mail_body(body)
+            except MailBodyError as exc:
+                raise ValidationFailedError(str(exc), field="body") from None
+            plain, html = rendered_body.text, rendered_body.html
+        if not plain:
+            raise ValidationFailedError("reply text is empty", field="text")
         async with self._sessions() as session, session.begin():
             row = await self._visible_row(session, access, mail_id, lock=True)
             if not access.full and row.assignee_id != who.user_id:
@@ -346,7 +357,7 @@ class InboundMailService:
         sent = await self._mail.send_rendered(
             "inbound_reply",
             address,
-            RenderedEmail(subject=subject, body=text.strip(), lang="ru"),
+            RenderedEmail(subject=subject, body=plain, lang="ru", html=html),
             requested_by=who.user_id,
             ref=(repo.REF_KIND, str(mail_id)),
             thread_headers=headers,

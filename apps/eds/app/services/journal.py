@@ -1,6 +1,7 @@
 """Журнал «кто, что, когда, файл»: запись в транзакции изменения и выборка для карточек."""
 
 import uuid
+from datetime import datetime
 from typing import Literal
 
 from sqlalchemy import select
@@ -31,11 +32,12 @@ async def record(
     file_id: uuid.UUID | None = None,
     version: int | None = None,
     on_behalf_of: int | None = None,
+    at: datetime | None = None,
 ) -> None:
     """Добавить строку журнала. `by=None` — действие системы. Текст комментария — только человеческий, без секретов."""
     session.add(
         JournalEntry(
-            at=clock.now(),
+            at=at or clock.now(),
             action=action,
             by_crm_user_id=by,
             on_behalf_of_crm_user_id=on_behalf_of,

@@ -40,6 +40,8 @@ import "./review.css";
 
 /** Ниже этой ширины оригинал — вкладка рядом со строками, а не блок под ними */
 const NARROW_QUERY = "(max-width: 1100px)";
+//: через сколько ещё раз перечитать архив после отмены: событие ERP доходит до реестра не мгновенно.
+const REGISTRY_LAG_MS = 3000;
 
 type Used = { kind?: string; product_id?: number; count?: number };
 
@@ -153,10 +155,16 @@ function ReviewBody({ review }: { review: ImportReview }) {
   const type = review.type.code;
   const canWrite =
     canEdit(me, "eds.inbox.register") || canEdit(me, "erp.stock") || canEdit(me, "erp.calc");
+  const invalidateRegistry = () =>
+    queryClient.invalidateQueries({
+      predicate: (q) => String(q.queryKey[0]).startsWith("/api/v1/eds/imports"),
+    });
   const refresh = () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: getGetImportReviewQueryKey(review.import_id) }),
       queryClient.invalidateQueries({ queryKey: getGetEdsImportQueryKey(review.import_id) }),
+      // Архив и счётчики — тоже: реестр узнаёт об итоге по событию ERP и отстаёт на секунды, поэтому ещё раз позже.
+      invalidateRegistry(),
     ]);
   const fail = (error: unknown) => {
     setProblem(actionReason(t, error, "imports"));
@@ -180,6 +188,7 @@ function ReviewBody({ review }: { review: ImportReview }) {
         onSuccess: () => {
           setAsking(false);
           void refresh();
+          window.setTimeout(() => void invalidateRegistry(), REGISTRY_LAG_MS);
         },
         onError: (error) => {
           setAsking(false);

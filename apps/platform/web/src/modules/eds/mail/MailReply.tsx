@@ -1,21 +1,45 @@
-import { Alert, App, Button, Card, Checkbox, Input, Select } from "antd";
+import { Alert, App, Button, Card, Checkbox, Select } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { canEdit } from "../../../app/access";
+import { useAuth } from "../../../app/auth/useAuth";
 import { ApiError } from "../../../shared/api/errors";
 import type { InboundMail } from "../../../shared/api/generated/model";
 import { replyInboundMail } from "../../../shared/api/generated/platform-bff";
+import { BodyEditor } from "../../../shared/ui/BodyEditor/BodyEditor";
+import {
+  type BodyLang,
+  type BodyNode,
+  bodyLang,
+  bodyText,
+  emptyDoc,
+  toBody,
+} from "../../../shared/ui/BodyEditor/bodyModel";
+import { LetterAssist } from "../new/LetterAssist";
 import { inWorkByOther, useRefreshMail } from "./mailModel";
+
+const MAX_TEXT = 20000;
 
 /**
  * Ответ из карточки в ту же цепочку. «Ответить» — только отправителю, «Ответить всем» — с копией остальным адресам письма
- * (без самого общего ящика). Обычный ответ делает письмо «Разобрано: ответ отправлен»; «Ждём ответа» оставляет его в работе.
+ * (без самого общего ящика). Текст набирается в том же редакторе и с тем же помощником, что исходящее письмо
+ * («Подготовить текст», «Перевести на английский»); в CRM уходит структурное тело (`body`), и письмо уходит HTML-частью и
+ * текстовой частью, собранными из него: заголовки, жирный, курсив, подчёркивание, списки, таблицы и ссылки доходят до
+ * получателя. Плоский `text` тут только для проверки «пусто» и счётчика — адрес ссылки в него не входит. Обычный ответ делает письмо «Разобрано: ответ отправлен»; «Ждём ответа» оставляет его в работе.
  */
 export function Reply({ mail, reload }: { mail: InboundMail; reload: () => void }) {
   const { t } = useTranslation("letters");
   const { message } = App.useApp();
+  const { me } = useAuth();
+  const { i18n } = useTranslation();
   const refresh = useRefreshMail();
-  const [text, setText] = useState("");
+  const [doc, setDoc] = useState<BodyNode>(emptyDoc());
+  // Номер замены текста снаружи (помощник): редактор берёт `doc` целиком, когда он меняется
+  const [revision, setRevision] = useState(0);
+  const [lang, setLang] = useState<BodyLang>(bodyLang(i18n.language));
+  const body = toBody(doc, lang);
+  const text = bodyText(body).trim();
   const [awaiting, setAwaiting] = useState(false);
   // «Кому» — явно (Zendesk, Help Scout): по умолчанию отправитель корня цепочки, список — адреса цепочки.
   const [chosen, setChosen] = useState<string | null>(null);
@@ -28,8 +52,9 @@ export function Reply({ mail, reload }: { mail: InboundMail; reload: () => void 
     setPending(all ? "all" : "one");
     setError(null);
     try {
-      await replyInboundMail(mail.id, { text: text.trim(), to, reply_all: all, awaiting });
-      setText("");
+      await replyInboundMail(mail.id, { body, to, reply_all: all, awaiting });
+      setDoc(emptyDoc());
+      setRevision((n) => n + 1);
       void message.success(t(awaiting ? "mail.reply.sentAwaiting" : "mail.reply.sent"));
       await refresh();
       reload();
@@ -52,16 +77,27 @@ export function Reply({ mail, reload }: { mail: InboundMail; reload: () => void 
           options={mail.reply_options.map((value) => ({ value, label: value }))}
           onChange={setChosen}
         />
-        <label htmlFor="mail-reply-text">{t("mail.reply.label")}</label>
-        <Input.TextArea
+        <span className="pf-mail-reply-label">{t("mail.reply.label")}</span>
+        <BodyEditor
           id="mail-reply-text"
-          rows={4}
-          maxLength={20000}
-          value={text}
-          onChange={(event) => {
-            setText(event.target.value);
-          }}
+          label={t("mail.reply.label")}
+          value={doc}
+          revision={revision}
+          onChange={setDoc}
         />
+        {canEdit(me, "eds.memo.create") ? (
+          <LetterAssist
+            value={doc}
+            lang={lang}
+            subject={mail.subject}
+            recipient={to}
+            onReplace={(next, nextLang) => {
+              setDoc(next);
+              setLang(nextLang);
+              setRevision((n) => n + 1);
+            }}
+          />
+        ) : null}
         <Checkbox
           checked={awaiting}
           onChange={(event) => {
@@ -77,14 +113,14 @@ export function Reply({ mail, reload }: { mail: InboundMail; reload: () => void 
         <div className="pf-fp-row">
           <Button
             loading={pending === "one"}
-            disabled={!text.trim() || pending !== null}
+            disabled={!text || text.length > MAX_TEXT || pending !== null}
             onClick={() => void send(false)}
           >
             {t("mail.reply.send")}
           </Button>
           <Button
             loading={pending === "all"}
-            disabled={!text.trim() || copy.length === 0 || pending !== null}
+            disabled={!text || text.length > MAX_TEXT || copy.length === 0 || pending !== null}
             onClick={() => void send(true)}
           >
             {t("mail.reply.sendAll")}

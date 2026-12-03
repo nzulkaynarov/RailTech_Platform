@@ -5572,6 +5572,37 @@ components:
       - sent_at
       title: InboundMailReply
       type: object
+    InboundMailReplyBody:
+      additionalProperties: false
+      description: Structured letter body (`documents/body.schema.json`).
+      properties:
+        doc:
+          additionalProperties: true
+          title: Doc
+          type: object
+        lang:
+          enum:
+          - ru
+          - uz
+          - en
+          title: Lang
+          type: string
+        page:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Page
+        version:
+          const: 1
+          title: Version
+          type: integer
+      required:
+      - version
+      - lang
+      - doc
+      title: InboundMailReplyBody
+      type: object
     InboundMailReplyIn:
       properties:
         awaiting:
@@ -5579,16 +5610,24 @@ components:
           description: '«Ждём ответа»: письмо остаётся «в работе», а не «Разобрано: ответ отправлен»'
           title: Awaiting
           type: boolean
+        body:
+          anyOf:
+          - $ref: '#/components/schemas/InboundMailReplyBody'
+          - type: 'null'
+          description: 'Structured body: HTML and plain parts are built from it, links keep their URL'
         reply_all:
           default: false
           description: '«Ответить всем»: копия — остальные адреса письма'
           title: Reply All
           type: boolean
         text:
-          maxLength: 20000
-          minLength: 1
+          anyOf:
+          - maxLength: 20000
+            minLength: 1
+            type: string
+          - type: 'null'
+          description: Plain text of the reply; with `body` the plain part is built from `body`
           title: Text
-          type: string
         to:
           anyOf:
           - maxLength: 255
@@ -5596,8 +5635,6 @@ components:
           - type: 'null'
           description: 'Кому: один из `reply_options` карточки; не задан — `reply_to`'
           title: To
-      required:
-      - text
       title: InboundMailReplyIn
       type: object
     InboundMailResult:

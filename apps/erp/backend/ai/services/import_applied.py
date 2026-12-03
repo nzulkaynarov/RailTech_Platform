@@ -11,9 +11,11 @@ from __future__ import annotations
 from collections import defaultdict
 
 from django.db import transaction
+from django.utils import timezone
 from integration.bus import get_bus
 
 APPLIED_EVENT = "uz.railtech.erp.import.applied.v1"
+CANCELLED_EVENT = "uz.railtech.erp.import.cancelled.v1"
 PRICE_LIST_TYPE = "price_list"
 REQUEST_TYPE = "request"
 #: Не больше стольких записей каждого вида в списке события; остальное — только в `totals`.
@@ -83,3 +85,25 @@ class AppliedRecords:
             subject=str(import_id),
         )
         return True
+
+
+@transaction.atomic
+def publish_cancelled(
+    import_id, *, author_ref: int | None, cancelled_by: int | None, removed: list[tuple[str, str]], part_id=None
+) -> None:
+    """`erp.import.cancelled` в outbox: отмена импорта дошла до реестра EDS («Отменён», ссылки «Создано» на удалённое
+    сняты, в журнале — кто и когда). Вызывать в той же транзакции, что и удаление созданного: откатилось удаление —
+    события нет. `removed` — удалённые записи `(вид, идентификатор)`; обновлённые импортом чужие записи сюда не входят.
+    """
+    get_bus().publish(
+        CANCELLED_EVENT,
+        {
+            "import_id": str(import_id),
+            "part_id": None if part_id is None else str(part_id),
+            "author_ref": author_ref,
+            "cancelled_by": cancelled_by,
+            "cancelled_at": timezone.now().isoformat(),
+            "removed_records": [{"kind": kind, "id": record_id} for kind, record_id in removed],
+        },
+        subject=str(import_id),
+    )

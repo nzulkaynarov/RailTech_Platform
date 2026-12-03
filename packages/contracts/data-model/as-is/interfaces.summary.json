@@ -308,7 +308,7 @@
         "author": 29,
         "author_id": 3,
         "author_name": 13,
-        "author_ref": 2,
+        "author_ref": 3,
         "client_contact": 1,
         "client_contact_id": 1,
         "contact": 16,
@@ -336,7 +336,7 @@
         "user_name": 2,
         "username": 15
       },
-      "occurrences": 264,
+      "occurrences": 265,
       "pattern": "(person|employee|user|manager|owner|author|assignee|contact|client_contact|responsible|signer|signatory|deputy|member|staff|worker)(_?(id|ids|uuid|ref|name))?"
     },
     "phone": {
@@ -499,30 +499,30 @@
   "counts": {
     "envelope_properties": 12,
     "event_defs": 97,
-    "event_types": 90,
+    "event_types": 91,
     "events_without_subscribers": 1,
     "openapi_extensions": 121,
     "openapi_files": 6,
-    "openapi_schemas": 2572,
+    "openapi_schemas": 2574,
     "operations": 1708,
     "operations_with_operation_id": 1708,
-    "properties_all_nested": 14267,
-    "properties_all_nested_events": 733,
-    "properties_with_description": 4648,
+    "properties_all_nested": 14285,
+    "properties_all_nested_events": 741,
+    "properties_with_description": 4659,
     "properties_with_extension": 8,
-    "properties_with_max_length": 1387,
+    "properties_with_max_length": 1388,
     "properties_with_pattern": 409
   },
   "enum_case": {
     "enums_by_family": {
       "UPPER": 23,
-      "lower": 885,
+      "lower": 888,
       "mixed": 10,
       "other": 5
     },
     "enums_by_family_per_source": {
       "crm": {
-        "lower": 143
+        "lower": 144
       },
       "eds": {
         "lower": 59,
@@ -543,12 +543,12 @@
       },
       "events": {
         "UPPER": 1,
-        "lower": 76,
+        "lower": 77,
         "other": 1
       },
       "platform-bff": {
         "UPPER": 9,
-        "lower": 397,
+        "lower": 398,
         "mixed": 10,
         "other": 1
       }
@@ -556,7 +556,7 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3438,
+      "lower": 3447,
       "other": 56
     }
   },
@@ -665,7 +665,7 @@
     "person_ref": {
       "property_forms": {
         "allOf": 6,
-        "integer": 48,
+        "integer": 49,
         "object{crm_contact_id,erp_contact_id,name}": 1,
         "object{crm_user_id,date_from,date_to}": 1,
         "object{crm_user_id,full_name,position}": 1,
@@ -736,9 +736,9 @@
       "openapi": "3.1.0",
       "operations": 271,
       "operations_with_operation_id": 271,
-      "properties_all_nested": 1846,
-      "properties_top_level": 1846,
-      "schemas": 335
+      "properties_all_nested": 1851,
+      "properties_top_level": 1851,
+      "schemas": 336
     },
     "eds": {
       "extensions": 107,
@@ -781,9 +781,9 @@
       "openapi": "3.1.0",
       "operations": 613,
       "operations_with_operation_id": 613,
-      "properties_all_nested": 5254,
-      "properties_top_level": 5113,
-      "schemas": 1034
+      "properties_all_nested": 5259,
+      "properties_top_level": 5118,
+      "schemas": 1035
     }
   }
 }

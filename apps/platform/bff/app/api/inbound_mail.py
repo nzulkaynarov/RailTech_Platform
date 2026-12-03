@@ -371,6 +371,7 @@ async def discard(authed: Clerk, id: MailId) -> Response:
 async def reply(body: InboundMailReplyIn, authed: Member, id: MailId) -> InboundMailReply:
     payload = {
         "text": body.text,
+        "body": body.body.model_dump(exclude_none=True) if body.body else None,
         "to": body.to,
         "reply_all": body.reply_all,
         "awaiting": body.awaiting,

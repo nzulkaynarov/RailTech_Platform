@@ -5217,8 +5217,8 @@ schemas:
       "previous_value": {"required": true}
       "how": {"description": "document, suggested_accepted, manual, cabinet_change", "required": true, "type": "string"}
       "origin": {"additionalProperties": true, "description": "`{kind, ref}`: `import` — `ref.import_id`", "required": true, "type": "object"}
-      "author": {"additionalProperties": true, "description": "`{kind, ref}`", "required": true, "type": "object"}
-      "approved_by": {"nullable": true, "required": true, "type": "string"}
+      "author": {"additionalProperties": true, "description": "`{kind, ref, name}`: `name` — имя сотрудника, если автор — сотрудник и он известен, иначе `null`", "required": true, "type": "object"}
+      "approved_by": {"description": "Имя того, кто утвердил; если отметки нет, а автор — известный сотрудник, его имя", "nullable": true, "required": true, "type": "string"}
       "approved_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
       "at": {"format": "date-time", "required": true, "type": "string"}
   "ProvenanceField":
@@ -5883,11 +5883,20 @@ schemas:
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "reason": {"max_length": 500, "min_length": 3, "required": true, "type": "string"}
+  "InboundMailReplyBody":
+    used_by: {"request": ["replyInboundMail"], "response": []}
+    meta: {"additionalProperties": false, "description": "Тело ответа — контракт `packages/contracts/documents/body.schema.json`: абзацы, заголовки, списки, таблицы, жирный, курсив, подчёркивание, ссылки (`http(s)`, `mailto`, `tel`); без цветов и шрифтов. Неверное тело — 422, `details.field = body`.", "type": "object"}
+    properties:
+      "version": {"const": 1, "required": true, "type": "integer"}
+      "lang": {"enum": ["ru", "uz", "en"], "required": true, "type": "string"}
+      "page": {"required": false, "type": "object"}
+      "doc": {"description": "Корень `{type: doc, content: [...]}`", "required": true, "type": "object"}
   "InboundMailReplyIn":
     used_by: {"request": ["replyInboundMail"], "response": []}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
-      "text": {"max_length": 20000, "min_length": 1, "required": true, "type": "string"}
+      "text": {"description": "Обычный текст ответа; нужен `text` или `body`; с `body` письмо собирается из `body`, а `text` не используется", "max_length": 20000, "min_length": 1, "required": false, "type": "string"}
+      "body": {"description": "Структурное тело: письмо уходит HTML-частью и текстовой частью, собранными из него; ссылки сохраняют адрес", "nullable": true, "ref": "InboundMailReplyBody", "required": false}
       "to": {"description": "Кому: один из `reply_options`; не задан — `reply_to` карточки", "max_length": 255, "nullable": true, "required": false, "type": "string"}
       "reply_all": {"default": false, "description": "«Ответить всем»: копия — остальные адреса письма, кроме общего ящика", "required": false, "type": "boolean"}
       "awaiting": {"default": false, "description": "«Ждём ответа»: письмо остаётся «в работе»", "required": false, "type": "boolean"}
