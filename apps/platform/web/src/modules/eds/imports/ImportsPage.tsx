@@ -29,10 +29,11 @@ import { TabsBar } from "../../../shared/ui/TabsBar";
 import { PersonRefCell } from "../../PersonRefCell";
 import { CreatedText } from "./CreatedText";
 import { ImportSheet } from "./ImportSheet";
+import { ImportReviewPage } from "./review/ImportReviewPage";
 import { ImportStateTag } from "./ImportStateTag";
 import { ImportWindow } from "./ImportWindow";
 import { sourceRefText } from "../../../shared/ui/LegacyImportLink";
-import { VIEWS, importIdOf, typeLabel, viewOf } from "./params";
+import { VIEWS, importIdOf, reviewIdOf, typeLabel, viewOf } from "./params";
 
 import "./imports.css";
 
@@ -118,7 +119,7 @@ function StateCell({ row }: { row: ImportRow }) {
  * «Документы → Импорт» (ИМП-1г, ADR-0034, доска 150): виды со счётчиками, поиск, фильтры «Тип», «Откуда», «Период», таблица
  * архива, строка открывается в боковом окне. Кнопка «Импорт» открывает то же окно, что «+» → «Импорт документа».
  */
-export function ImportsPage() {
+function ImportsArchive() {
   const { t } = useTranslation("imports");
   const { me } = useAuth();
   const { mobile } = useViewport();
@@ -398,5 +399,31 @@ export function ImportsPage() {
         {windowOpen && canImport ? <ImportWindow onClose={closeWindow} /> : null}
       </div>
     </PageFrame>
+  );
+}
+
+/**
+ * Раздел «Импорт»: архив или, при `?review=<id>`, окно проверки этого импорта (ИМП-2Б). Окно — тот же раздел и тот же
+ * адрес, поэтому «назад» браузера возвращает в архив.
+ */
+export function ImportsPage() {
+  const [params, setParams] = useSearchParams();
+  const review = reviewIdOf(params.get("review"));
+  if (!review) return <ImportsArchive />;
+  return (
+    <ImportReviewPage
+      key={review}
+      id={review}
+      onClose={() => {
+        setParams(
+          (prev) => {
+            const next = new URLSearchParams(prev);
+            next.delete("review");
+            return next;
+          },
+          { replace: false },
+        );
+      }}
+    />
   );
 }

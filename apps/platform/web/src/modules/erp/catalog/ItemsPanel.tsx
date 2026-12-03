@@ -33,6 +33,7 @@ import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { EmptyState } from "../../../shared/ui/EmptyState";
 import { FormField, QueryState } from "../../../shared/ui/FormParts";
 import { StatusTag } from "../../../shared/ui/StatusTag";
+import { TabsBar } from "../../../shared/ui/TabsBar";
 import {
   type Column,
   DataList,
@@ -50,6 +51,7 @@ import { KINDS } from "./kinds";
 import { localName } from "../../eds/dictionaries";
 import { ItemDocs } from "./ItemDocs";
 import { ItemPhotos } from "./ItemPhotos";
+import { ProvenanceTab } from "./ProvenanceTab";
 import { queryLabels } from "./labels";
 import {
   CatalogPriceValue,
@@ -456,6 +458,7 @@ function ItemDrawer({ id, onClose }: { id: string; onClose: () => void }) {
   const { mobile } = useViewport();
   const query = useGetCatalogItem(id);
   const [editing, setEditing] = useState(false);
+  const [tab, setTab] = useState<"details" | "provenance">("details");
   const [focusField, setFocusField] = useState<"mxik" | "hs" | null>(null);
   const fillField = (field: "mxik" | "hs") => {
     setFocusField(field);
@@ -473,123 +476,147 @@ function ItemDrawer({ id, onClose }: { id: string; onClose: () => void }) {
       onClose={onClose}
       title={item?.name ?? t("items.card")}
     >
-      <QueryState query={query} labels={queryLabels(t)} level={3} compact>
-        {(card) => (
-          <div className="pf-cat">
-            <DefinitionList
-              items={[
-                { label: t("items.fields.sku"), value: card.sku },
-                { label: t("items.fields.kind"), value: <KindTag kind={card.kind} /> },
-                { label: t("items.fields.unit"), value: card.unit?.name },
-                {
-                  label: t("items.fields.vat"),
-                  value:
-                    card.vat_rate !== null
-                      ? `${number(card.vat_rate)} %`
-                      : card.vat_effective !== null
-                        ? t("items.vatCompany", { rate: number(card.vat_effective) })
+      <TabsBar
+        stack
+        id="pf-cat-item-tabs"
+        label={t("provenance.tabsLabel")}
+        activeKey={tab}
+        onChange={(key) => {
+          setTab(key === "provenance" ? "provenance" : "details");
+        }}
+        items={[
+          { key: "details", label: t("provenance.tabDetails") },
+          { key: "provenance", label: t("provenance.tab") },
+        ]}
+      >
+        {tab === "provenance" ? (
+          <ProvenanceTab itemId={id} />
+        ) : (
+          <QueryState query={query} labels={queryLabels(t)} level={3} compact>
+            {(card) => (
+              <div className="pf-cat">
+                <DefinitionList
+                  items={[
+                    { label: t("items.fields.sku"), value: card.sku },
+                    { label: t("items.fields.kind"), value: <KindTag kind={card.kind} /> },
+                    { label: t("items.fields.unit"), value: card.unit?.name },
+                    {
+                      label: t("items.fields.vat"),
+                      value:
+                        card.vat_rate !== null
+                          ? `${number(card.vat_rate)} %`
+                          : card.vat_effective !== null
+                            ? t("items.vatCompany", { rate: number(card.vat_effective) })
+                            : dash,
+                    },
+                    { label: t("items.fields.category"), value: card.category?.name },
+                    {
+                      label: t("items.fields.status"),
+                      value: t(`itemStatus.${card.status ?? "DRAFT"}`),
+                    },
+                    { label: t("items.fields.brand"), value: card.brand },
+                    // ADR-0028 п. 4: изготовитель — компания бренда, подставляется из справочника «Бренды»
+                    {
+                      label: t("items.fields.maker"),
+                      value: card.brand_company ? (
+                        <Link
+                          to={`/crm/clients?partner=${card.brand_company.id}&panel=open&tab=card`}
+                        >
+                          {card.brand_company.name}
+                        </Link>
+                      ) : null,
+                    },
+                    { label: t("items.fields.mpn"), value: card.manufacturer_part_number },
+                    { label: t("items.fields.gost"), value: card.gost_drawing },
+                    { label: t("items.fields.hs"), value: card.hs_code },
+                    {
+                      label: t("items.fields.mxik"),
+                      value: card.mxik
+                        ? [card.mxik.code, card.mxik.name, card.mxik.unit]
+                            .filter(Boolean)
+                            .join(" · ")
+                        : null,
+                    },
+                    { label: t("items.fields.source"), value: card.source_supplier?.name },
+                    { label: t("catalogPrice.label"), value: <CatalogPriceValue card={card} /> },
+                    {
+                      label: t("items.fields.origin"),
+                      value: card.origin.effective
+                        ? `${card.origin.effective.name}${card.origin.source === "brand" ? ` ${t("items.originBrand")}` : ""}`
                         : dash,
-                },
-                { label: t("items.fields.category"), value: card.category?.name },
-                {
-                  label: t("items.fields.status"),
-                  value: t(`itemStatus.${card.status ?? "DRAFT"}`),
-                },
-                { label: t("items.fields.brand"), value: card.brand },
-                // ADR-0028 п. 4: изготовитель — компания бренда, подставляется из справочника «Бренды»
-                {
-                  label: t("items.fields.maker"),
-                  value: card.brand_company ? (
-                    <Link to={`/crm/clients?partner=${card.brand_company.id}&panel=open&tab=card`}>
-                      {card.brand_company.name}
-                    </Link>
-                  ) : null,
-                },
-                { label: t("items.fields.mpn"), value: card.manufacturer_part_number },
-                { label: t("items.fields.gost"), value: card.gost_drawing },
-                { label: t("items.fields.hs"), value: card.hs_code },
-                {
-                  label: t("items.fields.mxik"),
-                  value: card.mxik
-                    ? [card.mxik.code, card.mxik.name, card.mxik.unit].filter(Boolean).join(" · ")
-                    : null,
-                },
-                { label: t("items.fields.source"), value: card.source_supplier?.name },
-                { label: t("catalogPrice.label"), value: <CatalogPriceValue card={card} /> },
-                {
-                  label: t("items.fields.origin"),
-                  value: card.origin.effective
-                    ? `${card.origin.effective.name}${card.origin.source === "brand" ? ` ${t("items.originBrand")}` : ""}`
-                    : dash,
-                },
-                {
-                  label: t("items.fields.warranty"),
-                  value:
-                    card.warranty.effective_months === null
-                      ? dash
-                      : `${t("items.warrantyMonths", { months: card.warranty.effective_months })}${card.warranty.source === "company" ? ` ${t("items.warrantyCompany")}` : ""}`,
-                },
-                ...(card.warranty.terms
-                  ? [{ label: t("items.warrantyTerms"), value: card.warranty.terms }]
-                  : []),
-              ]}
-            />
-            <ReviewBlock card={card} />
-            {canEdit(me, "erp.stock") ? (
-              <div className="pf-cat-actions">
-                <Button
-                  onClick={() => {
-                    setFocusField(null);
-                    setEditing(true);
-                  }}
-                >
-                  {t("items.edit")}
-                </Button>
-                <PublishButton card={card} />
-                <ReturnButton card={card} />
+                    },
+                    {
+                      label: t("items.fields.warranty"),
+                      value:
+                        card.warranty.effective_months === null
+                          ? dash
+                          : `${t("items.warrantyMonths", { months: card.warranty.effective_months })}${card.warranty.source === "company" ? ` ${t("items.warrantyCompany")}` : ""}`,
+                    },
+                    ...(card.warranty.terms
+                      ? [{ label: t("items.warrantyTerms"), value: card.warranty.terms }]
+                      : []),
+                  ]}
+                />
+                <ReviewBlock card={card} />
+                {canEdit(me, "erp.stock") ? (
+                  <div className="pf-cat-actions">
+                    <Button
+                      onClick={() => {
+                        setFocusField(null);
+                        setEditing(true);
+                      }}
+                    >
+                      {t("items.edit")}
+                    </Button>
+                    <PublishButton card={card} />
+                    <ReturnButton card={card} />
+                  </div>
+                ) : null}
+                {card.status !== "PUBLISHED" ? (
+                  <MissingNote
+                    kind="missing"
+                    codes={card.publish.missing}
+                    editable={canEdit(me, "erp.stock")}
+                    onFill={fillField}
+                  />
+                ) : null}
+                <MissingNote
+                  kind="saleMissing"
+                  codes={card.publish.sale_missing}
+                  editable={canEdit(me, "erp.stock")}
+                  onFill={fillField}
+                />
+                <ItemPhotos card={card} editable={canEdit(me, "erp.stock")} />
+                <ItemDocs card={card} editable={canEdit(me, "erp.stock")} />
+                {card.proposals.length > 0 ? (
+                  <ProposalsList card={card} editable={canEdit(me, "erp.stock")} />
+                ) : null}
+                <h3 className="pf-cat-section">{t("items.offers")}</h3>
+                {!card.prices_visible ? (
+                  <p className="pf-cat-note">{t("offers.pricesNote")}</p>
+                ) : null}
+                {card.offers.length === 0 ? (
+                  <p className="pf-cat-note">{t("items.noOffers")}</p>
+                ) : (
+                  <OffersTable card={card} date={date} onSupplier={openSupplier} />
+                )}
+                {editing ? (
+                  <ItemForm
+                    item={card}
+                    focus={focusField}
+                    onClose={() => {
+                      setEditing(false);
+                    }}
+                    onSaved={() => {
+                      setEditing(false);
+                    }}
+                  />
+                ) : null}
               </div>
-            ) : null}
-            {card.status !== "PUBLISHED" ? (
-              <MissingNote
-                kind="missing"
-                codes={card.publish.missing}
-                editable={canEdit(me, "erp.stock")}
-                onFill={fillField}
-              />
-            ) : null}
-            <MissingNote
-              kind="saleMissing"
-              codes={card.publish.sale_missing}
-              editable={canEdit(me, "erp.stock")}
-              onFill={fillField}
-            />
-            <ItemPhotos card={card} editable={canEdit(me, "erp.stock")} />
-            <ItemDocs card={card} editable={canEdit(me, "erp.stock")} />
-            {card.proposals.length > 0 ? (
-              <ProposalsList card={card} editable={canEdit(me, "erp.stock")} />
-            ) : null}
-            <h3 className="pf-cat-section">{t("items.offers")}</h3>
-            {!card.prices_visible ? <p className="pf-cat-note">{t("offers.pricesNote")}</p> : null}
-            {card.offers.length === 0 ? (
-              <p className="pf-cat-note">{t("items.noOffers")}</p>
-            ) : (
-              <OffersTable card={card} date={date} onSupplier={openSupplier} />
             )}
-            {editing ? (
-              <ItemForm
-                item={card}
-                focus={focusField}
-                onClose={() => {
-                  setEditing(false);
-                }}
-                onSaved={() => {
-                  setEditing(false);
-                }}
-              />
-            ) : null}
-          </div>
+          </QueryState>
         )}
-      </QueryState>
+      </TabsBar>
     </Drawer>
   );
 }

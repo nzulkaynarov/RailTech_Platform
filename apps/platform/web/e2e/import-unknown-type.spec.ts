@@ -29,7 +29,7 @@ test.describe("Импорт: тип файла не определён", () => {
       await expect(panel.getByText("Ждёт проверки")).toBeVisible();
       await expect(panel.getByText("Прайс", { exact: true })).toBeVisible();
       await expect(panel.getByText("Что это за файл?")).toBeHidden();
-      await expect(panel.getByRole("link", { name: "Открыть загрузку прайса" })).toBeVisible();
+      await expect(panel.getByRole("link", { name: "Открыть проверку" })).toBeVisible();
       await expect(panel.getByRole("button", { name: "Прайс поставщика" })).toBeDisabled();
       await expect(panel.getByRole("button", { name: "Заявка клиента" })).toBeEnabled();
       await expectNoViolations(page, `chosen type ${String(width)}`);

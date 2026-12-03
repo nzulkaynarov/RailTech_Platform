@@ -10,6 +10,7 @@ import type {
   ImportState,
   PersonRef,
 } from "../shared/api/generated/model";
+import sampleUrl from "./fixtures/contract-sample.pdf?url";
 import { personOf } from "./edsInstructions";
 import { buildMe, readSession, sessionRoles } from "./mockSession";
 
@@ -84,7 +85,16 @@ function seed(): Stored[] {
       source: "platform",
       authorId: "u-demo-accountant",
       createdAt: ago(60 * 5),
-      links: [{ domain: "erp", record_type: "request", record_id: "21", count: 9 }],
+      links: [
+        {
+          domain: "erp",
+          record_type: "request",
+          record_id: "21",
+          count: 1,
+          label: "ЗВ-2026-021",
+          parent_ref: "ЗВ-2026-021",
+        },
+      ],
     }),
     row({
       id: "c0000000-0000-4000-8000-000000000138",
@@ -104,7 +114,15 @@ function seed(): Stored[] {
       typeCode: "supplier_quote",
       state: "done",
       createdAt: ago(60 * 24 * 17),
-      links: [{ domain: "erp", record_type: "catalog_item", record_id: "x", count: 9 }],
+      links: [
+        {
+          domain: "erp",
+          record_type: "catalog_item",
+          record_id: "73",
+          count: 9,
+          label: "Задвижка клиновая DN100 PN16, сталь",
+        },
+      ],
     }),
     row({
       id: "c0000000-0000-4000-8000-000000000140",
@@ -187,6 +205,23 @@ export async function registerLegacyImport(
   };
   write([item, ...rows]);
   return { import_id: item.id, number: item.number };
+}
+
+/**
+ * Применение в окне проверки (ERP `…/apply`): EDS принимает событие и записывает ссылки на созданное, импорт — «Завершён».
+ * Повтор той же записи ссылок не удваивает.
+ */
+export function applyReviewedImport(importId: string, links: readonly ImportLink[]): void {
+  const rows = read();
+  const item = rows.find((r) => r.id === importId);
+  if (!item) return;
+  const known = new Set(item.links.map((l) => `${l.record_type}:${l.record_id}`));
+  item.links = [
+    ...item.links,
+    ...links.filter((l) => !known.has(`${l.record_type}:${l.record_id}`)),
+  ];
+  item.state = "done";
+  write(rows);
 }
 
 /**
@@ -451,11 +486,26 @@ export const edsImportsHandlers = [
     return HttpResponse.json(detail(item, me.id, me.importer, same), { status: 201 });
   }),
 
-  http.get("*/eds/imports/:id/source", ({ params }) => {
+  http.get("*/eds/imports/:id/source", async ({ params }) => {
     const me = who();
     if (!me) return expired();
     const item = visible(read(), me).find((r) => r.id === params["id"]);
     if (!item) return failure(404, "NOT_FOUND", "Импорт не найден.");
+    if (item.fileName?.toLowerCase().endsWith(".pdf")) {
+      // PDF отдаёт образец: окно проверки показывает оригинал рядом
+      let pdf: ArrayBuffer;
+      try {
+        pdf = await (await fetch(sampleUrl)).arrayBuffer();
+      } catch {
+        pdf = new TextEncoder().encode("%PDF-1.7\n%%EOF\n").buffer;
+      }
+      return new HttpResponse(pdf, {
+        headers: {
+          "content-type": "application/pdf",
+          "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(item.fileName)}`,
+        },
+      });
+    }
     return new HttpResponse("source-bytes-demo", {
       headers: {
         "content-type": "application/octet-stream",
