@@ -6,7 +6,7 @@ import type {
   ImportReview,
   ImportReviewRow,
 } from "../shared/api/generated/model";
-import { applyReviewedImport } from "./edsImports";
+import { applyReviewedImport, cancelReviewedImport } from "./edsImports";
 import { readSession } from "./mockSession";
 
 /**
@@ -555,6 +555,7 @@ export const erpImportReviewHandlers = [
       });
     }
     draft.review = { ...draft.review, state: "cancelled" };
+    cancelReviewedImport(draft.review.import_id);
     return HttpResponse.json(render(draft));
   }),
 
@@ -567,23 +568,29 @@ export const erpImportReviewHandlers = [
       origin: Record<string, unknown>,
       approved: string | null,
       at: string,
-    ) => ({
-      value,
-      previous_value: previous,
-      how,
-      origin,
-      author: { kind: "employee", ref: null },
-      approved_by: approved,
-      approved_at: approved ? at : null,
-      at,
-    });
+    ) => {
+      const employee = origin["kind"] !== "before_provenance";
+      return {
+        value,
+        previous_value: previous,
+        how,
+        origin,
+        // как отвечает ERP: у сотрудника-автора имя приходит в `author.name`, а без отметки об утверждении «кто утвердил» — он же
+        author: employee
+          ? { kind: "employee", ref: "30", name: "Анна Каримова" }
+          : { kind: "system_rule", ref: null, name: null },
+        approved_by: approved ?? (employee ? "Анна Каримова" : null),
+        approved_at: approved ? at : null,
+        at,
+      };
+    };
     const fromImport = { kind: "import", ref: { import_id: PRICE_DONE } };
     const body: CardProvenance = {
       record: { type: "catalog.product", id: Number(params["id"]) },
       beginning: {
         kind: "import",
         ref: { import_id: PRICE_DONE },
-        author: { kind: "employee", ref: null },
+        author: { kind: "employee", ref: "30", name: "Анна Каримова" },
         created_at: "2026-11-14T15:40:00Z",
       },
       fields: [
@@ -594,7 +601,7 @@ export const erpImportReviewHandlers = [
             "Кабель силовой ВВГнг 3×2,5",
             null,
             fromImport,
-            "Вы",
+            "Анна Каримова",
             "2026-11-14T15:40:00Z",
           ),
           history: [],
@@ -611,7 +618,14 @@ export const erpImportReviewHandlers = [
         },
         {
           field: "base_price",
-          current: entry("document", "412,00", null, fromImport, "Вы", "2026-11-14T15:40:00Z"),
+          current: entry(
+            "document",
+            "412,00",
+            null,
+            fromImport,
+            "Анна Каримова",
+            "2026-11-14T15:40:00Z",
+          ),
           history: [],
         },
         {
@@ -636,9 +650,14 @@ export const erpImportReviewHandlers = [
             "Кабель медный с ПВХ-изоляцией, негорючий",
             null,
             { kind: "manual", ref: {} },
-            "Вы",
+            "Анна Каримова",
             "2026-11-20T09:10:00Z",
           ),
+          history: [],
+        },
+        {
+          field: "supplier_sku",
+          current: entry("document", "WK-2150", null, fromImport, null, "2026-11-14T15:40:00Z"),
           history: [],
         },
         {

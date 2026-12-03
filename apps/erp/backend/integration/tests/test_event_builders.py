@@ -74,7 +74,8 @@ def test_the_33_types_of_the_erp_are_the_files_of_the_contract():
     # сопоставления с CRM.
     # SIGN-4: signing.requested — запрос подписания документа в EDS, публикует crm.services.signing_outbound.
     # ИМП-1б: import.parsed — итог чтения файла импорта, публикует слой ИИ (`ai/services/imports.py`) в транзакции черновика;
-    # ИМП-1б-2: import.applied — итог применения (`ai/services/import_applied.py`), в транзакции записи карточек, цен и строк.
+    # ИМП-1б-2: import.applied — итог применения (`ai/services/import_applied.py`), в транзакции записи карточек, цен и строк;
+    # IMP-UNDO: import.cancelled — отмена созданного (`ai/services/import_applied.py`), в транзакции удаления.
     excluded = {
         "mail.requested",
         "letterhead.updated",
@@ -82,6 +83,7 @@ def test_the_33_types_of_the_erp_are_the_files_of_the_contract():
         "signing.requested",
         "import.parsed",
         "import.applied",
+        "import.cancelled",
     }
     # СУЩ-2.7: company.updated — снимок реквизитов компании-контрагента для CRM (`parties/company_events.py`).
     # NOT-CLIENT-TAIL: company.client_role_removed — «Не клиент» снял сопоставление (`portal/desk/company_roles.py`).

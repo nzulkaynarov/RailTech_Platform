@@ -1122,6 +1122,22 @@ events:
       "type_code": {"description": "Подтверждённый тип документа (`price_list`, `request`); применение и есть подтверждение. null — тип не определён", "max_length": 64, "nullable": true, "required": true, "type": "string"}
       "records": {"description": "Созданные и обновлённые записи; не больше 200 каждого вида (остальное — только в `totals`)", "items": {"additionalProperties": false, "properties": {"action": {"enum": ["created", "updated"], "required": true, "type": "string"}, "id": {"description": "Идентификатор записи в ERP", "max_length": 64, "min_length": 1, "required": true, "type": "string"}, "kind": {"ref": "kind", "required": true}, "label": {"description": "Название для показа: товар и артикул, строка заявки", "max_length": 200, "required": true, "type": "string"}, "parent_ref": {"description": "Где запись открывается: для `supplier_price` — идентификатор карточки каталога, для `request_line` — номер заявки (ЗВ-…); для `catalog_item` null", "max_length": 64, "nullable": true, "required": false, "type": "string"}}, "type": "object"}, "required": true, "type": "array"}
       "totals": {"description": "Сколько записей каждого вида затронуто всего, включая не вошедшие в `records`", "items": {"additionalProperties": false, "properties": {"created": {"minimum": 0, "required": true, "type": "integer"}, "kind": {"ref": "kind", "required": true}, "updated": {"minimum": 0, "required": true, "type": "integer"}}, "type": "object"}, "required": true, "type": "array"}
+  "uz.railtech.erp.import.cancelled.v1":
+    action: "cancelled"
+    domain: "erp"
+    entity: "import"
+    publisher: "erp"
+    source: "rt://erp"
+    subscribers: ["eds", "platform-bff"]
+    version: 1
+    meta: {"additionalProperties": false, "description": "Тип uz.railtech.erp.import.cancelled.v1, источник rt://erp. Поле data конверта (envelope.v1.json). ADR-0034 §2 (состояния, отмена): человек отменил импорт в окне проверки, ERP удалила неиспользованные цены и черновики карточек этого импорта. EDS ставит импорту состояние «Отменён», снимает ссылки «Создано» только на удалённые записи (`removed_records`; записи, которые импорт лишь обновил, остаются в ERP и ссылки на них остаются) и пишет в журнал, кто и когда отменил созданное. Применяется только к открытому или завершённому импорту сотрудника с автором `author_ref`; повтор события ничего не меняет. Содержимого файла и персональных данных в событии нет.", "type": "object"}
+    properties:
+      "import_id": {"format": "uuid", "required": true, "type": "string"}
+      "part_id": {"description": "Часть импорта (письмо и вложения, ИМП-4); null — импорт целиком", "format": "uuid", "nullable": true, "required": true, "type": "string"}
+      "author_ref": {"description": "CRM-идентификатор автора импорта (автор черновика): отменить чужой черновик вправе и снабжение, итог всё равно попадает в реестр автора. EDS применяет отмену только к импорту сотрудника с этим автором; null или чужой автор — отмена отклоняется", "nullable": true, "required": true, "type": "integer"}
+      "cancelled_by": {"description": "CRM-идентификатор того, кто отменил созданное (может отличаться от автора импорта: отменить чужой черновик вправе снабжение); null — у пользователя ERP нет сопоставления с CRM", "nullable": true, "required": true, "type": "integer"}
+      "cancelled_at": {"description": "Когда ERP удалила созданное", "format": "date-time", "required": true, "type": "string"}
+      "removed_records": {"description": "Удалённые записи ERP: вид и идентификатор (тот же, что в `erp.import.applied.records`). EDS снимает ссылки «Создано» только на них; число записей сверх списка ссылок, показанных одной строкой «ещё N», уменьшает эту строку. Список не усечён", "items": {"additionalProperties": false, "properties": {"id": {"max_length": 64, "min_length": 1, "required": true, "type": "string"}, "kind": {"enum": ["catalog_item", "supplier_price", "request_line"], "required": true, "type": "string"}}, "type": "object"}, "required": true, "type": "array"}
   "uz.railtech.erp.import.parsed.v1":
     action: "parsed"
     domain: "erp"

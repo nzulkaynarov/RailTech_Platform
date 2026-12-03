@@ -29820,8 +29820,10 @@ components:
         author:
           type: object
           additionalProperties: true
-          description: '`{kind, ref}`'
-        approved_by: {type: [string, 'null']}
+          description: '`{kind, ref, name}`: `name` — имя сотрудника, если автор — сотрудник и он известен, иначе `null`'
+        approved_by:
+          type: [string, 'null']
+          description: Имя того, кто утвердил; если отметки нет, а автор — известный сотрудник, его имя
         approved_at: {type: [string, 'null'], format: date-time}
         at: {type: string, format: date-time}
     ProvenanceField:

@@ -5152,8 +5152,8 @@ schemas:
       "previous_value": {"required": true}
       "how": {"description": "document, suggested_accepted, manual, cabinet_change", "required": true, "type": "string"}
       "origin": {"additionalProperties": true, "description": "`{kind, ref}`: `import` — `ref.import_id`", "required": true, "type": "object"}
-      "author": {"additionalProperties": true, "description": "`{kind, ref}`", "required": true, "type": "object"}
-      "approved_by": {"nullable": true, "required": true, "type": "string"}
+      "author": {"additionalProperties": true, "description": "`{kind, ref, name}`: `name` — имя сотрудника, если автор — сотрудник и он известен, иначе `null`", "required": true, "type": "object"}
+      "approved_by": {"description": "Имя того, кто утвердил; если отметки нет, а автор — известный сотрудник, его имя", "nullable": true, "required": true, "type": "string"}
       "approved_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
       "at": {"format": "date-time", "required": true, "type": "string"}
   "ProvenanceField":

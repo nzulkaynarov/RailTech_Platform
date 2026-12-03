@@ -308,7 +308,7 @@
         "author": 29,
         "author_id": 3,
         "author_name": 13,
-        "author_ref": 2,
+        "author_ref": 3,
         "client_contact": 1,
         "client_contact_id": 1,
         "contact": 14,
@@ -336,7 +336,7 @@
         "user_name": 2,
         "username": 15
       },
-      "occurrences": 258,
+      "occurrences": 259,
       "pattern": "(person|employee|user|manager|owner|author|assignee|contact|client_contact|responsible|signer|signatory|deputy|member|staff|worker)(_?(id|ids|uuid|ref|name))?"
     },
     "phone": {
@@ -499,24 +499,24 @@
   "counts": {
     "envelope_properties": 12,
     "event_defs": 97,
-    "event_types": 90,
+    "event_types": 91,
     "events_without_subscribers": 1,
     "openapi_extensions": 121,
     "openapi_files": 6,
     "openapi_schemas": 2560,
     "operations": 1708,
     "operations_with_operation_id": 1708,
-    "properties_all_nested": 14197,
-    "properties_all_nested_events": 733,
-    "properties_with_description": 4613,
+    "properties_all_nested": 14205,
+    "properties_all_nested_events": 741,
+    "properties_with_description": 4619,
     "properties_with_extension": 8,
-    "properties_with_max_length": 1387,
+    "properties_with_max_length": 1388,
     "properties_with_pattern": 409
   },
   "enum_case": {
     "enums_by_family": {
       "UPPER": 23,
-      "lower": 883,
+      "lower": 884,
       "mixed": 10,
       "other": 5
     },
@@ -543,7 +543,7 @@
       },
       "events": {
         "UPPER": 1,
-        "lower": 76,
+        "lower": 77,
         "other": 1
       },
       "platform-bff": {
@@ -556,7 +556,7 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3434,
+      "lower": 3437,
       "other": 56
     }
   },
@@ -665,7 +665,7 @@
     "person_ref": {
       "property_forms": {
         "allOf": 5,
-        "integer": 44,
+        "integer": 45,
         "object{crm_contact_id,erp_contact_id,name}": 1,
         "object{crm_user_id,date_from,date_to}": 1,
         "object{crm_user_id,full_name,position}": 1,

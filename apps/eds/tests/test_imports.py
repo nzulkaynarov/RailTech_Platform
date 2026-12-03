@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app import clock as app_clock
 from app.container import Container
 from app.errors import EdsError
-from app.models import Employee, Import, ImportLink, StoredFile
+from app.models import Employee, Import, ImportLink, JournalEntry, StoredFile
 from app.schemas.imports import ImportLinkIn
 from app.services import files as files_service
 from app.services import imports as service
@@ -729,6 +729,14 @@ async def _link_rows(container: Container, import_id: str) -> list[tuple[str, st
         return [tuple(r) for r in rows]  # type: ignore[misc]
 
 
+async def _journal_rows(container: Container) -> list[JournalEntry]:
+    async with container.session_factory() as session:
+        rows = await session.execute(
+            select(JournalEntry).where(JournalEntry.action == "import.created_cancelled").order_by(JournalEntry.id)
+        )
+        return list(rows.scalars())
+
+
 async def test_applied_event_stores_links_confirms_the_type_and_closes_the_import(
     client: httpx.AsyncClient, staff: dict[str, Person], container: Container
 ) -> None:
@@ -846,6 +854,104 @@ async def test_applied_event_is_applied_only_to_an_open_import_of_the_same_autho
     assert (got["state"], got["type_confirmed"], got["links"]) == ("parsing", False, [])
     await _deliver_applied(client, container, mine, author_ref=me.id)
     assert (await _read(client, me, mine))["state"] == "done"
+
+
+async def _deliver_cancelled(
+    client: httpx.AsyncClient, container: Container, import_id: str, *, new_id: bool = True, **fields: Any
+) -> dict[str, Any]:
+    envelope = example("erp/import.cancelled.v1")
+    envelope["data"].update(import_id=import_id, **fields)
+    if new_id:
+        envelope["id"] = str(uuid.uuid4())
+    headers, body = signed(envelope, publisher="erp", secret=BUS_SECRET_ERP_EDS)
+    response = await client.post("/bus/v1/events", headers=headers, content=body)
+    assert response.status_code == 200, response.text
+    assert await container.bus.process_inbox(envelope["id"]) == "processed", "приёмник отработал без ошибки"
+    return envelope
+
+
+async def test_cancelled_event_closes_a_done_import_and_removes_only_the_links_to_deleted_records(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    """Отмена в ERP: «Отменён», ссылки на удалённое сняты, на живую карточку остаются; в журнале — кто и когда."""
+    # повтор события ничего не меняет и журнал не дополняет
+    me = staff["manager"]
+    import_id = (await register(client, me, name="p.pdf", source_ref="legacy:price")).json()["import_id"]
+    live = {"kind": "catalog_item", "id": "777", "label": "Живая карточка", "parent_ref": None, "action": "updated"}
+    records = example("erp/import.applied.v1")["data"]["records"] + [live]
+    await _deliver_applied(client, container, import_id, author_ref=me.id, records=records)
+    assert (await _read(client, me, import_id))["state"] == "done"
+
+    envelope = await _deliver_cancelled(
+        client, container, import_id, author_ref=me.id, cancelled_by=me.id, cancelled_at="2026-12-02T10:05:31Z"
+    )
+
+    got = await _read(client, me, import_id)
+    validate("Import", got)
+    assert got["state"] == "cancelled"
+    assert [(r[0], r[1]) for r in await _link_rows(container, import_id)] == [("catalog_item", "777")]
+    entries = await _journal_rows(container)
+    assert [(e.action, e.by_crm_user_id, e.at.isoformat()) for e in entries] == [
+        ("import.created_cancelled", me.id, "2026-12-02T10:05:31+00:00")
+    ]
+    headers, body = signed(envelope, publisher="erp", secret=BUS_SECRET_ERP_EDS)
+    assert (await client.post("/bus/v1/events", headers=headers, content=body)).status_code == 200  # то же событие
+    await _deliver_cancelled(client, container, import_id, author_ref=me.id, cancelled_by=me.id)  # новое событие
+    assert (await _read(client, me, import_id))["state"] == "cancelled"
+    assert len(await _journal_rows(container)) == 1
+    assert [(r[0], r[1]) for r in await _link_rows(container, import_id)] == [("catalog_item", "777")]
+
+
+async def test_cancelled_event_shrinks_the_rest_line_for_deleted_records_without_their_own_link(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    """Итог применения усечён: часть записей — строка «ещё N»; удалённые из неё уменьшают N."""
+    me = staff["manager"]
+    import_id = (await register(client, me, name="p.pdf", source_ref="legacy:price")).json()["import_id"]
+    item = {"kind": "catalog_item", "id": "1", "label": "Карточка", "parent_ref": None, "action": "created"}
+    await _deliver_applied(
+        client,
+        container,
+        import_id,
+        author_ref=me.id,
+        records=[item],
+        totals=[{"kind": "catalog_item", "created": 4, "updated": 1}],
+    )
+    assert [(r[1], r[2]) for r in await _link_rows(container, import_id)] == [("1", 1), ("rest", 4)]
+
+    removed = [{"kind": "catalog_item", "id": str(n)} for n in (1, 2, 3, 4)]
+    await _deliver_cancelled(client, container, import_id, author_ref=me.id, removed_records=removed)
+
+    assert [(r[1], r[2]) for r in await _link_rows(container, import_id)] == [("rest", 1)]
+
+
+async def test_cancelled_event_closes_an_import_waiting_for_review(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    me = staff["manager"]
+    import_id = (await register(client, me, name="p.pdf", source_ref="legacy:price")).json()["import_id"]
+    await _deliver_parsed(client, container, import_id, author_ref=me.id)
+    assert (await _read(client, me, import_id))["state"] == "awaiting_review"
+    await _deliver_cancelled(client, container, import_id, author_ref=me.id)
+    assert (await _read(client, me, import_id))["state"] == "cancelled"
+
+
+async def test_cancelled_event_is_applied_only_to_the_import_of_its_author(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    """Подмена `import_id` или автора: чужой импорт, итог без автора и неизвестный импорт не отменяются."""
+    me, other = staff["manager"], staff["registrar"]
+    mine = (await register(client, me, name="p.pdf", source_ref="legacy:price")).json()["import_id"]
+    await _deliver_applied(client, container, mine, author_ref=me.id)
+    links = await _link_rows(container, mine)
+    assert links
+
+    await _deliver_cancelled(client, container, mine, author_ref=other.id)
+    await _deliver_cancelled(client, container, mine, author_ref=None)
+    await _deliver_cancelled(client, container, str(uuid.uuid4()), author_ref=me.id)
+
+    assert (await _read(client, me, mine))["state"] == "done"
+    assert await _link_rows(container, mine) == links
 
 
 async def test_parsed_event_unreadable_keeps_reason_and_never_confirms_or_overwrites_a_confirmed_type(

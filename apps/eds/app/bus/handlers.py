@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.bus.erp_snapshots import (
     DealLost,
     ImportApplied,
+    ImportCancelled,
     ImportParsed,
     ProjectDocumentEvent,
     QuoteReady,
@@ -64,6 +65,7 @@ AI_POLICY_CHANGED = "uz.railtech.crm.ai_policy.changed.v1"
 SIGNING_REQUESTED = "uz.railtech.erp.signing.requested.v1"
 IMPORT_PARSED = "uz.railtech.erp.import.parsed.v1"
 IMPORT_APPLIED = "uz.railtech.erp.import.applied.v1"
+IMPORT_CANCELLED = "uz.railtech.erp.import.cancelled.v1"
 IMPORT_SUBMITTED = "uz.railtech.crm.import.submitted.v1"
 
 
@@ -187,6 +189,20 @@ async def on_import_applied(event: Event, session: AsyncSession) -> None:
     )
 
 
+async def on_import_cancelled(event: Event, session: AsyncSession) -> None:
+    """Отмена в ERP: «Отменён», ссылки на удалённое сняты, кто и когда — в журнале; повтор ничего не меняет."""
+    data = ImportCancelled.model_validate(event.data)
+    applied = await imports.apply_cancelled(
+        session,
+        data.import_id,
+        author_ref=data.author_ref,
+        cancelled_by=data.cancelled_by,
+        cancelled_at=data.cancelled_at,
+        removed=[(row.kind, row.id) for row in data.removed_records],
+    )
+    log.info("import_cancelled", import_id=str(data.import_id), applied=applied, event_id=event.id)
+
+
 def build_registry(
     get_bus: Callable[[], AsyncBus] | None = None,
     *,
@@ -220,6 +236,7 @@ def build_registry(
     registry.add(AI_POLICY_CHANGED, on_ai_policy)
     registry.add(IMPORT_PARSED, on_import_parsed)
     registry.add(IMPORT_APPLIED, on_import_applied)
+    registry.add(IMPORT_CANCELLED, on_import_cancelled)
     if get_bus is not None:
 
         async def request_created(event: Event, session: AsyncSession) -> None:

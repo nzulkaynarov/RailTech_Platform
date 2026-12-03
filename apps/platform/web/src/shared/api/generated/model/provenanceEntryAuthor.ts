@@ -4,6 +4,6 @@
  */
 
 /**
- * `{kind, ref}`
+ * `{kind, ref, name}`: `name` — имя сотрудника, если автор — сотрудник и он известен, иначе `null`
  */
 export type ProvenanceEntryAuthor = { [key: string]: unknown };

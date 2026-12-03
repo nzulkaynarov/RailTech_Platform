@@ -1,0 +1,29 @@
+{
+  "specversion": "1.0",
+  "id": "c5e81a37-6b24-4d90-a3f7-2e9b4d6c1a58",
+  "source": "rt://erp",
+  "type": "uz.railtech.erp.import.cancelled.v1",
+  "time": "2026-12-02T10:05:31Z",
+  "subject": "3f6c9b2e-41a7-4d85-9e0b-7c2a5d8f1b64",
+  "datacontenttype": "application/json",
+  "dataschema": "rt://contracts/events/erp/import.cancelled/v1",
+  "tenant": "railtech",
+  "correlationid": "d49b1e63-2a05-5c78-8f1e-b6a3c7d90e24",
+  "data": {
+    "import_id": "3f6c9b2e-41a7-4d85-9e0b-7c2a5d8f1b64",
+    "part_id": null,
+    "author_ref": 42,
+    "cancelled_by": 42,
+    "cancelled_at": "2026-12-02T10:05:31Z",
+    "removed_records": [
+      {
+        "kind": "catalog_item",
+        "id": "4821"
+      },
+      {
+        "kind": "supplier_price",
+        "id": "9054"
+      }
+    ]
+  }
+}
