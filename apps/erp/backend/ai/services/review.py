@@ -254,6 +254,10 @@ def _can_apply(draft: ImportDraft, kind: str | None, rows: list[dict]) -> bool:
         return False
     if kind == PRICE_LIST_TYPE:
         return True
+    if any(row["origin"] == ORIGIN_PROPOSED and not row["accepted"] for row in rows):
+        return (
+            False  # заявку создают из строк, которые человек принял или внёс сам: предложения модели — сначала принять
+        )
     if request_apply.chosen_company(draft)[0] is None:
         return False  # контрагента выбирает человек, даже если кандидат один
     return not any(
@@ -512,6 +516,8 @@ def apply(import_id: uuid.UUID, user, *, resolve_supplier: Callable[[dict], dict
 
 
 def _apply_request(draft: ImportDraft, user) -> dict:
+    if any(not accepted_row(row.data) for row in draft.rows.all()):
+        raise ReviewError("proposals_unaccepted", 422)
     rows = [row for row in draft.rows.all() if accepted_row(row.data)]
     if not rows:
         raise ReviewError("no_rows", 422)

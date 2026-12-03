@@ -18749,9 +18749,9 @@ export interface components {
       state: components["schemas"]["CalcState"];
       /**
        * Format: date
-       * @description Срок расчёта из резолюции
+       * @description Срок расчёта из резолюции; null — заявка ещё без задания расчёта (ждёт резолюции директора, расчёта нет)
        */
-      due: string;
+      due: string | null;
       /** @example ВХ-104/26 */
       letter_number: string;
       lines: number;
@@ -18783,11 +18783,21 @@ export interface components {
       min_margin_pct?: components["schemas"]["DecimalString"] | null;
       assignees: components["schemas"]["CalcAssignee"][];
     };
+    CalcRequestItem: {
+      /** @description Строка заявки как написана */
+      text: string;
+      /** @description Количество десятичной строкой; не указано — null */
+      quantity: string | null;
+      /** @description Единица как написана или подпись справочника; пусто — не указана */
+      unit: string;
+    };
     CalcRequestText: {
       /** @description Заявка словами (текст клиента или суть из «Создать заявку») */
       text: string;
       /** @description Строк в заявке клиента */
       lines: number;
+      /** @description Строки заявки как написаны (текст, количество, единица) — карточка заявки без расчёта показывает их */
+      items?: components["schemas"]["CalcRequestItem"][];
       /** @description Файлы заявки клиента (СЦ-10); скачивание — `downloadCalcRequestFile` */
       files?: components["schemas"]["RequestFile"][];
       /**

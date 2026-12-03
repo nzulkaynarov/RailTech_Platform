@@ -344,6 +344,104 @@ def test_with_resolution_required_the_request_waits_for_the_letter_not_in_silenc
     assert not CalcTask.objects.exists()
 
 
+def test_default_setting_the_request_is_in_the_register_and_its_card_shows_the_lines(api, client_company):
+    """По умолчанию резолюция нужна: задания расчёта ещё нет, но заявка уже в «Заявках», а карточка показывает строки."""
+    from integration.models import CrmClientMapping
+
+    CrmClientMapping.objects.create(crm_client_id=1001, company=client_company)
+    make_draft(ROWS, header(client_company.pk))
+    choose(api, client_company)
+    result = api.post(url("apply/")).json()["result"]["request"]
+
+    listed = api.get("/api/v1/calc/tasks/", {"state": "open"}).json()["results"]
+    row = next(r for r in listed if r["deal"]["id"] == result["id"])
+    assert row["deal"]["number"] == result["number"] and row["due"] is None and row["lines"] == 2
+
+    card = api.get(f"/api/v1/calc/{result['id']}/request/").json()
+    assert card["has_task"] is False
+    assert [i["text"] for i in card["request"]["items"]] == ["Подшипник 6205", "Кабель ВВГ"]
+    assert [i["unit"] for i in card["request"]["items"]] == ["шт.", "бухта"]
+
+
+def test_historical_request_is_a_closed_record_in_the_register_with_its_lines(api, client_company):
+    make_draft(
+        ROWS, header(client_company.pk, extra={"sender_ref_date": {"value": "2025-03-10", "origin": "document"}})
+    )
+    choose(api, client_company)
+    result = api.post(url("apply/")).json()["result"]["request"]
+
+    opened = api.get("/api/v1/calc/tasks/", {"state": "open"}).json()["results"]
+    closed = api.get("/api/v1/calc/tasks/", {"state": "closed"}).json()["results"]
+
+    assert result["id"] not in [r["deal"]["id"] for r in opened]
+    assert result["id"] in [r["deal"]["id"] for r in closed]
+    assert api.get(f"/api/v1/calc/{result['id']}/request/").json()["request"]["items"][0]["text"] == "Подшипник 6205"
+
+
+def test_company_without_crm_client_and_resolution_required_is_told_not_left_in_silence(api, admin, client_company):
+    """Нет сопоставления с клиентом CRM: события нет, расчёт не встал — заявка в «Заявках» и уведомление внёсшему."""
+    from notifications.models import Notification
+
+    make_draft(ROWS, header(client_company.pk))
+    choose(api, client_company)
+    bus_support.reset()
+
+    result = api.post(url("apply/")).json()["result"]["request"]
+
+    assert "request.created" not in bus_support.types()
+    note = Notification.objects.get(user=admin, event_code=request_apply.UNROUTED_NOTIFY_EVENT)
+    assert note.deal_id == result["id"]
+    listed = api.get("/api/v1/calc/tasks/", {"state": "all"}).json()["results"]
+    assert result["id"] in [r["deal"]["id"] for r in listed]
+
+
+def test_company_without_crm_client_but_no_resolution_needed_starts_the_calculation_and_stays_quiet(
+    api, admin, client_company, settings
+):
+    from integration.models import CrmUserMapping
+    from parties.models import CompanySettings
+
+    from accounts.models import Company
+    from accounts.testing import make_own_company
+    from crm.models import CalcTask, DealStage
+    from notifications.models import Notification
+
+    own = Company.objects.create(name="Своя", inn="500000009")
+    make_own_company(own)
+    settings.OWN_COMPANY_ID = own.pk
+    CompanySettings.objects.update_or_create(company=own, defaults={"request_resolution": "never"})
+    DealStage.objects.get_or_create(code="CALCULATING", defaults={"name": "Расчёт"})
+    CrmUserMapping.objects.create(crm_user_id=101, user=admin)
+    make_draft(ROWS, header(client_company.pk))
+    choose(api, client_company)
+
+    result = api.post(url("apply/")).json()["result"]["request"]
+
+    assert CalcTask.objects.filter(deal_id=result["id"]).exists()
+    assert not Notification.objects.filter(event_code=request_apply.UNROUTED_NOTIFY_EVENT).exists()
+
+
+def test_proposed_rows_not_yet_accepted_close_the_apply_until_the_person_accepts_them(api, client_company):
+    make_draft(ROWS, header(client_company.pk))
+    choose(api, client_company)
+    second = ImportDraftRow.objects.get(draft__import_id=IMPORT_ID, position=2)
+    second.data = {**second.data, "origin": "proposed"}
+    second.save()
+
+    body = api.get(url("review/")).json()
+    refused = api.post(url("apply/"))
+
+    assert body["can_apply"] is False and body["counts"]["proposed"] == 1
+    assert refused.status_code == 422 and refused.json()["detail"] == "proposals_unaccepted"
+    assert Deal.objects.count() == 0
+
+    api.post(url("accept/"), {"row_ids": None}, format="json")
+
+    assert api.get(url("review/")).json()["can_apply"] is True
+    assert api.post(url("apply/")).status_code == 200
+    assert PortalRequestLine.objects.count() == 2
+
+
 def test_applied_event_names_the_draft_author_not_the_one_who_applies_it(api, client_company):
     """EDS принимает итог только от автора импорта; черновик автора 5 применяет администратор без привязки к CRM."""
     make_draft(ROWS, header(client_company.pk))

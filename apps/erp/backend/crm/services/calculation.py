@@ -815,6 +815,62 @@ def _task_row(task: CalcTask) -> dict:
     }
 
 
+def _waiting_row(deal: Deal) -> dict:
+    """Строка заявки без задания расчёта: ждёт резолюции директора (письмо в EDS), расчёта ещё нет — срока и виз нет, строки
+    — те, что написал клиент или сотрудник при вводе."""
+    from .draft_quote import deal_request_lines_count
+
+    return {
+        "deal": _deal_brief(deal),
+        "letter_number": "",
+        "due": None,
+        "state": "not_started",
+        "rejected_by": None,
+        "reject_reason": None,
+        "lines": deal_request_lines_count(deal),
+        "visas": {name: "none" for name in VISA_GROUPS},
+        "assignees": [],
+    }
+
+
+def _is_record(deal: Deal) -> bool:
+    """Заявка прошлых дат из импорта: внесена как запись, процесс по ней прошёл вне Платформы (расчёта и письма не будет)."""
+    return deal.origin_kind == "import" and (deal.origin_ref or {}).get("historical") is True
+
+
+def _waiting_deals(*, mine: bool, state: str, needle: str):
+    """Заявки без задания расчёта, которые видны в реестре: клиентские заявки со строками (Кабинет, бот, «Создать заявку» из
+    импорта). Черновик передачи лида без строк в реестр не входит — у него своя карточка «Закрыть заявку». Заявка прошлых дат
+    из импорта и закрытая — вкладка «Закрытые»; остальные — «В работе»."""
+    deals = test_companies.hide(
+        Deal.objects.filter(
+            calc_tasks__isnull=True, portal_lines__isnull=False, is_project=False, hidden_in_lists=False
+        ),
+        "company",
+    )
+    closed = Q(stage__code__in=CLOSED_STAGES) | Q(origin_kind="import", origin_ref__historical=True)
+    if state == "open":
+        # не `exclude(closed)`: у заявки без ключа `historical` условие по JSON даёт NULL, и такая строка выпала бы
+        deals = deals.exclude(pk__in=deals.filter(closed).values("pk"))
+    elif state == "closed":
+        deals = deals.filter(closed)
+    if mine:
+        return deals.none()  # «Мои расчёты» — исполнители резолюции; у заявки без задания их нет
+    if needle:
+        cond = (
+            Q(number__icontains=needle)
+            | Q(title__icontains=needle)
+            | Q(company__name__icontains=needle)
+            | Q(notes__icontains=needle)
+            | Q(portal_summary__text__icontains=needle)
+        )
+        parsed = deal_numbers.parse_query(needle)
+        if parsed is not None:
+            cond |= Q(number_year=parsed[0], number_seq=parsed[1])
+        deals = deals.filter(cond)
+    return deals.distinct()
+
+
 def list_tasks_page(
     user,
     *,
@@ -860,21 +916,48 @@ def list_tasks_page(
         if parsed is not None:
             cond |= Q(deal__number_year=parsed[0], deal__number_seq=parsed[1])
         tasks = tasks.filter(cond)
-    ordering = ("due", "deal_id") if state == "open" else ("-deal_id",)
-    tasks = tasks.order_by(*ordering)
-    total = tasks.count()
-    page = list(tasks[offset : offset + limit])
+    waiting = _waiting_deals(mine=mine, state=state, needle=needle)
+    # Порядок: «В работе» — сначала заявки без расчёта (им нужно действие), затем по сроку; прочие вкладки — свежие сверху.
+    # Две выборки разных моделей сводятся по ключу порядка, страница режется по общему порядку.
+    keyed: list[tuple[tuple, str, int]] = []
+    if state == "open":
+        keyed += [((0, -deal_id), "wait", deal_id) for deal_id in waiting.values_list("pk", flat=True)]
+        keyed += [((1, due, deal_id), "task", pk) for pk, deal_id, due in tasks.values_list("pk", "deal_id", "due")]
+    else:
+        keyed += [((-deal_id,), "wait", deal_id) for deal_id in waiting.values_list("pk", flat=True)]
+        keyed += [((-deal_id,), "task", pk) for pk, deal_id in tasks.values_list("pk", "deal_id")]
+    keyed.sort(key=lambda entry: entry[0])
+    total = len(keyed)
+    page = keyed[offset : offset + limit]
+    task_by_id = {
+        t.pk: t
+        for t in CalcTask.objects.filter(pk__in=[pk for _, kind, pk in page if kind == "task"]).select_related(
+            "deal__company", "deal__stage", "deal__manager"
+        )
+    }
+    deal_by_id = {
+        d.pk: d
+        for d in Deal.objects.filter(pk__in=[pk for _, kind, pk in page if kind == "wait"]).select_related(
+            "company", "stage", "manager"
+        )
+    }
     from integration.models import CrmClientMapping
 
+    company_ids = {t.deal.company_id for t in task_by_id.values() if t.deal.company_id} | {
+        d.company_id for d in deal_by_id.values() if d.company_id
+    }
     clients = dict(
-        CrmClientMapping.objects.filter(
-            company_id__in={t.deal.company_id for t in page if t.deal.company_id}
-        ).values_list("company_id", "crm_client_id")
+        CrmClientMapping.objects.filter(company_id__in=company_ids).values_list("company_id", "crm_client_id")
     )
     rows = []
-    for task in page:
-        row = _task_row(task)
-        row["crm_client_id"] = clients.get(task.deal.company_id)
+    for _, kind, pk in page:
+        if kind == "task":
+            row = _task_row(task_by_id[pk])
+            company_id = task_by_id[pk].deal.company_id
+        else:
+            row = _waiting_row(deal_by_id[pk])
+            company_id = deal_by_id[pk].company_id
+        row["crm_client_id"] = clients.get(company_id)
         rows.append(row)
     return rows, total
 
@@ -940,7 +1023,7 @@ def sheet(deal_id: int, user) -> dict:
 
 
 def _sheet(deal: Deal, task: CalcTask, user) -> dict:
-    from .draft_quote import deal_request_files, deal_request_lines_count, deal_request_text
+    from .draft_quote import deal_request_files, deal_request_items, deal_request_lines_count, deal_request_text
     from .quotes.editable import quote_edit_lock_code
     from .quotes.pricing import compute_quote_deal_margin
 
@@ -1000,6 +1083,7 @@ def _sheet(deal: Deal, task: CalcTask, user) -> dict:
         "request": {
             "text": deal_request_text(deal),
             "lines": deal_request_lines_count(deal),
+            "items": deal_request_items(deal),
             "files": deal_request_files(deal),
             "files_pending": bool(task.request_file_pending),
             "crm_client_id": _crm_client_id(deal),
@@ -2239,7 +2323,7 @@ def close_state(deal: Deal, user) -> dict:
 
 def _request_card(deal: Deal, task: Optional[CalcTask], user) -> dict:
     """Карточка заявки для «Закрыть заявку»: заявка, её текст и файлы, что можно и чем закрыта — с заданием расчёта и без."""
-    from .draft_quote import deal_request_files, deal_request_lines_count, deal_request_text
+    from .draft_quote import deal_request_files, deal_request_items, deal_request_lines_count, deal_request_text
 
     return {
         "deal": _deal_brief(deal),
@@ -2247,6 +2331,7 @@ def _request_card(deal: Deal, task: Optional[CalcTask], user) -> dict:
         "request": {
             "text": deal_request_text(deal),
             "lines": deal_request_lines_count(deal),
+            "items": deal_request_items(deal),
             "files": deal_request_files(deal),
             "files_pending": bool(task.request_file_pending) if task is not None else False,
             "crm_client_id": _crm_client_id(deal),

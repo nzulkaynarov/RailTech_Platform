@@ -44,6 +44,22 @@ describe("Расчёт · Заявки в расчёте", () => {
     expect(within(row).getByText("Демо Менеджеров")).toBeVisible();
   });
 
+  it("заявка без задания расчёта (ждёт резолюции) есть в «Заявках»: без срока и просрочки, со строками в карточке", async () => {
+    signIn("supply@demo.example");
+    renderAt("/erp/requests");
+    const link = await screen.findByRole("link", {
+      name: "Открыть расчёт по заявке ЗВ-2026-120",
+    });
+    const row = link.closest("tr");
+    if (!row) throw new Error("нет строки");
+    expect(within(row).getByText("ждёт резолюции")).toBeVisible();
+    expect(within(row).queryByText("Просрочен")).toBeNull();
+    fireEvent.click(link);
+    expect(await screen.findByTestId("request-card-lines")).toHaveTextContent(
+      "Насос центробежный Н65",
+    );
+  });
+
   it("«Мои расчёты» без заданий — пустое состояние словами и с действием", async () => {
     signIn("accountant@demo.example");
     renderAt("/erp/calc");

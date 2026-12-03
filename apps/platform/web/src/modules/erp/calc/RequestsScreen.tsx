@@ -59,9 +59,11 @@ function companyToday(): string {
   }).format(new Date());
 }
 
-function Due({ due, closed = false }: { due: string; closed?: boolean }) {
+function Due({ due, closed = false }: { due: string | null; closed?: boolean }) {
   const { t } = useTranslation("calc");
   const { date } = useFormat();
+  // заявка без задания расчёта ждёт резолюции директора: срока ещё нет
+  if (due === null) return <span className="pf-hint">{t("list.dueNone")}</span>;
   if (closed) return <span className="pf-num">{date(due)}</span>;
   return (
     <span className="pf-calc-due">

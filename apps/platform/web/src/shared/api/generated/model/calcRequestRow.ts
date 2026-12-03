@@ -16,8 +16,11 @@ export interface CalcRequestRow {
   client: string | null;
   step: StepCode;
   state: CalcState;
-  /** Срок расчёта из резолюции */
-  due: string;
+  /**
+   * Срок расчёта из резолюции; null — заявка ещё без задания расчёта (ждёт резолюции директора, расчёта нет)
+   * @nullable
+   */
+  due: string | null;
   letter_number: string;
   /** @minimum 0 */
   lines: number;

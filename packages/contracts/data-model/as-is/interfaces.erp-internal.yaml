@@ -669,6 +669,7 @@ schemas:
       "text": {"required": true, "type": "string"}
       "crm_client_id": {"description": "ЗАЯВ-1: клиент CRM компании заявки — для «Создать по образцу»", "nullable": true, "required": false, "type": "integer"}
       "lines": {"required": true, "type": "integer"}
+      "items": {"description": "Строки заявки как написаны: текст, количество, единица", "items": {"ref": "CalcRequestItem"}, "required": true, "type": "array"}
       "files": {"description": "Файлы заявки клиента (СЦ-10)", "items": {"ref": "RequestFile"}, "required": true, "type": "array"}
       "files_pending": {"description": "РЕЗ-1: файл письма клиента ещё загружается (расчёт без резолюции)", "required": true, "type": "boolean"}
   "CalcRequestCard":
@@ -679,6 +680,13 @@ schemas:
       "has_task": {"description": "У заявки есть задание расчёта (иначе — черновик из передачи лида)", "required": true, "type": "boolean"}
       "request": {"ref": "CalcRequest", "required": true}
       "close": {"ref": "CalcCloseState", "required": true}
+  "CalcRequestItem":
+    used_by: {"request": [], "response": ["calc_close", "calc_copy", "calc_line_delete", "calc_line_sign", "calc_line_update", "calc_lines_add", "calc_lost", "calc_new_version", "calc_ready", "calc_request_card", "calc_sheet", "calc_start", "calc_terms_update"]}
+    meta: {"type": "object"}
+    properties:
+      "text": {"description": "Строка заявки как написана", "required": true, "type": "string"}
+      "quantity": {"format": "decimal", "nullable": true, "pattern": "^-?\\d{0,15}(?:\\.\\d{0,3})?$", "required": true, "type": "string"}
+      "unit": {"required": true, "type": "string"}
   "CalcRights":
     used_by: {"request": [], "response": ["calc_copy", "calc_line_delete", "calc_line_sign", "calc_line_update", "calc_lines_add", "calc_lost", "calc_new_version", "calc_ready", "calc_sheet", "calc_start", "calc_terms_update"]}
     meta: {"type": "object"}
@@ -747,7 +755,7 @@ schemas:
     properties:
       "deal": {"ref": "CalcDeal", "required": true}
       "letter_number": {"description": "Номер письма с резолюцией; пусто — расчёт без резолюции (РЕЗ-1)", "required": true, "type": "string"}
-      "due": {"format": "date", "required": true, "type": "string"}
+      "due": {"description": "Срок расчёта по резолюции; null — заявка ещё без задания расчёта (ждёт резолюции директора)", "format": "date", "nullable": true, "required": true, "type": "string"}
       "state": {"ref": "CalcStateEnum", "required": true}
       "rejected_by": {"description": "Кто отклонил КП при `state = rejected`; иначе null", "nullable": true, "oneOf": [{"ref": "RejectedByEnum"}, {"ref": "NullEnum"}], "required": true}
       "reject_reason": {"description": "Причина клиента или комментарий директора при `state = rejected`", "nullable": true, "required": true, "type": "string"}

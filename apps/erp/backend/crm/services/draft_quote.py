@@ -112,6 +112,21 @@ def deal_request_lines_count(deal: Deal) -> int:
     return len(_request_items(deal))
 
 
+def deal_request_items(deal: Deal) -> list[dict]:
+    """Строки заявки как написаны (для карточки заявки): текст, количество, единица. Строки портала — полным текстом
+    (`PortalRequestLine.text`), у прежних сделок — позиции «КП заявки»."""
+    portal = list(deal.portal_lines.all().order_by("sort_order", "id"))
+    if portal:
+        return [
+            {"text": (line.text or "").strip(), "quantity": line.quantity, "unit": (line.unit or "").strip()}
+            for line in portal
+        ]
+    return [
+        {"text": (item.imported_raw_name or "").strip(), "quantity": item.quantity, "unit": (item.unit or "").strip()}
+        for item in _request_items(deal)
+    ]
+
+
 def deal_request_text(deal: Deal) -> str:
     """Заявка словами: полный текст клиента (`PortalRequestSummary`), иначе комментарий сделки `notes`
     (передача из CRM кладёт суть потребности туда)."""

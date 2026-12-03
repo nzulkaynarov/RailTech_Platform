@@ -110,3 +110,13 @@
 .pf-import-reread {
   margin-top: 8px;
 }
+
+.pf-import-created-cell {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pf-import-open-request {
+  display: block;
+}

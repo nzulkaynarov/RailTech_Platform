@@ -28,12 +28,55 @@ export function createdPath(link: ImportLink): string | null {
   }
 }
 
+/** Номер заявки, которую создал импорт: у записи «заявка» и у каждой «строки заявки» он лежит в `parent_ref`. */
+export function createdRequestNumber(links: readonly ImportLink[]): string | null {
+  const found = links.find(
+    (link) =>
+      link.domain === "erp" &&
+      (link.record_type === "request_line" || link.record_type === "request") &&
+      link.parent_ref,
+  );
+  return found?.parent_ref ?? null;
+}
+
+/** «Открыть заявку RQ-… · клиент»: переход в «Заявки» к заявке, созданной импортом; клиент — когда он известен. */
+export function OpenRequestLink({ number, client }: { number: string; client?: string | null }) {
+  const { t } = useTranslation("imports");
+  return (
+    <span className="pf-import-open-request" data-testid="import-open-request">
+      <Link className="pf-focusable" to={`/erp/calc/${encodeURIComponent(number)}`}>
+        {t("review.openRequest", { n: number })}
+      </Link>
+      {client ? ` · ${client}` : ""}
+    </span>
+  );
+}
+
+/** Ячейка «Создано» реестра: у импорта заявки — ссылка на заявку и число строк, у прочих — только сводка. */
+export function CreatedCell({ links }: { links: readonly ImportLink[] }) {
+  const number = createdRequestNumber(links);
+  if (number === null) return <CreatedText links={links} />;
+  return (
+    <span className="pf-import-created-cell">
+      <OpenRequestLink number={number} />
+      <CreatedText links={links} />
+    </span>
+  );
+}
+
 /**
  * «Создано» в боковом окне импорта: короткая сводка и список записей — название и переход к карточке, цене или строке
  * заявки; не вошедшие в список — «и ещё N». Нет ссылок — «—».
  */
-export function CreatedList({ links }: { links: readonly ImportLink[] }) {
+export function CreatedList({
+  links,
+  client,
+}: {
+  links: readonly ImportLink[];
+  client?: string | null;
+}) {
   const { t } = useTranslation("imports");
+  const requestNumber = createdRequestNumber(links);
   const rows = links.filter(
     (link) => t(`links.${link.domain}.${link.record_type}`, { defaultValue: "" }) !== "",
   );
@@ -42,6 +85,7 @@ export function CreatedList({ links }: { links: readonly ImportLink[] }) {
   const named = rows.filter((link) => link.record_id !== REST && link.label);
   return (
     <div className="pf-import-created-list">
+      {requestNumber ? <OpenRequestLink number={requestNumber} client={client} /> : null}
       <CreatedText links={links} />
       {named.length > 0 ? (
         <ul className="pf-import-list" data-testid="import-created-list">

@@ -14,6 +14,7 @@ import {
   getDownloadEdsImportSourceUrl,
   useCancelEdsImport,
   useGetEdsImport,
+  useGetImportReview,
   useRereadEdsImport,
 } from "../../../shared/api/generated/platform-bff";
 import { Dialog } from "../../../shared/ui/Dialog";
@@ -53,6 +54,9 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
   const query = useGetEdsImport(id, {
     query: { refetchInterval: (q) => (q.state.data?.state === "parsing" ? 3000 : false) },
   });
+  // Клиент созданной заявки — из просмотра проверки (только для завершённого импорта заявки)
+  const forRequest = query.data?.state === "done" && query.data.type_code === "request";
+  const review = useGetImportReview(id, { query: { enabled: forRequest, retry: false } });
   const cancel = useCancelEdsImport();
   const reread = useRereadEdsImport();
   const [asking, setAsking] = useState(false);
@@ -171,7 +175,15 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
               </>
             ),
           },
-          { label: t("panel.created"), value: <CreatedList links={item.links} /> },
+          {
+            label: t("panel.created"),
+            value: (
+              <CreatedList
+                links={item.links}
+                client={review.data?.request?.company?.name ?? null}
+              />
+            ),
+          },
           ...(item.parts.length > 0
             ? [
                 {

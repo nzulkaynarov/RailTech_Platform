@@ -264,6 +264,11 @@ function ReviewBody({ review }: { review: ImportReview }) {
       {review.editable && type === REQUEST && review.request?.company == null ? (
         <p className="pf-hint">{t("review.requestNeedCompany")}</p>
       ) : null}
+      {review.editable && type === REQUEST && review.counts.proposed > 0 ? (
+        <p className="pf-hint" data-testid="request-need-accept">
+          {t("review.requestNeedAccept")}
+        </p>
+      ) : null}
       {review.editable &&
       type === REQUEST &&
       review.request?.company != null &&

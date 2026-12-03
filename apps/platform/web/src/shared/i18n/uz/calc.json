@@ -15,6 +15,7 @@
     "openLabel": "{{number}} ariza böyiça hisob-kitobni oçiş",
     "select": "{{number}} ariza topşiriğini yon oynada körsatiş",
     "overdue": "Muddati ötgan",
+    "dueNone": "rezolyusiya kutilmoqda",
     "empty": {
       "title": "Hisob-kitob topşiriqlari yöq",
       "text": "Hozirça böş.",
@@ -422,7 +423,8 @@
     "draftHint": "Ariza böyiça hisob-kitob hali yöq: uni şu yerda yopiş mumkin.",
     "client": "Mijoz",
     "stage": "Qadam",
-    "textRequest": "Mijoz arizasi"
+    "textRequest": "Mijoz arizasi",
+    "requestLines": "Ariza qatorlari"
   },
   "partner": {
     "source": "{{name}} hamkorning narxi {{from}} dan, {{until}} gaça amal qiladi",

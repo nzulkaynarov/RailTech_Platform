@@ -246,6 +246,27 @@ async def test_requests_registry_passes_state_search_and_paging(
     assert dict(sent) == {"state": "closed", "q": "Пример", "limit": "20", "offset": "40"}
 
 
+async def test_a_request_without_calc_task_is_listed_with_no_due_date(
+    web: Web, be: Backends, check: ContractChecker
+) -> None:
+    """Заявка ждёт резолюции (задания расчёта нет): строка реестра без срока, но со строками."""
+    waiting = task_row(letter_number="", due=None, state="not_started", lines=2, assignees=[])
+    be.router.get(f"{CALC}/tasks/").mock(
+        return_value=httpx.Response(200, json={"results": [waiting], "count": 1})
+    )
+    await web.login(["SUPPLY"])
+
+    response = await web.client.get("/api/v1/erp/calc/requests", params={"state": "open"})
+
+    assert response.status_code == 200
+    check(response, "/erp/calc/requests", "get")
+    (row,) = response.json()["items"]
+    assert row["due"] is None
+    assert row["lines"] == 2
+    assert row["state"] == "not_started"
+    assert row["path"] == f"/erp/calc/{ENCODED}"
+
+
 async def test_requests_registry_needs_the_calc_section(web: Web, erp: respx.MockRouter) -> None:
     """Видимость не шире прежней: без раздела «Расчёт» закрытые заявки не отдаются."""
     await web.login(["REGISTRAR"])
@@ -1328,6 +1349,29 @@ async def test_a_draft_request_without_a_calc_task_opens_a_card_and_is_closed(
     check(done, "/erp/calc/{number}/close", "post")
     assert done.json()["step"] == "LOST"
     assert shut.called
+
+
+async def test_request_card_without_task_returns_the_request_lines(web: Web, be: Backends) -> None:
+    """Карточка заявки без расчёта показывает строки заявки: текст, количество, единица."""
+    await web.login(["MANAGER_ALL"])
+    waiting = deal(id=778, number="ЗВ-2026-121", stage_code="DRAFT")
+    be.router.get(f"{CALC}/deals/").mock(return_value=httpx.Response(200, json=refs(waiting)))
+    items = [
+        {"text": "Подшипник 6205", "quantity": "10.000", "unit": "шт."},
+        {"text": "Кабель ВВГ", "quantity": None, "unit": ""},
+    ]
+    card = {
+        "deal": waiting,
+        "has_task": False,
+        "request": {"text": "Нужны подшипники и кабель", "lines": 2, "items": items},
+        "close": {"allowed": True, "quote_sent": False, "reason": None, "comment": None},
+    }
+    be.router.get(f"{CALC}/778/request/").mock(return_value=httpx.Response(200, json=card))
+
+    got = await web.client.get(f"/api/v1/erp/calc-request/{quote('ЗВ-2026-121', safe='')}")
+
+    assert got.status_code == 200
+    assert got.json()["request"]["items"] == items
 
 
 async def test_close_is_for_the_full_calc_section_only_and_read_only_roles_get_403(

@@ -340,6 +340,10 @@ def apply(import_id: uuid.UUID, user, draft: ImportDraft, rows: list[ImportDraft
         contact, contact_created = _ensure_contact(company, tgt, user)
         summary = tgt["summary"]
         origin = {"import_id": str(import_id), "number": draft.number}
+        if tgt["historical"]:
+            origin["historical"] = (
+                True  # реестр заявок показывает такую заявку закрытой записью: процесс прошёл вне Платформы
+            )
         deal = create_request_deal(
             company=company,
             summary=summary,
@@ -399,7 +403,8 @@ def apply(import_id: uuid.UUID, user, draft: ImportDraft, rows: list[ImportDraft
 def _announce(deal, user, summary: str) -> None:
     """Заявка из импорта идёт тем же путём, что любая: `request.created` (CRM, письмо директору или сразу расчёт — по настройке
     «Резолюция перед расчётом»); источник `erp` — CRM клиенту «Заявка принята» не пишет (ADR-0034 §3). Компания без
-    сопоставления с клиентом CRM события не даёт — тогда расчёт встаёт напрямую, если резолюция не нужна."""
+    сопоставления с клиентом CRM события не даёт: расчёт встаёт напрямую, если резолюция не нужна и есть кому считать;
+    иначе заявка осталась только в ERP — сотрудник, внёсший её, получает уведомление, а не тишину."""
     from integration.services import events
 
     event = events.publish_request_created(
@@ -410,17 +415,51 @@ def _announce(deal, user, summary: str) -> None:
         actor=events.build_actor(user=user),
         manager_crm_user_id=crm_user_id_of(user),
     )
-    if event is None:
-        _start_calculation(deal, user)
+    if event is None and not _start_calculation(deal, user):
+        _notify_unrouted(deal, user, summary)
 
 
-def _start_calculation(deal, user) -> None:
+UNROUTED_NOTIFY_EVENT = "import.request_unrouted"
+
+
+def _notify_unrouted(deal, user, summary: str) -> None:
+    """Компания заявки не сопоставлена клиенту CRM, а расчёт напрямую не встал: письмо директору не заведено. Говорим об
+    этом внёсшему заявку (нет такого — администраторам платформы), а не оставляем заявку молча."""
+    from notifications.services import notify_platform_admins, notify_user
+
+    name = deal.company.name if deal.company_id else ""
+    title = f"Заявка из импорта ждёт клиента в CRM: «{name}»"
+    message = (
+        f"Заявка {deal.number or deal.pk} внесена в ERP: {summary[:300]}. Компания ещё не сопоставлена клиенту CRM, "
+        "поэтому письмо директору и расчёт не запущены. Заявка видна в списке «Заявки»: заведите клиента в CRM "
+        "или ведите заявку из её карточки."
+    )
+    params = {"company": name, "deal_id": deal.pk}
+    if user is not None:
+        notify_user(
+            user=user,
+            title=title,
+            message=message,
+            deal=deal,
+            type_code="WARNING",
+            event_code=UNROUTED_NOTIFY_EVENT,
+            event_params=params,
+        )
+    else:
+        notify_platform_admins(
+            title=title, message=message, type_code="WARNING", event_code=UNROUTED_NOTIFY_EVENT, event_params=params
+        )
+
+
+def _start_calculation(deal, user) -> bool:
     """Резолюция не нужна и есть кому считать — расчёт встаёт сразу (внутреннее задание, без писем); иначе заявка ждёт.
-    Заявку прошлых дат не трогаем: процесс по ней уже прошёл вне Платформы."""
+    Заявку прошлых дат не трогаем: процесс по ней уже прошёл вне Платформы. Вернуло ли оно «расчёт встал»."""
     from crm.services import request_resolution
 
     if request_resolution.required():
-        return
+        return False
     responsible = request_resolution.responsible_crm_user_id(deal, crm_user_id_of(user))
-    if responsible is not None:
-        request_resolution.start_direct_calculation(deal, responsible)
+    if responsible is None:
+        return False
+    request_resolution.start_direct_calculation(deal, responsible)
+    return True
