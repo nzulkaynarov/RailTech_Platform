@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Select, Skeleton, Tabs } from "antd";
 import { useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
 import { useMediaQuery } from "../../../../app/shell/useViewport";
@@ -132,13 +132,11 @@ function Summary({ review }: { review: ImportReview }) {
           t("review.summary.rows", { count: counts.rows }),
           t("review.summary.similar", { count: counts.similar }),
         ];
-  return (
-    <span className="pf-rv-summary">
-      {parts.join(" · ")}.{" "}
-      {counts.problems > 0 ? `${t("review.summary.check", { count: counts.problems })} ` : ""}
-      {counts.proposed > 0 ? t("review.summary.proposed", { count: counts.proposed }) : ""}
-    </span>
-  );
+  if (counts.problems > 0) parts.push(t("review.summary.check", { count: counts.problems }));
+  if (review.editable && counts.proposed > 0) {
+    parts.push(t("review.summary.proposed", { count: counts.proposed }));
+  }
+  return <span className="pf-rv-summary">{parts.join(" · ")}</span>;
 }
 
 function ReviewBody({ review }: { review: ImportReview }) {
@@ -204,8 +202,15 @@ function ReviewBody({ review }: { review: ImportReview }) {
     value: code,
     label: typeLabel(t, code),
   }));
-  const target = type === PRICE_LIST ? t("review.target.catalog") : null;
+  const target =
+    type === PRICE_LIST
+      ? t("review.target.catalog")
+      : type === REQUEST
+        ? t("review.target.request")
+        : null;
   const state = review.state;
+  const requestRef = review.result?.["request"] as { number?: unknown } | undefined;
+  const requestNumber = typeof requestRef?.number === "string" ? requestRef.number : null;
   const narrow = useMediaQuery(NARROW_QUERY);
 
   const main = (
@@ -234,17 +239,17 @@ function ReviewBody({ review }: { review: ImportReview }) {
               {t("review.acceptAll")}
             </Button>
           ) : null}
-          {review.editable && type === PRICE_LIST ? (
+          {review.editable && (type === PRICE_LIST || type === REQUEST) ? (
             <Button
               type="primary"
               loading={apply.isPending}
               disabled={!review.can_apply || !canWrite}
               onClick={doApply}
             >
-              {t("review.apply.price_list")}
+              {t(type === REQUEST ? "review.apply.request" : "review.apply.price_list")}
             </Button>
           ) : null}
-          {state === "applied" && canWrite ? (
+          {state === "applied" && canWrite && type !== REQUEST ? (
             <Button
               danger
               onClick={() => {
@@ -256,14 +261,14 @@ function ReviewBody({ review }: { review: ImportReview }) {
           ) : null}
         </span>
       </div>
-      {review.editable && type === REQUEST ? (
-        <p className="pf-hint">
-          <Trans
-            t={t}
-            i18nKey="review.requestWhere"
-            components={[<Link key="calc" className="pf-focusable" to="/erp/calc" />]}
-          />
-        </p>
+      {review.editable && type === REQUEST && review.request?.company == null ? (
+        <p className="pf-hint">{t("review.requestNeedCompany")}</p>
+      ) : null}
+      {review.editable &&
+      type === REQUEST &&
+      review.request?.company != null &&
+      review.rows.some((row) => isAccepted(row) && row.unit == null) ? (
+        <p className="pf-hint">{t("review.requestNeedUnits")}</p>
       ) : null}
       {review.editable &&
       type === PRICE_LIST &&
@@ -271,7 +276,15 @@ function ReviewBody({ review }: { review: ImportReview }) {
       !review.rows.some(isAccepted) ? (
         <p className="pf-hint">{t("review.nothingToApply")}</p>
       ) : null}
-      {state === "applied" ? (
+      {state === "applied" && requestNumber ? (
+        <p>
+          <Link className="pf-focusable" to={`/erp/calc/${encodeURIComponent(requestNumber)}`}>
+            {t("review.openRequest", { n: requestNumber })}
+          </Link>
+          {review.request?.company ? ` · ${review.request.company.name}` : ""}
+        </p>
+      ) : null}
+      {state === "applied" && !(type === REQUEST && requestNumber) ? (
         <CreatedBlock importId={review.import_id} result={review.result} />
       ) : null}
       {problem ? <Alert type="error" showIcon={false} message={problem} role="alert" /> : null}
@@ -333,10 +346,12 @@ function ReviewBody({ review }: { review: ImportReview }) {
           <span className="pf-rv-cell pf-rv-document">{t("review.legend.sample")}</span>{" "}
           {t("review.legend.document")}
         </span>
-        <span className="pf-rv-lg">
-          <span className="pf-rv-cell pf-rv-proposed">{t("review.legend.sample")}</span>{" "}
-          {t("review.legend.proposed")}
-        </span>
+        {review.editable ? (
+          <span className="pf-rv-lg">
+            <span className="pf-rv-cell pf-rv-proposed">{t("review.legend.sample")}</span>{" "}
+            {t("review.legend.proposed")}
+          </span>
+        ) : null}
         <span className="pf-rv-lg">
           <span className="pf-rv-cell pf-rv-doubt">{t("review.legend.sample")}</span>{" "}
           {t("review.legend.doubt")}

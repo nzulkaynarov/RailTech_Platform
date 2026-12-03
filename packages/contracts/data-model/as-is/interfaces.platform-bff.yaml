@@ -5042,6 +5042,12 @@ schemas:
       "status": {"enum": ["exists", "new"], "required": true, "type": "string"}
       "product": {"nullable": true, "ref": "ImportCardRef", "required": true}
       "similar": {"items": {"ref": "ImportCardRef"}, "required": true, "type": "array"}
+  "ImportRowUnit":
+    used_by: {"request": [], "response": ["addImportRow", "cancelImportCreated", "confirmImportType", "editImportRow", "getImportReview", "setImportHeader"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "code": {"required": true, "type": "string"}
+      "label": {"required": true, "type": "string"}
   "ImportReviewRow":
     used_by: {"request": [], "response": ["addImportRow", "cancelImportCreated", "confirmImportType", "editImportRow", "getImportReview", "setImportHeader"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -5052,8 +5058,9 @@ schemas:
       "accepted": {"required": true, "type": "boolean"}
       "edited": {"items": {"type": "string"}, "required": true, "type": "array"}
       "values": {"additionalProperties": {"oneOf": [{"type": "string"}, {"type": "number"}]}, "required": true, "type": "object"}
-      "problems": {"description": "Непройденные проверки кодом: `name_missing`, `price_invalid`, `sum_mismatch`, `quantity_invalid`", "items": {"type": "string"}, "required": true, "type": "array"}
+      "problems": {"description": "Непройденные проверки кодом: `name_missing`, `price_invalid`, `sum_mismatch`, `quantity_invalid`, `unit_unknown` (у строки нет кода справочника)", "items": {"type": "string"}, "required": true, "type": "array"}
       "match": {"nullable": true, "ref": "ImportRowMatch", "required": true}
+      "unit": {"description": "Единица строки заявки по справочнику; null — единицы нет или её не узнали", "nullable": true, "ref": "ImportRowUnit", "required": false}
   "ImportReviewTypeInfo":
     used_by: {"request": [], "response": ["cancelImportCreated", "confirmImportType", "getImportReview", "setImportHeader"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -5070,6 +5077,60 @@ schemas:
       "supplier_name": {"description": "Название выбранного поставщика", "nullable": true, "required": false, "type": "string"}
       "valid_from": {"format": "date", "nullable": true, "required": false, "type": "string"}
       "valid_until": {"format": "date", "nullable": true, "required": false, "type": "string"}
+      "company_id": {"description": "Заявка: выбранная компания", "nullable": true, "required": false, "type": "integer"}
+      "company_name": {"description": "Заявка: название компании", "nullable": true, "required": false, "type": "string"}
+      "contact_id": {"description": "Заявка: выбранный человек", "nullable": true, "required": false, "type": "integer"}
+      "needed_by": {"description": "Заявка: принятый срок «Нужно к»", "format": "date", "nullable": true, "required": false, "type": "string"}
+  "RequestCompany":
+    used_by: {"request": [], "response": ["cancelImportCreated", "confirmImportType", "getImportReview", "setImportHeader"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"required": true, "type": "integer"}
+      "name": {"required": true, "type": "string"}
+      "inn": {"required": true, "type": "string"}
+      "source": {"description": "Компанию выбирает человек, сама она не подставляется", "enum": ["chosen"], "required": true, "type": "string"}
+  "RequestCandidate":
+    used_by: {"request": [], "response": ["cancelImportCreated", "confirmImportType", "getImportReview", "setImportHeader"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "company_id": {"required": true, "type": "integer"}
+      "name": {"required": true, "type": "string"}
+      "inn": {"required": true, "type": "string"}
+      "reason": {"description": "Почему кандидат: `tax_id`, `contact_email`, `name`… — пусто, если сопоставитель не назвал", "required": true, "type": "string"}
+  "RequestContact":
+    used_by: {"request": [], "response": ["cancelImportCreated", "confirmImportType", "getImportReview", "setImportHeader"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"description": "null — человека ещё нет, он заведётся из подписи письма", "nullable": true, "required": true, "type": "integer"}
+      "name": {"required": true, "type": "string"}
+      "position": {"required": true, "type": "string"}
+      "phone": {"required": true, "type": "string"}
+      "email": {"required": true, "type": "string"}
+      "source": {"enum": ["chosen", "letter_match", "from_letter", "primary"], "required": false, "type": "string"}
+  "RequestLetterPerson":
+    used_by: {"request": [], "response": ["cancelImportCreated", "confirmImportType", "getImportReview", "setImportHeader"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "name": {"required": true, "type": "string"}
+      "position": {"required": true, "type": "string"}
+      "phone": {"required": true, "type": "string"}
+      "email": {"required": true, "type": "string"}
+  "RequestTarget":
+    used_by: {"request": [], "response": ["cancelImportCreated", "confirmImportType", "getImportReview", "setImportHeader"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "company": {"nullable": true, "ref": "RequestCompany", "required": true}
+      "contact": {"nullable": true, "ref": "RequestContact", "required": true}
+      "contact_hint": {"description": "Человек компании с тем же именем: подсказка, к заявке сам не привязывается", "nullable": true, "ref": "RequestContact", "required": true}
+      "contacts": {"description": "Люди выбранной компании", "items": {"ref": "RequestContact"}, "required": true, "type": "array"}
+      "candidates": {"description": "Кандидаты сопоставителя, надёжное совпадение первым; выбор — действие человека", "items": {"ref": "RequestCandidate"}, "required": true, "type": "array"}
+      "units": {"description": "Единицы справочника для выбора в строке", "items": {"ref": "ImportRowUnit"}, "required": true, "type": "array"}
+      "from_letter": {"nullable": true, "ref": "RequestLetterPerson", "required": true}
+      "summary": {"description": "Суть заявки: из письма, иначе наименования строк", "required": true, "type": "string"}
+      "needed_by": {"description": "Принятый срок «Нужно к»; в заявку идёт только он", "format": "date", "nullable": true, "required": true, "type": "string"}
+      "needed_by_proposed": {"description": "Срок, который предложил разбор и человек пока не принял", "format": "date", "nullable": true, "required": true, "type": "string"}
+      "request_date": {"description": "Дата документа; заявка датируется ею", "format": "date", "nullable": true, "required": true, "type": "string"}
+      "historical": {"description": "Документ прошлых дат: расчёт и стадия не запускаются", "required": true, "type": "boolean"}
   "ImportReviewCounts":
     used_by: {"request": [], "response": ["cancelImportCreated", "confirmImportType", "getImportReview", "setImportHeader"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -5096,6 +5157,7 @@ schemas:
       "editable": {"description": "Только «Ждёт проверки»; завершённый и отменённый — для просмотра", "required": true, "type": "boolean"}
       "can_apply": {"required": true, "type": "boolean"}
       "applied_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+      "request": {"description": "Только у заявки: для кого и что будет создано", "nullable": true, "ref": "RequestTarget", "required": false}
       "result": {"additionalProperties": true, "nullable": true, "required": true, "type": "object"}
   "ImportCompareField":
     used_by: {"request": [], "response": ["compareImportRow"]}
@@ -5144,6 +5206,9 @@ schemas:
       "supplier_company_id": {"nullable": true, "required": false, "type": "integer"}
       "valid_from": {"format": "date", "nullable": true, "required": false, "type": "string"}
       "valid_until": {"format": "date", "nullable": true, "required": false, "type": "string"}
+      "company_id": {"description": "Заявка: компания, выбранная из записей", "nullable": true, "required": false, "type": "integer"}
+      "contact_id": {"description": "Заявка: человек этой компании", "nullable": true, "required": false, "type": "integer"}
+      "needed_by": {"description": "Заявка: принятый срок «Нужно к» (ключ не прислан — прежний остаётся)", "format": "date", "nullable": true, "required": false, "type": "string"}
   "ProvenanceEntry":
     used_by: {"request": [], "response": ["getCatalogItemProvenance"]}
     meta: {"additionalProperties": false, "type": "object"}

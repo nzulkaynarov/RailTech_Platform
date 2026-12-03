@@ -119,6 +119,26 @@ class Deal(models.Model):
         default="legacy",
         verbose_name=_("Процесс заявки"),
     )
+    # Начало заявки, заведённой из импорта (ADR-0034 §5, ИМП-2В): `{import_id, row?, part?, page?}`. У прочих путей пусто —
+    # до общей части `ProvenanceMixin` (перечень `core/provenance_models.py`); поля названы так же, чтобы подключение прошло
+    # без переименования.
+    origin_kind = models.CharField(
+        max_length=24,
+        blank=True,
+        default="",
+        verbose_name=_("Начало записи"),
+        help_text=_("Пусто — заведена не из импорта"),
+    )
+    origin_ref = models.JSONField(default=dict, blank=True, verbose_name=_("Ссылка на начало"))
+    requested_on = models.DateField(
+        null=True,
+        blank=True,
+        verbose_name=_("Дата заявки по документу"),
+        help_text=_("Из документа, если заявка внесена из письма или файла прошлых дат; пусто — день создания"),
+    )
+    needed_by = models.DateField(
+        null=True, blank=True, verbose_name=_("Нужно к"), help_text=_("Срок, который клиент назвал в заявке")
+    )
     urgency = models.CharField(
         max_length=8,
         choices=[("normal", _("Обычная")), ("urgent", _("Срочная"))],

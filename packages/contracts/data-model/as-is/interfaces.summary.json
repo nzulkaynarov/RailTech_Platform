@@ -159,9 +159,9 @@
         "client": 22,
         "client_id": 29,
         "client_name": 21,
-        "company": 42,
-        "company_id": 27,
-        "company_name": 40,
+        "company": 44,
+        "company_id": 33,
+        "company_name": 42,
         "counterparty": 3,
         "organization": 2,
         "partner": 9,
@@ -171,7 +171,7 @@
         "supplier_id": 11,
         "supplier_name": 10
       },
-      "occurrences": 246,
+      "occurrences": 256,
       "pattern": "(company|counterparty|client|customer|supplier|vendor|partner|organization|organisation|org|seller|buyer|payer|consignee|shipper)(_?(id|ids|uuid|ref|name))?"
     },
     "created": {
@@ -229,7 +229,7 @@
       "names": {
         "actor_email": 1,
         "client_email": 2,
-        "email": 102,
+        "email": 106,
         "email_log_id": 5,
         "email_problem": 2,
         "email_request_key": 2,
@@ -246,18 +246,18 @@
         "uploaded_by_email": 1,
         "user_email": 1
       },
-      "occurrences": 168,
+      "occurrences": 172,
       "pattern": "(.*_)?(e_?mail)(_.*)?"
     },
     "inn": {
       "distinct_names": 4,
       "names": {
         "company_inn": 3,
-        "inn": 61,
+        "inn": 65,
         "sender_inn": 4,
         "tin": 10
       },
-      "occurrences": 78,
+      "occurrences": 82,
       "pattern": "(.*_)?(inn|tin|tax_id|taxpayer_id)(_.*)?"
     },
     "number": {
@@ -311,8 +311,8 @@
         "author_ref": 3,
         "client_contact": 1,
         "client_contact_id": 1,
-        "contact": 14,
-        "contact_id": 17,
+        "contact": 16,
+        "contact_id": 21,
         "contact_name": 19,
         "deputy": 8,
         "deputy_id": 2,
@@ -336,7 +336,7 @@
         "user_name": 2,
         "username": 15
       },
-      "occurrences": 259,
+      "occurrences": 265,
       "pattern": "(person|employee|user|manager|owner|author|assignee|contact|client_contact|responsible|signer|signatory|deputy|member|staff|worker)(_?(id|ids|uuid|ref|name))?"
     },
     "phone": {
@@ -344,14 +344,14 @@
       "names": {
         "client_phone_e164": 1,
         "company_phone": 2,
-        "phone": 66,
+        "phone": 70,
         "phone_code": 1,
         "phone_e164": 4,
         "phone_mask": 1,
         "phone_placeholder": 1,
         "require_phone_for_human_request": 2
       },
-      "occurrences": 78,
+      "occurrences": 82,
       "pattern": "(.*_)?(phone|tel|telephone|mobile|msisdn)(_.*)?"
     },
     "product_ref": {
@@ -362,13 +362,13 @@
         "line": 5,
         "line_id": 8,
         "line_ids": 4,
-        "position": 71,
+        "position": 75,
         "product": 20,
         "product_id": 29,
         "product_name": 6,
         "sku": 14
       },
-      "occurrences": 188,
+      "occurrences": 192,
       "pattern": "(product|goods|good|item|sku|nomenclature|commodity|cargo|position|line)(_?(id|ids|uuid|ref|name|code))?"
     },
     "quantity": {
@@ -466,18 +466,18 @@
         "mxik_unit": 3,
         "product_uom": 1,
         "rate_unit": 4,
-        "unit": 53,
+        "unit": 55,
         "unit_code": 11,
         "unit_id": 6,
         "unit_name": 6,
         "unit_price": 12,
         "unit_price_excl_vat": 3,
         "unit_weight_kg": 3,
-        "units": 11,
+        "units": 13,
         "uom": 5,
         "uom_data": 2
       },
-      "occurrences": 126,
+      "occurrences": 130,
       "pattern": "(.*_)?(unit|uom|units)(_.*)?"
     },
     "updated": {
@@ -503,12 +503,12 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 121,
     "openapi_files": 6,
-    "openapi_schemas": 2560,
+    "openapi_schemas": 2574,
     "operations": 1708,
     "operations_with_operation_id": 1708,
-    "properties_all_nested": 14203,
+    "properties_all_nested": 14285,
     "properties_all_nested_events": 741,
-    "properties_with_description": 4619,
+    "properties_with_description": 4659,
     "properties_with_extension": 8,
     "properties_with_max_length": 1388,
     "properties_with_pattern": 409
@@ -516,7 +516,7 @@
   "enum_case": {
     "enums_by_family": {
       "UPPER": 23,
-      "lower": 884,
+      "lower": 888,
       "mixed": 10,
       "other": 5
     },
@@ -535,7 +535,7 @@
       },
       "erp-internal": {
         "UPPER": 12,
-        "lower": 123,
+        "lower": 125,
         "other": 1
       },
       "erp-portal": {
@@ -548,7 +548,7 @@
       },
       "platform-bff": {
         "UPPER": 9,
-        "lower": 396,
+        "lower": 398,
         "mixed": 10,
         "other": 1
       }
@@ -556,7 +556,7 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3437,
+      "lower": 3447,
       "other": 56
     }
   },
@@ -664,8 +664,8 @@
     },
     "person_ref": {
       "property_forms": {
-        "allOf": 5,
-        "integer": 45,
+        "allOf": 6,
+        "integer": 49,
         "object{crm_contact_id,erp_contact_id,name}": 1,
         "object{crm_user_id,date_from,date_to}": 1,
         "object{crm_user_id,full_name,position}": 1,
@@ -687,6 +687,7 @@
         "ref:Person": 1,
         "ref:PersonRef": 35,
         "ref:ProjectPerson": 5,
+        "ref:RequestContact": 1,
         "ref:RequestContactFormIn": 1,
         "ref:RequestContactIn": 1,
         "ref:ServiceOwner": 2,
@@ -717,7 +718,7 @@
         "ref:ItemRef": 14,
         "ref:ProductRef": 1,
         "ref:StockTraceProduct": 1,
-        "string": 88
+        "string": 92
       }
     }
   },
@@ -762,9 +763,9 @@
       "openapi": "3.0.3",
       "operations": 590,
       "operations_with_operation_id": 590,
-      "properties_all_nested": 4167,
-      "properties_top_level": 4167,
-      "schemas": 756
+      "properties_all_nested": 4208,
+      "properties_top_level": 4208,
+      "schemas": 764
     },
     "erp-portal": {
       "extensions": 5,
@@ -780,9 +781,9 @@
       "openapi": "3.1.0",
       "operations": 613,
       "operations_with_operation_id": 613,
-      "properties_all_nested": 5218,
-      "properties_top_level": 5077,
-      "schemas": 1029
+      "properties_all_nested": 5259,
+      "properties_top_level": 5118,
+      "schemas": 1035
     }
   }
 }

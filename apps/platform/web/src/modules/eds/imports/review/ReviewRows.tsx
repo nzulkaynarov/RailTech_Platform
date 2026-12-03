@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Alert, Button, Input } from "antd";
+import { Alert, Button, Input, Select } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -19,6 +19,7 @@ import { StatusTag } from "../../../../shared/ui/StatusTag";
 import {
   COLUMNS,
   PRICE_LIST,
+  REQUEST,
   type ReviewColumn,
   cellText,
   newRowValues,
@@ -100,6 +101,65 @@ function CellInput({
   );
 }
 
+/**
+ * Единица строки заявки: код справочника, выбранный из списка (не вписанный). Под выбором — как написано в документе;
+ * пока кода нет, строка «не сошлась» и заявка не создаётся.
+ */
+function UnitCell({
+  review,
+  row,
+  mark,
+  onSaved,
+  onProblem,
+}: {
+  review: ImportReview;
+  row: ImportReviewRow;
+  mark: "document" | "proposed" | "doubt";
+  onSaved: () => void;
+  onProblem: (text: string) => void;
+}) {
+  const { t } = useTranslation("imports");
+  const edit = useEditImportRow();
+  const written = cellText(row, "unit");
+  const options = (review.request?.units ?? []).map((unit) => ({
+    value: unit.code,
+    label: unit.label,
+  }));
+  return (
+    <>
+      {review.editable ? (
+        <Select
+          className="pf-rv-unit"
+          {...(mark === "doubt" ? { status: "warning" as const } : {})}
+          showSearch
+          optionFilterProp="label"
+          placeholder={t("review.unitPick")}
+          aria-label={`${t("review.columns.request.unit")}, ${t("review.rowN", { n: row.position })}`}
+          value={row.unit?.code}
+          options={options}
+          loading={edit.isPending}
+          onChange={(code: string) => {
+            edit.mutate(
+              { id: review.import_id, row: row.id, data: { values: { unit_code: code } } },
+              {
+                onSuccess: onSaved,
+                onError: (error) => {
+                  onProblem(actionReason(t, error, "imports"));
+                },
+              },
+            );
+          }}
+        />
+      ) : (
+        <span className={`pf-rv-cell pf-rv-${mark}`}>{row.unit?.label ?? "—"}</span>
+      )}
+      {written ? (
+        <span className="pf-rv-note">{t("review.unitInDocument", { text: written })}</span>
+      ) : null}
+    </>
+  );
+}
+
 function Marks({
   row,
   onAccept,
@@ -111,12 +171,12 @@ function Marks({
   const { t } = useTranslation("imports");
   return (
     <>
-      {row.origin === "proposed" ? (
+      {row.origin === "proposed" && onAccept ? (
         <span className="pf-rv-note">
           <span>
             {row.accepted ? t("review.marks.proposedAccepted") : t("review.marks.proposed")}
           </span>
-          {!row.accepted && onAccept ? (
+          {!row.accepted ? (
             <>
               {" · "}
               <Button
@@ -226,7 +286,7 @@ export function ReviewRows({
   const markOf = (row: ImportReviewRow, field: string): "document" | "proposed" | "doubt" =>
     row.problems.some((code) => problemField(type, code) === field)
       ? "doubt"
-      : row.origin === "proposed"
+      : row.origin === "proposed" && review.editable
         ? "proposed"
         : "document";
 
@@ -264,16 +324,26 @@ export function ReviewRows({
     ...(column.numeric ? { numeric: true } : {}),
     cell: (row: ImportReviewRow) => (
       <>
-        {column.fields.map((field, index) => (
-          <div key={field} className={index > 0 ? "pf-rv-second" : undefined}>
-            {fieldCell(
-              row,
-              column,
-              field,
-              t(`review.columns.${type ?? ""}.${column.key}${index > 0 ? "Second" : ""}`),
-            )}
-          </div>
-        ))}
+        {column.key === "unit" && type === REQUEST ? (
+          <UnitCell
+            review={review}
+            row={row}
+            mark={markOf(row, "unit")}
+            onSaved={refresh}
+            onProblem={setProblem}
+          />
+        ) : (
+          column.fields.map((field, index) => (
+            <div key={field} className={index > 0 ? "pf-rv-second" : undefined}>
+              {fieldCell(
+                row,
+                column,
+                field,
+                t(`review.columns.${type ?? ""}.${column.key}${index > 0 ? "Second" : ""}`),
+              )}
+            </div>
+          ))
+        )}
         {column.key === "name" ? (
           <Marks row={row} {...(review.editable ? { onAccept: acceptRow } : {})} />
         ) : null}

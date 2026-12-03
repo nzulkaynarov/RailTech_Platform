@@ -17174,6 +17174,10 @@ export interface components {
       product: components["schemas"]["ImportCardRef"] | null;
       similar: components["schemas"]["ImportCardRef"][];
     };
+    ImportRowUnit: {
+      code: string;
+      label: string;
+    };
     ImportReviewRow: {
       /** Format: uuid */
       id: string;
@@ -17185,9 +17189,11 @@ export interface components {
       values: {
         [key: string]: string | number;
       };
-      /** @description Непройденные проверки кодом: `name_missing`, `price_invalid`, `sum_mismatch`, `quantity_invalid` */
+      /** @description Непройденные проверки кодом: `name_missing`, `price_invalid`, `sum_mismatch`, `quantity_invalid`, `unit_unknown` (у строки нет кода справочника) */
       problems: string[];
       match: components["schemas"]["ImportRowMatch"] | null;
+      /** @description Единица строки заявки по справочнику; null — единицы нет или её не узнали */
+      unit?: components["schemas"]["ImportRowUnit"] | null;
     };
     ImportReviewTypeInfo: {
       code: string | null;
@@ -17203,6 +17209,82 @@ export interface components {
       valid_from?: string | null;
       /** Format: date */
       valid_until?: string | null;
+      /** @description Заявка: выбранная компания */
+      company_id?: number | null;
+      /** @description Заявка: название компании */
+      company_name?: string | null;
+      /** @description Заявка: выбранный человек */
+      contact_id?: number | null;
+      /**
+       * Format: date
+       * @description Заявка: принятый срок «Нужно к»
+       */
+      needed_by?: string | null;
+    };
+    RequestCompany: {
+      id: number;
+      name: string;
+      inn: string;
+      /**
+       * @description Компанию выбирает человек, сама она не подставляется
+       * @enum {string}
+       */
+      source: "chosen";
+    };
+    RequestCandidate: {
+      company_id: number;
+      name: string;
+      inn: string;
+      /** @description Почему кандидат: `tax_id`, `contact_email`, `name`… — пусто, если сопоставитель не назвал */
+      reason: string;
+    };
+    RequestContact: {
+      /** @description null — человека ещё нет, он заведётся из подписи письма */
+      id: number | null;
+      name: string;
+      position: string;
+      phone: string;
+      email: string;
+      /** @enum {string} */
+      source?: "chosen" | "letter_match" | "from_letter" | "primary";
+    };
+    RequestLetterPerson: {
+      name: string;
+      position: string;
+      phone: string;
+      email: string;
+    };
+    RequestTarget: {
+      company: components["schemas"]["RequestCompany"] | null;
+      contact: components["schemas"]["RequestContact"] | null;
+      /** @description Человек компании с тем же именем: подсказка, к заявке сам не привязывается */
+      contact_hint: components["schemas"]["RequestContact"] | null;
+      /** @description Люди выбранной компании */
+      contacts: components["schemas"]["RequestContact"][];
+      /** @description Кандидаты сопоставителя, надёжное совпадение первым; выбор — действие человека */
+      candidates: components["schemas"]["RequestCandidate"][];
+      /** @description Единицы справочника для выбора в строке */
+      units: components["schemas"]["ImportRowUnit"][];
+      from_letter: components["schemas"]["RequestLetterPerson"] | null;
+      /** @description Суть заявки: из письма, иначе наименования строк */
+      summary: string;
+      /**
+       * Format: date
+       * @description Принятый срок «Нужно к»; в заявку идёт только он
+       */
+      needed_by: string | null;
+      /**
+       * Format: date
+       * @description Срок, который предложил разбор и человек пока не принял
+       */
+      needed_by_proposed: string | null;
+      /**
+       * Format: date
+       * @description Дата документа; заявка датируется ею
+       */
+      request_date: string | null;
+      /** @description Документ прошлых дат: расчёт и стадия не запускаются */
+      historical: boolean;
     };
     ImportReviewCounts: {
       rows: number;
@@ -17233,6 +17315,8 @@ export interface components {
       can_apply: boolean;
       /** Format: date-time */
       applied_at: string | null;
+      /** @description Только у заявки: для кого и что будет создано */
+      request?: components["schemas"]["RequestTarget"] | null;
       result: {
         [key: string]: unknown;
       } | null;
@@ -17274,6 +17358,15 @@ export interface components {
       valid_from?: string | null;
       /** Format: date */
       valid_until?: string | null;
+      /** @description Заявка: компания, выбранная из записей */
+      company_id?: number | null;
+      /** @description Заявка: человек этой компании */
+      contact_id?: number | null;
+      /**
+       * Format: date
+       * @description Заявка: принятый срок «Нужно к» (ключ не прислан — прежний остаётся)
+       */
+      needed_by?: string | null;
     };
     ProvenanceEntry: {
       value: unknown;
