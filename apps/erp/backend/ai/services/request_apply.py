@@ -7,10 +7,11 @@
 человеком или узнанный по написанию; пока у принятой строки нет кода, «Создать заявку» закрыта. Срок «Нужно к» — предложение
 разбора, в заявку попадает только принятый человеком (`draft.header.needed_by`).
 
-Импорт ничего не отправляет наружу (ADR-0034 §3): событие `request.created` не публикуется, потому что бот CRM отвечает на
-него клиентом «Заявка принята». Заявка заводится в ERP тем же `create_request_deal`, что и заявки Кабинета и бота, и несёт
-начало `import` (сама и каждая строка). Документ прошлых дат вносится как есть: дата заявки — дата документа, расчёт не
-запускается.
+Импорт ничего не отправляет наружу (ADR-0034 §3): `request.created` публикуется с источником `erp` — заявка доходит до
+CRM и директора (письмо по заявке или сразу расчёт, по настройке компании), а бот CRM клиенту «Заявка принята» не пишет
+(заявка сотрудника в ERP клиенту не объявляется: `erp_bot_messages.ACCEPTED_SOURCES`).
+Заявка заводится в ERP тем же `create_request_deal`, что и заявки Кабинета и бота, и несёт начало `import` (сама и каждая
+строка). Документ прошлых дат вносится как есть: дата заявки — дата документа, событие и расчёт не запускаются.
 """
 
 from __future__ import annotations
@@ -378,7 +379,7 @@ def apply(import_id: uuid.UUID, user, draft: ImportDraft, rows: list[ImportDraft
             event_params={"source": "import", "import_number": draft.number},
         )
         if not tgt["historical"]:
-            _start_calculation(deal, user)
+            _announce(deal, user, summary)
         # автор в событии — автор черновика, как в пути прайса: EDS принимает итог только от автора импорта,
         # а применить чужой черновик ERP разрешает
         applied.publish(
@@ -392,6 +393,25 @@ def apply(import_id: uuid.UUID, user, draft: ImportDraft, rows: list[ImportDraft
         "contact_created": contact_created,
         "historical": tgt["historical"],
     }
+
+
+@transaction.atomic
+def _announce(deal, user, summary: str) -> None:
+    """Заявка из импорта идёт тем же путём, что любая: `request.created` (CRM, письмо директору или сразу расчёт — по настройке
+    «Резолюция перед расчётом»); источник `erp` — CRM клиенту «Заявка принята» не пишет (ADR-0034 §3). Компания без
+    сопоставления с клиентом CRM события не даёт — тогда расчёт встаёт напрямую, если резолюция не нужна."""
+    from integration.services import events
+
+    event = events.publish_request_created(
+        deal,
+        source="erp",
+        erp_request_id=deal.pk,
+        summary=summary,
+        actor=events.build_actor(user=user),
+        manager_crm_user_id=crm_user_id_of(user),
+    )
+    if event is None:
+        _start_calculation(deal, user)
 
 
 def _start_calculation(deal, user) -> None:
