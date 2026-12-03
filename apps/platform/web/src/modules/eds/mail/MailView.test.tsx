@@ -15,7 +15,7 @@ vi.mock("../../../shared/ui/BodyEditor/BodyEditor", async () => {
   const paragraphWithLinks = (line: string) => {
     const base = paragraphOf(line);
     if (!/\[[^\]]+\]\([^)]+\)/.test(line)) return base;
-    const content = line.split(/(\[[^\]]+\]\([^)]+\))/).flatMap((part) => {
+    const content = line.split(/(\[[^\]]+\]\([^)]+\))/).flatMap((part): unknown[] => {
       const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part);
       if (link) {
         return [

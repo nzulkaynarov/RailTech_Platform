@@ -35,7 +35,10 @@ def test_unsafe_link_is_plain_text_and_text_is_escaped() -> None:
 
 
 def test_marks_headings_lists_and_table_are_rendered() -> None:
-    cell = lambda t, kind="tableCell": {"type": kind, "content": [_p(_text(t))]}  # noqa: E731
+
+    def cell(t: str, kind: str = "tableCell") -> dict[str, Any]:
+        return {"type": kind, "content": [_p(_text(t))]}
+
     out = render_mail_body(
         _body(
             {"type": "heading", "attrs": {"level": 2}, "content": [_text("Итог")]},
