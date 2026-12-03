@@ -44,9 +44,11 @@ PG_SIG="$PG_IMAGE ${PG_FLAGS[*]}"
 RD_SIG="$REDIS_IMAGE ${REDIS_FLAGS[*]}"
 
 down() {
-  docker rm -f "$PG" "$RD" >/dev/null 2>&1 || true
+  # -v: анонимные тома Postgres и Redis уходят вместе с контейнерами (иначе каждый NS оставлял их на диске навсегда).
+  docker rm -fv "$PG" "$RD" >/dev/null 2>&1 || true
   docker network rm "$NET" >/dev/null 2>&1 || true
-  echo "Контейнеры $PG, $RD и сеть $NET удалены."
+  [ -n "${ERP_TEST_IMAGE:-}" ] || docker rmi "$IMAGE" >/dev/null 2>&1 || true
+  echo "Контейнеры $PG, $RD, сеть $NET и образ $IMAGE удалены."
 }
 case "${1:-}" in
   -h | --help) sed -n '2,22p' "$0"; exit 0 ;;
@@ -57,6 +59,8 @@ command -v docker >/dev/null && docker info >/dev/null 2>&1 \
   || { echo "Docker не запущен: open -a Docker, затем повторите."; exit 1; }
 # Предел тяжёлых проверок на машине (два слота): ждём слот, держим до выхода скрипта; под make/ci_local слот уже взят.
 . "$ROOT/../../scripts/heavy-lock.sh"
+# Уборка брошенных тестовых образов и контейнеров (метки rt.test.image / rt.test.service) и замок от неё на время прогона.
+. "$ROOT/../../scripts/docker-hygiene.sh"
 
 # Контейнер жив и собран с этими параметрами? Иначе (нет, остановлен, подпись другая) — пересоздать.
 container_ok() { # имя подпись
@@ -64,15 +68,15 @@ container_ok() { # имя подпись
     && [ "$(docker inspect -f '{{index .Config.Labels "rt.erp.test.sig"}}' "$1" 2>/dev/null)" = "$2" ]
 }
 
-docker network inspect "$NET" >/dev/null 2>&1 || docker network create "$NET" >/dev/null
+docker network inspect "$NET" >/dev/null 2>&1 || docker network create --label rt.test.service=1 "$NET" >/dev/null
 if ! container_ok "$PG" "$PG_SIG"; then
-  docker rm -f "$PG" >/dev/null 2>&1 || true
-  docker run -d --name "$PG" --network "$NET" --label "rt.erp.test.sig=$PG_SIG" -e POSTGRES_DB=erp -e POSTGRES_USER=rt \
+  docker rm -fv "$PG" >/dev/null 2>&1 || true
+  docker run -d --name "$PG" --network "$NET" --label rt.test.service=1 --label "rt.erp.test.sig=$PG_SIG" -e POSTGRES_DB=erp -e POSTGRES_USER=rt \
     -e POSTGRES_PASSWORD="$PASS" "$PG_IMAGE" "${PG_FLAGS[@]}" >/dev/null
 fi
 if ! container_ok "$RD" "$RD_SIG"; then
-  docker rm -f "$RD" >/dev/null 2>&1 || true
-  docker run -d --name "$RD" --network "$NET" --label "rt.erp.test.sig=$RD_SIG" "$REDIS_IMAGE" redis-server "${REDIS_FLAGS[@]}" >/dev/null
+  docker rm -fv "$RD" >/dev/null 2>&1 || true
+  docker run -d --name "$RD" --network "$NET" --label rt.test.service=1 --label "rt.erp.test.sig=$RD_SIG" "$REDIS_IMAGE" redis-server "${REDIS_FLAGS[@]}" >/dev/null
 fi
 for _ in $(seq 1 60); do
   docker exec "$PG" pg_isready -U rt -d erp >/dev/null 2>&1 && break
@@ -89,7 +93,7 @@ if [ "${ERP_TEST_SKIP_BUILD:-}" != 1 ]; then
   echo "▸ сборка образа $IMAGE"
   NO_CACHE=()
   [ "${ERP_TEST_REBUILD:-}" = 1 ] && NO_CACHE=(--no-cache)
-  docker build -q ${NO_CACHE[@]+"${NO_CACHE[@]}"} -t "$IMAGE" \
+  docker build -q ${NO_CACHE[@]+"${NO_CACHE[@]}"} --label rt.test.image=1 -t "$IMAGE" \
     --build-context "rtbus=$ROOT/../../packages/rt-bus" \
     --build-context "contracts=$ROOT/../../packages/contracts" \
     --build-context "rtdocs=$ROOT/../../packages/rt-docs" \
