@@ -18,6 +18,11 @@ class RowMatchSerializer(serializers.Serializer):
     similar = ProductRefSerializer(many=True, help_text="Похожие по названию: подсказка, не «уже есть»")
 
 
+class RowUnitSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    label = serializers.CharField()
+
+
 class ReviewRowSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     position = serializers.IntegerField()
@@ -27,9 +32,13 @@ class ReviewRowSerializer(serializers.Serializer):
     values = serializers.DictField()
     problems = serializers.ListField(
         child=serializers.CharField(),
-        help_text="Непройденные проверки кодом: name_missing, price_invalid, sum_mismatch, quantity_invalid",
+        help_text="Непройденные проверки кодом: name_missing, price_invalid, sum_mismatch, quantity_invalid, "
+        "unit_unknown (единицы нет в справочнике)",
     )
     match = RowMatchSerializer(allow_null=True)
+    unit = RowUnitSerializer(
+        allow_null=True, help_text="Единица строки заявки по справочнику; null — единицы нет или её не узнали"
+    )
 
 
 class ReviewTypeSerializer(serializers.Serializer):
@@ -43,6 +52,43 @@ class ReviewHeaderSerializer(serializers.Serializer):
     supplier_company_id = serializers.IntegerField(allow_null=True, required=False)
     valid_from = serializers.DateField(allow_null=True, required=False)
     valid_until = serializers.DateField(allow_null=True, required=False)
+    company_id = serializers.IntegerField(allow_null=True, required=False, help_text="Заявка: выбранная компания")
+    contact_id = serializers.IntegerField(allow_null=True, required=False, help_text="Заявка: выбранный человек")
+
+
+class RequestCompanySerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    inn = serializers.CharField()
+    source = serializers.ChoiceField(
+        choices=["chosen", "matched"], help_text="matched — единственное надёжное совпадение"
+    )
+
+
+class RequestContactSerializer(serializers.Serializer):
+    id = serializers.IntegerField(allow_null=True, help_text="null — человека ещё нет, он заведётся из подписи письма")
+    name = serializers.CharField()
+    position = serializers.CharField()
+    phone = serializers.CharField()
+    email = serializers.CharField()
+    source = serializers.ChoiceField(
+        required=False, choices=["chosen", "letter_match", "from_letter", "primary"], help_text="Откуда человек"
+    )
+
+
+class RequestLetterPersonSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    position = serializers.CharField()
+    phone = serializers.CharField()
+    email = serializers.CharField()
+
+
+class RequestTargetSerializer(serializers.Serializer):
+    company = RequestCompanySerializer(allow_null=True)
+    contact = RequestContactSerializer(allow_null=True)
+    contacts = RequestContactSerializer(many=True, help_text="Люди выбранной компании")
+    from_letter = RequestLetterPersonSerializer(allow_null=True)
+    summary = serializers.CharField(help_text="Суть заявки: из письма, иначе наименования строк")
 
 
 class ReviewCountsSerializer(serializers.Serializer):
@@ -70,6 +116,7 @@ class ImportReviewSerializer(serializers.Serializer):
     editable = serializers.BooleanField(help_text="Только «Ждёт проверки»; завершённый и отменённый — для просмотра")
     can_apply = serializers.BooleanField()
     applied_at = serializers.DateTimeField(allow_null=True)
+    request = RequestTargetSerializer(allow_null=True, help_text="Только у заявки: для кого и что будет создано")
     result = serializers.DictField(allow_null=True)
 
 

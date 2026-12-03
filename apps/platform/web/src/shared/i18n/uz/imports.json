@@ -187,7 +187,11 @@
     "import_parsing": "Fayl hali öqilmoqda.",
     "values_invalid": "Qiymat qabul qilinmadi.",
     "restricted": "Yetkazib beruvçi narxlariga ruxsat kerak.",
-    "product_not_found": "Kartoçka topilmadi."
+    "product_not_found": "Kartoçka topilmadi.",
+    "company_required": "Ariza kompaniyasını tanlang.",
+    "company_not_found": "Bunday kompaniya yöq.",
+    "contact_not_found": "Bu kompaniyada bunday şaxs yöq.",
+    "cancel_not_supported": "Yaratilgan arizani import bekor qiliş bilan olib taşlab bölmaydi: uni arizaning özida yoping."
   },
   "types": {
     "supplier_quote": "Yetkazib beruvçi TT",
@@ -213,7 +217,8 @@
     "sourceSaved": "asl fayl saqlangan",
     "target": {
       "catalog": "Katalog",
-      "to": "qayerga: {{target}}"
+      "to": "qayerga: {{target}}",
+      "request": "ariza"
     },
     "createdSummary": "Yaratilgan: {{count}}",
     "viewApplied": "Faqat köriş: import yakunlangan.",
@@ -259,7 +264,11 @@
         "contact_name": "Aloqa şaxsi",
         "contact_phone": "Telefon",
         "registration_number": "Röyxat raqami",
-        "country": "Mamlakat"
+        "country": "Mamlakat",
+        "contact_position": "Lavozimi",
+        "subject": "Mavzu",
+        "summary": "Ariza mazmuni",
+        "kind": "Turi"
       },
       "candidateReason": {
         "tax_id": "STIR böyiça",
@@ -268,7 +277,15 @@
         "company_email": "kompaniya pöçtasi böyiça",
         "domain": "pöçta domeni böyiça",
         "name": "nomi böyiça"
-      }
+      },
+      "client": "Mijoz",
+      "candidateUse": "Tanlaş",
+      "clientMatched": "Yagona işonçli moslik qöyildi: tekşirib, arizani yarating",
+      "person": "Şaxs",
+      "personNew": "Xat imzosidan kompaniyaga qöşiladi",
+      "personPick": "Kompaniya şaxslaridan tanlaş",
+      "summary": "Ariza mazmuni",
+      "clientNone": "tanlanmagan"
     },
     "rowN": "{{n}}-satr",
     "rowsLabel": "Import satrlari",
@@ -286,7 +303,8 @@
       "price_invalid": "narx son emas yoki nöldan katta emas",
       "quantity_invalid": "miqdor son emas yoki nöldan katta emas",
       "sum_mismatch": "miqdor × narx ≠ jami",
-      "unknown": "tekşiruv mos kelmadi"
+      "unknown": "tekşiruv mos kelmadi",
+      "unit_unknown": "ölçov birligi ma’lumotnomada yöq — yozilganiça qoladi"
     },
     "columns": {
       "remove": "Öçiriş",
@@ -320,7 +338,8 @@
     },
     "acceptAll": "Takliflarni qabul qiliş",
     "apply": {
-      "price_list": "Kartoçka va narxlarni yaratiş"
+      "price_list": "Kartoçka va narxlarni yaratiş",
+      "request": "Ariza yaratiş"
     },
     "nothingToApply": "Qabul qilingan satr yöq: takliflarni qabul qiling yoki satr qöşing.",
     "cancelCreated": "Yaratilganni bekor qiliş",
@@ -367,9 +386,11 @@
       "title": "Bu import uçun tekşiriş oynasi yöq",
       "text": "Uning yaratgani import kartoçkasida."
     },
-    "requestWhere": "Arizani hisob-kitobdagi <0>«Arizani tahlil qiliş»</0> tugmasi yaratadi. Bu yerda satrlarni tekşirib töğrilaş mumkin.",
     "acceptOne": "Qabul qiliş",
     "acceptOneRow": "Taklifni qabul qiliş, {{n}}-satr",
-    "created": "Yaratilgani"
+    "created": "Yaratilgani",
+    "requestNeedCompany": "Ariza kompaniyasını tanlang: topilganlardan yoki kontragentlardan.",
+    "unitInDictionary": "ma’lumotnomada: {{label}}",
+    "openRequest": "{{n}} arizani oçiş"
   }
 }

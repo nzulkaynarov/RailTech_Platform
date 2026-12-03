@@ -34,6 +34,11 @@ class ImportRowMatch(Strict):
     similar: list[ImportCardRef]
 
 
+class ImportRowUnit(Strict):
+    code: str
+    label: str
+
+
 class ImportReviewRow(Strict):
     id: uuid.UUID
     position: int
@@ -43,6 +48,10 @@ class ImportReviewRow(Strict):
     values: dict[str, Cell]
     problems: list[str]
     match: ImportRowMatch | None
+    unit: ImportRowUnit | None = Field(
+        default=None,
+        description="Единица строки заявки по справочнику; null — единицы нет или её не узнали",
+    )
 
 
 class ImportReviewTypeInfo(Strict):
@@ -56,6 +65,39 @@ class ImportReviewHeader(Strict):
     supplier_company_id: int | None = None
     valid_from: dt.date | None = None
     valid_until: dt.date | None = None
+    company_id: int | None = Field(default=None, description="Заявка: выбранная компания")
+    contact_id: int | None = Field(default=None, description="Заявка: выбранный человек")
+
+
+class RequestCompany(Strict):
+    id: int
+    name: str
+    inn: str
+    source: Literal["chosen", "matched"]
+
+
+class RequestContact(Strict):
+    id: int | None = Field(description="null — человека ещё нет, он заведётся из подписи письма")
+    name: str
+    position: str
+    phone: str
+    email: str
+    source: Literal["chosen", "letter_match", "from_letter", "primary"] | None = None
+
+
+class RequestLetterPerson(Strict):
+    name: str
+    position: str
+    phone: str
+    email: str
+
+
+class RequestTarget(Strict):
+    company: RequestCompany | None
+    contact: RequestContact | None
+    contacts: list[RequestContact] = Field(description="Люди выбранной компании")
+    from_letter: RequestLetterPerson | None
+    summary: str = Field(description="Суть заявки: из письма, иначе наименования строк")
 
 
 class ImportReviewCounts(Strict):
@@ -83,6 +125,9 @@ class ImportReview(Strict):
     editable: bool
     can_apply: bool
     applied_at: dt.datetime | None
+    request: RequestTarget | None = Field(
+        default=None, description="Только у заявки: для кого и что будет создано"
+    )
     result: dict[str, Any] | None
 
 
@@ -123,6 +168,8 @@ class ImportHeaderBody(Strict):
     supplier_company_id: int | None = None
     valid_from: dt.date | None = None
     valid_until: dt.date | None = None
+    company_id: int | None = None
+    contact_id: int | None = None
 
 
 class ProvenanceEntry(Strict):

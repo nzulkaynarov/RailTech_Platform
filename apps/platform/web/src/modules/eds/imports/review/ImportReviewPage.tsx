@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Select, Skeleton, Tabs } from "antd";
 import { useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
 import { useMediaQuery } from "../../../../app/shell/useViewport";
@@ -195,8 +195,15 @@ function ReviewBody({ review }: { review: ImportReview }) {
     value: code,
     label: typeLabel(t, code),
   }));
-  const target = type === PRICE_LIST ? t("review.target.catalog") : null;
+  const target =
+    type === PRICE_LIST
+      ? t("review.target.catalog")
+      : type === REQUEST
+        ? t("review.target.request")
+        : null;
   const state = review.state;
+  const requestRef = review.result?.["request"] as { number?: unknown } | undefined;
+  const requestNumber = typeof requestRef?.number === "string" ? requestRef.number : null;
   const narrow = useMediaQuery(NARROW_QUERY);
 
   const main = (
@@ -225,17 +232,17 @@ function ReviewBody({ review }: { review: ImportReview }) {
               {t("review.acceptAll")}
             </Button>
           ) : null}
-          {review.editable && type === PRICE_LIST ? (
+          {review.editable && (type === PRICE_LIST || type === REQUEST) ? (
             <Button
               type="primary"
               loading={apply.isPending}
               disabled={!review.can_apply || !canWrite}
               onClick={doApply}
             >
-              {t("review.apply.price_list")}
+              {t(type === REQUEST ? "review.apply.request" : "review.apply.price_list")}
             </Button>
           ) : null}
-          {state === "applied" && canWrite ? (
+          {state === "applied" && canWrite && type !== REQUEST ? (
             <Button
               danger
               onClick={() => {
@@ -247,20 +254,21 @@ function ReviewBody({ review }: { review: ImportReview }) {
           ) : null}
         </span>
       </div>
-      {review.editable && type === REQUEST ? (
-        <p className="pf-hint">
-          <Trans
-            t={t}
-            i18nKey="review.requestWhere"
-            components={[<Link key="calc" className="pf-focusable" to="/erp/calc" />]}
-          />
-        </p>
+      {review.editable && type === REQUEST && review.request?.company == null ? (
+        <p className="pf-hint">{t("review.requestNeedCompany")}</p>
       ) : null}
       {review.editable &&
       type === PRICE_LIST &&
       !review.can_apply &&
       !review.rows.some(isAccepted) ? (
         <p className="pf-hint">{t("review.nothingToApply")}</p>
+      ) : null}
+      {state === "applied" && requestNumber ? (
+        <p>
+          <Link className="pf-focusable" to={`/erp/calc/${encodeURIComponent(requestNumber)}`}>
+            {t("review.openRequest", { n: requestNumber })}
+          </Link>
+        </p>
       ) : null}
       {state === "applied" ? (
         <CreatedBlock importId={review.import_id} result={review.result} />

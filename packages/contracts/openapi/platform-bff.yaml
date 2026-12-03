@@ -29632,6 +29632,13 @@ components:
         similar:
           type: array
           items: {$ref: '#/components/schemas/ImportCardRef'}
+    ImportRowUnit:
+      type: object
+      additionalProperties: false
+      required: [code, label]
+      properties:
+        code: {type: string}
+        label: {type: string}
     ImportReviewRow:
       type: object
       additionalProperties: false
@@ -29648,11 +29655,16 @@ components:
             oneOf: [{type: string}, {type: number}]
         problems:
           type: array
-          description: 'Непройденные проверки кодом: `name_missing`, `price_invalid`, `sum_mismatch`, `quantity_invalid`'
+          description: 'Непройденные проверки кодом: `name_missing`, `price_invalid`, `sum_mismatch`, `quantity_invalid`, `unit_unknown` (единицы нет в справочнике)'
           items: {type: string}
         match:
           oneOf:
             - $ref: '#/components/schemas/ImportRowMatch'
+            - type: 'null'
+        unit:
+          description: 'Единица строки заявки по справочнику; null — единицы нет или её не узнали'
+          oneOf:
+            - $ref: '#/components/schemas/ImportRowUnit'
             - type: 'null'
     ImportReviewTypeInfo:
       type: object
@@ -29670,6 +29682,59 @@ components:
         supplier_company_id: {type: [integer, 'null']}
         valid_from: {type: [string, 'null'], format: date}
         valid_until: {type: [string, 'null'], format: date}
+        company_id: {type: [integer, 'null'], description: 'Заявка: выбранная компания'}
+        contact_id: {type: [integer, 'null'], description: 'Заявка: выбранный человек'}
+    RequestCompany:
+      type: object
+      additionalProperties: false
+      required: [id, name, inn, source]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        inn: {type: string}
+        source: {type: string, enum: [chosen, matched], description: '`matched` — единственное надёжное совпадение сопоставителя'}
+    RequestContact:
+      type: object
+      additionalProperties: false
+      required: [id, name, position, phone, email]
+      properties:
+        id: {type: [integer, 'null'], description: 'null — человека ещё нет, он заведётся из подписи письма'}
+        name: {type: string}
+        position: {type: string}
+        phone: {type: string}
+        email: {type: string}
+        source: {type: string, enum: [chosen, letter_match, from_letter, primary]}
+    RequestLetterPerson:
+      type: object
+      additionalProperties: false
+      required: [name, position, phone, email]
+      properties:
+        name: {type: string}
+        position: {type: string}
+        phone: {type: string}
+        email: {type: string}
+    RequestTarget:
+      type: object
+      additionalProperties: false
+      required: [company, contact, contacts, from_letter, summary]
+      properties:
+        company:
+          oneOf:
+            - $ref: '#/components/schemas/RequestCompany'
+            - type: 'null'
+        contact:
+          oneOf:
+            - $ref: '#/components/schemas/RequestContact'
+            - type: 'null'
+        contacts:
+          type: array
+          description: 'Люди выбранной компании'
+          items: {$ref: '#/components/schemas/RequestContact'}
+        from_letter:
+          oneOf:
+            - $ref: '#/components/schemas/RequestLetterPerson'
+            - type: 'null'
+        summary: {type: string, description: 'Суть заявки: из письма, иначе наименования строк'}
     ImportReviewCounts:
       type: object
       additionalProperties: false
@@ -29703,6 +29768,11 @@ components:
         editable: {type: boolean, description: 'Только «Ждёт проверки»; завершённый и отменённый — для просмотра'}
         can_apply: {type: boolean}
         applied_at: {type: [string, 'null'], format: date-time}
+        request:
+          description: 'Только у заявки: для кого и что будет создано'
+          oneOf:
+            - $ref: '#/components/schemas/RequestTarget'
+            - type: 'null'
         result:
           type: [object, 'null']
           additionalProperties: true
@@ -29770,6 +29840,8 @@ components:
         supplier_company_id: {type: [integer, 'null']}
         valid_from: {type: [string, 'null'], format: date}
         valid_until: {type: [string, 'null'], format: date}
+        company_id: {type: [integer, 'null'], description: 'Заявка: компания, выбранная из записей'}
+        contact_id: {type: [integer, 'null'], description: 'Заявка: человек этой компании'}
     ProvenanceEntry:
       type: object
       additionalProperties: false

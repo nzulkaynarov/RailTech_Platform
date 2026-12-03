@@ -17154,6 +17154,10 @@ export interface components {
       product: components["schemas"]["ImportCardRef"] | null;
       similar: components["schemas"]["ImportCardRef"][];
     };
+    ImportRowUnit: {
+      code: string;
+      label: string;
+    };
     ImportReviewRow: {
       /** Format: uuid */
       id: string;
@@ -17165,9 +17169,11 @@ export interface components {
       values: {
         [key: string]: string | number;
       };
-      /** @description Непройденные проверки кодом: `name_missing`, `price_invalid`, `sum_mismatch`, `quantity_invalid` */
+      /** @description Непройденные проверки кодом: `name_missing`, `price_invalid`, `sum_mismatch`, `quantity_invalid`, `unit_unknown` (единицы нет в справочнике) */
       problems: string[];
       match: components["schemas"]["ImportRowMatch"] | null;
+      /** @description Единица строки заявки по справочнику; null — единицы нет или её не узнали */
+      unit?: components["schemas"]["ImportRowUnit"] | null;
     };
     ImportReviewTypeInfo: {
       code: string | null;
@@ -17181,6 +17187,45 @@ export interface components {
       valid_from?: string | null;
       /** Format: date */
       valid_until?: string | null;
+      /** @description Заявка: выбранная компания */
+      company_id?: number | null;
+      /** @description Заявка: выбранный человек */
+      contact_id?: number | null;
+    };
+    RequestCompany: {
+      id: number;
+      name: string;
+      inn: string;
+      /**
+       * @description `matched` — единственное надёжное совпадение сопоставителя
+       * @enum {string}
+       */
+      source: "chosen" | "matched";
+    };
+    RequestContact: {
+      /** @description null — человека ещё нет, он заведётся из подписи письма */
+      id: number | null;
+      name: string;
+      position: string;
+      phone: string;
+      email: string;
+      /** @enum {string} */
+      source?: "chosen" | "letter_match" | "from_letter" | "primary";
+    };
+    RequestLetterPerson: {
+      name: string;
+      position: string;
+      phone: string;
+      email: string;
+    };
+    RequestTarget: {
+      company: components["schemas"]["RequestCompany"] | null;
+      contact: components["schemas"]["RequestContact"] | null;
+      /** @description Люди выбранной компании */
+      contacts: components["schemas"]["RequestContact"][];
+      from_letter: components["schemas"]["RequestLetterPerson"] | null;
+      /** @description Суть заявки: из письма, иначе наименования строк */
+      summary: string;
     };
     ImportReviewCounts: {
       rows: number;
@@ -17211,6 +17256,8 @@ export interface components {
       can_apply: boolean;
       /** Format: date-time */
       applied_at: string | null;
+      /** @description Только у заявки: для кого и что будет создано */
+      request?: components["schemas"]["RequestTarget"] | null;
       result: {
         [key: string]: unknown;
       } | null;
@@ -17252,6 +17299,10 @@ export interface components {
       valid_from?: string | null;
       /** Format: date */
       valid_until?: string | null;
+      /** @description Заявка: компания, выбранная из записей */
+      company_id?: number | null;
+      /** @description Заявка: человек этой компании */
+      contact_id?: number | null;
     };
     ProvenanceEntry: {
       value: unknown;

@@ -5,6 +5,8 @@ import type {
   ImportCardRef,
   ImportReview,
   ImportReviewRow,
+  RequestContact,
+  RequestTarget,
 } from "../shared/api/generated/model";
 import { applyReviewedImport } from "./edsImports";
 import { readSession } from "./mockSession";
@@ -53,6 +55,29 @@ const CATALOG: (ImportCardRef & { gost: string; description: string; hs: string 
   },
 ];
 
+/** Контрагенты и их люди для заявки из письма (вымышленные); единицы справочника — как в ERP (`core.units`) */
+const CLIENTS: { id: number; name: string; inn: string; contacts: (RequestContact & { id: number })[] }[] = [
+  {
+    id: 1,
+    name: "ООО «Демо-Монтаж»",
+    inn: "300000001",
+    contacts: [
+      { id: 11, name: "Анвар Демов", position: "Начальник снабжения", phone: "+998 90 000 00 11", email: "snab@demo-montazh.example" },
+      { id: 12, name: "Мария Демова", position: "Инженер", phone: "", email: "" },
+    ],
+  },
+  { id: 2, name: "ООО «Демо-Монтаж Плюс»", inn: "300000002", contacts: [] },
+];
+const UNITS: Record<string, { code: string; label: string }> = {
+  "шт": { code: "H87", label: "шт." },
+  "м": { code: "MTR", label: "м" },
+  "компл": { code: "SET", label: "компл." },
+};
+const unitOf = (values: Values) => {
+  const key = text(values, "unit").toLowerCase().replace(/[.\s]/g, "");
+  return key ? (UNITS[key] ?? null) : null;
+};
+
 type Values = Record<string, string | number>;
 interface Draft {
   review: ImportReview;
@@ -90,6 +115,7 @@ function problemsOf(type: string | null, values: Values): string[] {
     const quantity = text(values, "quantity");
     const parsed = quantity ? number(quantity) : null;
     if (quantity && (parsed === null || parsed <= 0)) found.push("quantity_invalid");
+    if (text(values, "unit") && !unitOf(values)) found.push("unit_unknown");
   }
   return found;
 }
@@ -131,6 +157,7 @@ function render(draft: Draft): ImportReview {
     values: row.values,
     problems: problemsOf(type, row.values),
     match: matchOf(type, row.values),
+    unit: type === "request" ? unitOf(row.values) : null,
   }));
   const open = draft.review.state === "awaiting_review";
   return {
@@ -144,7 +171,56 @@ function render(draft: Draft): ImportReview {
       similar: rows.filter((r) => (r.match?.similar.length ?? 0) > 0).length,
     },
     editable: open,
-    can_apply: open && type === "price_list" && draft.raw.some(accepted),
+    can_apply:
+      open &&
+      draft.raw.some(accepted) &&
+      (type === "price_list" || (type === "request" && targetOf(draft)?.company != null)),
+    request: type === "request" ? targetOf(draft) : null,
+  };
+}
+
+/** Для кого заявка: выбранная компания, иначе единственное надёжное совпадение; человек — выбранный или из подписи */
+function targetOf(draft: Draft): RequestTarget | null {
+  const header = draft.review.header;
+  const party = draft.review.recognized_header["party"] as
+    | { state?: string; company_id?: number }
+    | undefined;
+  const chosenId = header.company_id ?? (party?.state === "matched" ? party.company_id : undefined);
+  const company = CLIENTS.find((c) => c.id === chosenId);
+  const fields = (draft.review.recognized_header["fields"] ?? {}) as Record<string, { value?: string }>;
+  const name = fields["contact_name"]?.value ?? "";
+  const fromLetter = name
+    ? {
+        name,
+        position: fields["contact_position"]?.value ?? "",
+        phone: fields["contact_phone"]?.value ?? "",
+        email: "",
+      }
+    : null;
+  const summary = fields["summary"]?.value ?? draft.raw.map((r) => text(r.values, "name")).join("; ");
+  if (!company) return { company: null, contact: null, contacts: [], from_letter: fromLetter, summary };
+  const picked = company.contacts.find((c) => c.id === header.contact_id);
+  const same = fromLetter
+    ? company.contacts.find((c) => c.name.toLowerCase() === fromLetter.name.toLowerCase())
+    : undefined;
+  const contact: RequestContact | null = picked
+    ? { ...picked, source: "chosen" }
+    : same
+      ? { ...same, source: "letter_match" }
+      : fromLetter
+        ? { id: null, ...fromLetter, source: "from_letter" }
+        : null;
+  return {
+    company: {
+      id: company.id,
+      name: company.name,
+      inn: company.inn,
+      source: header.company_id ? "chosen" : "matched",
+    },
+    contact,
+    contacts: company.contacts,
+    from_letter: fromLetter,
+    summary,
   };
 }
 
@@ -176,6 +252,7 @@ function base(
     editable: false,
     can_apply: false,
     applied_at: state === "applied" ? new Date().toISOString() : null,
+    request: null,
     result: null,
   };
 }
@@ -400,6 +477,35 @@ function editable(id: string): Draft | Response {
   }
   return found;
 }
+function applyRequest(draft: Draft): Response {
+  const target = targetOf(draft);
+  if (!target?.company) {
+    return failure(422, "VALIDATION", "Выберите компанию.", { reason: "company_required" });
+  }
+  const lines = draft.raw.filter(accepted);
+  if (lines.length === 0) return failure(422, "VALIDATION", "Нет строк.", { reason: "no_rows" });
+  const number_ = `ZV-${String(year)}-${String(100 + lines.length)}`;
+  const result = {
+    created: lines.length,
+    request: { id: 7, number: number_ },
+    company_id: target.company.id,
+    contact_id: target.contact?.id ?? null,
+    contact_created: target.contact?.source === "from_letter",
+  };
+  draft.review = { ...draft.review, state: "applied", applied_at: new Date().toISOString(), result };
+  applyReviewedImport(
+    draft.review.import_id,
+    lines.map((row, index) => ({
+      domain: "erp",
+      record_type: "request_line",
+      record_id: String(500 + index),
+      count: 1,
+      label: String(row.values["name"] ?? ""),
+      parent_ref: number_,
+    })),
+  );
+  return HttpResponse.json({ state: "applied", result });
+}
 const rowOf = (draft: Draft, id: string) => draft.raw.find((r) => r.id === id);
 const bodyOf = async (request: Request): Promise<Values> =>
   ((await request.json()) as { values: Values }).values;
@@ -503,13 +609,21 @@ export const erpImportReviewHandlers = [
   http.put("*/erp/imports/:id/header", async ({ params, request }) => {
     const draft = editable(String(params["id"]));
     if (draft instanceof Response) return draft;
-    draft.review = { ...draft.review, header: (await request.json()) as ImportReview["header"] };
+    const body = (await request.json()) as ImportReview["header"];
+    if (draft.review.type.code === "request") {
+      const owner = CLIENTS.find((c) => c.id === body.company_id);
+      if (body.contact_id != null && !owner?.contacts.some((c) => c.id === body.contact_id)) {
+        return failure(404, "NOT_FOUND", "Нет такого человека.", { reason: "contact_not_found" });
+      }
+    }
+    draft.review = { ...draft.review, header: body };
     return HttpResponse.json(render(draft));
   }),
 
   http.post("*/erp/imports/:id/apply", ({ params }) => {
     const draft = editable(String(params["id"]));
     if (draft instanceof Response) return draft;
+    if (draft.review.type.code === "request") return applyRequest(draft);
     if (draft.review.type.code !== "price_list") {
       return failure(409, "CONFLICT", "Применение недоступно.", { reason: "apply_not_supported" });
     }
@@ -541,6 +655,9 @@ export const erpImportReviewHandlers = [
   http.post("*/erp/imports/:id/cancel-created", ({ params }) => {
     const draft = open(String(params["id"]));
     if (draft instanceof Response) return draft;
+    if (draft.review.state === "applied" && draft.review.type.code === "request") {
+      return failure(409, "CONFLICT", "Заявку отменой не убрать.", { reason: "cancel_not_supported" });
+    }
     if (draft.review.state === "applied" && draft.review.import_id === PRICE_DONE) {
       return failure(409, "CONFLICT", "Созданное уже используется.", {
         reason: "import_in_use",

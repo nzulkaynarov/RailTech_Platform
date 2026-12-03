@@ -187,7 +187,11 @@
     "import_parsing": "The file is still being read.",
     "values_invalid": "The value was not accepted.",
     "restricted": "Access to supplier prices is needed.",
-    "product_not_found": "Card not found."
+    "product_not_found": "Card not found.",
+    "company_required": "Choose the request company.",
+    "company_not_found": "No such company.",
+    "contact_not_found": "No such person in this company.",
+    "cancel_not_supported": "A created request cannot be removed by cancelling the import: close it in the request itself."
   },
   "types": {
     "supplier_quote": "Supplier quote",
@@ -213,7 +217,8 @@
     "sourceSaved": "source file saved",
     "target": {
       "catalog": "Catalogue",
-      "to": "to: {{target}}"
+      "to": "to: {{target}}",
+      "request": "request"
     },
     "createdSummary": "Created: {{count}}",
     "viewApplied": "View only: the import is finished.",
@@ -259,7 +264,11 @@
         "contact_name": "Contact",
         "contact_phone": "Phone",
         "registration_number": "Registration number",
-        "country": "Country"
+        "country": "Country",
+        "contact_position": "Position",
+        "subject": "Subject",
+        "summary": "Request summary",
+        "kind": "Kind"
       },
       "candidateReason": {
         "tax_id": "by tax ID",
@@ -268,7 +277,15 @@
         "company_email": "by company e-mail",
         "domain": "by e-mail domain",
         "name": "by name"
-      }
+      },
+      "client": "Client",
+      "candidateUse": "Choose",
+      "clientMatched": "The only reliable match is filled in: check it and create the request",
+      "person": "Person",
+      "personNew": "Will be added to the company from the letter signature",
+      "personPick": "Choose from the company people",
+      "summary": "Request summary",
+      "clientNone": "not chosen"
     },
     "rowN": "row {{n}}",
     "rowsLabel": "Import rows",
@@ -286,7 +303,8 @@
       "price_invalid": "price is not a number or not above zero",
       "quantity_invalid": "quantity is not a number or not above zero",
       "sum_mismatch": "quantity × price ≠ total",
-      "unknown": "check does not add up"
+      "unknown": "check does not add up",
+      "unit_unknown": "unit is not in the dictionary — kept as written"
     },
     "columns": {
       "remove": "Delete",
@@ -320,7 +338,8 @@
     },
     "acceptAll": "Accept suggestions",
     "apply": {
-      "price_list": "Create cards and prices"
+      "price_list": "Create cards and prices",
+      "request": "Create the request"
     },
     "nothingToApply": "No accepted rows: accept the suggestions or add a row.",
     "cancelCreated": "Cancel what was created",
@@ -367,9 +386,11 @@
       "title": "This import has no review window",
       "text": "What it created is on the import card."
     },
-    "requestWhere": "A request is created by the <0>“Parse a request”</0> button in Calculation. Here the rows can be checked and corrected.",
     "acceptOne": "Accept",
     "acceptOneRow": "Accept suggestion, row {{n}}",
-    "created": "Created"
+    "created": "Created",
+    "requestNeedCompany": "Choose the request company: from the found ones or from counterparties.",
+    "unitInDictionary": "in the dictionary: {{label}}",
+    "openRequest": "Open request {{n}}"
   }
 }

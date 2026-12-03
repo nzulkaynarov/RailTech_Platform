@@ -3135,7 +3135,7 @@ paths:
 
         Объявления на вьюхе:
           `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
-      summary: 'Шапка прайса: поставщик и срок цен'
+      summary: 'Шапка: у прайса поставщик и срок цен, у заявки компания и человек'
       parameters:
       - in: path
         name: import_id
@@ -36000,6 +36000,12 @@ components:
           type: string
           format: date
           nullable: true
+        company_id:
+          type: integer
+          nullable: true
+        contact_id:
+          type: integer
+          nullable: true
     ImportReview:
       type: object
       properties:
@@ -36039,6 +36045,11 @@ components:
           type: string
           format: date-time
           nullable: true
+        request:
+          allOf:
+          - $ref: '#/components/schemas/RequestTarget'
+          nullable: true
+          description: 'Только у заявки: для кого и что будет создано'
         result:
           type: object
           additionalProperties: {}
@@ -36054,6 +36065,7 @@ components:
       - number
       - reason
       - recognized_header
+      - request
       - result
       - rows
       - state
@@ -45285,6 +45297,79 @@ components:
         * `auto` - Продлевается сам
         * `by_agreement` - Продлевается соглашением
         * `none` - Не продлевается
+    RequestCompany:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        inn:
+          type: string
+        source:
+          allOf:
+          - $ref: '#/components/schemas/RequestCompanySourceEnum'
+          description: |-
+            matched — единственное надёжное совпадение
+
+            * `chosen` - chosen
+            * `matched` - matched
+      required:
+      - id
+      - inn
+      - name
+      - source
+    RequestCompanySourceEnum:
+      enum:
+      - chosen
+      - matched
+      type: string
+      description: |-
+        * `chosen` - chosen
+        * `matched` - matched
+    RequestContact:
+      type: object
+      properties:
+        id:
+          type: integer
+          nullable: true
+          description: null — человека ещё нет, он заведётся из подписи письма
+        name:
+          type: string
+        position:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        source:
+          allOf:
+          - $ref: '#/components/schemas/RequestContactSourceEnum'
+          description: |-
+            Откуда человек
+
+            * `chosen` - chosen
+            * `letter_match` - letter_match
+            * `from_letter` - from_letter
+            * `primary` - primary
+      required:
+      - email
+      - id
+      - name
+      - phone
+      - position
+    RequestContactSourceEnum:
+      enum:
+      - chosen
+      - letter_match
+      - from_letter
+      - primary
+      type: string
+      description: |-
+        * `chosen` - chosen
+        * `letter_match` - letter_match
+        * `from_letter` - from_letter
+        * `primary` - primary
     RequestFile:
       type: object
       properties:
@@ -45337,6 +45422,22 @@ components:
       description: |-
         * `no_crm_mapping` - no_crm_mapping
         * `inactive` - inactive
+    RequestLetterPerson:
+      type: object
+      properties:
+        name:
+          type: string
+        position:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+      required:
+      - email
+      - name
+      - phone
+      - position
     RequestResolutionEnum:
       enum:
       - always
@@ -45345,6 +45446,35 @@ components:
       description: |-
         * `always` - always
         * `never` - never
+    RequestTarget:
+      type: object
+      properties:
+        company:
+          allOf:
+          - $ref: '#/components/schemas/RequestCompany'
+          nullable: true
+        contact:
+          allOf:
+          - $ref: '#/components/schemas/RequestContact'
+          nullable: true
+        contacts:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequestContact'
+          description: Люди выбранной компании
+        from_letter:
+          allOf:
+          - $ref: '#/components/schemas/RequestLetterPerson'
+          nullable: true
+        summary:
+          type: string
+          description: 'Суть заявки: из письма, иначе наименования строк'
+      required:
+      - company
+      - contact
+      - contacts
+      - from_letter
+      - summary
     ResetPasswordRequest:
       type: object
       properties:
@@ -45405,6 +45535,14 @@ components:
           type: string
           format: date
           nullable: true
+        company_id:
+          type: integer
+          nullable: true
+          description: 'Заявка: выбранная компания'
+        contact_id:
+          type: integer
+          nullable: true
+          description: 'Заявка: выбранный человек'
     ReviewKindEnum:
       enum:
       - card
@@ -45436,11 +45574,17 @@ components:
           type: array
           items:
             type: string
-          description: 'Непройденные проверки кодом: name_missing, price_invalid, sum_mismatch, quantity_invalid'
+          description: 'Непройденные проверки кодом: name_missing, price_invalid, sum_mismatch, quantity_invalid, unit_unknown
+            (единицы нет в справочнике)'
         match:
           allOf:
           - $ref: '#/components/schemas/RowMatch'
           nullable: true
+        unit:
+          allOf:
+          - $ref: '#/components/schemas/RowUnit'
+          nullable: true
+          description: Единица строки заявки по справочнику; null — единицы нет или её не узнали
       required:
       - accepted
       - edited
@@ -45449,6 +45593,7 @@ components:
       - origin
       - position
       - problems
+      - unit
       - values
     ReviewStateEnum:
       enum:
@@ -45513,6 +45658,16 @@ components:
       description: |-
         * `exists` - exists
         * `new` - new
+    RowUnit:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+      required:
+      - code
+      - label
     SearchDocument:
       type: object
       properties:

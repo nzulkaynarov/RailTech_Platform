@@ -17,6 +17,7 @@ beforeEach(() => {
 
 const AWAITING = "c0000000-0000-4000-8000-000000000144";
 const REQUEST_DONE = "c0000000-0000-4000-8000-000000000141";
+const REQUEST_PENDING = "c0000000-0000-4000-8000-000000000145";
 const PRICE_DONE = "c0000000-0000-4000-8000-000000000131";
 
 async function openReview(id = AWAITING) {
@@ -131,9 +132,8 @@ describe("Окно проверки импорта (ИМП-2Б)", () => {
 
   it("заявка: шапка из разбора для любого типа (контрагент, поля, предложено словом), без столбца «В каталоге»", async () => {
     await openReview(REQUEST_DONE);
-    expect(screen.getByText("Контрагент")).toBeVisible();
+    expect(screen.getByText("Клиент")).toBeVisible();
     expect(screen.getAllByText("ООО «Демо-Монтаж»").length).toBeGreaterThan(0);
-    expect(screen.getByText("есть в контрагентах")).toBeVisible();
     expect(screen.getByText("Нужно к")).toBeVisible();
     expect(screen.getByText("20.12.2026")).toBeVisible();
     expect(screen.getByRole("columnheader", { name: "Название у клиента" })).toBeVisible();
@@ -246,12 +246,40 @@ describe("Окно проверки импорта (ИМП-2Б)", () => {
     expect(within(created).getByRole("link", { name: /Задвижка/ })).toBeVisible();
   }, 10_000);
 
-  it("заявка: кнопки создания нет, сказано, где заявка создаётся; у каждого кандидата своя причина", async () => {
-    await openReview(REQUEST_DONE);
-    expect(screen.queryByRole("button", { name: /Создать заявку/ })).toBeNull();
+  it("заявка: клиент выбирается из найденных без вписывания, с ним — человек из записей и «Создать заявку» с ссылкой на заявку", async () => {
+    await openReview(REQUEST_PENDING);
+    expect(
+      screen.getByText("Выберите компанию заявки: из найденных или из контрагентов."),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Создать заявку" })).toBeDisabled();
     const list = screen.getByTestId("review-candidates");
-    expect(within(list).getByText("ООО «Демо-Монтаж»")).toBeVisible();
     expect(within(list).getByText("по ИНН")).toBeVisible();
+    expect(within(list).getByText("по названию")).toBeVisible();
+    fireEvent.click(within(list).getByRole("button", { name: "Выбрать: ООО «Демо-Монтаж»" }));
+    // человек — тот же, что уже есть у компании, а не новая запись из текста письма
+    expect(await screen.findByText("Анвар Демов, Начальник снабжения")).toBeVisible();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Создать заявку" })).toBeEnabled();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Создать заявку" }));
+    const link = await screen.findByRole("link", { name: /Открыть заявку ZV-/ });
+    expect(link.getAttribute("href")).toMatch(/^\/erp\/calc\/ZV-/);
+    expect(screen.queryByRole("button", { name: "Создать заявку" })).toBeNull();
+    // созданную заявку отменой импорта не убрать: кнопки «Отменить созданное» нет
+    expect(screen.queryByRole("button", { name: "Отменить созданное" })).toBeNull();
+  });
+
+  it("заявка: единица сверяется со справочником, не узнанная — отметка, но не отказ", async () => {
+    await openReview(REQUEST_PENDING);
+    const unit = screen.getByLabelText("Ед., строка 1");
+    fireEvent.change(unit, { target: { value: "бухта" } });
+    fireEvent.blur(unit);
+    expect(
+      await screen.findByText("единицы нет в справочнике — останется как написано"),
+    ).toBeVisible();
+    fireEvent.change(screen.getByLabelText("Ед., строка 1"), { target: { value: "компл" } });
+    fireEvent.blur(screen.getByLabelText("Ед., строка 1"));
+    expect(await screen.findByText("в справочнике: компл.")).toBeVisible();
   });
 
   it("опрос ссылок: общий лимит попыток, сбои считаются, после ссылок стоп", () => {

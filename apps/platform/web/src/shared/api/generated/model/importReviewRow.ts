@@ -5,6 +5,7 @@
 import type { ImportReviewRowOrigin } from "./importReviewRowOrigin";
 import type { ImportReviewRowValues } from "./importReviewRowValues";
 import type { ImportRowMatch } from "./importRowMatch";
+import type { ImportRowUnit } from "./importRowUnit";
 
 export interface ImportReviewRow {
   id: string;
@@ -14,7 +15,9 @@ export interface ImportReviewRow {
   accepted: boolean;
   edited: string[];
   values: ImportReviewRowValues;
-  /** Непройденные проверки кодом: `name_missing`, `price_invalid`, `sum_mismatch`, `quantity_invalid` */
+  /** Непройденные проверки кодом: `name_missing`, `price_invalid`, `sum_mismatch`, `quantity_invalid`, `unit_unknown` (единицы нет в справочнике) */
   problems: string[];
   match: ImportRowMatch | null;
+  /** Единица строки заявки по справочнику; null — единицы нет или её не узнали */
+  unit?: ImportRowUnit | null;
 }

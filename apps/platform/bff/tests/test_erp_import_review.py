@@ -30,6 +30,7 @@ ROW = {
     "values": {"Наименование": "Реле Siemens", "Цена": "10", "Количество": 2},
     "problems": ["price_invalid"],
     "match": {"status": "exists", "product": CARD, "similar": []},
+    "unit": None,
 }
 REVIEW = {
     "import_id": IMPORT_ID,
@@ -50,6 +51,7 @@ REVIEW = {
     "editable": True,
     "can_apply": True,
     "applied_at": None,
+    "request": None,
     "result": None,
 }
 ENTRY = {
@@ -189,14 +191,26 @@ async def test_type_header_apply_and_cancel_created(
 
 
 async def test_apply_needs_supplier_prices_before_erp(web: Web, be: Any) -> None:
-    route = (
-        mock(be).post(f"{API}/{IMPORT_ID}/apply/").mock(return_value=httpx.Response(200, json={}))
-    )
+    router = mock(be)
+    router.get(f"{API}/{IMPORT_ID}/review/").mock(return_value=httpx.Response(200, json=REVIEW))
+    route = router.post(f"{API}/{IMPORT_ID}/apply/").mock(return_value=httpx.Response(200, json={}))
     await web.login(["ENGINEER"])  # раздел полный, цен поставщиков не видит
     refused = await call(web, "POST", f"{BASE}/apply")
     assert refused.status_code == 403
     assert refused.json()["details"]["restricted"] == "supplier_prices"
     assert not route.called
+
+
+async def test_request_apply_does_not_need_supplier_prices(web: Web, be: Any) -> None:
+    router = mock(be)
+    request_review: dict[str, Any] = {**REVIEW, "type": {"code": "request", "proposed": "request", "confirmed": None, "options": []}}
+    router.get(f"{API}/{IMPORT_ID}/review/").mock(return_value=httpx.Response(200, json=request_review))
+    applied = {"state": "applied", "result": {"created": 2, "request": {"id": 7, "number": "ZV-2026-007"}}}
+    route = router.post(f"{API}/{IMPORT_ID}/apply/").mock(return_value=httpx.Response(200, json=applied))
+    await web.login(["ENGINEER"])  # цен поставщиков не видит, но заявку из импорта создаёт
+    response = await call(web, "POST", f"{BASE}/apply")
+    assert response.status_code == 200 and route.called
+    assert response.json()["result"]["request"]["number"] == "ZV-2026-007"
 
 
 async def test_erp_refusals_keep_the_reason_and_the_places_of_use(web: Web, be: Any) -> None:

@@ -9014,7 +9014,7 @@
             "put": {
                 "operationId": "ai_import_header",
                 "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`",
-                "summary": "Шапка прайса: поставщик и срок цен",
+                "summary": "Шапка: у прайса поставщик и срок цен, у заявки компания и человек",
                 "parameters": [
                     {
                         "in": "path",
@@ -57208,6 +57208,14 @@
                         "type": "string",
                         "format": "date",
                         "nullable": true
+                    },
+                    "company_id": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "contact_id": {
+                        "type": "integer",
+                        "nullable": true
                     }
                 }
             },
@@ -57263,6 +57271,15 @@
                         "format": "date-time",
                         "nullable": true
                     },
+                    "request": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/RequestTarget"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "Только у заявки: для кого и что будет создано"
+                    },
                     "result": {
                         "type": "object",
                         "additionalProperties": {},
@@ -57280,6 +57297,7 @@
                     "number",
                     "reason",
                     "recognized_header",
+                    "request",
                     "result",
                     "rows",
                     "state",
@@ -69166,6 +69184,89 @@
                 "type": "string",
                 "description": "* `auto` - Продлевается сам\n* `by_agreement` - Продлевается соглашением\n* `none` - Не продлевается"
             },
+            "RequestCompany": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "inn": {
+                        "type": "string"
+                    },
+                    "source": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/RequestCompanySourceEnum"
+                            }
+                        ],
+                        "description": "matched — единственное надёжное совпадение\n\n* `chosen` - chosen\n* `matched` - matched"
+                    }
+                },
+                "required": [
+                    "id",
+                    "inn",
+                    "name",
+                    "source"
+                ]
+            },
+            "RequestCompanySourceEnum": {
+                "enum": [
+                    "chosen",
+                    "matched"
+                ],
+                "type": "string",
+                "description": "* `chosen` - chosen\n* `matched` - matched"
+            },
+            "RequestContact": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "nullable": true,
+                        "description": "null — человека ещё нет, он заведётся из подписи письма"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "position": {
+                        "type": "string"
+                    },
+                    "phone": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "source": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/RequestContactSourceEnum"
+                            }
+                        ],
+                        "description": "Откуда человек\n\n* `chosen` - chosen\n* `letter_match` - letter_match\n* `from_letter` - from_letter\n* `primary` - primary"
+                    }
+                },
+                "required": [
+                    "email",
+                    "id",
+                    "name",
+                    "phone",
+                    "position"
+                ]
+            },
+            "RequestContactSourceEnum": {
+                "enum": [
+                    "chosen",
+                    "letter_match",
+                    "from_letter",
+                    "primary"
+                ],
+                "type": "string",
+                "description": "* `chosen` - chosen\n* `letter_match` - letter_match\n* `from_letter` - from_letter\n* `primary` - primary"
+            },
             "RequestFile": {
                 "type": "object",
                 "properties": {
@@ -69230,6 +69331,29 @@
                 "type": "string",
                 "description": "* `no_crm_mapping` - no_crm_mapping\n* `inactive` - inactive"
             },
+            "RequestLetterPerson": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "position": {
+                        "type": "string"
+                    },
+                    "phone": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "email",
+                    "name",
+                    "phone",
+                    "position"
+                ]
+            },
             "RequestResolutionEnum": {
                 "enum": [
                     "always",
@@ -69237,6 +69361,53 @@
                 ],
                 "type": "string",
                 "description": "* `always` - always\n* `never` - never"
+            },
+            "RequestTarget": {
+                "type": "object",
+                "properties": {
+                    "company": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/RequestCompany"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "contact": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/RequestContact"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "contacts": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RequestContact"
+                        },
+                        "description": "Люди выбранной компании"
+                    },
+                    "from_letter": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/RequestLetterPerson"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "summary": {
+                        "type": "string",
+                        "description": "Суть заявки: из письма, иначе наименования строк"
+                    }
+                },
+                "required": [
+                    "company",
+                    "contact",
+                    "contacts",
+                    "from_letter",
+                    "summary"
+                ]
             },
             "ResetPasswordRequest": {
                 "type": "object",
@@ -69313,6 +69484,16 @@
                         "type": "string",
                         "format": "date",
                         "nullable": true
+                    },
+                    "company_id": {
+                        "type": "integer",
+                        "nullable": true,
+                        "description": "Заявка: выбранная компания"
+                    },
+                    "contact_id": {
+                        "type": "integer",
+                        "nullable": true,
+                        "description": "Заявка: выбранный человек"
                     }
                 }
             },
@@ -69355,7 +69536,7 @@
                         "items": {
                             "type": "string"
                         },
-                        "description": "Непройденные проверки кодом: name_missing, price_invalid, sum_mismatch, quantity_invalid"
+                        "description": "Непройденные проверки кодом: name_missing, price_invalid, sum_mismatch, quantity_invalid, unit_unknown (единицы нет в справочнике)"
                     },
                     "match": {
                         "allOf": [
@@ -69364,6 +69545,15 @@
                             }
                         ],
                         "nullable": true
+                    },
+                    "unit": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/RowUnit"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "Единица строки заявки по справочнику; null — единицы нет или её не узнали"
                     }
                 },
                 "required": [
@@ -69374,6 +69564,7 @@
                     "origin",
                     "position",
                     "problems",
+                    "unit",
                     "values"
                 ]
             },
@@ -69455,6 +69646,21 @@
                 ],
                 "type": "string",
                 "description": "* `exists` - exists\n* `new` - new"
+            },
+            "RowUnit": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "label": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "code",
+                    "label"
+                ]
             },
             "SearchDocument": {
                 "type": "object",

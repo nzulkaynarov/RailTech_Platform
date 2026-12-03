@@ -3520,6 +3520,8 @@ schemas:
       "supplier_company_id": {"nullable": true, "required": false, "type": "integer"}
       "valid_from": {"format": "date", "nullable": true, "required": false, "type": "string"}
       "valid_until": {"format": "date", "nullable": true, "required": false, "type": "string"}
+      "company_id": {"nullable": true, "required": false, "type": "integer"}
+      "contact_id": {"nullable": true, "required": false, "type": "integer"}
   "ImportReview":
     used_by: {"request": [], "response": ["ai_import_cancel", "ai_import_header", "ai_import_review", "ai_import_type"]}
     meta: {"type": "object"}
@@ -3537,6 +3539,7 @@ schemas:
       "editable": {"description": "Только «Ждёт проверки»; завершённый и отменённый — для просмотра", "required": true, "type": "boolean"}
       "can_apply": {"required": true, "type": "boolean"}
       "applied_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+      "request": {"allOf": [{"ref": "RequestTarget"}], "description": "Только у заявки: для кого и что будет создано", "nullable": true, "required": true}
       "result": {"additionalProperties": {}, "nullable": true, "required": true, "type": "object"}
   "ImportReviewStateEnum":
     used_by: {"request": [], "response": ["ai_import_cancel", "ai_import_header", "ai_import_review", "ai_import_type"]}
@@ -6260,6 +6263,30 @@ schemas:
   "RenewalModeEnum":
     used_by: {"request": [], "response": ["crm_document_templates_approve_create", "crm_document_templates_contracts_list", "crm_document_templates_copy_create", "crm_document_templates_create", "crm_document_templates_create_contract_create", "crm_document_templates_list", "crm_document_templates_new_edition_create", "crm_document_templates_offered_list", "crm_document_templates_partial_update", "crm_document_templates_retrieve", "crm_document_templates_return_to_draft_create", "crm_document_templates_submit_create", "crm_document_templates_update"]}
     meta: {"description": "* `auto` - Продлевается сам", "enum": ["auto", "by_agreement", "none"], "type": "string"}
+  "RequestCompany":
+    used_by: {"request": [], "response": ["ai_import_cancel", "ai_import_header", "ai_import_review", "ai_import_type"]}
+    meta: {"type": "object"}
+    properties:
+      "id": {"required": true, "type": "integer"}
+      "name": {"required": true, "type": "string"}
+      "inn": {"required": true, "type": "string"}
+      "source": {"allOf": [{"ref": "RequestCompanySourceEnum"}], "description": "matched — единственное надёжное совпадение", "required": true}
+  "RequestCompanySourceEnum":
+    used_by: {"request": [], "response": ["ai_import_cancel", "ai_import_header", "ai_import_review", "ai_import_type"]}
+    meta: {"description": "* `chosen` - chosen", "enum": ["chosen", "matched"], "type": "string"}
+  "RequestContact":
+    used_by: {"request": [], "response": ["ai_import_cancel", "ai_import_header", "ai_import_review", "ai_import_type"]}
+    meta: {"type": "object"}
+    properties:
+      "id": {"description": "null — человека ещё нет, он заведётся из подписи письма", "nullable": true, "required": true, "type": "integer"}
+      "name": {"required": true, "type": "string"}
+      "position": {"required": true, "type": "string"}
+      "phone": {"required": true, "type": "string"}
+      "email": {"required": true, "type": "string"}
+      "source": {"allOf": [{"ref": "RequestContactSourceEnum"}], "description": "Откуда человек", "required": false}
+  "RequestContactSourceEnum":
+    used_by: {"request": [], "response": ["ai_import_cancel", "ai_import_header", "ai_import_review", "ai_import_type"]}
+    meta: {"description": "* `chosen` - chosen", "enum": ["chosen", "letter_match", "from_letter", "primary"], "type": "string"}
   "RequestFile":
     used_by: {"request": [], "response": ["calc_close", "calc_copy", "calc_line_delete", "calc_line_sign", "calc_line_update", "calc_lines_add", "calc_lost", "calc_new_version", "calc_ready", "calc_request_card", "calc_sheet", "calc_start", "calc_terms_update", "crm_deals_assign_create", "crm_deals_change_stage_create", "crm_deals_claim_create", "crm_deals_create", "crm_deals_force_change_stage_create", "crm_deals_partial_update", "crm_deals_release_create", "crm_deals_retrieve", "crm_deals_update"]}
     meta: {"type": "object"}
@@ -6277,9 +6304,26 @@ schemas:
   "RequestIntakeReasonEnum":
     used_by: {"request": [], "response": ["calc_request_intake"]}
     meta: {"description": "* `no_crm_mapping` - no_crm_mapping", "enum": ["no_crm_mapping", "inactive"], "type": "string"}
+  "RequestLetterPerson":
+    used_by: {"request": [], "response": ["ai_import_cancel", "ai_import_header", "ai_import_review", "ai_import_type"]}
+    meta: {"type": "object"}
+    properties:
+      "name": {"required": true, "type": "string"}
+      "position": {"required": true, "type": "string"}
+      "phone": {"required": true, "type": "string"}
+      "email": {"required": true, "type": "string"}
   "RequestResolutionEnum":
     used_by: {"request": ["accounts_companies_settings_partial_update"], "response": ["accounts_companies_settings_partial_update", "accounts_companies_settings_retrieve", "calc_request_intake"]}
     meta: {"description": "* `always` - always", "enum": ["always", "never"], "type": "string"}
+  "RequestTarget":
+    used_by: {"request": [], "response": ["ai_import_cancel", "ai_import_header", "ai_import_review", "ai_import_type"]}
+    meta: {"type": "object"}
+    properties:
+      "company": {"allOf": [{"ref": "RequestCompany"}], "nullable": true, "required": true}
+      "contact": {"allOf": [{"ref": "RequestContact"}], "nullable": true, "required": true}
+      "contacts": {"description": "Люди выбранной компании", "items": {"ref": "RequestContact"}, "required": true, "type": "array"}
+      "from_letter": {"allOf": [{"ref": "RequestLetterPerson"}], "nullable": true, "required": true}
+      "summary": {"description": "Суть заявки: из письма, иначе наименования строк", "required": true, "type": "string"}
   "ResetPasswordRequest":
     used_by: {"request": ["auth_reset_password_create"], "response": []}
     meta: {"type": "object"}
@@ -6306,6 +6350,8 @@ schemas:
       "supplier_company_id": {"nullable": true, "required": false, "type": "integer"}
       "valid_from": {"format": "date", "nullable": true, "required": false, "type": "string"}
       "valid_until": {"format": "date", "nullable": true, "required": false, "type": "string"}
+      "company_id": {"description": "Заявка: выбранная компания", "nullable": true, "required": false, "type": "integer"}
+      "contact_id": {"description": "Заявка: выбранный человек", "nullable": true, "required": false, "type": "integer"}
   "ReviewKindEnum":
     used_by: {"request": [], "response": ["catalog_field_proposals_accept", "catalog_field_proposals_reject", "catalog_items_create", "catalog_items_list", "catalog_items_merge", "catalog_items_publish", "catalog_items_retrieve", "catalog_items_return", "catalog_items_unpublish", "catalog_items_update"]}
     meta: {"description": "* `card` - card", "enum": ["card", "changes"], "type": "string"}
@@ -6319,8 +6365,9 @@ schemas:
       "accepted": {"required": true, "type": "boolean"}
       "edited": {"items": {"type": "string"}, "required": true, "type": "array"}
       "values": {"additionalProperties": {}, "required": true, "type": "object"}
-      "problems": {"description": "Непройденные проверки кодом: name_missing, price_invalid, sum_mismatch, quantity_invalid", "items": {"type": "string"}, "required": true, "type": "array"}
+      "problems": {"description": "Непройденные проверки кодом: name_missing, price_invalid, sum_mismatch, quantity_invalid, unit_unknown (единицы нет в справочнике)", "items": {"type": "string"}, "required": true, "type": "array"}
       "match": {"allOf": [{"ref": "RowMatch"}], "nullable": true, "required": true}
+      "unit": {"allOf": [{"ref": "RowUnit"}], "description": "Единица строки заявки по справочнику; null — единицы нет или её не узнали", "nullable": true, "required": true}
   "ReviewStateEnum":
     used_by: {"request": [], "response": ["catalog_field_proposals_accept", "catalog_field_proposals_reject", "catalog_items_create", "catalog_items_merge", "catalog_items_publish", "catalog_items_retrieve", "catalog_items_return", "catalog_items_unpublish", "catalog_items_update", "catalog_tech_docs_create", "catalog_tech_docs_list", "catalog_tech_docs_review", "catalog_tech_docs_update"]}
     meta: {"description": "* `approved` - approved", "enum": ["approved", "pending", "rejected"], "type": "string"}
@@ -6342,6 +6389,12 @@ schemas:
   "RowMatchStatusEnum":
     used_by: {"request": [], "response": ["ai_import_cancel", "ai_import_header", "ai_import_review", "ai_import_row_add", "ai_import_row_edit", "ai_import_type"]}
     meta: {"description": "* `exists` - exists", "enum": ["exists", "new"], "type": "string"}
+  "RowUnit":
+    used_by: {"request": [], "response": ["ai_import_cancel", "ai_import_header", "ai_import_review", "ai_import_row_add", "ai_import_row_edit", "ai_import_type"]}
+    meta: {"type": "object"}
+    properties:
+      "code": {"required": true, "type": "string"}
+      "label": {"required": true, "type": "string"}
   "SearchDocument":
     used_by: {"request": [], "response": ["crm_analytics_search_documents_retrieve"]}
     meta: {"type": "object"}

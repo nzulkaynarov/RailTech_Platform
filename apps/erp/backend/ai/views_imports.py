@@ -205,11 +205,20 @@ def _date(value):
     return parsed
 
 
+def _int(value):
+    if value in (None, ""):
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        raise ReviewError("values_invalid", 422) from None
+
+
 class ImportHeaderView(_ImportView):
     @extend_schema(
         operation_id="ai_import_header",
         responses={200: ImportReviewSerializer, **ERRORS},
-        summary="Шапка прайса: поставщик и срок цен",
+        summary="Шапка: у прайса поставщик и срок цен, у заявки компания и человек",
         tags=TAGS,
         request=inline_serializer(
             "ImportHeaderIn",
@@ -217,11 +226,17 @@ class ImportHeaderView(_ImportView):
                 "supplier_company_id": serializers.IntegerField(required=False, allow_null=True),
                 "valid_from": serializers.DateField(required=False, allow_null=True),
                 "valid_until": serializers.DateField(required=False, allow_null=True),
+                "company_id": serializers.IntegerField(required=False, allow_null=True),
+                "contact_id": serializers.IntegerField(required=False, allow_null=True),
             },
         ),
     )
     def put(self, request, import_id: uuid.UUID):
         def run(draft):
+            if review.effective_type(draft) == review.REQUEST_TYPE:
+                return review.set_request_header(
+                    import_id, _int(request.data.get("company_id")), _int(request.data.get("contact_id"))
+                )
             supplier_id = request.data.get("supplier_company_id")
             if supplier_id not in (None, ""):
                 _options, error = _supplier_options(request.user, supplier_id)
@@ -249,6 +264,8 @@ class ImportApplyView(_ImportView):
         def run(draft):
             if draft.state == ImportDraft.STATE_APPLIED:
                 return {"state": draft.state, "result": draft.result}
+            if review.effective_type(draft) == review.REQUEST_TYPE:
+                return {"state": ImportDraft.STATE_APPLIED, "result": review.apply(import_id, request.user)}
             options, error = _supplier_options(request.user, (draft.header or {}).get("supplier_company_id"))
             if error is not None:
                 raise ReviewError(error.data["detail"], error.status_code)

@@ -78,6 +78,10 @@ _REFUSALS: dict[str, str] = {
     "import_in_use": "Созданное этим импортом уже используется — отмена закрыта.",
     "apply_not_supported": "Для этого типа документа создание пока недоступно.",
     "no_rows": "В импорте нет строк.",
+    "company_required": "Выберите компанию заявки.",
+    "company_not_found": "Такой компании нет.",
+    "contact_not_found": "Такого человека нет в этой компании.",
+    "cancel_not_supported": "Созданную из импорта заявку отменой импорта не убрать: закройте её в самой заявке.",
     "SUPPLIER_REQUIRED": "Выберите поставщика.",
 }
 
@@ -211,7 +215,11 @@ async def set_header(import_id: ImportId, body: ImportHeaderBody, authed: Writer
 
 @router.post("/erp/imports/{id}/apply", response_model=ImportApplied, operation_id="applyImport")
 async def apply_import(import_id: ImportId, authed: Writer) -> ImportApplied:
-    _need_prices(authed)
+    if not show_prices(authed):
+        # Цены закупки нужны только прайсу: заявку создаёт и тот, кому они закрыты. Тип знает ERP.
+        review = await _send(authed, ImportReview, "GET", f"ai/imports/{import_id}/review/")
+        if review is None or review.type.code != "request":
+            _need_prices(authed)
     return await _send(authed, ImportApplied, "POST", f"ai/imports/{import_id}/apply/")  # type: ignore[return-value]
 
 
