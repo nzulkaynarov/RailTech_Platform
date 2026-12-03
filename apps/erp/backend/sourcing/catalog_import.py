@@ -929,6 +929,7 @@ def run_catalog_import_frame(
     valid_until=None,
     owner_company_id=None,
     import_id=None,
+    applied_author_ref=None,
 ) -> dict:
     """Ядро импорта: DataFrame строк → upsert PIM-карточек + офферов загрузившего.
 
@@ -985,7 +986,12 @@ def run_catalog_import_frame(
         with transaction.atomic(), pghistory.context(user=actor_id, source="price_list", **extra):
             _iterate_rows(ctx, data_frame, columns, result, progress_callback)
             if applied is not None:
-                applied.publish(import_id, PRICE_LIST_TYPE, author_ref=crm_user_id_of(actor))
+                applied.publish(
+                    import_id,
+                    PRICE_LIST_TYPE,
+                    # окно проверки называет автора черновика (применить может и снабжение), прежний вход — применившего
+                    author_ref=applied_author_ref if applied_author_ref is not None else crm_user_id_of(actor),
+                )
         _summarize_publishability(ctx, result)
 
     return result.as_dict()

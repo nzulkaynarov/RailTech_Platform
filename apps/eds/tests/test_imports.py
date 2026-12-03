@@ -800,14 +800,14 @@ async def test_applied_event_for_an_unknown_import_is_skipped(
     assert await _link_rows(container, unknown) == []
 
 
-async def test_applied_event_is_applied_only_to_an_open_legacy_import_of_the_same_author(
+async def test_applied_event_is_applied_only_to_an_open_import_of_the_same_author(
     client: httpx.AsyncClient, staff: dict[str, Person], container: Container
 ) -> None:
-    """Защита от подмены `import_id`: сотрудник мог отправить в ERP чужой номер. Чужой, не прежнего входа, отменённый,
-    ждущий решения Кабинета импорт и итог без автора ссылок и «Завершён» не получают."""
+    """Защита от подмены `import_id`: сотрудник мог отправить в ERP чужой номер. Чужой, отменённый, ждущий решения
+    Кабинета импорт и итог без автора ссылок и «Завершён» не получают."""
     me, other = staff["manager"], staff["registrar"]
     foreign = (await register(client, other, name="p.pdf", source_ref="legacy:price")).json()["import_id"]
-    plain = (await register(client, me, name="p.pdf", source_ref="mail-17")).json()["import_id"]
+    plain = (await register(client, other, name="p.pdf", source_ref="mail-17")).json()["import_id"]
     cancelled = (await register(client, me, name="p.pdf", source_ref="legacy:price")).json()["import_id"]
     assert (
         await client.patch(f"/api/v1/imports/{cancelled}", headers=me.headers, json={"state": "cancelled"})
@@ -816,7 +816,7 @@ async def test_applied_event_is_applied_only_to_an_open_legacy_import_of_the_sam
     async with container.session_factory() as session, session.begin():
         (await service.load(session, uuid.UUID(waiting))).state = "awaiting_decision"
     mine = (await register(client, me, name="p.pdf", source_ref="legacy:price")).json()["import_id"]
-    before = {i: (await _read(client, who, i))["state"] for i, who in ((foreign, other), (plain, me))}
+    before = {i: (await _read(client, who, i))["state"] for i, who in ((foreign, other), (plain, other))}
 
     for import_id in (foreign, plain, cancelled, waiting):
         await _deliver_applied(client, container, import_id, author_ref=me.id)
@@ -825,7 +825,7 @@ async def test_applied_event_is_applied_only_to_an_open_legacy_import_of_the_sam
     assert await _link_rows(container, mine) == []
 
     assert (await _read(client, other, foreign))["state"] == before[foreign]
-    assert (await _read(client, me, plain))["state"] == before[plain]
+    assert (await _read(client, other, plain))["state"] == before[plain]
     assert (await _read(client, me, cancelled))["state"] == "cancelled"
     assert (await _read(client, me, waiting))["state"] == "awaiting_decision"
     got = await _read(client, me, mine)
@@ -988,3 +988,20 @@ async def test_reread_is_only_for_the_author_of_an_open_registry_import_without_
     await client.patch(f"/api/v1/imports/{cancelled}", json={"state": "cancelled"}, headers=who.headers)
     closed = await client.post(f"/api/v1/imports/{cancelled}/reread", json={}, headers=who.headers)
     assert (closed.status_code, closed.json()["details"]["reason"]) == (409, "invalid_state")
+
+
+async def test_applied_event_closes_a_window_import_for_its_author_and_not_for_anyone_else(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    """Окно проверки (не прежний вход): итог от автора импорта даёт ссылки «Создано» и «Завершён» — так ERP называет
+    автора и тогда, когда прайс применил другой сотрудник со снабжением; чужой автор в событии ничего не меняет."""
+    me, other = staff["manager"], staff["registrar"]
+    for source_ref in ("window", "mail-17"):
+        import_id = (await register(client, me, name="p.pdf", source_ref=source_ref)).json()["import_id"]
+        await _deliver_parsed(client, container, import_id, author_ref=None, proposed_type_code="price_list")
+        await _deliver_applied(client, container, import_id, author_ref=other.id)
+        assert await _link_rows(container, import_id) == []
+        assert (await _read(client, me, import_id))["state"] == "awaiting_review"
+        await _deliver_applied(client, container, import_id, author_ref=me.id)
+        got = await _read(client, me, import_id)
+        assert (got["state"], got["type_confirmed"], len(got["links"])) == ("done", True, 2), source_ref

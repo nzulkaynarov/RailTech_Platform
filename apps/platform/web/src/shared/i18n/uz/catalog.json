@@ -1376,7 +1376,36 @@
       "gost_drawing": "GOST / çizma",
       "price": "Narx",
       "lead_time_days": "Yetkazib beriş muddati",
-      "valid_until": "Narxlar şu sanagaça amal qiladi"
+      "valid_until": "Narxlar şu sanagaça amal qiladi",
+      "sku": "İçki artikul",
+      "domain_type": "Turi",
+      "status": "Holati",
+      "owner_company": "Katalog egasi",
+      "source_supplier": "Maʼlumot manbai",
+      "brand": "Brend",
+      "product": "Kartoçka",
+      "supplier": "Yetkazib beruvçi",
+      "currency": "Valyuta",
+      "base_price": "Xarid narxi",
+      "stock_quantity": "Qoldiq",
+      "in_stock_lead_time_days": "Omborda muddat, kun",
+      "order_lead_time_days": "Buyurtma muddati, kun",
+      "min_order_qty": "Eng kam partiya",
+      "source": "Narx manbai",
+      "is_active": "Amal qiladi",
+      "supplier_item_name": "Yetkazib beruvçida nomi",
+      "supplier_brand": "Yetkazib beruvçi brendi",
+      "supplier_mpn": "Yetkazib beruvçi artikuli",
+      "uom": "Birlik",
+      "category": "Kategoriya",
+      "manufacturer": "Işlab çıqaruvçi",
+      "country_of_origin": "Çıqiş mamlakati"
+    },
+    "yes": "Ha",
+    "no": "Yöq",
+    "sources": {
+      "price_list": "Narxnoma",
+      "manual": "Qöl bilan"
     }
   }
 }

@@ -13,23 +13,16 @@ from pathlib import Path
 
 import jsonschema
 import pytest
-
 from ai.services import compose, intake, letter, price_list
 
 RELATIVE = Path("packages") / "contracts" / "ai" / "stub-answers.json"
 # В контейнере тестов ERP контракты смонтированы в /packages/contracts, на хосте — в корне репозитория.
 FILE = next(
-    (
-        base / RELATIVE
-        for base in (Path("/"), *Path(__file__).resolve().parents)
-        if (base / RELATIVE).exists()
-    ),
+    (base / RELATIVE for base in (Path("/"), *Path(__file__).resolve().parents) if (base / RELATIVE).exists()),
     None,
 )
 
-pytestmark = pytest.mark.skipif(
-    FILE is None, reason="packages/contracts не смонтирован"
-)
+pytestmark = pytest.mark.skipif(FILE is None, reason="packages/contracts не смонтирован")
 
 
 def answers() -> dict:

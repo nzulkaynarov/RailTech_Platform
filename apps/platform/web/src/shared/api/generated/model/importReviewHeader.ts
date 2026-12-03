@@ -6,6 +6,11 @@
 export interface ImportReviewHeader {
   /** @nullable */
   supplier_company_id?: number | null;
+  /**
+   * Название выбранного поставщика
+   * @nullable
+   */
+  supplier_name?: string | null;
   /** @nullable */
   valid_from?: string | null;
   /** @nullable */

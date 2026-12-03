@@ -124,6 +124,17 @@ describe("«Документы → Импорт»: архив (доска 150)",
     expect(within(panel).queryByRole("button", { name: "Отменить импорт" })).toBeNull();
   });
 
+  it("завершённый импорт (создано из окна проверки): «Открыть проверку» есть, «Не тот тип?» и «Отменить импорт» нет", async () => {
+    await openArchive();
+    fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0131/ }));
+    const panel = await panelEl();
+    expect(await within(panel).findByRole("link", { name: "Открыть проверку" })).toBeVisible();
+    expect(within(panel).getByText("Завершён")).toBeVisible();
+    expect(within(panel).queryByText("Не тот тип?")).toBeNull();
+    expect(within(panel).queryByRole("button", { name: "Отменить импорт" })).toBeNull();
+    expect(within(panel).queryByTestId("import-reread")).toBeNull();
+  });
+
   it("тип не определён — тупика нет: «Что это за файл?», один выбор, и импорт уходит на проверку с этим типом", async () => {
     await openArchive();
     fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0142/ }));
