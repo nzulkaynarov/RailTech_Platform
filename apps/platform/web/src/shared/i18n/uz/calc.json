@@ -420,7 +420,7 @@
     "closed": "Ariza yopildi: {{reason}}",
     "closedNext": "U navbatlardan çiqdi, mijozga yopilgan deb körsatiladi.",
     "draftTitle": "{{number}} arizasi",
-    "draftHint": "Ariza böyiça hisob-kitob hali yöq: uni şu yerda yopiş mumkin.",
+    "awaitingResolution": "Rezolyusiya kutilmoqda.",
     "client": "Mijoz",
     "stage": "Qadam",
     "textRequest": "Mijoz arizasi",

@@ -54,7 +54,7 @@ describe("Расчёт · «Закрыть заявку» (ЛХ-2)", () => {
     signIn("universal@demo.example");
     renderAt(`/erp/calc/${encodeURIComponent("ЗВ-2026-120")}`);
     expect(await screen.findByText(/Клиент просит цену на 40 т насосов/)).toBeVisible();
-    expect(screen.getByText(/Расчёта по заявке пока нет/)).toBeVisible();
+    expect(screen.getByText("Ждёт резолюции.")).toBeVisible();
     // карточка показывает строки заявки как написаны: текст, количество, единица
     const lines = screen.getByTestId("request-card-lines");
     expect(within(lines).getByText("Насос центробежный Н65")).toBeVisible();

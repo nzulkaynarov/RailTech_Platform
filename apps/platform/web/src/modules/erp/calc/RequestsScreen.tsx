@@ -105,6 +105,12 @@ function Stage({ row }: { row: CalcRequestRow }) {
   );
 }
 
+/** Заявка ждёт резолюции (задания расчёта нет): визы ещё никто не решал, показывать нечего. */
+function Visas({ row }: { row: CalcRequestRow }) {
+  if (row.due === null) return <span aria-hidden="true">—</span>;
+  return <VisaIndicators visas={row.visas} />;
+}
+
 function selectHref(params: URLSearchParams, number: string): string {
   // План 1.1, «Создать → Расчёт»: выбор заявки открывает расчёт сразу с разбором файла
   if (params.get("new") === "calc") return `${calcPath(number)}?parse=1`;
@@ -159,7 +165,7 @@ function Rows({ items, selected }: { items: readonly CalcRequestRow[]; selected:
             <p className="pf-hint">
               <Stage row={row} />
             </p>
-            <VisaIndicators visas={row.visas} />
+            <Visas row={row} />
             <div className="pf-calc-card-foot">
               <span className="pf-hint">{row.responsible ?? "—"}</span>
               <span className="pf-calc-row">
@@ -238,7 +244,7 @@ function Rows({ items, selected }: { items: readonly CalcRequestRow[]; selected:
       width: COLS.visas,
       cell: (row) => (
         <>
-          <VisaIndicators visas={row.visas} />
+          <Visas row={row} />
         </>
       ),
     },

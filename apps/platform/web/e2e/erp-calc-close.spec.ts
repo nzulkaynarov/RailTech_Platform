@@ -87,7 +87,7 @@ for (const width of WIDTHS) {
     await loginAndWait(page, "universal@demo.example");
     await spaGoto(page, `/erp/calc/${encodeURIComponent(DRAFT)}`);
     await expect(page.getByText(/Клиент просит цену на 40 т насосов/)).toBeVisible();
-    await expect(page.getByText(/Расчёта по заявке пока нет/)).toBeVisible();
+    await expect(page.getByText("Ждёт резолюции.")).toBeVisible();
     await shot(page, "draft-card", width);
     await expectNoViolations(page, "карточка черновика заявки");
     await page.getByRole("button", { name: "Закрыть заявку" }).click();

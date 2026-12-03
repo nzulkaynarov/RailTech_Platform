@@ -420,7 +420,7 @@
     "closed": "Request closed: {{reason}}",
     "closedNext": "It left the queues and shows to the client as closed.",
     "draftTitle": "Request {{number}}",
-    "draftHint": "There is no calculation for this request yet: you can close it here.",
+    "awaitingResolution": "Awaiting resolution.",
     "client": "Client",
     "stage": "Step",
     "textRequest": "Client request",

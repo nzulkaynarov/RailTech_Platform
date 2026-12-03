@@ -52,16 +52,11 @@ export function OpenRequestLink({ number, client }: { number: string; client?: s
   );
 }
 
-/** Ячейка «Создано» реестра: у импорта заявки — ссылка на заявку и число строк, у прочих — только сводка. */
+/** Ячейка «Создано» реестра: у импорта заявки — одна ссылка на заявку, у прочих — только сводка. */
 export function CreatedCell({ links }: { links: readonly ImportLink[] }) {
   const number = createdRequestNumber(links);
   if (number === null) return <CreatedText links={links} />;
-  return (
-    <span className="pf-import-created-cell">
-      <OpenRequestLink number={number} />
-      <CreatedText links={links} />
-    </span>
-  );
+  return <OpenRequestLink number={number} />;
 }
 
 /**
@@ -77,6 +72,8 @@ export function CreatedList({
 }) {
   const { t } = useTranslation("imports");
   const requestNumber = createdRequestNumber(links);
+  // у импорта заявки результат один — ссылка «Открыть заявку … · клиент», без списка и сводки
+  if (requestNumber) return <OpenRequestLink number={requestNumber} client={client} />;
   const rows = links.filter(
     (link) => t(`links.${link.domain}.${link.record_type}`, { defaultValue: "" }) !== "",
   );
@@ -85,7 +82,6 @@ export function CreatedList({
   const named = rows.filter((link) => link.record_id !== REST && link.label);
   return (
     <div className="pf-import-created-list">
-      {requestNumber ? <OpenRequestLink number={requestNumber} client={client} /> : null}
       <CreatedText links={links} />
       {named.length > 0 ? (
         <ul className="pf-import-list" data-testid="import-created-list">

@@ -54,6 +54,9 @@ describe("Расчёт · Заявки в расчёте", () => {
     if (!row) throw new Error("нет строки");
     expect(within(row).getByText("ждёт резолюции")).toBeVisible();
     expect(within(row).queryByText("Просрочен")).toBeNull();
+    // резолюции ещё нет: визы не решались, вместо «не нужна» — прочерк
+    expect(within(row).queryByText(/не нужна/)).toBeNull();
+    expect(within(row).queryByRole("list", { name: "Визы" })).toBeNull();
     fireEvent.click(link);
     expect(await screen.findByTestId("request-card-lines")).toHaveTextContent(
       "Насос центробежный Н65",
