@@ -73,7 +73,15 @@ class SentMail:
         self.sent: list[dict[str, Any]] = []
 
     async def send_rendered(self, template: str, to: str, rendered: Any, **kw: Any) -> Any:
-        self.sent.append({"to": to, "subject": rendered.subject, **kw})
+        self.sent.append(
+            {
+                "to": to,
+                "subject": rendered.subject,
+                "body": rendered.body,
+                "html": rendered.html,
+                **kw,
+            }
+        )
         return type(
             "V", (), {"id": len(self.sent), "status": "queued", "created_at": datetime.now(UTC)}
         )()
@@ -361,6 +369,34 @@ async def test_reply_marks_done_with_outcome_and_awaiting_keeps_it_in_work(stand
     assert (done.status, done.outcome, done.handled_by) == ("done", "replied", ivanov.user_id)
     assert (waiting.status, waiting.assignee_id) == ("in_work", ivanov.user_id)
     assert [m["to"] for m in sender.sent] == ["buyer@example.test"] * 2
+
+
+async def test_reply_with_structured_body_sends_html_and_text_with_the_link(stand: Stand) -> None:
+    ivanov, _ = await _people(stand)
+    (mail,) = await _ingest(stand, (1, _raw(1)))
+    sender = SentMail()
+    link = {"type": "link", "attrs": {"href": "https://example.test/offer"}}
+    body = {
+        "version": 1,
+        "lang": "ru",
+        "doc": {
+            "type": "doc",
+            "content": [
+                {
+                    "type": "paragraph",
+                    "content": [
+                        {"type": "text", "text": "КП "},
+                        {"type": "text", "text": "здесь", "marks": [link, {"type": "bold"}]},
+                    ],
+                }
+            ],
+        },
+    }
+    await _service(stand, sender).reply(MailAccess(ivanov, True), mail.id, "", body=body)
+
+    (sent,) = sender.sent
+    assert sent["body"] == "КП здесь (https://example.test/offer)"
+    assert '<a href="https://example.test/offer"><strong>здесь</strong></a>' in sent["html"]
 
 
 async def test_reply_all_keeps_the_copy_except_the_mailbox_and_sender(stand: Stand) -> None:

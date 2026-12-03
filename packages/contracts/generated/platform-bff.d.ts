@@ -18139,8 +18139,21 @@ export interface components {
     InboundMailArchiveIn: {
       reason: string;
     };
+    /** @description Тело ответа — контракт `packages/contracts/documents/body.schema.json`: абзацы, заголовки, списки, таблицы, жирный, курсив, подчёркивание, ссылки (`http(s)`, `mailto`, `tel`); без цветов и шрифтов. Неверное тело — 422, `details.field = body`. */
+    InboundMailReplyBody: {
+      /** @constant */
+      version: 1;
+      /** @enum {string} */
+      lang: "ru" | "uz" | "en";
+      page?: Record<string, never>;
+      /** @description Корень `{type: doc, content: [...]}` */
+      doc: Record<string, never>;
+    };
     InboundMailReplyIn: {
-      text: string;
+      /** @description Обычный текст ответа; нужен `text` или `body`; с `body` письмо собирается из `body`, а `text` не используется */
+      text?: string;
+      /** @description Структурное тело: письмо уходит HTML-частью и текстовой частью, собранными из него; ссылки сохраняют адрес */
+      body?: components["schemas"]["InboundMailReplyBody"] | null;
       /** @description Кому: один из `reply_options`; не задан — `reply_to` карточки */
       to?: string | null;
       /**

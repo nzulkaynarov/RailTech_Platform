@@ -955,10 +955,56 @@ async def test_reply_all_and_awaiting_are_forwarded(web: Web, be: Backends) -> N
     assert reply.status_code == 200, reply.text
     assert json.loads(sent.calls[0].request.content) == {
         "text": "Принято",
+        "body": None,
         "to": None,
         "reply_all": True,
         "awaiting": True,
     }
+
+
+async def test_reply_forwards_the_structured_body_with_its_link(web: Web, be: Backends) -> None:
+    sent = be.router.post(f"{CRM}/17/reply").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "id": 5,
+                "to_email": "buh@supplier.test",
+                "subject": "Re: Акт",
+                "status": "queued",
+                "created_at": "2026-11-02T06:00:00Z",
+                "sent_at": None,
+                "by": {"id": 9, "name": "Делопроизводитель"},
+            },
+        )
+    )
+    await web.login(["REGISTRAR"])
+    link = {"type": "link", "attrs": {"href": "https://example.test/act"}}
+    body = {
+        "version": 1,
+        "lang": "ru",
+        "doc": {
+            "type": "doc",
+            "content": [
+                {
+                    "type": "paragraph",
+                    "content": [{"type": "text", "text": "здесь", "marks": [link]}],
+                }
+            ],
+        },
+    }
+
+    reply = await web.client.post(
+        "/api/v1/inbound-mail/17/reply", json={"body": body}, headers={CSRF_HEADER: web.csrf}
+    )
+    empty = await web.client.post(
+        "/api/v1/inbound-mail/17/reply", json={}, headers={CSRF_HEADER: web.csrf}
+    )
+
+    assert reply.status_code == 200, reply.text
+    forwarded = json.loads(sent.calls[0].request.content)
+    assert forwarded["body"] == body  # the link mark reaches CRM, which builds the HTML part
+    assert forwarded["text"] is None
+    assert empty.status_code == 422
 
 
 async def test_manager_opens_only_own_mail_and_cannot_use_first_line_actions(
