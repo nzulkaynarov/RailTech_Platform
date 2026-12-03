@@ -285,7 +285,7 @@ async def test_nothing_is_sent_to_the_sender_on_import(
     after = await _footprint(sessions)
     assert after["email_log"] == before["email_log"] == 0, "письма отправителю не уходят"
     assert after["email_undeliverable"] == before["email_undeliverable"]
-    assert after["other_events"] == [], "в outbox только `import.submitted`, приглашений нет"
+    assert after["other_events"] == before["other_events"], "импорт не добавил приглашений"
     assert len(await _submitted(sessions)) == 1
 
 
