@@ -65,13 +65,13 @@ describe("«Документы → Импорт»: архив (доска 150)",
     expect(
       within(row(/Открыть импорт IMP-\d+-0138/)).getByText("Ждёт вашего решения"),
     ).toBeVisible();
-    expect(within(row(/Открыть импорт IMP-\d+-0141/)).getByText("Заявка · 9")).toBeVisible();
+    expect(within(row(/Открыть импорт IMP-\d+-0141/)).getByText("Заявка · 1")).toBeVisible();
   });
 
-  it("«Продолжить» нет нигде: экран проверки — следующий срез", async () => {
+  it("«Открыть проверку» нет в строках архива: проверка открывается из бокового окна", async () => {
     await openArchive();
-    expect(screen.queryByRole("button", { name: /Продолжить/ })).toBeNull();
-    expect(screen.queryByRole("link", { name: /Продолжить/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Открыть проверку/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Открыть проверку/ })).toBeNull();
   });
 
   it("вид «Ждут проверки» оставляет два импорта, «От партнёров» — один, поиск — по имени файла", async () => {
@@ -109,14 +109,18 @@ describe("«Документы → Импорт»: архив (доска 150)",
     expect(within(panel).getByText("Ждёт проверки")).toBeVisible();
     expect(within(panel).getByText("Вы")).toBeVisible();
     expect(within(panel).getByRole("button", { name: "Отменить импорт" })).toBeVisible();
-    expect(within(panel).queryByRole("button", { name: /Продолжить/ })).toBeNull();
+    // «Ждёт проверки» ведёт в окно проверки (ИМП-2Б)
+    expect(within(panel).getByRole("link", { name: "Открыть проверку" })).toHaveAttribute(
+      "href",
+      expect.stringMatching(/^\/eds\/imports\?review=c0000000-/),
+    );
   });
 
   it("чужой и завершённый импорт отменить нельзя: кнопки нет, созданное названо", async () => {
     await openArchive();
     fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0141/ }));
     const panel = await panelEl();
-    expect(await within(panel).findByText("Заявка · 9")).toBeVisible();
+    expect(await within(panel).findByText("Заявка · 1")).toBeVisible();
     expect(within(panel).queryByRole("button", { name: "Отменить импорт" })).toBeNull();
   });
 
@@ -133,19 +137,21 @@ describe("«Документы → Импорт»: архив (доска 150)",
     expect(within(panel).getByText("Прайс")).toBeVisible();
     expect(within(panel).queryByText("Что это за файл?")).toBeNull();
     expect(within(panel).queryByText("тип файла не определён")).toBeNull();
-    // Карточка не оставляет «Ждёт проверки» без пути: куда идти дальше, и тип можно сменить, но не перечитать тем же
-    expect(within(panel).getByRole("link", { name: "Открыть загрузку прайса" })).toHaveAttribute(
+    // Карточка не оставляет «Ждёт проверки» без пути: «Открыть проверку» ведёт в окно, тип можно сменить, но не перечитать тем же
+    expect(within(panel).getByRole("link", { name: "Открыть проверку" })).toHaveAttribute(
       "href",
-      "/erp/catalog?part=import",
+      expect.stringMatching(/^\/eds\/imports\?review=/),
     );
     expect(within(panel).getByRole("button", { name: "Прайс поставщика" })).toBeDisabled();
     expect(within(panel).getByRole("button", { name: "Заявка клиента" })).toBeEnabled();
     expect(within(panel).queryByRole("button", { name: "Прочитать заново" })).toBeNull();
     fireEvent.click(within(panel).getByRole("button", { name: "Заявка клиента" }));
-    expect(await within(panel).findByRole("link", { name: "Открыть расчёты" })).toBeVisible();
-    expect(
-      await within(panel).findByRole("button", { name: /Заявка клиента/ }, { timeout: 4000 }),
-    ).toBeDisabled();
+    await waitFor(
+      () => {
+        expect(within(panel).getByRole("button", { name: /Заявка клиента/ })).toBeDisabled();
+      },
+      { timeout: 4000 },
+    );
   });
 
   it("не прочитан по другой причине: «Прочитать заново», у чужого и завершённого импорта кнопок нет", async () => {
@@ -157,7 +163,7 @@ describe("«Документы → Импорт»: архив (доска 150)",
     await openArchive();
     fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0141/ }));
     panel = await panelEl();
-    await within(panel).findByText("Заявка · 9");
+    await within(panel).findByText("Заявка · 1");
     expect(within(panel).queryByRole("button", { name: "Прочитать заново" })).toBeNull();
     expect(within(panel).queryByText("Что это за файл?")).toBeNull();
   });

@@ -9,6 +9,11 @@ export function viewOf(value: string | null): ImportView {
   return VIEWS.find((view) => view === value) ?? "all";
 }
 
+/** Импорт в окне проверки: идентификатор из `?review=` */
+export function reviewIdOf(value: string | null): string | null {
+  return value !== null && UUID.test(value) ? value : null;
+}
+
 /** Открытый в панели импорт: идентификатор из `?import=`; `new` — окно «Импорт», не идентификатор. */
 export function importIdOf(value: string | null): string | null {
   return value !== null && UUID.test(value) ? value : null;

@@ -1,0 +1,441 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { Alert, Button, Select, Skeleton, Tabs } from "antd";
+import { useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
+import { Link } from "react-router";
+
+import { useMediaQuery } from "../../../../app/shell/useViewport";
+import { useAuth } from "../../../../app/auth/useAuth";
+import { canEdit } from "../../../../app/access";
+import { actionReason } from "../../../../shared/api/actionError";
+import { ApiError } from "../../../../shared/api/errors";
+import type { ImportReview, ImportReviewRow } from "../../../../shared/api/generated/model";
+import {
+  getGetEdsImportQueryKey,
+  getGetImportReviewQueryKey,
+  useAcceptImportProposals,
+  useApplyImport,
+  useCancelImportCreated,
+  useConfirmImportType,
+  useGetEdsImport,
+  useGetImportReview,
+} from "../../../../shared/api/generated/platform-bff";
+import { useDocumentTitle } from "../../../../shared/lib/useDocumentTitle";
+import { Dialog } from "../../../../shared/ui/Dialog";
+import { EmptyState } from "../../../../shared/ui/EmptyState";
+import { QueryState } from "../../../../shared/ui/FormParts";
+import { PageFrame } from "../../../../shared/ui/PageFrame";
+import { PageHeader } from "../../../../shared/ui/PageHeader";
+import { CreatedList } from "../CreatedList";
+import { importPath } from "../importPath";
+import { useUnreadReason } from "../useUnreadReason";
+import { typeLabel } from "../params";
+import { CompareSheet } from "./CompareSheet";
+import { OriginalPane } from "./OriginalPane";
+import { ReviewHeader } from "./ReviewHeader";
+import { ReviewRows } from "./ReviewRows";
+import { LINKS_POLL_LIMIT, PRICE_LIST, REQUEST, isAccepted, nextLinksPoll } from "./reviewModel";
+
+import "./review.css";
+
+/** Ниже этой ширины оригинал — вкладка рядом со строками, а не блок под ними */
+const NARROW_QUERY = "(max-width: 1100px)";
+
+type Used = { kind?: string; product_id?: number; count?: number };
+
+/** Где использовано созданное: отказ отмены `import_in_use` со списком мест и ссылкой на карточку */
+function UsedList({ used }: { used: readonly Used[] }) {
+  const { t } = useTranslation("imports");
+  return (
+    <ul className="pf-import-list" data-testid="review-used">
+      {used.map((place, index) => (
+        <li key={`${place.kind ?? ""}:${String(place.product_id ?? index)}:${String(index)}`}>
+          {t(`review.used.${place.kind ?? "card_link"}`, {
+            defaultValue: t("review.used.card_link"),
+          })}
+          {place.product_id ? (
+            <>
+              {": "}
+              <Link className="pf-focusable" to={`/erp/catalog?item=${String(place.product_id)}`}>
+                {t("review.used.card")}
+              </Link>
+            </>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Число созданного из итога применения ERP; нет числа — `null` */
+function createdCount(result: ImportReview["result"]): number | null {
+  const value = result?.["created"];
+  return typeof value === "number" && value > 0 ? value : null;
+}
+
+/**
+ * Что создано по завершённому импорту: ссылки на карточки и строки заявки — те же, что в карточке импорта. Реестр EDS
+ * получает ссылки асинхронно, из события применения, поэтому пока их нет — опрашиваем реестр с ограничением, а на это время
+ * показываем итог применения из ответа проверки.
+ */
+function CreatedBlock({ importId, result }: { importId: string; result: ImportReview["result"] }) {
+  const { t } = useTranslation("imports");
+  const queryClient = useQueryClient();
+  const query = useGetEdsImport(importId, {
+    query: {
+      retry: false,
+      staleTime: 0,
+      refetchInterval: (q) =>
+        nextLinksPoll(
+          q.state.data?.links.length ?? 0,
+          q.state.dataUpdateCount + q.state.errorUpdateCount,
+        ),
+    },
+  });
+  const links = query.data?.links ?? [];
+  const count = createdCount(result);
+  if (links.length === 0 && count === null) return null;
+  const state = queryClient.getQueryState(getGetEdsImportQueryKey(importId));
+  // лимит общий для удач и сбоев: после него опрос стоит и остаётся только итог применения
+  const polling =
+    links.length === 0 &&
+    (state?.dataUpdateCount ?? 0) + (state?.errorUpdateCount ?? 0) < LINKS_POLL_LIMIT;
+  return (
+    <section className="pf-rv-created" aria-label={t("review.created")}>
+      <span className="pf-rv-label">{t("review.created")}</span>
+      {links.length > 0 ? (
+        <CreatedList links={links} />
+      ) : (
+        <span data-testid="review-created-summary">
+          {t("review.createdSummary", { count })}{" "}
+          {polling ? <Skeleton.Button active size="small" aria-hidden="true" /> : null}
+        </span>
+      )}
+    </section>
+  );
+}
+
+function Summary({ review }: { review: ImportReview }) {
+  const { t } = useTranslation("imports");
+  const { counts } = review;
+  const kind = review.type.code === REQUEST ? "request" : "price";
+  const parts =
+    kind === "price"
+      ? [
+          t("review.summary.rows", { count: counts.rows }),
+          t("review.summary.exists", { count: counts.exists }),
+          t("review.summary.similar", { count: counts.similar }),
+        ]
+      : [
+          t("review.summary.rows", { count: counts.rows }),
+          t("review.summary.similar", { count: counts.similar }),
+        ];
+  return (
+    <span className="pf-rv-summary">
+      {parts.join(" · ")}.{" "}
+      {counts.problems > 0 ? `${t("review.summary.check", { count: counts.problems })} ` : ""}
+      {counts.proposed > 0 ? t("review.summary.proposed", { count: counts.proposed }) : ""}
+    </span>
+  );
+}
+
+function ReviewBody({ review }: { review: ImportReview }) {
+  const { t } = useTranslation("imports");
+  const { me } = useAuth();
+  const reasonText = useUnreadReason();
+  const queryClient = useQueryClient();
+  const confirmType = useConfirmImportType();
+  const acceptAll = useAcceptImportProposals();
+  const apply = useApplyImport();
+  const cancelCreated = useCancelImportCreated();
+  const [compare, setCompare] = useState<{ row: ImportReviewRow; productId: number } | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [used, setUsed] = useState<readonly Used[]>([]);
+  const [asking, setAsking] = useState(false);
+  const type = review.type.code;
+  const canWrite =
+    canEdit(me, "eds.inbox.register") || canEdit(me, "erp.stock") || canEdit(me, "erp.calc");
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: getGetImportReviewQueryKey(review.import_id) }),
+      queryClient.invalidateQueries({ queryKey: getGetEdsImportQueryKey(review.import_id) }),
+    ]);
+  const fail = (error: unknown) => {
+    setProblem(actionReason(t, error, "imports"));
+    setUsed(
+      error instanceof ApiError && Array.isArray(error.details["used"])
+        ? (error.details["used"] as Used[])
+        : [],
+    );
+  };
+
+  const doApply = () => {
+    setProblem(null);
+    apply.mutate({ id: review.import_id }, { onSuccess: () => void refresh(), onError: fail });
+  };
+  const doCancel = () => {
+    setProblem(null);
+    setUsed([]);
+    cancelCreated.mutate(
+      { id: review.import_id },
+      {
+        onSuccess: () => {
+          setAsking(false);
+          void refresh();
+        },
+        onError: (error) => {
+          setAsking(false);
+          fail(error);
+        },
+      },
+    );
+  };
+
+  const typeOptions = review.type.options.map((code) => ({
+    value: code,
+    label: typeLabel(t, code),
+  }));
+  const target = type === PRICE_LIST ? t("review.target.catalog") : null;
+  const state = review.state;
+  const narrow = useMediaQuery(NARROW_QUERY);
+
+  const main = (
+    <div className="pf-rv-main">
+      <ReviewHeader review={review} />
+      <ReviewRows
+        review={review}
+        onCompare={(row, productId) => {
+          setCompare({ row, productId });
+        }}
+      />
+      <div className="pf-rv-foot">
+        <Summary review={review} />
+        <span className="pf-rv-actions">
+          {review.editable && review.counts.proposed > 0 ? (
+            <Button
+              loading={acceptAll.isPending}
+              onClick={() => {
+                setProblem(null);
+                acceptAll.mutate(
+                  { id: review.import_id, data: { row_ids: null } },
+                  { onSuccess: () => void refresh(), onError: fail },
+                );
+              }}
+            >
+              {t("review.acceptAll")}
+            </Button>
+          ) : null}
+          {review.editable && type === PRICE_LIST ? (
+            <Button
+              type="primary"
+              loading={apply.isPending}
+              disabled={!review.can_apply || !canWrite}
+              onClick={doApply}
+            >
+              {t("review.apply.price_list")}
+            </Button>
+          ) : null}
+          {state === "applied" && canWrite ? (
+            <Button
+              danger
+              onClick={() => {
+                setAsking(true);
+              }}
+            >
+              {t("review.cancelCreated")}
+            </Button>
+          ) : null}
+        </span>
+      </div>
+      {review.editable && type === REQUEST ? (
+        <p className="pf-hint">
+          <Trans
+            t={t}
+            i18nKey="review.requestWhere"
+            components={[<Link key="calc" className="pf-focusable" to="/erp/calc" />]}
+          />
+        </p>
+      ) : null}
+      {review.editable &&
+      type === PRICE_LIST &&
+      !review.can_apply &&
+      !review.rows.some(isAccepted) ? (
+        <p className="pf-hint">{t("review.nothingToApply")}</p>
+      ) : null}
+      {state === "applied" ? (
+        <CreatedBlock importId={review.import_id} result={review.result} />
+      ) : null}
+      {problem ? <Alert type="error" showIcon={false} message={problem} role="alert" /> : null}
+      {used.length > 0 ? <UsedList used={used} /> : null}
+    </div>
+  );
+  return (
+    <>
+      <div className="pf-rv-type">
+        {review.editable ? null : <span className="pf-rv-kind">{typeLabel(t, type)}</span>}
+        {review.editable ? (
+          <Select
+            aria-label={t("review.changeType")}
+            className="pf-rv-type-select"
+            value={type}
+            placeholder={t("review.pickType")}
+            options={typeOptions}
+            loading={confirmType.isPending}
+            onChange={(code) => {
+              setProblem(null);
+              confirmType.mutate(
+                { id: review.import_id, data: { type_code: code } },
+                { onSuccess: () => void refresh(), onError: fail },
+              );
+            }}
+          />
+        ) : null}
+        <span className="pf-hint">
+          {[
+            review.number,
+            target ? t("review.target.to", { target }) : null,
+            t("review.sourceSaved"),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </span>
+      </div>
+      {state === "applied" || state === "cancelled" ? (
+        <Alert
+          type="info"
+          showIcon={false}
+          message={state === "applied" ? t("review.viewApplied") : t("review.viewCancelled")}
+        />
+      ) : null}
+      {state === "parsing" ? (
+        <Alert type="info" showIcon={false} message={t("review.parsing")} role="status" />
+      ) : null}
+      {review.reason ? (
+        <Alert
+          type="info"
+          showIcon={false}
+          message={t(`review.reason.${review.reason}`, {
+            defaultValue: reasonText(review.reason) ?? "",
+          })}
+        />
+      ) : null}
+      <div className="pf-rv-legend" aria-label={t("review.legend.label")}>
+        <span className="pf-rv-lg">
+          <span className="pf-rv-cell pf-rv-document">{t("review.legend.sample")}</span>{" "}
+          {t("review.legend.document")}
+        </span>
+        <span className="pf-rv-lg">
+          <span className="pf-rv-cell pf-rv-proposed">{t("review.legend.sample")}</span>{" "}
+          {t("review.legend.proposed")}
+        </span>
+        <span className="pf-rv-lg">
+          <span className="pf-rv-cell pf-rv-doubt">{t("review.legend.sample")}</span>{" "}
+          {t("review.legend.doubt")}
+        </span>
+      </div>
+      <div className="pf-rv-split">
+        {narrow ? (
+          <Tabs
+            className="pf-rv-tabs"
+            items={[
+              { key: "rows", label: t("review.rowsLabel"), children: main },
+              {
+                key: "original",
+                label: t("review.original.title"),
+                children: <OriginalPane importId={review.import_id} fileName={review.file_name} />,
+              },
+            ]}
+          />
+        ) : (
+          <>
+            {main}
+            <OriginalPane importId={review.import_id} fileName={review.file_name} />
+          </>
+        )}
+      </div>
+      {compare ? (
+        <CompareSheet
+          importId={review.import_id}
+          rowId={compare.row.id}
+          productId={compare.productId}
+          onClose={() => {
+            setCompare(null);
+          }}
+        />
+      ) : null}
+      {asking ? (
+        <Dialog
+          title={t("review.cancelCreatedTitle", { number: review.number })}
+          okLabel={t("review.cancelCreated")}
+          danger
+          loading={cancelCreated.isPending}
+          onOk={doCancel}
+          onCancel={() => {
+            setAsking(false);
+          }}
+        >
+          {t("review.cancelCreatedText")}
+        </Dialog>
+      ) : null}
+      <Link className="pf-focusable pf-rv-back" to={importPath(review.import_id)}>
+        {t("review.openCard")}
+      </Link>
+    </>
+  );
+}
+
+/**
+ * Окно проверки импорта (ИМП-2Б, ADR-0034 §3, доски 151–153): тип одним нажатием, шапка, строки с правкой на месте и
+ * тремя отметками, «Похоже / Сравнить», оригинал рядом, кнопка по результату. Одно окно для любого типа: шапку и отметки
+ * рисует код по ответу ERP, тип только задаёт столбцы (`reviewModel`). Завершённый и отменённый импорт — только просмотр.
+ */
+export function ImportReviewPage({ id, onClose }: { id: string; onClose: () => void }) {
+  const { t } = useTranslation("imports");
+  useDocumentTitle(t("review.title"));
+  const query = useGetImportReview(id, {
+    query: {
+      // пока ERP читает файл или создаёт записи, окно подхватывает итог само
+      refetchInterval: (q) => (q.state.data?.state === "parsing" ? 3000 : false),
+    },
+  });
+  const labels = {
+    retry: t("retry"),
+    loadError: { title: t("review.loadError.title"), text: t("loadError.text") },
+    unavailable: { title: t("unavailable.title"), text: t("unavailable.text") },
+    forbidden: { title: t("review.forbidden.title"), text: t("review.forbidden.text") },
+  };
+  const review = query.data;
+  // у импорта, завершённого прежним входом («Загрузить прайс», «Разобрать заявку»), черновика проверки нет: повтор не поможет
+  const noDraft = query.error instanceof ApiError && query.error.status === 404;
+  return (
+    <PageFrame layout="object">
+      <div className="pf-rv">
+        <PageHeader
+          title={t("review.title")}
+          {...(review ? { subtitle: review.file_name } : {})}
+          readOnly={review ? !review.editable : false}
+          extra={
+            <Button onClick={onClose}>
+              {review?.editable ? t("review.closeLater") : t("review.close")}
+            </Button>
+          }
+        />
+        {noDraft ? (
+          <EmptyState
+            title={t("review.noReview.title")}
+            text={t("review.noReview.text")}
+            action={
+              <Link className="pf-focusable" to={importPath(id)}>
+                {t("review.openCard")}
+              </Link>
+            }
+          />
+        ) : (
+          <QueryState query={query} labels={labels}>
+            {(data) => <ReviewBody key={data.import_id} review={data} />}
+          </QueryState>
+        )}
+      </div>
+    </PageFrame>
+  );
+}
