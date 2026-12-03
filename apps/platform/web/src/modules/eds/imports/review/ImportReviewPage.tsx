@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Alert, Button, Select, Tabs } from "antd";
+import { Alert, Button, Select, Skeleton, Tabs } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -34,7 +34,7 @@ import { CompareSheet } from "./CompareSheet";
 import { OriginalPane } from "./OriginalPane";
 import { ReviewHeader } from "./ReviewHeader";
 import { ReviewRows } from "./ReviewRows";
-import { PRICE_LIST, REQUEST, isAccepted } from "./reviewModel";
+import { LINKS_POLL_LIMIT, PRICE_LIST, REQUEST, isAccepted, nextLinksPoll } from "./reviewModel";
 
 import "./review.css";
 
@@ -67,10 +67,6 @@ function UsedList({ used }: { used: readonly Used[] }) {
   );
 }
 
-/** Сколько раз и как часто спрашивать реестр EDS, пока события применения в нём ещё нет */
-const LINKS_POLL_MS = 2000;
-const LINKS_POLL_LIMIT = 15;
-
 /** Число созданного из итога применения ERP; нет числа — `null` */
 function createdCount(result: ImportReview["result"]): number | null {
   const value = result?.["created"];
@@ -84,26 +80,36 @@ function createdCount(result: ImportReview["result"]): number | null {
  */
 function CreatedBlock({ importId, result }: { importId: string; result: ImportReview["result"] }) {
   const { t } = useTranslation("imports");
+  const queryClient = useQueryClient();
   const query = useGetEdsImport(importId, {
     query: {
       retry: false,
       staleTime: 0,
       refetchInterval: (q) =>
-        (q.state.data?.links.length ?? 0) > 0 || q.state.dataUpdateCount >= LINKS_POLL_LIMIT
-          ? false
-          : LINKS_POLL_MS,
+        nextLinksPoll(
+          q.state.data?.links.length ?? 0,
+          q.state.dataUpdateCount + q.state.errorUpdateCount,
+        ),
     },
   });
   const links = query.data?.links ?? [];
   const count = createdCount(result);
   if (links.length === 0 && count === null) return null;
+  const state = queryClient.getQueryState(getGetEdsImportQueryKey(importId));
+  // лимит общий для удач и сбоев: после него опрос стоит и остаётся только итог применения
+  const polling =
+    links.length === 0 &&
+    (state?.dataUpdateCount ?? 0) + (state?.errorUpdateCount ?? 0) < LINKS_POLL_LIMIT;
   return (
     <section className="pf-rv-created" aria-label={t("review.created")}>
       <span className="pf-rv-label">{t("review.created")}</span>
       {links.length > 0 ? (
         <CreatedList links={links} />
       ) : (
-        <span data-testid="review-created-summary">{t("review.createdSummary", { count })}</span>
+        <span data-testid="review-created-summary">
+          {t("review.createdSummary", { count })}{" "}
+          {polling ? <Skeleton.Button active size="small" aria-hidden="true" /> : null}
+        </span>
       )}
     </section>
   );
@@ -404,7 +410,7 @@ export function ImportReviewPage({ id, onClose }: { id: string; onClose: () => v
           readOnly={review ? !review.editable : false}
           extra={
             <Button onClick={onClose}>
-              {review && !review.editable ? t("review.close") : t("review.closeLater")}
+              {review?.editable ? t("review.closeLater") : t("review.close")}
             </Button>
           }
         />

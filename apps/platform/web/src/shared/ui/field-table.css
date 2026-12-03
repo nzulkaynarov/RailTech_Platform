@@ -1,0 +1,70 @@
+/* Таблица «поле — значения» (FieldTable): таблица на широком месте, стопка блоков на узком. Только токены темы. */
+.pf-ft {
+  container-type: inline-size;
+  min-width: 0;
+}
+.pf-ft-caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.pf-ft-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 22px;
+}
+.pf-ft-table th,
+.pf-ft-table td {
+  padding: 8px;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  border-bottom: 1px solid var(--rt-color-surface-split);
+}
+.pf-ft-table thead th {
+  font-weight: 600;
+  color: var(--rt-color-text-secondary);
+  font-size: 13px;
+}
+.pf-ft-table tbody th {
+  font-weight: 600;
+}
+@container (max-width: 720px) {
+  .pf-ft-table,
+  .pf-ft-table tbody,
+  .pf-ft-table tr,
+  .pf-ft-table th,
+  .pf-ft-table td {
+    display: block;
+    width: 100%;
+  }
+  .pf-ft-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .pf-ft-table tr {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--rt-color-surface-split);
+  }
+  .pf-ft-table th,
+  .pf-ft-table td {
+    padding: 2px 0;
+    border-bottom: 0;
+  }
+  .pf-ft-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--rt-color-text-secondary);
+  }
+}

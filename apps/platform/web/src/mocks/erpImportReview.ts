@@ -17,6 +17,8 @@ import { readSession } from "./mockSession";
  */
 const AWAITING = "c0000000-0000-4000-8000-000000000144";
 const REQUEST_DONE = "c0000000-0000-4000-8000-000000000141";
+/** Заявка клиента, ещё «Ждёт проверки»: строки правятся, применения нет */
+const REQUEST_PENDING = "c0000000-0000-4000-8000-000000000145";
 const PRICE_DONE = "c0000000-0000-4000-8000-000000000131";
 /** Импорт, чей разбор закрыт для сотрудника (не автор, нет снабжения и расчёта): ERP отвечает 403 */
 const NO_ACCESS = "c0000000-0000-4000-8000-000000000198";
@@ -272,6 +274,36 @@ function seed(): Map<string, Draft> {
       row("q3", { name: "Лоток перфорированный 200×50", quantity: "50 (150 м)", unit: "шт." }),
     ],
   });
+  drafts.set(REQUEST_PENDING, {
+    review: base(
+      REQUEST_PENDING,
+      num(145),
+      "Заявка насосы и задвижки.docx",
+      "request",
+      "awaiting_review",
+      {},
+      {
+        fields: {
+          sender_name: { value: "ООО «Демо-Монтаж»", origin: "document" },
+          contact_name: { value: "Анвар Демов", origin: "document" },
+          document_due: { value: "2026-12-22", origin: "proposed" },
+        },
+        party: {
+          state: "ambiguous",
+          candidates: [
+            { company_id: 1, name: "ООО «Демо-Монтаж»", reason: "tax_id", score: 100 },
+            { company_id: 2, name: "ООО «Демо-Монтаж Плюс»", reason: "name", score: 70 },
+          ],
+        },
+        emails: ["snab@demo-montazh.example"],
+      },
+    ),
+    raw: [
+      row("w1", { name: "Насос консольный 45 м³/ч", quantity: 2, unit: "шт." }),
+      row("w2", { name: "Задвижка клиновая DN100", quantity: 8, unit: "шт." }, "proposed"),
+      row("w3", { name: "Фланец стальной DN100", quantity: 16, unit: "шт." }),
+    ],
+  });
   drafts.set(PRICE_DONE, {
     review: base(
       PRICE_DONE,
@@ -284,7 +316,20 @@ function seed(): Map<string, Draft> {
         valid_from: null,
         valid_until: "2026-12-31",
       },
-      {},
+      {
+        party: {
+          state: "matched",
+          company_id: 5,
+          candidates: [
+            {
+              company_id: 5,
+              name: "Werk Nordlicht GmbH",
+              reason: "registration_number",
+              score: 100,
+            },
+          ],
+        },
+      },
     ),
     raw: [
       row("p1", {
@@ -510,7 +555,7 @@ export const erpImportReviewHandlers = [
           field: "name",
           current: entry(
             "suggested_accepted",
-            "Задвижка клиновая DN100 PN16, сталь",
+            "Кабель силовой ВВГнг 3×2,5",
             null,
             fromImport,
             "Вы",
@@ -520,14 +565,14 @@ export const erpImportReviewHandlers = [
         },
         {
           field: "manufacturer_part_number",
-          current: entry("document", "GV-100-16", null, fromImport, null, "2026-11-14T15:40:00Z"),
+          current: entry("document", "ВВГ-3-2.5", null, fromImport, null, "2026-11-14T15:40:00Z"),
           history: [],
         },
         {
           field: "description",
           current: entry(
             "manual",
-            "Задвижка с выдвижным шпинделем",
+            "Кабель медный с ПВХ-изоляцией, негорючий",
             null,
             { kind: "manual", ref: {} },
             "Вы",
@@ -536,10 +581,11 @@ export const erpImportReviewHandlers = [
           history: [],
         },
         {
+          // значение без происхождения: только «Заведено до учёта происхождения», без способа ввода
           field: "hs_code",
           current: entry(
-            "manual",
-            "8481 80",
+            "before_provenance",
+            "854449",
             null,
             { kind: "before_provenance", ref: {} },
             null,

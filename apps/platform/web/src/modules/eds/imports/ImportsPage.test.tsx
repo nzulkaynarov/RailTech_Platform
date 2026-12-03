@@ -65,7 +65,7 @@ describe("«Документы → Импорт»: архив (доска 150)",
     expect(
       within(row(/Открыть импорт IMP-\d+-0138/)).getByText("Ждёт вашего решения"),
     ).toBeVisible();
-    expect(within(row(/Открыть импорт IMP-\d+-0141/)).getByText("Заявка · 9")).toBeVisible();
+    expect(within(row(/Открыть импорт IMP-\d+-0141/)).getByText("Заявка · 1")).toBeVisible();
   });
 
   it("«Продолжить» нет в строках архива: проверка открывается из бокового окна", async () => {
@@ -120,7 +120,7 @@ describe("«Документы → Импорт»: архив (доска 150)",
     await openArchive();
     fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0141/ }));
     const panel = await panelEl();
-    expect(await within(panel).findByText("Заявка · 9")).toBeVisible();
+    expect(await within(panel).findByText("Заявка · 1")).toBeVisible();
     expect(within(panel).queryByRole("button", { name: "Отменить импорт" })).toBeNull();
   });
 

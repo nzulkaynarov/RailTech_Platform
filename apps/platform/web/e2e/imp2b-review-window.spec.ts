@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { loginAndWait, settledScreenshot, spaGoto } from "./support/app";
 import { expectNoViolations } from "./support/axe";
@@ -11,6 +11,15 @@ const AWAITING = "c0000000-0000-4000-8000-000000000144";
 const REQUEST_DONE = "c0000000-0000-4000-8000-000000000141";
 const NO_ACCESS = "c0000000-0000-4000-8000-000000000198";
 const NO_DRAFT = "c0000000-0000-4000-8000-000000000199";
+const REQUEST_PENDING = "c0000000-0000-4000-8000-000000000145";
+
+/** Страница не шире экрана: горизонтальной прокрутки нет (390 и 1512) */
+async function expectNoPageScroll(page: Page, where: string): Promise<void> {
+  const overflow = await page.evaluate<number>(
+    "document.documentElement.scrollWidth - window.innerWidth",
+  );
+  expect(overflow, `горизонтальная прокрутка: ${where}`).toBeLessThanOrEqual(0);
+}
 
 test.describe("ИМП-2Б: окно проверки импорта", () => {
   test.skip(({ isMobile }) => isMobile, "ширины задаёт сам сценарий");
@@ -33,6 +42,7 @@ test.describe("ИМП-2Б: окно проверки импорта", () => {
       await expect(page.getByText("Похоже", { exact: true })).toBeVisible();
       await expect(page.getByText("количество × цена ≠ сумма")).toBeVisible();
       await expectNoViolations(page, `review ${String(width)}`);
+      await expectNoPageScroll(page, `review ${String(width)}`);
       await settledScreenshot(page, "review-price");
 
       // правка на месте: значение сохраняется, предложение становится принятым
@@ -48,6 +58,12 @@ test.describe("ИМП-2Б: окно проверки импорта", () => {
           ? page.getByRole("dialog", { name: "Сравнить" })
           : page.locator("#pf-context-panel");
       await expect(compare.getByText("отличается").first()).toBeVisible();
+      // три колонки не режутся и не настраиваются: «В каталоге» видна целиком, «Столбцы» нет
+      await expect(
+        compare.getByRole("cell", { name: /В каталоге Задвижка клиновая стальная DN100/ }),
+      ).toBeVisible();
+      await expect(compare.getByRole("button", { name: "Столбцы" })).toBeHidden();
+      await expectNoPageScroll(page, `compare ${String(width)}`);
       await expectNoViolations(page, `compare ${String(width)}`);
       await settledScreenshot(page, "review-compare");
       await compare.getByRole("button", { name: "Закрыть" }).last().click();
@@ -65,6 +81,7 @@ test.describe("ИМП-2Б: окно проверки импорта", () => {
       await expect(page.getByRole("button", { name: "Создать карточки и цены" })).toBeHidden();
       await expect(page.getByTestId("import-created-list")).toBeVisible();
       await expect(page.getByRole("link", { name: /Датчик давления/ })).toBeVisible();
+      await expectNoPageScroll(page, `review done ${String(width)}`);
       await expectNoViolations(page, `review done ${String(width)}`);
       await settledScreenshot(page, "review-applied");
       // оригинал: справа, а на 390 — отдельная вкладка рядом со строками
@@ -84,6 +101,8 @@ test.describe("ИМП-2Б: окно проверки импорта", () => {
       await spaGoto(page, `/eds/imports?review=${NO_ACCESS}`);
       await expect(page.getByText("Нет доступа к разбору этого импорта")).toBeVisible();
       await expect(page.getByText("Архив импортов вам не открыт.")).toBeHidden();
+      await expect(page.getByRole("button", { name: "Закрыть", exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Закрыть — продолжить позже" })).toBeHidden();
       await expectNoViolations(page, `review no access ${String(width)}`);
       await settledScreenshot(page, "review-no-access");
 
@@ -91,8 +110,30 @@ test.describe("ИМП-2Б: окно проверки импорта", () => {
       await expect(page.getByText("У этого импорта нет окна проверки")).toBeVisible();
       await expect(page.getByRole("button", { name: "Повторить" })).toBeHidden();
       await expect(page.getByRole("link", { name: "Карточка импорта" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Закрыть", exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Закрыть — продолжить позже" })).toBeHidden();
       await expectNoViolations(page, `review no draft ${String(width)}`);
       await settledScreenshot(page, "review-no-draft");
+    });
+
+    test(`на ${String(width)}: заявка в «Ждёт проверки» — строки правятся, применения нет`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 982 });
+      await loginAndWait(page, "registrar@demo.example");
+      await spaGoto(page, `/eds/imports?review=${REQUEST_PENDING}`);
+      await expect(page.getByRole("heading", { level: 1, name: "Проверка импорта" })).toBeVisible();
+      await expect(page.getByText("несколько похожих")).toBeVisible();
+      await expect(page.getByTestId("review-candidates")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Создать карточки и цены" })).toBeHidden();
+      await expect(page.getByText(/Заявку создаёт кнопка «Разобрать заявку»/)).toBeVisible();
+      const name = page.getByLabel("Название у клиента, строка 1");
+      await name.fill("Насос консольный 50 м³/ч");
+      await name.blur();
+      await expect(name).toHaveValue("Насос консольный 50 м³/ч");
+      await expectNoPageScroll(page, `request pending ${String(width)}`);
+      await expectNoViolations(page, `review request pending ${String(width)}`);
+      await settledScreenshot(page, "review-request-pending");
     });
 
     test(`на ${String(width)}: заявка — шапка из разбора и вкладка «Происхождение и история»`, async ({
@@ -104,6 +145,9 @@ test.describe("ИМП-2Б: окно проверки импорта", () => {
       await expect(page.getByRole("heading", { level: 1, name: "Проверка импорта" })).toBeVisible();
       await expect(page.getByText("есть в контрагентах")).toBeVisible();
       await expect(page.getByRole("columnheader", { name: "Название у клиента" })).toBeVisible();
+      // созданная заявка — ссылка с номером; «Карточки:» перед каждой строкой нет
+      await expect(page.getByRole("link", { name: "ЗВ-2026-021" })).toBeVisible();
+      await expectNoPageScroll(page, `review request ${String(width)}`);
       await expectNoViolations(page, `review request ${String(width)}`);
       await settledScreenshot(page, "review-request");
 
@@ -112,6 +156,11 @@ test.describe("ИМП-2Б: окно проверки импорта", () => {
       await drawer.getByRole("tab", { name: "Происхождение и история" }).click();
       await expect(drawer.getByText("Заведено до учёта происхождения")).toBeVisible();
       await expect(drawer.getByRole("link", { name: /^Импорт/ }).first()).toBeVisible();
+      // значение без происхождения помечено только «Заведено до учёта происхождения»
+      const legacy = drawer.getByRole("row").filter({ hasText: "854449" });
+      await expect(legacy.getByText("Заведено до учёта происхождения")).toBeVisible();
+      await expect(legacy.getByText("введено вручную")).toBeHidden();
+      await expectNoPageScroll(page, `provenance ${String(width)}`);
       await expectNoViolations(page, `provenance ${String(width)}`);
       await settledScreenshot(page, "card-provenance");
     });

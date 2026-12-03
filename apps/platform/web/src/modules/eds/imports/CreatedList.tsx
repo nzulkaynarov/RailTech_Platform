@@ -15,6 +15,8 @@ const REST = "rest";
 export function createdPath(link: ImportLink): string | null {
   if (link.domain !== "erp" || link.record_id === REST) return null;
   switch (link.record_type) {
+    case "request":
+      return link.parent_ref ? `/erp/calc/${encodeURIComponent(link.parent_ref)}` : null;
     case "catalog_item":
       return `/erp/catalog?item=${encodeURIComponent(link.record_id)}`;
     case "supplier_price":
@@ -45,10 +47,8 @@ export function CreatedList({ links }: { links: readonly ImportLink[] }) {
         <ul className="pf-import-list" data-testid="import-created-list">
           {named.map((link) => {
             const path = createdPath(link);
-            const kind = t(`links.${link.domain}.${link.record_type}`);
             return (
               <li key={`${link.record_type}:${link.record_id}`}>
-                <span className="pf-hint">{kind}: </span>
                 {path ? (
                   <Link className="pf-focusable" to={path}>
                     {link.label}
@@ -61,7 +61,6 @@ export function CreatedList({ links }: { links: readonly ImportLink[] }) {
           })}
           {more.map((link) => (
             <li key={`${link.record_type}:rest`} className="pf-hint">
-              {t(`links.${link.domain}.${link.record_type}`)}:{" "}
               {t("panel.createdMore", { count: link.count })}
             </li>
           ))}

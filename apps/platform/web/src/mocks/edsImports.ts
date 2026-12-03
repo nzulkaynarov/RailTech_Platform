@@ -85,7 +85,16 @@ function seed(): Stored[] {
       source: "platform",
       authorId: "u-demo-accountant",
       createdAt: ago(60 * 5),
-      links: [{ domain: "erp", record_type: "request", record_id: "21", count: 9 }],
+      links: [
+        {
+          domain: "erp",
+          record_type: "request",
+          record_id: "21",
+          count: 1,
+          label: "ЗВ-2026-021",
+          parent_ref: "ЗВ-2026-021",
+        },
+      ],
     }),
     row({
       id: "c0000000-0000-4000-8000-000000000138",

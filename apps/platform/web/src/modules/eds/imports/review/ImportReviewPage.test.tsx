@@ -2,6 +2,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { HttpResponse, http } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { LINKS_POLL_LIMIT, LINKS_POLL_MS, nextLinksPoll } from "./reviewModel";
 import { resetImports } from "../../../../mocks/edsImports";
 import { resetImportReviewMock } from "../../../../mocks/erpImportReview";
 import { renderAt, setupEdsTests, signIn } from "../../../../test/edsKit";
@@ -251,6 +252,21 @@ describe("Окно проверки импорта (ИМП-2Б)", () => {
     const list = screen.getByTestId("review-candidates");
     expect(within(list).getByText("ООО «Демо-Монтаж»")).toBeVisible();
     expect(within(list).getByText("по ИНН")).toBeVisible();
+  });
+
+  it("опрос ссылок: общий лимит попыток, сбои считаются, после ссылок стоп", () => {
+    expect(nextLinksPoll(0, 0)).toBe(LINKS_POLL_MS);
+    expect(nextLinksPoll(0, LINKS_POLL_LIMIT - 1)).toBe(LINKS_POLL_MS);
+    expect(nextLinksPoll(0, LINKS_POLL_LIMIT)).toBe(false);
+    expect(nextLinksPoll(2, 1)).toBe(false);
+  });
+
+  it("нет доступа и нет окна проверки: наверху просто «Закрыть»", async () => {
+    signIn("registrar@demo.example");
+    renderAt("/eds/imports?review=c0000000-0000-4000-8000-000000000199");
+    expect(await screen.findByText("У этого импорта нет окна проверки")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Закрыть" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Закрыть — продолжить позже" })).toBeNull();
   });
 
   it("узкий экран: оригинал — отдельная вкладка рядом со строками", async () => {

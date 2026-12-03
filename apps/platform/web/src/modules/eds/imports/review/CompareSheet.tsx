@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 
 import type { ImportCompareField } from "../../../../shared/api/generated/model";
-import { DataTable, type DataColumn } from "../../../../shared/ui/DataTable/DataTable";
+import { FieldTable, type FieldColumn } from "../../../../shared/ui/FieldTable";
 
 import { useCompareImportRow } from "../../../../shared/api/generated/platform-bff";
 import { QueryState } from "../../../../shared/ui/FormParts";
@@ -24,19 +24,16 @@ export function CompareSheet({
 }) {
   const { t } = useTranslation("imports");
   const query = useCompareImportRow(importId, rowId, { product_id: productId });
-  const columns: DataColumn<ImportCompareField>[] = [
+  const columns: FieldColumn<ImportCompareField>[] = [
     {
       id: "field",
       header: t("review.compare.field"),
-      width: 150,
-      rowHeader: true,
       cell: (field) => t(`review.compare.fields.${field.field}`, { defaultValue: field.field }),
     },
-    { id: "row", header: t("review.compare.row"), width: null, cell: (field) => field.row || "—" },
+    { id: "row", header: t("review.compare.row"), cell: (field) => field.row || "—" },
     {
       id: "card",
       header: t("review.compare.card"),
-      width: null,
       cell: (field) => (
         <>
           {field.card || "—"}
@@ -61,10 +58,9 @@ export function CompareSheet({
             <p className="pf-hint">
               {data.product.brand} {data.product.mpn} · {data.product.name}
             </p>
-            <DataTable
-              tableId="eds.import.compare"
+            <FieldTable
+              testId="import-compare-table"
               caption={t("review.compare.caption")}
-              scrollLabel={t("review.compare.caption")}
               columns={columns}
               rows={data.fields}
               rowKey={(field) => field.field}

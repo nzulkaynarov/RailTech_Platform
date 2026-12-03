@@ -37,6 +37,8 @@ function SupplierField({ review }: { review: ImportReview }) {
       candidates.find((c) => c.company_id === id)?.name ?? t("review.header.supplierChosen");
     return { id: String(id), name, inn: null };
   });
+  // выбранный в этом окне контрагент: после применения окно остаётся открытым и показывает его по названию
+  const [chosen, setChosen] = useState<PickedCompany | null>(null);
   const editable = review.editable;
 
   const send = (next: {
@@ -81,6 +83,7 @@ function SupplierField({ review }: { review: ImportReview }) {
             value={picked}
             onChange={(company) => {
               setPicked(company);
+              setChosen(company);
               send({ supplier_company_id: company ? Number(company.id) : null });
             }}
           />
@@ -88,7 +91,9 @@ function SupplierField({ review }: { review: ImportReview }) {
           <span className="pf-rv-value">
             {header.supplier_company_id == null
               ? "—"
-              : (candidates.find((c) => c.company_id === header.supplier_company_id)?.name ?? "—")}
+              : (chosen?.name ??
+                candidates.find((c) => c.company_id === header.supplier_company_id)?.name ??
+                "—")}
           </span>
         )}
         {candidates.length === 0 || picked ? null : (

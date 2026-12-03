@@ -11,7 +11,7 @@ import {
   useGetEdsImport,
 } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
-import { DataTable, type DataColumn } from "../../../shared/ui/DataTable/DataTable";
+import { FieldTable, type FieldColumn } from "../../../shared/ui/FieldTable";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { QueryState } from "../../../shared/ui/FormParts";
 import { queryLabels } from "./labels";
@@ -64,18 +64,15 @@ function authorText(
 function FieldsTable({ fields, caption }: { fields: readonly ProvenanceField[]; caption: string }) {
   const { t } = useTranslation("catalog");
   const { rowTime } = useFormat();
-  const columns: DataColumn<ProvenanceField>[] = [
+  const columns: FieldColumn<ProvenanceField>[] = [
     {
       id: "field",
       header: t("provenance.columns.field"),
-      width: 130,
-      rowHeader: true,
       cell: (row) => t(`provenance.fields.${row.field}`, { defaultValue: row.field }),
     },
     {
       id: "value",
       header: t("provenance.columns.value"),
-      width: null,
       cell: (row) => (
         <>
           {valueText(row.current.value)}
@@ -90,7 +87,6 @@ function FieldsTable({ fields, caption }: { fields: readonly ProvenanceField[]; 
     {
       id: "origin",
       header: t("provenance.columns.origin"),
-      width: 190,
       cell: (row) => (
         <>
           <OriginText origin={row.current.origin} />
@@ -103,21 +99,18 @@ function FieldsTable({ fields, caption }: { fields: readonly ProvenanceField[]; 
     {
       id: "approved",
       header: t("provenance.columns.approved"),
-      width: 110,
       cell: (row) => authorText(t, row.current),
     },
     {
       id: "when",
       header: t("provenance.columns.when"),
-      width: 130,
       cell: (row) => rowTime(row.current.at),
     },
   ];
   return (
-    <DataTable
-      tableId="erp.catalog.provenance"
+    <FieldTable
+      testId="catalog-provenance-table"
       caption={caption}
-      scrollLabel={caption}
       columns={columns}
       rows={fields}
       rowKey={(row) => row.field}

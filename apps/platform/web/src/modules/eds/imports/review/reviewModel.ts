@@ -81,3 +81,12 @@ export function newRowValues(type: string | null): Record<string, string> {
 export function isReadOnly(review: ImportReview): boolean {
   return !review.editable;
 }
+
+/** Как часто и сколько раз спрашивать реестр EDS, пока события применения в нём ещё нет */
+export const LINKS_POLL_MS = 2000;
+export const LINKS_POLL_LIMIT = 15;
+
+/** Пауза до следующего опроса реестра; `false` — хватит: ссылки пришли или общий лимит попыток (удачных и сбойных) исчерпан */
+export function nextLinksPoll(linkCount: number, attempts: number): number | false {
+  return linkCount > 0 || attempts >= LINKS_POLL_LIMIT ? false : LINKS_POLL_MS;
+}
