@@ -190,6 +190,26 @@ def test_apply_needs_a_supplier(client):
     assert client.post(url("apply/")).status_code == 422
 
 
+def test_apply_without_a_supplier_says_which_thing_is_missing_not_that_rights_are_missing(client):
+    """Без поставщика ответ — «Выберите поставщика» (`SUPPLIER_REQUIRED`), а не «нет прав» пути продавца."""
+    make_draft(row())
+    response = client.post(url("apply/"))
+    assert (response.status_code, response.json()["detail"]) == (422, "SUPPLIER_REQUIRED")
+
+
+def test_applied_event_names_the_author_of_the_draft_even_when_someone_else_applies_it(client, supplier):
+    """Итог для реестра EDS: автор в событии — автор импорта (так реестр узнаёт «своё»); применил его снабжение."""
+    from integration.tests import bus_support
+
+    make_draft(row(mpn="S-1"))
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+
+    assert client.post(url("apply/")).status_code == 200
+
+    events = [e for e in bus_support.published() if e["type"] == "uz.railtech.erp.import.applied.v1"]
+    assert [e["data"]["author_ref"] for e in events] == [5]
+
+
 def test_cancel_removes_unused_import_records_and_keeps_the_journal(client, supplier):
     make_draft(row())
     client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
@@ -277,6 +297,19 @@ def test_product_provenance_shows_beginning_and_previous_values(client, supplier
     name = next(f for f in body["fields"] if f["field"] == "name")
     assert name["current"]["origin"]["ref"] == {"import_id": str(IMPORT_ID)} and name["current"]["how"] == "document"
     assert body["prices"] and body["prices"][0]["fields"]
+    # ссылки на справочники — словами, а не номерами строк справочника
+    brand = next(f for f in body["fields"] if f["field"] == "brand")
+    assert brand["current"]["value"] == str(product.brand) == "Siemens"
+    owner = next(f for f in body["prices"][0]["fields"] if f["field"] == "supplier")
+    assert owner["current"]["value"] == str(supplier)
+
+
+def test_review_header_carries_the_supplier_name_for_the_closed_window(client, supplier):
+    """Название поставщика приходит с шапкой: после перезагрузки и в «Только просмотр» его не восстановить из разбора."""
+    make_draft(row())
+    assert client.get(url("review/")).json()["header"].get("supplier_name") is None
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+    assert client.get(url("review/")).json()["header"]["supplier_name"] == supplier.name
 
 
 # ───────────────────────────── review fixes (IMP-2A) ─────────────────────────────

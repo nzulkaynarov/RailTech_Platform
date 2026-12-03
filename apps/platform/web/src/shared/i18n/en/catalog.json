@@ -1376,7 +1376,36 @@
       "gost_drawing": "Standard / drawing",
       "price": "Price",
       "lead_time_days": "Lead time",
-      "valid_until": "Prices valid until"
+      "valid_until": "Prices valid until",
+      "sku": "Internal code",
+      "domain_type": "Type",
+      "status": "Status",
+      "owner_company": "Catalog owner",
+      "source_supplier": "Data source",
+      "brand": "Brand",
+      "product": "Card",
+      "supplier": "Supplier",
+      "currency": "Currency",
+      "base_price": "Purchase price",
+      "stock_quantity": "Stock",
+      "in_stock_lead_time_days": "Lead time in stock, days",
+      "order_lead_time_days": "Lead time to order, days",
+      "min_order_qty": "Minimum order",
+      "source": "Price source",
+      "is_active": "Active",
+      "supplier_item_name": "Name at supplier",
+      "supplier_brand": "Supplier brand",
+      "supplier_mpn": "Supplier part number",
+      "uom": "Unit",
+      "category": "Category",
+      "manufacturer": "Manufacturer",
+      "country_of_origin": "Country of origin"
+    },
+    "yes": "Yes",
+    "no": "No",
+    "sources": {
+      "price_list": "Price list",
+      "manual": "Manual"
     }
   }
 }

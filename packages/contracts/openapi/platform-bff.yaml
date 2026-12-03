@@ -29701,6 +29701,7 @@ components:
       additionalProperties: false
       properties:
         supplier_company_id: {type: [integer, 'null']}
+        supplier_name: {type: [string, 'null'], description: 'Название выбранного поставщика'}
         valid_from: {type: [string, 'null'], format: date}
         valid_until: {type: [string, 'null'], format: date}
     ImportReviewCounts:

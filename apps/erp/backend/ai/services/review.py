@@ -238,6 +238,16 @@ def _row_view(kind: str | None, row: ImportDraftRow, *, with_match: bool) -> dic
     return view
 
 
+def _header_view(header: dict) -> dict:
+    """Шапка для окна: к выбранному поставщику добавлено название (хранится только идентификатор)."""
+    supplier_id = header.get("supplier_company_id")
+    if not supplier_id:
+        return header
+    from parties.models import Company
+
+    return {**header, "supplier_name": Company.objects.filter(pk=supplier_id).values_list("name", flat=True).first()}
+
+
 def read(draft: ImportDraft) -> dict:
     """Всё окно проверки одним ответом: шапка, строки с отметками и сопоставлением, итоги, что можно делать."""
     kind = effective_type(draft)
@@ -255,7 +265,7 @@ def read(draft: ImportDraft) -> dict:
             "confirmed": draft.type_code,
             "options": list(TYPES),
         },
-        "header": draft.header or {},
+        "header": _header_view(draft.header or {}),
         "recognized_header": draft.recognized_header or {},
         "rows": rows,
         "counts": {
@@ -433,6 +443,7 @@ def apply(import_id: uuid.UUID, user, *, supplier: dict) -> dict:
             valid_until=header.get("valid_until"),
             actor_id=user.pk,
             import_id=str(draft.import_id),
+            applied_author_ref=draft.author_ref if draft.author_kind == "employee" else None,
         )
         draft.state, draft.type_code, draft.result = ImportDraft.STATE_APPLIED, PRICE_LIST_TYPE, result
         draft.applied_at = timezone.now()

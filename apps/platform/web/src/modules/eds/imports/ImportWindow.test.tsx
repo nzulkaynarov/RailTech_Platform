@@ -1,8 +1,10 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { HttpResponse, http } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { resetImports } from "../../../mocks/edsImports";
 import { renderAt, setupEdsTests, signIn } from "../../../test/edsKit";
+import { server } from "../../../test/server";
 
 setupEdsTests();
 beforeEach(() => {
@@ -56,6 +58,30 @@ describe("«+» → «Импорт документа»: окно «Импорт
       expect(screen.queryByRole("dialog", { name: "Импорт" })).toBeNull();
     });
   });
+
+  it("состояние в окне не застывает на «Разбирается»: окно опрашивает реестр и показывает итог", async () => {
+    const { dialog } = await openWindow();
+    fireEvent.change(within(dialog).getByLabelText("Выбрать файл"), {
+      target: { files: [pdf("Прайс опрос.pdf")] },
+    });
+    expect(await within(dialog).findByText("Разбирается")).toBeInTheDocument();
+    server.use(
+      http.get("*/eds/imports/:id", ({ params }) =>
+        HttpResponse.json({
+          id: params["id"],
+          number: "IMP-2026-0145",
+          state: "awaiting_review",
+          file: { name: "Прайс опрос.pdf" },
+          created_at: "2026-12-03T09:00:00Z",
+          updated_at: "2026-12-03T09:00:05Z",
+        }),
+      ),
+    );
+    expect(
+      await within(dialog).findByText("Ждёт проверки", {}, { timeout: 6000 }),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByText("Разбирается")).toBeNull();
+  }, 10_000);
 
   it("тот же файл второй раз: подсказка «Этот файл уже импортирован» со ссылкой, новый импорт не заблокирован", async () => {
     const { dialog } = await openWindow();
