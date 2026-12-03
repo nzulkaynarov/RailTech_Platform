@@ -26,7 +26,9 @@ async function expectFits(page: Page, context: string): Promise<void> {
 }
 
 for (const width of WIDTHS) {
-  test(`@mobile «Импорт» у письма: номер и «Открыть проверку» · ${String(width)}`, async ({ page }) => {
+  test(`@mobile «Импорт» у письма: номер и «Открыть проверку» · ${String(width)}`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width, height: width < 768 ? 844 : 900 });
     if (page.url().startsWith("http")) {
       await page.evaluate(KEYS.map((key) => `window.localStorage.removeItem("${key}");`).join(" "));
