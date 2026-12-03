@@ -38,6 +38,8 @@ const BASE = {
   skipped: [],
   too_large: false,
   inns: [],
+  import_id: null,
+  import_number: null,
   lead: null,
   client: null,
   from_history: false,

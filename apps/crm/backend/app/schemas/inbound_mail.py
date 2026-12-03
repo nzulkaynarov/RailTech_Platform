@@ -1,5 +1,6 @@
 """DTO входящей почты (W18A-P2, B-INB-5): очередь, карточка письма, действия, коннектор IMAP."""
 
+import uuid
 from datetime import datetime
 from typing import Literal
 
@@ -181,6 +182,12 @@ class InboundMailOut(InboundMailItem):
     too_large: bool
     inns: list[str]
     eds_letter_id: str | None
+    import_id: uuid.UUID | None = Field(
+        default=None, description="Письмо передано в единый импорт (кнопка «Импорт», ИМП-4)"
+    )
+    import_number: str | None = Field(
+        default=None, description="Номер импорта в реестре EDS; пусто, пока реестр не ответил"
+    )
     messages: list[InboundMailMessage] = Field(
         description="Все входящие письма записи по времени, корень первым"
     )

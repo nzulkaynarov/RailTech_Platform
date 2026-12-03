@@ -86,6 +86,8 @@ def card(**over: Any) -> dict[str, Any]:
         "too_large": False,
         "inns": ["301234567"],
         "eds_letter_id": None,
+        "import_id": None,
+        "import_number": None,
         "messages": [
             {
                 "id": 17,
@@ -837,6 +839,50 @@ async def test_take_conflict_says_who_since_when_and_takeover_goes_through(
         {"takeover": False},
         {"takeover": True},
     ]
+
+
+async def test_import_hands_the_mail_to_the_import_register_and_the_card_shows_the_link(
+    web: Web, be: Backends, check: ContractChecker
+) -> None:
+    import_id = "3f6c9b2e-41a7-4d85-9e0b-7c2a5d8f1b64"
+    handed = be.router.post(f"{CRM}/17/import").mock(
+        return_value=httpx.Response(
+            200, json={"import_id": import_id, "import_number": None, "created": True}
+        )
+    )
+    be.router.get(f"{CRM}/17").mock(
+        return_value=httpx.Response(
+            200, json=card(import_id=import_id, import_number="IMP-2026-0042")
+        )
+    )
+    await web.login(["REGISTRAR"])
+    headers = {CSRF_HEADER: web.csrf}
+
+    made = await web.client.post("/api/v1/inbound-mail/17/import", headers=headers)
+    shown = await web.client.get("/api/v1/inbound-mail/17")
+
+    check(made, "/inbound-mail/{id}/import", "post")
+    assert made.json() == {"import_id": import_id, "import_number": None, "created": True}
+    assert handed.called
+    check(shown, "/inbound-mail/{id}", "get")
+    assert (shown.json()["import_id"], shown.json()["import_number"]) == (
+        import_id,
+        "IMP-2026-0042",
+    )
+
+
+async def test_import_without_the_capability_is_forbidden(web: Web, be: Backends) -> None:
+    denied = be.router.post(f"{CRM}/17/import").mock(
+        return_value=httpx.Response(
+            403,
+            json={"code": "forbidden", "message": "no", "details": {"resource": "imports.manage"}},
+        )
+    )
+    await web.login(["REGISTRAR"])
+    headers = {CSRF_HEADER: web.csrf}
+    refused = await web.client.post("/api/v1/inbound-mail/17/import", headers=headers)
+    assert refused.status_code == 403
+    assert denied.called
 
 
 async def test_release_read_and_bulk_archive(

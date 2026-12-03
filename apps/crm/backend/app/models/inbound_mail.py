@@ -26,6 +26,7 @@
 `inbound_mail_import` — загрузка истории (W18A-P2-2): период, ход (найдено, разобрано, новых), итог.
 """
 
+import uuid
 from datetime import datetime
 from typing import Any
 
@@ -40,6 +41,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    Uuid,
     false,
     func,
 )
@@ -75,6 +77,7 @@ class InboundMail(TimestampMixin, Base):
         Index("ix_inbound_mail_status_activity", "status", "activity_at"),
         Index("ix_inbound_mail_assignee_status", "assignee_id", "status"),
         Index("ix_inbound_mail_thread_root", "thread_root_id"),
+        Index("uq_inbound_mail_import_id", "import_id", unique=True),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
@@ -165,6 +168,18 @@ class InboundMail(TimestampMixin, Base):
     personal: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
     # Письмо в цепочке от адреса, которого в ней не было («новый участник переписки», W18A-P2-3).
     new_participant: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
+    # ИМП-4 (ADR-0034 §4 п. 5): письмо передано в единый импорт действием сотрудника. `import_id`
+    # назначает CRM
+    # при нажатии «Импорт» (постоянный ключ связи, повтор с ним не заводит второго импорта);
+    # `import_number` —
+    # то, что видит человек, приходит из `eds.import.registered`. Оригинал письма и вложений — в
+    # EDS, здесь рабочая копия.
+    import_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    import_number: Mapped[str | None] = mapped_column(String(64))
+    import_by: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("users.id", ondelete="SET NULL")
+    )
+    import_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class InboundMailRead(Base):

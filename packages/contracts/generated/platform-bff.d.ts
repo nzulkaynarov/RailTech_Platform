@@ -3487,6 +3487,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/inbound-mail/{id}/import": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Входящая почта: передать письмо в импорт
+     * @description CRM `POST /inbound-mail/{id}/import` (ИМП-4, ADR-0034 §4 п. 5): действие сотрудника «Импорт» у письма. Письмо берётся в работу, CRM назначает постоянный `import_id` и публикует `crm.import.submitted`; реестр EDS читает письмо и вложения, хранит оригиналы и выдаёт номер импорта, распознаёт единая служба. Само по приходу письмо в импорт не уходит. Нужна возможность «Импорт» (раздел `eds.inbox.register`): без неё — 403. Повтор — прежний `import_id`, `created = false`, второго импорта нет. Ведёт другой — 409 (`mail_in_work_by_other`), разобрано — 409 (`mail_handled`).
+     */
+    post: operations["importInboundMail"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/inbound-mail/bulk-archive": {
     parameters: {
       query?: never;
@@ -18029,8 +18049,24 @@ export interface components {
       /** @description Причина архива; текстов писем нет */
       detail: string | null;
     };
+    /** @description Итог «Импорт» у письма */
+    InboundMailImportResult: {
+      /** Format: uuid */
+      import_id: string;
+      /** @description Номер импорта, если реестр EDS уже ответил; иначе `null` */
+      import_number: string | null;
+      /** @description `false` — письмо уже было передано, второго импорта нет */
+      created: boolean;
+    };
     /** @description Карточка письма общего ящика */
     InboundMail: {
+      /**
+       * Format: uuid
+       * @description Письмо передано в единый импорт («Импорт», ИМП-4); `null` — нет
+       */
+      import_id: string | null;
+      /** @description Номер импорта в реестре EDS; `null` — не передавалось или реестр ещё не ответил */
+      import_number: string | null;
       id: number;
       status: components["schemas"]["InboundMailStatus"];
       from_email: string;
@@ -28591,6 +28627,37 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["InboundMailConflict"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  importInboundMail: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description id письма общего ящика (CRM `inbound_mail.id`) */
+        id: components["parameters"]["InboundMailId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Письмо передано в импорт */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InboundMailImportResult"];
+        };
       };
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];

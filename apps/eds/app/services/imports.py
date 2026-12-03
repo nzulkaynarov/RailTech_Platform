@@ -8,11 +8,11 @@
 
 import datetime as dt
 import uuid
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from rt_bus.sqlalchemy import AsyncBus
-from sqlalchemy import ColumnElement, func, or_, select, text
+from sqlalchemy import ColumnElement, Select, func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -120,6 +120,7 @@ async def find_duplicate(
             .join(StoredFile, StoredFile.import_id == Import.id)
             .join(FileVersion, FileVersion.file_id == StoredFile.id)
             .where(
+                StoredFile.id.not_in(_part_files()),
                 FileVersion.sha256 == sha256,
                 FileVersion.version == 1,
                 Import.source_kind == source_kind,
@@ -131,6 +132,11 @@ async def find_duplicate(
         )
     ).first()
     return None if found is None else schema.ImportDuplicate(import_id=found[0], number=found[1])
+
+
+def _part_files() -> Select[tuple[uuid.UUID]]:
+    """Файлы-части письма: главным файлом импорта они не считаются (им остаётся само письмо)."""
+    return select(ImportPart.file_id)
 
 
 def _check_source(source: Source) -> tuple[str, str]:
@@ -146,6 +152,54 @@ def _check_source(source: Source) -> tuple[str, str]:
     return name, content_type
 
 
+def check_part(source: Source) -> None:
+    """Принять ли вложение письма: те же правила, что у файла импорта (тип, содержимое, предел); иначе — ошибка."""
+    _check_source(source)
+
+
+async def _store_file(
+    session: AsyncSession,
+    storage: ObjectStorage,
+    employee: Employee,
+    import_id: uuid.UUID,
+    source: Source,
+    now: dt.datetime,
+) -> tuple[StoredFile, FileVersion]:
+    """Файл, которым владеет импорт: первая версия в хранилище (`files.import_id`). Главный файл импорта — самый
+    ранний по `created_at`: у частей время сдвинуто на их номер (микросекунды), порядок не зависит от случая."""
+    name, content_type = _check_source(source)
+    stored = StoredFile(id=uuid.uuid4(), created_by=employee.crm_user_id, created_at=now, import_id=import_id)
+    session.add(stored)
+    await session.flush()
+    key = f"files/{stored.id}/v1"
+    version = FileVersion(
+        file_id=stored.id,
+        version=1,
+        name=name,
+        content_type=content_type,
+        size=len(source.data),
+        sha256=files.digest(source.data),
+        s3_key=key,
+        uploaded_by=employee.crm_user_id,
+        uploaded_at=now,
+    )
+    session.add(version)
+    await session.flush()
+    await storage.put(key, source.data, content_type)
+    return stored, version
+
+
+def _file_payload(stored: StoredFile, version: FileVersion) -> dict[str, object]:
+    return {
+        "eds_file_id": str(stored.id),
+        "version": 1,
+        "name": version.name,
+        "content_type": version.content_type,
+        "size": version.size,
+        "sha256": version.sha256,
+    }
+
+
 async def register(
     session: AsyncSession,
     bus: AsyncBus,
@@ -157,10 +211,14 @@ async def register(
     type_hint: str | None = None,
     source_kind: str = "platform",
     source_ref: str | None = None,
+    parts: Sequence[Source] = (),
 ) -> tuple[schema.Import, bool]:
-    """Зарегистрировать импорт; `(импорт, создан)`. Тот же `import_id` повторно — прежний импорт, `создан = False`."""
+    """Зарегистрировать импорт; `(импорт, создан)`. Тот же `import_id` повторно — прежний импорт, `создан = False`.
+
+    `parts` — вложения письма из почты (ИМП-4): у каждой своя запись файла-оригинала (владелец — импорт), номер
+    `<номер импорта>/<n>` и ссылка в `import_parts`; главный файл — само письмо."""
     ensure_can_register(employee, source_kind=source_kind, source_ref=source_ref, type_hint=type_hint)
-    name, content_type = _check_source(source)
+    _check_source(source)
     new_id = import_id or uuid.uuid4()
     # Параллельные повторы одного import_id встают в очередь: второй увидит запись первого, а не получит ошибку ключа.
     await session.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"), {"key": f"import:{new_id}"})
@@ -171,7 +229,6 @@ async def register(
         return await read(session, existing), False
 
     now = clock.now()
-    digest = files.digest(source.data)
     row = Import(
         id=new_id,
         number=await numbering.allocate(session, NumberKind.IMPORT, now),
@@ -185,45 +242,42 @@ async def register(
     )
     session.add(row)
     await session.flush()
-    stored = StoredFile(id=uuid.uuid4(), created_by=employee.crm_user_id, created_at=now, import_id=row.id)
-    session.add(stored)
+    stored, version = await _store_file(session, storage, employee, row.id, source, now)
+    digest = version.sha256
+    part_payload: list[dict[str, object]] = []
+    for position, part in enumerate(parts, start=1):
+        part_stored, part_version = await _store_file(
+            session, storage, employee, row.id, part, now + dt.timedelta(microseconds=position)
+        )
+        session.add(
+            ImportPart(
+                id=uuid.uuid4(),
+                import_id=row.id,
+                position=position,
+                file_id=part_stored.id,
+                file_version=1,
+                sha256=part_version.sha256,
+            )
+        )
+        part_payload.append(
+            {
+                "position": position,
+                "number": f"{row.number}/{position}",
+                "file": _file_payload(part_stored, part_version),
+            }
+        )
     await session.flush()
-    key = f"files/{stored.id}/v1"
-    version = FileVersion(
-        file_id=stored.id,
-        version=1,
-        name=name,
-        content_type=content_type,
-        size=len(source.data),
-        sha256=digest,
-        s3_key=key,
-        uploaded_by=employee.crm_user_id,
-        uploaded_at=now,
-    )
-    session.add(version)
-    await session.flush()
-    await storage.put(key, source.data, content_type)
-    await events.publish(
-        bus,
-        session,
-        "import.registered",
-        {
-            "import_id": str(row.id),
-            "number": row.number,
-            "type_hint": row.type_code,
-            "file": {
-                "eds_file_id": str(stored.id),
-                "version": 1,
-                "name": name,
-                "content_type": content_type,
-                "size": version.size,
-                "sha256": digest,
-            },
-            "source": {"kind": source_kind, "ref": source_ref},
-            "author": {"kind": "employee", "ref": employee.crm_user_id},
-        },
-        subject=row.id,
-    )
+    payload: dict[str, object] = {
+        "import_id": str(row.id),
+        "number": row.number,
+        "type_hint": row.type_code,
+        "file": _file_payload(stored, version),
+        "source": {"kind": source_kind, "ref": source_ref},
+        "author": {"kind": "employee", "ref": employee.crm_user_id},
+    }
+    if part_payload:
+        payload["parts"] = part_payload
+    await events.publish(bus, session, "import.registered", payload, subject=row.id)
     result = await read(session, row)
     result.duplicate_of = await find_duplicate(
         session, sha256=digest, source_kind=source_kind, source_ref=source_ref, exclude=row.id

@@ -2,7 +2,7 @@
 schema_version: 1
 system: crm
 source: "apps/crm/backend/app/models (SQLAlchemy metadata)"
-counts: {"tables": 65, "views": 0, "columns": 781, "foreign_keys": 91, "constraints": 86, "indexes": 84, "soft_delete_tables": 7, "text_record_columns": 2}
+counts: {"tables": 65, "views": 0, "columns": 785, "foreign_keys": 92, "constraints": 86, "indexes": 85, "soft_delete_tables": 7, "text_record_columns": 2}
 tables:
   - name: "audit_log"
     kind: "history"
@@ -525,6 +525,10 @@ tables:
       - {"name": "cc_staff_ids", "type": "json", "native": "JSONB", "null": false, "db_default": "[]"}
       - {"name": "personal", "type": "bool", "native": "BOOLEAN", "null": false, "db_default": "false"}
       - {"name": "new_participant", "type": "bool", "native": "BOOLEAN", "null": false, "db_default": "false"}
+      - {"name": "import_id", "type": "uuid", "native": "UUID", "null": true}
+      - {"name": "import_number", "type": "string(64)", "native": "VARCHAR(64)", "null": true}
+      - {"name": "import_by", "type": "bigint", "native": "BIGINT", "null": true, "fk": {"table": "users", "column": "id", "on_delete": "SET NULL"}}
+      - {"name": "import_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
       - {"name": "created_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false, "db_default": "now()"}
       - {"name": "updated_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false, "db_default": "now()"}
     constraints:
@@ -538,6 +542,7 @@ tables:
       - {"name": "ix_inbound_mail_status_activity", "columns": ["status", "activity_at"]}
       - {"name": "ix_inbound_mail_thread_root", "columns": ["thread_root_id"]}
       - {"name": "ix_inbound_mail_type_code", "columns": ["type_code"]}
+      - {"name": "uq_inbound_mail_import_id", "columns": ["import_id"], "unique": true}
       - {"name": "uq_inbound_mail_message_id", "columns": ["message_id"], "unique": true}
   - name: "inbound_mail_import"
     kind: "table"
