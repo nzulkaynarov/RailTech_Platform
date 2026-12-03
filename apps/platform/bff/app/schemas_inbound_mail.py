@@ -3,10 +3,10 @@
 цепочки, адресаты — W18A-P2-3, 0.36.0; показ письма: безопасный HTML, текст без цитаты — P2-4)."""
 
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, model_validator
 
 from app.clients import crm_models as crm
 from app.feeds.numbers import lead_number, letter_ref
@@ -361,13 +361,31 @@ class InboundMailArchiveIn(BaseModel):
     reason: str = Field(min_length=3, max_length=500)
 
 
+class InboundMailReplyBody(BaseModel):
+    """Тело ответа по `documents/body.schema.json`: заголовки, списки, таблицы, жирный, курсив, ссылки."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    version: Literal[1]
+    lang: Literal["ru", "uz", "en"]
+    page: dict[str, Any] | None = None
+    doc: dict[str, Any]
+
+
 class InboundMailReplyIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    text: str = Field(min_length=1, max_length=20000)
+    text: str | None = Field(default=None, min_length=1, max_length=20000)
+    body: InboundMailReplyBody | None = None
     to: str | None = Field(default=None, max_length=255)
     reply_all: bool = False
     awaiting: bool = False
+
+    @model_validator(mode="after")
+    def _has_content(self) -> "InboundMailReplyIn":
+        if self.text is None and self.body is None:
+            raise ValueError("text or body is required")
+        return self
 
 
 class InboundMailTakeIn(BaseModel):

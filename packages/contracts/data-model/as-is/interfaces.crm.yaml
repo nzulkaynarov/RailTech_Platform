@@ -1488,13 +1488,22 @@ schemas:
       "status": {"required": true, "type": "string"}
       "subject": {"required": true, "type": "string"}
       "to_email": {"required": true, "type": "string"}
+  "InboundMailReplyBody":
+    used_by: {"request": ["reply_inbound_mail"], "response": []}
+    meta: {"additionalProperties": false, "description": "Structured letter body (`documents/body.schema.json`).", "type": "object"}
+    properties:
+      "doc": {"additionalProperties": true, "required": true, "type": "object"}
+      "lang": {"enum": ["ru", "uz", "en"], "required": true, "type": "string"}
+      "page": {"additionalProperties": true, "nullable": true, "required": false, "type": "object"}
+      "version": {"const": 1, "required": true, "type": "integer"}
   "InboundMailReplyIn":
     used_by: {"request": ["reply_inbound_mail"], "response": []}
     meta: {"type": "object"}
     properties:
       "awaiting": {"default": false, "description": "«Ждём ответа»: письмо остаётся «в работе», а не «Разобрано: ответ отправлен»", "required": false, "type": "boolean"}
+      "body": {"description": "Structured body: HTML and plain parts are built from it, links keep their URL", "nullable": true, "ref": "InboundMailReplyBody", "required": false}
       "reply_all": {"default": false, "description": "«Ответить всем»: копия — остальные адреса письма", "required": false, "type": "boolean"}
-      "text": {"max_length": 20000, "min_length": 1, "required": true, "type": "string"}
+      "text": {"description": "Plain text of the reply; with `body` the plain part is built from `body`", "max_length": 20000, "min_length": 1, "nullable": true, "required": false, "type": "string"}
       "to": {"description": "Кому: один из `reply_options` карточки; не задан — `reply_to`", "max_length": 255, "nullable": true, "required": false, "type": "string"}
   "InboundMailResult":
     used_by: {"request": [], "response": ["get_inbound_mail", "list_inbound_mail"]}

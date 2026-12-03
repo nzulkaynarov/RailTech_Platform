@@ -30896,12 +30896,28 @@ components:
       required: [reason]
       properties:
         reason: {type: string, minLength: 3, maxLength: 500}
+    InboundMailReplyBody:
+      type: object
+      additionalProperties: false
+      required: [version, lang, doc]
+      description: >-
+        Тело ответа — контракт `packages/contracts/documents/body.schema.json`: абзацы, заголовки, списки, таблицы, жирный,
+        курсив, подчёркивание, ссылки (`http(s)`, `mailto`, `tel`); без цветов и шрифтов. Неверное тело — 422, `details.field = body`.
+      properties:
+        version: {type: integer, const: 1}
+        lang: {type: string, enum: [ru, uz, en]}
+        page: {type: object}
+        doc: {type: object, description: 'Корень `{type: doc, content: [...]}`'}
     InboundMailReplyIn:
       type: object
       additionalProperties: false
-      required: [text]
       properties:
-        text: {type: string, minLength: 1, maxLength: 20000}
+        text: {type: string, minLength: 1, maxLength: 20000, description: 'Обычный текст ответа; нужен `text` или `body`; с `body` письмо собирается из `body`, а `text` не используется'}
+        body:
+          oneOf:
+            - $ref: '#/components/schemas/InboundMailReplyBody'
+            - type: 'null'
+          description: 'Структурное тело: письмо уходит HTML-частью и текстовой частью, собранными из него; ссылки сохраняют адрес'
         to: {type: [string, 'null'], maxLength: 255, description: 'Кому: один из `reply_options`; не задан — `reply_to` карточки'}
         reply_all: {type: boolean, default: false, description: '«Ответить всем»: копия — остальные адреса письма, кроме общего ящика'}
         awaiting: {type: boolean, default: false, description: '«Ждём ответа»: письмо остаётся «в работе»'}

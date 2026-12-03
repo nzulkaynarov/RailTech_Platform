@@ -24,8 +24,9 @@ const MAX_TEXT = 20000;
 /**
  * Ответ из карточки в ту же цепочку. «Ответить» — только отправителю, «Ответить всем» — с копией остальным адресам письма
  * (без самого общего ящика). Текст набирается в том же редакторе и с тем же помощником, что исходящее письмо
- * («Подготовить текст», «Перевести на английский»); письмо уходит обычным текстом — оформление редактора в нём
- * сводится к абзацам, спискам «•» и строкам таблицы. Обычный ответ делает письмо «Разобрано: ответ отправлен»; «Ждём ответа» оставляет его в работе.
+ * («Подготовить текст», «Перевести на английский»); в CRM уходит структурное тело (`body`), и письмо уходит HTML-частью и
+ * текстовой частью, собранными из него: заголовки, жирный, курсив, подчёркивание, списки, таблицы и ссылки доходят до
+ * получателя. Плоский `text` тут только для проверки «пусто» и счётчика — адрес ссылки в него не входит. Обычный ответ делает письмо «Разобрано: ответ отправлен»; «Ждём ответа» оставляет его в работе.
  */
 export function Reply({ mail, reload }: { mail: InboundMail; reload: () => void }) {
   const { t } = useTranslation("letters");
@@ -37,7 +38,8 @@ export function Reply({ mail, reload }: { mail: InboundMail; reload: () => void 
   // Номер замены текста снаружи (помощник): редактор берёт `doc` целиком, когда он меняется
   const [revision, setRevision] = useState(0);
   const [lang, setLang] = useState<BodyLang>(bodyLang(i18n.language));
-  const text = bodyText(toBody(doc, lang)).trim();
+  const body = toBody(doc, lang);
+  const text = bodyText(body).trim();
   const [awaiting, setAwaiting] = useState(false);
   // «Кому» — явно (Zendesk, Help Scout): по умолчанию отправитель корня цепочки, список — адреса цепочки.
   const [chosen, setChosen] = useState<string | null>(null);
@@ -50,7 +52,7 @@ export function Reply({ mail, reload }: { mail: InboundMail; reload: () => void 
     setPending(all ? "all" : "one");
     setError(null);
     try {
-      await replyInboundMail(mail.id, { text, to, reply_all: all, awaiting });
+      await replyInboundMail(mail.id, { body, to, reply_all: all, awaiting });
       setDoc(emptyDoc());
       setRevision((n) => n + 1);
       void message.success(t(awaiting ? "mail.reply.sentAwaiting" : "mail.reply.sent"));
