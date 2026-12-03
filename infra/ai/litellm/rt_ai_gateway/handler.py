@@ -20,7 +20,9 @@
   запись вызова модели — у шлюза;
 * `async_logging_hook` / `logging_hook` — перед штатной записью журнала на успехе: та же строгая маска запроса и ответа
   (`rt_ai.masking`), на ответ клиенту маска не влияет;
-* подставная модель стенда — штатный `mock_response` прокси, включается на сервере (клиентское поле прокси игнорирует).
+* подставная модель стенда — штатный `mock_response` прокси, включается на сервере (клиентское поле прокси игнорирует);
+  на функции с разбором (`stub-answers.json`: заявка, прайс, шапка письма) отвечает правдоподобным JSON по схеме
+  функции, на остальные — текстом-заглушкой.
 
 Режим без паспорта — `RT_AI_PASSPORT_MODE`: `warn` (по умолчанию: нарушение в лог и метка `passport-violation`,
 вызов идёт) или `reject` (422 до модели).
@@ -62,6 +64,7 @@ REVERSIBLE_CALLS = frozenset({"completion", "acompletion", "text_completion", "a
 TOKEN_TTL_SECONDS = 900.0
 TOKEN_MAPS_LIMIT = 10_000
 STUB_TEXT = "[stub] Подставной ответ модели стенда."
+STUB_ANSWERS_PATH = Path(__file__).with_name("stub-answers.json")
 PROVIDER_KEYS = ("ANTHROPIC_API_KEY", "GEMINI_API_KEY")
 
 
@@ -171,6 +174,28 @@ def mask_value(value: Any) -> Any:
     return value
 
 
+def _load_stub_answers() -> dict[str, Any]:
+    answers = json.loads(STUB_ANSWERS_PATH.read_text(encoding="utf-8"))
+    return {k: v for k, v in answers.items() if not k.startswith("$")}
+
+
+STUB_ANSWERS = _load_stub_answers()
+
+
+def stub_answer(metadata: Mapping[str, Any] | None) -> str:
+    """Подставной ответ по функции вызова: JSON из `stub-answers.json` или текст-заглушка.
+
+    Функция — из паспорта, а пока клиент его не шлёт (до ИИ-2), из метки `feature=<функция>`.
+    """
+    passport = (metadata or {}).get("passport")
+    function = passport.get("function") if isinstance(passport, Mapping) else None
+    if not isinstance(function, str):
+        tags = (metadata or {}).get("tags") or []
+        function = next((t[8:] for t in tags if isinstance(t, str) and t.startswith("feature=")), None)
+    answer = STUB_ANSWERS.get(function) if isinstance(function, str) else None
+    return STUB_TEXT if answer is None else json.dumps(answer, ensure_ascii=False)
+
+
 def stub_enabled(env: Mapping[str, str] | None = None) -> bool:
     """`on` — всегда; `auto` — пока не задан ни один ключ провайдера; `off` (прод) — никогда."""
     source = env if env is not None else os.environ
@@ -244,7 +269,7 @@ class RtAiHandler(CustomLogger):  # type: ignore[misc]
             fields["tags"] = [*tags, *(t for t in fields["tags"] if t not in tags)]
             metadata.update(fields)
         if self.stub:
-            data["mock_response"] = STUB_TEXT
+            data["mock_response"] = stub_answer(metadata)
         return data
 
     async def async_post_call_success_hook(self, data: dict, user_api_key_dict: Any, response: Any) -> Any:

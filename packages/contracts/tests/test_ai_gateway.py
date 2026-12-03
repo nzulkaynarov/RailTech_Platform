@@ -258,14 +258,30 @@ def test_stub_model_only_by_dev_variable_or_empty_provider_keys() -> None:
     assert handler.stub_enabled({"RT_AI_STUB_MODE": "on", **keys}) is True
     assert handler.stub_enabled({"RT_AI_STUB_MODE": "off"}) is False
     assert handler.stub_enabled({}) is False
-    out = pre_call(RtAiHandler({"RT_AI_STUB_MODE": "on"}), {"metadata": {"passport": passport()}})
+    out = pre_call(RtAiHandler({"RT_AI_STUB_MODE": "on"}), {"metadata": {"passport": passport(function="diff")}})
     assert out["mock_response"] == handler.STUB_TEXT
     assert "mock_response" not in pre_call(RtAiHandler({}), {"metadata": {"passport": passport()}})
+
+
+def test_stub_answers_by_function_from_passport_or_feature_tag() -> None:
+    h = RtAiHandler({"RT_AI_STUB_MODE": "on"})
+    for system, function in [("erp", "intake"), ("erp", "price_list"), ("erp", "letter_header")]:
+        out = pre_call(h, {"metadata": {"passport": passport(system, function)}})
+        assert json.loads(out["mock_response"]) == handler.STUB_ANSWERS[function]
+    # клиент без паспорта (до ИИ-2): функция — из метки feature=
+    out = pre_call(h, {"metadata": {"tags": ["system=erp", "feature=letter_header"]}})
+    assert json.loads(out["mock_response"])["kind"] == "request"
+    # функция без подставного разбора и вызов без функции — текст-заглушка
+    assert pre_call(h, {"metadata": {"passport": passport("erp", "diff")}})["mock_response"] == handler.STUB_TEXT
+    assert pre_call(h, {"metadata": {}})["mock_response"] == handler.STUB_TEXT
+    # без режима подставной модели ответа нет, даже с известной функцией
+    assert "mock_response" not in pre_call(RtAiHandler({}), {"metadata": {"passport": passport("erp", "intake")}})
 
 
 def test_vendored_copies_match_sources() -> None:
     pairs = [
         (SCHEMA_FILE, GATEWAY / "rt_ai_gateway" / "call-passport.schema.json"),
+        (CONTRACTS / "ai" / "stub-answers.json", GATEWAY / "rt_ai_gateway" / "stub-answers.json"),
         (ROOT / "packages" / "rt-ai" / "rt_ai" / "masking.py", GATEWAY / "rt_ai" / "masking.py"),
         (ROOT / "packages" / "rt-ai" / "rt_ai" / "__init__.py", GATEWAY / "rt_ai" / "__init__.py"),
     ]
