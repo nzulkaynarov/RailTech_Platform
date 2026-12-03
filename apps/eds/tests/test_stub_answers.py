@@ -42,8 +42,8 @@ def test_every_eds_stub_answer_matches_its_function_schema() -> None:
         "letter_draft": letter_assist.SCHEMA,
         "letter_translate": letter_assist.SCHEMA,
     }
+    assert set(gateway.FUNCTION_ALIASES) == set(schemas)  # новая функция EDS без схемы здесь — красный тест
     assert set(schemas) <= set(data)
-    assert set(schemas) <= set(gateway.FUNCTION_ALIASES)
     for function, schema in schemas.items():
         jsonschema.validate(data[function], schema)
 

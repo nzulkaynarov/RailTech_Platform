@@ -258,7 +258,9 @@ def test_stub_model_only_by_dev_variable_or_empty_provider_keys() -> None:
     assert handler.stub_enabled({"RT_AI_STUB_MODE": "on", **keys}) is True
     assert handler.stub_enabled({"RT_AI_STUB_MODE": "off"}) is False
     assert handler.stub_enabled({}) is False
-    out = pre_call(RtAiHandler({"RT_AI_STUB_MODE": "on"}), {"metadata": {"passport": passport(function="diff")}})
+    out = pre_call(
+        RtAiHandler({"RT_AI_STUB_MODE": "on"}), {"metadata": {"passport": passport(function="no_such_function")}}
+    )
     assert out["mock_response"] == handler.STUB_TEXT
     assert "mock_response" not in pre_call(RtAiHandler({}), {"metadata": {"passport": passport()}})
 
@@ -269,17 +271,42 @@ def test_stub_answers_by_function_from_passport_or_feature_tag() -> None:
         out = pre_call(h, {"metadata": {"passport": passport(system, function)}})
         assert json.loads(out["mock_response"]) == handler.STUB_ANSWERS[function]
     # EDS: помощник письма — функции без паспорта (до ИИ-2), только метка feature=
-    for function in ("letter_intake", "letter_draft", "letter_translate"):
+    out = pre_call(h, {"metadata": {"tags": ["system=eds", "feature=letter_intake"]}})
+    assert json.loads(out["mock_response"]) == handler.STUB_ANSWERS["letter_intake"]
+    for function in ("letter_draft", "letter_translate"):
         out = pre_call(h, {"metadata": {"tags": ["system=eds", f"feature={function}"]}})
-        assert json.loads(out["mock_response"]) == handler.STUB_ANSWERS[function]
+        assert "{{" not in out["mock_response"]
     # клиент без паспорта (до ИИ-2): функция — из метки feature=
     out = pre_call(h, {"metadata": {"tags": ["system=erp", "feature=letter_header"]}})
     assert json.loads(out["mock_response"])["kind"] == "request"
     # функция без подставного разбора и вызов без функции — текст-заглушка
-    assert pre_call(h, {"metadata": {"passport": passport("erp", "diff")}})["mock_response"] == handler.STUB_TEXT
+    unknown = {"metadata": {"passport": passport("erp", "no_such_function")}}
+    assert pre_call(h, unknown)["mock_response"] == handler.STUB_TEXT
     assert pre_call(h, {"metadata": {}})["mock_response"] == handler.STUB_TEXT
     # без режима подставной модели ответа нет, даже с известной функцией
     assert "mock_response" not in pre_call(RtAiHandler({}), {"metadata": {"passport": passport("erp", "intake")}})
+
+
+def test_stub_draft_and_translation_repeat_request_context() -> None:
+    """Контекст дошёл до модели: тема, поручение, входящее письмо и текст перевода видны в подставном ответе."""
+    h = RtAiHandler({"RT_AI_STUB_MODE": "on"})
+    tags = {"tags": ["system=eds", "feature=letter_draft"]}
+    user = (
+        "<lang>ru</lang>\n<brief>\nответить про сроки\n</brief>\n<subject>Тема-117</subject>\n"
+        "<incoming>\nПросим КП\n</incoming>"
+    )
+    out = pre_call(
+        h, {"metadata": dict(tags), "messages": [{"role": "user", "content": [{"type": "text", "text": user}]}]}
+    )
+    markdown = json.loads(out["mock_response"])["markdown"]
+    assert "Тема-117" in markdown and "ответить про сроки" in markdown and "Просим КП" in markdown
+    out = pre_call(h, {"metadata": dict(tags), "messages": [{"role": "user", "content": "<lang>ru</lang>"}]})
+    assert handler.STUB_CONTEXT_EMPTY in json.loads(out["mock_response"])["markdown"]
+    translate = {"tags": ["system=eds", "feature=letter_translate"]}
+    letter = "<letter>\nДобрый день, партнёр\n</letter>"
+    out = pre_call(h, {"metadata": translate, "messages": [{"role": "user", "content": letter}]})
+    answer = json.loads(out["mock_response"])
+    assert "Добрый день, партнёр" in answer["markdown"] and "Добрый день, партнёр" in answer["back_translation"]
 
 
 def test_vendored_copies_match_sources() -> None:
