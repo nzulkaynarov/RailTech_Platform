@@ -137,7 +137,7 @@ function Body({ data }: { data: CardProvenance }) {
   const created = typeof beginning.created_at === "string" ? rowTime(beginning.created_at) : "—";
   const author = beginning.author?.kind;
   return (
-    <div className="pf-cat">
+    <div className="pf-cat pf-cat-prov">
       <DefinitionList
         items={[
           {

@@ -594,6 +594,31 @@ export const erpImportReviewHandlers = [
           history: [],
         },
         {
+          field: "uom",
+          current: entry("document", "шт", null, fromImport, null, "2026-11-14T15:40:00Z"),
+          history: [],
+        },
+        {
+          field: "brand",
+          current: entry("document", "Демо-Кабель", null, fromImport, null, "2026-11-14T15:40:00Z"),
+          history: [],
+        },
+        {
+          field: "base_price",
+          current: entry("document", "412,00", null, fromImport, "Вы", "2026-11-14T15:40:00Z"),
+          history: [],
+        },
+        {
+          field: "source",
+          current: entry("document", "price_list", null, fromImport, null, "2026-11-14T15:40:00Z"),
+          history: [],
+        },
+        {
+          field: "is_active",
+          current: entry("document", true, null, fromImport, null, "2026-11-14T15:40:00Z"),
+          history: [],
+        },
+        {
           field: "manufacturer_part_number",
           current: entry("document", "ВВГ-3-2.5", null, fromImport, null, "2026-11-14T15:40:00Z"),
           history: [],
