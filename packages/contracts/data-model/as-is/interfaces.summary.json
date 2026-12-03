@@ -169,9 +169,9 @@
         "seller_name": 2,
         "supplier": 27,
         "supplier_id": 11,
-        "supplier_name": 8
+        "supplier_name": 10
       },
-      "occurrences": 244,
+      "occurrences": 246,
       "pattern": "(company|counterparty|client|customer|supplier|vendor|partner|organization|organisation|org|seller|buyer|payer|consignee|shipper)(_?(id|ids|uuid|ref|name))?"
     },
     "created": {
@@ -505,9 +505,9 @@
     "openapi_schemas": 2554,
     "operations": 1704,
     "operations_with_operation_id": 1704,
-    "properties_all_nested": 14133,
+    "properties_all_nested": 14135,
     "properties_all_nested_events": 709,
-    "properties_with_description": 4589,
+    "properties_with_description": 4591,
     "properties_with_extension": 8,
     "properties_with_max_length": 1378,
     "properties_with_pattern": 407
@@ -761,8 +761,8 @@
       "openapi": "3.0.3",
       "operations": 590,
       "operations_with_operation_id": 590,
-      "properties_all_nested": 4166,
-      "properties_top_level": 4166,
+      "properties_all_nested": 4167,
+      "properties_top_level": 4167,
       "schemas": 756
     },
     "erp-portal": {
@@ -779,8 +779,8 @@
       "openapi": "3.1.0",
       "operations": 612,
       "operations_with_operation_id": 612,
-      "properties_all_nested": 5207,
-      "properties_top_level": 5066,
+      "properties_all_nested": 5208,
+      "properties_top_level": 5067,
       "schemas": 1027
     }
   }

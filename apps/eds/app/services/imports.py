@@ -490,6 +490,14 @@ def _legacy_of_author(row: Import, author_ref: int | None) -> bool:
     )
 
 
+def _by_author(row: Import, author_ref: int | None) -> bool:
+    """Итог применения принимается от автора импорта любого входа сотрудника (прежние кнопки, окно «Импорт», почта).
+    ERP называет автором того, кого знает по своей записи: у импорта реестра — автора черновика, у прежнего входа —
+    применившего. Применить чужой черновик (снабжение) вправе тот, кому ERP это разрешила; подмена `import_id` в
+    другом запросе к ERP автором не станет. Кабинет и ждущий решения импорт сюда не попадают (`author_kind`, состояния)."""
+    return row.author_kind == "employee" and author_ref is not None and row.author_ref == author_ref
+
+
 async def apply_parsed(
     session: AsyncSession,
     import_id: uuid.UUID,
@@ -550,11 +558,11 @@ async def apply_applied(
     затронуто всего. Не вошедшее в список (усечение события) записывается одной строкой «ещё N» (`record_id` = `rest`).
     Ключ ссылки — импорт и запись, поэтому повтор события и повторное применение вторых ссылок не дают, а число и
     название обновляют. Тип подтверждён самим применением. Применяется только к открытому (или уже применённому)
-    импорту прежнего входа и только от его автора (`author_ref`): неизвестный, чужой, не прежнего входа, отменённый
-    и ждущий решения Кабинета импорт — `False`, ссылок и «Завершён» он не получает. Единственный путь в
+    импорту сотрудника и только когда `author_ref` — его автор: неизвестный, чужой, отменённый и ждущий решения
+    Кабинета импорт — `False`, ссылок и «Завершён» он не получает. Единственный путь в
     «Завершён»: «Ждёт проверки» после чтения и после проверки прежнего входа остаётся, пока ничего не применено."""
     row = (await session.execute(select(Import).where(Import.id == import_id).with_for_update())).scalar_one_or_none()
-    if row is None or row.state not in APPLY_TARGETS or not _legacy_of_author(row, author_ref):
+    if row is None or row.state not in APPLY_TARGETS or not _by_author(row, author_ref):
         return False
     listed: dict[str, int] = {}
     for kind, record_id, label, parent_ref in records:

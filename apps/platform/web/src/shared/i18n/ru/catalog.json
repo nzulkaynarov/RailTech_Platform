@@ -1373,7 +1373,36 @@
       "gost_drawing": "ГОСТ / чертёж",
       "price": "Цена",
       "lead_time_days": "Срок поставки",
-      "valid_until": "Цены действуют до"
+      "valid_until": "Цены действуют до",
+      "sku": "Внутренний артикул",
+      "domain_type": "Тип",
+      "status": "Статус",
+      "owner_company": "Чей каталог",
+      "source_supplier": "Источник данных",
+      "brand": "Бренд",
+      "product": "Карточка",
+      "supplier": "Поставщик",
+      "currency": "Валюта",
+      "base_price": "Цена закупки",
+      "stock_quantity": "Остаток",
+      "in_stock_lead_time_days": "Срок из наличия, дней",
+      "order_lead_time_days": "Срок под заказ, дней",
+      "min_order_qty": "Минимальная партия",
+      "source": "Источник цены",
+      "is_active": "Действует",
+      "supplier_item_name": "Название у поставщика",
+      "supplier_brand": "Бренд у поставщика",
+      "supplier_mpn": "Артикул у поставщика",
+      "uom": "Единица",
+      "category": "Категория",
+      "manufacturer": "Изготовитель",
+      "country_of_origin": "Страна происхождения"
+    },
+    "yes": "Да",
+    "no": "Нет",
+    "sources": {
+      "price_list": "Прайс",
+      "manual": "Вручную"
     }
   }
 }

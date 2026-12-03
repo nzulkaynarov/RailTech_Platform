@@ -364,7 +364,7 @@
       "text": ""
     },
     "noReview": {
-      "title": "This import has no review window",
+      "title": "No access to the review of this import",
       "text": "What it created is on the import card."
     },
     "requestWhere": "A request is created by the <0>“Parse a request”</0> button in Calculation. Here the rows can be checked and corrected.",

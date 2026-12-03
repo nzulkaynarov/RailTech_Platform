@@ -342,6 +342,7 @@ function seed(): Map<string, Draft> {
       "applied",
       {
         supplier_company_id: 5,
+        supplier_name: "Werk Nordlicht",
         valid_from: null,
         valid_until: "2026-12-31",
       },

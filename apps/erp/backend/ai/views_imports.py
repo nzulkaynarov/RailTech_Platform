@@ -249,6 +249,8 @@ class ImportApplyView(_ImportView):
         def run(draft):
             if draft.state == ImportDraft.STATE_APPLIED:
                 return {"state": draft.state, "result": draft.result}
+            if not (draft.header or {}).get("supplier_company_id"):
+                raise ReviewError("SUPPLIER_REQUIRED", 422)  # без поставщика — причина, а не «нет прав» прежнего пути продавца
             options, error = _supplier_options(request.user, (draft.header or {}).get("supplier_company_id"))
             if error is not None:
                 raise ReviewError(error.data["detail"], error.status_code)

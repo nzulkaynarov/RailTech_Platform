@@ -61,6 +61,18 @@ function authorText(
   return kind ? t(`provenance.author.${kind}`, { defaultValue: "—" }) : "—";
 }
 
+/** Значение для человека: «Да/Нет» вместо true/false, источник цены словом; остальное — как есть */
+function shownValue(
+  t: (key: string, options?: Record<string, unknown>) => string,
+  field: string,
+  value: unknown,
+): string {
+  if (typeof value === "boolean") return t(value ? "provenance.yes" : "provenance.no");
+  if (field === "source" && typeof value === "string")
+    return t(`provenance.sources.${value}`, { defaultValue: value });
+  return valueText(value);
+}
+
 function FieldsTable({ fields, caption }: { fields: readonly ProvenanceField[]; caption: string }) {
   const { t } = useTranslation("catalog");
   const { rowTime } = useFormat();
@@ -75,10 +87,10 @@ function FieldsTable({ fields, caption }: { fields: readonly ProvenanceField[]; 
       header: t("provenance.columns.value"),
       cell: (row) => (
         <>
-          {valueText(row.current.value)}
+          {shownValue(t, row.field, row.current.value)}
           {row.current.previous_value !== null && row.current.previous_value !== undefined ? (
             <span className="pf-hint" style={{ display: "block" }}>
-              {t("provenance.was", { value: valueText(row.current.previous_value) })}
+              {t("provenance.was", { value: shownValue(t, row.field, row.current.previous_value) })}
             </span>
           ) : null}
         </>

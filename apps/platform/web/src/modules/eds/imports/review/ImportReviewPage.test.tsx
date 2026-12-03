@@ -113,6 +113,8 @@ describe("Окно проверки импорта (ИМП-2Б)", () => {
     expect(screen.queryByRole("button", { name: "Создать карточки и цены" })).toBeNull();
     expect(screen.queryByLabelText(/^Название, строка/)).toBeNull();
     expect(screen.getByRole("button", { name: "Закрыть" })).toBeVisible();
+    // название поставщика приходит с шапкой окна, а не из кандидатов разбора
+    expect(screen.getByText("Werk Nordlicht")).toBeVisible();
   });
 
   it("отмена созданного: вопрос, затем отказ со ссылкой на карточку, если она уже используется", async () => {
@@ -184,7 +186,7 @@ describe("Окно проверки импорта (ИМП-2Б)", () => {
     );
     signIn("registrar@demo.example");
     renderAt(`/eds/imports?review=${PRICE_DONE}`);
-    expect(await screen.findByText("У этого импорта нет окна проверки")).toBeVisible();
+    expect(await screen.findByText("Нет доступа к разбору этого импорта")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Повторить" })).toBeNull();
     expect(screen.getByRole("link", { name: "Карточка импорта" })).toHaveAttribute(
       "href",
@@ -264,7 +266,7 @@ describe("Окно проверки импорта (ИМП-2Б)", () => {
   it("нет доступа и нет окна проверки: наверху просто «Закрыть»", async () => {
     signIn("registrar@demo.example");
     renderAt("/eds/imports?review=c0000000-0000-4000-8000-000000000199");
-    expect(await screen.findByText("У этого импорта нет окна проверки")).toBeVisible();
+    expect(await screen.findByText("Нет доступа к разбору этого импорта")).toBeVisible();
     expect(screen.getByRole("button", { name: "Закрыть" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Закрыть — продолжить позже" })).toBeNull();
   });

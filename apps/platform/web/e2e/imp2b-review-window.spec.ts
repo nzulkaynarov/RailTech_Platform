@@ -107,7 +107,7 @@ test.describe("ИМП-2Б: окно проверки импорта", () => {
       await settledScreenshot(page, "review-no-access");
 
       await spaGoto(page, `/eds/imports?review=${NO_DRAFT}`);
-      await expect(page.getByText("У этого импорта нет окна проверки")).toBeVisible();
+      await expect(page.getByText("Нет доступа к разбору этого импорта")).toBeVisible();
       await expect(page.getByRole("button", { name: "Повторить" })).toBeHidden();
       await expect(page.getByRole("link", { name: "Карточка импорта" })).toBeVisible();
       await expect(page.getByRole("button", { name: "Закрыть", exact: true })).toBeVisible();
