@@ -122,7 +122,7 @@
       "request": "Client request",
       "again": "Read again",
       "started": "Reading the file again.",
-      "change": "Wrong type? Choose another: you can until something is created from the import."
+      "change": "Wrong type?"
     },
     "next": {
       "letter_in": "This is an incoming letter: work with it in Incoming.",
