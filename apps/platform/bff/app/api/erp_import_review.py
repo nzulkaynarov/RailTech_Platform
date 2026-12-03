@@ -78,7 +78,8 @@ _REFUSALS: dict[str, str] = {
     "import_in_use": "Созданное этим импортом уже используется — отмена закрыта.",
     "apply_not_supported": "Для этого типа документа создание пока недоступно.",
     "no_rows": "В импорте нет строк.",
-    "company_required": "Выберите компанию заявки.",
+    "counterparty_required": "Выберите компанию заявки из найденных или из списка.",
+    "unit_required": "У каждой строки должна быть единица из справочника: выберите её в «Ед.».",
     "company_not_found": "Такой компании нет.",
     "contact_not_found": "Такого человека нет в этой компании.",
     "cancel_not_supported": (
@@ -211,7 +212,12 @@ async def confirm_type(import_id: ImportId, body: ImportTypeBody, authed: Writer
 @router.put("/erp/imports/{id}/header", response_model=ImportReview, operation_id="setImportHeader")
 async def set_header(import_id: ImportId, body: ImportHeaderBody, authed: Writer) -> ImportReview:
     return await _send(
-        authed, ImportReview, "PUT", f"ai/imports/{import_id}/header/", json=_body(body)
+        # только присланные ключи: срок не должен сбрасывать выбранную компанию
+        authed,
+        ImportReview,
+        "PUT",
+        f"ai/imports/{import_id}/header/",
+        json=body.model_dump(mode="json", exclude_unset=True),
     )  # type: ignore[return-value]
 
 

@@ -4,7 +4,7 @@ import { loginAndWait, settledScreenshot, spaGoto } from "./support/app";
 import { expectNoViolations } from "./support/axe";
 
 // ИМП-2В (ADR-0034 §3, ADR-0028): заявка из письма — клиент выбирается из найденных, человек берётся из записей компании,
-// единицы сверяются со справочником, «Создать заявку» → просмотр со ссылкой на заявку. 1512 и 390.
+// единица строки — код справочника, срок принимается человеком, «Создать заявку» → просмотр со ссылкой на заявку. 1512 и 390.
 const REQUEST_PENDING = "c0000000-0000-4000-8000-000000000145";
 
 async function expectNoPageScroll(page: Page, where: string): Promise<void> {
@@ -39,16 +39,13 @@ test.describe("ИМП-2В: создание заявки из импорта", (
       // человек — тот же, что уже есть у компании: не новая запись из текста письма
       await expect(page.getByText("Анвар Демов, Начальник снабжения")).toBeVisible();
 
-      // единица сверяется со справочником: не узнали — отметка, узнали — слово справочника
-      const unit = page.getByLabel("Ед., строка 1");
-      await unit.fill("бухта");
-      await unit.blur();
-      await expect(
-        page.getByText("единицы нет в справочнике — останется как написано"),
-      ).toBeVisible();
-      await unit.fill("компл");
-      await unit.blur();
-      await expect(page.getByText("в справочнике: компл.")).toBeVisible();
+      // «Нужно к» предложено разбором: в заявку идёт только принятое
+      await page.getByRole("button", { name: /Принять срок/ }).click();
+      // единицы нет в справочнике — заявка закрыта, пока строка не получила код
+      await expect(page.getByText("в документе: пар")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Создать заявку" })).toBeDisabled();
+      await page.getByRole("combobox", { name: "Ед., строка 3" }).click();
+      await page.getByTitle("компл.").click();
       await expectNoPageScroll(page, `request ready ${String(width)}`);
       await expectNoViolations(page, `request ready ${String(width)}`);
       await settledScreenshot(page, "request-ready");

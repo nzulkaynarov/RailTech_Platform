@@ -246,7 +246,7 @@ describe("Окно проверки импорта (ИМП-2Б)", () => {
     expect(within(created).getByRole("link", { name: /Задвижка/ })).toBeVisible();
   }, 10_000);
 
-  it("заявка: клиент выбирается из найденных без вписывания, с ним — человек из записей и «Создать заявку» с ссылкой на заявку", async () => {
+  it("заявка: клиент выбирается из найденных (не подставляется), с ним — человек из записей; «Создать заявку» ждёт и клиента, и единицу", async () => {
     await openReview(REQUEST_PENDING);
     expect(
       screen.getByText("Выберите компанию заявки: из найденных или из контрагентов."),
@@ -258,6 +258,15 @@ describe("Окно проверки импорта (ИМП-2Б)", () => {
     fireEvent.click(within(list).getByRole("button", { name: "Выбрать: ООО «Демо-Монтаж»" }));
     // человек — тот же, что уже есть у компании, а не новая запись из текста письма
     expect(await screen.findByText("Анвар Демов, Начальник снабжения")).toBeVisible();
+    // у третьей строки единицы нет в справочнике: пока её не выбрали, заявка закрыта
+    expect(
+      await screen.findByText(
+        "У каждой строки должна быть единица из справочника: выберите её в столбце «Ед.».",
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Создать заявку" })).toBeDisabled();
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Ед., строка 3" }));
+    fireEvent.click(await screen.findByText("компл."));
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Создать заявку" })).toBeEnabled();
     });
@@ -267,19 +276,30 @@ describe("Окно проверки импорта (ИМП-2Б)", () => {
     expect(screen.queryByRole("button", { name: "Создать заявку" })).toBeNull();
     // созданную заявку отменой импорта не убрать: кнопки «Отменить созданное» нет
     expect(screen.queryByRole("button", { name: "Отменить созданное" })).toBeNull();
-  });
+  }, 10_000);
 
-  it("заявка: единица сверяется со справочником, не узнанная — отметка, но не отказ", async () => {
+  it("заявка: единица — выбор из справочника, под ним «в документе: …», без кода строка не сошлась", async () => {
     await openReview(REQUEST_PENDING);
-    const unit = screen.getByLabelText("Ед., строка 1");
-    fireEvent.change(unit, { target: { value: "бухта" } });
-    fireEvent.blur(unit);
-    expect(
-      await screen.findByText("единицы нет в справочнике — останется как написано"),
-    ).toBeVisible();
-    fireEvent.change(screen.getByLabelText("Ед., строка 1"), { target: { value: "компл" } });
-    fireEvent.blur(screen.getByLabelText("Ед., строка 1"));
-    expect(await screen.findByText("в справочнике: компл.")).toBeVisible();
+    expect(screen.getByText("в документе: пар")).toBeVisible();
+    expect(screen.getByText("выберите единицу из справочника")).toBeVisible();
+    expect(screen.queryByRole("textbox", { name: "Ед., строка 3" })).toBeNull(); // не свободное поле
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Ед., строка 3" }));
+    fireEvent.click(await screen.findByText("компл."));
+    await waitFor(() => {
+      expect(screen.queryByText("выберите единицу из справочника")).toBeNull();
+    });
+    expect(screen.getByText("в документе: пар")).toBeVisible();
+  }, 10_000);
+
+  it("заявка: срок «Нужно к» предложен и в заявку идёт только после «Принять»", async () => {
+    await openReview(REQUEST_PENDING);
+    fireEvent.click(screen.getByRole("button", { name: /Принять срок/ }));
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: /Принять срок/ })).toBeNull();
+    });
+    await waitFor(() => {
+      expect(screen.getByLabelText("Нужно к")).toHaveValue("22.12.2026");
+    });
   });
 
   it("опрос ссылок: общий лимит попыток, сбои считаются, после ссылок стоп", () => {

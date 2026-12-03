@@ -1233,6 +1233,7 @@ export * from "./replyTemplateList";
 export * from "./requestCallNoteCaller";
 export * from "./requestCallNoteIn";
 export * from "./requestCallNoteInLang";
+export * from "./requestCandidate";
 export * from "./requestCompany";
 export * from "./requestCompanySource";
 export * from "./requestConflictResponse";

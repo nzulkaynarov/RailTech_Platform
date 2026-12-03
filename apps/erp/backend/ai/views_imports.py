@@ -228,15 +228,20 @@ class ImportHeaderView(_ImportView):
                 "valid_until": serializers.DateField(required=False, allow_null=True),
                 "company_id": serializers.IntegerField(required=False, allow_null=True),
                 "contact_id": serializers.IntegerField(required=False, allow_null=True),
+                "needed_by": serializers.DateField(required=False, allow_null=True),
             },
         ),
     )
     def put(self, request, import_id: uuid.UUID):
         def run(draft):
             if review.effective_type(draft) == review.REQUEST_TYPE:
-                return review.set_request_header(
-                    import_id, _int(request.data.get("company_id")), _int(request.data.get("contact_id"))
-                )
+                changes: dict = {}
+                if "company_id" in request.data:
+                    changes["company_id"] = _int(request.data.get("company_id"))
+                    changes["contact_id"] = _int(request.data.get("contact_id"))
+                if "needed_by" in request.data:
+                    changes["needed_by"] = _date(request.data.get("needed_by"))
+                return review.set_request_header(import_id, changes)
             supplier_id = request.data.get("supplier_company_id")
             if supplier_id not in (None, ""):
                 _options, error = _supplier_options(request.user, supplier_id)

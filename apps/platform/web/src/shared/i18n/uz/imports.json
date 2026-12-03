@@ -188,10 +188,11 @@
     "values_invalid": "Qiymat qabul qilinmadi.",
     "restricted": "Yetkazib beruvçi narxlariga ruxsat kerak.",
     "product_not_found": "Kartoçka topilmadi.",
-    "company_required": "Ariza kompaniyasını tanlang.",
     "company_not_found": "Bunday kompaniya yöq.",
     "contact_not_found": "Bu kompaniyada bunday şaxs yöq.",
-    "cancel_not_supported": "Yaratilgan arizani import bekor qiliş bilan olib taşlab bölmaydi: uni arizaning özida yoping."
+    "cancel_not_supported": "Yaratilgan arizani import bekor qiliş bilan olib taşlab bölmaydi: uni arizaning özida yoping.",
+    "counterparty_required": "Ariza kompaniyasını tanlang.",
+    "unit_required": "Har bir satrda luğatdan ölçov birligi bölişi kerak."
   },
   "types": {
     "supplier_quote": "Yetkazib beruvçi TT",
@@ -280,12 +281,18 @@
       },
       "client": "Mijoz",
       "candidateUse": "Tanlaş",
-      "clientMatched": "Yagona işonçli moslik qöyildi: tekşirib, arizani yarating",
       "person": "Şaxs",
       "personNew": "Xat imzosidan kompaniyaga qöşiladi",
       "personPick": "Kompaniya şaxslaridan tanlaş",
       "summary": "Ariza mazmuni",
-      "clientNone": "tanlanmagan"
+      "clientNone": "tanlanmagan",
+      "neededBy": "Qaçongaça kerak",
+      "neededByProposed": "taklif qilingan",
+      "neededByAccept": "Qabul qiliş",
+      "neededByLabel": "Muddatni qabul qiliş: {{date}}",
+      "historical": "Ötgan sanadagi hujjat: ariza hujjat sanası bilan kiritiladi, hisob-kitob boşlanmaydi",
+      "personNameHint": "Kompaniyada şu nomli şaxs bor: {{name}}. Agar u bölsa, röyxatdan tanlang",
+      "personNoChannel": "Xatdagi şaxsning pocta va telefoni yöq — u qöşilmaydi"
     },
     "rowN": "{{n}}-satr",
     "rowsLabel": "Import satrlari",
@@ -304,7 +311,7 @@
       "quantity_invalid": "miqdor son emas yoki nöldan katta emas",
       "sum_mismatch": "miqdor × narx ≠ jami",
       "unknown": "tekşiruv mos kelmadi",
-      "unit_unknown": "ölçov birligi luğatda yöq — yozilganiça qoladi"
+      "unit_unknown": "ölçov birligini luğatdan tanlang"
     },
     "columns": {
       "remove": "Öçiriş",
@@ -390,7 +397,9 @@
     "acceptOneRow": "Taklifni qabul qiliş, {{n}}-satr",
     "created": "Yaratilgani",
     "requestNeedCompany": "Ariza kompaniyasını tanlang: topilganlardan yoki kontragentlardan.",
-    "unitInDictionary": "luğatda: {{label}}",
-    "openRequest": "{{n}} arizani oçiş"
+    "openRequest": "{{n}} arizani oçiş",
+    "unitInDocument": "hujjatda: {{text}}",
+    "unitPick": "Birlik",
+    "requestNeedUnits": "Har bir satrda luğatdan ölçov birligi bölişi kerak: «Birlik» ustunida tanlang."
   }
 }

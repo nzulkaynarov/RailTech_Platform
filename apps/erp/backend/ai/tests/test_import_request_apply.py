@@ -1,13 +1,15 @@
-"""ИМП-2В (ADR-0034 §3, ADR-0028): «Создать заявку» из импорта типа «заявка» — компания и человек выбираются из записей,
-единицы сверяются со справочником, строки идут в строки заявки, наружу ничего не уходит."""
+"""ИМП-2В (ADR-0034 §3, ADR-0028): «Создать заявку» из импорта типа «заявка» — компания выбирается человеком, человек
+ищется по почте и телефону, единица строки — код справочника, срок принимается человеком, у заявки и строк есть начало
+«импорт», наружу ничего не уходит."""
 
 from __future__ import annotations
 
 import uuid
+from datetime import date
 
 import pytest
 from ai.models import ImportDraft, ImportDraftRow
-from ai.services import review
+from ai.services import request_apply, review
 from integration.tests import bus_support
 from parties.models import Contact
 from portal.models import PortalRequestLine
@@ -26,6 +28,7 @@ def _lookups():
     from master_data.models import UnitOfMeasure
 
     UnitOfMeasure.objects.get_or_create(code="H87", defaults={"name": "шт", "name_en": "pcs", "name_uz": "dona"})
+    UnitOfMeasure.objects.get_or_create(code="XBE", defaults={"name": "бухта", "name_en": "coil", "name_uz": "bukhta"})
     DealStage.objects.get_or_create(code="DRAFT", defaults={"name": "Черновик"})
 
 
@@ -46,15 +49,16 @@ def client_company(company_factory):
     return company_factory(name="Рельсы Тест", inn="123456789", email="office@rails.example")
 
 
-def header(company_id=None, *, state="matched", with_person=True):
+def header(company_id=None, *, state="matched", with_person=True, emails=("ivan@rails.example",), extra=None):
     fields = {"summary": {"value": "Нужны подшипники и кабель", "origin": "proposed"}}
     if with_person:
         fields["contact_name"] = {"value": "Иван Петров", "origin": "document"}
         fields["contact_position"] = {"value": "Снабженец", "origin": "document"}
         fields["contact_phone"] = {"value": "+998901112233", "origin": "document"}
+    fields.update(extra or {})
     return {
         "fields": fields,
-        "emails": ["ivan@rails.example"],
+        "emails": list(emails),
         "party": {
             "state": state,
             "company_id": company_id if state == "matched" else None,
@@ -95,41 +99,85 @@ ROWS = [
     {"name": "Подшипник 6205", "quantity": 10, "unit": "шт.", "mpn": "6205"},
     {"name": "Кабель ВВГ", "quantity": "5", "unit": "бухта"},
 ]
+ONE_ROW = [ROWS[0]]
 
 
-def test_review_proposes_the_matched_company_and_marks_unknown_units(api, client_company):
+def choose(api, company, **extra):
+    response = api.put(url("header/"), {"company_id": company.pk, "contact_id": None, **extra}, format="json")
+    assert response.status_code == 200, response.content
+
+
+def test_matched_company_is_shown_first_but_never_chosen_for_the_person(api, client_company):
     make_draft(ROWS, header(client_company.pk))
 
     body = api.get(url("review/")).json()
 
-    assert body["request"]["company"] == {
-        "id": client_company.pk,
-        "name": "Рельсы Тест",
-        "inn": "123456789",
-        "source": "matched",
-    }
-    assert body["request"]["contact"]["source"] == "from_letter"
-    assert body["request"]["contact"]["name"] == "Иван Петров"
-    assert body["rows"][0]["unit"] == {"code": "H87", "label": "шт."}
-    assert body["rows"][0]["problems"] == []
-    assert body["rows"][1]["unit"] is None and body["rows"][1]["problems"] == ["unit_unknown"]
-    assert body["can_apply"] is True
-
-
-def test_no_company_means_nothing_to_apply_and_a_clear_refusal(api, client_company):
-    make_draft(ROWS, header(client_company.pk, state="ambiguous"))
-
-    body = api.get(url("review/")).json()
-    assert body["request"]["company"] is None and body["can_apply"] is False
-
-    response = api.post(url("apply/"))
-    assert response.status_code == 422 and response.json()["detail"] == "company_required"
+    assert body["request"]["company"] is None  # единственный кандидат по налоговому номеру — тоже не выбор
+    assert body["request"]["candidates"] == [
+        {"company_id": client_company.pk, "name": "Рельсы Тест", "inn": "123456789", "reason": "tax_id"}
+    ]
+    assert body["can_apply"] is False
+    assert api.post(url("apply/")).status_code == 422
     assert Deal.objects.count() == 0
 
 
-def test_apply_creates_the_request_with_lines_units_and_the_person_from_the_letter(api, client_company):
-    make_draft(ROWS, header(client_company.pk))
-    api.put(url("header/"), {"company_id": client_company.pk, "contact_id": None}, format="json")
+def test_apply_without_the_choice_is_refused_even_for_a_reliable_match(api, client_company):
+    make_draft(ONE_ROW, header(client_company.pk))
+
+    response = api.post(url("apply/"))
+
+    assert response.status_code == 422 and response.json()["detail"] == "counterparty_required"
+    assert Deal.objects.count() == 0
+    assert review.load(IMPORT_ID).state == ImportDraft.STATE_REVIEW
+
+
+def test_chosen_company_opens_the_apply_and_no_candidate_state_is_refused_too(api, client_company):
+    make_draft(ONE_ROW, header(client_company.pk, state="ambiguous"))
+    assert api.get(url("review/")).json()["can_apply"] is False
+    assert api.post(url("apply/")).json()["detail"] == "counterparty_required"
+
+    choose(api, client_company)
+
+    body = api.get(url("review/")).json()
+    assert body["request"]["company"]["source"] == "chosen" and body["can_apply"] is True
+
+
+def test_unit_is_a_dictionary_code_the_person_picks_and_an_unknown_one_blocks_the_apply(api, client_company):
+    rows = [
+        {"name": "Подшипник 6205", "quantity": 10, "unit": "шт."},
+        {"name": "Кабель ВВГ", "quantity": 5, "unit": "рулон"},
+    ]
+    draft = make_draft(rows, header(client_company.pk))
+    choose(api, client_company)
+
+    body = api.get(url("review/")).json()
+    assert body["rows"][0]["unit"] == {"code": "H87", "label": "шт."} and body["rows"][0]["problems"] == []
+    assert body["rows"][1]["unit"] is None and body["rows"][1]["problems"] == ["unit_unknown"]
+    assert {"code": "XBE", "label": "бухта"} in body["request"]["units"]
+    assert body["can_apply"] is False
+
+    refused = api.post(url("apply/"))
+    assert refused.status_code == 422 and refused.json()["detail"] == "unit_required"
+    assert Deal.objects.count() == 0 and PortalRequestLine.objects.count() == 0
+
+    second = draft.rows.get(position=2)
+    edited = api.patch(url(f"rows/{second.id}/"), {"values": {"unit_code": "XBE"}}, format="json")
+    assert edited.status_code == 200, edited.content
+    assert edited.json()["unit"] == {"code": "XBE", "label": "бухта"} and edited.json()["problems"] == []
+    assert api.get(url("review/")).json()["can_apply"] is True
+
+
+def test_a_row_without_any_unit_text_also_needs_a_code(api, client_company):
+    make_draft([{"name": "Услуга монтажа", "quantity": 1}], header(client_company.pk))
+    choose(api, client_company)
+
+    assert api.get(url("review/")).json()["rows"][0]["problems"] == ["unit_unknown"]
+    assert api.post(url("apply/")).json()["detail"] == "unit_required"
+
+
+def test_apply_creates_the_request_with_lines_unit_codes_and_the_person_from_the_letter(api, client_company):
+    draft = make_draft(ROWS, header(client_company.pk))
+    choose(api, client_company)
     bus_support.reset()
 
     response = api.post(url("apply/"))
@@ -139,14 +187,80 @@ def test_apply_creates_the_request_with_lines_units_and_the_person_from_the_lett
     deal = Deal.objects.get(pk=result["request"]["id"])
     assert deal.company_id == client_company.pk and result["created"] == 2
     lines = list(PortalRequestLine.objects.filter(deal=deal).order_by("sort_order"))
-    assert [(line.text, str(line.quantity), line.unit) for line in lines] == [
-        ("Подшипник 6205", "10.000", "шт."),
-        ("Кабель ВВГ", "5.000", "бухта"),  # единицы нет в справочнике: текст как написан
+    assert [(line.text, str(line.quantity), line.unit, line.unit_code) for line in lines] == [
+        ("Подшипник 6205", "10.000", "шт.", "H87"),
+        ("Кабель ВВГ", "5.000", "бухта", "XBE"),
     ]
     person = Contact.objects.get(company=client_company)
     assert (person.name, person.position, person.email) == ("Иван Петров", "Снабженец", "ivan@rails.example")
     assert deal.contact_id == person.pk and result["contact_created"] is True
     assert ImportDraft.objects.get(import_id=IMPORT_ID).state == ImportDraft.STATE_APPLIED
+    # начало: у заявки и у каждой строки — импорт, строка разбора
+    assert deal.origin_kind == "import" and deal.origin_ref["import_id"] == str(IMPORT_ID)
+    assert [(line.origin_kind, line.origin_ref) for line in lines] == [
+        ("import", {"import_id": str(IMPORT_ID), "row": position}) for position in (1, 2)
+    ]
+    assert draft.rows.count() == 2
+
+
+def test_needed_by_goes_into_the_request_only_when_the_person_accepted_it(api, client_company):
+    make_draft(
+        ONE_ROW, header(client_company.pk, extra={"document_due": {"value": "2026-12-22", "origin": "proposed"}})
+    )
+    choose(api, client_company)
+    request = api.get(url("review/")).json()["request"]
+    assert request["needed_by"] is None and request["needed_by_proposed"] == "2026-12-22"
+
+    skipped = api.post(url("apply/")).json()["result"]
+    assert Deal.objects.get(pk=skipped["request"]["id"]).needed_by is None
+
+
+def test_accepted_needed_by_and_the_document_date_reach_the_request(api, client_company):
+    make_draft(
+        ONE_ROW,
+        header(
+            client_company.pk,
+            extra={
+                "document_due": {"value": "2026-12-22", "origin": "proposed"},
+                "sender_ref_date": {"value": "2026-12-01", "origin": "document"},
+            },
+        ),
+    )
+    choose(api, client_company)
+    api.put(url("header/"), {"needed_by": "2026-12-22"}, format="json")  # срок принимается отдельным действием
+
+    request = api.get(url("review/")).json()["request"]
+    assert request["company"]["id"] == client_company.pk  # правка срока не сбрасывает выбор компании
+    assert request["needed_by"] == "2026-12-22" and request["needed_by_proposed"] is None
+
+    deal = Deal.objects.get(pk=api.post(url("apply/")).json()["result"]["request"]["id"])
+    assert deal.needed_by == date(2026, 12, 22) and deal.requested_on == date(2026, 12, 1)
+
+
+def test_a_document_of_past_years_is_recorded_without_starting_the_calculation(api, client_company, monkeypatch):
+    started = []
+    monkeypatch.setattr(request_apply, "_start_calculation", lambda deal, user: started.append(deal.pk))
+    make_draft(
+        ONE_ROW, header(client_company.pk, extra={"sender_ref_date": {"value": "2025-03-10", "origin": "document"}})
+    )
+    choose(api, client_company)
+
+    result = api.post(url("apply/")).json()["result"]
+
+    deal = Deal.objects.get(pk=result["request"]["id"])
+    assert result["historical"] is True and started == []
+    assert deal.requested_on == date(2025, 3, 10)
+
+
+def test_a_fresh_document_starts_the_calculation(api, client_company, monkeypatch):
+    started = []
+    monkeypatch.setattr(request_apply, "_start_calculation", lambda deal, user: started.append(deal.pk))
+    make_draft(ONE_ROW, header(client_company.pk))
+    choose(api, client_company)
+
+    api.post(url("apply/"))
+
+    assert len(started) == 1
 
 
 def test_apply_sends_nothing_outward_and_repeat_creates_no_second_request(api, client_company):
@@ -155,6 +269,7 @@ def test_apply_sends_nothing_outward_and_repeat_creates_no_second_request(api, c
     # клиент известен CRM: `request.created` дошёл бы до бота, и тот ответил бы клиенту «Заявка принята»
     CrmClientMapping.objects.create(crm_client_id=1001, company=client_company)
     make_draft(ROWS, header(client_company.pk))
+    choose(api, client_company)
     bus_support.reset()
 
     first = api.post(url("apply/")).json()["result"]
@@ -165,15 +280,63 @@ def test_apply_sends_nothing_outward_and_repeat_creates_no_second_request(api, c
     assert bus_support.types().count("import.applied") == 1
 
 
-def test_known_person_is_reused_not_duplicated(api, client_company):
-    existing = Contact.objects.create(company=client_company, name="иван петров", email="other@rails.example")
-    make_draft(ROWS, header(client_company.pk))
-
+def applied_contact(api, company):
     result = api.post(url("apply/")).json()["result"]
+    return Deal.objects.get(pk=result["request"]["id"]).contact_id, result
 
+
+def test_known_person_is_matched_by_the_single_email_not_duplicated(api, client_company):
+    existing = Contact.objects.create(company=client_company, name="Петров И.", email="IVAN@rails.example")
+    make_draft(ONE_ROW, header(client_company.pk))
+    choose(api, client_company)
+
+    contact_id, result = applied_contact(api, client_company)
+
+    assert contact_id == existing.pk and result["contact_created"] is False
     assert Contact.objects.filter(company=client_company).count() == 1
-    assert Deal.objects.get(pk=result["request"]["id"]).contact_id == existing.pk
-    assert result["contact_created"] is False
+
+
+def test_known_person_is_matched_by_phone_when_the_name_is_written_differently(api, client_company):
+    existing = Contact.objects.create(company=client_company, name="Петров И.", phone="90 111-22-33")
+    # два адреса в письме — почту человека назвать нельзя, остаётся телефон из подписи
+    make_draft(ONE_ROW, header(client_company.pk, emails=("a@rails.example", "b@rails.example")))
+    choose(api, client_company)
+
+    contact_id, result = applied_contact(api, client_company)
+
+    assert contact_id == existing.pk and result["contact_created"] is False
+    assert Contact.objects.filter(company=client_company).count() == 1
+
+
+def test_a_namesake_with_other_channels_is_a_different_person_and_only_a_hint(api, client_company):
+    namesake = Contact.objects.create(company=client_company, name="иван петров", email="other@rails.example")
+    make_draft(ONE_ROW, header(client_company.pk))
+    choose(api, client_company)
+
+    request = api.get(url("review/")).json()["request"]
+    assert request["contact"]["source"] == "from_letter" and request["contact_hint"]["id"] == namesake.pk
+
+    contact_id, result = applied_contact(api, client_company)
+
+    assert contact_id != namesake.pk and result["contact_created"] is True
+    assert Contact.objects.filter(company=client_company).count() == 2
+
+
+def test_two_addresses_and_no_phone_never_create_a_contact_without_a_channel(api, client_company):
+    make_draft(
+        ONE_ROW,
+        header(
+            client_company.pk,
+            emails=("a@rails.example", "b@rails.example"),
+            extra={"contact_phone": {"value": "", "origin": "document"}},
+        ),
+    )
+    choose(api, client_company)
+
+    contact_id, result = applied_contact(api, client_company)
+
+    assert contact_id is None and result["contact_created"] is False
+    assert not Contact.objects.filter(company=client_company).exists()
 
 
 def test_contact_must_belong_to_the_chosen_company(api, client_company, company_factory):
@@ -186,7 +349,8 @@ def test_contact_must_belong_to_the_chosen_company(api, client_company, company_
 
 
 def test_applied_request_import_cannot_be_cancelled(api, client_company):
-    make_draft(ROWS, header(client_company.pk))
+    make_draft(ONE_ROW, header(client_company.pk))
+    choose(api, client_company)
     api.post(url("apply/"))
 
     response = api.post(url("cancel/"))

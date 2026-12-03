@@ -8,6 +8,6 @@ export interface RequestCompany {
   id: number;
   name: string;
   inn: string;
-  /** `matched` — единственное надёжное совпадение сопоставителя */
+  /** Компанию выбирает человек, сама она не подставляется */
   source: RequestCompanySource;
 }

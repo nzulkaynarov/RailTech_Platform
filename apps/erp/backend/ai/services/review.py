@@ -142,7 +142,7 @@ def problems_of(kind: str | None, values: dict, resolve_unit=None) -> list[str]:
         if quantity and (number is None or number <= 0):
             found.append("quantity_invalid")
         if resolve_unit is not None and request_apply.unit_problem(values, resolve_unit):
-            found.append("unit_unknown")  # единицы нет в справочнике: текст остаётся как написан
+            found.append("unit_unknown")  # у строки нет кода справочника: без него заявка не создаётся
     return found
 
 
@@ -251,7 +251,13 @@ def _can_apply(draft: ImportDraft, kind: str | None, rows: list[dict]) -> bool:
         return False
     if not any(accepted_row({"origin": row["origin"], "accepted": row["accepted"]}) for row in rows):
         return False
-    return kind == PRICE_LIST_TYPE or request_apply.chosen_company(draft)[0] is not None
+    if kind == PRICE_LIST_TYPE:
+        return True
+    if request_apply.chosen_company(draft)[0] is None:
+        return False  # контрагента выбирает человек, даже если кандидат один
+    return not any(
+        row["unit"] is None for row in rows if accepted_row({"origin": row["origin"], "accepted": row["accepted"]})
+    )
 
 
 def read(draft: ImportDraft) -> dict:
@@ -422,24 +428,33 @@ def set_header(
     return read(load(import_id))
 
 
-def set_request_header(import_id: uuid.UUID, company_id: int | None, contact_id: int | None) -> dict:
-    """Шапка заявки: компания и человек выбираются из записей. Человек должен быть из этой компании; смена компании
-    сбрасывает выбранного человека."""
+def set_request_header(import_id: uuid.UUID, changes: dict) -> dict:
+    """Шапка заявки: компания и человек выбираются из записей, срок «Нужно к» принимается человеком. Ключ, которого нет в
+    `changes`, остаётся как был. Человек должен быть из этой компании; смена компании сбрасывает выбранного человека."""
     from parties.models import Company
 
+    company_id = changes.get("company_id")
     if company_id is not None and not Company.objects.filter(pk=company_id, archived_at__isnull=True).exists():
         raise ReviewError("company_not_found", 404)
     with transaction.atomic():
         draft = _load_locked(import_id)
         _need_open(draft)
-        if contact_id is not None:
-            owned = (
-                company_id is not None
-                and Company.objects.get(pk=company_id).contacts.filter(pk=contact_id, archived_at__isnull=True).exists()
-            )
-            if not owned:
-                raise ReviewError("contact_not_found", 404)
-        draft.header = {"company_id": company_id, "contact_id": contact_id}
+        header = dict(draft.header or {})
+        if "company_id" in changes:
+            contact_id = changes.get("contact_id")
+            if contact_id is not None:
+                owned = (
+                    company_id is not None
+                    and Company.objects.get(pk=company_id)
+                    .contacts.filter(pk=contact_id, archived_at__isnull=True)
+                    .exists()
+                )
+                if not owned:
+                    raise ReviewError("contact_not_found", 404)
+            header["company_id"], header["contact_id"] = company_id, contact_id
+        if "needed_by" in changes:
+            header["needed_by"] = changes["needed_by"].isoformat() if changes["needed_by"] else None
+        draft.header = header
         draft.save(update_fields=["header", "updated_at"])
     return read(load(import_id))
 
@@ -481,7 +496,7 @@ def apply(import_id: uuid.UUID, user, *, supplier: dict | None = None) -> dict:
 
 
 def _apply_request(draft: ImportDraft, user) -> dict:
-    rows = [row.data.get("values", {}) for row in draft.rows.all() if accepted_row(row.data)]
+    rows = [row for row in draft.rows.all() if accepted_row(row.data)]
     if not rows:
         raise ReviewError("no_rows", 422)
     result = request_apply.apply(draft.import_id, user, draft, rows)

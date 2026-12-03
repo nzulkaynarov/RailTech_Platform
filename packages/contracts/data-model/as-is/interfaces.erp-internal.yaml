@@ -3522,6 +3522,7 @@ schemas:
       "valid_until": {"format": "date", "nullable": true, "required": false, "type": "string"}
       "company_id": {"nullable": true, "required": false, "type": "integer"}
       "contact_id": {"nullable": true, "required": false, "type": "integer"}
+      "needed_by": {"format": "date", "nullable": true, "required": false, "type": "string"}
   "ImportReview":
     used_by: {"request": [], "response": ["ai_import_cancel", "ai_import_header", "ai_import_review", "ai_import_type"]}
     meta: {"type": "object"}
@@ -6263,6 +6264,14 @@ schemas:
   "RenewalModeEnum":
     used_by: {"request": [], "response": ["crm_document_templates_approve_create", "crm_document_templates_contracts_list", "crm_document_templates_copy_create", "crm_document_templates_create", "crm_document_templates_create_contract_create", "crm_document_templates_list", "crm_document_templates_new_edition_create", "crm_document_templates_offered_list", "crm_document_templates_partial_update", "crm_document_templates_retrieve", "crm_document_templates_return_to_draft_create", "crm_document_templates_submit_create", "crm_document_templates_update"]}
     meta: {"description": "* `auto` - Продлевается сам", "enum": ["auto", "by_agreement", "none"], "type": "string"}
+  "RequestCandidate":
+    used_by: {"request": [], "response": ["ai_import_cancel", "ai_import_header", "ai_import_review", "ai_import_type"]}
+    meta: {"type": "object"}
+    properties:
+      "company_id": {"required": true, "type": "integer"}
+      "name": {"required": true, "type": "string"}
+      "inn": {"required": true, "type": "string"}
+      "reason": {"description": "Почему кандидат: tax_id, email, name… — пусто, если сопоставитель не назвал", "required": true, "type": "string"}
   "RequestCompany":
     used_by: {"request": [], "response": ["ai_import_cancel", "ai_import_header", "ai_import_review", "ai_import_type"]}
     meta: {"type": "object"}
@@ -6270,10 +6279,10 @@ schemas:
       "id": {"required": true, "type": "integer"}
       "name": {"required": true, "type": "string"}
       "inn": {"required": true, "type": "string"}
-      "source": {"allOf": [{"ref": "RequestCompanySourceEnum"}], "description": "matched — единственное надёжное совпадение", "required": true}
+      "source": {"allOf": [{"ref": "RequestCompanySourceEnum"}], "description": "Компанию выбирает человек, сама она не подставляется", "required": true}
   "RequestCompanySourceEnum":
     used_by: {"request": [], "response": ["ai_import_cancel", "ai_import_header", "ai_import_review", "ai_import_type"]}
-    meta: {"description": "* `chosen` - chosen", "enum": ["chosen", "matched"], "type": "string"}
+    meta: {"description": "* `chosen` - chosen", "enum": ["chosen"], "type": "string"}
   "RequestContact":
     used_by: {"request": [], "response": ["ai_import_cancel", "ai_import_header", "ai_import_review", "ai_import_type"]}
     meta: {"type": "object"}
@@ -6321,7 +6330,14 @@ schemas:
     properties:
       "company": {"allOf": [{"ref": "RequestCompany"}], "nullable": true, "required": true}
       "contact": {"allOf": [{"ref": "RequestContact"}], "nullable": true, "required": true}
+      "contact_hint": {"allOf": [{"ref": "RequestContact"}], "description": "Человек компании с тем же именем, что в подписи: подсказка, к заявке сам не привязывается", "nullable": true, "required": true}
       "contacts": {"description": "Люди выбранной компании", "items": {"ref": "RequestContact"}, "required": true, "type": "array"}
+      "candidates": {"description": "Кандидаты сопоставителя, надёжное совпадение первым; выбор — действие человека", "items": {"ref": "RequestCandidate"}, "required": true, "type": "array"}
+      "units": {"description": "Единицы справочника для выбора в строке", "items": {"ref": "RowUnit"}, "required": true, "type": "array"}
+      "needed_by": {"description": "Принятый срок «Нужно к»; в заявку идёт только он", "format": "date", "nullable": true, "required": true, "type": "string"}
+      "needed_by_proposed": {"description": "Срок, который предложил разбор и человек пока не принял", "format": "date", "nullable": true, "required": true, "type": "string"}
+      "request_date": {"description": "Дата документа; заявка датируется ею", "format": "date", "nullable": true, "required": true, "type": "string"}
+      "historical": {"description": "Документ прошлых дат: расчёт и стадия не запускаются", "required": true, "type": "boolean"}
       "from_letter": {"allOf": [{"ref": "RequestLetterPerson"}], "nullable": true, "required": true}
       "summary": {"description": "Суть заявки: из письма, иначе наименования строк", "required": true, "type": "string"}
   "ResetPasswordRequest":
@@ -6352,6 +6368,7 @@ schemas:
       "valid_until": {"format": "date", "nullable": true, "required": false, "type": "string"}
       "company_id": {"description": "Заявка: выбранная компания", "nullable": true, "required": false, "type": "integer"}
       "contact_id": {"description": "Заявка: выбранный человек", "nullable": true, "required": false, "type": "integer"}
+      "needed_by": {"description": "Заявка: принятый срок «Нужно к»", "format": "date", "nullable": true, "required": false, "type": "string"}
   "ReviewKindEnum":
     used_by: {"request": [], "response": ["catalog_field_proposals_accept", "catalog_field_proposals_reject", "catalog_items_create", "catalog_items_list", "catalog_items_merge", "catalog_items_publish", "catalog_items_retrieve", "catalog_items_return", "catalog_items_unpublish", "catalog_items_update"]}
     meta: {"description": "* `card` - card", "enum": ["card", "changes"], "type": "string"}
@@ -6365,7 +6382,7 @@ schemas:
       "accepted": {"required": true, "type": "boolean"}
       "edited": {"items": {"type": "string"}, "required": true, "type": "array"}
       "values": {"additionalProperties": {}, "required": true, "type": "object"}
-      "problems": {"description": "Непройденные проверки кодом: name_missing, price_invalid, sum_mismatch, quantity_invalid, unit_unknown (единицы нет в справочнике)", "items": {"type": "string"}, "required": true, "type": "array"}
+      "problems": {"description": "Непройденные проверки кодом: name_missing, price_invalid, sum_mismatch, quantity_invalid, unit_unknown (у строки нет кода справочника)", "items": {"type": "string"}, "required": true, "type": "array"}
       "match": {"allOf": [{"ref": "RowMatch"}], "nullable": true, "required": true}
       "unit": {"allOf": [{"ref": "RowUnit"}], "description": "Единица строки заявки по справочнику; null — единицы нет или её не узнали", "nullable": true, "required": true}
   "ReviewStateEnum":

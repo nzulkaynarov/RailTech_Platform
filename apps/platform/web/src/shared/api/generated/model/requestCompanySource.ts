@@ -4,11 +4,10 @@
  */
 
 /**
- * `matched` — единственное надёжное совпадение сопоставителя
+ * Компанию выбирает человек, сама она не подставляется
  */
 export type RequestCompanySource = (typeof RequestCompanySource)[keyof typeof RequestCompanySource];
 
 export const RequestCompanySource = {
   chosen: "chosen",
-  matched: "matched",
 } as const;

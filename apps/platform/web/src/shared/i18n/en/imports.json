@@ -188,10 +188,11 @@
     "values_invalid": "The value was not accepted.",
     "restricted": "Access to supplier prices is needed.",
     "product_not_found": "Card not found.",
-    "company_required": "Choose the request company.",
     "company_not_found": "No such company.",
     "contact_not_found": "No such person in this company.",
-    "cancel_not_supported": "A created request cannot be removed by cancelling the import: close it in the request itself."
+    "cancel_not_supported": "A created request cannot be removed by cancelling the import: close it in the request itself.",
+    "counterparty_required": "Choose the request company.",
+    "unit_required": "Every row needs a unit from the dictionary."
   },
   "types": {
     "supplier_quote": "Supplier quote",
@@ -280,12 +281,18 @@
       },
       "client": "Client",
       "candidateUse": "Choose",
-      "clientMatched": "The only reliable match is filled in: check it and create the request",
       "person": "Person",
       "personNew": "Will be added to the company from the letter signature",
       "personPick": "Choose from the company people",
       "summary": "Request summary",
-      "clientNone": "not chosen"
+      "clientNone": "not chosen",
+      "neededBy": "Needed by",
+      "neededByProposed": "proposed",
+      "neededByAccept": "Accept",
+      "neededByLabel": "Accept the date: {{date}}",
+      "historical": "A document from past dates: the request is entered with the document date, no calculation starts",
+      "personNameHint": "The company has a person with the same name: {{name}}. If it is them, choose them from the list",
+      "personNoChannel": "The person from the letter has no e-mail or phone, so they will not be added"
     },
     "rowN": "row {{n}}",
     "rowsLabel": "Import rows",
@@ -304,7 +311,7 @@
       "quantity_invalid": "quantity is not a number or not above zero",
       "sum_mismatch": "quantity × price ≠ total",
       "unknown": "check does not add up",
-      "unit_unknown": "unit is not in the dictionary — kept as written"
+      "unit_unknown": "choose a unit from the dictionary"
     },
     "columns": {
       "remove": "Delete",
@@ -390,7 +397,9 @@
     "acceptOneRow": "Accept suggestion, row {{n}}",
     "created": "Created",
     "requestNeedCompany": "Choose the request company: from the found ones or from counterparties.",
-    "unitInDictionary": "in the dictionary: {{label}}",
-    "openRequest": "Open request {{n}}"
+    "openRequest": "Open request {{n}}",
+    "unitInDocument": "in the document: {{text}}",
+    "unitPick": "Unit",
+    "requestNeedUnits": "Every row needs a unit from the dictionary: choose it in the \"Unit\" column."
   }
 }

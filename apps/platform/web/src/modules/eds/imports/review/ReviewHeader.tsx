@@ -16,9 +16,82 @@ import { headerItems } from "./headerItems";
 import { PRICE_LIST, REQUEST } from "./reviewModel";
 
 /** Поля шапки письма, которые у заявки показывают «Клиент», «Человек» и «Суть заявки» */
-const REQUEST_SHOWN_ELSEWHERE = new Set(["party", "summary", "contact_name", "contact_position"]);
+const REQUEST_SHOWN_ELSEWHERE = new Set([
+  "party",
+  "summary",
+  "contact_name",
+  "contact_position",
+  "document_due",
+]);
 
 type Candidate = { company_id?: number; name?: string; reason?: string };
+
+/** Срок «Нужно к»: предложение разбора принимает человек (ADR-0034 §3), принятое правится датой */
+function NeededByField({ review }: { review: ImportReview }) {
+  const { t } = useTranslation("imports");
+  const { date } = useFormat();
+  const queryClient = useQueryClient();
+  const save = useSetImportHeader();
+  const neededId = useId();
+  const [problem, setProblem] = useState<string | null>(null);
+  const target = review.request;
+  const accepted = target?.needed_by ?? null;
+  const proposed = target?.needed_by_proposed ?? null;
+  if (!review.editable && !accepted) return null;
+  const send = (value: string | null) => {
+    setProblem(null);
+    save.mutate(
+      { id: review.import_id, data: { needed_by: value } },
+      {
+        onSuccess: () => {
+          void queryClient.invalidateQueries({
+            queryKey: getGetImportReviewQueryKey(review.import_id),
+          });
+        },
+        onError: (error) => {
+          setProblem(actionReason(t, error, "imports"));
+        },
+      },
+    );
+  };
+  return (
+    <div className="pf-rv-field">
+      <label className="pf-rv-label" htmlFor={neededId}>
+        {t("review.header.neededBy")}
+      </label>
+      {review.editable ? (
+        <DateField
+          id={neededId}
+          value={accepted ?? ""}
+          onChange={(value) => {
+            send(value || null);
+          }}
+        />
+      ) : (
+        <span className="pf-rv-value">{accepted ? date(accepted) : "—"}</span>
+      )}
+      {review.editable && proposed && !accepted ? (
+        <span className="pf-rv-note">
+          <span className="pf-rv-ai">{date(proposed)}</span>
+          {" · "}
+          {t("review.header.neededByProposed")}
+          {" · "}
+          <Button
+            type="link"
+            className="pf-rv-link"
+            aria-label={t("review.header.neededByLabel", { date: date(proposed) })}
+            onClick={() => {
+              send(proposed);
+            }}
+          >
+            {t("review.header.neededByAccept")}
+          </Button>
+        </span>
+      ) : null}
+      {problem ? <span className="pf-rv-note pf-rv-problem">{problem}</span> : null}
+    </div>
+  );
+}
 
 function SupplierField({ review }: { review: ImportReview }) {
   const { t } = useTranslation("imports");
@@ -158,8 +231,7 @@ function RequestFields({ review }: { review: ImportReview }) {
   const personId = useId();
   const [problem, setProblem] = useState<string | null>(null);
   const target = review.request;
-  const party = review.recognized_header["party"] as { candidates?: Candidate[] } | undefined;
-  const candidates = (party?.candidates ?? []).filter((c) => c.company_id && c.name);
+  const candidates = target?.candidates ?? [];
   const company = target?.company ?? null;
   const contact = target?.contact ?? null;
   const picked: PickedCompany | null = company
@@ -182,6 +254,7 @@ function RequestFields({ review }: { review: ImportReview }) {
       },
     );
   };
+  const letterPerson = target?.from_letter ?? null;
   const personText = contact
     ? [contact.name, contact.position].filter(Boolean).join(", ")
     : t("review.header.clientNone");
@@ -204,24 +277,21 @@ function RequestFields({ review }: { review: ImportReview }) {
         ) : (
           <span className="pf-rv-value">{company?.name ?? "—"}</span>
         )}
-        {review.editable && company?.source === "matched" ? (
-          <span className="pf-rv-note">{t("review.header.clientMatched")}</span>
-        ) : null}
         {review.editable && !company && candidates.length > 0 ? (
           <ul className="pf-rv-candidates" data-testid="review-candidates">
             {candidates.map((candidate) => (
               <li key={candidate.company_id}>
                 <span className="pf-rv-value">{candidate.name}</span>
                 <span className="pf-rv-note">
-                  {t(`review.header.candidateReason.${candidate.reason ?? ""}`, {
+                  {t(`review.header.candidateReason.${candidate.reason}`, {
                     defaultValue: "",
                   })}
                 </span>
                 <Button
                   size="small"
-                  aria-label={`${t("review.header.candidateUse")}: ${candidate.name ?? ""}`}
+                  aria-label={`${t("review.header.candidateUse")}: ${candidate.name}`}
                   onClick={() => {
-                    send({ company_id: candidate.company_id ?? null, contact_id: null });
+                    send({ company_id: candidate.company_id, contact_id: null });
                   }}
                 >
                   {t("review.header.candidateUse")}
@@ -258,6 +328,26 @@ function RequestFields({ review }: { review: ImportReview }) {
           {review.editable && contact?.source === "from_letter" ? (
             <span className="pf-rv-note">{t("review.header.personNew")}</span>
           ) : null}
+          {review.editable && target?.contact_hint ? (
+            <span className="pf-rv-note">
+              {t("review.header.personNameHint", { name: target.contact_hint.name })}
+            </span>
+          ) : null}
+          {review.editable &&
+          letterPerson &&
+          contact?.source !== "from_letter" &&
+          contact?.source !== "letter_match" &&
+          contact?.source !== "chosen" &&
+          !letterPerson.phone &&
+          !letterPerson.email ? (
+            <span className="pf-rv-note">{t("review.header.personNoChannel")}</span>
+          ) : null}
+        </div>
+      ) : null}
+      <NeededByField review={review} />
+      {target?.historical ? (
+        <div className="pf-rv-field pf-rv-wide">
+          <span className="pf-rv-note">{t("review.header.historical")}</span>
         </div>
       ) : null}
       {target?.summary ? (

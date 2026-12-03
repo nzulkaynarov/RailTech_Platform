@@ -52372,7 +52372,7 @@ export const getGetImportReviewResponseRequestCompanyMock = (
     id: faker.number.int(),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     inn: faker.string.alpha({ length: { min: 10, max: 20 } }),
-    source: faker.helpers.arrayElement(["chosen", "matched"] as const),
+    source: faker.helpers.arrayElement(["chosen"] as const),
   },
   ...overrideResponse,
 });
@@ -52418,6 +52418,10 @@ export const getGetImportReviewResponseRequestTargetMock = (
       { ...getGetImportReviewResponseRequestContactMock() },
       null,
     ]),
+    contact_hint: faker.helpers.arrayElement([
+      { ...getGetImportReviewResponseRequestContactMock() },
+      null,
+    ]),
     contacts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.helpers.arrayElement([faker.number.int(), null]),
@@ -52431,11 +52435,32 @@ export const getGetImportReviewResponseRequestTargetMock = (
         ]),
       }),
     ),
+    candidates: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        company_id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        inn: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      }),
+    ),
+    units: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      }),
+    ),
     from_letter: faker.helpers.arrayElement([
       { ...getGetImportReviewResponseRequestLetterPersonMock() },
       null,
     ]),
     summary: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    needed_by: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    needed_by_proposed: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 10),
+      null,
+    ]),
+    request_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    historical: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -52474,6 +52499,7 @@ export const getGetImportReviewResponseMock = (
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     company_id: faker.helpers.arrayElement([faker.number.int(), null]),
     contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    needed_by: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   recognized_header: {},
   rows: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
@@ -52719,7 +52745,7 @@ export const getConfirmImportTypeResponseRequestCompanyMock = (
     id: faker.number.int(),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     inn: faker.string.alpha({ length: { min: 10, max: 20 } }),
-    source: faker.helpers.arrayElement(["chosen", "matched"] as const),
+    source: faker.helpers.arrayElement(["chosen"] as const),
   },
   ...overrideResponse,
 });
@@ -52765,6 +52791,10 @@ export const getConfirmImportTypeResponseRequestTargetMock = (
       { ...getConfirmImportTypeResponseRequestContactMock() },
       null,
     ]),
+    contact_hint: faker.helpers.arrayElement([
+      { ...getConfirmImportTypeResponseRequestContactMock() },
+      null,
+    ]),
     contacts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.helpers.arrayElement([faker.number.int(), null]),
@@ -52778,11 +52808,32 @@ export const getConfirmImportTypeResponseRequestTargetMock = (
         ]),
       }),
     ),
+    candidates: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        company_id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        inn: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      }),
+    ),
+    units: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      }),
+    ),
     from_letter: faker.helpers.arrayElement([
       { ...getConfirmImportTypeResponseRequestLetterPersonMock() },
       null,
     ]),
     summary: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    needed_by: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    needed_by_proposed: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 10),
+      null,
+    ]),
+    request_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    historical: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -52821,6 +52872,7 @@ export const getConfirmImportTypeResponseMock = (
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     company_id: faker.helpers.arrayElement([faker.number.int(), null]),
     contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    needed_by: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   recognized_header: {},
   rows: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
@@ -52920,7 +52972,7 @@ export const getSetImportHeaderResponseRequestCompanyMock = (
     id: faker.number.int(),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     inn: faker.string.alpha({ length: { min: 10, max: 20 } }),
-    source: faker.helpers.arrayElement(["chosen", "matched"] as const),
+    source: faker.helpers.arrayElement(["chosen"] as const),
   },
   ...overrideResponse,
 });
@@ -52966,6 +53018,10 @@ export const getSetImportHeaderResponseRequestTargetMock = (
       { ...getSetImportHeaderResponseRequestContactMock() },
       null,
     ]),
+    contact_hint: faker.helpers.arrayElement([
+      { ...getSetImportHeaderResponseRequestContactMock() },
+      null,
+    ]),
     contacts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.helpers.arrayElement([faker.number.int(), null]),
@@ -52979,11 +53035,32 @@ export const getSetImportHeaderResponseRequestTargetMock = (
         ]),
       }),
     ),
+    candidates: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        company_id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        inn: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      }),
+    ),
+    units: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      }),
+    ),
     from_letter: faker.helpers.arrayElement([
       { ...getSetImportHeaderResponseRequestLetterPersonMock() },
       null,
     ]),
     summary: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    needed_by: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    needed_by_proposed: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 10),
+      null,
+    ]),
+    request_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    historical: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -53022,6 +53099,7 @@ export const getSetImportHeaderResponseMock = (
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     company_id: faker.helpers.arrayElement([faker.number.int(), null]),
     contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    needed_by: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   recognized_header: {},
   rows: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
@@ -53123,7 +53201,7 @@ export const getCancelImportCreatedResponseRequestCompanyMock = (
     id: faker.number.int(),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     inn: faker.string.alpha({ length: { min: 10, max: 20 } }),
-    source: faker.helpers.arrayElement(["chosen", "matched"] as const),
+    source: faker.helpers.arrayElement(["chosen"] as const),
   },
   ...overrideResponse,
 });
@@ -53169,6 +53247,10 @@ export const getCancelImportCreatedResponseRequestTargetMock = (
       { ...getCancelImportCreatedResponseRequestContactMock() },
       null,
     ]),
+    contact_hint: faker.helpers.arrayElement([
+      { ...getCancelImportCreatedResponseRequestContactMock() },
+      null,
+    ]),
     contacts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.helpers.arrayElement([faker.number.int(), null]),
@@ -53182,11 +53264,32 @@ export const getCancelImportCreatedResponseRequestTargetMock = (
         ]),
       }),
     ),
+    candidates: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        company_id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        inn: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      }),
+    ),
+    units: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      }),
+    ),
     from_letter: faker.helpers.arrayElement([
       { ...getCancelImportCreatedResponseRequestLetterPersonMock() },
       null,
     ]),
     summary: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    needed_by: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    needed_by_proposed: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 10),
+      null,
+    ]),
+    request_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    historical: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -53225,6 +53328,7 @@ export const getCancelImportCreatedResponseMock = (
     valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     company_id: faker.helpers.arrayElement([faker.number.int(), null]),
     contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    needed_by: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   recognized_header: {},
   rows: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({

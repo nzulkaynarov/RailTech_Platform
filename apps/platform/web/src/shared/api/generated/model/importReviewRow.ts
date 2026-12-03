@@ -15,7 +15,7 @@ export interface ImportReviewRow {
   accepted: boolean;
   edited: string[];
   values: ImportReviewRowValues;
-  /** Непройденные проверки кодом: `name_missing`, `price_invalid`, `sum_mismatch`, `quantity_invalid`, `unit_unknown` (единицы нет в справочнике) */
+  /** Непройденные проверки кодом: `name_missing`, `price_invalid`, `sum_mismatch`, `quantity_invalid`, `unit_unknown` (у строки нет кода справочника) */
   problems: string[];
   match: ImportRowMatch | null;
   /** Единица строки заявки по справочнику; null — единицы нет или её не узнали */

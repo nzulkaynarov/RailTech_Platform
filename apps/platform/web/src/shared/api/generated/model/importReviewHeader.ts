@@ -20,4 +20,9 @@ export interface ImportReviewHeader {
    * @nullable
    */
   contact_id?: number | null;
+  /**
+   * Заявка: принятый срок «Нужно к»
+   * @nullable
+   */
+  needed_by?: string | null;
 }

@@ -84,7 +84,11 @@ const UNITS: Record<string, { code: string; label: string }> = {
   м: { code: "MTR", label: "м" },
   компл: { code: "SET", label: "компл." },
 };
+const UNIT_LIST = Object.values(UNITS);
+/** Единица строки: код, который выбрал человек, иначе узнанное написание; нет кода — null (как в ERP) */
 const unitOf = (values: Values) => {
+  const picked = UNIT_LIST.find((u) => u.code === text(values, "unit_code"));
+  if (picked) return picked;
   const key = text(values, "unit").toLowerCase().replace(/[.\s]/g, "");
   return key ? (UNITS[key] ?? null) : null;
 };
@@ -126,7 +130,7 @@ function problemsOf(type: string | null, values: Values): string[] {
     const quantity = text(values, "quantity");
     const parsed = quantity ? number(quantity) : null;
     if (quantity && (parsed === null || parsed <= 0)) found.push("quantity_invalid");
-    if (text(values, "unit") && !unitOf(values)) found.push("unit_unknown");
+    if (!unitOf(values)) found.push("unit_unknown");
   }
   return found;
 }
@@ -185,18 +189,25 @@ function render(draft: Draft): ImportReview {
     can_apply:
       open &&
       draft.raw.some(accepted) &&
-      (type === "price_list" || (type === "request" && targetOf(draft)?.company != null)),
+      (type === "price_list" ||
+        (type === "request" &&
+          targetOf(draft)?.company != null &&
+          draft.raw.filter(accepted).every((row) => unitOf(row.values) != null))),
     request: type === "request" ? targetOf(draft) : null,
   };
 }
 
-/** Для кого заявка: выбранная компания, иначе единственное надёжное совпадение; человек — выбранный или из подписи */
+/** Для кого заявка: компания, которую выбрал человек (кандидат только показан), человек — выбранный или из подписи */
 function targetOf(draft: Draft): RequestTarget | null {
   const header = draft.review.header;
   const party = draft.review.recognized_header["party"] as
-    { state?: string; company_id?: number } | undefined;
-  const chosenId = header.company_id ?? (party?.state === "matched" ? party.company_id : undefined);
-  const company = CLIENTS.find((c) => c.id === chosenId);
+    | {
+        state?: string;
+        company_id?: number;
+        candidates?: { company_id: number; name: string; inn?: string; reason?: string }[];
+      }
+    | undefined;
+  const company = CLIENTS.find((c) => c.id === header.company_id);
   const fields = (draft.review.recognized_header["fields"] ?? {}) as Record<
     string,
     { value?: string }
@@ -212,30 +223,51 @@ function targetOf(draft: Draft): RequestTarget | null {
     : null;
   const summary =
     fields["summary"]?.value ?? draft.raw.map((r) => text(r.values, "name")).join("; ");
+  const proposed = fields["document_due"]?.value ?? null;
+  const neededBy = header.needed_by ?? null;
+  const candidates = [...(party?.candidates ?? [])]
+    .sort(
+      (a, b) =>
+        Number(b.company_id === party?.company_id && party.state === "matched") -
+        Number(a.company_id === party?.company_id && party.state === "matched"),
+    )
+    .map((c) => ({
+      company_id: c.company_id,
+      name: c.name,
+      inn: c.inn ?? "",
+      reason: c.reason ?? "",
+    }));
+  const common = {
+    candidates,
+    units: UNIT_LIST,
+    from_letter: fromLetter,
+    summary,
+    needed_by: neededBy,
+    needed_by_proposed: proposed && proposed !== neededBy ? proposed : null,
+    request_date: fields["sender_ref_date"]?.value ?? null,
+    historical: false,
+  };
   if (!company)
-    return { company: null, contact: null, contacts: [], from_letter: fromLetter, summary };
+    return { company: null, contact: null, contact_hint: null, contacts: [], ...common };
   const picked = company.contacts.find((c) => c.id === header.contact_id);
-  const same = fromLetter
-    ? company.contacts.find((c) => c.name.toLowerCase() === fromLetter.name.toLowerCase())
+  const same = fromLetter?.phone
+    ? company.contacts.find(
+        (c) => c.phone.replace(/\D/g, "") === fromLetter.phone.replace(/\D/g, ""),
+      )
     : undefined;
   const contact: RequestContact | null = picked
     ? { ...picked, source: "chosen" }
     : same
       ? { ...same, source: "letter_match" }
-      : fromLetter
+      : fromLetter && (fromLetter.phone || fromLetter.email)
         ? { id: null, ...fromLetter, source: "from_letter" }
         : null;
   return {
-    company: {
-      id: company.id,
-      name: company.name,
-      inn: company.inn,
-      source: header.company_id ? "chosen" : "matched",
-    },
+    company: { id: company.id, name: company.name, inn: company.inn, source: "chosen" },
     contact,
+    contact_hint: null,
     contacts: company.contacts,
-    from_letter: fromLetter,
-    summary,
+    ...common,
   };
 }
 
@@ -343,7 +375,7 @@ function seed(): Map<string, Draft> {
     "Заявка кабель и муфты.docx",
     "request",
     "applied",
-    {},
+    { company_id: 1, contact_id: null, needed_by: "2026-12-20" },
     {
       fields: {
         sender_name: { value: "ООО «Демо-Монтаж»", origin: "document" },
@@ -407,6 +439,7 @@ function seed(): Map<string, Draft> {
         fields: {
           sender_name: { value: "ООО «Демо-Монтаж»", origin: "document" },
           contact_name: { value: "Анвар Демов", origin: "document" },
+          contact_phone: { value: "+998 90 000 00 11", origin: "document" },
           document_due: { value: "2026-12-22", origin: "proposed" },
         },
         party: {
@@ -422,7 +455,7 @@ function seed(): Map<string, Draft> {
     raw: [
       row("w1", { name: "Насос консольный 45 м³/ч", quantity: 2, unit: "шт." }),
       row("w2", { name: "Задвижка клиновая DN100", quantity: 8, unit: "шт." }, "proposed"),
-      row("w3", { name: "Фланец стальной DN100", quantity: 16, unit: "шт." }),
+      row("w3", { name: "Фланец стальной DN100", quantity: 16, unit: "пар" }),
     ],
   });
   drafts.set(PRICE_DONE, {
@@ -495,7 +528,10 @@ function editable(id: string): Draft | Response {
 function applyRequest(draft: Draft): Response {
   const target = targetOf(draft);
   if (!target?.company) {
-    return failure(422, "VALIDATION", "Выберите компанию.", { reason: "company_required" });
+    return failure(422, "VALIDATION", "Выберите компанию.", { reason: "counterparty_required" });
+  }
+  if (draft.raw.filter(accepted).some((row) => unitOf(row.values) == null)) {
+    return failure(422, "VALIDATION", "Нужна единица.", { reason: "unit_required" });
   }
   const lines = draft.raw.filter(accepted);
   if (lines.length === 0) return failure(422, "VALIDATION", "Нет строк.", { reason: "no_rows" });
@@ -631,10 +667,17 @@ export const erpImportReviewHandlers = [
     if (draft instanceof Response) return draft;
     const body = (await request.json()) as ImportReview["header"];
     if (draft.review.type.code === "request") {
-      const owner = CLIENTS.find((c) => c.id === body.company_id);
-      if (body.contact_id != null && !owner?.contacts.some((c) => c.id === body.contact_id)) {
-        return failure(404, "NOT_FOUND", "Нет такого человека.", { reason: "contact_not_found" });
+      // ключи, которых нет в теле, остаются прежними (срок принимается отдельно от выбора компании)
+      if ("company_id" in body) {
+        const owner = CLIENTS.find((c) => c.id === body.company_id);
+        if (body.contact_id != null && !owner?.contacts.some((c) => c.id === body.contact_id)) {
+          return failure(404, "NOT_FOUND", "Нет такого человека.", {
+            reason: "contact_not_found",
+          });
+        }
       }
+      draft.review = { ...draft.review, header: { ...draft.review.header, ...body } };
+      return HttpResponse.json(render(draft));
     }
     draft.review = { ...draft.review, header: body };
     return HttpResponse.json(render(draft));

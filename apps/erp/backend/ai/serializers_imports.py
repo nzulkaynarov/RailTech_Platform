@@ -33,7 +33,7 @@ class ReviewRowSerializer(serializers.Serializer):
     problems = serializers.ListField(
         child=serializers.CharField(),
         help_text="Непройденные проверки кодом: name_missing, price_invalid, sum_mismatch, quantity_invalid, "
-        "unit_unknown (единицы нет в справочнике)",
+        "unit_unknown (у строки нет кода справочника)",
     )
     match = RowMatchSerializer(allow_null=True)
     unit = RowUnitSerializer(
@@ -54,6 +54,7 @@ class ReviewHeaderSerializer(serializers.Serializer):
     valid_until = serializers.DateField(allow_null=True, required=False)
     company_id = serializers.IntegerField(allow_null=True, required=False, help_text="Заявка: выбранная компания")
     contact_id = serializers.IntegerField(allow_null=True, required=False, help_text="Заявка: выбранный человек")
+    needed_by = serializers.DateField(allow_null=True, required=False, help_text="Заявка: принятый срок «Нужно к»")
 
 
 class RequestCompanySerializer(serializers.Serializer):
@@ -61,7 +62,16 @@ class RequestCompanySerializer(serializers.Serializer):
     name = serializers.CharField()
     inn = serializers.CharField()
     source = serializers.ChoiceField(
-        choices=["chosen", "matched"], help_text="matched — единственное надёжное совпадение"
+        choices=["chosen"], help_text="Компанию выбирает человек, сама она не подставляется"
+    )
+
+
+class RequestCandidateSerializer(serializers.Serializer):
+    company_id = serializers.IntegerField()
+    name = serializers.CharField()
+    inn = serializers.CharField()
+    reason = serializers.CharField(
+        help_text="Почему кандидат: tax_id, email, name… — пусто, если сопоставитель не назвал"
     )
 
 
@@ -86,7 +96,21 @@ class RequestLetterPersonSerializer(serializers.Serializer):
 class RequestTargetSerializer(serializers.Serializer):
     company = RequestCompanySerializer(allow_null=True)
     contact = RequestContactSerializer(allow_null=True)
+    contact_hint = RequestContactSerializer(
+        allow_null=True,
+        help_text="Человек компании с тем же именем, что в подписи: подсказка, к заявке сам не привязывается",
+    )
     contacts = RequestContactSerializer(many=True, help_text="Люди выбранной компании")
+    candidates = RequestCandidateSerializer(
+        many=True, help_text="Кандидаты сопоставителя, надёжное совпадение первым; выбор — действие человека"
+    )
+    units = RowUnitSerializer(many=True, help_text="Единицы справочника для выбора в строке")
+    needed_by = serializers.DateField(allow_null=True, help_text="Принятый срок «Нужно к»; в заявку идёт только он")
+    needed_by_proposed = serializers.DateField(
+        allow_null=True, help_text="Срок, который предложил разбор и человек пока не принял"
+    )
+    request_date = serializers.DateField(allow_null=True, help_text="Дата документа; заявка датируется ею")
+    historical = serializers.BooleanField(help_text="Документ прошлых дат: расчёт и стадия не запускаются")
     from_letter = RequestLetterPersonSerializer(allow_null=True)
     summary = serializers.CharField(help_text="Суть заявки: из письма, иначе наименования строк")
 

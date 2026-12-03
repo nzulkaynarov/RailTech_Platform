@@ -20,4 +20,9 @@ export interface ImportHeaderBody {
    * @nullable
    */
   contact_id?: number | null;
+  /**
+   * Заявка: принятый срок «Нужно к» (ключ не прислан — прежний остаётся)
+   * @nullable
+   */
+  needed_by?: string | null;
 }

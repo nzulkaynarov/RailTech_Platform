@@ -258,6 +258,12 @@ function ReviewBody({ review }: { review: ImportReview }) {
         <p className="pf-hint">{t("review.requestNeedCompany")}</p>
       ) : null}
       {review.editable &&
+      type === REQUEST &&
+      review.request?.company != null &&
+      review.rows.some((row) => isAccepted(row) && row.unit == null) ? (
+        <p className="pf-hint">{t("review.requestNeedUnits")}</p>
+      ) : null}
+      {review.editable &&
       type === PRICE_LIST &&
       !review.can_apply &&
       !review.rows.some(isAccepted) ? (

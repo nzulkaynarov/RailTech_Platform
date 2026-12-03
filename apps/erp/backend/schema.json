@@ -57216,6 +57216,11 @@
                     "contact_id": {
                         "type": "integer",
                         "nullable": true
+                    },
+                    "needed_by": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
                     }
                 }
             },
@@ -69184,6 +69189,30 @@
                 "type": "string",
                 "description": "* `auto` - Продлевается сам\n* `by_agreement` - Продлевается соглашением\n* `none` - Не продлевается"
             },
+            "RequestCandidate": {
+                "type": "object",
+                "properties": {
+                    "company_id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "inn": {
+                        "type": "string"
+                    },
+                    "reason": {
+                        "type": "string",
+                        "description": "Почему кандидат: tax_id, email, name… — пусто, если сопоставитель не назвал"
+                    }
+                },
+                "required": [
+                    "company_id",
+                    "inn",
+                    "name",
+                    "reason"
+                ]
+            },
             "RequestCompany": {
                 "type": "object",
                 "properties": {
@@ -69202,7 +69231,7 @@
                                 "$ref": "#/components/schemas/RequestCompanySourceEnum"
                             }
                         ],
-                        "description": "matched — единственное надёжное совпадение\n\n* `chosen` - chosen\n* `matched` - matched"
+                        "description": "Компанию выбирает человек, сама она не подставляется\n\n* `chosen` - chosen"
                     }
                 },
                 "required": [
@@ -69214,11 +69243,10 @@
             },
             "RequestCompanySourceEnum": {
                 "enum": [
-                    "chosen",
-                    "matched"
+                    "chosen"
                 ],
                 "type": "string",
-                "description": "* `chosen` - chosen\n* `matched` - matched"
+                "description": "* `chosen` - chosen"
             },
             "RequestContact": {
                 "type": "object",
@@ -69381,12 +69409,57 @@
                         ],
                         "nullable": true
                     },
+                    "contact_hint": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/RequestContact"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "Человек компании с тем же именем, что в подписи: подсказка, к заявке сам не привязывается"
+                    },
                     "contacts": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/RequestContact"
                         },
                         "description": "Люди выбранной компании"
+                    },
+                    "candidates": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RequestCandidate"
+                        },
+                        "description": "Кандидаты сопоставителя, надёжное совпадение первым; выбор — действие человека"
+                    },
+                    "units": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RowUnit"
+                        },
+                        "description": "Единицы справочника для выбора в строке"
+                    },
+                    "needed_by": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true,
+                        "description": "Принятый срок «Нужно к»; в заявку идёт только он"
+                    },
+                    "needed_by_proposed": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true,
+                        "description": "Срок, который предложил разбор и человек пока не принял"
+                    },
+                    "request_date": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true,
+                        "description": "Дата документа; заявка датируется ею"
+                    },
+                    "historical": {
+                        "type": "boolean",
+                        "description": "Документ прошлых дат: расчёт и стадия не запускаются"
                     },
                     "from_letter": {
                         "allOf": [
@@ -69402,11 +69475,18 @@
                     }
                 },
                 "required": [
+                    "candidates",
                     "company",
                     "contact",
+                    "contact_hint",
                     "contacts",
                     "from_letter",
-                    "summary"
+                    "historical",
+                    "needed_by",
+                    "needed_by_proposed",
+                    "request_date",
+                    "summary",
+                    "units"
                 ]
             },
             "ResetPasswordRequest": {
@@ -69494,6 +69574,12 @@
                         "type": "integer",
                         "nullable": true,
                         "description": "Заявка: выбранный человек"
+                    },
+                    "needed_by": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true,
+                        "description": "Заявка: принятый срок «Нужно к»"
                     }
                 }
             },
@@ -69536,7 +69622,7 @@
                         "items": {
                             "type": "string"
                         },
-                        "description": "Непройденные проверки кодом: name_missing, price_invalid, sum_mismatch, quantity_invalid, unit_unknown (единицы нет в справочнике)"
+                        "description": "Непройденные проверки кодом: name_missing, price_invalid, sum_mismatch, quantity_invalid, unit_unknown (у строки нет кода справочника)"
                     },
                     "match": {
                         "allOf": [
