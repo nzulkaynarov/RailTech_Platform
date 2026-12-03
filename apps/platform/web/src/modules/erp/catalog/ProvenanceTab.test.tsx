@@ -1,0 +1,48 @@
+import { fireEvent, screen, within } from "@testing-library/react";
+import { HttpResponse, http } from "msw";
+import { describe, expect, it } from "vitest";
+
+import { server } from "../../../test/server";
+import { renderAt, setupCatalogTests, signIn } from "../../../test/catalogKit";
+import { valueText } from "./provenanceValue";
+
+setupCatalogTests();
+
+describe("Карточка товара: «Происхождение и история» (ИМП-2Б)", () => {
+  it("вкладка показывает начало, у каждого значения — откуда, кто утвердил и ссылку на импорт", async () => {
+    signIn("supply@demo.example");
+    renderAt("/erp/catalog?item=1");
+    const drawer = await screen.findByRole("dialog", { name: "Кабель силовой ВВГнг 3×2,5" });
+    fireEvent.click(within(drawer).getByRole("tab", { name: "Происхождение и история" }));
+    expect(await within(drawer).findByText("Значения и их происхождение")).toBeVisible();
+    const row = within(drawer).getByRole("row", { name: /Артикул/ });
+    // ссылка на начало ведёт в окно проверки этого импорта (только просмотр)
+    expect(within(row).getByRole("link", { name: /^Импорт/ })).toHaveAttribute(
+      "href",
+      expect.stringMatching(/^\/eds\/imports\?review=/),
+    );
+    expect(within(row).getByText("из документа")).toBeVisible();
+    // «заведено до учёта происхождения» названо словами, а не пустой ячейкой
+    expect(within(drawer).getByText("Заведено до учёта происхождения")).toBeVisible();
+    expect(within(drawer).getByText("предложено и принято")).toBeVisible();
+  });
+
+  it("нет доступа к происхождению — слова вместо пустой вкладки", async () => {
+    server.use(
+      http.get("*/erp/catalog/items/:id/provenance", () =>
+        HttpResponse.json({ code: "FORBIDDEN", message: "x", source: "bff" }, { status: 403 }),
+      ),
+    );
+    signIn("supply@demo.example");
+    renderAt("/erp/catalog?item=1");
+    const drawer = await screen.findByRole("dialog", { name: "Кабель силовой ВВГнг 3×2,5" });
+    fireEvent.click(within(drawer).getByRole("tab", { name: "Происхождение и история" }));
+    expect(await within(drawer).findByText("Раздел не положен вашей роли")).toBeVisible();
+  });
+
+  it("значение поля — строка как есть, пустое — «—», объект — коротким JSON", () => {
+    expect(valueText("GV-100-16")).toBe("GV-100-16");
+    expect(valueText(null)).toBe("—");
+    expect(valueText({ a: 1 })).toBe('{"a":1}');
+  });
+});

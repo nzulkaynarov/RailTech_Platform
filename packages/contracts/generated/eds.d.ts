@@ -2053,6 +2053,33 @@ export interface paths {
     patch: operations["updateImport"];
     trace?: never;
   };
+  "/api/v1/imports/{import_id}/reread": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Выбрать тип файла или прочитать импорт заново
+     * @description Выход из тупика «тип не определён», «не прочитан», «строк не найдено» (ИМП-2, ADR-0034 §1): автор одним нажатием выбирает
+     *     тип (`type_code`) или просит прочитать файл заново (без `type_code` — с прежней подсказкой). Импорт возвращается в
+     *     «Разбирается» (причина чтения сбрасывается), выбранный тип показывается, но подтверждается только применением, публикуется
+     *     `uz.railtech.eds.import.reread_requested.v1`; ERP читает файл заново и сообщает `erp.import.parsed`. Только автор
+     *     импорта с `imports.manage` (чужой — 403 `not_author`, не виден — 404). Только импорт реестра в состоянии «Ждёт
+     *     проверки» или «Не прочитан»: прежний вход (`legacy:…`) и любое другое состояние — 409 `invalid_state`; уже созданное по
+     *     импорту (есть ссылки) — 409 `import_in_use`; подтверждённый тип другим не заменяется — 409 `type_confirmed`.
+     *     Читающийся импорт перечитывается, только если выбран другой тип или чтение длится дольше десяти минут (зависло); повтор того же выбора — 200 без нового события. «Ждёт проверки» с прочитанными строками тем же типом не перечитывается (повторный платный вызов модели с тем же итогом) — 409 `already_read`; другой тип выбрать можно.
+     */
+    post: operations["rereadImport"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/imports/{import_id}/source": {
     parameters: {
       query?: never;
@@ -2613,6 +2640,10 @@ export interface components {
        * @enum {string}
        */
       state?: "cancelled";
+      type_code?: components["schemas"]["ImportTypeCode"];
+    };
+    /** @description Явный `null` в `type_code` — 422; без поля — читать заново с прежней подсказкой. */
+    ImportReread: {
       type_code?: components["schemas"]["ImportTypeCode"];
     };
     ImportListItem: {
@@ -7408,6 +7439,37 @@ export interface operations {
     };
     responses: {
       /** @description Импорт после изменения */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Import"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  rereadImport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        import_id: components["parameters"]["ImportId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ImportReread"];
+      };
+    };
+    responses: {
+      /** @description Импорт «Разбирается» */
       200: {
         headers: {
           [name: string]: unknown;

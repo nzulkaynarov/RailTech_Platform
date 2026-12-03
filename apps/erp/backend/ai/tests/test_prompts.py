@@ -15,6 +15,7 @@ EXPECTED_PROMPTS = {
     "extract",
     "hs_lookup",
     "intake",
+    "letter_header",
     "match",
     "preflight",
     "price_list",

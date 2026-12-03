@@ -1321,5 +1321,59 @@
       "scanHint": "Необязательно: PDF или изображение до 20 МБ"
     }
   },
-  "backToItems": "К позициям"
+  "backToItems": "К позициям",
+  "provenance": {
+    "tabsLabel": "Разделы карточки",
+    "tab": "Происхождение и история",
+    "tabDetails": "Сведения",
+    "beginning": "Начало",
+    "created": "Создана",
+    "import": "Импорт {{number}}",
+    "was": "было: {{value}}",
+    "noFields": "Значения ещё не записаны.",
+    "fieldsCaption": "Значения и их происхождение",
+    "prices": "Цены поставщиков",
+    "note": "Каждое значение ведёт к своему началу: импорт, ручной ввод или изменение в Кабинете.",
+    "columns": {
+      "field": "Поле",
+      "value": "Значение сейчас",
+      "origin": "Откуда",
+      "approved": "Кто утвердил",
+      "when": "Когда"
+    },
+    "origin": {
+      "import": "Импорт",
+      "letter": "Письмо",
+      "channel": "Обращение",
+      "cabinet": "Кабинет",
+      "record": "Другая запись",
+      "manual": "Введено вручную",
+      "bus_event": "Другая система",
+      "before_provenance": "Заведено до учёта происхождения",
+      "unknown": "—"
+    },
+    "how": {
+      "document": "из документа",
+      "suggested_accepted": "предложено и принято",
+      "manual": "введено вручную",
+      "cabinet_change": "изменено в Кабинете"
+    },
+    "author": {
+      "label": "Кто",
+      "employee": "Сотрудник",
+      "cabinet_user": "Пользователь Кабинета",
+      "external_sender": "Внешний отправитель",
+      "system_rule": "Правило системы"
+    },
+    "fields": {
+      "name": "Название",
+      "description": "Описание",
+      "manufacturer_part_number": "Артикул",
+      "hs_code": "Код ТН ВЭД",
+      "gost_drawing": "ГОСТ / чертёж",
+      "price": "Цена",
+      "lead_time_days": "Срок поставки",
+      "valid_until": "Цены действуют до"
+    }
+  }
 }

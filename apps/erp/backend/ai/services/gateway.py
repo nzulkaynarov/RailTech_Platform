@@ -61,6 +61,7 @@ FEATURE_ALIASES: dict[str, str] = {
     "diff": DRAFT_MODEL,  # КП против запроса: смысловые расхождения
     "enrich": ENRICH_MODEL,  # черновик карточки товара/услуги
     "price_list": ENRICH_MODEL,  # прайс-лист поставщика → строки каталога
+    "letter_header": INTAKE_MODEL,  # входящее письмо → шапка (кто, номер, тема, суть, срок); контрагента сопоставляет код
 }
 
 COST_HEADER = "x-litellm-response-cost"

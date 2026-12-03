@@ -10,6 +10,7 @@ import type {
   ImportState,
   PersonRef,
 } from "../shared/api/generated/model";
+import sampleUrl from "./fixtures/contract-sample.pdf?url";
 import { personOf } from "./edsInstructions";
 import { buildMe, readSession, sessionRoles } from "./mockSession";
 
@@ -84,7 +85,16 @@ function seed(): Stored[] {
       source: "platform",
       authorId: "u-demo-accountant",
       createdAt: ago(60 * 5),
-      links: [{ domain: "erp", record_type: "request", record_id: "21", count: 9 }],
+      links: [
+        {
+          domain: "erp",
+          record_type: "request",
+          record_id: "21",
+          count: 1,
+          label: "ЗВ-2026-021",
+          parent_ref: "ЗВ-2026-021",
+        },
+      ],
     }),
     row({
       id: "c0000000-0000-4000-8000-000000000138",
@@ -104,7 +114,15 @@ function seed(): Stored[] {
       typeCode: "supplier_quote",
       state: "done",
       createdAt: ago(60 * 24 * 17),
-      links: [{ domain: "erp", record_type: "catalog_item", record_id: "x", count: 9 }],
+      links: [
+        {
+          domain: "erp",
+          record_type: "catalog_item",
+          record_id: "73",
+          count: 9,
+          label: "Задвижка клиновая DN100 PN16, сталь",
+        },
+      ],
     }),
     row({
       id: "c0000000-0000-4000-8000-000000000140",
@@ -113,6 +131,14 @@ function seed(): Stored[] {
       state: "unreadable",
       unreadReason: "read_failed",
       createdAt: ago(60 * 20),
+    }),
+    row({
+      id: "c0000000-0000-4000-8000-000000000142",
+      number: n(142),
+      fileName: "Тестовый файл.xlsx",
+      state: "unreadable",
+      unreadReason: "type_unknown",
+      createdAt: ago(60 * 3),
     }),
     row({
       id: "c0000000-0000-4000-8000-000000000139",
@@ -179,6 +205,23 @@ export async function registerLegacyImport(
   };
   write([item, ...rows]);
   return { import_id: item.id, number: item.number };
+}
+
+/**
+ * Применение в окне проверки (ERP `…/apply`): EDS принимает событие и записывает ссылки на созданное, импорт — «Завершён».
+ * Повтор той же записи ссылок не удваивает.
+ */
+export function applyReviewedImport(importId: string, links: readonly ImportLink[]): void {
+  const rows = read();
+  const item = rows.find((r) => r.id === importId);
+  if (!item) return;
+  const known = new Set(item.links.map((l) => `${l.record_type}:${l.record_id}`));
+  item.links = [
+    ...item.links,
+    ...links.filter((l) => !known.has(`${l.record_type}:${l.record_id}`)),
+  ];
+  item.state = "done";
+  write(rows);
 }
 
 /**
@@ -286,6 +329,14 @@ function detail(item: Stored, meId: string, importer: boolean, duplicate?: Store
   return {
     ...row,
     parts: [],
+    can_reread:
+      importer &&
+      row.mine &&
+      item.links.length === 0 &&
+      !(item.sourceRef ?? "").startsWith("legacy:") &&
+      (item.state === "awaiting_review" ||
+        item.state === "unreadable" ||
+        (item.state === "parsing" && Date.now() - Date.parse(item.createdAt) > 10 * 60_000)),
     can_cancel:
       importer &&
       row.mine &&
@@ -435,11 +486,26 @@ export const edsImportsHandlers = [
     return HttpResponse.json(detail(item, me.id, me.importer, same), { status: 201 });
   }),
 
-  http.get("*/eds/imports/:id/source", ({ params }) => {
+  http.get("*/eds/imports/:id/source", async ({ params }) => {
     const me = who();
     if (!me) return expired();
     const item = visible(read(), me).find((r) => r.id === params["id"]);
     if (!item) return failure(404, "NOT_FOUND", "Импорт не найден.");
+    if (item.fileName?.toLowerCase().endsWith(".pdf")) {
+      // PDF отдаёт образец: окно проверки показывает оригинал рядом
+      let pdf: ArrayBuffer;
+      try {
+        pdf = await (await fetch(sampleUrl)).arrayBuffer();
+      } catch {
+        pdf = new TextEncoder().encode("%PDF-1.7\n%%EOF\n").buffer;
+      }
+      return new HttpResponse(pdf, {
+        headers: {
+          "content-type": "application/pdf",
+          "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(item.fileName)}`,
+        },
+      });
+    }
     return new HttpResponse("source-bytes-demo", {
       headers: {
         "content-type": "application/octet-stream",
@@ -469,6 +535,33 @@ export const edsImportsHandlers = [
       });
     }
     const saved: Stored = { ...item, state: "cancelled" };
+    write(rows.map((r) => (r.id === saved.id ? saved : r)));
+    return HttpResponse.json(detail(saved, me.id, me.importer));
+  }),
+
+  // Читает ERP; мок отвечает сразу итогом: с выбранным типом — «Ждёт проверки», без выбора — «Не прочитан» с той же причиной.
+  http.post("*/eds/imports/:id/reread", async ({ params, request }) => {
+    const me = who();
+    if (!me) return expired();
+    if (!me.importer) return forbidden();
+    const rows = read();
+    const item = visible(rows, me).find((r) => r.id === params["id"]);
+    if (!item) return failure(404, "NOT_FOUND", "Импорт не найден.");
+    if (item.authorId !== "me") {
+      return failure(403, "FORBIDDEN", "Читать заново может только автор импорта.", {
+        reason: "not_author",
+      });
+    }
+    if (!detail(item, me.id, me.importer).can_reread) {
+      return failure(409, "CONFLICT", "Этот импорт заново не читается.", {
+        reason: "invalid_state",
+      });
+    }
+    const body = (await request.json()) as { type_code?: string };
+    const typeCode = body.type_code ?? item.typeCode;
+    const saved: Stored = typeCode
+      ? { ...item, typeCode, state: "awaiting_review", unreadReason: null }
+      : { ...item, state: "unreadable", unreadReason: item.unreadReason ?? "type_unknown" };
     write(rows.map((r) => (r.id === saved.id ? saved : r)));
     return HttpResponse.json(detail(saved, me.id, me.importer));
   }),

@@ -180,10 +180,14 @@ class ImportDraft(models.Model):
     STATE_PARSING = "parsing"
     STATE_REVIEW = "awaiting_review"
     STATE_UNREADABLE = "unreadable"
+    STATE_APPLIED = "applied"
+    STATE_CANCELLED = "cancelled"
     STATE_CHOICES = [
         (STATE_PARSING, _("Разбирается")),
         (STATE_REVIEW, _("Ждёт проверки")),
         (STATE_UNREADABLE, _("Не прочитан")),
+        (STATE_APPLIED, _("Завершён")),
+        (STATE_CANCELLED, _("Отменён")),
     ]
 
     import_id = models.UUIDField(unique=True, verbose_name=_("Идентификатор импорта"))
@@ -199,6 +203,38 @@ class ImportDraft(models.Model):
     rows_count = models.PositiveIntegerField(default=0)
     proposals_count = models.PositiveIntegerField(default=0)
     reason = models.CharField(max_length=64, blank=True, default="", verbose_name=_("Причина"))
+    type_code = models.CharField(
+        max_length=64,
+        null=True,
+        blank=True,
+        verbose_name=_("Подтверждённый тип"),
+        help_text=_("Тип, который выбрал человек; до выбора — предложенный или подсказка точки входа"),
+    )
+    header = models.JSONField(
+        default=dict,
+        blank=True,
+        verbose_name=_("Шапка документа"),
+        help_text=_("Поставщик и срок цен, которые человек указал в окне проверки"),
+    )
+    recognized_header = models.JSONField(
+        default=dict,
+        blank=True,
+        verbose_name=_("Прочитанная шапка"),
+        help_text=_(
+            "Шапка письма или заявки, как её прочитал разбор: кандидаты контрагента с причиной, лицо, номера, даты"
+        ),
+    )
+    recognized_rows = models.JSONField(
+        default=list,
+        blank=True,
+        verbose_name=_("Прочитанные строки"),
+        help_text=_(
+            "Итог чтения файла как есть, до правок окна проверки: из него другой импорт того же файла и типа берёт строки "
+            "без второго платного вызова; правки, принятия, добавленные и удалённые строки сюда не попадают"
+        ),
+    )
+    result = models.JSONField(default=dict, blank=True, verbose_name=_("Итог применения"))
+    applied_at = models.DateTimeField(null=True, blank=True, verbose_name=_("Применён"))
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

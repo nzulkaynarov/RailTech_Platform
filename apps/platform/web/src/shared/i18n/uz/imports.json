@@ -58,6 +58,11 @@
     "ai_budget_exceeded": "bügungi tahlil limiti tugagan",
     "file_type_unsupported": "bu fayl öqilmaydi",
     "request_text_empty": "arizada matn yöq",
+    "type_unknown": "fayl turi aniqlanmadi",
+    "no_rows": "faylda qatorlar topilmadi",
+    "ai_unavailable": "matn va skanerlarni tahlil qiliş hozir mavjud emas",
+    "ai_budget_exhausted": "bügungi tahlil limiti tugagan",
+    "ai_policy_strict_scan": "skaner va suratlar himoya siyosatiga köra tahlilga yuborilmaydi",
     "unknown": "sabab körsatilmagan"
   },
   "noType": "—",
@@ -108,7 +113,21 @@
     "loadError": "Import yüklanmadi.",
     "cancelled": "Import bekor qilindi.",
     "downloadFailed": "Fayl yüklanmadi.",
-    "createdMore": "va yana {{count}}"
+    "createdMore": "va yana {{count}}",
+    "continue": "Davom ettiriş",
+    "openReview": "Tekşiruvni oçiş",
+    "reread": {
+      "question": "Bu qanday fayl?",
+      "price": "Yetkazib beruvçi prays-listi",
+      "request": "Mijoz arizasi",
+      "again": "Qayta öqiş",
+      "started": "Fayl qayta öqilmoqda.",
+      "change": "Tur notöğrimi?"
+    },
+    "next": {
+      "letter_in": "Bu kiruvçi xat. Keyingi işlar — «Kiruvçilar» ekranida.",
+      "letter_inLink": "«Kiruvçilar»ni oçiş"
+    }
   },
   "links": {
     "erp": {
@@ -161,7 +180,14 @@
     "forbidden": "Huquq yetarli emas.",
     "conflict": "Import özgargan. Sahifani yangilang.",
     "unavailable": "Importlar reyestri hozir mavjud emas. Keyinroq uriniş körin.",
-    "unknown": "Bajarilmadi. Qayta uriniş körin."
+    "unknown": "Bajarilmadi. Qayta uriniş körin.",
+    "SUPPLIER_REQUIRED": "Yetkazib beruvçini tanlang.",
+    "no_rows": "Kartoçka yaratiş uçun qabul qilingan satr yöq.",
+    "import_closed": "Import yopilgan: töğrilab bölmaydi.",
+    "import_parsing": "Fayl hali öqilmoqda.",
+    "values_invalid": "Qiymat qabul qilinmadi.",
+    "restricted": "Yetkazib beruvçi narxlariga ruxsat kerak.",
+    "product_not_found": "Kartoçka topilmadi."
   },
   "types": {
     "supplier_quote": "Yetkazib beruvçi TT",
@@ -174,5 +200,176 @@
     "open": "{{number}} importini arxivda oçiş",
     "price": "Narxnoma yuklaş",
     "request": "Buyurtmani tahlil qiliş"
+  },
+  "review": {
+    "title": "Importni tekşiriş",
+    "close": "Yopiş",
+    "closeLater": "Yopiş — keyinroq davom ettiriş",
+    "loadError": {
+      "title": "Tekşiruv oynasi yüklanmadi"
+    },
+    "changeType": "Turni özgartiriş",
+    "pickType": "Fayl turini tanlang",
+    "sourceSaved": "asl fayl saqlangan",
+    "target": {
+      "catalog": "Katalog",
+      "to": "qayerga: {{target}}"
+    },
+    "createdSummary": "Yaratilgan: {{count}}",
+    "viewApplied": "Faqat köriş: import yakunlangan.",
+    "viewCancelled": "Faqat köriş: import bekor qilingan.",
+    "parsing": "Fayl hali öqilmoqda. Oyna özi yangilanadi.",
+    "reason": {
+      "ai_unavailable": "Takliflar yöq: fayllarni öqiş hozir mavjud emas, satrlar usiz öqildi.",
+      "ai_budget_exhausted": "Takliflar yöq: bugungi öqiş limiti tügagan.",
+      "ai_policy_strict_scan": "Takliflar yöq: maʼlumotlarni himoya siyosatiga köra skan öqişga yuborilmaydi.",
+      "type_unknown": "Fayl turi aniqlanmadi.",
+      "no_rows": "Faylda satrlar topilmadi."
+    },
+    "legend": {
+      "label": "Belgilar",
+      "sample": "matn",
+      "document": "hujjatdan",
+      "proposed": "taklif — qabul qilingaç saqlanadi",
+      "doubt": "tekşiruv mos kelmadi"
+    },
+    "header": {
+      "label": "Hujjat başi",
+      "supplier": "Yetkazib beruvçi",
+      "supplierChosen": "Tanlangan yetkazib beruvçi",
+      "validFrom": "Narxlar şu sanadan amal qiladi",
+      "validUntil": "Narxlar şu sanagaça amal qiladi",
+      "party": "Kontragent",
+      "partyNone": "kontragentlar orasida topilmadi",
+      "partyHint": "Yetkazib beruvçini kontragentlardan tanlang",
+      "partyState": {
+        "matched": "kontragentlarda bor",
+        "ambiguous": "bir neçta öxşaşi bor",
+        "none": ""
+      },
+      "emails": "Manzillar",
+      "phones": "Telefonlar",
+      "dates": "Matndagi sanalar",
+      "fields": {
+        "tax_id": "STIR",
+        "sender_ref_number": "Hujjat raqami",
+        "sender_ref_date": "Hujjat sanasi",
+        "document_due": "Muddat",
+        "sender_name": "Yuboruvçi",
+        "contact_name": "Aloqa şaxsi",
+        "contact_phone": "Telefon",
+        "registration_number": "Röyxat raqami",
+        "country": "Mamlakat"
+      },
+      "candidateReason": {
+        "tax_id": "STIR böyiça",
+        "registration_number": "röyxat raqami böyiça",
+        "contact_email": "kontakt pöçtasi böyiça",
+        "company_email": "kompaniya pöçtasi böyiça",
+        "domain": "pöçta domeni böyiça",
+        "name": "nomi böyiça"
+      }
+    },
+    "rowN": "{{n}}-satr",
+    "rowsLabel": "Import satrlari",
+    "noRows": "Importda satrlar yöq.",
+    "more": "Yana {{count}}",
+    "addRow": "Satr qöşiş",
+    "removeRow": "{{n}}-satrni öçiriş",
+    "marks": {
+      "proposed": "taklif",
+      "proposedAccepted": "taklif · qabul qilingan",
+      "manual": "qöl bilan qöşilgan"
+    },
+    "problems": {
+      "name_missing": "nomi yöq",
+      "price_invalid": "narx son emas yoki nöldan katta emas",
+      "quantity_invalid": "miqdor son emas yoki nöldan katta emas",
+      "sum_mismatch": "miqdor × narx ≠ jami",
+      "unknown": "tekşiruv mos kelmadi"
+    },
+    "columns": {
+      "remove": "Öçiriş",
+      "price_list": {
+        "name": "Nomi",
+        "maker": "Işlab çiqaruvçi",
+        "makerSecond": "Artikul",
+        "quantity": "Miqdor",
+        "price": "Narx",
+        "match": "Katalogda"
+      },
+      "request": {
+        "name": "Mijozdagi nomi",
+        "quantity": "Miqdor",
+        "unit": "Birlik"
+      }
+    },
+    "match": {
+      "exists": "Allaqaçon bor",
+      "similar": "Öxşaş",
+      "new": "Yangi",
+      "compare": "Solıştiriş",
+      "priceToCard": "bu pozitsiyaga narx"
+    },
+    "summary": {
+      "rows": "Satrlar: {{count}}",
+      "exists": "allaqaçon bor: {{count}}",
+      "similar": "öxşaş: {{count}}",
+      "check": "Tekşiriş kerak: {{count}}.",
+      "proposed": "Taklif: {{count}}."
+    },
+    "acceptAll": "Takliflarni qabul qiliş",
+    "apply": {
+      "price_list": "Kartoçka va narxlarni yaratiş"
+    },
+    "nothingToApply": "Qabul qilingan satr yöq: takliflarni qabul qiling yoki satr qöşing.",
+    "cancelCreated": "Yaratilganni bekor qiliş",
+    "cancelCreatedTitle": "{{number}} yaratganini bekor qilasizmi?",
+    "cancelCreatedText": "Bu importning kartoçka qoralamalari va narxlari öçiriladi. Import yozuvi va jurnal qoladi.",
+    "openCard": "Import kartoçkasi",
+    "used": {
+      "quote_line": "TT satridagi narx",
+      "supplier_order_line": "yetkazib beruvçi buyurtmasidagi narx",
+      "published_card": "kartoçka çop etilgan",
+      "card_link": "kartoçka allaqaçon işlatilmoqda",
+      "card": "kartoçkani oçiş"
+    },
+    "original": {
+      "label": "Asl nusxa",
+      "title": "Asl nusxa",
+      "noPreview": "Bu faylni körsatib bölmaydi — yükläb oling.",
+      "failed": "Asl nusxa yüklanmadi."
+    },
+    "compare": {
+      "title": "Solıştiriş",
+      "loadError": "Solıştiriş yüklanmadi",
+      "field": "Maydon",
+      "row": "Importda",
+      "card": "Katalogda",
+      "diff": "Farq",
+      "differs": "farq qiladi",
+      "same": "bir xil",
+      "fields": {
+        "name": "Nomi",
+        "brand": "Işlab çiqaruvçi",
+        "mpn": "Artikul",
+        "gost": "GOST / çizma",
+        "description": "Taʼrif",
+        "hs_code": "TN VED kodi"
+      },
+      "caption": "Satr va kartoçka maydonlari"
+    },
+    "forbidden": {
+      "title": "Bu importni tekşiriş oynasi sizga oçiq emas",
+      "text": ""
+    },
+    "noReview": {
+      "title": "Bu import uçun tekşiriş oynasi yöq",
+      "text": "Uning yaratgani import kartoçkasida."
+    },
+    "requestWhere": "Arizani hisob-kitobdagi <0>«Arizani tahlil qiliş»</0> tugmasi yaratadi. Bu yerda satrlarni tekşirib töğrilaş mumkin.",
+    "acceptOne": "Qabul qiliş",
+    "acceptOneRow": "Taklifni qabul qiliş, {{n}}-satr",
+    "created": "Yaratilgani"
   }
 }

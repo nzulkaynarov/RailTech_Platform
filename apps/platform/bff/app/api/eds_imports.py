@@ -24,6 +24,7 @@ from app.schemas_eds_imports import (
     ImportCounts,
     ImportDetail,
     ImportPage,
+    ImportReread,
     ImportSource,
     ImportView,
     TypeCode,
@@ -202,6 +203,18 @@ async def get_import(import_id: ImportId, authed: Reader) -> ImportDetail:
 @router.post("/{id}/cancel", response_model=ImportDetail, operation_id="cancelEdsImport")
 async def cancel_import(import_id: ImportId, authed: Importer) -> ImportDetail:
     raw = await _proxy(authed).request("PATCH", f"{BASE}/{import_id}", json={"state": "cancelled"})
+    try:
+        return to_detail(raw, _me(authed), can_register=_can_register(authed))
+    except (KeyError, TypeError) as exc:
+        raise backend_unavailable("eds", "bad_import") from exc
+
+
+@router.post("/{id}/reread", response_model=ImportDetail, operation_id="rereadEdsImport")
+async def reread_import(import_id: ImportId, body: ImportReread, authed: Importer) -> ImportDetail:
+    # Без выбора типа в EDS уходит пустое тело: «прочитать заново с прежней подсказкой».
+    raw = await _proxy(authed).request(
+        "POST", f"{BASE}/{import_id}/reread", json=body.model_dump(exclude_none=True)
+    )
     try:
         return to_detail(raw, _me(authed), can_register=_can_register(authed))
     except (KeyError, TypeError) as exc:
