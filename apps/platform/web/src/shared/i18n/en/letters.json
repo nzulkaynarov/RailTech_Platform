@@ -1108,6 +1108,14 @@
         "mail_not_resendable": "This email cannot be sent again: its text is not kept.",
         "smtp_not_configured": "Mail is not set up — Settings · Connections · Mail."
       }
+    },
+    "import": {
+      "title": "Import",
+      "button": "Import",
+      "sent": "The letter was sent to import.",
+      "done": "The letter is in import {{number}}.",
+      "waiting": "The letter was sent to import, the number will appear in a minute.",
+      "open": "Open review"
     }
   },
   "settings": {

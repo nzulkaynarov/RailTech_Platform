@@ -16,6 +16,7 @@
 """
 
 import re
+import uuid
 from collections.abc import Iterable
 from datetime import UTC, datetime
 from typing import Any
@@ -53,6 +54,7 @@ COMPANY_PROFILE_CHANGED = "uz.railtech.crm.company_profile.changed.v1"
 BOT_CHANGED = "uz.railtech.crm.bot.changed.v1"
 PARTNER_CLIENT_RESOLVED = "uz.railtech.crm.partner.client_resolved.v1"
 CABINET_MESSAGE_SENT = "uz.railtech.crm.cabinet.message_sent.v1"
+IMPORT_SUBMITTED = "uz.railtech.crm.import.submitted.v1"
 
 
 def _require_transaction(session: AsyncSession) -> None:
@@ -435,3 +437,29 @@ _ADDRESS = re.compile(r"[^\s,:;<>]+@[^\s,:;<>]+")
 def _reason_code(reason: str) -> str:
     code = "".join(ch if ch.isalnum() or ch == "_" else "_" for ch in reason.strip().lower())
     return (code if code[:1].isalpha() else "failed")[:64]
+
+
+async def import_submitted(
+    session: AsyncSession,
+    *,
+    import_id: uuid.UUID,
+    mail_id: int,
+    message_id: str,
+    author_user_id: int,
+    type_hint: str,
+    attachments: list[dict[str, object]],
+) -> None:
+    """Письмо передано в единый импорт действием сотрудника (ИМП-4, ADR-0034 §4 п. 5, L2).
+
+    Текста письма нет — EDS читает его по публичному API CRM (служебный токен); есть опись вложений
+    (`index`, `name`, `content_type`, `size`, `sha256`), по ней EDS сверяет полученные байты.
+    """
+    _require_transaction(session)
+    data = {
+        "import_id": str(import_id),
+        "mail": {"id": mail_id, "message_id": message_id[:500]},
+        "attachments": attachments,
+        "type_hint": type_hint,
+        "author": {"kind": "employee", "ref": author_user_id},
+    }
+    await _publish(session, IMPORT_SUBMITTED, data, f"import/{import_id}")

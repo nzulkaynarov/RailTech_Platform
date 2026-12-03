@@ -63,6 +63,7 @@ from app.services.eds_notices import (
     SIGNING_EXPIRING_TYPE,
 )
 from app.services.inbound_mail import LETTER_REGISTERED, LETTER_REGISTERED_V2
+from app.services.inbound_mail_import import IMPORT_REGISTERED
 from app.services.mail_requests import MAIL_REQUEST_TYPES
 from app.services.partner_clients import REJECTED_TYPE as PARTNER_CLIENT_REJECTED
 from app.services.partner_clients import REQUESTED_TYPE as PARTNER_CLIENT_REQUESTED
@@ -155,6 +156,13 @@ async def on_eds_notice_resolved(event: Event, session: AsyncSession) -> None:
 @subscribe(LETTER_REGISTERED_V2)
 async def on_letter_registered(event: Event, session: AsyncSession) -> None:
     await current_container().inbound_mail.accept_registered(session, event)
+
+
+@subscribe(IMPORT_REGISTERED)
+async def on_import_registered(event: Event, session: AsyncSession) -> None:
+    """ИМП-4: реестр EDS зарегистрировал импорт письма — письму дописывается номер (второго
+    обращения нет)."""
+    await current_container().inbound_mail_import.accept_registered(session, event)
 
 
 @subscribe(UNLINK_REQUESTED)

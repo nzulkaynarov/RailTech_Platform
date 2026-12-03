@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Literal
+from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, EmailStr, Field, RootModel
 
@@ -42,7 +43,30 @@ class AiPolicyChangedV1(BaseModel):
     actor: Actor
 
 
-class Author(StrEnum):
+class Attachment(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    index: Annotated[int, Field(ge=0)]
+    name: Annotated[str, Field(max_length=500)]
+    content_type: Annotated[str, Field(max_length=200)]
+    size: Annotated[int, Field(ge=0)]
+    sha256: Annotated[str, Field(pattern="^[0-9a-f]{64}$")]
+
+
+class Author(BaseModel):
+    """
+    Кто нажал «Импорт»: сотрудник Платформы (crm_user_id)
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    kind: Literal["employee"]
+    ref: Annotated[int, Field(ge=1)]
+
+
+class Author1(StrEnum):
     """
     Кто автор сообщения (роль сообщения CRM)
     """
@@ -329,6 +353,36 @@ class Email(RootModel[EmailStr]):
     root: Annotated[EmailStr, Field(max_length=255)]
 
 
+class ImportSubmittedV1(BaseModel):
+    """
+    Тип uz.railtech.crm.import.submitted.v1, источник rt://crm. Поле data конверта (envelope.v1.json). ADR-0034 §4 п. 5 (ИМП-4): сотрудник нажал «Импорт» у письма во «Входящей почте». `import_id` назначает CRM (постоянный ключ связи; повтор нажатия возвращает прежний и события не публикует). Текста письма в событии нет, есть опись вложений (`attachments[]`: индекс, имя, тип, размер, sha256 байтов) — по ней EDS сверяет то, что получил по публичному API CRM (`GET /api/v1/service/mail/{import_id}`, служебный токен EDS → CRM), с тем, что передал сотрудник, регистрирует импорт с тем же `import_id` (источник `mail`) и публикует `eds.import.registered`; распознаёт письмо служба `recognition` ERP. Само по приходу письмо в импорт не уходит. Прямой записи CRM в EDS нет.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    import_id: UUID
+    """
+    Постоянный идентификатор импорта (UUID), назначен CRM
+    """
+    mail: Mail
+    """
+    Письмо входящей почты CRM, переданное в импорт
+    """
+    attachments: Annotated[list[Attachment], Field(max_length=100)]
+    """
+    Опись вложений письма (без картинок подписи) на момент нажатия «Импорт»; `index` — номер для `GET …/attachments/{index}`, `sha256` — по байтам из хранилища CRM. EDS принимает вложение, только если sha256 полученного файла совпал
+    """
+    type_hint: Annotated[str, Field(max_length=64)]
+    """
+    Код типа документа — подсказка точки входа (`letter_in`); подтверждает тип человек
+    """
+    author: Author
+    """
+    Кто нажал «Импорт»: сотрудник Платформы (crm_user_id)
+    """
+
+
 class Language(StrEnum):
     ru = "ru"
     uz = "uz"
@@ -442,7 +496,7 @@ class LeadMessageAddedV1(BaseModel):
     """
     in — написал лид (клиент); out — ответ бота, менеджера или системное сообщение
     """
-    author: Author
+    author: Author1
     """
     Кто автор сообщения (роль сообщения CRM)
     """
@@ -522,6 +576,24 @@ class LeadUpdatedV1(BaseModel):
     Необязательно: что изменилось — имена полей снимка или признак лида вне снимка: `handoff` — бот открыл новую передачу менеджеру (D1-1). Подсказка; подписчик всё равно применяет снимок целиком
     """
     actor: Actor
+
+
+class Mail(BaseModel):
+    """
+    Письмо входящей почты CRM, переданное в импорт
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    id: Annotated[int, Field(ge=1)]
+    """
+    Идентификатор записи письма в CRM
+    """
+    message_id: Annotated[str, Field(max_length=500, min_length=1)]
+    """
+    Message-ID письма; ключ повтора файла у источника
+    """
 
 
 class MailFailedV1(BaseModel):

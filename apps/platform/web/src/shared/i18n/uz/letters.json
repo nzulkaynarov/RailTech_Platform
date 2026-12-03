@@ -1108,6 +1108,14 @@
         "mail_not_resendable": "Bu xatni qayta yuborib bölmaydi: uning matni saqlanmaydi.",
         "smtp_not_configured": "Poçta sozlanmagan — Sozlamalar · Ulanişlar · Poçta."
       }
+    },
+    "import": {
+      "title": "Import",
+      "button": "Import",
+      "sent": "Xat importga yuborildi.",
+      "done": "Xat {{number}} importida.",
+      "waiting": "Xat importga yuborildi, raqam bir daqiqadan keyin çiqadi.",
+      "open": "Tekşiruvni oçiş"
     }
   },
   "settings": {

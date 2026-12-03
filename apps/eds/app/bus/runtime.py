@@ -17,6 +17,8 @@ from rt_bus.sqlalchemy import AsyncBus
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bus.handlers import build_registry
+from app.services.crm_mail import MailReader
+from app.services.storage import ObjectStorage
 
 SERVICE = "eds"
 
@@ -27,12 +29,14 @@ def build_bus(
     config: BusConfig | None = None,
     enqueue: Callable[[str], Awaitable[Any]] | None = None,
     wakeup: Callable[[], Awaitable[Any]] | None = None,
+    storage: ObjectStorage | None = None,
+    mail_reader: MailReader | None = None,
 ) -> AsyncBus:
     holder: list[AsyncBus] = []  # обработчики берут шину, которая их же и вызывает
     bus = AsyncBus(
         config or BusConfig(service=SERVICE),
         sessions,
-        registry=build_registry(lambda: holder[0]),
+        registry=build_registry(lambda: holder[0], storage=storage, mail_reader=mail_reader),
         enqueue=enqueue,
         wakeup=wakeup,
     )

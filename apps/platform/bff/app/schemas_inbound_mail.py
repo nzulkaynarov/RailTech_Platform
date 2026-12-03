@@ -4,6 +4,7 @@
 
 from datetime import datetime
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
@@ -321,7 +322,17 @@ class InboundMailEvent(_Out):
     detail: str | None
 
 
+class InboundMailImportResult(_Out):
+    """«Импорт» у письма (ИМП-4): письмо в едином импорте; номер придёт из реестра EDS позже."""
+
+    import_id: UUID
+    import_number: str | None
+    created: bool
+
+
 class InboundMail(InboundMailItem):
+    import_id: UUID | None
+    import_number: str | None
     to: list[InboundMailAddress]
     cc: list[InboundMailAddress]
     text: str
@@ -526,6 +537,8 @@ def _message(src: crm.InboundMailMessage) -> InboundMailMessage:
 def to_mail(src: crm.InboundMailOut) -> InboundMail:
     return InboundMail(
         **to_item(src).model_dump(),
+        import_id=src.import_id,
+        import_number=src.import_number,
         to=[_address(a) for a in src.to],
         cc=[_address(a) for a in src.cc],
         text=src.text,

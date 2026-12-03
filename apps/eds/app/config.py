@@ -30,6 +30,11 @@ class Settings(BaseSettings):
     # Не задан — сервисный путь отвечает 401 любому.
     service_token_erp: SecretStr = Field(default=SecretStr(""), validation_alias="SERVICE_TOKEN_ERP_TO_EDS")
 
+    # EDS → CRM (ADR-0034 §4 п. 5, ИМП-4): EDS читает письмо и вложения, переданные кнопкой «Импорт» в почте CRM;
+    # токен — тот же, что проверяет CRM (`SERVICE_TOKEN_EDS_TO_CRM`), ротация — два значения через запятую.
+    service_token_crm: SecretStr = Field(default=SecretStr(""), validation_alias="SERVICE_TOKEN_EDS_TO_CRM")
+    crm_internal_url: str = Field(default="http://crm-api:8000", validation_alias="CRM_INTERNAL_URL")
+
     # Хранилище файлов (RustFS): отдельный ключ сервиса с доступом только к бакету eds-private (S0-9).
     # Файлы документов (домен, E3): ключ `files/<id>/v<версия>`, чтение потоком (`app/services/storage.py`).
     s3_endpoint: AnyHttpUrl = AnyHttpUrl("http://rustfs:9000")
@@ -72,6 +77,11 @@ class Settings(BaseSettings):
     def erp_service_tokens(self) -> list[str]:
         """Действующие сервисные токены ERP → EDS (оба при ротации); пусто — сервисный путь закрыт."""
         return [p.strip() for p in self.service_token_erp.get_secret_value().split(",") if p.strip()]
+
+    @property
+    def crm_service_tokens(self) -> list[str]:
+        """Токены EDS → CRM (первый уходит в запрос, оба при ротации принимает CRM); пусто — письмо не читается."""
+        return [p.strip() for p in self.service_token_crm.get_secret_value().split(",") if p.strip()]
 
     @property
     def sqlalchemy_url(self) -> str:
