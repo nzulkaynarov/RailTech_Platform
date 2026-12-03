@@ -9,6 +9,7 @@
 
 import uuid
 from collections.abc import Iterator
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -21,8 +22,8 @@ from app.main import create_app
 from app.models.inbound_mail import InboundMail
 from app.services.inbound_mail import InboundMailService
 from tests.fake_imap import FakeImapServer
-from tests.integration.test_inbound_mail import SECRETS_KEY, Stand, _staff
-from tests.integration.test_inbound_mail_work import BUCKET, IVANOV, _box, _ingest, _raw
+from tests.integration.test_inbound_mail import BUCKET, SECRETS_KEY, Stand, _staff
+from tests.integration.test_inbound_mail_work import IVANOV, _box, _ingest, _raw
 
 pytestmark = pytest.mark.integration
 
@@ -62,7 +63,7 @@ def client(
         yield test_client, stand
 
 
-async def _submitted(sessions: async_sessionmaker[AsyncSession]) -> list[dict]:
+async def _submitted(sessions: async_sessionmaker[AsyncSession]) -> list[dict[str, Any]]:
     async with sessions() as session:
         rows = await session.execute(
             text("SELECT envelope->'data' FROM rt_bus_outbox WHERE type = :t ORDER BY created_at"),
@@ -191,7 +192,8 @@ async def test_registered_event_writes_the_number_and_never_opens_a_second_mail(
             }
         )
 
-    accept = http.app.state.container.inbound_mail_import.accept_registered
+    container: Any = http.app.state.container  # type: ignore[attr-defined]
+    accept = container.inbound_mail_import.accept_registered
 
     async with sessions() as session, session.begin():
         await accept(session, event("IMP-2026-0042", "platform"))

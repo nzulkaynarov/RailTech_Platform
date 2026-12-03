@@ -48,7 +48,7 @@ class FakeMail:
             received_at=NOW,
             text="Просим выставить предложение на 200 шпал. ИНН 301234567.",
             attachments=[
-                {"index": i, "name": f.name, "content_type": f.content_type, "size": len(f.data)}  # type: ignore[misc]
+                {"index": i, "name": f.name, "content_type": f.content_type, "size": len(f.data)}
                 for i, f in enumerate(files)
             ],
         )
