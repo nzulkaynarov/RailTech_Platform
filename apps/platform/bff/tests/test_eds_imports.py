@@ -315,7 +315,7 @@ async def test_own_open_import_without_links_can_be_cancelled(web: Web, eds: Eds
     closed = {**mine, "state": "done"}
     eds.answer("GET", f"imports/{IMPORT_ID}", httpx.Response(200, json=closed))
     done = (await web.client.get(f"{BASE}/{IMPORT_ID}")).json()
-    # завершённый импорт (в том числе записанный из окна проверки): ни «Отменить импорт», ни «Не тот тип?»
+    # завершённый импорт (и записанный из окна проверки): ни «Отменить импорт», ни «Не тот тип?»
     assert (done["can_cancel"], done["can_reread"]) == (False, False)
 
 
