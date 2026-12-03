@@ -17284,10 +17284,11 @@ export interface components {
       origin: {
         [key: string]: unknown;
       };
-      /** @description `{kind, ref}` */
+      /** @description `{kind, ref, name}`: `name` — имя сотрудника, если автор — сотрудник и он известен, иначе `null` */
       author: {
         [key: string]: unknown;
       };
+      /** @description Имя того, кто утвердил; если отметки нет, а автор — известный сотрудник, его имя */
       approved_by: string | null;
       /** Format: date-time */
       approved_at: string | null;

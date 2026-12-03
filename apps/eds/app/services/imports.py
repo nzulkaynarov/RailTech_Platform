@@ -12,7 +12,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from rt_bus.sqlalchemy import AsyncBus
-from sqlalchemy import ColumnElement, Select, func, or_, select, text
+from sqlalchemy import ColumnElement, Select, delete, func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -22,7 +22,7 @@ from app.models import Employee, FileVersion, Import, ImportLink, ImportPart, St
 from app.schemas import imports as schema
 from app.schemas.pagination import decode_cursor
 from app.security.permissions import EdsPermission as P
-from app.services import access, events, files, numbering, paging
+from app.services import access, events, files, journal, numbering, paging
 from app.services.numbering import NumberKind
 from app.services.people import Directory, load_directory
 from app.services.storage import ObjectStorage
@@ -669,6 +669,66 @@ async def apply_applied(
     row.state, row.unread_reason = "done", None
     row.updated_at = clock.now()
     await session.flush()
+    return True
+
+
+async def apply_cancelled(
+    session: AsyncSession,
+    import_id: uuid.UUID,
+    *,
+    author_ref: int | None,
+    cancelled_by: int | None,
+    cancelled_at: dt.datetime,
+    removed: Sequence[tuple[str, str]],
+) -> bool:
+    """Отмена из ERP (`erp.import.cancelled`, ADR-0034 §2): ERP удалила неиспользованное созданное. Реестр ставит
+    «Отменён», снимает ссылки «Создано» только на удалённые записи `removed` (`(вид, идентификатор)`) и пишет в журнал,
+    кто и когда отменил. Ссылки на записи, которые импорт лишь обновил, остаются: они живы. Удалённая запись, не
+    названная отдельной ссылкой (усечение итога применения), уменьшает строку «ещё N». Применяется к тем же импортам и
+    тем же автором, что и итог применения (`APPLY_TARGETS`, `_by_author`); отменённый, чужой, ждущий решения Кабинета
+    и неизвестный импорт — `False`, журнал не дополняется. Повтор события ничего не меняет."""
+    row = (await session.execute(select(Import).where(Import.id == import_id).with_for_update())).scalar_one_or_none()
+    if row is None or row.state not in APPLY_TARGETS or not _by_author(row, author_ref):
+        return False
+    per_kind: dict[str, int] = {}
+    for kind, record_id in removed:
+        found = await session.execute(
+            delete(ImportLink)
+            .where(
+                ImportLink.import_id == import_id,
+                ImportLink.domain == "erp",
+                ImportLink.record_type == kind,
+                ImportLink.record_id == record_id,
+            )
+            .returning(ImportLink.id)
+        )
+        if found.first() is None:
+            per_kind[kind] = per_kind.get(kind, 0) + 1  # в списке ссылок её не было: она в строке «ещё N»
+    for kind, unlisted in per_kind.items():
+        rest = (
+            await session.execute(
+                select(ImportLink).where(
+                    ImportLink.import_id == import_id,
+                    ImportLink.domain == "erp",
+                    ImportLink.record_type == kind,
+                    ImportLink.record_id == REST_ID,
+                )
+            )
+        ).scalar_one_or_none()
+        if rest is not None:
+            if rest.count > unlisted:
+                rest.count -= unlisted
+            else:
+                await session.delete(rest)
+    row.state, row.unread_reason = "cancelled", None
+    row.updated_at = clock.now()
+    await journal.record(
+        session,
+        "import.created_cancelled",
+        by=cancelled_by,
+        at=cancelled_at,
+        comment=f"{row.number}: удалено созданное по импорту, записей — {len(removed)}",
+    )
     return True
 
 

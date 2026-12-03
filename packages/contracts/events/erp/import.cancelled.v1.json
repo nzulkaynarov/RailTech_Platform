@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railtech.uz/contracts/events/erp/import.cancelled.v1.json",
+  "title": "Импорт отменён",
+  "description": "Тип uz.railtech.erp.import.cancelled.v1, источник rt://erp. Поле data конверта (envelope.v1.json). ADR-0034 §2 (состояния, отмена): человек отменил импорт в окне проверки, ERP удалила неиспользованные цены и черновики карточек этого импорта. EDS ставит импорту состояние «Отменён», снимает ссылки «Создано» только на удалённые записи (`removed_records`; записи, которые импорт лишь обновил, остаются в ERP и ссылки на них остаются) и пишет в журнал, кто и когда отменил созданное. Применяется только к открытому или завершённому импорту сотрудника с автором `author_ref`; повтор события ничего не меняет. Содержимого файла и персональных данных в событии нет.",
+  "type": "object",
+  "required": [
+    "import_id",
+    "part_id",
+    "author_ref",
+    "cancelled_by",
+    "cancelled_at",
+    "removed_records"
+  ],
+  "properties": {
+    "import_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "part_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid",
+      "description": "Часть импорта (письмо и вложения, ИМП-4); null — импорт целиком"
+    },
+    "author_ref": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "CRM-идентификатор автора импорта (автор черновика): отменить чужой черновик вправе и снабжение, итог всё равно попадает в реестр автора. EDS применяет отмену только к импорту сотрудника с этим автором; null или чужой автор — отмена отклоняется"
+    },
+    "cancelled_by": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "CRM-идентификатор того, кто отменил созданное (может отличаться от автора импорта: отменить чужой черновик вправе снабжение); null — у пользователя ERP нет сопоставления с CRM"
+    },
+    "cancelled_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Когда ERP удалила созданное"
+    },
+    "removed_records": {
+      "type": "array",
+      "description": "Удалённые записи ERP: вид и идентификатор (тот же, что в `erp.import.applied.records`). EDS снимает ссылки «Создано» только на них; число записей сверх списка ссылок, показанных одной строкой «ещё N», уменьшает эту строку. Список не усечён",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "id"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "catalog_item",
+              "supplier_price",
+              "request_line"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}
