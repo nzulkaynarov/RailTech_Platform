@@ -1,11 +1,44 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resetInboundMailMock } from "../../../mocks/inboundMail";
 import { renderAt, setupLetterTests, signIn } from "../../../test/lettersKit";
 import { server } from "../../../test/server";
 import { reveal } from "../../../test/steps";
+
+// Редактор в jsdom не принимает ввод (contenteditable): здесь — поле с тем же id и подписью; сам редактор проверяют
+// BodyEditor.test и e2e в браузере.
+vi.mock("../../../shared/ui/BodyEditor/BodyEditor", async () => {
+  const { paragraphOf } = await import("../../../shared/ui/BodyEditor/bodyModel");
+  return {
+    BodyEditor: ({
+      id,
+      label,
+      value,
+      revision = 0,
+      onChange,
+    }: {
+      id: string;
+      label: string;
+      value: { content?: { content?: { text?: string }[] }[] };
+      revision?: number;
+      onChange: (doc: unknown) => void;
+    }) => (
+      <textarea
+        key={revision}
+        defaultValue={(value.content ?? [])
+          .map((block) => (block.content ?? []).map((node) => node.text ?? "").join(""))
+          .join("\n\n")}
+        id={id}
+        aria-label={label}
+        onChange={(event) => {
+          onChange({ type: "doc", content: event.target.value.split("\n\n").map(paragraphOf) });
+        }}
+      />
+    ),
+  };
+});
 
 setupLetterTests();
 beforeEach(() => {
@@ -214,6 +247,44 @@ describe("Ответ (W18A-P2-3)", () => {
       await screen.findByText("Разобрано", { selector: ".ant-tag *, .ant-tag" }),
     ).toBeVisible();
     expect(screen.getByText("Ответ отправлен")).toBeVisible();
+  });
+
+  it("ответ набирается в общем редакторе с помощником: черновик встаёт в поле, уходит обычным текстом", async () => {
+    signIn(REGISTRAR);
+    renderAt("/eds/mail/18");
+    const text = await screen.findByLabelText("Текст ответа");
+    fireEvent.click(screen.getByRole("button", { name: "Подготовить текст" }));
+    fireEvent.change(await screen.findByLabelText("О чём письмо"), {
+      target: { value: "Подтвердить срок поставки" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Подготовить" }));
+    await waitFor(() => {
+      expect(screen.getByLabelText("Текст ответа")).toHaveValue(
+        "Уважаемые коллеги!\n\nПросим подтвердить срок поставки.\n\nС уважением,",
+      );
+    });
+    expect(text).toBeDefined();
+    let sent: { text?: string } = {};
+    server.use(
+      http.post("*/inbound-mail/18/reply", async ({ request }) => {
+        sent = (await request.json()) as { text?: string };
+        return HttpResponse.json({
+          id: 1,
+          to_email: "x@y.example",
+          subject: "Re",
+          status: "queued",
+          created_at: new Date().toISOString(),
+          sent_at: null,
+          by: null,
+        });
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Отправить ответ" }));
+    await waitFor(() => {
+      expect(sent.text).toBe(
+        "Уважаемые коллеги!\n\nПросим подтвердить срок поставки.\n\nС уважением,",
+      );
+    });
   });
 
   it("у письма без копии «Ответить всем» недоступно", async () => {
