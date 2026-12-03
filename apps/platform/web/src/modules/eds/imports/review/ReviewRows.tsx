@@ -274,8 +274,12 @@ export function ReviewRows({
             )}
           </div>
         ))}
-        {column.key === "unit" && row.unit && row.unit.label !== String(row.values["unit"] ?? "") ? (
-          <span className="pf-rv-note">{t("review.unitInDictionary", { label: row.unit.label })}</span>
+        {column.key === "unit" &&
+        row.unit &&
+        row.unit.label !== String(row.values["unit"] ?? "") ? (
+          <span className="pf-rv-note">
+            {t("review.unitInDictionary", { label: row.unit.label })}
+          </span>
         ) : null}
         {column.key === "name" ? (
           <Marks row={row} {...(review.editable ? { onAccept: acceptRow } : {})} />

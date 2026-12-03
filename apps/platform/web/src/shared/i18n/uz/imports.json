@@ -304,7 +304,7 @@
       "quantity_invalid": "miqdor son emas yoki nöldan katta emas",
       "sum_mismatch": "miqdor × narx ≠ jami",
       "unknown": "tekşiruv mos kelmadi",
-      "unit_unknown": "ölçov birligi ma’lumotnomada yöq — yozilganiça qoladi"
+      "unit_unknown": "ölçov birligi luğatda yöq — yozilganiça qoladi"
     },
     "columns": {
       "remove": "Öçiriş",
@@ -390,7 +390,7 @@
     "acceptOneRow": "Taklifni qabul qiliş, {{n}}-satr",
     "created": "Yaratilgani",
     "requestNeedCompany": "Ariza kompaniyasını tanlang: topilganlardan yoki kontragentlardan.",
-    "unitInDictionary": "ma’lumotnomada: {{label}}",
+    "unitInDictionary": "luğatda: {{label}}",
     "openRequest": "{{n}} arizani oçiş"
   }
 }

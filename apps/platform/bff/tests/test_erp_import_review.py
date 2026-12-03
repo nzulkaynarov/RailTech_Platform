@@ -203,13 +203,20 @@ async def test_apply_needs_supplier_prices_before_erp(web: Web, be: Any) -> None
 
 async def test_request_apply_does_not_need_supplier_prices(web: Web, be: Any) -> None:
     router = mock(be)
-    request_review: dict[str, Any] = {**REVIEW, "type": {"code": "request", "proposed": "request", "confirmed": None, "options": []}}
-    router.get(f"{API}/{IMPORT_ID}/review/").mock(return_value=httpx.Response(200, json=request_review))
-    applied = {"state": "applied", "result": {"created": 2, "request": {"id": 7, "number": "ZV-2026-007"}}}
-    route = router.post(f"{API}/{IMPORT_ID}/apply/").mock(return_value=httpx.Response(200, json=applied))
+    kind = {"code": "request", "proposed": "request", "confirmed": None, "options": []}
+    request_review: dict[str, Any] = {**REVIEW, "type": kind}
+    router.get(f"{API}/{IMPORT_ID}/review/").mock(
+        return_value=httpx.Response(200, json=request_review)
+    )
+    made = {"created": 2, "request": {"id": 7, "number": "ZV-2026-007"}}
+    applied = {"state": "applied", "result": made}
+    route = router.post(f"{API}/{IMPORT_ID}/apply/").mock(
+        return_value=httpx.Response(200, json=applied)
+    )
     await web.login(["ENGINEER"])  # цен поставщиков не видит, но заявку из импорта создаёт
     response = await call(web, "POST", f"{BASE}/apply")
-    assert response.status_code == 200 and route.called
+    assert route.called
+    assert response.status_code == 200
     assert response.json()["result"]["request"]["number"] == "ZV-2026-007"
 
 

@@ -56,22 +56,33 @@ const CATALOG: (ImportCardRef & { gost: string; description: string; hs: string 
 ];
 
 /** Контрагенты и их люди для заявки из письма (вымышленные); единицы справочника — как в ERP (`core.units`) */
-const CLIENTS: { id: number; name: string; inn: string; contacts: (RequestContact & { id: number })[] }[] = [
+const CLIENTS: {
+  id: number;
+  name: string;
+  inn: string;
+  contacts: (RequestContact & { id: number })[];
+}[] = [
   {
     id: 1,
     name: "ООО «Демо-Монтаж»",
     inn: "300000001",
     contacts: [
-      { id: 11, name: "Анвар Демов", position: "Начальник снабжения", phone: "+998 90 000 00 11", email: "snab@demo-montazh.example" },
+      {
+        id: 11,
+        name: "Анвар Демов",
+        position: "Начальник снабжения",
+        phone: "+998 90 000 00 11",
+        email: "snab@demo-montazh.example",
+      },
       { id: 12, name: "Мария Демова", position: "Инженер", phone: "", email: "" },
     ],
   },
   { id: 2, name: "ООО «Демо-Монтаж Плюс»", inn: "300000002", contacts: [] },
 ];
 const UNITS: Record<string, { code: string; label: string }> = {
-  "шт": { code: "H87", label: "шт." },
-  "м": { code: "MTR", label: "м" },
-  "компл": { code: "SET", label: "компл." },
+  шт: { code: "H87", label: "шт." },
+  м: { code: "MTR", label: "м" },
+  компл: { code: "SET", label: "компл." },
 };
 const unitOf = (values: Values) => {
   const key = text(values, "unit").toLowerCase().replace(/[.\s]/g, "");
@@ -183,11 +194,13 @@ function render(draft: Draft): ImportReview {
 function targetOf(draft: Draft): RequestTarget | null {
   const header = draft.review.header;
   const party = draft.review.recognized_header["party"] as
-    | { state?: string; company_id?: number }
-    | undefined;
+    { state?: string; company_id?: number } | undefined;
   const chosenId = header.company_id ?? (party?.state === "matched" ? party.company_id : undefined);
   const company = CLIENTS.find((c) => c.id === chosenId);
-  const fields = (draft.review.recognized_header["fields"] ?? {}) as Record<string, { value?: string }>;
+  const fields = (draft.review.recognized_header["fields"] ?? {}) as Record<
+    string,
+    { value?: string }
+  >;
   const name = fields["contact_name"]?.value ?? "";
   const fromLetter = name
     ? {
@@ -197,8 +210,10 @@ function targetOf(draft: Draft): RequestTarget | null {
         email: "",
       }
     : null;
-  const summary = fields["summary"]?.value ?? draft.raw.map((r) => text(r.values, "name")).join("; ");
-  if (!company) return { company: null, contact: null, contacts: [], from_letter: fromLetter, summary };
+  const summary =
+    fields["summary"]?.value ?? draft.raw.map((r) => text(r.values, "name")).join("; ");
+  if (!company)
+    return { company: null, contact: null, contacts: [], from_letter: fromLetter, summary };
   const picked = company.contacts.find((c) => c.id === header.contact_id);
   const same = fromLetter
     ? company.contacts.find((c) => c.name.toLowerCase() === fromLetter.name.toLowerCase())
@@ -492,7 +507,12 @@ function applyRequest(draft: Draft): Response {
     contact_id: target.contact?.id ?? null,
     contact_created: target.contact?.source === "from_letter",
   };
-  draft.review = { ...draft.review, state: "applied", applied_at: new Date().toISOString(), result };
+  draft.review = {
+    ...draft.review,
+    state: "applied",
+    applied_at: new Date().toISOString(),
+    result,
+  };
   applyReviewedImport(
     draft.review.import_id,
     lines.map((row, index) => ({
@@ -656,7 +676,9 @@ export const erpImportReviewHandlers = [
     const draft = open(String(params["id"]));
     if (draft instanceof Response) return draft;
     if (draft.review.state === "applied" && draft.review.type.code === "request") {
-      return failure(409, "CONFLICT", "Заявку отменой не убрать.", { reason: "cancel_not_supported" });
+      return failure(409, "CONFLICT", "Заявку отменой не убрать.", {
+        reason: "cancel_not_supported",
+      });
     }
     if (draft.review.state === "applied" && draft.review.import_id === PRICE_DONE) {
       return failure(409, "CONFLICT", "Созданное уже используется.", {
