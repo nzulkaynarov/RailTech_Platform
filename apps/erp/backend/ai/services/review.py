@@ -32,7 +32,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from ..models import ImportDraft, ImportDraftRow
-from .import_applied import PRICE_LIST_TYPE, REQUEST_TYPE, publish_cancelled
+from .import_applied import PRICE_LIST_TYPE, REQUEST_TYPE, crm_user_id_of, publish_cancelled
 from .recognition import ORIGIN_DOCUMENT, ORIGIN_PROPOSED
 
 ORIGIN_MANUAL = "manual"  # строку добавил человек в окне проверки
@@ -510,9 +510,10 @@ def usages(import_id) -> list[dict]:
     return found
 
 
-def cancel(import_id: uuid.UUID) -> dict:
+def cancel(import_id: uuid.UUID, user=None) -> dict:
     """Отмена: пока созданное не использовано, цены и черновики карточек импорта удаляются, запись об импорте остаётся
-    (журнал происхождения не стирается — он только дополняется). Использовано — отказ со списком мест."""
+    (журнал происхождения не стирается — он только дополняется). Использовано — отказ со списком мест. `user` — кто
+    отменил: событие сообщает его реестру EDS, там это запись журнала «кто и когда»."""
     with transaction.atomic():
         draft = _load_locked(import_id)
         if draft.state == ImportDraft.STATE_CANCELLED:
@@ -523,6 +524,8 @@ def cancel(import_id: uuid.UUID) -> dict:
         if used:
             raise ReviewError("import_in_use", used=used)
         offers, products = created_by(import_id)
+        removed = [("supplier_price", str(offer.pk)) for offer in offers]
+        removed += [("catalog_item", str(product.pk)) for product in products]
         for offer in offers:
             offer.delete()
         for product in products:
@@ -533,6 +536,7 @@ def cancel(import_id: uuid.UUID) -> dict:
         publish_cancelled(
             import_id,
             author_ref=draft.author_ref if draft.author_kind == "employee" else None,
-            removed={"supplier_price": len(offers), "catalog_item": len(products)},
+            cancelled_by=crm_user_id_of(user) if user is not None else None,
+            removed=removed,
         )
     return read(draft)

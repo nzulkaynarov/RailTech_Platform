@@ -41,10 +41,13 @@ from app.services import (
     letter_mail,
     letterhead,
     letters,
+    mail_import,
     project_documents,
     quotes,
     test_companies,
 )
+from app.services.crm_mail import MailReader
+from app.services.storage import ObjectStorage
 
 log = structlog.get_logger(__name__)
 
@@ -63,6 +66,7 @@ SIGNING_REQUESTED = "uz.railtech.erp.signing.requested.v1"
 IMPORT_PARSED = "uz.railtech.erp.import.parsed.v1"
 IMPORT_APPLIED = "uz.railtech.erp.import.applied.v1"
 IMPORT_CANCELLED = "uz.railtech.erp.import.cancelled.v1"
+IMPORT_SUBMITTED = "uz.railtech.crm.import.submitted.v1"
 
 
 async def on_user_snapshot(event: Event, session: AsyncSession) -> None:
@@ -186,17 +190,29 @@ async def on_import_applied(event: Event, session: AsyncSession) -> None:
 
 
 async def on_import_cancelled(event: Event, session: AsyncSession) -> None:
-    """Отмена импорта в ERP: «Отменён» и без ссылок «Создано» на удалённые записи; повтор ничего не меняет."""
+    """Отмена в ERP: «Отменён», ссылки на удалённое сняты, кто и когда — в журнале; повтор ничего не меняет."""
     data = ImportCancelled.model_validate(event.data)
-    applied = await imports.apply_cancelled(session, data.import_id, author_ref=data.author_ref)
+    applied = await imports.apply_cancelled(
+        session,
+        data.import_id,
+        author_ref=data.author_ref,
+        cancelled_by=data.cancelled_by,
+        cancelled_at=data.cancelled_at,
+        removed=[(row.kind, row.id) for row in data.removed_records],
+    )
     log.info("import_cancelled", import_id=str(data.import_id), applied=applied, event_id=event.id)
 
 
-def build_registry(get_bus: Callable[[], AsyncBus] | None = None) -> HandlerRegistry:
+def build_registry(
+    get_bus: Callable[[], AsyncBus] | None = None,
+    *,
+    storage: ObjectStorage | None = None,
+    mail_reader: MailReader | None = None,
+) -> HandlerRegistry:
     """Реестр обработчиков EDS; свой, а не общий `default_registry` — тесты и процессы не делят состояние.
 
     `get_bus` отдаёт шину процесса для обработчиков, публикующих события; без неё регистрируется только проекция
-    сотрудников.
+    сотрудников. `storage` и `mail_reader` нужны приёмнику `crm.import.submitted` (письмо из почты → импорт, ИМП-4).
     """
     registry = HandlerRegistry()
     registry.add(USER_CREATED, on_user_snapshot)
@@ -267,6 +283,15 @@ def build_registry(get_bus: Callable[[], AsyncBus] | None = None) -> HandlerRegi
                 decision=decided.get("decision"),
                 event_id=event.id,
             )
+
+        if storage is not None and mail_reader is not None:
+            reader, store = mail_reader, storage
+
+            async def import_submitted(event: Event, session: AsyncSession) -> None:
+                created = await mail_import.register_from_mail(session, get_bus(), store, reader, event.data)
+                log.info("mail_import", created=created, event_id=event.id)
+
+            registry.add(IMPORT_SUBMITTED, import_submitted)
 
         registry.add(REQUEST_CREATED, request_created)
         registry.add(QUOTE_READY, quote_ready)

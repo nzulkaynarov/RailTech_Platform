@@ -1399,7 +1399,8 @@
       "uom": "Birlik",
       "category": "Kategoriya",
       "manufacturer": "Işlab çıqaruvçi",
-      "country_of_origin": "Çıqiş mamlakati"
+      "country_of_origin": "Çıqiş mamlakati",
+      "supplier_sku": "Yetkazib beruvchi artikuli"
     },
     "yes": "Ha",
     "no": "Yöq",

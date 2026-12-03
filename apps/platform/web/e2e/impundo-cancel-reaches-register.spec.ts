@@ -48,5 +48,23 @@ test.describe("IMP-UNDO: отмена созданного в реестре и�
       await expectNoViolations(page, `card cancelled ${String(width)}`);
       await settledScreenshot(page, "card-after-cancel");
     });
+
+    test(`на ${String(width)}: вкладка «Происхождение»: справочники словами, «Артикул поставщика», имя утвердившего`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 982 });
+      await loginAndWait(page, "director@demo.example");
+      await spaGoto(page, "/erp/catalog?item=1");
+      const drawer = page.getByRole("dialog", { name: /Кабель силовой/ });
+      await drawer.getByRole("tab", { name: "Происхождение и история" }).click();
+      await expect(drawer.getByRole("row").filter({ hasText: "Артикул поставщика" })).toBeVisible();
+      await expect(
+        drawer.getByRole("row").filter({ hasText: "Единица" }).getByText("шт"),
+      ).toBeVisible();
+      await expect(drawer.getByText("(PCS)")).toHaveCount(0);
+      await expect(drawer.getByText("Анна Каримова").first()).toBeVisible();
+      await expectNoViolations(page, `provenance ${String(width)}`);
+      await settledScreenshot(page, "card-provenance");
+    });
   }
 });

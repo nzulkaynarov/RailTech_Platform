@@ -181,9 +181,17 @@ class ImportApplied(_Tolerant):
     totals: list[ImportAppliedTotal] = []
 
 
+class ImportRemovedRecord(_Tolerant):
+    kind: str
+    id: str
+
+
 class ImportCancelled(_Tolerant):
     """`data` события `erp.import.cancelled` (ADR-0034 §2): ERP отменила импорт и удалила созданное им."""
 
     import_id: uuid.UUID
     part_id: uuid.UUID | None = None
     author_ref: int | None = None
+    cancelled_by: int | None = None
+    cancelled_at: AwareDatetime
+    removed_records: list[ImportRemovedRecord] = []

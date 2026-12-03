@@ -287,6 +287,7 @@ import type {
   InboundMailBulkArchiveResult,
   InboundMailCheck,
   InboundMailHandoverTargets,
+  InboundMailImportResult,
   InboundMailLeadResult,
   InboundMailLink,
   InboundMailPage,
@@ -19323,6 +19324,11 @@ export const getGetInboundMailResponseInboundMailResultMock = (
 export const getGetInboundMailResponseMock = (
   overrideResponse: Partial<Extract<InboundMail, object>> = {},
 ): InboundMail => ({
+  import_id: faker.helpers.arrayElement([faker.string.uuid(), null]),
+  import_number: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 64 } }),
+    null,
+  ]),
   id: faker.number.int(),
   status: faker.helpers.arrayElement(Object.values(InboundMailStatus)),
   from_email: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -19475,6 +19481,18 @@ export const getGetInboundMailResponseMock = (
   reply_options: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => faker.string.alpha({ length: { min: 10, max: 20 } }),
   ),
+  ...overrideResponse,
+});
+
+export const getImportInboundMailResponseMock = (
+  overrideResponse: Partial<Extract<InboundMailImportResult, object>> = {},
+): InboundMailImportResult => ({
+  import_id: faker.string.uuid(),
+  import_number: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 64 } }),
+    null,
+  ]),
+  created: faker.datatype.boolean(),
   ...overrideResponse,
 });
 
@@ -58105,6 +58123,30 @@ export const getReleaseInboundMailMockHandler = (
   );
 };
 
+export const getImportInboundMailMockHandler = (
+  overrideResponse?:
+    | InboundMailImportResult
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<InboundMailImportResult> | InboundMailImportResult),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/inbound-mail/:id/import",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getImportInboundMailResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getBulkArchiveInboundMailMockHandler = (
   overrideResponse?:
     | InboundMailBulkArchiveResult
@@ -67942,6 +67984,7 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getMarkInboundMailReadMockHandler(),
   getTakeInboundMailMockHandler(),
   getReleaseInboundMailMockHandler(),
+  getImportInboundMailMockHandler(),
   getBulkArchiveInboundMailMockHandler(),
   getCheckInboundMailMockHandler(),
   getDownloadInboundMailAttachmentMockHandler(),

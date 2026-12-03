@@ -1,5 +1,6 @@
 """Запросы входящей почты (W18A-P2): письма очереди, состояние папки, связка с клиентом и лидом."""
 
+import uuid
 from collections.abc import Sequence
 from datetime import datetime
 
@@ -35,6 +36,16 @@ async def get(
     session: AsyncSession, mail_id: int, *, for_update: bool = False
 ) -> InboundMail | None:
     stmt = select(InboundMail).where(InboundMail.id == mail_id)
+    if for_update:
+        stmt = stmt.with_for_update()
+    return (await session.scalars(stmt)).first()
+
+
+async def get_by_import_id(
+    session: AsyncSession, import_id: uuid.UUID, *, for_update: bool = False
+) -> InboundMail | None:
+    """Письмо, переданное в единый импорт (`import_id` уникален)."""
+    stmt = select(InboundMail).where(InboundMail.import_id == import_id)
     if for_update:
         stmt = stmt.with_for_update()
     return (await session.scalars(stmt)).first()

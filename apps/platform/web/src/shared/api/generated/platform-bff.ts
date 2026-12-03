@@ -289,6 +289,7 @@ import type {
   InboundMailConflictResponse,
   InboundMailHandoverIn,
   InboundMailHandoverTargets,
+  InboundMailImportResult,
   InboundMailLeadResult,
   InboundMailPage,
   InboundMailReply,
@@ -24356,6 +24357,113 @@ export const useReleaseInboundMail = <
   TContext
 > => {
   return useMutation(getReleaseInboundMailMutationOptions(options), queryClient);
+};
+
+export const getImportInboundMailUrl = (id: number) => {
+  return `/api/v1/inbound-mail/${id}/import`;
+};
+
+/**
+ * CRM `POST /inbound-mail/{id}/import` (ИМП-4, ADR-0034 §4 п. 5): действие сотрудника «Импорт» у письма. Письмо берётся в работу, CRM назначает постоянный `import_id` и публикует `crm.import.submitted`; реестр EDS читает письмо и вложения, хранит оригиналы и выдаёт номер импорта, распознаёт единая служба. Само по приходу письмо в импорт не уходит. Нужна возможность «Импорт» (раздел `eds.inbox.register`): без неё — 403. Повтор — прежний `import_id`, `created = false`, второго импорта нет. Ведёт другой — 409 (`mail_in_work_by_other`), разобрано — 409 (`mail_handled`).
+ * @summary Входящая почта: передать письмо в импорт
+ */
+export const importInboundMail = async (
+  id: number,
+  options?: Parameters<typeof http>[1],
+): Promise<InboundMailImportResult> => {
+  return http<InboundMailImportResult>(getImportInboundMailUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getImportInboundMailMutationKey = () => ["importInboundMail"] as const;
+
+export const getImportInboundMailMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | InboundMailConflictResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof importInboundMail>>,
+    TError,
+    ImportInboundMailMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof importInboundMail>>,
+  TError,
+  ImportInboundMailMutationVariables,
+  TContext
+> => {
+  const mutationKey = getImportInboundMailMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof importInboundMail>>,
+    ImportInboundMailMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return importInboundMail(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ImportInboundMailMutationResult = NonNullable<
+  Awaited<ReturnType<typeof importInboundMail>>
+>;
+
+export type ImportInboundMailMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | InboundMailConflictResponse
+  | BackendUnavailableResponse
+>;
+export type ImportInboundMailMutationVariables = { id: number };
+
+/**
+ * @summary Входящая почта: передать письмо в импорт
+ */
+export const useImportInboundMail = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | InboundMailConflictResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof importInboundMail>>,
+      TError,
+      ImportInboundMailMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof importInboundMail>>,
+  TError,
+  ImportInboundMailMutationVariables,
+  TContext
+> => {
+  return useMutation(getImportInboundMailMutationOptions(options), queryClient);
 };
 
 export const getBulkArchiveInboundMailUrl = () => {

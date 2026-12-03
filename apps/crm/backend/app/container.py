@@ -68,6 +68,7 @@ if TYPE_CHECKING:
     from app.services.inbound_mail_assist import InboundMailAssist
     from app.services.inbound_mail_check import InboundMailCheck
     from app.services.inbound_mail_history import InboundMailHistory
+    from app.services.inbound_mail_import import InboundMailImport
     from app.services.inbound_mail_ingest import InboundMailIngest
     from app.services.kb.admin import KbAdminService
     from app.services.kb.ingest import KbIngestService
@@ -843,6 +844,15 @@ class Container:
             self.settings.s3_bucket_attachments,
             self.imap_connector.configured,
             self.imap_connector.address,
+        )
+
+    @cached_property
+    def inbound_mail_import(self) -> "InboundMailImport":
+        """Кнопка «Импорт» у письма и чтение письма службой EDS (ИМП-4, L2)."""
+        from app.services.inbound_mail_import import InboundMailImport
+
+        return InboundMailImport(
+            self.session_factory, self.storage, self.settings.s3_bucket_attachments
         )
 
     @cached_property

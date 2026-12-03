@@ -595,7 +595,7 @@ export const erpImportReviewHandlers = [
             "Кабель силовой ВВГнг 3×2,5",
             null,
             fromImport,
-            "Вы",
+            "Анна Каримова",
             "2026-11-14T15:40:00Z",
           ),
           history: [],
@@ -612,7 +612,14 @@ export const erpImportReviewHandlers = [
         },
         {
           field: "base_price",
-          current: entry("document", "412,00", null, fromImport, "Вы", "2026-11-14T15:40:00Z"),
+          current: entry(
+            "document",
+            "412,00",
+            null,
+            fromImport,
+            "Анна Каримова",
+            "2026-11-14T15:40:00Z",
+          ),
           history: [],
         },
         {
@@ -637,9 +644,14 @@ export const erpImportReviewHandlers = [
             "Кабель медный с ПВХ-изоляцией, негорючий",
             null,
             { kind: "manual", ref: {} },
-            "Вы",
+            "Анна Каримова",
             "2026-11-20T09:10:00Z",
           ),
+          history: [],
+        },
+        {
+          field: "supplier_sku",
+          current: entry("document", "WK-2150", null, fromImport, null, "2026-11-14T15:40:00Z"),
           history: [],
         },
         {

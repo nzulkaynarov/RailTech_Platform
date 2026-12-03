@@ -15,7 +15,7 @@ describe("Карточка товара: «Происхождение и ист�
     const drawer = await screen.findByRole("dialog", { name: "Кабель силовой ВВГнг 3×2,5" });
     fireEvent.click(within(drawer).getByRole("tab", { name: "Происхождение и история" }));
     expect(await within(drawer).findByText("Значения и их происхождение")).toBeVisible();
-    const row = within(drawer).getByRole("row", { name: /Артикул/ });
+    const row = within(drawer).getByRole("row", { name: /Артикул\s*ВВГ-3-2\.5/ });
     // ссылка на начало ведёт в окно проверки этого импорта (только просмотр)
     expect(within(row).getByRole("link", { name: /^Импорт/ })).toHaveAttribute(
       "href",

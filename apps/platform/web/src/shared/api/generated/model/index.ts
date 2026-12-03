@@ -666,6 +666,7 @@ export * from "./inboundMailHandoverIn";
 export * from "./inboundMailHandoverInPurpose";
 export * from "./inboundMailHandoverTargets";
 export * from "./inboundMailHandoverTargetsItemsItem";
+export * from "./inboundMailImportResult";
 export * from "./inboundMailItem";
 export * from "./inboundMailItemSenderCheck";
 export * from "./inboundMailLeadResult";

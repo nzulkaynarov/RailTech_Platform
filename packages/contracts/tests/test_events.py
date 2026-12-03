@@ -502,6 +502,7 @@ def test_crm_gets_every_erp_event_except_those_for_eds() -> None:
         "uz.railtech.eds.document.notice_resolved.v1",  # КОЛОКОЛ-1: задание выполнено — строка колокольчика снимается
         "uz.railtech.eds.letter.registered.v1",
         "uz.railtech.eds.letter.registered.v2",  # задача «Н»: номер с обозначением из настроек
+        "uz.railtech.eds.import.registered.v1",  # ИМП-4: письму из почты дописывается номер импорта
     }
 
 
@@ -517,6 +518,8 @@ def test_eds_subscription_c1() -> None:
         "uz.railtech.identity.user.deactivated.v1",
         "uz.railtech.erp.request.created.v1",
         "uz.railtech.erp.quote.ready_for_approval.v1",
+        # ИМП-4: сотрудник нажал «Импорт» у письма — EDS читает письмо по API CRM и регистрирует импорт.
+        "uz.railtech.crm.import.submitted.v1",
         # ЛХ-2: заявка закрыта в ERP — открытый круг одобрения КП по ней снимается.
         "uz.railtech.erp.deal.lost.v1",
         # SIGN-4: запрос на подписание коммерческого документа ERP (КП, договор, счёт, акт).

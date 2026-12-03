@@ -20,6 +20,17 @@ import type { InboundMailType } from "./inboundMailType";
  * Карточка письма общего ящика
  */
 export interface InboundMail {
+  /**
+   * Письмо передано в единый импорт («Импорт», ИМП-4); `null` — нет
+   * @nullable
+   */
+  import_id: string | null;
+  /**
+   * Номер импорта в реестре EDS; `null` — не передавалось или реестр ещё не ответил
+   * @maxLength 64
+   * @nullable
+   */
+  import_number: string | null;
   id: number;
   status: InboundMailStatus;
   from_email: string;

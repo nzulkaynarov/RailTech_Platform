@@ -646,6 +646,25 @@ export const inboundMailHandlers = [
     const got = claim(id, v);
     return "response" in got ? got.response : new HttpResponse(null, { status: 204 });
   }),
+  http.post("*/inbound-mail/:id/import", async ({ params }) => {
+    const v = viewer();
+    const id = Number(params.id);
+    if (!v.full) return forbidden();
+    const current = read().find((m) => m.id === id);
+    if (current?.import_id) {
+      return HttpResponse.json({
+        import_id: current.import_id,
+        import_number: current.import_number,
+        created: false,
+      });
+    }
+    const got = claim(id, v);
+    if ("response" in got) return got.response;
+    await delay(150);
+    const importId = "3f6c9b2e-41a7-4d85-9e0b-7c2a5d8f1b64";
+    update(id, (mail) => ({ ...mail, import_id: importId, import_number: "IMP-2026-0042" }));
+    return HttpResponse.json({ import_id: importId, import_number: null, created: true });
+  }),
   http.post("*/inbound-mail/:id/release", ({ params }) => {
     const v = viewer();
     const id = Number(params.id);

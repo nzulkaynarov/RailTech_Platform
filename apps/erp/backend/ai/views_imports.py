@@ -272,7 +272,7 @@ class ImportCancelView(_ImportView):
         tags=TAGS,
     )
     def post(self, request, import_id: uuid.UUID):
-        return self.handle(request, import_id, lambda draft: review.cancel(import_id))
+        return self.handle(request, import_id, lambda draft: review.cancel(import_id, request.user))
 
 
 class ProductProvenanceView(APIView):
