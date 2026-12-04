@@ -28209,7 +28209,6 @@ components:
           readOnly: true
         is_primary:
           type: boolean
-          default: false
           title: Основная компания
           description: Основное рабочее пространство пользователя
         is_active:
@@ -41271,7 +41270,6 @@ components:
           title: Дата платежа
         reference:
           type: string
-          default: ''
           title: Референс / номер операции
           maxLength: 255
         receipt_number:
@@ -41303,6 +41301,7 @@ components:
       - paid_at
       - proof_url
       - recorded_by
+      - reference
     PendingReceiptLine:
       type: object
       properties:
