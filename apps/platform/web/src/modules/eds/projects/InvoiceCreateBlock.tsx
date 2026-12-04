@@ -12,8 +12,8 @@ import { useApplyCard } from "./useProjectMutations";
 const AMOUNT = /^\d{1,12}([.,]\d{1,2})?$/;
 
 /** Сумма как её пишет человек («1 500,50») → строка для BFF (`1500.50`); не число больше нуля — `null`. */
-export function parseAmount(raw: string): string | null {
-  const text = raw.replace(/[\s ]/g, "");
+function parseAmount(raw: string): string | null {
+  const text = raw.replace(/\s/g, "");
   if (!AMOUNT.test(text)) return null;
   const value = text.replace(",", ".");
   return Number(value) > 0 ? value : null;
@@ -70,7 +70,7 @@ export function InvoiceCreateBlock({ objectId }: { objectId: string }) {
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
-            if (!ready || create.isPending || sum === null) return;
+            if (!ready || create.isPending) return;
             setError(null);
             create.mutate(
               {

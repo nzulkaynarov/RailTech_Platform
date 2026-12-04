@@ -640,7 +640,7 @@
       "title": "Hisobni bekor qiliş",
       "reason": {
         "label": "Bekor qiliş sababi",
-        "hint": "Majburiy: loyiha jurnaliga yoziladi va bekor qilingan hisobda qoladi. Yangi hisobni darhol çiqariş mumkin."
+        "hint": "Majburiy: loyiha jurnaliga yoziladi va bekor qilingan hisobda qoladi. Yangi hisobni bekor qilingandan keyin çiqariş mumkin."
       },
       "submit": "Hisobni bekor qiliş",
       "cancel": "Bekor qilmaslik",
@@ -656,7 +656,7 @@
       },
       "purpose": {
         "label": "Maqsad",
-        "hint": "Mijoz nima uçun tölaydi: «Şartnoma böyiça oldindan tölov», «Yetkazib beriş»."
+        "hint": "Mijoz nima uçun tölaydi: «Şartnoma böyiça oldindan tölov», «Xizmat»."
       },
       "due": {
         "label": "Tölov muddati, kun",

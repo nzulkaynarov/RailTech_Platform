@@ -640,7 +640,7 @@
       "title": "Cancel the invoice",
       "reason": {
         "label": "Reason for cancelling",
-        "hint": "Required: it goes to the project journal and stays with the cancelled invoice. A new invoice can be issued right away."
+        "hint": "Required: it goes to the project journal and stays with the cancelled invoice. A new invoice can be issued after the cancellation."
       },
       "submit": "Cancel the invoice",
       "cancel": "Keep it",
@@ -656,7 +656,7 @@
       },
       "purpose": {
         "label": "Purpose",
-        "hint": "What the client pays for: “Prepayment under the contract”, “Delivery”."
+        "hint": "What the client pays for: “Prepayment under the contract”, “Service”."
       },
       "due": {
         "label": "Payment term, days",
