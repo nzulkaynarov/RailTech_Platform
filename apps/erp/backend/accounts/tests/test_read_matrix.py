@@ -1,4 +1,4 @@
-"""Чтение по областям (ACCESS-0): ERP отказывает сотруднику без права области сам, а не доверяет фильтру BFF.
+"""Чтение по областям (ACCESS-0): ERP проверяет право области сам.
 
 Правило общее (`core.permissions.read_rule_for`): вьюха бизнес-приложения читается по праву своей области — заявки и сделки
 (`deal.read`), каталог и снабжение (`catalog.read`), счета и оплаты (`finance.view`) — или объявляет `read_area` /
@@ -129,3 +129,9 @@ def test_each_code_of_the_area_opens_the_read_gate(world, row):
     for i, code in enumerate(codes):
         assert read_allowed(world["member"](f"holder{i}@own.example", [code]), rule), code
     assert not read_allowed(world["member"]("empty@own.example", []), rule)
+
+
+def test_item_thumbnail_is_open_to_any_staff_member(world):
+    """Миниатюра позиции — картинка строки на экранах КП, проектов и платежей: читается без права каталога."""
+    user = world["member"]("thumb@own.example", ["deal.read"])
+    assert not _denied(_call(user, "/api/v1/catalog/items/{id}/thumbnail/"))

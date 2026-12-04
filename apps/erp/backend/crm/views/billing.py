@@ -618,8 +618,8 @@ class InvoiceViewSet(
         # ДК-3б: ссылки клиента на счёт — тот, кто его выставляет
         "revoke_client_links": "finance.invoice",
     }
-    # ACCESS-0: счета клиентов читает держатель финансовых прав (как «Счета и оплаты»), а не любой сотрудник
-    required_read_permissions = dict.fromkeys(("list", "retrieve", "download_pdf", "signing_status"), READ_FINANCE)
+    # ACCESS-0: счета клиентов читает держатель финансовых прав (как «Счета и оплаты»); PDF счёта — область сделок
+    required_read_permissions = dict.fromkeys(("list", "retrieve", "signing_status"), READ_FINANCE)
     signing_kind = "invoice"
     document_link_kind = "invoice"
 

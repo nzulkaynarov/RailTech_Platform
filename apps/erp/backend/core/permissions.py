@@ -178,7 +178,7 @@ ADMIN_ONLY = "@admin"
 SELF_SERVICE = "@self"
 GATE_MARKERS = frozenset({ADMIN_ONLY, SELF_SERVICE})
 ROLE_NOT_PERMITTED = "ROLE_NOT_PERMITTED"
-# Чтение по областям (ACCESS-0): ERP отказывает сотруднику без права области сам, а не доверяет фильтру BFF.
+# Чтение по областям (ACCESS-0): ERP проверяет право области сам.
 # Область = коды, любой из которых открывает чтение: право чтения области (`deal.read`, `catalog.read`, `finance.view`)
 # и действия той же области — держатель действия читает то, чем действует. Администратор (`is_superuser`) — всегда.
 READ_FINANCE = ("finance.view", "finance.invoice", "finance.payment")
