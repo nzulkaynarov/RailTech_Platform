@@ -2,7 +2,7 @@ import { Alert, Button, Card, Skeleton } from "antd";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 
-import { canEdit } from "../../../app/access";
+import { canEditSystem } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import { PanelPortal } from "../../../app/shell/PanelSlot";
 import type {
@@ -257,7 +257,7 @@ export function IntegrationsPage() {
   const { t } = useTranslation(["integrations", "modules"]);
   const { me } = useAuth();
   const [params] = useSearchParams();
-  const editable = canEdit(me, "admin");
+  const editable = canEditSystem(me);
   const title = t("modules:admin.sections.integrations");
   useDocumentTitle(title);
   const overview = useGetIntegrationsOverview();

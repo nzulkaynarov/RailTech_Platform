@@ -32,6 +32,14 @@ export function canEdit(me: Me, resource: string): boolean {
 }
 
 /**
+ * Менять страницы раздела `admin.system` (каналы, почта, интеграции, расходы, выгрузки): сервер требует `admin` и
+ * `admin.system` уровня `full` вместе (BFF `require_all`), экран считает так же — иначе кнопка получает 403.
+ */
+export function canEditSystem(me: Me): boolean {
+  return canEdit(me, "admin") && canEdit(me, "admin.system");
+}
+
+/**
  * Куда вести сотрудника после входа: «Моя очередь», если она есть у ролей, иначе первый доступный раздел первого модуля
  * рейла (ADR-0012: роль без Dashboard — например, «Менеджер и бухгалтер» — не должна упираться в «Нет доступа»).
  */

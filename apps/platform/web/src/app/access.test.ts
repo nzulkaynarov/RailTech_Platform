@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Me } from "../shared/api/generated/model";
-import { canEdit, canSee, levelForRule } from "./access";
+import { canEdit, canEditSystem, canSee, levelForRule } from "./access";
 
 const me = {
   resources: { "crm.clients": "read", "crm.leads": "full", admin: "read" },
@@ -29,5 +29,18 @@ describe("доступ по Me.resources", () => {
     expect(canEdit(me, "crm.leads")).toBe(true);
     expect(canEdit(me, "crm.clients")).toBe(false);
     expect(canEdit(me, "erp.calc")).toBe(false);
+  });
+});
+
+describe("страницы раздела admin.system", () => {
+  it("менять — только при «admin» и «admin.system» уровня full вместе, как требует сервер", () => {
+    const both = { resources: { admin: "full", "admin.system": "full" } } as unknown as Me;
+    const noSystem = { resources: { admin: "full" } } as unknown as Me;
+    const systemRead = { resources: { admin: "full", "admin.system": "read" } } as unknown as Me;
+    const adminRead = { resources: { admin: "read", "admin.system": "full" } } as unknown as Me;
+    expect(canEditSystem(both)).toBe(true);
+    expect(canEditSystem(noSystem)).toBe(false);
+    expect(canEditSystem(systemRead)).toBe(false);
+    expect(canEditSystem(adminRead)).toBe(false);
   });
 });
