@@ -318,7 +318,11 @@ export function ReviewRows({
 
   const dataColumns: DataColumn<ImportReviewRow>[] = columns.map((column) => ({
     id: column.key,
-    header: t(`review.columns.${type ?? ""}.${column.key}`),
+    // A two-field column (manufacturer + article) names both fields in its header; the inputs keep their own labels.
+    header: t([
+      `review.columns.${type ?? ""}.${column.key}Header`,
+      `review.columns.${type ?? ""}.${column.key}`,
+    ]),
     width: column.key === "name" ? null : column.numeric ? 110 : 190,
     ...(column.key === "name" ? { minWidth: 220 } : {}),
     ...(column.numeric ? { numeric: true } : {}),
