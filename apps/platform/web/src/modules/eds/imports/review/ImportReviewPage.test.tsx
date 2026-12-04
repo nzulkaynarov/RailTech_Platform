@@ -173,6 +173,27 @@ describe("Окно проверки импорта (ИМП-2Б)", () => {
     expect(screen.getByText("количество не число или не больше нуля")).toBeVisible();
   });
 
+  it("заявка, просмотр: шапка без «предложено» и с подписями вместо кодов (вид — «Заявка», страна — названием)", async () => {
+    await openReview(REQUEST_DONE);
+    const head = screen.getByRole("region", { name: "Шапка документа" });
+    expect(within(head).getByText("Вид")).toBeVisible();
+    expect(within(head).getByText("Заявка")).toBeVisible();
+    expect(within(head).queryByText("request")).toBeNull();
+    expect(within(head).getByText("Страна")).toBeVisible();
+    expect(within(head).getByText("Узбекистан")).toBeVisible();
+    expect(within(head).queryByText("UZ")).toBeNull();
+    expect(within(head).queryByText(/предложено/)).toBeNull();
+  });
+
+  it("заявка, проверка: предложенное поле шапки помечено «предложено», код вида и страны — словами", async () => {
+    await openReview(REQUEST_PENDING);
+    const head = screen.getByRole("region", { name: "Шапка документа" });
+    expect(within(head).getByText("Вид")).toBeVisible();
+    expect(within(head).getByText("Заявка")).toBeVisible();
+    expect(within(head).getByText("Узбекистан")).toBeVisible();
+    expect(within(head).getAllByText(/предложено/).length).toBeGreaterThan(0);
+  });
+
   it("отказ ERP: окно не загрузилось — слова и «Повторить», не пустой экран", async () => {
     server.use(
       http.get("*/erp/imports/:id/review", () =>
@@ -297,6 +318,14 @@ describe("Окно проверки импорта (ИМП-2Б)", () => {
       ),
     ).toBeVisible();
     expect(screen.getByRole("button", { name: "Создать заявку" })).toBeDisabled();
+    // вторая строка — предложение модели: пока оно не принято, заявка закрыта с подсказкой
+    expect(screen.getByTestId("request-need-accept")).toHaveTextContent(
+      "Примите предложенные строки",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Принять предложенное" }));
+    await waitFor(() => {
+      expect(screen.queryByTestId("request-need-accept")).toBeNull();
+    });
     fireEvent.mouseDown(screen.getByRole("combobox", { name: "Ед., строка 3" }));
     fireEvent.click(await screen.findByText("компл."));
     await waitFor(() => {

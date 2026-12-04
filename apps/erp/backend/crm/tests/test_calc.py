@@ -182,6 +182,7 @@ def test_start_without_request_lines_makes_an_empty_draft_once(world):
     assert body["request"] == {
         "text": "Нужны 2 стрелочных перевода Р65 и монтаж бригадой",
         "lines": 0,
+        "items": [],
         "files": [],
         "files_pending": False,
         "crm_client_id": None,

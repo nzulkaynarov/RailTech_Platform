@@ -80,7 +80,7 @@ function seed(): Stored[] {
       id: "c0000000-0000-4000-8000-000000000141",
       number: n(141),
       fileName: "Заявка кабель и муфты.docx",
-      typeCode: "client_request",
+      typeCode: "request",
       state: "done",
       source: "platform",
       authorId: "u-demo-accountant",
