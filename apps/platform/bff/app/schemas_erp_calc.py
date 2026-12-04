@@ -25,7 +25,9 @@ from app.schemas_request_files import RequestFile, parse_request_files
 CalcState = Literal["not_started", "in_progress", "returned", "at_director", "rejected", "approved"]
 VisaState = Literal["none", "waiting", "done"]
 #: Заявка без расчёта ждёт клиента CRM, а не резолюции (IMP-2E)
-CrmWait = Literal["requested", "pending_confirmation", "conflict", "held", "unverified", "no_contact"]
+CrmWait = Literal[
+    "requested", "pending_confirmation", "conflict", "held", "unverified", "no_contact"
+]
 Zone = Literal["goods", "services", "payment_terms"]
 LineZone = Literal["goods", "services"]
 LineKind = Literal["goods", "goods_to_order", "service"]
