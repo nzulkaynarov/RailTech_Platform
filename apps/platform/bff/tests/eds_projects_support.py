@@ -234,6 +234,8 @@ class ProjectsFake:
             return httpx.Response(201, json={"id": CONTRACT_ID})
         if re.fullmatch(r"invoices/\d+/generate-act/", tail):
             return httpx.Response(201, json={"id": ACT_ID})
+        if re.fullmatch(r"invoices/\d+/cancel/", tail):
+            return httpx.Response(200, json={"id": INVOICE_ID})
         if re.fullmatch(r"(contracts|acts)/\d+/[a-z-]+/", tail):
             return httpx.Response(200, json={"id": 1})
         return httpx.Response(404, json={"detail": "NOT_FOUND"})

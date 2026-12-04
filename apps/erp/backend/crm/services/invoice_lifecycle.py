@@ -211,6 +211,18 @@ def issue_invoice(invoice, user) -> Tuple[Optional[object], Optional[str]]:
     return invoice, None
 
 
+def can_cancel_invoice(invoice, user) -> bool:
+    """DOC-CANCEL: «Отменить» в карточке проекта — те же условия, что у `cancel_invoice` (без записи): своя сторона,
+    не отменён, денег по счёту нет."""
+    from decimal import Decimal as D
+
+    if _assert_seller_may_act_on_invoice(invoice, user):
+        return False
+    if invoice.status_code in {InvoiceStatusCode.CANCELLED, InvoiceStatusCode.PAID, InvoiceStatusCode.PARTIAL}:
+        return False
+    return (invoice.amount_paid or D("0")) == 0
+
+
 @transaction.atomic
 def cancel_invoice(invoice, user) -> Tuple[Optional[object], Optional[str]]:
     """Cancel an invoice → CANCELLED. Seller-side. A paid / partially-paid invoice can NOT be

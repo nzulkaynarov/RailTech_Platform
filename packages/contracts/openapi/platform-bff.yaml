@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.138.0
+  version: 0.139.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
@@ -3645,6 +3645,43 @@ paths:
           $ref: '#/components/responses/ApprovalConflict'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+  /eds/projects/{ref}/invoices/{invoice_id}/cancel:
+    post:
+      tags: [eds-projects]
+      operationId: cancelEdsProjectInvoice
+      summary: 'EDS · Проект: отменить счёт'
+      description: >-
+        DOC-CANCEL. ERP `POST /crm/invoices/{id}/cancel/`; счёт должен принадлежать проекту (иначе 404). Счёт с оплатой отменить нельзя
+        (422 `invoice_cannot_cancel_paid`). Право `finance.invoice`. Раздел `eds.projects` — полный. Ответ — обновлённая карточка.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/ProjectRefPath'
+        - name: invoice_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+      responses:
+        '200':
+          description: Счёт отменён
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectCard'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ProjectConflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
   /eds/projects/{ref}/act:
     post:
       tags: [eds-projects]
@@ -3653,7 +3690,8 @@ paths:
       description: >-
         `issue` — выпустить акт по самому свежему выставленному счёту проекта (ERP `POST /crm/invoices/{id}/generate-act/`; счёта нет —
         409 `no_invoice`, акт уже есть — 409 `act_already_exists`); `return` — записать возврат акта заказчиком (ERP
-        `POST /crm/acts/{id}/record-return/`, `reason` обязательна — 422 в BFF до ERP); `reissue` — выпустить возвращённый акт заново.
+        `POST /crm/acts/{id}/record-return/`, `reason` обязательна — 422 в BFF до ERP); `reissue` — выпустить возвращённый акт заново; `cancel` — аннулировать акт, пока он не согласован обеими сторонами
+        (ERP `POST /crm/acts/{id}/cancel/`, `reason` обязательна — 422 в BFF до ERP).
         Право `fulfillment.act`. Раздел `eds.projects` — полный. Ответ — обновлённая карточка.
       parameters:
         - $ref: '#/components/parameters/CsrfToken'
@@ -24204,7 +24242,7 @@ components:
         actions:
           description: 'Что можно сделать СЕЙЧАС этому сотруднику (допустимо из статуса и разрешено правами ERP); считает ERP, SPA не угадывает'
           items:
-            enum: [send_to_client, client_agreed, reject, revise, mark_issued, attach_scan, mark_signed]
+            enum: [send_to_client, client_agreed, reject, revise, mark_issued, attach_scan, mark_signed, withdraw]
             type: string
           type: array
         template:
@@ -24419,6 +24457,12 @@ components:
           type: [string, 'null']
         has_pdf:
           type: boolean
+        actions:
+          description: 'DOC-CANCEL: `cancel` — «Отменить счёт», пока по нему нет оплат и есть право `finance.invoice`; старый ERP — пусто'
+          items:
+            enum: [cancel]
+            type: string
+          type: array
       required: [id, number, status, total, paid, balance_due, issued_at, due_date, has_pdf]
       additionalProperties: false
     ProjectAct:
@@ -24451,7 +24495,7 @@ components:
         actions:
           description: 'Что можно сделать СЕЙЧАС с актом: прикрепить скан или записать возврат (выпущен), выпустить заново (возвращён)'
           items:
-            enum: [attach_scan, mark_accepted, return, reissue]
+            enum: [attach_scan, mark_accepted, return, reissue, cancel]
             type: string
           type: array
         history:
@@ -24739,12 +24783,12 @@ components:
     ProjectContractActionIn:
       type: object
       additionalProperties: false
-      description: 'Действие по договору. `reason` обязательна для `reject`, `channel` и `counterparty_person` — для `client_agreed`: пустые BFF отклоняет (422).'
+      description: 'Действие по договору. `reason` обязательна для `reject` и `withdraw`, `channel` и `counterparty_person` — для `client_agreed`: пустые BFF отклоняет (422).'
       properties:
         action:
-          enum: [send_to_client, client_agreed, reject, revise, mark_issued, sign_ours, request_deviation, decide_deviation, decline_renewal, restore_renewal, renew, send_new_edition, mark_signed, remark_vote, remark_decide]
+          enum: [send_to_client, client_agreed, reject, revise, mark_issued, sign_ours, request_deviation, decide_deviation, decline_renewal, restore_renewal, renew, send_new_edition, mark_signed, remark_vote, remark_decide, withdraw]
           type: string
-          description: '`sign_ours`, `request_deviation`, `decide_deviation` — договор по утверждённому шаблону (ДОК-10): наша подпись до отправки, заявка на отступление, решение держателя «Право»; `decline_renewal`, `renew`, `send_new_edition` — срок договора (ДС-1): отказ от продления, продление соглашением, новая редакция шаблона на подпись; `mark_signed` (ДП-1) — «Подписан» заметкой без скана, `note` обязательна; `remark_vote`, `remark_decide` (ДП-1) — ответ «Согласен»/«Не согласен» и решение директора по замечаниям контрагента: `approve` обязательно, слова — в `text`'
+          description: '`withdraw` (DOC-CANCEL) — отменить договор до подписи обеими сторонами, `reason` обязательна; `sign_ours`, `request_deviation`, `decide_deviation` — договор по утверждённому шаблону (ДОК-10): наша подпись до отправки, заявка на отступление, решение держателя «Право»; `decline_renewal`, `renew`, `send_new_edition` — срок договора (ДС-1): отказ от продления, продление соглашением, новая редакция шаблона на подпись; `mark_signed` (ДП-1) — «Подписан» заметкой без скана, `note` обязательна; `remark_vote`, `remark_decide` (ДП-1) — ответ «Согласен»/«Не согласен» и решение директора по замечаниям контрагента: `approve` обязательно, слова — в `text`'
         reason:
           maxLength: 1000
           type: [string, 'null']
@@ -24780,10 +24824,10 @@ components:
     ProjectActActionIn:
       type: object
       additionalProperties: false
-      description: 'Действие по акту. `reason` обязательна для `return`: возврат без причины не бывает.'
+      description: 'Действие по акту. `reason` обязательна для `return` и `cancel`: возврат и аннулирование без причины не бывают.'
       properties:
         action:
-          enum: [issue, return, reissue]
+          enum: [issue, return, reissue, cancel]
           type: string
         reason:
           maxLength: 1000

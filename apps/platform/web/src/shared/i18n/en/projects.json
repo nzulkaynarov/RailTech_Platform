@@ -355,7 +355,8 @@
       "attach_scan": "Mark as signed",
       "reject": "Client rejected the contract…",
       "revise": "Return to draft",
-      "mark_signed": "Mark as signed"
+      "mark_signed": "Mark as signed",
+      "withdraw": "Cancel the contract…"
     },
     "reject": {
       "title": "The client rejected the contract",
@@ -366,6 +367,16 @@
       "submit": "Record the rejection",
       "cancel": "Cancel",
       "disabled": "The button becomes available when you write a reason."
+    },
+    "withdraw": {
+      "title": "Cancel the contract",
+      "reason": {
+        "label": "Reason for cancelling",
+        "hint": "Required: it goes to the project journal. A cancelled contract can be created again."
+      },
+      "submit": "Cancel the contract",
+      "cancel": "Keep it",
+      "disabled": "The button becomes available once you write a reason."
     },
     "scan": {
       "label": "Scan of the signed contract",
@@ -397,7 +408,8 @@
       "restore_renewal": "Renewal restored.",
       "mark_signed": "Marked: the contract is signed.",
       "remark_vote": "Answer saved.",
-      "remark_decide": "Decision saved."
+      "remark_decide": "Decision saved.",
+      "withdraw": "Contract cancelled."
     },
     "template": {
       "title": "Contract from a template",
@@ -578,7 +590,8 @@
     "action": {
       "attach_scan": "Attach signed scan",
       "return": "The customer returned the act…",
-      "reissue": "Issue again"
+      "reissue": "Issue again",
+      "cancel": "Void the act…"
     },
     "return": {
       "title": "The customer returned the act",
@@ -589,6 +602,16 @@
       "submit": "Record the return",
       "cancel": "Cancel",
       "disabled": "The button becomes available when you write a reason."
+    },
+    "cancel": {
+      "title": "Void the act",
+      "reason": {
+        "label": "Reason for voiding",
+        "hint": "Required: it goes to the journal and to the customer."
+      },
+      "submit": "Void the act",
+      "cancel": "Keep it",
+      "disabled": "The button becomes available once you write a reason."
     },
     "scan": {
       "label": "Scan of the signed act",
@@ -606,7 +629,16 @@
       "issue": "Act issued.",
       "attach_scan": "Scan attached, act signed.",
       "return": "Return recorded.",
-      "reissue": "Act issued again."
+      "reissue": "Act issued again.",
+      "cancel": "Act voided."
+    }
+  },
+  "invoice": {
+    "cancel": {
+      "button": "Cancel",
+      "label": "Cancel invoice {{number}}",
+      "ok": "Cancel invoice",
+      "done": "Invoice cancelled."
     }
   },
   "files": {

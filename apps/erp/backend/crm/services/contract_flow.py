@@ -133,6 +133,17 @@ TRANSITIONS = {
             "Договор отмечен подписанным",
             needs_our_signature=True,
         ),
+        # DOC-CANCEL: сотрудник отменяет договор, который ещё не подписан обеими сторонами (раньше — только админ).
+        # Подписанный договор расторгается иначе (`force_cancel_contract`, администратор). Причина нужна для журнала.
+        Transition(
+            "withdraw",
+            frozenset({S.DRAFT, S.PENDING_CLIENT, S.PENDING_MANAGER, S.ISSUED_EXTERNAL, S.REJECTED}),
+            S.CANCELLED,
+            "contract.manage",
+            "contract.cancelled",
+            "Договор отменён",
+            needs_reason=True,
+        ),
     )
 }
 
@@ -317,7 +328,7 @@ def _journal(
             **({"on_behalf": on_behalf} if on_behalf else {}),
         },
         user=actor,
-        level="WARNING" if transition.action == "reject" else "INFO",
+        level="WARNING" if transition.action in ("reject", "withdraw") else "INFO",
         entity_type="contract",
         entity_id=contract.id,
         reason=reason,

@@ -334,6 +334,11 @@ class ContractCardSerializer(ContractRefSerializer):
         required=False,
         help_text="ДП-1: `mark_signed` — «Отметить: подписан» заметкой, пока договор ожидает подписания и право `contract.sign` есть",
     )
+    cancel_actions = serializers.ListField(
+        child=serializers.ChoiceField(choices=["withdraw"]),
+        required=False,
+        help_text="DOC-CANCEL: `withdraw` — «Отменить договор», пока он не подписан обеими сторонами и есть право `contract.manage`",
+    )
     send_blocker = ContractSendBlockerSerializer(
         allow_null=True,
         required=False,
@@ -373,6 +378,11 @@ class InvoiceCardSerializer(serializers.Serializer):
     issued_at = serializers.DateField(allow_null=True)
     due_date = serializers.DateField(allow_null=True)
     has_pdf = serializers.BooleanField()
+    actions = serializers.ListField(
+        child=serializers.ChoiceField(choices=["cancel"]),
+        required=False,
+        help_text="DOC-CANCEL: `cancel` — «Отменить счёт», пока по нему нет оплат и есть право `finance.invoice`",
+    )
 
 
 class ActCardSerializer(ActRefSerializer):
@@ -382,6 +392,11 @@ class ActCardSerializer(ActRefSerializer):
     rejection_reason = serializers.CharField(allow_blank=True)
     has_pdf = serializers.BooleanField()
     actions = serializers.ListField(child=serializers.ChoiceField(choices=ACT_ACTIONS))
+    cancel_actions = serializers.ListField(
+        child=serializers.ChoiceField(choices=["cancel"]),
+        required=False,
+        help_text="DOC-CANCEL: `cancel` — «Аннулировать акт» (проект или выпущен; причина обязательна)",
+    )
     history = ProjectJournalEntrySerializer(many=True)
 
 

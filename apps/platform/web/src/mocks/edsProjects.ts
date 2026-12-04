@@ -138,6 +138,7 @@ const TRANSITIONS: Record<
     | "mark_signed"
     | "remark_vote"
     | "remark_decide"
+    | "withdraw"
   >,
   { from: string[]; to: string; code: string; text: string }
 > = {
@@ -621,6 +622,28 @@ export const edsProjectsHandlers = [
         fields: [body.channel ? "counterparty_person" : "channel"],
       });
     }
+    if (body.action === "withdraw") {
+      // DOC-CANCEL: причина обязательна (422 в BFF), подписанный договор не отменяется; отменённый из карточки уходит
+      if (!body.reason?.trim()) {
+        return failure(422, "VALIDATION_FAILED", "Проверьте заполнение полей.", "bff", {
+          fields: ["reason"],
+        });
+      }
+      if (p.contract.status === "signed") {
+        return conflict("contract_transition_not_allowed", "Договор сейчас в другом статусе.");
+      }
+      const number = p.contract.number;
+      const next = logged(
+        { ...p, contract: null },
+        "contract.cancelled",
+        "contract",
+        number,
+        "Договор отменён",
+        body.reason.trim(),
+      );
+      writeProject(next);
+      return HttpResponse.json(toCard(next, ok.writer, ok.marker, ok.approver));
+    }
     if (
       body.action === "sign_ours" ||
       body.action === "request_deviation" ||
@@ -756,7 +779,7 @@ export const edsProjectsHandlers = [
     const p = findProject(refOf(request));
     if (!p) return notFound();
     const body = (await request.json()) as ProjectActActionIn;
-    if (body.action === "return" && !body.reason?.trim()) {
+    if ((body.action === "return" || body.action === "cancel") && !body.reason?.trim()) {
       return failure(422, "VALIDATION_FAILED", "Проверьте заполнение полей.", "bff", {
         fields: ["reason"],
       });
@@ -797,6 +820,22 @@ export const edsProjectsHandlers = [
     }
     const a = p.act;
     if (!a) return notFound();
+    if (body.action === "cancel") {
+      // DOC-CANCEL: аннулировать можно проект и выпущенный акт; подписанный — нет
+      if (a.status !== "issued" && a.status !== "returned") {
+        return conflict("act_cancel_not_allowed", "Акт уже согласован или аннулирован.");
+      }
+      const next = logged(
+        { ...p, act: null },
+        "act.cancelled",
+        "act",
+        a.number,
+        "Акт аннулирован",
+        (body.reason ?? "").trim(),
+      );
+      writeProject(next);
+      return HttpResponse.json(toCard(next, ok.writer, ok.marker, ok.approver));
+    }
     if (body.action === "return") {
       if (a.status !== "issued")
         return conflict("act_sign_not_allowed", "Акт сейчас в другом статусе.");
@@ -847,6 +886,33 @@ export const edsProjectsHandlers = [
     if (isDone(next)) {
       next = logged(next, "project.done", "project", "", "Проект выполнен");
     }
+    writeProject(next);
+    return HttpResponse.json(toCard(next, ok.writer, ok.marker, ok.approver));
+  }),
+
+  // --- счёт (DOC-CANCEL) --------------------------------------------------------------------------------------
+
+  http.post("*/eds/projects/:ref/invoices/:invoiceId/cancel", ({ request, params }) => {
+    const ok = guard("full");
+    if (ok.error) return ok.error;
+    const p = findProject(refOf(request));
+    if (!p) return notFound();
+    const id = Number(params.invoiceId);
+    const invoice = p.invoices.find((i) => i.id === id);
+    if (!invoice) return notFound();
+    if (invoice.status === "paid" || invoice.status === "partial") {
+      return failure(
+        422,
+        "VALIDATION_FAILED",
+        "По счёту есть оплата: отменить его нельзя.",
+        "erp",
+        { reason: "invoice_cannot_cancel_paid" },
+      );
+    }
+    const next = {
+      ...p,
+      invoices: p.invoices.map((i) => (i.id === id ? { ...i, status: "cancelled" as const } : i)),
+    };
     writeProject(next);
     return HttpResponse.json(toCard(next, ok.writer, ok.marker, ok.approver));
   }),

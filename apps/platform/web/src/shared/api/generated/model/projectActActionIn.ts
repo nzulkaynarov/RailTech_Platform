@@ -5,7 +5,7 @@
 import type { ProjectActActionInAction } from "./projectActActionInAction";
 
 /**
- * Действие по акту. `reason` обязательна для `return`: возврат без причины не бывает.
+ * Действие по акту. `reason` обязательна для `return` и `cancel`: возврат и аннулирование без причины не бывают.
  */
 export interface ProjectActActionIn {
   action: ProjectActActionInAction;

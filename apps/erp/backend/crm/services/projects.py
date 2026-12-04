@@ -27,7 +27,7 @@ from core.currency import BASE_CURRENCY
 
 from ..constants import ActStatusCode, ContractStatusCode, DealStageCode, InvoiceStatusCode, QuoteStatusCode
 from ..models import ActivityLog, Deal
-from . import act_flow, billing, contract_flow, contract_term, contract_visas
+from . import act_flow, billing, contract_flow, contract_term, contract_visas, invoice_lifecycle
 from .numbering import number_search_q
 
 #: Сделки-проекты: КП принято клиентом (FSM `CONTRACT_SIGNED`) и дальше. Проигранные в срез не входят.
@@ -516,8 +516,10 @@ def _contract_card(contract, user, journal: list) -> Optional[dict]:
         "signed_at": contract.manager_signed_at if contract.status_code == ContractStatusCode.SIGNED else None,
         "has_pdf": bool(contract.pdf_file),
         "has_scan": bool(contract.signed_file),
-        "actions": [a for a in _allowed if a != "mark_signed"],
+        "actions": [a for a in _allowed if a not in ("mark_signed", "withdraw")],
         "signing_actions": [a for a in _allowed if a == "mark_signed"],
+        # DOC-CANCEL: «Отменить договор» — отдельный список, как `signing_actions` (enum прежних `actions` не растёт).
+        "cancel_actions": [a for a in _allowed if a == "withdraw"],
         "template": _contract_template_card(contract, user),
         "term": contract_term.term_card(contract, user),
         "remark": _remark_card(contract, user),
@@ -622,8 +624,9 @@ def _contract_template_card(contract, user) -> Optional[dict]:
     }
 
 
-def _invoice_card(invoice) -> dict:
+def _invoice_card(invoice, user=None) -> dict:
     return {
+        "actions": ["cancel"] if user is not None and invoice_lifecycle.can_cancel_invoice(invoice, user) else [],
         "id": invoice.id,
         "number": invoice.number,
         "status": invoice_word(invoice),
@@ -647,6 +650,7 @@ def _act_card(act, user, journal: list, deal_currency: str) -> Optional[dict]:
         "rejection_reason": act.rejection_reason or "",
         "has_pdf": bool(act.pdf_file),
         "actions": act_flow.allowed_actions(act, user),
+        "cancel_actions": act_flow.cancel_actions(act, user),
         "history": _history_for(journal, "act", act.number),
     }
 
@@ -808,7 +812,7 @@ def project_card(deal, user) -> dict:
         "awaiting": _awaiting_card(contract),
         "who_can": _who_can_card(),
         "can_create_contract": bool(quote and contract is None and may_manage),
-        "invoices": [_invoice_card(i) for i in sorted(_live_invoices(deal), key=lambda i: i.id)],
+        "invoices": [_invoice_card(i, user) for i in sorted(_live_invoices(deal), key=lambda i: i.id)],
         "act": _act_card(act, user, journal, row["total"]["currency"] if row["total"] else BASE_CURRENCY),
         "act_blocker": _act_blocker(deal, user, acts),
         "fulfillment": _fulfillment_card(deal, user),

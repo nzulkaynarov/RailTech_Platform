@@ -155,6 +155,7 @@ function ContractBody({
   // Какое действие сейчас выполняется: кнопка следующего шага, появившаяся с новой карточкой, не должна вертеться.
   const [pending, setPending] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState(false);
+  const [withdrawing, setWithdrawing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const fail = (e: unknown) => {
@@ -168,6 +169,7 @@ function ContractBody({
     setPerson("");
     setAgreedTouched(false);
     setRejecting(false);
+    setWithdrawing(false);
     apply(next);
     // a send that did not happen is never green (ui-standard §14.4, §17.2)
     if (key === "send_to_client_unreached") void message.info(t(`contract.done.${key}`));
@@ -265,7 +267,7 @@ function ContractBody({
             onPerson={setPerson}
           />
         ) : null}
-        {error && !rejecting ? (
+        {error && !rejecting && !withdrawing ? (
           <p className="pf-field-error" role="alert">
             {error}
           </p>
@@ -274,7 +276,7 @@ function ContractBody({
           type="primary"
           htmlType="submit"
           block
-          loading={pending === primary && !rejecting}
+          loading={pending === primary && !rejecting && !withdrawing}
           disabled={busy}
         >
           {t(`contract.action.${primary}`)}
@@ -402,7 +404,7 @@ function ContractBody({
           remark={contract.remark}
           busy={busy}
           pending={pending}
-          error={error && !rejecting ? error : null}
+          error={error && !rejecting && !withdrawing ? error : null}
           send={(action, extra) => {
             send(action, extra);
           }}
@@ -447,6 +449,37 @@ function ContractBody({
             }}
             onCancel={() => {
               setRejecting(false);
+              setError(null);
+            }}
+          />
+        </ActionToggle>
+      ) : null}
+
+      {/* DOC-CANCEL: отмена договора до подписи; причина обязательна, она попадает в журнал */}
+      {may("withdraw") ? (
+        <ActionToggle
+          label={t("contract.action.withdraw")}
+          open={withdrawing}
+          danger
+          disabled={busy}
+          onToggle={setWithdrawing}
+        >
+          <ReasonForm
+            labels={{
+              title: t("contract.withdraw.title"),
+              label: t("contract.withdraw.reason.label"),
+              hint: t("contract.withdraw.reason.hint"),
+              submit: t("contract.withdraw.submit"),
+              cancel: t("contract.withdraw.cancel"),
+              disabled: t("contract.withdraw.disabled"),
+            }}
+            busy={act.isPending}
+            error={withdrawing ? error : null}
+            onSubmit={(reason) => {
+              send("withdraw", { reason });
+            }}
+            onCancel={() => {
+              setWithdrawing(false);
               setError(null);
             }}
           />

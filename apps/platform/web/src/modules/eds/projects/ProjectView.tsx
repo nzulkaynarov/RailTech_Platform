@@ -34,6 +34,7 @@ import { ActStatusTag, ContractStatusTag, ProjectStatusTag, QuoteAcceptedTag } f
 import { ActIssueButton, ActPanel } from "./ActPanel";
 import { ContractCreateButton, ContractPanel } from "./ContractPanel";
 import { DocumentClientLink } from "./DocumentClientLink";
+import { InvoiceCancelButton } from "./InvoiceCancelButton";
 import { ProjectFactsTab, ProjectHistoryTab } from "./Slots";
 import { PageFrame } from "../../../shared/ui/PageFrame";
 
@@ -64,6 +65,7 @@ function InvoiceRows({ card, objectId }: { card: ProjectCard; objectId: string }
         </LinkButton>
       ) : null}
       <SigningButton objectId={objectId} kind="invoice" documentId={invoice.id} />
+      <InvoiceCancelButton objectId={objectId} invoice={invoice} />
     </>
   );
   if (card.invoices.length === 0) {

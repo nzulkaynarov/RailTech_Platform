@@ -12880,12 +12880,123 @@ export const useDecideSigningApproval = <
   return useMutation(getDecideSigningApprovalMutationOptions(options), queryClient);
 };
 
+export const getCancelEdsProjectInvoiceUrl = (ref: string, invoiceId: number) => {
+  return `/api/v1/eds/projects/${ref}/invoices/${invoiceId}/cancel`;
+};
+
+/**
+ * DOC-CANCEL. ERP `POST /crm/invoices/{id}/cancel/`; счёт должен принадлежать проекту (иначе 404). Счёт с оплатой отменить нельзя (422 `invoice_cannot_cancel_paid`). Право `finance.invoice`. Раздел `eds.projects` — полный. Ответ — обновлённая карточка.
+ * @summary EDS · Проект: отменить счёт
+ */
+export const cancelEdsProjectInvoice = async (
+  ref: string,
+  invoiceId: number,
+  options?: Parameters<typeof http>[1],
+): Promise<ProjectCard> => {
+  return http<ProjectCard>(getCancelEdsProjectInvoiceUrl(ref, invoiceId), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getCancelEdsProjectInvoiceMutationKey = () => ["cancelEdsProjectInvoice"] as const;
+
+export const getCancelEdsProjectInvoiceMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ProjectConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof cancelEdsProjectInvoice>>,
+    TError,
+    CancelEdsProjectInvoiceMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof cancelEdsProjectInvoice>>,
+  TError,
+  CancelEdsProjectInvoiceMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCancelEdsProjectInvoiceMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof cancelEdsProjectInvoice>>,
+    CancelEdsProjectInvoiceMutationVariables
+  > = (props) => {
+    const { ref, invoiceId } = props ?? {};
+
+    return cancelEdsProjectInvoice(ref, invoiceId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CancelEdsProjectInvoiceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof cancelEdsProjectInvoice>>
+>;
+
+export type CancelEdsProjectInvoiceMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ProjectConflictResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type CancelEdsProjectInvoiceMutationVariables = { ref: string; invoiceId: number };
+
+/**
+ * @summary EDS · Проект: отменить счёт
+ */
+export const useCancelEdsProjectInvoice = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ProjectConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof cancelEdsProjectInvoice>>,
+      TError,
+      CancelEdsProjectInvoiceMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof cancelEdsProjectInvoice>>,
+  TError,
+  CancelEdsProjectInvoiceMutationVariables,
+  TContext
+> => {
+  return useMutation(getCancelEdsProjectInvoiceMutationOptions(options), queryClient);
+};
+
 export const getActEdsProjectActUrl = (ref: string) => {
   return `/api/v1/eds/projects/${ref}/act`;
 };
 
 /**
- * `issue` — выпустить акт по самому свежему выставленному счёту проекта (ERP `POST /crm/invoices/{id}/generate-act/`; счёта нет — 409 `no_invoice`, акт уже есть — 409 `act_already_exists`); `return` — записать возврат акта заказчиком (ERP `POST /crm/acts/{id}/record-return/`, `reason` обязательна — 422 в BFF до ERP); `reissue` — выпустить возвращённый акт заново. Право `fulfillment.act`. Раздел `eds.projects` — полный. Ответ — обновлённая карточка.
+ * `issue` — выпустить акт по самому свежему выставленному счёту проекта (ERP `POST /crm/invoices/{id}/generate-act/`; счёта нет — 409 `no_invoice`, акт уже есть — 409 `act_already_exists`); `return` — записать возврат акта заказчиком (ERP `POST /crm/acts/{id}/record-return/`, `reason` обязательна — 422 в BFF до ERP); `reissue` — выпустить возвращённый акт заново; `cancel` — аннулировать акт, пока он не согласован обеими сторонами (ERP `POST /crm/acts/{id}/cancel/`, `reason` обязательна — 422 в BFF до ERP). Право `fulfillment.act`. Раздел `eds.projects` — полный. Ответ — обновлённая карточка.
  * @summary EDS · Проект: действие по акту
  */
 export const actEdsProjectAct = async (

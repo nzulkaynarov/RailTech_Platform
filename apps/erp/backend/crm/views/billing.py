@@ -197,6 +197,7 @@ class ContractViewSet(
         "send_to_client": "contract.manage",
         "client_agreed": "contract.manage",
         "reject": "contract.manage",
+        "withdraw": "contract.manage",
         "revise": "contract.manage",
         "mark_issued": "contract.sign",
         "attach_scan": "contract.sign",

@@ -1101,6 +1101,79 @@ describe("Проект: договор — «Ожидает подписания
   });
 });
 
+describe("Проект: отмена договора, счёта и акта (DOC-CANCEL)", () => {
+  it("договор: причина обязательна, после отмены в проекте снова «Проекта договора ещё нет»", async () => {
+    const { panel } = await openCard("accountant@demo.example", 105);
+    await click(panel, "Отменить договор…");
+    const form = within(panel).getByRole("form", { name: "Отменить договор" });
+    const submit = within(form).getByRole("button", { name: "Отменить договор" });
+    expect(submit).toBeDisabled();
+    fireEvent.change(within(form).getByLabelText("Причина отмены"), {
+      target: { value: "Клиент передумал" },
+    });
+    fireEvent.click(submit);
+
+    expect(await within(panel).findByText("Проекта договора ещё нет.")).toBeVisible();
+    const side = await sideTab("История");
+    expect(await within(side).findByText(/Клиент передумал/)).toBeVisible();
+  });
+
+  it("подписанный договор не отменяется: кнопки нет", async () => {
+    const { panel } = await openCard("accountant@demo.example", 97);
+    await within(panel).findAllByText(/Договор подписан/);
+    expect(within(panel).queryByRole("button", { name: "Отменить договор…" })).toBeNull();
+  });
+
+  it("менеджер (чтение) кнопок отмены не видит", async () => {
+    const { panel } = await openCard("manager@demo.example", 105);
+    await within(panel).findAllByText(/ДОГ-/);
+    expect(within(panel).queryByRole("button", { name: "Отменить договор…" })).toBeNull();
+  });
+
+  it("счёт без оплат: один вопрос, потом счёта в проекте нет; оплаченный не отменяется", async () => {
+    const project = readProjects().find((p) => p.id === 97);
+    const paid = project?.invoices[0];
+    if (!project || !paid) throw new Error("fixture");
+    writeProject({
+      ...project,
+      invoices: [
+        { ...paid, id: 4490, number: "СЧ-2026/190", status: "issued" },
+        { ...paid, id: 4491, number: "СЧ-2026/191", status: "paid" },
+      ],
+    });
+    const { panel } = await openCard("accountant@demo.example", 97);
+    expect(await within(panel).findByText("СЧ-2026/191")).toBeVisible();
+    expect(within(panel).queryByRole("button", { name: "Отменить счёт СЧ-2026/191" })).toBeNull();
+    fireEvent.click(
+      await within(panel).findByRole("button", { name: "Отменить счёт СЧ-2026/190" }),
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Отменить счёт" }));
+
+    await waitFor(() => {
+      expect(within(panel).queryByText("СЧ-2026/190")).toBeNull();
+    });
+    expect(within(panel).getByText("СЧ-2026/191")).toBeVisible();
+  });
+
+  it("акт: причина обязательна, после аннулирования акта в проекте нет", async () => {
+    const { panel } = await openCard("accountant@demo.example", 97);
+    await click(panel, "Аннулировать акт…");
+    const form = within(panel).getByRole("form", { name: "Аннулировать акт" });
+    const submit = within(form).getByRole("button", { name: "Аннулировать акт" });
+    expect(submit).toBeDisabled();
+    fireEvent.change(within(form).getByLabelText("Причина аннулирования"), {
+      target: { value: "Ошибка в сумме" },
+    });
+    fireEvent.click(submit);
+
+    await waitFor(() => {
+      expect(within(panel).queryByText("АКТ-2026/051")).toBeNull();
+    });
+    const side = await sideTab("История");
+    expect(await within(side).findByText(/Ошибка в сумме/)).toBeVisible();
+  });
+});
+
 describe("Проект: акт (строка документа)", () => {
   it("скан подписанного акта → «Подписан», проект «Выполнено»", async () => {
     const { panel } = await openCard("accountant@demo.example", 97);

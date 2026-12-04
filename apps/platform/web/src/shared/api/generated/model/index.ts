@@ -1140,6 +1140,7 @@ export * from "./projectDocuments";
 export * from "./projectFileGenerating";
 export * from "./projectFulfillment";
 export * from "./projectInvoice";
+export * from "./projectInvoiceActionsItem";
 export * from "./projectInvoiceRef";
 export * from "./projectInvoiceRefStatus";
 export * from "./projectInvoiceStatus";

@@ -40,6 +40,7 @@ function ActBody({
   const ref = projectRef(objectId);
   const act = card.act;
   const [returning, setReturning] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   // Какое действие выполняется сейчас: кнопка, появившаяся с новой карточкой, не должна вертеться.
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -52,6 +53,7 @@ function ActBody({
     setPending(null);
     setError(null);
     setReturning(false);
+    setCancelling(false);
     apply(next);
     void message.success(t(`act.done.${key}`));
     onDone?.();
@@ -130,7 +132,7 @@ function ActBody({
               choose: t("act.scan.choose"),
             }}
             busy={scan.isPending}
-            error={returning ? null : error}
+            error={returning || cancelling ? null : error}
             onSubmit={(file) => {
               setError(null);
               scan.mutate(
@@ -210,6 +212,45 @@ function ActBody({
             }}
             onCancel={() => {
               setReturning(false);
+              setError(null);
+            }}
+          />
+        </ActionToggle>
+      ) : null}
+
+      {/* DOC-CANCEL: аннулировать акт до согласования обеими сторонами; причина уходит заказчику */}
+      {may("cancel") ? (
+        <ActionToggle
+          label={t("act.action.cancel")}
+          open={cancelling}
+          danger
+          disabled={busy}
+          onToggle={setCancelling}
+        >
+          <ReasonForm
+            labels={{
+              title: t("act.cancel.title"),
+              label: t("act.cancel.reason.label"),
+              hint: t("act.cancel.reason.hint"),
+              submit: t("act.cancel.submit"),
+              cancel: t("act.cancel.cancel"),
+              disabled: t("act.cancel.disabled"),
+            }}
+            busy={run.isPending}
+            error={cancelling ? error : null}
+            onSubmit={(reason) => {
+              setError(null);
+              run.mutate(
+                { ref, data: { action: "cancel", reason } },
+                {
+                  onSuccess: (next) => {
+                    done(next, "cancel");
+                  },
+                },
+              );
+            }}
+            onCancel={() => {
+              setCancelling(false);
               setError(null);
             }}
           />

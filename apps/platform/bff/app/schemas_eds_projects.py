@@ -50,6 +50,7 @@ ContractAction = Literal[
     "mark_signed",
     "remark_vote",
     "remark_decide",
+    "withdraw",  # DOC-CANCEL: отмена договора до подписи, причина обязательна
 ]
 TermActionCode = Literal["decline_renewal", "restore_renewal", "renew", "send_new_edition"]
 TermState = Literal["open", "renews", "ends", "expired"]
@@ -65,11 +66,12 @@ ContractActionCode = Literal[
     "mark_issued",
     "attach_scan",
     "mark_signed",
+    "withdraw",  # DOC-CANCEL: «Отменить договор»
 ]
 RemarkActionCode = Literal["vote", "decide"]
 RemarkKind = Literal["changed", "added", "removed"]
-ActAction = Literal["issue", "return", "reissue"]
-ActActionCode = Literal["attach_scan", "mark_accepted", "return", "reissue"]
+ActAction = Literal["issue", "return", "reissue", "cancel"]
+ActActionCode = Literal["attach_scan", "mark_accepted", "return", "reissue", "cancel"]
 DeliveryLineAction = Literal["accept", "claim", "settle"]
 ActBlocker = Literal["no_invoice", "act_exists", "forbidden", "not_delivered"]
 DeliveryAction = Literal["in_transit", "delivered"]
@@ -329,6 +331,11 @@ class ProjectContract(ProjectContractRef):
         if isinstance(data, dict) and "signing_actions" in data:
             data = {**data}
             data["actions"] = [*data.get("actions", []), *data.pop("signing_actions")]
+        if (
+            isinstance(data, dict) and "cancel_actions" in data
+        ):  # DOC-CANCEL: так же — отдельный список ERP
+            data = {**data}
+            data["actions"] = [*data.get("actions", []), *data.pop("cancel_actions")]
         return data
 
     template: ProjectContractTemplate | None = None
@@ -363,9 +370,19 @@ class ProjectInvoice(BaseModel):
     issued_at: dt.date | None
     due_date: dt.date | None
     has_pdf: bool
+    actions: list[Literal["cancel"]] = Field(default_factory=list)  # DOC-CANCEL; старый ERP — пусто
 
 
 class ProjectAct(ProjectActRef):
+    @model_validator(mode="before")
+    @classmethod
+    def _merge_cancel_actions(cls, data: Any) -> Any:
+        """DOC-CANCEL: ERP отдаёт `cancel` отдельным списком; SPA видит один список действий."""
+        if isinstance(data, dict) and "cancel_actions" in data:
+            data = {**data}
+            data["actions"] = [*data.get("actions", []), *data.pop("cancel_actions")]
+        return data
+
     total: ProjectMoney | None
     issued_at: dt.date | None
     signed_at: dt.datetime | None
@@ -509,7 +526,7 @@ class ContractActionIn(BaseModel):
             raise ValueError("note")
         if self.action == "decide_deviation" and self.approve is None:
             raise ValueError("approve")
-        if self.action == "reject" and not (self.reason or "").strip():
+        if self.action in ("reject", "withdraw") and not (self.reason or "").strip():
             raise ValueError("reason")
         if self.action == "client_agreed":
             if self.channel is None:
@@ -529,7 +546,7 @@ class ActActionIn(BaseModel):
 
     @model_validator(mode="after")
     def _reason_for_return(self) -> "ActActionIn":
-        if self.action == "return" and not (self.reason or "").strip():
+        if self.action in ("return", "cancel") and not (self.reason or "").strip():
             raise ValueError("reason")
         return self
 

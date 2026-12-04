@@ -14,4 +14,5 @@ export const ProjectContractActionsItem = {
   mark_issued: "mark_issued",
   attach_scan: "attach_scan",
   mark_signed: "mark_signed",
+  withdraw: "withdraw",
 } as const;

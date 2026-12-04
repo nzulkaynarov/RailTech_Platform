@@ -185,6 +185,21 @@ async def request_signing(ref: Ref, body: ProjectSigningIn, authed: Writer) -> P
     return await _erp(authed).request_signing(ref, body.kind, body.document_id)
 
 
+# --- счёт --------------------------------------------------------------------------------------
+
+
+@router.post(
+    "/projects/{ref}/invoices/{invoice_id}/cancel",
+    response_model=ProjectCard,
+    operation_id="cancelEdsProjectInvoice",
+)
+async def cancel_invoice(
+    ref: Ref, invoice_id: Annotated[int, Path(ge=1, le=2**31 - 1)], authed: Writer
+) -> ProjectCard:
+    """«Отменить счёт» (DOC-CANCEL): полный раздел; оплаты и право `finance.invoice` решает ERP."""
+    return await _erp(authed).cancel_invoice(ref, invoice_id)
+
+
 # --- акт ---------------------------------------------------------------------------------------
 
 

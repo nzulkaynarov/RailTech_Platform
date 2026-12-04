@@ -958,14 +958,17 @@ export function contractActions(c: MutableContract, writer: boolean): ProjectCon
   if (!writer) return [];
   switch (c.status) {
     case "project":
-      if (c.sent_to_client) return ["client_agreed", "reject"];
-      return sendBlockerOf(c) ? [] : ["send_to_client"];
+      // DOC-CANCEL: «Отменить договор» — пока он не подписан (в карточке ERP это отдельный список, SPA видит общий)
+      if (c.sent_to_client) return ["client_agreed", "reject", "withdraw"];
+      return sendBlockerOf(c) ? ["withdraw"] : ["send_to_client", "withdraw"];
     case "client_agreed":
     case "issued_at_operator":
       // «Ожидает подписания»: скан или заметка (ДП-1) — только когда наша подпись уже стоит (КОНТРАКТ-РОЛИ)
-      return signedByUs(c) ? ["reject", "attach_scan", "mark_signed"] : ["reject"];
+      return signedByUs(c)
+        ? ["reject", "attach_scan", "mark_signed", "withdraw"]
+        : ["reject", "withdraw"];
     case "rejected":
-      return ["revise"];
+      return ["revise", "withdraw"];
     default:
       return [];
   }
@@ -1046,8 +1049,8 @@ export function termOf(c: MutableContract, writer: boolean): ProjectContractTerm
 
 export function actActions(a: MutableAct, writer: boolean): ProjectActActionsItem[] {
   if (!writer) return [];
-  if (a.status === "issued") return ["attach_scan", "mark_accepted", "return"];
-  if (a.status === "returned") return ["reissue"];
+  if (a.status === "issued") return ["attach_scan", "mark_accepted", "return", "cancel"];
+  if (a.status === "returned") return ["reissue", "cancel"];
   return [];
 }
 
@@ -1157,7 +1160,13 @@ export function toCard(
     awaiting: awaitingOf(c ?? null),
     who_can: MOCK_WHO_CAN,
     can_create_contract: writer && c === null,
-    invoices: p.invoices,
+    // DOC-CANCEL: счёт без оплат отменяется (ERP: `finance.invoice`), отменённый из карточки уходит
+    invoices: p.invoices
+      .filter((i) => i.status !== "cancelled")
+      .map((i) => ({
+        ...i,
+        actions: writer && ["to_issue", "issued", "overdue"].includes(i.status) ? ["cancel"] : [],
+      })),
     act: a
       ? {
           id: a.id,

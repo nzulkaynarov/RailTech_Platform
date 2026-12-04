@@ -355,7 +355,8 @@
       "attach_scan": "Belgilaş: imzolandi",
       "reject": "Mijoz şartnomani rad etdi…",
       "revise": "Loyihaga qaytariş",
-      "mark_signed": "Belgilaş: imzolandi"
+      "mark_signed": "Belgilaş: imzolandi",
+      "withdraw": "Şartnomani bekor qiliş…"
     },
     "reject": {
       "title": "Mijoz şartnomani rad etdi",
@@ -366,6 +367,16 @@
       "submit": "Rad etişni yoziş",
       "cancel": "Bekor qiliş",
       "disabled": "Sabab yozganingizda tugma faollaşadi."
+    },
+    "withdraw": {
+      "title": "Şartnomani bekor qiliş",
+      "reason": {
+        "label": "Bekor qiliş sababi",
+        "hint": "Majburiy: loyiha jurnaliga yoziladi. Bekor qilingan şartnomani qaytadan tuziş mumkin."
+      },
+      "submit": "Şartnomani bekor qiliş",
+      "cancel": "Bekor qilmaslik",
+      "disabled": "Sabab yozilgandan keyin tugma faollaşadi."
     },
     "scan": {
       "label": "Imzolangan şartnoma skani",
@@ -397,7 +408,8 @@
       "restore_renewal": "Uzaytirişdan boş tortiş bekor qilindi.",
       "mark_signed": "Belgilandi: şartnoma imzolandi.",
       "remark_vote": "Javob saqlandi.",
-      "remark_decide": "Qaror saqlandi."
+      "remark_decide": "Qaror saqlandi.",
+      "withdraw": "Şartnoma bekor qilindi."
     },
     "template": {
       "title": "Şablon böyiça şartnoma",
@@ -578,7 +590,8 @@
     "action": {
       "attach_scan": "Imzolangan skanni biriktiriş",
       "return": "Buyurtmaçi dalolatnomani qaytardi…",
-      "reissue": "Qaytadan çiqariş"
+      "reissue": "Qaytadan çiqariş",
+      "cancel": "Dalolatnomani bekor qiliş…"
     },
     "return": {
       "title": "Buyurtmaçi dalolatnomani qaytardi",
@@ -589,6 +602,16 @@
       "submit": "Qaytarişni yoziş",
       "cancel": "Bekor qiliş",
       "disabled": "Sabab yozganingizda tugma faollaşadi."
+    },
+    "cancel": {
+      "title": "Dalolatnomani bekor qiliş",
+      "reason": {
+        "label": "Bekor qiliş sababi",
+        "hint": "Majburiy: jurnalga va buyurtmachiga yetkaziladi."
+      },
+      "submit": "Dalolatnomani bekor qiliş",
+      "cancel": "Bekor qilmaslik",
+      "disabled": "Sabab yozilgandan keyin tugma faollaşadi."
     },
     "scan": {
       "label": "Imzolangan dalolatnoma skani",
@@ -606,7 +629,16 @@
       "issue": "Dalolatnoma çiqarildi.",
       "attach_scan": "Skan biriktirildi, dalolatnoma imzolandi.",
       "return": "Qaytariş yozildi.",
-      "reissue": "Dalolatnoma qaytadan çiqarildi."
+      "reissue": "Dalolatnoma qaytadan çiqarildi.",
+      "cancel": "Dalolatnoma bekor qilindi."
+    }
+  },
+  "invoice": {
+    "cancel": {
+      "button": "Bekor qiliş",
+      "label": "{{number}} hisobni bekor qiliş",
+      "ok": "Hisobni bekor qiliş",
+      "done": "Hisob bekor qilindi."
     }
   },
   "files": {

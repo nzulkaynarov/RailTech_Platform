@@ -258,13 +258,18 @@ def test_service_checks_the_right_even_without_the_view_gate(pw):  # noqa: F811
 def test_allowed_actions_follow_status_and_rights(pw):  # noqa: F811
     contract = contract_in(pw, S.PENDING_MANAGER)
     # КОНТРАКТ-РОЛИ: пока нашей подписи нет, скан и «подписан» не предлагаются (бухгалтеру остаётся «отклонить»)
-    assert contract_flow.allowed_actions(contract, pw.accountant) == ["reject"]
+    assert contract_flow.allowed_actions(contract, pw.accountant) == ["reject", "withdraw"]
     contract = _ours(pw, S.PENDING_MANAGER)
     # ДП-1: «выставлен у оператора» не предлагается; ждёт подписания — скан или заметка
-    assert contract_flow.allowed_actions(contract, pw.accountant) == ["reject", "attach_scan", "mark_signed"]
+    assert contract_flow.allowed_actions(contract, pw.accountant) == [
+        "reject",
+        "attach_scan",
+        "mark_signed",
+        "withdraw",
+    ]
     assert contract_flow.allowed_actions(contract, pw.manager) == []
     assert contract_flow.allowed_actions(contract, pw.outsider) == []
-    assert set(contract_flow.allowed_actions(contract, pw.admin)) == {"reject", "attach_scan", "mark_signed"}
+    assert set(contract_flow.allowed_actions(contract, pw.admin)) == {"reject", "attach_scan", "mark_signed", "withdraw"}
 
 
 # ── Создание проекта договора и события ───────────────────────────────────────────────────────────────

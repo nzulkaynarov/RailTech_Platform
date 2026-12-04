@@ -44,6 +44,10 @@ _ERP_REASONS: dict[str, str] = {
     "CONTRACT_TRANSITION_NOT_ALLOWED": "Договор сейчас в другом статусе. Обновите страницу.",
     "ACT_SIGN_NOT_ALLOWED": "Акт сейчас в другом статусе. Обновите страницу.",
     "ACT_ALREADY_EXISTS": "Акт по этому счёту уже есть.",
+    # DOC-CANCEL: отмена счёта и акта
+    "ACT_CANCEL_NOT_ALLOWED": "Акт уже согласован или аннулирован: отменить нельзя. Обновите.",
+    "INVOICE_CANNOT_CANCEL_PAID": "По счёту есть оплата: отменить его нельзя.",
+    "INVOICE_ALREADY_CANCELLED": "Счёт уже отменён. Обновите страницу.",
     # «На подпись» (`request-signing`, все 409): каждый отказ называется своими словами
     "NOT_ISSUED": "Сначала выпустите документ: у черновика нет номера.",
     "NO_NUMBER": "У документа нет номера.",
@@ -439,8 +443,19 @@ class ErpProjects:
             if body.action == "return":
                 payload = {"reason": (body.reason or "").strip()}
                 await self._json("POST", f"{API}/acts/{card.act.id}/record-return/", json=payload)
+            elif body.action == "cancel":  # DOC-CANCEL: аннулировать акт; статус и право решает ERP
+                payload = {"reason": (body.reason or "").strip()}
+                await self._json("POST", f"{API}/acts/{card.act.id}/cancel/", json=payload)
             else:
                 await self._json("POST", f"{API}/acts/{card.act.id}/reissue/")
+        return await self.card(ref)
+
+    async def cancel_invoice(self, ref: str, invoice_id: int) -> ProjectCard:
+        """DOC-CANCEL: «Отменить счёт»: счёт этого проекта; оплаты и право решает ERP."""
+        card = await self.raw_card(ref)
+        if all(i.id != invoice_id for i in card.invoices):
+            raise not_found()
+        await self._json("POST", f"{API}/invoices/{invoice_id}/cancel/")
         return await self.card(ref)
 
     async def _issue_act(self, card: RawCard) -> None:
