@@ -474,6 +474,7 @@ function cardOfCalc(calc: MockCalc, user: Me) {
     step: sheet.step,
     path: sheet.path,
     has_task: true,
+    crm_wait: null as CalcRequestRow["crm_wait"],
     request: sheet.request,
     close: sheet.close,
   };
