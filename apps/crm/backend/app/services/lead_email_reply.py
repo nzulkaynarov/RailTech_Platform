@@ -11,8 +11,11 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.domain.errors import ConflictError, Reason
+from app.domain.inbound_mail import reply_subject, thread_references
+from app.models.inbound_mail import InboundMail
 from app.models.leads import Conversation, Lead
 from app.repositories import crm as crm_repo
+from app.repositories import inbound_mail_views as views
 from app.services import bounces, message_log
 from app.services.mail import MailService
 from app.services.mail_templates import RenderedEmail
@@ -21,7 +24,7 @@ EMAIL = "email"
 TEMPLATE = "lead_reply"
 
 
-async def _email_conversation(session: AsyncSession, lead_id: int) -> Conversation:
+async def email_conversation(session: AsyncSession, lead_id: int) -> Conversation:
     stmt = (
         select(Conversation)
         .where(
@@ -39,6 +42,26 @@ async def _email_conversation(session: AsyncSession, lead_id: int) -> Conversati
     session.add(conversation)
     await session.flush()
     return conversation
+
+
+async def _thread(session: AsyncSession, lead_id: int) -> tuple[str, dict[str, str] | None]:
+    """The reply of a lead made from a letter goes into the same mail thread: «Re: <subject>» with
+    `In-Reply-To`/`References` of the client's last letter. Other leads: the lead number."""
+    root = (
+        await session.scalars(
+            select(InboundMail)
+            .where(InboundMail.lead_id == lead_id, InboundMail.thread_root_id.is_(None))
+            .order_by(InboundMail.id.desc())
+            .limit(1)
+        )
+    ).first()
+    if root is None:
+        return f"L-{lead_id:04d}", None
+    latest = await views.latest_incoming(session, root.id) or root
+    return reply_subject(root.subject), {
+        "In-Reply-To": f"<{latest.message_id}>",
+        "References": thread_references(latest.message_id, latest.references),
+    }
 
 
 async def send_reply(
@@ -67,7 +90,7 @@ async def send_reply(
         if await bounces.is_blocked(session, lead.email):
             # Адрес мог стать недоставляемым после выбора канала: перепроверка под блокировкой лида.
             raise ConflictError("address is undeliverable", reason=Reason.EMAIL_UNDELIVERABLE)
-        conversation = await _email_conversation(session, lead_id)
+        conversation = await email_conversation(session, lead_id)
         meta: dict[str, Any] = {"mode": "manager", "channel": EMAIL, "delivery": "sent"}
         if key is not None:
             meta["client_message_id"] = key
@@ -81,12 +104,14 @@ async def send_reply(
             sent_by_user_id=sent_by_user_id,
             meta=meta,
         )
+        subject, headers = await _thread(session, lead_id)
         sent = await mail.send_rendered(
             TEMPLATE,
             lead.email or "",
-            RenderedEmail(subject=f"L-{lead_id:04d}", body=text, lang=lead.language, html=html),
+            RenderedEmail(subject=subject, body=text, lang=lead.language, html=html),
             requested_by=sent_by_user_id,
             ref=("lead", str(lead_id)),
+            thread_headers=headers,
         )
         message.meta = {**message.meta, "email_log_id": sent.id}
         lead.last_human_msg_at = datetime.now(UTC)

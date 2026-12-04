@@ -5,6 +5,10 @@ import { ROLE_ID } from "../../../mocks/fixtures/roles";
 import { readEmployees, writeEmployees } from "../../../mocks/fixtures/employees";
 import { readRules } from "../../../mocks/mailTypes";
 import { resetInboundMailMock } from "../../../mocks/inboundMail";
+import {
+  handoverInboundMail,
+  listInboundMailHandoverTargets,
+} from "../../../shared/api/generated/platform-bff";
 import { renderAt, setupLetterTests, signIn } from "../../../test/lettersKit";
 import { reveal } from "../../../test/steps";
 
@@ -59,22 +63,15 @@ describe("Типы входящих писем: тег, фильтр, основ
     expect(screen.getByText("Скидки недели на канцтовары")).toBeVisible();
   });
 
-  it("«КП партнёра», у сотрудника нет права на каталог: «Передать на загрузку прайса» — письмо уходит снабженцу", async () => {
+  it("«КП партнёра», у сотрудника нет права на каталог: ни «Загрузить прайс», ни «Передать на загрузку прайса» нет", async () => {
     signIn(REGISTRAR);
     renderAt("/eds/mail/28");
     expect(await heading("Коммерческое предложение на скрепления КБ-65")).toBeVisible();
-    const primary = screen.getByRole("button", { name: "Передать на загрузку прайса" });
-    expect(primary).toHaveClass("ant-btn-primary");
     expect(screen.queryByRole("button", { name: "Загрузить прайс" })).toBeNull();
-    fireEvent.click(primary);
-    // единственный кандидат — снабженец (право на каталог и цены партнёров) — подставлен сам
-    expect(await screen.findByText("Демо Снабженцев")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Передать на загрузку" }));
-    expect(
-      await screen.findByText("Письмо передано на загрузку прайса: Демо Снабженцев"),
-    ).toBeVisible();
-    const list = await listOf("Письма, ждущие разбора");
-    expect(within(list).queryByText("Коммерческое предложение на скрепления КБ-65")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Передать на загрузку прайса" })).toBeNull();
+    expect(screen.queryByText("Передать на загрузку прайса")).toBeNull();
+    // остальные действия на месте
+    expect(screen.getByRole("button", { name: "Создать лид" })).toBeVisible();
   });
 
   it("«КП партнёра», право на каталог есть: «Загрузить прайс» → «Прайс загружен» → письмо в «Разобранных», его можно вернуть", async () => {
@@ -111,12 +108,11 @@ describe("Типы входящих писем: тег, фильтр, основ
     signIn(REGISTRAR);
     renderAt("/eds/mail/28");
     await heading("Коммерческое предложение на скрепления КБ-65");
-    fireEvent.click(screen.getByRole("button", { name: "Передать на загрузку прайса" }));
-    expect(await screen.findByText("Демо Снабженцев")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Передать на загрузку" }));
-    expect(
-      await screen.findByText("Письмо передано на загрузку прайса: Демо Снабженцев"),
-    ).toBeVisible();
+    // письмо передали снабженцу (раньше — кнопкой карточки, теперь — только запросом: в карточке её нет)
+    const targets = await listInboundMailHandoverTargets({ purpose: "price" });
+    const supply = targets.items[0];
+    if (!supply) throw new Error("нет снабженца в целях передачи");
+    await handoverInboundMail(28, { user_id: supply.id, purpose: "price" });
     cleanup();
 
     // то же письмо — у снабженца, у которого нет первой линии: он его видит и закрывает сам
@@ -222,13 +218,15 @@ describe("Типы входящих писем: тег, фильтр, основ
     ).toBeVisible();
   });
 
-  it("рассылка из меню действий: «В Подозрительные» уносит письмо во вкладку «Подозрительные»", async () => {
+  it("«В Подозрительные» уносит письмо во вкладку «Подозрительные»", async () => {
     signIn(REGISTRAR);
     renderAt("/eds/mail/28");
     await heading("Коммерческое предложение на скрепления КБ-65");
-    fireEvent.click(screen.getByRole("button", { name: /Другое действие/ }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: "В «Подозрительные»" }));
+    // у делопроизводителя без права на каталог типовой кнопки прайса нет: действия лежат рядом, без меню
     fireEvent.click(screen.getByRole("button", { name: "В «Подозрительные»" }));
+    const [, confirm] = screen.getAllByRole("button", { name: "В «Подозрительные»" });
+    if (!confirm) throw new Error("нет кнопки подтверждения");
+    fireEvent.click(confirm);
     expect(await screen.findByText("Письмо в «Подозрительных»")).toBeVisible();
     fireEvent.click(await screen.findByRole("tab", { name: /Подозрительные/ }));
     const spam = await listOf("Подозрительные письма");

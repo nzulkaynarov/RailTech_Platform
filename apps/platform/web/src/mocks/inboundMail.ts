@@ -321,6 +321,14 @@ export function mailText(id: number): string | null {
   return read().find((m) => m.id === id)?.text || null;
 }
 
+/** С адреса письма уже есть открытый лид — как CRM, которая находит его по адресу отправителя. */
+export function markMailKnownLead(
+  id: number,
+  lead: { id: number; number: string; name: string },
+): void {
+  update(id, (mail) => ({ ...mail, lead }));
+}
+
 /** Делопроизводитель зарегистрировал ВХ из письма — как CRM по событию `letter.registered`. */
 export function markMailRegistered(id: number, number: string): void {
   const v = viewer();
@@ -809,11 +817,16 @@ export const inboundMailHandlers = [
     if (!v.full) return forbidden();
     const got = claim(id, v);
     if ("response" in got) return got.response;
-    const leadId = 2050 + id;
-    const lead = { id: leadId, number: `L-${String(leadId)}`, name: got.mail.from_name };
+    const known = got.mail.lead;
+    const leadId = known?.id ?? 2050 + id;
+    const lead = known ?? { id: leadId, number: `L-${String(leadId)}`, name: got.mail.from_name };
     update(id, (mail) => logged(mail, v, "lead"));
     finish(id, v, { outcome: "lead", lead });
-    return HttpResponse.json({ lead_id: leadId, lead_number: lead.number, created: true });
+    return HttpResponse.json({
+      lead_id: leadId,
+      lead_number: lead.number,
+      created: known === null,
+    });
   }),
   http.post("*/inbound-mail/:id/archive", async ({ params, request }) => {
     const v = viewer();

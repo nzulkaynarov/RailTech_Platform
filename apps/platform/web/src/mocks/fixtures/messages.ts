@@ -568,6 +568,7 @@ function channelLeads(base: number): LeadMock[] {
       {
         reply_via: "email",
         reply_blocked: null,
+        letter: { id: 18, subject: "Нужен прайс на задвижки" },
         contacts: {
           telegram: null,
           phone: "+998900000081",

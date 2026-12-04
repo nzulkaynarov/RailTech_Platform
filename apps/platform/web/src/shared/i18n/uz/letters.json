@@ -800,7 +800,7 @@
       "reply_template": "Javob beriş",
       "suspicious": "«Şubhali»ga",
       "more": "Boşqa harakat",
-      "price_handover": "Narxnomani yuklaşga topşiriş"
+      "open_lead": "Lidni oçiş"
     },
     "fields": {
       "from": "Kimdan",
@@ -823,21 +823,11 @@
       "count": "20 tadan köp fayl"
     },
     "tooLarge": "Xat 60 MB dan katta: faqat sarlavhalar saqlandi — uni poçtada oçing.",
-    "assist": {
-      "title": "Yordamçi taklifi",
-      "button": "Taklif qiliş",
-      "intro": "Yordamçi xat turi va harakatni taklif qiladi; xatni usiz ham körib çiqiş mumkin. Poçta manzillari, telefonlar, STIR, JŞŞIR, pasport, karta va hisob raqamlari yaşiriladi, ilovalar yuborilmaydi.",
-      "note": "Taklif özi heç narsa qilmaydi — harakatni siz tanlaysiz.",
-      "unavailable": "Yordamçi hozir mavjud emas — xatni qölda körib çiqing yoki keyinroq urinib köring.",
-      "retry": "Qayta uriniş",
-      "suggestsType": "Yordamçi tur taklif qildi — asosiy tugma bilan tasdiqlang yoki turni almaştiring.",
-      "noType": "Yordamçi mos tur topmadi — turni özingiz tanlang."
-    },
     "actions": {
       "title": "Nima qiliş kerak",
       "what": "Nima böladi",
       "registerWhat": "«Kiruvçini röyxatga oliş» şakli xat maʼlumotlari va ilovalari bilan oçiladi; röyxatga olingaç xat navbatdan çiqadi.",
-      "leadWhat": "«Kiruvçi»da menejersiz lid paydo böladi; şu manzilli lid bölsa, xat unga izoh sifatida qöşiladi. Xat navbatdan çiqadi.",
+      "leadWhat": "Xat navbatdan çiqadi: şu manzilli lidga uning mavzusi va «Xatni oçiş» havolasi qöşiladi, lid bölmasa — yangisi yaratiladi.",
       "leadConfirm": "Lid yaratiş",
       "archiveReason": "Sabab",
       "archiveHint": "Masalan: reklama, takror, bizga emas",
@@ -863,13 +853,10 @@
       "suspiciousWhat": "Xat «Şubhali» bölimiga ötadi — u yerdan qaytariş mumkin («Spam emas»). Poçta qutisida heç narsa özgarmaydi.",
       "suspiciousConfirm": "«Şubhali»ga",
       "suspiciousDone": "Xat «Şubhali»da",
-      "priceHandoverNone": "Topşiradigan kişi yöq: heç bir xodimda narxnomalarni yuklaş va hamkor narxlarini köriş huquqi yöq. Bunday rolni «Sozlamalar · Rollar»da tayinlang.",
-      "priceHandoverWhat": "Xat «Yangi»dan çiqadi va tanlangan xodimning «Vazifalar»ida paydo böladi — u narxnomani yuklaydi.",
-      "priceHandoverConfirm": "Yuklaşga topşiriş",
-      "priceHandoverDone": "Xat narxnomani yuklaşga topşirildi: {{name}}",
       "completeWhat": "Xat «Bajarildi» natijasi bilan navbatdan çiqadi. Boşqa heç narsa bölmaydi.",
       "completeConfirm": "Tayyor — navbatdan olib taşlaş",
-      "completeDone": "Xat navbatdan olib taşlandi"
+      "completeDone": "Xat navbatdan olib taşlandi",
+      "leadOpened": "Xat {{number}} lidga qöşildi"
     },
     "result": {
       "title": "Natija",
@@ -1024,7 +1011,7 @@
     "type": {
       "title": "Xat turi",
       "none": "Turi yöq",
-      "empty": "Tur aniqlanmagan — tanlang yoki «Taklif qiliş»ni bosing.",
+      "empty": "Tur aniqlanmagan — tanlang.",
       "change": "Turni almaştiriş",
       "changed": "Tur özgartirildi",
       "removed": "Tur olib taşlandi",

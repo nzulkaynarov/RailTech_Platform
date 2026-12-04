@@ -15,6 +15,7 @@ import type { LeadCardConsent } from "./leadCardConsent";
 import type { LeadCardDiscarded } from "./leadCardDiscarded";
 import type { LeadCardFirstResponse } from "./leadCardFirstResponse";
 import type { LeadCardReplyBlocked } from "./leadCardReplyBlocked";
+import type { LeadLetter } from "./leadLetter";
 import type { LeadMessagePreview } from "./leadMessagePreview";
 import type { LeadNotice } from "./leadNotice";
 import type { LeadOrigin } from "./leadOrigin";
@@ -46,6 +47,8 @@ export interface LeadCard {
   facts: HandoffFacts;
   /** @nullable */
   need: string | null;
+  /** Лид из письма: тема и ссылка «Открыть письмо» (`/eds/mail/{id}`) вместо копии текста; `null` или нет поля — лид не из письма */
+  letter?: LeadLetter | null;
   /** Названия продуктов */
   interest: string[];
   handoff: HandoffInfo | null;

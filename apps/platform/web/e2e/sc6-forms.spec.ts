@@ -28,14 +28,14 @@ test.describe("СЦ-6: заявка по звонку", () => {
       await expect(form).toBeVisible();
 
       await form.getByRole("button", { name: /^Контакт/ }).click();
-      await expect(form.getByText("Клиент ещё не дал согласие.")).toBeVisible();
+      await expect(form.getByText("Основания обработки данных ещё нет.")).toBeVisible();
       await shot(page, "request-contact", width);
       await expectNoViolations(page, `контакт ${String(width)}`);
 
       await form.getByRole("button", { name: /^Запрос/ }).click();
       await form.getByRole("button", { name: /^Проверка и отправка/ }).click();
       const rest = form.locator(".pf-fstep-remaining");
-      await expect(rest).toContainText("Без согласия клиента заявку не создать");
+      await expect(rest).toContainText("Без основания обработки данных заявку не создать");
       await expect(rest).toContainText("записка соберётся сама, или приложите файл");
       await expect(form.getByRole("button", { name: "Создать заявку" })).toBeDisabled();
       await shot(page, "request-review", width);

@@ -25,7 +25,7 @@ for (const width of [1512, 390] as const) {
     await spaGoto(page, "/crm/leads?lead=L-2077&create=1&panel=open&tab=card");
     const form = page.getByRole("form", { name: "Создать заявку" });
     await form.getByRole("button", { name: /^Контакт/, expanded: false }).click();
-    await form.getByRole("checkbox", { name: "Согласие получено" }).check();
+    await form.getByRole("checkbox", { name: "Основание получено" }).check();
     await form.getByRole("button", { name: /^Клиент/, expanded: false }).click();
     const company = form.getByLabel("Название компании");
     await company.click();
@@ -35,7 +35,7 @@ for (const width of [1512, 390] as const) {
     await expect(form.getByLabel("Контакт клиента")).toBeAttached();
     await expect(form.getByLabel("Имя")).toHaveValue("Звонок Демо");
     await expect(form.getByLabel("Телефон")).toHaveValue("+998900000077");
-    await expect(form.getByRole("checkbox", { name: "Согласие получено" })).toBeChecked();
+    await expect(form.getByRole("checkbox", { name: "Основание получено" })).toBeChecked();
     await expectNoViolations(page, "wizcontact");
     await settledScreenshot(page, "wizcontact-contact-kept");
 
@@ -59,7 +59,7 @@ for (const width of [1512, 390] as const) {
     await spaGoto(page, "/crm/leads?lead=L-2077&create=1&panel=open&tab=card");
     const form = page.getByRole("form", { name: "Создать заявку" });
     await form.getByRole("button", { name: /^Контакт/, expanded: false }).click();
-    await form.getByRole("checkbox", { name: "Согласие получено" }).check();
+    await form.getByRole("checkbox", { name: "Основание получено" }).check();
     await form.getByRole("button", { name: /^Клиент/, expanded: false }).click();
     const company = form.getByLabel("Название компании");
     await company.click();
@@ -89,7 +89,7 @@ for (const width of [1512, 390] as const) {
       await spaGoto(page, "/crm/leads?lead=L-2077&create=1&panel=open&tab=card");
       const form = page.getByRole("form", { name: "Создать заявку" });
       await form.getByRole("button", { name: /^Контакт/, expanded: false }).click();
-      await form.getByRole("checkbox", { name: "Согласие получено" }).check();
+      await form.getByRole("checkbox", { name: "Основание получено" }).check();
       await form.getByRole("button", { name: /^Клиент/, expanded: false }).click();
       const company = form.getByLabel("Название компании");
       await company.click();

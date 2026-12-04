@@ -150,8 +150,8 @@ async def test_lead_and_assist_get_the_clean_text_only(stand: Stand) -> None:
     async with stand.sessions() as session:
         lead = await session.get(Lead, result.lead_id)
     assert lead is not None
-    assert lead.need_summary == "Re: КП на шпалы\n\nБерём 10 шпал.\n\nДоставка в Ташкент."
-    assert "цитата" not in (lead.need_summary or "")
+    assert lead.need_summary == "Re: КП на шпалы"
+    assert "Берём" not in (lead.need_summary or ""), "в лиде только тема, тело остаётся в письме"
 
     other = await _store_second(stand)
     model = FakeModel('{"type": "client_request", "summary": "Покупатель берёт шпалы"}')

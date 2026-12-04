@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { resetInboundMailMock } from "../../../mocks/inboundMail";
+import { markMailKnownLead, resetInboundMailMock } from "../../../mocks/inboundMail";
 import { renderAt, setupLetterTests, signIn } from "../../../test/lettersKit";
 import { server } from "../../../test/server";
 import { reveal } from "../../../test/steps";
@@ -73,18 +73,16 @@ const REGISTRAR = "registrar@demo.example";
 const heading = (name: string) => screen.findByRole("heading", { level: 1, name });
 
 describe("Карточка письма: подсказка и действия (W18A-P2)", () => {
-  it("подсказка — только по кнопке и ничего не делает сама; «Создать лид» одним подтверждением", async () => {
+  it("в карточке нет «Подсказать» и «Передать на загрузку прайса»; «Создать лид» — одним подтверждением", async () => {
     signIn(REGISTRAR);
     renderAt("/eds/mail/18");
     expect(await heading("Запрос КП на насосные агрегаты")).toBeVisible();
-    expect(screen.queryByText(/Покупатель просит КП/)).toBeNull();
-    expect(screen.getByText(/Тип не определён/)).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Подсказать" }));
-    expect(await screen.findByText(/Покупатель просит КП/)).toBeVisible();
-    // помощник предложил тип «Запрос клиента» — основная кнопка стала его действием по умолчанию
-    expect(screen.getByText(/Помощник предложил тип/)).toBeVisible();
-    expect(screen.getByText("предложил помощник")).toBeVisible();
-    expect(screen.getByText("Новое")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Подсказать" })).toBeNull();
+    expect(screen.queryByText("Подсказка помощника")).toBeNull();
+    expect(screen.queryByText("Передать на загрузку прайса")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Открыть лид" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Создать заявку" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Создать заявку" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Создать лид" }));
     const [, confirm] = screen.getAllByRole("button", { name: "Создать лид" });
@@ -95,6 +93,19 @@ describe("Карточка письма: подсказка и действия 
     await waitFor(() => {
       expect(within(list).getAllByRole("listitem")).toHaveLength(5);
     });
+  });
+
+  it("отправитель уже известен (открытый лид): вместо «Создать лид» — «Открыть лид», письмо ложится в этот лид и лид открывается", async () => {
+    markMailKnownLead(18, { id: 2075, number: "L-2075", name: "Покупатель Демо" });
+    signIn(REGISTRAR);
+    const { router } = renderAt("/eds/mail/18");
+    expect(await heading("Запрос КП на насосные агрегаты")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Создать лид" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Открыть лид" }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/crm/leads");
+    });
+    expect(router.state.location.search).toContain("lead=L-2075");
   });
 
   it("«В архив» — только с причиной", async () => {

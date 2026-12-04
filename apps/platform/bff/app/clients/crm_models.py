@@ -1514,6 +1514,7 @@ class LeadDetail(BaseModel):
     is_test: Annotated[bool | None, Field(title="Is Test")] = False
     language: Annotated[str, Field(title="Language")]
     last_lead_msg_at: Annotated[AwareDatetime | None, Field(title="Last Lead Msg At")]
+    letter: LeadLetterOut | None = None
     lost_reason: Annotated[str | None, Field(title="Lost Reason")] = None
     my_access: LeadMyAccess | None = None
     need_summary: Annotated[str | None, Field(title="Need Summary")]
@@ -1541,6 +1542,15 @@ class LeadDetail(BaseModel):
     stage: Annotated[str, Field(title="Stage")]
     tg_username: Annotated[str | None, Field(title="Tg Username")]
     unread: Annotated[bool | None, Field(title="Unread")] = False
+
+
+class LeadLetterOut(BaseModel):
+    """
+    The letter the lead was made from: a reference («Открыть письмо»), not a copy of its body.
+    """
+
+    inbound_mail_id: Annotated[int, Field(title="Inbound Mail Id")]
+    subject: Annotated[str, Field(title="Subject")]
 
 
 class LeadMyAccess(BaseModel):

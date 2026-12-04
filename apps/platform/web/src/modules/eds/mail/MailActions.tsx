@@ -6,7 +6,6 @@ import { useAuth } from "../../../app/auth/useAuth";
 import type { InboundMail } from "../../../shared/api/generated/model";
 import { takeInboundMail } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
-import { Assist } from "./MailAssist";
 import { MailImport } from "./MailImport";
 import { MailOutcome } from "./MailOutcome";
 import { SpamActions } from "./SpamActions";
@@ -189,7 +188,6 @@ export function MailActions({
   return (
     <div className="pf-mail-actions">
       {type}
-      {held ? null : <Assist mail={mail} onChange={reload} />}
       <MailImport mail={mail} reload={changed} showButton={!held} />
       <Panel title={t("mail.actions.title")}>
         {held ? (

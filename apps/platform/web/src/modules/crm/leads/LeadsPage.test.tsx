@@ -238,6 +238,19 @@ describe("Клиенты · Лиды (D1-2b)", () => {
     expect(within(panel).getByText("нет — отметьте при создании заявки")).toBeVisible();
   });
 
+  it("лид из письма: в карточке тема и «Открыть письмо», основание записано само, без текста письма", async () => {
+    await open("manager@demo.example", "/crm/leads?lead=L-2091&panel=open&tab=card");
+    const panel = await panelEl();
+    expect(
+      await within(panel).findByRole("heading", { name: "Письмо с темой Демо" }),
+    ).toBeVisible();
+    expect(within(panel).getAllByText(/Запрос КП на насосные агрегаты/).length).toBeGreaterThan(0);
+    const link = within(panel).getByRole("link", { name: "Открыть письмо" });
+    expect(link).toHaveAttribute("href", "/eds/mail/18");
+    expect(within(panel).queryByText("нет — отметьте при создании заявки")).toBeNull();
+    expect(within(panel).getByText(/отмечено сотрудником/)).toBeVisible();
+  });
+
   it("CH-1: лид только с телефоном на узком экране — в карточке «Позвонить» и «Открыть переписку» вместо «Ответить»", async () => {
     setViewportWidth(1440, 390); // каркас рабочий, а `(max-width: 600px)` — телефонный
     await open("manager@demo.example", "/crm/leads?lead=L-2077&panel=open&tab=card");
