@@ -826,6 +826,24 @@ schemas:
     meta: {"type": "object"}
     properties:
       "reason": {"min_length": 1, "required": true, "type": "string"}
+  "CancelInvoiceRequest":
+    used_by: {"request": ["crm_invoices_cancel_create"], "response": []}
+    meta: {"type": "object"}
+    properties:
+      "reason": {"min_length": 1, "required": false, "type": "string"}
+  "CancelledDocument":
+    used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_retrieve"]}
+    meta: {"description": "DOC-CANCEL: отменённый счёт или акт проекта — строка «зачёркнуто, Отменён»: документ был, его отменили.", "type": "object"}
+    properties:
+      "id": {"required": true, "type": "integer"}
+      "number": {"required": true, "type": "string"}
+      "status": {"ref": "CancelledDocumentStatusEnum", "required": true}
+      "total": {"allOf": [{"ref": "ProjectMoney"}], "nullable": true, "required": true}
+      "cancelled_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+      "reason": {"description": "Причина отмены из журнала проекта; у старых записей пусто", "required": true, "type": "string"}
+  "CancelledDocumentStatusEnum":
+    used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_retrieve"]}
+    meta: {"description": "* `cancelled` - cancelled", "enum": ["cancelled"], "type": "string"}
   "CatalogCurrency":
     used_by: {"request": [], "response": ["catalog_offers_create", "catalog_offers_list", "catalog_offers_partial_update", "catalog_offers_retrieve", "catalog_offers_update", "catalog_products_create", "catalog_products_export_template_retrieve", "catalog_products_partial_update", "catalog_products_retrieve", "catalog_products_update"]}
     meta: {"type": "object"}
@@ -3662,7 +3680,7 @@ schemas:
       "status": {"ref": "ProjectInvoiceStatusEnum", "required": true}
       "count": {"description": "Сколько не отменённых счетов у проекта", "required": true, "type": "integer"}
   "InvoiceRequest":
-    used_by: {"request": ["crm_invoices_cancel_create", "crm_invoices_generate_act_create", "crm_invoices_generate_from_contract_create", "crm_invoices_issue_create", "crm_invoices_request_signing_create", "crm_invoices_update"], "response": []}
+    used_by: {"request": ["crm_invoices_generate_act_create", "crm_invoices_generate_from_contract_create", "crm_invoices_issue_create", "crm_invoices_request_signing_create", "crm_invoices_update"], "response": []}
     meta: {"description": "Сторона зрителя по сделке документа — считается СЕРВЕРОМ, один раз на запрос.", "type": "object"}
     properties:
       "deal": {"required": true, "type": "integer"}
@@ -5561,6 +5579,9 @@ schemas:
       "contract": {"allOf": [{"ref": "ContractCard"}], "nullable": true, "required": true}
       "can_create_contract": {"description": "КП принято, договора нет, и у сотрудника есть право `contract.manage`: можно сформировать проект", "required": true, "type": "boolean"}
       "invoices": {"items": {"ref": "InvoiceCard"}, "required": true, "type": "array"}
+      "cancelled_invoices": {"description": "DOC-CANCEL: отменённые счета проекта (в `invoices` их нет)", "items": {"ref": "CancelledDocument"}, "required": false, "type": "array"}
+      "cancelled_acts": {"description": "DOC-CANCEL: аннулированные акты проекта (в `act` их нет)", "items": {"ref": "CancelledDocument"}, "required": false, "type": "array"}
+      "can_create_invoice": {"description": "DOC-CANCEL: у сотрудника есть право `finance.invoice` и проект не выполнен — можно выставить счёт вручную", "required": false, "type": "boolean"}
       "act": {"allOf": [{"ref": "ActCard"}], "nullable": true, "required": true}
       "fulfillment": {"allOf": [{"ref": "FulfillmentCard"}], "nullable": true, "required": true}
       "delivery_lines": {"items": {"ref": "DeliveryLineCard"}, "required": true, "type": "array"}

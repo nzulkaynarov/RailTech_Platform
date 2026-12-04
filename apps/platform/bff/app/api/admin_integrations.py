@@ -19,7 +19,7 @@ from pydantic import BaseModel
 
 from app.clients import crm_models as crm
 from app.clients.crm_integrations import CrmIntegrations, fix_card_of
-from app.deps import Authed, require
+from app.deps import Authed, require, require_all
 from app.errors import PlatformError, backend_unavailable
 from app.integrations_overview import Part, Parts, build_overview
 from app.schemas_integrations import (
@@ -65,8 +65,12 @@ from app.schemas_integrations import (
 
 router = APIRouter(prefix="/admin/integrations", tags=["integrations"])
 
+# Сводка («Состояние») открыта всем, кто читает раздел `admin`; страницы каналов и подключений —
+# раздел `admin.system` (ЕВ-2а): сервер даёт данные тем же ролям, которым их показывает экран,
+# правит — `admin: full` и `admin.system`.
 Reader = Annotated[Authed, Depends(require("admin", "read"))]
-Admin = Annotated[Authed, Depends(require("admin", "full"))]
+SystemReader = Annotated[Authed, Depends(require("admin.system", "read"))]
+Admin = Annotated[Authed, Depends(require_all(("admin", "full"), ("admin.system", "full")))]
 ServiceKey = Annotated[str, Path(max_length=64, pattern=r"^[a-z0-9][a-z0-9_.-]*$")]
 Alias = Annotated[str, Path(max_length=64)]
 
@@ -208,7 +212,7 @@ async def _models(api: CrmIntegrations) -> AiModelList:
 
 
 @router.get("/erp", response_model=ErpConnector, operation_id="getErpConnector")
-async def get_erp(authed: Reader) -> ErpConnector:
+async def get_erp(authed: SystemReader) -> ErpConnector:
     out = await _crm(authed).get_model(crm.ErpStatusOut, "GET", f"{API}/integrations/erp")
     return _to(ErpConnector, out)
 
@@ -280,7 +284,7 @@ async def rotate_erp(body: PasswordConfirm, authed: Admin) -> ErpPairing:
 
 
 @router.get("/telegram", response_model=TelegramConnector, operation_id="getTelegramConnector")
-async def get_telegram(authed: Reader) -> TelegramConnector:
+async def get_telegram(authed: SystemReader) -> TelegramConnector:
     out = await _crm(authed).get_model(crm.TelegramStatusOut, "GET", f"{API}/integrations/telegram")
     return _to(TelegramConnector, out)
 
@@ -300,7 +304,7 @@ async def set_telegram_token(body: TelegramTokenIn, authed: Admin) -> TelegramCo
 @router.get(
     "/telegram/channels", response_model=TelegramChannelList, operation_id="listTelegramChannels"
 )
-async def list_telegram_channels(authed: Reader) -> TelegramChannelList:
+async def list_telegram_channels(authed: SystemReader) -> TelegramChannelList:
     rows = await _crm(authed).get_list(
         crm.ChatCandidateOut, f"{API}/integrations/telegram/channels"
     )
@@ -331,7 +335,7 @@ async def test_telegram_channel(authed: Admin) -> ActionOk:
 
 
 @router.get("/telegram/profile", response_model=BotProfileState, operation_id="getBotProfile")
-async def get_bot_profile(authed: Reader) -> BotProfileState:
+async def get_bot_profile(authed: SystemReader) -> BotProfileState:
     out = await _crm(authed).get_model(
         crm.BotProfileOut, "GET", f"{API}/integrations/telegram/profile"
     )
@@ -354,7 +358,7 @@ async def save_bot_profile(body: BotProfile, authed: Admin) -> BotProfileState:
 
 
 @router.get("/offsite", response_model=OffsiteBackup, operation_id="getOffsiteBackup")
-async def get_offsite(authed: Reader) -> OffsiteBackup:
+async def get_offsite(authed: SystemReader) -> OffsiteBackup:
     out = await _crm(authed).get_model(crm.OffsiteStatusOut, "GET", f"{API}/integrations/offsite")
     return _to(OffsiteBackup, out)
 
@@ -395,7 +399,7 @@ async def check_offsite(authed: Admin) -> OffsiteCheck:
 
 
 @router.get("/smtp", response_model=SmtpConnector, operation_id="getSmtpConnector")
-async def get_smtp(authed: Reader) -> SmtpConnector:
+async def get_smtp(authed: SystemReader) -> SmtpConnector:
     out = await _crm(authed).get_model(crm.SmtpStatusOut, "GET", f"{API}/integrations/smtp")
     return _to(SmtpConnector, out)
 
@@ -445,7 +449,7 @@ async def send_missed_mail(authed: Admin) -> MailMissedQueued:
 
 @router.get("/smtp/log", response_model=MailLog, operation_id="listMailLog")
 async def list_mail_log(
-    authed: Reader,
+    authed: SystemReader,
     status: Annotated[MailStatus | None, Query()] = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
 ) -> MailLog:
@@ -462,7 +466,7 @@ async def list_mail_log(
 
 
 @router.get("/services", response_model=ExternalServiceList, operation_id="listExternalServices")
-async def list_services(authed: Reader) -> ExternalServiceList:
+async def list_services(authed: SystemReader) -> ExternalServiceList:
     out = await _crm(authed).get_model(
         crm.ExternalServicesOut, "GET", f"{API}/admin/external-services"
     )
@@ -472,7 +476,7 @@ async def list_services(authed: Reader) -> ExternalServiceList:
 @router.get(
     "/services/{key}", response_model=ExternalServiceDetail, operation_id="getExternalService"
 )
-async def get_service(key: ServiceKey, authed: Reader) -> ExternalServiceDetail:
+async def get_service(key: ServiceKey, authed: SystemReader) -> ExternalServiceDetail:
     out = await _crm(authed).get_model(
         crm.ExternalServiceDetailOut, "GET", f"{API}/admin/external-services/{key}"
     )
@@ -526,7 +530,7 @@ async def enable_service(key: ServiceKey, body: PasswordConfirm, authed: Admin) 
 
 
 @router.get("/models", response_model=AiModelList, operation_id="listAiModels")
-async def list_models(authed: Reader) -> AiModelList:
+async def list_models(authed: SystemReader) -> AiModelList:
     return await _models(_crm(authed))
 
 
@@ -592,7 +596,9 @@ async def test_model(alias: Alias, authed: Admin) -> AiModelTest:
 
 
 @router.get("/spend", response_model=SpendReport, operation_id="getSpendReport")
-async def get_spend(authed: Reader, days: Annotated[int, Query(ge=1, le=180)] = 30) -> SpendReport:
+async def get_spend(
+    authed: SystemReader, days: Annotated[int, Query(ge=1, le=180)] = 30
+) -> SpendReport:
     out = await _crm(authed).get_model(
         crm.SpendReport, "GET", f"{API}/spend", params={"days": days}
     )
@@ -601,7 +607,7 @@ async def get_spend(authed: Reader, days: Annotated[int, Query(ge=1, le=180)] = 
 
 @router.get("/ai-spend", response_model=AiSpendReportOut, operation_id="getAiSpendReport")
 async def get_ai_spend(
-    authed: Reader,
+    authed: SystemReader,
     from_: Annotated[date | None, Query(alias="from")] = None,
     to: Annotated[date | None, Query()] = None,
     group: Annotated[Literal["day", "system", "feature", "model"], Query()] = "day",
@@ -621,7 +627,7 @@ async def get_ai_spend(
 
 
 @router.get("/backups", response_model=BackupsStatus, operation_id="getBackups")
-async def get_backups(authed: Reader) -> BackupsStatus:
+async def get_backups(authed: SystemReader) -> BackupsStatus:
     out = await _crm(authed).get_model(crm.BackupsOut, "GET", f"{API}/system/backups")
     return _to(BackupsStatus, out)
 
@@ -637,6 +643,6 @@ async def request_backup(authed: Admin) -> BackupsStatus:
 
 
 @router.get("/system", response_model=SystemStatus, operation_id="getSystemStatus")
-async def get_system(authed: Reader) -> SystemStatus:
+async def get_system(authed: SystemReader) -> SystemStatus:
     out = await _crm(authed).get_model(crm.SystemStatusOut, "GET", f"{API}/system/status")
     return _to(SystemStatus, out)

@@ -8748,7 +8748,7 @@
         "/api/v1/ai/imports/{import_id}/accept/": {
             "post": {
                 "operationId": "ai_import_accept",
-                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`",
+                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`\n  `required_read_permissions = {\"list\": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи\n  (`read_area`, по умолчанию по приложению), см. `read_rule_for`",
                 "summary": "Принять предложения модели: перечисленные строки или все",
                 "parameters": [
                     {
@@ -8851,7 +8851,7 @@
         "/api/v1/ai/imports/{import_id}/apply/": {
             "post": {
                 "operationId": "ai_import_apply",
-                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`",
+                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`\n  `required_read_permissions = {\"list\": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи\n  (`read_area`, по умолчанию по приложению), см. `read_rule_for`",
                 "summary": "Создать карточки и цены из проверенных строк",
                 "parameters": [
                     {
@@ -8932,7 +8932,7 @@
         "/api/v1/ai/imports/{import_id}/cancel/": {
             "post": {
                 "operationId": "ai_import_cancel",
-                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`",
+                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`\n  `required_read_permissions = {\"list\": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи\n  (`read_area`, по умолчанию по приложению), см. `read_rule_for`",
                 "summary": "Отменить импорт, пока созданное не использовано",
                 "parameters": [
                     {
@@ -9013,7 +9013,7 @@
         "/api/v1/ai/imports/{import_id}/header/": {
             "put": {
                 "operationId": "ai_import_header",
-                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`",
+                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`\n  `required_read_permissions = {\"list\": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи\n  (`read_area`, по умолчанию по приложению), см. `read_rule_for`",
                 "summary": "Шапка: у прайса поставщик и срок цен, у заявки компания и человек",
                 "parameters": [
                     {
@@ -9116,7 +9116,7 @@
         "/api/v1/ai/imports/{import_id}/manual/": {
             "post": {
                 "operationId": "ai_import_manual",
-                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`",
+                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`\n  `required_read_permissions = {\"list\": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи\n  (`read_area`, по умолчанию по приложению), см. `read_rule_for`",
                 "summary": "Ввести строки вручную: «Не прочитан» становится «Ждёт проверки» с пустой таблицей",
                 "parameters": [
                     {
@@ -9220,7 +9220,7 @@
         "/api/v1/ai/imports/{import_id}/review/": {
             "get": {
                 "operationId": "ai_import_review",
-                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`",
+                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`\n  `required_read_permissions = {\"list\": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи\n  (`read_area`, по умолчанию по приложению), см. `read_rule_for`",
                 "summary": "Окно проверки импорта: шапка, строки, отметки",
                 "parameters": [
                     {
@@ -9301,7 +9301,7 @@
         "/api/v1/ai/imports/{import_id}/rows/": {
             "post": {
                 "operationId": "ai_import_row_add",
-                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`",
+                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`\n  `required_read_permissions = {\"list\": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи\n  (`read_area`, по умолчанию по приложению), см. `read_rule_for`",
                 "summary": "Добавить строку",
                 "parameters": [
                     {
@@ -9405,7 +9405,7 @@
         "/api/v1/ai/imports/{import_id}/rows/{row_id}/": {
             "patch": {
                 "operationId": "ai_import_row_edit",
-                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`",
+                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`\n  `required_read_permissions = {\"list\": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи\n  (`read_area`, по умолчанию по приложению), см. `read_rule_for`",
                 "summary": "Править значения строки на месте",
                 "parameters": [
                     {
@@ -9515,7 +9515,7 @@
             },
             "delete": {
                 "operationId": "ai_import_row_delete",
-                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`",
+                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`\n  `required_read_permissions = {\"list\": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи\n  (`read_area`, по умолчанию по приложению), см. `read_rule_for`",
                 "summary": "Удалить строку",
                 "parameters": [
                     {
@@ -9598,7 +9598,7 @@
         "/api/v1/ai/imports/{import_id}/rows/{row_id}/compare/": {
             "get": {
                 "operationId": "ai_import_row_compare",
-                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`",
+                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`\n  `required_read_permissions = {\"list\": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи\n  (`read_area`, по умолчанию по приложению), см. `read_rule_for`",
                 "summary": "Сравнить строку с карточкой каталога",
                 "parameters": [
                     {
@@ -9688,7 +9688,7 @@
         "/api/v1/ai/imports/{import_id}/type/": {
             "put": {
                 "operationId": "ai_import_type",
-                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`",
+                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`\n  `required_read_permissions = {\"list\": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи\n  (`read_area`, по умолчанию по приложению), см. `read_rule_for`",
                 "summary": "Подтвердить тип документа",
                 "parameters": [
                     {
@@ -12953,7 +12953,7 @@
         "/api/v1/catalog/category-requests/{id}/": {
             "get": {
                 "operationId": "catalog_category_requests_retrieve",
-                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`",
+                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`\n  `required_read_permissions = {\"list\": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи\n  (`read_area`, по умолчанию по приложению), см. `read_rule_for`",
                 "summary": "Get category request",
                 "parameters": [
                     {
@@ -27169,7 +27169,7 @@
         "/api/v1/crm/invoices/{id}/cancel/": {
             "post": {
                 "operationId": "crm_invoices_cancel_create",
-                "description": "Причина обязательна (DOC-CANCEL): она попадает в журнал проекта и в карточку отменённого счёта.",
+                "description": "Причина обязательна (DOC-CANCEL): без неё 400 `REASON_REQUIRED`; она попадает в журнал проекта и в карточку отменённого счёта. В схеме поле необязательное: контракт ERP уже выше 1.0, новое обязательное поле запроса ломало бы его (CONTRACTS §7.1) — проверка на сервере.",
                 "summary": "Cancel an invoice (→ CANCELLED; not allowed if paid)",
                 "parameters": [
                     {
@@ -27202,8 +27202,7 @@
                                 "$ref": "#/components/schemas/CancelInvoiceRequest"
                             }
                         }
-                    },
-                    "required": true
+                    }
                 },
                 "security": [
                     {
@@ -46081,10 +46080,7 @@
                         "type": "string",
                         "minLength": 1
                     }
-                },
-                "required": [
-                    "reason"
-                ]
+                }
             },
             "CancelledDocument": {
                 "type": "object",

@@ -38,7 +38,7 @@ ENGINEER = [
     "fulfillment.manage",
 ]
 SHIPPER = ["fulfillment.manage"]  # только отгрузки, без снабжения
-NO_RIGHTS: list[str] = []  # erp.stock: read — ERP кода не даёт
+NO_RIGHTS: list[str] = ["deal.read", "catalog.read"]  # erp.stock: read — только чтение областей
 
 
 def user(email: str) -> CustomUser:

@@ -14,11 +14,15 @@ from catalog.desk.serializers import DeskExchangeRate, DeskHsCode, DeskHsCodeIn,
 from catalog.desk.views_base import FORBIDDEN, NOT_FOUND, PAGE, PAGE_SIZE, REFUSED, SEARCH, DeskViewSet, refuse
 from catalog.models import HSCode
 from core.models import ExchangeRate
+from core.permissions import READ_OPEN
 
 
 class HsCodeDeskViewSet(DeskViewSet):
     """Классификатор ТН ВЭД: чтение — любой сотрудник; добавить код и править наименование и срок — `catalog.manage`.
     Код выведенный из обращения не удаляется, а закрывается датой (`valid_until`)."""
+
+    # ACCESS-0: справочник — чтение без права области.
+    read_area = READ_OPEN
 
     required_permissions = {"create": "catalog.manage", "partial_update": "catalog.manage"}
     queryset = HSCode.objects.none()
@@ -90,6 +94,9 @@ class HsCodeDeskViewSet(DeskViewSet):
 class ExchangeRateListViewSet(DeskViewSet):
     """Строки справочника курсов к UZS (источник ЦБ или вручную); ввод курса на дату — `exchange-rates/manual/`."""
 
+    # ACCESS-0: справочник — чтение без права области.
+    read_area = READ_OPEN
+
     required_permissions = {}
     queryset = ExchangeRate.objects.none()
     serializer_class = DeskExchangeRate
@@ -110,6 +117,9 @@ class MxikSearchView(APIView):
     """GET /api/v1/master-data/mxik/?q= — подбор МХИК (ИКПУ) из классификатора Налогового комитета (план 1.8).
 
     Классификатор внешний и без документации: не ответил — 503 `MXIK_UNAVAILABLE`, код вводится вручную."""
+
+    # ACCESS-0: справочник — чтение без права области.
+    read_area = READ_OPEN
 
     permission_classes = [IsAuthenticated]
 

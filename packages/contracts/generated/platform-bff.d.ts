@@ -1833,6 +1833,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/eds/projects/{ref}/invoices": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * EDS · Проект: выставить счёт вручную
+     * @description DOC-CANCEL. Счёт проекта на сумму и назначение, без строк КП: одна строка «назначение — сумма без НДС». НДС — по настройке компании, номер — из редактора нумерации (оба решает ERP, `POST /crm/invoices/create-manual/`), затем счёт выставляется (`POST /crm/invoices/{id}/issue/`). Нет реквизитов своей компании — счёт остаётся черновиком «К выставлению», ответ 422 `seller_bank_details_required`. Право `finance.invoice` и «проект не выполнен» — `can_create_invoice` карточки (иначе 403). Раздел `eds.projects` — полный. Ответ — обновлённая карточка.
+     */
+    post: operations["createEdsProjectInvoice"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/eds/projects/{ref}/invoices/{invoice_id}/cancel": {
     parameters: {
       query?: never;
@@ -1844,7 +1864,7 @@ export interface paths {
     put?: never;
     /**
      * EDS · Проект: отменить счёт
-     * @description DOC-CANCEL. ERP `POST /crm/invoices/{id}/cancel/`; счёт должен принадлежать проекту (иначе 404). Счёт с оплатой отменить нельзя (422 `invoice_cannot_cancel_paid`). Право `finance.invoice`. Раздел `eds.projects` — полный. Ответ — обновлённая карточка.
+     * @description DOC-CANCEL. ERP `POST /crm/invoices/{id}/cancel/`; счёт должен принадлежать проекту (иначе 404). Причина обязательна: пустую BFF отклоняет (422), она попадает в журнал проекта и в строку отменённого счёта. Счёт с оплатой отменить нельзя (422 `invoice_cannot_cancel_paid`). Право `finance.invoice`. Раздел `eds.projects` — полный. Ответ — обновлённая карточка; отменённый счёт — в `cancelled_invoices`.
      */
     post: operations["cancelEdsProjectInvoice"];
     delete?: never;
@@ -13565,6 +13585,29 @@ export interface components {
       /** @description DOC-CANCEL: `cancel` — «Отменить счёт», пока по нему нет оплат и есть право `finance.invoice`; старый ERP — пусто */
       actions?: "cancel"[];
     };
+    /** @description DOC-CANCEL: отменённый счёт или акт — строка «зачёркнуто, Отменён»: документ был, его отменили */
+    ProjectCancelledDocument: {
+      id: number;
+      number: string;
+      /** @enum {string} */
+      status: "cancelled";
+      total: components["schemas"]["ProjectMoney"] | null;
+      /** Format: date-time */
+      cancelled_at: string | null;
+      /** @description Причина отмены из журнала проекта; у старых записей пусто */
+      reason: string;
+    };
+    /** @description Отмена счёта: причина обязательна (пустую BFF отклоняет, 422) */
+    ProjectInvoiceCancelIn: {
+      reason: string;
+    };
+    /** @description Счёт вручную: сумма без НДС (положительная, до двух знаков) и назначение; НДС и номер — ERP */
+    ProjectInvoiceCreateIn: {
+      amount: string;
+      purpose: string;
+      /** @description Срок оплаты в днях от выставления; не указан — по умолчанию ERP */
+      due_days?: number | null;
+    };
     ProjectAct: {
       id: number;
       number: string;
@@ -13731,6 +13774,12 @@ export interface components {
       /** @description КП принято, живого договора нет, и у сотрудника есть право готовить договоры: можно сформировать проект */
       can_create_contract: boolean;
       invoices: components["schemas"]["ProjectInvoice"][];
+      /** @description DOC-CANCEL: отменённые счета проекта — в карточке строкой «Отменён» с причиной; в `invoices` их нет */
+      cancelled_invoices: components["schemas"]["ProjectCancelledDocument"][];
+      /** @description DOC-CANCEL: аннулированные акты проекта — строкой «Отменён» с причиной; в `act` их нет */
+      cancelled_acts: components["schemas"]["ProjectCancelledDocument"][];
+      /** @description DOC-CANCEL: у сотрудника есть право `finance.invoice` и проект не выполнен — можно выставить счёт вручную (в том числе вместо отменённого) */
+      can_create_invoice: boolean;
       act: components["schemas"]["ProjectAct"] | null;
       /**
        * @description Почему акт сейчас выпустить нельзя: no_invoice — нет выставленного счёта, act_exists — акт уже есть, forbidden — нет права, not_delivered — товар ещё не доставлен (акт — после доставки или приёмки клиентом); null — можно
@@ -26056,6 +26105,42 @@ export interface operations {
       422: components["responses"]["ValidationFailed"];
     };
   };
+  createEdsProjectInvoice: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Номер проекта `ПР-2026-104` (или заявки `ЗВ-2026-104`) либо id сделки ERP цифрами; год номера сверяется с годом создания сделки */
+        ref: components["parameters"]["ProjectRefPath"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ProjectInvoiceCreateIn"];
+      };
+    };
+    responses: {
+      /** @description Счёт выставлен */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProjectCard"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ProjectConflict"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
   cancelEdsProjectInvoice: {
     parameters: {
       query?: never;
@@ -26070,7 +26155,11 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ProjectInvoiceCancelIn"];
+      };
+    };
     responses: {
       /** @description Счёт отменён */
       200: {

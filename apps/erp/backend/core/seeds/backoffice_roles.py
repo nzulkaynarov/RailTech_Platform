@@ -286,3 +286,41 @@ def grant_contract_template_approval(apps, schema_editor):
             if missing:
                 role.permissions = list(role.permissions or []) + missing
                 role.save(update_fields=["permissions"])
+
+
+# ACCESS-0 (миграция accounts/0015): права чтения областей `deal.read` и `catalog.read`. Системным ролям «Руководитель»
+# и «Наблюдатель» — по шаблону; остальным действующим ролям (свои и провижининга CRM); CRM затем выставляет их
+# точно по матрице разделов. Замороженная копия: каталог после 0015 =
+# CATALOG_0014 + ADDED_0015, шаблоны = ... + ROLE_GRANTS_0015.
+ADDED_0015 = ["deal.read", "catalog.read"]
+ROLE_GRANTS_0015 = {"HEAD": ADDED_0015, "VIEWER": ADDED_0015}
+CATALOG_0015 = CATALOG_0014 + ADDED_0015
+
+
+def grant_area_reads(apps, schema_editor):
+    """Выдать права чтения областей всем действующим ролям."""
+    CompanyRole = apps.get_model("accounts", "CompanyRole")
+    for role in CompanyRole.objects.all():
+        missing = [perm for perm in ADDED_0015 if perm not in (role.permissions or [])]
+        if missing:
+            role.permissions = list(role.permissions or []) + missing
+            role.save(update_fields=["permissions"])
+
+
+# ACCESS-0 (миграция accounts/0016): право `people.read` — люди клиентов и партнёров. Системной роли «Руководитель» — по
+# шаблону; остальные читают тот же экран по праву области заявок. Замороженная копия: каталог после 0016 =
+# CATALOG_0015 + ADDED_0016, шаблоны = ... + ROLE_GRANTS_0016.
+ADDED_0016 = ["people.read"]
+ROLE_GRANTS_0016 = {"HEAD": ADDED_0016}
+CATALOG_0016 = CATALOG_0015 + ADDED_0016
+
+
+def grant_people_read(apps, schema_editor):
+    """Догнать системную роль «Руководитель» до шаблона с `people.read`."""
+    CompanyRole = apps.get_model("accounts", "CompanyRole")
+    for code, added in ROLE_GRANTS_0016.items():
+        for role in CompanyRole.objects.filter(code=code, is_system=True):
+            missing = [perm for perm in added if perm not in (role.permissions or [])]
+            if missing:
+                role.permissions = list(role.permissions or []) + missing
+                role.save(update_fields=["permissions"])

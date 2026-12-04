@@ -2960,6 +2960,8 @@ paths:
 
         Объявления на вьюхе:
           `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
+          `required_read_permissions = {"list": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи
+          (`read_area`, по умолчанию по приложению), см. `read_rule_for`
       summary: 'Принять предложения модели: перечисленные строки или все'
       parameters:
       - in: path
@@ -3027,6 +3029,8 @@ paths:
 
         Объявления на вьюхе:
           `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
+          `required_read_permissions = {"list": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи
+          (`read_area`, по умолчанию по приложению), см. `read_rule_for`
       summary: Создать карточки и цены из проверенных строк
       parameters:
       - in: path
@@ -3081,6 +3085,8 @@ paths:
 
         Объявления на вьюхе:
           `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
+          `required_read_permissions = {"list": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи
+          (`read_area`, по умолчанию по приложению), см. `read_rule_for`
       summary: Отменить импорт, пока созданное не использовано
       parameters:
       - in: path
@@ -3135,6 +3141,8 @@ paths:
 
         Объявления на вьюхе:
           `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
+          `required_read_permissions = {"list": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи
+          (`read_area`, по умолчанию по приложению), см. `read_rule_for`
       summary: 'Шапка: у прайса поставщик и срок цен, у заявки компания и человек'
       parameters:
       - in: path
@@ -3202,6 +3210,8 @@ paths:
 
         Объявления на вьюхе:
           `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
+          `required_read_permissions = {"list": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи
+          (`read_area`, по умолчанию по приложению), см. `read_rule_for`
       summary: 'Ввести строки вручную: «Не прочитан» становится «Ждёт проверки» с пустой таблицей'
       parameters:
       - in: path
@@ -3270,6 +3280,8 @@ paths:
 
         Объявления на вьюхе:
           `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
+          `required_read_permissions = {"list": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи
+          (`read_area`, по умолчанию по приложению), см. `read_rule_for`
       summary: 'Окно проверки импорта: шапка, строки, отметки'
       parameters:
       - in: path
@@ -3324,6 +3336,8 @@ paths:
 
         Объявления на вьюхе:
           `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
+          `required_read_permissions = {"list": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи
+          (`read_area`, по умолчанию по приложению), см. `read_rule_for`
       summary: Добавить строку
       parameters:
       - in: path
@@ -3392,6 +3406,8 @@ paths:
 
         Объявления на вьюхе:
           `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
+          `required_read_permissions = {"list": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи
+          (`read_area`, по умолчанию по приложению), см. `read_rule_for`
       summary: Править значения строки на месте
       parameters:
       - in: path
@@ -3464,6 +3480,8 @@ paths:
 
         Объявления на вьюхе:
           `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
+          `required_read_permissions = {"list": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи
+          (`read_area`, по умолчанию по приложению), см. `read_rule_for`
       summary: Удалить строку
       parameters:
       - in: path
@@ -3520,6 +3538,8 @@ paths:
 
         Объявления на вьюхе:
           `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
+          `required_read_permissions = {"list": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи
+          (`read_area`, по умолчанию по приложению), см. `read_rule_for`
       summary: Сравнить строку с карточкой каталога
       parameters:
       - in: path
@@ -3580,6 +3600,8 @@ paths:
 
         Объявления на вьюхе:
           `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
+          `required_read_permissions = {"list": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи
+          (`read_area`, по умолчанию по приложению), см. `read_rule_for`
       summary: Подтвердить тип документа
       parameters:
       - in: path
@@ -5615,6 +5637,8 @@ paths:
 
         Объявления на вьюхе:
           `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
+          `required_read_permissions = {"list": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи
+          (`read_area`, по умолчанию по приложению), см. `read_rule_for`
       summary: Get category request
       parameters:
       - in: path
@@ -14840,7 +14864,9 @@ paths:
   /api/v1/crm/invoices/{id}/cancel/:
     post:
       operationId: crm_invoices_cancel_create
-      description: 'Причина обязательна (DOC-CANCEL): она попадает в журнал проекта и в карточку отменённого счёта.'
+      description: 'Причина обязательна (DOC-CANCEL): без неё 400 `REASON_REQUIRED`; она попадает в журнал проекта и в карточку
+        отменённого счёта. В схеме поле необязательное: контракт ERP уже выше 1.0, новое обязательное поле запроса ломало
+        бы его (CONTRACTS §7.1) — проверка на сервере.'
       summary: Cancel an invoice (→ CANCELLED; not allowed if paid)
       parameters:
       - in: path
@@ -14862,7 +14888,6 @@ paths:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/CancelInvoiceRequest'
-        required: true
       security:
       - jwtAuth: []
       responses:
@@ -27334,8 +27359,6 @@ components:
         reason:
           type: string
           minLength: 1
-      required:
-      - reason
     CancelledDocument:
       type: object
       description: 'DOC-CANCEL: отменённый счёт или акт проекта — строка «зачёркнуто, Отменён»: документ был, его отменили.'

@@ -203,8 +203,9 @@ def test_reviewed_request_cannot_be_reviewed_twice(world):
     assert response.data["detail"] == "CATEGORY_REQUEST_ALREADY_REVIEWED"
 
 
-def test_seller_sees_only_his_own_company_requests(world):
+def test_seller_sees_only_his_own_company_requests(world, settings):
     """Многотенантность: обращение соседа не видно ни в списке, ни поштучно."""
+    settings.OWN_COMPANY_ID = world["company"].id
     stranger_company = _seller_company("ООО Сосед", "9600000003")
     stranger = _seller_member(stranger_company, "stranger@r6.test")
     mine = CategoryRequest.objects.create(company=world["company"], proposed_name="Моя ветка")

@@ -44,7 +44,7 @@ def _seller_member(company, email):
     return 200 without tripping the paid cost-export gate (that gate is exercised
     elsewhere; here we only assert the route is reachable per format)."""
     owner = WorkspaceRole.objects.get(code="OWNER")
-    role = CompanyRole.objects.create(company=company, name=f"role-{email}", permissions=[])
+    role = CompanyRole.objects.create(company=company, name=f"role-{email}", permissions=["deal.read", "catalog.read"])
     user = CustomUser.objects.create_user(email=email, username=email, password="pw", is_active=True)
     CompanyMember.objects.create(
         user=user, company=company, role=owner, company_roles=[role], is_primary=True, is_active=True, can_sell=True

@@ -226,3 +226,41 @@ async def test_registry_row_carries_the_signer_of_a_letter_on_signing(
     assert page.status_code == 200, page.text
     check(page, "/eds/documents", "get")
     assert page.json()["items"][0]["signer"] == SIGNER
+
+
+async def test_sign_of_a_foreign_document_is_refused_by_eds_and_reaches_the_screen_as_is(
+    web: Web, eds: EdsFake
+) -> None:
+    """Права, случай A: BFF не подменяет решение EDS по чужому документу."""
+    await web.login(["MANAGER"])
+    eds.error("POST", f"documents/{DOC_ID}/sign", 404, "NOT_FOUND", "Документ не найден.", {})
+
+    refused = await web.send("POST", f"{BASE}/documents/{DOC_ID}/sign")
+
+    assert refused.status_code == 404
+    assert refused.json()["code"] == "NOT_FOUND"
+
+
+async def test_read_of_a_foreign_document_and_route_reaches_the_screen_as_eds_answered(
+    web: Web, eds: EdsFake
+) -> None:
+    """Права, случай A, чтение: BFF не достраивает маршрут, который EDS скрыл от неучастника."""
+    await web.login(["MANAGER"])
+    eds.answer(
+        "GET", f"documents/{DOC_ID}", 200, document(approval_id=None, decisions=[], approvers=[])
+    )
+    eds.error(
+        "GET",
+        "approvals/0b3f6a52-8a52-4c3e-9d1a-5e1f6c7a8b90",
+        404,
+        "NOT_FOUND",
+        "Маршрут не найден.",
+        {},
+    )
+
+    card = await web.client.get(f"{BASE}/documents/{DOC_ID}")
+    route = await web.client.get(f"{BASE}/memo-approvals/0b3f6a52-8a52-4c3e-9d1a-5e1f6c7a8b90")
+
+    assert card.status_code == 200, card.text
+    assert card.json().get("approval_id") is None
+    assert route.status_code == 404

@@ -14,6 +14,7 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts.models import Company, CompanyMember, CompanyType, CustomUser, SystemRole, WorkspaceRole
+from accounts.tests.read_roles import viewer_roles
 from crm.models import Deal, DealStage, Invoice, InvoiceItem, InvoiceStatus, Quote, QuoteItem, QuoteStatus
 from crm.services.billing import generate_act
 from crm.tests.delivery_support import mark_delivered
@@ -49,6 +50,7 @@ def _member(company, email, *, can_sell=False):
     CompanyMember.objects.create(
         user=user,
         company=company,
+        company_roles=viewer_roles(company),
         role=WorkspaceRole.objects.get(code="OWNER"),
         is_active=True,
         is_primary=True,

@@ -138,7 +138,7 @@ def test_erp_fingerprint_moves_when_finance_view_leaves_the_catalog() -> None:
     права ERP не доехали бы (механизм переопубликации #289 сравнивает именно этот отпечаток)."""
     from app.domain.platform_roles import erp_catalog_fingerprint
 
-    assert generated.ERP_BACKEND["eds.payments"]["read"] == ("finance.view",)
+    assert generated.ERP_BACKEND["eds.payments"]["read"] == ("finance.view", "deal.read")
     assert "finance.view" in generated.ERP_BACKEND["eds.payments"]["full"]
     before = erp_catalog_fingerprint()
     assert re.fullmatch(r"[0-9a-f]{64}", before)

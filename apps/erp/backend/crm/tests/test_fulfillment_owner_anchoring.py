@@ -14,6 +14,7 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts.models import Company, CompanyMember, CompanyType, CustomUser, SystemRole, WorkspaceRole
+from accounts.tests.read_roles import viewer_roles
 from crm.models import Contract, ContractStatus, Deal, DealStage, Fulfillment, FulfillmentStatus, Quote, QuoteStatus
 from crm.services.fulfillment import ensure_fulfillment
 
@@ -37,6 +38,7 @@ def _seller(name, inn, email):
     CompanyMember.objects.create(
         user=user,
         company=company,
+        company_roles=viewer_roles(company),
         role=WorkspaceRole.objects.get(code="OWNER"),
         is_active=True,
         is_primary=True,
@@ -57,7 +59,12 @@ def signed_deal(lookups):
     loser_co.types.add(CompanyType.objects.get(code="CLIENT"))
     loser = CustomUser.objects.create_user(email="outsider@fulfil.test", username="outsider@fulfil.test", password="x")
     CompanyMember.objects.create(
-        user=loser, company=loser_co, role=WorkspaceRole.objects.get(code="OWNER"), is_active=True, can_sell=True
+        user=loser,
+        company=loser_co,
+        company_roles=viewer_roles(loser_co),
+        role=WorkspaceRole.objects.get(code="OWNER"),
+        is_active=True,
+        can_sell=True,
     )
 
     deal = Deal.objects.create(title="Сделка", company=buyer_co, stage=DealStage.objects.get(code="CONTRACT_SIGNED"))

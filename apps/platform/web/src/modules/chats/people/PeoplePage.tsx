@@ -78,6 +78,27 @@ interface Person {
 }
 
 const LEADS_RULE = { anyOf: ["crm.leads", "crm.leads.triage"] } as const;
+/** Люди клиентов и партнёров читает ERP: разделы лидов и разделы области заявок и сделок (матрица `platform-rbac.yaml`) */
+const CONTACTS_RULE = {
+  anyOf: [
+    "crm.leads",
+    "crm.leads.triage",
+    "crm.clients",
+    "dashboard.summary",
+    "eds.inbox",
+    "eds.inbox.register",
+    "eds.drafts",
+    "eds.projects",
+    "eds.payments",
+    "eds.visa.finance",
+    "eds.visa.legal",
+    "erp.calc",
+    "erp.calc.goods",
+    "erp.calc.services",
+    "erp.stock",
+    "company.settings",
+  ],
+} as const;
 /** Люди клиентов и партнёров (FR-11): первые 200 по имени; поиск по остальным — на сервере, когда понадобится */
 const CONTACTS_LIMIT = 200;
 
@@ -96,10 +117,15 @@ export function PeoplePage() {
 
   // Решение 10.11: имя, должность и роли сотрудников видят все, у кого есть «Люди»; контакты — по нажатию.
   const staff = useListStaffDirectory();
-  const contacts = useListCounterpartyPeople({ page_size: CONTACTS_LIMIT });
+  const seesContacts = canSee(me, CONTACTS_RULE);
+  const seesLeads = canSee(me, LEADS_RULE);
+  const contacts = useListCounterpartyPeople(
+    { page_size: CONTACTS_LIMIT },
+    { query: { enabled: seesContacts } },
+  );
   // Лиды: ещё не клиенты; проигранные — только по переключателю «Показать закрытые»
   const [closed, setClosed] = useState(false);
-  const leads = useListPeopleLeads({ closed }, { query: { enabled: canSee(me, LEADS_RULE) } });
+  const leads = useListPeopleLeads({ closed }, { query: { enabled: seesLeads } });
   const navigate = useNavigate();
 
   const people = useMemo<Person[]>(
@@ -225,7 +251,8 @@ export function PeoplePage() {
     if (field === "telegram") return shown.telegram ?? "—";
     return phone ?? email ?? shown.telegram ?? "—";
   };
-  const loading = staff.isLoading || contacts.isLoading || leads.isLoading;
+  const loading =
+    staff.isLoading || (seesContacts && contacts.isLoading) || (seesLeads && leads.isLoading);
   const columns: DataColumn<Person>[] = [
     {
       id: "name",
@@ -320,10 +347,14 @@ export function PeoplePage() {
         <Segmented
           aria-label={t("modules:chats.people.filter")}
           value={kind}
-          options={KINDS.map((value) => ({ value, label: kindLabel(value) }))}
+          options={KINDS.filter(
+            (value) =>
+              (seesContacts || (value !== "clients" && value !== "partners")) &&
+              (seesLeads || value !== "leads"),
+          ).map((value) => ({ value, label: kindLabel(value) }))}
           onChange={setKind}
         />
-        {canSee(me, LEADS_RULE) && (kind === "all" || kind === "leads") ? (
+        {seesLeads && (kind === "all" || kind === "leads") ? (
           <label className="pf-people-closed">
             <Switch size="small" checked={closed} onChange={setClosed} />
             <span>{t("modules:chats.people.showClosed")}</span>

@@ -15,6 +15,7 @@ from integration.tests.eds_support import assign_calc
 
 from accounts.constants import Permission
 from accounts.models import Company, CompanyMember, CompanyRole, CompanyType, CustomUser, WorkspaceRole
+from accounts.tests.read_roles import viewer_roles
 from crm.models import ActivityLog, Deal, DealStage, Quote, QuoteStatus
 from crm.models.approvals import StepParticipation, StepStatus, StepTrigger
 from crm.services.approvals import act_on_step, recall_quote
@@ -73,7 +74,7 @@ def seller(lookups):
     head_user = _user("head@seller.test")
     _member(company, head_user, workspace_role="MEMBER", company_roles=[admin_role])
     engineer = _user("engineer@seller.test")
-    _member(company, engineer, workspace_role="MEMBER")
+    _member(company, engineer, workspace_role="MEMBER", company_roles=viewer_roles(company))
     return {"company": company, "sales": sales_user, "head": head_user, "admin_role": admin_role, "engineer": engineer}
 
 
@@ -222,7 +223,9 @@ def test_submit_gate_requires_quote_build_permission(seller, deal):
     """ADR-0005 Phase E U3 Step 2: the submit gate is now the quote.build CompanyRole permission,
     not the SALES_MANAGER WorkspaceRole. A member whose roles omit quote.build is denied."""
     quote = _quote(deal, prepared_by=seller["sales"])
-    noperm_role = CompanyRole.objects.create(company=seller["company"], name="Без прав", permissions=[])
+    noperm_role = CompanyRole.objects.create(
+        company=seller["company"], name="Без прав", permissions=["deal.read", "catalog.read"]
+    )
     noperm_user = _user("noperm@seller.test")
     _member(seller["company"], noperm_user, workspace_role="MEMBER", company_roles=[noperm_role])
     _, err = QLS.submit_for_review(quote.id, noperm_user)
