@@ -269,6 +269,7 @@ def test_a_migrated_manager_and_accountant_keeps_the_same_rights(
     assert erp_after - erp_before == {
         "deal.read",
         "catalog.read",
+        "people.read",
         "contract.sign",
         "quote.send",
         "finance.view",
