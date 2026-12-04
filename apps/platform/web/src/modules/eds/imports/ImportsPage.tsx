@@ -27,7 +27,7 @@ import { PageFrame } from "../../../shared/ui/PageFrame";
 import { PageHeader } from "../../../shared/ui/PageHeader";
 import { TabsBar } from "../../../shared/ui/TabsBar";
 import { PersonRefCell } from "../../PersonRefCell";
-import { CreatedText } from "./CreatedText";
+import { CreatedCell } from "./CreatedList";
 import { ImportSheet } from "./ImportSheet";
 import { ImportReviewPage } from "./review/ImportReviewPage";
 import { ImportStateTag } from "./ImportStateTag";
@@ -220,7 +220,7 @@ function ImportsArchive() {
       header: t("columns.created"),
       width: 200,
       priority: 1,
-      cell: (row) => <CreatedText links={row.links} />,
+      cell: (row) => <CreatedCell links={row.links} />,
     },
   ];
 

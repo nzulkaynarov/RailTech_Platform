@@ -7,10 +7,11 @@
 человеком или узнанный по написанию; пока у принятой строки нет кода, «Создать заявку» закрыта. Срок «Нужно к» — предложение
 разбора, в заявку попадает только принятый человеком (`draft.header.needed_by`).
 
-Импорт ничего не отправляет наружу (ADR-0034 §3): событие `request.created` не публикуется, потому что бот CRM отвечает на
-него клиентом «Заявка принята». Заявка заводится в ERP тем же `create_request_deal`, что и заявки Кабинета и бота, и несёт
-начало `import` (сама и каждая строка). Документ прошлых дат вносится как есть: дата заявки — дата документа, расчёт не
-запускается.
+Импорт ничего не отправляет наружу (ADR-0034 §3): `request.created` публикуется с источником `erp` — заявка доходит до
+CRM и директора (письмо по заявке или сразу расчёт, по настройке компании), а бот CRM клиенту «Заявка принята» не пишет
+(заявка сотрудника в ERP клиенту не объявляется: `erp_bot_messages.ACCEPTED_SOURCES`).
+Заявка заводится в ERP тем же `create_request_deal`, что и заявки Кабинета и бота, и несёт начало `import` (сама и каждая
+строка). Документ прошлых дат вносится как есть: дата заявки — дата документа, событие и расчёт не запускаются.
 """
 
 from __future__ import annotations
@@ -339,6 +340,10 @@ def apply(import_id: uuid.UUID, user, draft: ImportDraft, rows: list[ImportDraft
         contact, contact_created = _ensure_contact(company, tgt, user)
         summary = tgt["summary"]
         origin = {"import_id": str(import_id), "number": draft.number}
+        if tgt["historical"]:
+            origin["historical"] = (
+                True  # реестр заявок показывает такую заявку закрытой записью: процесс прошёл вне Платформы
+            )
         deal = create_request_deal(
             company=company,
             summary=summary,
@@ -378,7 +383,7 @@ def apply(import_id: uuid.UUID, user, draft: ImportDraft, rows: list[ImportDraft
             event_params={"source": "import", "import_number": draft.number},
         )
         if not tgt["historical"]:
-            _start_calculation(deal, user)
+            _announce(deal, user, summary)
         # автор в событии — автор черновика, как в пути прайса: EDS принимает итог только от автора импорта,
         # а применить чужой черновик ERP разрешает
         applied.publish(
@@ -394,13 +399,67 @@ def apply(import_id: uuid.UUID, user, draft: ImportDraft, rows: list[ImportDraft
     }
 
 
-def _start_calculation(deal, user) -> None:
+@transaction.atomic
+def _announce(deal, user, summary: str) -> None:
+    """Заявка из импорта идёт тем же путём, что любая: `request.created` (CRM, письмо директору или сразу расчёт — по настройке
+    «Резолюция перед расчётом»); источник `erp` — CRM клиенту «Заявка принята» не пишет (ADR-0034 §3). Компания без
+    сопоставления с клиентом CRM события не даёт: расчёт встаёт напрямую, если резолюция не нужна и есть кому считать;
+    иначе заявка осталась только в ERP — сотрудник, внёсший её, получает уведомление, а не тишину."""
+    from integration.services import events
+
+    event = events.publish_request_created(
+        deal,
+        source="erp",
+        erp_request_id=deal.pk,
+        summary=summary,
+        actor=events.build_actor(user=user),
+        manager_crm_user_id=crm_user_id_of(user),
+    )
+    if event is None and not _start_calculation(deal, user):
+        _notify_unrouted(deal, user, summary)
+
+
+UNROUTED_NOTIFY_EVENT = "import.request_unrouted"
+
+
+def _notify_unrouted(deal, user, summary: str) -> None:
+    """Компания заявки не сопоставлена клиенту CRM, а расчёт напрямую не встал: письмо директору не заведено. Говорим об
+    этом внёсшему заявку (нет такого — администраторам платформы), а не оставляем заявку молча."""
+    from notifications.services import notify_platform_admins, notify_user
+
+    name = deal.company.name if deal.company_id else ""
+    title = f"Заявка из импорта ждёт клиента в CRM: «{name}»"
+    message = (
+        f"Заявка {deal.number or deal.pk} внесена в ERP: {summary[:300]}. Компания ещё не сопоставлена клиенту CRM, "
+        "поэтому письмо директору и расчёт не запущены. Заявка видна в списке «Заявки»: заведите клиента в CRM "
+        "или ведите заявку из её карточки."
+    )
+    params = {"company": name, "deal_id": deal.pk}
+    if user is not None:
+        notify_user(
+            user=user,
+            title=title,
+            message=message,
+            deal=deal,
+            type_code="WARNING",
+            event_code=UNROUTED_NOTIFY_EVENT,
+            event_params=params,
+        )
+    else:
+        notify_platform_admins(
+            title=title, message=message, type_code="WARNING", event_code=UNROUTED_NOTIFY_EVENT, event_params=params
+        )
+
+
+def _start_calculation(deal, user) -> bool:
     """Резолюция не нужна и есть кому считать — расчёт встаёт сразу (внутреннее задание, без писем); иначе заявка ждёт.
-    Заявку прошлых дат не трогаем: процесс по ней уже прошёл вне Платформы."""
+    Заявку прошлых дат не трогаем: процесс по ней уже прошёл вне Платформы. Вернуло ли оно «расчёт встал»."""
     from crm.services import request_resolution
 
     if request_resolution.required():
-        return
+        return False
     responsible = request_resolution.responsible_crm_user_id(deal, crm_user_id_of(user))
-    if responsible is not None:
-        request_resolution.start_direct_calculation(deal, responsible)
+    if responsible is None:
+        return False
+    request_resolution.start_direct_calculation(deal, responsible)
+    return True

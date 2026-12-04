@@ -191,6 +191,8 @@ function render(draft: Draft): ImportReview {
       draft.raw.some(accepted) &&
       (type === "price_list" ||
         (type === "request" &&
+          // как в ERP: пока есть непринятые предложения модели, заявка закрыта
+          rows.every((r) => r.origin !== "proposed" || r.accepted) &&
           targetOf(draft)?.company != null &&
           draft.raw.filter(accepted).every((row) => unitOf(row.values) != null))),
     request: type === "request" ? targetOf(draft) : null,
@@ -381,6 +383,8 @@ function seed(): Map<string, Draft> {
         sender_name: { value: "ООО «Демо-Монтаж»", origin: "document" },
         contact_name: { value: "Анвар Демов", origin: "document" },
         document_due: { value: "2026-12-20", origin: "proposed" },
+        kind: { value: "request", origin: "proposed" },
+        country: { value: "UZ", origin: "document" },
       },
       party: {
         state: "matched",
@@ -441,6 +445,8 @@ function seed(): Map<string, Draft> {
           contact_name: { value: "Анвар Демов", origin: "document" },
           contact_phone: { value: "+998 90 000 00 11", origin: "document" },
           document_due: { value: "2026-12-22", origin: "proposed" },
+          kind: { value: "request", origin: "proposed" },
+          country: { value: "UZ", origin: "document" },
         },
         party: {
           state: "ambiguous",
@@ -536,6 +542,11 @@ function applyRequest(draft: Draft): Response {
   const target = targetOf(draft);
   if (!target?.company) {
     return failure(422, "VALIDATION", "Выберите компанию.", { reason: "counterparty_required" });
+  }
+  if (draft.raw.some((row) => !accepted(row))) {
+    return failure(422, "VALIDATION", "Примите предложенные строки.", {
+      reason: "proposals_unaccepted",
+    });
   }
   if (draft.raw.filter(accepted).some((row) => unitOf(row.values) == null)) {
     return failure(422, "VALIDATION", "Нужна единица.", { reason: "unit_required" });

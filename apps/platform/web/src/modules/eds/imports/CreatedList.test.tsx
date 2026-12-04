@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ImportLink } from "../../../shared/api/generated/model";
 import { renderUi } from "../../../test/renderUi";
-import { CreatedList, createdPath } from "./CreatedList";
+import { CreatedCell, CreatedList, createdPath, createdRequestNumber } from "./CreatedList";
 import { CreatedText } from "./CreatedText";
 
 const card = (id: string, label: string): ImportLink => ({
@@ -50,22 +50,7 @@ describe("«Создано» импорта (ИМП-1б-2)", () => {
   });
 
   it("в боковом окне — название и переход: карточка, цена на своей карточке, строка в расчёте", () => {
-    renderUi(
-      <CreatedList
-        links={[
-          ...LINKS.slice(0, 1),
-          price("9054", "4821", "Цена S-9"),
-          {
-            domain: "erp",
-            record_type: "request_line",
-            record_id: "77",
-            count: 1,
-            label: "Насос",
-            parent_ref: "ЗВ-2026-120",
-          },
-        ]}
-      />,
-    );
+    renderUi(<CreatedList links={[...LINKS.slice(0, 1), price("9054", "4821", "Цена S-9")]} />);
     const list = screen.getByTestId("import-created-list");
     expect(within(list).getByRole("link", { name: "Реле промежуточное, S-9" })).toHaveAttribute(
       "href",
@@ -74,10 +59,6 @@ describe("«Создано» импорта (ИМП-1б-2)", () => {
     expect(within(list).getByRole("link", { name: "Цена S-9" })).toHaveAttribute(
       "href",
       "/erp/catalog?item=4821",
-    );
-    expect(within(list).getByRole("link", { name: "Насос" })).toHaveAttribute(
-      "href",
-      `/erp/calc/${encodeURIComponent("ЗВ-2026-120")}`,
     );
   });
 
@@ -104,7 +85,55 @@ describe("«Создано» импорта (ИМП-1б-2)", () => {
 
   it("адрес строится по виду и ссылке; цена без карточки и неизвестный вид — без адреса", () => {
     expect(createdPath(card("5", "x"))).toBe("/erp/catalog?item=5");
+    expect(
+      createdPath({ ...card("5", "x"), record_type: "request_line", parent_ref: "ЗВ-1" }),
+    ).toBe(`/erp/calc/${encodeURIComponent("ЗВ-1")}`);
     expect(createdPath({ ...price("1", "9", "x"), parent_ref: null })).toBeNull();
     expect(createdPath({ ...card("1", "x"), record_type: "lead", domain: "crm" })).toBeNull();
+  });
+
+  it("импорт заявки: в реестре и в карточке — ссылка «Открыть заявку …», в карточке с клиентом", () => {
+    const lines: ImportLink[] = [
+      {
+        domain: "erp",
+        record_type: "request_line",
+        record_id: "77",
+        count: 1,
+        label: "Насос",
+        parent_ref: "ЗВ-2026-120",
+      },
+      {
+        domain: "erp",
+        record_type: "request_line",
+        record_id: "78",
+        count: 1,
+        label: "Муфта",
+        parent_ref: "ЗВ-2026-120",
+      },
+    ];
+    expect(createdRequestNumber(lines)).toBe("ЗВ-2026-120");
+    expect(createdRequestNumber(LINKS)).toBeNull();
+    const { unmount } = renderUi(<CreatedCell links={lines} />);
+    expect(screen.getByRole("link", { name: "Открыть заявку ЗВ-2026-120" })).toHaveAttribute(
+      "href",
+      `/erp/calc/${encodeURIComponent("ЗВ-2026-120")}`,
+    );
+    expect(screen.queryByText(/Строки заявки/)).toBeNull();
+    expect(screen.queryByText(/Заявка · /)).toBeNull();
+    unmount();
+    renderUi(<CreatedList links={lines} client="ООО «Демо-Монтаж»" />);
+    expect(screen.getByTestId("import-open-request")).toHaveTextContent(
+      "Открыть заявку ЗВ-2026-120 · ООО «Демо-Монтаж»",
+    );
+    // один результат: ни списка записей, ни повтора номера и сводки
+    expect(screen.queryByTestId("import-created-list")).toBeNull();
+    expect(screen.queryByText(/Строки заявки/)).toBeNull();
+    expect(screen.getAllByText(/ЗВ-2026-120/)).toHaveLength(1);
+  });
+
+  it("у импорта прайса в реестре ссылки на заявку нет", () => {
+    renderUi(<CreatedCell links={LINKS} />);
+    expect(screen.queryByTestId("import-open-request")).toBeNull();
+    expect(screen.getByText("Карточки · 2, цены · 2")).toBeVisible();
   });
 });

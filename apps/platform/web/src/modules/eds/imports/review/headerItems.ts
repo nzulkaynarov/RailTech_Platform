@@ -20,6 +20,23 @@ export interface HeaderItem {
   candidates?: { name: string; reason: string }[];
 }
 
+/** Двухбуквенный код страны → её название на языке интерфейса; не код или неизвестный код — как написано. */
+function countryName(value: string, language: string): string {
+  if (!/^[A-Za-z]{2}$/.test(value)) return value;
+  try {
+    return new Intl.DisplayNames([language], { type: "region" }).of(value.toUpperCase()) ?? value;
+  } catch {
+    return value;
+  }
+}
+
+export interface HeaderOptions {
+  /** Окно только для просмотра (применено, отменено): предложения модели уже решены человеком, пометок «предложено» нет */
+  view?: boolean;
+  /** Язык интерфейса — для названий стран */
+  language?: string;
+}
+
 /**
  * Прочитанная шапка письма или заявки → строки блока. Шапка общая для любого типа: тип не знает своих полей,
  * блок показывает то, что нашёл разбор (поля, контрагент и его кандидаты, адреса, телефоны, даты).
@@ -28,6 +45,7 @@ export function headerItems(
   header: Record<string, unknown>,
   t: TFunction,
   day: (iso: string) => string = (iso) => iso,
+  { view = false, language = "ru" }: HeaderOptions = {},
 ): HeaderItem[] {
   const items: HeaderItem[] = [];
   const fields = header["fields"];
@@ -35,8 +53,16 @@ export function headerItems(
     for (const [key, raw] of Object.entries(fields as Record<string, HeaderField>)) {
       const text = asText(raw.value);
       if (!text) continue;
-      const value = ISO_DAY.test(text) ? day(text) : text;
-      const proposed = raw.origin === "proposed";
+      // подписи вместо кодов: вид документа и страна
+      const value =
+        key === "kind"
+          ? t(`review.header.kinds.${text}`, { defaultValue: text })
+          : key === "country"
+            ? countryName(text, language)
+            : ISO_DAY.test(text)
+              ? day(text)
+              : text;
+      const proposed = raw.origin === "proposed" && !view;
       items.push({
         key,
         label: t(`review.header.fields.${key}`, { defaultValue: key.replace(/_/g, " ") }),

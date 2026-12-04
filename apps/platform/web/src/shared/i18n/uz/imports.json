@@ -193,6 +193,7 @@
     "cancel_not_supported": "Yaratilgan arizani import bekor qiliş bilan olib taşlab bölmaydi: uni arizaning özida yoping.",
     "counterparty_required": "Ariza kompaniyasını tanlang.",
     "unit_required": "Har bir satrda luğatdan ölçov birligi bölişi kerak.",
+    "proposals_unaccepted": "Taklif qilingan satrlarni qabul qiling.",
     "apply_not_supported": "Bu hujjat turi uçun yaratiş hozirça mavjud emas."
   },
   "types": {
@@ -271,6 +272,14 @@
         "subject": "Mavzu",
         "summary": "Ariza mazmuni",
         "kind": "Turi"
+      },
+      "kinds": {
+        "request": "Ariza",
+        "claim": "Daʼvo",
+        "offer": "Taklif",
+        "notice": "Xabarnoma",
+        "reply": "Javob",
+        "other": "Boşqa"
       },
       "candidateReason": {
         "tax_id": "STIR böyiça",
@@ -398,6 +407,7 @@
     "acceptOneRow": "Taklifni qabul qiliş, {{n}}-satr",
     "created": "Yaratilgani",
     "requestNeedCompany": "Ariza kompaniyasını tanlang: topilganlardan yoki kontragentlardan.",
+    "requestNeedAccept": "Taklif qilingan satrlarni qabul qiling.",
     "openRequest": "{{n}} arizani oçiş",
     "unitInDocument": "hujjatda: {{text}}",
     "unitPick": "Birlik",
