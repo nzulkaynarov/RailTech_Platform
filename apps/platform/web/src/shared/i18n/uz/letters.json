@@ -827,7 +827,7 @@
       "title": "Nima qiliş kerak",
       "what": "Nima böladi",
       "registerWhat": "«Kiruvçini röyxatga oliş» şakli xat maʼlumotlari va ilovalari bilan oçiladi; röyxatga olingaç xat navbatdan çiqadi.",
-      "leadWhat": "Xat şu manzilli lidga tüşadi (yozişmada: mavzu va «Xatni oçiş» havolasi) va lid oçiladi. Lid hali bölmasa, «Kiruvçi»da menejersiz lid paydo böladi. Xat navbatdan çiqadi.",
+      "leadWhat": "Xat navbatdan çiqadi: şu manzilli lidga uning mavzusi va «Xatni oçiş» havolasi qöşiladi, lid bölmasa — yangisi yaratiladi.",
       "leadConfirm": "Lid yaratiş",
       "archiveReason": "Sabab",
       "archiveHint": "Masalan: reklama, takror, bizga emas",

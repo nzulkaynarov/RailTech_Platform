@@ -827,7 +827,7 @@
       "title": "What to do",
       "what": "What will happen",
       "registerWhat": "The “Register incoming” form opens with the letter data and attachments; after registration the letter leaves the queue.",
-      "leadWhat": "The letter goes into the lead with this address (its thread: subject and an «Open letter» link) and the lead opens. If there is no lead yet, one appears in the Inbox without a manager. The letter leaves the queue.",
+      "leadWhat": "The letter leaves the queue: its subject and an “Open the letter” link go into the lead of this address, or a new lead is created.",
       "leadConfirm": "Create a lead",
       "archiveReason": "Reason",
       "archiveHint": "For example: advertising, duplicate, not for us",
