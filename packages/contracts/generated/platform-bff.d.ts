@@ -10235,6 +10235,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/erp/imports/{id}/manual": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Импорт · Ввести строки вручную
+     * @description ERP `POST ai/imports/{id}/manual/`. Импорт «Не прочитан» (строк не нашлось, тип не определился, ИИ недоступен) становится «Ждёт проверки» с пустой таблицей выбранного типа: строки добавляются вручную, оригинал остаётся рядом. Повтор по открытому окну ничего не меняет; завершённый и отменённый импорт — 409. Права и видимость — как у выбора типа.
+     */
+    post: operations["startManualImport"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/erp/imports/{id}/header": {
     parameters: {
       query?: never;
@@ -18718,6 +18738,17 @@ export interface components {
       note?: string | null;
     };
     /**
+     * @description IMP-2E. Заявка без расчёта ждёт не резолюции директора, а клиента CRM: клиента заводят (`requested`); менеджер CRM подтверждает похожего (`pending_confirmation`); найденный клиент занят другой компанией (`conflict`); связь ждёт сверки сотрудником (`held`, `unverified`); запрашивать не у кого, нет контакта с e-mail (`no_contact`)
+     * @enum {string}
+     */
+    CalcCrmWait:
+      | "requested"
+      | "pending_confirmation"
+      | "conflict"
+      | "held"
+      | "unverified"
+      | "no_contact";
+    /**
      * @description Где расчёт: не начат; в работе; возвращён директором на доработку; черновик КП у директора; КП отклонено; КП одобрено (и дальше)
      * @enum {string}
      */
@@ -18763,6 +18794,8 @@ export interface components {
       path: string;
       /** @description ЗАЯВ-1: клиент CRM компании заявки — «Создать по образцу» открывает форму на нём */
       crm_client_id?: number | null;
+      /** @description IMP-2E: заявка без задания расчёта ждёт клиента CRM — шаг; null — ждёт резолюции директора */
+      crm_wait?: components["schemas"]["CalcCrmWait"] | null;
     };
     CalcRequestList: {
       items: components["schemas"]["CalcRequestRow"][];
@@ -19098,6 +19131,8 @@ export interface components {
       /** @description У заявки есть задание расчёта; нет — черновик из передачи лида */
       has_task: boolean;
       request: components["schemas"]["CalcRequestText"];
+      /** @description IMP-2E: заявка без задания расчёта ждёт клиента CRM — шаг; null — ждёт резолюции директора или задание есть */
+      crm_wait?: components["schemas"]["CalcCrmWait"] | null;
       close: components["schemas"]["CalcClose"];
     };
     CalcCloseIn: {
@@ -20581,7 +20616,7 @@ export interface components {
       /** @description ТЕСТ-1: тестовая компания (отметка ERP снимком `company.updated`) — метка «Тестовая» в карточке */
       is_test?: boolean;
     };
-    /** @description Партнёр из ERP (PART-CRM), приглашённый в кабинет: по ключу совпал с этим клиентом, но клиент ничей — привязка только с подтверждения менеджера */
+    /** @description Партнёр из ERP (PART-CRM), приглашённый в кабинет: по ключу совпал с этим клиентом, но клиент ничей — привязка только с подтверждения менеджера. Компания из заявки сотрудника (импорт, IMP-2E) приходит тем же путём с `request: true` */
     ClientPartnerRequest: {
       id: number;
       /** @description Компания партнёра в ERP */
@@ -20598,6 +20633,8 @@ export interface components {
       }[];
       /** Format: date-time */
       created_at: string;
+      /** @description true: компания из заявки сотрудника (импорт), не приглашённый партнёр — экран не называет её партнёром */
+      request: boolean;
     };
     PartnerRequestDecision: {
       /** @description Клиент партнёра в CRM — подтверждённый найденный или новый */
@@ -41102,6 +41139,41 @@ export interface operations {
     };
   };
   confirmImportType: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        id: components["parameters"]["ImportId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ImportTypeBody"];
+      };
+    };
+    responses: {
+      /** @description Окно проверки */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportReview"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ImportReviewConflict"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  startManualImport: {
     parameters: {
       query?: never;
       header: {

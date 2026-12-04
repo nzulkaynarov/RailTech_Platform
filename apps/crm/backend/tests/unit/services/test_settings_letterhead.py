@@ -8,6 +8,8 @@ from app.services.settings import _merge, _with_letterhead
 
 LETTERHEAD = {
     "company_name": "ООО «Ромашка»",
+    "brand_name": "Ромашка",
+    "inn": "305123456",
     "legal_address": "Ташкент",
     "contacts": {"phone": "+998 71 200-00-00", "website": "https://co.test"},
 }
@@ -35,7 +37,7 @@ def test_a_stored_row_with_the_old_keys_is_read_without_them() -> None:
 def test_erp_values_fill_the_operator_profile() -> None:
     operator = _with_letterhead(AppSettings(), LETTERHEAD).operator
     assert (operator.name, operator.phone, operator.site, operator.address) == (
-        "ООО «Ромашка»",
+        "Ромашка",
         "+998 71 200-00-00",
         "https://co.test",
         "Ташкент",
@@ -53,3 +55,32 @@ def test_an_empty_erp_field_does_not_blank_the_name() -> None:
         AppSettings(), {"company_name": "", "contacts": {"phone": "1"}}
     ).operator
     assert (operator.name, operator.phone) == ("RailTech", "1")
+
+
+def test_brand_drives_screens_bot_and_logo_while_the_letter_footer_keeps_the_legal_name() -> None:
+    """The legal «ООО «Ромашка»» is only for requisites; the product name is the brand «Ромашка»."""
+    from app.domain.mail_signature import footer
+    from app.services.company_letterhead import blank_for
+
+    cfg = _with_letterhead(AppSettings(), LETTERHEAD)
+    assert cfg.operator.name == "Ромашка"
+    assert cfg.texts.greeting.get("ru", company=cfg.operator.name).count("ООО") == 0
+    assert "Ромашка" in cfg.texts.greeting.get("ru", company=cfg.operator.name)
+    blank = blank_for(LETTERHEAD, "ru")
+    assert (blank.brand, blank.name) == ("Ромашка", "ООО «Ромашка»")
+    requisites = footer("full", "ru", blank).text
+    assert "ООО «Ромашка» · ИНН 305123456" in requisites
+    # the legal name is printed once, in the requisites; the header and signature carry the brand
+    from app.domain.mail_signature import Staff, attach, sign_off
+
+    block = sign_off("full", "ru", Staff(name="Анна", position="Менеджер"), blank)
+    text, html = attach("x", "<p>Привет</p>", block, blank)
+    assert text.count("ООО «Ромашка»") == 1
+    assert "Менеджер · Ромашка" in text
+    assert html is not None
+    assert html.count("ООО «Ромашка»") == 1
+
+
+def test_snapshot_without_a_brand_falls_back_to_the_legal_name() -> None:
+    operator = _with_letterhead(AppSettings(), {"company_name": "ООО «Ромашка»"}).operator
+    assert operator.name == "ООО «Ромашка»"

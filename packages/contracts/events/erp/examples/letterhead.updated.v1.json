@@ -18,6 +18,7 @@
     },
     "letterhead": {
       "company_name": "ООО «RailTech»",
+      "brand_name": "RailTech",
       "inn": "305123456",
       "legal_address": "г. Ташкент, Мирабадский р-н, ул. Афросиаб, 12",
       "bank_details": "р/с 20208000900123456001, АКБ «Капиталбанк», МФО 01088",

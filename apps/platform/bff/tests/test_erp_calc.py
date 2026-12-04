@@ -269,6 +269,31 @@ async def test_a_request_without_calc_task_is_listed_with_no_due_date(
     assert row["path"] == f"/erp/calc/{ENCODED}"
 
 
+async def test_a_request_waiting_for_the_crm_client_says_so_in_the_row(
+    web: Web, be: Backends, check: ContractChecker
+) -> None:
+    """IMP-2E: заявка без расчёта ждёт клиента CRM, а не резолюции — шаг доходит до реестра."""
+    waiting = task_row(
+        letter_number="",
+        due="2026-10-20",
+        waiting=True,
+        state="not_started",
+        lines=2,
+        assignees=[],
+        crm_wait="conflict",
+    )
+    be.router.get(f"{CALC}/tasks/").mock(
+        return_value=httpx.Response(200, json={"results": [waiting], "count": 1})
+    )
+    await web.login(["SUPPLY"])
+
+    response = await web.client.get("/api/v1/erp/calc/requests", params={"state": "open"})
+
+    check(response, "/erp/calc/requests", "get")
+    (row,) = response.json()["items"]
+    assert (row["due"], row["crm_wait"]) == (None, "conflict")
+
+
 async def test_requests_registry_needs_the_calc_section(web: Web, erp: respx.MockRouter) -> None:
     """Видимость не шире прежней: без раздела «Расчёт» закрытые заявки не отдаются."""
     await web.login(["REGISTRAR"])
@@ -1374,6 +1399,25 @@ async def test_request_card_without_task_returns_the_request_lines(web: Web, be:
 
     assert got.status_code == 200
     assert got.json()["request"]["items"] == items
+
+
+async def test_request_card_carries_the_crm_wait_step(web: Web, be: Backends) -> None:
+    await web.login(["MANAGER_ALL"])
+    waiting = deal(id=779, number="ЗВ-2026-122", stage_code="DRAFT")
+    be.router.get(f"{CALC}/deals/").mock(return_value=httpx.Response(200, json=refs(waiting)))
+    card = {
+        "deal": waiting,
+        "has_task": False,
+        "request": {"text": "Нужны подшипники", "lines": 1, "items": []},
+        "crm_wait": "requested",
+        "close": {"allowed": True, "quote_sent": False, "reason": None, "comment": None},
+    }
+    be.router.get(f"{CALC}/779/request/").mock(return_value=httpx.Response(200, json=card))
+
+    got = await web.client.get(f"/api/v1/erp/calc-request/{quote('ЗВ-2026-122', safe='')}")
+
+    assert got.status_code == 200
+    assert got.json()["crm_wait"] == "requested"
 
 
 async def test_close_is_for_the_full_calc_section_only_and_read_only_roles_get_403(

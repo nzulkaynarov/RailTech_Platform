@@ -329,6 +329,7 @@
         "name": "Nomi",
         "maker": "Işlab çiqaruvçi",
         "makerSecond": "Artikul",
+        "makerHeader": "Işlab çiqaruvçi · artikul",
         "quantity": "Miqdor",
         "price": "Narx",
         "match": "Katalogda"

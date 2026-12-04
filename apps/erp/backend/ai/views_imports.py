@@ -61,6 +61,9 @@ def _gate(user, draft: ImportDraft, *, applying: bool = False) -> Response | Non
     return None
 
 
+ImportTypeIn = inline_serializer("ImportTypeIn", {"type_code": serializers.CharField()})
+
+
 class _ImportView(RoleGatedViewMixin, APIView):
     permission_classes = [IsAuthenticated]
     #: Право проверяет `_gate` по самому импорту (автор или снабжение/расчёт): автору право снабжения не нужно.
@@ -175,11 +178,25 @@ class ImportTypeView(_ImportView):
         responses={200: ImportReviewSerializer, **ERRORS},
         summary="Подтвердить тип документа",
         tags=TAGS,
-        request=inline_serializer("ImportTypeIn", {"type_code": serializers.CharField()}),
+        request=ImportTypeIn,
     )
     def put(self, request, import_id: uuid.UUID):
         return self.handle(
             request, import_id, lambda draft: review.confirm_type(import_id, str(request.data.get("type_code") or ""))
+        )
+
+
+class ImportManualView(_ImportView):
+    @extend_schema(
+        operation_id="ai_import_manual",
+        responses={200: ImportReviewSerializer, **ERRORS},
+        summary="Ввести строки вручную: «Не прочитан» становится «Ждёт проверки» с пустой таблицей",
+        tags=TAGS,
+        request=ImportTypeIn,
+    )
+    def post(self, request, import_id: uuid.UUID):
+        return self.handle(
+            request, import_id, lambda draft: review.start_manual(import_id, str(request.data.get("type_code") or ""))
         )
 
 

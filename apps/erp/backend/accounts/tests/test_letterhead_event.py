@@ -247,3 +247,34 @@ def test_letterhead_name_becomes_the_operator_name_for_the_portal(own):
     setting = SystemSetting.load()
     assert setting.platform_name == "РемПуть Групп"
     assert setting.company_profile_changed_at is not None
+
+
+@pytest.mark.parametrize(
+    ("full", "brand"),
+    [
+        ("ООО «Ромашка»", "Ромашка"),
+        ("«Romashka» MChJ", "Romashka"),
+        ('LLC "Rail Tech"', "Rail Tech"),
+        ("РемПуть", "РемПуть"),
+        ("ООО", "ООО"),
+    ],
+)
+def test_brand_is_the_name_without_the_legal_form(full, brand):
+    from accounts.services.letterhead_event import brand_of
+
+    assert brand_of(full) == brand
+
+
+@pytest.mark.django_db
+def test_brand_goes_to_screens_and_legal_name_stays_in_the_letterhead(own):
+    """MAIL-SIG-1: юридическое «ООО «Ромашка»» — в `company_name` (колонтитул), «Ромашка» — в `brand_name` и в названии продукта."""
+    from core.models.settings import SystemSetting
+
+    company, _head = own
+    company.name = "ООО «Ромашка»"
+    company.save(update_fields=["name"])
+    envelope = _letterheads()[-1]
+    assert_matches_contract(envelope)
+    head_data = envelope["data"]["letterhead"]
+    assert (head_data["company_name"], head_data["brand_name"]) == ("ООО «Ромашка»", "Ромашка")
+    assert SystemSetting.load().platform_name == "Ромашка"

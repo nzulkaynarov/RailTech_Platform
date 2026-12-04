@@ -51,6 +51,8 @@ class Blank:
     """The own company as ERP sent it; every text is already in the language of the letter."""
 
     name: str = ""
+    #: product name (short company name): screens, bot, header; `name` is the legal one (requisites)
+    brand: str = ""
     inn: str = ""
     legal_address: str = ""
     footer_text: str = ""
@@ -129,7 +131,7 @@ def _render_row(row: list[tuple[str, str, str]], plain: bool) -> str:
 def signature(kind: Kind, lang: str, staff: Staff, blank: Blank, cabinet_url: str = "") -> Signed:
     """The signature block; empty when there is nothing to sign with."""
     name = staff.name.strip()
-    company = blank.name.strip()
+    company = (blank.brand or blank.name).strip()
     position = staff.position.strip()
     title = (
         position
@@ -170,7 +172,7 @@ def footer(kind: Kind, lang: str, blank: Blank, cabinet_url: str = "") -> Signed
         links_html.append(f"{escape(lab['cabinet'])}: {_link(cabinet)}")
     lines: list[tuple[str, str]] = []
     if kind == "short":
-        head = blank.name.strip()
+        head = (blank.brand or blank.name).strip()
         text = _SEP.join([x for x in [head, *links_text] if x])
         html = "&nbsp;&middot;&nbsp;".join(
             [x for x in [escape(head) if head else "", *links_html] if x]
@@ -240,7 +242,7 @@ def _logo_src(blank: Blank, cabinet_url: str) -> str:
 
 def _header(blank: Blank, cabinet_url: str, reference: str) -> str:
     """Section 8 header: the logo (28 px) or the name on the left, the number on the right."""
-    name = blank.name.strip()
+    name = (blank.brand or blank.name).strip()
     src = _logo_src(blank, cabinet_url)
     if src:
         left = (

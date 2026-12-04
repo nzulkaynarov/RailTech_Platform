@@ -329,6 +329,7 @@
         "name": "Name",
         "maker": "Manufacturer",
         "makerSecond": "Part number",
+        "makerHeader": "Manufacturer · part number",
         "quantity": "Qty",
         "price": "Price",
         "match": "In the catalogue"

@@ -22,7 +22,7 @@ from app.models.letterhead import CompanyLetterhead
 logger = structlog.get_logger(__name__)
 
 LETTERHEAD_UPDATED: Final = "uz.railtech.erp.letterhead.updated.v1"
-_TEXT_FIELDS: Final = ("company_name", "inn", "legal_address", "footer_text")
+_TEXT_FIELDS: Final = ("company_name", "brand_name", "inn", "legal_address", "footer_text")
 _CONTACT_FIELDS: Final = (
     "phone",
     "email",
@@ -92,8 +92,10 @@ def blank_for(snapshot: dict[str, Any] | None, lang: str) -> Blank:
         return str(own.get(name) or snapshot.get(name) or "")
 
     country = contacts.get(f"country_{lang}") or contacts.get("country") or ""
+    legal = pick("company_name")
     return Blank(
-        name=pick("company_name"),
+        name=legal,
+        brand=str(snapshot.get("brand_name") or legal),
         inn=str(snapshot.get("inn") or ""),
         legal_address=pick("legal_address"),
         footer_text=pick("footer_text"),

@@ -334,6 +334,7 @@ def partner_request(row: crm.PartnerRequestOut) -> ClientPartnerRequest:
         matched_by="registration_number" if row.matched_by == "registration_number" else "inn",
         contacts=[ClientPartnerContact(full_name=c.full_name, email=c.email) for c in row.contacts],
         created_at=row.created_at,
+        request=row.request,
     )
 
 

@@ -56,13 +56,22 @@ function weakPassword(password: string, email: string): boolean {
   );
 }
 
+/** Название продукта в моке; e2e подменяет его записью `rt-pf-mock-brand` в `localStorage` до загрузки страницы. */
+function demoProductName(): string {
+  try {
+    return window.localStorage.getItem("rt-pf-mock-brand")?.trim() || DEMO_COMPANY_NAME;
+  } catch {
+    return DEMO_COMPANY_NAME;
+  }
+}
+
 /** Моки `/setup/*` (W13-A4): те же отказы, что у BFF, состояние — в `setupState`. */
 export const setupHandlers = [
   // Название — из бланка своей компании (ERP), CRM отдаёт его проекцией (MAIL-SIG-1).
   http.get("*/setup/state", () => {
     return HttpResponse.json({
       needs_admin: readSetup().needsAdmin,
-      company_name: DEMO_COMPANY_NAME,
+      company_name: demoProductName(),
     });
   }),
 

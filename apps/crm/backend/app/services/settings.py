@@ -180,7 +180,7 @@ class SettingsService:
 
 
 def _with_letterhead(cfg: AppSettings, letterhead: dict[str, Any] | None) -> AppSettings:
-    """Name, phone, site and address of the company come from the ERP letterhead (MAIL-SIG-1).
+    """Brand name (not the legal one), phone, site, address: from the ERP letterhead (MAIL-SIG-1).
 
     ERP is the only owner; CRM stores no copy. Until the first snapshot arrives the profile keeps
     its defaults (the default name, no contacts). Only filled values replace: an empty field in ERP
@@ -192,7 +192,7 @@ def _with_letterhead(cfg: AppSettings, letterhead: dict[str, Any] | None) -> App
     update = {
         field: value
         for field, value in (
-            ("name", blank.name),
+            ("name", blank.brand),
             ("phone", blank.phone),
             ("site", blank.website),
             ("address", blank.legal_address),
