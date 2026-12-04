@@ -579,6 +579,34 @@ class TestDeferredRequests:
         assert partner_client.crm_client_state(supplier) == {"status": "linked", "crm_client_id": 4002}
 
 
+class TestHandoffReleasesImportedRequests:
+    """Заявка из импорта ждёт клиента CRM; клиента завели в CRM и передали в ERP: заявка выходит, ожидание снимается."""
+
+    @pytest.mark.parametrize("link_status", [None, "conflict", "requested"])
+    def test_handoff_creating_the_mapping_publishes_the_waiting_request(self, supplier, settings, link_status):
+        from integration.tests.test_handoff import SERVICE_TOKEN, handoff, payload
+        from rest_framework.test import APIClient
+        from sales.models import Deal, DealStage
+
+        stage = DealStage.objects.get_or_create(code="DRAFT", defaults={"name": "Черновик"})[0]
+        deal = Deal.objects.create(company=supplier, stage=stage, title="Заявка из импорта")
+        DeferredRequestEvent.objects.create(deal=deal)
+        PartnerCrmLink.objects.filter(company=supplier).delete()
+        if link_status:
+            PartnerCrmLink.objects.create(company=supplier, status=link_status)
+        assert partner_client.deferred_crm_states([deal.pk]) == {deal.pk: link_status or "no_contact"}
+
+        settings.SERVICE_TOKEN_CRM_TO_ERP = [SERVICE_TOKEN]
+        api = APIClient()
+        api.credentials(HTTP_AUTHORIZATION=f"Bearer {SERVICE_TOKEN}")
+        assert handoff(api, payload(crm_client_id=4200, inn=supplier.inn, create_request=False)).status_code == 201
+
+        assert DeferredRequestEvent.objects.get().published_at is not None
+        assert len(bus_support.published("request.created")) == 1
+        assert not PartnerCrmLink.objects.filter(company=supplier).exists()
+        assert partner_client.deferred_crm_states([deal.pk]) == {}
+
+
 # ── Роли сессии ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
 

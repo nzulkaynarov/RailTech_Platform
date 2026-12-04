@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { setDraftCrmWait } from "../../../mocks/erpCalc";
 import { renderAt, setupCalcTests, signIn } from "../../../test/calcKit";
 
 setupCalcTests();
@@ -12,6 +13,28 @@ async function openCalc(email: string, number: string) {
     await screen.findByRole("heading", { level: 1, name: `Расчёт по заявке ${number}` }),
   ).toBeVisible();
 }
+
+describe("Заявка без расчёта ждёт клиента CRM (IMP-2E)", () => {
+  it.each([
+    ["requested", /Клиент заводится в учёте клиентов\./],
+    ["conflict", /Клиент не заведён: найденный уже сопоставлен другой компании/],
+    ["no_contact", /нет контакта с e-mail/],
+  ] as const)("карточка при «%s» называет причину, а не «Ждёт резолюции»", async (state, text) => {
+    setDraftCrmWait(state);
+    signIn("universal@demo.example");
+    renderAt(`/erp/calc/${encodeURIComponent("ЗВ-2026-120")}`);
+    expect(await screen.findByTestId("request-card-wait")).toHaveTextContent(text);
+    expect(screen.queryByText("Ждёт резолюции.")).toBeNull();
+  });
+
+  it("реестр: вместо «ждёт резолюции» — «клиент заводится в CRM», после ответа CRM — снова «ждёт резолюции»", async () => {
+    setDraftCrmWait("requested");
+    signIn("universal@demo.example");
+    renderAt("/erp/requests");
+    expect(await screen.findByText("ждёт клиента в учёте")).toBeVisible();
+    expect(screen.queryByText("ждёт резолюции")).toBeNull();
+  });
+});
 
 describe("Расчёт · «Закрыть заявку» (ЛХ-2)", () => {
   it("до отправки КП доступны все причины; «Другое» требует комментарий; заявка закрывается", async () => {

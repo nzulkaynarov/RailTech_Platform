@@ -475,6 +475,7 @@ function clientCards(base: number): ClientCard[] {
           matched_by: "inn",
           contacts: [{ full_name: "Иванов Пётр", email: "ivanov@manufacturing.example" }],
           created_at: ago(base, 45),
+          request: false,
         },
       ],
       sources: ok,

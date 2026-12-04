@@ -1875,6 +1875,7 @@ class PartnerRequestOut(BaseModel):
     erp_company_id: Annotated[int, Field(title="Erp Company Id")]
     id: Annotated[int, Field(title="Id")]
     matched_by: Annotated[str, Field(title="Matched By")]
+    request: Annotated[bool | None, Field(title="Request")] = False
 
 
 class PasswordReset(BaseModel):

@@ -2159,6 +2159,7 @@ schemas:
       "erp_company_id": {"required": true, "type": "integer"}
       "id": {"required": true, "type": "integer"}
       "matched_by": {"required": true, "type": "string"}
+      "request": {"default": false, "required": false, "type": "boolean"}
   "PasswordReset":
     used_by: {"request": [], "response": ["reset_password"]}
     meta: {"type": "object"}

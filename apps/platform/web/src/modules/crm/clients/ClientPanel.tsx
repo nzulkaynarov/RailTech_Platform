@@ -344,10 +344,14 @@ function PartnerRequest({
 function PartnerRequests({ card, canWrite }: { card: ClientCard; canWrite: boolean }) {
   const { t } = useTranslation("clients");
   if (card.partner_requests.length === 0) return null;
+  // компания из заявки сотрудника (импорт) не партнёр кабинета: тексты блока не называют её партнёром
+  const key = card.partner_requests.every((row) => row.request)
+    ? "card.partnerRequest"
+    : "card.partner";
   return (
     <section className="pf-fp-block" aria-labelledby={`pf-client-${String(card.id)}-partner-h`}>
-      <h4 id={`pf-client-${String(card.id)}-partner-h`}>{t("card.partner.title")}</h4>
-      <p className="pf-fp-sub">{t("card.partner.text")}</p>
+      <h4 id={`pf-client-${String(card.id)}-partner-h`}>{t(`${key}.title`)}</h4>
+      <p className="pf-fp-sub">{t(`${key}.text`)}</p>
       <ul className="pf-crm-entries">
         {card.partner_requests.map((row) => (
           <PartnerRequest key={row.id} clientId={card.id} row={row} canWrite={canWrite} />

@@ -41,7 +41,7 @@ from portal.services.invitation import invite_contact
 from crm.models import ActivityLog, Deal
 
 from ..exceptions import IntegrationConflict
-from ..models import CrmClientMapping, CrmContactMapping
+from ..models import CrmClientMapping, CrmContactMapping, PartnerCrmLink
 from . import events, stages
 from .request_deal import create_request_deal
 
@@ -396,6 +396,10 @@ def _handoff(data: Dict[str, Any], crm_client_id: int) -> Tuple[Dict[str, Any], 
         owner_crm_user_id=(data.get("owner") or {}).get("crm_user_id"),
     )
     _consent(company, data["consent"])
+    # Заявки из импорта, ждавшие клиента в CRM (`no_contact`, `conflict`, запрос без ответа), выходят вместе с появлением
+    # сопоставления: иначе карточка перестала бы показывать ожидание, а `request.created` так и не ушёл бы.
+    partner_client.release_deferred_requests(company, crm_client_id)
+    PartnerCrmLink.objects.filter(company=company).delete()
 
     _contacts, primary = _create_contacts(company, data, can_act=not linked_by_inn)
 

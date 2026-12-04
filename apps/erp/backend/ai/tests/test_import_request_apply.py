@@ -395,6 +395,241 @@ def test_company_without_crm_client_and_resolution_required_is_told_not_left_in_
     assert result["id"] in [r["deal"]["id"] for r in listed]
 
 
+def test_unmapped_company_is_asked_of_crm_and_the_request_goes_out_as_staff_made_after_the_answer(
+    api, admin, client_company
+):
+    """IMP-2E: заявка ждёт клиента CRM не молча — ERP просит CRM, а ответ выпускает `request.created` с источником `erp`."""
+    from integration.models import CrmClientMapping, DeferredRequestEvent, PartnerCrmLink
+    from integration.services import partner_client
+
+    from notifications.models import Notification
+
+    make_draft(ROWS, header(client_company.pk))
+    choose(api, client_company)
+    bus_support.reset()
+
+    result = api.post(url("apply/")).json()["result"]["request"]
+
+    assert "request.created" not in bus_support.types()
+    asked = bus_support.only("partner.client_requested")
+    bus_support.assert_matches_contract(asked)
+    assert asked["data"]["erp_company_id"] == client_company.pk
+    assert [c["email"] for c in asked["data"]["contacts"]] == ["ivan@rails.example"]
+    assert DeferredRequestEvent.objects.get(deal_id=result["id"]).published_at is None
+    note = Notification.objects.get(user=admin, event_code=request_apply.UNROUTED_NOTIFY_EVENT)
+    assert "запросили" in note.message
+
+    contact = Contact.objects.get(company=client_company, email="ivan@rails.example")
+    outcome = partner_client.apply_client_resolved(
+        {
+            "erp_company_id": client_company.pk,
+            "status": "linked",
+            "crm_client_id": 77,
+            "contacts": [{"erp_contact_id": contact.pk, "crm_contact_id": 901}],
+            "actor": {"type": "system"},
+        }
+    )
+
+    assert outcome.applied
+    assert CrmClientMapping.objects.filter(company=client_company, crm_client_id=77).exists()
+    assert not PartnerCrmLink.objects.filter(company=client_company).exists()
+    created = bus_support.only("request.created")
+    bus_support.assert_matches_contract(created)
+    assert created["data"]["payload"]["source"] == "erp"
+    assert created["data"]["payload"]["erp_request_id"] == result["id"]
+    assert DeferredRequestEvent.objects.get(deal_id=result["id"]).published_at is not None
+
+    again = partner_client.apply_client_resolved(
+        {"erp_company_id": client_company.pk, "status": "linked", "crm_client_id": 77, "actor": {"type": "system"}}
+    )
+    assert again.applied
+    assert len(bus_support.published("request.created")) == 1
+
+
+def test_second_import_request_for_the_same_unmapped_company_asks_crm_once_and_both_are_released(api, client_company):
+    from integration.models import DeferredRequestEvent
+    from integration.services import partner_client
+
+    make_draft(ROWS, header(client_company.pk))
+    choose(api, client_company)
+    first = api.post(url("apply/")).json()["result"]["request"]
+    bus_support.reset()
+    ImportDraft.objects.all().delete()
+    make_draft(ONE_ROW, header(client_company.pk))
+    choose(api, client_company)
+    second = api.post(url("apply/")).json()["result"]["request"]
+
+    assert "partner.client_requested" not in bus_support.types()
+    assert DeferredRequestEvent.objects.filter(deal_id__in=[first["id"], second["id"]]).count() == 2
+    partner_client.apply_client_resolved(
+        {"erp_company_id": client_company.pk, "status": "linked", "crm_client_id": 77, "actor": {"type": "system"}}
+    )
+    released = bus_support.published("request.created")
+    assert sorted(e["data"]["payload"]["erp_request_id"] for e in released) == sorted([first["id"], second["id"]])
+
+
+def test_unmapped_company_without_a_contact_email_cannot_be_asked_and_the_note_says_so(api, admin, client_company):
+    from integration.models import DeferredRequestEvent
+
+    from notifications.models import Notification
+
+    make_draft(ROWS, header(client_company.pk, emails=()))
+    choose(api, client_company)
+    bus_support.reset()
+
+    result = api.post(url("apply/")).json()["result"]["request"]
+
+    assert "partner.client_requested" not in bus_support.types()
+    assert DeferredRequestEvent.objects.filter(deal_id=result["id"]).exists()
+    note = Notification.objects.get(user=admin, event_code=request_apply.UNROUTED_NOTIFY_EVENT)
+    assert "нет контакта с e-mail" in note.message
+
+
+def _card_and_row(api, deal_id):
+    row = next(
+        r for r in api.get("/api/v1/calc/tasks/", {"state": "open"}).json()["results"] if r["deal"]["id"] == deal_id
+    )
+    card = api.get(f"/api/v1/calc/{deal_id}/request/").json()
+    return row, card
+
+
+def _apply_one(api, company):
+    ImportDraft.objects.all().delete()
+    make_draft(ONE_ROW, header(company.pk))
+    choose(api, company)
+    return api.post(url("apply/")).json()["result"]["request"]
+
+
+def test_registry_and_card_say_the_client_is_being_created_not_awaiting_resolution(api, client_company):
+    """IMP-2E (приёмка №18): пока CRM не ответила, строка и карточка называют настоящую причину ожидания."""
+    make_draft(ROWS, header(client_company.pk))
+    choose(api, client_company)
+    result = api.post(url("apply/")).json()["result"]["request"]
+
+    row, card = _card_and_row(api, result["id"])
+
+    assert row["crm_wait"] == "requested"
+    assert card["crm_wait"] == "requested"
+    assert bus_support.only("partner.client_requested")["data"]["reason"] == "request"
+
+
+def test_conflict_answer_tells_the_one_who_entered_the_request_without_partner_wording(api, admin, client_company):
+    from integration.models import PartnerCrmLink
+    from integration.services import partner_client
+
+    from notifications.models import Notification
+
+    make_draft(ROWS, header(client_company.pk))
+    choose(api, client_company)
+    result = api.post(url("apply/")).json()["result"]["request"]
+
+    outcome = partner_client.apply_client_resolved(
+        {
+            "erp_company_id": client_company.pk,
+            "status": "conflict",
+            "crm_client_id": 77,
+            "conflict_erp_company_id": 999,
+            "actor": {"type": "system"},
+        }
+    )
+
+    assert outcome.applied
+    assert PartnerCrmLink.objects.get(company=client_company).status == "conflict"
+    note = Notification.objects.get(user=admin, event_code="partner.crm_request_conflict")
+    assert "партнёр" not in f"{note.title} {note.message}".lower()
+    assert "пригласите" not in note.message.lower()
+    assert "внесите заявку из импорта ещё раз" in note.message
+    row, card = _card_and_row(api, result["id"])
+    assert (row["crm_wait"], card["crm_wait"]) == ("conflict", "conflict")
+    # повтор того же ответа не задваивает уведомление
+    partner_client.apply_client_resolved(
+        {"erp_company_id": client_company.pk, "status": "conflict", "crm_client_id": 77, "actor": {"type": "system"}}
+    )
+    assert Notification.objects.filter(user=admin, event_code="partner.crm_request_conflict").count() == 1
+
+
+def test_rejection_of_the_answer_by_erp_is_a_conflict_for_the_author_too(api, admin, client_company, company_factory):
+    from integration.models import CrmClientMapping
+    from integration.services import partner_client
+
+    from notifications.models import Notification
+
+    CrmClientMapping.objects.create(crm_client_id=77, company=company_factory(name="Другая", inn="555000111"))
+    make_draft(ROWS, header(client_company.pk))
+    choose(api, client_company)
+    result = api.post(url("apply/")).json()["result"]["request"]
+    bus_support.reset()
+
+    outcome = partner_client.apply_client_resolved(
+        {"erp_company_id": client_company.pk, "status": "linked", "crm_client_id": 77, "actor": {"type": "system"}}
+    )
+
+    assert outcome.applied
+    assert bus_support.only("partner.client_rejected")["data"]["reason"] == "client_mapped_to_other_company"
+    assert Notification.objects.filter(user=admin, event_code="partner.crm_request_conflict").count() == 1
+    row, _ = _card_and_row(api, result["id"])
+    assert row["crm_wait"] == "conflict"
+
+
+def test_next_import_request_after_a_conflict_asks_crm_again_not_a_false_promise(api, admin, client_company):
+    """Конфликт обычной компании: «запросили, уйдёт само» было бы ложью — новая заявка спрашивает CRM заново (ИНН могли
+    исправить), и ответ выпускает обе заявки."""
+    from integration.models import PartnerCrmLink
+    from integration.services import partner_client
+
+    from notifications.models import Notification
+
+    first = _apply_one(api, client_company)
+    partner_client.apply_client_resolved(
+        {"erp_company_id": client_company.pk, "status": "conflict", "crm_client_id": 77, "actor": {"type": "system"}}
+    )
+    bus_support.reset()
+
+    second = _apply_one(api, client_company)
+
+    assert bus_support.only("partner.client_requested")["data"]["reason"] == "request"
+    assert PartnerCrmLink.objects.get(company=client_company).status == "requested"
+    note = Notification.objects.filter(user=admin, event_code=request_apply.UNROUTED_NOTIFY_EVENT).latest("id")
+    assert "запросили" in note.message
+    partner_client.apply_client_resolved(
+        {"erp_company_id": client_company.pk, "status": "linked", "crm_client_id": 78, "actor": {"type": "system"}}
+    )
+    released = bus_support.published("request.created")
+    assert sorted(e["data"]["payload"]["erp_request_id"] for e in released) == sorted([first["id"], second["id"]])
+
+
+def test_held_link_is_not_reported_as_requested_and_sends_nothing(api, admin, client_company):
+    from integration.models import PartnerCrmLink, PartnerCrmStatus
+
+    from notifications.models import Notification
+
+    PartnerCrmLink.objects.create(company=client_company, status=PartnerCrmStatus.HELD, crm_client_id=5)
+    bus_support.reset()
+
+    result = _apply_one(api, client_company)
+
+    assert "partner.client_requested" not in bus_support.types()
+    note = Notification.objects.get(user=admin, event_code=request_apply.UNROUTED_NOTIFY_EVENT)
+    assert "запросили" not in note.message
+    assert "Пригласить ещё раз" in note.message
+    row, card = _card_and_row(api, result["id"])
+    assert (row["crm_wait"], card["crm_wait"]) == ("held", "held")
+
+
+def test_waiting_for_resolution_has_no_crm_wait(api, client_company):
+    """Клиент CRM есть, резолюции ждёт письмо директору: признак ожидания CRM не ставится."""
+    from integration.models import CrmClientMapping, DeferredRequestEvent
+
+    CrmClientMapping.objects.create(crm_client_id=77, company=client_company)
+    make_draft(ROWS, header(client_company.pk))
+    choose(api, client_company)
+    result = api.post(url("apply/")).json()["result"]["request"]
+
+    assert not DeferredRequestEvent.objects.filter(deal_id=result["id"]).exists()
+    row, card = _card_and_row(api, result["id"])
+    assert (row["crm_wait"], card["crm_wait"]) == (None, None)
+
+
 def test_company_without_crm_client_but_no_resolution_needed_starts_the_calculation_and_stays_quiet(
     api, admin, client_company, settings
 ):

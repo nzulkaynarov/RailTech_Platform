@@ -119,6 +119,7 @@ export * from "./calcCloseReasonName";
 export * from "./calcConflictResponse";
 export * from "./calcCopyIn";
 export * from "./calcCopyResult";
+export * from "./calcCrmWait";
 export * from "./calcLine";
 export * from "./calcLineGroup";
 export * from "./calcLineIn";
