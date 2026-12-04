@@ -251,6 +251,10 @@ def cancel_invoice(invoice, user, reason: Optional[str] = None) -> Tuple[Optiona
     if invoice.pdf_file:
         invoice.pdf_file.delete(save=False)
     invoice.save(update_fields=["status", "pdf_file", "updated_at"])
+    # Подписанный счёт имеет код проверки (QR на PDF у клиента): отменённый не должен оставаться «Действует».
+    from .document_verification import revoke_document_verification
+
+    revoke_document_verification(invoice, "Счёт отменён")
     ActivityLog.objects.create(
         action="Счёт отменён",
         detail=f"Счёт {invoice.number} по сделке #{invoice.deal_id}" + (f": {clean_reason}" if clean_reason else ""),

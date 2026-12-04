@@ -238,6 +238,23 @@ def test_cancelled_act_is_revoked_on_the_public_check(pw, status):  # noqa: F811
     assert shown["status"] == "revoked" and shown["revocation_reason"] == "Акт аннулирован"
 
 
+def test_cancelled_signed_invoice_is_revoked_on_the_public_check(pw, grant):  # noqa: F811
+    """Подписанный счёт (код проверки записан после подписи в ЭДО) после отмены показывает «Отозван»."""
+    grant(pw.accountant, "finance.invoice")
+    invoice = w.add_invoice(
+        pw.deal,
+        InvoiceStatusCode.ISSUED,
+        total="5",
+        contract=contract_in(pw, S.SIGNED),
+        verification_code="INVCANCEL01",
+    )
+    _stamp("INVCANCEL01", "invoice", invoice.number)
+    assert _verify("INVCANCEL01")["status"] == "valid"
+    assert _cancel_invoice(pw.accountant, invoice, "Ошибка").status_code == 200
+    shown = _verify("INVCANCEL01")
+    assert shown["status"] == "revoked" and shown["revocation_reason"] == "Счёт отменён"
+
+
 def test_manual_invoice_takes_the_company_vat_and_the_numbering_editor_number(pw, grant):  # noqa: F811
     """Ручной счёт из карточки: сумма и назначение — строкой, НДС — ставка настроек компании, номер — из нумерации."""
     from accounts.models import Company
