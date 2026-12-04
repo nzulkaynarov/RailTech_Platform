@@ -98,6 +98,13 @@ class LeadAccess(BaseModel):
     led_by: PersonRef | None = None
 
 
+class LeadLetter(BaseModel):
+    """The letter the lead was made from: subject and the id for «Открыть письмо» — no body."""
+
+    id: int
+    subject: str
+
+
 class ConversationCard(BaseModel):
     lead: str
     name: str
@@ -116,6 +123,8 @@ class ConversationCard(BaseModel):
     contacts: ConversationContacts
     facts: HandoffFacts
     request: str | None
+    # Лид из письма: тема и ссылка на письмо вместо копии текста; `None` — лид не из письма
+    letter: LeadLetter | None = None
     handoff: HandoffInfo | None
     client_in_erp: bool
     # LEAD-CLOSE-PATH: права на лида решает CRM; `None` — CRM их не прислала (старый ответ)

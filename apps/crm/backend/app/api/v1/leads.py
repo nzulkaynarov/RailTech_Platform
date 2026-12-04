@@ -26,6 +26,7 @@ from app.models.qualification import Escalation
 from app.repositories import cabinet_chat as cabinet_repo
 from app.repositories import crm, lead_status, lead_views, service_requests
 from app.repositories import decisions as repo
+from app.repositories import inbound_mail as inbound_mail_repo
 from app.repositories import leads as leads_repo
 from app.schemas.decisions import (
     DecisionsResponse,
@@ -52,6 +53,7 @@ from app.schemas.leads import (
     InboxResponse,
     LeadContactsPatch,
     LeadDetail,
+    LeadLetterOut,
     LeadOriginOut,
     LeadOut,
     LeadPage,
@@ -487,6 +489,7 @@ async def get_lead(lead_id: int, who: Reader, container: ContainerDep) -> LeadDe
         tests = await crm.test_client_ids(session, [lead])
         access = await lead_close_access.my_access(session, lead, who)
         lost_reason = (await deals_service.lead_lost_reasons(session, [lead])).get(lead_id)
+        letter = await inbound_mail_repo.letter_of_lead(session, lead_id)
     base = lead_out(
         lead,
         escalation,
@@ -529,6 +532,9 @@ async def get_lead(lead_id: int, who: Reader, container: ContainerDep) -> LeadDe
         partner_application_id=lead.partner_application_id,
         handed_to_partner=handed_partner_out(lead),
         duplicate_of_lead_id=lead.duplicate_of_lead_id,
+        letter=LeadLetterOut(inbound_mail_id=letter.id, subject=letter.subject)
+        if letter is not None
+        else None,
         confirmation=NoticeOut.model_validate(confirmation, from_attributes=True)
         if confirmation is not None
         else None,

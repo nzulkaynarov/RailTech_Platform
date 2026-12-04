@@ -23,7 +23,6 @@ import { requestDraftScope } from "./draft";
 import {
   type RequestContext,
   emptyRequestForm,
-  leadConsentMethod,
   noteConsentBlock,
   toRequestPayload,
   validateRequest,
@@ -456,20 +455,20 @@ describe("«Создать заявку» из лида и из клиента (
   it("лид без согласия (звонок): согласие — на шаге «Контакт»; без отметки кнопка недоступна, с отметкой «по телефону» — заявка", async () => {
     const panel = await openForm("/crm/leads?lead=L-2077&create=1&panel=open&tab=card");
     open(panel, "Контакт");
-    expect(within(panel).getByText("Клиент ещё не дал согласие.")).toBeVisible();
+    expect(within(panel).getByText("Основания обработки данных ещё нет.")).toBeVisible();
     await attach(panel);
     // в «Запросе» согласия больше нет
     open(panel, "Запрос");
-    expect(within(panel).queryByText("Клиент ещё не дал согласие.")).not.toBeVisible();
+    expect(within(panel).queryByText("Основания обработки данных ещё нет.")).not.toBeVisible();
 
     const blocked = submitButton(panel);
     expect(blocked).toBeDisabled();
     expect(
-      within(remainingList(panel)).getByText(/Без согласия клиента заявку не создать/),
+      within(remainingList(panel)).getByText(/Без основания обработки данных заявку не создать/),
     ).toBeVisible();
 
     open(panel, "Контакт");
-    fireEvent.click(within(panel).getByRole("checkbox", { name: "Согласие получено" }));
+    fireEvent.click(within(panel).getByRole("checkbox", { name: "Основание получено" }));
     const submit = submitButton(panel);
     expect(submit).toBeEnabled();
     fireEvent.click(submit);
@@ -484,7 +483,7 @@ describe("«Создать заявку» из лида и из клиента (
       await within(panel).findByRole("button", { name: /^Клиент.*ООО Ровно-Сервис Демо/ }),
     ).toBeVisible();
     expect(within(panel).queryByLabelText("Название компании")).toBeNull();
-    expect(within(panel).queryByRole("group", { name: "Согласие на обработку данных" })).toBeNull();
+    expect(within(panel).queryByRole("group", { name: "Основание обработки данных" })).toBeNull();
     await waitFor(() => {
       expect(within(panel).getByText(/^Бобур Снабженцев.* — Telegram/)).toBeVisible();
     });
@@ -511,7 +510,7 @@ describe("выбор компании в мастере не подменяет 
     const panel = await openForm("/crm/leads?lead=L-2077&create=1&panel=open&tab=card", false);
     open(panel, "Контакт");
     // согласие отмечено до выбора компании
-    fireEvent.click(within(panel).getByRole("checkbox", { name: "Согласие получено" }));
+    fireEvent.click(within(panel).getByRole("checkbox", { name: "Основание получено" }));
     open(panel, "Клиент");
     await pickCompany(
       within(panel).getByLabelText("Название компании"),
@@ -527,7 +526,7 @@ describe("выбор компании в мастере не подменяет 
     expect(selectedLabel(within(panel).getByLabelText("Контакт клиента"))).toBe("Новый контакт");
     expect(within(panel).getByLabelText("Имя")).toHaveValue("Звонок Демо");
     expect(within(panel).getByLabelText("Телефон")).toHaveValue("+998900000077");
-    expect(within(panel).getByRole("checkbox", { name: "Согласие получено" })).toBeChecked();
+    expect(within(panel).getByRole("checkbox", { name: "Основание получено" })).toBeChecked();
 
     await attach(panel);
     open(panel, "Запрос");
@@ -598,7 +597,7 @@ describe("выбор компании в мастере не подменяет 
     // телефон лида совпадает с контактом компании, но форма сама ничего не подменяет и не подсказывает
     expect(selectedLabel(pick)).toBe("Новый контакт");
     expect(within(panel).queryByText(/Это он же/)).toBeNull();
-    fireEvent.click(within(panel).getByRole("checkbox", { name: "Согласие получено" }));
+    fireEvent.click(within(panel).getByRole("checkbox", { name: "Основание получено" }));
     await attach(panel);
     fireEvent.click(submitButton(panel));
     expect(await within(panel).findByText(/Это он же — Звонок Знакомый/)).toBeVisible();
@@ -647,7 +646,7 @@ describe("выбор компании в мастере не подменяет 
     );
     open(panel, "Контакт");
     await waitFor(() => within(panel).getByLabelText("Контакт клиента"));
-    fireEvent.click(within(panel).getByRole("checkbox", { name: "Согласие получено" }));
+    fireEvent.click(within(panel).getByRole("checkbox", { name: "Основание получено" }));
     await attach(panel);
     fireEvent.click(submitButton(panel));
     await within(panel).findByText(/Лола Бухгалтерова/);
@@ -694,7 +693,7 @@ describe("выбор компании в мастере не подменяет 
     );
     open(panel, "Контакт");
     await waitFor(() => within(panel).getByLabelText("Контакт клиента"));
-    fireEvent.click(within(panel).getByRole("checkbox", { name: "Согласие получено" }));
+    fireEvent.click(within(panel).getByRole("checkbox", { name: "Основание получено" }));
     await attach(panel);
 
     const chooseOther = async () => {
@@ -750,7 +749,7 @@ describe("выбор компании в мастере не подменяет 
     );
     open(panel, "Контакт");
     expect(within(panel).queryByLabelText("Контакт клиента")).toBeNull();
-    fireEvent.click(within(panel).getByRole("checkbox", { name: "Согласие получено" }));
+    fireEvent.click(within(panel).getByRole("checkbox", { name: "Основание получено" }));
     await attach(panel);
     fireEvent.click(submitButton(panel));
     open(panel, "Контакт");
@@ -770,7 +769,7 @@ describe("выбор компании в мастере не подменяет 
       "ООО «Поставщик Север»",
     );
     open(panel, "Контакт");
-    fireEvent.click(within(panel).getByRole("checkbox", { name: "Согласие получено" }));
+    fireEvent.click(within(panel).getByRole("checkbox", { name: "Основание получено" }));
     await attach(panel);
     fireEvent.click(submitButton(panel));
     open(panel, "Контакт");
@@ -839,7 +838,7 @@ describe("выбор компании в мастере не подменяет 
     const pick = await waitFor(() => within(panel).getByLabelText("Контакт клиента"));
     await chooseOption(pick, "Лола Бухгалтерова, Бухгалтер — Почта");
     expect(within(panel).queryByLabelText("Имя")).toBeNull();
-    fireEvent.click(within(panel).getByRole("checkbox", { name: "Согласие получено" }));
+    fireEvent.click(within(panel).getByRole("checkbox", { name: "Основание получено" }));
     await attach(panel);
     fireEvent.click(submitButton(panel));
     expect(await within(panel).findByText("Заявка создана")).toBeVisible();
@@ -1125,15 +1124,6 @@ describe("основание заявки без согласия", () => {
   });
 });
 
-describe("способ согласия по умолчанию", () => {
-  it("лид из письма — «письмом», остальные — как прежде", () => {
-    expect(leadConsentMethod("email")).toBe("email");
-    expect(leadConsentMethod("phone")).toBe("phone");
-    expect(leadConsentMethod("web")).toBe("phone");
-    expect(leadConsentMethod(null)).toBe("phone");
-  });
-});
-
 describe("кнопка «Создать заявку» у чужого лида", () => {
   const me = (resources: Record<string, "full" | "read">) =>
     ({ id: "7", resources }) as unknown as Me;
@@ -1194,7 +1184,7 @@ describe("записка о звонке как основание заявки 
 
   function markConsent(panel: HTMLElement): void {
     open(panel, "Контакт");
-    fireEvent.click(within(panel).getByRole("checkbox", { name: "Согласие получено" }));
+    fireEvent.click(within(panel).getByRole("checkbox", { name: "Основание получено" }));
   }
 
   it("лид со звонка и согласием: записка собирается сама на шаге «Запрос», файл не нужен, заявка уходит с её id", async () => {
@@ -1227,7 +1217,7 @@ describe("записка о звонке как основание заявки 
     expect(within(panel).getByRole("button", { name: "Основание — звонок" })).toBeDisabled();
     expect(
       within(panel).getByText(
-        "Записка о звонке соберётся, когда на шаге «Контакт» отмечено согласие",
+        "Записка о звонке соберётся, когда на шаге «Контакт» отмечено основание обработки",
       ),
     ).toBeVisible();
     open(panel, "Проверка и отправка");

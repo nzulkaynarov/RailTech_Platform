@@ -34,6 +34,7 @@ import {
   StepSections,
 } from "../../../shared/ui/StepSections/StepSections";
 import { useLeftSteps } from "../../../shared/ui/StepSections/useLeftSteps";
+import { LetterRef } from "../leads/LetterRef";
 import { matchedContactOf, reasonError } from "../common/errors";
 import { calcPath } from "../../erp/calc/api";
 import { clientPath, useRefreshCrm } from "../common/params";
@@ -52,7 +53,6 @@ import {
   type RequestFormState,
   emptyRequestForm,
   inviteDefault,
-  leadConsentMethod,
   noteConsentBlock,
   toRequestPayload,
   validateRequest,
@@ -81,8 +81,6 @@ function initialState(lead: LeadCard | null, clientId: number | null): RequestFo
   state.email = lead.contacts.email ?? "";
   state.useLeadTelegram = lead.channel === "telegram" && Boolean(lead.contacts.telegram);
   state.summary = lead.need ?? "";
-  // Лид из письма: основание согласия, которое отметит сотрудник, — письмо, а не звонок
-  state.consentMethod = leadConsentMethod(lead.channel);
   return state;
 }
 
@@ -982,6 +980,11 @@ export function RequestForm({
                     }}
                   />
                   <FieldError id={`${id("summary")}-error`} text={err("summary")} />
+                  {lead?.letter ? (
+                    <p className="pf-hint">
+                      <LetterRef letter={lead.letter} />
+                    </p>
+                  ) : null}
                 </FormField>
                 <FormField
                   id={id("letter")}

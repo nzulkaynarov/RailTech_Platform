@@ -6182,6 +6182,7 @@ schemas:
       "contacts": {"ref": "ConversationContacts", "required": true}
       "facts": {"ref": "HandoffFacts", "required": true}
       "request": {"nullable": true, "required": true, "type": "string"}
+      "letter": {"description": "Лид из письма: тема и ссылка «Открыть письмо» (`/eds/mail/{id}`) вместо копии текста; `null` или нет поля — лид не из письма", "nullable": true, "ref": "LeadLetter", "required": false}
       "handoff": {"nullable": true, "ref": "HandoffInfo", "required": true}
       "client_in_erp": {"description": "Лид уже стал клиентом (компания в ERP)", "required": true, "type": "boolean"}
       "my": {"description": "Что CRM разрешает мне с этим лидом (LEAD-CLOSE-PATH); `null` — CRM прав не прислала, окно ведёт себя по прежним правилам.", "nullable": true, "ref": "LeadAccess", "required": false}
@@ -7430,6 +7431,12 @@ schemas:
     properties:
       "items": {"items": {"ref": "LeadRow"}, "required": true, "type": "array"}
       "total": {"minimum": 0, "required": true, "type": "integer"}
+  "LeadLetter":
+    used_by: {"request": [], "response": ["getCrmConversation", "getCrmLead"]}
+    meta: {"additionalProperties": false, "description": "Письмо, из которого заведён лид; тела письма в лиде нет", "type": "object"}
+    properties:
+      "id": {"description": "Номер письма в «Документы · Почта»", "required": true, "type": "integer"}
+      "subject": {"required": true, "type": "string"}
   "LeadMessagePreview":
     used_by: {"request": [], "response": ["getCrmLead"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -7481,6 +7488,7 @@ schemas:
       "consent": {"additionalProperties": false, "properties": {"given_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}, "method": {"description": "Отметка сотрудника (звонок, письмо, бумага); `null` — согласие дано в боте или его нет", "enum": ["phone", "email", "paper", null], "nullable": true, "required": true, "type": "string"}}, "required": true, "type": "object"}
       "facts": {"ref": "HandoffFacts", "required": true}
       "need": {"nullable": true, "required": true, "type": "string"}
+      "letter": {"description": "Лид из письма: тема и ссылка «Открыть письмо» (`/eds/mail/{id}`) вместо копии текста; `null` или нет поля — лид не из письма", "nullable": true, "ref": "LeadLetter", "required": false}
       "interest": {"description": "Названия продуктов", "items": {"type": "string"}, "required": true, "type": "array"}
       "handoff": {"nullable": true, "ref": "HandoffInfo", "required": true}
       "last_messages": {"items": {"ref": "LeadMessagePreview"}, "required": true, "type": "array"}

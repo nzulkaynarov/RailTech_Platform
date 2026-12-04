@@ -4,8 +4,7 @@ import { type Page, expect, test } from "@playwright/test";
 import { loginAndWait, spaGoto, waitForMotionEnd } from "./support/app";
 import { chooseOrAddAddressee, openStep } from "./support/fields";
 
-// W18A-P2 «Входящая почта» на MSW: письмо общего ящика в «Моих задачах» и очереди делопроизводителя; «Подсказать» — только
-// по кнопке, ничего не делает сама; одним подтверждением письмо становится ВХ (форма P8 с вложением), лидом или уходит в
+// W18A-P2 «Входящая почта» на MSW: письмо общего ящика в «Моих задачах» и очереди делопроизводителя; одним подтверждением письмо становится ВХ (форма P8 с вложением), лидом или уходит в
 // архив и пропадает из очереди; без IMAP — подсказка «Настройки · Подключения · Почта»; у менеджера очереди нет; приём в
 // «Подключениях». Обе ширины, axe.
 const WIDTHS = [1440, 390] as const;
@@ -45,9 +44,7 @@ async function signInAt(page: Page, email: string, width: number): Promise<void>
 test.describe("P2: входящая почта общего ящика", () => {
   test.skip(({ isMobile }) => isMobile, "ширины задаёт сам сценарий");
 
-  test("очередь в «Моих задачах», карточка письма, «Подсказать» и «Создать лид»", async ({
-    page,
-  }) => {
+  test("очередь в «Моих задачах», карточка письма и «Создать лид»", async ({ page }) => {
     for (const width of WIDTHS) {
       await signInAt(page, REGISTRAR, width);
       await spaGoto(page, "/dashboard/queue");
@@ -67,12 +64,11 @@ test.describe("P2: входящая почта общего ящика", () => {
         page.getByRole("heading", { level: 1, name: "Запрос КП на насосные агрегаты" }),
       ).toBeVisible();
       await expect(page.getByText(/Покупатель просит КП/)).toHaveCount(0);
-      await page.getByRole("button", { name: "Подсказать" }).click();
-      // помощник предложил тип «Запрос клиента» — основная кнопка стала «Создать лид»
-      await expect(page.getByText(/Помощник предложил тип/)).toBeVisible();
-      await expect(page.getByText("предложил помощник")).toBeVisible();
+      // лишних помощников в карточке нет: действия — сразу, без «Подсказать» и «Передать на загрузку прайса»
+      await expect(page.getByRole("button", { name: "Подсказать", exact: true })).toHaveCount(0);
+      await expect(page.getByText("Передать на загрузку прайса")).toHaveCount(0);
       await expect(page.getByText("Новое", { exact: true }).first()).toBeVisible();
-      await shot(page, "mail-card-assist");
+      await shot(page, "mail-card");
       await expectNoViolations(page, `карточка ${String(width)}`);
 
       await page.getByRole("button", { name: "Создать лид" }).click();

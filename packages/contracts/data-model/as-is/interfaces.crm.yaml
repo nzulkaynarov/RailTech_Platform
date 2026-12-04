@@ -1711,6 +1711,7 @@ schemas:
       "is_test": {"default": false, "required": false, "type": "boolean"}
       "language": {"required": true, "type": "string"}
       "last_lead_msg_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+      "letter": {"nullable": true, "ref": "LeadLetterOut", "required": false}
       "lost_reason": {"nullable": true, "required": false, "type": "string"}
       "my_access": {"nullable": true, "ref": "LeadMyAccess", "required": false}
       "need_summary": {"nullable": true, "required": true, "type": "string"}
@@ -1732,6 +1733,12 @@ schemas:
       "stage": {"required": true, "type": "string"}
       "tg_username": {"nullable": true, "required": true, "type": "string"}
       "unread": {"default": false, "required": false, "type": "boolean"}
+  "LeadLetterOut":
+    used_by: {"request": [], "response": ["get_lead"]}
+    meta: {"description": "The letter the lead was made from: a reference («Открыть письмо»), never a copy of the body.", "type": "object"}
+    properties:
+      "inbound_mail_id": {"required": true, "type": "integer"}
+      "subject": {"required": true, "type": "string"}
   "LeadMyAccess":
     used_by: {"request": [], "response": ["get_lead"]}
     meta: {"description": "Что этому сотруднику разрешено с лидом (LEAD-CLOSE-PATH): решает сервер, окно «Закрыть»", "type": "object"}

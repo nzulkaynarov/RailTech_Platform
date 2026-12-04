@@ -308,6 +308,7 @@ import type {
   LeadCard,
   LeadContactsSaved,
   LeadCreated,
+  LeadLetter,
   LeadManagerList,
   LeadNotice,
   LeadOrigin,
@@ -33165,6 +33166,13 @@ export const getGetCrmConversationResponsePersonRefMock = (
   ...overrideResponse,
 });
 
+export const getGetCrmConversationResponseLeadLetterMock = (
+  overrideResponse: Partial<LeadLetter> = {},
+): LeadLetter => ({
+  ...{ id: faker.number.int(), subject: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...overrideResponse,
+});
+
 export const getGetCrmConversationResponseHandoffInfoMock = (
   overrideResponse: Partial<HandoffInfo> = {},
 ): HandoffInfo => ({
@@ -33290,6 +33298,7 @@ export const getGetCrmConversationResponseMock = (
     ]),
   },
   request: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  letter: faker.helpers.arrayElement([{ ...getGetCrmConversationResponseLeadLetterMock() }, null]),
   handoff: faker.helpers.arrayElement([
     { ...getGetCrmConversationResponseHandoffInfoMock() },
     null,
@@ -44392,6 +44401,13 @@ export const getGetCrmLeadResponsePersonRefMock = (
   ...overrideResponse,
 });
 
+export const getGetCrmLeadResponseLeadLetterMock = (
+  overrideResponse: Partial<LeadLetter> = {},
+): LeadLetter => ({
+  ...{ id: faker.number.int(), subject: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...overrideResponse,
+});
+
 export const getGetCrmLeadResponseHandoffInfoMock = (
   overrideResponse: Partial<HandoffInfo> = {},
 ): HandoffInfo => ({
@@ -44666,6 +44682,7 @@ export const getGetCrmLeadResponseMock = (
     ]),
   },
   need: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  letter: faker.helpers.arrayElement([{ ...getGetCrmLeadResponseLeadLetterMock() }, null]),
   interest: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
     faker.string.alpha({ length: { min: 10, max: 20 } }),
   ),

@@ -15,6 +15,7 @@ import { DoNotWorkStrip } from "../../../shared/ui/DoNotWorkStrip";
 import { EmptyState } from "../../../shared/ui/EmptyState";
 import { LinkButton } from "../../../shared/ui/LinkButton";
 import { StatusTag } from "../../../shared/ui/StatusTag";
+import { LetterRef } from "./LetterRef";
 import { LongText } from "../../../shared/ui/LongText";
 import { CloseMenu } from "../messages/CloseMenu";
 import { HandOverButton } from "../messages/HandOver";
@@ -300,17 +301,21 @@ function Body({ card, sheet, onClose }: { card: LeadCard; sheet: boolean; onClos
         />
       </div>
 
-      {need || facts.length > 0 || !card.need ? (
+      {need || card.letter || facts.length > 0 || !card.need ? (
         <div className="pf-fp-block">
           <h4>{t(card.channel === "telegram" ? "leads:card.facts" : "leads:card.factsOther")}</h4>
-          {need ? (
+          {card.letter ? (
+            <DefinitionList
+              items={[{ label: t("leads:card.need"), value: <LetterRef letter={card.letter} /> }]}
+            />
+          ) : need ? (
             <DefinitionList
               items={[{ label: t("leads:card.need"), value: <LongText text={need} /> }]}
             />
           ) : null}
           {facts.length ? (
             <DefinitionList items={facts} />
-          ) : need ? null : (
+          ) : need || card.letter ? null : (
             <p className="pf-fp-sub">{t("leads:card.none")}</p>
           )}
         </div>

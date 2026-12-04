@@ -2,13 +2,10 @@ import { Alert, Button } from "antd";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { canEdit } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import type { InboundMail } from "../../../shared/api/generated/model";
 import { takeInboundMail } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
-import { LinkButton } from "../../../shared/ui/LinkButton";
-import { Assist } from "./MailAssist";
 import { MailImport } from "./MailImport";
 import { MailOutcome } from "./MailOutcome";
 import { SpamActions } from "./SpamActions";
@@ -82,24 +79,12 @@ function Held({ mail, reload }: { mail: InboundMail; reload: () => void }) {
 function Result({ mail, own, reload }: { mail: InboundMail; own: boolean; reload: () => void }) {
   const { t } = useTranslation("letters");
   const { date } = useFormat();
-  const { me } = useAuth();
   const result = mail.result;
-  // Лид из письма — следующий шаг рядом: заявка по этому лиду (письмо и его файл уже в переписке лида)
-  const requestFor = result?.outcome === "lead" && canEdit(me, "crm.clients") ? result.lead : null;
   return (
     <div className="pf-mail-actions">
       <p className="pf-mail-what">
         {result ? <MailOutcome result={result} /> : t("mail.outcome.unknown")}
       </p>
-      {requestFor ? (
-        <div>
-          <LinkButton
-            to={`/crm/leads?lead=${encodeURIComponent(requestFor.number)}&create=1&panel=open&tab=card`}
-          >
-            {t("mail.outcome.createRequest")}
-          </LinkButton>
-        </div>
-      ) : null}
       {result?.by ? (
         <p className="pf-hint pf-mail-what">
           {result.by.name}
@@ -203,7 +188,6 @@ export function MailActions({
   return (
     <div className="pf-mail-actions">
       {type}
-      {held ? null : <Assist mail={mail} onChange={reload} />}
       <MailImport mail={mail} reload={changed} showButton={!held} />
       <Panel title={t("mail.actions.title")}>
         {held ? (

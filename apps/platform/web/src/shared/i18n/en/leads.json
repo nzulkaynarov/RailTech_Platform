@@ -102,11 +102,11 @@
     "facts": "What the bot learned",
     "factsOther": "What is known",
     "need": "Request",
-    "consent": "Data consent",
+    "consent": "Processing basis",
     "consentBot": "given in the bot on {{date}}",
     "consentForm": "given in the website form on {{date}}",
     "consentStaff": "recorded by staff on {{date}} ({{method}})",
-    "consentMissing": "no — mark it when creating the request",
+    "consentMissing": "none — record it when creating the request",
     "consentMissingBot": "no — the client gives it in the bot",
     "methods": {
       "phone": "by phone",
@@ -144,7 +144,8 @@
     "handed": "Handed to a partner",
     "handedTo": "Handed to a partner",
     "handedToValue": "{{name}}",
-    "handedComment": "Comment"
+    "handedComment": "Comment",
+    "openLetter": "Open the letter"
   },
   "newLead": {
     "title": "New lead",

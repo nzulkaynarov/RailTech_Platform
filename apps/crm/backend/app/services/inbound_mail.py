@@ -50,7 +50,7 @@ from app.domain.lead_sources import LeadSource
 from app.domain.mail_body import MailBodyError, render_mail_body
 from app.domain.stages import OwnerMode, Stage
 from app.models.inbound_mail import InboundMail
-from app.models.leads import Lead, LeadNote
+from app.models.leads import Lead
 from app.repositories import events
 from app.repositories import inbound_mail as repo
 from app.repositories import inbound_mail_views as views
@@ -63,6 +63,7 @@ from app.services import inbound_mail_view as view
 from app.services import inbound_mail_work as work
 from app.services import message_log, web_lead_sla
 from app.services.inbound_mail_assist import record_decision
+from app.services.lead_consent import apply_manual_consent
 from app.services.lead_email_reply import email_conversation
 from app.services.mail import MailService
 from app.services.mail_templates import RenderedEmail
@@ -75,9 +76,7 @@ LETTER_REGISTERED = "uz.railtech.eds.letter.registered.v1"
 LETTER_REGISTERED_V2 = "uz.railtech.eds.letter.registered.v2"
 PAGE_LIMIT = 200
 SPAM_REASON = "Спам"
-_NOTE_MARK = "[почта] "
 _SUMMARY_MAX = 2000
-_MAX_FILES = 20  # as the message attachment route (`lead_attachments.MAX_ATTACHMENTS`)
 
 
 class Storage(Protocol):
@@ -248,13 +247,16 @@ class InboundMailService:
                 await leads_repo.lead_by_email(session, row.from_email) if row.from_email else None
             )
             if existing is not None:
-                await _note(session, existing, row, who)
-                await _letter_message(session, existing, row)
-                lead_id, created = existing.id, False
+                lead, created = existing, False
+                if not lead.need_summary:
+                    lead.need_summary = _subject(row)
+                await events.publish(session, "lead.updated", lead_id=lead.id)
             else:
                 lead = await _new_lead(session, row, now, web_lead_sla.due_at(cfg, now), who)
-                await _letter_message(session, lead, row)
-                lead_id, created = lead.id, True
+                created = True
+            await _letter_message(session, lead, row)
+            await _letter_basis(session, lead, row, who)
+            lead_id = lead.id
             work.finish(row, "lead", who, now)
             await record_decision(session, row, "create_lead", who.actor)
             row.lead_id = lead_id
@@ -441,50 +443,47 @@ async def _spam_row(session: AsyncSession, mail_id: int) -> InboundMail:
     return row
 
 
-def _need(row: InboundMail) -> str:
-    return f"{row.subject}\n\n{row.text}".strip()[:_SUMMARY_MAX]
-
-
-async def _note(session: AsyncSession, lead: Lead, row: InboundMail, who: Principal) -> None:
-    session.add(
-        LeadNote(lead_id=lead.id, user_id=who.user_id, text=(_NOTE_MARK + _need(row))[:4000])
-    )
-    lead.notes_count += 1
-    if not lead.need_summary:
-        lead.need_summary = _need(row)
-    await events.publish(session, "lead.updated", lead_id=lead.id)
+def _subject(row: InboundMail) -> str:
+    """The letter in the lead is a reference: the subject, never the body (the body stays in the
+    mail card, one place)."""
+    return (row.subject or "").strip()[:_SUMMARY_MAX] or "(без темы)"
 
 
 async def _letter_message(session: AsyncSession, lead: Lead, row: InboundMail) -> None:
-    """The letter itself as the client's message in the lead thread (channel e-mail).
-
-    Without it the card is empty: no letter to read, no file for «В заявку», nothing for the
-    request note. The files are the mail's own stored objects (same bucket), not copies.
-    """
-    files = [
-        {
-            "kind": "file",
-            "name": str(item.get("name") or "file"),
-            "mime": str(item.get("content_type") or "application/octet-stream"),
-            "size": item.get("size"),
-            "stored": True,
-            "storage_key": item["storage_key"],
-        }
-        for item in (row.attachments or [])
-        if item.get("storage_key") and not item.get("inline")
-    ][:_MAX_FILES]
+    """The letter as the client's message in the lead thread (channel e-mail): the subject and the
+    reference `meta.inbound_mail_id` for «Открыть письмо». No body and no file copies: attachments
+    stay objects of the mail only, so erasing the lead never deletes the files of the mail."""
     conversation = await email_conversation(session, lead.id)
     await message_log.add(
         session,
         conversation,
         role="lead",
-        text=_need(row),
-        attachments=files,
+        text=_subject(row),
+        attachments=[],
         meta={"channel": "email", "inbound_mail_id": row.id},
     )
     received = row.received_at
     if lead.last_lead_msg_at is None or (received and received > lead.last_lead_msg_at):
         lead.last_lead_msg_at = received
+
+
+async def _letter_basis(
+    session: AsyncSession, lead: Lead, row: InboundMail, who: Principal
+) -> None:
+    """The client wrote first: that is the basis of processing, nobody ticks a box. Recorded as the
+    consent «by letter» with the system as the actor on behalf of the employee (D-8)."""
+    if lead.consent_given_at is not None:
+        return
+    when = row.received_at.strftime("%d.%m.%Y") if row.received_at else "-"
+    await apply_manual_consent(
+        session,
+        who,
+        lead,
+        "email",
+        f"обращение клиента: письмо от {when}",
+        actor=audit.Actor.system(),
+        extra={"inbound_mail_id": row.id, "on_behalf_of_user_id": who.user_id},
+    )
 
 
 async def _new_lead(
@@ -498,7 +497,7 @@ async def _new_lead(
         owner_mode=OwnerMode.PAUSED.value,
         source=LeadSource.EMAIL.value,
         email=row.from_email or None,
-        need_summary=_need(row),
+        need_summary=_subject(row),
         last_lead_msg_at=row.received_at,
         first_response_due_at=due,
     )

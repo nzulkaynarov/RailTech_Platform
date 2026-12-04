@@ -38,7 +38,7 @@ test.describe("СЦ-6: записка о звонке", () => {
       await chooseOrAddAddressee(page, "ООО Демо-Сервис", "Название компании");
 
       await form.getByRole("button", { name: /^Контакт/ }).click();
-      await form.getByRole("checkbox", { name: "Согласие получено" }).check();
+      await form.getByRole("checkbox", { name: "Основание получено" }).check();
       await form.getByRole("button", { name: /^Запрос/ }).click();
       await expect(form.getByText("Записка о звонке приложена")).toBeVisible();
       await expect(form.getByRole("button", { name: /^Открыть/ })).toBeVisible();

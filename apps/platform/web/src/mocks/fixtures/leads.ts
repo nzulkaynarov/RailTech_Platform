@@ -117,6 +117,8 @@ export interface Spec {
   emailProblem?: LeadCard["email_problem"];
   /** PARTNER-GUARD: компания лида по его почте уже на пути партнёра (заявка на подключение, приглашён, поставщик) */
   partnerHint?: LeadCard["partner_hint"];
+  /** Лид из письма: тема и номер письма вместо копии текста (`need` — только тема) */
+  letter?: { id: number; subject: string };
 }
 
 export function lead(base: number, spec: Spec): LeadMockRow {
@@ -173,10 +175,16 @@ export function lead(base: number, spec: Spec): LeadMockRow {
     reply_blocked: blocked,
     consent: {
       given_at: spec.consent ? ago(base, 60 * 24) : null,
-      method: spec.consent && spec.channel === "phone" ? "phone" : null,
+      method:
+        spec.consent && (spec.channel === "phone" || spec.letter)
+          ? spec.letter
+            ? "email"
+            : "phone"
+          : null,
     },
     facts: facts({ interest: spec.interest ?? [], company: spec.company ?? null }),
     need: spec.need,
+    ...(spec.letter ? { letter: spec.letter } : {}),
     interest: spec.interest ?? [],
     handoff: info,
     last_messages: spec.need
@@ -674,6 +682,18 @@ function initial(): LeadsMock {
       minutes: 70,
       consent: false,
       email: "letter@demo.example",
+    }),
+    // Лид из настоящего письма: тема и «Открыть письмо» вместо текста, основание обработки записано само (письмом)
+    lead(base, {
+      id: 2091,
+      name: "Письмо с темой Демо",
+      status: "new",
+      channel: "email",
+      need: "Запрос КП на насосные агрегаты",
+      letter: { id: 18, subject: "Запрос КП на насосные агрегаты" },
+      minutes: 30,
+      consent: true,
+      email: "buyer@demo.example",
     }),
     // PARTNER-GUARD: писал по почте, чтобы стать партнёром; у его компании уже заявка на подключение (supplier)
     lead(base, {

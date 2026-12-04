@@ -45,7 +45,7 @@ test.describe("CHAT-1: беседа из кабинета", () => {
       await expect(page.getByText("Уйдёт клиенту в кабинет")).toBeVisible();
       if (width === 1440) {
         await expect(page.locator("#pf-context-panel")).toContainText(
-          "нет — ответ в кабинет можно, в Telegram нельзя",
+          "не нужно — ответ уйдёт в кабинет",
         );
       }
       const overflow = await page.evaluate(
