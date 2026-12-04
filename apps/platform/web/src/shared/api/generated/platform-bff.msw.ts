@@ -20,6 +20,7 @@ import {
   BusInboxStatus,
   BusSourceState,
   BusSubscriberState,
+  CalcCrmWait,
   CalcLineKind,
   CalcState,
   CalcVisaState,
@@ -33590,6 +33591,10 @@ export const getListCalcRequestsResponseMock = (
     ),
     path: faker.string.alpha({ length: { min: 10, max: 20 } }),
     crm_client_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    crm_wait: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(CalcCrmWait)),
+      null,
+    ]),
   })),
   total: faker.helpers.arrayElement([faker.number.int(), null]),
   ...overrideResponse,
@@ -38088,6 +38093,10 @@ export const getGetCalcRequestCardResponseMock = (
     files_pending: faker.datatype.boolean(),
     crm_client_id: faker.helpers.arrayElement([faker.number.int(), null]),
   },
+  crm_wait: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(Object.values(CalcCrmWait)),
+    null,
+  ]),
   close: {
     allowed: faker.datatype.boolean(),
     quote_sent: faker.datatype.boolean(),
@@ -38134,6 +38143,10 @@ export const getCloseCalcRequestResponseMock = (
     files_pending: faker.datatype.boolean(),
     crm_client_id: faker.helpers.arrayElement([faker.number.int(), null]),
   },
+  crm_wait: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(Object.values(CalcCrmWait)),
+    null,
+  ]),
   close: {
     allowed: faker.datatype.boolean(),
     quote_sent: faker.datatype.boolean(),

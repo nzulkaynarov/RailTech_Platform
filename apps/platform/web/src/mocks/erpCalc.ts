@@ -65,11 +65,17 @@ export const NO_RESOLUTION = "rt-pf-mock-no-resolution";
 
 export function resetCalcMock(): void {
   memory = null;
+  draftCrmWait = null;
   try {
     window.localStorage.removeItem(KEY);
   } catch {
     // нечего удалять
   }
+}
+
+/** Для тестов (IMP-2E): заявка без расчёта ждёт клиента CRM на этом шаге; `null` — резолюции директора. */
+export function setDraftCrmWait(value: CalcRequestRow["crm_wait"]): void {
+  draftCrmWait = value;
 }
 
 /** Для тестов: перевести расчёт в нужное состояние (одобрен, отклонён директором и т. п.). */
@@ -454,6 +460,8 @@ const DRAFT = {
   ],
 };
 let draftClosed: { reason: string; comment: string } | null = null;
+/** IMP-2E: заявка без расчёта ждёт клиента CRM, а не резолюции (ставит e2e через `__mock/calc-crm-wait`); по умолчанию — резолюции. */
+let draftCrmWait: CalcRequestRow["crm_wait"] = null;
 
 type MockCard = ReturnType<typeof cardOfCalc>;
 
@@ -479,6 +487,7 @@ function cardOfDraft(user: Me): MockCard {
     step: draftClosed ? "LOST" : "REQUEST",
     path: `/erp/calc/${encodeURIComponent(DRAFT.number)}`,
     has_task: false,
+    crm_wait: draftCrmWait,
     request: { text: DRAFT.text, lines: DRAFT.items.length, items: DRAFT.items, files: [] },
     close: {
       allowed: !draftClosed && level(user, "erp.calc") === "full",
@@ -728,6 +737,7 @@ function waitingRow(): CalcRequestRow {
     client: DRAFT.client,
     step: draftClosed ? "LOST" : "REQUEST",
     state: "not_started",
+    crm_wait: draftCrmWait,
     due: null,
     letter_number: "",
     lines: DRAFT.items.length,
@@ -1269,6 +1279,12 @@ export const erpCalcHandlers = [
         preselect_after_client_rejection: row.preselect,
       })),
     });
+  }),
+
+  // Только для e2e (IMP-2E): ответ CRM подставляется без цепочки событий ERP и CRM — `null` значит «клиент заведён»
+  http.put("*/__mock/calc-crm-wait", async ({ request }) => {
+    draftCrmWait = ((await request.json()) as { crm_wait: CalcRequestRow["crm_wait"] }).crm_wait;
+    return HttpResponse.json({ ok: true });
   }),
 
   // ЛХ-2: карточка заявки — с заданием расчёта и без него (черновик из передачи лида)

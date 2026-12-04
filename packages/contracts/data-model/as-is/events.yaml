@@ -1295,6 +1295,7 @@ events:
       "contacts": {"description": "Активные контакты компании с адресом e-mail (по нему CRM ищет совпадение); приглашённый контакт — среди них", "items": {"ref": "PartnerContact"}, "required": true, "type": "array"}
       "actor": {"ref": "Actor", "ref_file": "_defs.v1.json", "required": true}
       "invited_by_crm_user_id": {"description": "Сотрудник, пригласивший партнёра, — его идентификатор в CRM, если у него есть сопоставление. Если он активный сотрудник CRM, он становится ответственным менеджером нового клиента; иначе ответственного назначает CRM по своим правилам", "nullable": true, "required": false, "type": "integer"}
+      "reason": {"description": "Повод запроса. `partner_invite` (по умолчанию, поле не передано) — сотрудник пригласил партнёра в кабинет; `request` — сотрудник внёс заявку из импорта на компанию без клиента CRM (IMP-2E): компания не партнёр, CRM не называет её партнёром ни в примечании клиента, ни в журнале, ни в уведомлениях менеджерам. Правила поиска и исходы те же", "enum": ["partner_invite", "request"], "required": false, "type": "string"}
   "uz.railtech.erp.quote.acceptance_code_requested.v1":
     action: "acceptance_code_requested"
     domain: "erp"

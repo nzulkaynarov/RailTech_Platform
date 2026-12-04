@@ -24,6 +24,8 @@ from app.schemas_request_files import RequestFile, parse_request_files
 
 CalcState = Literal["not_started", "in_progress", "returned", "at_director", "rejected", "approved"]
 VisaState = Literal["none", "waiting", "done"]
+#: Заявка без расчёта ждёт клиента CRM, а не резолюции (IMP-2E)
+CrmWait = Literal["requested", "pending_confirmation", "conflict", "held", "unverified", "no_contact"]
 Zone = Literal["goods", "services", "payment_terms"]
 LineZone = Literal["goods", "services"]
 LineKind = Literal["goods", "goods_to_order", "service"]
@@ -64,6 +66,8 @@ class CalcRequestRow(BaseModel):
     path: str
     #: ЗАЯВ-1: клиент CRM компании заявки — «Создать по образцу» открывает форму на нём
     crm_client_id: int | None = None
+    #: IMP-2E: заявка без расчёта ждёт не резолюции, а клиента CRM — на каком он шаге; null — ждёт резолюции
+    crm_wait: CrmWait | None = None
     #: ТЕСТ-2: заявка тестовой компании (метка «Тестовая»); поле есть только у таких заявок
     is_test: bool | None = None
 
@@ -294,6 +298,8 @@ class CalcRequestCard(BaseModel):
     path: str
     has_task: bool
     request: CalcRequestText
+    #: IMP-2E: заявка без задания расчёта ждёт клиента CRM (шаг), а не резолюции; иначе null
+    crm_wait: CrmWait | None = None
     close: CalcClose
 
 
@@ -322,6 +328,7 @@ def to_request_card(raw: dict[str, Any]) -> CalcRequestCard:
             files_pending=raw["request"].get("files_pending") is True,
             crm_client_id=raw["request"].get("crm_client_id"),
         ),
+        crm_wait=raw.get("crm_wait"),
         close=CalcClose(**raw["close"]),
     )
 
@@ -515,6 +522,7 @@ def to_row(raw: dict[str, Any]) -> CalcRequestRow:
         assignees=_assignees(raw["assignees"]),
         path=calc_path(number),
         crm_client_id=raw.get("crm_client_id"),
+        crm_wait=raw.get("crm_wait"),
         **({"is_test": True} if deal.get("is_test") else {}),
     )
 

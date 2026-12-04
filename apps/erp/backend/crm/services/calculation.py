@@ -815,9 +815,17 @@ def _task_row(task: CalcTask) -> dict:
     }
 
 
-def _waiting_row(deal: Deal) -> dict:
-    """Строка заявки без задания расчёта: ждёт резолюции директора (письмо в EDS), расчёта ещё нет — срока и виз нет, строки
-    — те, что написал клиент или сотрудник при вводе."""
+def _crm_wait(deal: Deal) -> Optional[str]:
+    """Заявка отложена, пока CRM не заведёт клиента (`DeferredRequestEvent`): `requested`, `pending_confirmation`,
+    `conflict`, `held`, `unverified`, `no_contact`. Иначе `None` — она ждёт резолюции директора."""
+    from integration.services import partner_client
+
+    return partner_client.deferred_crm_states([deal.pk]).get(deal.pk)
+
+
+def _waiting_row(deal: Deal, crm_wait: Optional[str] = None) -> dict:
+    """Строка заявки без задания расчёта: ждёт резолюции директора (письмо в EDS) или, если клиента ещё нет в CRM, ответа CRM
+    (`crm_wait`); расчёта ещё нет — срока и виз нет, строки — те, что написал клиент или сотрудник при вводе."""
     from .draft_quote import deal_request_lines_count
 
     return {
@@ -825,6 +833,7 @@ def _waiting_row(deal: Deal) -> dict:
         "letter_number": "",
         "due": deal.created_at.date().isoformat(),  # срока нет: поле — день поступления, признак — `waiting`
         "waiting": True,
+        "crm_wait": crm_wait,
         "state": "not_started",
         "rejected_by": None,
         "reject_reason": None,
@@ -950,13 +959,16 @@ def list_tasks_page(
     clients = dict(
         CrmClientMapping.objects.filter(company_id__in=company_ids).values_list("company_id", "crm_client_id")
     )
+    from integration.services import partner_client
+
+    crm_waits = partner_client.deferred_crm_states(deal_by_id)
     rows = []
     for _, kind, pk in page:
         if kind == "task":
             row = _task_row(task_by_id[pk])
             company_id = task_by_id[pk].deal.company_id
         else:
-            row = _waiting_row(deal_by_id[pk])
+            row = _waiting_row(deal_by_id[pk], crm_waits.get(pk))
             company_id = deal_by_id[pk].company_id
         row["crm_client_id"] = clients.get(company_id)
         rows.append(row)
@@ -2337,6 +2349,7 @@ def _request_card(deal: Deal, task: Optional[CalcTask], user) -> dict:
             "files_pending": bool(task.request_file_pending) if task is not None else False,
             "crm_client_id": _crm_client_id(deal),
         },
+        "crm_wait": _crm_wait(deal) if task is None else None,
         "close": close_state(deal, user),
     }
 

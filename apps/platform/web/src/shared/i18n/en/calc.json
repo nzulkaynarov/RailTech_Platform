@@ -77,6 +77,14 @@
       "emptyTitle": "No drafts",
       "emptyText": "A request you started but did not send is kept here for a day in this browser tab.",
       "emptyAction": "Create a request"
+    },
+    "dueCrm": {
+      "requested": "awaiting CRM client",
+      "pending_confirmation": "CRM manager is checking the client",
+      "conflict": "CRM did not create the client",
+      "held": "CRM client link is on hold",
+      "unverified": "CRM client link awaits check",
+      "no_contact": "no contact with e-mail"
     }
   },
   "state": {
@@ -424,7 +432,15 @@
     "client": "Client",
     "stage": "Step",
     "textRequest": "Client request",
-    "requestLines": "Request lines"
+    "requestLines": "Request lines",
+    "crmWait": {
+      "requested": "The client is being created in CRM. Once it exists, the request goes to the manager and to calculation on its own.",
+      "pending_confirmation": "CRM found a similar client and its manager is confirming whether it is the same company. After that the request goes to the manager and to calculation on its own.",
+      "conflict": "CRM did not create the client: the client it found is already linked to another company. Check the tax ID or registration number on the company card and on the CRM client, fix the wrong one and enter the request from the import again, or close this one.",
+      "held": "The company link to the CRM client is on hold until checked. Open the supplier card, check the tax ID and press \"Invite again\".",
+      "unverified": "A CRM client was found by tax ID but the link is not confirmed yet. Open the supplier card and confirm it is the same company.",
+      "no_contact": "The client cannot be requested in CRM: the company has no contact with an e-mail. Add a contact with an e-mail and enter the request from the import again, or close this one."
+    }
   },
   "partner": {
     "source": "Partner {{name}} price from {{from}}, valid until {{until}}",

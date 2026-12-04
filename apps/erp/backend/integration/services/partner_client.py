@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import Any, Dict, List, Mapping, Optional
+from typing import Any, Dict, Iterable, List, Mapping, Optional
 
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
@@ -55,6 +55,10 @@ CONFLICT = "conflict"
 NONE = "none"
 HELD = "held"
 UNVERIFIED = "unverified"
+
+#: Повод запроса клиента в CRM (`reason` события `partner.client_requested`): приглашение партнёра (по умолчанию, поле не
+#: передаётся) или заявка сотрудника из импорта (IMP-2E).
+REASON_REQUEST = "request"
 
 APPLIED = "applied"
 SKIPPED_UNKNOWN_COMPANY = "skipped_unknown_company"
@@ -167,22 +171,58 @@ def hold_for_verification(company: Company, crm_client_id: int) -> None:
     _notify_unverified(company, crm_client_id)
 
 
-def request_client_for_deferred(company: Company, user: Any = None) -> bool:
+def request_client_for_deferred(company: Company, user: Any = None) -> str:
     """Заявка сотрудника из импорта ждёт клиента CRM: попросить CRM завести или найти его (IMP-2E). Вызывать под
-    `lock_company` внутри транзакции заявки; вернуть, ждёт ли заявка ответа CRM.
+    `lock_company` внутри транзакции заявки. Возвращает состояние связи после вызова (`REQUESTED`, `PENDING_CONFIRMATION`,
+    `CONFLICT`, `HELD`, `NONE`): ответа CRM ждёт только заявка в `REQUESTED` и `PENDING_CONFIRMATION`.
 
-    Запрос уходит, только если по компании ещё ничего не запрошено и не решено (нет `PartnerCrmLink`): запрошенное,
-    ждущее менеджера CRM, конфликт и удержание не затираются — заявка лишь откладывается и выйдет вместе с остальными, когда
-    связь появится. Нет контакта с e-mail — просить нечего, сотрудник получает уведомление.
+    Запрос уходит, только если по компании ещё ничего не запрошено и не решено (нет `PartnerCrmLink`): запрошенное и ждущее
+    менеджера CRM не затирается, удержание (`held`, только партнёр) снимает «Пригласить ещё раз». Конфликт обычной
+    компании-клиента снять некому, кроме самой заявки: сотрудник мог исправить ИНН, поэтому новая заявка спрашивает CRM
+    заново, и обе заявки выйдут вместе; у партнёра конфликт остаётся до приглашения. Нет контакта с e-mail — просить нечего
+    (`NONE`), сотрудник получает уведомление.
     """
     if CrmClientMapping.objects.filter(company=company).exists():
-        return False
-    if PartnerCrmLink.objects.filter(company=company).exists():
-        return True
-    return request_client_in_crm(company, user) is not None
+        return LINKED
+    link = PartnerCrmLink.objects.filter(company=company).first()
+    if link is not None and not (link.status == PartnerCrmStatus.CONFLICT and not is_partner(company)):
+        return str(link.status)
+    event = request_client_in_crm(company, user, reason=REASON_REQUEST)
+    return REQUESTED if event is not None else NONE
 
 
-def build_request_data(company: Company, user: Any = None) -> Optional[Dict[str, Any]]:
+def deferred_crm_states(deal_ids: Iterable[int]) -> Dict[int, str]:
+    """Заявки, которые ждут клиента CRM: `deal_id → состояние` (`requested`, `pending_confirmation`, `conflict`, `held`,
+    `unverified`, `no_contact`). Заявок с выпущенным или не отложенным событием в ответе нет — их статус от CRM не зависит.
+    """
+    pending = dict(
+        DeferredRequestEvent.objects.filter(deal_id__in=list(deal_ids), published_at__isnull=True).values_list(
+            "deal_id", "deal__company_id"
+        )
+    )
+    companies = {c for c in pending.values() if c}
+    if not companies:
+        return {}
+    mappings = dict(CrmClientMapping.objects.filter(company_id__in=companies).values_list("company_id", "verified_at"))
+    partners = set(
+        CompanyRelationship.objects.filter(company_id__in=companies, role=RelationshipRole.PARTNER).values_list(
+            "company_id", flat=True
+        )
+    )
+    links = dict(PartnerCrmLink.objects.filter(company_id__in=companies).values_list("company_id", "status"))
+    states: Dict[int, str] = {}
+    for deal_id, company_id in pending.items():
+        if not company_id:
+            continue
+        if company_id in mappings:
+            if mappings[company_id] is None and company_id in partners:
+                states[deal_id] = UNVERIFIED
+            continue  # сопоставление есть: заявки выпускаются, от CRM они уже не ждут
+        states[deal_id] = str(links.get(company_id) or "no_contact")
+    return states
+
+
+def build_request_data(company: Company, user: Any = None, reason: Optional[str] = None) -> Optional[Dict[str, Any]]:
     """`data` события `partner.client_requested`; `None` — слать нечего (у компании нет контактов с e-mail)."""
     contacts = _contacts(company)
     if not contacts:
@@ -204,6 +244,8 @@ def build_request_data(company: Company, user: Any = None) -> Optional[Dict[str,
     crm_user_id = _crm_user_id(user)
     if crm_user_id:
         data["invited_by_crm_user_id"] = int(crm_user_id)
+    if reason == REASON_REQUEST:
+        data["reason"] = REASON_REQUEST
     return data
 
 
@@ -220,7 +262,7 @@ def partner_is_buyer(company: Company) -> bool:
     return BUYER_MODULE in partner_enabled(relationship.modules)
 
 
-def request_client_in_crm(company: Company, user: Any = None) -> Optional[Event]:
+def request_client_in_crm(company: Company, user: Any = None, reason: Optional[str] = None) -> Optional[Event]:
     """Попросить CRM завести (или найти) клиента для компании партнёра. Вызывать внутри `transaction.atomic()` приглашения.
 
     `None` — просить не нужно: компания уже сопоставлена клиенту CRM, у неё нет контакта с e-mail, либо она только
@@ -229,9 +271,9 @@ def request_client_in_crm(company: Company, user: Any = None) -> Optional[Event]
     """
     if CrmClientMapping.objects.filter(company=company).exists():
         return None
-    if not partner_is_buyer(company):
+    if reason != REASON_REQUEST and not partner_is_buyer(company):  # заявка сотрудника делает компанию клиентом сама
         return None
-    data = build_request_data(company, user)
+    data = build_request_data(company, user, reason)
     if data is None:
         return None
     with transaction.atomic():  # внутри приглашения это та же транзакция; отдельно — своя
@@ -263,10 +305,52 @@ def _log(company: Company, code: str, action: str, detail: str, level: str = "IN
     )
 
 
-def _notify_conflict(company: Company, crm_client_id: int, other_company_id: Optional[int]) -> None:
-    """Ответственному за партнёра (иначе администраторам): клиент CRM уже сопоставлен другой компанией ERP."""
+def _request_authors(company: Company) -> List[Any]:
+    """Сотрудники, внёсшие из импорта заявки компании, которые ещё ждут клиента CRM (`origin_ref.entered_by`)."""
+    from django.contrib.auth import get_user_model
+
+    ids = set()
+    for ref in DeferredRequestEvent.objects.filter(
+        deal__company=company, deal__origin_kind="import", published_at__isnull=True
+    ).values_list("deal__origin_ref", flat=True):
+        entered_by = (ref or {}).get("entered_by")
+        if isinstance(entered_by, int):
+            ids.add(entered_by)
+    return list(get_user_model().objects.filter(pk__in=ids, is_active=True)) if ids else []
+
+
+def _notify_request_conflict(company: Company, crm_client_id: int) -> None:
+    """Обычная компания-клиент (не партнёр): тем, кто внёс её заявки из импорта (иначе администраторам), — почему заявки не
+    ушли. Партнёрского «пригласите ещё раз» здесь нет: действие — исправить реквизиты и внести заявку заново."""
     from notifications.services import notify_platform_admins, notify_user
 
+    title = f"Заявка из импорта не ушла: клиент в CRM для «{company.name}» занят другой компанией"
+    message = (
+        f"CRM нашла клиента #{crm_client_id} с теми же ИНН или рег. номером, но он уже сопоставлен другой компании. "
+        "Ничего не изменено, заявки остаются в ERP и в расчёт не идут. Проверьте ИНН или рег. номер в карточке компании и у "
+        "клиента в CRM, исправьте ошибочный и внесите заявку из импорта ещё раз: запрос в CRM уйдёт заново, и обе заявки "
+        "выйдут вместе. Ненужную заявку можно закрыть."
+    )
+    params = {"company": company.name, "crm_client_id": crm_client_id}
+    code = "partner.crm_request_conflict"
+    authors = _request_authors(company)
+    if authors:
+        for user in authors:
+            notify_user(
+                user=user, title=title, message=message, type_code="WARNING", event_code=code, event_params=params
+            )
+    else:
+        notify_platform_admins(title=title, message=message, type_code="WARNING", event_code=code, event_params=params)
+
+
+def _notify_conflict(company: Company, crm_client_id: int, other_company_id: Optional[int]) -> None:
+    """Ответственному за партнёра (иначе администраторам): клиент CRM уже сопоставлен другой компанией ERP. Компания не
+    партнёр (заявка из импорта) — внёсшему заявку, без партнёрских формулировок."""
+    from notifications.services import notify_platform_admins, notify_user
+
+    if not is_partner(company):
+        _notify_request_conflict(company, crm_client_id)
+        return
     relationship = (
         CompanyRelationship.objects.filter(company=company, role=RelationshipRole.PARTNER)
         .select_related("responsible")

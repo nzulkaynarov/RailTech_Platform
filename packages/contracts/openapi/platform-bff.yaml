@@ -31826,6 +31826,14 @@ components:
       properties:
         note: {type: [string, 'null'], maxLength: 4000}
 
+    CalcCrmWait:
+      type: string
+      enum: [requested, pending_confirmation, conflict, held, unverified, no_contact]
+      description: >-
+        IMP-2E. Заявка без расчёта ждёт не резолюции директора, а клиента CRM: клиента заводят (`requested`); менеджер CRM
+        подтверждает похожего (`pending_confirmation`); найденный клиент занят другой компанией (`conflict`); связь
+        ждёт сверки сотрудником (`held`, `unverified`); запрашивать не у кого, нет контакта с e-mail (`no_contact`)
+
     CalcState:
       type: string
       enum: [not_started, in_progress, returned, at_director, rejected, approved]
@@ -31880,6 +31888,11 @@ components:
           items: {$ref: '#/components/schemas/CalcAssignee'}
         path: {type: string, examples: ['/erp/calc/ЗВ-2026-104']}
         crm_client_id: {type: [integer, 'null'], description: 'ЗАЯВ-1: клиент CRM компании заявки — «Создать по образцу» открывает форму на нём'}
+        crm_wait:
+          oneOf:
+            - {$ref: '#/components/schemas/CalcCrmWait'}
+            - {type: 'null'}
+          description: 'IMP-2E: заявка без задания расчёта ждёт клиента CRM — шаг; null — ждёт резолюции директора'
 
     CalcRequestList:
       type: object
@@ -32370,6 +32383,11 @@ components:
         path: {type: string}
         has_task: {type: boolean, description: 'У заявки есть задание расчёта; нет — черновик из передачи лида'}
         request: {$ref: '#/components/schemas/CalcRequestText'}
+        crm_wait:
+          oneOf:
+            - {$ref: '#/components/schemas/CalcCrmWait'}
+            - {type: 'null'}
+          description: 'IMP-2E: заявка без задания расчёта ждёт клиента CRM — шаг; null — ждёт резолюции директора или задание есть'
         close: {$ref: '#/components/schemas/CalcClose'}
 
     CalcCloseIn:

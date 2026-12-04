@@ -1501,6 +1501,10 @@ class PartnerClientRequestedV1(BaseModel):
     """
     Сотрудник, пригласивший партнёра, — его идентификатор в CRM, если у него есть сопоставление. Если он активный сотрудник CRM, он становится ответственным менеджером нового клиента; иначе ответственного назначает CRM по своим правилам
     """
+    reason: Reason1 | None = None
+    """
+    Повод запроса. `partner_invite` (по умолчанию, поле не передано) — сотрудник пригласил партнёра в кабинет; `request` — сотрудник внёс заявку из импорта на компанию без клиента CRM (IMP-2E): компания не партнёр, CRM не называет её партнёром ни в примечании клиента, ни в журнале, ни в уведомлениях менеджерам. Правила поиска и исходы те же
+    """
 
 
 class PartnerClientRequestedV1PartnerCompany(BaseModel):
@@ -1867,6 +1871,15 @@ class Reason(StrEnum):
     client_mapped_to_other_company = "client_mapped_to_other_company"
     company_mapped_to_other_client = "company_mapped_to_other_client"
     rejected_by_staff = "rejected_by_staff"
+
+
+class Reason1(StrEnum):
+    """
+    Повод запроса. `partner_invite` (по умолчанию, поле не передано) — сотрудник пригласил партнёра в кабинет; `request` — сотрудник внёс заявку из импорта на компанию без клиента CRM (IMP-2E): компания не партнёр, CRM не называет её партнёром ни в примечании клиента, ни в журнале, ни в уведомлениях менеджерам. Правила поиска и исходы те же
+    """
+
+    partner_invite = "partner_invite"
+    request = "request"
 
 
 class Record(BaseModel):

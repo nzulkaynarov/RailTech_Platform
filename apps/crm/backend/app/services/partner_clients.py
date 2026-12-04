@@ -204,8 +204,17 @@ async def _find(
     return None
 
 
-def _note(company: Any) -> str:
-    lines = ["Создан по приглашению партнёра в кабинет клиента (ERP)."]
+def _is_request(data: PartnerClientRequestedV1) -> bool:
+    """Повод запроса — заявка сотрудника из импорта (IMP-2E), не приглашение партнёра."""
+    return str(getattr(data.reason, "value", data.reason)) == "request"
+
+
+def _note(company: Any, *, request: bool = False) -> str:
+    lines = [
+        "Создан по заявке, внесённой в ERP."
+        if request
+        else "Создан по приглашению партнёра в кабинет клиента (ERP)."
+    ]
     if company.address:
         lines.append(f"Адрес: {company.address}")
     if company.website:
@@ -253,7 +262,9 @@ class PartnerClientService:
             )
             return LINKED
         if found.client.erp_company_id is not None:  # по ключу найден клиент другой компании ERP
-            await self._conflict(session, found.client, erp_company_id, found.matched_by)
+            await self._conflict(
+                session, found.client, erp_company_id, found.matched_by, request=_is_request(data)
+            )
             return CONFLICT
         await self._propose(session, found, data)
         return PENDING
@@ -462,7 +473,7 @@ class PartnerClientService:
             inn=inn,
             country=country if number else None,
             registration_number=number if country else None,
-            notes=_note(company),
+            notes=_note(company, request=_is_request(data)),
             owner_user_id=await self._owner(session, data.invited_by_crm_user_id),
             erp_company_id=erp_company_id,
             erp_handoff_status=DONE,
@@ -475,7 +486,10 @@ class PartnerClientService:
             "client.create",
             "client",
             client.id,
-            after={"name": client.name, "source": "erp_partner"},
+            after={
+                "name": client.name,
+                "source": "erp_request" if _is_request(data) else "erp_partner",
+            },
         )
         await bus_events.client_created(session, client, actor)
         await self._finish(session, client, data, "created", event_id, announce=True, who=actor)
@@ -536,16 +550,27 @@ class PartnerClientService:
                     "event_id": event_id,
                 },
             )
+            created = matched_by == "created"
+            if _is_request(data):  # заявка сотрудника: о партнёре и кабинете не пишем
+                title = (
+                    f"Новый клиент из заявки, внесённой в ERP: «{client.name}»"
+                    if created
+                    else f"Клиент «{client.name}» привязан к компании из заявки ERP"
+                )
+                subtitle = "Заявка придёт в карточку клиента как обычная заявка"
+            else:
+                title = (
+                    f"Новый клиент из кабинета партнёра: «{client.name}»"
+                    if created
+                    else f"Клиент «{client.name}» стал партнёром в кабинете"
+                )
+                subtitle = "Заявки партнёра придут в карточку клиента как обычные заявки"
             await self._notify(
                 session,
                 client,
-                kind="partner_client_new" if matched_by == "created" else "partner_client_linked",
-                title=(
-                    f"Новый клиент из кабинета партнёра: «{client.name}»"
-                    if matched_by == "created"
-                    else f"Клиент «{client.name}» стал партнёром в кабинете"
-                ),
-                subtitle="Заявки партнёра придут в карточку клиента как обычные заявки",
+                kind="partner_client_new" if created else "partner_client_linked",
+                title=title,
+                subtitle=subtitle,
             )
         await bus_events.partner_client_resolved(
             session,
@@ -589,7 +614,12 @@ class PartnerClientService:
                 session,
                 found.client,
                 kind="partner_client_confirm",
-                title=f"Партнёр из ERP похож на клиента «{found.client.name}»: это та же компания?",
+                title=(
+                    f"Компания из заявки ERP похожа на клиента «{found.client.name}»"
+                    if _is_request(data)
+                    else f"Партнёр из ERP похож на клиента «{found.client.name}»"
+                )
+                + ": это та же компания?",
                 subtitle="В карточке клиента: «Это та же компания» или «Нет — завести нового»",
             )
         await bus_events.partner_client_resolved(
@@ -601,7 +631,13 @@ class PartnerClientService:
         )
 
     async def _conflict(
-        self, session: AsyncSession, client: Client, erp_company_id: int, matched_by: str
+        self,
+        session: AsyncSession,
+        client: Client,
+        erp_company_id: int,
+        matched_by: str,
+        *,
+        request: bool = False,
     ) -> None:
         """Клиент сопоставлен другой компании ERP: не меняем, журнал + уведомление + ответ ERP."""
         logger.warning(
@@ -620,13 +656,18 @@ class PartnerClientService:
                 "erp_company_id": erp_company_id,
                 "existing_erp_company_id": client.erp_company_id,
                 "matched_by": matched_by,
+                "reason": "request" if request else "partner_invite",
             },
         )
         await self._notify(
             session,
             client,
             kind="partner_client_conflict",
-            title=f"Партнёр из ERP совпал с «{client.name}», а тот привязан к другой компании",
+            title=(
+                f"Компания из заявки ERP совпала с «{client.name}», а он у другой компании"
+                if request
+                else f"Партнёр из ERP совпал с «{client.name}», а тот привязан к другой компании"
+            ),
             subtitle="Ничего не изменено: проверьте ИНН или рег. номер у партнёра и у клиента",
         )
         await bus_events.partner_client_resolved(
