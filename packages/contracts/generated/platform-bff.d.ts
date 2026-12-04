@@ -18738,6 +18738,17 @@ export interface components {
       note?: string | null;
     };
     /**
+     * @description IMP-2E. Заявка без расчёта ждёт не резолюции директора, а клиента CRM: клиента заводят (`requested`); менеджер CRM подтверждает похожего (`pending_confirmation`); найденный клиент занят другой компанией (`conflict`); связь ждёт сверки сотрудником (`held`, `unverified`); запрашивать не у кого, нет контакта с e-mail (`no_contact`)
+     * @enum {string}
+     */
+    CalcCrmWait:
+      | "requested"
+      | "pending_confirmation"
+      | "conflict"
+      | "held"
+      | "unverified"
+      | "no_contact";
+    /**
      * @description Где расчёт: не начат; в работе; возвращён директором на доработку; черновик КП у директора; КП отклонено; КП одобрено (и дальше)
      * @enum {string}
      */
@@ -18783,6 +18794,8 @@ export interface components {
       path: string;
       /** @description ЗАЯВ-1: клиент CRM компании заявки — «Создать по образцу» открывает форму на нём */
       crm_client_id?: number | null;
+      /** @description IMP-2E: заявка без задания расчёта ждёт клиента CRM — шаг; null — ждёт резолюции директора */
+      crm_wait?: components["schemas"]["CalcCrmWait"] | null;
     };
     CalcRequestList: {
       items: components["schemas"]["CalcRequestRow"][];
@@ -19118,6 +19131,8 @@ export interface components {
       /** @description У заявки есть задание расчёта; нет — черновик из передачи лида */
       has_task: boolean;
       request: components["schemas"]["CalcRequestText"];
+      /** @description IMP-2E: заявка без задания расчёта ждёт клиента CRM — шаг; null — ждёт резолюции директора или задание есть */
+      crm_wait?: components["schemas"]["CalcCrmWait"] | null;
       close: components["schemas"]["CalcClose"];
     };
     CalcCloseIn: {

@@ -66,7 +66,7 @@ class CalcRequestRow(BaseModel):
     path: str
     #: ЗАЯВ-1: клиент CRM компании заявки — «Создать по образцу» открывает форму на нём
     crm_client_id: int | None = None
-    #: IMP-2E: заявка без расчёта ждёт не резолюции, а клиента CRM — на каком он шаге; null — ждёт резолюции
+    #: IMP-2E: заявка без расчёта ждёт клиента CRM, а не резолюции — шаг; null — ждёт резолюции
     crm_wait: CrmWait | None = None
     #: ТЕСТ-2: заявка тестовой компании (метка «Тестовая»); поле есть только у таких заявок
     is_test: bool | None = None
@@ -298,7 +298,7 @@ class CalcRequestCard(BaseModel):
     path: str
     has_task: bool
     request: CalcRequestText
-    #: IMP-2E: заявка без задания расчёта ждёт клиента CRM (шаг), а не резолюции; иначе null
+    #: IMP-2E: заявка без задания расчёта ждёт клиента CRM (шаг); иначе null
     crm_wait: CrmWait | None = None
     close: CalcClose
 
