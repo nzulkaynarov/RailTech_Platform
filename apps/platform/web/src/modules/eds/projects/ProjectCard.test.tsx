@@ -1101,6 +1101,146 @@ describe("Проект: договор — «Ожидает подписания
   });
 });
 
+/** Строка отменённого документа: номер зачёркнут (`pf-doc--cancelled`), ждём, пока она появится. */
+async function cancelledRow(panel: HTMLElement, number: string): Promise<HTMLElement> {
+  return await waitFor(() => {
+    const row = within(panel).getByText(number).closest("li");
+    expect(row).toHaveClass("pf-doc--cancelled");
+    return row as HTMLElement;
+  });
+}
+
+describe("Проект: отмена договора, счёта и акта (DOC-CANCEL)", () => {
+  it("договор: причина обязательна, после отмены в проекте снова «Проекта договора ещё нет»", async () => {
+    const { panel } = await openCard("accountant@demo.example", 105);
+    await click(panel, "Отменить договор…");
+    const form = within(panel).getByRole("form", { name: "Отменить договор" });
+    const submit = within(form).getByRole("button", { name: "Отменить договор" });
+    expect(submit).toBeDisabled();
+    fireEvent.change(within(form).getByLabelText("Причина отмены"), {
+      target: { value: "Клиент передумал" },
+    });
+    fireEvent.click(submit);
+
+    expect(await within(panel).findByText("Проекта договора ещё нет.")).toBeVisible();
+    const side = await sideTab("История");
+    expect(await within(side).findByText(/Клиент передумал/)).toBeVisible();
+  });
+
+  it("подписанный договор не отменяется: кнопки нет", async () => {
+    const { panel } = await openCard("accountant@demo.example", 97);
+    await within(panel).findAllByText(/Договор подписан/);
+    expect(within(panel).queryByRole("button", { name: "Отменить договор…" })).toBeNull();
+  });
+
+  it("менеджер (чтение) кнопок отмены не видит", async () => {
+    const { panel } = await openCard("manager@demo.example", 105);
+    await within(panel).findAllByText(/ДОГ-/);
+    expect(within(panel).queryByRole("button", { name: "Отменить договор…" })).toBeNull();
+  });
+
+  it("счёт без оплат: причина обязательна, отменённый остаётся зачёркнутым со статусом «Отменён»; оплаченный не отменяется", async () => {
+    const project = readProjects().find((p) => p.id === 97);
+    const paid = project?.invoices[0];
+    if (!project || !paid) throw new Error("fixture");
+    writeProject({
+      ...project,
+      invoices: [
+        { ...paid, id: 4490, number: "СЧ-2026/190", status: "issued" },
+        { ...paid, id: 4491, number: "СЧ-2026/191", status: "paid" },
+      ],
+    });
+    const { panel } = await openCard("accountant@demo.example", 97);
+    expect(await within(panel).findByText("СЧ-2026/191")).toBeVisible();
+    expect(within(panel).queryByRole("button", { name: "Отменить счёт СЧ-2026/191" })).toBeNull();
+    fireEvent.click(
+      await within(panel).findByRole("button", { name: "Отменить счёт СЧ-2026/190" }),
+    );
+    const form = await within(panel).findByRole("form", { name: "Отменить счёт" });
+    const submit = within(form).getByRole("button", { name: "Отменить счёт" });
+    expect(submit).toBeDisabled();
+    fireEvent.change(within(form).getByLabelText("Причина отмены"), {
+      target: { value: "Двойной счёт" },
+    });
+    fireEvent.click(submit);
+
+    // Счёт остался в проекте: зачёркнутый номер, «Отменён» и причина; кнопки отмены у него уже нет
+    const row = await cancelledRow(panel, "СЧ-2026/190");
+    expect(within(row).getByText(/Двойной счёт/)).toBeVisible();
+    expect(within(row).getByText("СЧ-2026/190")).toBeVisible();
+    expect(within(row).getByText("Отменён")).toBeVisible();
+    expect(within(panel).queryByRole("button", { name: "Отменить счёт СЧ-2026/190" })).toBeNull();
+    expect(within(panel).getByText("СЧ-2026/191")).toBeVisible();
+  });
+
+  it("единственный счёт отменили — выставить новый можно тут же: сумма, назначение, срок", async () => {
+    const project = readProjects().find((p) => p.id === 97);
+    const paid = project?.invoices[0];
+    if (!project || !paid) throw new Error("fixture");
+    writeProject({
+      ...project,
+      act: null,
+      invoices: [{ ...paid, id: 4490, number: "СЧ-2026/190", status: "issued" }],
+    });
+    const { panel } = await openCard("accountant@demo.example", 97);
+    fireEvent.click(
+      await within(panel).findByRole("button", { name: "Отменить счёт СЧ-2026/190" }),
+    );
+    const cancelForm = await within(panel).findByRole("form", { name: "Отменить счёт" });
+    fireEvent.change(within(cancelForm).getByLabelText("Причина отмены"), {
+      target: { value: "Не тому покупателю" },
+    });
+    fireEvent.click(within(cancelForm).getByRole("button", { name: "Отменить счёт" }));
+    const gone = await cancelledRow(panel, "СЧ-2026/190");
+    expect(within(gone).getByText(/Не тому покупателю/)).toBeVisible();
+
+    fireEvent.click(await within(panel).findByRole("button", { name: "Выставить счёт…" }));
+    const form = await within(panel).findByRole("form", { name: "Выставить счёт" });
+    const submit = within(form).getByRole("button", { name: "Выставить счёт" });
+    expect(submit).toBeDisabled();
+    fireEvent.change(within(form).getByLabelText("Сумма без НДС"), { target: { value: "0" } });
+    fireEvent.change(within(form).getByLabelText("Назначение"), {
+      target: { value: "Предоплата" },
+    });
+    expect(submit).toBeDisabled();
+    fireEvent.change(within(form).getByLabelText("Сумма без НДС"), {
+      target: { value: "1 000,50" },
+    });
+    expect(submit).toBeEnabled();
+    fireEvent.click(submit);
+
+    // Новый счёт появился рядом с отменённым; НДС и номер поставил сервер
+    expect(await within(panel).findByText("СЧ-2026/201")).toBeVisible();
+    expect(within(panel).getByText("СЧ-2026/190")).toBeVisible();
+    expect(within(panel).queryByRole("form", { name: "Выставить счёт" })).toBeNull();
+  });
+
+  it("роль без права на счета кнопок «Отменить» и «Выставить счёт» не видит", async () => {
+    const { panel } = await openCard("manager@demo.example", 97);
+    await within(panel).findAllByText(/СЧ-/);
+    expect(within(panel).queryByRole("button", { name: /Отменить счёт/ })).toBeNull();
+    expect(within(panel).queryByRole("button", { name: "Выставить счёт…" })).toBeNull();
+  });
+
+  it("акт: причина обязательна, после аннулирования акт остаётся зачёркнутым со статусом «Отменён»", async () => {
+    const { panel } = await openCard("accountant@demo.example", 97);
+    await click(panel, "Аннулировать акт…");
+    const form = within(panel).getByRole("form", { name: "Аннулировать акт" });
+    const submit = within(form).getByRole("button", { name: "Аннулировать акт" });
+    expect(submit).toBeDisabled();
+    fireEvent.change(within(form).getByLabelText("Причина аннулирования"), {
+      target: { value: "Ошибка в сумме" },
+    });
+    fireEvent.click(submit);
+
+    const row = await cancelledRow(panel, "АКТ-2026/051");
+    expect(within(row).getByText(/Ошибка в сумме/)).toBeVisible();
+    expect(within(row).getByText("Отменён")).toBeVisible();
+    const side = await sideTab("История");
+    expect(await within(side).findByText(/Ошибка в сумме/)).toBeVisible();
+  });
+});
+
 describe("Проект: акт (строка документа)", () => {
   it("скан подписанного акта → «Подписан», проект «Выполнено»", async () => {
     const { panel } = await openCard("accountant@demo.example", 97);
@@ -1162,7 +1302,7 @@ describe("Проект: акт (строка документа)", () => {
   it("акта нет и счёта нет: подпись объясняет, когда его можно выпустить", async () => {
     const { panel } = await openCard("accountant@demo.example", 105);
     // факт — `act_blocker = no_invoice`: подпись называет причину и следующий шаг, а не общую фразу
-    expect(await within(panel).findByText(/Счёт пока не выставлен — выставьте его/)).toBeVisible();
+    expect(await within(panel).findByText(/Счёт пока не выставлен\.$/)).toBeVisible();
     expect(within(panel).queryByRole("button", { name: "Выпустить акт по проекту" })).toBeNull();
   });
 
@@ -1197,15 +1337,6 @@ describe("Проект: ссылки на записи и подсветка с�
     expect(await within(crumbs).findByText("ПР-2026-097")).toBeVisible();
     const link = within(panel).getAllByRole("link", { name: "Финансы" })[0];
     expect(link).toHaveAttribute("href", "/eds/payments/4401?panel=open&tab=payment");
-  });
-
-  it("«Счёт пока не выставлен» ведёт в «Финансы» — «К выставлению»", async () => {
-    const { panel } = await openCard("accountant@demo.example", 105);
-    const text = await within(panel).findByText(/Счёт пока не выставлен — выставьте его/);
-    expect(within(text).getByRole("link", { name: "«Финансы»" })).toHaveAttribute(
-      "href",
-      "/eds/payments?show=to_issue",
-    );
   });
 
   it.each([

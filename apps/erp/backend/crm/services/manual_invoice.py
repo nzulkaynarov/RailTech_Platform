@@ -83,6 +83,17 @@ def _resolve_cards(manual_lines, deal) -> Tuple[Optional[list], Optional[str]]:
     return resolved, None
 
 
+def _default_vat_rate(seller_company) -> Decimal:
+    """Ставка НДС счёта без КП: `CompanySettings.default_vat_rate` своей компании; не задана — умолчание поля КП
+    (литерала ставки в коде нет, как у новых КП в `quotes.access`)."""
+    from ..models import Quote
+
+    row = seller_company.settings if seller_company is not None else None
+    if row is not None and row.default_vat_rate is not None:
+        return Decimal(row.default_vat_rate)
+    return Decimal(str(Quote._meta.get_field("vat_rate").default))
+
+
 def _unit_of(product) -> Tuple[str, str]:
     """Единица строки — единица карточки по умолчанию (ADR-0027 п. 10)."""
     uom = getattr(product, "uom", None) if product is not None else None
@@ -147,13 +158,14 @@ def create_manual_invoice(
     # Presentation currency = the КП's quote_currency (UZS by rule); NULL for a pure-manual счёт
     # (PDF/serializer fall back to UZS). NEVER a line's frozen COST currency (the B1 bug).
     currency = source_quote.quote_currency if source_quote else None
-    vat_rate = (source_quote.vat_rate if source_quote else Decimal("0")) / Decimal("100")
 
     # Seller company = the own company (the seller of every deal) → its number prefix + counter.
     seller_company_id = own_company_id()
     from accounts.models import Company
 
     seller_company = Company.objects.filter(pk=seller_company_id).first() if seller_company_id else None
+    # НДС: из КП; у счёта без КП — ставка по умолчанию из настроек своей компании (DOC-CANCEL: ручной счёт из проекта).
+    vat_rate = (source_quote.vat_rate if source_quote else _default_vat_rate(seller_company)) / Decimal("100")
 
     subtotal = Decimal("0")
     vat_amount = Decimal("0")

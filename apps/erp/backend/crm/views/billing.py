@@ -198,6 +198,7 @@ class ContractViewSet(
         "send_to_client": "contract.manage",
         "client_agreed": "contract.manage",
         "reject": "contract.manage",
+        "withdraw": "contract.manage",
         "revise": "contract.manage",
         "mark_issued": "contract.sign",
         "attach_scan": "contract.sign",
@@ -686,10 +687,21 @@ class InvoiceViewSet(
             return Response({"detail": err}, status=400)
         return Response(InvoiceSerializer(invoice, context=self.get_serializer_context()).data)
 
-    @extend_schema(summary="Cancel an invoice (→ CANCELLED; not allowed if paid)", tags=["CRM"])
+    @extend_schema(
+        summary="Cancel an invoice (→ CANCELLED; not allowed if paid)",
+        description=(
+            "Причина обязательна (DOC-CANCEL): без неё 400 `REASON_REQUIRED`; она попадает в журнал проекта и в карточку "
+            "отменённого счёта. В схеме поле необязательное: контракт ERP уже выше 1.0, новое обязательное поле запроса "
+            "ломало бы его (CONTRACTS §7.1) — проверка на сервере."
+        ),
+        request=inline_serializer("CancelInvoice", fields={"reason": drf_serializers.CharField(required=False)}),
+        tags=["CRM"],
+    )
     @action(detail=True, methods=["post"], url_path="cancel", permission_classes=[IsAuthenticated])
     def cancel(self, request, pk=None):
-        invoice, err = crm_services.cancel_invoice(self.get_object(), request.user)
+        invoice, err = crm_services.cancel_invoice(
+            self.get_object(), request.user, reason=str(request.data.get("reason") or "")
+        )
         if err:
             return Response({"detail": err}, status=400)
         return Response(InvoiceSerializer(invoice, context=self.get_serializer_context()).data)

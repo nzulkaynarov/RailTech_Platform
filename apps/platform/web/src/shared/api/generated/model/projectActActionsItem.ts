@@ -11,4 +11,5 @@ export const ProjectActActionsItem = {
   mark_accepted: "mark_accepted",
   return: "return",
   reissue: "reissue",
+  cancel: "cancel",
 } as const;

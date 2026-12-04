@@ -3,6 +3,7 @@ import type {
   ProjectAct,
   ProjectActActionsItem,
   ProjectAwaiting,
+  ProjectCancelledDocument,
   ProjectCard,
   ProjectContract,
   ProjectContractActionsItem,
@@ -103,9 +104,20 @@ export interface ProjectState {
   contract: MutableContract | null;
   invoices: ProjectInvoice[];
   act: MutableAct | null;
+  /** Отменённые счета и акты: остаются в проекте строкой «Отменён» с причиной (DOC-CANCEL) */
+  cancelled?: MockCancelled[];
   journal: ProjectJournalEntry[];
   fulfillment?: MockFulfillment | null;
   lines?: MockLine[];
+}
+
+export interface MockCancelled {
+  kind: "invoice" | "act";
+  id: number;
+  number: string;
+  total: ProjectMoney | null;
+  at: string;
+  reason: string;
 }
 
 /** Строка поставки в памяти мока: действия сотрудника считает `toCard` (как ERP по статусу и праву склада). */
@@ -958,14 +970,17 @@ export function contractActions(c: MutableContract, writer: boolean): ProjectCon
   if (!writer) return [];
   switch (c.status) {
     case "project":
-      if (c.sent_to_client) return ["client_agreed", "reject"];
-      return sendBlockerOf(c) ? [] : ["send_to_client"];
+      // DOC-CANCEL: «Отменить договор» — пока он не подписан (в карточке ERP это отдельный список, SPA видит общий)
+      if (c.sent_to_client) return ["client_agreed", "reject", "withdraw"];
+      return sendBlockerOf(c) ? ["withdraw"] : ["send_to_client", "withdraw"];
     case "client_agreed":
     case "issued_at_operator":
       // «Ожидает подписания»: скан или заметка (ДП-1) — только когда наша подпись уже стоит (КОНТРАКТ-РОЛИ)
-      return signedByUs(c) ? ["reject", "attach_scan", "mark_signed"] : ["reject"];
+      return signedByUs(c)
+        ? ["reject", "attach_scan", "mark_signed", "withdraw"]
+        : ["reject", "withdraw"];
     case "rejected":
-      return ["revise"];
+      return ["revise", "withdraw"];
     default:
       return [];
   }
@@ -1046,9 +1061,22 @@ export function termOf(c: MutableContract, writer: boolean): ProjectContractTerm
 
 export function actActions(a: MutableAct, writer: boolean): ProjectActActionsItem[] {
   if (!writer) return [];
-  if (a.status === "issued") return ["attach_scan", "mark_accepted", "return"];
-  if (a.status === "returned") return ["reissue"];
+  if (a.status === "issued") return ["attach_scan", "mark_accepted", "return", "cancel"];
+  if (a.status === "returned") return ["reissue", "cancel"];
   return [];
+}
+
+function cancelledOf(p: ProjectState, kind: "invoice" | "act"): ProjectCancelledDocument[] {
+  return (p.cancelled ?? [])
+    .filter((c) => c.kind === kind)
+    .map((c) => ({
+      id: c.id,
+      number: c.number,
+      status: "cancelled" as const,
+      total: c.total,
+      cancelled_at: c.at,
+      reason: c.reason,
+    }));
 }
 
 function historyOf(p: ProjectState, document: "contract" | "act"): ProjectJournalEntry[] {
@@ -1157,7 +1185,14 @@ export function toCard(
     awaiting: awaitingOf(c ?? null),
     who_can: MOCK_WHO_CAN,
     can_create_contract: writer && c === null,
-    invoices: p.invoices,
+    // DOC-CANCEL: счёт без оплат отменяется (ERP: `finance.invoice`); отменённый остаётся строкой «Отменён»
+    invoices: p.invoices.map((i) => ({
+      ...i,
+      actions: writer && ["to_issue", "issued", "overdue"].includes(i.status) ? ["cancel"] : [],
+    })),
+    cancelled_invoices: cancelledOf(p, "invoice"),
+    cancelled_acts: cancelledOf(p, "act"),
+    can_create_invoice: writer && stepOf(p) !== "DONE",
     act: a
       ? {
           id: a.id,

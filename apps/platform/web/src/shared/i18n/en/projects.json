@@ -355,7 +355,8 @@
       "attach_scan": "Mark as signed",
       "reject": "Client rejected the contract…",
       "revise": "Return to draft",
-      "mark_signed": "Mark as signed"
+      "mark_signed": "Mark as signed",
+      "withdraw": "Cancel the contract…"
     },
     "reject": {
       "title": "The client rejected the contract",
@@ -366,6 +367,16 @@
       "submit": "Record the rejection",
       "cancel": "Cancel",
       "disabled": "The button becomes available when you write a reason."
+    },
+    "withdraw": {
+      "title": "Cancel the contract",
+      "reason": {
+        "label": "Reason for cancelling",
+        "hint": "Required: it goes to the project journal. A cancelled contract can be created again."
+      },
+      "submit": "Cancel the contract",
+      "cancel": "Keep it",
+      "disabled": "The button becomes available once you write a reason."
     },
     "scan": {
       "label": "Scan of the signed contract",
@@ -397,7 +408,8 @@
       "restore_renewal": "Renewal restored.",
       "mark_signed": "Marked: the contract is signed.",
       "remark_vote": "Answer saved.",
-      "remark_decide": "Decision saved."
+      "remark_decide": "Decision saved.",
+      "withdraw": "Contract cancelled."
     },
     "template": {
       "title": "Contract from a template",
@@ -553,7 +565,7 @@
     "number": "Act {{number}}",
     "none": {
       "title": "No act yet",
-      "noInvoice": "No invoice issued yet — issue it in <finance>“Finance”</finance>.",
+      "noInvoice": "No invoice issued yet.",
       "notDelivered": "The act comes after delivery: it can be issued once the goods are delivered to the client.",
       "forbidden": "Insufficient permissions.",
       "ready": "The invoice is issued: you can issue the act.",
@@ -578,7 +590,8 @@
     "action": {
       "attach_scan": "Attach signed scan",
       "return": "The customer returned the act…",
-      "reissue": "Issue again"
+      "reissue": "Issue again",
+      "cancel": "Void the act…"
     },
     "return": {
       "title": "The customer returned the act",
@@ -589,6 +602,16 @@
       "submit": "Record the return",
       "cancel": "Cancel",
       "disabled": "The button becomes available when you write a reason."
+    },
+    "cancel": {
+      "title": "Void the act",
+      "reason": {
+        "label": "Reason for voiding",
+        "hint": "Required: it goes to the journal and to the customer."
+      },
+      "submit": "Void the act",
+      "cancel": "Keep it",
+      "disabled": "The button becomes available once you write a reason."
     },
     "scan": {
       "label": "Scan of the signed act",
@@ -606,7 +629,47 @@
       "issue": "Act issued.",
       "attach_scan": "Scan attached, act signed.",
       "return": "Return recorded.",
-      "reissue": "Act issued again."
+      "reissue": "Act issued again.",
+      "cancel": "Act voided."
+    }
+  },
+  "invoice": {
+    "cancel": {
+      "button": "Cancel…",
+      "label": "Cancel invoice {{number}}",
+      "title": "Cancel the invoice",
+      "reason": {
+        "label": "Reason for cancelling",
+        "hint": "Required: it goes to the project journal and stays with the cancelled invoice. A new invoice can be issued after the cancellation."
+      },
+      "submit": "Cancel the invoice",
+      "cancel": "Keep it",
+      "disabled": "The button becomes available once you write a reason.",
+      "done": "Invoice cancelled."
+    },
+    "create": {
+      "toggle": "Issue an invoice…",
+      "title": "Issue an invoice",
+      "amount": {
+        "label": "Amount excl. VAT",
+        "hint": "VAT is added at the company's default rate, the number follows the numbering rule."
+      },
+      "purpose": {
+        "label": "Purpose",
+        "hint": "What the client pays for: “Prepayment under the contract”, “Service”."
+      },
+      "due": {
+        "label": "Payment term, days",
+        "hint": "Leave empty for the default."
+      },
+      "submit": "Issue the invoice",
+      "cancel": "Don't issue",
+      "disabled": "Enter an amount above zero and a purpose.",
+      "done": "Invoice issued."
+    },
+    "cancelled": {
+      "at": "cancelled {{date}}",
+      "noReason": "No reason recorded"
     }
   },
   "files": {
@@ -654,7 +717,14 @@
     "deviation_not_requested": "There is no request any more. Refresh the page.",
     "deviation_decision_forbidden": "The Legal holder decides.",
     "contract_template_unfilled": "The contract has unfilled template places.",
-    "contract_visas_required": "Visas are needed first. Refresh the page."
+    "contract_visas_required": "Visas are needed first. Refresh the page.",
+    "invoice_cannot_cancel_paid": "The invoice has a payment: it cannot be cancelled.",
+    "invoice_already_cancelled": "The invoice is already cancelled. Refresh the page.",
+    "act_cancel_not_allowed": "The act is already agreed or voided: it cannot be cancelled. Refresh the page.",
+    "invoice_create_not_allowed": "Only an employee with the invoice right can issue invoices, and not once the project is done.",
+    "seller_bank_details_required": "The invoice was created but not issued: fill in your company's bank details, tax ID and address.",
+    "invoice_no_lines": "Enter the amount and the purpose of the invoice.",
+    "invoice_line_invalid": "Check the amount: it must be above zero."
   },
   "state": {
     "retry": "Retry",

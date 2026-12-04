@@ -18,6 +18,8 @@ export interface DocRowProps {
   base?: string;
   /** Строка из адреса (`?focus=`): выделена и прокручена в видимую область один раз */
   focused?: boolean;
+  /** Отменённый документ: номер зачёркнут, строка остаётся в проекте (документ был, его отменили) */
+  struck?: boolean;
 }
 
 /**
@@ -25,7 +27,7 @@ export interface DocRowProps {
  * история · действие. На узкой ширине колонки идут друг под другом. Рендерит `li`: использовать только внутри
  * `DocList` (или своего `ul`).
  */
-export function DocRow({ number, type, status, note, action, base, focused }: DocRowProps) {
+export function DocRow({ number, type, status, note, action, base, focused, struck }: DocRowProps) {
   const ref = useRef<HTMLLIElement>(null);
   useEffect(() => {
     const row = ref.current;
@@ -36,7 +38,9 @@ export function DocRow({ number, type, status, note, action, base, focused }: Do
   return (
     <li
       ref={ref}
-      className={focused ? "pf-doc pf-doc--focused" : "pf-doc"}
+      className={[focused ? "pf-doc pf-doc--focused" : "pf-doc", struck ? "pf-doc--cancelled" : ""]
+        .filter(Boolean)
+        .join(" ")}
       {...(focused ? { "aria-current": "true", "data-focused-row": "true" } : {})}
     >
       <div>

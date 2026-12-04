@@ -50,6 +50,7 @@ ContractAction = Literal[
     "mark_signed",
     "remark_vote",
     "remark_decide",
+    "withdraw",  # DOC-CANCEL: отмена договора до подписи, причина обязательна
 ]
 TermActionCode = Literal["decline_renewal", "restore_renewal", "renew", "send_new_edition"]
 TermState = Literal["open", "renews", "ends", "expired"]
@@ -65,11 +66,12 @@ ContractActionCode = Literal[
     "mark_issued",
     "attach_scan",
     "mark_signed",
+    "withdraw",  # DOC-CANCEL: «Отменить договор»
 ]
 RemarkActionCode = Literal["vote", "decide"]
 RemarkKind = Literal["changed", "added", "removed"]
-ActAction = Literal["issue", "return", "reissue"]
-ActActionCode = Literal["attach_scan", "mark_accepted", "return", "reissue"]
+ActAction = Literal["issue", "return", "reissue", "cancel"]
+ActActionCode = Literal["attach_scan", "mark_accepted", "return", "reissue", "cancel"]
 DeliveryLineAction = Literal["accept", "claim", "settle"]
 ActBlocker = Literal["no_invoice", "act_exists", "forbidden", "not_delivered"]
 DeliveryAction = Literal["in_transit", "delivered"]
@@ -329,6 +331,11 @@ class ProjectContract(ProjectContractRef):
         if isinstance(data, dict) and "signing_actions" in data:
             data = {**data}
             data["actions"] = [*data.get("actions", []), *data.pop("signing_actions")]
+        if (
+            isinstance(data, dict) and "cancel_actions" in data
+        ):  # DOC-CANCEL: так же — отдельный список ERP
+            data = {**data}
+            data["actions"] = [*data.get("actions", []), *data.pop("cancel_actions")]
         return data
 
     template: ProjectContractTemplate | None = None
@@ -363,9 +370,30 @@ class ProjectInvoice(BaseModel):
     issued_at: dt.date | None
     due_date: dt.date | None
     has_pdf: bool
+    actions: list[Literal["cancel"]] = Field(default_factory=list)  # DOC-CANCEL; старый ERP — пусто
+
+
+class ProjectCancelledDocument(BaseModel):
+    """DOC-CANCEL: отменённый счёт или акт — строка «зачёркнуто, Отменён» с причиной из журнала."""
+
+    id: int
+    number: str
+    status: Literal["cancelled"]
+    total: ProjectMoney | None = None
+    cancelled_at: dt.datetime | None = None
+    reason: str = ""
 
 
 class ProjectAct(ProjectActRef):
+    @model_validator(mode="before")
+    @classmethod
+    def _merge_cancel_actions(cls, data: Any) -> Any:
+        """DOC-CANCEL: ERP отдаёт `cancel` отдельным списком; SPA видит один список действий."""
+        if isinstance(data, dict) and "cancel_actions" in data:
+            data = {**data}
+            data["actions"] = [*data.get("actions", []), *data.pop("cancel_actions")]
+        return data
+
     total: ProjectMoney | None
     issued_at: dt.date | None
     signed_at: dt.datetime | None
@@ -471,6 +499,10 @@ class ProjectCard(ProjectRow):
     who_can: ProjectWhoCan = Field(default_factory=ProjectWhoCan)
     can_create_contract: bool
     invoices: list[ProjectInvoice]
+    # DOC-CANCEL: отменённые документы остаются строкой «Отменён»; «Выставить счёт» — по праву
+    cancelled_invoices: list[ProjectCancelledDocument] = Field(default_factory=list)
+    cancelled_acts: list[ProjectCancelledDocument] = Field(default_factory=list)
+    can_create_invoice: bool = False
     act: ProjectAct | None
     act_blocker: ActBlocker | None
     fulfillment: ProjectFulfillment | None
@@ -509,7 +541,7 @@ class ContractActionIn(BaseModel):
             raise ValueError("note")
         if self.action == "decide_deviation" and self.approve is None:
             raise ValueError("approve")
-        if self.action == "reject" and not (self.reason or "").strip():
+        if self.action in ("reject", "withdraw") and not (self.reason or "").strip():
             raise ValueError("reason")
         if self.action == "client_agreed":
             if self.channel is None:
@@ -529,8 +561,40 @@ class ActActionIn(BaseModel):
 
     @model_validator(mode="after")
     def _reason_for_return(self) -> "ActActionIn":
-        if self.action == "return" and not (self.reason or "").strip():
+        if self.action in ("return", "cancel") and not (self.reason or "").strip():
             raise ValueError("reason")
+        return self
+
+
+class InvoiceCancelIn(BaseModel):
+    """«Отменить счёт» (DOC-CANCEL): причина обязательна, она попадает в журнал проекта."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    reason: str = Field(max_length=1000)
+
+    @model_validator(mode="after")
+    def _reason_required(self) -> "InvoiceCancelIn":
+        if not self.reason.strip():
+            raise ValueError("reason")
+        return self
+
+
+class InvoiceCreateIn(BaseModel):
+    """«Выставить счёт» вручную (DOC-CANCEL): сумма без НДС и назначение; НДС и номер — ERP."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    amount: str = Field(pattern=r"^\d{1,12}(\.\d{1,2})?$")
+    purpose: str = Field(max_length=500)
+    due_days: int | None = Field(default=None, ge=1, le=365)
+
+    @model_validator(mode="after")
+    def _filled(self) -> "InvoiceCreateIn":
+        if not self.purpose.strip():
+            raise ValueError("purpose")
+        if float(self.amount) <= 0:
+            raise ValueError("amount")
         return self
 
 
@@ -609,6 +673,9 @@ class RawCard(RawRow):
     who_can: ProjectWhoCan = Field(default_factory=ProjectWhoCan)
     can_create_contract: bool = False
     invoices: list[ProjectInvoice] = Field(default_factory=list)
+    cancelled_invoices: list[ProjectCancelledDocument] = Field(default_factory=list)
+    cancelled_acts: list[ProjectCancelledDocument] = Field(default_factory=list)
+    can_create_invoice: bool = False
     act: ProjectAct | None = None
     fulfillment: RawFulfillment | None = None
     delivery_lines: list[ProjectDeliveryLine] = Field(default_factory=list)

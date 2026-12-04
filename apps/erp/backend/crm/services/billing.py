@@ -1092,6 +1092,10 @@ def cancel_act(act_id: int, actor: CustomUser, reason: str = "") -> Tuple[Option
     act.status = _astatus(ActStatusCode.CANCELLED)
     act.cancellation_reason = clean_reason
     act.save(update_fields=["status", "cancellation_reason", "updated_at"])
+    # QR на PDF акта, который уже у клиента, не должен подтверждать аннулированный акт (DOC-CANCEL).
+    from .document_verification import revoke_document_verification
+
+    revoke_document_verification(act, "Акт аннулирован")
     ActivityLog.objects.create(
         action="Акт аннулирован",
         detail=f"Акт {act.number} по сделке #{act.deal_id}: {clean_reason}",

@@ -355,7 +355,8 @@
       "attach_scan": "Belgilaş: imzolandi",
       "reject": "Mijoz şartnomani rad etdi…",
       "revise": "Loyihaga qaytariş",
-      "mark_signed": "Belgilaş: imzolandi"
+      "mark_signed": "Belgilaş: imzolandi",
+      "withdraw": "Şartnomani bekor qiliş…"
     },
     "reject": {
       "title": "Mijoz şartnomani rad etdi",
@@ -366,6 +367,16 @@
       "submit": "Rad etişni yoziş",
       "cancel": "Bekor qiliş",
       "disabled": "Sabab yozganingizda tugma faollaşadi."
+    },
+    "withdraw": {
+      "title": "Şartnomani bekor qiliş",
+      "reason": {
+        "label": "Bekor qiliş sababi",
+        "hint": "Majburiy: loyiha jurnaliga yoziladi. Bekor qilingan şartnomani qaytadan tuziş mumkin."
+      },
+      "submit": "Şartnomani bekor qiliş",
+      "cancel": "Bekor qilmaslik",
+      "disabled": "Sabab yozilgandan keyin tugma faollaşadi."
     },
     "scan": {
       "label": "Imzolangan şartnoma skani",
@@ -397,7 +408,8 @@
       "restore_renewal": "Uzaytirişdan boş tortiş bekor qilindi.",
       "mark_signed": "Belgilandi: şartnoma imzolandi.",
       "remark_vote": "Javob saqlandi.",
-      "remark_decide": "Qaror saqlandi."
+      "remark_decide": "Qaror saqlandi.",
+      "withdraw": "Şartnoma bekor qilindi."
     },
     "template": {
       "title": "Şablon böyiça şartnoma",
@@ -553,7 +565,7 @@
     "number": "{{number}} dalolatnomasi",
     "none": {
       "title": "Dalolatnoma hali yöq",
-      "noInvoice": "Hisob hali rasmiylaştirilmagan — uni <finance>«Moliya»</finance> orqali rasmiylaştiring.",
+      "noInvoice": "Hisob hali rasmiylaştirilmagan.",
       "notDelivered": "Dalolatnoma yetkazib berilgandan keyin: tovar mijozga yetkazilgaç çiqariladi.",
       "forbidden": "Ruxsat yetarli emas.",
       "ready": "Hisob rasmiylaştirilgan: dalolatnoma çiqariş mumkin.",
@@ -578,7 +590,8 @@
     "action": {
       "attach_scan": "Imzolangan skanni biriktiriş",
       "return": "Buyurtmaçi dalolatnomani qaytardi…",
-      "reissue": "Qaytadan çiqariş"
+      "reissue": "Qaytadan çiqariş",
+      "cancel": "Dalolatnomani bekor qiliş…"
     },
     "return": {
       "title": "Buyurtmaçi dalolatnomani qaytardi",
@@ -589,6 +602,16 @@
       "submit": "Qaytarişni yoziş",
       "cancel": "Bekor qiliş",
       "disabled": "Sabab yozganingizda tugma faollaşadi."
+    },
+    "cancel": {
+      "title": "Dalolatnomani bekor qiliş",
+      "reason": {
+        "label": "Bekor qiliş sababi",
+        "hint": "Majburiy: jurnalga va buyurtmaçiga yetkaziladi."
+      },
+      "submit": "Dalolatnomani bekor qiliş",
+      "cancel": "Bekor qilmaslik",
+      "disabled": "Sabab yozilgandan keyin tugma faollaşadi."
     },
     "scan": {
       "label": "Imzolangan dalolatnoma skani",
@@ -606,7 +629,47 @@
       "issue": "Dalolatnoma çiqarildi.",
       "attach_scan": "Skan biriktirildi, dalolatnoma imzolandi.",
       "return": "Qaytariş yozildi.",
-      "reissue": "Dalolatnoma qaytadan çiqarildi."
+      "reissue": "Dalolatnoma qaytadan çiqarildi.",
+      "cancel": "Dalolatnoma bekor qilindi."
+    }
+  },
+  "invoice": {
+    "cancel": {
+      "button": "Bekor qiliş…",
+      "label": "{{number}} hisobni bekor qiliş",
+      "title": "Hisobni bekor qiliş",
+      "reason": {
+        "label": "Bekor qiliş sababi",
+        "hint": "Majburiy: loyiha jurnaliga yoziladi va bekor qilingan hisobda qoladi. Yangi hisobni bekor qilingandan keyin çiqariş mumkin."
+      },
+      "submit": "Hisobni bekor qiliş",
+      "cancel": "Bekor qilmaslik",
+      "disabled": "Sabab yozilgandan keyin tugma faollaşadi.",
+      "done": "Hisob bekor qilindi."
+    },
+    "create": {
+      "toggle": "Hisob çiqariş…",
+      "title": "Hisob çiqariş",
+      "amount": {
+        "label": "QQSsiz summa",
+        "hint": "QQS kompaniya sozlamalaridagi stavka bilan qöşiladi, raqam raqamlaş qoidasi bilan beriladi."
+      },
+      "purpose": {
+        "label": "Maqsad",
+        "hint": "Mijoz nima uçun tölaydi: «Şartnoma böyiça oldindan tölov», «Xizmat»."
+      },
+      "due": {
+        "label": "Tölov muddati, kun",
+        "hint": "Boş qoldirilsa — standart."
+      },
+      "submit": "Hisob çiqariş",
+      "cancel": "Çiqarmaslik",
+      "disabled": "Noldan katta summa va maqsadni kiriting.",
+      "done": "Hisob çiqarildi."
+    },
+    "cancelled": {
+      "at": "bekor qilindi {{date}}",
+      "noReason": "Sabab yozilmagan"
     }
   },
   "files": {
@@ -654,7 +717,14 @@
     "deviation_not_requested": "Ariza endi yöq. Sahifani yangilang.",
     "deviation_decision_forbidden": "«Huquq» egasi qaror qiladi.",
     "contract_template_unfilled": "Şartnomada şablonning töldirilmagan joylari qoldi.",
-    "contract_visas_required": "Avval vizalar kerak. Sahifani yangilang."
+    "contract_visas_required": "Avval vizalar kerak. Sahifani yangilang.",
+    "invoice_cannot_cancel_paid": "Hisob böyiça tölov bor: uni bekor qilib bölmaydi.",
+    "invoice_already_cancelled": "Hisob allaqaçon bekor qilingan. Sahifani yangilang.",
+    "act_cancel_not_allowed": "Dalolatnoma allaqaçon kelişilgan yoki bekor qilingan. Sahifani yangilang.",
+    "invoice_create_not_allowed": "Hisob çiqariş huquqi bor xodim hisob çiqara oladi, loyiha bajarilmagan bölsa.",
+    "seller_bank_details_required": "Hisob yaratildi, lekin çiqarilmadi: kompaniyaning rekvizitlari, STIR va manzilini töldiring.",
+    "invoice_no_lines": "Summa va hisob maqsadini kiriting.",
+    "invoice_line_invalid": "Summani tekşiring: u noldan katta bölişi kerak."
   },
   "state": {
     "retry": "Qayta uriniş",

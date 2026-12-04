@@ -161,6 +161,9 @@ SPECTACULAR_SETTINGS = {
     # Одни и те же словари каталога у карточки и у настроек компании (M1-ERP-07) — одно имя enum.
     "ENUM_NAME_OVERRIDES": {
         "PriceVisibilityEnum": "catalog.constants.PriceVisibility",
+        # DOC-CANCEL: «Отменить» счёт и акт — одно значение, одно перечисление; договор — своё слово.
+        "DocumentCancelActionEnum": ["cancel"],
+        "ContractCancelActionEnum": ["withdraw"],
         # ДС-1: правило срока договора — у настройки компании и у шаблона один набор значений.
         "ContractTermRuleEnum": "core.contract_term.ContractTermRule",
         "FulfillmentPolicyEnum": "catalog.constants.FulfillmentPolicy",

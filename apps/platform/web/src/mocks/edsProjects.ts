@@ -4,6 +4,7 @@ import type {
   ProjectActActionIn,
   ProjectContractActionIn,
   ProjectDeliveryLineRecord,
+  ProjectInvoice,
   ProjectJournalEntry,
   ProjectPage,
   ProjectRow,
@@ -138,6 +139,7 @@ const TRANSITIONS: Record<
     | "mark_signed"
     | "remark_vote"
     | "remark_decide"
+    | "withdraw"
   >,
   { from: string[]; to: string; code: string; text: string }
 > = {
@@ -621,6 +623,28 @@ export const edsProjectsHandlers = [
         fields: [body.channel ? "counterparty_person" : "channel"],
       });
     }
+    if (body.action === "withdraw") {
+      // DOC-CANCEL: причина обязательна (422 в BFF), подписанный договор не отменяется; отменённый из карточки уходит
+      if (!body.reason?.trim()) {
+        return failure(422, "VALIDATION_FAILED", "Проверьте заполнение полей.", "bff", {
+          fields: ["reason"],
+        });
+      }
+      if (p.contract.status === "signed") {
+        return conflict("contract_transition_not_allowed", "Договор сейчас в другом статусе.");
+      }
+      const number = p.contract.number;
+      const next = logged(
+        { ...p, contract: null },
+        "contract.cancelled",
+        "contract",
+        number,
+        "Договор отменён",
+        body.reason.trim(),
+      );
+      writeProject(next);
+      return HttpResponse.json(toCard(next, ok.writer, ok.marker, ok.approver));
+    }
     if (
       body.action === "sign_ours" ||
       body.action === "request_deviation" ||
@@ -756,7 +780,7 @@ export const edsProjectsHandlers = [
     const p = findProject(refOf(request));
     if (!p) return notFound();
     const body = (await request.json()) as ProjectActActionIn;
-    if (body.action === "return" && !body.reason?.trim()) {
+    if ((body.action === "return" || body.action === "cancel") && !body.reason?.trim()) {
       return failure(422, "VALIDATION_FAILED", "Проверьте заполнение полей.", "bff", {
         fields: ["reason"],
       });
@@ -797,6 +821,30 @@ export const edsProjectsHandlers = [
     }
     const a = p.act;
     if (!a) return notFound();
+    if (body.action === "cancel") {
+      // DOC-CANCEL: аннулировать можно проект и выпущенный акт; подписанный — нет
+      if (a.status !== "issued" && a.status !== "returned") {
+        return conflict("act_cancel_not_allowed", "Акт уже согласован или аннулирован.");
+      }
+      const reason = (body.reason ?? "").trim();
+      const next = logged(
+        {
+          ...p,
+          act: null,
+          cancelled: [
+            ...(p.cancelled ?? []),
+            { kind: "act", id: a.id, number: a.number, total: a.total, at: now(), reason },
+          ],
+        },
+        "act.cancelled",
+        "act",
+        a.number,
+        "Акт аннулирован",
+        reason,
+      );
+      writeProject(next);
+      return HttpResponse.json(toCard(next, ok.writer, ok.marker, ok.approver));
+    }
     if (body.action === "return") {
       if (a.status !== "issued")
         return conflict("act_sign_not_allowed", "Акт сейчас в другом статусе.");
@@ -847,6 +895,86 @@ export const edsProjectsHandlers = [
     if (isDone(next)) {
       next = logged(next, "project.done", "project", "", "Проект выполнен");
     }
+    writeProject(next);
+    return HttpResponse.json(toCard(next, ok.writer, ok.marker, ok.approver));
+  }),
+
+  // --- счёт (DOC-CANCEL) --------------------------------------------------------------------------------------
+
+  http.post("*/eds/projects/:ref/invoices/:invoiceId/cancel", async ({ request, params }) => {
+    const ok = guard("full");
+    if (ok.error) return ok.error;
+    const p = findProject(refOf(request));
+    if (!p) return notFound();
+    const body = (await request.json()) as { reason?: string };
+    // Причина обязательна (422 в BFF)
+    if (!body.reason?.trim()) {
+      return failure(422, "VALIDATION_FAILED", "Проверьте заполнение полей.", "bff", {
+        fields: ["reason"],
+      });
+    }
+    const id = Number(params.invoiceId);
+    const invoice = p.invoices.find((i) => i.id === id);
+    if (!invoice) return notFound();
+    if (invoice.status === "paid" || invoice.status === "partial") {
+      return failure(
+        422,
+        "VALIDATION_FAILED",
+        "По счёту есть оплата: отменить его нельзя.",
+        "erp",
+        { reason: "invoice_cannot_cancel_paid" },
+      );
+    }
+    const reason = body.reason.trim();
+    // Отменённый счёт остаётся в проекте строкой «Отменён» с причиной
+    const next = {
+      ...p,
+      invoices: p.invoices.filter((i) => i.id !== id),
+      cancelled: [
+        ...(p.cancelled ?? []),
+        {
+          kind: "invoice" as const,
+          id,
+          number: invoice.number,
+          total: invoice.total,
+          at: now(),
+          reason,
+        },
+      ],
+    };
+    writeProject(next);
+    return HttpResponse.json(toCard(next, ok.writer, ok.marker, ok.approver));
+  }),
+
+  // «Выставить счёт» вручную: сумма без НДС и назначение; НДС 12 % и номер ставит ERP (в моке — по порядку)
+  http.post("*/eds/projects/:ref/invoices", async ({ request }) => {
+    const ok = guard("full");
+    if (ok.error) return ok.error;
+    const p = findProject(refOf(request));
+    if (!p) return notFound();
+    const body = (await request.json()) as { amount?: string; purpose?: string; due_days?: number };
+    const amount = Number(body.amount);
+    if (!Number.isFinite(amount) || amount <= 0 || !body.purpose?.trim()) {
+      return failure(422, "VALIDATION_FAILED", "Проверьте заполнение полей.", "bff", {
+        fields: ["amount"],
+      });
+    }
+    const all = [...p.invoices.map((i) => i.id), ...(p.cancelled ?? []).map((c) => c.id)];
+    const id = Math.max(4500, ...all) + 1;
+    const total = (amount * 1.12).toFixed(2);
+    const created: ProjectInvoice = {
+      id,
+      number: `СЧ-2026/${String(id - 4300)}`,
+      status: "issued",
+      total: { amount: total, currency: "UZS" },
+      paid: { amount: "0.00", currency: "UZS" },
+      balance_due: { amount: total, currency: "UZS" },
+      issued_at: now().slice(0, 10),
+      due_date: new Date(Date.now() + (body.due_days ?? 10) * 86400000).toISOString().slice(0, 10),
+      has_pdf: true,
+      actions: [],
+    };
+    const next = { ...p, invoices: [...p.invoices, created] };
     writeProject(next);
     return HttpResponse.json(toCard(next, ok.writer, ok.marker, ok.approver));
   }),

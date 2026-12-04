@@ -133,6 +133,20 @@ class ContractFlowMixin:
         return self._transition(request, pk, "reject")
 
     @extend_schema(
+        summary="Отменить договор, не подписанный обеими сторонами (→ CANCELLED), причина обязательна (DOC-CANCEL)",
+        description=(
+            "Для сотрудника с правом `contract.manage`; подписанный договор расторгается администратором "
+            "(`force-cancel`). Отменённый договор уходит из карточки проекта, новый формируется из того же КП."
+        ),
+        request=ContractTransitionInSerializer,
+        responses={200: ContractFlowSerializer, **_ERRORS},
+        tags=["CRM"],
+    )
+    @action(detail=True, methods=["post"], url_path="withdraw")
+    def withdraw(self, request, pk=None):
+        return self._transition(request, pk, "withdraw")
+
+    @extend_schema(
         summary="Вернуть отклонённый проект договора в работу (REJECTED → DRAFT)",
         request=ContractTransitionInSerializer,
         responses={200: ContractFlowSerializer, **_ERRORS},

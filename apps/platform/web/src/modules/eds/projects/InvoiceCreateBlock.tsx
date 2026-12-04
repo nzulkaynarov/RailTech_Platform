@@ -1,0 +1,166 @@
+import { Button, Input } from "antd";
+import { useId, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import { useCreateEdsProjectInvoice } from "../../../shared/api/generated/platform-bff";
+import { useNotify } from "../../../shared/notify/NotifyProvider";
+import { ActionToggle, ErrorNote, FormField } from "../../../shared/ui/FormParts";
+import { projectRef } from "./api";
+import { useFailedText } from "./errors";
+import { useApplyCard } from "./useProjectMutations";
+
+const AMOUNT = /^\d{1,12}([.,]\d{1,2})?$/;
+
+/** Сумма как её пишет человек («1 500,50») → строка для BFF (`1500.50`); не число больше нуля — `null`. */
+function parseAmount(raw: string): string | null {
+  const text = raw.replace(/\s/g, "");
+  if (!AMOUNT.test(text)) return null;
+  const value = text.replace(",", ".");
+  return Number(value) > 0 ? value : null;
+}
+
+/**
+ * «Выставить счёт» вручную (DOC-CANCEL): сумма без НДС, назначение и необязательный срок. НДС по настройке компании и
+ * номер по правилу нумерации ставит ERP. Нужен, когда живого счёта нет — например, единственный счёт отменили: без него
+ * проект встаёт. Блок есть, только когда ERP отдала `can_create_invoice` (право `finance.invoice`, проект не выполнен).
+ */
+export function InvoiceCreateBlock({ objectId }: { objectId: string }) {
+  const { t } = useTranslation("projects");
+  const failedText = useFailedText();
+  const notify = useNotify();
+  const apply = useApplyCard(objectId);
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const [amount, setAmount] = useState("");
+  const [purpose, setPurpose] = useState("");
+  const [due, setDue] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const create = useCreateEdsProjectInvoice({
+    mutation: {
+      onError: (e) => {
+        failedText(e, setError);
+      },
+    },
+  });
+  const sum = parseAmount(amount);
+  const days = due.trim() === "" ? null : Number(due);
+  const dueOk = days === null || (Number.isInteger(days) && days >= 1 && days <= 365);
+  const ready = sum !== null && purpose.trim() !== "" && dueOk;
+  const reset = () => {
+    setOpen(false);
+    setAmount("");
+    setPurpose("");
+    setDue("");
+    setError(null);
+  };
+  return (
+    <li className="pf-doc pf-doc--detail">
+      <ActionToggle
+        label={t("invoice.create.toggle")}
+        open={open}
+        hideWhenOpen
+        disabled={create.isPending}
+        onToggle={(next) => {
+          setOpen(next);
+          setError(null);
+        }}
+      >
+        <form
+          className="pf-fp-form"
+          aria-label={t("invoice.create.title")}
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!ready || create.isPending) return;
+            setError(null);
+            create.mutate(
+              {
+                ref: projectRef(objectId),
+                data: {
+                  amount: sum,
+                  purpose: purpose.trim(),
+                  ...(days === null ? {} : { due_days: days }),
+                },
+              },
+              {
+                onSuccess: (next) => {
+                  reset();
+                  apply(next);
+                  notify.success(t("invoice.create.done"));
+                },
+              },
+            );
+          }}
+        >
+          <FormField
+            id={`${id}-amount`}
+            label={t("invoice.create.amount.label")}
+            hint={t("invoice.create.amount.hint")}
+          >
+            <Input
+              id={`${id}-amount`}
+              inputMode="decimal"
+              value={amount}
+              maxLength={16}
+              aria-describedby={`${id}-amount-hint`}
+              onChange={(event) => {
+                setAmount(event.target.value);
+              }}
+            />
+          </FormField>
+          <FormField
+            id={`${id}-purpose`}
+            label={t("invoice.create.purpose.label")}
+            hint={t("invoice.create.purpose.hint")}
+          >
+            <Input
+              id={`${id}-purpose`}
+              value={purpose}
+              maxLength={500}
+              aria-describedby={`${id}-purpose-hint`}
+              onChange={(event) => {
+                setPurpose(event.target.value);
+              }}
+            />
+          </FormField>
+          <FormField
+            id={`${id}-due`}
+            label={t("invoice.create.due.label")}
+            hint={t("invoice.create.due.hint")}
+          >
+            <Input
+              id={`${id}-due`}
+              inputMode="numeric"
+              value={due}
+              maxLength={3}
+              aria-describedby={`${id}-due-hint`}
+              onChange={(event) => {
+                setDue(event.target.value);
+              }}
+            />
+          </FormField>
+          <ErrorNote message={error} />
+          <div className="pf-fp-row">
+            <Button
+              type="primary"
+              htmlType="submit"
+              loading={create.isPending}
+              disabled={!ready || create.isPending}
+              aria-describedby={ready ? undefined : `${id}-disabled`}
+            >
+              {t("invoice.create.submit")}
+            </Button>
+            <Button onClick={reset} disabled={create.isPending}>
+              {t("invoice.create.cancel")}
+            </Button>
+          </div>
+          {ready ? null : (
+            <p className="pf-hint" id={`${id}-disabled`}>
+              {t("invoice.create.disabled")}
+            </p>
+          )}
+        </form>
+      </ActionToggle>
+    </li>
+  );
+}
