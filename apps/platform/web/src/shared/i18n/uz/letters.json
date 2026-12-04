@@ -1011,7 +1011,7 @@
     "type": {
       "title": "Xat turi",
       "none": "Turi yöq",
-      "empty": "Tur aniqlanmagan — tanlang yoki «Taklif qiliş»ni bosing.",
+      "empty": "Tur aniqlanmagan — tanlang.",
       "change": "Turni almaştiriş",
       "changed": "Tur özgartirildi",
       "removed": "Tur olib taşlandi",

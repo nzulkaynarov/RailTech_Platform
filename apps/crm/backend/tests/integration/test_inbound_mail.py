@@ -295,6 +295,29 @@ async def test_create_lead_once_then_conflict(stand: Stand) -> None:
         await stand.service().archive(who, mail_id, "повтор")
 
 
+async def test_letter_from_a_telegram_lead_does_not_record_consent(stand: Stand) -> None:
+    """Consent of a Telegram lead is given only in the bot: a letter from its e-mail must not
+    write the «by letter» basis (it would open the Telegram reply and the qualifier)."""
+    mail_id = await _one_mail(stand, 1)
+    async with stand.sessions() as session, session.begin():
+        session.add(
+            Lead(
+                display_name="Из бота",
+                source="telegram",
+                email="buyer@example.test",
+                stage="new",
+                owner_mode="paused",
+            )
+        )
+    who = await stand.principal()
+    result = await stand.service().create_lead(who, mail_id)
+    assert result.created is False
+    async with stand.sessions() as session:
+        lead = await session.get(Lead, result.lead_id)
+    assert lead is not None
+    assert (lead.consent_given_at, lead.consent_method) == (None, None)
+
+
 async def test_second_mail_from_known_sender_lands_in_the_same_thread(stand: Stand) -> None:
     from app.models.leads import Conversation, Message
 

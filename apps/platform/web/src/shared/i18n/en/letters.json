@@ -1011,7 +1011,7 @@
     "type": {
       "title": "Letter type",
       "none": "No type",
-      "empty": "No type yet — pick one or press “Suggest”.",
+      "empty": "No type yet — pick one.",
       "change": "Change the type",
       "changed": "Type changed",
       "removed": "Type removed",

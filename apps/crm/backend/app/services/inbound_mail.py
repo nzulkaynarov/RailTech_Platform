@@ -46,7 +46,7 @@ from app.domain.errors import (
 )
 from app.domain.inbound_mail import reply_subject, thread_references
 from app.domain.inbound_mail_flow import can_see, chain_addresses, reply_all_copy, reply_default
-from app.domain.lead_sources import LeadSource
+from app.domain.lead_sources import MANUAL_SOURCES, LeadSource
 from app.domain.mail_body import MailBodyError, render_mail_body
 from app.domain.stages import OwnerMode, Stage
 from app.models.inbound_mail import InboundMail
@@ -472,8 +472,8 @@ async def _letter_basis(
 ) -> None:
     """The client wrote first: that is the basis of processing, nobody ticks a box. Recorded as the
     consent «by letter» with the system as the actor on behalf of the employee (D-8)."""
-    if lead.consent_given_at is not None:
-        return
+    if lead.consent_given_at is not None or lead.source not in MANUAL_SOURCES:
+        return  # a bot-channel lead (Telegram, web) gives consent only in its own channel
     when = row.received_at.strftime("%d.%m.%Y") if row.received_at else "-"
     await apply_manual_consent(
         session,
