@@ -184,6 +184,7 @@ function ActBody({
         <ActionToggle
           label={t("act.action.return")}
           open={returning}
+          hideWhenOpen
           danger
           disabled={busy}
           onToggle={setReturning}
@@ -223,6 +224,7 @@ function ActBody({
         <ActionToggle
           label={t("act.action.cancel")}
           open={cancelling}
+          hideWhenOpen
           danger
           disabled={busy}
           onToggle={setCancelling}

@@ -58,6 +58,7 @@ export function InvoiceCreateBlock({ objectId }: { objectId: string }) {
       <ActionToggle
         label={t("invoice.create.toggle")}
         open={open}
+        hideWhenOpen
         disabled={create.isPending}
         onToggle={(next) => {
           setOpen(next);

@@ -565,7 +565,7 @@
     "number": "Act {{number}}",
     "none": {
       "title": "No act yet",
-      "noInvoice": "No invoice issued yet — issue it in <finance>“Finance”</finance>.",
+      "noInvoice": "No invoice issued yet.",
       "notDelivered": "The act comes after delivery: it can be issued once the goods are delivered to the client.",
       "forbidden": "Insufficient permissions.",
       "ready": "The invoice is issued: you can issue the act.",

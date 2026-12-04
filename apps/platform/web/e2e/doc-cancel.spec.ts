@@ -44,11 +44,11 @@ test.describe("Отмена документов проекта", () => {
     const form = docs.getByRole("form", { name: "Отменить договор" });
     await expect(form.getByRole("button", { name: "Отменить договор" })).toBeDisabled();
     await form.getByLabel("Причина отмены").fill("Клиент передумал");
-    await settled(page, "doc-cancel-contract-1440");
+    await settled(page, "doc-cancel-contract");
     await expectNoViolations(page, "форма отмены договора");
     await form.getByRole("button", { name: "Отменить договор" }).click();
     await expect(docs.getByText("Проекта договора ещё нет.")).toBeVisible();
-    await settled(page, "doc-cancel-contract-done-1440");
+    await settled(page, "doc-cancel-contract-done");
   });
 
   test("акт: аннулирование с причиной; подписанный договор не отменяется", async ({ page }) => {
@@ -65,7 +65,7 @@ test.describe("Отмена документов проекта", () => {
     await expect(row).toBeVisible();
     await expect(row.getByText("Отменён", { exact: true })).toBeVisible();
     await expect(row.getByText(/Ошибка в сумме/)).toBeVisible();
-    await settled(page, "doc-cancel-act-done-1440");
+    await settled(page, "doc-cancel-act-done");
   });
 
   test("счёт: выставить вручную, отменить с причиной, выставить новый — сделка не встаёт", async ({
@@ -80,7 +80,7 @@ test.describe("Отмена документов проекта", () => {
     await create.getByLabel("Сумма без НДС").fill("1 000,50");
     await create.getByLabel("Назначение").fill("Предоплата по договору");
     await expectNoViolations(page, "форма «Выставить счёт»");
-    await shot(page, "doc-invoice-create-1440");
+    await shot(page, "doc-invoice-create");
     await create.getByRole("button", { name: "Выставить счёт" }).click();
 
     await docs.getByRole("button", { name: /^Отменить счёт / }).click();
@@ -97,7 +97,7 @@ test.describe("Отмена документов проекта", () => {
     await expect(struck.getByText("Отменён", { exact: true })).toBeVisible();
     // единственный счёт отменён — новый выставляется тут же
     await expect(docs.getByRole("button", { name: "Выставить счёт…" })).toBeVisible();
-    await settled(page, "doc-invoice-cancelled-1440");
+    await settled(page, "doc-invoice-cancelled");
   });
 });
 
@@ -113,7 +113,34 @@ test.describe("Отмена документов проекта на телеф�
       "document.documentElement.scrollWidth - document.documentElement.clientWidth",
     );
     expect(overflow).toBeLessThanOrEqual(0);
-    await settled(page, "doc-cancel-contract-390");
+    await settled(page, "doc-cancel-contract");
     await expectNoViolations(page, "форма отмены договора, 390");
+  });
+
+  test("счёт: формы выставления и отмены без горизонтальной прокрутки", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "узкий экран — проект mobile");
+    await loginAndWait(page, "accountant@demo.example");
+    await openProject(page, 105);
+    const docs = page.getByRole(DOCS.role, { name: DOCS.name });
+    await docs.getByRole("button", { name: "Выставить счёт…" }).click();
+    const create = docs.getByRole("form", { name: "Выставить счёт" });
+    await create.getByLabel("Сумма без НДС").fill("1 000,50");
+    await create.getByLabel("Назначение").fill("Предоплата по договору");
+    await expectNoViolations(page, "форма «Выставить счёт», 390");
+    await shot(page, "doc-invoice-create");
+    await create.getByRole("button", { name: "Выставить счёт" }).click();
+
+    await docs.getByRole("button", { name: /^Отменить счёт / }).click();
+    const cancel = docs.getByRole("form", { name: "Отменить счёт" });
+    await cancel.getByLabel("Причина отмены").fill("Выставили не тому покупателю");
+    const overflow = await page.evaluate(
+      "document.documentElement.scrollWidth - document.documentElement.clientWidth",
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    await expectNoViolations(page, "форма отмены счёта, 390");
+    await settled(page, "doc-invoice-cancel");
   });
 });

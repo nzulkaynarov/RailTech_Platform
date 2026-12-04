@@ -1,7 +1,7 @@
 import { Card, Skeleton } from "antd";
 import { Fragment, type ReactNode } from "react";
-import { Trans, useTranslation } from "react-i18next";
-import { Link, useSearchParams } from "react-router";
+import { useTranslation } from "react-i18next";
+import { useSearchParams } from "react-router";
 import type { TFunction } from "i18next";
 
 import { INVOICES_TO_ISSUE_PATH, invoiceCardPath } from "../../objectLinks";
@@ -249,13 +249,7 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
           type={t("card.documents.act")}
           status={
             <span className="pf-hint">
-              {actHint(
-                card.act_blocker,
-                t,
-                contract !== null,
-                canSee(me, { resource: "eds.payments" }),
-                card.who_can.issue_act,
-              )}
+              {actHint(card.act_blocker, t, contract !== null, card.who_can.issue_act)}
             </span>
           }
           action={canIssueAct ? <ActIssueButton objectId={objectId} /> : null}
@@ -270,27 +264,12 @@ function actHint(
   blocker: ProjectCard["act_blocker"],
   t: TFunction<"projects">,
   hasContract: boolean,
-  canOpenFinance: boolean,
   actHolders: readonly { name: string }[],
 ): ReactNode {
   switch (blocker) {
     case "no_invoice":
       // До договора счёта не будет и просить его выставить нельзя (ui-standard §14.2)
-      return hasContract ? (
-        <Trans
-          t={t}
-          i18nKey="act.none.noInvoice"
-          components={{
-            finance: canOpenFinance ? (
-              <Link className="pf-focusable" to={INVOICES_TO_ISSUE_PATH} />
-            ) : (
-              <span />
-            ),
-          }}
-        />
-      ) : (
-        t("card.documents.actMissing")
-      );
+      return hasContract ? t("act.none.noInvoice") : t("card.documents.actMissing");
     case "forbidden":
       // КОНТРАКТ-РОЛИ: «Недостаточно прав» без адреса — тупик; называем, кто выпускает акт
       return actHolders.length === 0

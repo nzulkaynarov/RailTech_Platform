@@ -42,6 +42,7 @@ export function InvoiceCancelBlock({
         label={t("invoice.cancel.button")}
         ariaLabel={t("invoice.cancel.label", { number: invoice.number })}
         open={open}
+        hideWhenOpen
         danger
         disabled={cancel.isPending}
         onToggle={(next) => {

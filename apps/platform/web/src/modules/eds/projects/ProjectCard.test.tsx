@@ -1302,7 +1302,7 @@ describe("Проект: акт (строка документа)", () => {
   it("акта нет и счёта нет: подпись объясняет, когда его можно выпустить", async () => {
     const { panel } = await openCard("accountant@demo.example", 105);
     // факт — `act_blocker = no_invoice`: подпись называет причину и следующий шаг, а не общую фразу
-    expect(await within(panel).findByText(/Счёт пока не выставлен — выставьте его/)).toBeVisible();
+    expect(await within(panel).findByText(/Счёт пока не выставлен\.$/)).toBeVisible();
     expect(within(panel).queryByRole("button", { name: "Выпустить акт по проекту" })).toBeNull();
   });
 
@@ -1337,15 +1337,6 @@ describe("Проект: ссылки на записи и подсветка с�
     expect(await within(crumbs).findByText("ПР-2026-097")).toBeVisible();
     const link = within(panel).getAllByRole("link", { name: "Финансы" })[0];
     expect(link).toHaveAttribute("href", "/eds/payments/4401?panel=open&tab=payment");
-  });
-
-  it("«Счёт пока не выставлен» ведёт в «Финансы» — «К выставлению»", async () => {
-    const { panel } = await openCard("accountant@demo.example", 105);
-    const text = await within(panel).findByText(/Счёт пока не выставлен — выставьте его/);
-    expect(within(text).getByRole("link", { name: "«Финансы»" })).toHaveAttribute(
-      "href",
-      "/eds/payments?show=to_issue",
-    );
   });
 
   it.each([

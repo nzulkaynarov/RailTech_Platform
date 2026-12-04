@@ -429,6 +429,7 @@ function ContractBody({
         <ActionToggle
           label={t("contract.action.reject")}
           open={rejecting}
+          hideWhenOpen
           danger
           disabled={busy}
           onToggle={setRejecting}
@@ -460,6 +461,7 @@ function ContractBody({
         <ActionToggle
           label={t("contract.action.withdraw")}
           open={withdrawing}
+          hideWhenOpen
           danger
           disabled={busy}
           onToggle={setWithdrawing}
