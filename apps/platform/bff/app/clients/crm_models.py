@@ -1546,7 +1546,7 @@ class LeadDetail(BaseModel):
 
 class LeadLetterOut(BaseModel):
     """
-    The letter the lead was made from: a reference («Открыть письмо»), never a copy of the body.
+    The letter the lead was made from: a reference («Открыть письмо»), not a copy of its body.
     """
 
     inbound_mail_id: Annotated[int, Field(title="Inbound Mail Id")]

@@ -1735,7 +1735,7 @@ schemas:
       "unread": {"default": false, "required": false, "type": "boolean"}
   "LeadLetterOut":
     used_by: {"request": [], "response": ["get_lead"]}
-    meta: {"description": "The letter the lead was made from: a reference («Открыть письмо»), never a copy of the body.", "type": "object"}
+    meta: {"description": "The letter the lead was made from: a reference («Открыть письмо»), not a copy of its body.", "type": "object"}
     properties:
       "inbound_mail_id": {"required": true, "type": "integer"}
       "subject": {"required": true, "type": "string"}

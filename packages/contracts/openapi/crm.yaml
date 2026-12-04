@@ -6545,7 +6545,7 @@ components:
       title: LeadDetail
       type: object
     LeadLetterOut:
-      description: 'The letter the lead was made from: a reference («Открыть письмо»), never a copy of the body.'
+      description: 'The letter the lead was made from: a reference («Открыть письмо»), not a copy of its body.'
       properties:
         inbound_mail_id:
           title: Inbound Mail Id
