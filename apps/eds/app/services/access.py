@@ -242,19 +242,51 @@ def document_visible(employee: Employee) -> ColumnElement[bool]:
     return or_(and_(base, or_(mine, in_route, handed_over, watching)), signer)
 
 
-def route_visible(employee: Employee) -> ColumnElement[bool]:
-    """Условие видимости для запроса по `ApprovalRoute` (D1-10).
+def route_administrator(employee: Employee) -> bool:
+    """Держатель права администрирования: единственное административное право EDS — `bus.manage` (раздел `admin`
+    уровня `full`). Он видит любой маршрут; отдельного права «администрировать маршруты» в каталоге нет (Q-ACCESS-0-МАРШРУТ)."""
+    return has(employee, EdsPermission.BUS_MANAGE)
 
-    Участник маршрута видит его всегда (он должен видеть, что согласует). Остальные — маршрут документа, только если
-    им виден сам документ (`document_visible`: например, маршрут исходящего письма без `letters.read` скрыт даже при
-    `registry.read`); маршрут без документа (КП) — с `registry.read`.
+
+def route_visible(employee: Employee) -> ColumnElement[bool]:
+    """Условие видимости для запроса по `ApprovalRoute` (ACCESS-0, случай A): подробности маршрута — шаги, исполнители,
+    визы, снимок КП — получают участник маршрута, автор документа и администратор (`route_administrator`); маршрут КП
+    без документа — как прежде, держатель `registry.read` (маржа скрыта).
+
+    Держатель `registry.read` или `letters.read` видит документ и строку реестра (`route_in_registry`), но не маршрут:
+    для него это `404`, как и для постороннего.
     """
+    if route_administrator(employee):
+        return true()
     participant = exists(select(1).where(ApprovalStep.approval_id == ApprovalRoute.id, participates_in(employee)))
+    author = exists(
+        select(1).where(Document.id == ApprovalRoute.document_id, Document.author_crm_user_id == employee.crm_user_id)
+    )
+    # КП (маршрут без документа и автора) — как прежде, с `registry.read`; маржа и снимок скрыты от не решающих.
+    quote_seen = and_(ApprovalRoute.document_id.is_(None), literal(has(employee, EdsPermission.REGISTRY_READ)))
+    return or_(participant, author, quote_seen)
+
+
+def route_in_registry(employee: Employee) -> ColumnElement[bool]:
+    """Строка маршрута в реестре «Все документы» (только название, статус и объект, без шагов): как раньше, маршрут
+    документа — если виден документ. Подробности маршрута открывает `route_visible`."""
     document_seen = exists(
         select(1).where(Document.id == ApprovalRoute.document_id, document_visible(employee)),
     )
-    quote_seen = and_(ApprovalRoute.document_id.is_(None), literal(has(employee, EdsPermission.REGISTRY_READ)))
-    return or_(participant, document_seen, quote_seen)
+    return or_(route_visible(employee), document_seen)
+
+
+def route_of_document_visible(employee: Employee, document: Document) -> ColumnElement[bool]:
+    """Подробности маршрутов этого документа (решения, согласующие, ссылка на маршрут) видит тот же круг, что и сам
+    маршрут: автор, участник любого маршрута документа, администратор."""
+    if route_administrator(employee) or document.author_crm_user_id == employee.crm_user_id:
+        return true()
+    return exists(
+        select(1)
+        .select_from(ApprovalStep)
+        .join(ApprovalRoute, ApprovalRoute.id == ApprovalStep.approval_id)
+        .where(ApprovalRoute.document_id == document.id, participates_in(employee))
+    )
 
 
 async def can_view_document(session: AsyncSession, employee: Employee, document_id: uuid.UUID) -> bool:
@@ -290,6 +322,9 @@ __all__ = [
     "document_visible",
     "has",
     "participates_in",
+    "route_administrator",
+    "route_in_registry",
+    "route_of_document_visible",
     "route_visible",
     "step_is_mine",
     "step_open_to",

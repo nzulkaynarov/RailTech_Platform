@@ -316,7 +316,9 @@ async def test_quote_snapshot_is_hidden_from_non_deciders(
     assert next(i for i in body["checklist"] if i["code"] == "margin")["value"] is None
     assert "103000000.00" not in detail.text
     # без registry.read и не участник — маршрута «нет»
-    assert_error(await client.get(f"/api/v1/approvals/{seen['id']}", headers=staff["admin"].headers), 404, "NOT_FOUND")
+    assert_error(
+        await client.get(f"/api/v1/approvals/{seen['id']}", headers=staff["registrar"].headers), 404, "NOT_FOUND"
+    )
     decision = await client.post(
         f"/api/v1/approvals/{seen['id']}/decision", json={"decision": "approve"}, headers=staff["manager"].headers
     )

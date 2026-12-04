@@ -178,7 +178,11 @@ async def present(session: AsyncSession, document: Document, viewer: Employee | 
             *(document.watchers or []),
         ],
     )
-    decisions = await _decisions(session, document.id, directory)
+    # ACCESS-0, случай A: решения, согласующие и маршрут — тем, кто видит маршрут (автор, участник, администратор).
+    route_open = viewer is None or bool(
+        (await session.execute(select(access.route_of_document_visible(viewer, document)))).scalar_one()
+    )
+    decisions = await _decisions(session, document.id, directory) if route_open else []
     entries = await journal.entries(session, "document", document.id)
     recipient = (
         LetterRecipient(
@@ -206,7 +210,7 @@ async def present(session: AsyncSession, document: Document, viewer: Employee | 
         text=document.text,
         author=directory.person(document.author_crm_user_id),
         addressee=directory.person_or_none(document.addressee_crm_user_id),
-        approvers=[directory.person(uid) for uid in document.extra_approvers or []],
+        approvers=[directory.person(uid) for uid in document.extra_approvers or []] if route_open else [],
         watchers=[directory.person(uid) for uid in document.watchers or []],
         amount=money_of(document),
         due_date=document.due_date,
@@ -219,7 +223,7 @@ async def present(session: AsyncSession, document: Document, viewer: Employee | 
         in_reply_to=document.in_reply_to,
         reply_to=await reply.reply_to_ref(session, document.in_reply_to),
         letter=await letter_of(session, document),
-        approval_id=route_id,
+        approval_id=route_id if route_open else None,
         payment=await payment_of(session, document),
         decisions=decisions,
         journal=entries,
