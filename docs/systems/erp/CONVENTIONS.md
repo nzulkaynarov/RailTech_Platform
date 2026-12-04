@@ -287,6 +287,9 @@ Makefile · .env.example · docs/ (ADR и runbooks ERP в docs/runbooks/erp/ —
   `required_permissions` (или в `OPEN_ENDPOINTS` теста с причиной — вход, 2FA, свои уведомления, публичная страница КП)
   роняет `accounts/tests/test_role_matrix.py`: тест перечисляет все мутации из URLConf и проверяет матрицу
   «нет права → 403, есть право / администратор → не 403, участник компании-клиента → 403».
+- **Чтение** (ACCESS-0): представление, отдающее чувствительные данные, называет код в `required_read_permissions` (тот же
+  формат; константы `READ_*` в `core.permissions`), отказ — тот же 403 до `get_object()`. Каждое чтение с одним лишь входом либо
+  объявляет право, либо стоит в `OPEN_READ_VIEWS` теста `accounts/tests/test_read_matrix.py`; новое чтение без решения роняет тест.
 - Сервисы проверяют **те же коды** через `accounts.services.permissions.member_has_permission` (своя компания —
   `staff_permissions`: объединение ролей; администратор — всё). Выводов из должности OWNER (WorkspaceRole) и флага
   `can_sell` для сотрудников нет; должность при приглашении только подставляет стартовые роли.
