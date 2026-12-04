@@ -276,7 +276,8 @@ async def test_card_journal_hides_route_entries_from_a_register_only_reader(
     async def card(who: Person) -> dict[str, Any]:
         response = await client.get(f"/api/v1/documents/{memo['id']}", headers=who.headers)
         assert response.status_code == 200, response.text
-        return response.json()
+        card_json: dict[str, Any] = response.json()
+        return card_json
 
     seen = await card(reader)
     assert seen["decisions"] == []

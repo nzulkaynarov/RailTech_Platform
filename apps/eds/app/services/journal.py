@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from sqlalchemy import not_, or_, select
+from sqlalchemy import ColumnElement, not_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import clock
@@ -57,7 +57,7 @@ ROUTE_ACTION_PREFIXES = ("approval.", "commercial_signing.", "waiting.")
 ROUTE_ACTIONS = ("document.sign_reminded",)
 
 
-def is_route_entry():
+def is_route_entry() -> ColumnElement[bool]:
     """Условие SQL: запись относится к маршруту согласования."""
     return or_(
         JournalEntry.approval_id.is_not(None),

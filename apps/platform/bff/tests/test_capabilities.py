@@ -121,7 +121,13 @@ def test_every_code_the_roles_can_grant_is_named_by_some_action() -> None:
     for field in RBAC["restricted_fields"].values():
         for backend, listed in field["backend"].items():
             granted[backend].update(listed)
-    assert {b: sorted(granted[b] - named[b]) for b in granted} == {"crm": [], "erp": [], "eds": []}
+    # Права чтения областей ERP (ACCESS-0) действием не называются.
+    area_reads = {"erp": {"deal.read", "catalog.read"}}
+    assert {b: sorted(granted[b] - named[b] - area_reads.get(b, set())) for b in granted} == {
+        "crm": [],
+        "erp": [],
+        "eds": [],
+    }
 
 
 # --- строки у типовых ролей -------------------------------------------------------------------

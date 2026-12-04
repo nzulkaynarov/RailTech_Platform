@@ -9116,7 +9116,7 @@
         "/api/v1/ai/imports/{import_id}/manual/": {
             "post": {
                 "operationId": "ai_import_manual",
-                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`",
+                "description": "Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных\n`permission_classes` и до `get_object()`, даже если вьюха переопределяет `get_permissions`.\n\nОбъявления на вьюхе:\n  `required_permissions = {\"create\": \"deal.manage\", \"force_approve\": ADMIN_ONLY, ...}`\n  `required_read_permissions = {\"list\": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи\n  (`read_area`, по умолчанию по приложению), см. `read_rule_for`",
                 "summary": "Ввести строки вручную: «Не прочитан» становится «Ждёт проверки» с пустой таблицей",
                 "parameters": [
                     {
