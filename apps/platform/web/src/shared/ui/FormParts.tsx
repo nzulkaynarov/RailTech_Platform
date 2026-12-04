@@ -55,9 +55,12 @@ export function ActionToggle({
   onToggle,
   danger = false,
   disabled = false,
+  ariaLabel,
   children,
 }: {
   label: string;
+  /** Полное имя кнопки для скринридера, когда одинаковых кнопок несколько («Отменить счёт СЧ-142») */
+  ariaLabel?: string;
   open: boolean;
   onToggle: (open: boolean) => void;
   danger?: boolean;
@@ -71,6 +74,7 @@ export function ActionToggle({
         <Button
           danger={danger}
           disabled={disabled}
+          aria-label={ariaLabel}
           aria-expanded={open}
           aria-controls={open ? regionId : undefined}
           onClick={() => {

@@ -635,10 +635,41 @@
   },
   "invoice": {
     "cancel": {
-      "button": "Cancel",
+      "button": "Cancel…",
       "label": "Cancel invoice {{number}}",
-      "ok": "Cancel invoice",
+      "title": "Cancel the invoice",
+      "reason": {
+        "label": "Reason for cancelling",
+        "hint": "Required: it goes to the project journal and stays with the cancelled invoice. A new invoice can be issued right away."
+      },
+      "submit": "Cancel the invoice",
+      "cancel": "Keep it",
+      "disabled": "The button becomes available once you write a reason.",
       "done": "Invoice cancelled."
+    },
+    "create": {
+      "toggle": "Issue an invoice…",
+      "title": "Issue an invoice",
+      "amount": {
+        "label": "Amount excl. VAT",
+        "hint": "VAT is added at the company's default rate, the number follows the numbering rule."
+      },
+      "purpose": {
+        "label": "Purpose",
+        "hint": "What the client pays for: “Prepayment under the contract”, “Delivery”."
+      },
+      "due": {
+        "label": "Payment term, days",
+        "hint": "Leave empty for the default."
+      },
+      "submit": "Issue the invoice",
+      "cancel": "Don't issue",
+      "disabled": "Enter an amount above zero and a purpose.",
+      "done": "Invoice issued."
+    },
+    "cancelled": {
+      "at": "cancelled {{date}}",
+      "noReason": "No reason recorded"
     }
   },
   "files": {
@@ -686,7 +717,14 @@
     "deviation_not_requested": "There is no request any more. Refresh the page.",
     "deviation_decision_forbidden": "The Legal holder decides.",
     "contract_template_unfilled": "The contract has unfilled template places.",
-    "contract_visas_required": "Visas are needed first. Refresh the page."
+    "contract_visas_required": "Visas are needed first. Refresh the page.",
+    "invoice_cannot_cancel_paid": "The invoice has a payment: it cannot be cancelled.",
+    "invoice_already_cancelled": "The invoice is already cancelled. Refresh the page.",
+    "act_cancel_not_allowed": "The act is already agreed or voided: it cannot be cancelled. Refresh the page.",
+    "invoice_create_not_allowed": "Only an employee with the invoice right can issue invoices, and not once the project is done.",
+    "seller_bank_details_required": "The invoice was created but not issued: fill in your company's bank details, tax ID and address.",
+    "invoice_no_lines": "Enter the amount and the purpose of the invoice.",
+    "invoice_line_invalid": "Check the amount: it must be above zero."
   },
   "state": {
     "retry": "Retry",

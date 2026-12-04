@@ -635,10 +635,41 @@
   },
   "invoice": {
     "cancel": {
-      "button": "Bekor qiliş",
+      "button": "Bekor qiliş…",
       "label": "{{number}} hisobni bekor qiliş",
-      "ok": "Hisobni bekor qiliş",
+      "title": "Hisobni bekor qiliş",
+      "reason": {
+        "label": "Bekor qiliş sababi",
+        "hint": "Majburiy: loyiha jurnaliga yoziladi va bekor qilingan hisobda qoladi. Yangi hisobni darhol çiqariş mumkin."
+      },
+      "submit": "Hisobni bekor qiliş",
+      "cancel": "Bekor qilmaslik",
+      "disabled": "Sabab yozilgandan keyin tugma faollaşadi.",
       "done": "Hisob bekor qilindi."
+    },
+    "create": {
+      "toggle": "Hisob çiqariş…",
+      "title": "Hisob çiqariş",
+      "amount": {
+        "label": "QQSsiz summa",
+        "hint": "QQS kompaniya sozlamalaridagi stavka bilan qöşiladi, raqam raqamlaş qoidasi bilan beriladi."
+      },
+      "purpose": {
+        "label": "Maqsad",
+        "hint": "Mijoz nima uçun tölaydi: «Şartnoma böyiça oldindan tölov», «Yetkazib beriş»."
+      },
+      "due": {
+        "label": "Tölov muddati, kun",
+        "hint": "Boş qoldirilsa — standart."
+      },
+      "submit": "Hisob çiqariş",
+      "cancel": "Çiqarmaslik",
+      "disabled": "Noldan katta summa va maqsadni kiriting.",
+      "done": "Hisob çiqarildi."
+    },
+    "cancelled": {
+      "at": "bekor qilindi {{date}}",
+      "noReason": "Sabab yozilmagan"
     }
   },
   "files": {
@@ -686,7 +717,14 @@
     "deviation_not_requested": "Ariza endi yöq. Sahifani yangilang.",
     "deviation_decision_forbidden": "«Huquq» egasi qaror qiladi.",
     "contract_template_unfilled": "Şartnomada şablonning töldirilmagan joylari qoldi.",
-    "contract_visas_required": "Avval vizalar kerak. Sahifani yangilang."
+    "contract_visas_required": "Avval vizalar kerak. Sahifani yangilang.",
+    "invoice_cannot_cancel_paid": "Hisob böyiça tölov bor: uni bekor qilib bölmaydi.",
+    "invoice_already_cancelled": "Hisob allaqaçon bekor qilingan. Sahifani yangilang.",
+    "act_cancel_not_allowed": "Dalolatnoma allaqaçon kelişilgan yoki bekor qilingan. Sahifani yangilang.",
+    "invoice_create_not_allowed": "Hisob çiqariş huquqi bor xodim hisob çiqara oladi, loyiha bajarilmagan bölsa.",
+    "seller_bank_details_required": "Hisob yaratildi, lekin çiqarilmadi: kompaniyaning rekvizitlari, STIR va manzilini töldiring.",
+    "invoice_no_lines": "Summa va hisob maqsadini kiriting.",
+    "invoice_line_invalid": "Summani tekşiring: u noldan katta bölişi kerak."
   },
   "state": {
     "retry": "Qayta uriniş",

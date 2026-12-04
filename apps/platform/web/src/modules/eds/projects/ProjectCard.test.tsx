@@ -1101,6 +1101,15 @@ describe("Проект: договор — «Ожидает подписания
   });
 });
 
+/** Строка отменённого документа: номер зачёркнут (`pf-doc--cancelled`), ждём, пока она появится. */
+async function cancelledRow(panel: HTMLElement, number: string): Promise<HTMLElement> {
+  return await waitFor(() => {
+    const row = within(panel).getByText(number).closest("li");
+    expect(row).toHaveClass("pf-doc--cancelled");
+    return row as HTMLElement;
+  });
+}
+
 describe("Проект: отмена договора, счёта и акта (DOC-CANCEL)", () => {
   it("договор: причина обязательна, после отмены в проекте снова «Проекта договора ещё нет»", async () => {
     const { panel } = await openCard("accountant@demo.example", 105);
@@ -1130,7 +1139,7 @@ describe("Проект: отмена договора, счёта и акта (D
     expect(within(panel).queryByRole("button", { name: "Отменить договор…" })).toBeNull();
   });
 
-  it("счёт без оплат: один вопрос, потом счёта в проекте нет; оплаченный не отменяется", async () => {
+  it("счёт без оплат: причина обязательна, отменённый остаётся зачёркнутым со статусом «Отменён»; оплаченный не отменяется", async () => {
     const project = readProjects().find((p) => p.id === 97);
     const paid = project?.invoices[0];
     if (!project || !paid) throw new Error("fixture");
@@ -1147,15 +1156,73 @@ describe("Проект: отмена договора, счёта и акта (D
     fireEvent.click(
       await within(panel).findByRole("button", { name: "Отменить счёт СЧ-2026/190" }),
     );
-    fireEvent.click(await screen.findByRole("button", { name: "Отменить счёт" }));
-
-    await waitFor(() => {
-      expect(within(panel).queryByText("СЧ-2026/190")).toBeNull();
+    const form = await within(panel).findByRole("form", { name: "Отменить счёт" });
+    const submit = within(form).getByRole("button", { name: "Отменить счёт" });
+    expect(submit).toBeDisabled();
+    fireEvent.change(within(form).getByLabelText("Причина отмены"), {
+      target: { value: "Двойной счёт" },
     });
+    fireEvent.click(submit);
+
+    // Счёт остался в проекте: зачёркнутый номер, «Отменён» и причина; кнопки отмены у него уже нет
+    const row = await cancelledRow(panel, "СЧ-2026/190");
+    expect(within(row).getByText(/Двойной счёт/)).toBeVisible();
+    expect(within(row).getByText("СЧ-2026/190")).toBeVisible();
+    expect(within(row).getByText("Отменён")).toBeVisible();
+    expect(within(panel).queryByRole("button", { name: "Отменить счёт СЧ-2026/190" })).toBeNull();
     expect(within(panel).getByText("СЧ-2026/191")).toBeVisible();
   });
 
-  it("акт: причина обязательна, после аннулирования акта в проекте нет", async () => {
+  it("единственный счёт отменили — выставить новый можно тут же: сумма, назначение, срок", async () => {
+    const project = readProjects().find((p) => p.id === 97);
+    const paid = project?.invoices[0];
+    if (!project || !paid) throw new Error("fixture");
+    writeProject({
+      ...project,
+      act: null,
+      invoices: [{ ...paid, id: 4490, number: "СЧ-2026/190", status: "issued" }],
+    });
+    const { panel } = await openCard("accountant@demo.example", 97);
+    fireEvent.click(
+      await within(panel).findByRole("button", { name: "Отменить счёт СЧ-2026/190" }),
+    );
+    const cancelForm = await within(panel).findByRole("form", { name: "Отменить счёт" });
+    fireEvent.change(within(cancelForm).getByLabelText("Причина отмены"), {
+      target: { value: "Не тому покупателю" },
+    });
+    fireEvent.click(within(cancelForm).getByRole("button", { name: "Отменить счёт" }));
+    const gone = await cancelledRow(panel, "СЧ-2026/190");
+    expect(within(gone).getByText(/Не тому покупателю/)).toBeVisible();
+
+    fireEvent.click(await within(panel).findByRole("button", { name: "Выставить счёт…" }));
+    const form = await within(panel).findByRole("form", { name: "Выставить счёт" });
+    const submit = within(form).getByRole("button", { name: "Выставить счёт" });
+    expect(submit).toBeDisabled();
+    fireEvent.change(within(form).getByLabelText("Сумма без НДС"), { target: { value: "0" } });
+    fireEvent.change(within(form).getByLabelText("Назначение"), {
+      target: { value: "Предоплата" },
+    });
+    expect(submit).toBeDisabled();
+    fireEvent.change(within(form).getByLabelText("Сумма без НДС"), {
+      target: { value: "1 000,50" },
+    });
+    expect(submit).toBeEnabled();
+    fireEvent.click(submit);
+
+    // Новый счёт появился рядом с отменённым; НДС и номер поставил сервер
+    expect(await within(panel).findByText("СЧ-2026/201")).toBeVisible();
+    expect(within(panel).getByText("СЧ-2026/190")).toBeVisible();
+    expect(within(panel).queryByRole("form", { name: "Выставить счёт" })).toBeNull();
+  });
+
+  it("роль без права на счета кнопок «Отменить» и «Выставить счёт» не видит", async () => {
+    const { panel } = await openCard("manager@demo.example", 97);
+    await within(panel).findAllByText(/СЧ-/);
+    expect(within(panel).queryByRole("button", { name: /Отменить счёт/ })).toBeNull();
+    expect(within(panel).queryByRole("button", { name: "Выставить счёт…" })).toBeNull();
+  });
+
+  it("акт: причина обязательна, после аннулирования акт остаётся зачёркнутым со статусом «Отменён»", async () => {
     const { panel } = await openCard("accountant@demo.example", 97);
     await click(panel, "Аннулировать акт…");
     const form = within(panel).getByRole("form", { name: "Аннулировать акт" });
@@ -1166,9 +1233,9 @@ describe("Проект: отмена договора, счёта и акта (D
     });
     fireEvent.click(submit);
 
-    await waitFor(() => {
-      expect(within(panel).queryByText("АКТ-2026/051")).toBeNull();
-    });
+    const row = await cancelledRow(panel, "АКТ-2026/051");
+    expect(within(row).getByText(/Ошибка в сумме/)).toBeVisible();
+    expect(within(row).getByText("Отменён")).toBeVisible();
     const side = await sideTab("История");
     expect(await within(side).findByText(/Ошибка в сумме/)).toBeVisible();
   });

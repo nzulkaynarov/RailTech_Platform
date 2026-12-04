@@ -406,6 +406,12 @@ tr > td.pf-col-num {
 .pf-doc-number {
   font-weight: 500;
 }
+/* Отменённый документ остаётся в списке: номер зачёркнут, строка приглушена (DOC-CANCEL) */
+.pf-doc--cancelled .pf-doc-number,
+.pf-doc--cancelled .pf-doc-number * {
+  text-decoration: line-through;
+  color: var(--rt-color-text-secondary);
+}
 @container (max-width: 560px) {
   .pf-doc {
     grid-template-columns: 1fr;

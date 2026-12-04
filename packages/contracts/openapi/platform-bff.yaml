@@ -3645,14 +3645,55 @@ paths:
           $ref: '#/components/responses/ApprovalConflict'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+  /eds/projects/{ref}/invoices:
+    post:
+      tags: [eds-projects]
+      operationId: createEdsProjectInvoice
+      summary: 'EDS · Проект: выставить счёт вручную'
+      description: >-
+        DOC-CANCEL. Счёт проекта на сумму и назначение, без строк КП: одна строка «назначение — сумма без НДС». НДС — по настройке
+        компании, номер — из редактора нумерации (оба решает ERP, `POST /crm/invoices/create-manual/`), затем счёт выставляется
+        (`POST /crm/invoices/{id}/issue/`). Нет реквизитов своей компании — счёт остаётся черновиком «К выставлению», ответ 422
+        `seller_bank_details_required`. Право `finance.invoice` и «проект не выполнен» — `can_create_invoice` карточки (иначе 403).
+        Раздел `eds.projects` — полный. Ответ — обновлённая карточка.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/ProjectRefPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectInvoiceCreateIn'
+      responses:
+        '200':
+          description: Счёт выставлен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectCard'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ProjectConflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
   /eds/projects/{ref}/invoices/{invoice_id}/cancel:
     post:
       tags: [eds-projects]
       operationId: cancelEdsProjectInvoice
       summary: 'EDS · Проект: отменить счёт'
       description: >-
-        DOC-CANCEL. ERP `POST /crm/invoices/{id}/cancel/`; счёт должен принадлежать проекту (иначе 404). Счёт с оплатой отменить нельзя
-        (422 `invoice_cannot_cancel_paid`). Право `finance.invoice`. Раздел `eds.projects` — полный. Ответ — обновлённая карточка.
+        DOC-CANCEL. ERP `POST /crm/invoices/{id}/cancel/`; счёт должен принадлежать проекту (иначе 404). Причина обязательна: пустую BFF
+        отклоняет (422), она попадает в журнал проекта и в строку отменённого счёта. Счёт с оплатой отменить нельзя
+        (422 `invoice_cannot_cancel_paid`). Право `finance.invoice`. Раздел `eds.projects` — полный. Ответ — обновлённая карточка;
+        отменённый счёт — в `cancelled_invoices`.
       parameters:
         - $ref: '#/components/parameters/CsrfToken'
         - $ref: '#/components/parameters/ProjectRefPath'
@@ -3663,6 +3704,12 @@ paths:
             type: integer
             minimum: 1
             maximum: 2147483647
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectInvoiceCancelIn'
       responses:
         '200':
           description: Счёт отменён
@@ -24465,6 +24512,55 @@ components:
           type: array
       required: [id, number, status, total, paid, balance_due, issued_at, due_date, has_pdf]
       additionalProperties: false
+    ProjectCancelledDocument:
+      type: object
+      description: 'DOC-CANCEL: отменённый счёт или акт — строка «зачёркнуто, Отменён»: документ был, его отменили'
+      properties:
+        id:
+          type: integer
+        number:
+          type: string
+        status:
+          enum: [cancelled]
+          type: string
+        total:
+          oneOf:
+            - $ref: '#/components/schemas/ProjectMoney'
+            - type: 'null'
+        cancelled_at:
+          format: date-time
+          type: [string, 'null']
+        reason:
+          description: 'Причина отмены из журнала проекта; у старых записей пусто'
+          type: string
+      required: [id, number, status, total, cancelled_at, reason]
+      additionalProperties: false
+    ProjectInvoiceCancelIn:
+      type: object
+      additionalProperties: false
+      description: 'Отмена счёта: причина обязательна (пустую BFF отклоняет, 422)'
+      properties:
+        reason:
+          maxLength: 1000
+          type: string
+      required: [reason]
+    ProjectInvoiceCreateIn:
+      type: object
+      additionalProperties: false
+      description: 'Счёт вручную: сумма без НДС (положительная, до двух знаков) и назначение; НДС и номер — ERP'
+      properties:
+        amount:
+          pattern: '^\d{1,12}(\.\d{1,2})?$'
+          type: string
+        purpose:
+          maxLength: 500
+          type: string
+        due_days:
+          description: 'Срок оплаты в днях от выставления; не указан — по умолчанию ERP'
+          minimum: 1
+          maximum: 365
+          type: [integer, 'null']
+      required: [amount, purpose]
     ProjectAct:
       type: object
       properties:
@@ -24750,6 +24846,19 @@ components:
           items:
             $ref: '#/components/schemas/ProjectInvoice'
           type: array
+        cancelled_invoices:
+          description: 'DOC-CANCEL: отменённые счета проекта — в карточке строкой «Отменён» с причиной; в `invoices` их нет'
+          items:
+            $ref: '#/components/schemas/ProjectCancelledDocument'
+          type: array
+        cancelled_acts:
+          description: 'DOC-CANCEL: аннулированные акты проекта — строкой «Отменён» с причиной; в `act` их нет'
+          items:
+            $ref: '#/components/schemas/ProjectCancelledDocument'
+          type: array
+        can_create_invoice:
+          description: 'DOC-CANCEL: у сотрудника есть право `finance.invoice` и проект не выполнен — можно выставить счёт вручную (в том числе вместо отменённого)'
+          type: boolean
         act:
           oneOf:
             - $ref: '#/components/schemas/ProjectAct'
@@ -24778,7 +24887,7 @@ components:
           oneOf:
             - $ref: '#/components/schemas/DoNotWork'
             - type: 'null'
-      required: [number, request_number, title, client_name, step, client_status, total, due_date, manager, responsible, documents, problems, created_at, quote, contract, awaiting, who_can, can_create_contract, invoices, act, act_blocker, fulfillment, delivery_lines, journal]
+      required: [number, request_number, title, client_name, step, client_status, total, due_date, manager, responsible, documents, problems, created_at, quote, contract, awaiting, who_can, can_create_contract, invoices, cancelled_invoices, cancelled_acts, can_create_invoice, act, act_blocker, fulfillment, delivery_lines, journal]
       additionalProperties: false
     ProjectContractActionIn:
       type: object

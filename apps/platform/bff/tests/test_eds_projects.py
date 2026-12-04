@@ -19,6 +19,7 @@ from tests.conftest import ContractChecker, Web
 from tests.eds_projects_support import (
     ACT_ID,
     CONTRACT_ID,
+    CREATED,
     DEAL,
     INVOICE_ID,
     PDF,
@@ -28,6 +29,7 @@ from tests.eds_projects_support import (
     contract_card,
     erp_error,
     invoice_card,
+    money,
     row,
 )
 from tests.roles import Role
@@ -336,7 +338,7 @@ async def test_read_access_follows_the_catalog(web: Web, erp: ProjectsFake, role
         assert erp.calls == [], "роль без раздела не доходит до ERP"
 
 
-ACTIONS: list[tuple[str, dict[str, Any] | None]] = [
+ACTIONS: list[tuple[str, dict[str, Any]]] = [
     (f"{BASE}/{NUMBER}/contract/draft", {}),
     (f"{BASE}/{NUMBER}/contract", {"action": "send_to_client"}),
     (f"{BASE}/{NUMBER}/contract", {"action": "mark_issued"}),
@@ -344,7 +346,8 @@ ACTIONS: list[tuple[str, dict[str, Any] | None]] = [
     (f"{BASE}/{NUMBER}/act", {"action": "return", "reason": "Опечатка"}),
     (f"{BASE}/{NUMBER}/act", {"action": "cancel", "reason": "Ошибка"}),
     (f"{BASE}/{NUMBER}/contract", {"action": "withdraw", "reason": "Ошибка"}),
-    (f"{BASE}/{NUMBER}/invoices/{INVOICE_ID}/cancel", None),
+    (f"{BASE}/{NUMBER}/invoices/{INVOICE_ID}/cancel", {"reason": "Ошибка"}),
+    (f"{BASE}/{NUMBER}/invoices", {"amount": "100.00", "purpose": "Предоплата"}),
 ]
 
 
@@ -800,19 +803,89 @@ async def test_cancel_act_needs_a_reason_and_goes_to_the_erp(web: Web, erp: Proj
     assert erp.body("POST", rf"acts/{ACT_ID}/cancel/") == {"reason": "Сумма"}
 
 
-async def test_cancel_invoice_only_for_an_invoice_of_this_project(
+async def test_cancel_invoice_needs_a_reason_and_only_for_an_invoice_of_this_project(
     web: Web, erp: ProjectsFake
 ) -> None:
     await _as(web, "ACCOUNTANT")
     erp.cards[DEAL] = card(invoices=[invoice_card(actions=["cancel"])])
     shown = (await web.client.get(f"{BASE}/{NUMBER}")).json()
     assert shown["invoices"][0]["actions"] == ["cancel"]
-    foreign = await web.send("POST", f"{BASE}/{NUMBER}/invoices/{INVOICE_ID + 1}/cancel")
+    url = f"{BASE}/{NUMBER}/invoices/{INVOICE_ID}/cancel"
+    foreign = await web.send(
+        "POST", f"{BASE}/{NUMBER}/invoices/{INVOICE_ID + 1}/cancel", json={"reason": "Ошибка"}
+    )
     assert foreign.status_code == 404
+    for body in ({}, {"reason": "  "}):
+        assert (await web.send("POST", url, json=body)).status_code == 422
     assert erp.posts() == []
-    ok = await web.send("POST", f"{BASE}/{NUMBER}/invoices/{INVOICE_ID}/cancel")
+    ok = await web.send("POST", url, json={"reason": " Двойной счёт "})
     assert ok.status_code == 200
     assert [c.url.path for c in erp.posts()] == [f"/api/v1/crm/invoices/{INVOICE_ID}/cancel/"]
+    assert erp.body("POST", rf"invoices/{INVOICE_ID}/cancel/") == {"reason": "Двойной счёт"}
+
+
+async def test_cancelled_documents_and_new_invoice_flag_reach_the_spa(
+    web: Web, erp: ProjectsFake
+) -> None:
+    await _as(web, "ACCOUNTANT")
+    gone = {
+        "id": 9,
+        "number": "СЧ-2026/141",
+        "status": "cancelled",
+        "total": money(),
+        "cancelled_at": CREATED,
+        "reason": "Двойной счёт",
+    }
+    erp.cards[DEAL] = card(
+        invoices=[], cancelled_invoices=[gone], cancelled_acts=[], can_create_invoice=True
+    )
+    shown = (await web.client.get(f"{BASE}/{NUMBER}")).json()
+    assert shown["cancelled_invoices"][0]["reason"] == "Двойной счёт"
+    assert shown["cancelled_invoices"][0]["status"] == "cancelled"
+    assert shown["can_create_invoice"] is True
+
+
+async def test_create_invoice_sends_one_line_then_issues_it(web: Web, erp: ProjectsFake) -> None:
+    """«Выставить счёт» вручную: сумма и назначение — одной строкой, затем выставление."""
+    await _as(web, "ACCOUNTANT")
+    erp.cards[DEAL] = card(invoices=[], can_create_invoice=True)
+    url = f"{BASE}/{NUMBER}/invoices"
+    for body in (
+        {"amount": "0", "purpose": "Предоплата"},
+        {"amount": "-5", "purpose": "Предоплата"},
+        {"amount": "10.123", "purpose": "Предоплата"},
+        {"amount": "100", "purpose": "  "},
+        {"amount": "100", "purpose": "X", "due_days": 0},
+    ):
+        assert (await web.send("POST", url, json=body)).status_code == 422, body
+    assert erp.posts() == []
+    ok = await web.send(
+        "POST", url, json={"amount": "1500.50", "purpose": " Предоплата 30% ", "due_days": 5}
+    )
+    assert ok.status_code == 200
+    assert erp.body("POST", r"invoices/create-manual/") == {
+        "deal": DEAL,
+        "lines": [
+            {"description": "Предоплата 30%", "quantity": 1, "unit_price_excl_vat": "1500.50"}
+        ],
+        "due_days": 5,
+    }
+    assert [c.url.path for c in erp.posts()] == [
+        "/api/v1/crm/invoices/create-manual/",
+        f"/api/v1/crm/invoices/{INVOICE_ID + 1}/issue/",
+    ]
+
+
+async def test_create_invoice_is_refused_without_the_right_or_when_done(
+    web: Web, erp: ProjectsFake
+) -> None:
+    await _as(web, "ACCOUNTANT")
+    erp.cards[DEAL] = card(can_create_invoice=False)
+    response = await web.send(
+        "POST", f"{BASE}/{NUMBER}/invoices", json={"amount": "100", "purpose": "X"}
+    )
+    assert response.status_code == 403
+    assert erp.posts() == []
 
 
 async def test_reissue_act_and_missing_act(web: Web, erp: ProjectsFake) -> None:

@@ -8,7 +8,11 @@ import { INVOICES_TO_ISSUE_PATH, invoiceCardPath } from "../../objectLinks";
 import { canEdit, canSee } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import { ApiError } from "../../../shared/api/errors";
-import type { ProjectCard, ProjectInvoice } from "../../../shared/api/generated/model";
+import type {
+  ProjectCancelledDocument,
+  ProjectCard,
+  ProjectInvoice,
+} from "../../../shared/api/generated/model";
 import { useGetEdsProject } from "../../../shared/api/generated/platform-bff";
 import { leadingStatus } from "../../../shared/lib/statuses";
 import { useDocumentTitle } from "../../../shared/lib/useDocumentTitle";
@@ -34,12 +38,47 @@ import { ActStatusTag, ContractStatusTag, ProjectStatusTag, QuoteAcceptedTag } f
 import { ActIssueButton, ActPanel } from "./ActPanel";
 import { ContractCreateButton, ContractPanel } from "./ContractPanel";
 import { DocumentClientLink } from "./DocumentClientLink";
-import { InvoiceCancelButton } from "./InvoiceCancelButton";
+import { InvoiceCancelBlock } from "./InvoiceCancelBlock";
+import { InvoiceCreateBlock } from "./InvoiceCreateBlock";
 import { ProjectFactsTab, ProjectHistoryTab } from "./Slots";
 import { PageFrame } from "../../../shared/ui/PageFrame";
 
 import "../decision/decision.css";
 import "./projects.css";
+
+/**
+ * Отменённые счета и акты проекта (DOC-CANCEL): документ был, его отменили — номер зачёркнут, слово «Отменён», дата и
+ * причина из журнала. Остаётся в проекте, чтобы по карточке было видно историю (у каждой записи есть история).
+ */
+function CancelledRows({
+  items,
+  kind,
+}: {
+  items: readonly ProjectCancelledDocument[];
+  kind: "invoice" | "act";
+}) {
+  const { t } = useTranslation("projects");
+  const { date } = useFormat();
+  return (
+    <>
+      {items.map((doc) => (
+        <DocRow
+          key={`${kind}-${String(doc.id)}`}
+          struck
+          number={doc.number}
+          type={t(kind === "invoice" ? "card.documents.invoiceType" : "card.documents.actType")}
+          status={<ProjectStatusTag kind={kind} status="cancelled" />}
+          note={[
+            doc.cancelled_at ? t("invoice.cancelled.at", { date: date(doc.cancelled_at) }) : null,
+            doc.reason.trim() === "" ? t("invoice.cancelled.noReason") : doc.reason,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        />
+      ))}
+    </>
+  );
+}
 
 function InvoiceRows({ card, objectId }: { card: ProjectCard; objectId: string }) {
   const { t } = useTranslation("projects");
@@ -65,35 +104,40 @@ function InvoiceRows({ card, objectId }: { card: ProjectCard; objectId: string }
         </LinkButton>
       ) : null}
       <SigningButton objectId={objectId} kind="invoice" documentId={invoice.id} />
-      <InvoiceCancelButton objectId={objectId} invoice={invoice} />
     </>
   );
+  const create = card.can_create_invoice ? <InvoiceCreateBlock objectId={objectId} /> : null;
   if (card.invoices.length === 0) {
     return (
-      <DocRow
-        number="—"
-        type={t("card.documents.invoice")}
-        status={
-          <span className="pf-hint">
-            {t(
-              card.contract?.status === "signed"
-                ? "card.documents.invoiceMissingSigned"
-                : "card.documents.invoiceMissing",
-            )}
-          </span>
-        }
-        action={
-          card.contract?.status === "signed" && linkable ? (
-            <LinkButton size="small" to={INVOICES_TO_ISSUE_PATH}>
-              {t("card.documents.issueInvoice")}
-            </LinkButton>
-          ) : undefined
-        }
-      />
+      <>
+        <CancelledRows items={card.cancelled_invoices} kind="invoice" />
+        <DocRow
+          number="—"
+          type={t("card.documents.invoice")}
+          status={
+            <span className="pf-hint">
+              {t(
+                card.contract?.status === "signed"
+                  ? "card.documents.invoiceMissingSigned"
+                  : "card.documents.invoiceMissing",
+              )}
+            </span>
+          }
+          action={
+            card.contract?.status === "signed" && linkable ? (
+              <LinkButton size="small" to={INVOICES_TO_ISSUE_PATH}>
+                {t("card.documents.issueInvoice")}
+              </LinkButton>
+            ) : undefined
+          }
+        />
+        {create}
+      </>
     );
   }
   return (
     <>
+      <CancelledRows items={card.cancelled_invoices} kind="invoice" />
       {card.invoices.map((invoice) => (
         <Fragment key={invoice.id}>
           <DocRow
@@ -107,9 +151,11 @@ function InvoiceRows({ card, objectId }: { card: ProjectCard; objectId: string }
             }
             action={action(invoice)}
           />
+          <InvoiceCancelBlock objectId={objectId} invoice={invoice} />
           <DocumentClientLink objectId={objectId} kind="invoice" documentId={invoice.id} />
         </Fragment>
       ))}
+      {create}
       {linkable ? null : (
         <li className="pf-doc pf-doc--note">
           <p className="pf-hint">{t("card.documents.invoiceHint")}</p>
@@ -183,6 +229,7 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
 
       <InvoiceRows card={card} objectId={objectId} />
 
+      <CancelledRows items={card.cancelled_acts} kind="act" />
       {act ? (
         <>
           <DocRow

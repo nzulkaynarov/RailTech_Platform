@@ -639,6 +639,45 @@ def _invoice_card(invoice, user=None) -> dict:
     }
 
 
+def _cancelled_cards(deal, deal_currency: str) -> tuple:
+    """DOC-CANCEL: отменённые счета и акты проекта — для строки «зачёркнуто, Отменён» (документ был, его отменили).
+
+    Причина и время — из журнала (`invoice.cancelled` / `act.cancelled`); у акта причина лежит ещё и в самом акте.
+    Одним запросом на сделку, независимо от окна журнала карточки."""
+    invoices = sorted(
+        (i for i in deal.invoices.all() if i.status_code == InvoiceStatusCode.CANCELLED), key=lambda i: i.id
+    )
+    acts = sorted((a for a in deal.acts.all() if a.status_code == ActStatusCode.CANCELLED), key=lambda a: a.id)
+    if not invoices and not acts:
+        return [], []
+    logs = {}
+    for log in ActivityLog.objects.filter(deal=deal, event_code__in=("invoice.cancelled", "act.cancelled")).order_by(
+        "timestamp", "id"
+    ):
+        params = log.event_params if isinstance(log.event_params, dict) else {}
+        logs[(log.event_code.split(".")[0], params.get("number"))] = log
+
+    def card(kind: str, doc, amount, currency) -> dict:
+        log = logs.get((kind, doc.number))
+        params = (log.event_params if log and isinstance(log.event_params, dict) else {}) or {}
+        return {
+            "id": doc.id,
+            "number": doc.number,
+            "status": "cancelled",
+            "total": _money(amount, currency),
+            "cancelled_at": log.timestamp if log else None,
+            "reason": (log.reason if log else "")
+            or params.get("reason")
+            or getattr(doc, "cancellation_reason", "")
+            or "",
+        }
+
+    return (
+        [card("invoice", i, i.total_incl_vat, i.currency.code if i.currency_id else None) for i in invoices],
+        [card("act", a, a.total_amount, deal_currency) for a in acts],
+    )
+
+
 def _act_card(act, user, journal: list, deal_currency: str) -> Optional[dict]:
     if act is None:
         return None
@@ -792,6 +831,17 @@ def _who_can_card() -> dict:
     return {key: _people(permission) for key, permission in _WHO_CAN.items()}
 
 
+def _may_create_invoice(deal, user) -> bool:
+    """DOC-CANCEL: «Выставить счёт» вручную — своя сторона с правом `finance.invoice`, пока проект не выполнен.
+    Нужна, когда живого счёта нет (например, единственный отменён): иначе сделка встаёт."""
+    return bool(
+        contract_flow.is_staff(user)
+        and user is not None
+        and contract_flow.may(user, "finance.invoice")
+        and not project_is_done(deal)
+    )
+
+
 def project_card(deal, user) -> dict:
     """Карточка проекта: строка списка плюс документы с историей и действиями, исполнение с отметками доставки, журнал."""
     row = project_row(deal)
@@ -801,6 +851,8 @@ def project_card(deal, user) -> dict:
     act = max(acts, key=lambda a: a.id) if acts else None
     quote = _accepted_quote(deal)
     may_manage = contract_flow.is_staff(user) and contract_flow.may(user, "contract.manage")
+    deal_currency = row["total"]["currency"] if row["total"] else BASE_CURRENCY
+    cancelled_invoices, cancelled_acts = _cancelled_cards(deal, deal_currency)
     return {
         **row,
         "quote": (
@@ -813,7 +865,10 @@ def project_card(deal, user) -> dict:
         "who_can": _who_can_card(),
         "can_create_contract": bool(quote and contract is None and may_manage),
         "invoices": [_invoice_card(i, user) for i in sorted(_live_invoices(deal), key=lambda i: i.id)],
-        "act": _act_card(act, user, journal, row["total"]["currency"] if row["total"] else BASE_CURRENCY),
+        "act": _act_card(act, user, journal, deal_currency),
+        "cancelled_invoices": cancelled_invoices,
+        "cancelled_acts": cancelled_acts,
+        "can_create_invoice": _may_create_invoice(deal, user),
         "act_blocker": _act_blocker(deal, user, acts),
         "fulfillment": _fulfillment_card(deal, user),
         "delivery_lines": _delivery_lines(deal, user),

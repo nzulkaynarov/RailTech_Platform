@@ -373,6 +373,17 @@ class ProjectInvoice(BaseModel):
     actions: list[Literal["cancel"]] = Field(default_factory=list)  # DOC-CANCEL; старый ERP — пусто
 
 
+class ProjectCancelledDocument(BaseModel):
+    """DOC-CANCEL: отменённый счёт или акт — строка «зачёркнуто, Отменён» с причиной из журнала."""
+
+    id: int
+    number: str
+    status: Literal["cancelled"]
+    total: ProjectMoney | None = None
+    cancelled_at: dt.datetime | None = None
+    reason: str = ""
+
+
 class ProjectAct(ProjectActRef):
     @model_validator(mode="before")
     @classmethod
@@ -488,6 +499,10 @@ class ProjectCard(ProjectRow):
     who_can: ProjectWhoCan = Field(default_factory=ProjectWhoCan)
     can_create_contract: bool
     invoices: list[ProjectInvoice]
+    # DOC-CANCEL: отменённые документы остаются строкой «Отменён»; «Выставить счёт» — по праву
+    cancelled_invoices: list[ProjectCancelledDocument] = Field(default_factory=list)
+    cancelled_acts: list[ProjectCancelledDocument] = Field(default_factory=list)
+    can_create_invoice: bool = False
     act: ProjectAct | None
     act_blocker: ActBlocker | None
     fulfillment: ProjectFulfillment | None
@@ -548,6 +563,38 @@ class ActActionIn(BaseModel):
     def _reason_for_return(self) -> "ActActionIn":
         if self.action in ("return", "cancel") and not (self.reason or "").strip():
             raise ValueError("reason")
+        return self
+
+
+class InvoiceCancelIn(BaseModel):
+    """«Отменить счёт» (DOC-CANCEL): причина обязательна, она попадает в журнал проекта."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    reason: str = Field(max_length=1000)
+
+    @model_validator(mode="after")
+    def _reason_required(self) -> "InvoiceCancelIn":
+        if not self.reason.strip():
+            raise ValueError("reason")
+        return self
+
+
+class InvoiceCreateIn(BaseModel):
+    """«Выставить счёт» вручную (DOC-CANCEL): сумма без НДС и назначение; НДС и номер — ERP."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    amount: str = Field(pattern=r"^\d{1,12}(\.\d{1,2})?$")
+    purpose: str = Field(max_length=500)
+    due_days: int | None = Field(default=None, ge=1, le=365)
+
+    @model_validator(mode="after")
+    def _filled(self) -> "InvoiceCreateIn":
+        if not self.purpose.strip():
+            raise ValueError("purpose")
+        if float(self.amount) <= 0:
+            raise ValueError("amount")
         return self
 
 
@@ -626,6 +673,9 @@ class RawCard(RawRow):
     who_can: ProjectWhoCan = Field(default_factory=ProjectWhoCan)
     can_create_contract: bool = False
     invoices: list[ProjectInvoice] = Field(default_factory=list)
+    cancelled_invoices: list[ProjectCancelledDocument] = Field(default_factory=list)
+    cancelled_acts: list[ProjectCancelledDocument] = Field(default_factory=list)
+    can_create_invoice: bool = False
     act: ProjectAct | None = None
     fulfillment: RawFulfillment | None = None
     delivery_lines: list[ProjectDeliveryLine] = Field(default_factory=list)

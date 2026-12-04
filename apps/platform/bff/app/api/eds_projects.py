@@ -28,6 +28,8 @@ from app.schemas_eds_projects import (
     FileGenerating,
     FileKind,
     FileVariant,
+    InvoiceCancelIn,
+    InvoiceCreateIn,
     ProjectCard,
     ProjectPage,
     ProjectSigningIn,
@@ -194,10 +196,23 @@ async def request_signing(ref: Ref, body: ProjectSigningIn, authed: Writer) -> P
     operation_id="cancelEdsProjectInvoice",
 )
 async def cancel_invoice(
-    ref: Ref, invoice_id: Annotated[int, Path(ge=1, le=2**31 - 1)], authed: Writer
+    ref: Ref,
+    invoice_id: Annotated[int, Path(ge=1, le=2**31 - 1)],
+    body: InvoiceCancelIn,
+    authed: Writer,
 ) -> ProjectCard:
-    """«Отменить счёт» (DOC-CANCEL): полный раздел; оплаты и право `finance.invoice` решает ERP."""
-    return await _erp(authed).cancel_invoice(ref, invoice_id)
+    """«Отменить счёт» (DOC-CANCEL): полный раздел; причина обязательна, оплаты и право — ERP."""
+    return await _erp(authed).cancel_invoice(ref, invoice_id, body.reason)
+
+
+@router.post(
+    "/projects/{ref}/invoices",
+    response_model=ProjectCard,
+    operation_id="createEdsProjectInvoice",
+)
+async def create_invoice(ref: Ref, body: InvoiceCreateIn, authed: Writer) -> ProjectCard:
+    """«Выставить счёт» вручную (DOC-CANCEL): сумма и назначение; НДС и номер — ERP."""
+    return await _erp(authed).create_invoice(ref, body)
 
 
 # --- акт ---------------------------------------------------------------------------------------

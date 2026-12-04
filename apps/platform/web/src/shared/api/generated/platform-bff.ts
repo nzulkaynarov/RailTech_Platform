@@ -479,6 +479,8 @@ import type {
   ProjectDeliveryClientIn,
   ProjectDeliveryMarkIn,
   ProjectFileGenerating,
+  ProjectInvoiceCancelIn,
+  ProjectInvoiceCreateIn,
   ProjectPage,
   ProjectPayloadTooLargeResponse,
   ProjectScanUpload,
@@ -12880,22 +12882,179 @@ export const useDecideSigningApproval = <
   return useMutation(getDecideSigningApprovalMutationOptions(options), queryClient);
 };
 
+export const getCreateEdsProjectInvoiceUrl = (ref: string) => {
+  return `/api/v1/eds/projects/${ref}/invoices`;
+};
+
+/**
+ * DOC-CANCEL. Счёт проекта на сумму и назначение, без строк КП: одна строка «назначение — сумма без НДС». НДС — по настройке компании, номер — из редактора нумерации (оба решает ERP, `POST /crm/invoices/create-manual/`), затем счёт выставляется (`POST /crm/invoices/{id}/issue/`). Нет реквизитов своей компании — счёт остаётся черновиком «К выставлению», ответ 422 `seller_bank_details_required`. Право `finance.invoice` и «проект не выполнен» — `can_create_invoice` карточки (иначе 403). Раздел `eds.projects` — полный. Ответ — обновлённая карточка.
+ * @summary EDS · Проект: выставить счёт вручную
+ */
+export const createEdsProjectInvoice = async (
+  ref: string,
+  projectInvoiceCreateIn: ProjectInvoiceCreateIn,
+  options?: Parameters<typeof http>[1],
+): Promise<ProjectCard> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<ProjectCard>(getCreateEdsProjectInvoiceUrl(ref), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(projectInvoiceCreateIn),
+  });
+};
+
+export const getCreateEdsProjectInvoiceMutationKey = () => ["createEdsProjectInvoice"] as const;
+
+export const getCreateEdsProjectInvoiceMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ProjectConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createEdsProjectInvoice>>,
+    TError,
+    CreateEdsProjectInvoiceMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createEdsProjectInvoice>>,
+  TError,
+  CreateEdsProjectInvoiceMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateEdsProjectInvoiceMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createEdsProjectInvoice>>,
+    CreateEdsProjectInvoiceMutationVariables
+  > = (props) => {
+    const { ref, data } = props ?? {};
+
+    return createEdsProjectInvoice(ref, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateEdsProjectInvoiceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createEdsProjectInvoice>>
+>;
+export type CreateEdsProjectInvoiceMutationBody = ProjectInvoiceCreateIn;
+export type CreateEdsProjectInvoiceMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ProjectConflictResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type CreateEdsProjectInvoiceMutationVariables = {
+  ref: string;
+  data: ProjectInvoiceCreateIn;
+};
+
+/**
+ * @summary EDS · Проект: выставить счёт вручную
+ */
+export const useCreateEdsProjectInvoice = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ProjectConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createEdsProjectInvoice>>,
+      TError,
+      CreateEdsProjectInvoiceMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createEdsProjectInvoice>>,
+  TError,
+  CreateEdsProjectInvoiceMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreateEdsProjectInvoiceMutationOptions(options), queryClient);
+};
+
 export const getCancelEdsProjectInvoiceUrl = (ref: string, invoiceId: number) => {
   return `/api/v1/eds/projects/${ref}/invoices/${invoiceId}/cancel`;
 };
 
 /**
- * DOC-CANCEL. ERP `POST /crm/invoices/{id}/cancel/`; счёт должен принадлежать проекту (иначе 404). Счёт с оплатой отменить нельзя (422 `invoice_cannot_cancel_paid`). Право `finance.invoice`. Раздел `eds.projects` — полный. Ответ — обновлённая карточка.
+ * DOC-CANCEL. ERP `POST /crm/invoices/{id}/cancel/`; счёт должен принадлежать проекту (иначе 404). Причина обязательна: пустую BFF отклоняет (422), она попадает в журнал проекта и в строку отменённого счёта. Счёт с оплатой отменить нельзя (422 `invoice_cannot_cancel_paid`). Право `finance.invoice`. Раздел `eds.projects` — полный. Ответ — обновлённая карточка; отменённый счёт — в `cancelled_invoices`.
  * @summary EDS · Проект: отменить счёт
  */
 export const cancelEdsProjectInvoice = async (
   ref: string,
   invoiceId: number,
+  projectInvoiceCancelIn: ProjectInvoiceCancelIn,
   options?: Parameters<typeof http>[1],
 ): Promise<ProjectCard> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
   return http<ProjectCard>(getCancelEdsProjectInvoiceUrl(ref, invoiceId), {
     ...options,
     method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(projectInvoiceCancelIn),
   });
 };
 
@@ -12936,9 +13095,9 @@ export const getCancelEdsProjectInvoiceMutationOptions = <
     Awaited<ReturnType<typeof cancelEdsProjectInvoice>>,
     CancelEdsProjectInvoiceMutationVariables
   > = (props) => {
-    const { ref, invoiceId } = props ?? {};
+    const { ref, invoiceId, data } = props ?? {};
 
-    return cancelEdsProjectInvoice(ref, invoiceId, requestOptions);
+    return cancelEdsProjectInvoice(ref, invoiceId, data, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
@@ -12947,7 +13106,7 @@ export const getCancelEdsProjectInvoiceMutationOptions = <
 export type CancelEdsProjectInvoiceMutationResult = NonNullable<
   Awaited<ReturnType<typeof cancelEdsProjectInvoice>>
 >;
-
+export type CancelEdsProjectInvoiceMutationBody = ProjectInvoiceCancelIn;
 export type CancelEdsProjectInvoiceMutationError = ErrorType<
   | SessionExpiredResponse
   | ForbiddenResponse
@@ -12956,7 +13115,11 @@ export type CancelEdsProjectInvoiceMutationError = ErrorType<
   | ValidationFailedResponse
   | BackendUnavailableResponse
 >;
-export type CancelEdsProjectInvoiceMutationVariables = { ref: string; invoiceId: number };
+export type CancelEdsProjectInvoiceMutationVariables = {
+  ref: string;
+  invoiceId: number;
+  data: ProjectInvoiceCancelIn;
+};
 
 /**
  * @summary EDS · Проект: отменить счёт

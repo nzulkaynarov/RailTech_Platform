@@ -3,6 +3,7 @@ import type {
   ProjectAct,
   ProjectActActionsItem,
   ProjectAwaiting,
+  ProjectCancelledDocument,
   ProjectCard,
   ProjectContract,
   ProjectContractActionsItem,
@@ -103,9 +104,20 @@ export interface ProjectState {
   contract: MutableContract | null;
   invoices: ProjectInvoice[];
   act: MutableAct | null;
+  /** Отменённые счета и акты: остаются в проекте строкой «Отменён» с причиной (DOC-CANCEL) */
+  cancelled?: MockCancelled[];
   journal: ProjectJournalEntry[];
   fulfillment?: MockFulfillment | null;
   lines?: MockLine[];
+}
+
+export interface MockCancelled {
+  kind: "invoice" | "act";
+  id: number;
+  number: string;
+  total: ProjectMoney | null;
+  at: string;
+  reason: string;
 }
 
 /** Строка поставки в памяти мока: действия сотрудника считает `toCard` (как ERP по статусу и праву склада). */
@@ -1054,6 +1066,19 @@ export function actActions(a: MutableAct, writer: boolean): ProjectActActionsIte
   return [];
 }
 
+function cancelledOf(p: ProjectState, kind: "invoice" | "act"): ProjectCancelledDocument[] {
+  return (p.cancelled ?? [])
+    .filter((c) => c.kind === kind)
+    .map((c) => ({
+      id: c.id,
+      number: c.number,
+      status: "cancelled" as const,
+      total: c.total,
+      cancelled_at: c.at,
+      reason: c.reason,
+    }));
+}
+
 function historyOf(p: ProjectState, document: "contract" | "act"): ProjectJournalEntry[] {
   return p.journal.filter((e) => e.document === document);
 }
@@ -1160,13 +1185,14 @@ export function toCard(
     awaiting: awaitingOf(c ?? null),
     who_can: MOCK_WHO_CAN,
     can_create_contract: writer && c === null,
-    // DOC-CANCEL: счёт без оплат отменяется (ERP: `finance.invoice`), отменённый из карточки уходит
-    invoices: p.invoices
-      .filter((i) => i.status !== "cancelled")
-      .map((i) => ({
-        ...i,
-        actions: writer && ["to_issue", "issued", "overdue"].includes(i.status) ? ["cancel"] : [],
-      })),
+    // DOC-CANCEL: счёт без оплат отменяется (ERP: `finance.invoice`); отменённый остаётся строкой «Отменён»
+    invoices: p.invoices.map((i) => ({
+      ...i,
+      actions: writer && ["to_issue", "issued", "overdue"].includes(i.status) ? ["cancel"] : [],
+    })),
+    cancelled_invoices: cancelledOf(p, "invoice"),
+    cancelled_acts: cancelledOf(p, "act"),
+    can_create_invoice: writer && stepOf(p) !== "DONE",
     act: a
       ? {
           id: a.id,

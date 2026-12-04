@@ -27169,7 +27169,7 @@
         "/api/v1/crm/invoices/{id}/cancel/": {
             "post": {
                 "operationId": "crm_invoices_cancel_create",
-                "description": "Счета. Сырые `create`/`destroy` НЕ подключены намеренно (Rule 8).\n\nВыставление счёта — только через сервисные экшены `create-manual` и\n`generate-from-contract`; отмена — через `cancel` (сервис `cancel_invoice`).\nСырое удаление обходило бы отмену, а при наличии платежей падало бы в\n`ProtectedError` → 500 (`Payment.invoice` объявлен с `on_delete=PROTECT`).\n`update` оставлен: им правят черновик (due_date / notes), и он уже загейчен\nна DRAFT ниже — фронтенд использует именно его.",
+                "description": "Причина обязательна (DOC-CANCEL): она попадает в журнал проекта и в карточку отменённого счёта.",
                 "summary": "Cancel an invoice (→ CANCELLED; not allowed if paid)",
                 "parameters": [
                     {
@@ -27189,17 +27189,17 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/InvoiceRequest"
+                                "$ref": "#/components/schemas/CancelInvoiceRequest"
                             }
                         },
                         "application/x-www-form-urlencoded": {
                             "schema": {
-                                "$ref": "#/components/schemas/InvoiceRequest"
+                                "$ref": "#/components/schemas/CancelInvoiceRequest"
                             }
                         },
                         "multipart/form-data": {
                             "schema": {
-                                "$ref": "#/components/schemas/InvoiceRequest"
+                                "$ref": "#/components/schemas/CancelInvoiceRequest"
                             }
                         }
                     },
@@ -46073,6 +46073,65 @@
                 "required": [
                     "reason"
                 ]
+            },
+            "CancelInvoiceRequest": {
+                "type": "object",
+                "properties": {
+                    "reason": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                },
+                "required": [
+                    "reason"
+                ]
+            },
+            "CancelledDocument": {
+                "type": "object",
+                "description": "DOC-CANCEL: отменённый счёт или акт проекта — строка «зачёркнуто, Отменён»: документ был, его отменили.",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "number": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/CancelledDocumentStatusEnum"
+                    },
+                    "total": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ProjectMoney"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "cancelled_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "reason": {
+                        "type": "string",
+                        "description": "Причина отмены из журнала проекта; у старых записей пусто"
+                    }
+                },
+                "required": [
+                    "cancelled_at",
+                    "id",
+                    "number",
+                    "reason",
+                    "status",
+                    "total"
+                ]
+            },
+            "CancelledDocumentStatusEnum": {
+                "enum": [
+                    "cancelled"
+                ],
+                "type": "string",
+                "description": "* `cancelled` - cancelled"
             },
             "CatalogCurrency": {
                 "type": "object",
@@ -66209,6 +66268,24 @@
                         "items": {
                             "$ref": "#/components/schemas/InvoiceCard"
                         }
+                    },
+                    "cancelled_invoices": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CancelledDocument"
+                        },
+                        "description": "DOC-CANCEL: отменённые счета проекта (в `invoices` их нет)"
+                    },
+                    "cancelled_acts": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CancelledDocument"
+                        },
+                        "description": "DOC-CANCEL: аннулированные акты проекта (в `act` их нет)"
+                    },
+                    "can_create_invoice": {
+                        "type": "boolean",
+                        "description": "DOC-CANCEL: у сотрудника есть право `finance.invoice` и проект не выполнен — можно выставить счёт вручную"
                     },
                     "act": {
                         "allOf": [

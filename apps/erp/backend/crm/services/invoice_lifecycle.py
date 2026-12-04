@@ -212,11 +212,13 @@ def issue_invoice(invoice, user) -> Tuple[Optional[object], Optional[str]]:
 
 
 def can_cancel_invoice(invoice, user) -> bool:
-    """DOC-CANCEL: «Отменить» в карточке проекта — те же условия, что у `cancel_invoice` (без записи): своя сторона,
-    не отменён, денег по счёту нет."""
+    """DOC-CANCEL: «Отменить» в карточке проекта — те же условия, что у `cancel_invoice` и у вьюхи (без записи): своя
+    сторона, право `finance.invoice`, не отменён, денег по счёту нет."""
     from decimal import Decimal as D
 
-    if _assert_seller_may_act_on_invoice(invoice, user):
+    from .contract_flow import may
+
+    if _assert_seller_may_act_on_invoice(invoice, user) or not may(user, "finance.invoice"):
         return False
     if invoice.status_code in {InvoiceStatusCode.CANCELLED, InvoiceStatusCode.PAID, InvoiceStatusCode.PARTIAL}:
         return False
@@ -224,11 +226,17 @@ def can_cancel_invoice(invoice, user) -> bool:
 
 
 @transaction.atomic
-def cancel_invoice(invoice, user) -> Tuple[Optional[object], Optional[str]]:
+def cancel_invoice(invoice, user, reason: Optional[str] = None) -> Tuple[Optional[object], Optional[str]]:
     """Cancel an invoice → CANCELLED. Seller-side. A paid / partially-paid invoice can NOT be
-    cancelled (money already moved). Drops any cached PDF so a stale copy can't be downloaded."""
+    cancelled (money already moved). Drops any cached PDF so a stale copy can't be downloaded.
+
+    DOC-CANCEL: `reason` — причина для журнала проекта. `None` — внутренний вызов без человека; строка обязана быть
+    непустой (иначе `REASON_REQUIRED`): сотрудник отменяет счёт только с причиной (вьюха всегда передаёт строку)."""
     from decimal import Decimal as D
 
+    clean_reason = (reason or "").strip()
+    if reason is not None and not clean_reason:
+        return None, "REASON_REQUIRED"
     if gate_err := _assert_seller_may_act_on_invoice(invoice, user):
         return None, gate_err
     if invoice.status_code == InvoiceStatusCode.CANCELLED:
@@ -245,9 +253,10 @@ def cancel_invoice(invoice, user) -> Tuple[Optional[object], Optional[str]]:
     invoice.save(update_fields=["status", "pdf_file", "updated_at"])
     ActivityLog.objects.create(
         action="Счёт отменён",
-        detail=f"Счёт {invoice.number} по сделке #{invoice.deal_id}",
+        detail=f"Счёт {invoice.number} по сделке #{invoice.deal_id}" + (f": {clean_reason}" if clean_reason else ""),
         event_code="invoice.cancelled",
-        event_params={"number": invoice.number, "deal_id": invoice.deal_id},
+        event_params={"number": invoice.number, "deal_id": invoice.deal_id, "reason": clean_reason},
+        reason=clean_reason,
         user=user,
         level="WARNING",
         deal=invoice.deal,

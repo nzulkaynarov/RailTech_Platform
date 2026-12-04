@@ -22,6 +22,7 @@ from app.schemas_eds_projects import (
     ClientStatus,
     ContractActionIn,
     DocumentClientLinks,
+    InvoiceCreateIn,
     ProjectCard,
     ProjectFulfillment,
     ProjectPage,
@@ -48,6 +49,11 @@ _ERP_REASONS: dict[str, str] = {
     "ACT_CANCEL_NOT_ALLOWED": "Акт уже согласован или аннулирован: отменить нельзя. Обновите.",
     "INVOICE_CANNOT_CANCEL_PAID": "По счёту есть оплата: отменить его нельзя.",
     "INVOICE_ALREADY_CANCELLED": "Счёт уже отменён. Обновите страницу.",
+    "SELLER_BANK_DETAILS_REQUIRED": (
+        "Счёт создан, но не выставлен: заполните реквизиты, ИНН и адрес своей компании."
+    ),
+    "INVOICE_NO_LINES": "Укажите сумму и назначение счёта.",
+    "INVOICE_LINE_INVALID": "Проверьте сумму: она должна быть больше нуля.",
     # «На подпись» (`request-signing`, все 409): каждый отказ называется своими словами
     "NOT_ISSUED": "Сначала выпустите документ: у черновика нет номера.",
     "NO_NUMBER": "У документа нет номера.",
@@ -450,12 +456,49 @@ class ErpProjects:
                 await self._json("POST", f"{API}/acts/{card.act.id}/reissue/")
         return await self.card(ref)
 
-    async def cancel_invoice(self, ref: str, invoice_id: int) -> ProjectCard:
-        """DOC-CANCEL: «Отменить счёт»: счёт этого проекта; оплаты и право решает ERP."""
+    async def cancel_invoice(self, ref: str, invoice_id: int, reason: str) -> ProjectCard:
+        """DOC-CANCEL: «Отменить счёт» этого проекта; причина — в журнал, оплаты и право — ERP."""
         card = await self.raw_card(ref)
         if all(i.id != invoice_id for i in card.invoices):
             raise not_found()
-        await self._json("POST", f"{API}/invoices/{invoice_id}/cancel/")
+        await self._json(
+            "POST", f"{API}/invoices/{invoice_id}/cancel/", json={"reason": reason.strip()}
+        )
+        return await self.card(ref)
+
+    async def create_invoice(self, ref: str, body: InvoiceCreateIn) -> ProjectCard:
+        """DOC-CANCEL: «Выставить счёт» вручную: одна строка «назначение — сумма».
+
+        НДС (настройка компании), номер (редактор нумерации) и право — ERP. Счёт создаётся и сразу
+        выставляется; не вышло (нет реквизитов) — остаётся черновиком с причиной."""
+        card = await self.raw_card(ref)
+        if not card.can_create_invoice:
+            raise PlatformError(
+                "FORBIDDEN",
+                "Выставлять счета может сотрудник с правом на счета, пока проект не выполнен.",
+                status_code=403,
+                source="erp",
+                details={"reason": "invoice_create_not_allowed"},
+            )
+        payload: dict[str, Any] = {
+            "deal": card.deal_id,
+            "lines": [
+                {
+                    "description": body.purpose.strip(),
+                    "quantity": 1,
+                    "unit_price_excl_vat": body.amount,
+                }
+            ],
+        }
+        if body.due_days is not None:
+            payload["due_days"] = body.due_days
+        created = await self._json(
+            "POST", f"{API}/invoices/create-manual/", ok=(201,), json=payload
+        )
+        invoice_id = created.get("id") if isinstance(created, dict) else None
+        if not isinstance(invoice_id, int):
+            raise backend_unavailable("erp", "bad_response:invoice")
+        await self._json("POST", f"{API}/invoices/{invoice_id}/issue/")
         return await self.card(ref)
 
     async def _issue_act(self, card: RawCard) -> None:
@@ -638,6 +681,9 @@ def present(raw: RawCard) -> ProjectCard:
         who_can=raw.who_can,
         can_create_contract=raw.can_create_contract,
         invoices=raw.invoices,
+        cancelled_invoices=raw.cancelled_invoices,
+        cancelled_acts=raw.cancelled_acts,
+        can_create_invoice=raw.can_create_invoice,
         act=raw.act,
         act_blocker=raw.act_blocker,
         fulfillment=_fulfillment(raw, base["number"]),

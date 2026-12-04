@@ -684,10 +684,17 @@ class InvoiceViewSet(
             return Response({"detail": err}, status=400)
         return Response(InvoiceSerializer(invoice, context=self.get_serializer_context()).data)
 
-    @extend_schema(summary="Cancel an invoice (→ CANCELLED; not allowed if paid)", tags=["CRM"])
+    @extend_schema(
+        summary="Cancel an invoice (→ CANCELLED; not allowed if paid)",
+        description="Причина обязательна (DOC-CANCEL): она попадает в журнал проекта и в карточку отменённого счёта.",
+        request=inline_serializer("CancelInvoice", fields={"reason": drf_serializers.CharField()}),
+        tags=["CRM"],
+    )
     @action(detail=True, methods=["post"], url_path="cancel", permission_classes=[IsAuthenticated])
     def cancel(self, request, pk=None):
-        invoice, err = crm_services.cancel_invoice(self.get_object(), request.user)
+        invoice, err = crm_services.cancel_invoice(
+            self.get_object(), request.user, reason=str(request.data.get("reason") or "")
+        )
         if err:
             return Response({"detail": err}, status=400)
         return Response(InvoiceSerializer(invoice, context=self.get_serializer_context()).data)
