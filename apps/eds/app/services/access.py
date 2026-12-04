@@ -244,7 +244,8 @@ def document_visible(employee: Employee) -> ColumnElement[bool]:
 
 def route_administrator(employee: Employee) -> bool:
     """Держатель права администрирования: единственное административное право EDS — `bus.manage` (раздел `admin`
-    уровня `full`). Он видит любой маршрут; отдельного права «администрировать маршруты» в каталоге нет (Q-ACCESS-0-МАРШРУТ)."""
+    уровня `full`). Он видит любой маршрут; отдельного права «администрировать маршруты» в каталоге нет
+    (Q-ACCESS-0-МАРШРУТ)."""
     return has(employee, EdsPermission.BUS_MANAGE)
 
 
