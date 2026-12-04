@@ -404,9 +404,14 @@ def _announce(deal, user, summary: str) -> None:
     """Заявка из импорта идёт тем же путём, что любая: `request.created` (CRM, письмо директору или сразу расчёт — по настройке
     «Резолюция перед расчётом»); источник `erp` — CRM клиенту «Заявка принята» не пишет (ADR-0034 §3). Компания без
     сопоставления с клиентом CRM события не даёт: расчёт встаёт напрямую, если резолюция не нужна и есть кому считать;
-    иначе заявка осталась только в ERP — сотрудник, внёсший её, получает уведомление, а не тишину."""
-    from integration.services import events
+    иначе заявка откладывается (`DeferredRequestEvent`), ERP просит CRM завести клиента (`partner.client_requested`), и
+    `request.created` уходит сам, когда CRM ответит (`partner.client_resolved`); сотрудник, внёсший заявку, получает
+    уведомление, а не тишину."""
+    from integration.models import DeferredRequestEvent
+    from integration.services import events, partner_client
 
+    if deal.company_id:
+        partner_client.lock_company(deal.company_id)  # ответ CRM и эта заявка идут по очереди (как у заявки партнёра)
     event = events.publish_request_created(
         deal,
         source="erp",
@@ -415,26 +420,37 @@ def _announce(deal, user, summary: str) -> None:
         actor=events.build_actor(user=user),
         manager_crm_user_id=crm_user_id_of(user),
     )
-    if event is None and not _start_calculation(deal, user):
-        _notify_unrouted(deal, user, summary)
+    if event is not None or _start_calculation(deal, user):
+        return
+    requested = False
+    if deal.company_id:
+        DeferredRequestEvent.objects.get_or_create(deal=deal)
+        requested = partner_client.request_client_for_deferred(deal.company, user)
+    _notify_unrouted(deal, user, summary, requested=requested)
 
 
 UNROUTED_NOTIFY_EVENT = "import.request_unrouted"
 
 
-def _notify_unrouted(deal, user, summary: str) -> None:
+def _notify_unrouted(deal, user, summary: str, *, requested: bool = False) -> None:
     """Компания заявки не сопоставлена клиенту CRM, а расчёт напрямую не встал: письмо директору не заведено. Говорим об
-    этом внёсшему заявку (нет такого — администраторам платформы), а не оставляем заявку молча."""
+    этом внёсшему заявку (нет такого — администраторам платформы), а не оставляем заявку молча. `requested` — CRM уже
+    попросили завести клиента: заявка уйдёт сама."""
     from notifications.services import notify_platform_admins, notify_user
 
     name = deal.company.name if deal.company_id else ""
     title = f"Заявка из импорта ждёт клиента в CRM: «{name}»"
+    tail = (
+        "Клиента в CRM запросили: как только он будет заведён, заявка уйдёт менеджеру и в расчёт сама."
+        if requested
+        else "Клиента в CRM не запросить: у компании нет контакта с e-mail. Добавьте контакт с почтой и откройте заявку "
+        "ещё раз из импорта или заведите клиента в CRM."
+    )
     message = (
         f"Заявка {deal.number or deal.pk} внесена в ERP: {summary[:300]}. Компания ещё не сопоставлена клиенту CRM, "
-        "поэтому письмо директору и расчёт не запущены. Заявка видна в списке «Заявки»: заведите клиента в CRM "
-        "или ведите заявку из её карточки."
+        f"поэтому письмо директору и расчёт не запущены. {tail} Заявка видна в списке «Заявки»."
     )
-    params = {"company": name, "deal_id": deal.pk}
+    params = {"company": name, "deal_id": deal.pk, "requested": requested}
     if user is not None:
         notify_user(
             user=user,

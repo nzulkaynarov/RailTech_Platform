@@ -167,6 +167,21 @@ def hold_for_verification(company: Company, crm_client_id: int) -> None:
     _notify_unverified(company, crm_client_id)
 
 
+def request_client_for_deferred(company: Company, user: Any = None) -> bool:
+    """Заявка сотрудника из импорта ждёт клиента CRM: попросить CRM завести или найти его (IMP-2E). Вызывать под
+    `lock_company` внутри транзакции заявки; вернуть, ждёт ли заявка ответа CRM.
+
+    Запрос уходит, только если по компании ещё ничего не запрошено и не решено (нет `PartnerCrmLink`): запрошенное,
+    ждущее менеджера CRM, конфликт и удержание не затираются — заявка лишь откладывается и выйдет вместе с остальными, когда
+    связь появится. Нет контакта с e-mail — просить нечего, сотрудник получает уведомление.
+    """
+    if CrmClientMapping.objects.filter(company=company).exists():
+        return False
+    if PartnerCrmLink.objects.filter(company=company).exists():
+        return True
+    return request_client_in_crm(company, user) is not None
+
+
 def build_request_data(company: Company, user: Any = None) -> Optional[Dict[str, Any]]:
     """`data` события `partner.client_requested`; `None` — слать нечего (у компании нет контактов с e-mail)."""
     contacts = _contacts(company)
@@ -341,8 +356,11 @@ def release_deferred_requests(company: Company, crm_client_id: int) -> int:
         for row in pending:
             deal = row.deal
             summary = getattr(getattr(deal, "portal_summary", None), "text", None) or deal.title
+            # заявка, внесённая сотрудником из импорта, остаётся заявкой сотрудника: источник `erp` (клиенту CRM-бот
+            # «Заявка принята» не пишет, ADR-0034 §3); остальные отложенные — заявки кабинета
+            source = "erp" if getattr(deal, "origin_kind", "") == "import" else "cabinet"
             events.publish_request_created(
-                deal, source="cabinet", erp_request_id=deal.pk, summary=summary, crm_client_id=crm_client_id
+                deal, source=source, erp_request_id=deal.pk, summary=summary, crm_client_id=crm_client_id
             )
             row.published_at = timezone.now()
             row.save(update_fields=["published_at"])
