@@ -48,6 +48,14 @@ def allowed_actions(act, user) -> list:
     return []
 
 
+def cancel_actions(act, user) -> list:
+    """DOC-CANCEL: `cancel` — акт ещё не согласован обеими сторонами (проект или выпущен) и пользователь вправе выпускать акты.
+    Отдельный список: у прежних `actions` значение enum не добавляется (ответ ERP старым потребителям не ломаем)."""
+    if may_issue_acts(user) and act.status_code in (ActStatusCode.DRAFT, ActStatusCode.ISSUED):
+        return ["cancel"]
+    return []
+
+
 @transaction.atomic
 def attach_act_scan(act_id: int, actor: Optional[CustomUser], scan) -> Tuple[Optional[Act], Optional[str]]:
     """Прикрепить скан подписанного акта: `ISSUED` → `SIGNED`.

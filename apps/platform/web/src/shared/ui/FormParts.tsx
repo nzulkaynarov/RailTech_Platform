@@ -55,31 +55,40 @@ export function ActionToggle({
   onToggle,
   danger = false,
   disabled = false,
+  ariaLabel,
+  hideWhenOpen = false,
   children,
 }: {
   label: string;
+  /** Полное имя кнопки для скринридера, когда одинаковых кнопок несколько («Отменить счёт СЧ-142») */
+  ariaLabel?: string;
   open: boolean;
   onToggle: (open: boolean) => void;
   danger?: boolean;
   disabled?: boolean;
+  /** Форма сама несёт «Отменить»: пока она открыта, кнопка-раскрывашка не дублирует заголовок формы */
+  hideWhenOpen?: boolean;
   children: ReactNode;
 }) {
   const regionId = useId();
   return (
     <div className="pf-fp-form">
-      <div className="pf-fp-row">
-        <Button
-          danger={danger}
-          disabled={disabled}
-          aria-expanded={open}
-          aria-controls={open ? regionId : undefined}
-          onClick={() => {
-            onToggle(!open);
-          }}
-        >
-          {label}
-        </Button>
-      </div>
+      {hideWhenOpen && open ? null : (
+        <div className="pf-fp-row">
+          <Button
+            danger={danger}
+            disabled={disabled}
+            aria-label={ariaLabel}
+            aria-expanded={open}
+            aria-controls={open ? regionId : undefined}
+            onClick={() => {
+              onToggle(!open);
+            }}
+          >
+            {label}
+          </Button>
+        </div>
+      )}
       {open ? <div id={regionId}>{children}</div> : null}
     </div>
   );

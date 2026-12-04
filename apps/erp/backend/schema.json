@@ -23587,6 +23587,106 @@
                 }
             }
         },
+        "/api/v1/crm/contracts/{id}/withdraw/": {
+            "post": {
+                "operationId": "crm_contracts_withdraw_create",
+                "description": "Для сотрудника с правом `contract.manage`; подписанный договор расторгается администратором (`force-cancel`). Отменённый договор уходит из карточки проекта, новый формируется из того же КП.",
+                "summary": "Отменить договор, не подписанный обеими сторонами (→ CANCELLED), причина обязательна (DOC-CANCEL)",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this Контракт.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "CRM"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ContractTransitionInRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ContractTransitionInRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ContractTransitionInRequest"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContractFlow"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "description": "REASON_REQUIRED / SCAN_REQUIRED / SCAN_INVALID / NO_FILE_PROVIDED / CHANNEL_INVALID / COUNTERPARTY_PERSON_REQUIRED / NOTE_REQUIRED / COMMENT_REQUIRED",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BadRequest"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "MEMBER_REQUIRED_FOR_ACTION / ROLE_NOT_PERMITTED",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Не найдено",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContractConflict"
+                                }
+                            }
+                        },
+                        "description": "CONTRACT_TRANSITION_NOT_ALLOWED / ACT_SIGN_NOT_ALLOWED: статус не тот; CONTRACT_DEVIATION_PENDING / CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_OUR_SIGNATURE_REQUIRED: «подписан» или скан без нашей подписи (в теле `reason`); CONTRACT_VISAS_REQUIRED (Х-1): отправка договора клиенту до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            }
+        },
         "/api/v1/crm/contracts/generate-from-quote/": {
             "post": {
                 "operationId": "crm_contracts_generate_from_quote_create",
@@ -27069,7 +27169,7 @@
         "/api/v1/crm/invoices/{id}/cancel/": {
             "post": {
                 "operationId": "crm_invoices_cancel_create",
-                "description": "Счета. Сырые `create`/`destroy` НЕ подключены намеренно (Rule 8).\n\nВыставление счёта — только через сервисные экшены `create-manual` и\n`generate-from-contract`; отмена — через `cancel` (сервис `cancel_invoice`).\nСырое удаление обходило бы отмену, а при наличии платежей падало бы в\n`ProtectedError` → 500 (`Payment.invoice` объявлен с `on_delete=PROTECT`).\n`update` оставлен: им правят черновик (due_date / notes), и он уже загейчен\nна DRAFT ниже — фронтенд использует именно его.",
+                "description": "Причина обязательна (DOC-CANCEL): без неё 400 `REASON_REQUIRED`; она попадает в журнал проекта и в карточку отменённого счёта. В схеме поле необязательное: контракт ERP уже выше 1.0, новое обязательное поле запроса ломало бы его (CONTRACTS §7.1) — проверка на сервере.",
                 "summary": "Cancel an invoice (→ CANCELLED; not allowed if paid)",
                 "parameters": [
                     {
@@ -27089,21 +27189,20 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/InvoiceRequest"
+                                "$ref": "#/components/schemas/CancelInvoiceRequest"
                             }
                         },
                         "application/x-www-form-urlencoded": {
                             "schema": {
-                                "$ref": "#/components/schemas/InvoiceRequest"
+                                "$ref": "#/components/schemas/CancelInvoiceRequest"
                             }
                         },
                         "multipart/form-data": {
                             "schema": {
-                                "$ref": "#/components/schemas/InvoiceRequest"
+                                "$ref": "#/components/schemas/CancelInvoiceRequest"
                             }
                         }
-                    },
-                    "required": true
+                    }
                 },
                 "security": [
                     {
@@ -43095,6 +43194,13 @@
                             "$ref": "#/components/schemas/ActCardActionsEnum"
                         }
                     },
+                    "cancel_actions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DocumentCancelActionEnum"
+                        },
+                        "description": "DOC-CANCEL: `cancel` — «Аннулировать акт» (проект или выпущен; причина обязательна)"
+                    },
                     "history": {
                         "type": "array",
                         "items": {
@@ -45967,6 +46073,62 @@
                     "reason"
                 ]
             },
+            "CancelInvoiceRequest": {
+                "type": "object",
+                "properties": {
+                    "reason": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                }
+            },
+            "CancelledDocument": {
+                "type": "object",
+                "description": "DOC-CANCEL: отменённый счёт или акт проекта — строка «зачёркнуто, Отменён»: документ был, его отменили.",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "number": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/CancelledDocumentStatusEnum"
+                    },
+                    "total": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ProjectMoney"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "cancelled_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "reason": {
+                        "type": "string",
+                        "description": "Причина отмены из журнала проекта; у старых записей пусто"
+                    }
+                },
+                "required": [
+                    "cancelled_at",
+                    "id",
+                    "number",
+                    "reason",
+                    "status",
+                    "total"
+                ]
+            },
+            "CancelledDocumentStatusEnum": {
+                "enum": [
+                    "cancelled"
+                ],
+                "type": "string",
+                "description": "* `cancelled` - cancelled"
+            },
             "CatalogCurrency": {
                 "type": "object",
                 "properties": {
@@ -48412,6 +48574,13 @@
                 "type": "string",
                 "description": "* `CONTRACT_NOT_PREPARED` - CONTRACT_NOT_PREPARED\n* `CONTRACT_APPROVAL_PENDING` - CONTRACT_APPROVAL_PENDING\n* `CONTRACT_APPROVAL_RETURNED` - CONTRACT_APPROVAL_RETURNED"
             },
+            "ContractCancelActionEnum": {
+                "enum": [
+                    "withdraw"
+                ],
+                "type": "string",
+                "description": "* `withdraw` - withdraw"
+            },
             "ContractCard": {
                 "type": "object",
                 "properties": {
@@ -48507,6 +48676,13 @@
                             "$ref": "#/components/schemas/SigningActionsEnum"
                         },
                         "description": "ДП-1: `mark_signed` — «Отметить: подписан» заметкой, пока договор ожидает подписания и право `contract.sign` есть"
+                    },
+                    "cancel_actions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ContractCancelActionEnum"
+                        },
+                        "description": "DOC-CANCEL: `withdraw` — «Отменить договор», пока он не подписан обеими сторонами и есть право `contract.manage`"
                     },
                     "send_blocker": {
                         "allOf": [
@@ -55668,6 +55844,13 @@
                     "signatory_position"
                 ]
             },
+            "DocumentCancelActionEnum": {
+                "enum": [
+                    "cancel"
+                ],
+                "type": "string",
+                "description": "* `cancel` - cancel"
+            },
             "DocumentClientLinks": {
                 "type": "object",
                 "properties": {
@@ -57775,6 +57958,13 @@
                     },
                     "has_pdf": {
                         "type": "boolean"
+                    },
+                    "actions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DocumentCancelActionEnum"
+                        },
+                        "description": "DOC-CANCEL: `cancel` — «Отменить счёт», пока по нему нет оплат и есть право `finance.invoice`"
                     }
                 },
                 "required": [
@@ -66074,6 +66264,24 @@
                         "items": {
                             "$ref": "#/components/schemas/InvoiceCard"
                         }
+                    },
+                    "cancelled_invoices": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CancelledDocument"
+                        },
+                        "description": "DOC-CANCEL: отменённые счета проекта (в `invoices` их нет)"
+                    },
+                    "cancelled_acts": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CancelledDocument"
+                        },
+                        "description": "DOC-CANCEL: аннулированные акты проекта (в `act` их нет)"
+                    },
+                    "can_create_invoice": {
+                        "type": "boolean",
+                        "description": "DOC-CANCEL: у сотрудника есть право `finance.invoice` и проект не выполнен — можно выставить счёт вручную"
                     },
                     "act": {
                         "allOf": [

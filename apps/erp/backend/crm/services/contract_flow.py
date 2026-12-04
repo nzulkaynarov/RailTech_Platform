@@ -37,6 +37,7 @@ from core.validators import validate_scan_upload
 
 from ..constants import ContractStatusCode as S
 from ..models import ActivityLog, Contract
+from .document_verification import revoke_verification
 
 #: Слово SPEC → коды ERP (обратное сопоставление — `contract_v3_status`).
 V3_STATUS = {
@@ -132,6 +133,17 @@ TRANSITIONS = {
             "contract.marked_signed",
             "Договор отмечен подписанным",
             needs_our_signature=True,
+        ),
+        # DOC-CANCEL: сотрудник отменяет договор, который ещё не подписан обеими сторонами (раньше — только админ).
+        # Подписанный договор расторгается иначе (`force_cancel_contract`, администратор). Причина нужна для журнала.
+        Transition(
+            "withdraw",
+            frozenset({S.DRAFT, S.PENDING_CLIENT, S.PENDING_MANAGER, S.ISSUED_EXTERNAL, S.REJECTED}),
+            S.CANCELLED,
+            "contract.manage",
+            "contract.cancelled",
+            "Договор отменён",
+            needs_reason=True,
         ),
     )
 }
@@ -233,14 +245,11 @@ def _drop_company_stamp(contract) -> list:
     устаревший, проверка по коду показывает «Отозван»; маршрут «визы → клиенту → подпись» идёт с начала.
     """
     from integration.models import CommercialSigningRequest as Request
-    from portal.models import PortalDocumentVerification
 
     code = contract.verification_code
     if not code:
         return []
-    PortalDocumentVerification.objects.filter(code=code).update(
-        status="revoked", revoked_at=timezone.now(), revocation_reason="Новая редакция договора"
-    )
+    revoke_verification(code, "Новая редакция договора")
     Request.objects.filter(kind="contract", object_id=contract.pk, status=Request.Status.SIGNED).update(
         status=Request.Status.STALE, comment="Новая редакция договора: подпись прежней не переносится."
     )
@@ -317,7 +326,7 @@ def _journal(
             **({"on_behalf": on_behalf} if on_behalf else {}),
         },
         user=actor,
-        level="WARNING" if transition.action == "reject" else "INFO",
+        level="WARNING" if transition.action in ("reject", "withdraw") else "INFO",
         entity_type="contract",
         entity_id=contract.id,
         reason=reason,
@@ -419,6 +428,9 @@ def apply_transition(
             contract.manager_signer = None
             fields += ["client_signed_at", "client_signer", "manager_signed_at", "manager_signer"]
             fields += _drop_company_stamp(contract)
+        elif action == "withdraw":
+            # DOC-CANCEL: QR на PDF, который уже у клиента, не должен подтверждать отменённый договор.
+            revoke_verification(contract.verification_code, "Договор отменён")
         elif action in SIGNING_ACTIONS:
             if action == "attach_scan":
                 contract.signed_file = scan

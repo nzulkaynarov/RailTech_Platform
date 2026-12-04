@@ -5,6 +5,7 @@
 import type { DoNotWork } from "./doNotWork";
 import type { ProjectAct } from "./projectAct";
 import type { ProjectAwaiting } from "./projectAwaiting";
+import type { ProjectCancelledDocument } from "./projectCancelledDocument";
 import type { ProjectCardActBlocker } from "./projectCardActBlocker";
 import type { ProjectCardClientStatus } from "./projectCardClientStatus";
 import type { ProjectCardProblemsItem } from "./projectCardProblemsItem";
@@ -47,6 +48,12 @@ export interface ProjectCard {
   /** КП принято, живого договора нет, и у сотрудника есть право готовить договоры: можно сформировать проект */
   can_create_contract: boolean;
   invoices: ProjectInvoice[];
+  /** DOC-CANCEL: отменённые счета проекта — в карточке строкой «Отменён» с причиной; в `invoices` их нет */
+  cancelled_invoices: ProjectCancelledDocument[];
+  /** DOC-CANCEL: аннулированные акты проекта — строкой «Отменён» с причиной; в `act` их нет */
+  cancelled_acts: ProjectCancelledDocument[];
+  /** DOC-CANCEL: у сотрудника есть право `finance.invoice` и проект не выполнен — можно выставить счёт вручную (в том числе вместо отменённого) */
+  can_create_invoice: boolean;
   act: ProjectAct | null;
   /**
    * Почему акт сейчас выпустить нельзя: no_invoice — нет выставленного счёта, act_exists — акт уже есть, forbidden — нет права, not_delivered — товар ещё не доставлен (акт — после доставки или приёмки клиентом); null — можно

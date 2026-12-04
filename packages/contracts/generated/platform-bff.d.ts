@@ -1833,6 +1833,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/eds/projects/{ref}/invoices": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * EDS · Проект: выставить счёт вручную
+     * @description DOC-CANCEL. Счёт проекта на сумму и назначение, без строк КП: одна строка «назначение — сумма без НДС». НДС — по настройке компании, номер — из редактора нумерации (оба решает ERP, `POST /crm/invoices/create-manual/`), затем счёт выставляется (`POST /crm/invoices/{id}/issue/`). Нет реквизитов своей компании — счёт остаётся черновиком «К выставлению», ответ 422 `seller_bank_details_required`. Право `finance.invoice` и «проект не выполнен» — `can_create_invoice` карточки (иначе 403). Раздел `eds.projects` — полный. Ответ — обновлённая карточка.
+     */
+    post: operations["createEdsProjectInvoice"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/eds/projects/{ref}/invoices/{invoice_id}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * EDS · Проект: отменить счёт
+     * @description DOC-CANCEL. ERP `POST /crm/invoices/{id}/cancel/`; счёт должен принадлежать проекту (иначе 404). Причина обязательна: пустую BFF отклоняет (422), она попадает в журнал проекта и в строку отменённого счёта. Счёт с оплатой отменить нельзя (422 `invoice_cannot_cancel_paid`). Право `finance.invoice`. Раздел `eds.projects` — полный. Ответ — обновлённая карточка; отменённый счёт — в `cancelled_invoices`.
+     */
+    post: operations["cancelEdsProjectInvoice"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/eds/projects/{ref}/act": {
     parameters: {
       query?: never;
@@ -1844,7 +1884,7 @@ export interface paths {
     put?: never;
     /**
      * EDS · Проект: действие по акту
-     * @description `issue` — выпустить акт по самому свежему выставленному счёту проекта (ERP `POST /crm/invoices/{id}/generate-act/`; счёта нет — 409 `no_invoice`, акт уже есть — 409 `act_already_exists`); `return` — записать возврат акта заказчиком (ERP `POST /crm/acts/{id}/record-return/`, `reason` обязательна — 422 в BFF до ERP); `reissue` — выпустить возвращённый акт заново. Право `fulfillment.act`. Раздел `eds.projects` — полный. Ответ — обновлённая карточка.
+     * @description `issue` — выпустить акт по самому свежему выставленному счёту проекта (ERP `POST /crm/invoices/{id}/generate-act/`; счёта нет — 409 `no_invoice`, акт уже есть — 409 `act_already_exists`); `return` — записать возврат акта заказчиком (ERP `POST /crm/acts/{id}/record-return/`, `reason` обязательна — 422 в BFF до ERP); `reissue` — выпустить возвращённый акт заново; `cancel` — аннулировать акт, пока он не согласован обеими сторонами (ERP `POST /crm/acts/{id}/cancel/`, `reason` обязательна — 422 в BFF до ERP). Право `fulfillment.act`. Раздел `eds.projects` — полный. Ответ — обновлённая карточка.
      */
     post: operations["actEdsProjectAct"];
     delete?: never;
@@ -13404,6 +13444,7 @@ export interface components {
         | "mark_issued"
         | "attach_scan"
         | "mark_signed"
+        | "withdraw"
       )[];
       /** @description ДОК-10: договор собран из утверждённого шаблона — название и редакция, отступление, путь по фактам; null — договор прежним путём */
       template?: components["schemas"]["ProjectContractTemplate"] | null;
@@ -13541,6 +13582,31 @@ export interface components {
       /** Format: date */
       due_date: string | null;
       has_pdf: boolean;
+      /** @description DOC-CANCEL: `cancel` — «Отменить счёт», пока по нему нет оплат и есть право `finance.invoice`; старый ERP — пусто */
+      actions?: "cancel"[];
+    };
+    /** @description DOC-CANCEL: отменённый счёт или акт — строка «зачёркнуто, Отменён»: документ был, его отменили */
+    ProjectCancelledDocument: {
+      id: number;
+      number: string;
+      /** @enum {string} */
+      status: "cancelled";
+      total: components["schemas"]["ProjectMoney"] | null;
+      /** Format: date-time */
+      cancelled_at: string | null;
+      /** @description Причина отмены из журнала проекта; у старых записей пусто */
+      reason: string;
+    };
+    /** @description Отмена счёта: причина обязательна (пустую BFF отклоняет, 422) */
+    ProjectInvoiceCancelIn: {
+      reason: string;
+    };
+    /** @description Счёт вручную: сумма без НДС (положительная, до двух знаков) и назначение; НДС и номер — ERP */
+    ProjectInvoiceCreateIn: {
+      amount: string;
+      purpose: string;
+      /** @description Срок оплаты в днях от выставления; не указан — по умолчанию ERP */
+      due_days?: number | null;
     };
     ProjectAct: {
       id: number;
@@ -13557,7 +13623,7 @@ export interface components {
       has_pdf: boolean;
       has_scan: boolean;
       /** @description Что можно сделать СЕЙЧАС с актом: прикрепить скан или записать возврат (выпущен), выпустить заново (возвращён) */
-      actions: ("attach_scan" | "mark_accepted" | "return" | "reissue")[];
+      actions: ("attach_scan" | "mark_accepted" | "return" | "reissue" | "cancel")[];
       history: components["schemas"]["ProjectJournalEntry"][];
     };
     ProjectFulfillment: {
@@ -13708,6 +13774,12 @@ export interface components {
       /** @description КП принято, живого договора нет, и у сотрудника есть право готовить договоры: можно сформировать проект */
       can_create_contract: boolean;
       invoices: components["schemas"]["ProjectInvoice"][];
+      /** @description DOC-CANCEL: отменённые счета проекта — в карточке строкой «Отменён» с причиной; в `invoices` их нет */
+      cancelled_invoices: components["schemas"]["ProjectCancelledDocument"][];
+      /** @description DOC-CANCEL: аннулированные акты проекта — строкой «Отменён» с причиной; в `act` их нет */
+      cancelled_acts: components["schemas"]["ProjectCancelledDocument"][];
+      /** @description DOC-CANCEL: у сотрудника есть право `finance.invoice` и проект не выполнен — можно выставить счёт вручную (в том числе вместо отменённого) */
+      can_create_invoice: boolean;
       act: components["schemas"]["ProjectAct"] | null;
       /**
        * @description Почему акт сейчас выпустить нельзя: no_invoice — нет выставленного счёта, act_exists — акт уже есть, forbidden — нет права, not_delivered — товар ещё не доставлен (акт — после доставки или приёмки клиентом); null — можно
@@ -13723,10 +13795,10 @@ export interface components {
       /** @description Х-8: у компании проекта отметка «Не работать» (причина, кто, когда) — полоса «С компанией не работаем» в карточке; документы в работе не отменяются. null — работаем */
       do_not_work?: components["schemas"]["DoNotWork"] | null;
     };
-    /** @description Действие по договору. `reason` обязательна для `reject`, `channel` и `counterparty_person` — для `client_agreed`: пустые BFF отклоняет (422). */
+    /** @description Действие по договору. `reason` обязательна для `reject` и `withdraw`, `channel` и `counterparty_person` — для `client_agreed`: пустые BFF отклоняет (422). */
     ProjectContractActionIn: {
       /**
-       * @description `sign_ours`, `request_deviation`, `decide_deviation` — договор по утверждённому шаблону (ДОК-10): наша подпись до отправки, заявка на отступление, решение держателя «Право»; `decline_renewal`, `renew`, `send_new_edition` — срок договора (ДС-1): отказ от продления, продление соглашением, новая редакция шаблона на подпись; `mark_signed` (ДП-1) — «Подписан» заметкой без скана, `note` обязательна; `remark_vote`, `remark_decide` (ДП-1) — ответ «Согласен»/«Не согласен» и решение директора по замечаниям контрагента: `approve` обязательно, слова — в `text`
+       * @description `withdraw` (DOC-CANCEL) — отменить договор до подписи обеими сторонами, `reason` обязательна; `sign_ours`, `request_deviation`, `decide_deviation` — договор по утверждённому шаблону (ДОК-10): наша подпись до отправки, заявка на отступление, решение держателя «Право»; `decline_renewal`, `renew`, `send_new_edition` — срок договора (ДС-1): отказ от продления, продление соглашением, новая редакция шаблона на подпись; `mark_signed` (ДП-1) — «Подписан» заметкой без скана, `note` обязательна; `remark_vote`, `remark_decide` (ДП-1) — ответ «Согласен»/«Не согласен» и решение директора по замечаниям контрагента: `approve` обязательно, слова — в `text`
        * @enum {string}
        */
       action:
@@ -13744,7 +13816,8 @@ export interface components {
         | "send_new_edition"
         | "mark_signed"
         | "remark_vote"
-        | "remark_decide";
+        | "remark_decide"
+        | "withdraw";
       reason?: string | null;
       note?: string | null;
       /** @description Только `client_agreed`, обязательно: как клиент сообщил согласие (A2 волны 18a) */
@@ -13762,10 +13835,10 @@ export interface components {
       channel: components["schemas"]["OnBehalfChannel"];
       counterparty_person: string;
     };
-    /** @description Действие по акту. `reason` обязательна для `return`: возврат без причины не бывает. */
+    /** @description Действие по акту. `reason` обязательна для `return` и `cancel`: возврат и аннулирование без причины не бывают. */
     ProjectActActionIn: {
       /** @enum {string} */
-      action: "issue" | "return" | "reissue";
+      action: "issue" | "return" | "reissue" | "cancel";
       reason?: string | null;
     };
     ProjectFileGenerating: {
@@ -26030,6 +26103,79 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["ApprovalConflict"];
       422: components["responses"]["ValidationFailed"];
+    };
+  };
+  createEdsProjectInvoice: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Номер проекта `ПР-2026-104` (или заявки `ЗВ-2026-104`) либо id сделки ERP цифрами; год номера сверяется с годом создания сделки */
+        ref: components["parameters"]["ProjectRefPath"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ProjectInvoiceCreateIn"];
+      };
+    };
+    responses: {
+      /** @description Счёт выставлен */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProjectCard"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ProjectConflict"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  cancelEdsProjectInvoice: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Номер проекта `ПР-2026-104` (или заявки `ЗВ-2026-104`) либо id сделки ERP цифрами; год номера сверяется с годом создания сделки */
+        ref: components["parameters"]["ProjectRefPath"];
+        invoice_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ProjectInvoiceCancelIn"];
+      };
+    };
+    responses: {
+      /** @description Счёт отменён */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProjectCard"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ProjectConflict"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
     };
   };
   actEdsProjectAct: {
