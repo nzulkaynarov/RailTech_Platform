@@ -503,12 +503,12 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 121,
     "openapi_files": 6,
-    "openapi_schemas": 2576,
+    "openapi_schemas": 2578,
     "operations": 1710,
     "operations_with_operation_id": 1710,
-    "properties_all_nested": 14298,
-    "properties_all_nested_events": 741,
-    "properties_with_description": 4669,
+    "properties_all_nested": 14305,
+    "properties_all_nested_events": 742,
+    "properties_with_description": 4675,
     "properties_with_extension": 8,
     "properties_with_max_length": 1390,
     "properties_with_pattern": 411
@@ -516,7 +516,7 @@
   "enum_case": {
     "enums_by_family": {
       "UPPER": 23,
-      "lower": 888,
+      "lower": 891,
       "mixed": 10,
       "other": 5
     },
@@ -535,7 +535,7 @@
       },
       "erp-internal": {
         "UPPER": 12,
-        "lower": 125,
+        "lower": 126,
         "other": 1
       },
       "erp-portal": {
@@ -543,12 +543,12 @@
       },
       "events": {
         "UPPER": 1,
-        "lower": 77,
+        "lower": 78,
         "other": 1
       },
       "platform-bff": {
         "UPPER": 9,
-        "lower": 398,
+        "lower": 399,
         "mixed": 10,
         "other": 1
       }
@@ -556,7 +556,7 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3447,
+      "lower": 3461,
       "other": 56
     }
   },
@@ -736,8 +736,8 @@
       "openapi": "3.1.0",
       "operations": 271,
       "operations_with_operation_id": 271,
-      "properties_all_nested": 1852,
-      "properties_top_level": 1852,
+      "properties_all_nested": 1853,
+      "properties_top_level": 1853,
       "schemas": 336
     },
     "eds": {
@@ -763,9 +763,9 @@
       "openapi": "3.0.3",
       "operations": 591,
       "operations_with_operation_id": 591,
-      "properties_all_nested": 4213,
-      "properties_top_level": 4213,
-      "schemas": 765
+      "properties_all_nested": 4215,
+      "properties_top_level": 4215,
+      "schemas": 766
     },
     "erp-portal": {
       "extensions": 5,
@@ -781,9 +781,9 @@
       "openapi": "3.1.0",
       "operations": 614,
       "operations_with_operation_id": 614,
-      "properties_all_nested": 5265,
-      "properties_top_level": 5124,
-      "schemas": 1036
+      "properties_all_nested": 5268,
+      "properties_top_level": 5127,
+      "schemas": 1037
     }
   }
 }

@@ -16,6 +16,13 @@ LINE_KINDS = ("goods", "goods_to_order", "service")
 #: Тип строки без карточки и карточки каталога: товар или услуга.
 ITEM_KINDS = ("goods", "service")
 VISA_STATES = ("none", "waiting", "done")
+CRM_WAIT_STATES = ("requested", "pending_confirmation", "conflict", "held", "unverified", "no_contact")
+CRM_WAIT_HELP = (
+    "Заявка без задания расчёта ждёт не резолюции, а клиента CRM (IMP-2E): `requested` — клиента заводят, "
+    "`pending_confirmation` — менеджер CRM подтверждает похожего, `conflict` — найденный клиент занят другой компанией, "
+    "`held` / `unverified` — связь ждёт сверки сотрудником, `no_contact` — запрашивать не у кого (нет e-mail). null — "
+    "ждёт резолюции или у заявки есть задание"
+)
 CALC_STATES = ("not_started", "in_progress", "returned", "at_director", "rejected", "approved")
 READY_BLOCKERS = ("not_started", "not_in_calculation", "not_draft", "no_lines", "visas_missing")
 #: Кто отклонил КП (D26G-3): клиент (кабинет, бот, офлайн) или директор в EDS.
@@ -58,6 +65,9 @@ class CalcTaskRowSerializer(serializers.Serializer):
     waiting = serializers.BooleanField(
         required=False,
         help_text="Заявка ещё без задания расчёта: ждёт резолюции директора, срока у неё нет (`due` — день поступления)",
+    )
+    crm_wait = serializers.ChoiceField(
+        choices=CRM_WAIT_STATES, required=False, allow_null=True, help_text=CRM_WAIT_HELP
     )
     state = serializers.ChoiceField(choices=CALC_STATES)
     rejected_by = serializers.ChoiceField(
@@ -382,6 +392,9 @@ class CalcRequestCardSerializer(serializers.Serializer):
     deal = CalcDealSerializer()
     has_task = serializers.BooleanField(help_text="У заявки есть задание расчёта (иначе — черновик из передачи лида)")
     request = CalcRequestSerializer()
+    crm_wait = serializers.ChoiceField(
+        choices=CRM_WAIT_STATES, required=False, allow_null=True, help_text=CRM_WAIT_HELP
+    )
     close = CalcCloseStateSerializer()
 
 

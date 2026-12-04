@@ -679,6 +679,7 @@ schemas:
       "deal": {"ref": "CalcDeal", "required": true}
       "has_task": {"description": "У заявки есть задание расчёта (иначе — черновик из передачи лида)", "required": true, "type": "boolean"}
       "request": {"ref": "CalcRequest", "required": true}
+      "crm_wait": {"description": "Заявка без задания расчёта ждёт не резолюции, а клиента CRM (IMP-2E): `requested` — клиента заводят, `pending_confirmation` — менеджер CRM подтверждает похожего, `conflict` — найденный клиент занят другой компанией, `held` / `unverified` — связь ждёт сверки сотрудником, `no_contact` — запрашивать не у кого (нет e-mail). null — ждёт резолюции или у заявки есть задание", "nullable": true, "oneOf": [{"ref": "CrmWaitEnum"}, {"ref": "NullEnum"}], "required": false}
       "close": {"ref": "CalcCloseState", "required": true}
   "CalcRequestItem":
     used_by: {"request": [], "response": ["calc_close", "calc_copy", "calc_line_delete", "calc_line_sign", "calc_line_update", "calc_lines_add", "calc_lost", "calc_new_version", "calc_ready", "calc_request_card", "calc_sheet", "calc_start", "calc_terms_update"]}
@@ -757,6 +758,7 @@ schemas:
       "letter_number": {"description": "Номер письма с резолюцией; пусто — расчёт без резолюции (РЕЗ-1)", "required": true, "type": "string"}
       "due": {"description": "Срок расчёта по резолюции; у заявки без задания расчёта (`waiting`) — день её поступления", "format": "date", "required": true, "type": "string"}
       "waiting": {"description": "Заявка ещё без задания расчёта: ждёт резолюции директора, срока у неё нет (`due` — день поступления)", "required": false, "type": "boolean"}
+      "crm_wait": {"description": "Заявка без задания расчёта ждёт не резолюции, а клиента CRM (IMP-2E): `requested` — клиента заводят, `pending_confirmation` — менеджер CRM подтверждает похожего, `conflict` — найденный клиент занят другой компанией, `held` / `unverified` — связь ждёт сверки сотрудником, `no_contact` — запрашивать не у кого (нет e-mail). null — ждёт резолюции или у заявки есть задание", "nullable": true, "oneOf": [{"ref": "CrmWaitEnum"}, {"ref": "NullEnum"}], "required": false}
       "state": {"ref": "CalcStateEnum", "required": true}
       "rejected_by": {"description": "Кто отклонил КП при `state = rejected`; иначе null", "nullable": true, "oneOf": [{"ref": "RejectedByEnum"}, {"ref": "NullEnum"}], "required": true}
       "reject_reason": {"description": "Причина клиента или комментарий директора при `state = rejected`", "nullable": true, "required": true, "type": "string"}
@@ -1568,6 +1570,9 @@ schemas:
   "CrmPairingStatusStateEnum":
     used_by: {"request": [], "response": ["integration_crm_pairing_retrieve"]}
     meta: {"description": "* `paired` - paired", "enum": ["paired", "env", "none"], "type": "string"}
+  "CrmWaitEnum":
+    used_by: {"request": [], "response": ["calc_close", "calc_request_card", "calc_tasks_list"]}
+    meta: {"description": "* `requested` - requested", "enum": ["requested", "pending_confirmation", "conflict", "held", "unverified", "no_contact"], "type": "string"}
   "Currency":
     used_by: {"request": [], "response": ["master_data_currencies_create", "master_data_currencies_list", "master_data_currencies_partial_update", "master_data_currencies_retrieve", "master_data_currencies_update"]}
     meta: {"type": "object"}
@@ -3860,7 +3865,7 @@ schemas:
       "status": {"required": true, "type": "string"}
       "count": {"required": true, "type": "integer"}
   "NullEnum":
-    used_by: {"request": [], "response": ["calc_copy", "calc_line_delete", "calc_line_sign", "calc_line_update", "calc_lines_add", "calc_lost", "calc_new_version", "calc_ready", "calc_request_intake", "calc_sheet", "calc_start", "calc_tasks_list", "calc_terms_update", "catalog_partner_applications_approve", "catalog_partner_applications_contract_decision", "catalog_partner_applications_create", "catalog_partner_applications_from_archive", "catalog_partner_applications_invite", "catalog_partner_applications_list", "catalog_partner_applications_prepare_contract", "catalog_partner_applications_reject", "catalog_partner_applications_retrieve", "catalog_partner_applications_send_contract", "catalog_partner_applications_signed_scan", "crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_list", "crm_projects_retrieve", "parties_organizations_list", "parties_organizations_partner_hint", "stock_order_cancel", "stock_order_confirm", "stock_order_create", "stock_order_detail", "stock_order_from_deal", "stock_order_price_request", "stock_order_receive", "stock_order_send", "stock_order_ship", "stock_order_update", "stock_orders_list", "stock_price_request_answer", "stock_price_request_answer_on_behalf", "stock_price_request_create", "stock_price_requests_list"]}
+    used_by: {"request": [], "response": ["calc_close", "calc_copy", "calc_line_delete", "calc_line_sign", "calc_line_update", "calc_lines_add", "calc_lost", "calc_new_version", "calc_ready", "calc_request_card", "calc_request_intake", "calc_sheet", "calc_start", "calc_tasks_list", "calc_terms_update", "catalog_partner_applications_approve", "catalog_partner_applications_contract_decision", "catalog_partner_applications_create", "catalog_partner_applications_from_archive", "catalog_partner_applications_invite", "catalog_partner_applications_list", "catalog_partner_applications_prepare_contract", "catalog_partner_applications_reject", "catalog_partner_applications_retrieve", "catalog_partner_applications_send_contract", "catalog_partner_applications_signed_scan", "crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_list", "crm_projects_retrieve", "parties_organizations_list", "parties_organizations_partner_hint", "stock_order_cancel", "stock_order_confirm", "stock_order_create", "stock_order_detail", "stock_order_from_deal", "stock_order_price_request", "stock_order_receive", "stock_order_send", "stock_order_ship", "stock_order_update", "stock_orders_list", "stock_price_request_answer", "stock_price_request_answer_on_behalf", "stock_price_request_create", "stock_price_requests_list"]}
     meta: {"enum": [null]}
   "NumberingPreviewItem":
     used_by: {"request": [], "response": ["crm_numbering_scheme_preview_create"]}

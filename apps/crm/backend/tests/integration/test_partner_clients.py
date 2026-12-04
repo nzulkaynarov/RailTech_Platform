@@ -201,6 +201,82 @@ async def test_new_company_becomes_a_client_with_contacts_and_an_answer(stand: S
     assert [a.entity_id for a in await stand.audit("client.partner_linked")] == [str(client.id)]
 
 
+async def test_request_reason_creates_a_client_without_partner_wording(stand: Stand) -> None:
+    """Заявка из импорта (IMP-2E): слова «партнёр» нет в примечании, журнале и уведомлении."""
+    await make_user(stand.h.sessions, "boss-req@x.uz", ["admin"])
+
+    await stand.request(request_data(reason="request"))
+
+    [client] = await stand.clients()
+    assert client.erp_company_id == ERP_COMPANY
+    assert client.notes is not None
+    assert "партнёр" not in client.notes.lower()
+    [entry] = await stand.audit("client.create")
+    assert entry.after is not None
+    assert entry.after["source"] == "erp_request"
+    [note] = await stand.bell()
+    assert note.kind == "partner_client_new"
+    text_of_note = f"{note.title} {note.subtitle}".lower()
+    assert "партнёр" not in text_of_note
+    assert "кабинет" not in text_of_note
+    [answer] = await stand.answers()
+    assert (answer["status"], answer["crm_client_id"]) == ("linked", client.id)
+
+
+async def test_invite_reason_keeps_the_partner_wording(stand: Stand) -> None:
+    """Поле `reason` не передано — это приглашение партнёра, формулировки прежние."""
+    await make_user(stand.h.sessions, "boss-inv@x.uz", ["admin"])
+
+    await stand.request(request_data())
+
+    [client] = await stand.clients()
+    assert client.notes is not None
+    assert "партнёр" in client.notes.lower()
+    [entry] = await stand.audit("client.create")
+    assert entry.after is not None
+    assert entry.after["source"] == "erp_partner"
+    [note] = await stand.bell()
+    assert "партнёр" in (note.title or "").lower()
+
+
+async def test_request_reason_conflict_and_pending_say_company_not_partner(stand: Stand) -> None:
+    owner, _ = await make_user(stand.h.sessions, "owner-req@x.uz", ["manager"])
+    await make_client(
+        stand.h.sessions,
+        name="Занятый клиент",
+        inn="301234567",
+        erp_company_id=999,
+        owner_user_id=owner.id,
+    )
+    await stand.request(request_data(reason="request"))
+    [conflict_note] = await stand.bell()
+    assert conflict_note.kind == "partner_client_conflict"
+    assert "партнёр" not in f"{conflict_note.title} {conflict_note.subtitle}".lower()
+    [entry] = await stand.audit("client.partner_conflict")
+    assert entry.after is not None
+    assert entry.after["reason"] == "request"
+
+    await make_user(
+        stand.h.sessions, "boss-pend@x.uz", ["admin"]
+    )  # у свободного клиента нет ответственного
+    other = await make_client(stand.h.sessions, name="Свободный клиент", inn="500000001")
+    await stand.request(
+        request_data(
+            reason="request",
+            erp_company_id=ERP_COMPANY + 1,
+            company=company(inn="500000001"),
+        )
+    )
+    notes = await stand.bell()
+    pending_note = notes[-1]
+    assert pending_note.kind == "partner_client_confirm"
+    assert "партнёр" not in f"{pending_note.title} {pending_note.subtitle}".lower()
+    # карточка клиента получает повод: блок «ждёт подтверждения» не назовёт компанию партнёром
+    async with stand.h.sessions() as session:
+        [view] = await PartnerClientService.pending_of(session, other)
+    assert view.request is True
+
+
 async def test_without_a_crm_user_the_client_has_no_owner_and_admins_are_told(stand: Stand) -> None:
     admin, _ = await make_user(stand.h.sessions, "boss@x.uz", ["admin"])
 
@@ -918,6 +994,31 @@ async def test_erp_rejection_releases_the_link_and_tells_the_owner(stand: Stand)
     assert len(await stand.audit("client.partner_released")) == 1
     [note] = await stand.bell()
     assert (note.user_id, note.kind) == (owner.id, "partner_client_released")
+
+
+@pytest.mark.parametrize("reason", ["request", "partner_invite"])
+@pytest.mark.parametrize("rejected", ["client_mapped_to_other_company", "rejected_by_staff"])
+async def test_erp_rejection_wording_follows_the_reason_of_the_link(
+    stand: Stand, reason: str, rejected: str
+) -> None:
+    """Отказ ERP по привязке из заявки не называет компанию партнёром (заголовок и подзаголовок)."""
+    owner, _ = await make_user(stand.h.sessions, "owner-rej@x.uz", ["manager"])
+    await stand.request(request_data(reason=reason, invited_by_crm_user_id=owner.id))
+    [client] = await stand.clients()
+    data = {
+        "erp_company_id": ERP_COMPANY,
+        "crm_client_id": client.id,
+        "reason": rejected,
+        "other_erp_company_id": 301 if rejected == "client_mapped_to_other_company" else None,
+        "actor": {"type": "system"},
+    }
+
+    assert await stand.h.process(await stand.h.receive(REJECTED_TYPE, data)) == "processed"
+
+    note = (await stand.bell())[-1]
+    assert note.kind == "partner_client_released"
+    wording = f"{note.title} {note.subtitle}".lower()
+    assert ("партнёр" in wording) is (reason == "partner_invite")
 
 
 async def test_erp_rejection_keeps_a_real_handoff_state(stand: Stand) -> None:

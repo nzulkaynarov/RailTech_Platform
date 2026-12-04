@@ -340,6 +340,8 @@ def apply(import_id: uuid.UUID, user, draft: ImportDraft, rows: list[ImportDraft
         contact, contact_created = _ensure_contact(company, tgt, user)
         summary = tgt["summary"]
         origin = {"import_id": str(import_id), "number": draft.number}
+        if getattr(user, "pk", None):
+            origin["entered_by"] = user.pk  # кому сказать, если CRM не заведёт клиента (IMP-2E)
         if tgt["historical"]:
             origin["historical"] = (
                 True  # реестр заявок показывает такую заявку закрытой записью: процесс прошёл вне Платформы
@@ -404,9 +406,14 @@ def _announce(deal, user, summary: str) -> None:
     """Заявка из импорта идёт тем же путём, что любая: `request.created` (CRM, письмо директору или сразу расчёт — по настройке
     «Резолюция перед расчётом»); источник `erp` — CRM клиенту «Заявка принята» не пишет (ADR-0034 §3). Компания без
     сопоставления с клиентом CRM события не даёт: расчёт встаёт напрямую, если резолюция не нужна и есть кому считать;
-    иначе заявка осталась только в ERP — сотрудник, внёсший её, получает уведомление, а не тишину."""
-    from integration.services import events
+    иначе заявка откладывается (`DeferredRequestEvent`), ERP просит CRM завести клиента (`partner.client_requested`), и
+    `request.created` уходит сам, когда CRM ответит (`partner.client_resolved`); сотрудник, внёсший заявку, получает
+    уведомление, а не тишину."""
+    from integration.models import DeferredRequestEvent
+    from integration.services import events, partner_client
 
+    if deal.company_id:
+        partner_client.lock_company(deal.company_id)  # ответ CRM и эта заявка идут по очереди (как у заявки партнёра)
     event = events.publish_request_created(
         deal,
         source="erp",
@@ -415,26 +422,50 @@ def _announce(deal, user, summary: str) -> None:
         actor=events.build_actor(user=user),
         manager_crm_user_id=crm_user_id_of(user),
     )
-    if event is None and not _start_calculation(deal, user):
-        _notify_unrouted(deal, user, summary)
+    if event is not None or _start_calculation(deal, user):
+        return
+    state = partner_client.NONE
+    if deal.company_id:
+        DeferredRequestEvent.objects.get_or_create(deal=deal)
+        state = partner_client.request_client_for_deferred(deal.company, user)
+    _notify_unrouted(deal, user, summary, state=state)
 
 
 UNROUTED_NOTIFY_EVENT = "import.request_unrouted"
 
 
-def _notify_unrouted(deal, user, summary: str) -> None:
+def _notify_unrouted(deal, user, summary: str, *, state: str = "none") -> None:
     """Компания заявки не сопоставлена клиенту CRM, а расчёт напрямую не встал: письмо директору не заведено. Говорим об
-    этом внёсшему заявку (нет такого — администраторам платформы), а не оставляем заявку молча."""
+    этом внёсшему заявку (нет такого — администраторам платформы), а не оставляем заявку молча. `state` — что с запросом в
+    CRM: ждём ответа (`requested`, `pending_confirmation`) или запрос не идёт (конфликт, удержание, нет e-mail)."""
+    from integration.services import partner_client
+
     from notifications.services import notify_platform_admins, notify_user
 
     name = deal.company.name if deal.company_id else ""
+    requested = state in (partner_client.REQUESTED, partner_client.PENDING_CONFIRMATION)
     title = f"Заявка из импорта ждёт клиента в CRM: «{name}»"
+    tails = {
+        partner_client.REQUESTED: "Клиента в CRM запросили: как только он будет заведён, заявка уйдёт менеджеру и в расчёт "
+        "сама.",
+        partner_client.PENDING_CONFIRMATION: "CRM нашла похожего клиента, менеджер CRM подтверждает, та ли это компания: "
+        "после подтверждения заявка уйдёт менеджеру и в расчёт сама.",
+        partner_client.CONFLICT: "Клиента в CRM завести не удалось: найденный клиент уже сопоставлен другой компании. "
+        "Проверьте ИНН или рег. номер в карточке компании и у клиента в CRM, исправьте ошибочный и внесите заявку из "
+        "импорта ещё раз либо закройте её.",
+        partner_client.HELD: "Связь компании с клиентом CRM удержана до сверки: откройте карточку поставщика, сверьте ИНН и "
+        "нажмите «Пригласить ещё раз».",
+    }
+    tail = tails.get(
+        state,
+        "Клиента в CRM не запросить: у компании нет контакта с e-mail. Добавьте контакт с почтой и внесите заявку из "
+        "импорта ещё раз либо заведите клиента в CRM.",
+    )
     message = (
         f"Заявка {deal.number or deal.pk} внесена в ERP: {summary[:300]}. Компания ещё не сопоставлена клиенту CRM, "
-        "поэтому письмо директору и расчёт не запущены. Заявка видна в списке «Заявки»: заведите клиента в CRM "
-        "или ведите заявку из её карточки."
+        f"поэтому письмо директору и расчёт не запущены. {tail} Заявка видна в списке «Заявки»."
     )
-    params = {"company": name, "deal_id": deal.pk}
+    params = {"company": name, "deal_id": deal.pk, "requested": requested, "state": state}
     if user is not None:
         notify_user(
             user=user,

@@ -8174,6 +8174,10 @@ components:
         matched_by:
           title: Matched By
           type: string
+        request:
+          default: false
+          title: Request
+          type: boolean
       required:
       - id
       - erp_company_id

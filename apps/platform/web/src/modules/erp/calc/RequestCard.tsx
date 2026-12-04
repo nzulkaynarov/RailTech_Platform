@@ -62,7 +62,11 @@ function Body({ card, titled }: { card: CalcRequestCard; titled: boolean }) {
       />
       {card.request.files?.length ? <RequestFiles sheet={card} /> : null}
       {card.has_task || card.step === "LOST" ? null : (
-        <p className="pf-hint">{t("calc:close.awaitingResolution")}</p>
+        <p className="pf-hint" data-testid="request-card-wait">
+          {card.crm_wait
+            ? t(`calc:close.crmWait.${card.crm_wait}`)
+            : t("calc:close.awaitingResolution")}
+        </p>
       )}
       <div>
         <CloseRequestButton target={card} />

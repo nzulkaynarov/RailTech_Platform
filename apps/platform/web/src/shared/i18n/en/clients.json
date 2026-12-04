@@ -34,6 +34,18 @@
   },
   "retry": "Retry",
   "card": {
+    "partnerRequest": {
+      "title": "A company from a request is waiting for confirmation",
+      "text": "The details of the company from a request entered in the records match this client. If it is the same company, confirm and the request will arrive in the client's card; if not, we will create a new client.",
+      "erp": "Records company #",
+      "matchedBy": {
+        "inn": "tax ID matches",
+        "registration_number": "country and registration number match"
+      },
+      "confirm": "Same company",
+      "decline": "No — create a new client",
+      "readOnly": "A colleague who can manage clients decides."
+    },
     "partner": {
       "title": "A partner from the account is waiting for confirmation",
       "text": "A partner was invited to the account and its details match this client. If it is the same company, confirm and the partner's requests will arrive in the client's card; if not, we will create a new client.",

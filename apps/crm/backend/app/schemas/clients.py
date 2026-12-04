@@ -176,6 +176,8 @@ class PartnerRequestOut(BaseModel):
     matched_by: str
     contacts: list[PartnerRequestContact]
     created_at: datetime
+    # true: компания из заявки сотрудника (IMP-2E), не партнёр — экран не называет её так
+    request: bool = False
 
 
 class ClientDetail(ClientOut):
