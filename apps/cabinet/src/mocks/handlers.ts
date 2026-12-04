@@ -699,7 +699,10 @@ export const handlers = [
   // Файл-предупреждение о плановом обновлении (DECISIONS 2026-11-23): в проде его отдаёт Caddy; в моке — 404, баннера нет.
   http.get('/maintenance.json', () => new HttpResponse(null, { status: 404 })),
   // Название оператора до входа (задача «Н3a2»): в CRM — «Настройки · Компания».
-  http.get(`${API}/operator`, () => HttpResponse.json({ name: 'RailTech', bot_username: 'railtech_test_bot', logo_url: null })),
+  // название оператора мока можно подменить для снимков (`localStorage.cabinet.mock.operator`): шапка берёт его из GET /operator
+  http.get(`${API}/operator`, () =>
+    HttpResponse.json({ name: mockOperatorName(), bot_username: 'railtech_test_bot', logo_url: null }),
+  ),
   // Оферта и политика Кабинета (ДВ-5): до принятия остальные эндпоинты отвечают 403 `LEGAL_ACCEPTANCE_REQUIRED` (`withSession`).
   http.get(`${API}/legal/policy`, () =>
     json({ policy: readLegal().published ? (fixtures.legalEditions().find((e) => e.kind === 'privacy') ?? null) : null }),
@@ -2315,3 +2318,11 @@ export const handlers = [
 
   ...crmFormHandlers,
 ];
+
+function mockOperatorName(): string {
+  try {
+    return window.localStorage.getItem('cabinet.mock.operator') || 'RailTech';
+  } catch {
+    return 'RailTech';
+  }
+}
