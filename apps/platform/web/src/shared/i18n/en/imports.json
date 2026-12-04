@@ -124,11 +124,6 @@
       "started": "Reading the file again.",
       "change": "Wrong type?"
     },
-    "manual": {
-      "start": "Enter rows by hand",
-      "price": "Price list by hand",
-      "request": "Request by hand"
-    },
     "next": {
       "letter_in": "This is an incoming letter: work with it in Incoming.",
       "letter_inLink": "Open Incoming"

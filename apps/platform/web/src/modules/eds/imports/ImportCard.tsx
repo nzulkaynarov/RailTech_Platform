@@ -75,6 +75,14 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
     );
   const item = query.data;
   const file = item.file ?? item.parts[0]?.file ?? null;
+  // «Не прочитан» с известным типом: то же действие «Открыть проверку» даёт пустую таблицу, строки вводятся вручную
+  const manualType =
+    item.state === "unreadable" &&
+    item.can_reread &&
+    !item.source_ref?.startsWith("legacy:") &&
+    CHOICES.some(({ code }) => code === item.type_code)
+      ? item.type_code
+      : null;
 
   const refresh = () =>
     queryClient.invalidateQueries({
@@ -263,28 +271,6 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
           ) : null}
         </div>
       ) : null}
-      {item.can_reread && item.state === "unreadable" && !item.source_ref?.startsWith("legacy:") ? (
-        <div className="pf-import-actions" data-testid="import-manual">
-          {CHOICES.filter(({ code }) => item.type_code === null || item.type_code === code).map(
-            ({ code }) => (
-              <Button
-                key={code}
-                loading={manual.isPending && manual.variables.data.type_code === code}
-                disabled={manual.isPending}
-                onClick={() => {
-                  doManual(code);
-                }}
-              >
-                {t(
-                  item.type_code === null
-                    ? `panel.manual.${code === "price_list" ? "price" : "request"}`
-                    : "panel.manual.start",
-                )}
-              </Button>
-            ),
-          )}
-        </div>
-      ) : null}
       {problem ? <Alert type="error" showIcon={false} message={problem} role="alert" /> : null}
       {item.state === "awaiting_review" || item.state === "done" ? (
         <div className="pf-import-actions">
@@ -294,6 +280,19 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
           >
             {t("panel.openReview")}
           </LinkButton>
+        </div>
+      ) : manualType ? (
+        <div className="pf-import-actions" data-testid="import-manual">
+          <Button
+            type="primary"
+            loading={manual.isPending}
+            disabled={manual.isPending}
+            onClick={() => {
+              doManual(manualType);
+            }}
+          >
+            {t("panel.openReview")}
+          </Button>
         </div>
       ) : null}
       {item.can_cancel ? (

@@ -128,6 +128,7 @@ function seed(): Stored[] {
       id: "c0000000-0000-4000-8000-000000000140",
       number: n(140),
       fileName: "Спецификация насосной станции.pdf",
+      typeCode: "price_list",
       state: "unreadable",
       unreadReason: "read_failed",
       createdAt: ago(60 * 20),
