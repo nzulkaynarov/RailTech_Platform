@@ -8,7 +8,7 @@ import type {
   RequestContact,
   RequestTarget,
 } from "../shared/api/generated/model";
-import { applyReviewedImport, cancelReviewedImport } from "./edsImports";
+import { applyReviewedImport, cancelReviewedImport, reopenImportForReview } from "./edsImports";
 import { readSession } from "./mockSession";
 
 /**
@@ -677,6 +677,38 @@ export const erpImportReviewHandlers = [
       ...draft.review,
       type: { ...draft.review.type, code: body.type_code, confirmed: body.type_code },
     };
+    return HttpResponse.json(render(draft));
+  }),
+
+  // «Не прочитан» → пустая таблица выбранного типа; повтор по открытому окну ничего не меняет
+  http.post("*/erp/imports/:id/manual", async ({ params, request }) => {
+    if (!readSession()) return failure(401, "SESSION_EXPIRED", "Сессия истекла");
+    const id = String(params["id"]);
+    const body = (await request.json()) as { type_code: string };
+    let draft = drafts.get(id);
+    if (!draft) {
+      draft = {
+        review: base(
+          id,
+          num(140),
+          "Спецификация насосной станции.pdf",
+          body.type_code,
+          "awaiting_review",
+          {
+            supplier_company_id: null,
+            valid_from: null,
+            valid_until: null,
+          },
+          {},
+        ),
+        raw: [],
+      };
+      drafts.set(id, draft);
+    }
+    if (draft.review.state !== "awaiting_review") {
+      return failure(409, "CONFLICT", "Импорт завершён или отменён.", { reason: "import_closed" });
+    }
+    reopenImportForReview(id, body.type_code);
     return HttpResponse.json(render(draft));
   }),
 

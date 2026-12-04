@@ -57,6 +57,40 @@ PRICE_FIELDS = {
 }
 
 
+def _alias_key(values: dict, logical: str) -> str | None:
+    """Исходный ключ строки, который каталожный импорт отдаст полю `logical` (бренд, артикул производителя): файл мог
+    прийти со своими заголовками («Производитель», «Brand»), а не с заголовками шаблона."""
+    from sourcing.catalog_import import _resolve_columns
+
+    originals = {str(key).lower().strip(): key for key in values}
+    column = _resolve_columns(list(originals)).get(logical)
+    return originals.get(column) if column else None
+
+
+def maker_of(values: dict) -> tuple[str, str]:
+    """Изготовитель и артикул строки прайса: один источник для окна проверки, «Уже есть» и применения. Значение под
+    заголовком шаблона (его правит человек в окне) главнее заголовка файла."""
+    result = []
+    for logical, header in (("brand", PRICE_FIELDS["brand"]), ("mpn", PRICE_FIELDS["mpn"])):
+        key = header if header in values else _alias_key(values, logical)
+        result.append(_text(values, key) if key else "")
+    return result[0], result[1]
+
+
+def canonical_values(values: dict) -> dict:
+    """Значения строки прайса с изготовителем и артикулом под заголовками шаблона; заголовки файла, из которых они взяты,
+    убраны, чтобы импорт не увидел одно поле дважды."""
+    brand, mpn = maker_of(values)
+    result = dict(values)
+    for logical, header, text in (("brand", PRICE_FIELDS["brand"], brand), ("mpn", PRICE_FIELDS["mpn"], mpn)):
+        # Все исходные ключи-алиасы убираются всегда: значение под заголовком шаблона — то, что видел человек.
+        while (source := _alias_key(result, logical)) is not None and source != header:
+            result.pop(source)
+        if text or header in values:
+            result[header] = text
+    return result
+
+
 class ReviewError(Exception):
     """Отказ с кодом для окна (`code`) и HTTP-статусом (`status`); `details` — что именно показать."""
 
@@ -156,7 +190,7 @@ def match_of(kind: str | None, values: dict) -> dict:
         return {"status": "new", "product": None, "similar": []}
     from catalog.models import Product
 
-    brand, mpn = _text(values, PRICE_FIELDS["brand"]), _text(values, PRICE_FIELDS["mpn"])
+    brand, mpn = maker_of(values)
     if brand and mpn:
         exact = (
             Product.objects.filter(brand__name__iexact=brand, manufacturer_part_number__iexact=mpn)
@@ -208,8 +242,8 @@ def compare(draft: ImportDraft, row: ImportDraftRow, product_id: int) -> dict:
     }
     mine = {
         "name": _text(values, PRICE_FIELDS["name"]),
-        "brand": _text(values, PRICE_FIELDS["brand"]),
-        "mpn": _text(values, PRICE_FIELDS["mpn"]),
+        "brand": maker_of(values)[0],
+        "mpn": maker_of(values)[1],
         "gost": _text(values, "ГОСТ / Чертёж"),
         "description": _text(values, "Описание"),
         "hs_code": _text(values, "Код ТН ВЭД"),
@@ -239,7 +273,7 @@ def _row_view(kind: str | None, row: ImportDraftRow, *, with_match: bool, resolv
         "origin": data.get("origin", ORIGIN_DOCUMENT),
         "accepted": bool(data.get("accepted")),
         "edited": list(data.get("edited", [])),
-        "values": values,
+        "values": canonical_values(values) if kind == PRICE_LIST_TYPE else values,
         "problems": problems_of(kind, values, resolve_unit),
         "unit": request_apply.unit_of(values, resolve_unit) if resolve_unit is not None else None,
     }
@@ -423,6 +457,40 @@ def confirm_type(import_id: uuid.UUID, type_code: str) -> dict:
     return read(load(import_id))
 
 
+def start_manual(import_id: uuid.UUID, type_code: str) -> dict:
+    """«Ввести строки вручную»: импорт «Не прочитан» (строк не нашлось, тип не определился, модель недоступна) становится
+    «Ждёт проверки» с пустой таблицей выбранного типа — человек добавляет строки сам, дальше всё как у прочитанного
+    файла. Тупика нет: оригинал остаётся рядом. Повтор по уже открытому окну ничего не меняет; завершённый и
+    отменённый импорт не открывается."""
+    if type_code not in TYPES:
+        raise ReviewError("type_invalid", 422)
+    with transaction.atomic():
+        draft = _load_locked(import_id)
+        if draft.state == ImportDraft.STATE_UNREADABLE:
+            from integration.bus import get_bus
+
+            from .imports import PARSED_EVENT
+
+            draft.type_code, draft.state, draft.reason = type_code, ImportDraft.STATE_REVIEW, ""
+            draft.save()
+            get_bus().publish(
+                PARSED_EVENT,
+                {
+                    "import_id": str(import_id),
+                    "part_id": None,
+                    "state": ImportDraft.STATE_REVIEW,
+                    "proposed_type_code": type_code,
+                    "rows_count": draft.rows.count(),
+                    "proposals_count": 0,
+                    "reason": None,
+                },
+                subject=str(import_id),
+            )
+        else:
+            _need_open(draft)
+    return read(load(import_id))
+
+
 def set_header(
     import_id: uuid.UUID, supplier_company_id: int | None, valid_from: date | None, valid_until: date | None
 ):
@@ -496,7 +564,7 @@ def apply(import_id: uuid.UUID, user, *, resolve_supplier: Callable[[dict], dict
             raise ReviewError("apply_not_supported", type=effective_type(draft))
         supplier = resolve_supplier(draft.header or {})
         # В базу — только принятое; непринятые предложения модели не сохраняются (ADR-0034 §3).
-        rows = [row.data.get("values", {}) for row in draft.rows.all() if accepted_row(row.data)]
+        rows = [canonical_values(row.data.get("values", {})) for row in draft.rows.all() if accepted_row(row.data)]
         if not rows:
             raise ReviewError("no_rows", 422)
         header = draft.header or {}

@@ -128,6 +128,7 @@ function seed(): Stored[] {
       id: "c0000000-0000-4000-8000-000000000140",
       number: n(140),
       fileName: "Спецификация насосной станции.pdf",
+      typeCode: "price_list",
       state: "unreadable",
       unreadReason: "read_failed",
       createdAt: ago(60 * 20),
@@ -221,6 +222,17 @@ export function applyReviewedImport(importId: string, links: readonly ImportLink
     ...links.filter((l) => !known.has(`${l.record_type}:${l.record_id}`)),
   ];
   item.state = "done";
+  write(rows);
+}
+
+/** «Ввести строки вручную» (ERP `…/manual`): EDS принимает `erp.import.parsed` — «Не прочитан» становится «Ждёт проверки». */
+export function reopenImportForReview(importId: string, typeCode: string): void {
+  const rows = read();
+  const item = rows.find((r) => r.id === importId);
+  if (!item || item.state !== "unreadable") return;
+  item.state = "awaiting_review";
+  item.typeCode = typeCode;
+  item.unreadReason = null;
   write(rows);
 }
 

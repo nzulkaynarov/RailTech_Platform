@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Skeleton } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useUnreadReason } from "./useUnreadReason";
 
 import { useViewport } from "../../../app/shell/useViewport";
@@ -16,6 +16,7 @@ import {
   useGetEdsImport,
   useGetImportReview,
   useRereadEdsImport,
+  useStartManualImport,
 } from "../../../shared/api/generated/platform-bff";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { LinkButton } from "../../../shared/ui/LinkButton";
@@ -59,6 +60,8 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
   const review = useGetImportReview(id, { query: { enabled: forRequest, retry: false } });
   const cancel = useCancelEdsImport();
   const reread = useRereadEdsImport();
+  const manual = useStartManualImport();
+  const navigate = useNavigate();
   const [asking, setAsking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -72,6 +75,14 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
     );
   const item = query.data;
   const file = item.file ?? item.parts[0]?.file ?? null;
+  // «Не прочитан» с известным типом: то же действие «Открыть проверку» даёт пустую таблицу, строки вводятся вручную
+  const manualType =
+    item.state === "unreadable" &&
+    item.can_reread &&
+    !item.source_ref?.startsWith("legacy:") &&
+    CHOICES.some(({ code }) => code === item.type_code)
+      ? item.type_code
+      : null;
 
   const refresh = () =>
     queryClient.invalidateQueries({
@@ -101,6 +112,22 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
       {
         onSuccess: () => {
           void refresh();
+        },
+        onError: (error) => {
+          setProblem(actionReason(t, error, "imports"));
+        },
+      },
+    );
+  };
+  // Второй выход из тупика: пустая таблица выбранного типа, строки — вручную (оригинал остаётся рядом).
+  const doManual = (typeCode: string) => {
+    setProblem(null);
+    manual.mutate(
+      { id, data: { type_code: typeCode } },
+      {
+        onSuccess: () => {
+          void refresh();
+          void navigate(reviewPath(id));
         },
         onError: (error) => {
           setProblem(actionReason(t, error, "imports"));
@@ -253,6 +280,19 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
           >
             {t("panel.openReview")}
           </LinkButton>
+        </div>
+      ) : manualType ? (
+        <div className="pf-import-actions" data-testid="import-manual">
+          <Button
+            type="primary"
+            loading={manual.isPending}
+            disabled={manual.isPending}
+            onClick={() => {
+              doManual(manualType);
+            }}
+          >
+            {t("panel.openReview")}
+          </Button>
         </div>
       ) : null}
       {item.can_cancel ? (
