@@ -47202,6 +47202,7 @@
                     },
                     "is_primary": {
                         "type": "boolean",
+                        "default": false,
                         "title": "Основная компания",
                         "description": "Основное рабочее пространство пользователя"
                     },
@@ -47256,6 +47257,7 @@
                     },
                     "is_primary": {
                         "type": "boolean",
+                        "default": false,
                         "title": "Основная компания",
                         "description": "Основное рабочее пространство пользователя"
                     },
@@ -63942,6 +63944,7 @@
                     },
                     "reference": {
                         "type": "string",
+                        "default": "",
                         "title": "Референс / номер операции",
                         "maxLength": 255
                     },
@@ -63979,8 +63982,7 @@
                     "invoice",
                     "paid_at",
                     "proof_url",
-                    "recorded_by",
-                    "reference"
+                    "recorded_by"
                 ]
             },
             "PaymentRequest": {
@@ -64005,6 +64007,7 @@
                     },
                     "reference": {
                         "type": "string",
+                        "default": "",
                         "title": "Референс / номер операции",
                         "maxLength": 255
                     },
@@ -64023,8 +64026,7 @@
                 "required": [
                     "amount",
                     "invoice",
-                    "paid_at",
-                    "reference"
+                    "paid_at"
                 ]
             },
             "PendingReceiptLine": {
