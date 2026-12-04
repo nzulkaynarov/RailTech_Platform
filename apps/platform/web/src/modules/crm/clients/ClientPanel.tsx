@@ -345,7 +345,9 @@ function PartnerRequests({ card, canWrite }: { card: ClientCard; canWrite: boole
   const { t } = useTranslation("clients");
   if (card.partner_requests.length === 0) return null;
   // компания из заявки сотрудника (импорт) не партнёр кабинета: тексты блока не называют её партнёром
-  const key = card.partner_requests.every((row) => row.request) ? "card.partnerRequest" : "card.partner";
+  const key = card.partner_requests.every((row) => row.request)
+    ? "card.partnerRequest"
+    : "card.partner";
   return (
     <section className="pf-fp-block" aria-labelledby={`pf-client-${String(card.id)}-partner-h`}>
       <h4 id={`pf-client-${String(card.id)}-partner-h`}>{t(`${key}.title`)}</h4>
