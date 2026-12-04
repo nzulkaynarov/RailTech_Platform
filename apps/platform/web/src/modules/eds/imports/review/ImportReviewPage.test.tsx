@@ -91,6 +91,19 @@ describe("Окно проверки импорта (ИМП-2Б)", () => {
     });
   });
 
+  it("столбец «Изготовитель» показывает изготовителя и артикул строки, а не прочерк", async () => {
+    await openReview();
+    const line = screen
+      .getAllByRole("row")
+      .find((tr) => within(tr).queryByDisplayValue("Комплект торцевых уплотнений 45 мм"));
+    if (!line) throw new Error("row");
+    expect(within(line).getByRole("textbox", { name: /^Изготовитель, строка/ })).toHaveValue(
+      "Демо-уплотнение",
+    );
+    expect(within(line).getByRole("textbox", { name: /^Артикул, строка/ })).toHaveValue("MG1/45");
+    expect(within(line).getByText("Уже есть")).toBeVisible();
+  });
+
   it("«Сравнить» показывает поля строки и карточки с отличиями", async () => {
     await openReview();
     fireEvent.click(screen.getByRole("button", { name: "Сравнить" }));

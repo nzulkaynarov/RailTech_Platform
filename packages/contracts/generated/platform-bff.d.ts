@@ -10235,6 +10235,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/erp/imports/{id}/manual": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Импорт · Ввести строки вручную
+     * @description ERP `POST ai/imports/{id}/manual/`. Импорт «Не прочитан» (строк не нашлось, тип не определился, ИИ недоступен) становится «Ждёт проверки» с пустой таблицей выбранного типа: строки добавляются вручную, оригинал остаётся рядом. Повтор по открытому окну ничего не меняет; завершённый и отменённый импорт — 409. Права и видимость — как у выбора типа.
+     */
+    post: operations["startManualImport"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/erp/imports/{id}/header": {
     parameters: {
       query?: never;
@@ -41102,6 +41122,41 @@ export interface operations {
     };
   };
   confirmImportType: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        id: components["parameters"]["ImportId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ImportTypeBody"];
+      };
+    };
+    responses: {
+      /** @description Окно проверки */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportReview"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ImportReviewConflict"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  startManualImport: {
     parameters: {
       query?: never;
       header: {
