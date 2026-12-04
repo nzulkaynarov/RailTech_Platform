@@ -196,7 +196,7 @@ describe("«Документы → Импорт»: архив (доска 150)",
     await openArchive();
     fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0141/ }));
     panel = await panelEl();
-    await within(panel).findByText("Заявка · 1");
+    await within(panel).findByRole("link", { name: /Открыть заявку/ });
     expect(within(panel).queryByRole("button", { name: /вручную/ })).toBeNull();
   });
 
