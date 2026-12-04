@@ -110,7 +110,7 @@ def test_every_code_exists_in_its_backend() -> None:
 
 # Права чтения областей ERP (ACCESS-0): открывают чтение данных области тем, у кого есть её раздел, и действием не
 # называются — строки словаря про работу, а чтение показывает уровень «смотреть».
-AREA_READ_CODES = {"erp": {"deal.read", "catalog.read"}}
+AREA_READ_CODES = {"erp": {"deal.read", "catalog.read", "people.read"}}
 
 
 def test_no_code_the_roles_can_grant_is_left_unnamed() -> None:

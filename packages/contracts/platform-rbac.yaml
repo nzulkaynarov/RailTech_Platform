@@ -206,6 +206,8 @@ resources:
       crm:
         read: [leads:read, stream:read, dashboard:read, kb:read]
         full: [leads:read, leads:take, leads:work, leads:reply, leads:note, leads:assist, leads:create, stream:read, dashboard:read, kb:read, reply_templates:read]
+      # Люди клиентов и партнёров на экране «Органайзер · Люди»: право чтения `people.read`.
+      erp: { read: [people.read], full: [people.read] }
   # D17G-1 (DECISIONS 2026-11-01 п. 1, гейт D1-7 D17-G-1): первая линия — разобрать лида и передать менеджеру с запиской
   # (`leads:triage`), не забирая и не отвечая клиенту. Работа с клиентом («Забрать», ответ, «Вернуть боту», «Создать заявку»)
   # — `crm.leads: full`. Кому передать — держателям `crm.leads: full`. Миграция CRM перевела роли из шаблона
@@ -220,6 +222,7 @@ resources:
     backend:
       crm:
         full: [leads:read, leads:triage, stream:read, dashboard:read, kb:read, mail_inbox:read, mail_inbox:work]
+      erp: { full: [people.read] }
   # 0.3 плана 2026-11-12 (FR-10, решение владельца 2026-11-13): директор видит в «Почте» всю очередь общего ящика без
   # действий (взять, архив, лид — у первой линии `crm.leads.triage`). Отдельный раздел, а не `crm.leads: read`: полный
   # уровень лидов повторяет чтение, и менеджер получил бы чужие письма; менеджер видит в «Почте» свои (решает CRM).

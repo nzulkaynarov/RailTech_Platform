@@ -2806,6 +2806,14 @@ DATA: Final[dict[str, Any]] = json.loads(
      "leads:create",
      "reply_templates:read"
     ]
+   },
+   "erp": {
+    "read": [
+     "people.read"
+    ],
+    "full": [
+     "people.read"
+    ]
    }
   },
   "crm.leads.triage": {
@@ -2819,6 +2827,12 @@ DATA: Final[dict[str, Any]] = json.loads(
      "kb:read",
      "mail_inbox:read",
      "mail_inbox:work"
+    ]
+   },
+   "erp": {
+    "read": [],
+    "full": [
+     "people.read"
     ]
    }
   },
@@ -3184,6 +3198,7 @@ DATA: Final[dict[str, Any]] = json.loads(
  },
  "erp_all": [
   "deal.read",
+  "people.read",
   "deal.manage",
   "deal.assign",
   "quote.build",

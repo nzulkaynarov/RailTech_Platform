@@ -907,6 +907,7 @@ export interface components {
      */
     ErpPermission:
       | "deal.read"
+      | "people.read"
       | "deal.manage"
       | "deal.assign"
       | "quote.build"

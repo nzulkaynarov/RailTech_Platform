@@ -52,6 +52,9 @@ info:
 
     ACCESS-0 (аддитивно, без подъёма версии): `ErpPermission` + `deal.read`, `catalog.read` — права чтения областей;
     CRM выдаёт их из разделов каталога Платформы (`platform-rbac.yaml`, уровень `read`).
+
+    ACCESS-0 (аддитивно, без подъёма версии): `ErpPermission` + `people.read` — чтение людей клиентов и партнёров; CRM
+    выдаёт его из разделов лидов.
   contact:
     name: RailTech Platform — docs/architecture/CONTRACTS.md
 servers:
@@ -1689,6 +1692,7 @@ components:
         появляется в каталоге ERP и здесь в одном PR; тест CRM сверяет этот список с каталогом и с картой прав CRM.
       enum:
         - deal.read
+        - people.read
         - deal.manage
         - deal.assign
         - quote.build

@@ -144,8 +144,14 @@ RESOURCE_BACKENDS: Final[dict[str, tuple[str, ...]]] = {
         "crm",
         "erp",
     ),
-    "crm.leads": ("crm",),
-    "crm.leads.triage": ("crm",),
+    "crm.leads": (
+        "crm",
+        "erp",
+    ),
+    "crm.leads.triage": (
+        "crm",
+        "erp",
+    ),
     "crm.mail": ("crm",),
     "crm.clients": (
         "crm",

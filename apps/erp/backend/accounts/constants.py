@@ -36,6 +36,8 @@ class Permission(models.TextChoices):
 
     # Запросы и сделки
     DEAL_READ = "deal.read", "Видеть заявки, КП, договоры и документы сделок"
+    # Люди клиентов и партнёров (экран «Люди»): право чтения области.
+    PEOPLE_READ = "people.read", "Видеть людей клиентов и партнёров"
     DEAL_MANAGE = "deal.manage", "Вести запросы и сделки"
     DEAL_ASSIGN = "deal.assign", "Назначать ответственного"
     # КП
@@ -82,7 +84,7 @@ class Permission(models.TextChoices):
 
 # Разделы редактора роли (порядок = порядок на экране; подписи — i18n по ключу раздела).
 PERMISSION_GROUPS = {
-    "deals": [Permission.DEAL_READ, Permission.DEAL_MANAGE, Permission.DEAL_ASSIGN],
+    "deals": [Permission.DEAL_READ, Permission.PEOPLE_READ, Permission.DEAL_MANAGE, Permission.DEAL_ASSIGN],
     "quotes": [
         Permission.QUOTE_BUILD,
         Permission.QUOTE_EDIT_PRICING,

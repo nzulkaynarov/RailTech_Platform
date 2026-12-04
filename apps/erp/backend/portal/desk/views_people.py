@@ -53,7 +53,7 @@ from accounts.services.clients import seller_clients
 from catalog.desk import suppliers
 from catalog.desk.items import ItemError
 from catalog.desk.views_base import FORBIDDEN, NOT_FOUND, REFUSED, DeskViewSet, refuse
-from core.permissions import SELF_SERVICE
+from core.permissions import READ_PEOPLE, SELF_SERVICE
 from core.tenant import own_company_id
 
 KINDS = ("client", "partner")
@@ -160,6 +160,7 @@ def picture_upload(request):
 class PeopleDeskViewSet(DeskViewSet):
     # ACCESS-0: фото в чатах читает любой сотрудник, карточки людей — по области заявок и сделок.
     open_read_actions = frozenset({"photo"})
+    required_read_permissions = {"list": READ_PEOPLE, "retrieve": READ_PEOPLE}
 
     lookup_value_regex = r"\d+"
     queryset = Contact.objects.none()

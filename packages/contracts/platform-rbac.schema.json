@@ -48,6 +48,7 @@
     "erpPermission": {
       "enum": [
         "deal.read",
+        "people.read",
         "deal.manage",
         "deal.assign",
         "quote.build",

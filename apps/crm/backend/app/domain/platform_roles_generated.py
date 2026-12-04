@@ -278,8 +278,13 @@ ERP_BACKEND: Final[dict[str, dict[str, tuple[str, ...]]]] = {
             "data.export",
         ),
     },
-    "crm.leads": {},
-    "crm.leads.triage": {},
+    "crm.leads": {
+        "read": ("people.read",),
+        "full": ("people.read",),
+    },
+    "crm.leads.triage": {
+        "full": ("people.read",),
+    },
     "crm.mail": {},
     "crm.clients": {
         "read": ("deal.read",),

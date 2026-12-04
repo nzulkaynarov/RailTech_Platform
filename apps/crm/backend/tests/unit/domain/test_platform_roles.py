@@ -209,13 +209,13 @@ EXPECTED: dict[tuple[str, str], tuple[set[str], set[str]]] = {
     ("dashboard.queue", "full"): NOTHING,
     ("dashboard.summary", "read"): ({"dashboard:read", "spend:read"}, {"deal.read"}),
     ("dashboard.summary", "full"): ({"dashboard:read", "spend:read"}, {"deal.read", "data.export"}),
-    ("crm.leads", "read"): (LEADS_READ, set()),
-    ("crm.leads", "full"): (LEADS_FULL, set()),
+    ("crm.leads", "read"): (LEADS_READ, {"people.read"}),
+    ("crm.leads", "full"): (LEADS_FULL, {"people.read"}),
     # D17G-1: первая линия — разобрать и передать менеджеру, без «Забрать» и ответа клиенту
     # W18A-P2: и очередь «Входящая почта» общего ящика (`mail_inbox`)
     ("crm.leads.triage", "full"): (
         LEADS_READ | {"leads:triage", "mail_inbox:read", "mail_inbox:work"},
-        set(),
+        {"people.read"},
     ),
     ("crm.clients", "read"): (CLIENTS_READ, {"deal.read"}),
     # quote.send — отправка одобренного КП клиенту (C1-G-4, решение архитектора 2026-10-26)
@@ -363,6 +363,7 @@ ROLE_ERP: dict[str, set[str]] = {
     # 0.3 (FR-7): менеджер ведёт расчёт и КП — `erp.calc: full` (без себестоимости и виз)
     "MANAGER": {
         "deal.read",
+        "people.read",
         "catalog.read",
         "deal.manage",
         "quote.build",
@@ -410,11 +411,12 @@ ROLE_ERP: dict[str, set[str]] = {
     },
     "ADMIN": {"deal.read", "team.manage", "settings.edit", "settings.charge_templates"},
     # P8, пилот: делопроизводитель в ERP ничего не делает (резолюция и «Создать заявку» — не его).
-    "REGISTRAR": {"deal.read", "catalog.read"},
+    "REGISTRAR": {"deal.read", "catalog.read", "people.read"},
     # P8, пилот: менеджер-универсал — продажи, расчёт обеих зон, снабжение, договор, акт,
     # счета и оплаты.
     "MANAGER_ALL": {
         "deal.read",
+        "people.read",
         "catalog.read",
         "deal.manage",
         "quote.send",
@@ -617,6 +619,7 @@ def test_union_takes_the_maximum_level_per_section_and_the_union_of_fields() -> 
     assert derived.restricted_fields == ("cost_margin", "totals_only")
     assert set(derived.erp_permissions) == {
         "deal.read",
+        "people.read",
         "finance.view",
         "finance.invoice",
         "finance.payment",

@@ -44,7 +44,7 @@ export const RESOURCES = {
   "crm.leads": {
     module: "crm",
     levels: ["read", "full"],
-    backends: ["crm"],
+    backends: ["crm", "erp"],
     label: {
       ru: "Контакты · Лиды, Ждут ответа, База знаний",
       uz: "Kontaktlar · Lidlar, javob kutmoqda, bilimlar bazasi",
@@ -54,7 +54,7 @@ export const RESOURCES = {
   "crm.leads.triage": {
     module: "crm",
     levels: ["full"],
-    backends: ["crm"],
+    backends: ["crm", "erp"],
     label: {
       ru: "Контакты · Лиды; Документы · Почта · разбор и передача менеджеру",
       uz: "Kontaktlar · Lidlar; Hujjatlar · Poçta · saralaş va menejerga topşiriş",

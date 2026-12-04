@@ -159,3 +159,27 @@ def test_organizations_need_a_session():
     from rest_framework.test import APIClient
 
     assert APIClient().get(ORGS).status_code == 401
+
+
+def _staff_with(world, label, *codes):
+    from catalog.tests.desk_world import client_for, make_staff
+
+    user = make_staff(world["own"], "viewer", permissions=list(codes), label=label)
+    return client_for(user)
+
+
+def test_people_read_right_opens_people(world):
+    """Право `people.read` открывает экран «Люди»; чтение областей заявок и каталога им не выдаётся."""
+    lead_worker = _staff_with(world, "leads-only", "people.read")
+    page = lead_worker.get(URL)
+    assert page.status_code == 200, page.content
+    person = next(row for row in page.json()["results"] if row["name"] == "Анвар Клиентов")
+    assert lead_worker.get(f"{URL}{person['id']}/").status_code == 200
+    assert lead_worker.get("/api/v1/crm/projects/").status_code in (403, 404)
+
+
+def test_people_are_closed_without_the_area_or_people_right(world):
+    outsider = _staff_with(world, "no-area", "catalog.read")
+    assert outsider.get(URL).status_code == 403
+    person = Contact.objects.get(name="Анвар Клиентов")
+    assert outsider.get(f"{URL}{person.pk}/").status_code == 403

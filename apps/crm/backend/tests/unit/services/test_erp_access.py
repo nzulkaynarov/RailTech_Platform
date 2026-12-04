@@ -177,6 +177,7 @@ SUPPLY_PERMISSIONS = (
             "backoffice",
             _in_catalog_order(
                 "deal.read",
+                "people.read",
                 "catalog.read",
                 "deal.manage",
                 "quote.build",
@@ -230,10 +231,10 @@ async def test_provision_by_two_platform_roles_is_the_union(wired: dict[str, Any
     (payload,) = client.provisioned
     assert payload.role == "backoffice"
     assert payload.role_codes == ()
-    # deal.manage у обеих, quote.send и finance.view (Q-D2-4-1 п. 2) — от менеджера (C1-G-4),
-    # остальное — снабжение
+    # deal.manage у обеих; people.read, quote.send (C1-G-4) и finance.view (Q-D2-4-1 п. 2) —
+    # от менеджера, остальное — снабжение
     assert payload.permissions == _in_catalog_order(
-        *SUPPLY_PERMISSIONS, "quote.send", "finance.view"
+        *SUPPLY_PERMISSIONS, "people.read", "quote.send", "finance.view"
     )
 
 

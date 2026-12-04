@@ -23,6 +23,7 @@ ErpRole = Literal["admin", "backoffice"]
 # Снимок каталога прав ERP (`accounts.constants.Permission`) — порядок как в каталоге.
 ERP_PERMISSIONS: Final[tuple[str, ...]] = (
     "deal.read",
+    "people.read",
     "deal.manage",
     "deal.assign",
     "quote.build",
