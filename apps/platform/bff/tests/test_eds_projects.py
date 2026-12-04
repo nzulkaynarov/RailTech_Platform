@@ -336,7 +336,7 @@ async def test_read_access_follows_the_catalog(web: Web, erp: ProjectsFake, role
         assert erp.calls == [], "роль без раздела не доходит до ERP"
 
 
-ACTIONS: list[tuple[str, dict[str, Any]]] = [
+ACTIONS: list[tuple[str, dict[str, Any] | None]] = [
     (f"{BASE}/{NUMBER}/contract/draft", {}),
     (f"{BASE}/{NUMBER}/contract", {"action": "send_to_client"}),
     (f"{BASE}/{NUMBER}/contract", {"action": "mark_issued"}),
