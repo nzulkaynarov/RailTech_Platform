@@ -319,6 +319,8 @@ class ClientPartnerRequest(BaseModel):
     matched_by: Literal["inn", "registration_number"]
     contacts: list[ClientPartnerContact]
     created_at: datetime
+    # true: компания из заявки сотрудника (импорт), не партнёр — экран не называет её так
+    request: bool = False
 
 
 class PartnerRequestDecision(BaseModel):

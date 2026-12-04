@@ -6259,6 +6259,9 @@ schemas:
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "note": {"max_length": 4000, "nullable": true, "required": false, "type": "string"}
+  "CalcCrmWait":
+    used_by: {"request": [], "response": ["closeCalcRequest", "getCalcRequestCard", "listCalcRequests"]}
+    meta: {"description": "IMP-2E. Заявка без расчёта ждёт не резолюции директора, а клиента CRM: клиента заводят (`requested`); менеджер CRM подтверждает похожего (`pending_confirmation`); найденный клиент занят другой компанией (`conflict`); связь ждёт сверки сотрудником (`held`, `unverified`); запрашивать не у кого, нет контакта с e-mail (`no_contact`)", "enum": ["requested", "pending_confirmation", "conflict", "held", "unverified", "no_contact"], "type": "string"}
   "CalcState":
     used_by: {"request": [], "response": ["addCalcLines", "copyCalcLines", "deleteCalcLine", "getCalcSheet", "listCalcRequests", "loseCalcRequest", "markCalcReady", "newCalcQuoteVersion", "releaseCalcLineReservation", "reserveCalcLine", "signCalcLine", "startCalc", "updateCalcLine", "updateCalcTerms"]}
     meta: {"description": "Где расчёт: не начат; в работе; возвращён директором на доработку; черновик КП у директора; КП отклонено; КП одобрено (и дальше)", "enum": ["not_started", "in_progress", "returned", "at_director", "rejected", "approved"], "type": "string"}
@@ -6296,6 +6299,7 @@ schemas:
       "assignees": {"items": {"ref": "CalcAssignee"}, "required": true, "type": "array"}
       "path": {"required": true, "type": "string"}
       "crm_client_id": {"description": "ЗАЯВ-1: клиент CRM компании заявки — «Создать по образцу» открывает форму на нём", "nullable": true, "required": false, "type": "integer"}
+      "crm_wait": {"description": "IMP-2E: заявка без задания расчёта ждёт клиента CRM — шаг; null — ждёт резолюции директора", "nullable": true, "ref": "CalcCrmWait", "required": false}
   "CalcRequestList":
     used_by: {"request": [], "response": ["listCalcRequests"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -6534,6 +6538,7 @@ schemas:
       "path": {"required": true, "type": "string"}
       "has_task": {"description": "У заявки есть задание расчёта; нет — черновик из передачи лида", "required": true, "type": "boolean"}
       "request": {"ref": "CalcRequestText", "required": true}
+      "crm_wait": {"description": "IMP-2E: заявка без задания расчёта ждёт клиента CRM — шаг; null — ждёт резолюции директора или задание есть", "nullable": true, "ref": "CalcCrmWait", "required": false}
       "close": {"ref": "CalcClose", "required": true}
   "CalcCloseIn":
     used_by: {"request": ["closeCalcRequest"], "response": []}
@@ -7658,7 +7663,7 @@ schemas:
       "is_test": {"description": "ТЕСТ-1: тестовая компания (отметка ERP снимком `company.updated`) — метка «Тестовая» в карточке", "required": false, "type": "boolean"}
   "ClientPartnerRequest":
     used_by: {"request": [], "response": ["getCrmClient"]}
-    meta: {"additionalProperties": false, "description": "Партнёр из ERP (PART-CRM), приглашённый в кабинет: по ключу совпал с этим клиентом, но клиент ничей — привязка только с подтверждения менеджера", "type": "object"}
+    meta: {"additionalProperties": false, "description": "Партнёр из ERP (PART-CRM), приглашённый в кабинет: по ключу совпал с этим клиентом, но клиент ничей — привязка только с подтверждения менеджера. Компания из заявки сотрудника (импорт, IMP-2E) приходит тем же путём с `request: true`", "type": "object"}
     properties:
       "id": {"required": true, "type": "integer"}
       "erp_company_id": {"description": "Компания партнёра в ERP", "required": true, "type": "integer"}
@@ -7666,6 +7671,7 @@ schemas:
       "matched_by": {"description": "По чему найден клиент", "enum": ["inn", "registration_number"], "required": true, "type": "string"}
       "contacts": {"items": {"additionalProperties": false, "properties": {"email": {"required": true, "type": "string"}, "full_name": {"required": true, "type": "string"}}, "type": "object"}, "required": true, "type": "array"}
       "created_at": {"format": "date-time", "required": true, "type": "string"}
+      "request": {"description": "true: компания из заявки сотрудника (импорт), не приглашённый партнёр — экран не называет её партнёром", "required": true, "type": "boolean"}
   "PartnerRequestDecision":
     used_by: {"request": [], "response": ["confirmCrmPartnerRequest", "declineCrmPartnerRequest"]}
     meta: {"additionalProperties": false, "type": "object"}

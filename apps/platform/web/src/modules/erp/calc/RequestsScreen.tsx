@@ -59,10 +59,20 @@ function companyToday(): string {
   }).format(new Date());
 }
 
-function Due({ due, closed = false }: { due: string | null; closed?: boolean }) {
+function Due({
+  due,
+  closed = false,
+  crmWait = null,
+}: {
+  due: string | null;
+  closed?: boolean;
+  crmWait?: CalcRequestRow["crm_wait"];
+}) {
   const { t } = useTranslation("calc");
   const { date } = useFormat();
-  // заявка без задания расчёта ждёт резолюции директора: срока ещё нет
+  // заявка без задания расчёта ждёт резолюции директора или клиента CRM: срока ещё нет
+  if (due === null && crmWait)
+    return <span className="pf-hint">{t(`list.dueCrm.${crmWait}`)}</span>;
   if (due === null) return <span className="pf-hint">{t("list.dueNone")}</span>;
   if (closed) return <span className="pf-num">{date(due)}</span>;
   return (
@@ -157,7 +167,7 @@ function Rows({ items, selected }: { items: readonly CalcRequestRow[]; selected:
               <Link className="pf-focusable pf-calc-number" to={openPath(params, row.number)}>
                 {row.number}
               </Link>
-              <Due due={row.due} closed={isClosedRow(row)} />
+              <Due due={row.due} closed={isClosedRow(row)} crmWait={row.crm_wait} />
             </div>
             <p className="pf-calc-card-title">
               {row.client ?? row.title} <TestTag value={row.is_test} />
@@ -234,7 +244,7 @@ function Rows({ items, selected }: { items: readonly CalcRequestRow[]; selected:
       width: COLS.due,
       cell: (row) => (
         <>
-          <Due due={row.due} closed={isClosedRow(row)} />
+          <Due due={row.due} closed={isClosedRow(row)} crmWait={row.crm_wait} />
         </>
       ),
     },

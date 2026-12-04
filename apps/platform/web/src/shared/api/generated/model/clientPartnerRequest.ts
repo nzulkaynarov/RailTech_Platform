@@ -6,7 +6,7 @@ import type { ClientPartnerRequestContactsItem } from "./clientPartnerRequestCon
 import type { ClientPartnerRequestMatchedBy } from "./clientPartnerRequestMatchedBy";
 
 /**
- * Партнёр из ERP (PART-CRM), приглашённый в кабинет: по ключу совпал с этим клиентом, но клиент ничей — привязка только с подтверждения менеджера
+ * Партнёр из ERP (PART-CRM), приглашённый в кабинет: по ключу совпал с этим клиентом, но клиент ничей — привязка только с подтверждения менеджера. Компания из заявки сотрудника (импорт, IMP-2E) приходит тем же путём с `request: true`
  */
 export interface ClientPartnerRequest {
   id: number;
@@ -17,4 +17,6 @@ export interface ClientPartnerRequest {
   matched_by: ClientPartnerRequestMatchedBy;
   contacts: ClientPartnerRequestContactsItem[];
   created_at: string;
+  /** true: компания из заявки сотрудника (импорт), не приглашённый партнёр — экран не называет её партнёром */
+  request: boolean;
 }

@@ -45397,6 +45397,18 @@
                     "request": {
                         "$ref": "#/components/schemas/CalcRequest"
                     },
+                    "crm_wait": {
+                        "nullable": true,
+                        "description": "Заявка без задания расчёта ждёт не резолюции, а клиента CRM (IMP-2E): `requested` — клиента заводят, `pending_confirmation` — менеджер CRM подтверждает похожего, `conflict` — найденный клиент занят другой компанией, `held` / `unverified` — связь ждёт сверки сотрудником, `no_contact` — запрашивать не у кого (нет e-mail). null — ждёт резолюции или у заявки есть задание\n\n* `requested` - requested\n* `pending_confirmation` - pending_confirmation\n* `conflict` - conflict\n* `held` - held\n* `unverified` - unverified\n* `no_contact` - no_contact",
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/CrmWaitEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
+                    },
                     "close": {
                         "$ref": "#/components/schemas/CalcCloseState"
                     }
@@ -45680,6 +45692,18 @@
                     "waiting": {
                         "type": "boolean",
                         "description": "Заявка ещё без задания расчёта: ждёт резолюции директора, срока у неё нет (`due` — день поступления)"
+                    },
+                    "crm_wait": {
+                        "nullable": true,
+                        "description": "Заявка без задания расчёта ждёт не резолюции, а клиента CRM (IMP-2E): `requested` — клиента заводят, `pending_confirmation` — менеджер CRM подтверждает похожего, `conflict` — найденный клиент занят другой компанией, `held` / `unverified` — связь ждёт сверки сотрудником, `no_contact` — запрашивать не у кого (нет e-mail). null — ждёт резолюции или у заявки есть задание\n\n* `requested` - requested\n* `pending_confirmation` - pending_confirmation\n* `conflict` - conflict\n* `held` - held\n* `unverified` - unverified\n* `no_contact` - no_contact",
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/CrmWaitEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
                     },
                     "state": {
                         "$ref": "#/components/schemas/CalcStateEnum"
@@ -49445,6 +49469,18 @@
                 ],
                 "type": "string",
                 "description": "* `paired` - paired\n* `env` - env\n* `none` - none"
+            },
+            "CrmWaitEnum": {
+                "enum": [
+                    "requested",
+                    "pending_confirmation",
+                    "conflict",
+                    "held",
+                    "unverified",
+                    "no_contact"
+                ],
+                "type": "string",
+                "description": "* `requested` - requested\n* `pending_confirmation` - pending_confirmation\n* `conflict` - conflict\n* `held` - held\n* `unverified` - unverified\n* `no_contact` - no_contact"
             },
             "Currency": {
                 "type": "object",

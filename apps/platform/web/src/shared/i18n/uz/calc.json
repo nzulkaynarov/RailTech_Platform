@@ -77,6 +77,14 @@
       "emptyTitle": "Qoralamalar yöq",
       "emptyText": "Boşlangan, lekin yuborilmagan ariza brauzerning şu varağida bir sutka saqlanadi.",
       "emptyAction": "Ariza yaratiş"
+    },
+    "dueCrm": {
+      "requested": "mijoz yozuvi kutilmoqda",
+      "pending_confirmation": "xodim mijozni tekşirmoqda",
+      "conflict": "mijoz yaratilmadi",
+      "held": "mijoz bilan boğlaniş uşlab turilgan",
+      "unverified": "mijoz bilan boğlaniş tekşiruvni kutmoqda",
+      "no_contact": "e-mail bilan kontakt yöq"
     }
   },
   "state": {
@@ -424,7 +432,15 @@
     "client": "Mijoz",
     "stage": "Qadam",
     "textRequest": "Mijoz arizasi",
-    "requestLines": "Ariza qatorlari"
+    "requestLines": "Ariza qatorlari",
+    "crmWait": {
+      "requested": "Mijoz mijozlar hisobida yaratilmoqda. U yaratilişi bilan sörov xodimga va hisob-kitobga özi ketadi.",
+      "pending_confirmation": "Öxşaş mijoz topildi, xodim bu öşa kompaniya ekanini tasdiqlamoqda. Tasdiqdan keyin sörov xodimga va hisob-kitobga özi ketadi.",
+      "conflict": "Mijoz yaratilmadi: topilgani allaqaçon boşqa kompaniyaga boğlangan. Kompaniya kartasida va mijozda STIR yoki röyxat raqamini tekşiring, xatosini tuzating va sörovni importdan qayta kiriting yoki buni yoping.",
+      "held": "Kompaniyaning mijoz bilan boğlanişi tekşiruvgaça uşlab turilgan. Yetkazib beruvçi kartasini oçing, STIRni tekşiring va «Yana taklif qiliş»ni bosing.",
+      "unverified": "Mijoz STIR böyiça topildi, lekin boğlaniş hali tasdiqlanmagan. Yetkazib beruvçi kartasini oçing va bu öşa kompaniya ekanini tasdiqlang.",
+      "no_contact": "Mijozni sörab bölmaydi: kompaniyada e-mail bilan kontakt yöq. E-mail bilan kontakt qöşing va sörovni importdan qayta kiriting yoki buni yoping."
+    }
   },
   "partner": {
     "source": "{{name}} hamkorning narxi {{from}} dan, {{until}} gaça amal qiladi",

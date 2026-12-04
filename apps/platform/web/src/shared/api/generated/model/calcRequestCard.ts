@@ -3,6 +3,7 @@
  * RailTech Platform — BFF API (Платформа → CRM и ERP)
  */
 import type { CalcClose } from "./calcClose";
+import type { CalcCrmWait } from "./calcCrmWait";
 import type { CalcRequestText } from "./calcRequestText";
 import type { StepCode } from "./stepCode";
 
@@ -19,5 +20,7 @@ export interface CalcRequestCard {
   /** У заявки есть задание расчёта; нет — черновик из передачи лида */
   has_task: boolean;
   request: CalcRequestText;
+  /** IMP-2E: заявка без задания расчёта ждёт клиента CRM — шаг; null — ждёт резолюции директора или задание есть */
+  crm_wait?: CalcCrmWait | null;
   close: CalcClose;
 }
