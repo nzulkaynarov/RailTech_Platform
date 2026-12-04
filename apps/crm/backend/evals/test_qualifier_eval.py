@@ -67,7 +67,7 @@ async def agent() -> AsyncIterator[QualifierAgent]:
 async def test_qualifier_case(case: QualifierCase, agent: QualifierAgent) -> None:
     data = QualifierInput(
         lead_id=0,
-        company=CFG.company.name,
+        company=CFG.operator.name,
         products=PRODUCTS,
         card={"stage": case.stage, "score": case.score},
         transcript=list(case.transcript),
