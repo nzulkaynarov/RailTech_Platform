@@ -79,11 +79,11 @@
       "emptyAction": "Ariza yaratiş"
     },
     "dueCrm": {
-      "requested": "CRM mijozi kutilmoqda",
-      "pending_confirmation": "CRM menejeri mijozni tekşirmoqda",
-      "conflict": "CRM mijozni yaratmadi",
-      "held": "CRM mijozi bilan boğlaniş uşlab turilgan",
-      "unverified": "CRM mijozi bilan boğlaniş tekşiruvni kutmoqda",
+      "requested": "mijoz yozuvi kutilmoqda",
+      "pending_confirmation": "xodim mijozni tekşirmoqda",
+      "conflict": "mijoz yaratilmadi",
+      "held": "mijoz bilan boğlaniş uşlab turilgan",
+      "unverified": "mijoz bilan boğlaniş tekşiruvni kutmoqda",
       "no_contact": "e-mail bilan kontakt yöq"
     }
   },
@@ -434,12 +434,12 @@
     "textRequest": "Mijoz arizasi",
     "requestLines": "Ariza qatorlari",
     "crmWait": {
-      "requested": "Mijoz CRMda yaratilmoqda. U yaratilişi bilan sörov menejerga va hisob-kitobga özi ketadi.",
-      "pending_confirmation": "CRM öxşaş mijozni topdi, CRM menejeri bu öşa kompaniya ekanini tasdiqlamoqda. Tasdiqdan keyin sörov menejerga va hisob-kitobga özi ketadi.",
-      "conflict": "CRM mijozni yaratmadi: topilgan mijoz allaqaçon boşqa kompaniyaga boğlangan. Kompaniya kartasida va CRM mijozida STIR yoki röyxat raqamini tekşiring, xatosini tuzating va sörovni importdan qayta kiriting yoki buni yoping.",
-      "held": "Kompaniyaning CRM mijozi bilan boğlanişi tekşiruvgaça uşlab turilgan. Yetkazib beruvçi kartasini oçing, STIRni tekşiring va «Yana taklif qiliş»ni bosing.",
-      "unverified": "CRM mijozi STIR böyiça topildi, lekin boğlaniş hali tasdiqlanmagan. Yetkazib beruvçi kartasini oçing va bu öşa kompaniya ekanini tasdiqlang.",
-      "no_contact": "CRMdan mijozni sörab bölmaydi: kompaniyada e-mail bilan kontakt yöq. E-mail bilan kontakt qöşing va sörovni importdan qayta kiriting yoki buni yoping."
+      "requested": "Mijoz mijozlar hisobida yaratilmoqda. U yaratilişi bilan sörov xodimga va hisob-kitobga özi ketadi.",
+      "pending_confirmation": "Öxşaş mijoz topildi, xodim bu öşa kompaniya ekanini tasdiqlamoqda. Tasdiqdan keyin sörov xodimga va hisob-kitobga özi ketadi.",
+      "conflict": "Mijoz yaratilmadi: topilgani allaqaçon boşqa kompaniyaga boğlangan. Kompaniya kartasida va mijozda STIR yoki röyxat raqamini tekşiring, xatosini tuzating va sörovni importdan qayta kiriting yoki buni yoping.",
+      "held": "Kompaniyaning mijoz bilan boğlanişi tekşiruvgaça uşlab turilgan. Yetkazib beruvçi kartasini oçing, STIRni tekşiring va «Yana taklif qiliş»ni bosing.",
+      "unverified": "Mijoz STIR böyiça topildi, lekin boğlaniş hali tasdiqlanmagan. Yetkazib beruvçi kartasini oçing va bu öşa kompaniya ekanini tasdiqlang.",
+      "no_contact": "Mijozni sörab bölmaydi: kompaniyada e-mail bilan kontakt yöq. E-mail bilan kontakt qöşing va sörovni importdan qayta kiriting yoki buni yoping."
     }
   },
   "partner": {

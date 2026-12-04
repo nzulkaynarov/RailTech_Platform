@@ -39,7 +39,7 @@ test.describe("IMP-2E: заявка ждёт клиента CRM", () => {
   test.skip(({ isMobile }) => isMobile, "ширины задаёт сам сценарий");
 
   for (const width of [1512, 390]) {
-    test(`на ${String(width)}: «ждёт клиента CRM», отказ с причиной, затем «ждёт резолюции»`, async ({
+    test(`на ${String(width)}: «ждёт клиента в учёте», отказ с причиной, затем «ждёт резолюции»`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 982 });
@@ -49,7 +49,7 @@ test.describe("IMP-2E: заявка ждёт клиента CRM", () => {
       await expect(
         page.getByRole("link", { name: `Открыть расчёт по заявке ${WAITING}` }),
       ).toBeVisible();
-      await expect(page.getByText("ждёт клиента CRM").first()).toBeVisible();
+      await expect(page.getByText("ждёт клиента в учёте").first()).toBeVisible();
       await expect(page.getByText("ждёт резолюции")).toHaveCount(0);
       await expectNoPageScroll(page, `list waiting ${String(width)}`);
       await expectNoViolations(page, `list waiting ${String(width)}`);
@@ -57,21 +57,21 @@ test.describe("IMP-2E: заявка ждёт клиента CRM", () => {
 
       await spaGoto(page, `/erp/calc/${encodeURIComponent(WAITING)}`);
       const wait = page.getByTestId("request-card-wait");
-      await expect(wait).toContainText("Клиент заводится в CRM.");
+      await expect(wait).toContainText("Клиент заводится в учёте клиентов.");
       await expectNoPageScroll(page, `card waiting ${String(width)}`);
       await expectNoViolations(page, `card waiting ${String(width)}`);
       await settledScreenshot(page, "imp2e-card-waiting-client");
 
       await showAs(page, "conflict", `/erp/calc/${encodeURIComponent(WAITING)}`);
       await expect(page.getByTestId("request-card-wait")).toContainText(
-        "CRM не завела клиента: найденный клиент уже сопоставлен другой компании",
+        "Клиент не заведён: найденный уже сопоставлен другой компании",
       );
       await expectNoViolations(page, `card conflict ${String(width)}`);
       await settledScreenshot(page, "imp2e-card-conflict");
 
       await showAs(page, null, "/erp/requests");
       await expect(page.getByText("ждёт резолюции").first()).toBeVisible();
-      await expect(page.getByText("ждёт клиента CRM")).toHaveCount(0);
+      await expect(page.getByText("ждёт клиента в учёте")).toHaveCount(0);
       await expectNoViolations(page, `list resolved ${String(width)}`);
       await settledScreenshot(page, "imp2e-list-after-answer");
 

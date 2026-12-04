@@ -16,8 +16,8 @@ async function openCalc(email: string, number: string) {
 
 describe("Заявка без расчёта ждёт клиента CRM (IMP-2E)", () => {
   it.each([
-    ["requested", /Клиент заводится в CRM\./],
-    ["conflict", /CRM не завела клиента: найденный клиент уже сопоставлен другой компании/],
+    ["requested", /Клиент заводится в учёте клиентов\./],
+    ["conflict", /Клиент не заведён: найденный уже сопоставлен другой компании/],
     ["no_contact", /нет контакта с e-mail/],
   ] as const)("карточка при «%s» называет причину, а не «Ждёт резолюции»", async (state, text) => {
     setDraftCrmWait(state);
@@ -31,7 +31,7 @@ describe("Заявка без расчёта ждёт клиента CRM (IMP-2E
     setDraftCrmWait("requested");
     signIn("universal@demo.example");
     renderAt("/erp/requests");
-    expect(await screen.findByText("ждёт клиента CRM")).toBeVisible();
+    expect(await screen.findByText("ждёт клиента в учёте")).toBeVisible();
     expect(screen.queryByText("ждёт резолюции")).toBeNull();
   });
 });
