@@ -73765,6 +73765,138 @@ export const useConfirmImportType = <
   return useMutation(getConfirmImportTypeMutationOptions(options), queryClient);
 };
 
+export const getStartManualImportUrl = (id: string) => {
+  return `/api/v1/erp/imports/${id}/manual`;
+};
+
+/**
+ * ERP `POST ai/imports/{id}/manual/`. Импорт «Не прочитан» (строк не нашлось, тип не определился, ИИ недоступен) становится «Ждёт проверки» с пустой таблицей выбранного типа: строки добавляются вручную, оригинал остаётся рядом. Повтор по открытому окну ничего не меняет; завершённый и отменённый импорт — 409. Права и видимость — как у выбора типа.
+ * @summary Импорт · Ввести строки вручную
+ */
+export const startManualImport = async (
+  id: string,
+  importTypeBody: ImportTypeBody,
+  options?: Parameters<typeof http>[1],
+): Promise<ImportReview> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<ImportReview>(getStartManualImportUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(importTypeBody),
+  });
+};
+
+export const getStartManualImportMutationKey = () => ["startManualImport"] as const;
+
+export const getStartManualImportMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ImportReviewConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof startManualImport>>,
+    TError,
+    StartManualImportMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof startManualImport>>,
+  TError,
+  StartManualImportMutationVariables,
+  TContext
+> => {
+  const mutationKey = getStartManualImportMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof startManualImport>>,
+    StartManualImportMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return startManualImport(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type StartManualImportMutationResult = NonNullable<
+  Awaited<ReturnType<typeof startManualImport>>
+>;
+export type StartManualImportMutationBody = ImportTypeBody;
+export type StartManualImportMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ImportReviewConflictResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type StartManualImportMutationVariables = { id: string; data: ImportTypeBody };
+
+/**
+ * @summary Импорт · Ввести строки вручную
+ */
+export const useStartManualImport = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ImportReviewConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof startManualImport>>,
+      TError,
+      StartManualImportMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof startManualImport>>,
+  TError,
+  StartManualImportMutationVariables,
+  TContext
+> => {
+  return useMutation(getStartManualImportMutationOptions(options), queryClient);
+};
+
 export const getSetImportHeaderUrl = (id: string) => {
   return `/api/v1/erp/imports/${id}/header`;
 };
