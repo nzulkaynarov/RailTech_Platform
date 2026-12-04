@@ -226,3 +226,16 @@ async def test_registry_row_carries_the_signer_of_a_letter_on_signing(
     assert page.status_code == 200, page.text
     check(page, "/eds/documents", "get")
     assert page.json()["items"][0]["signer"] == SIGNER
+
+
+async def test_sign_of_a_foreign_document_is_refused_by_eds_and_reaches_the_screen_as_is(
+    web: Web, eds: EdsFake
+) -> None:
+    """Права, случай A: BFF не подменяет решение EDS по чужому документу."""
+    await web.login(["MANAGER"])
+    eds.error("POST", f"documents/{DOC_ID}/sign", 404, "NOT_FOUND", "Документ не найден.", {})
+
+    refused = await web.send("POST", f"{BASE}/documents/{DOC_ID}/sign")
+
+    assert refused.status_code == 404
+    assert refused.json()["code"] == "NOT_FOUND"

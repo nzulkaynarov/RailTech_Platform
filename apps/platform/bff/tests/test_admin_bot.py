@@ -457,8 +457,7 @@ async def test_role_with_admin_system_and_clients_exports_deals(web: Web, crm: C
 async def test_export_follows_the_exports_page_not_only_the_admin_section(
     web: Web, crm: CrmBotFake
 ) -> None:
-    """Страница «Выгрузки» — раздел `admin.system`: роль с `admin: full` и клиентами, но без него,
-    экрана не видит, и сервер выгрузку ей не отдаёт."""
+    """Выгрузка следует разделу страницы «Выгрузки» (`admin.system`), а не только `admin`."""
     role = custom(22, "Люди и клиенты", {"admin": "full", "crm.clients": "read"})
     await web.login([role])
 

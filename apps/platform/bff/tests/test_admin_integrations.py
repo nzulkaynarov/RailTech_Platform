@@ -169,8 +169,7 @@ async def test_role_without_admin_gets_403_on_every_endpoint(
 async def test_director_has_no_system_page_data_and_no_change(
     web: Web, crm: CrmIntegrationsFake
 ) -> None:
-    """Директор (`admin: read`, без `admin.system`) не видит страниц каналов и подключений в меню,
-    значит и сервер не отдаёт их данные; изменения и пробы — 403 до CRM."""
+    """Роль `admin: read` без `admin.system`: страницы подключений — 403, сводка читается."""
     await web.login(["DIRECTOR"])
 
     assert (
@@ -191,9 +190,7 @@ async def test_director_has_no_system_page_data_and_no_change(
 async def test_admin_without_system_section_gets_neither_data_nor_change(
     web: Web, crm: CrmIntegrationsFake
 ) -> None:
-    """Роль с `admin: full`, но без `admin.system` (например, «Люди и доступ»): экран страниц
-    подключений ей не открыт — сервер отказывает и в чтении, и в изменении (раньше пускал по
-    `admin`)."""
+    """Роль `admin: full` без `admin.system`: страницы подключений — 403 на чтение и изменение."""
     role = custom(50, "Люди и доступ", {"admin": "full", "dashboard.queue": "full"})
     await web.login([role])
 
