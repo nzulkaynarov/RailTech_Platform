@@ -1,12 +1,14 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.137.0
+  version: 0.138.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
     сессия, профиль, счётчики меню, «Моя очередь», лента «Сегодня», уведомления, поиск. Экраны фаз P2–P4 добавляются
     в этот файл до кода (`docs/architecture/integration-map.md` §1).
+
+    **0.138.0 (ИМП-2Г) — `GET /erp/calc/requests`: `due` строки реестра может быть `null` — заявка без задания расчёта (ждёт резолюции директора) теперь в списке «Заявок»; `GET /erp/calc-request/{number}`: `request.items` — строки заявки как написаны (текст, количество, единица). Единственный потребитель `due` — web Платформы, переведён в этом же PR.**
 
     **0.137.0 (ИМП-2А) — аддитивно: окно проверки импорта — `GET /erp/imports/{id}/review`, правка строк (`POST /erp/imports/{id}/rows`, `PATCH`/`DELETE …/rows/{row}`), `GET …/rows/{row}/compare`, `POST …/accept`, `PUT …/type`, `PUT …/header`, `POST …/apply`, `POST …/cancel-created`, и `GET /erp/catalog/items/{id}/provenance` («Происхождение и история» карточки).
 
@@ -31868,7 +31870,7 @@ components:
         client: {type: [string, 'null']}
         step: {$ref: '#/components/schemas/StepCode'}
         state: {$ref: '#/components/schemas/CalcState'}
-        due: {type: string, format: date, description: Срок расчёта из резолюции}
+        due: {type: [string, 'null'], format: date, description: 'Срок расчёта из резолюции; null — заявка ещё без задания расчёта (ждёт резолюции директора, расчёта нет)'}
         letter_number: {type: string, examples: [ВХ-104/26]}
         lines: {type: integer, minimum: 0}
         visas: {$ref: '#/components/schemas/CalcVisaIndicators'}
@@ -31912,6 +31914,15 @@ components:
           type: array
           items: {$ref: '#/components/schemas/CalcAssignee'}
 
+    CalcRequestItem:
+      type: object
+      additionalProperties: false
+      required: [text, quantity, unit]
+      properties:
+        text: {type: string, description: Строка заявки как написана}
+        quantity: {type: [string, 'null'], pattern: '^\d+(\.\d+)?$', description: Количество десятичной строкой; не указано — null}
+        unit: {type: string, description: Единица как написана или подпись справочника; пусто — не указана}
+
     CalcRequestText:
       type: object
       additionalProperties: false
@@ -31919,6 +31930,10 @@ components:
       properties:
         text: {type: string, description: Заявка словами (текст клиента или суть из «Создать заявку»)}
         lines: {type: integer, minimum: 0, description: Строк в заявке клиента}
+        items:
+          type: array
+          description: Строки заявки как написаны (текст, количество, единица) — карточка заявки без расчёта показывает их
+          items: {$ref: '#/components/schemas/CalcRequestItem'}
         files:
           type: array
           description: Файлы заявки клиента (СЦ-10); скачивание — `downloadCalcRequestFile`

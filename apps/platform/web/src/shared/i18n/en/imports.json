@@ -198,6 +198,7 @@
     "cancel_not_supported": "A created request cannot be removed by cancelling the import: close it in the request itself.",
     "counterparty_required": "Choose the request company.",
     "unit_required": "Every row needs a unit from the dictionary.",
+    "proposals_unaccepted": "Accept the proposed rows.",
     "apply_not_supported": "Creating from this document type is not available yet."
   },
   "types": {
@@ -276,6 +277,14 @@
         "subject": "Subject",
         "summary": "Request summary",
         "kind": "Kind"
+      },
+      "kinds": {
+        "request": "Request",
+        "claim": "Claim",
+        "offer": "Offer",
+        "notice": "Notice",
+        "reply": "Reply",
+        "other": "Other"
       },
       "candidateReason": {
         "tax_id": "by tax ID",
@@ -403,6 +412,7 @@
     "acceptOneRow": "Accept suggestion, row {{n}}",
     "created": "Created",
     "requestNeedCompany": "Choose the request company: from the found ones or from counterparties.",
+    "requestNeedAccept": "Accept the proposed rows.",
     "openRequest": "Open request {{n}}",
     "unitInDocument": "in the document: {{text}}",
     "unitPick": "Unit",

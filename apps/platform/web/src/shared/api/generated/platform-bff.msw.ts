@@ -33567,7 +33567,7 @@ export const getListCalcRequestsResponseMock = (
     ]),
     step: faker.helpers.arrayElement(Object.values(StepCode)),
     state: faker.helpers.arrayElement(Object.values(CalcState)),
-    due: faker.date.past().toISOString().slice(0, 10),
+    due: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     letter_number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     lines: faker.number.int({ min: 0 }),
     visas: {
@@ -33869,6 +33869,14 @@ export const getGetCalcSheetResponseMock = (
   request: {
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
     lines: faker.number.int({ min: 0 }),
+    items: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        quantity: faker.helpers.arrayElement([faker.helpers.fromRegExp("^\\d+(\\.\\d+)?$"), null]),
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
     files: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int({ min: 1 }),
@@ -34299,6 +34307,14 @@ export const getStartCalcResponseMock = (
   request: {
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
     lines: faker.number.int({ min: 0 }),
+    items: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        quantity: faker.helpers.arrayElement([faker.helpers.fromRegExp("^\\d+(\\.\\d+)?$"), null]),
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
     files: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int({ min: 1 }),
@@ -34729,6 +34745,14 @@ export const getAddCalcLinesResponseMock = (
   request: {
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
     lines: faker.number.int({ min: 0 }),
+    items: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        quantity: faker.helpers.arrayElement([faker.helpers.fromRegExp("^\\d+(\\.\\d+)?$"), null]),
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
     files: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int({ min: 1 }),
@@ -35159,6 +35183,14 @@ export const getUpdateCalcLineResponseMock = (
   request: {
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
     lines: faker.number.int({ min: 0 }),
+    items: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        quantity: faker.helpers.arrayElement([faker.helpers.fromRegExp("^\\d+(\\.\\d+)?$"), null]),
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
     files: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int({ min: 1 }),
@@ -35592,6 +35624,14 @@ export const getDeleteCalcLineResponseMock = (
   request: {
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
     lines: faker.number.int({ min: 0 }),
+    items: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        quantity: faker.helpers.arrayElement([faker.helpers.fromRegExp("^\\d+(\\.\\d+)?$"), null]),
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
     files: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int({ min: 1 }),
@@ -36025,6 +36065,14 @@ export const getSignCalcLineResponseMock = (
   request: {
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
     lines: faker.number.int({ min: 0 }),
+    items: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        quantity: faker.helpers.arrayElement([faker.helpers.fromRegExp("^\\d+(\\.\\d+)?$"), null]),
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
     files: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int({ min: 1 }),
@@ -36455,6 +36503,14 @@ export const getUpdateCalcTermsResponseMock = (
   request: {
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
     lines: faker.number.int({ min: 0 }),
+    items: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        quantity: faker.helpers.arrayElement([faker.helpers.fromRegExp("^\\d+(\\.\\d+)?$"), null]),
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
     files: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int({ min: 1 }),
@@ -36888,6 +36944,14 @@ export const getMarkCalcReadyResponseMock = (
   request: {
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
     lines: faker.number.int({ min: 0 }),
+    items: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        quantity: faker.helpers.arrayElement([faker.helpers.fromRegExp("^\\d+(\\.\\d+)?$"), null]),
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
     files: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int({ min: 1 }),
@@ -37318,6 +37382,14 @@ export const getNewCalcQuoteVersionResponseMock = (
   request: {
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
     lines: faker.number.int({ min: 0 }),
+    items: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        quantity: faker.helpers.arrayElement([faker.helpers.fromRegExp("^\\d+(\\.\\d+)?$"), null]),
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
     files: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int({ min: 1 }),
@@ -37754,6 +37826,14 @@ export const getLoseCalcRequestResponseMock = (
   request: {
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
     lines: faker.number.int({ min: 0 }),
+    items: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        quantity: faker.helpers.arrayElement([faker.helpers.fromRegExp("^\\d+(\\.\\d+)?$"), null]),
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
     files: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int({ min: 1 }),
@@ -37989,6 +38069,14 @@ export const getGetCalcRequestCardResponseMock = (
   request: {
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
     lines: faker.number.int({ min: 0 }),
+    items: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        quantity: faker.helpers.arrayElement([faker.helpers.fromRegExp("^\\d+(\\.\\d+)?$"), null]),
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
     files: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int({ min: 1 }),
@@ -38027,6 +38115,14 @@ export const getCloseCalcRequestResponseMock = (
   request: {
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
     lines: faker.number.int({ min: 0 }),
+    items: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        quantity: faker.helpers.arrayElement([faker.helpers.fromRegExp("^\\d+(\\.\\d+)?$"), null]),
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
     files: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int({ min: 1 }),
@@ -38327,6 +38423,17 @@ export const getCopyCalcLinesResponseMock = (
     request: {
       text: faker.string.alpha({ length: { min: 10, max: 20 } }),
       lines: faker.number.int({ min: 0 }),
+      items: faker.helpers.arrayElement([
+        Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+          text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          quantity: faker.helpers.arrayElement([
+            faker.helpers.fromRegExp("^\\d+(\\.\\d+)?$"),
+            null,
+          ]),
+          unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        })),
+        undefined,
+      ]),
       files: faker.helpers.arrayElement([
         Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
           id: faker.number.int({ min: 1 }),
@@ -39182,6 +39289,14 @@ export const getReserveCalcLineResponseMock = (
   request: {
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
     lines: faker.number.int({ min: 0 }),
+    items: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        quantity: faker.helpers.arrayElement([faker.helpers.fromRegExp("^\\d+(\\.\\d+)?$"), null]),
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
     files: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int({ min: 1 }),
@@ -39615,6 +39730,14 @@ export const getReleaseCalcLineReservationResponseMock = (
   request: {
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
     lines: faker.number.int({ min: 0 }),
+    items: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        quantity: faker.helpers.arrayElement([faker.helpers.fromRegExp("^\\d+(\\.\\d+)?$"), null]),
+        unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
     files: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int({ min: 1 }),

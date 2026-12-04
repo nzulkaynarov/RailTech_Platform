@@ -81,7 +81,7 @@ test.describe("ИМП-1б-2: итог применения в архиве им�
       await settledScreenshot(page, `archive-created-${String(width)}`);
     });
 
-    test(`на ${String(width)}: «Добавить выбранные» закрывает импорт заявки и даёт строки в «Создано»`, async ({
+    test(`на ${String(width)}: «Добавить выбранные» закрывает импорт заявки и даёт ссылку «Открыть заявку» в карточке импорта`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 982 });
@@ -106,9 +106,13 @@ test.describe("ИМП-1б-2: итог применения в архиве им�
         .click();
       const panel = width === 390 ? page.getByRole("dialog") : page.locator("#pf-context-panel");
       await expect(panel.getByText("Завершён")).toBeVisible();
-      await expect(
-        panel.getByTestId("import-created-list").getByRole("link").first(),
-      ).toHaveAttribute("href", /^\/erp\/calc\//);
+      // у импорта заявки результат один — ссылка «Открыть заявку …» на /erp/calc/<номер>, списка «Создано» нет
+      const openRequest = panel.getByTestId("import-open-request");
+      await expect(openRequest.getByRole("link", { name: /^Открыть заявку ЗВ-/ })).toHaveAttribute(
+        "href",
+        /^\/erp\/calc\/[^/?]+$/,
+      );
+      await expect(panel.getByTestId("import-created-list")).toHaveCount(0);
       await expectNoViolations(page, `заявка применена ${String(width)}`);
       await settledScreenshot(page, `request-applied-panel-${String(width)}`);
     });

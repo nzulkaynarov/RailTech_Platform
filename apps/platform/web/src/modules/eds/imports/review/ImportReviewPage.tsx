@@ -80,7 +80,15 @@ function createdCount(result: ImportReview["result"]): number | null {
  * получает ссылки асинхронно, из события применения, поэтому пока их нет — опрашиваем реестр с ограничением, а на это время
  * показываем итог применения из ответа проверки.
  */
-function CreatedBlock({ importId, result }: { importId: string; result: ImportReview["result"] }) {
+function CreatedBlock({
+  importId,
+  result,
+  client,
+}: {
+  importId: string;
+  result: ImportReview["result"];
+  client: string | null;
+}) {
   const { t } = useTranslation("imports");
   const queryClient = useQueryClient();
   const query = useGetEdsImport(importId, {
@@ -106,7 +114,7 @@ function CreatedBlock({ importId, result }: { importId: string; result: ImportRe
     <section className="pf-rv-created" aria-label={t("review.created")}>
       <span className="pf-rv-label">{t("review.created")}</span>
       {links.length > 0 ? (
-        <CreatedList links={links} />
+        <CreatedList links={links} client={client} />
       ) : (
         <span data-testid="review-created-summary">
           {t("review.createdSummary", { count })}{" "}
@@ -264,6 +272,11 @@ function ReviewBody({ review }: { review: ImportReview }) {
       {review.editable && type === REQUEST && review.request?.company == null ? (
         <p className="pf-hint">{t("review.requestNeedCompany")}</p>
       ) : null}
+      {review.editable && type === REQUEST && review.counts.proposed > 0 ? (
+        <p className="pf-hint" data-testid="request-need-accept">
+          {t("review.requestNeedAccept")}
+        </p>
+      ) : null}
       {review.editable &&
       type === REQUEST &&
       review.request?.company != null &&
@@ -285,7 +298,11 @@ function ReviewBody({ review }: { review: ImportReview }) {
         </p>
       ) : null}
       {state === "applied" && !(type === REQUEST && requestNumber) ? (
-        <CreatedBlock importId={review.import_id} result={review.result} />
+        <CreatedBlock
+          importId={review.import_id}
+          result={review.result}
+          client={review.request?.company?.name ?? null}
+        />
       ) : null}
       {problem ? <Alert type="error" showIcon={false} message={problem} role="alert" /> : null}
       {used.length > 0 ? <UsedList used={used} /> : null}

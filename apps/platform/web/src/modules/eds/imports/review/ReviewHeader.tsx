@@ -375,11 +375,13 @@ function RequestFields({ review }: { review: ImportReview }) {
 export function ReviewHeader({ review }: { review: ImportReview }) {
   const { t } = useTranslation("imports");
   const { date } = useFormat();
+  const { i18n } = useTranslation();
   const isRequest = review.type.code === REQUEST;
   // у заявки контрагента показывает выбор «Клиент» (с теми же кандидатами), сводка письма — суть в нём же
-  const items = headerItems(review.recognized_header, t, (iso) => date(iso)).filter(
-    (item) => !isRequest || !REQUEST_SHOWN_ELSEWHERE.has(item.key),
-  );
+  const items = headerItems(review.recognized_header, t, (iso) => date(iso), {
+    view: !review.editable,
+    language: i18n.language,
+  }).filter((item) => !isRequest || !REQUEST_SHOWN_ELSEWHERE.has(item.key));
   if (review.type.code !== PRICE_LIST && !isRequest && items.length === 0) return null;
   return (
     <section className="pf-rv-head" aria-label={t("review.header.label")}>

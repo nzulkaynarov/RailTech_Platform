@@ -6288,7 +6288,7 @@ schemas:
       "client": {"nullable": true, "required": true, "type": "string"}
       "step": {"ref": "StepCode", "required": true}
       "state": {"ref": "CalcState", "required": true}
-      "due": {"description": "Срок расчёта из резолюции", "format": "date", "required": true, "type": "string"}
+      "due": {"description": "Срок расчёта из резолюции; null — заявка ещё без задания расчёта (ждёт резолюции директора, расчёта нет)", "format": "date", "nullable": true, "required": true, "type": "string"}
       "letter_number": {"required": true, "type": "string"}
       "lines": {"minimum": 0, "required": true, "type": "integer"}
       "visas": {"ref": "CalcVisaIndicators", "required": true}
@@ -6314,12 +6314,20 @@ schemas:
       "due": {"format": "date", "required": true, "type": "string"}
       "min_margin_pct": {"description": "Маржа не ниже, % — только группе `cost_margin`", "nullable": true, "ref": "DecimalString", "required": false}
       "assignees": {"items": {"ref": "CalcAssignee"}, "required": true, "type": "array"}
+  "CalcRequestItem":
+    used_by: {"request": [], "response": ["addCalcLines", "closeCalcRequest", "copyCalcLines", "deleteCalcLine", "getCalcRequestCard", "getCalcSheet", "loseCalcRequest", "markCalcReady", "newCalcQuoteVersion", "releaseCalcLineReservation", "reserveCalcLine", "signCalcLine", "startCalc", "updateCalcLine", "updateCalcTerms"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "text": {"description": "Строка заявки как написана", "required": true, "type": "string"}
+      "quantity": {"description": "Количество десятичной строкой; не указано — null", "nullable": true, "pattern": "^\\d+(\\.\\d+)?$", "required": true, "type": "string"}
+      "unit": {"description": "Единица как написана или подпись справочника; пусто — не указана", "required": true, "type": "string"}
   "CalcRequestText":
     used_by: {"request": [], "response": ["addCalcLines", "closeCalcRequest", "copyCalcLines", "deleteCalcLine", "getCalcRequestCard", "getCalcSheet", "loseCalcRequest", "markCalcReady", "newCalcQuoteVersion", "releaseCalcLineReservation", "reserveCalcLine", "signCalcLine", "startCalc", "updateCalcLine", "updateCalcTerms"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "text": {"description": "Заявка словами (текст клиента или суть из «Создать заявку»)", "required": true, "type": "string"}
       "lines": {"description": "Строк в заявке клиента", "minimum": 0, "required": true, "type": "integer"}
+      "items": {"description": "Строки заявки как написаны (текст, количество, единица) — карточка заявки без расчёта показывает их", "items": {"ref": "CalcRequestItem"}, "required": false, "type": "array"}
       "files": {"description": "Файлы заявки клиента (СЦ-10); скачивание — `downloadCalcRequestFile`", "items": {"ref": "RequestFile"}, "required": false, "type": "array"}
       "files_pending": {"default": false, "description": "РЕЗ-1: расчёт без резолюции ждёт файл письма клиента — на экране «файл заявки загружается»", "required": false, "type": "boolean"}
       "crm_client_id": {"description": "ЗАЯВ-1: клиент CRM компании заявки — «Создать по образцу» открывает форму на нём; нет — форма без клиента", "nullable": true, "required": false, "type": "integer"}

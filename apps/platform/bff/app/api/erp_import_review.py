@@ -80,6 +80,7 @@ _REFUSALS: dict[str, str] = {
     "no_rows": "В импорте нет строк.",
     "counterparty_required": "Выберите компанию заявки из найденных или из списка.",
     "unit_required": "У каждой строки должна быть единица из справочника: выберите её в «Ед.».",
+    "proposals_unaccepted": "Примите предложенные строки.",
     "company_not_found": "Такой компании нет.",
     "contact_not_found": "Такого человека нет в этой компании.",
     "cancel_not_supported": (

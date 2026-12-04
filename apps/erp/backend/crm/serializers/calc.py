@@ -52,7 +52,13 @@ class CalcTaskRowSerializer(serializers.Serializer):
     letter_number = serializers.CharField(
         allow_blank=True, help_text="Номер письма с резолюцией; пусто — расчёт без резолюции (РЕЗ-1)"
     )
-    due = serializers.DateField()
+    due = serializers.DateField(
+        help_text="Срок расчёта по резолюции; у заявки без задания расчёта (`waiting`) — день её поступления"
+    )
+    waiting = serializers.BooleanField(
+        required=False,
+        help_text="Заявка ещё без задания расчёта: ждёт резолюции директора, срока у неё нет (`due` — день поступления)",
+    )
     state = serializers.ChoiceField(choices=CALC_STATES)
     rejected_by = serializers.ChoiceField(
         choices=REJECTED_BY, allow_null=True, help_text="Кто отклонил КП при `state = rejected`; иначе null"
@@ -109,12 +115,19 @@ class RequestIntakeSerializer(serializers.Serializer):
     )
 
 
+class CalcRequestItemSerializer(serializers.Serializer):
+    text = serializers.CharField(allow_blank=True, help_text="Строка заявки как написана")
+    quantity = serializers.DecimalField(max_digits=18, decimal_places=3, allow_null=True)
+    unit = serializers.CharField(allow_blank=True)
+
+
 class CalcRequestSerializer(serializers.Serializer):
     text = serializers.CharField(allow_blank=True)
     crm_client_id = serializers.IntegerField(
         allow_null=True, required=False, help_text="ЗАЯВ-1: клиент CRM компании заявки — для «Создать по образцу»"
     )
     lines = serializers.IntegerField()
+    items = CalcRequestItemSerializer(many=True, help_text="Строки заявки как написаны: текст, количество, единица")
     files = RequestFileSerializer(many=True, help_text="Файлы заявки клиента (СЦ-10)")
     files_pending = serializers.BooleanField(
         help_text="РЕЗ-1: файл письма клиента ещё загружается (расчёт без резолюции)"

@@ -45357,6 +45357,13 @@
                     "lines": {
                         "type": "integer"
                     },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CalcRequestItem"
+                        },
+                        "description": "Строки заявки как написаны: текст, количество, единица"
+                    },
                     "files": {
                         "type": "array",
                         "items": {
@@ -45372,6 +45379,7 @@
                 "required": [
                     "files",
                     "files_pending",
+                    "items",
                     "lines",
                     "text"
                 ]
@@ -45398,6 +45406,29 @@
                     "deal",
                     "has_task",
                     "request"
+                ]
+            },
+            "CalcRequestItem": {
+                "type": "object",
+                "properties": {
+                    "text": {
+                        "type": "string",
+                        "description": "Строка заявки как написана"
+                    },
+                    "quantity": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,15}(?:\\.\\d{0,3})?$",
+                        "nullable": true
+                    },
+                    "unit": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "quantity",
+                    "text",
+                    "unit"
                 ]
             },
             "CalcRights": {
@@ -45643,7 +45674,12 @@
                     },
                     "due": {
                         "type": "string",
-                        "format": "date"
+                        "format": "date",
+                        "description": "Срок расчёта по резолюции; у заявки без задания расчёта (`waiting`) — день её поступления"
+                    },
+                    "waiting": {
+                        "type": "boolean",
+                        "description": "Заявка ещё без задания расчёта: ждёт резолюции директора, срока у неё нет (`due` — день поступления)"
                     },
                     "state": {
                         "$ref": "#/components/schemas/CalcStateEnum"

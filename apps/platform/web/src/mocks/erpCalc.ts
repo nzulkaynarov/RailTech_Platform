@@ -448,6 +448,10 @@ const DRAFT = {
   title: "Передача из CRM: насосы для ремонта цеха",
   client: "ООО «Демо-Трейд»",
   text: "Клиент просит цену на 40 т насосов и срок поставки на склад.",
+  items: [
+    { text: "Насос центробежный Н65", quantity: "30.000", unit: "шт." },
+    { text: "Муфта соединительная", quantity: "10.000", unit: "шт." },
+  ],
 };
 let draftClosed: { reason: string; comment: string } | null = null;
 
@@ -475,7 +479,7 @@ function cardOfDraft(user: Me): MockCard {
     step: draftClosed ? "LOST" : "REQUEST",
     path: `/erp/calc/${encodeURIComponent(DRAFT.number)}`,
     has_task: false,
-    request: { text: DRAFT.text, lines: 0, files: [] },
+    request: { text: DRAFT.text, lines: DRAFT.items.length, items: DRAFT.items, files: [] },
     close: {
       allowed: !draftClosed && level(user, "erp.calc") === "full",
       quote_sent: false,
@@ -602,7 +606,9 @@ function present(calc: MockCalc, user: Me): CalcSheet {
 }
 
 /** Строка «Моих задач» мока: строка BFF и то, что BFF берёт из ERP (кто отклонил КП и почему). */
-export type MockCalcRow = CalcRequestRow & {
+export type MockCalcRow = Omit<CalcRequestRow, "due"> & {
+  /** у «Моих задач» срок есть всегда: заявка без задания расчёта в них не попадает */
+  due: string;
   rejectedBy: "client" | "director" | null;
   rejectReason: string | null;
 };
@@ -708,9 +714,28 @@ export function myCalcRows(userName: string): MockCalcRow[] {
     .filter((calc) => calc.assignees.some((a) => a.name !== null && a.name === userName))
     .map((calc) => ({
       ...row(calc),
+      due: calc.due,
       rejectedBy: calc.state === "rejected" ? (calc.rejectedBy ?? "director") : null,
       rejectReason: calc.state === "rejected" ? (calc.rejectReason ?? null) : null,
     }));
+}
+
+/** Заявка без задания расчёта (ждёт резолюции директора): в реестре — без срока, закрытая уходит во вкладку «Закрытые». */
+function waitingRow(): CalcRequestRow {
+  return {
+    number: DRAFT.number,
+    title: DRAFT.title,
+    client: DRAFT.client,
+    step: draftClosed ? "LOST" : "REQUEST",
+    state: "not_started",
+    due: null,
+    letter_number: "",
+    lines: DRAFT.items.length,
+    visas: { stock: "none", supply: "none", engineer: "none" },
+    responsible: null,
+    assignees: [],
+    path: `/erp/calc/${encodeURIComponent(DRAFT.number)}`,
+  };
 }
 
 export const erpCalcHandlers = [
@@ -744,9 +769,16 @@ export const erpCalcHandlers = [
       .sort((a, b) =>
         state === "open" ? a.due.localeCompare(b.due) : b.number.localeCompare(a.number),
       );
+    const waiting =
+      onlyMine || (draftClosed ? state === "open" : state === "closed") ? [] : [waitingRow()];
+    const found = waiting.filter(
+      (item) =>
+        !needle || [item.number, item.client, item.title].join(" ").toLowerCase().includes(needle),
+    );
+    const rows = [...found, ...all.map(row)];
     return HttpResponse.json<CalcRequestList>({
-      items: all.slice(offset, offset + limit).map(row),
-      total: all.length,
+      items: rows.slice(offset, offset + limit),
+      total: rows.length,
     });
   }),
 
