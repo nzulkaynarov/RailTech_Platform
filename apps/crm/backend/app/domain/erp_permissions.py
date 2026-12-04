@@ -7,7 +7,7 @@ CRM — источник истины по людям (ADR-0003), ERP храни
 - `admin` в CRM = суперпользователь ERP (все права, список ERP игнорирует);
 - `manager` — рабочее место продаж: вести запросы и сделки, строить и отправлять КП с ценами.
   Себестоимости и маржи, финансов, договоров, настроек и команды нет;
-- `viewer` — только просмотр (ни одного права).
+- `viewer` — только просмотр (права чтения областей `deal.read`, `catalog.read`).
 
 Несколько ролей у одного человека — объединение, `admin` перекрывает остальные. Коды — только из
 `ERP_PERMISSIONS`; сверка с каталогом ERP — в тестах (`tests/unit/domain/test_erp_permissions.py`:
@@ -22,6 +22,8 @@ ErpRole = Literal["admin", "backoffice"]
 
 # Снимок каталога прав ERP (`accounts.constants.Permission`) — порядок как в каталоге.
 ERP_PERMISSIONS: Final[tuple[str, ...]] = (
+    "deal.read",
+    "people.read",
     "deal.manage",
     "deal.assign",
     "quote.build",
@@ -34,6 +36,7 @@ ERP_PERMISSIONS: Final[tuple[str, ...]] = (
     "contract.manage",
     "contract.sign",
     "contract.approve_template",
+    "catalog.read",
     "catalog.manage",
     "catalog.publish",
     "supply.manage",
@@ -50,6 +53,8 @@ ERP_PERMISSIONS: Final[tuple[str, ...]] = (
 )
 
 MANAGER_PERMISSIONS: Final[tuple[str, ...]] = (
+    "deal.read",
+    "catalog.read",
     "deal.manage",
     "quote.build",
     "quote.edit_pricing",
@@ -59,7 +64,7 @@ MANAGER_PERMISSIONS: Final[tuple[str, ...]] = (
 _BY_ROLE: Final[dict[str, tuple[str, ...]]] = {
     "admin": ERP_PERMISSIONS,
     "manager": MANAGER_PERMISSIONS,
-    "viewer": (),
+    "viewer": ("deal.read", "catalog.read"),
 }
 
 

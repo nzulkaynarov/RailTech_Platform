@@ -906,6 +906,8 @@ export interface components {
      * @enum {string}
      */
     ErpPermission:
+      | "deal.read"
+      | "people.read"
       | "deal.manage"
       | "deal.assign"
       | "quote.build"
@@ -918,6 +920,7 @@ export interface components {
       | "contract.manage"
       | "contract.sign"
       | "contract.approve_template"
+      | "catalog.read"
       | "catalog.manage"
       | "catalog.publish"
       | "supply.manage"

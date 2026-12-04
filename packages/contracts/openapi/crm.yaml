@@ -6410,6 +6410,10 @@ components:
             type: string
           - type: 'null'
           title: Last Lead Msg At
+        letter:
+          anyOf:
+          - $ref: '#/components/schemas/LeadLetterOut'
+          - type: 'null'
         lost_reason:
           anyOf:
           - type: string
@@ -6539,6 +6543,20 @@ components:
       - notes_count
       - snoozed_until
       title: LeadDetail
+      type: object
+    LeadLetterOut:
+      description: 'The letter the lead was made from: a reference («Открыть письмо»), not a copy of its body.'
+      properties:
+        inbound_mail_id:
+          title: Inbound Mail Id
+          type: integer
+        subject:
+          title: Subject
+          type: string
+      required:
+      - inbound_mail_id
+      - subject
+      title: LeadLetterOut
       type: object
     LeadMyAccess:
       description: 'Что этому сотруднику разрешено с лидом (LEAD-CLOSE-PATH): решает сервер, окно «Закрыть»

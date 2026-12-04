@@ -287,6 +287,11 @@ Makefile · .env.example · docs/ (ADR и runbooks ERP в docs/runbooks/erp/ —
   `required_permissions` (или в `OPEN_ENDPOINTS` теста с причиной — вход, 2FA, свои уведомления, публичная страница КП)
   роняет `accounts/tests/test_role_matrix.py`: тест перечисляет все мутации из URLConf и проверяет матрицу
   «нет права → 403, есть право / администратор → не 403, участник компании-клиента → 403».
+- **Чтение** (ACCESS-0): вьюха бизнес-приложения читается по праву своей области (`deal.read`, `catalog.read`, `finance.view`;
+  `READ_AREA_BY_APP` и `read_rule_for` в `core.permissions`; единая проверка `enforce_read_gate`), отказ — 403 `ROLE_NOT_PERMITTED` до
+  `get_object()`. Право действия той же области тоже открывает чтение. Справочники и вьюхи со своим гейтом объявляют
+  `read_area = READ_OPEN`, отдельные действия — `open_read_actions`. Тест `accounts/tests/test_read_matrix.py` обходит все GET-маршруты и
+  проверяет правило, а не список вьюх.
 - Сервисы проверяют **те же коды** через `accounts.services.permissions.member_has_permission` (своя компания —
   `staff_permissions`: объединение ролей; администратор — всё). Выводов из должности OWNER (WorkspaceRole) и флага
   `can_sell` для сотрудников нет; должность при приглашении только подставляет стартовые роли.

@@ -10,6 +10,7 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts.models import Company, CompanyMember, CompanyType, CustomUser, WorkspaceRole
+from accounts.tests.read_roles import viewer_roles
 from catalog.hs_suggest import suggest_hs_codes
 from catalog.merging import duplicate_suggestions
 from catalog.models import Product, ProductStatus
@@ -29,7 +30,9 @@ def world(db):
     company = Company.objects.create(name="ООО Н4", inn="9200000001")
     company.types.add(supplier_type)
     user = CustomUser.objects.create_user(email="n4@seller.test", username="n4@seller.test", password="pw")
-    CompanyMember.objects.create(user=user, company=company, role=role, is_active=True, is_primary=True)
+    CompanyMember.objects.create(
+        user=user, company=company, company_roles=viewer_roles(company), role=role, is_active=True, is_primary=True
+    )
     client = APIClient()
     client.credentials(HTTP_AUTHORIZATION=f"Bearer {RefreshToken.for_user(user).access_token}")
     return {"company": company, "client": client}

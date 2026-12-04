@@ -21,6 +21,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from accounts.models import Company, CompanyMember, CompanyType, CustomUser, WorkspaceRole
+from accounts.tests.read_roles import viewer_roles
 from catalog.models import DomainType, Product, ProductStatus, SupplierOffer
 from master_data.models import Currency, HSCode
 
@@ -62,7 +63,13 @@ def world(db):
     seller_company.types.add(supplier_type)
     seller = CustomUser.objects.create_user(email="r1.seller@test.uz", username="r1.seller@test.uz", password="pw")
     CompanyMember.objects.create(
-        user=seller, company=seller_company, role=owner_role, is_active=True, is_primary=True, can_sell=True
+        user=seller,
+        company=seller_company,
+        company_roles=viewer_roles(seller_company),
+        role=owner_role,
+        is_active=True,
+        is_primary=True,
+        can_sell=True,
     )
 
     outsider = CustomUser.objects.create_user(email="r1.other@test.uz", username="r1.other@test.uz", password="pw")

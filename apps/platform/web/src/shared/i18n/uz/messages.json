@@ -199,7 +199,7 @@
     "noContact": "Javob uçun kanal yöq: Telegram ham, kabinet ham, poçta ham",
     "failedCabinet": "Yuborilmadi: mijoz kabineti mavjud emas.",
     "failedEmail": "Yuborilmadi: xat jönatilmadi.",
-    "noEmailConsent": "Poçta bor, lekin rozilik yöq — xat bilan javob berişuçun «Rozilik olindi» belgisini qöying",
+    "noEmailConsent": "Poçta bor, lekin qayta işlaş asosi yöq — xat bilan javob berişuçun belgilang",
     "emailUndeliverable": "Bu manzilga xatlar yetib bormaydi"
   },
   "card": {
@@ -211,10 +211,9 @@
     "company": "Kompaniya",
     "channel": "Kanal",
     "language": "Til",
-    "consent": "Maʼlumotlarga rozilik",
-    "consentGiven": "{{date}} olingan",
+    "consent": "Qayta işlaş asosi",
+    "consentGiven": "bor, {{date}}",
     "consentMissing": "yöq — mijozga yoziş mumkin emas",
-    "consentMissingCabinet": "yöq — kabinetga javob beriş mumkin, Telegramga emas",
     "client": "Mijoz hisobga olingan",
     "clientYes": "ha",
     "clientNo": "hali yöq",
@@ -225,14 +224,16 @@
       "ru": "rus tili",
       "uz": "özbek tili",
       "en": "ingliz tili"
-    }
+    },
+    "basisEmail": "kerak emas — mijoz özi yozgan, javob xat bilan ketadi",
+    "basisCabinet": "kerak emas — javob kabinetga ketadi"
   },
   "errors": {
     "lead_taken": "Lidni {{name}} allaqaçon olgan",
     "lead_taken_unknown": "Lidni boşqa xodim allaqaçon olgan",
     "no_reply_channel": "Javob uçun kanal yöq",
     "smtp_not_configured": "Poçta ulanmagan — xat mijozga bormaydi",
-    "no_email_consent": "Poçta bor, lekin rozilik yöq — «Rozilik olindi» belgisini qöying",
+    "no_email_consent": "Poçta bor, lekin qayta işlaş asosi yöq — xat bilan javob berişuçun belgilang",
     "email_undeliverable": "Bu manzilga xatlar yetib bormaydi",
     "no_bot_channel": "Mijoz botga yozmagan — lidni botga qaytarib bölmaydi",
     "take_first": "Avval lidni oling",

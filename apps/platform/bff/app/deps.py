@@ -21,6 +21,8 @@ from app.reset_limit import HourlyLimiter
 from app.session import SessionData, SessionRole
 
 _SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+# Правила зависимости раздела видны тестам: `("any" | "all", ((раздел, уровень), ...))`.
+GUARD_ATTR = "__rt_guard__"
 
 
 # Зависимости, которые только достают объект из состояния приложения или собирают лёгкий объект,
@@ -189,6 +191,7 @@ def require(resource: str, need: Need = "read") -> Callable[[Authed], Awaitable[
             )
         return authed
 
+    setattr(dependency, GUARD_ATTR, ("all", ((resource, need),)))
     return dependency
 
 
@@ -236,6 +239,7 @@ def require_any(*rules: Rule) -> Callable[[Authed], Awaitable[Authed]]:
             raise _forbidden(rules)
         return authed
 
+    setattr(dependency, GUARD_ATTR, ("any", rules))
     return dependency
 
 
@@ -250,6 +254,7 @@ def require_all(*rules: Rule) -> Callable[[Authed], Awaitable[Authed]]:
                 raise _forbidden(((resource, need),))
         return authed
 
+    setattr(dependency, GUARD_ATTR, ("all", rules))
     return dependency
 
 
@@ -275,3 +280,6 @@ async def require_any_section(authed: AuthedDep) -> Authed:
             details={"reason": "no_sections"},
         )
     return authed
+
+
+setattr(require_any_section, GUARD_ATTR, ("any_section", ()))

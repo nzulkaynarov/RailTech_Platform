@@ -21,7 +21,7 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts.models import Company, CompanyMember, CompanyType, CustomUser, SystemRole, WorkspaceRole
-from accounts.testing import make_cashier
+from accounts.testing import grant_head, make_cashier, make_own_company
 from crm.models import ActStatus, Contract, ContractStatus, Deal, DealStage, InvoiceStatus, Quote, QuoteStatus
 from crm.services.billing import generate_act, generate_invoice_from_contract
 from crm.tests.delivery_support import mark_delivered
@@ -326,6 +326,11 @@ class TestBillingListFilters:
         issued_invoice, _act = _signed_act(world)  # ISSUED
         _other_deal, draft_invoice = self._second_deal_invoice(world)  # DRAFT
         assert draft_invoice.status_code == "DRAFT"
+
+        # ACCESS-0: счета сотруднику отдаёт право чтения финансов — роль «Руководитель» его даёт
+        company = world["seller"].memberships.first().company
+        make_own_company(company)
+        grant_head(world["seller"], company)
 
         response = _api(world["seller"]).get("/api/v1/crm/invoices/?status=ISSUED,PARTIAL,OVERDUE")
 

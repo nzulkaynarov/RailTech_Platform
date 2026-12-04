@@ -443,11 +443,28 @@ async def test_export_when_crm_is_down_is_503(web: Web, crm: CrmBotFake) -> None
     assert response.json()["code"] == "BACKEND_UNAVAILABLE"
 
 
-async def test_role_with_admin_and_clients_exports_deals(web: Web, crm: CrmBotFake) -> None:
-    role = custom(21, "Администратор и клиенты", {"admin": "full", "crm.clients": "read"})
+async def test_role_with_admin_system_and_clients_exports_deals(web: Web, crm: CrmBotFake) -> None:
+    role = custom(
+        21,
+        "Администратор и клиенты",
+        {"admin": "full", "admin.system": "full", "crm.clients": "read"},
+    )
     await web.login([role])
 
     assert (await web.client.get(f"{BASE}/exports/deals")).status_code == 200
+
+
+async def test_export_follows_the_exports_page_not_only_the_admin_section(
+    web: Web, crm: CrmBotFake
+) -> None:
+    """Выгрузка следует разделу страницы «Выгрузки» (`admin.system`), а не только `admin`."""
+    role = custom(22, "Люди и клиенты", {"admin": "full", "crm.clients": "read"})
+    await web.login([role])
+
+    response = await web.client.get(f"{BASE}/exports/deals")
+
+    assert response.status_code == 403
+    assert response.json()["details"] == {"resource": "admin.system", "need": "full"}
 
 
 # --- выгрузка: обрыв клиента и сжатие ответа CRM -------------------------------------------------

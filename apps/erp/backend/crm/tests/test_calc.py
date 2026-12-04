@@ -74,7 +74,7 @@ def world(db):
     vendor.types.add(supplier_type)
     supply = _staff(seller, "supply@demo.test", SUPPLY, crm_user_id=11)
     engineer = _staff(seller, "engineer@demo.test", ENGINEER, crm_user_id=12)
-    accountant = _staff(seller, "accountant@demo.test", [])
+    accountant = _staff(seller, "accountant@demo.test", ["deal.read", "catalog.read"])
     client = Company.objects.create(name="ООО Пример Логистик", inn="6600000201")
     client.types.add(client_type)
     deal = Deal.objects.create(

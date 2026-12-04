@@ -43,6 +43,9 @@ _GROUP_LABELS = {
 # English labels for the permission checkboxes (the .label on Permission is RU). The SPA
 # localizes via i18n keys by code, but the catalog ships both so non-i18n clients render correctly.
 _PERM_LABELS_EN = {
+    "deal.read": "See requests, quotes, contracts & deal documents",
+    "people.read": "See people of clients & partners",
+    "catalog.read": "See the catalog, purchasing & stock",
     "deal.manage": "Handle requests & deals",
     "deal.assign": "Assign the owner",
     "quote.build": "Build quotes",

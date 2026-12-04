@@ -2342,7 +2342,8 @@ paths:
       summary: Карточка документа
       description: |
         Автор, участник маршрута или сотрудник с `registry.read`; иначе 404 `NOT_FOUND` (существование не раскрывается).
-        Чужой черновик — всегда 404; исходящее письмо — 404 без `letters.read`.
+        Чужой черновик — всегда 404; исходящее письмо — 404 без `letters.read`. Решения, согласующие и `approval_id` —
+        только автору, участнику маршрута и держателю `bus.manage`; остальным читателям пусто.
       x-rt-permissions: [memos.create, memos.approve, approvals.decide, registry.read]
       parameters:
         - $ref: '#/components/parameters/DocumentId'
@@ -2938,9 +2939,9 @@ paths:
       summary: Маршруты согласования («На согласовании», «Черновик КП»)
       description: |
         `mine=1` (по умолчанию) — маршруты, текущий шаг которых ждёт этого сотрудника (назначен по `crm_user_id` или он
-        держит право шага). `mine=0` — без `registry.read` маршруты, где сотрудник автор или участник; с `registry.read` — все.
-        Участник маршрута видит его всегда; остальные — маршрут документа, только если виден сам документ (исходящее письмо
-        без `letters.read` и чужой черновик скрыты и при `registry.read`); КП — с `registry.read`.
+        держит право шага). `mine=0` — маршруты, где сотрудник участник или автор документа, и все — держателю `bus.manage`; маршрут КП (без документа)
+        — ещё и с `registry.read`. Читатель документа (`registry.read`, `letters.read`) маршрут документа не видит: шаги,
+        исполнители и визы — участнику, автору и администратору.
       x-rt-permissions: [memos.create, memos.approve, approvals.decide, payments.confirm, registry.read, approvals.visa_finance, approvals.visa_legal]
       parameters:
         - name: mine
@@ -2990,8 +2991,8 @@ paths:
       operationId: getApproval
       summary: Карточка маршрута (шаги, чек-лист КП, снимок КП)
       description: |
-        Автор объекта, участник маршрута (в том числе держатель права шага) или сотрудник с `registry.read`; иначе 404.
-        Маршрут документа виден неучастнику, только если ему виден сам документ (D1-10); участнику — всегда.
+        Участник маршрута (в том числе держатель права шага), автор документа или держатель `bus.manage`; маршрут КП (без
+        документа) — ещё и с `registry.read`; иначе 404. Читатель документа маршрут документа не видит (ACCESS-0).
         Снимок КП (`quote`) с себестоимостью и маржой — только тем, кто решает шаг маршрута КП (`approvals.decide`).
       x-rt-permissions: [memos.create, memos.approve, approvals.decide, payments.confirm, registry.read, approvals.visa_finance, approvals.visa_legal]
       parameters:

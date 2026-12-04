@@ -72,7 +72,14 @@ class LeadConsentService:
 
 
 async def apply_manual_consent(
-    session: AsyncSession, who: Principal, lead: Lead, method: str, comment: str | None
+    session: AsyncSession,
+    who: Principal,
+    lead: Lead,
+    method: str,
+    comment: str | None,
+    *,
+    actor: audit.Actor | None = None,
+    extra: dict[str, object] | None = None,
 ) -> None:
     """Write the manual consent of a lead in the caller's transaction: the lead card, the lead feed
     note and the `lead.consent_recorded` audit row (D-8) — one path for the button and for a lead
@@ -86,13 +93,12 @@ async def apply_manual_consent(
         session,
         lead,
         who,
-        "Согласие на обработку данных получено "
-        f"{_METHOD_LABELS[method]}" + (f": {note}" if note else "."),
+        f"Основание обработки данных — {_METHOD_LABELS[method]}" + (f": {note}" if note else "."),
         visible_to_bot=False,
     )
     await audit.record(
         session,
-        who.actor,
+        actor or who.actor,
         "lead.consent_recorded",
         "lead",
         lead.id,
@@ -102,5 +108,6 @@ async def apply_manual_consent(
             "consent_version": MANUAL_CONSENT_VERSION,
             "consent_method": method,
             "comment": note,
+            **(extra or {}),
         },
     )

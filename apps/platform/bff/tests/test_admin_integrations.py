@@ -24,6 +24,7 @@ from tests.integrations_support import (
     service,
     services_out,
 )
+from tests.roles import custom
 
 BASE = "/api/v1/admin/integrations"
 PASSWORD = "adm-" + fresh_secret("pw", 6)  # пароль администратора, придуманный на этот прогон
@@ -52,6 +53,9 @@ READS: tuple[tuple[str, str], ...] = (
     (f"{BASE}/backups", "/admin/integrations/backups"),
     (f"{BASE}/system", "/admin/integrations/system"),
 )
+# Сводка («Состояние») — раздел `admin`; остальные карточки — страницы Настроек
+# раздела `admin.system` (ЕВ-2а).
+SYSTEM_READS = tuple(read for read in READS if read[0] != BASE)
 TOKEN = "t" * 24 + "-fake-bot-token"
 WRITES: tuple[tuple[str, str, str, dict[str, Any] | None], ...] = (
     ("POST", f"{BASE}/erp/check", "/admin/integrations/erp/check", None),
@@ -148,10 +152,13 @@ async def test_role_without_admin_gets_403_on_every_endpoint(
     await web.login([role])
     before = crm.count
 
-    for url, _ in READS:
+    overview = await web.client.get(BASE)
+    assert overview.status_code == 403
+    assert overview.json()["details"] == {"resource": "admin", "need": "read"}
+    for url, _ in SYSTEM_READS:
         response = await web.client.get(url)
         assert response.status_code == 403, url
-        assert response.json()["details"] == {"resource": "admin", "need": "read"}
+        assert response.json()["details"] == {"resource": "admin.system", "need": "read"}
     for method, url, _, body in WRITES:
         response = await web.send(method, url, json=body)  # type: ignore[arg-type]
         assert response.status_code == 403, (method, url)
@@ -159,21 +166,44 @@ async def test_role_without_admin_gets_403_on_every_endpoint(
     assert crm.count == before
 
 
-async def test_director_reads_but_every_change_is_403(
-    web: Web, crm: CrmIntegrationsFake, check: ContractChecker
+async def test_director_has_no_system_page_data_and_no_change(
+    web: Web, crm: CrmIntegrationsFake
 ) -> None:
-    """Директор (`admin: read`) читает все карточки; изменения и пробы — 403 до CRM."""
+    """Роль `admin: read` без `admin.system`: страницы подключений — 403, сводка читается."""
     await web.login(["DIRECTOR"])
 
-    for url, template in READS:
-        response = await web.client.get(url)
-        assert response.status_code == 200, url
-        check(response, template, "get")
+    assert (
+        await web.client.get(BASE)
+    ).status_code == 200  # сводка «Состояния» — по-прежнему по `admin`
     reads_done = crm.count
+    for url, _ in SYSTEM_READS:
+        response = await web.client.get(url)
+        assert response.status_code == 403, url
+        assert response.json()["details"] == {"resource": "admin.system", "need": "read"}
     for method, url, _, body in WRITES:
         response = await web.send(method, url, json=body)  # type: ignore[arg-type]
         assert response.status_code == 403, (method, url)
         assert response.json()["details"] == {"resource": "admin", "need": "full"}
+    assert crm.count == reads_done
+
+
+async def test_admin_without_system_section_gets_neither_data_nor_change(
+    web: Web, crm: CrmIntegrationsFake
+) -> None:
+    """Роль `admin: full` без `admin.system`: страницы подключений — 403 на чтение и изменение."""
+    role = custom(50, "Люди и доступ", {"admin": "full", "dashboard.queue": "full"})
+    await web.login([role])
+
+    assert (await web.client.get(BASE)).status_code == 200
+    reads_done = crm.count
+    for url, _ in SYSTEM_READS:
+        response = await web.client.get(url)
+        assert response.status_code == 403, url
+        assert response.json()["details"] == {"resource": "admin.system", "need": "read"}
+    for method, url, _, body in WRITES:
+        response = await web.send(method, url, json=body)  # type: ignore[arg-type]
+        assert response.status_code == 403, (method, url)
+        assert response.json()["details"] == {"resource": "admin.system", "need": "full"}
     assert crm.count == reads_done
 
 
@@ -815,7 +845,7 @@ async def test_model_reset_and_test(web: Web, crm: CrmIntegrationsFake) -> None:
 async def test_spend_reports_pass_period_and_hide_lead_names(
     web: Web, crm: CrmIntegrationsFake, check: ContractChecker
 ) -> None:
-    await web.login(["DIRECTOR"])
+    await web.login(["ADMIN"])
 
     bot = await web.client.get(f"{BASE}/spend", params={"days": 14})
     ensemble = await web.client.get(
@@ -1084,7 +1114,7 @@ async def test_crm_refusal_is_forbidden_with_crm_source(
 ) -> None:
     """Директору CRM не отдаёт модели (нет `models:read`): BFF переводит отказ, а не прячет его."""
     crm.error("GET", "models", 403, "forbidden")
-    await web.login(["DIRECTOR"])
+    await web.login(["ADMIN"])
 
     response = await web.client.get(f"{BASE}/models")
 

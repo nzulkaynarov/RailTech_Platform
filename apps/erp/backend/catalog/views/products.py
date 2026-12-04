@@ -10,7 +10,7 @@ from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 
 from core.file_streaming import stream_file_field
-from core.permissions import RoleGatedViewMixin
+from core.permissions import READ_CATALOG_EXPORT, RoleGatedViewMixin
 
 from ..filters import StableOrderingFilter
 from ..models import Product, ProductDocument, ProductImage
@@ -105,6 +105,8 @@ class ProductViewSet(RoleGatedViewMixin, viewsets.ModelViewSet):
             return Response({"detail": "PRODUCT_IN_DOCUMENTS"}, status=400)
         return Response(status=204)
 
+    # ACCESS-0: выгрузка каталога несёт внутренний слой (поставщики, себестоимость) — её читает тот, кто ведёт каталог
+    required_read_permissions = {"export": READ_CATALOG_EXPORT}
     required_permissions = {
         "create": "catalog.manage",
         "update": "catalog.manage",

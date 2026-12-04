@@ -32,6 +32,17 @@ async def insert_new(session: AsyncSession, values: dict[str, object]) -> int | 
     return (await session.execute(stmt)).scalar_one_or_none()
 
 
+async def letter_of_lead(session: AsyncSession, lead_id: int) -> InboundMail | None:
+    """The last letter the lead was made from (the lead card shows its subject and a link)."""
+    stmt = (
+        select(InboundMail)
+        .where(InboundMail.lead_id == lead_id, InboundMail.thread_root_id.is_(None))
+        .order_by(InboundMail.id.desc())
+        .limit(1)
+    )
+    return (await session.scalars(stmt)).first()
+
+
 async def get(
     session: AsyncSession, mail_id: int, *, for_update: bool = False
 ) -> InboundMail | None:

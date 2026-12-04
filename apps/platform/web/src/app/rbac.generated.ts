@@ -44,7 +44,7 @@ export const RESOURCES = {
   "crm.leads": {
     module: "crm",
     levels: ["read", "full"],
-    backends: ["crm"],
+    backends: ["crm", "erp"],
     label: {
       ru: "Контакты · Лиды, Ждут ответа, База знаний",
       uz: "Kontaktlar · Lidlar, javob kutmoqda, bilimlar bazasi",
@@ -54,7 +54,7 @@ export const RESOURCES = {
   "crm.leads.triage": {
     module: "crm",
     levels: ["full"],
-    backends: ["crm"],
+    backends: ["crm", "erp"],
     label: {
       ru: "Контакты · Лиды; Документы · Почта · разбор и передача менеджеру",
       uz: "Kontaktlar · Lidlar; Hujjatlar · Poçta · saralaş va menejerga topşiriş",
@@ -94,7 +94,7 @@ export const RESOURCES = {
   "eds.inbox.register": {
     module: "eds",
     levels: ["full"],
-    backends: [],
+    backends: ["erp"],
     label: {
       ru: "Документы · Входящие · регистрация",
       uz: "Hujjatlar · Kiruvçi · röyxatga oliş",
@@ -164,7 +164,7 @@ export const RESOURCES = {
   "eds.visa.finance": {
     module: "eds",
     levels: ["full"],
-    backends: [],
+    backends: ["erp"],
     label: {
       ru: "Документы · Виза бухгалтера: договор, счёт, акт",
       uz: "Hujjatlar · Buxgalter vizasi: şartnoma, hisob, dalolatnoma",

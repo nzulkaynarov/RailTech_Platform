@@ -25,6 +25,7 @@ from catalog.desk.serializers import (
 from catalog.desk.views_base import FORBIDDEN, NOT_FOUND, PAGE, PAGE_SIZE, REFUSED, SEARCH, DeskViewSet, refuse
 from catalog.models import DocumentKind, TechDocument
 from core.file_streaming import storage_file_response
+from core.permissions import READ_OPEN
 
 logger = logging.getLogger(__name__)
 
@@ -248,6 +249,9 @@ class TechDocDeskViewSet(DeskViewSet):
 
 class DocumentKindDeskViewSet(DeskViewSet):
     """Виды документов товара (данные): читает любой сотрудник бэк-офиса, правит администратор в Django admin."""
+
+    # ACCESS-0: справочник — чтение без права области.
+    read_area = READ_OPEN
 
     lookup_value_regex = r"\d+"
     queryset = DocumentKind.objects.none()

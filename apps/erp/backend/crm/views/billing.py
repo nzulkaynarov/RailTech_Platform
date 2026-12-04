@@ -15,6 +15,7 @@ from core.file_streaming import stream_file_field
 from core.optimistic_locking import OptimisticLockingMixin
 from core.permissions import (
     ADMIN_ONLY,
+    READ_FINANCE,
     SELF_SERVICE,
     IsCompanyMemberOrPlatformAdmin,
     IsPlatformAdmin,
@@ -617,6 +618,8 @@ class InvoiceViewSet(
         # ДК-3б: ссылки клиента на счёт — тот, кто его выставляет
         "revoke_client_links": "finance.invoice",
     }
+    # ACCESS-0: счета клиентов читает держатель финансовых прав (как «Счета и оплаты»); PDF счёта — область сделок
+    required_read_permissions = dict.fromkeys(("list", "retrieve", "signing_status"), READ_FINANCE)
     signing_kind = "invoice"
     document_link_kind = "invoice"
 
@@ -819,7 +822,7 @@ class InvoiceViewSet(
         return Response(ActSerializer(act).data, status=201)
 
 
-class PaymentViewSet(ListScopeMixin, viewsets.ReadOnlyModelViewSet):
+class PaymentViewSet(ListScopeMixin, RoleGatedViewMixin, viewsets.ReadOnlyModelViewSet):
     """Платежи — ТОЛЬКО чтение (Rule 8).
 
     Запись идёт исключительно через `invoices/{id}/record-payment/` → сервис
@@ -830,6 +833,9 @@ class PaymentViewSet(ListScopeMixin, viewsets.ReadOnlyModelViewSet):
     счёту, а `amount_paid` счёта при этом не менялся — реестр расходился со счётом.
     """
 
+    required_permissions: dict = {}
+    # ACCESS-0: платежи по счетам читает держатель финансовых прав
+    required_read_permissions = dict.fromkeys(("list", "retrieve", "download_receipt"), READ_FINANCE)
     serializer_class = PaymentSerializer
     permission_classes = [IsAuthenticated, IsCompanyMemberOrPlatformAdmin]
     filterset_class = PaymentFilter

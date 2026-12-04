@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, not_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import clock
@@ -52,15 +52,33 @@ async def record(
     await session.flush()
 
 
-async def entries(
-    session: AsyncSession, owner: Owner, owner_id: uuid.UUID, directory: Directory | None = None
-) -> list[JournalOut]:
-    """Журнал объекта по порядку записи (от старых к новым)."""
-    rows = list(
-        (await session.execute(select(JournalEntry).where(_COLUMN[owner] == owner_id).order_by(JournalEntry.id)))
-        .scalars()
-        .all()
+# Записи маршрута: решения, визы, напоминания — их видит тот же круг, что и сам маршрут (ACCESS-0, случай A).
+ROUTE_ACTION_PREFIXES = ("approval.", "commercial_signing.", "waiting.")
+ROUTE_ACTIONS = ("document.sign_reminded",)
+
+
+def is_route_entry() -> ColumnElement[bool]:
+    """Условие SQL: запись относится к маршруту согласования."""
+    return or_(
+        JournalEntry.approval_id.is_not(None),
+        *(JournalEntry.action.like(prefix + "%") for prefix in ROUTE_ACTION_PREFIXES),
+        JournalEntry.action.in_(ROUTE_ACTIONS),
     )
+
+
+async def entries(
+    session: AsyncSession,
+    owner: Owner,
+    owner_id: uuid.UUID,
+    directory: Directory | None = None,
+    *,
+    hide_route: bool = False,
+) -> list[JournalOut]:
+    """Журнал объекта по порядку записи (от старых к новым); `hide_route` — без записей маршрута."""
+    stmt = select(JournalEntry).where(_COLUMN[owner] == owner_id)
+    if hide_route:
+        stmt = stmt.where(not_(is_route_entry()))
+    rows = list((await session.execute(stmt.order_by(JournalEntry.id))).scalars().all())
     names = directory or await load_directory(
         session, (i for r in rows for i in (r.by_crm_user_id, r.on_behalf_of_crm_user_id))
     )

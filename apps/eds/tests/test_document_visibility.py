@@ -179,14 +179,59 @@ async def test_route_of_outgoing_letter_is_hidden_without_letters_read(
     assert_error(await client.get(f"/api/v1/approvals/{approval_id}", headers=staff[who].headers), 404, "NOT_FOUND")
 
 
-@pytest.mark.parametrize("who", ["director", "accountant", "manager", "registrar"])
-async def test_route_of_outgoing_letter_is_visible_to_participants_and_letter_readers(
+@pytest.mark.parametrize("who", ["director", "registrar"])
+async def test_route_of_outgoing_letter_is_visible_to_participants_and_author(
     client: httpx.AsyncClient, container: Container, staff: dict[str, Person], who: str
 ) -> None:
-    """Директор (шаг маршрута), читатели писем с `registry.read` и автор-регистратор видят маршрут."""
+    """Директор (шаг маршрута) и автор-регистратор видят маршрут."""
     approval_id = await sent_letter_route(client, container, staff)
     assert approval_id in await route_ids(client, staff[who])
     assert (await client.get(f"/api/v1/approvals/{approval_id}", headers=staff[who].headers)).status_code == 200
+
+
+@pytest.mark.parametrize("who", ["accountant", "manager"])
+async def test_route_of_outgoing_letter_is_closed_to_readers_who_do_not_take_part(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person], who: str
+) -> None:
+    """ACCESS-0, случай A: `registry.read` и `letters.read` открывают письмо и строку реестра, но не шаги маршрута,
+    исполнителей и визы: неучастник, не автор и не администратор получает 404 и не видит маршрут в списке."""
+    approval_id = await sent_letter_route(client, container, staff)
+    assert approval_id not in await route_ids(client, staff[who])
+    assert_error(await client.get(f"/api/v1/approvals/{approval_id}", headers=staff[who].headers), 404, "NOT_FOUND")
+
+
+@pytest.mark.parametrize("who", ["accountant", "manager"])
+async def test_document_card_of_a_foreign_route_hides_route_details(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person], who: str
+) -> None:
+    """Карточка письма видна читателю, но решения, согласующие и ссылка на маршрут — только участнику и автору."""
+    approval_id = await sent_letter_route(client, container, staff)
+    async with container.session_factory() as session:
+        route = await session.get(ApprovalRoute, uuid.UUID(approval_id))
+        assert route is not None
+        document_id = route.document_id
+    card = (await client.get(f"/api/v1/documents/{document_id}", headers=staff[who].headers)).json()
+    assert card["approval_id"] is None
+    assert card["decisions"] == []
+    assert card["approvers"] == []
+    own = (await client.get(f"/api/v1/documents/{document_id}", headers=staff["registrar"].headers)).json()
+    assert own["approval_id"] == approval_id
+
+
+async def test_holder_of_route_administration_sees_any_route(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    approval_id = await sent_letter_route(client, container, staff)
+    await seed_employee(
+        container,
+        9,
+        full_name="Админ Маршрутов",
+        email="user9@example.com",
+        permissions={"eds": ["bus.manage", "registry.read", "letters.read"]},
+    )
+    admin = Person(9, "Админ Маршрутов", ["bus.manage", "registry.read", "letters.read"])
+    assert approval_id in await route_ids(client, admin)
+    assert (await client.get(f"/api/v1/approvals/{approval_id}", headers=admin.headers)).status_code == 200
 
 
 async def test_participant_sees_route_even_without_letters_read(
@@ -207,3 +252,38 @@ async def test_participant_sees_route_even_without_letters_read(
     # а документ-письмо ему как не читателю писем не виден
     ids = (await client.get("/api/v1/documents", headers=director.headers)).json()["items"]
     assert all(i["kind"] != "letter_out" for i in ids)
+
+
+async def test_card_journal_hides_route_entries_from_a_register_only_reader(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    """ACCESS-0, случай A: в журнале карточки записи маршрута (решения, комментарии, «от имени») — тому же кругу,
+    что и сам маршрут; читатель реестра видит остальной журнал."""
+    memo = await create(client, staff["manager"], subject="Служебка с решением")
+    route = (await submit(client, staff["manager"], memo["id"])).json()["approval_id"]
+    assert (
+        await decide(client, staff["director"], route, "approve", comment="Согласовано, секретный комментарий")
+    ).status_code == 200
+    await seed_employee(
+        container,
+        10,
+        full_name="Читатель Реестра",
+        email="user10@example.com",
+        permissions={"eds": ["registry.read"]},
+    )
+    reader = Person(10, "Читатель Реестра", ["registry.read"])
+
+    async def card(who: Person) -> dict[str, Any]:
+        response = await client.get(f"/api/v1/documents/{memo['id']}", headers=who.headers)
+        assert response.status_code == 200, response.text
+        card_json: dict[str, Any] = response.json()
+        return card_json
+
+    seen = await card(reader)
+    assert seen["decisions"] == []
+    assert not [e for e in seen["journal"] if e["action"].startswith("approval.")]
+    assert "секретный комментарий" not in str(seen["journal"])
+    assert [e["action"] for e in seen["journal"]]  # остальной журнал на месте
+    for who in ("manager", "director"):
+        entries = (await card(staff[who]))["journal"]
+        assert any(e["action"] == "approval.decided" and "секретный" in (e["comment"] or "") for e in entries), who

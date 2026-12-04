@@ -207,34 +207,47 @@ NOTHING: tuple[set[str], set[str]] = (set(), set())
 EXPECTED: dict[tuple[str, str], tuple[set[str], set[str]]] = {
     ("dashboard.queue", "read"): NOTHING,
     ("dashboard.queue", "full"): NOTHING,
-    ("dashboard.summary", "read"): ({"dashboard:read", "spend:read"}, set()),
-    ("dashboard.summary", "full"): ({"dashboard:read", "spend:read"}, {"data.export"}),
-    ("crm.leads", "read"): (LEADS_READ, set()),
-    ("crm.leads", "full"): (LEADS_FULL, set()),
+    ("dashboard.summary", "read"): ({"dashboard:read", "spend:read"}, {"deal.read"}),
+    ("dashboard.summary", "full"): ({"dashboard:read", "spend:read"}, {"deal.read", "data.export"}),
+    ("crm.leads", "read"): (LEADS_READ, {"people.read"}),
+    ("crm.leads", "full"): (LEADS_FULL, {"people.read"}),
     # D17G-1: первая линия — разобрать и передать менеджеру, без «Забрать» и ответа клиенту
     # W18A-P2: и очередь «Входящая почта» общего ящика (`mail_inbox`)
     ("crm.leads.triage", "full"): (
         LEADS_READ | {"leads:triage", "mail_inbox:read", "mail_inbox:work"},
-        set(),
+        {"people.read"},
     ),
-    ("crm.clients", "read"): (CLIENTS_READ, set()),
+    ("crm.clients", "read"): (CLIENTS_READ, {"deal.read"}),
     # quote.send — отправка одобренного КП клиенту (C1-G-4, решение архитектора 2026-10-26)
-    ("crm.clients", "full"): (CLIENTS_FULL, {"deal.manage", "quote.send"}),
-    ("eds.inbox", "read"): NOTHING,
-    ("eds.inbox", "full"): (set(), {"deal.assign"}),
-    ("eds.inbox.register", "full"): NOTHING,  # P8: только код EDS `letters.register`
-    ("eds.drafts", "read"): NOTHING,
-    ("eds.drafts", "full"): (set(), {"quote.review"}),
-    ("eds.projects", "read"): NOTHING,
-    ("eds.projects", "full"): (set(), {"contract.manage", "contract.sign", "fulfillment.act"}),
-    ("eds.payments", "read"): (set(), {"finance.view"}),  # Q-D2-4-1 п. 2
+    ("crm.clients", "full"): (CLIENTS_FULL, {"deal.read", "deal.manage", "quote.send"}),
+    ("eds.inbox", "read"): (set(), {"deal.read"}),
+    ("eds.inbox", "full"): (set(), {"deal.read", "deal.assign"}),
+    ("eds.inbox.register", "full"): (
+        set(),
+        {"deal.read", "catalog.read"},
+    ),  # P8; чтение областей — ACCESS-0
+    ("eds.drafts", "read"): (set(), {"deal.read"}),
+    ("eds.drafts", "full"): (set(), {"deal.read", "quote.review"}),
+    ("eds.projects", "read"): (set(), {"deal.read"}),
+    ("eds.projects", "full"): (
+        set(),
+        {"deal.read", "contract.manage", "contract.sign", "fulfillment.act"},
+    ),
+    ("eds.payments", "read"): (set(), {"finance.view", "deal.read"}),  # Q-D2-4-1 п. 2
     (
         "eds.payments",
         "full",
     ): (
         # B-D18-1: зона переписки «Счета и оплаты» — только вместе с `chats:read`.
         {"chats:invoiced"},
-        {"finance.view", "finance.invoice", "finance.payment", "finance.rates", "data.export"},
+        {
+            "finance.view",
+            "deal.read",
+            "finance.invoice",
+            "finance.payment",
+            "finance.rates",
+            "data.export",
+        },
     ),
     ("eds.memo.create", "read"): NOTHING,
     ("eds.memo.create", "full"): NOTHING,
@@ -242,18 +255,40 @@ EXPECTED: dict[tuple[str, str], tuple[set[str], set[str]]] = {
     ("eds.memo.approve", "full"): NOTHING,
     ("eds.signing.manage", "full"): NOTHING,
     # ADR-0025: визы перед подписью — только права EDS
-    ("eds.visa.finance", "full"): NOTHING,
+    ("eds.visa.finance", "full"): (set(), {"deal.read"}),
     # ДОК-10: зона «Право» утверждает шаблоны договоров
-    ("eds.visa.legal", "full"): (set(), {"contract.approve_template"}),
-    ("erp.calc", "read"): NOTHING,
-    ("erp.calc", "full"): (set(), {"deal.manage", "quote.build", "quote.edit_pricing"}),
-    ("erp.calc.goods", "full"): (set(), {"quote.build", "quote.edit_pricing", "quote.visa_goods"}),
-    ("erp.calc.services", "full"): (set(), {"quote.build", "quote.visa_services"}),
-    ("erp.stock", "read"): NOTHING,
+    ("eds.visa.legal", "full"): (set(), {"deal.read", "contract.approve_template"}),
+    ("erp.calc", "read"): (set(), {"deal.read", "catalog.read"}),
+    ("erp.calc", "full"): (
+        set(),
+        {"deal.read", "catalog.read", "deal.manage", "quote.build", "quote.edit_pricing"},
+    ),
+    (
+        "erp.calc.goods",
+        "full",
+    ): (
+        set(),
+        {"deal.read", "catalog.read", "quote.build", "quote.edit_pricing", "quote.visa_goods"},
+    ),
+    ("erp.calc.services", "full"): (
+        set(),
+        {"deal.read", "catalog.read", "quote.build", "quote.visa_services"},
+    ),
+    ("erp.stock", "read"): (set(), {"deal.read", "catalog.read"}),
     (
         "erp.stock",
         "full",
-    ): (set(), {"catalog.manage", "catalog.publish", "supply.manage", "fulfillment.manage"}),
+    ): (
+        set(),
+        {
+            "deal.read",
+            "catalog.read",
+            "catalog.manage",
+            "catalog.publish",
+            "supply.manage",
+            "fulfillment.manage",
+        },
+    ),
     ("chats.internal", "read"): NOTHING,
     ("chats.internal", "full"): NOTHING,
     # B-D18-1: переписка отдельно от реестра лидов — `chats:*`, а не `leads:*`.
@@ -264,10 +299,10 @@ EXPECTED: dict[tuple[str, str], tuple[set[str], set[str]]] = {
     ): ({"chats:read", "chats:reply", "chats:note", "chats:assist"}, set()),
     # 0.3 (FR-10): вся очередь «Почты» без действий — директор
     ("crm.mail", "read"): ({"mail_inbox:read"}, set()),
-    ("company.settings", "read"): NOTHING,
+    ("company.settings", "read"): (set(), {"deal.read"}),
     ("company.settings", "full"): (
         {"ticket_label:read", "ticket_label:write"},
-        {"settings.edit", "settings.charge_templates"},
+        {"deal.read", "settings.edit", "settings.charge_templates"},
     ),
     # ЕВ-2а: раздел открывает в меню страницы фундамента; прав бэкенда не даёт
     ("admin.system", "full"): NOTHING,
@@ -326,9 +361,20 @@ DIRECTOR_ERP = set(ERP_PERMISSIONS) - {
 }
 ROLE_ERP: dict[str, set[str]] = {
     # 0.3 (FR-7): менеджер ведёт расчёт и КП — `erp.calc: full` (без себестоимости и виз)
-    "MANAGER": {"deal.manage", "quote.build", "quote.edit_pricing", "quote.send", "finance.view"},
+    "MANAGER": {
+        "deal.read",
+        "people.read",
+        "catalog.read",
+        "deal.manage",
+        "quote.build",
+        "quote.edit_pricing",
+        "quote.send",
+        "finance.view",
+    },
     "DIRECTOR": DIRECTOR_ERP,
     "SUPPLY": {
+        "deal.read",
+        "catalog.read",
         "deal.manage",
         "quote.build",
         "quote.edit_pricing",
@@ -340,6 +386,8 @@ ROLE_ERP: dict[str, set[str]] = {
         "fulfillment.manage",
     },
     "ENGINEER": {
+        "deal.read",
+        "catalog.read",
         "deal.manage",
         "quote.build",
         "quote.edit_pricing",
@@ -350,6 +398,8 @@ ROLE_ERP: dict[str, set[str]] = {
         "fulfillment.manage",
     },
     "ACCOUNTANT": {
+        "deal.read",
+        "catalog.read",
         "contract.manage",
         "contract.sign",
         "fulfillment.act",
@@ -359,12 +409,15 @@ ROLE_ERP: dict[str, set[str]] = {
         "finance.rates",
         "data.export",
     },
-    "ADMIN": {"team.manage", "settings.edit", "settings.charge_templates"},
+    "ADMIN": {"deal.read", "team.manage", "settings.edit", "settings.charge_templates"},
     # P8, пилот: делопроизводитель в ERP ничего не делает (резолюция и «Создать заявку» — не его).
-    "REGISTRAR": set(),
+    "REGISTRAR": {"deal.read", "catalog.read", "people.read"},
     # P8, пилот: менеджер-универсал — продажи, расчёт обеих зон, снабжение, договор, акт,
     # счета и оплаты.
     "MANAGER_ALL": {
+        "deal.read",
+        "people.read",
+        "catalog.read",
         "deal.manage",
         "quote.send",
         "quote.build",
@@ -565,6 +618,8 @@ def test_union_takes_the_maximum_level_per_section_and_the_union_of_fields() -> 
     )
     assert derived.restricted_fields == ("cost_margin", "totals_only")
     assert set(derived.erp_permissions) == {
+        "deal.read",
+        "people.read",
         "finance.view",
         "finance.invoice",
         "finance.payment",
@@ -605,7 +660,12 @@ def test_a_custom_role_with_full_admin_is_not_the_erp_superuser() -> None:
     assert derive_access([custom]).crm_role == "admin"
     access = erp_access_for([custom])
     assert access.role == "backoffice"
-    assert set(access.permissions) == {"team.manage", "settings.edit", "settings.charge_templates"}
+    assert set(access.permissions) == {
+        "deal.read",
+        "team.manage",
+        "settings.edit",
+        "settings.charge_templates",
+    }
     assert erp_access_for([custom, make_grant("MANAGER")]).role == "backoffice"
     # Владелец платформы — суперпользователь, в том числе с пользовательской строкой.
     assert erp_access_for([custom, make_grant("ADMIN")], is_owner=True) == ErpAccess(

@@ -2,7 +2,7 @@ import { App, Button, Card, Select } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { canEdit, canSee } from "../../../app/access";
+import { canEditSystem, canSee } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import { downloadFile } from "../../../shared/api/download";
 import { getDownloadCsvExportUrl } from "../../../shared/api/generated/platform-bff";
@@ -121,7 +121,7 @@ function DealsExport({ allowed }: { allowed: boolean }) {
 export function ExportsView() {
   const { t } = useTranslation("bot");
   const { me } = useAuth();
-  const editable = canEdit(me, "admin");
+  const editable = canEditSystem(me);
   return (
     <section aria-labelledby="pf-bot-exports">
       <Card

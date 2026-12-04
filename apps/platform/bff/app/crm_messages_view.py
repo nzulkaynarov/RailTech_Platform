@@ -26,6 +26,7 @@ from app.schemas_crm_messages import (
     InboxGroup,
     Language,
     LeadAccess,
+    LeadLetter,
     LeadRequestType,
     MessageContext,
     MessageInboxItem,
@@ -197,6 +198,9 @@ def card(lead: crm.LeadDetail, names: Names, products: Mapping[str, str]) -> Con
         ),
         facts=facts(lead.qualification, interest),
         request=lead.need_summary,
+        letter=LeadLetter(id=lead.letter.inbound_mail_id, subject=lead.letter.subject)
+        if lead.letter
+        else None,
         handoff=handoff(lead.escalation, names),
         client_in_erp=bool(lead.client_in_erp),
         my=lead_access(lead, names),
