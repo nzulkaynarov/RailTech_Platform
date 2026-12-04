@@ -10,6 +10,6 @@ describe("initialsOf", () => {
     expect(initialsOf("  ")).toBe("");
     // название продукта — бренд «Ромашка» (не юридическое «ООО «Ромашка»», из-за которого были «ОО»)
     expect(initialsOf("Ромашка")).toBe("РО");
-    expect(initialsOf("ООО «Ромашка»")).toBe("ОО");
+    expect(initialsOf("ООО «Ромашка»")).toBe("ОР");
   });
 });
