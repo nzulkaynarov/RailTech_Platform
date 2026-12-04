@@ -54,7 +54,8 @@ class CalcRequestRow(BaseModel):
     client: str | None
     step: StepCode
     state: CalcState
-    due: dt.date
+    #: null — заявка ещё без задания расчёта (ждёт резолюции директора)
+    due: dt.date | None
     letter_number: str
     lines: int
     visas: CalcVisaIndicators
@@ -84,9 +85,18 @@ class CalcTask(BaseModel):
     assignees: list[CalcAssignee]
 
 
+class CalcRequestItem(BaseModel):
+    """Строка заявки как написана: карточка заявки без расчёта показывает её."""
+
+    text: str
+    quantity: Annotated[str | None, Field(pattern=r"^[0-9]+(\.[0-9]+)?$")] = None
+    unit: str = ""
+
+
 class CalcRequestText(BaseModel):
     text: str
     lines: int
+    items: list[CalcRequestItem] = []
     files: list[RequestFile] = []
     # РЕЗ-1: расчёт без резолюции ждёт файл письма клиента — «файл заявки загружается»
     files_pending: bool = False
@@ -300,6 +310,14 @@ def to_request_card(raw: dict[str, Any]) -> CalcRequestCard:
         request=CalcRequestText(
             text=raw["request"]["text"],
             lines=raw["request"]["lines"],
+            items=[
+                CalcRequestItem(
+                    text=item["text"],
+                    quantity=None if item.get("quantity") is None else str(item["quantity"]),
+                    unit=item.get("unit") or "",
+                )
+                for item in raw["request"].get("items") or []
+            ],
             files=parse_request_files(raw["request"].get("files")) or [],
             files_pending=raw["request"].get("files_pending") is True,
             crm_client_id=raw["request"].get("crm_client_id"),
@@ -489,7 +507,7 @@ def to_row(raw: dict[str, Any]) -> CalcRequestRow:
         client=deal.get("client_name"),
         step=deal_step(deal),
         state=raw["state"],
-        due=raw["due"],
+        due=None if raw.get("waiting") is True else raw["due"],
         letter_number=raw["letter_number"],
         lines=raw["lines"],
         visas=CalcVisaIndicators(**raw["visas"]),

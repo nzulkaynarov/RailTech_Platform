@@ -12,6 +12,26 @@ import { RequestFiles } from "./RequestFiles";
 
 import "./calc.css";
 
+/** Строки заявки как написаны: текст, количество и единица; нет количества — только текст. */
+function RequestLines({ items }: { items: NonNullable<CalcRequestCard["request"]["items"]> }) {
+  return (
+    <ol className="pf-calc-request-lines" data-testid="request-card-lines">
+      {items.map((item, index) => (
+        <li key={`${String(index)}:${item.text}`}>
+          {item.text}
+          {item.quantity ? (
+            <span className="pf-hint">
+              {" · "}
+              <span className="pf-num">{Number(item.quantity)}</span>
+              {item.unit ? ` ${item.unit}` : ""}
+            </span>
+          ) : null}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function Body({ card, titled }: { card: CalcRequestCard; titled: boolean }) {
   const { t } = useTranslation(["calc", "dictionary"]);
   return (
@@ -30,11 +50,19 @@ function Body({ card, titled }: { card: CalcRequestCard; titled: boolean }) {
           { label: t("calc:close.client"), value: card.client ?? "—" },
           { label: t("calc:close.stage"), value: t(`dictionary:stage.${card.step}`) },
           { label: t("calc:close.textRequest"), value: card.request.text || "—" },
+          ...(card.request.items?.length
+            ? [
+                {
+                  label: t("calc:close.requestLines"),
+                  value: <RequestLines items={card.request.items} />,
+                },
+              ]
+            : []),
         ]}
       />
       {card.request.files?.length ? <RequestFiles sheet={card} /> : null}
       {card.has_task || card.step === "LOST" ? null : (
-        <p className="pf-hint">{t("calc:close.draftHint")}</p>
+        <p className="pf-hint">{t("calc:close.awaitingResolution")}</p>
       )}
       <div>
         <CloseRequestButton target={card} />

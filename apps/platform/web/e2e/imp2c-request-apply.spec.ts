@@ -44,6 +44,9 @@ test.describe("ИМП-2В: создание заявки из импорта", (
       // единицы нет в справочнике — заявка закрыта, пока строка не получила код
       await expect(page.getByText("в документе: пар")).toBeVisible();
       await expect(page.getByRole("button", { name: "Создать заявку" })).toBeDisabled();
+      // вторая строка — предложение модели: пока оно не принято, заявка закрыта с подсказкой
+      await expect(page.getByText("Примите предложенные строки.")).toBeVisible();
+      await page.getByRole("button", { name: "Принять предложенное", exact: true }).click();
       await page.getByRole("combobox", { name: "Ед., строка 3" }).click();
       await page.getByTitle("компл.").click();
       await expectNoPageScroll(page, `request ready ${String(width)}`);

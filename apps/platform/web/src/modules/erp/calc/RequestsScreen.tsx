@@ -59,9 +59,11 @@ function companyToday(): string {
   }).format(new Date());
 }
 
-function Due({ due, closed = false }: { due: string; closed?: boolean }) {
+function Due({ due, closed = false }: { due: string | null; closed?: boolean }) {
   const { t } = useTranslation("calc");
   const { date } = useFormat();
+  // заявка без задания расчёта ждёт резолюции директора: срока ещё нет
+  if (due === null) return <span className="pf-hint">{t("list.dueNone")}</span>;
   if (closed) return <span className="pf-num">{date(due)}</span>;
   return (
     <span className="pf-calc-due">
@@ -101,6 +103,12 @@ function Stage({ row }: { row: CalcRequestRow }) {
       <span className="pf-hint">{t(`calc:state.${row.state}`)}</span>
     </span>
   );
+}
+
+/** Заявка ждёт резолюции (задания расчёта нет): визы ещё никто не решал, показывать нечего. */
+function Visas({ row }: { row: CalcRequestRow }) {
+  if (row.due === null) return <span aria-hidden="true">—</span>;
+  return <VisaIndicators visas={row.visas} />;
 }
 
 function selectHref(params: URLSearchParams, number: string): string {
@@ -157,7 +165,7 @@ function Rows({ items, selected }: { items: readonly CalcRequestRow[]; selected:
             <p className="pf-hint">
               <Stage row={row} />
             </p>
-            <VisaIndicators visas={row.visas} />
+            <Visas row={row} />
             <div className="pf-calc-card-foot">
               <span className="pf-hint">{row.responsible ?? "—"}</span>
               <span className="pf-calc-row">
@@ -236,7 +244,7 @@ function Rows({ items, selected }: { items: readonly CalcRequestRow[]; selected:
       width: COLS.visas,
       cell: (row) => (
         <>
-          <VisaIndicators visas={row.visas} />
+          <Visas row={row} />
         </>
       ),
     },

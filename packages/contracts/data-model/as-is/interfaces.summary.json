@@ -399,7 +399,7 @@
         "products_count": 2,
         "proposal_count": 2,
         "proposals_count": 5,
-        "quantity": 67,
+        "quantity": 69,
         "quantity_left": 2,
         "quota_qty": 6,
         "receipts_count": 1,
@@ -417,7 +417,7 @@
         "warning_count": 2,
         "won_count": 1
       },
-      "occurrences": 242,
+      "occurrences": 244,
       "pattern": "(.*_)?(quantity|qty|count|volume|weight|tonnage|mass)(_.*)?"
     },
     "status": {
@@ -466,7 +466,7 @@
         "mxik_unit": 3,
         "product_uom": 1,
         "rate_unit": 4,
-        "unit": 55,
+        "unit": 57,
         "unit_code": 11,
         "unit_id": 6,
         "unit_name": 6,
@@ -477,7 +477,7 @@
         "uom": 5,
         "uom_data": 2
       },
-      "occurrences": 130,
+      "occurrences": 132,
       "pattern": "(.*_)?(unit|uom|units)(_.*)?"
     },
     "updated": {
@@ -503,15 +503,15 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 121,
     "openapi_files": 6,
-    "openapi_schemas": 2574,
+    "openapi_schemas": 2576,
     "operations": 1708,
     "operations_with_operation_id": 1708,
-    "properties_all_nested": 14296,
+    "properties_all_nested": 14305,
     "properties_all_nested_events": 748,
-    "properties_with_description": 4663,
+    "properties_with_description": 4671,
     "properties_with_extension": 8,
     "properties_with_max_length": 1396,
-    "properties_with_pattern": 409
+    "properties_with_pattern": 411
   },
   "enum_case": {
     "enums_by_family": {
@@ -763,9 +763,9 @@
       "openapi": "3.0.3",
       "operations": 590,
       "operations_with_operation_id": 590,
-      "properties_all_nested": 4208,
-      "properties_top_level": 4208,
-      "schemas": 764
+      "properties_all_nested": 4213,
+      "properties_top_level": 4213,
+      "schemas": 765
     },
     "erp-portal": {
       "extensions": 5,
@@ -781,9 +781,9 @@
       "openapi": "3.1.0",
       "operations": 613,
       "operations_with_operation_id": 613,
-      "properties_all_nested": 5261,
-      "properties_top_level": 5120,
-      "schemas": 1035
+      "properties_all_nested": 5265,
+      "properties_top_level": 5124,
+      "schemas": 1036
     }
   }
 }

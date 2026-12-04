@@ -15,6 +15,7 @@
     "openLabel": "Open costing for request {{number}}",
     "select": "Show the task for request {{number}} in the side panel",
     "overdue": "Overdue",
+    "dueNone": "awaiting resolution",
     "empty": {
       "title": "No costing tasks",
       "text": "Nothing here yet.",
@@ -419,10 +420,11 @@
     "closed": "Request closed: {{reason}}",
     "closedNext": "It left the queues and shows to the client as closed.",
     "draftTitle": "Request {{number}}",
-    "draftHint": "There is no calculation for this request yet: you can close it here.",
+    "awaitingResolution": "Awaiting resolution.",
     "client": "Client",
     "stage": "Step",
-    "textRequest": "Client request"
+    "textRequest": "Client request",
+    "requestLines": "Request lines"
   },
   "partner": {
     "source": "Partner {{name}} price from {{from}}, valid until {{until}}",
