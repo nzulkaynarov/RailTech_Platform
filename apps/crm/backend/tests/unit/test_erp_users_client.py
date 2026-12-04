@@ -204,11 +204,16 @@ class _Rows:
     async def __aexit__(self, *_: object) -> None:
         return None
 
-    async def scalars(self, _statement: object) -> "_Rows":
+    async def scalars(self, statement: object) -> "_Rows":
+        if "company_letterhead" in str(statement):  # MAIL-SIG-1: no ERP snapshot here
+            return _Rows()
         return self
 
     def all(self) -> list[Setting]:
         return list(self.rows)
+
+    def first(self) -> Setting | None:
+        return self.rows[0] if self.rows else None
 
 
 @pytest.mark.asyncio

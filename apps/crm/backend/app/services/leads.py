@@ -757,6 +757,7 @@ class LeadService:
                 sent_by_user_id=who.user_id,
                 on_behalf_of=on_behalf,
                 html=html,
+                settings=self._settings,
             )
             return email_id, True, on_behalf
         if channel == cabinet_repo.CABINET:

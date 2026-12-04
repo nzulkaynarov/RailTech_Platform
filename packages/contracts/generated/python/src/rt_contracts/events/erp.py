@@ -412,6 +412,25 @@ class ContactTelegramUnlinkRequestedV1(BaseModel):
     payload: ContactTelegramUnlinkRequested
 
 
+class Contacts(BaseModel):
+    """
+    MAIL-SIG-1: контакты своей компании из её карточки — для подписи и колонтитула письма. Добавлено в v1 необязательным; нет поля — контакты не заданы (подпись без них). Пустая строка — не задано.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    phone: Annotated[str | None, Field(max_length=50)] = None
+    email: Annotated[str | None, Field(max_length=255)] = None
+    website: Annotated[str | None, Field(max_length=255)] = None
+    country: Annotated[str | None, Field(max_length=255)] = None
+    """
+    Название страны регистрации (по умолчанию — русское)
+    """
+    country_uz: Annotated[str | None, Field(max_length=255)] = None
+    country_en: Annotated[str | None, Field(max_length=255)] = None
+
+
 class Content(BaseModel):
     """
     Тело письма шифртекстом: Fernet с ключом urlsafe_b64(HMAC-SHA256(секрет пары «erp → crm», "rt-mail/v1/content")); открытый текст — JSON {text, html|null, links: [{url, expires_at}]}. Первым шифрует первый секрет пары, CRM пробует каждый действующий
@@ -1308,11 +1327,15 @@ class Letterhead(BaseModel):
     """
     TPL-3 (план 2.7): бланк на узбекском и английском — только заполненные поля; нет поля или языка — берётся основной (русский) текст. Добавлено в v1 необязательным
     """
+    contacts: Contacts | None = None
+    """
+    MAIL-SIG-1: контакты своей компании из её карточки — для подписи и колонтитула письма. Добавлено в v1 необязательным; нет поля — контакты не заданы (подпись без них). Пустая строка — не задано.
+    """
 
 
 class LetterheadUpdatedV1(BaseModel):
     """
-    Тип uz.railtech.erp.letterhead.updated.v1, источник rt://erp. Поле data конверта (envelope.v1.json). ERP — владелец реквизитов своей компании (ADR-0015 п. 5, ADR-0020 п. 5): админ сохранил «Компания и бланки» (реквизиты или логотип документов) — ERP публикует снимок бланка целиком, EDS держит проекцию для писем на бланке (P4 волны 18a). Только своя компания ERP (core.tenant.own_company_id). Логотип — байтами (PNG, JPEG или WebP, не больше 512 КиБ, как Logo в rt-docs): ERP уменьшает картинку до размера бланка; SVG, GIF и слишком большой файл — logo = null и logo_omitted с причиной. Каждое событие — полный снимок: более старое (по time конверта) проекцию не перезаписывает. Подписчики: EDS; CRM тип не получает.
+    Тип uz.railtech.erp.letterhead.updated.v1, источник rt://erp. Поле data конверта (envelope.v1.json). ERP — владелец реквизитов своей компании (ADR-0015 п. 5, ADR-0020 п. 5): админ сохранил «Компания и бланки» (реквизиты или логотип документов) — ERP публикует снимок бланка целиком, EDS держит проекцию для писем на бланке (P4 волны 18a). Только своя компания ERP (core.tenant.own_company_id). Логотип — байтами (PNG, JPEG или WebP, не больше 512 КиБ, как Logo в rt-docs): ERP уменьшает картинку до размера бланка; SVG, GIF и слишком большой файл — logo = null и logo_omitted с причиной. Каждое событие — полный снимок: более старое (по time конверта) проекцию не перезаписывает. Подписчики: EDS (бланк писем) и CRM (проекция для подписи и колонтитула исходящих писем; MAIL-SIG-1). Контакты компании (`contacts`) — единственный источник телефона, почты, сайта и страны для подписи письма: копий в настройках CRM нет.
     """
 
     model_config = ConfigDict(

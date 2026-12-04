@@ -2,7 +2,7 @@
 schema_version: 1
 system: crm
 source: "apps/crm/backend/app/models (SQLAlchemy metadata)"
-counts: {"tables": 65, "views": 0, "columns": 785, "foreign_keys": 92, "constraints": 86, "indexes": 85, "soft_delete_tables": 7, "text_record_columns": 2}
+counts: {"tables": 66, "views": 0, "columns": 790, "foreign_keys": 92, "constraints": 86, "indexes": 85, "soft_delete_tables": 7, "text_record_columns": 2}
 tables:
   - name: "audit_log"
     kind: "history"
@@ -162,6 +162,16 @@ tables:
       - {"kind": "check", "name": "ck_company_articles_status", "condition": "status IN ('draft', 'published')"}
     indexes:
       - {"name": "ix_company_articles_status", "columns": ["status", "updated_at"]}
+  - name: "company_letterhead"
+    kind: "table"
+    origin: "project"
+    model: "app.models.letterhead.CompanyLetterhead"
+    columns:
+      - {"name": "erp_company_id", "type": "bigint", "native": "BIGINT", "null": false, "pk": true}
+      - {"name": "letterhead", "type": "json", "native": "JSONB", "null": false}
+      - {"name": "event_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false}
+      - {"name": "created_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false, "db_default": "now()"}
+      - {"name": "updated_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false, "db_default": "now()"}
   - name: "conversations"
     kind: "table"
     origin: "project"

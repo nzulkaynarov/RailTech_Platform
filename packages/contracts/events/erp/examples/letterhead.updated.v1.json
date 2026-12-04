@@ -31,6 +31,12 @@
         "data_base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
         "sha256": "6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0",
         "size": 70
+      },
+      "contacts": {
+        "phone": "+998 71 200-00-00",
+        "email": "info@example.uz",
+        "website": "https://example.uz",
+        "country": "Узбекистан"
       }
     }
   }

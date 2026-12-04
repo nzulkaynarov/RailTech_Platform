@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://railtech.uz/contracts/events/erp/letterhead.updated.v1.json",
   "title": "Бланк компании изменён",
-  "description": "Тип uz.railtech.erp.letterhead.updated.v1, источник rt://erp. Поле data конверта (envelope.v1.json). ERP — владелец реквизитов своей компании (ADR-0015 п. 5, ADR-0020 п. 5): админ сохранил «Компания и бланки» (реквизиты или логотип документов) — ERP публикует снимок бланка целиком, EDS держит проекцию для писем на бланке (P4 волны 18a). Только своя компания ERP (core.tenant.own_company_id). Логотип — байтами (PNG, JPEG или WebP, не больше 512 КиБ, как Logo в rt-docs): ERP уменьшает картинку до размера бланка; SVG, GIF и слишком большой файл — logo = null и logo_omitted с причиной. Каждое событие — полный снимок: более старое (по time конверта) проекцию не перезаписывает. Подписчики: EDS; CRM тип не получает.",
+  "description": "Тип uz.railtech.erp.letterhead.updated.v1, источник rt://erp. Поле data конверта (envelope.v1.json). ERP — владелец реквизитов своей компании (ADR-0015 п. 5, ADR-0020 п. 5): админ сохранил «Компания и бланки» (реквизиты или логотип документов) — ERP публикует снимок бланка целиком, EDS держит проекцию для писем на бланке (P4 волны 18a). Только своя компания ERP (core.tenant.own_company_id). Логотип — байтами (PNG, JPEG или WebP, не больше 512 КиБ, как Logo в rt-docs): ERP уменьшает картинку до размера бланка; SVG, GIF и слишком большой файл — logo = null и logo_omitted с причиной. Каждое событие — полный снимок: более старое (по time конверта) проекцию не перезаписывает. Подписчики: EDS (бланк писем) и CRM (проекция для подписи и колонтитула исходящих писем; MAIL-SIG-1). Контакты компании (`contacts`) — единственный источник телефона, почты, сайта и страны для подписи письма: копий в настройках CRM нет.",
   "type": "object",
   "required": [
     "erp_company_id",
@@ -173,6 +173,38 @@
                   "maxLength": 2000
                 }
               }
+            }
+          }
+        },
+        "contacts": {
+          "type": "object",
+          "description": "MAIL-SIG-1: контакты своей компании из её карточки — для подписи и колонтитула письма. Добавлено в v1 необязательным; нет поля — контакты не заданы (подпись без них). Пустая строка — не задано.",
+          "additionalProperties": false,
+          "properties": {
+            "phone": {
+              "type": "string",
+              "maxLength": 50
+            },
+            "email": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "website": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "country": {
+              "type": "string",
+              "maxLength": 255,
+              "description": "Название страны регистрации (по умолчанию — русское)"
+            },
+            "country_uz": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "country_en": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         }

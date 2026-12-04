@@ -1,0 +1,1 @@
+axe 0 нарушений (WCAG 2.1 AA) в e2e/profile.spec.ts на 1440 и 390

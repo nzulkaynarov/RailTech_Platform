@@ -23,6 +23,7 @@ from app.schemas.settings import SETTINGS_MODELS, AppSettings, CompanySettings
 from app.security import audit
 from app.security.audit import Actor
 from app.security.pii import DEFAULT_POLICY
+from app.services import company_letterhead
 
 logger = structlog.get_logger(__name__)
 
@@ -68,9 +69,11 @@ class SettingsService:
             return self._stored, self._cached
         async with self._sessions() as session:
             rows = (await session.scalars(select(Setting))).all()
+            letterhead = await company_letterhead.current(session)
         self._stored = _merge({row.key: row.value for row in rows})
-        self._cached = _with_env_defaults(
-            self._stored, self._crm_base_url_default, self._cabinet_url_default
+        self._cached = _with_letterhead(
+            _with_env_defaults(self._stored, self._crm_base_url_default, self._cabinet_url_default),
+            letterhead,
         )
         self._loaded_at = self._clock()
         return self._stored, self._cached
@@ -181,6 +184,30 @@ class SettingsService:
 
     def invalidate(self) -> None:
         self._cached = None
+
+
+def _with_letterhead(cfg: AppSettings, letterhead: dict[str, Any] | None) -> AppSettings:
+    """Name, phone, site and address of the company come from the ERP letterhead (MAIL-SIG-1).
+
+    ERP owns them; what is stored in `company` is only the fallback until the first snapshot
+    arrives. Only filled values replace: an empty field in ERP does not blank a working fallback.
+    """
+    if not letterhead:
+        return cfg
+    blank = company_letterhead.blank_for(letterhead, "ru")
+    update = {
+        field: value
+        for field, value in (
+            ("name", blank.name),
+            ("phone", blank.phone),
+            ("site", blank.website),
+            ("address", blank.legal_address),
+        )
+        if value.strip()
+    }
+    if not update:
+        return cfg
+    return cfg.model_copy(update={"company": cfg.company.model_copy(update=update)})
 
 
 def _with_env_defaults(

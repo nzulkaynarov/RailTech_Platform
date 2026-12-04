@@ -135,7 +135,7 @@ def test_company_requisites_reach_eds_without_saving_the_letterhead(own):
 def test_saving_unrelated_company_fields_or_another_company_does_not_publish(own):
     company, _head = own
     before = len(_letterheads())
-    company.save(update_fields=["phone"])
+    company.save(update_fields=["contact_person"])
     other = Company.objects.create(name="Клиент", inn="301111111")
     other.save()
     assert len(_letterheads()) == before
@@ -164,3 +164,36 @@ def test_letterhead_in_uzbek_and_english_goes_to_eds(own):
     }
     for bad in ({"de": {"legal_name": "X"}}, {"uz": {"inn": "1"}}, {"uz": {"legal_name": "x" * 256}}, ["uz"]):
         assert update_document_profile(head, company, {"translations": bad}) == (None, "INVALID_TRANSLATIONS")
+
+
+@pytest.mark.django_db
+def test_company_contacts_go_in_letterhead_and_their_change_republishes(own):
+    """MAIL-SIG-1: телефон, почта, сайт и страна карточки — в `contacts`; их правка обновляет бланк."""
+    from core.models import Country
+
+    company, _head = own
+    country, _ = Country.objects.update_or_create(
+        code="UZ", defaults={"name": "Узбекистан", "name_uz": "Oʻzbekiston", "name_en": "Uzbekistan"}
+    )
+    before = len(_letterheads())
+    company.phone, company.email, company.website, company.country = (
+        "+998 71 200-00-00",
+        "info@rempath.test",
+        "https://rempath.test",
+        country,
+    )
+    company.save()
+    envelopes = _letterheads()
+    assert len(envelopes) == before + 1
+    assert_matches_contract(envelopes[-1])
+    assert envelopes[-1]["data"]["letterhead"]["contacts"] == {
+        "phone": "+998 71 200-00-00",
+        "email": "info@rempath.test",
+        "website": "https://rempath.test",
+        "country": "Узбекистан",
+        "country_uz": "Oʻzbekiston",
+        "country_en": "Uzbekistan",
+    }
+    company.phone = "+998 71 300-00-00"
+    company.save(update_fields=["phone"])
+    assert len(_letterheads()) == before + 2

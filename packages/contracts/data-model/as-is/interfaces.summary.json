@@ -229,7 +229,7 @@
       "names": {
         "actor_email": 1,
         "client_email": 2,
-        "email": 106,
+        "email": 107,
         "email_log_id": 5,
         "email_problem": 2,
         "email_request_key": 2,
@@ -246,7 +246,7 @@
         "uploaded_by_email": 1,
         "user_email": 1
       },
-      "occurrences": 172,
+      "occurrences": 173,
       "pattern": "(.*_)?(e_?mail)(_.*)?"
     },
     "inn": {
@@ -344,14 +344,14 @@
       "names": {
         "client_phone_e164": 1,
         "company_phone": 2,
-        "phone": 70,
+        "phone": 71,
         "phone_code": 1,
         "phone_e164": 4,
         "phone_mask": 1,
         "phone_placeholder": 1,
         "require_phone_for_human_request": 2
       },
-      "occurrences": 82,
+      "occurrences": 83,
       "pattern": "(.*_)?(phone|tel|telephone|mobile|msisdn)(_.*)?"
     },
     "product_ref": {
@@ -506,11 +506,11 @@
     "openapi_schemas": 2574,
     "operations": 1708,
     "operations_with_operation_id": 1708,
-    "properties_all_nested": 14289,
-    "properties_all_nested_events": 741,
-    "properties_with_description": 4661,
+    "properties_all_nested": 14296,
+    "properties_all_nested_events": 748,
+    "properties_with_description": 4663,
     "properties_with_extension": 8,
-    "properties_with_max_length": 1390,
+    "properties_with_max_length": 1396,
     "properties_with_pattern": 409
   },
   "enum_case": {

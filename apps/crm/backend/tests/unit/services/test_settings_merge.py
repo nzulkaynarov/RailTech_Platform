@@ -98,6 +98,9 @@ class _Rows:
     def all(self) -> list[Any]:
         return self._rows
 
+    def first(self) -> Any:
+        return self._rows[0] if self._rows else None
+
 
 class _Session:
     def __init__(self, rows: list[Any]) -> None:
@@ -109,7 +112,9 @@ class _Session:
     async def __aexit__(self, *_: object) -> None:
         return None
 
-    async def scalars(self, _stmt: object) -> _Rows:
+    async def scalars(self, stmt: object) -> _Rows:
+        if "company_letterhead" in str(stmt):  # MAIL-SIG-1: no ERP snapshot in these tests
+            return _Rows([])
         return _Rows(self._rows)
 
     @asynccontextmanager

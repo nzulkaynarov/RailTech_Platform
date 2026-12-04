@@ -64,6 +64,7 @@ from app.services import inbound_mail_work as work
 from app.services import web_lead_sla
 from app.services.inbound_mail_assist import record_decision
 from app.services.mail import MailService
+from app.services.mail_signature import sign_letter
 from app.services.mail_templates import RenderedEmail
 from app.services.settings import SettingsService
 
@@ -354,6 +355,10 @@ class InboundMailService:
                 "References": thread_references(latest.message_id, latest.references),
             }
             copy = reply_all_copy(latest.to_addrs or [], latest.cc_addrs or [], mailbox, address)
+            # A reply inside an existing thread: the short signature and the one-line footer.
+            plain, html = await sign_letter(
+                session, self._settings, who.user_id, "short", "ru", plain, html
+            )
         sent = await self._mail.send_rendered(
             "inbound_reply",
             address,

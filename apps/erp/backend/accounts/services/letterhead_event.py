@@ -107,7 +107,21 @@ def letterhead_data(company, profile, user=None) -> Dict[str, Any]:
     translations = _translations(profile)
     if translations:
         head["translations"] = translations
+    head["contacts"] = _contacts(company)
     return {"erp_company_id": int(company.id), "actor": build_actor(user), "letterhead": head}
+
+
+def _contacts(company) -> Dict[str, str]:
+    """MAIL-SIG-1: контакты из карточки компании — единственный источник для подписи письма в CRM."""
+    country = getattr(company, "country", None)
+    return {
+        "phone": _text(company.phone, 50),
+        "email": _text(company.email, 255),
+        "website": _text(company.website, 255),
+        "country": _text(getattr(country, "name", ""), 255),
+        "country_uz": _text(getattr(country, "name_uz", ""), 255),
+        "country_en": _text(getattr(country, "name_en", ""), 255),
+    }
 
 
 #: TPL-3: поле профиля → поле бланка в событии
