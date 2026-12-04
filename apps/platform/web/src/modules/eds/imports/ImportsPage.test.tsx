@@ -59,7 +59,7 @@ describe("«Документы → Импорт»: архив (доска 150)",
     const unread = row(/Открыть импорт IMP-\d+-0140/);
     expect(within(unread).getByText("Не прочитан")).toBeVisible();
     expect(within(unread).getByText("файл не удалось прочитать")).toBeVisible();
-    expect(within(unread).getByText("—", { selector: "td" })).toBeVisible();
+    expect(within(unread).getByText("Прайс", { selector: "td" })).toBeVisible();
     expect(within(row(/Открыть импорт IMP-\d+-0144/)).getByText("Ждёт проверки")).toBeVisible();
     expect(within(row(/Открыть импорт IMP-\d+-0143/)).getByText("Разбирается")).toBeVisible();
     expect(
@@ -179,6 +179,27 @@ describe("«Документы → Импорт»: архив (доска 150)",
     await within(panel).findByRole("link", { name: /Открыть заявку/ });
     expect(within(panel).queryByRole("button", { name: "Прочитать заново" })).toBeNull();
     expect(within(panel).queryByText("Что это за файл?")).toBeNull();
+  });
+
+  it("не прочитан с известным типом: «Открыть проверку» открывает пустую таблицу, строку можно добавить; без типа или чужой — действия нет", async () => {
+    await openArchive();
+    fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0142/ }));
+    let panel = await panelEl();
+    await within(panel).findByText("Что это за файл?");
+    expect(within(panel).queryByRole("button", { name: "Открыть проверку" })).toBeNull();
+    expect(within(panel).queryByRole("button", { name: /вручную/ })).toBeNull();
+    cleanup();
+    await openArchive();
+    fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0140/ }));
+    panel = await panelEl();
+    fireEvent.click(await within(panel).findByRole("button", { name: "Открыть проверку" }));
+    expect(await screen.findByRole("button", { name: "Добавить строку" })).toBeVisible();
+    cleanup();
+    await openArchive();
+    fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0141/ }));
+    panel = await panelEl();
+    await within(panel).findByRole("link", { name: /Открыть заявку/ });
+    expect(within(panel).queryByRole("button", { name: "Открыть проверку" })).toBeNull();
   });
 
   it("отмена своего импорта: подтверждение, затем состояние «Отменён» без кнопки", async () => {

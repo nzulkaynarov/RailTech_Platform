@@ -18488,6 +18488,42 @@ paths:
         '503':
           $ref: '#/components/responses/BackendUnavailable'
 
+  /erp/imports/{id}/manual:
+    post:
+      tags: [imports]
+      operationId: startManualImport
+      summary: 'Импорт · Ввести строки вручную'
+      description: >-
+        ERP `POST ai/imports/{id}/manual/`. Импорт «Не прочитан» (строк не нашлось, тип не определился, ИИ недоступен) становится «Ждёт проверки» с пустой таблицей выбранного типа: строки добавляются вручную, оригинал остаётся рядом. Повтор по открытому окну ничего не меняет; завершённый и отменённый импорт — 409. Права и видимость — как у выбора типа.
+      parameters:
+        - $ref: '#/components/parameters/ImportId'
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportTypeBody'
+      responses:
+        '200':
+          description: Окно проверки
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportReview'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ImportReviewConflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
   /erp/imports/{id}/header:
     put:
       tags: [imports]
