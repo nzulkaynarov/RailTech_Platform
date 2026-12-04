@@ -14,7 +14,9 @@ for (const width of [1440, 390] as const) {
     await page.addInitScript("window.localStorage.setItem('rt-pf-mock-brand', 'Ромашка')");
     await page.goto("/login");
     // марка — буквы бренда («РО»), а не юридического названия («ОО»)
-    await expect(page.locator("span[aria-hidden='true']").getByText("РО", { exact: true })).toBeVisible();
+    await expect(
+      page.locator("span[aria-hidden='true']").getByText("РО", { exact: true }),
+    ).toBeVisible();
     await expect(page.getByText("ОО", { exact: true })).toHaveCount(0);
     await waitForMotionEnd(page);
     if (dir) await page.screenshot({ path: `${dir}/login-brand-${String(width)}.png` });
