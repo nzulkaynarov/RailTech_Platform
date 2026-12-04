@@ -218,6 +218,15 @@ async def confirm_type(import_id: ImportId, body: ImportTypeBody, authed: Writer
     )  # type: ignore[return-value]
 
 
+@router.post(
+    "/erp/imports/{id}/manual", response_model=ImportReview, operation_id="startManualImport"
+)
+async def start_manual(import_id: ImportId, body: ImportTypeBody, authed: Writer) -> ImportReview:
+    return await _send(
+        authed, ImportReview, "POST", f"ai/imports/{import_id}/manual/", json=_body(body)
+    )  # type: ignore[return-value]
+
+
 @router.put("/erp/imports/{id}/header", response_model=ImportReview, operation_id="setImportHeader")
 async def set_header(import_id: ImportId, body: ImportHeaderBody, authed: Writer) -> ImportReview:
     return await _send(

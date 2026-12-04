@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Skeleton } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useUnreadReason } from "./useUnreadReason";
 
 import { useViewport } from "../../../app/shell/useViewport";
@@ -15,6 +15,7 @@ import {
   useCancelEdsImport,
   useGetEdsImport,
   useRereadEdsImport,
+  useStartManualImport,
 } from "../../../shared/api/generated/platform-bff";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { LinkButton } from "../../../shared/ui/LinkButton";
@@ -55,6 +56,8 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
   });
   const cancel = useCancelEdsImport();
   const reread = useRereadEdsImport();
+  const manual = useStartManualImport();
+  const navigate = useNavigate();
   const [asking, setAsking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -97,6 +100,22 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
       {
         onSuccess: () => {
           void refresh();
+        },
+        onError: (error) => {
+          setProblem(actionReason(t, error, "imports"));
+        },
+      },
+    );
+  };
+  // Второй выход из тупика: пустая таблица выбранного типа, строки — вручную (оригинал остаётся рядом).
+  const doManual = (typeCode: string) => {
+    setProblem(null);
+    manual.mutate(
+      { id, data: { type_code: typeCode } },
+      {
+        onSuccess: () => {
+          void refresh();
+          void navigate(reviewPath(id));
         },
         onError: (error) => {
           setProblem(actionReason(t, error, "imports"));
@@ -230,6 +249,28 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
               </Button>
             </div>
           ) : null}
+        </div>
+      ) : null}
+      {item.can_reread && item.state === "unreadable" && !item.source_ref?.startsWith("legacy:") ? (
+        <div className="pf-import-actions" data-testid="import-manual">
+          {CHOICES.filter(({ code }) => item.type_code === null || item.type_code === code).map(
+            ({ code }) => (
+              <Button
+                key={code}
+                loading={manual.isPending && manual.variables.data.type_code === code}
+                disabled={manual.isPending}
+                onClick={() => {
+                  doManual(code);
+                }}
+              >
+                {t(
+                  item.type_code === null
+                    ? `panel.manual.${code === "price_list" ? "price" : "request"}`
+                    : "panel.manual.start",
+                )}
+              </Button>
+            ),
+          )}
         </div>
       ) : null}
       {problem ? <Alert type="error" showIcon={false} message={problem} role="alert" /> : null}

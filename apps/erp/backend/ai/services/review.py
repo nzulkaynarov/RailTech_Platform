@@ -419,6 +419,40 @@ def confirm_type(import_id: uuid.UUID, type_code: str) -> dict:
     return read(load(import_id))
 
 
+def start_manual(import_id: uuid.UUID, type_code: str) -> dict:
+    """«Ввести строки вручную»: импорт «Не прочитан» (строк не нашлось, тип не определился, модель недоступна) становится
+    «Ждёт проверки» с пустой таблицей выбранного типа — человек добавляет строки сам, дальше всё как у прочитанного
+    файла. Тупика нет: оригинал остаётся рядом. Повтор по уже открытому окну ничего не меняет; завершённый и
+    отменённый импорт не открывается."""
+    if type_code not in TYPES:
+        raise ReviewError("type_invalid", 422)
+    with transaction.atomic():
+        draft = _load_locked(import_id)
+        if draft.state == ImportDraft.STATE_UNREADABLE:
+            from integration.bus import get_bus
+
+            from .imports import PARSED_EVENT
+
+            draft.type_code, draft.state, draft.reason = type_code, ImportDraft.STATE_REVIEW, ""
+            draft.save()
+            get_bus().publish(
+                PARSED_EVENT,
+                {
+                    "import_id": str(import_id),
+                    "part_id": None,
+                    "state": ImportDraft.STATE_REVIEW,
+                    "proposed_type_code": type_code,
+                    "rows_count": draft.rows.count(),
+                    "proposals_count": 0,
+                    "reason": None,
+                },
+                subject=str(import_id),
+            )
+        else:
+            _need_open(draft)
+    return read(load(import_id))
+
+
 def set_header(
     import_id: uuid.UUID, supplier_company_id: int | None, valid_from: date | None, valid_until: date | None
 ):

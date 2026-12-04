@@ -179,6 +179,25 @@ describe("«Документы → Импорт»: архив (доска 150)",
     expect(within(panel).queryByText("Что это за файл?")).toBeNull();
   });
 
+  it("не прочитан — второй выход: «Прайс — вручную» открывает пустую таблицу, строку можно добавить; чужой импорт кнопки не имеет", async () => {
+    await openArchive();
+    fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0142/ }));
+    let panel = await panelEl();
+    expect(await within(panel).findByRole("button", { name: "Заявка — вручную" })).toBeVisible();
+    cleanup();
+    await openArchive();
+    fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0140/ }));
+    panel = await panelEl();
+    fireEvent.click(await within(panel).findByRole("button", { name: "Прайс — вручную" }));
+    expect(await screen.findByRole("button", { name: "Добавить строку" })).toBeVisible();
+    cleanup();
+    await openArchive();
+    fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0141/ }));
+    panel = await panelEl();
+    await within(panel).findByText("Заявка · 1");
+    expect(within(panel).queryByRole("button", { name: /вручную/ })).toBeNull();
+  });
+
   it("отмена своего импорта: подтверждение, затем состояние «Отменён» без кнопки", async () => {
     await openArchive();
     fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0143/ }));

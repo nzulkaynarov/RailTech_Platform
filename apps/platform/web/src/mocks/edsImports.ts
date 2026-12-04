@@ -224,6 +224,17 @@ export function applyReviewedImport(importId: string, links: readonly ImportLink
   write(rows);
 }
 
+/** «Ввести строки вручную» (ERP `…/manual`): EDS принимает `erp.import.parsed` — «Не прочитан» становится «Ждёт проверки». */
+export function reopenImportForReview(importId: string, typeCode: string): void {
+  const rows = read();
+  const item = rows.find((r) => r.id === importId);
+  if (!item || item.state !== "unreadable") return;
+  item.state = "awaiting_review";
+  item.typeCode = typeCode;
+  item.unreadReason = null;
+  write(rows);
+}
+
 /**
  * Отмена в окне проверки (ERP `…/cancel-created`): EDS принимает `erp.import.cancelled` — импорт «Отменён», ссылки
  * «Создано» на удалённые записи ERP убраны. Только открытый или завершённый импорт.
