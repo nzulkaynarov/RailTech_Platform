@@ -74,7 +74,7 @@ test.describe("Отмена документов проекта на телеф�
     await docs.getByRole("button", { name: "Отменить договор…" }).click();
     await docs.getByLabel("Причина отмены").fill("Клиент передумал");
     const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      "document.documentElement.scrollWidth - document.documentElement.clientWidth",
     );
     expect(overflow).toBeLessThanOrEqual(0);
     await settled(page, "doc-cancel-contract-390");

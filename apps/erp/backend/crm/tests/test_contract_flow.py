@@ -269,7 +269,12 @@ def test_allowed_actions_follow_status_and_rights(pw):  # noqa: F811
     ]
     assert contract_flow.allowed_actions(contract, pw.manager) == []
     assert contract_flow.allowed_actions(contract, pw.outsider) == []
-    assert set(contract_flow.allowed_actions(contract, pw.admin)) == {"reject", "attach_scan", "mark_signed", "withdraw"}
+    assert set(contract_flow.allowed_actions(contract, pw.admin)) == {
+        "reject",
+        "attach_scan",
+        "mark_signed",
+        "withdraw",
+    }
 
 
 # ── Создание проекта договора и события ───────────────────────────────────────────────────────────────
