@@ -198,7 +198,7 @@ resources:
     label: { ru: "Главная · Сводка", uz: "Asosiy · Xulosa", en: "Home · Summary" }
     backend:
       crm: { read: [dashboard:read, spend:read] }
-      erp: { full: [data.export] }
+      erp: { read: [deal.read], full: [deal.read, data.export] }
   - key: crm.leads
     module: crm
     label: { ru: "Контакты · Лиды, Ждут ответа, База знаний", uz: "Kontaktlar · Lidlar, javob kutmoqda, bilimlar bazasi", en: "Contacts · Leads, awaiting reply, knowledge base" }
@@ -239,7 +239,7 @@ resources:
         full: [clients:read, clients:write, deals:read, deals:write, documents:read, documents:write]
       # «Создать заявку» — передача в ERP; quote.send — отправить одобренное директором КП клиенту: менеджер заявки и
       # директор (C1-G-4, решение архитектора 2026-10-26, DECISIONS.md).
-      erp: { full: [deal.manage, quote.send] }
+      erp: { read: [deal.read], full: [deal.read, deal.manage, quote.send] }
       # Письмо на имя директора к «Создать заявку» — свой файл в EDS (`POST /files`) без прав на документы: читать можно
       # только свои файлы (решение архитектора D1-2b).
       eds: { full: [files.upload] }
@@ -247,7 +247,7 @@ resources:
     module: eds
     label: { ru: "Документы · Входящие · резолюция", uz: "Hujjatlar · Kiruvçi · rezolyutsiya", en: "Documents · Incoming · resolution" }
     backend:
-      erp: { full: [deal.assign] }
+      erp: { read: [deal.read], full: [deal.read, deal.assign] }
       # P8 (аудит UI 2026-10-30 R1, SPEC-v3 §3.2a «Права»): «регистрировать входящие» ≠ «резолюция». Полный уровень —
       # резолюция, возврат, отказ (`letters.resolve`); регистрация — раздел `eds.inbox.register`.
       eds:
@@ -264,19 +264,20 @@ resources:
     backend:
       eds:
         full: [letters.read, registry.read, letters.register, imports.manage]
+      erp: { full: [deal.read, catalog.read] }
   - key: eds.drafts
     module: eds
     label: { ru: "Документы · Исходящие · одобрение и отправка КП", uz: "Hujjatlar · Çiquvçi · TTni tasdiqlaş va yuboriş", en: "Documents · Outgoing · quote approval and sending" }
     backend:
       # quote.review — права ERP на визы КП; одобряет директор в EDS (EDS-03, E5). Отправка КП клиенту (quote.send) с
       # 2026-10-26 — раздел crm.clients (C1-G-4): у директора он тоже full.
-      erp: { full: [quote.review] }
+      erp: { read: [deal.read], full: [deal.read, quote.review] }
       eds: { full: [approvals.decide] }  # одобрение КП — маршрут EDS (EDS-03)
   - key: eds.projects
     module: eds
     label: { ru: "Главная · Проекты: договор, счёт, акт, сканы", uz: "Asosiy · Loyihalar: şartnoma, hisob, dalolatnoma, skanlar", en: "Home · Projects: contract, invoice, act, scans" }
     backend:
-      erp: { full: [contract.manage, contract.sign, fulfillment.act] }
+      erp: { read: [deal.read], full: [deal.read, contract.manage, contract.sign, fulfillment.act] }
       # registry.export — выгрузка реестра «Все документы»: у директора и бухгалтера (раздел «Проекты» у обоих full), не привязана
       # к «Счетам и оплатам» (решение архитектора, Q-D2-4-1 п. 1: директор их только читает, выгрузку сохраняет).
       eds: { read: [registry.read], full: [registry.read, registry.export] }
@@ -288,7 +289,7 @@ resources:
       # («Запросить платёжку»). Право CRM `chats:invoiced` само переписку не открывает: только вместе с `chats:read`
       # раздела `chats.external` (правило — apps/crm/backend/app/domain/chat_access.py).
       crm: { full: [chats:invoiced] }
-      erp: { read: [finance.view], full: [finance.view, finance.invoice, finance.payment, finance.rates, data.export] }
+      erp: { read: [finance.view, deal.read], full: [finance.view, deal.read, finance.invoice, finance.payment, finance.rates, data.export] }
       # finance.view (Q-D2-4-1): чтение доски и карточки счетов без права действовать — директор и менеджер («Ч»).
       # data.export ERP — выгрузка данных «Счетов и оплат» (у бухгалтера); выгрузка реестра EDS (registry.export) — в «Проектах».
       # payments.confirm — шаг «бухгалтер» маршрута служебной записки с суммой (решение архитектора, волна 12).
@@ -318,6 +319,7 @@ resources:
     levels: [full]
     label: { ru: "Документы · Виза бухгалтера: договор, счёт, акт", uz: "Hujjatlar · Buxgalter vizasi: şartnoma, hisob, dalolatnoma", en: "Documents · Accountant visa: contract, invoice, act" }
     backend:
+      erp: { full: [deal.read] }
       eds: { full: [approvals.visa_finance] }
   - key: eds.visa.legal
     module: eds
@@ -325,31 +327,31 @@ resources:
     label: { ru: "Документы · Виза юриста: договор", uz: "Hujjatlar · Yurist vizasi: şartnoma", en: "Documents · Lawyer visa: contract" }
     backend:
       # ДОК-10 (DECISIONS 2026-11-23): держатель зоны «Право» утверждает шаблоны договоров и решает по отступлениям от них.
-      erp: { full: [contract.approve_template] }
+      erp: { full: [deal.read, contract.approve_template] }
       eds: { full: [approvals.visa_legal] }
   - key: erp.calc
     module: erp
     label: { ru: "Операции · Заявки · расчёт", uz: "Amallar · Arizalar · hisob-kitob", en: "Operations · Requests · costing" }
     backend:
-      erp: { full: [deal.manage, quote.build, quote.edit_pricing] }
+      erp: { read: [deal.read, catalog.read], full: [deal.read, catalog.read, deal.manage, quote.build, quote.edit_pricing] }
   # Виза строки расчёта по типу позиции вместо ролей SUPPLY и ENGINEER в процессе (ADR-0012 п. 6).
   - key: erp.calc.goods
     module: erp
     levels: [full]
     label: { ru: "Операции · Заявки · виза: товары и склад", uz: "Amallar · Arizalar · viza: tovarlar va ombor", en: "Operations · Requests · sign-off: goods and stock" }
     backend:
-      erp: { full: [quote.build, quote.edit_pricing, quote.visa_goods] }
+      erp: { full: [deal.read, catalog.read, quote.build, quote.edit_pricing, quote.visa_goods] }
   - key: erp.calc.services
     module: erp
     levels: [full]
     label: { ru: "Операции · Заявки · виза: услуги", uz: "Amallar · Arizalar · viza: xizmatlar", en: "Operations · Requests · sign-off: services" }
     backend:
-      erp: { full: [quote.build, quote.visa_services] }
+      erp: { full: [deal.read, catalog.read, quote.build, quote.visa_services] }
   - key: erp.stock
     module: erp
     label: { ru: "Операции · Каталог и Закупки", uz: "Amallar · Katalog va xaridlar", en: "Operations · Catalog and purchases" }
     backend:
-      erp: { full: [catalog.manage, catalog.publish, supply.manage, fulfillment.manage] }
+      erp: { read: [deal.read, catalog.read], full: [deal.read, catalog.read, catalog.manage, catalog.publish, supply.manage, fulfillment.manage] }
   - key: chats.internal
     module: chats
     label: { ru: "Органайзер · Чаты и Люди", uz: "Organayzer · Çatlar va odamlar", en: "Organizer · Chats and people" }
@@ -423,7 +425,7 @@ resources:
     backend:
       # СЦ-5: обозначение номера обращений (CRM) правится в том же редакторе «Нумерация», что и остальные обозначения.
       crm: { full: [ticket_label:read, ticket_label:write] }
-      erp: { full: [settings.edit, settings.charge_templates] }
+      erp: { read: [deal.read], full: [deal.read, settings.edit, settings.charge_templates] }
 
 # Пункты меню модулей (SPEC-v3 §6.2) → разделы. Пункт виден, если у сотрудника есть хотя бы один из разделов `any_of`
 # (раздел есть в объединённом `access`). Содержимое смешанных реестров («Все документы», «Все чаты») BFF фильтрует по разделу

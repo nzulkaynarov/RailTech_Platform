@@ -16,6 +16,7 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts.models import Company, CompanyMember, CompanyType, CustomUser, WorkspaceRole
+from accounts.tests.read_roles import viewer_roles
 from crm.models import Deal, DealStage, Quote, QuoteItem, QuoteStatus
 
 ITEM_COUNT = 25  # > global DRF PAGE_SIZE (20) — the truncation would have hidden 5 rows.
@@ -37,6 +38,7 @@ def _seller(name, inn, email):
     CompanyMember.objects.create(
         user=user,
         company=company,
+        company_roles=viewer_roles(company),
         role=WorkspaceRole.objects.get(code="OWNER"),
         is_active=True,
         is_primary=True,

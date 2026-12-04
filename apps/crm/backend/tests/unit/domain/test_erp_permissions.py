@@ -73,10 +73,10 @@ def test_manager_gets_sales_workplace_without_cost_margin_or_finance() -> None:
         assert forbidden not in access.permissions
 
 
-def test_viewer_gets_no_permissions() -> None:
+def test_viewer_gets_only_area_reads() -> None:
     access = erp_access(["viewer"])
     assert access.role == "backoffice"
-    assert access.permissions == ()
+    assert access.permissions == ("deal.read", "catalog.read")
 
 
 def test_roles_are_united_and_admin_overrides() -> None:

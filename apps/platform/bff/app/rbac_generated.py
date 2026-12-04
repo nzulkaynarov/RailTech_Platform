@@ -152,7 +152,7 @@ RESOURCE_BACKENDS: Final[dict[str, tuple[str, ...]]] = {
         "erp",
     ),
     "eds.inbox": ("erp",),
-    "eds.inbox.register": (),
+    "eds.inbox.register": ("erp",),
     "eds.drafts": ("erp",),
     "eds.projects": ("erp",),
     "eds.payments": (
@@ -162,7 +162,7 @@ RESOURCE_BACKENDS: Final[dict[str, tuple[str, ...]]] = {
     "eds.memo.create": (),
     "eds.memo.approve": (),
     "eds.signing.manage": (),
-    "eds.visa.finance": (),
+    "eds.visa.finance": ("erp",),
     "eds.visa.legal": ("erp",),
     "erp.calc": ("erp",),
     "erp.calc.goods": ("erp",),

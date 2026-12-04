@@ -96,7 +96,7 @@ def world(lookups):
         "client_a": client_a,
         "client_b": client_b,
         "manager": _member(own, "manager@own.test", permissions=MANAGER_PERMISSIONS),
-        "observer": _member(own, "observer@own.test", permissions=[]),
+        "observer": _member(own, "observer@own.test", permissions=["deal.read", "catalog.read"]),
         "former": _member(own, "former@own.test", permissions=MANAGER_PERMISSIONS, is_active=False),
         "buyer_a": _member(client_a, "buyer@a.test"),
         "outsider": CustomUser.objects.create_user(email="out@x.test", username="out@x.test", password="x"),

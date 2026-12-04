@@ -2960,6 +2960,8 @@ paths:
 
         Объявления на вьюхе:
           `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
+          `required_read_permissions = {"list": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи
+          (`read_area`, по умолчанию по приложению), см. `read_rule_for`
       summary: 'Принять предложения модели: перечисленные строки или все'
       parameters:
       - in: path
@@ -3027,6 +3029,8 @@ paths:
 
         Объявления на вьюхе:
           `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
+          `required_read_permissions = {"list": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи
+          (`read_area`, по умолчанию по приложению), см. `read_rule_for`
       summary: Создать карточки и цены из проверенных строк
       parameters:
       - in: path
@@ -3081,6 +3085,8 @@ paths:
 
         Объявления на вьюхе:
           `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
+          `required_read_permissions = {"list": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи
+          (`read_area`, по умолчанию по приложению), см. `read_rule_for`
       summary: Отменить импорт, пока созданное не использовано
       parameters:
       - in: path
@@ -3135,6 +3141,8 @@ paths:
 
         Объявления на вьюхе:
           `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
+          `required_read_permissions = {"list": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи
+          (`read_area`, по умолчанию по приложению), см. `read_rule_for`
       summary: 'Шапка: у прайса поставщик и срок цен, у заявки компания и человек'
       parameters:
       - in: path
@@ -3202,6 +3210,8 @@ paths:
 
         Объявления на вьюхе:
           `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
+          `required_read_permissions = {"list": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи
+          (`read_area`, по умолчанию по приложению), см. `read_rule_for`
       summary: 'Окно проверки импорта: шапка, строки, отметки'
       parameters:
       - in: path
@@ -3256,6 +3266,8 @@ paths:
 
         Объявления на вьюхе:
           `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
+          `required_read_permissions = {"list": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи
+          (`read_area`, по умолчанию по приложению), см. `read_rule_for`
       summary: Добавить строку
       parameters:
       - in: path
@@ -3324,6 +3336,8 @@ paths:
 
         Объявления на вьюхе:
           `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
+          `required_read_permissions = {"list": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи
+          (`read_area`, по умолчанию по приложению), см. `read_rule_for`
       summary: Править значения строки на месте
       parameters:
       - in: path
@@ -3396,6 +3410,8 @@ paths:
 
         Объявления на вьюхе:
           `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
+          `required_read_permissions = {"list": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи
+          (`read_area`, по умолчанию по приложению), см. `read_rule_for`
       summary: Удалить строку
       parameters:
       - in: path
@@ -3452,6 +3468,8 @@ paths:
 
         Объявления на вьюхе:
           `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
+          `required_read_permissions = {"list": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи
+          (`read_area`, по умолчанию по приложению), см. `read_rule_for`
       summary: Сравнить строку с карточкой каталога
       parameters:
       - in: path
@@ -3512,6 +3530,8 @@ paths:
 
         Объявления на вьюхе:
           `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
+          `required_read_permissions = {"list": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи
+          (`read_area`, по умолчанию по приложению), см. `read_rule_for`
       summary: Подтвердить тип документа
       parameters:
       - in: path
@@ -5547,6 +5567,8 @@ paths:
 
         Объявления на вьюхе:
           `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
+          `required_read_permissions = {"list": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи
+          (`read_area`, по умолчанию по приложению), см. `read_rule_for`
       summary: Get category request
       parameters:
       - in: path

@@ -178,10 +178,62 @@ ADMIN_ONLY = "@admin"
 SELF_SERVICE = "@self"
 GATE_MARKERS = frozenset({ADMIN_ONLY, SELF_SERVICE})
 ROLE_NOT_PERMITTED = "ROLE_NOT_PERMITTED"
-# Чтение счетов и оплат клиентов (то же множество, что у «Счетов и оплат»: `finance/views_receivables.py`).
+# Чтение по областям (ACCESS-0): ERP отказывает сотруднику без права области сам, а не доверяет фильтру BFF.
+# Область = коды, любой из которых открывает чтение: право чтения области (`deal.read`, `catalog.read`, `finance.view`)
+# и действия той же области — держатель действия читает то, чем действует. Администратор (`is_superuser`) — всегда.
 READ_FINANCE = ("finance.view", "finance.invoice", "finance.payment")
+READ_DEALS = (
+    "deal.read",
+    "deal.manage",
+    "deal.assign",
+    "quote.build",
+    "quote.edit_pricing",
+    "quote.view_cost_margin",
+    "quote.send",
+    "quote.review",
+    "quote.visa_goods",
+    "quote.visa_services",
+    "contract.manage",
+    "contract.sign",
+    "contract.approve_template",
+    "fulfillment.manage",
+    "fulfillment.act",
+    "finance.view",
+    "finance.invoice",
+    "finance.payment",
+    "finance.rates",
+    "settings.edit",
+    "settings.charge_templates",
+    "data.export",
+)
+READ_CATALOG = (
+    "catalog.read",
+    "catalog.manage",
+    "catalog.publish",
+    "supply.manage",
+    "fulfillment.manage",
+    "deal.manage",
+    "quote.build",
+    "quote.edit_pricing",
+    "quote.view_cost_margin",
+    "quote.visa_goods",
+    "quote.visa_services",
+    "data.export",
+)
 # Выгрузка каталога с внутренним слоем: тот, кто ведёт каталог, и держатель выгрузки данных.
 READ_CATALOG_EXPORT = ("catalog.manage", "data.export")
+# Чтение без права области: справочники и представления со своим гейтом. Объявляется на вьюхе: `read_area = READ_OPEN`.
+READ_OPEN: tuple = ()
+# Область по умолчанию — по приложению вьюхи; вьюха меняет её атрибутом `read_area`, действия без права — `open_read_actions`.
+READ_AREA_BY_APP = {
+    "crm": READ_DEALS,
+    "portal": READ_DEALS,
+    "catalog": READ_CATALOG,
+    "inventory": READ_CATALOG,
+    "supply": READ_CATALOG,
+    "sourcing": READ_CATALOG,
+    "ai": READ_CATALOG,
+}
 
 
 def required_permission_key(view, request):
@@ -212,28 +264,49 @@ def required_permission_for(view, request):
     return rules[key]
 
 
-def required_read_permission_for(view, request):
-    """Объявленное правило чтения (`required_read_permissions`) или None: чтение открыто сотруднику компании.
+def read_rule_for(view, request):
+    """Коды права чтения для запроса или None, если чтение открыто.
 
-    ACCESS-0: чтение по умолчанию открыто любому сотруднику (роль «Наблюдатель»); чувствительные представления
-    (счета, платежи, выгрузки) называют код права чтения здесь, и ERP отказывает 403 сам, а не доверяет фильтру BFF.
-    Какие представления чтение не называют и почему — `OPEN_READ_VIEWS` в `accounts/tests/test_read_matrix.py`.
-    """
+    Порядок: правило действия (`required_read_permissions`), затем область вьюхи (`read_area`, иначе область по
+    приложению — `READ_AREA_BY_APP`); `open_read_actions` — действия вьюхи без права (картинки в чатах)."""
     if request.method not in SAFE_METHODS or not _has_handler(view, request):
         return None
-    rules = getattr(view, "required_read_permissions", None) or {}
-    return rules.get(required_permission_key(view, request))
+    key = required_permission_key(view, request)
+    declared = (getattr(view, "required_read_permissions", None) or {}).get(key)
+    if declared is not None:
+        return declared
+    if key in getattr(view, "open_read_actions", ()):
+        return None
+    area = getattr(view, "read_area", None)
+    if area is None:
+        area = READ_AREA_BY_APP.get(type(view).__module__.partition(".")[0], READ_OPEN)
+    return area or None
+
+
+def read_allowed(user, rule) -> bool:
+    """Сотрудник компании читает область, если у него есть один из кодов; остальных решают их фильтры."""
+    if not (user and user.is_authenticated) or user.is_superuser:
+        return True
+    from accounts.services.permissions import is_seller, staff_has_permission
+
+    if not is_seller(user):
+        return True  # не сотрудник: его видит только фильтр по своей компании (IsCompanyMemberOrPlatformAdmin)
+    return staff_has_permission(user, rule)
+
+
+def enforce_read_gate(view, request) -> None:
+    """Единая проверка чтения для любой вьюхи DRF (подключается в `accounts.apps.AccountsConfig.ready`)."""
+    rule = read_rule_for(view, request)
+    if rule is not None and not read_allowed(request.user, rule):
+        view.permission_denied(request, message=ROLE_NOT_PERMITTED, code=ROLE_NOT_PERMITTED)
 
 
 class HasRolePermission(BasePermission):
-    """DRF-разрешение по `required_permissions` (мутации) и `required_read_permissions` (чтение) вьюхи."""
+    """DRF-разрешение по `required_permissions` вьюхи (мутации); чтение решает `enforce_read_gate`."""
 
     message = ROLE_NOT_PERMITTED
 
     def has_permission(self, request, view):
-        read_rule = required_read_permission_for(view, request)
-        if read_rule is not None:
-            return self._read_allowed(request.user, read_rule)
         rule = required_permission_for(view, request)
         user = request.user
         if rule is None or not (user and user.is_authenticated):
@@ -249,18 +322,6 @@ class HasRolePermission(BasePermission):
             return rule != ROLE_NOT_PERMITTED and staff_has_permission(user, rule)
         return False
 
-    @staticmethod
-    def _read_allowed(user, rule) -> bool:
-        if not (user and user.is_authenticated):
-            return True  # аноним — решает IsAuthenticated (401)
-        if user.is_superuser:
-            return True
-        from accounts.services.permissions import is_seller, staff_has_permission
-
-        if not is_seller(user):
-            return True  # не сотрудник: его видит только фильтр по своей компании (IsCompanyMemberOrPlatformAdmin)
-        return staff_has_permission(user, rule)
-
 
 class RoleGatedViewMixin:
     """Подмешивается ПЕРВЫМ во вьюху с мутациями: гейт прав срабатывает до остальных
@@ -268,7 +329,8 @@ class RoleGatedViewMixin:
 
     Объявления на вьюхе:
       `required_permissions = {"create": "deal.manage", "force_approve": ADMIN_ONLY, ...}`
-      `required_read_permissions = {"list": READ_FINANCE, ...}` — чтение чувствительных данных (ACCESS-0)
+      `required_read_permissions = {"list": READ_FINANCE, ...}` — право чтения действия; без него — область вьюхи
+      (`read_area`, по умолчанию по приложению), см. `read_rule_for`
     """
 
     required_permissions: dict = {}

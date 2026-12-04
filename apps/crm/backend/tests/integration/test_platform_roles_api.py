@@ -533,11 +533,13 @@ async def test_provisioning_after_a_role_change_sends_the_recomputed_permissions
     assert (first.role, first.role_codes, first.permissions) == (
         "backoffice",
         (),
-        ("deal.manage", "quote.send"),
+        ("deal.read", "deal.manage", "quote.send"),
     )
     assert (second.role, second.role_codes) == ("backoffice", ())
     assert second.permissions == (
+        "deal.read",
         "quote.view_cost_margin",
+        "catalog.read",
         "finance.view",
         "finance.invoice",
         "finance.payment",

@@ -25,6 +25,8 @@ COST_MARGIN = ["quote.view_cost_margin"]
 SERVICES_ZONE = [code for code in ("quote.visa_services",) if code in ALL_PERMISSIONS]
 GOODS_ZONE = [code for code in ("quote.visa_goods",) if code in ALL_PERMISSIONS]
 
+READ_AREAS = ["deal.read", "catalog.read"]  # чтение областей: их даёт Платформа разделам `erp.stock` и `erp.calc`
+
 ROLE_SETS = {
     # SUPPLY: erp.calc.goods + erp.stock, поля cost_margin и supplier_prices
     "supply": STOCK_FULL + CALC_FULL + COST_MARGIN + GOODS_ZONE,
@@ -33,11 +35,11 @@ ROLE_SETS = {
     # DIRECTOR: все права
     "director": sorted(ALL_PERMISSIONS),
     # MANAGER: erp.stock — только чтение, прав действий нет
-    "manager": [],
+    "manager": READ_AREAS,
     # ACCOUNTANT: erp.stock — чтение, финансы
-    "accountant": ["finance.invoice", "finance.payment"],
+    "accountant": READ_AREAS + ["finance.invoice", "finance.payment"],
     # роль каталога без закрытых полей и без права вести каталог
-    "viewer": [],
+    "viewer": READ_AREAS,
 }
 
 

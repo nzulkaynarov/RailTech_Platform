@@ -4,7 +4,7 @@ from rest_framework.decorators import action
 from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 
-from core.permissions import RoleGatedViewMixin
+from core.permissions import READ_DEALS, RoleGatedViewMixin
 
 
 @extend_schema_view(
@@ -31,6 +31,9 @@ class AttachmentViewSet(RoleGatedViewMixin, viewsets.ModelViewSet):
     Access to the attached entity is checked via the deal's company membership
     (or the product's manufacturer, or the company directly).
     """
+
+    # ACCESS-0: вложения заявок, КП и компаний — область заявок и сделок.
+    read_area = READ_DEALS
 
     required_permissions = {
         "create": "deal.manage",

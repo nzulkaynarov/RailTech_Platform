@@ -16,6 +16,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts.models import Company, CompanyMember, CompanyType, CustomUser, SystemRole, WorkspaceRole
 from accounts.testing import grant_head, make_own_company
+from accounts.tests.read_roles import viewer_roles
 from crm.models import (
     Act,
     ActStatus,
@@ -75,6 +76,7 @@ def _member(company, email, *, can_sell=False):
     CompanyMember.objects.create(
         user=user,
         company=company,
+        company_roles=viewer_roles(company),
         role=WorkspaceRole.objects.get(code="OWNER"),
         is_active=True,
         is_primary=True,

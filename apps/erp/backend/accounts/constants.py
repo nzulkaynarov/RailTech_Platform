@@ -29,12 +29,13 @@ class Permission(models.TextChoices):
     Odoo «группы доступа»). Права складываются: у сотрудника несколько ролей, действует
     объединение (BUSINESS §11 «очереди складываются»). «Администратор» — `is_superuser`, ему всё.
 
-    Чтение открыто любому сотруднику своей компании (роль «Наблюдатель» = ни одного права);
-    коды ниже — это ДЕЙСТВИЯ. Каждый эндпоинт мутации объявляет свой код
+    Чтение рабочих данных называет своё право по области (`deal.read`, `catalog.read`, `finance.view`; правило —
+    `core.permissions`); остальные коды — ДЕЙСТВИЯ. Каждый эндпоинт мутации объявляет свой код
     (`core.permissions.RoleGatedViewMixin.required_permissions`), сервисы проверяют тот же код
     через `accounts.services.permissions.member_has_permission`."""
 
     # Запросы и сделки
+    DEAL_READ = "deal.read", "Видеть заявки, КП, договоры и документы сделок"
     DEAL_MANAGE = "deal.manage", "Вести запросы и сделки"
     DEAL_ASSIGN = "deal.assign", "Назначать ответственного"
     # КП
@@ -56,6 +57,7 @@ class Permission(models.TextChoices):
     # Права вычисляет CRM из раздела каталога `eds.visa.legal` (platform-rbac.yaml).
     CONTRACT_APPROVE_TEMPLATE = "contract.approve_template", "Утверждать шаблоны договоров"
     # Каталог
+    CATALOG_READ = "catalog.read", "Видеть каталог, закупки и склад"
     CATALOG_MANAGE = "catalog.manage", "Вести каталог"
     CATALOG_PUBLISH = "catalog.publish", "Публиковать карточки"
     # Снабжение (M4 добавит заказы поставщикам и приёмку)
@@ -80,7 +82,7 @@ class Permission(models.TextChoices):
 
 # Разделы редактора роли (порядок = порядок на экране; подписи — i18n по ключу раздела).
 PERMISSION_GROUPS = {
-    "deals": [Permission.DEAL_MANAGE, Permission.DEAL_ASSIGN],
+    "deals": [Permission.DEAL_READ, Permission.DEAL_MANAGE, Permission.DEAL_ASSIGN],
     "quotes": [
         Permission.QUOTE_BUILD,
         Permission.QUOTE_EDIT_PRICING,
@@ -91,7 +93,7 @@ PERMISSION_GROUPS = {
         Permission.QUOTE_VISA_SERVICES,
     ],
     "contracts": [Permission.CONTRACT_MANAGE, Permission.CONTRACT_SIGN],
-    "catalog": [Permission.CATALOG_MANAGE, Permission.CATALOG_PUBLISH],
+    "catalog": [Permission.CATALOG_READ, Permission.CATALOG_MANAGE, Permission.CATALOG_PUBLISH],
     "supply": [Permission.SUPPLY_MANAGE],
     "fulfillment": [Permission.FULFILLMENT_MANAGE, Permission.FULFILLMENT_ACT],
     "finance": [
@@ -150,7 +152,8 @@ ROLE_TEMPLATES = {
     ],
     # Руководитель: финальное утверждение и все действия бэк-офиса (BUSINESS §11, M1-ERP-05).
     BackofficeRoleCode.HEAD: list(Permission),
-    BackofficeRoleCode.VIEWER: [],
+    # Наблюдатель: чтение рабочих данных без права действовать (счета и оплаты — отдельным правом `finance.view`).
+    BackofficeRoleCode.VIEWER: [P.DEAL_READ, P.CATALOG_READ],
 }
 ROLE_TEMPLATES = {code.value: [p.value for p in perms] for code, perms in ROLE_TEMPLATES.items()}
 del P

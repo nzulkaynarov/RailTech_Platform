@@ -158,6 +158,9 @@ def picture_upload(request):
 
 
 class PeopleDeskViewSet(DeskViewSet):
+    # ACCESS-0: фото в чатах читает любой сотрудник, карточки людей — по области заявок и сделок.
+    open_read_actions = frozenset({"photo"})
+
     lookup_value_regex = r"\d+"
     queryset = Contact.objects.none()
     serializer_class = DeskPeoplePage
@@ -404,6 +407,8 @@ class OrganizationsDeskViewSet(DeskViewSet):
     отдаются списком; почта людей одной компании — тоже списком, для поля выбора (Q-ED6-1), телефон людей — только
     по одному, с записью в журнал.
     """
+
+    open_read_actions = frozenset({"logo", "logos"})
 
     queryset = Company.objects.none()
     serializer_class = DeskOrganizationPage

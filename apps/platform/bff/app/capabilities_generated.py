@@ -2776,8 +2776,11 @@ DATA: Final[dict[str, Any]] = json.loads(
     ]
    },
    "erp": {
-    "read": [],
+    "read": [
+     "deal.read"
+    ],
     "full": [
+     "deal.read",
      "data.export"
     ]
    }
@@ -2846,8 +2849,11 @@ DATA: Final[dict[str, Any]] = json.loads(
     ]
    },
    "erp": {
-    "read": [],
+    "read": [
+     "deal.read"
+    ],
     "full": [
+     "deal.read",
      "deal.manage",
      "quote.send"
     ]
@@ -2861,8 +2867,11 @@ DATA: Final[dict[str, Any]] = json.loads(
   },
   "eds.inbox": {
    "erp": {
-    "read": [],
+    "read": [
+     "deal.read"
+    ],
     "full": [
+     "deal.read",
      "deal.assign"
     ]
    },
@@ -2887,12 +2896,22 @@ DATA: Final[dict[str, Any]] = json.loads(
      "letters.register",
      "imports.manage"
     ]
+   },
+   "erp": {
+    "read": [],
+    "full": [
+     "deal.read",
+     "catalog.read"
+    ]
    }
   },
   "eds.drafts": {
    "erp": {
-    "read": [],
+    "read": [
+     "deal.read"
+    ],
     "full": [
+     "deal.read",
      "quote.review"
     ]
    },
@@ -2905,8 +2924,11 @@ DATA: Final[dict[str, Any]] = json.loads(
   },
   "eds.projects": {
    "erp": {
-    "read": [],
+    "read": [
+     "deal.read"
+    ],
     "full": [
+     "deal.read",
      "contract.manage",
      "contract.sign",
      "fulfillment.act"
@@ -2931,10 +2953,12 @@ DATA: Final[dict[str, Any]] = json.loads(
    },
    "erp": {
     "read": [
-     "finance.view"
+     "finance.view",
+     "deal.read"
     ],
     "full": [
      "finance.view",
+     "deal.read",
      "finance.invoice",
      "finance.payment",
      "finance.rates",
@@ -2976,6 +3000,12 @@ DATA: Final[dict[str, Any]] = json.loads(
    }
   },
   "eds.visa.finance": {
+   "erp": {
+    "read": [],
+    "full": [
+     "deal.read"
+    ]
+   },
    "eds": {
     "read": [],
     "full": [
@@ -2987,6 +3017,7 @@ DATA: Final[dict[str, Any]] = json.loads(
    "erp": {
     "read": [],
     "full": [
+     "deal.read",
      "contract.approve_template"
     ]
    },
@@ -2999,8 +3030,13 @@ DATA: Final[dict[str, Any]] = json.loads(
   },
   "erp.calc": {
    "erp": {
-    "read": [],
+    "read": [
+     "deal.read",
+     "catalog.read"
+    ],
     "full": [
+     "deal.read",
+     "catalog.read",
      "deal.manage",
      "quote.build",
      "quote.edit_pricing"
@@ -3011,6 +3047,8 @@ DATA: Final[dict[str, Any]] = json.loads(
    "erp": {
     "read": [],
     "full": [
+     "deal.read",
+     "catalog.read",
      "quote.build",
      "quote.edit_pricing",
      "quote.visa_goods"
@@ -3021,6 +3059,8 @@ DATA: Final[dict[str, Any]] = json.loads(
    "erp": {
     "read": [],
     "full": [
+     "deal.read",
+     "catalog.read",
      "quote.build",
      "quote.visa_services"
     ]
@@ -3028,8 +3068,13 @@ DATA: Final[dict[str, Any]] = json.loads(
   },
   "erp.stock": {
    "erp": {
-    "read": [],
+    "read": [
+     "deal.read",
+     "catalog.read"
+    ],
     "full": [
+     "deal.read",
+     "catalog.read",
      "catalog.manage",
      "catalog.publish",
      "supply.manage",
@@ -3119,8 +3164,11 @@ DATA: Final[dict[str, Any]] = json.loads(
     ]
    },
    "erp": {
-    "read": [],
+    "read": [
+     "deal.read"
+    ],
     "full": [
+     "deal.read",
      "settings.edit",
      "settings.charge_templates"
     ]
@@ -3135,6 +3183,7 @@ DATA: Final[dict[str, Any]] = json.loads(
   "totals_only": []
  },
  "erp_all": [
+  "deal.read",
   "deal.manage",
   "deal.assign",
   "quote.build",
@@ -3147,6 +3196,7 @@ DATA: Final[dict[str, Any]] = json.loads(
   "contract.manage",
   "contract.sign",
   "contract.approve_template",
+  "catalog.read",
   "catalog.manage",
   "catalog.publish",
   "supply.manage",

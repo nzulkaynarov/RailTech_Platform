@@ -1,113 +1,25 @@
-"""Карта «представление → право чтения» (ACCESS-0, случай B): ERP отказывает на чтении сам, а не доверяет фильтру BFF.
+"""Чтение по областям (ACCESS-0): ERP отказывает сотруднику без права области сам, а не доверяет фильтру BFF.
 
-Чтение по умолчанию открыто любому сотруднику компании (`accounts.constants.Permission`: «Чтение открыто любому
-сотруднику своей компании», роль «Наблюдатель»). Чувствительные представления называют код права в
-`required_read_permissions` (`core.permissions`), и гейт отвечает 403 `ROLE_NOT_PERMITTED` до поиска объекта.
-
-Тест держит три вещи: (а) каждое представление чтения с одним лишь входом объявляет право или стоит в `OPEN_READ_VIEWS`
-(новое чтение без решения не появится молча); (б) объявленное право отказывает сотруднику без него, пускает с ним
-и администратора; (в) устаревшая строка `OPEN_READ_VIEWS` и строка, у которой право уже объявлено, роняют тест.
+Правило общее (`core.permissions.read_rule_for`): вьюха бизнес-приложения читается по праву своей области — заявки и сделки
+(`deal.read`), каталог и снабжение (`catalog.read`), счета и оплаты (`finance.view`) — или объявляет `read_area` /
+`open_read_actions`. Тест не знает списка вьюх: он обходит все GET-маршруты API и проверяет само правило.
 """
 
 import re
+from types import SimpleNamespace
 
 import pytest
 from drf_spectacular.generators import EndpointEnumerator
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.test import APIClient
 
+from accounts.constants import ALL_PERMISSIONS
 from accounts.models import Company, CompanyMember, CompanyRole, CompanyType, CustomUser, WorkspaceRole
-from core.permissions import IsCompanyMemberOrPlatformAdmin, RoleGatedViewMixin
+from core.permissions import READ_AREA_BY_APP, READ_OPEN, IsCompanyMemberOrPlatformAdmin, read_allowed, read_rule_for
 
-# Чтение открыто сотруднику компании: данные справочные или рабочие для всех ролей, а сужает их фильтр по компании и
-# сервисы. Решение «какому представлению какое право чтения» по остальным областям — Q-ACCESS-0-ЧТЕНИЕ (docs/QUESTIONS.md):
-# для него нужны коды права чтения в каталоге ролей и их выдача из разделов каталога Платформы.
-OPEN_READ_VIEWS = {
-    "accounts.CompanyRoleViewSet",
-    "accounts.CompanyTypeViewSet",
-    "accounts.ContactViewSet",
-    "accounts.MeView",
-    "accounts.PermissionCatalogView",
-    "accounts.SessionListView",
-    "accounts.SetupStatusView",
-    "accounts.WorkspaceRoleViewSet",
-    "ai.ImportReviewView",
-    "ai.ImportRowCompareView",
-    "ai.ProductProvenanceView",
-    "catalog.CategoryRequestViewSet",
-    "catalog.CategoryViewSet",
-    "catalog.ManufacturerViewSet",
-    "catalog.MxikSearchView",
-    "catalog.ProductStatusViewSet",
-    "catalog.ProductViewSet",
-    "catalog.StockStatusViewSet",
-    "catalog.SupplierOfferViewSet",
-    "core.CurrentRateView",
-    "core.PageStatsView",
-    "core.SystemSettingsView",
-    "crm.ActViewSet",
-    "crm.CalcCatalogView",
-    "crm.CalcCloseReasonsView",
-    "crm.CalcDealRefsView",
-    "crm.CalcPreviousView",
-    "crm.CalcRequestCardView",
-    "crm.CalcSheetView",
-    "crm.CalcTaskListView",
-    "crm.ChargeTemplateViewSet",
-    "crm.ChargeTypeViewSet",
-    "crm.ContractViewSet",
-    "crm.DashboardAnalyticsView",
-    "crm.DealStageViewSet",
-    "crm.DealViewSet",
-    "crm.DocumentSampleViewSet",
-    "crm.DocumentTemplateViewSet",
-    "crm.FulfillmentViewSet",
-    "crm.GeneratedDocumentViewSet",
-    "crm.NumberingSchemeView",
-    "crm.QuoteChargeViewSet",
-    "crm.QuoteItemViewSet",
-    "crm.QuoteRequestDiffView",
-    "crm.QuoteStatusViewSet",
-    "crm.QuoteViewSet",
-    "crm.RecentDocumentsView",
-    "crm.RequestIntakeView",
-    "crm.SearchDocumentsView",
-    "crm.TimelineView",
-    "crm.TimeToFirstQuoteView",
-    "crm.WordingVariantViewSet",
-    "finance.DealMarginDeviationView",
-    "inventory.StockBalanceListView",
-    "inventory.StockProductView",
-    "inventory.StockReservationListView",
-    "inventory.StockShipmentListView",
-    "inventory.StockSupplierListView",
-    "inventory.StockTraceView",
-    "master_data.CountryViewSet",
-    "master_data.CurrencyViewSet",
-    "master_data.DeliveryBasisViewSet",
-    "master_data.DictionaryCatalogView",
-    "master_data.DictionaryItemsView",
-    "master_data.hs_code_duties",
-    "master_data.UnitOfMeasureViewSet",
-    "notifications.NotificationViewSet",
-    "sourcing.AIJobStatusView",
-    "sourcing.AttachmentViewSet",
-    "sourcing.CatalogTemplateView",
-    "sourcing.ImportStatusView",
-    "supply.OrderListView",
-    "supply.OrderPartnerLinksView",
-    "supply.OrderView",
-    "supply.OverdueListView",
-    "supply.PriceRequestListView",
-    "supply.PriceRequestPartnerLinksView",
-    "supply.ReceiptListView",
-    "supply.SupplyTaskListView",
-}
-
-# Действия, у которых свой гейт внутри представления (проверка права «отправлять» до выдачи ссылок).
-OWN_GUARD_ACTIONS = {("crm.InvoiceViewSet", "client_links"): "`_require_send_right` в DocumentLinksMixin"}
-
-ENTRY_ONLY = {IsAuthenticated, IsCompanyMemberOrPlatformAdmin}
+# Вход в систему сотрудника: остальные классы доступа вьюхи (администратор, право шины, шаблоны писем) — её собственная
+# разрешающая модель, её проверяют свои тесты.
+ENTRY = {IsAuthenticated, IsCompanyMemberOrPlatformAdmin, AllowAny}
 
 
 def _read_endpoints():
@@ -115,56 +27,52 @@ def _read_endpoints():
     for path, _regex, method, callback in EndpointEnumerator().get_api_endpoints():
         if method != "GET" or path.startswith(("/api/portal/", "/api/integration/", "/api/v1/public/", "/api/schema")):
             continue
-        actions = getattr(callback, "actions", None) or {}
         view_cls = callback.cls
+        actions = getattr(callback, "actions", None) or {}
         pcs = set(getattr(view_cls, "permission_classes", []))
-        key = actions.get("get") or "GET"
-        rows.append((path, view_cls, key, pcs))
-    return sorted(rows, key=lambda r: (r[0], r[2]))
+        rows.append((path, view_cls, actions, pcs))
+    return sorted(rows, key=lambda r: r[0])
 
 
 READS = _read_endpoints()
 
 
-def _name(view_cls):
-    return f"{view_cls.__module__.split('.')[0]}.{view_cls.__name__}"
+def _rule(view_cls, actions):
+    view = view_cls()
+    if actions:
+        view.action_map = actions
+        view.action = actions.get("get")
+    request = SimpleNamespace(method="GET")
+    return read_rule_for(view, request)
 
 
-def _declared(view_cls, key):
-    return (getattr(view_cls, "required_read_permissions", None) or {}).get(key)
+def _own_gate(pcs):
+    return {p.__name__ for p in pcs if p not in ENTRY and p.__name__ not in {"IsBackOfficeStaff", "IsProjectReader"}}
+
+
+RULED = [row for row in READS if not _own_gate(row[3]) and _rule(row[1], row[2]) is not None]
+BUSINESS = [row for row in READS if row[1].__module__.partition(".")[0] in READ_AREA_BY_APP]
+
+
+def _id(row):
+    return f"GET {row[0]}"
 
 
 def test_read_inventory_is_not_empty():
     assert len(READS) > 150
+    assert len(RULED) > 80
 
 
-@pytest.mark.parametrize("row", READS, ids=lambda r: f"GET {r[0]}")
-def test_every_entry_only_read_declares_a_right_or_is_listed_open(row):
-    path, view_cls, key, pcs = row
-    # Своя разрешающая модель (администратор, право шины, проект, шаблоны писем) или анонимный справочник
-    if not pcs <= ENTRY_ONLY or "AllowAny" in {p.__name__ for p in pcs}:
-        return
-    if (_name(view_cls), key) in OWN_GUARD_ACTIONS:
-        return
-    if _declared(view_cls, key) is not None:
-        assert issubclass(view_cls, RoleGatedViewMixin), f"{view_cls.__name__}: право чтения без RoleGatedViewMixin"
-        assert _name(view_cls) not in OPEN_READ_VIEWS or any(
-            _declared(v, k) is None for _p, v, k, _pc in READS if v is view_cls
-        ), f"{_name(view_cls)}: право чтения объявлено на всех действиях — уберите из OPEN_READ_VIEWS"
-        return
-    assert _name(view_cls) in OPEN_READ_VIEWS, (
-        f"GET {path} ({_name(view_cls)}.{key}): назовите право чтения в `required_read_permissions` "
-        "или внесите представление в OPEN_READ_VIEWS с причиной"
+@pytest.mark.parametrize("row", BUSINESS, ids=_id)
+def test_business_view_reads_by_right_unless_it_declares_otherwise(row):
+    _path, view_cls, actions, _pcs = row
+    key = actions.get("get")
+    explicit_open = (
+        getattr(view_cls, "read_area", None) == READ_OPEN
+        and getattr(view_cls, "read_area", None) is not None
+        or key in getattr(view_cls, "open_read_actions", ())
     )
-
-
-def test_open_read_views_has_no_stale_rows():
-    seen = {_name(v) for _p, v, _k, _pc in READS}
-    stale = sorted(OPEN_READ_VIEWS - seen)
-    assert not stale, f"устаревшие строки OPEN_READ_VIEWS: {stale}"
-
-
-GATED = [row for row in READS if _declared(row[1], row[2]) is not None]
+    assert _rule(view_cls, actions) is not None or explicit_open, f"{view_cls.__name__}: чтение без права области"
 
 
 @pytest.fixture
@@ -191,27 +99,33 @@ def _call(user, path):
     client = APIClient()
     client.raise_request_exception = False
     client.force_authenticate(user)
-    return client.get(re.sub(r"\{[^}]+\}", "999999", path))
+    response = client.get(re.sub(r"\{[^}]+\}", "999999", path))
+    if response.status_code == 404:  # идентификатор другого вида (например, 32 hex): адрес не разобран до вьюхи
+        response = client.get(re.sub(r"\{[^}]+\}", "0" * 32, path))
+    return response
 
 
 def _denied(response):
     return response.status_code == 403 and (getattr(response, "data", None) or {}).get("detail") == "ROLE_NOT_PERMITTED"
 
 
-def test_gated_reads_exist():
-    assert {_name(r[1]) for r in GATED} >= {"crm.InvoiceViewSet", "crm.PaymentViewSet", "catalog.ProductViewSet"}
-
-
-@pytest.mark.parametrize("row", GATED, ids=lambda r: f"GET {r[0]}")
-def test_read_is_refused_without_the_right_and_open_with_it(world, row):
-    path, view_cls, key, _pcs = row
-    rule = _declared(view_cls, key)
+@pytest.mark.parametrize("row", RULED, ids=_id)
+def test_read_is_refused_without_the_area_right(world, row):
+    path, view_cls, actions, _pcs = row
+    rule = _rule(view_cls, actions)
     codes = list(rule) if isinstance(rule, (tuple, list)) else [rule]
-    # сотрудник бэк-офиса без права чтения (даже со всеми остальными правами) получает отказ ERP
-    others = [c for c in ("deal.manage", "quote.build", "supply.manage", "settings.edit") if c not in codes]
+    # сотрудник без права области (даже со всеми остальными правами) получает отказ ERP; администратор — нет
     assert _denied(_call(world["member"]("nobody@own.example", []), path))
-    assert _denied(_call(world["member"]("others@own.example", others), path))
-    # администратор и держатель права отказа не получают (404 на несуществующий объект — не отказ роли)
+    assert _denied(_call(world["member"]("others@own.example", [c for c in ALL_PERMISSIONS if c not in codes]), path))
     assert not _denied(_call(world["superuser"], path))
+
+
+@pytest.mark.parametrize("row", RULED, ids=_id)
+def test_each_code_of_the_area_opens_the_read_gate(world, row):
+    """Любой код области проходит проверку чтения (свои, более узкие правила действия решает сама вьюха)."""
+    _path, view_cls, actions, _pcs = row
+    rule = _rule(view_cls, actions)
+    codes = list(rule) if isinstance(rule, (tuple, list)) else [rule]
     for i, code in enumerate(codes):
-        assert not _denied(_call(world["member"](f"holder{i}@own.example", [code]), path)), code
+        assert read_allowed(world["member"](f"holder{i}@own.example", [code]), rule), code
+    assert not read_allowed(world["member"]("empty@own.example", []), rule)

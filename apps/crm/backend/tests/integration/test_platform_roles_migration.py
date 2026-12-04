@@ -267,6 +267,8 @@ def test_a_migrated_manager_and_accountant_keeps_the_same_rights(
     # finance.view — чтение счетов и оплат без права действовать (Q-D2-4-1 п. 2, D2-4)
     # 0.3 (FR-7): менеджер ведёт расчёт — `erp.calc: full` даёт сборку и цены клиенту
     assert erp_after - erp_before == {
+        "deal.read",
+        "catalog.read",
         "contract.sign",
         "quote.send",
         "finance.view",

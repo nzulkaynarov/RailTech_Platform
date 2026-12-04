@@ -94,7 +94,7 @@ export const RESOURCES = {
   "eds.inbox.register": {
     module: "eds",
     levels: ["full"],
-    backends: [],
+    backends: ["erp"],
     label: {
       ru: "Документы · Входящие · регистрация",
       uz: "Hujjatlar · Kiruvçi · röyxatga oliş",
@@ -164,7 +164,7 @@ export const RESOURCES = {
   "eds.visa.finance": {
     module: "eds",
     levels: ["full"],
-    backends: [],
+    backends: ["erp"],
     label: {
       ru: "Документы · Виза бухгалтера: договор, счёт, акт",
       uz: "Hujjatlar · Buxgalter vizasi: şartnoma, hisob, dalolatnoma",

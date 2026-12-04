@@ -16,7 +16,7 @@ from rest_framework.response import Response
 from accounts.models import Contact
 from accounts.services import create_offline_client
 from accounts.services.clients import seller_clients
-from core.permissions import RoleGatedViewMixin
+from core.permissions import READ_DEALS, RoleGatedViewMixin
 
 
 class ContactSerializer(serializers.ModelSerializer):
@@ -75,6 +75,9 @@ class OfflineClientCreateSerializer(serializers.Serializer):
 class ContactViewSet(RoleGatedViewMixin, viewsets.ModelViewSet):
     """Contacts of the seller team's OWN client book. Create = «завести офлайн-клиента»
     (company + contact in one step, via the service). No delete — history stays."""
+
+    # ACCESS-0: книга клиентов — область заявок и сделок.
+    read_area = READ_DEALS
 
     required_permissions = {
         "create": "deal.manage",

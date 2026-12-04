@@ -286,3 +286,22 @@ def grant_contract_template_approval(apps, schema_editor):
             if missing:
                 role.permissions = list(role.permissions or []) + missing
                 role.save(update_fields=["permissions"])
+
+
+# ACCESS-0 (миграция accounts/0015): права чтения областей `deal.read` и `catalog.read`. Системным ролям «Руководитель»
+# и «Наблюдатель» — по шаблону; остальным действующим ролям (свои и провижининга CRM) — чтобы чтение не пропало до
+# повторного провижининга: CRM затем выставляет их точно по матрице разделов. Замороженная копия: каталог после 0015 =
+# CATALOG_0014 + ADDED_0015, шаблоны = ... + ROLE_GRANTS_0015.
+ADDED_0015 = ["deal.read", "catalog.read"]
+ROLE_GRANTS_0015 = {"HEAD": ADDED_0015, "VIEWER": ADDED_0015}
+CATALOG_0015 = CATALOG_0014 + ADDED_0015
+
+
+def grant_area_reads(apps, schema_editor):
+    """Выдать права чтения областей всем действующим ролям: прежнее открытое чтение сохраняется."""
+    CompanyRole = apps.get_model("accounts", "CompanyRole")
+    for role in CompanyRole.objects.all():
+        missing = [perm for perm in ADDED_0015 if perm not in (role.permissions or [])]
+        if missing:
+            role.permissions = list(role.permissions or []) + missing
+            role.save(update_fields=["permissions"])

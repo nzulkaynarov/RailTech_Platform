@@ -183,7 +183,7 @@ async def present(session: AsyncSession, document: Document, viewer: Employee | 
         (await session.execute(select(access.route_of_document_visible(viewer, document)))).scalar_one()
     )
     decisions = await _decisions(session, document.id, directory) if route_open else []
-    entries = await journal.entries(session, "document", document.id)
+    entries = await journal.entries(session, "document", document.id, hide_route=not route_open)
     recipient = (
         LetterRecipient(
             name=document.recipient_name,

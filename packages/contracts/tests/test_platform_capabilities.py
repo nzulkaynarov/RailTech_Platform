@@ -108,10 +108,15 @@ def test_every_code_exists_in_its_backend() -> None:
     assert named("crm") <= crm
 
 
+# Права чтения областей ERP (ACCESS-0): открывают чтение данных области тем, у кого есть её раздел, и действием не
+# называются — строки словаря про работу, а чтение показывает уровень «смотреть».
+AREA_READ_CODES = {"erp": {"deal.read", "catalog.read"}}
+
+
 def test_no_code_the_roles_can_grant_is_left_unnamed() -> None:
     """«Скрыть то, что бэкенд разрешает» — нельзя: каждый код раздела и поля назван действием."""
     for backend in BACKENDS:
-        assert sorted(granted(backend) - named(backend)) == [], backend
+        assert sorted(granted(backend) - named(backend) - AREA_READ_CODES.get(backend, set())) == [], backend
 
 
 def test_erp_codes_are_enforced_somewhere_in_erp() -> None:

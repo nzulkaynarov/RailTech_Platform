@@ -252,3 +252,37 @@ async def test_participant_sees_route_even_without_letters_read(
     # а документ-письмо ему как не читателю писем не виден
     ids = (await client.get("/api/v1/documents", headers=director.headers)).json()["items"]
     assert all(i["kind"] != "letter_out" for i in ids)
+
+
+async def test_card_journal_hides_route_entries_from_a_register_only_reader(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    """ACCESS-0, случай A: в журнале карточки записи маршрута (решения, комментарии, «от имени») — тому же кругу,
+    что и сам маршрут; читатель реестра видит остальной журнал."""
+    memo = await create(client, staff["manager"], subject="Служебка с решением")
+    route = (await submit(client, staff["manager"], memo["id"])).json()["approval_id"]
+    assert (
+        await decide(client, staff["director"], route, "approve", comment="Согласовано, секретный комментарий")
+    ).status_code == 200
+    await seed_employee(
+        container,
+        10,
+        full_name="Читатель Реестра",
+        email="user10@example.com",
+        permissions={"eds": ["registry.read"]},
+    )
+    reader = Person(10, "Читатель Реестра", ["registry.read"])
+
+    async def card(who: Person) -> dict[str, Any]:
+        response = await client.get(f"/api/v1/documents/{memo['id']}", headers=who.headers)
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    seen = await card(reader)
+    assert seen["decisions"] == []
+    assert not [e for e in seen["journal"] if e["action"].startswith("approval.")]
+    assert "секретный комментарий" not in str(seen["journal"])
+    assert [e["action"] for e in seen["journal"]]  # остальной журнал на месте
+    for who in ("manager", "director"):
+        entries = (await card(staff[who]))["journal"]
+        assert any(e["action"] == "approval.decided" and "секретный" in (e["comment"] or "") for e in entries), who
