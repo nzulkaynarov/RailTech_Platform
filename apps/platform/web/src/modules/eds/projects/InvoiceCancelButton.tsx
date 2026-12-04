@@ -1,9 +1,10 @@
-import { App, Button } from "antd";
+import { Button } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ProjectInvoice } from "../../../shared/api/generated/model";
 import { useCancelEdsProjectInvoice } from "../../../shared/api/generated/platform-bff";
+import { useNotify } from "../../../shared/notify/NotifyProvider";
 import { useConfirmAction } from "../../../shared/ui/useConfirmAction";
 import { projectRef } from "./api";
 import { useFailedText } from "./errors";
@@ -22,7 +23,7 @@ export function InvoiceCancelButton({
 }) {
   const { t } = useTranslation("projects");
   const failedText = useFailedText();
-  const { message } = App.useApp();
+  const notify = useNotify();
   const apply = useApplyCard(objectId);
   const confirmAction = useConfirmAction();
   const [error, setError] = useState<string | null>(null);
@@ -55,7 +56,7 @@ export function InvoiceCancelButton({
                 {
                   onSuccess: (next) => {
                     apply(next);
-                    void message.success(t("invoice.cancel.done"));
+                    notify.success(t("invoice.cancel.done"));
                   },
                 },
               );
