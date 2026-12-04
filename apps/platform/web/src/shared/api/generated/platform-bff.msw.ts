@@ -44981,6 +44981,7 @@ export const getGetCrmClientResponseMock = (
       }),
     ),
     created_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+    request: faker.datatype.boolean(),
   })),
   sources: {
     contacts: faker.helpers.arrayElement(Object.values(SourceState)),

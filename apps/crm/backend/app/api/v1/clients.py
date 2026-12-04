@@ -130,6 +130,7 @@ async def get_client(client_id: int, _: ClientReader, container: ContainerDep) -
                 matched_by=r.matched_by,
                 contacts=[PartnerRequestContact(full_name=n, email=e) for n, e in r.contacts],
                 created_at=r.created_at,
+                request=r.request,
             )
             for r in partner_requests
         ],

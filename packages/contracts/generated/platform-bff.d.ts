@@ -20616,7 +20616,7 @@ export interface components {
       /** @description ТЕСТ-1: тестовая компания (отметка ERP снимком `company.updated`) — метка «Тестовая» в карточке */
       is_test?: boolean;
     };
-    /** @description Партнёр из ERP (PART-CRM), приглашённый в кабинет: по ключу совпал с этим клиентом, но клиент ничей — привязка только с подтверждения менеджера */
+    /** @description Партнёр из ERP (PART-CRM), приглашённый в кабинет: по ключу совпал с этим клиентом, но клиент ничей — привязка только с подтверждения менеджера. Компания из заявки сотрудника (импорт, IMP-2E) приходит тем же путём с `request: true` */
     ClientPartnerRequest: {
       id: number;
       /** @description Компания партнёра в ERP */
@@ -20633,6 +20633,8 @@ export interface components {
       }[];
       /** Format: date-time */
       created_at: string;
+      /** @description true: компания из заявки сотрудника (импорт), не приглашённый партнёр — экран не называет её партнёром */
+      request: boolean;
     };
     PartnerRequestDecision: {
       /** @description Клиент партнёра в CRM — подтверждённый найденный или новый */

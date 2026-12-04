@@ -7663,7 +7663,7 @@ schemas:
       "is_test": {"description": "ТЕСТ-1: тестовая компания (отметка ERP снимком `company.updated`) — метка «Тестовая» в карточке", "required": false, "type": "boolean"}
   "ClientPartnerRequest":
     used_by: {"request": [], "response": ["getCrmClient"]}
-    meta: {"additionalProperties": false, "description": "Партнёр из ERP (PART-CRM), приглашённый в кабинет: по ключу совпал с этим клиентом, но клиент ничей — привязка только с подтверждения менеджера", "type": "object"}
+    meta: {"additionalProperties": false, "description": "Партнёр из ERP (PART-CRM), приглашённый в кабинет: по ключу совпал с этим клиентом, но клиент ничей — привязка только с подтверждения менеджера. Компания из заявки сотрудника (импорт, IMP-2E) приходит тем же путём с `request: true`", "type": "object"}
     properties:
       "id": {"required": true, "type": "integer"}
       "erp_company_id": {"description": "Компания партнёра в ERP", "required": true, "type": "integer"}
@@ -7671,6 +7671,7 @@ schemas:
       "matched_by": {"description": "По чему найден клиент", "enum": ["inn", "registration_number"], "required": true, "type": "string"}
       "contacts": {"items": {"additionalProperties": false, "properties": {"email": {"required": true, "type": "string"}, "full_name": {"required": true, "type": "string"}}, "type": "object"}, "required": true, "type": "array"}
       "created_at": {"format": "date-time", "required": true, "type": "string"}
+      "request": {"description": "true: компания из заявки сотрудника (импорт), не приглашённый партнёр — экран не называет её партнёром", "required": true, "type": "boolean"}
   "PartnerRequestDecision":
     used_by: {"request": [], "response": ["confirmCrmPartnerRequest", "declineCrmPartnerRequest"]}
     meta: {"additionalProperties": false, "type": "object"}

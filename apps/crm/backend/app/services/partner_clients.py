@@ -54,7 +54,7 @@ from app.domain.erp_handoff import DONE, ENQUEUE_FAILED
 from app.domain.erp_handoff import FAILED as HANDOFF_FAILED
 from app.domain.erp_handoff import PENDING as HANDOFF_PENDING
 from app.domain.errors import ConflictError, NotFoundError, Reason
-from app.models.auth import User
+from app.models.auth import AuditLog, User
 from app.models.clients import Client, ClientContact, PartnerClientRequest
 from app.models.leads import Lead
 from app.security import audit
@@ -92,6 +92,8 @@ class PartnerRequestView:
     matched_by: str
     contacts: list[tuple[str, str]]
     created_at: datetime
+    # заявка сотрудника из импорта (IMP-2E), не приглашение партнёра
+    request: bool = False
 
 
 def inn_key(value: str | None) -> str | None:
@@ -209,6 +211,22 @@ def _is_request(data: PartnerClientRequestedV1) -> bool:
     return str(getattr(data.reason, "value", data.reason)) == "request"
 
 
+async def _linked_by_request(session: AsyncSession, client_id: int, erp_company_id: int) -> bool:
+    """Привязка клиента к компании ERP шла по заявке сотрудника, а не по приглашению партнёра."""
+    reason = await session.scalar(
+        select(AuditLog.after["reason"].astext)
+        .where(
+            AuditLog.action == "client.partner_linked",
+            AuditLog.entity_type == "client",
+            AuditLog.entity_id == str(client_id),
+            AuditLog.after["erp_company_id"].astext == str(erp_company_id),
+        )
+        .order_by(AuditLog.id.desc())
+        .limit(1)
+    )
+    return reason == "request"
+
+
 def _note(company: Any, *, request: bool = False) -> str:
     lines = [
         "Создан по заявке, внесённой в ERP."
@@ -301,20 +319,19 @@ class PartnerClientService:
         )
         await bus_events.client_updated(session, client, audit.Actor.system(), ["erp_company_id"])
         by_staff = str(getattr(data.reason, "value", data.reason)) == "rejected_by_staff"
+        request = await _linked_by_request(session, client.id, erp_company_id)
+        subject = (
+            "компания из заявки" if request else "партнёр"
+        )  # кто привязан: слова «партнёр» у заявки нет
+        genitive = "компании из заявки" if request else "партнёра"
+        if by_staff:
+            title = f"Бэк-офис отклонил связь {genitive} с «{client.name}»: это другая компания"
+            subtitle = f"Совпадение ИНН оказалось случайным; {subject} запрашивается в CRM заново"
+        else:
+            title = f"Привязка {genitive} к «{client.name}» снята: в ERP клиент у другой компании"
+            subtitle = f"Проверьте ИНН или рег. номер у {genitive} и у клиента, исправьте ошибочный"
         await self._notify(
-            session,
-            client,
-            kind="partner_client_released",
-            title=(
-                f"Бэк-офис отклонил связь партнёра с клиентом «{client.name}»: это другая компания"
-                if by_staff
-                else f"Привязка партнёра к «{client.name}» снята: в ERP клиент у другой компании"
-            ),
-            subtitle=(
-                "Совпадение ИНН оказалось случайным; партнёр запрашивается в CRM заново"
-                if by_staff
-                else "Проверьте ИНН или рег. номер у партнёра и у клиента, исправьте ошибочный"
-            ),
+            session, client, kind="partner_client_released", title=title, subtitle=subtitle
         )
         return True
 
@@ -341,6 +358,7 @@ class PartnerClientService:
                     matched_by=row.matched_by,
                     contacts=[(c.full_name, c.email) for c in data.contacts],
                     created_at=row.created_at,
+                    request=_is_request(data),
                 )
             )
         return views
@@ -548,6 +566,7 @@ class PartnerClientService:
                     "erp_company_id": int(data.erp_company_id),
                     "matched_by": matched_by,
                     "event_id": event_id,
+                    "reason": "request" if _is_request(data) else "partner_invite",
                 },
             )
             created = matched_by == "created"
@@ -668,7 +687,11 @@ class PartnerClientService:
                 if request
                 else f"Партнёр из ERP совпал с «{client.name}», а тот привязан к другой компании"
             ),
-            subtitle="Ничего не изменено: проверьте ИНН или рег. номер у партнёра и у клиента",
+            subtitle=(
+                "Ничего не изменено: проверьте ИНН или рег. номер у компании из заявки и у клиента"
+                if request
+                else "Ничего не изменено: проверьте ИНН или рег. номер у партнёра и у клиента"
+            ),
         )
         await bus_events.partner_client_resolved(
             session,

@@ -34309,10 +34309,10 @@ components:
     ClientPartnerRequest:
       type: object
       additionalProperties: false
-      required: [id, erp_company_id, company_name, matched_by, contacts, created_at]
+      required: [id, erp_company_id, company_name, matched_by, contacts, created_at, request]
       description: >-
         Партнёр из ERP (PART-CRM), приглашённый в кабинет: по ключу совпал с этим клиентом, но клиент ничей — привязка только
-        с подтверждения менеджера
+        с подтверждения менеджера. Компания из заявки сотрудника (импорт, IMP-2E) приходит тем же путём с `request: true`
       properties:
         id: {type: integer}
         erp_company_id: {type: integer, description: Компания партнёра в ERP}
@@ -34328,6 +34328,7 @@ components:
               full_name: {type: string}
               email: {type: string}
         created_at: {type: string, format: date-time}
+        request: {type: boolean, description: "true: компания из заявки сотрудника (импорт), не приглашённый партнёр — экран не называет её партнёром"}
     PartnerRequestDecision:
       type: object
       additionalProperties: false
