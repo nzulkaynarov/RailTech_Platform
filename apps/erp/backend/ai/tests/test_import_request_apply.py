@@ -401,6 +401,7 @@ def test_unmapped_company_is_asked_of_crm_and_the_request_goes_out_as_staff_made
     """IMP-2E: заявка ждёт клиента CRM не молча — ERP просит CRM, а ответ выпускает `request.created` с источником `erp`."""
     from integration.models import CrmClientMapping, DeferredRequestEvent, PartnerCrmLink
     from integration.services import partner_client
+
     from notifications.models import Notification
 
     make_draft(ROWS, header(client_company.pk))
@@ -469,6 +470,7 @@ def test_second_import_request_for_the_same_unmapped_company_asks_crm_once_and_b
 
 def test_unmapped_company_without_a_contact_email_cannot_be_asked_and_the_note_says_so(api, admin, client_company):
     from integration.models import DeferredRequestEvent
+
     from notifications.models import Notification
 
     make_draft(ROWS, header(client_company.pk, emails=()))
