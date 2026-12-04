@@ -445,9 +445,7 @@ def test_unmapped_company_is_asked_of_crm_and_the_request_goes_out_as_staff_made
     assert len(bus_support.published("request.created")) == 1
 
 
-def test_second_import_request_for_the_same_unmapped_company_asks_crm_once_and_both_are_released(
-    api, client_company
-):
+def test_second_import_request_for_the_same_unmapped_company_asks_crm_once_and_both_are_released(api, client_company):
     from integration.models import DeferredRequestEvent
     from integration.services import partner_client
 
