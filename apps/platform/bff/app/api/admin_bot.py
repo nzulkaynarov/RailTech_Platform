@@ -49,7 +49,9 @@ TASHKENT = ZoneInfo("Asia/Tashkent")
 Reader = Annotated[Authed, Depends(require("admin", "read"))]
 Admin = Annotated[Authed, Depends(require("admin", "full"))]
 TemplateReader = Annotated[Authed, Depends(require_any(("admin", "read"), ("crm.leads", "full")))]
-Exporter = Annotated[Authed, Depends(require_all(("admin", "full")))]
+# Выгрузки — страница «Выгрузки» Настроек (раздел `admin.system`, ЕВ-2а): сервер даёт их тем же
+# ролям, что и экран.
+Exporter = Annotated[Authed, Depends(require_all(("admin", "full"), ("admin.system", "full")))]
 TemplateId = Annotated[int, Path(ge=1)]
 # Только сделки, без контактов (решение владельца 2026-11-11): лиды и клиенты — персональные данные.
 Entity = Literal["deals"]

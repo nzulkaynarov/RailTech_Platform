@@ -28,7 +28,7 @@ import httpx
 from fastapi import APIRouter, Depends, Path, Query, Response
 
 from app.clients import crm_models as crm
-from app.deps import Authed, require, require_any_section
+from app.deps import Authed, require, require_all, require_any_section
 from app.eds_documents import EdsProxy
 from app.errors import (
     PlatformError,
@@ -76,8 +76,9 @@ admin_router = APIRouter(prefix="/admin/integrations", tags=["integrations"])
 CRM = "/api/v1/inbound-mail"
 Clerk = Annotated[Authed, Depends(require("crm.leads.triage", "full"))]
 Member = Annotated[Authed, Depends(require_any_section)]
-AdminRead = Annotated[Authed, Depends(require("admin", "read"))]
-AdminWrite = Annotated[Authed, Depends(require("admin", "full"))]
+# Подключение почты — страница «Почта» Настроек (раздел `admin.system`), как и сам экран.
+AdminRead = Annotated[Authed, Depends(require("admin.system", "read"))]
+AdminWrite = Annotated[Authed, Depends(require_all(("admin", "full"), ("admin.system", "full")))]
 MailId = Annotated[int, Path(ge=1)]
 
 _MESSAGES = {
