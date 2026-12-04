@@ -260,13 +260,14 @@ async def test_card_shows_partners_waiting_for_the_managers_decision(
 async def test_card_tells_a_company_from_a_staff_request_from_a_partner(
     web: Web, crm: CrmLeadsFake, check: ContractChecker
 ) -> None:
-    """Компания из заявки сотрудника (импорт) доходит до карточки с признаком `request`: экран не назовёт её партнёром."""
-    crm.answer("GET", "clients/12", body=client_detail(12, partner_requests=[{**PARTNER_REQUEST, "request": True}]))
+    """Компания из заявки сотрудника доходит до карточки с признаком `request`: не партнёр."""
+    row = {**PARTNER_REQUEST, "request": True}
+    crm.answer("GET", "clients/12", body=client_detail(12, partner_requests=[row]))
     await web.login(["ENGINEER"])
 
     response = check(await web.client.get(f"{BASE}/12"), "/crm/clients/{id}", "get")
 
-    assert response.json()["partner_requests"] == [{**PARTNER_REQUEST, "request": True}]
+    assert response.json()["partner_requests"] == [row]
 
 
 async def test_card_without_waiting_partners_has_an_empty_list(
