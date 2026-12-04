@@ -212,3 +212,49 @@ def test_review_row_shows_maker_and_article_under_the_file_own_headers_and_exist
     )
     assert "Производитель" not in item["values"]
     assert item["match"]["status"] == "exists" and item["match"]["product"]["id"] == card.pk
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("brand_header", "mpn_header"),
+    [("Brand", "MPN"), ("Производитель", "Part Number"), ("Бренд", "Артикул производителя")],
+)
+def test_maker_and_article_edited_in_the_window_land_in_the_card_as_shown(
+    unreadable, api, company_factory, brand_header, mpn_header
+):
+    """Правка изготовителя и артикула в окне при заголовках файла (`MPN`, `Brand` …): карточка получает то, что показывало
+    окно, а не значение из столбца файла."""
+    from catalog.models import Product
+
+    open_by_hand(api, "price_list")
+    ImportDraft.objects.get(import_id=IMPORT_ID).rows.create(
+        position=1,
+        data={
+            "origin": "document",
+            "values": {
+                "Наименование": "Реле",
+                brand_header: "Old",
+                mpn_header: "S-1",
+                "Цена": "10",
+                "Валюта": "UZS",
+            },
+        },
+    )
+    (item,) = api.get(url("review/")).json()["rows"]
+    edited = api.patch(
+        url(f"rows/{item['id']}/"),
+        {"values": {"Бренд": "Siemens", "Артикул производителя": "S-2"}},
+        format="json",
+    )
+    assert edited.status_code == 200, edited.content
+    (shown,) = api.get(url("review/")).json()["rows"]
+    assert (shown["values"]["Бренд"], shown["values"]["Артикул производителя"]) == ("Siemens", "S-2")
+
+    supplier = company_factory(name="Plant", inn="720000002")
+    supplier.types.add(CompanyType.objects.get_or_create(code="MANUFACTURER", defaults={"name": "Изготовитель"})[0])
+    api.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+    applied = api.post(url("apply/"))
+
+    assert applied.status_code == 200, applied.content
+    card = Product.objects.get()
+    assert (card.manufacturer_part_number, card.brand.name) == ("S-2", "Siemens")

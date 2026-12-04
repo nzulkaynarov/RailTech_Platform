@@ -83,9 +83,10 @@ def canonical_values(values: dict) -> dict:
     brand, mpn = maker_of(values)
     result = dict(values)
     for logical, header, text in (("brand", PRICE_FIELDS["brand"], brand), ("mpn", PRICE_FIELDS["mpn"], mpn)):
-        source = _alias_key(values, logical)
-        if source is not None and source != header and header not in values:
-            result.pop(source, None)
+        # Все исходные ключи-алиасы убираются всегда: значение под заголовком шаблона — то, что видел человек.
+        while (source := _alias_key(result, logical)) is not None and source != header:
+            result.pop(source)
+        if text or header in values:
             result[header] = text
     return result
 
