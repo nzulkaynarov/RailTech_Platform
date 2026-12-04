@@ -308,6 +308,58 @@ async def test_second_mail_from_known_sender_becomes_a_note(stand: Stand) -> Non
     assert "Запрос КП 2" in notes[0].text
 
 
+async def test_lead_from_letter_has_the_letter_in_its_thread(stand: Stand) -> None:
+    """The letter is the first client message of the lead: the card shows it, «В заявку» can take
+    its file, the request note is built from it, and the reply goes by e-mail (no dead end)."""
+    from app.models.leads import Conversation, Message
+    from app.repositories import cabinet_chat
+
+    mail_id = await _one_mail(stand, attach=True)
+    who = await stand.principal()
+    result = await stand.service().create_lead(who, mail_id)
+    async with stand.sessions() as session:
+        rows = (
+            await session.scalars(
+                select(Message)
+                .join(Conversation, Conversation.id == Message.conversation_id)
+                .where(Conversation.lead_id == result.lead_id)
+            )
+        ).all()
+        lead = await session.get(Lead, result.lead_id)
+        assert lead is not None
+        via = (await cabinet_chat.reply_vias(session, [lead]))[lead.id]
+    assert len(rows) == 1
+    (message,) = rows
+    assert (message.role, message.meta["channel"]) == ("lead", "email")
+    assert "Запрос КП 1" in message.text
+    assert "шпалы" in message.text
+    stored = [a for a in message.attachments if a.get("stored")]
+    assert [a["name"] for a in stored] == ["счёт.pdf"], "only the stored file is offered"
+    assert stored[0]["storage_key"], "the same object as the mail attachment, no second copy"
+    assert via.channel == "email"
+
+
+async def test_second_letter_of_known_sender_lands_in_the_same_thread(stand: Stand) -> None:
+    from app.models.leads import Conversation, Message
+
+    first = await _one_mail(stand, 1)
+    second = await _one_mail(stand, 2)
+    who = await stand.principal()
+    lead_id = (await stand.service().create_lead(who, first)).lead_id
+    await stand.service().create_lead(who, second)
+    async with stand.sessions() as session:
+        texts = (
+            await session.scalars(
+                select(Message.text)
+                .join(Conversation, Conversation.id == Message.conversation_id)
+                .where(Conversation.lead_id == lead_id)
+                .order_by(Message.id)
+            )
+        ).all()
+    assert len(texts) == 2
+    assert "Запрос КП 2" in texts[1]
+
+
 async def test_archive_with_reason(stand: Stand) -> None:
     mail_id = await _one_mail(stand)
     who = await stand.principal()

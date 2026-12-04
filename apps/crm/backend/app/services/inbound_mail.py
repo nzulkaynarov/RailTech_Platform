@@ -61,8 +61,9 @@ from app.security import audit
 from app.security.principal import Principal
 from app.services import inbound_mail_view as view
 from app.services import inbound_mail_work as work
-from app.services import web_lead_sla
+from app.services import message_log, web_lead_sla
 from app.services.inbound_mail_assist import record_decision
+from app.services.lead_email_reply import email_conversation
 from app.services.mail import MailService
 from app.services.mail_templates import RenderedEmail
 from app.services.settings import SettingsService
@@ -76,6 +77,7 @@ PAGE_LIMIT = 200
 SPAM_REASON = "Спам"
 _NOTE_MARK = "[почта] "
 _SUMMARY_MAX = 2000
+_MAX_FILES = 20  # as the message attachment route (`lead_attachments.MAX_ATTACHMENTS`)
 
 
 class Storage(Protocol):
@@ -247,9 +249,11 @@ class InboundMailService:
             )
             if existing is not None:
                 await _note(session, existing, row, who)
+                await _letter_message(session, existing, row)
                 lead_id, created = existing.id, False
             else:
                 lead = await _new_lead(session, row, now, web_lead_sla.due_at(cfg, now), who)
+                await _letter_message(session, lead, row)
                 lead_id, created = lead.id, True
             work.finish(row, "lead", who, now)
             await record_decision(session, row, "create_lead", who.actor)
@@ -449,6 +453,38 @@ async def _note(session: AsyncSession, lead: Lead, row: InboundMail, who: Princi
     if not lead.need_summary:
         lead.need_summary = _need(row)
     await events.publish(session, "lead.updated", lead_id=lead.id)
+
+
+async def _letter_message(session: AsyncSession, lead: Lead, row: InboundMail) -> None:
+    """The letter itself as the client's message in the lead thread (channel e-mail).
+
+    Without it the card is empty: no letter to read, no file for «В заявку», nothing for the
+    request note. The files are the mail's own stored objects (same bucket), not copies.
+    """
+    files = [
+        {
+            "kind": "file",
+            "name": str(item.get("name") or "file"),
+            "mime": str(item.get("content_type") or "application/octet-stream"),
+            "size": item.get("size"),
+            "stored": True,
+            "storage_key": item["storage_key"],
+        }
+        for item in (row.attachments or [])
+        if item.get("storage_key") and not item.get("inline")
+    ][:_MAX_FILES]
+    conversation = await email_conversation(session, lead.id)
+    await message_log.add(
+        session,
+        conversation,
+        role="lead",
+        text=_need(row),
+        attachments=files,
+        meta={"channel": "email", "inbound_mail_id": row.id},
+    )
+    received = row.received_at
+    if lead.last_lead_msg_at is None or (received and received > lead.last_lead_msg_at):
+        lead.last_lead_msg_at = received
 
 
 async def _new_lead(

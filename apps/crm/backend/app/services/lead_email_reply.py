@@ -21,7 +21,7 @@ EMAIL = "email"
 TEMPLATE = "lead_reply"
 
 
-async def _email_conversation(session: AsyncSession, lead_id: int) -> Conversation:
+async def email_conversation(session: AsyncSession, lead_id: int) -> Conversation:
     stmt = (
         select(Conversation)
         .where(
@@ -67,7 +67,7 @@ async def send_reply(
         if await bounces.is_blocked(session, lead.email):
             # Адрес мог стать недоставляемым после выбора канала: перепроверка под блокировкой лида.
             raise ConflictError("address is undeliverable", reason=Reason.EMAIL_UNDELIVERABLE)
-        conversation = await _email_conversation(session, lead_id)
+        conversation = await email_conversation(session, lead_id)
         meta: dict[str, Any] = {"mode": "manager", "channel": EMAIL, "delivery": "sent"}
         if key is not None:
             meta["client_message_id"] = key

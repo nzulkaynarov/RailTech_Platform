@@ -944,6 +944,7 @@
     "outcome": {
       "registered": "Registered: {{number}}",
       "lead": "Lead {{number}}",
+      "createRequest": "Create request",
       "replied": "Reply sent",
       "archived": "Archived: {{reason}}",
       "unknown": "Handled",

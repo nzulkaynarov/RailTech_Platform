@@ -188,6 +188,11 @@ export function toRequestPayload(
   return payload;
 }
 
+/** Способ согласия по умолчанию: лид из письма — «письмом»; сотрудник может выбрать другой. */
+export function leadConsentMethod(leadChannel: string | null): RequestFormInConsentMethod {
+  return leadChannel === "email" ? "email" : "phone";
+}
+
 /** Why the request note of a lead cannot be built yet: Telegram consent comes only from the bot, others - the Contact step. */
 export function noteConsentBlock(
   leadChannel: string | null,

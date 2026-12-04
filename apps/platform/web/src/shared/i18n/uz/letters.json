@@ -944,6 +944,7 @@
     "outcome": {
       "registered": "Röyxatga olindi: {{number}}",
       "lead": "Lid {{number}}",
+      "createRequest": "Ariza yaratiş",
       "replied": "Javob yuborildi",
       "archived": "Arxivga: {{reason}}",
       "unknown": "Körib çiqildi",

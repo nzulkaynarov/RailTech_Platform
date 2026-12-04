@@ -944,6 +944,7 @@
     "outcome": {
       "registered": "Зарегистрировано: {{number}}",
       "lead": "Лид {{number}}",
+      "createRequest": "Создать заявку",
       "replied": "Ответ отправлен",
       "archived": "В архив: {{reason}}",
       "unknown": "Разобрано",

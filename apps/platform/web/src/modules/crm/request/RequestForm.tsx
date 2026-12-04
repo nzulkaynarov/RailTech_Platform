@@ -52,6 +52,7 @@ import {
   type RequestFormState,
   emptyRequestForm,
   inviteDefault,
+  leadConsentMethod,
   noteConsentBlock,
   toRequestPayload,
   validateRequest,
@@ -80,6 +81,8 @@ function initialState(lead: LeadCard | null, clientId: number | null): RequestFo
   state.email = lead.contacts.email ?? "";
   state.useLeadTelegram = lead.channel === "telegram" && Boolean(lead.contacts.telegram);
   state.summary = lead.need ?? "";
+  // Лид из письма: основание согласия, которое отметит сотрудник, — письмо, а не звонок
+  state.consentMethod = leadConsentMethod(lead.channel);
   return state;
 }
 

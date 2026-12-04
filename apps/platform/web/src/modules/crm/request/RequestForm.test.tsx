@@ -23,6 +23,7 @@ import { requestDraftScope } from "./draft";
 import {
   type RequestContext,
   emptyRequestForm,
+  leadConsentMethod,
   noteConsentBlock,
   toRequestPayload,
   validateRequest,
@@ -1121,6 +1122,15 @@ describe("основание заявки без согласия", () => {
     expect(noteConsentBlock("web", false)).toBe("mark");
     expect(noteConsentBlock("phone", false)).toBe("mark");
     expect(noteConsentBlock("telegram", true)).toBeNull();
+  });
+});
+
+describe("способ согласия по умолчанию", () => {
+  it("лид из письма — «письмом», остальные — как прежде", () => {
+    expect(leadConsentMethod("email")).toBe("email");
+    expect(leadConsentMethod("phone")).toBe("phone");
+    expect(leadConsentMethod("web")).toBe("phone");
+    expect(leadConsentMethod(null)).toBe("phone");
   });
 });
 
