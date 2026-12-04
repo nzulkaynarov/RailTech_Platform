@@ -18675,6 +18675,8 @@ export interface components {
       contacts: components["schemas"]["ConversationContacts"];
       facts: components["schemas"]["HandoffFacts"];
       request: string | null;
+      /** @description Лид из письма: тема и ссылка «Открыть письмо» (`/eds/mail/{id}`) вместо копии текста; `null` или нет поля — лид не из письма */
+      letter?: components["schemas"]["LeadLetter"] | null;
       handoff: components["schemas"]["HandoffInfo"] | null;
       /** @description Лид уже стал клиентом (компания в ERP) */
       client_in_erp: boolean;
@@ -20319,6 +20321,12 @@ export interface components {
       items: components["schemas"]["LeadRow"][];
       total: number;
     };
+    /** @description Письмо, из которого заведён лид; тела письма в лиде нет */
+    LeadLetter: {
+      /** @description Номер письма в «Документы · Почта» */
+      id: number;
+      subject: string;
+    };
     LeadMessagePreview: {
       /** @enum {string} */
       author: "lead" | "bot" | "manager" | "system";
@@ -20395,6 +20403,8 @@ export interface components {
       };
       facts: components["schemas"]["HandoffFacts"];
       need: string | null;
+      /** @description Лид из письма: тема и ссылка «Открыть письмо» (`/eds/mail/{id}`) вместо копии текста; `null` или нет поля — лид не из письма */
+      letter?: components["schemas"]["LeadLetter"] | null;
       /** @description Названия продуктов */
       interest: string[];
       handoff: components["schemas"]["HandoffInfo"] | null;

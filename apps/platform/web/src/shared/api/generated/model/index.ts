@@ -752,6 +752,7 @@ export * from "./leadDuplicateField";
 export * from "./leadDuplicateKind";
 export * from "./leadIn";
 export * from "./leadInSource";
+export * from "./leadLetter";
 export * from "./leadManagerList";
 export * from "./leadMessagePreview";
 export * from "./leadMessagePreviewAuthor";

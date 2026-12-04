@@ -317,6 +317,36 @@ async def test_card_of_a_lead_without_client_and_notices(
     assert all(c.url.path != "/api/v1/clients/12" for c in crm.calls)
 
 
+async def test_card_of_a_lead_from_a_letter_carries_subject_and_link_not_a_copy(
+    web: Web, crm: CrmLeadsFake, check: ContractChecker
+) -> None:
+    crm.answer(
+        "GET",
+        "leads/2041",
+        body=lead_detail(
+            2041,
+            source="email",
+            need_summary="Запрос КП на насосные агрегаты",
+            consent_method="email",
+            letter={"inbound_mail_id": 18, "subject": "Запрос КП на насосные агрегаты"},
+        ),
+    )
+    await web.login(["MANAGER"])
+    card = check(await web.client.get(f"{BASE}/L-2041"), "/crm/leads/{lead}", "get").json()
+    assert card["letter"] == {"id": 18, "subject": "Запрос КП на насосные агрегаты"}
+    assert card["need"] == "Запрос КП на насосные агрегаты"
+    assert card["consent"]["method"] == "email"
+
+
+async def test_card_of_a_lead_not_from_a_letter_has_no_letter(
+    web: Web, crm: CrmLeadsFake, check: ContractChecker
+) -> None:
+    crm.answer("GET", "leads/2041", body=lead_detail(2041))
+    await web.login(["MANAGER"])
+    card = check(await web.client.get(f"{BASE}/L-2041"), "/crm/leads/{lead}", "get").json()
+    assert card.get("letter") is None
+
+
 async def test_card_carries_what_crm_allows_me_and_who_leads(
     web: Web, crm: CrmLeadsFake, check: ContractChecker
 ) -> None:

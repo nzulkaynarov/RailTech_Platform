@@ -31713,6 +31713,13 @@ components:
         contacts: {$ref: '#/components/schemas/ConversationContacts'}
         facts: {$ref: '#/components/schemas/HandoffFacts'}
         request: {type: [string, 'null']}
+        letter:
+          description: >-
+            Лид из письма: тема и ссылка «Открыть письмо» (`/eds/mail/{id}`) вместо копии текста; `null` или нет поля —
+            лид не из письма
+          oneOf:
+            - $ref: '#/components/schemas/LeadLetter'
+            - type: 'null'
         handoff:
           oneOf:
             - $ref: '#/components/schemas/HandoffInfo'
@@ -33902,6 +33909,15 @@ components:
           items: {$ref: '#/components/schemas/LeadRow'}
         total: {type: integer, minimum: 0}
 
+    LeadLetter:
+      type: object
+      additionalProperties: false
+      required: [id, subject]
+      description: Письмо, из которого заведён лид; тела письма в лиде нет
+      properties:
+        id: {type: integer, description: 'Номер письма в «Документы · Почта»'}
+        subject: {type: string}
+
     LeadMessagePreview:
       type: object
       additionalProperties: false
@@ -33990,6 +34006,13 @@ components:
               description: Отметка сотрудника (звонок, письмо, бумага); `null` — согласие дано в боте или его нет
         facts: {$ref: '#/components/schemas/HandoffFacts'}
         need: {type: [string, 'null']}
+        letter:
+          description: >-
+            Лид из письма: тема и ссылка «Открыть письмо» (`/eds/mail/{id}`) вместо копии текста; `null` или нет поля —
+            лид не из письма
+          oneOf:
+            - $ref: '#/components/schemas/LeadLetter'
+            - type: 'null'
         interest: {type: array, items: {type: string}, description: 'Названия продуктов'}
         handoff:
           oneOf:

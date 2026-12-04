@@ -108,7 +108,7 @@ async function signInAt(
 }
 
 for (const width of WIDTHS) {
-  test(`@mobile типы писем: список, фильтр, «Передать на загрузку прайса», смена типа · ${String(width)}`, async ({
+  test(`@mobile типы писем: список, фильтр, письмо с ценой без права на каталог, смена типа · ${String(width)}`, async ({
     page,
   }) => {
     await signInAt(page, width, REGISTRAR);
@@ -129,16 +129,15 @@ for (const width of WIDTHS) {
     await expect(page.getByRole("tab", { name: "Новые · 6" })).toBeVisible();
     await settledScreenshot(page, "mail-types-filter");
 
-    // письмо с типом «КП партнёра»: у делопроизводителя нет права на каталог — основная кнопка «Передать на загрузку прайса»
+    // письмо с типом «КП партнёра»: у делопроизводителя нет права на каталог — ни «Загрузить прайс», ни «Передать на загрузку прайса»
     await page.getByRole("link", { name: /Открыть письмо «Коммерческое предложение/ }).click();
     await expect(
       page.getByRole("heading", { level: 1, name: "Коммерческое предложение на скрепления КБ-65" }),
     ).toBeVisible();
-    const primary = page.getByRole("button", { name: "Передать на загрузку прайса" });
-    await expect(primary).toBeVisible();
+    await expect(page.getByRole("button", { name: "Передать на загрузку прайса" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Загрузить прайс", exact: true })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Создать лид" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /Другое действие/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Подсказать", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Создать лид" })).toBeVisible();
     await expectNoViolations(page, "карточка КП партнёра");
     await expectFits(page, "карточка КП партнёра");
     await settledScreenshot(page, "mail-types-card-price", "Тип письма");
@@ -152,22 +151,7 @@ for (const width of WIDTHS) {
     await expect(page.getByText(/сменил тип — Запрос клиента/)).toBeVisible();
     await settledScreenshot(page, "mail-types-card-changed", "Тип письма");
 
-    // вернули «КП партнёра» и передали снабженцу: письмо ушло из «Новых»
-    await chooseOption(
-      page.getByRole("combobox", { name: "Сменить тип" }),
-      "КП или прайс партнёра",
-    );
-    await page.getByRole("button", { name: "Передать на загрузку прайса" }).click();
-    await expect(page.getByText("Демо Снабженцев")).toBeVisible();
-    await settledScreenshot(page, "mail-types-price-handover", "Тип письма");
-    await page.getByRole("button", { name: "Передать на загрузку", exact: true }).click();
-    await expect(
-      page.getByText("Письмо передано на загрузку прайса: Демо Снабженцев"),
-    ).toBeVisible();
-    const queue = page.getByRole("list", { name: "Письма, ждущие разбора" });
-    await expect(queue.getByText("Коммерческое предложение на скрепления КБ-65")).toHaveCount(0);
-    await expect(page.getByRole("tab", { name: "Новые · 5" })).toBeVisible();
-    await expectNoViolations(page, "список после оформления");
+    await expectNoViolations(page, "карточка после смены типа");
   });
 
   test(`типы писем: «Загрузить прайс» при праве на каталог, итог «Прайс загружен» и возврат · ${String(width)}`, async ({
@@ -205,13 +189,13 @@ for (const width of WIDTHS) {
   }) => {
     await signInAt(page, width, REGISTRAR);
     await spaGoto(page, "/eds/mail/28");
-    await page.getByRole("button", { name: "Передать на загрузку прайса" }).click();
-    await page.getByRole("button", { name: "Передать на загрузку", exact: true }).click();
-    await expect(
-      page.getByText("Письмо передано на загрузку прайса: Демо Снабженцев"),
-    ).toBeVisible();
-    // После передачи приложение само возвращает к списку: без ожидания этот переход перебивает следующий (Х-19).
-    await expect(page).toHaveURL(/\/eds\/mail$/);
+    // письмо передали снабженцу запросом: кнопки передачи прайса в карточке больше нет
+    await expect(page.getByRole("button", { name: "Передать на загрузку прайса" })).toHaveCount(0);
+    await page.evaluate(`fetch("/api/v1/inbound-mail/28/handover", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ user_id: "u-demo-supply", purpose: "price" }),
+    })`);
     await spaGoto(page, "/eds/mail/18");
     await expect(page).toHaveURL(/\/eds\/mail\/18$/);
     await chooseOption(page.getByRole("combobox", { name: "Сменить тип" }), "Счёт партнёра");

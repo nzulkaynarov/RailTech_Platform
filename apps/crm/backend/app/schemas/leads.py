@@ -113,6 +113,13 @@ class LeadOut(BaseModel):
     can_return_to_bot: bool | None = None
 
 
+class LeadLetterOut(BaseModel):
+    """The letter the lead was made from: a reference («Открыть письмо»), not a copy of its body."""
+
+    inbound_mail_id: int
+    subject: str
+
+
 class HandedPartnerOut(BaseModel):
     """Who the lead was handed to (LEAD-CLOSE-2): ERP company id, its name at closing, the note."""
 
@@ -194,6 +201,8 @@ class LeadDetail(LeadOut):
     origin: "LeadOriginOut | None" = None
     # Лид, на который указывает дубль (LH-1).
     duplicate_of_lead_id: int | None = None
+    # Письмо, из которого заведён лид (последнее по лиду): тема и ссылка; тела письма в лиде нет.
+    letter: "LeadLetterOut | None" = None
     # «Передан как партнёр» (ЛП-1): заявка кандидата в ERP; `discarded_kind` у такого лида пуст.
     partner_application_id: int | None = None
     # «Передан партнёру» (LEAD-CLOSE-2): партнёр ERP, которому отдан лид; `discarded_kind` пуст.
