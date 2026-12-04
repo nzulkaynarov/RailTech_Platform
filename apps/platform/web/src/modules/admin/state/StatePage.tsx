@@ -2,7 +2,7 @@ import { Card } from "antd";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useSearchParams } from "react-router";
 
-import { canEdit, canSee } from "../../../app/access";
+import { canEdit, canEditSystem, canSee } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import { WIZARD_PATH, visibleTitleKey } from "../../../entities/setup/steps";
 import { STEP_CARD, UNKNOWN_FACT, cardFact } from "../../../entities/status/facts";
@@ -183,6 +183,7 @@ function StateBody() {
   const { t } = useTranslation(["modules", "integrations"]);
   const { me } = useAuth();
   const admin = canEdit(me, "admin");
+  const systemEditor = canEditSystem(me);
   const withCompany = canSee(me, { resource: "company.settings" });
   const withSigning = canSee(me, { resource: "eds.signing.manage" });
   const withSystem = canSee(me, { resource: "admin.system" });
@@ -307,7 +308,7 @@ function StateBody() {
                   {...(found && found.fact.state !== "works" && canOpen(cardTarget(card).page)
                     ? { open: cardTarget(card) }
                     : {})}
-                  {...(admin
+                  {...(systemEditor
                     ? {
                         onCheck: () => {
                           void check.start(card);

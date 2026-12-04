@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 
+import { buildMe, readSession } from "../../../mocks/mockSession";
 import { server } from "../../../test/server";
 import { panelEl, renderAt, signIn, setupIntegrationsTests } from "./testkit";
 
@@ -194,6 +195,24 @@ describe("Admin · Внешние интеграции: обзор", () => {
       headers: { "X-CSRF-Token": "mock-csrf-token-0123456789abcdef" },
     });
     expect(response.status).toBe(403);
+  });
+
+  it("роль с «admin: full», но без «admin.system: full» видит страницу без кнопок изменения (как отвечает сервер)", async () => {
+    signIn("admin@demo.example");
+    const session = readSession();
+    const admin = session ? buildMe(session) : undefined;
+    if (!admin) throw new Error("нет сессии администратора");
+    server.use(
+      http.get("*/me", () =>
+        HttpResponse.json({ ...admin, resources: { ...admin.resources, "admin.system": "read" } }),
+      ),
+    );
+    renderAt("/admin/integrations");
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Сервисы" })).toBeVisible();
+    await screen.findByRole("heading", { level: 2, name: "Требует внимания" });
+    // BFF меняет только при `admin: full` и `admin.system: full` вместе: ни «Проверить», ни «Проверить снова», ни форм ключа
+    expect(screen.queryByRole("button", { name: /^Проверить/ })).not.toBeInTheDocument();
   });
 
   it("администратор читает расходы", async () => {

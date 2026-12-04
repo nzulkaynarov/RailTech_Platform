@@ -9,6 +9,7 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts.models import Company, CompanyMember, CompanyType, CustomUser, SystemRole, WorkspaceRole
+from accounts.tests.read_roles import viewer_roles
 from crm import services as crm_services
 from crm.models import DocumentTemplate, DocumentTemplateKind, GeneratedDocumentStatus
 
@@ -34,7 +35,12 @@ def _company(name, inn):
 def _member(company, email, *, role_code="OWNER"):
     user = CustomUser.objects.create_user(email=email, username=email, password="x")
     CompanyMember.objects.create(
-        user=user, company=company, role=WorkspaceRole.objects.get(code=role_code), is_active=True, is_primary=True
+        user=user,
+        company=company,
+        company_roles=viewer_roles(company),
+        role=WorkspaceRole.objects.get(code=role_code),
+        is_active=True,
+        is_primary=True,
     )
     if role_code == "OWNER":
         _grant_head(user, company)
@@ -110,8 +116,9 @@ def test_non_privileged_member_cannot_create(lookups):
     assert resp.status_code == 403
 
 
-def test_queryset_scoped_to_own_plus_samples(lookups):
+def test_queryset_scoped_to_own_plus_samples(lookups, settings):
     company_a = _company("A", "A1")
+    settings.OWN_COMPANY_ID = company_a.id
     user_a = _member(company_a, "a@t.uz")
     own = crm_services.create_template(company_a, user_a, name="Own", kind_code="CUSTOM", body_html="x")
     company_b = _company("B", "B1")
@@ -131,8 +138,9 @@ def test_queryset_scoped_to_own_plus_samples(lookups):
     assert foreign.id not in ids
 
 
-def test_idor_foreign_template_not_retrievable(lookups):
+def test_idor_foreign_template_not_retrievable(lookups, settings):
     company_a = _company("A", "A1")
+    settings.OWN_COMPANY_ID = company_a.id
     user_a = _member(company_a, "a@t.uz")
     company_b = _company("B", "B1")
     user_b = _member(company_b, "b@t.uz")

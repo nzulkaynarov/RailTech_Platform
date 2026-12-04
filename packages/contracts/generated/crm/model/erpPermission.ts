@@ -9,6 +9,8 @@
 export type ErpPermission = (typeof ErpPermission)[keyof typeof ErpPermission];
 
 export const ErpPermission = {
+  dealread: "deal.read",
+  peopleread: "people.read",
   dealmanage: "deal.manage",
   dealassign: "deal.assign",
   quotebuild: "quote.build",
@@ -21,6 +23,7 @@ export const ErpPermission = {
   contractmanage: "contract.manage",
   contractsign: "contract.sign",
   contractapprove_template: "contract.approve_template",
+  catalogread: "catalog.read",
   catalogmanage: "catalog.manage",
   catalogpublish: "catalog.publish",
   supplymanage: "supply.manage",

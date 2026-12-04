@@ -12,6 +12,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts.models import Company, CompanyMember, CompanyType, Contact, CustomUser, WorkspaceRole
 from accounts.services.clients import create_offline_client
+from accounts.tests.read_roles import viewer_roles
 
 
 @pytest.fixture
@@ -28,7 +29,13 @@ def scene(db, grant):
     def member(company, email, **flags):
         user = CustomUser.objects.create_user(email=email, username=email, password="x", is_active=True)
         CompanyMember.objects.create(
-            user=user, company=company, role=owner_role, is_active=True, is_primary=True, **flags
+            user=user,
+            company=company,
+            company_roles=viewer_roles(company),
+            role=owner_role,
+            is_active=True,
+            is_primary=True,
+            **flags,
         )
         return user
 

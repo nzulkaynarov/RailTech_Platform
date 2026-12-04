@@ -15,6 +15,8 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts.models import Company, CompanyMember, CompanyType, CustomUser, SystemRole, WorkspaceRole
+from accounts.testing import grant_head, make_own_company
+from accounts.tests.read_roles import viewer_roles
 from crm.models import (
     Act,
     ActStatus,
@@ -74,6 +76,7 @@ def _member(company, email, *, can_sell=False):
     CompanyMember.objects.create(
         user=user,
         company=company,
+        company_roles=viewer_roles(company),
         role=WorkspaceRole.objects.get(code="OWNER"),
         is_active=True,
         is_primary=True,
@@ -192,6 +195,11 @@ def billing_docs(world):
 @pytest.mark.parametrize("doc_type", _DOC_TYPES)
 def test_staff_and_buyer_see_billing_doc(world, billing_docs, doc_type):
     doc_id = billing_docs[doc_type]
+    if doc_type in ("invoice", "payment"):
+        # ACCESS-0: счета и платежи сотруднику отдаёт право чтения финансов (роль «Руководитель»)
+        seller_company = world["seller_user"].memberships.first().company
+        make_own_company(seller_company)
+        grant_head(world["seller_user"], seller_company)
     for viewer_key in ("seller_user", "buyer_user"):
         resp = _api(world[viewer_key]).get(_ENDPOINTS[doc_type])
         assert resp.status_code == 200
@@ -299,3 +307,25 @@ def test_outsider_cannot_retrieve_contract_detail(world, billing_docs):
     url = f"{_ENDPOINTS['contract']}{billing_docs['contract']}/"
     resp = _api(world["other_user"]).get(url)
     assert resp.status_code in (403, 404), "outsider reached contract detail"
+
+
+@pytest.mark.parametrize("doc_type", ["invoice", "payment"])
+def test_staff_without_finance_right_does_not_read_invoices_and_payments(world, billing_docs, doc_type):
+    """ACCESS-0, случай B: сотрудник без права чтения финансов получает отказ ERP на списках счетов и платежей."""
+    make_own_company(world["seller_user"].memberships.first().company)
+    resp = _api(world["seller_user"]).get(_ENDPOINTS[doc_type])
+    assert resp.status_code == 403
+    assert resp.json()["detail"] == "ROLE_NOT_PERMITTED"
+
+
+def test_deal_reader_downloads_invoice_pdf_but_not_the_invoice_list(world, billing_docs):
+    """ACCESS-0: PDF счёта из карточки проекта открыт области сделок; список счетов — только финансовым правам."""
+    company = world["seller_user"].memberships.first().company
+    make_own_company(company)
+    role = company.roles.model.objects.create(company=company, name="deal-reader", permissions=["deal.read"])
+    membership = world["seller_user"].memberships.first()
+    membership.company_roles.set([role])
+    api = _api(world["seller_user"])
+    pdf = api.get(f"{_ENDPOINTS['invoice']}{billing_docs['invoice']}/download-pdf/")
+    assert pdf.status_code != 403, pdf.content
+    assert api.get(_ENDPOINTS["invoice"]).status_code == 403

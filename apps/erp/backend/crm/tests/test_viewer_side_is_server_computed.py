@@ -17,6 +17,7 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts.models import Company, CompanyMember, CompanyType, CustomUser, SystemRole, WorkspaceRole
+from accounts.tests.read_roles import viewer_roles
 from crm.models import Deal, DealStage
 
 pytestmark = pytest.mark.django_db
@@ -35,6 +36,7 @@ def _member(user, company):
     CompanyMember.objects.create(
         user=user,
         company=company,
+        company_roles=viewer_roles(company),
         role=WorkspaceRole.objects.get(code="OWNER"),
         is_active=True,
         is_primary=True,

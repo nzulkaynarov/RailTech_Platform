@@ -161,7 +161,7 @@ def _union(employee: Employee) -> CompoundSelect[Any]:
         ApprovalRoute.quote_snapshot["currency"].astext,
         false(),
         false(),
-    ).where(ApprovalRoute.template == "quote", access.route_visible(employee))
+    ).where(ApprovalRoute.template == "quote", access.route_in_registry(employee))
     parts = [documents, quotes]
     # Входящие письма — метаданные отправителя (имя, ИНН) — только с `letters.read`, как `/letters`.
     if access.can_read_letters(employee):

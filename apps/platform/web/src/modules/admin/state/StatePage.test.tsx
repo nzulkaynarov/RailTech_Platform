@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { usePanelsStore } from "../../../app/shell/panelsStore";
 import { resetFeedMocks } from "../../../mocks/feedHandlers";
-import { endSession } from "../../../mocks/mockSession";
+import { buildMe, endSession, readSession } from "../../../mocks/mockSession";
 import { resetTicketsMock } from "../../../mocks/ticketsStore";
 import i18n from "../../../shared/i18n";
 import { renderApp, signInAs } from "../../../test/renderApp";
@@ -247,5 +247,30 @@ describe("Настройки · «Состояние» (ЕВ-2а, доска 37)
     await waitFor(() => {
       expect(screen.queryByRole("heading", { level: 1, name: "Состояние" })).toBeNull();
     });
+  });
+  // Права, случай C: кнопка проверки службы — тем же ролям, которым отвечает сервер (`admin: full` и `admin.system: full`).
+  it("«Проверить» у служб есть при `admin.system: full` и пропадает у роли с `admin: full` без `admin.system`", async () => {
+    await openState("admin@demo.example");
+    const services = await screen.findByRole("region", { name: "Службы" });
+    expect(
+      (await within(services).findAllByRole("button", { name: /^Проверить/ })).length,
+    ).toBeGreaterThan(0);
+    cleanup();
+    endSession();
+
+    signInAs("admin@demo.example");
+    const session = readSession();
+    const admin = session ? buildMe(session) : undefined;
+    if (!admin) throw new Error("нет сессии администратора");
+    server.use(
+      http.get("*/me", () =>
+        HttpResponse.json({ ...admin, resources: { ...admin.resources, "admin.system": "read" } }),
+      ),
+    );
+    renderApp("/admin");
+    await screen.findByRole("heading", { level: 1, name: "Состояние" });
+    const region = await screen.findByRole("region", { name: "Службы" });
+    await within(region).findAllByRole("listitem");
+    expect(within(region).queryByRole("button", { name: /^Проверить/ })).toBeNull();
   });
 });

@@ -553,4 +553,18 @@ describe("Органайзер · Люди", () => {
     expect(screen.queryByRole("button", { name: /экспорт|выгруз|csv|excel/i })).toBeNull();
     expect(screen.queryByRole("link", { name: /экспорт|выгруз|csv|excel/i })).toBeNull();
   });
+
+  it("вкладка «Лиды» только у тех, кто читает лиды; люди клиентов и партнёров — у читающих их область", async () => {
+    server.use(
+      http.get("*/staff", () => HttpResponse.json({ items: [] })),
+      http.get("*/people/leads", () => HttpResponse.json({ items: [], total: 0 })),
+    );
+    signInAs("supply@demo.example");
+    renderApp("/chats/contacts");
+    expect(await screen.findByRole("button", { name: "Демо Клиентов" })).toBeVisible();
+    expect(
+      screen.getByText("Люди клиентов", { selector: ".ant-segmented-item-label" }),
+    ).toBeVisible();
+    expect(screen.queryByText("Лиды", { selector: ".ant-segmented-item-label" })).toBeNull();
+  });
 });

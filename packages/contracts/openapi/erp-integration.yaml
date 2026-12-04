@@ -49,6 +49,12 @@ info:
 
     ДОК-10 (аддитивно, без подъёма версии): `ErpPermission` + `contract.approve_template` — утверждение шаблонов договоров
     и решение по отступлениям; CRM выдаёт его из раздела `eds.visa.legal` (держатель зоны «Право»).
+
+    ACCESS-0 (аддитивно, без подъёма версии): `ErpPermission` + `deal.read`, `catalog.read` — права чтения областей;
+    CRM выдаёт их из разделов каталога Платформы (`platform-rbac.yaml`, уровень `read`).
+
+    ACCESS-0 (аддитивно, без подъёма версии): `ErpPermission` + `people.read` — чтение людей клиентов и партнёров; CRM
+    выдаёт его из разделов лидов.
   contact:
     name: RailTech Platform — docs/architecture/CONTRACTS.md
 servers:
@@ -1685,6 +1691,8 @@ components:
         Снимок каталога прав бэк-офиса ERP (`accounts.constants.Permission`, docs/systems/erp/CONVENTIONS.md §6). Новый код
         появляется в каталоге ERP и здесь в одном PR; тест CRM сверяет этот список с каталогом и с картой прав CRM.
       enum:
+        - deal.read
+        - people.read
         - deal.manage
         - deal.assign
         - quote.build
@@ -1697,6 +1705,7 @@ components:
         - contract.manage
         - contract.sign
         - contract.approve_template
+        - catalog.read
         - catalog.manage
         - catalog.publish
         - supply.manage

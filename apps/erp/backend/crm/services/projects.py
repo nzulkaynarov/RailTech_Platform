@@ -435,8 +435,36 @@ def project_row(deal) -> dict:
 # ── Карточка ───────────────────────────────────────────────────────────────────────────────────────
 
 
-def _journal(deal, limit: int = 60) -> list:
-    """История документов проекта: кто, когда, что сделал и по какой причине (новые первыми)."""
+# Шаги одобрения КП в журнале: их видит тот, кто читает КП, автор КП и тот, кто одобряет; остальным читателям проекта
+# журнал приходит без этих строк.
+QUOTE_APPROVAL_CODES = frozenset({"quote.sent_to_director", "quote.submitted_for_review", "quote.approved_force"})
+QUOTE_APPROVAL_PREFIXES = ("quote.director_", "quote.approval_", "quote.visas_")
+QUOTE_READ_RIGHTS = (
+    "deal.manage",
+    "quote.build",
+    "quote.edit_pricing",
+    "quote.view_cost_margin",
+    "quote.send",
+    "quote.review",
+    "quote.visa_goods",
+    "quote.visa_services",
+)
+
+
+def _is_quote_approval(code: str) -> bool:
+    return code in QUOTE_APPROVAL_CODES or code.startswith(QUOTE_APPROVAL_PREFIXES)
+
+
+def _sees_quote_approvals(user) -> bool:
+    from accounts.services.permissions import staff_has_permission
+
+    return user is None or staff_has_permission(user, QUOTE_READ_RIGHTS)
+
+
+def _journal(deal, user=None, limit: int = 60) -> list:
+    """История документов проекта: кто, когда, что сделал и по какой причине (новые первыми).
+
+    Шаги одобрения КП видят только читатели КП и автор КП (`_sees_quote_approvals`)."""
     query = Q()
     for prefix in JOURNAL_PREFIXES:
         query |= Q(event_code__startswith=prefix)
@@ -446,6 +474,13 @@ def _journal(deal, limit: int = 60) -> list:
         .order_by("-timestamp", "-id")[:limit]
     )
     logs = list(logs)
+    if not _sees_quote_approvals(user):
+        authored = set(deal.quotes.filter(prepared_by_id=user.pk).values_list("pk", flat=True))
+        logs = [
+            log
+            for log in logs
+            if not _is_quote_approval(log.event_code) or (log.entity_type == "quote" and log.entity_id in authored)
+        ]
     # Строки клиента, записанные до правки, несут только `contact_id` в параметрах: имена — одним запросом.
     from parties.models import Contact
 
@@ -791,7 +826,7 @@ def _who_can_card() -> dict:
 def project_card(deal, user) -> dict:
     """Карточка проекта: строка списка плюс документы с историей и действиями, исполнение с отметками доставки, журнал."""
     row = project_row(deal)
-    journal = _journal(deal)
+    journal = _journal(deal, user)
     contract = _live_contract(deal)
     acts = _live_acts(deal)
     act = max(acts, key=lambda a: a.id) if acts else None

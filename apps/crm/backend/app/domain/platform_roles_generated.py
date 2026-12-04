@@ -272,35 +272,65 @@ CRM_BACKEND: Final[dict[str, dict[str, tuple[str, ...]]]] = {
 ERP_BACKEND: Final[dict[str, dict[str, tuple[str, ...]]]] = {
     "dashboard.queue": {},
     "dashboard.summary": {
-        "full": ("data.export",),
+        "read": ("deal.read",),
+        "full": (
+            "deal.read",
+            "data.export",
+        ),
     },
-    "crm.leads": {},
-    "crm.leads.triage": {},
+    "crm.leads": {
+        "read": ("people.read",),
+        "full": ("people.read",),
+    },
+    "crm.leads.triage": {
+        "full": ("people.read",),
+    },
     "crm.mail": {},
     "crm.clients": {
+        "read": ("deal.read",),
         "full": (
+            "deal.read",
             "deal.manage",
             "quote.send",
         ),
     },
     "eds.inbox": {
-        "full": ("deal.assign",),
+        "read": ("deal.read",),
+        "full": (
+            "deal.read",
+            "deal.assign",
+        ),
     },
-    "eds.inbox.register": {},
+    "eds.inbox.register": {
+        "full": (
+            "deal.read",
+            "catalog.read",
+        ),
+    },
     "eds.drafts": {
-        "full": ("quote.review",),
+        "read": ("deal.read",),
+        "full": (
+            "deal.read",
+            "quote.review",
+        ),
     },
     "eds.projects": {
+        "read": ("deal.read",),
         "full": (
+            "deal.read",
             "contract.manage",
             "contract.sign",
             "fulfillment.act",
         ),
     },
     "eds.payments": {
-        "read": ("finance.view",),
+        "read": (
+            "finance.view",
+            "deal.read",
+        ),
         "full": (
             "finance.view",
+            "deal.read",
             "finance.invoice",
             "finance.payment",
             "finance.rates",
@@ -310,12 +340,23 @@ ERP_BACKEND: Final[dict[str, dict[str, tuple[str, ...]]]] = {
     "eds.memo.create": {},
     "eds.memo.approve": {},
     "eds.signing.manage": {},
-    "eds.visa.finance": {},
+    "eds.visa.finance": {
+        "full": ("deal.read",),
+    },
     "eds.visa.legal": {
-        "full": ("contract.approve_template",),
+        "full": (
+            "deal.read",
+            "contract.approve_template",
+        ),
     },
     "erp.calc": {
+        "read": (
+            "deal.read",
+            "catalog.read",
+        ),
         "full": (
+            "deal.read",
+            "catalog.read",
             "deal.manage",
             "quote.build",
             "quote.edit_pricing",
@@ -323,6 +364,8 @@ ERP_BACKEND: Final[dict[str, dict[str, tuple[str, ...]]]] = {
     },
     "erp.calc.goods": {
         "full": (
+            "deal.read",
+            "catalog.read",
             "quote.build",
             "quote.edit_pricing",
             "quote.visa_goods",
@@ -330,12 +373,20 @@ ERP_BACKEND: Final[dict[str, dict[str, tuple[str, ...]]]] = {
     },
     "erp.calc.services": {
         "full": (
+            "deal.read",
+            "catalog.read",
             "quote.build",
             "quote.visa_services",
         ),
     },
     "erp.stock": {
+        "read": (
+            "deal.read",
+            "catalog.read",
+        ),
         "full": (
+            "deal.read",
+            "catalog.read",
             "catalog.manage",
             "catalog.publish",
             "supply.manage",
@@ -349,7 +400,9 @@ ERP_BACKEND: Final[dict[str, dict[str, tuple[str, ...]]]] = {
     },
     "admin.system": {},
     "company.settings": {
+        "read": ("deal.read",),
         "full": (
+            "deal.read",
             "settings.edit",
             "settings.charge_templates",
         ),

@@ -242,7 +242,7 @@ def test_rights(partner_world, buyer):
     Currency.objects.get_or_create(code="USD", defaults={"name": "USD"})
     _order, _line, rfq, row = _scenario(w, w["cards"]["published"])
     body = {"currency": "USD", "lines": [{"id": row.pk, "unit_price": "5.00"}], **_source()}
-    reader = make_staff(w["own"], "reader@staff.example", [])
+    reader = make_staff(w["own"], "reader@staff.example", ["deal.read", "catalog.read"])
     engineer = make_staff(w["own"], "engineer@staff.example", ENGINEER)  # снабжение без цен поставщиков
 
     assert _on_behalf(api(reader), rfq, body).status_code == 403
@@ -272,7 +272,7 @@ def test_journal_hides_answer_prices_without_the_price_right(partner_world, buye
     Currency.objects.get_or_create(code="USD", defaults={"name": "USD"})
     _order, _line, rfq, row = _scenario(w, w["cards"]["published"])
     _on_behalf(api(buyer), rfq, {"currency": "USD", "lines": [{"id": row.pk, "unit_price": "5.00"}], **_source()})
-    reader = make_staff(w["own"], "reader@staff.example", [])
+    reader = make_staff(w["own"], "reader@staff.example", ["deal.read", "catalog.read"])
 
     own = api(buyer).get(f"{STOCK}/").json()["results"][0]["lines"][0]
     foreign = api(reader).get(f"{STOCK}/").json()["results"][0]["lines"][0]

@@ -383,7 +383,7 @@ def test_quote_send_comes_only_from_crm_clients_full() -> None:
     }
     assert holders == {("crm.clients", "full")}
     drafts = next(r for r in CATALOG["resources"] if r["key"] == "eds.drafts")
-    assert drafts["backend"]["erp"] == {"full": ["quote.review"]}
+    assert drafts["backend"]["erp"] == {"read": ["deal.read"], "full": ["deal.read", "quote.review"]}
 
 
 # ─── P8: регистрация входящих отдельно от резолюции; роли пилота ─────────────────────────────────────

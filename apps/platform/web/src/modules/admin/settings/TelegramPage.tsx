@@ -1,7 +1,7 @@
 import { Card } from "antd";
 import { useTranslation } from "react-i18next";
 
-import { canEdit } from "../../../app/access";
+import { canEditSystem } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import { LinkButton } from "../../../shared/ui/LinkButton";
 import { TemplatesView } from "../bot/TemplatesView";
@@ -29,7 +29,7 @@ const KB_PATH = "/crm/kb";
 export function TelegramPage() {
   const { t } = useTranslation(["bot", "modules"]);
   const { me } = useAuth();
-  const editable = canEdit(me, "admin");
+  const editable = canEditSystem(me);
   const [active, select] = useTabParam(TABS);
 
   let body;

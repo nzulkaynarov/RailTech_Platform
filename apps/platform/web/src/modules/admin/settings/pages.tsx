@@ -2,7 +2,7 @@ import { Card } from "antd";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
-import { canEdit, canSee } from "../../../app/access";
+import { canEdit, canEditSystem, canSee } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import { ExportsView } from "../bot/ExportsView";
 import { SoloSection } from "../company/solo";
@@ -96,10 +96,11 @@ export const MAIL_KINDS_LIST = "mail-types";
 export function MailPage() {
   const { me } = useAuth();
   const editable = canEdit(me, "admin");
+  const channelEditable = canEditSystem(me);
   return (
     <SettingsPage sectionKey="mail">
       <Card>
-        <MailPanel editable={editable} titled={false} />
+        <MailPanel editable={channelEditable} titled={false} />
       </Card>
       <Card id="pf-mail-kinds" styles={{ body: { padding: 0 } }}>
         <DictionariesTab readOnly={!editable} kind={MAIL_KINDS_LIST} />

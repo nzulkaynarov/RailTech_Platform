@@ -65,6 +65,8 @@ _PROPOSALS = OpenApiParameter(
 class ItemDeskViewSet(DeskViewSet):
     """Позиции: поиск и фильтр (чтение — любой сотрудник), создание и правка — `catalog.manage`."""
 
+    # миниатюра — картинка строки позиции на экранах КП, проектов и платежей: читает любой сотрудник
+    open_read_actions = frozenset({"thumbnail"})
     required_permissions = {
         "create": "catalog.manage",
         "partial_update": "catalog.manage",

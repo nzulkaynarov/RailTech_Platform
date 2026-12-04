@@ -119,7 +119,14 @@ async def test_provision_sends_role_and_catalog_permissions(wired: dict[str, Any
         "Менеджер",
     )
     assert payload.role == "backoffice"
-    assert payload.permissions == ("deal.manage", "quote.build", "quote.edit_pricing", "quote.send")
+    assert payload.permissions == _in_catalog_order(
+        "deal.read",
+        "catalog.read",
+        "deal.manage",
+        "quote.build",
+        "quote.edit_pricing",
+        "quote.send",
+    )
     assert wired["user"].erp_sync_error is None
 
 
@@ -140,8 +147,14 @@ async def test_provision_without_chosen_roles_sends_an_empty_list(wired: dict[st
     assert client.provisioned[0].role_codes == ()
 
 
+def _in_catalog_order(*codes: str) -> tuple[str, ...]:
+    return tuple(c for c in ERP_PERMISSIONS if c in codes)
+
+
 # Права ERP по матрицам ролей каталога, выписанные по разделам вручную (не из кода).
 SUPPLY_PERMISSIONS = (
+    "deal.read",
+    "catalog.read",
     "deal.manage",
     "quote.build",
     "quote.edit_pricing",
@@ -162,13 +175,24 @@ SUPPLY_PERMISSIONS = (
         (
             "MANAGER",
             "backoffice",
-            ("deal.manage", "quote.build", "quote.edit_pricing", "quote.send", "finance.view"),
+            _in_catalog_order(
+                "deal.read",
+                "people.read",
+                "catalog.read",
+                "deal.manage",
+                "quote.build",
+                "quote.edit_pricing",
+                "quote.send",
+                "finance.view",
+            ),
         ),
-        ("SUPPLY", "backoffice", SUPPLY_PERMISSIONS),
+        ("SUPPLY", "backoffice", _in_catalog_order(*SUPPLY_PERMISSIONS)),
         (
             "ACCOUNTANT",
             "backoffice",
-            (
+            _in_catalog_order(
+                "deal.read",
+                "catalog.read",
                 "contract.manage",
                 "contract.sign",
                 "fulfillment.act",
@@ -207,13 +231,10 @@ async def test_provision_by_two_platform_roles_is_the_union(wired: dict[str, Any
     (payload,) = client.provisioned
     assert payload.role == "backoffice"
     assert payload.role_codes == ()
-    # deal.manage у обеих, quote.send и finance.view (Q-D2-4-1 п. 2) — от менеджера (C1-G-4),
-    # остальное — снабжение
-    assert payload.permissions == (
-        *SUPPLY_PERMISSIONS[:4],
-        "quote.send",
-        *SUPPLY_PERMISSIONS[4:],
-        "finance.view",
+    # deal.manage у обеих; people.read, quote.send (C1-G-4) и finance.view (Q-D2-4-1 п. 2) —
+    # от менеджера, остальное — снабжение
+    assert payload.permissions == _in_catalog_order(
+        *SUPPLY_PERMISSIONS, "people.read", "quote.send", "finance.view"
     )
 
 
@@ -231,7 +252,7 @@ async def test_provision_after_platform_roles_are_removed_returns_to_manual_role
     assert (payload.role, payload.role_codes, payload.permissions) == (
         "backoffice",
         ("VIEWER",),
-        (),
+        ("deal.read", "catalog.read"),
     )
 
 

@@ -9,7 +9,7 @@ from rest_framework.exceptions import APIException
 from rest_framework.response import Response
 
 from catalog.desk.audit import record, snapshot
-from core.permissions import RoleGatedViewMixin
+from core.permissions import READ_OPEN, RoleGatedViewMixin
 
 from ..models import Category, DomainType, ProductStatus, StockStatus
 from ..serializers import (
@@ -40,6 +40,9 @@ LIST_CACHE_TTL = 60  # 1 min for product list (balance freshness vs Neon latency
 @method_decorator(cache_page(LOOKUP_CACHE_TTL), name="list")
 class DomainTypeViewSet(viewsets.ReadOnlyModelViewSet):
     """GET /api/v1/catalog/domain-types/ — active domain types from DB."""
+
+    # ACCESS-0: справочник — чтение без права области.
+    read_area = READ_OPEN
 
     queryset = DomainType.objects.filter(is_active=True)
     serializer_class = DomainTypeSerializer
@@ -79,6 +82,9 @@ class CategoryViewSet(RoleGatedViewMixin, viewsets.ModelViewSet):
     «Категории» в Settings Hub открывается по праву каталога, поэтому и запись разрешена его держателям).
     Filterable by domain_type__code. A category with subcategories cannot be deleted (400 CATEGORY_HAS_CHILDREN).
     """
+
+    # ACCESS-0: справочник — чтение без права области.
+    read_area = READ_OPEN
 
     required_permissions = {
         "create": ("settings.edit", "catalog.manage"),
@@ -267,6 +273,9 @@ class ManufacturerViewSet(
     retrieve=extend_schema(summary="Get product status", tags=["Catalog"]),
 )
 class ProductStatusViewSet(viewsets.ReadOnlyModelViewSet):
+    # ACCESS-0: справочник — чтение без права области.
+    read_area = READ_OPEN
+
     queryset = ProductStatus.objects.filter(is_active=True)
     serializer_class = ProductStatusSerializer
     permission_classes = [permissions.IsAuthenticated]
@@ -278,6 +287,9 @@ class ProductStatusViewSet(viewsets.ReadOnlyModelViewSet):
     retrieve=extend_schema(summary="Get stock status", tags=["Catalog"]),
 )
 class StockStatusViewSet(viewsets.ReadOnlyModelViewSet):
+    # ACCESS-0: справочник — чтение без права области.
+    read_area = READ_OPEN
+
     queryset = StockStatus.objects.filter(is_active=True)
     serializer_class = StockStatusSerializer
     permission_classes = [permissions.IsAuthenticated]

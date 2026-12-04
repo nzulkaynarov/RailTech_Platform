@@ -1,11 +1,11 @@
-import { canEdit } from "../../../app/access";
+import { canEdit, canEditSystem } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import { settingByKey } from "../settingsRegistry";
 
-/** Можно ли менять страницу Настроек: полный доступ к разделу каталога, которым она открыта (`company.settings` или `admin`). */
+/** Можно ли менять страницу Настроек: полный доступ к разделу каталога, которым она открыта (`company.settings` или `admin`; для `admin.system` — вместе с `admin`, как на сервере). */
 export function useSettingsEditable(key: string): boolean {
   const { me } = useAuth();
   const access = settingByKey(key)?.access;
   const resource = access && "resource" in access ? access.resource : "admin";
-  return canEdit(me, resource);
+  return resource === "admin.system" ? canEditSystem(me) : canEdit(me, resource);
 }
