@@ -1,1 +1,3 @@
 axe 0 нарушений (WCAG 2.1 AA) в e2e/profile.spec.ts на 1440 и 390
+axe 0 нарушений (WCAG 2.1 AA) в e2e/admin-bot.spec.ts (раздел «Адреса для ссылок команды» на «Реквизитах и бланке»), 14 сценариев зелёные
+Письма: docs/screens/mailsig1/letter-new-600.png и letter-reply-600.png — HTML голден-сниппетов apps/crm/backend/tests/golden/mail_new_letter.html и mail_reply.html на ширине 600 px (логотип на снимке — заглушка вместо картинки кабинета)

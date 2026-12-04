@@ -127,4 +127,29 @@ async def test_letter_is_signed_from_the_base_and_without_the_letterhead_by_name
     assert "ООО «Ромашка»" in text
     assert "T: +998 71 200-00-00" in text
     assert html is not None
-    assert html.startswith("<p>Hi</p><div")
+    assert html.startswith('<table role="presentation" width="100%"')  # the section 8 shell
+    assert 'width="600"' in html
+    assert (
+        html.index("ООО «Ромашка»") < html.index("<p>Hi</p>") < html.index("signer")
+    )  # header, body
+
+
+async def test_readers_get_name_and_contacts_from_the_letterhead_and_settings_have_no_copy(
+    harness: Harness, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    """The bot, greetings and mails read the ERP values; the settings section keeps no copy."""
+    settings = SettingsService(sessions)
+    assert (await settings.get()).operator.name == "RailTech"  # no snapshot yet: the default
+
+    await deliver(harness, snapshot(company_name="ООО «Ромашка»"), T1)
+    settings.invalidate()
+    cfg = await settings.get()
+    assert cfg.operator.name == "ООО «Ромашка»"
+    assert cfg.operator.phone == "+998 71 200-00-00"
+    contacts = cfg.company_contacts("ru")
+    assert contacts is not None
+    assert "ООО «Ромашка»" in contacts
+    assert "+998 71 200-00-00" in contacts
+    # what the form reads and writes back has no name, phone, site or address: one owner - ERP
+    company = (await settings.raw())["company"]
+    assert not {"name", "phone", "site", "address"} & set(company)

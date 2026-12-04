@@ -6,7 +6,6 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from app.bus import events as bus_events
 from app.domain.language import Language
 from app.schemas.settings import AppSettings, BusinessHoursSettings, CompanySettings, KbSettings
 from app.services.settings import SettingsService, _merge, _with_env_defaults
@@ -71,7 +70,7 @@ ENV_CRM = "https://crm.example.com"
 def test_env_default_replaces_factory_localhost() -> None:
     cfg = _with_env_defaults(_merge({}), ENV_CRM)
     assert cfg.company.crm_base_url == ENV_CRM
-    assert cfg.company.name == "RailTech"  # остальные поля компании не затронуты
+    assert cfg.operator.name == "RailTech"  # название — проекция бланка, не поле настроек
 
 
 def test_env_default_replaces_stored_factory_value() -> None:
@@ -143,19 +142,11 @@ async def test_saving_company_form_does_not_persist_derived_address(
         written.append(payload)
 
     monkeypatch.setattr(SettingsService, "_upsert", staticmethod(upsert))
-    published: list[dict[str, Any]] = []
-
-    async def company_profile_changed(_session: Any, company: dict[str, Any], _actor: Any) -> None:
-        published.append(company)
-
-    # Н3a2: сохранение «Компании» публикует профиль для ERP в той же транзакции
-    monkeypatch.setattr(bus_events, "company_profile_changed", company_profile_changed)
     service = SettingsService(lambda: _Session([]), crm_base_url_default=ENV_CRM)  # type: ignore[arg-type]
     form = (await service.raw())["company"]
-    await service.update("company", {**form, "phone": "+998 71 000 00 00"}, user_id=1)
-    assert [p["phone"] for p in published] == ["+998 71 000 00 00"]
+    await service.update("company", {**form, "cabinet_url": "https://cab.example.com"}, user_id=1)
     (payload,) = written
-    assert payload["phone"] == "+998 71 000 00 00"
+    assert payload["cabinet_url"] == "https://cab.example.com"
     assert ENV_CRM not in payload["crm_base_url"]
     assert payload["crm_base_url"] == "http://localhost"
     # Потребители по-прежнему получают адрес из окружения.
@@ -184,14 +175,12 @@ def test_stored_crm_base_url_without_scheme_keeps_the_company_section() -> None:
     cfg = _merge(
         {"company": {"name": "Рельс", "phone": "+998000000", "crm_base_url": "crm.railtech.uz"}}
     )
-    assert cfg.company.name == "Рельс"
-    assert cfg.company.phone == "+998000000"
+    # прежние ключи названия и телефона из строки отброшены, раздел жив
     assert cfg.company.crm_base_url == "https://crm.railtech.uz"
 
 
 def test_stored_garbage_crm_base_url_resets_only_the_address() -> None:
     cfg = _merge({"company": {"name": "Рельс", "crm_base_url": "javascript:alert(1)"}})
-    assert cfg.company.name == "Рельс"
     assert cfg.company.crm_base_url == ""
     # пусто = «не задан»: подставится адрес из окружения
     assert _with_env_defaults(cfg, ENV_CRM).company.crm_base_url == ENV_CRM
@@ -200,7 +189,7 @@ def test_stored_garbage_crm_base_url_resets_only_the_address() -> None:
 async def test_saving_a_crm_base_url_without_scheme_is_refused() -> None:
     service = SettingsService(lambda: _Session([]), crm_base_url_default=ENV_CRM)  # type: ignore[arg-type]
     with pytest.raises(ValidationError):
-        await service.update("company", {"name": "Рельс", "crm_base_url": "crm.railtech.uz"}, None)
+        await service.update("company", {"crm_base_url": "crm.railtech.uz"}, None)
 
 
 @pytest.mark.parametrize(

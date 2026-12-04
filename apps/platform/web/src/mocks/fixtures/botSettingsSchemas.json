@@ -2,11 +2,7 @@
   "company": {
     "additionalProperties": false,
     "properties": {
-      "name": { "type": "string" },
       "crm_base_url": { "type": "string" },
-      "phone": { "maxLength": 100, "type": "string" },
-      "site": { "maxLength": 200, "type": "string" },
-      "address": { "maxLength": 300, "type": "string" },
       "cabinet_url": {
         "description": "Адрес кабинета клиента (https://…): кнопка «Кабинет» под сообщениями бота о событиях ERP; пусто — кнопки нет",
         "maxLength": 500,

@@ -96,7 +96,14 @@ async def send_reply(
         mail_text, mail_html = text, html
         if settings is not None:
             mail_text, mail_html = await sign_letter(
-                session, settings, sent_by_user_id, kind, lead.language, text, html
+                session,
+                settings,
+                sent_by_user_id,
+                kind,
+                lead.language,
+                text,
+                html,
+                f"L-{lead_id:04d}",
             )
         sent = await mail.send_rendered(
             TEMPLATE,

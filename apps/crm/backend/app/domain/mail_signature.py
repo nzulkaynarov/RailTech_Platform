@@ -7,8 +7,11 @@ Two kinds, chosen by the system, never typed by the person:
 * `short` - a reply inside an existing thread: name, position, phone; footer: one line (company,
   site, cabinet).
 
-Everything is built from data at send time, in the language of the recipient (ru/uz/en). No
-pictures, colours, banners or social icons. A pure module: no database, no settings.
+Everything is built from data at send time, in the language of the recipient (ru/uz/en). The
+signature itself has no pictures, colours, banners or social icons (section 9); the letter as a
+whole goes out in the shell of section 8: a 600 px table on the `#F8FAFC` backing, a white card with
+a 1 px `#E2E8F0` border and 32 px padding, a header with the company logo (28 px) or its name on the
+left and the document number in monospace on the right. A pure module: no database, no settings.
 """
 
 import re
@@ -28,6 +31,11 @@ _INK: Final = "#0F172A"
 _MUTED: Final = "#475569"
 _LINE: Final = "#E2E8F0"
 _SEP: Final = " · "
+_BACKING: Final = "#F8FAFC"
+_FONT: Final = "-apple-system,'Segoe UI',Inter,Roboto,Arial,sans-serif"
+_MONO: Final = "Consolas,monospace"
+LOGO_PATH: Final = "/api/portal/v1/operator/logo"
+LOGO_HEIGHT: Final = 28
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,6 +58,8 @@ class Blank:
     email: str = ""
     website: str = ""
     country: str = ""
+    #: fingerprint of the company logo that the public portal endpoint serves; empty - no logo
+    logo_version: str = ""
 
     def empty(self) -> bool:
         return not any(
@@ -194,24 +204,104 @@ def footer(kind: Kind, lang: str, blank: Blank, cabinet_url: str = "") -> Signed
     return Signed("\n".join(t for t, _ in lines), html)
 
 
+@dataclass(frozen=True, slots=True)
+class Block:
+    """The signature and the footer: plain text for the text part, two HTML blocks for the shell."""
+
+    text: str
+    signature_html: str
+    footer_html: str
+
+    def __bool__(self) -> bool:
+        return bool(self.text)
+
+
 def sign_off(
     kind: Kind,
     lang: str,
     staff: Staff,
     blank: Blank,
     cabinet_url: str = "",
-) -> Signed:
+) -> Block:
     """Signature and footer one after the other: the block appended to the body of a letter."""
     sig = signature(kind, lang, staff, blank, cabinet_url)
     foot = footer(kind, lang, blank, cabinet_url)
     text = "\n\n".join(p for p in (sig.text, foot.text) if p)
-    return Signed(text, sig.html + foot.html)
+    return Block(text, sig.html, foot.html)
 
 
-def attach(body_text: str, body_html: str | None, block: Signed) -> tuple[str, str | None]:
-    """The body followed by the block; a plain-text letter stays plain."""
+def _logo_src(blank: Blank, cabinet_url: str) -> str:
+    base = cabinet_url.strip().rstrip("/")
+    version = re.sub(r"[^0-9A-Za-z]", "", blank.logo_version)
+    if not (version and base and _HTTP.match(base)):
+        return ""
+    return f"{base}{LOGO_PATH}?size=row&v={version}"
+
+
+def _header(blank: Blank, cabinet_url: str, reference: str) -> str:
+    """Section 8 header: the logo (28 px) or the name on the left, the number on the right."""
+    name = blank.name.strip()
+    src = _logo_src(blank, cabinet_url)
+    if src:
+        left = (
+            f'<img src="{escape(src)}" alt="{escape(name)}" height="{LOGO_HEIGHT}" '
+            f'width="{LOGO_HEIGHT}" style="display:block;border:0;height:{LOGO_HEIGHT}px;'
+            f'width:{LOGO_HEIGHT}px">'
+        )
+    else:
+        left = (
+            f'<span style="font-size:14px;font-weight:bold;color:{_INK}">{escape(name)}</span>'
+            if name
+            else ""
+        )
+    number = reference.strip()
+    right = (
+        f'<span style="font-family:{_MONO};font-size:12px;color:{_MUTED}">{escape(number)}</span>'
+        if number
+        else ""
+    )
+    if not (left or right):
+        return ""
+    return (
+        '<tr><td style="padding:32px 32px 0 32px">'
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'
+        f'<td align="left" valign="middle">{left}</td>'
+        f'<td align="right" valign="middle">{right}</td>'
+        "</tr></table></td></tr>"
+    )
+
+
+def shell(body_html: str, block: Block, blank: Blank, cabinet_url: str, reference: str = "") -> str:
+    """The HTML letter of section 8: 600 px table, backing, bordered card, no bar or shadow."""
+    cell = f"padding:0 32px;font-family:{_FONT}"
+    top = "24px" if _header(blank, cabinet_url, reference) else "32px"
+    return (
+        f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
+        f'style="background:{_BACKING}"><tr><td align="center" style="padding:24px 12px">'
+        f'<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" '
+        f'style="width:600px;max-width:100%;background:#FFFFFF;border:1px solid {_LINE};'
+        f'border-radius:8px;font-family:{_FONT}">'
+        f"{_header(blank, cabinet_url, reference)}"
+        f'<tr><td style="padding:{top} 32px 0 32px;font-family:{_FONT};font-size:14px;'
+        f'line-height:1.6;color:{_INK}">{body_html}</td></tr>'
+        f'<tr><td style="{cell}">{block.signature_html}</td></tr>'
+        f'<tr><td style="{cell};padding-bottom:32px">{block.footer_html}</td></tr>'
+        "</table></td></tr></table>"
+    )
+
+
+def attach(
+    body_text: str,
+    body_html: str | None,
+    block: Block,
+    blank: Blank | None = None,
+    cabinet_url: str = "",
+    reference: str = "",
+) -> tuple[str, str | None]:
+    """The body and the block; a plain-text letter stays plain, an HTML one gets the shell."""
     if not block:
         return body_text, body_html
     text = f"{body_text.rstrip()}\n\n{block.text}"
-    html = None if body_html is None else f"{body_html}{block.html}"
-    return text, html
+    if body_html is None:
+        return text, None
+    return text, shell(body_html, block, blank or Blank(), cabinet_url, reference)

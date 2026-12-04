@@ -47,7 +47,7 @@ class StaffLinkNotice:
             user = await repo.get(session, user_id)
         if user is None or not user.is_active:
             return
-        company = (await self._settings.get()).company
+        company = (await self._settings.get()).operator
         profile = (
             f"{self._platform_url.rstrip('/')}/me" if self._platform_url else "Платформа → Профиль"
         )

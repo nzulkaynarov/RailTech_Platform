@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { canEdit } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import type { BotSettings } from "../../../shared/api/generated/model";
-import { useGetBotSettings } from "../../../shared/api/generated/platform-bff";
+import { useGetBotSettings, useGetSetupState } from "../../../shared/api/generated/platform-bff";
 import { QueryState } from "../../../shared/ui/FormParts";
 import { useBotStateLabels } from "../bot/labels";
 import { type JsonSchema } from "../bot/schemaForm";
@@ -14,7 +14,7 @@ import { SettingsForm } from "../bot/SettingsForm";
 
 import "../bot/bot.css";
 
-/** Примеры для предпросмотра текстов: название компании — из настроек. */
+/** Примеры для предпросмотра текстов: название компании — из бланка ERP (его отдаёт состояние первого запуска). */
 function samplesOf(t: TFunction, company: unknown): Record<string, string> {
   const samples = t("bot:texts.samples", { returnObjects: true }) as unknown as Record<
     string,
@@ -28,6 +28,8 @@ function Forms({ data, parts }: { data: BotSettings; parts: readonly BotPart[] }
   const { t } = useTranslation(["bot"]);
   const { me } = useAuth();
   const editable = canEdit(me, "admin");
+  const company = useGetSetupState({ query: { retry: false, staleTime: 5 * 60_000 } }).data
+    ?.company_name;
   const [versions, setVersions] = useState<Record<string, number>>({});
   return (
     <>
@@ -45,7 +47,7 @@ function Forms({ data, parts }: { data: BotSettings; parts: readonly BotPart[] }
               }
               schema={data.schemas[section] as JsonSchema}
               values={data.values[section] ?? {}}
-              samples={samplesOf(t, data.values["company"]?.["name"])}
+              samples={samplesOf(t, company)}
               editable={editable}
               only={only}
               hide={hide}

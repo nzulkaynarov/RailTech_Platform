@@ -54,6 +54,9 @@ log "pg_dump-гейт (crm, erp, eds)"
 log "миграции (после гейта)"
 compose "$rel" run --rm --no-deps crm-migrate
 compose "$rel" run --rm --no-deps erp-backend python manage.py migrate --noinput
+# MAIL-SIG-1: проекция бланка в CRM заполняется событием ERP, а оно уходит только при правке карточки компании. Команда
+# публикует бланк при каждой выкладке (идемпотентно: CRM применяет только более новый снимок); сбой не рвёт деплой.
+compose "$rel" run --rm --no-deps erp-backend python manage.py publish_letterhead || log "ВНИМАНИЕ: бланк не опубликован — письма уйдут без названия компании, пока карточку не сохранят в ERP"
 # EDS (волна 12): база `eds` и роль eds_app на VPS 2 создаются db-up.sh (docs/runbooks/deploy.md, «EDS на проде»); миграции — Alembic.
 compose "$rel" run --rm --no-deps eds-migrate
 

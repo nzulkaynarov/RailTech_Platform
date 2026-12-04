@@ -99,7 +99,7 @@ class ExternalServicesView:
         pairs = [ctx.service(spec, now) for spec in specs]
         services = [service for service, _ in pairs]
         groups = cause.build_groups(
-            (d for _, d in pairs), cfg.business_hours.timezone, cfg.company.name
+            (d for _, d in pairs), cfg.business_hours.timezone, cfg.operator.name
         )
         counts = inc.count(
             (_level(d.state), bool(sv.switch and sv.switch.disabled)) for sv, d in pairs

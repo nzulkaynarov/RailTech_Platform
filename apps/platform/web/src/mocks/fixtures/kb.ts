@@ -185,14 +185,13 @@ export const SETTINGS_SCHEMAS = schemas as Record<string, Record<string, unknown
 
 let memory: KbMock | null = null;
 
+/** Название своей компании в демо: в CRM его ведёт бланк ERP, в настройках CRM поля нет (MAIL-SIG-1). */
+export const DEMO_COMPANY_NAME = "RailTech (демо)";
+
 function withDemoCompany(state: KbMock): KbMock {
   const company = state.settings["company"] ?? {};
   state.settings["company"] = {
     ...company,
-    name: "RailTech (демо)",
-    phone: "+998 71 000 00 00",
-    site: "https://demo.railtech.example",
-    address: "г. Ташкент, ул. Демонстрационная, 1",
     crm_base_url: "https://crm.demo.railtech.example",
   };
   return state;

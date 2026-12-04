@@ -2,8 +2,8 @@
 
 ERP owns name, contacts and footer text of the own company and publishes the whole snapshot as
 `uz.railtech.erp.letterhead.updated.v1`; CRM keeps the last one.
-The logo bytes are not stored: an e-mail signature carries no pictures
-(`architecture/documents-standard.md` section 9).
+The logo bytes are not stored: the header of a letter (section 8) loads the public company logo by
+its fingerprint (`contacts.logo_version`); the signature itself carries no pictures (section 9).
 `event_at` is the envelope time: an older snapshot never overwrites a newer one.
 """
 

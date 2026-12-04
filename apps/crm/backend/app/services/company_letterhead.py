@@ -3,7 +3,7 @@
 ERP is the only owner of the company name, phone, e-mail, site, address and the footer text; it
 publishes the whole snapshot `uz.railtech.erp.letterhead.updated.v1` and CRM keeps the last one in
 `company_letterhead`. A snapshot older than the stored one is ignored, a repeat changes nothing. The
-logo is dropped on purpose: a letter signature has no pictures.
+logo bytes are dropped on purpose; only the fingerprint of the public company logo is kept.
 """
 
 from datetime import datetime
@@ -23,7 +23,15 @@ logger = structlog.get_logger(__name__)
 
 LETTERHEAD_UPDATED: Final = "uz.railtech.erp.letterhead.updated.v1"
 _TEXT_FIELDS: Final = ("company_name", "inn", "legal_address", "footer_text")
-_CONTACT_FIELDS: Final = ("phone", "email", "website", "country", "country_uz", "country_en")
+_CONTACT_FIELDS: Final = (
+    "phone",
+    "email",
+    "website",
+    "country",
+    "country_uz",
+    "country_en",
+    "logo_version",
+)
 _LANGS: Final = ("uz", "en")
 
 
@@ -93,6 +101,7 @@ def blank_for(snapshot: dict[str, Any] | None, lang: str) -> Blank:
         email=str(contacts.get("email") or ""),
         website=str(contacts.get("website") or ""),
         country=str(country),
+        logo_version=str(contacts.get("logo_version") or ""),
     )
 
 

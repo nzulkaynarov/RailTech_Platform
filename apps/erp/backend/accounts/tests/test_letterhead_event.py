@@ -193,7 +193,57 @@ def test_company_contacts_go_in_letterhead_and_their_change_republishes(own):
         "country": "Узбекистан",
         "country_uz": "Oʻzbekiston",
         "country_en": "Uzbekistan",
+        "logo_version": "",
     }
     company.phone = "+998 71 300-00-00"
     company.save(update_fields=["phone"])
     assert len(_letterheads()) == before + 2
+
+
+@pytest.mark.django_db
+def test_publish_letterhead_command_sends_the_current_snapshot_once_per_run(own):
+    """MAIL-SIG-1, выкладка: проекция CRM пуста до первой правки карточки; команда деплоя публикует бланк сама."""
+    from io import StringIO
+
+    from django.core.management import call_command
+
+    company, _head = own
+    Company.objects.filter(pk=company.pk).update(phone="+998 71 200-00-00", website="https://rempath.test")
+    before = len(_letterheads())  # прямой update не шлёт сигнал: бланка в outbox нет — как после выкладки
+    out = StringIO()
+    call_command("publish_letterhead", stdout=out)
+    envelopes = _letterheads()
+    assert len(envelopes) == before + 1
+    assert_matches_contract(envelopes[-1])
+    data = envelopes[-1]["data"]
+    assert data["erp_company_id"] == company.id
+    assert data["letterhead"]["company_name"] == "РемПуть"
+    assert data["letterhead"]["contacts"]["phone"] == "+998 71 200-00-00"
+    assert data["letterhead"]["contacts"]["website"] == "https://rempath.test"
+    call_command("publish_letterhead", stdout=out)  # повтор безопасен: ещё один целый снимок
+    assert len(_letterheads()) == before + 2
+
+
+@pytest.mark.django_db
+def test_publish_letterhead_command_without_own_company_publishes_nothing(db):
+    from io import StringIO
+
+    from django.core.management import call_command
+
+    out = StringIO()
+    call_command("publish_letterhead", stdout=out)
+    assert _letterheads() == []
+    assert "нет" in out.getvalue()
+
+
+@pytest.mark.django_db
+def test_letterhead_name_becomes_the_operator_name_for_the_portal(own):
+    """CRM больше не ведёт название: `SystemSetting.platform_name` берётся из бланка своей компании."""
+    from core.models.settings import SystemSetting
+
+    company, _head = own
+    company.name = "РемПуть Групп"
+    company.save(update_fields=["name"])
+    setting = SystemSetting.load()
+    assert setting.platform_name == "РемПуть Групп"
+    assert setting.company_profile_changed_at is not None

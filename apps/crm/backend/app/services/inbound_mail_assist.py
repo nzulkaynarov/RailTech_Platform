@@ -144,7 +144,7 @@ class InboundMailAssist:
         async with self._sessions() as session:
             types = await types_service.active_types(session)
         verdict, trace_id = await self._ask(
-            who, cfg.company.name, masked_mail(row, cfg.ai.pii_policy), types, version
+            who, cfg.operator.name, masked_mail(row, cfg.ai.pii_policy), types, version
         )
         return await self._save(who, mail_id, verdict, trace_id, version)
 

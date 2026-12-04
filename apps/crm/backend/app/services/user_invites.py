@@ -78,7 +78,7 @@ class UserInviteService:
             await close_sessions(session, user_id)
             email, full_name, language = user.email, user.full_name, user.language
             await audit.record(session, actor, _AUDIT[template], "user", user_id)
-        company = (await self._settings.get()).company
+        company = (await self._settings.get()).operator
         view = await self._mail.send(
             template,
             email,

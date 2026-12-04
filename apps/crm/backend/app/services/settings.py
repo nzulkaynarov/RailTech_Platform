@@ -19,7 +19,7 @@ from app.bus import events as bus_events
 from app.domain.platform_links import LinkBase
 from app.domain.public_urls import is_schema_default
 from app.models.leads import Setting
-from app.schemas.settings import SETTINGS_MODELS, AppSettings, CompanySettings
+from app.schemas.settings import SETTINGS_MODELS, AppSettings
 from app.security import audit
 from app.security.audit import Actor
 from app.security.pii import DEFAULT_POLICY
@@ -28,7 +28,6 @@ from app.services import company_letterhead
 logger = structlog.get_logger(__name__)
 
 AI_KEY = "ai"
-COMPANY_KEY = "company"
 
 
 class UnknownSettingError(KeyError):
@@ -108,9 +107,6 @@ class SettingsService:
                 await bus_events.ai_policy_changed(
                     session, payload["pii_policy"], actor or Actor.system()
                 )
-            if key == COMPANY_KEY:
-                # Н3a2: ERP держит проекцию названия и контактов (письма, документы, кабинет).
-                await bus_events.company_profile_changed(session, payload, actor or Actor.system())
         self.invalidate()
         return validated
 
@@ -176,9 +172,6 @@ class SettingsService:
             result = await session.execute(delete(Setting).where(Setting.key == key))
             if key == AI_KEY:
                 await bus_events.ai_policy_changed(session, DEFAULT_POLICY, Actor.system())
-            if key == COMPANY_KEY:
-                default = CompanySettings().model_dump(mode="json")
-                await bus_events.company_profile_changed(session, default, Actor.system())
         self.invalidate()
         return bool(getattr(result, "rowcount", 0))
 
@@ -189,8 +182,9 @@ class SettingsService:
 def _with_letterhead(cfg: AppSettings, letterhead: dict[str, Any] | None) -> AppSettings:
     """Name, phone, site and address of the company come from the ERP letterhead (MAIL-SIG-1).
 
-    ERP owns them; what is stored in `company` is only the fallback until the first snapshot
-    arrives. Only filled values replace: an empty field in ERP does not blank a working fallback.
+    ERP is the only owner; CRM stores no copy. Until the first snapshot arrives the profile keeps
+    its defaults (the default name, no contacts). Only filled values replace: an empty field in ERP
+    does not blank the default.
     """
     if not letterhead:
         return cfg
@@ -207,7 +201,7 @@ def _with_letterhead(cfg: AppSettings, letterhead: dict[str, Any] | None) -> App
     }
     if not update:
         return cfg
-    return cfg.model_copy(update={"company": cfg.company.model_copy(update=update)})
+    return cfg.model_copy(update={"operator": cfg.operator.model_copy(update=update)})
 
 
 def _with_env_defaults(

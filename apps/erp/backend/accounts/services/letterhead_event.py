@@ -113,6 +113,8 @@ def letterhead_data(company, profile, user=None) -> Dict[str, Any]:
 
 def _contacts(company) -> Dict[str, str]:
     """MAIL-SIG-1: контакты из карточки компании — единственный источник для подписи письма в CRM."""
+    from parties.pictures import version
+
     country = getattr(company, "country", None)
     return {
         "phone": _text(company.phone, 50),
@@ -121,6 +123,8 @@ def _contacts(company) -> Dict[str, str]:
         "country": _text(getattr(country, "name", ""), 255),
         "country_uz": _text(getattr(country, "name_uz", ""), 255),
         "country_en": _text(getattr(country, "name_en", ""), 255),
+        # шапка письма: публичный логотип карточки компании (`/operator/logo`), байты в CRM не уходят
+        "logo_version": version(getattr(company, "logo", None)) or "",
     }
 
 
@@ -172,4 +176,26 @@ def publish_letterhead(company, profile, user=None):
         return None
     data = letterhead_data(company, profile, user)
     with transaction.atomic():
-        return get_bus().publish(LETTERHEAD_UPDATED, data, subject=f"company/{int(company.id)}")
+        published = get_bus().publish(LETTERHEAD_UPDATED, data, subject=f"company/{int(company.id)}")
+        _sync_operator_name(data["letterhead"]["company_name"])
+    return published
+
+
+def _sync_operator_name(name: str) -> None:
+    """MAIL-SIG-1: название оператора для кабинета и писем (`SystemSetting.platform_name`) — название бланка.
+
+    CRM больше не ведёт название (раздел «Компания» настроек CRM без него), событие `crm.company_profile.changed`
+    не публикуется; `company_profile_changed_at` остаётся признаком «название уже задано» для портала.
+    """
+    from django.utils import timezone
+
+    from core.models.settings import SystemSetting
+
+    name = (name or "").strip()[:200]
+    if not name:
+        return
+    setting = SystemSetting.load()
+    setting = type(setting).objects.select_for_update().get(pk=setting.pk)
+    setting.platform_name = name
+    setting.company_profile_changed_at = timezone.now()
+    setting.save(update_fields=["platform_name", "company_profile_changed_at", "updated_at"])

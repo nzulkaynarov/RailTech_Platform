@@ -310,7 +310,7 @@ class DialogNodes:
         system = prompts.render(
             prompt_for(state["mode"]),
             **extra,
-            company=self._settings.company.name,
+            company=self._settings.operator.name,
             persona=bot.persona,
             language_name=prompts.LANGUAGE_NAMES[_lang(state)],
             max_words=str(bot.max_words),
