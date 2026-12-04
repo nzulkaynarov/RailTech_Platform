@@ -119,7 +119,7 @@ async def test_letter_is_signed_from_the_base_and_without_the_letterhead_by_name
         before = await sign_letter(session, settings, account.id, "short", "ru", "Текст", None)
     assert before[0].startswith("Текст\n\n-- \nsigner")  # no letterhead yet: the name is enough
 
-    await deliver(harness, snapshot(company_name="ООО «Ромашка»"), T1)
+    await deliver(harness, snapshot(company_name="ООО «Ромашка»", brand_name="ООО «Ромашка»"), T1)
     async with sessions() as session:
         text, html = await sign_letter(
             session, settings, account.id, "full", "en", "Hi", "<p>Hi</p>"
@@ -141,7 +141,7 @@ async def test_readers_get_name_and_contacts_from_the_letterhead_and_settings_ha
     settings = SettingsService(sessions)
     assert (await settings.get()).operator.name == "RailTech"  # no snapshot yet: the default
 
-    await deliver(harness, snapshot(company_name="ООО «Ромашка»"), T1)
+    await deliver(harness, snapshot(company_name="ООО «Ромашка»", brand_name="ООО «Ромашка»"), T1)
     settings.invalidate()
     cfg = await settings.get()
     assert cfg.operator.name == "ООО «Ромашка»"

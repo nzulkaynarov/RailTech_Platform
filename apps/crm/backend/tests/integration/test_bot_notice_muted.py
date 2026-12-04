@@ -62,7 +62,7 @@ async def test_each_contact_gets_the_text_in_the_language_of_their_own_lead(
     """Бот пишет контакту на его языке, а не на языке лида компании, написавшего последним."""
     await SettingsService(sessions, ttl_s=0).update(
         "company",
-        {"name": "RailTech", "crm_base_url": "http://x", "cabinet_url": "https://cabinet.example"},
+        {"crm_base_url": "http://x", "cabinet_url": "https://cabinet.example"},
         None,
         None,
     )
