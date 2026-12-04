@@ -800,7 +800,7 @@
       "reply_template": "Reply",
       "suspicious": "To Suspicious",
       "more": "Another action",
-      "price_handover": "Hand over for price upload"
+      "open_lead": "Open lead"
     },
     "fields": {
       "from": "From",
@@ -823,21 +823,11 @@
       "count": "more than 20 files"
     },
     "tooLarge": "The letter is larger than 60 MB: only headers were saved — open it in the mailbox.",
-    "assist": {
-      "title": "Assistant suggestion",
-      "button": "Suggest",
-      "intro": "The assistant suggests the letter type and an action; you can handle the letter without it. Email addresses, phones, TINs, PINFLs, passport, card and account numbers are hidden; attachments are not sent.",
-      "note": "The suggestion does nothing by itself — you choose the action.",
-      "unavailable": "The assistant is unavailable now — handle the letter manually or try later.",
-      "retry": "Try again",
-      "suggestsType": "The assistant suggested a type — confirm it with the main button or change the type.",
-      "noType": "The assistant found no suitable type — pick one yourself."
-    },
     "actions": {
       "title": "What to do",
       "what": "What will happen",
       "registerWhat": "The “Register incoming” form opens with the letter data and attachments; after registration the letter leaves the queue.",
-      "leadWhat": "A lead appears in the Inbox without a manager; if a lead with this address exists, the letter is added to it as a note. The letter leaves the queue.",
+      "leadWhat": "The letter leaves the queue: its subject and an “Open the letter” link go into the lead of this address, or a new lead is created.",
       "leadConfirm": "Create a lead",
       "archiveReason": "Reason",
       "archiveHint": "For example: advertising, duplicate, not for us",
@@ -863,13 +853,10 @@
       "suspiciousWhat": "The letter moves to the Suspicious tab — you can bring it back from there (“Not spam”). The mailbox itself is not changed.",
       "suspiciousConfirm": "To Suspicious",
       "suspiciousDone": "Letter moved to Suspicious",
-      "priceHandoverNone": "Nobody to hand over to: no employee may upload price lists and see partner prices. Assign such a role in Settings · Roles.",
-      "priceHandoverWhat": "The letter leaves “New” and appears in Tasks of the chosen colleague, who will upload the price list.",
-      "priceHandoverConfirm": "Hand over for upload",
-      "priceHandoverDone": "Letter handed over for price upload: {{name}}",
       "completeWhat": "The letter leaves the queue with the outcome “Handled”. Nothing else happens.",
       "completeConfirm": "Done — remove from the queue",
-      "completeDone": "Letter removed from the queue"
+      "completeDone": "Letter removed from the queue",
+      "leadOpened": "The letter was added to lead {{number}}"
     },
     "result": {
       "title": "Outcome",
@@ -1024,7 +1011,7 @@
     "type": {
       "title": "Letter type",
       "none": "No type",
-      "empty": "No type yet — pick one or press “Suggest”.",
+      "empty": "No type yet — pick one.",
       "change": "Change the type",
       "changed": "Type changed",
       "removed": "Type removed",

@@ -102,7 +102,7 @@
     "facts": "Что известно от бота",
     "factsOther": "Что известно",
     "need": "Запрос",
-    "consent": "Согласие на данные",
+    "consent": "Основание обработки",
     "consentBot": "дано в боте {{date}}",
     "consentForm": "дано в форме на сайте {{date}}",
     "consentStaff": "отмечено сотрудником {{date}} ({{method}})",
@@ -144,7 +144,8 @@
     "handed": "Передан партнёру",
     "handedTo": "Передан партнёру",
     "handedToValue": "{{name}}",
-    "handedComment": "Комментарий"
+    "handedComment": "Комментарий",
+    "openLetter": "Открыть письмо"
   },
   "newLead": {
     "title": "Новый лид",

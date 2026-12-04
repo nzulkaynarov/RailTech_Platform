@@ -102,7 +102,7 @@
     "facts": "Bot aniqlagan maʼlumotlar",
     "factsOther": "Maʼlumotlar",
     "need": "Sörov",
-    "consent": "Maʼlumotlarga rozilik",
+    "consent": "Qayta işlaş asosi",
     "consentBot": "botda {{date}} berilgan",
     "consentForm": "saytdagi formada {{date}} berilgan",
     "consentStaff": "xodim tomonidan {{date}} belgilangan ({{method}})",
@@ -144,7 +144,8 @@
     "handed": "Hamkorga topşirildi",
     "handedTo": "Hamkorga topşirildi",
     "handedToValue": "{{name}}",
-    "handedComment": "Izoh"
+    "handedComment": "Izoh",
+    "openLetter": "Xatni oçiş"
   },
   "newLead": {
     "title": "Yangi lid",

@@ -8,6 +8,7 @@ import type { HandoffFacts } from "./handoffFacts";
 import type { HandoffInfo } from "./handoffInfo";
 import type { Language } from "./language";
 import type { LeadAccess } from "./leadAccess";
+import type { LeadLetter } from "./leadLetter";
 import type { LeadOwnerMode } from "./leadOwnerMode";
 import type { MessageChannel } from "./messageChannel";
 import type { PersonRef } from "./personRef";
@@ -40,6 +41,8 @@ export interface ConversationCard {
   facts: HandoffFacts;
   /** @nullable */
   request: string | null;
+  /** Лид из письма: тема и ссылка «Открыть письмо» (`/eds/mail/{id}`) вместо копии текста; `null` или нет поля — лид не из письма */
+  letter?: LeadLetter | null;
   handoff: HandoffInfo | null;
   /** Лид уже стал клиентом (компания в ERP) */
   client_in_erp: boolean;

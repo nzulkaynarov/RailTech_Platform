@@ -233,6 +233,25 @@ async def test_cabinet_channel_is_kept_with_the_reply_channel_and_the_document_l
     assert (second["channel"], second["context"]) == ("cabinet", None)
 
 
+async def test_card_of_a_lead_from_a_letter_carries_the_letter_reference(
+    web: Web, crm: CrmMessagesFake, check: ContractChecker
+) -> None:
+    crm.answer(
+        "GET",
+        "leads/2041",
+        body=lead_detail(
+            2041,
+            reply_via="email",
+            source="email",
+            letter={"inbound_mail_id": 18, "subject": "Запрос КП"},
+        ),
+    )
+    await web.login(["MANAGER"])
+    card = check(await web.client.get(f"{BASE}/L-2041"), "/crm/messages/{lead}", "get").json()
+    assert card["letter"] == {"id": 18, "subject": "Запрос КП"}
+    assert card["reply_via"] == "email"
+
+
 async def test_card_carries_the_reply_channel_that_crm_decided(
     web: Web, crm: CrmMessagesFake, check: ContractChecker
 ) -> None:

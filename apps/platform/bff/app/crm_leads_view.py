@@ -31,7 +31,7 @@ from app.schemas_crm_leads import (
     LeadScope,
     LeadTab,
 )
-from app.schemas_crm_messages import Author, ConversationContacts
+from app.schemas_crm_messages import Author, ConversationContacts, LeadLetter
 from app.schemas_do_not_work import DoNotWork
 
 _STATUSES: tuple[str, ...] = get_args(LeadPlatformStatus)
@@ -185,6 +185,11 @@ def preview(message: crm.MessageOut) -> LeadMessagePreview:
     )
 
 
+def _letter(lead: crm.LeadDetail) -> LeadLetter | None:
+    found = lead.letter
+    return LeadLetter(id=found.inbound_mail_id, subject=found.subject) if found else None
+
+
 def lead_card(
     lead: crm.LeadDetail,
     names: Names,
@@ -212,6 +217,7 @@ def lead_card(
         consent=LeadConsent(given_at=lead.consent_given_at, method=method),
         facts=facts(lead.qualification, interest),
         need=lead.need_summary,
+        letter=_letter(lead),
         interest=interest,
         handoff=handoff(lead.escalation, names),
         last_messages=[preview(m) for m in messages[-LAST_MESSAGES:]],

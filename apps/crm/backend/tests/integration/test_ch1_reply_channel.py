@@ -154,6 +154,40 @@ async def test_web_lead_with_email_is_answered_by_one_letter_and_a_repeat_sends_
     assert lead.last_human_msg_at is not None
 
 
+async def test_reply_to_a_lead_made_from_a_letter_goes_into_the_letter_thread(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    """«Re: <subject>» with In-Reply-To/References of the client's last letter, not «L-0001»."""
+    from app.models.inbound_mail import InboundMail
+
+    await connect_smtp(sessions, client)
+    lead_id, me = await taken_web_lead(sessions, client, live_settings, "ch1-thread")
+    async with sessions() as session, session.begin():
+        session.add(
+            InboundMail(
+                message_id="first@client.test",
+                mailbox="INBOX",
+                uidvalidity=1,
+                uid=1,
+                from_email="a@rail.uz",
+                subject="Запрос КП на шпалы",
+                lead_id=lead_id,
+                references="<older@client.test>",
+            )
+        )
+    sent = client.post(
+        f"/api/v1/leads/{lead_id}/messages", json={"text": "Пришлём сегодня"}, headers=me
+    )
+    assert sent.status_code == 200, sent.text
+    async with sessions() as session:
+        letter = (await session.scalars(select(EmailLog).where(EmailLog.ref_kind == "lead"))).one()
+    assert letter.subject == "Re: Запрос КП на шпалы"
+    assert letter.thread_headers is not None
+    assert letter.thread_headers["In-Reply-To"] == "<first@client.test>"
+    assert "<first@client.test>" in letter.thread_headers["References"]
+    assert "<older@client.test>" in letter.thread_headers["References"]
+
+
 async def test_structured_body_goes_out_as_html_and_text_parts_and_the_log_keeps_the_text(
     client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
 ) -> None:

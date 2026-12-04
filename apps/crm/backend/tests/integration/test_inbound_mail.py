@@ -295,7 +295,32 @@ async def test_create_lead_once_then_conflict(stand: Stand) -> None:
         await stand.service().archive(who, mail_id, "повтор")
 
 
-async def test_second_mail_from_known_sender_becomes_a_note(stand: Stand) -> None:
+async def test_letter_from_a_telegram_lead_does_not_record_consent(stand: Stand) -> None:
+    """Consent of a Telegram lead is given only in the bot: a letter from its e-mail must not
+    write the «by letter» basis (it would open the Telegram reply and the qualifier)."""
+    mail_id = await _one_mail(stand, 1)
+    async with stand.sessions() as session, session.begin():
+        session.add(
+            Lead(
+                display_name="Из бота",
+                source="telegram",
+                email="buyer@example.test",
+                stage="new",
+                owner_mode="paused",
+            )
+        )
+    who = await stand.principal()
+    result = await stand.service().create_lead(who, mail_id)
+    assert result.created is False
+    async with stand.sessions() as session:
+        lead = await session.get(Lead, result.lead_id)
+    assert lead is not None
+    assert (lead.consent_given_at, lead.consent_method) == (None, None)
+
+
+async def test_second_mail_from_known_sender_lands_in_the_same_thread(stand: Stand) -> None:
+    from app.models.leads import Conversation, Message
+
     first = await _one_mail(stand, 1)
     second = await _one_mail(stand, 2)
     who = await stand.principal()
@@ -303,9 +328,100 @@ async def test_second_mail_from_known_sender_becomes_a_note(stand: Stand) -> Non
     result = await stand.service().create_lead(who, second)
     assert (result.lead_id, result.created) == (lead_id, False)
     async with stand.sessions() as session:
-        notes = (await session.scalars(select(LeadNote).where(LeadNote.lead_id == lead_id))).all()
-    assert len(notes) == 1
-    assert "Запрос КП 2" in notes[0].text
+        texts = (
+            await session.scalars(
+                select(Message.text)
+                .join(Conversation, Conversation.id == Message.conversation_id)
+                .where(Conversation.lead_id == lead_id)
+                .order_by(Message.id)
+            )
+        ).all()
+        notes = (
+            await session.scalars(select(LeadNote.text).where(LeadNote.lead_id == lead_id))
+        ).all()
+    assert [("Запрос КП 1" in t, "Запрос КП 2" in t) for t in texts] == [
+        (True, False),
+        (False, True),
+    ]
+    assert not [n for n in notes if "шпалы" in n], "the letter body is not copied into a note"
+
+
+async def test_lead_from_letter_is_a_reference_not_a_copy(stand: Stand) -> None:
+    """The letter in the lead is its subject plus a link: no body, no second copy of the files
+    (erasing the lead must not delete the objects of the mail)."""
+    from app.models.leads import Conversation, Message
+    from app.repositories import cabinet_chat
+    from app.repositories import leads as leads_repo
+
+    mail_id = await _one_mail(stand, attach=True)
+    who = await stand.principal()
+    result = await stand.service().create_lead(who, mail_id)
+    async with stand.sessions() as session:
+        rows = (
+            await session.scalars(
+                select(Message)
+                .join(Conversation, Conversation.id == Message.conversation_id)
+                .where(Conversation.lead_id == result.lead_id)
+            )
+        ).all()
+        lead = await session.get(Lead, result.lead_id)
+        mail = await session.get(InboundMail, mail_id)
+        assert lead is not None
+        assert mail is not None
+        via = (await cabinet_chat.reply_vias(session, [lead]))[lead.id]
+        keys = await leads_repo.attachment_keys(session, lead.id)
+    assert mail.attachments, "the mail keeps its own stored files"
+    (message,) = rows
+    assert (message.role, message.meta["channel"]) == ("lead", "email")
+    assert message.meta["inbound_mail_id"] == mail_id, "the link «Открыть письмо»"
+    assert "Запрос КП 1" in message.text
+    assert "шпалы" not in message.text, "the body stays in the mail card"
+    assert "шпалы" not in (lead.need_summary or "")
+    assert keys == [], "no object of the mail is owned by the lead: /delete cannot remove it"
+    assert via.channel == "email"
+
+
+async def test_lead_from_letter_has_the_legal_basis_recorded_by_the_system(stand: Stand) -> None:
+    """The client wrote first: the basis is recorded automatically (method «письмом», audit by the
+    system for the employee, comment with the letter date and a link), nobody ticks a box."""
+    from app.models.auth import AuditLog
+    from app.services.clients import _require_consent
+
+    mail_id = await _one_mail(stand)
+    who = await stand.principal()
+    result = await stand.service().create_lead(who, mail_id)
+    async with stand.sessions() as session:
+        lead = await session.get(Lead, result.lead_id)
+        assert lead is not None
+        audit_rows = (
+            await session.scalars(
+                select(AuditLog).where(AuditLog.action == "lead.consent_recorded")
+            )
+        ).all()
+        notes = (
+            await session.scalars(select(LeadNote.text).where(LeadNote.lead_id == lead.id))
+        ).all()
+    assert lead.consent_given_at is not None
+    assert lead.consent_method == "email"
+    _require_consent(lead)  # the request note / handoff gate does not block
+    (row,) = audit_rows
+    assert row.after is not None
+    assert row.actor_type == "system"
+    assert row.after["inbound_mail_id"] == mail_id
+    assert row.after["on_behalf_of_user_id"] == who.user_id
+    assert "обращение клиента: письмо от" in row.after["comment"]
+    assert any("обращение клиента: письмо от" in n for n in notes)
+
+    # the second letter does not mark again
+    second = await _one_mail(stand, 2)
+    await stand.service().create_lead(who, second)
+    async with stand.sessions() as session:
+        again = (
+            await session.scalars(
+                select(AuditLog).where(AuditLog.action == "lead.consent_recorded")
+            )
+        ).all()
+    assert len(again) == 1
 
 
 async def test_archive_with_reason(stand: Stand) -> None:

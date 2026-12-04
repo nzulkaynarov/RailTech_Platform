@@ -53,7 +53,7 @@ for (const width of [1440, 390] as const) {
       await sheet.getByLabel("Имя").fill("Азиз Демо");
       await sheet.getByLabel("Почта").fill("aziz@example.com");
       // карточки клиента и лида нет: согласие на данные отмечает сотрудник, из письма — «Письмом»
-      await sheet.getByLabel("Согласие получено").check();
+      await sheet.getByLabel("Основание получено").check();
       await expect(sheet.getByText("Письмом", { exact: false }).first()).toBeVisible();
       await settledScreenshot(page, "letter-request-consent");
       await expectNoViolations(page, `согласие в заявке из письма ${String(width)}`);

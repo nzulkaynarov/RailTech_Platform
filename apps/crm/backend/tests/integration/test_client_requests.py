@@ -1167,7 +1167,7 @@ async def test_consent_by_letter_is_recorded_like_the_employee_mark(
         assert lead is not None
         assert (lead.consent_method, lead.consent_given_at is not None) == ("email", True)
         notes = await session.scalars(select(LeadNote).where(LeadNote.lead_id == lead.id))
-        assert any("получено письмом" in n.text for n in notes)
+        assert any("Основание обработки данных — письмом" in n.text for n in notes)
 
 
 async def test_request_for_a_new_company_without_the_consent_mark_is_a_field_error(

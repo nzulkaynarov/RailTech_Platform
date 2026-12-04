@@ -26,11 +26,8 @@ import { ReleaseButton } from "./ReleaseButton";
 import { type MailRun, useMailRun } from "./useMailRun";
 import { MAIL_ACTIONS, PRICE_UPLOAD_PATH, listPath, registerFromMailPath } from "./mailModel";
 
-/** Шаги с подтверждением; `handover_price` — «Передать на загрузку прайса» (у сотрудника нет права загрузки). */
-type Step =
-  | Exclude<InboundMailTypeDefaultAction, "register_incoming" | "reply_template">
-  | "handover_price"
-  | null;
+/** Шаги с подтверждением. */
+type Step = Exclude<InboundMailTypeDefaultAction, "register_incoming" | "reply_template"> | null;
 
 interface StepProps {
   mail: InboundMail;
@@ -142,21 +139,11 @@ function PriceStep({ mail, run, pending, cancel, done }: StepProps) {
   );
 }
 
-/**
- * Передача письма сотруднику: счёт — тому, кто подтверждает оплату; прайс — тому, кто загружает прайсы и видит цены
- * поставщиков (роль — данные, список даёт CRM по правам ролей).
- */
-function HandoverStep({
-  mail,
-  run,
-  pending,
-  cancel,
-  done,
-  purpose,
-}: StepProps & { purpose: "payments" | "price" }) {
+/** Передача счёта тому, кто подтверждает оплату (роль — данные, список даёт CRM по правам ролей). */
+function HandoverStep({ mail, run, pending, cancel, done }: StepProps) {
   const { t } = useTranslation("letters");
-  const key = purpose === "price" ? "priceHandover" : "handover";
-  const targets = useListInboundMailHandoverTargets({ purpose });
+  const key = "handover";
+  const targets = useListInboundMailHandoverTargets({ purpose: "payments" });
   const items = targets.data?.items ?? [];
   const [chosen, setChosen] = useState<number | null>(null);
   const to = chosen ?? (items.length === 1 ? (items[0]?.id ?? null) : null);
@@ -185,7 +172,7 @@ function HandoverStep({
         onClick={() =>
           void run(async () => {
             if (to === null) return "";
-            await handoverInboundMail(mail.id, { user_id: to, purpose });
+            await handoverInboundMail(mail.id, { user_id: to, purpose: "payments" });
             return t(`mail.actions.${key}Done`, { name });
           }, done)
         }
@@ -217,8 +204,7 @@ const STEPS: Record<NonNullable<Step>, (props: StepProps) => React.JSX.Element> 
   create_lead: LeadStep,
   archive_mailing: ArchiveStep,
   supplier_price: PriceStep,
-  to_accountant: (props) => <HandoverStep {...props} purpose="payments" />,
-  handover_price: (props) => <HandoverStep {...props} purpose="price" />,
+  to_accountant: HandoverStep,
   suspicious: SuspiciousStep,
 };
 
@@ -248,16 +234,28 @@ export function Working({
   const { run, pending, error } = useMailRun(reload);
   const [step, setStep] = useState<Step>(null);
   const { me } = useAuth();
-  // Загружать прайсы может тот, у кого есть право на каталог; остальным — передать на загрузку сотруднику с правом.
+  // Загрузка прайса — только у того, у кого есть право на каталог: остальным кнопки нет.
   const canLoadPrices = canEdit(me, "erp.stock");
-  const primary = mail.type?.default_action ?? null;
+  const available = MAIL_ACTIONS.filter((action) => action !== "supplier_price" || canLoadPrices);
+  const typed = mail.type?.default_action ?? null;
+  const primary = typed && available.includes(typed) ? typed : null;
   const done = () => void navigate(listPath(false));
+  // Отправитель уже известен (открытый лид с его адресом): «Открыть лид» — письмо ложится в этот лид, и лид открывается
+  const known = mail.lead;
   const label = (action: InboundMailTypeDefaultAction) =>
-    t(`mail.action.${action === "supplier_price" && !canLoadPrices ? "price_handover" : action}`);
+    action === "create_lead" && known ? t("mail.action.open_lead") : t(`mail.action.${action}`);
   const start = (action: InboundMailTypeDefaultAction) => {
     if (action === "reply_template") focusReply();
-    else if (action === "supplier_price" && !canLoadPrices) setStep("handover_price");
-    else if (action !== "register_incoming") setStep(action);
+    else if (action === "create_lead" && known) {
+      void run(
+        async () => {
+          await createLeadFromInboundMail(mail.id);
+          return t("mail.actions.leadOpened", { number: known.number });
+        },
+        () =>
+          void navigate(`/crm/leads?lead=${encodeURIComponent(known.number)}&panel=open&tab=card`),
+      );
+    } else if (action !== "register_incoming") setStep(action);
   };
   const button = (action: InboundMailTypeDefaultAction, main: boolean) =>
     action === "register_incoming" ? (
@@ -279,7 +277,7 @@ export function Working({
         {label(action)}
       </Button>
     );
-  const others = MAIL_ACTIONS.filter((action) => action !== primary);
+  const others = available.filter((action) => action !== primary);
   const Open = step ? STEPS[step] : null;
   return (
     <div className="pf-mail-actions">
@@ -323,7 +321,7 @@ export function Working({
             </Dropdown>
           </>
         ) : (
-          MAIL_ACTIONS.map((action) => button(action, false))
+          available.map((action) => button(action, false))
         )}
       </div>
       {primary === "register_incoming" || !primary ? (

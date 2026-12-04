@@ -20,6 +20,7 @@ from app.schemas_crm_messages import (
     HandoffInfo,
     Language,
     LeadAccess,
+    LeadLetter,
     ReplyBlocked,
 )
 from app.schemas_do_not_work import DoNotWork
@@ -195,6 +196,8 @@ class LeadCard(TestTagged):
     consent: LeadConsent
     facts: HandoffFacts
     need: str | None
+    # Лид из письма: тема и ссылка на письмо вместо копии текста; `None` — лид не из письма
+    letter: LeadLetter | None = None
     interest: list[str]
     handoff: HandoffInfo | None
     last_messages: list[LeadMessagePreview]

@@ -1,11 +1,15 @@
+import type { TFunction } from "i18next";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ConversationCard } from "../../../shared/api/generated/model";
 import { useFormat } from "../../../shared/lib/useFormat";
+import { LetterRef } from "../leads/LetterRef";
 import { channelLabel, factRows } from "./labels";
 
-function Rows({ rows }: { rows: { label: string; value: string }[] }) {
+type Format = ReturnType<typeof useFormat>;
+
+function Rows({ rows }: { rows: { label: string; value: ReactNode }[] }) {
   return (
     <dl className="pf-msg-card-list">
       {rows.map((row) => (
@@ -18,9 +22,18 @@ function Rows({ rows }: { rows: { label: string; value: string }[] }) {
   );
 }
 
+/** Вердикт карточки = то, что решила CRM для ответа (`reply_via`): почта и кабинет основания не требуют — клиент написал сам. */
+function basisText(t: TFunction, fmt: Format, card: ConversationCard): string {
+  if (card.consent_given_at)
+    return t("card.consentGiven", { date: fmt.date(card.consent_given_at) });
+  if (card.reply_via === "email") return t("card.basisEmail");
+  if (card.reply_via === "cabinet") return t("card.basisCabinet");
+  return t("card.consentMissing");
+}
+
 /**
- * Карточка лида для бокового окна (на 390 px — полноэкранный лист): контакты, каналы, согласие, факты квалификации от
- * бота и запрос. Пустые поля не показываются, кроме согласия — без него писать клиенту нельзя.
+ * Карточка лида для бокового окна (на 390 px — полноэкранный лист): контакты, каналы, основание обработки, факты
+ * квалификации от бота и запрос (у лида из письма — тема и «Открыть письмо»). Пустые поля не показываются, кроме основания.
  */
 export function LeadCard({ card, closed }: { card: ConversationCard; closed?: ReactNode }) {
   const { t } = useTranslation("messages");
@@ -39,12 +52,7 @@ export function LeadCard({ card, closed }: { card: ConversationCard; closed?: Re
     { label: t("card.language"), value: t(`card.languages.${card.language}`) },
     {
       label: t("card.consent"),
-      value: card.consent_given_at
-        ? t("card.consentGiven", { date: fmt.date(card.consent_given_at) })
-        : // Ответ в кабинет согласия не требует: компания написала сама, по договору (CHAT-1).
-          t(
-            card.reply_channel === "cabinet" ? "card.consentMissingCabinet" : "card.consentMissing",
-          ),
+      value: basisText(t, fmt, card),
     },
     {
       label: t("card.client"),
@@ -67,11 +75,18 @@ export function LeadCard({ card, closed }: { card: ConversationCard; closed?: Re
         </>
       ) : null}
       <Rows rows={about} />
-      {card.request || facts.length ? (
+      {card.request || card.letter || facts.length ? (
         <>
           <h4 className="pf-msg-card-h">{t("card.facts")}</h4>
-          {card.request ? (
-            <Rows rows={[{ label: t("card.request"), value: card.request }]} />
+          {card.request || card.letter ? (
+            <Rows
+              rows={[
+                {
+                  label: t("card.request"),
+                  value: card.letter ? <LetterRef letter={card.letter} /> : card.request,
+                },
+              ]}
+            />
           ) : null}
           {facts.length ? <Rows rows={facts} /> : null}
         </>
