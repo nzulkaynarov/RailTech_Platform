@@ -1235,7 +1235,9 @@ describe("Проект: отмена договора, счёта и акта (D
       act: null,
       invoices: [{ ...base, id: 4490, number: "СЧ-2026/190", status: "issued", has_pdf: true }],
     });
-    expect(await within(row).findByRole("button", { name: "PDF" }, { timeout: 6000 })).toBeVisible();
+    expect(
+      await within(row).findByRole("button", { name: "PDF" }, { timeout: 6000 }),
+    ).toBeVisible();
   }, 15000);
 
   it("роль без права на счета кнопок «Отменить» и «Выставить счёт» не видит", async () => {

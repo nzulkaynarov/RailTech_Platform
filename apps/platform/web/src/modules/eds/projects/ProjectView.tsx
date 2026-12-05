@@ -446,7 +446,8 @@ const PDF_POLL_MAX = 15;
 /** Счёт выставлен, а PDF ещё рисуется (ERP делает это после ответа): карточку надо перечитать. */
 function waitsForInvoicePdf(card: ProjectCard | undefined): boolean {
   return (card?.invoices ?? []).some(
-    (invoice) => !invoice.has_pdf && invoice.status !== "to_issue" && invoice.status !== "cancelled",
+    (invoice) =>
+      !invoice.has_pdf && invoice.status !== "to_issue" && invoice.status !== "cancelled",
   );
 }
 
