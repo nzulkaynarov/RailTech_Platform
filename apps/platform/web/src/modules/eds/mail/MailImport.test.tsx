@@ -31,4 +31,12 @@ describe("Письмо в единый импорт: действие сотру
     expect(await screen.findByText("В работе", { selector: ".ant-tag *, .ant-tag" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Взять в работу" })).toBeNull();
   });
+
+  it("автор без права на снабжение видит «Открыть проверку» у своего импорта (F7)", async () => {
+    signIn(REGISTRAR);
+    renderAt("/eds/mail/18");
+    fireEvent.click(await screen.findByRole("button", { name: "Импорт" }));
+    expect(await screen.findByText("Письмо в импорте IMP-2026-0042.")).toBeVisible();
+    expect(await screen.findByRole("link", { name: "Открыть проверку" })).toBeVisible();
+  });
 });

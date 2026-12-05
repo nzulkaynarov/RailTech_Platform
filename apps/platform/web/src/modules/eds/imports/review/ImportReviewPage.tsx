@@ -147,6 +147,69 @@ function Summary({ review }: { review: ImportReview }) {
   return <span className="pf-rv-summary">{parts.join(" · ")}</span>;
 }
 
+/** Строка, которую ERP пропустила при создании, и причина словами. */
+interface SkippedReport {
+  count: number;
+  rows: readonly { row: number; message: string }[];
+}
+
+/** Пропущенное из итога `apply`: число и причины по строкам (`result.errors[{row, message}]`). */
+function skippedOf(result: Record<string, unknown>): SkippedReport | null {
+  const count = result["skipped"];
+  if (typeof count !== "number" || count <= 0) return null;
+  const raw = result["errors"];
+  const rows = Array.isArray(raw)
+    ? raw.flatMap((item: unknown) => {
+        const entry = item as { row?: unknown; message?: unknown } | null;
+        return entry && typeof entry.row === "number" && typeof entry.message === "string"
+          ? [{ row: entry.row, message: entry.message }]
+          : [];
+      })
+    : [];
+  return { count, rows };
+}
+
+const REASON_CODES = new Set([
+  "PRICE_NOT_A_NUMBER",
+  "PRICE_NOT_POSITIVE",
+  "UNKNOWN_CATEGORY",
+  "UNKNOWN_DOMAIN",
+  "UNKNOWN_CURRENCY",
+  "UNKNOWN_STOCK_STATUS",
+  "VALID_DATE_INVALID",
+  "NAME_COLUMN_NOT_FOUND",
+  "ROW_FAILED",
+]);
+
+function SkippedNotice({ report }: { report: SkippedReport }) {
+  const { t } = useTranslation("imports");
+  const reason = (message: string) => {
+    const [code = "", ...rest] = message.split(":");
+    return REASON_CODES.has(code)
+      ? t(`review.skipReason.${code}`, { value: rest.join(":").trim() })
+      : message;
+  };
+  return (
+    <Alert
+      type="info"
+      showIcon={false}
+      role="status"
+      message={t("review.skipped", { count: report.count })}
+      description={
+        report.rows.length > 0 ? (
+          <ul className="pf-review-skipped">
+            {report.rows.map((item) => (
+              <li key={`${String(item.row)}-${item.message}`}>
+                {t("review.skippedRow", { row: item.row, reason: reason(item.message) })}
+              </li>
+            ))}
+          </ul>
+        ) : undefined
+      }
+    />
+  );
+}
+
 function ReviewBody({ review }: { review: ImportReview }) {
   const { t } = useTranslation("imports");
   const { me } = useAuth();
@@ -158,6 +221,8 @@ function ReviewBody({ review }: { review: ImportReview }) {
   const cancelCreated = useCancelImportCreated();
   const [compare, setCompare] = useState<{ row: ImportReviewRow; productId: number } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  // сколько строк ERP пропустила при создании (G5): без этой строки экран говорил бы «создано», умолчав о пропущенных
+  const [skipped, setSkipped] = useState<SkippedReport | null>(null);
   const [used, setUsed] = useState<readonly Used[]>([]);
   const [asking, setAsking] = useState(false);
   const type = review.type.code;
@@ -185,7 +250,17 @@ function ReviewBody({ review }: { review: ImportReview }) {
 
   const doApply = () => {
     setProblem(null);
-    apply.mutate({ id: review.import_id }, { onSuccess: () => void refresh(), onError: fail });
+    setSkipped(null);
+    apply.mutate(
+      { id: review.import_id },
+      {
+        onSuccess: (done) => {
+          setSkipped(skippedOf(done.result));
+          void refresh();
+        },
+        onError: fail,
+      },
+    );
   };
   const doCancel = () => {
     setProblem(null);
@@ -305,6 +380,7 @@ function ReviewBody({ review }: { review: ImportReview }) {
         />
       ) : null}
       {problem ? <Alert type="error" showIcon={false} message={problem} role="alert" /> : null}
+      {skipped ? <SkippedNotice report={skipped} /> : null}
       {used.length > 0 ? <UsedList used={used} /> : null}
     </div>
   );

@@ -160,6 +160,8 @@ async def present(session: AsyncSession, employee: Employee, route: ApprovalRout
         route.status == RouteStatus.OPEN.value
         and current is not None
         and await approvals.may_decide(session, employee, route.id, current.index)
+        # зеркало `Decider`: назначенному лично шаг открыт без права, остальным нужно право или замещение (F9)
+        and (current.assignee_crm_user_id == employee.crm_user_id or await access.may_call_decision(session, employee))
     )
     acting_for: PersonRef | None = None
     if can_decide and current is not None:

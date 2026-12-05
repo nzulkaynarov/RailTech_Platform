@@ -12,7 +12,7 @@ from app.models import Employee
 from app.schemas.approvals import Approval, ApprovalPage, ApprovalTemplate, DecisionIn, RouteStatus
 from app.schemas.pagination import Cursor, Limit
 from app.security.permissions import EdsPermission as P
-from app.services import approvals, approvals_read
+from app.services import access, approvals, approvals_read
 
 router = APIRouter(prefix="/api/v1", tags=["approvals"])
 
@@ -34,16 +34,7 @@ Reader = Annotated[
 # ADR-0025: визирующие договора, счёта и акта решают свой шаг маршрута подписи.
 Decider = Annotated[
     Employee,
-    Depends(
-        require_permission(
-            P.MEMOS_APPROVE,
-            P.APPROVALS_DECIDE,
-            P.PAYMENTS_CONFIRM,
-            P.APPROVALS_VISA_FINANCE,
-            P.APPROVALS_VISA_LEGAL,
-            deputy=True,
-        )
-    ),
+    Depends(require_permission(*access.DECIDER_PERMISSIONS, deputy=True, addressee_of="approval_id")),
 ]
 Session = Annotated[AsyncSession, Depends(get_session)]
 Bus = Annotated[AsyncBus, Depends(get_bus)]

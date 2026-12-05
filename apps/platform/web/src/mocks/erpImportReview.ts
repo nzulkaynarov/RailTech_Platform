@@ -743,9 +743,21 @@ export const erpImportReviewHandlers = [
     if (!draft.review.header.supplier_company_id) {
       return failure(422, "VALIDATION", "Выберите поставщика.", { reason: "SUPPLIER_REQUIRED" });
     }
-    const count = draft.raw.filter(accepted).length;
-    if (count === 0) return failure(422, "VALIDATION", "Нет строк.", { reason: "no_rows" });
-    const result = { created: count };
+    const taken = draft.raw.filter(accepted);
+    if (taken.length === 0) return failure(422, "VALIDATION", "Нет строк.", { reason: "no_rows" });
+    // как ERP: строка с ценой не больше нуля пропускается, причина — в `errors` (номер строки и код)
+    const errors = taken.flatMap((row, index) => {
+      const price = number(text(row.values, PRICE));
+      return price !== null && price > 0
+        ? []
+        : [
+            {
+              row: index + 1,
+              message: price === null ? "PRICE_NOT_A_NUMBER" : "PRICE_NOT_POSITIVE",
+            },
+          ];
+    });
+    const result = { created: taken.length - errors.length, skipped: errors.length, errors };
     draft.review = {
       ...draft.review,
       state: "applied",

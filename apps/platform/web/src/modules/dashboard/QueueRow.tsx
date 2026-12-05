@@ -9,7 +9,10 @@ import { useFormat } from "../../shared/lib/useFormat";
 import { LinkButton } from "../../shared/ui/LinkButton";
 import { StatusTag } from "../../shared/ui/StatusTag";
 import { TestTag } from "../../shared/ui/TestTag";
-import { objectLink } from "../objectLinks";
+import { canSee } from "../../app/access";
+import { useAuth } from "../../app/auth/useAuth";
+import { objectLink, routeTarget } from "../objectLinks";
+import { findModule } from "../registry";
 import { dueBadge, isUrgent } from "./queue";
 import { actionKeyOf, acquaintLetterId, quickActionOf } from "./queueModel";
 
@@ -45,6 +48,13 @@ export function QueueRow({ item, primary = false }: { item: QueueItem; primary?:
   const navigate = useNavigate();
   const acknowledge = useAcknowledgeLetter();
   const take = useTakeCrmLead();
+  const { me } = useAuth();
+  // Объект, чей раздел сотруднику закрыт (клиент без «Клиентов»), не предлагаем открыть: кнопка вела бы на «Нет доступа» (G4)
+  const target = routeTarget(item.object.path);
+  const section = target
+    ? findModule(target.module)?.sections.find((s) => s.key === target.section)
+    : undefined;
+  const openable = section === undefined || canSee(me, section.access);
   const quick = quickActionOf(item);
   const actionKey = actionKeyOf(item);
   // Подпись кнопки — из i18n по виду строки; глагол BFF — запасной вариант для вида без ключа
@@ -118,7 +128,7 @@ export function QueueRow({ item, primary = false }: { item: QueueItem; primary?:
         >
           {action}
         </Button>
-      ) : (
+      ) : !openable ? null : (
         <LinkButton
           to={objectLink(item.object)}
           type={primary && isUrgent(item) ? "primary" : "default"}

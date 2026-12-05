@@ -120,6 +120,52 @@ describe("Окно проверки импорта (ИМП-2Б)", () => {
     expect(screen.getByRole("button", { name: "Создать карточки и цены" })).toBeVisible();
   });
 
+  it("пропущенные строки названы с причиной из ответа ERP, а не общим советом (G5)", async () => {
+    server.use(
+      http.post("*/erp/imports/:id/apply", () =>
+        HttpResponse.json({
+          state: "applied",
+          result: {
+            created: 1,
+            skipped: 2,
+            errors: [
+              { row: 3, message: "UNKNOWN_STOCK_STATUS:НЕТ ТАКОГО" },
+              { row: 5, message: "PRICE_NOT_POSITIVE" },
+            ],
+          },
+        }),
+      ),
+    );
+    await openReview();
+    fireEvent.click(screen.getByRole("button", { name: "Создать карточки и цены" }));
+    const notice = (await screen.findByText(/Пропущено строк: 2/)).closest(
+      ".ant-alert",
+    ) as HTMLElement;
+    expect(notice).toHaveTextContent("Пропущено строк: 2");
+    expect(notice).toHaveTextContent("Строка 3: неизвестное наличие «НЕТ ТАКОГО»");
+    expect(notice).toHaveTextContent("Строка 5: цена не больше нуля");
+    expect(notice).not.toHaveTextContent("«Валюта», «Категория»");
+  });
+
+  it("ничего не пропущено — плашки нет", async () => {
+    const applied = vi.fn();
+    server.use(
+      http.post("*/erp/imports/:id/apply", () => {
+        applied();
+        return HttpResponse.json({
+          state: "applied",
+          result: { created: 3, skipped: 0, errors: [] },
+        });
+      }),
+    );
+    await openReview();
+    fireEvent.click(screen.getByRole("button", { name: "Создать карточки и цены" }));
+    await waitFor(() => {
+      expect(applied).toHaveBeenCalledTimes(1);
+    });
+    expect(screen.queryByText(/Пропущено строк/)).toBeNull();
+  });
+
   it("завершённый импорт — только просмотр: полей, добавления и кнопок действия нет", async () => {
     await openReview(PRICE_DONE);
     expect(screen.getByText("Только просмотр: импорт завершён.")).toBeVisible();
