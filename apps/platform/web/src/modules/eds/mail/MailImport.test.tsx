@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { resetInboundMailMock } from "../../../mocks/inboundMail";
 import { renderAt, setupLetterTests, signIn } from "../../../test/lettersKit";
+import { grantRegistrarReview } from "../../../test/edsKit";
 
 setupLetterTests();
 beforeEach(() => {
@@ -13,6 +14,7 @@ const REGISTRAR = "registrar@demo.example";
 
 describe("Письмо в единый импорт: действие сотрудника (ИМП-4)", () => {
   it("«Импорт» берёт письмо в работу и показывает номер и «Открыть проверку»; повтор кнопки не нужен", async () => {
+    grantRegistrarReview();
     signIn(REGISTRAR);
     renderAt("/eds/mail/18");
     expect(await screen.findByRole("heading", { level: 3, name: "Импорт" })).toBeVisible();
@@ -30,5 +32,13 @@ describe("Письмо в единый импорт: действие сотру
     // импорт берёт письмо в работу, как любое действие первой линии: «Взять в работу» больше не нужна
     expect(await screen.findByText("В работе", { selector: ".ant-tag *, .ant-tag" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Взять в работу" })).toBeNull();
+  });
+
+  it("без права на снабжение «Открыть проверку» в карточке письма нет (F7); номер и «Импорт» остаются", async () => {
+    signIn(REGISTRAR);
+    renderAt("/eds/mail/18");
+    fireEvent.click(await screen.findByRole("button", { name: "Импорт" }));
+    expect(await screen.findByText("Письмо в импорте IMP-2026-0042.")).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Открыть проверку" })).toBeNull();
   });
 });

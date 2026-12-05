@@ -147,6 +147,7 @@
     },
     "routePreview": "Маршрут откроется после отправки: вы → согласование{{accountant}}.",
     "routePreviewAccountant": " → оплата",
+    "routeHidden": "Маршрут виден автору и участникам.",
     "decisions": "Решения",
     "decision": {
       "approve": "Согласовано",

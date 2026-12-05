@@ -6,7 +6,7 @@ import { useAuth } from "../../../app/auth/useAuth";
 import type { InboundMail } from "../../../shared/api/generated/model";
 import { importInboundMail } from "../../../shared/api/generated/platform-bff";
 import { LinkButton } from "../../../shared/ui/LinkButton";
-import { reviewPath } from "../imports/importPath";
+import { canOpenReview, reviewPath } from "../imports/importPath";
 import { useMailRun } from "./useMailRun";
 
 /**
@@ -37,7 +37,9 @@ export function MailImport({
           {number ? t("mail.import.done", { number }) : t("mail.import.waiting")}
         </p>
         <div className="pf-fp-row">
-          <LinkButton to={reviewPath(mail.import_id)}>{t("mail.import.open")}</LinkButton>
+          {number && canOpenReview(me) ? (
+            <LinkButton to={reviewPath(mail.import_id)}>{t("mail.import.open")}</LinkButton>
+          ) : null}
           {number ? null : <Button onClick={reload}>{t("mail.refresh")}</Button>}
         </div>
       </section>

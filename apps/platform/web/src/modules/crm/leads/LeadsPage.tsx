@@ -30,7 +30,7 @@ import { StatusTag } from "../../../shared/ui/StatusTag";
 import { TabsBar } from "../../../shared/ui/TabsBar";
 import { actionError, channelLabel } from "../messages/labels";
 import { durationParts, useNow } from "../messages/sla";
-import { canCreateFromLead } from "../common/access";
+import { canCreateFromLead, canOpenClient } from "../common/access";
 import { closedOutcome } from "../common/closedOutcome";
 import { Sheet } from "../../../shared/ui/Sheet";
 import {
@@ -127,7 +127,7 @@ function RowAction({ row, onError }: { row: LeadRow; onError: (text: string | nu
       </LinkButton>
     );
   }
-  if (row.status === "client" && row.client_id !== null) {
+  if (row.status === "client" && row.client_id !== null && canOpenClient(me)) {
     return (
       <LinkButton
         size="small"

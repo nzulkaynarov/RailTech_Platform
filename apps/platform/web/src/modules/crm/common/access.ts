@@ -1,4 +1,4 @@
-import { canEdit } from "../../../app/access";
+import { canEdit, canSee } from "../../../app/access";
 import type { Me, PersonRef } from "../../../shared/api/generated/model";
 
 /**
@@ -8,4 +8,9 @@ import type { Me, PersonRef } from "../../../shared/api/generated/model";
 export function canCreateFromLead(me: Me, assigned: PersonRef | null): boolean {
   if (!canEdit(me, "crm.clients")) return false;
   return assigned === null || assigned.id === me.id || canEdit(me, "admin");
+}
+
+/** Раздел «Клиенты» открыт (клиент или партнёр каталога, как у меню): без него ссылка на карточку клиента ведёт на «Нет доступа». */
+export function canOpenClient(me: Me): boolean {
+  return canSee(me, { anyOf: ["crm.clients", "erp.stock"] });
 }

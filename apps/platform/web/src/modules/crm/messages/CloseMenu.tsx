@@ -30,8 +30,9 @@ export function CloseMenu({
 }) {
   const { t } = useTranslation("messages");
   const [open, setOpen] = useState<CloseKind | null>(null);
+  // Варианты закрытия нужны только тому, у кого есть «Закрыть»: без права запрос даёт тихий 403 (F4)
   // Итог из учёта: «Заключено» ставит сам учёт (сделка в ERP), пункта в меню нет — иначе окно открывалось с мёртвой кнопкой
-  const wonByErp = useGetCrmCloseOptions().data?.won_by_erp === true;
+  const wonByErp = useGetCrmCloseOptions({ query: { enabled: close } }).data?.won_by_erp === true;
   const [expanded, setExpanded] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuId = useId();

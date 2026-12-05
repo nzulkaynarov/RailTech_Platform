@@ -160,6 +160,8 @@ async def present(session: AsyncSession, employee: Employee, route: ApprovalRout
         route.status == RouteStatus.OPEN.value
         and current is not None
         and await approvals.may_decide(session, employee, route.id, current.index)
+        # шаг назначен лично, но права решать у сотрудника нет: сервер ответит 403, кнопки быть не должно (F9)
+        and await access.may_call_decision(session, employee)
     )
     acting_for: PersonRef | None = None
     if can_decide and current is not None:

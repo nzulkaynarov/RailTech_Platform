@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { readRoles, writeRoles } from "../../../mocks/fixtures/roles";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { resetMarks, setMark } from "../../../mocks/doNotWorkMarks";
@@ -165,6 +166,22 @@ describe("Клиенты · Лиды (D1-2b)", () => {
     await waitFor(() => {
       expect(router.state.location.search).toContain("lead=L-2041");
     });
+  });
+
+  it("без раздела «Клиенты» ссылки «Карточка клиента» в строках нет (G4)", async () => {
+    // роль «Лиды + Органайзер»: лиды есть, раздела «Клиенты» нет
+    writeRoles(
+      readRoles().map((role) => {
+        if (role.code !== "tpl:REGISTRAR") return role;
+        const access = Object.fromEntries(
+          Object.entries(role.access).filter(([resource]) => resource !== "crm.clients"),
+        );
+        return { ...role, access };
+      }),
+    );
+    await open("registrar@demo.example", "/crm/leads?view=all");
+    await screen.findByRole("table", { name: "Лиды" });
+    expect(screen.queryByRole("link", { name: /^Карточка клиента / })).toBeNull();
   });
 
   it("канал — из адреса: только лиды с сайта", async () => {

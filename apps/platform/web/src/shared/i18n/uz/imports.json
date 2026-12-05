@@ -404,6 +404,7 @@
       "title": "Bu import uçun tekşiriş oynasi yöq",
       "text": "Uning yaratgani import kartoçkasida."
     },
+    "skipped": "Qatorlar özib ketdi: {{count}}. Ular katalogga tüşmadi — «Mavjudlik», «Valyuta», «Kategoriya» ustunlarini tekşiring.",
     "acceptOne": "Qabul qiliş",
     "acceptOneRow": "Taklifni qabul qiliş, {{n}}-satr",
     "created": "Yaratilgani",

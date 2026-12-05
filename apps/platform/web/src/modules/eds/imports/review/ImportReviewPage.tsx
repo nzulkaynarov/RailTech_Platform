@@ -158,6 +158,8 @@ function ReviewBody({ review }: { review: ImportReview }) {
   const cancelCreated = useCancelImportCreated();
   const [compare, setCompare] = useState<{ row: ImportReviewRow; productId: number } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  // сколько строк ERP пропустила при создании (G5): без этой строки экран говорил бы «создано», умолчав о пропущенных
+  const [skipped, setSkipped] = useState(0);
   const [used, setUsed] = useState<readonly Used[]>([]);
   const [asking, setAsking] = useState(false);
   const type = review.type.code;
@@ -185,7 +187,18 @@ function ReviewBody({ review }: { review: ImportReview }) {
 
   const doApply = () => {
     setProblem(null);
-    apply.mutate({ id: review.import_id }, { onSuccess: () => void refresh(), onError: fail });
+    setSkipped(0);
+    apply.mutate(
+      { id: review.import_id },
+      {
+        onSuccess: (done) => {
+          const count = done.result["skipped"];
+          setSkipped(typeof count === "number" ? count : 0);
+          void refresh();
+        },
+        onError: fail,
+      },
+    );
   };
   const doCancel = () => {
     setProblem(null);
@@ -305,6 +318,14 @@ function ReviewBody({ review }: { review: ImportReview }) {
         />
       ) : null}
       {problem ? <Alert type="error" showIcon={false} message={problem} role="alert" /> : null}
+      {skipped > 0 ? (
+        <Alert
+          type="info"
+          showIcon={false}
+          message={t("review.skipped", { count: skipped })}
+          role="status"
+        />
+      ) : null}
       {used.length > 0 ? <UsedList used={used} /> : null}
     </div>
   );

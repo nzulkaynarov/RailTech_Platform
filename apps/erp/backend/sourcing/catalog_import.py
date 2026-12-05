@@ -656,6 +656,17 @@ def _row_taxonomy(ctx: _Ctx, row, columns: dict):
     return {"category": category, "domain": domain, "hs_code": hs_code}, warnings
 
 
+def _stock_index(statuses) -> dict:
+    """Статус наличия по КОДУ и по НАЗВАНИЮ справочника (в верхнем регистре): в файле пишут «В наличии», а не `IN_STOCK`.
+
+    Код сильнее названия: при совпадении названия одного статуса с кодом другого побеждает код.
+    """
+    statuses = list(statuses)
+    by_name = {s.name.strip().upper(): s for s in statuses if s.name and s.name.strip()}
+    by_code = {s.code.upper(): s for s in statuses}
+    return {**by_name, **by_code}
+
+
 def _row_commercials(ctx: _Ctx, row, columns: dict):
     """Валюта / наличие / цена строки. Коды сверяются со справочниками строго."""
     currency_code = _cell(row, columns["currency"]).upper()
@@ -667,7 +678,7 @@ def _row_commercials(ctx: _Ctx, row, columns: dict):
         currency = getattr(ctx.supplier, "default_currency", None)
 
     stock_code = _cell(row, columns["stock"]).upper()
-    stock = ctx.stock.get(stock_code) if stock_code else None
+    stock = ctx.stock.get(stock_code) if stock_code else None  # код или название из справочника (G5)
     if stock_code and not stock:
         raise ValueError(f"UNKNOWN_STOCK_STATUS:{stock_code}")
 
@@ -769,7 +780,7 @@ def _build_context(supplier, dry_run: bool, hs_status: dict = None, **extra) -> 
         SupplierOffer=SupplierOffer,
         uom={u.code.lower(): u for u in UnitOfMeasure.objects.all()},
         currency={c.code.upper(): c for c in Currency.objects.all()},
-        stock={s.code.upper(): s for s in StockStatus.objects.all()},
+        stock=_stock_index(StockStatus.objects.all()),
         domain={d.code: d for d in domains},
         domain_by_key=_domain_keys(domains),
         # Только ДЕЙСТВУЮЩИЕ категории: выключенная ветка таксономии — не цель для новых карточек.

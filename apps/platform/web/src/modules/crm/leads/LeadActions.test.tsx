@@ -187,6 +187,19 @@ describe("ручки лида: «Закрыть» (LH-1)", () => {
     expect(within(other).queryByRole("button", { name: /^Изменить: / })).toBeNull();
   });
 
+  it("без права закрывать лид варианты закрытия не запрашиваются: тихого 403 нет (F4)", async () => {
+    let asked = 0;
+    server.use(
+      http.get("*/api/v1/crm/lead-close-options", () => {
+        asked += 1;
+        return HttpResponse.json({ lost_reasons: [], won_by_erp: false });
+      }),
+    );
+    const other = await panel("universal@demo.example", "L-2050");
+    expect(within(other).queryByRole("button", { name: /^Закрыть: / })).toBeNull();
+    expect(asked).toBe(0);
+  });
+
   it("«Открыть заново» возвращает закрытый лид в работу к тому, кто открыл", async () => {
     const element = await panel("manager@demo.example", "L-2020");
     fireEvent.click(await within(element).findByRole("button", { name: "Открыть заново" }));

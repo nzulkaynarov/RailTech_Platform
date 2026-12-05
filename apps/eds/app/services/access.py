@@ -23,6 +23,15 @@ from app.security.permissions import EdsPermission, known_permissions
 DEPUTY_TEMPLATE_BLOCKED = "signing"
 DEPUTY_PERMISSION_BLOCKED = EdsPermission.PAYMENTS_CONFIRM.value
 DEPUTY_PERMISSIONS = (EdsPermission.MEMOS_APPROVE.value, EdsPermission.APPROVALS_DECIDE.value)
+# Кто вообще вправе вызвать `POST /approvals/{id}/decision`: права маршрута и заместитель на период.
+# Карточка и очередь показывают `can_decide` только им, иначе «Решить» ведёт в 403 (F9).
+DECIDER_PERMISSIONS = (
+    EdsPermission.MEMOS_APPROVE,
+    EdsPermission.APPROVALS_DECIDE,
+    EdsPermission.PAYMENTS_CONFIRM,
+    EdsPermission.APPROVALS_VISA_FINANCE,
+    EdsPermission.APPROVALS_VISA_LEGAL,
+)
 INSTRUCTION = "instruction"  # вид шага «поручение или перенос срока» для `acting_on_behalf`
 
 
@@ -94,6 +103,13 @@ async def acting_on_behalf(
         ):
             return Acting(True, replaced)
     return REFUSED
+
+
+async def may_call_decision(session: AsyncSession, employee: Employee) -> bool:
+    """Право вызвать решение (зеркало зависимости `Decider`): одно из `DECIDER_PERMISSIONS` или замещение."""
+    if {p.value for p in DECIDER_PERMISSIONS} & set(employee.permissions_eds):
+        return True
+    return bool(await covered_employees(session, employee))
 
 
 def has(employee: Employee, permission: EdsPermission) -> bool:

@@ -147,6 +147,7 @@
     },
     "routePreview": "Yönaliş yuborilgandan söng oçiladi: siz → kelişuv{{accountant}}.",
     "routePreviewAccountant": " → tölov",
+    "routeHidden": "Yönaliş muallif va qatnaşuvçilarga körinadi.",
     "decisions": "Qarorlar",
     "decision": {
       "approve": "Kelişilgan",

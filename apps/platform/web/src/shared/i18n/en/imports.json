@@ -404,6 +404,7 @@
       "title": "This import has no review window",
       "text": "What it created is on the import card."
     },
+    "skipped": "Rows skipped: {{count}}. They did not reach the catalog — check the “Stock”, “Currency” and “Category” columns.",
     "acceptOne": "Accept",
     "acceptOneRow": "Accept suggestion, row {{n}}",
     "created": "Created",

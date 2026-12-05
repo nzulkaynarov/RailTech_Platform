@@ -21,7 +21,7 @@ import { CloseMenu } from "../messages/CloseMenu";
 import { HandOverButton } from "../messages/HandOver";
 import { useLeadActions, useRefreshMessages } from "../messages/actions";
 import { actionError, channelLabel, factRows } from "../messages/labels";
-import { canCreateFromLead } from "../common/access";
+import { canCreateFromLead, canOpenClient } from "../common/access";
 import { ClosedNote } from "../common/ClosedNote";
 import { isClosedLead, leadActionRules } from "../common/leadActions";
 import { CallLogDialog } from "./CallLogDialog";
@@ -205,22 +205,25 @@ function Body({ card, sheet, onClose }: { card: LeadCard; sheet: boolean; onClos
             { label: t("leads:card.consent"), value: consentText(t, fmt, card) },
             {
               label: t("leads:card.client"),
-              value: card.client ? (
-                <LinkButton
-                  type="link"
-                  size="small"
-                  style={{
-                    padding: 0,
-                    height: "auto",
-                    whiteSpace: "normal",
-                    textAlign: "left",
-                    overflowWrap: "anywhere",
-                  }}
-                  to={clientPath(card.client.id)}
-                >
-                  {card.client.name}
-                </LinkButton>
-              ) : null,
+              value:
+                card.client && canOpenClient(me) ? (
+                  <LinkButton
+                    type="link"
+                    size="small"
+                    style={{
+                      padding: 0,
+                      height: "auto",
+                      whiteSpace: "normal",
+                      textAlign: "left",
+                      overflowWrap: "anywhere",
+                    }}
+                    to={clientPath(card.client.id)}
+                  >
+                    {card.client.name}
+                  </LinkButton>
+                ) : card.client ? (
+                  card.client.name
+                ) : null,
             },
             ...(card.request && card.client
               ? [
