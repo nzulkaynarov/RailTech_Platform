@@ -63,10 +63,9 @@ test.describe("Профиль /me", () => {
     const save = main.getByRole("button", { name: "Сохранить", exact: true });
     await expect(save).toBeHidden();
     await main.getByRole("textbox", { name: "Телефон" }).fill("+998 90 123-45-67");
-    await main
-      .getByRole("textbox", { name: "Подпись для писем" })
-      .fill("С уважением,\nДемо Менеджеров");
     await expect(save).toBeEnabled();
+    // MAIL-SIG-1: подпись письма собирает система — поля «Подпись для писем» в профиле нет
+    await expect(main.getByRole("textbox", { name: "Подпись для писем" })).toHaveCount(0);
     await main.getByRole("button", { name: "Отмена", exact: true }).click();
     await expect(main.getByRole("textbox", { name: "Телефон" })).toHaveValue("");
     await expect(save).toBeHidden();

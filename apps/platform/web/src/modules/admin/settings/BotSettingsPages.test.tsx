@@ -113,7 +113,12 @@ describe("Настройки · Telegram и разделы бота по гру�
       "ИИ-помощь менеджеру",
       "ИИ-помощь менеджеру при ответе («Черновик», «Улучшить»)",
     ],
-    ["/admin/company", "Реквизиты и бланк", "Контакты для клиентов", "Название компании"],
+    [
+      "/admin/company",
+      "Реквизиты и бланк",
+      "Адреса для ссылок команды",
+      "Адрес для ссылок в канале команды",
+    ],
   ];
   it.each(BOT_PAGES)(
     "раздел бота на странице своей группы и подписан на языке сотрудника: %s · %s",
@@ -170,12 +175,21 @@ describe("Настройки · Telegram и разделы бота по гру�
 
   it("сохранение раздела: «Есть несохранённые изменения», сообщение; «Отменить изменения» возвращает значения", async () => {
     await openPage("admin@demo.example", "/admin/company", "Реквизиты и бланк");
-    const contacts = await form("Контакты для клиентов");
-    // Адрес кабинета клиента правится только в «Сервисах» (ЕВ-2а, стр. 3): в контактах его нет
+    const contacts = await form("Адреса для ссылок команды");
+    // Адрес кабинета клиента правится только в «Сервисах» (ЕВ-2а, стр. 3): здесь его нет;
+    // название, телефон, сайт и адрес компании ведёт ERP (MAIL-SIG-1): полей нет
     expect(within(contacts).queryByLabelText(/Адрес кабинета/)).toBeNull();
-    const name = await within(contacts).findByLabelText("Название компании");
+    for (const gone of [
+      "Название компании",
+      "Сайт компании",
+      "Адрес компании",
+      /Телефон компании/,
+    ]) {
+      expect(within(contacts).queryByLabelText(gone)).toBeNull();
+    }
+    const name = await within(contacts).findByLabelText("Адрес для ссылок в канале команды");
 
-    fireEvent.change(name, { target: { value: "RailTech Групп (демо)" } });
+    fireEvent.change(name, { target: { value: "https://crm.group.example" } });
     await waitFor(() => {
       expect(within(contacts).getByRole("status")).toHaveTextContent(
         "Есть несохранённые изменения",
@@ -183,33 +197,39 @@ describe("Настройки · Telegram и разделы бота по гру�
     });
     fireEvent.click(within(contacts).getByRole("button", { name: "Отменить изменения" }));
     await waitFor(() => {
-      expect(within(contacts).getByLabelText("Название компании")).toHaveValue("RailTech (демо)");
+      expect(within(contacts).getByLabelText("Адрес для ссылок в канале команды")).toHaveValue(
+        "https://crm.demo.railtech.example",
+      );
     });
 
-    fireEvent.change(within(contacts).getByLabelText("Название компании"), {
-      target: { value: "RailTech Групп (демо)" },
+    fireEvent.change(within(contacts).getByLabelText("Адрес для ссылок в канале команды"), {
+      target: { value: "https://crm.group.example" },
     });
     fireEvent.click(within(contacts).getByRole("button", { name: /Сохранить/ }));
-    expect(await screen.findByText("Настройки «Контакты для клиентов» сохранены")).toBeVisible();
+    expect(
+      await screen.findByText("Настройки «Адреса для ссылок команды» сохранены"),
+    ).toBeVisible();
     // Сохранение настройки — без «Что произойдёт» (CONVENTIONS §2 п. 8, S1)
     expect(within(contacts).queryByRole("group", { name: "Что произойдёт" })).toBeNull();
   });
 
   it("CRM не принимает значение: путь поля из ответа подсвечивает поле, сохранить после исправления можно", async () => {
     await openPage("admin@demo.example", "/admin/company", "Реквизиты и бланк");
-    const contacts = await form("Контакты для клиентов");
-    fireEvent.change(await within(contacts).findByLabelText("Название компании"), {
-      target: { value: "   " },
+    const contacts = await form("Адреса для ссылок команды");
+    fireEvent.change(await within(contacts).findByLabelText("Адрес для ссылок в канале команды"), {
+      target: { value: "javascript:alert(1)" },
     });
     fireEvent.click(within(contacts).getByRole("button", { name: /Сохранить/ }));
     expect(
       await within(contacts).findByText("Значения не приняты: проверьте отмеченные поля."),
     ).toBeVisible();
-    fireEvent.change(within(contacts).getByLabelText("Название компании"), {
-      target: { value: "Профили Демо" },
+    fireEvent.change(within(contacts).getByLabelText("Адрес для ссылок в канале команды"), {
+      target: { value: "https://crm.profili.example" },
     });
     fireEvent.click(await within(contacts).findByRole("button", { name: /Сохранить/ }));
-    expect(await screen.findByText("Настройки «Контакты для клиентов» сохранены")).toBeVisible();
+    expect(
+      await screen.findByText("Настройки «Адреса для ссылок команды» сохранены"),
+    ).toBeVisible();
   });
 
   it("рабочие часы: время, дни недели, праздники и часовой пояс — типизированные поля", async () => {

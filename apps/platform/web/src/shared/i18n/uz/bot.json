@@ -34,7 +34,7 @@
     "extra": "Qöşimça"
   },
   "keys": {
-    "company": "Mijozlar uçun kontaktlar",
+    "company": "Jamoa havolalari manzili",
     "business_hours": "Iş soatlari",
     "texts": "Bot matnlari",
     "bot": "Bot xulq-atvori",
@@ -580,9 +580,6 @@
     "name": "Kompaniya nomi",
     "crm_base_url": "Jamoa kanalidagi havolalar manzili",
     "cabinet_url": "Mijoz kabineti manzili",
-    "phone": "Kompaniya telefoni (bot mijoz sörovi böyiça aytadi)",
-    "site": "Kompaniya sayti",
-    "address": "Kompaniya manzili",
     "lost_reasons": "Rad etiş sabablari",
     "currency": "Standart valyuta (ISO kodi, masalan UZS)",
     "timezone": "Vaqt mintaqasi",

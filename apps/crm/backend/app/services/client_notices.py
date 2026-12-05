@@ -237,7 +237,7 @@ class ClientNoticeService:
         cfg = await self._settings.get()
         link = await self.bot_link(lead.id)
         mail = client_texts.web_confirmation_mail(
-            lead.language, lead.display_name, cfg.company.name, link
+            lead.language, lead.display_name, cfg.operator.name, link
         )
         try:
             logged = await self._mail.send_rendered(

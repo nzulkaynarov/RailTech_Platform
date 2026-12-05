@@ -143,7 +143,7 @@ async def consent_offer(
     language = lang_of(lead)
     texts = cfg.texts
     out = [
-        Outgoing(texts.greeting.get(language, company=cfg.company.name), language=language),
+        Outgoing(texts.greeting.get(language, company=cfg.operator.name), language=language),
         Outgoing(texts.consent.get(language), keyboard="consent", language=language),
     ]
     for item in out:

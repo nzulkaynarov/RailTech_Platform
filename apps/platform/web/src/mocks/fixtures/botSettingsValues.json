@@ -1,10 +1,6 @@
 {
   "company": {
-    "name": "RailTech",
     "crm_base_url": "http://localhost",
-    "phone": "",
-    "site": "",
-    "address": "",
     "cabinet_url": ""
   },
   "business_hours": {

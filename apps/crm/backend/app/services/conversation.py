@@ -132,7 +132,7 @@ class ConversationService(ErasureMixin, DeliveryFailureMixin, RecordsMixin):
                 lead.consent_given_at, lead.consent_version, cfg.texts.consent_version
             ):
                 return await consent_prompt(session, conversation, lead, cfg, is_new=True)
-            text = cfg.texts.greeting.get(lang_of(lead), company=cfg.company.name)
+            text = cfg.texts.greeting.get(lang_of(lead), company=cfg.operator.name)
             await message_log.add(session, conversation, role="bot", text=text)
         return [Outgoing(text)]
 

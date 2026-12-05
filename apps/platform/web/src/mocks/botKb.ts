@@ -236,8 +236,15 @@ const PLACEHOLDER = /\{([a-z_]+)\}/g;
 /** Проверка значений раздела так, как это делает модель CRM (достаточно для сценариев): пути невалидных полей. */
 function settingPaths(key: string, body: Record<string, unknown>): string[] {
   const paths: string[] = [];
-  const name = body["name"];
-  if (key === "company" && (typeof name !== "string" || name.trim() === "")) paths.push("name");
+  const base = body["crm_base_url"];
+  // CRM: адрес для ссылок — только http(s); пусто — «не задан»
+  if (
+    key === "company" &&
+    typeof base === "string" &&
+    base.trim() !== "" &&
+    !/^https?:\/\/\S+$/.test(base.trim())
+  )
+    paths.push("crm_base_url");
   if (key === "texts") {
     for (const [field, value] of Object.entries(body)) {
       // Не все значения раздела — тексты на трёх языках (`consent_version` — строка).
