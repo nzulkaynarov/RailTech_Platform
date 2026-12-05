@@ -477,19 +477,26 @@ export function RecordRemarksModal({
   onClose: () => void;
 }) {
   const { t } = useTranslation("catalog");
-  const ids = { notes: useId(), date: useId(), file: useId() };
+  const ids = { notes: useId(), date: useId(), file: useId(), document: useId() };
   const today = companyToday();
   const [channel, setChannel] = useState<OnBehalfChannel | null>(null);
   const [person, setPerson] = useState(item.contact_name);
   const [occurredOn, setOccurredOn] = useState(today);
   const [notes, setNotes] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [documentId, setDocumentId] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
+  // ОСН-1: в пакете из нескольких документов замечание и редакция относятся к названному документу
+  const inPackage = item.package.length > 1;
   const plain = useRecordPartnerContractRemarks({ mutation: { onSuccess: onDone } });
   const withFile = useUploadPartnerContractRemarksFile({ mutation: { onSuccess: onDone } });
   const dateOk = occurredOn !== "" && occurredOn <= today;
   const ready =
-    channel !== null && person.trim() !== "" && dateOk && (notes.trim() !== "" || file !== null);
+    channel !== null &&
+    person.trim() !== "" &&
+    dateOk &&
+    (!inPackage || documentId !== null) &&
+    (notes.trim() !== "" || file !== null);
   return (
     <FormPanel
       title={t("partnerApplications.remarksModal.title", { name: item.company_name })}
@@ -500,7 +507,12 @@ export function RecordRemarksModal({
       onOk={() => {
         setTouched(true);
         if (!ready) return;
-        const attribution = { source: channel, person: person.trim(), occurred_on: occurredOn };
+        const attribution = {
+          source: channel,
+          person: person.trim(),
+          occurred_on: occurredOn,
+          ...(inPackage && documentId ? { document: documentId } : {}),
+        };
         if (file) {
           withFile.mutate({
             id: item.id,
@@ -530,6 +542,26 @@ export function RecordRemarksModal({
       <FormField id={ids.date} label={t("partnerApplications.remarksModal.date")}>
         <DateField id={ids.date} value={occurredOn} max={today} onChange={setOccurredOn} />
       </FormField>
+      {inPackage ? (
+        <FormField
+          id={ids.document}
+          label={t("partnerApplications.remarksModal.document")}
+          hint={
+            touched && documentId === null
+              ? t("partnerApplications.remarksModal.documentRequired")
+              : undefined
+          }
+        >
+          <Select
+            id={ids.document}
+            value={documentId}
+            options={item.package.map((doc) => ({ value: doc.id, label: doc.title }))}
+            onChange={(value) => {
+              setDocumentId(value);
+            }}
+          />
+        </FormField>
+      ) : null}
       <FormField
         id={ids.notes}
         label={t("partnerApplications.remarksModal.notes")}

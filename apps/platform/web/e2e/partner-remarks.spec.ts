@@ -54,6 +54,37 @@ for (const width of WIDTHS) {
     await expectNoViolations(page, `замечания партнёра записаны, ${String(width)}`);
   });
 
+  test(`договор — пакет из двух документов: замечание называет документ, ${String(width)} px`, async ({
+    page,
+  }) => {
+    await viewport(page, width);
+    await page.addInitScript(`window.localStorage.setItem("rt-pf-mock-package", "ready");`);
+    await loginAndWait(page, "supply@demo.example");
+    await spaGoto(page, "/crm/clients?kind=applications");
+    const list = page.getByRole(width === 390 ? "list" : "table", { name: LIST });
+    const row = list
+      .getByText("ООО «Восток Снаб»")
+      .locator("xpath=ancestor::*[self::tr or self::li][1]");
+    await row.getByRole("button", { name: "Ещё" }).click();
+    await page.getByRole("menuitem", { name: "Записать замечания партнёра" }).click();
+    const modal = page.getByRole("dialog", {
+      name: /Замечания партнёра к договору: ООО «Восток Снаб»/,
+    });
+    await chooseOption(modal.getByLabel("Как партнёр сообщил"), "почта");
+    await modal.getByLabel("Замечания").fill("Тайна после окончания — 5 лет");
+    await modal.getByRole("button", { name: "Записать" }).click();
+    await expect(
+      modal.getByText("Выберите документ, к которому относятся замечания"),
+    ).toBeVisible();
+    await settledScreenshot(page, "remarks-package-document");
+    await expectNoViolations(page, `замечания партнёра, пакет, ${String(width)}`);
+
+    await chooseOption(modal.getByLabel("Документ пакета"), "Соглашение о неразглашении");
+    await modal.getByRole("button", { name: "Записать" }).click();
+    await expect(modal).toBeHidden();
+    await expect(row.getByText(/Кандидат вернул: Тайна после окончания/)).toBeVisible();
+  });
+
   test(`новый счёт партнёра со слов уходит бухгалтеру, ${String(width)} px`, async ({ page }) => {
     await viewport(page, width);
     await loginAndWait(page, "supply@demo.example");
@@ -74,11 +105,11 @@ for (const width of WIDTHS) {
     await sheet.getByLabel("Кто у партнёра").fill("Малика Юсупова");
     await sheet.getByLabel("Расчётный счёт").fill("20208000555566667777");
     await sheet.getByLabel("МФО").fill("00440");
-    await sheet.getByLabel("Комментарий для бухгалтера").fill("Звонила из бухгалтерии партнёра");
+    await sheet.getByLabel("Комментарий для проверки").fill("Звонила из бухгалтерии партнёра");
     await settledScreenshot(page, "account-sheet-filled");
     await expectNoViolations(page, `новый счёт партнёра, заполнено, ${String(width)}`);
     await sheet.getByRole("button", { name: "Передать на проверку" }).click();
     await expect(sheet).toBeHidden();
-    await expect(page.getByText("Счёт передан бухгалтеру на проверку")).toBeVisible();
+    await expect(page.getByText("Счёт передан на проверку")).toBeVisible();
   });
 }

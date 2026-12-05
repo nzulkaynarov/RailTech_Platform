@@ -781,7 +781,8 @@ def staff_record_remarks(pk: int, data: dict, upload, user) -> PartnerApplicatio
     кандидата (DOCX) прикладывается файлом. Работает, пока договор у кандидата (`contract_sent`), и при открытом Кабинете.
 
     Коды: `NOT_FOUND`, `NOT_IN_CONTRACT_SENT_STATUS`, `AWAITING_OUR_APPROVAL` (его прежняя редакция ещё на согласовании),
-    `VALIDATION_ERROR` (канал, кто у кандидата, дата), далее коды `candidate_return`."""
+    `VALIDATION_ERROR` (канал, кто у кандидата, дата), `RETURN_DOCUMENT_REQUIRED` (в пакете несколько документов,
+    а `document` не назван), далее коды `candidate_return`."""
     app = PartnerApplication.objects.select_for_update().filter(pk=pk).first()
     if app is None:
         raise AccessError("NOT_FOUND", 404)
@@ -792,6 +793,9 @@ def staff_record_remarks(pk: int, data: dict, upload, user) -> PartnerApplicatio
     source, person, occurred_on, _comment = on_behalf.clean(
         data.get("source", ""), data.get("person", ""), data.get("occurred_on")
     )
+    if app.package_documents.count() > 1 and data.get("document") in (None, ""):
+        # Пакет из нескольких документов: сотрудник называет, к какому документу замечание, а не «к первому»
+        raise AccessError("RETURN_DOCUMENT_REQUIRED")
     return candidate_return(
         app,
         data.get("notes") or "",

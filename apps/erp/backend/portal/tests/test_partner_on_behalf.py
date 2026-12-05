@@ -123,7 +123,9 @@ class TestRemarksByStaff:
     def test_his_earlier_edition_waiting_for_us_blocks_a_second_record(self, world, supply):
         app = _sent(world, supply)
         docx = upload("his.docx", DOCX, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
-        assert post(supply, app, "remarks", {**who(), "notes": "A", "file": docx}, format="multipart").status_code == 200
+        assert (
+            post(supply, app, "remarks", {**who(), "notes": "A", "file": docx}, format="multipart").status_code == 200
+        )
 
         response = post(supply, app, "remarks", {**who(), "notes": "B"})
 
@@ -147,6 +149,46 @@ class TestRemarksByStaff:
 
         card = supply.get(f"{DESK}/{app.pk}/").json()
         assert card["remarks_by_staff"] is None and card["candidate_returned_at"] is not None
+
+
+class TestRemarksByStaffInPackage:
+    """ОСН-1: по умолчанию договор — пакет из нескольких документов; замечание и редакция относятся к названному."""
+
+    def _package(self, world, supply):
+        from portal.tests.test_partner_package_osn1 import sent
+
+        app, _candidate = sent(world, supply)
+        return app
+
+    def test_own_edition_is_attached_to_the_named_document_of_the_package(self, world, supply):
+        app = self._package(world, supply)
+        nda = app.package_documents.get(base_role="nda")
+        docx = upload("his.docx", DOCX, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+
+        response = post(
+            supply,
+            app,
+            "remarks",
+            {**who(), "notes": "Наша редакция NDA", "document": str(nda.pk), "file": docx},
+            format="multipart",
+        )
+
+        assert response.status_code == 200, response.content
+        nda.refresh_from_db()
+        app.refresh_from_db()
+        assert nda.candidate_file and nda.candidate_remark == "Наша редакция NDA"
+        assert not app.package_documents.get(base_role="partnership").candidate_remark
+        assert app.contract_approval == "requested"
+
+    def test_remark_without_a_named_document_is_refused_and_nothing_is_bound_to_the_first(self, world, supply):
+        app = self._package(world, supply)
+
+        response = post(supply, app, "remarks", {**who(), "notes": "Срок 60 дней"})
+
+        assert response.status_code == 400 and response.json()["detail"] == "RETURN_DOCUMENT_REQUIRED"
+        app.refresh_from_db()
+        assert app.candidate_returned_at is None
+        assert not any(r.candidate_remark for r in app.package_documents.all())
 
 
 @pytest.fixture

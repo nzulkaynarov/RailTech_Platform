@@ -1310,6 +1310,8 @@
       "personRequired": "Kim bildirganini körsating",
       "date": "Qaçon bildirdi",
       "notes": "Izohlar",
+      "document": "Töplam hujjati",
+      "documentRequired": "Izohlar qaysi hujjatga tegişli ekanini tanlang",
       "notesRequired": "Izohlarni yozing yoki hamkor tahririni biriktiring",
       "file": "Hamkor tahriri (DOCX)",
       "fileHint": "Hamkor şartnomaning öz matnini yuborgan bölsa, biriktiring: u kelişişga ketadi."

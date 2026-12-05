@@ -233,6 +233,31 @@ describe("Договор кандидата в партнёры (ПД-1)", () =>
     expect(within(row).queryByRole("button", { name: "Отправить договор" })).toBeNull();
   });
 
+  it("договор — пакет из двух документов: замечание относится к названному документу, без него не записать (ПАРТНЁР-ЗАМЕЧАНИЯ)", async () => {
+    window.localStorage.setItem("rt-pf-mock-package", "ready");
+    await openApplications("supply@demo.example");
+    await clickRowAction(rowOf("ООО «Восток Снаб»"), "Записать замечания партнёра");
+    const modal = await findModal(/Замечания партнёра к договору: ООО «Восток Снаб»/);
+    const submit = within(modal).getByRole("button", { name: "Записать" });
+
+    await chooseOption(within(modal).getByLabelText("Как партнёр сообщил"), "почта");
+    fireEvent.change(within(modal).getByLabelText("Замечания"), {
+      target: { value: "Тайна — 5 лет" },
+    });
+    fireEvent.click(submit);
+    expect(
+      await within(modal).findByText("Выберите документ, к которому относятся замечания"),
+    ).toBeVisible();
+
+    await chooseOption(
+      within(modal).getByLabelText("Документ пакета"),
+      "Соглашение о неразглашении",
+    );
+    fireEvent.click(submit);
+    await modalClosed(/Замечания партнёра к договору/);
+    expect(await within(rowOf("ООО «Восток Снаб»")).findByText(/Кандидат вернул/)).toBeVisible();
+  });
+
   it("замечания партнёра без Кабинета записывает сотрудник: канал, кто и когда обязательны (ПАРТНЁР-ЗАМЕЧАНИЯ)", async () => {
     await openApplications("supply@demo.example");
     await clickRowAction(rowOf("ООО «Восток Снаб»"), "Записать замечания партнёра");

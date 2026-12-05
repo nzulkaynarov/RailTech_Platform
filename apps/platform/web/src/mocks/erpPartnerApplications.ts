@@ -304,14 +304,54 @@ function applyPrepared(item: PartnerApplicationItem, prepared: Prepared): void {
   item.signed_scan_at = null;
 }
 
+/** Документы пакета заявки (ОСН-1): по одному на роль, у каждого свой `id`, чтобы замечание называло документ. */
+function packageRows(item: { contract_number: string | null }) {
+  return PACKAGE_ROLES.map((role, index) => ({
+    id: String(900 + index),
+    base_role: role.base_role,
+    title: role.name,
+    number: `${item.contract_number ?? ""}${index === 0 ? "" : `/${String(index + 1)}`}`,
+    template_edition: role.edition,
+    has_file: true,
+    has_candidate_file: false,
+    candidate_remark: "",
+    valid_from: null,
+    valid_until: null,
+    confidentiality_years: role.base_role === "nda" ? 3 : null,
+    trade_secret_indefinite: false,
+    from_archive: false,
+  }));
+}
+
+/** Сценарий пакета: «Восток Снаб» получил договор пакетом из двух документов (флаг `rt-pf-mock-package = ready`). */
+function ensureScenarioPackage(item: (typeof items)[number]) {
+  if (item.id === "102" && packageScenario() === "ready" && item.package.length === 0) {
+    item.package = packageRows(item);
+  }
+}
+
 /** Замечания кандидата со слов (ПАРТНЁР-ЗАМЕЧАНИЯ): как у «Есть замечания» из Кабинета, плюс кто записал. */
 function recordRemarks(
   id: string,
-  body: { source: string; person: string; occurred_on: string; notes?: string },
+  body: { source: string; person: string; occurred_on: string; notes?: string; document?: string },
   withFile: boolean,
 ) {
   const item = items.find((i) => i.id === id);
   if (!item) return new HttpResponse(null, { status: 404 });
+  ensureScenarioPackage(item);
+  if (item.package.length > 1 && !body.document) {
+    return HttpResponse.json(
+      {
+        code: "BAD_REQUEST",
+        message: "x",
+        source: "erp",
+        details: { backend_code: "RETURN_DOCUMENT_REQUIRED" },
+      },
+      { status: 400 },
+    );
+  }
+  const doc = item.package.find((d) => d.id === body.document);
+  if (doc) doc.candidate_remark = body.notes ?? "";
   if (item.status !== "contract_sent") {
     return HttpResponse.json(
       {
@@ -360,6 +400,7 @@ export const erpPartnerApplicationsHandlers = [
         source: field("source"),
         person: field("person"),
         occurred_on: field("occurred_on"),
+        document: field("document"),
         ...(typeof notes === "string" ? { notes } : {}),
       },
       true,
@@ -402,6 +443,7 @@ export const erpPartnerApplicationsHandlers = [
     if (!session) return new HttpResponse(null, { status: 401 });
     const url = new URL(request.url);
     const statusFilter = url.searchParams.get("status");
+    items.forEach(ensureScenarioPackage);
     const filtered = statusFilter ? items.filter((i) => i.status === statusFilter) : items;
     const pendingCount = items.filter(
       (i) => i.status === "submitted" || i.status === "candidate_agreed",
@@ -466,21 +508,7 @@ export const erpPartnerApplicationsHandlers = [
           number: body.contract_number,
           date: body.contract_date,
         });
-        item.package = PACKAGE_ROLES.map((role, index) => ({
-          id: String(900 + index),
-          base_role: role.base_role,
-          title: role.name,
-          number: `${item.contract_number}${index === 0 ? "" : `/${String(index + 1)}`}`,
-          template_edition: role.edition,
-          has_file: true,
-          has_candidate_file: false,
-          candidate_remark: "",
-          valid_from: null,
-          valid_until: null,
-          confidentiality_years: role.base_role === "nda" ? 3 : null,
-          trade_secret_indefinite: false,
-          from_archive: false,
-        }));
+        item.package = packageRows(item);
         return HttpResponse.json(item);
       }
       const template = TEMPLATES.find((t) => t.id === body.template_id);

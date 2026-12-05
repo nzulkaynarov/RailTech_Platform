@@ -210,7 +210,7 @@ describe("Карточка контрагента", () => {
     ).toBeVisible();
   });
 
-  it("партнёр без Кабинета: снабжение вносит новый счёт со слов, он уходит бухгалтеру на проверку (ПАРТНЁР-ЗАМЕЧАНИЯ)", async () => {
+  it("партнёр без Кабинета: снабжение вносит новый счёт со слов, он уходит на проверку (ПАРТНЁР-ЗАМЕЧАНИЯ)", async () => {
     const panel = await open("supply@demo.example", "/crm/clients?partner=2&panel=open&tab=card");
     await within(panel).findByRole("heading", { name: "АО «Южный Металл»" });
     fireEvent.click(await within(panel).findByRole("tab", { name: "Обзор" }));
@@ -218,7 +218,7 @@ describe("Карточка контрагента", () => {
       await within(panel).findByRole("button", { name: "Новый счёт со слов партнёра" }),
     );
     const sheet = await screen.findByRole("dialog", { name: "Новый счёт партнёра" });
-    expect(within(sheet).getByText(/бухгалтер сверит его/)).toBeVisible();
+    expect(within(sheet).getByText(/Счёт вступит в силу только после проверки/)).toBeVisible();
 
     // пустая форма: канал и номер счёта названы словами, ничего не отправлено
     fireEvent.click(within(sheet).getByRole("button", { name: "Передать на проверку" }));
@@ -238,7 +238,7 @@ describe("Карточка контрагента", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog", { name: "Новый счёт партнёра" })).toBeNull();
     });
-    expect(await screen.findByText("Счёт передан бухгалтеру на проверку")).toBeVisible();
+    expect(await screen.findByText("Счёт передан на проверку")).toBeVisible();
   });
 
   it("новый счёт партнёра: пока прежний ждёт проверки, второй не принимается и сказано почему", async () => {

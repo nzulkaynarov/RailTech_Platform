@@ -1310,6 +1310,8 @@
       "personRequired": "Say who told us",
       "date": "When they told us",
       "notes": "Remarks",
+      "document": "Document of the package",
+      "documentRequired": "Choose the document the remarks are about",
       "notesRequired": "Write the remarks or attach the partner's edition",
       "file": "Partner's edition (DOCX)",
       "fileHint": "If the partner sent their own text of the contract, attach it: it goes to approval."
