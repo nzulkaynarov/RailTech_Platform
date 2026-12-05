@@ -68,27 +68,35 @@ function side(page: Page): Locator {
 test.describe("Настройки бота: администратор", () => {
   test.skip(({ isMobile }) => isMobile, "сценарии на десктопе; ширины проверяет блок axe");
 
-  test("«Контакты для клиентов» на «Реквизитах и бланке»: изменить, отменить, сохранить без «Что произойдёт»", async ({
+  test("«Адреса для ссылок команды» на «Реквизитах и бланке»: изменить, отменить, сохранить без «Что произойдёт»", async ({
     page,
   }) => {
     await loginAndWait(page, "admin@demo.example");
     await openBot(page);
 
-    const contacts = form(page, "Контакты для клиентов");
+    const contacts = form(page, "Адреса для ссылок команды");
     await expect(contacts).toBeVisible();
     await contacts.scrollIntoViewIfNeeded();
-    await expect(contacts.getByLabel("Название компании")).toHaveValue("RailTech (демо)");
+    await expect(contacts.getByLabel("Адрес для ссылок в канале команды")).toHaveValue(
+      "https://crm.demo.railtech.example",
+    );
     // Сохранение настройки — без «Что произойдёт» (CONVENTIONS §2 п. 8, S1)
     await settledScreenshot(page, "company");
 
-    await contacts.getByLabel("Название компании").fill("RailTech Групп (демо)");
+    await contacts
+      .getByLabel("Адрес для ссылок в канале команды")
+      .fill("https://crm.group.example");
     await expect(contacts.getByText("Есть несохранённые изменения").first()).toBeVisible();
     await contacts.getByRole("button", { name: "Отменить изменения" }).click();
-    await expect(contacts.getByLabel("Название компании")).toHaveValue("RailTech (демо)");
+    await expect(contacts.getByLabel("Адрес для ссылок в канале команды")).toHaveValue(
+      "https://crm.demo.railtech.example",
+    );
 
-    await contacts.getByLabel("Название компании").fill("RailTech Групп (демо)");
+    await contacts
+      .getByLabel("Адрес для ссылок в канале команды")
+      .fill("https://crm.group.example");
     await contacts.getByRole("button", { name: "Сохранить", exact: true }).click();
-    await expect(page.getByText("Настройки «Контакты для клиентов» сохранены")).toBeVisible();
+    await expect(page.getByText("Настройки «Адреса для ссылок команды» сохранены")).toBeVisible();
     await expect(contacts.getByRole("button", { name: "Сохранить", exact: true })).toHaveCount(0);
     await settledScreenshot(page, "company-saved");
   });
@@ -99,8 +107,8 @@ test.describe("Настройки бота: администратор", () => {
     await loginAndWait(page, "admin@demo.example");
     await openBot(page);
 
-    const contacts = form(page, "Контакты для клиентов");
-    await contacts.getByLabel("Название компании").fill("   ");
+    const contacts = form(page, "Адреса для ссылок команды");
+    await contacts.getByLabel("Адрес для ссылок в канале команды").fill("javascript:alert(1)");
     await contacts.getByRole("button", { name: "Сохранить", exact: true }).click();
     await expect(
       contacts.getByText("Значения не приняты: проверьте отмеченные поля."),
@@ -112,7 +120,9 @@ test.describe("Настройки бота: администратор", () => {
     const dialog = page.getByRole("dialog", { name: "Выйти без сохранения?" });
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "Остаться" }).click();
-    await expect(contacts.getByLabel("Название компании")).toHaveValue("   ");
+    await expect(contacts.getByLabel("Адрес для ссылок в канале команды")).toHaveValue(
+      "javascript:alert(1)",
+    );
     await menu.getByRole("link", { name: "История", exact: true }).click();
     await page
       .getByRole("dialog", { name: "Выйти без сохранения?" })

@@ -37,7 +37,9 @@ def log_django_auth_login_failure(sender, credentials=None, request=None, **kwar
 
 
 # Поля карточки компании, которые печатаются в бланке EDS (решение владельца 2026-11-11: одни реквизиты).
-LETTERHEAD_FIELDS = frozenset({"name", "inn", "legal_address", "logo"})  # банк — сигналы счетов ниже
+LETTERHEAD_FIELDS = frozenset(
+    {"name", "inn", "legal_address", "logo", "phone", "email", "website", "country"}
+)  # банк — сигналы счетов ниже
 
 
 @receiver(post_save, sender=Company)

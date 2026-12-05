@@ -19,15 +19,15 @@ from app.bus import events as bus_events
 from app.domain.platform_links import LinkBase
 from app.domain.public_urls import is_schema_default
 from app.models.leads import Setting
-from app.schemas.settings import SETTINGS_MODELS, AppSettings, CompanySettings
+from app.schemas.settings import SETTINGS_MODELS, AppSettings
 from app.security import audit
 from app.security.audit import Actor
 from app.security.pii import DEFAULT_POLICY
+from app.services import company_letterhead
 
 logger = structlog.get_logger(__name__)
 
 AI_KEY = "ai"
-COMPANY_KEY = "company"
 
 
 class UnknownSettingError(KeyError):
@@ -68,9 +68,11 @@ class SettingsService:
             return self._stored, self._cached
         async with self._sessions() as session:
             rows = (await session.scalars(select(Setting))).all()
+            letterhead = await company_letterhead.current(session)
         self._stored = _merge({row.key: row.value for row in rows})
-        self._cached = _with_env_defaults(
-            self._stored, self._crm_base_url_default, self._cabinet_url_default
+        self._cached = _with_letterhead(
+            _with_env_defaults(self._stored, self._crm_base_url_default, self._cabinet_url_default),
+            letterhead,
         )
         self._loaded_at = self._clock()
         return self._stored, self._cached
@@ -105,9 +107,6 @@ class SettingsService:
                 await bus_events.ai_policy_changed(
                     session, payload["pii_policy"], actor or Actor.system()
                 )
-            if key == COMPANY_KEY:
-                # Н3a2: ERP держит проекцию названия и контактов (письма, документы, кабинет).
-                await bus_events.company_profile_changed(session, payload, actor or Actor.system())
         self.invalidate()
         return validated
 
@@ -173,14 +172,36 @@ class SettingsService:
             result = await session.execute(delete(Setting).where(Setting.key == key))
             if key == AI_KEY:
                 await bus_events.ai_policy_changed(session, DEFAULT_POLICY, Actor.system())
-            if key == COMPANY_KEY:
-                default = CompanySettings().model_dump(mode="json")
-                await bus_events.company_profile_changed(session, default, Actor.system())
         self.invalidate()
         return bool(getattr(result, "rowcount", 0))
 
     def invalidate(self) -> None:
         self._cached = None
+
+
+def _with_letterhead(cfg: AppSettings, letterhead: dict[str, Any] | None) -> AppSettings:
+    """Brand name (not the legal one), phone, site, address: from the ERP letterhead (MAIL-SIG-1).
+
+    ERP is the only owner; CRM stores no copy. Until the first snapshot arrives the profile keeps
+    its defaults (the default name, no contacts). Only filled values replace: an empty field in ERP
+    does not blank the default.
+    """
+    if not letterhead:
+        return cfg
+    blank = company_letterhead.blank_for(letterhead, "ru")
+    update = {
+        field: value
+        for field, value in (
+            ("name", blank.brand),
+            ("phone", blank.phone),
+            ("site", blank.website),
+            ("address", blank.legal_address),
+        )
+        if value.strip()
+    }
+    if not update:
+        return cfg
+    return cfg.model_copy(update={"operator": cfg.operator.model_copy(update=update)})
 
 
 def _with_env_defaults(

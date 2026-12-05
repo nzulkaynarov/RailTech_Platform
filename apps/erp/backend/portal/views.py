@@ -520,8 +520,8 @@ class CountriesView(APIView):
 
 
 class OperatorView(APIView):
-    """GET /operator — название оператора платформы для кабинета до входа (задача «Н3a2»): ведётся в CRM
-    («Настройки · Компания»), проекция в ERP — `SystemSetting.platform_name`. Ещё — адрес логотипа своей компании
+    """GET /operator — название оператора платформы для кабинета до входа (задача «Н3a2»): название бланка своей компании
+    (карточка компании в ERP), хранится в `SystemSetting.platform_name`. Ещё — адрес логотипа своей компании
     (ДВ-3): `/operator/logo` с версией; файл закрыт в хранилище."""
 
     authentication_classes = []
@@ -534,7 +534,7 @@ class OperatorView(APIView):
         from core.models.settings import SystemSetting
 
         setting = SystemSetting.load()
-        # Пока CRM не прислала профиль, `platform_name` — значение окружения: не показываем его клиенту.
+        # Пока название бланка не задано, `platform_name` — значение окружения: не показываем его клиенту.
         name = setting.platform_name.strip() if setting.company_profile_changed_at else ""
         bot = setting.telegram_bot_username.strip()
         return Response(

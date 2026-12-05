@@ -51,14 +51,14 @@ test.describe("S1 · Настройки короче", () => {
       }
       await expectNoViolations(page, `Подключения ${String(width)}`);
 
-      // «Компания» бота — «Контакты для клиентов» на странице «Реквизиты и бланк» (SET-IA): одно место вместо ссылки-дубля,
+      // «Компания» бота — «Адреса для ссылок команды» на странице «Реквизиты и бланк» (SET-IA): одно место вместо ссылки-дубля,
       // без «Что произойдёт»
       await spaGoto(page, "/admin/bot?part=behavior&section=company");
       await expect(
         page.getByRole("heading", { level: 1, name: "Реквизиты и бланк" }),
       ).toBeVisible();
-      const contacts = page.getByRole("region", { name: "Контакты для клиентов", exact: true });
-      await expect(contacts.getByLabel("Название компании")).toBeVisible();
+      const contacts = page.getByRole("region", { name: "Адреса для ссылок команды", exact: true });
+      await expect(contacts.getByLabel("Адрес для ссылок в канале команды")).toBeVisible();
       await contacts.scrollIntoViewIfNeeded();
       await expect(page.getByRole("link", { name: /Реквизиты для документов —/ })).toHaveCount(0);
       await expectShortSubtitle(page, "Реквизиты и бланк");

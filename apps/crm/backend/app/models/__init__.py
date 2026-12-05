@@ -12,6 +12,7 @@ from app.models import (  # noqa: F401
     integrations,
     kb,
     leads,
+    letterhead,
     mail_types,
     notices,
     platform_roles,

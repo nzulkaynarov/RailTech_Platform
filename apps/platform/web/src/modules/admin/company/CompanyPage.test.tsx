@@ -217,7 +217,7 @@ describe("Admin · Компания: доступ и каркас", () => {
     ).toBeInTheDocument();
     // Контакты, которые бот называет клиентам (раздел `company` настроек бота) — на этой же странице
     expect(
-      await screen.findByRole("heading", { level: 2, name: "Контакты для клиентов" }),
+      await screen.findByRole("heading", { level: 2, name: "Адреса для ссылок команды" }),
     ).toBeInTheDocument();
   });
 

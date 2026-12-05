@@ -110,7 +110,7 @@ class InviteDelivery:
         )
         await bot.send_message(
             chat_id=tg_user_id,
-            text=client_texts.invite_bot(language, name, cfg.company.name),
+            text=client_texts.invite_bot(language, name, cfg.operator.name),
             reply_markup=InlineKeyboardMarkup(inline_keyboard=[[button]]),
             request_timeout=SEND_TIMEOUT_S,
         )

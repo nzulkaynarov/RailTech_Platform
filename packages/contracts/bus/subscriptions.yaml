@@ -17,6 +17,8 @@ subscribers:
       - uz.railtech.erp.company.updated.v1
       # NOT-CLIENT-TAIL: «Не клиент» — ERP сняла сопоставление, CRM снимает erp_company_id и убирает клиента из списков.
       - uz.railtech.erp.company.client_role_removed.v1
+      # MAIL-SIG-1: бланк своей компании (название, контакты, колонтитул) — проекция для подписи и колонтитула исходящих писем.
+      - uz.railtech.erp.letterhead.updated.v1
       # NOTIFY-1 (ADR-0023 п. 3): контакт отключил Telegram в кабинете — привязка принадлежит CRM, ERP только просит.
       - uz.railtech.erp.contact.telegram_unlink_requested.v1
       # NOTIFY-1: «Отправить проверочное сообщение» из Профиля кабинета — бот CRM пишет контакту.

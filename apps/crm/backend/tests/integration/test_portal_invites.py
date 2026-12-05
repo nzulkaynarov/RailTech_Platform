@@ -267,7 +267,7 @@ def delivery(
 
 async def set_cabinet(sessions: async_sessionmaker[AsyncSession], url: str) -> None:
     await SettingsService(sessions, ttl_s=0).update(
-        "company", {"name": "RailTech", "crm_base_url": "http://x", "cabinet_url": url}, None, None
+        "company", {"crm_base_url": "http://x", "cabinet_url": url}, None, None
     )
 
 

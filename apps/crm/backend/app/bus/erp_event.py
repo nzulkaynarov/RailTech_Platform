@@ -39,8 +39,6 @@ NOT_FOR_CRM: Final = frozenset(
     {
         "uz.railtech.erp.quote.ready_for_approval.v1",
         "uz.railtech.erp.contract.status_changed.v1",
-        # W18A-P4: снимок бланка своей компании (с логотипом) — проекция EDS для писем на бланке.
-        "uz.railtech.erp.letterhead.updated.v1",
         # SIGN-4 (ADR-0024): запрос на подпись коммерческого документа адресован EDS.
         "uz.railtech.erp.signing.requested.v1",
         # IMP-1b (ADR-0034): итог разбора загруженного файла адресован EDS.
@@ -66,6 +64,9 @@ OWN_HANDLER: Final = frozenset(
         # СУЩ-2.7: реквизиты компании ERP — проекция у клиента
         # (`app/services/company_projection.py`).
         "uz.railtech.erp.company.updated.v1",
+        # MAIL-SIG-1: бланк своей компании — проекция для подписи и колонтитула писем
+        # (`app/services/company_letterhead.py`).
+        "uz.railtech.erp.letterhead.updated.v1",
     }
 )
 #: Партнёр приглашён в кабинет (PART-CRM): CRM заводит клиента — `app/services/partner_clients.py`.

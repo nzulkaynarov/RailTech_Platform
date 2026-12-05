@@ -140,7 +140,7 @@ def help_text(cfg: AppSettings, variant: MenuVariant, language: Language) -> str
     text = {"prospect": texts.help, "with_manager": texts.help_with_manager}.get(
         variant, texts.help_client
     )
-    return text.get(language, company=cfg.company.name)
+    return text.get(language, company=cfg.operator.name)
 
 
 @router.message(Command("help"), F.from_user)

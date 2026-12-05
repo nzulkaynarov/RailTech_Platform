@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import Settings
@@ -20,6 +20,7 @@ from app.main import create_app
 from app.models.auth import AuditLog
 from app.models.email import EmailLog, EmailUndeliverable
 from app.models.leads import Conversation, Lead, Message
+from app.models.letterhead import CompanyLetterhead
 from app.security.secrets_store import SecretCipher
 from app.services import lead_email_reply
 from app.services.mail import MailService
@@ -389,3 +390,52 @@ async def test_inbox_tells_where_the_reply_goes(
         None,
         True,
     )
+
+
+async def test_first_letter_is_signed_in_full_and_the_next_one_in_short(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    """MAIL-SIG-1: a new letter - full signature and footer; a reply in the thread - short ones."""
+    await connect_smtp(sessions, client)
+    async with sessions() as session, session.begin():
+        await session.execute(delete(CompanyLetterhead))
+        session.add(
+            CompanyLetterhead(
+                erp_company_id=1,
+                event_at=datetime.now(UTC),
+                letterhead={
+                    "company_name": "ООО «Ромашка»",
+                    "inn": "305123456",
+                    "legal_address": "Ташкент",
+                    "footer_text": "Конфиденциально",
+                    "contacts": {"phone": "+998 71 200-00-00", "website": "https://co.test"},
+                },
+            )
+        )
+    lead_id, me = await taken_web_lead(sessions, client, live_settings, "sig-lead")
+    container = client.app.state.container  # type: ignore[attr-defined]
+    sent: list[str] = []
+    real = container.mail_service.send_rendered
+
+    async def spy(template: str, to: str, rendered: Any, **kw: Any) -> Any:
+        sent.append(rendered.body)
+        return await real(template, to, rendered, **kw)
+
+    container.mail_service.send_rendered = spy
+
+    for key, text in (("sig-key-1", "Здравствуйте"), ("sig-key-2", "Уточняем детали")):
+        done = client.post(
+            f"/api/v1/leads/{lead_id}/messages",
+            json={"text": text, "client_message_id": key},
+            headers=me,
+        )
+        assert done.status_code in (200, 201), done.text
+
+    first, second = sent
+    assert first.startswith("Здравствуйте\n\n-- \nsig-lead")
+    assert "ООО «Ромашка»" in first
+    assert "Конфиденциально" in first
+    assert "305123456" in first
+    assert second.startswith("Уточняем детали\n\n-- \nsig-lead")
+    assert "Конфиденциально" not in second
+    assert "305123456" not in second

@@ -34,7 +34,7 @@
     "extra": "More"
   },
   "keys": {
-    "company": "Contacts for clients",
+    "company": "Team link address",
     "business_hours": "Working hours",
     "texts": "Bot texts",
     "bot": "Bot behaviour",
@@ -580,9 +580,6 @@
     "name": "Company name",
     "crm_base_url": "Address for links in the team channel",
     "cabinet_url": "Customer account address",
-    "phone": "Company phone (the bot gives it when a customer asks)",
-    "site": "Company website",
-    "address": "Company address",
     "lost_reasons": "Rejection reasons",
     "currency": "Default currency (ISO code, e.g. UZS)",
     "timezone": "Time zone",

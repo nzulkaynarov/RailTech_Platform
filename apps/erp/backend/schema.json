@@ -2592,7 +2592,7 @@
         "/api/portal/v1/operator": {
             "get": {
                 "operationId": "api_portal_v1_operator_retrieve",
-                "description": "GET /operator — название оператора платформы для кабинета до входа (задача «Н3a2»): ведётся в CRM\n(«Настройки · Компания»), проекция в ERP — `SystemSetting.platform_name`. Ещё — адрес логотипа своей компании\n(ДВ-3): `/operator/logo` с версией; файл закрыт в хранилище.",
+                "description": "GET /operator — название оператора платформы для кабинета до входа (задача «Н3a2»): название бланка своей компании\n(карточка компании в ERP), хранится в `SystemSetting.platform_name`. Ещё — адрес логотипа своей компании\n(ДВ-3): `/operator/logo` с версией; файл закрыт в хранилище.",
                 "tags": [
                     "api"
                 ],
@@ -2606,7 +2606,7 @@
         "/api/portal/v1/operator/": {
             "get": {
                 "operationId": "api_portal_v1_operator_retrieve_2",
-                "description": "GET /operator — название оператора платформы для кабинета до входа (задача «Н3a2»): ведётся в CRM\n(«Настройки · Компания»), проекция в ERP — `SystemSetting.platform_name`. Ещё — адрес логотипа своей компании\n(ДВ-3): `/operator/logo` с версией; файл закрыт в хранилище.",
+                "description": "GET /operator — название оператора платформы для кабинета до входа (задача «Н3a2»): название бланка своей компании\n(карточка компании в ERP), хранится в `SystemSetting.platform_name`. Ещё — адрес логотипа своей компании\n(ДВ-3): `/operator/logo` с версией; файл закрыт в хранилище.",
                 "tags": [
                     "api"
                 ],

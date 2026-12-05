@@ -51,7 +51,7 @@ class FakeMail:
 
 class FakeSettings:
     async def get(self) -> Any:
-        return SimpleNamespace(company=SimpleNamespace(name="RailTech"))
+        return SimpleNamespace(operator=SimpleNamespace(name="RailTech"))
 
 
 def make(

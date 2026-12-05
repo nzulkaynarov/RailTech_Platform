@@ -478,14 +478,14 @@ def test_initial_subscriptions_v1() -> None:
 
 def test_crm_gets_every_erp_event_except_those_for_eds() -> None:
     """CRM — все типы ERP, кроме адресованных EDS: quote.ready_for_approval (себестоимость и маржа, волна 12),
-    contract.status_changed (проекция реестра, D2-5) и letterhead.updated (бланк с логотипом, W18A-P4)."""
+    contract.status_changed (проекция реестра, D2-5); бланк letterhead.updated CRM тоже получает (MAIL-SIG-1:
+    подпись и колонтитул писем)."""
     crm = {s["name"]: s for s in SUBSCRIPTIONS["subscribers"]}["crm"]
     erp_types = {t.name for t in TYPES if t.domain == "erp"}
     erp_got = {n for n in _gets(crm) if n.startswith("uz.railtech.erp.")}
     assert erp_got == erp_types - {
         "uz.railtech.erp.quote.ready_for_approval.v1",
         "uz.railtech.erp.contract.status_changed.v1",
-        "uz.railtech.erp.letterhead.updated.v1",
         "uz.railtech.erp.signing.requested.v1",
         "uz.railtech.erp.import.parsed.v1",
         "uz.railtech.erp.import.applied.v1",
