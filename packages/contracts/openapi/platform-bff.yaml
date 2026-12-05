@@ -33539,7 +33539,7 @@ components:
       properties:
         supplier_doc: {type: string, minLength: 1, maxLength: 100, description: 'Накладная партнёра; одна накладная — один раз (409 SHIPMENT_NOTICE_DUPLICATE)'}
         source: {$ref: '#/components/schemas/OnBehalfChannel'}
-        person: {type: string, minLength: 1, maxLength: 200, description: 'Кто у партнёра сообщил', x-free-text: 'у партнёра без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник'}
+        person: {type: string, minLength: 1, maxLength: 200, description: 'Кто у партнёра сообщил'}
         occurred_on: {type: string, format: date, description: 'Когда партнёр сообщил; не позже сегодня'}
         comment: {type: [string, 'null'], maxLength: 2000, description: 'Внутренний комментарий; партнёру не уходит (в отличие от `note`)'}
         carrier: {type: [string, 'null'], maxLength: 120}
