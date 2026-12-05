@@ -1,4 +1,4 @@
-import { App, Input, Radio, Select } from "antd";
+import { Input, Radio, Select } from "antd";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -16,6 +16,7 @@ import {
   swiftProblem,
   type BankPlace,
 } from "../../../shared/lib/bankAccount";
+import { useNotify } from "../../../shared/notify/NotifyProvider";
 import { companyToday } from "../../../shared/lib/dates";
 import { HOME_CURRENCY } from "../../../shared/lib/money";
 import { DateField } from "../../../shared/ui/DateField";
@@ -39,7 +40,7 @@ export function PartnerAccountSheet({
   onCancel: () => void;
 }) {
   const { t } = useTranslation("clients");
-  const { message } = App.useApp();
+  const notify = useNotify();
   const ids = { account: useId(), mfo: useId(), swift: useId(), bank: useId(), cur: useId() };
   const today = companyToday();
   const [place, setPlace] = useState<BankPlace>("uz");
@@ -57,7 +58,7 @@ export function PartnerAccountSheet({
   const save = useRecordPartnerBankAccount({
     mutation: {
       onSuccess: () => {
-        void message.success(t("counterparty.partnerAccount.saved"));
+        notify.success(t("counterparty.partnerAccount.saved"));
         onSaved();
       },
     },
