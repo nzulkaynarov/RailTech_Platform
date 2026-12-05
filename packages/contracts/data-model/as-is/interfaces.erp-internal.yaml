@@ -4,6 +4,9 @@ openapi: "3.0.3"
 source: "openapi/erp-internal.yaml"
 operations: {"total": 594, "with_operation_id": 594}
 extensions:
+  "/components/schemas/DeskPartnerBankAccountInRequest/properties/currency": {"x-record-ref": "код валюты из справочника валют"}
+  "/components/schemas/DeskPartnerBankAccountInRequest/properties/person": {"x-free-text": "у партнёра без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник"}
+  "/components/schemas/DeskPartnerRemarksInRequest/properties/person": {"x-free-text": "у партнёра без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник"}
   "/paths//api/v1/accounts/companies/{id}/document-profile/preview//get": {"x-sunset": "2027-06-01"}
   "/paths//api/v1/accounts/companies/{id}/document-profile/preview//post": {"x-sunset": "2027-06-01"}
   "/paths//api/v1/crm/document-templates/preview//post": {"x-sunset": "2027-06-01"}
@@ -2659,11 +2662,11 @@ schemas:
     meta: {"description": "Новый счёт партнёра со слов (ПАРТНЁР-ЗАМЕЧАНИЯ): поля ADR-0029 плюс откуда сведения.", "type": "object"}
     properties:
       "source": {"ref": "OnBehalfChannelEnum", "required": true}
-      "person": {"max_length": 200, "min_length": 1, "required": true, "type": "string"}
+      "person": {"max_length": 200, "min_length": 1, "required": true, "type": "string", "x": {"x-free-text": "у партнёра без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник"}}
       "occurred_on": {"format": "date", "required": true, "type": "string"}
       "comment": {"default": "", "max_length": 2000, "required": false, "type": "string"}
       "bank_country": {"description": "ISO 3166-1 alpha-2; пусто — UZ.", "required": false, "type": "string"}
-      "currency": {"description": "Код валюты справочника (UZS, USD, …).", "min_length": 1, "required": true, "type": "string"}
+      "currency": {"description": "Код валюты справочника (UZS, USD, …).", "min_length": 1, "pattern": "^[A-Z]{3}$", "required": true, "type": "string", "x": {"x-record-ref": "код валюты из справочника валют"}}
       "account": {"description": "Номер счёта или IBAN.", "min_length": 1, "required": true, "type": "string"}
       "holder_name": {"required": false, "type": "string"}
       "holder_name_latin": {"required": false, "type": "string"}
@@ -2734,7 +2737,7 @@ schemas:
     meta: {"description": "Атрибуция записи «со слов партнёра»: как сообщил, кто у партнёра, когда (не позже сегодня), внутренний комментарий.", "type": "object"}
     properties:
       "source": {"ref": "OnBehalfChannelEnum", "required": true}
-      "person": {"max_length": 200, "min_length": 1, "required": true, "type": "string"}
+      "person": {"max_length": 200, "min_length": 1, "required": true, "type": "string", "x": {"x-free-text": "у партнёра без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник"}}
       "occurred_on": {"format": "date", "required": true, "type": "string"}
       "comment": {"default": "", "max_length": 2000, "required": false, "type": "string"}
       "notes": {"default": "", "description": "Замечания кандидата словами.", "max_length": 1000, "required": false, "type": "string"}

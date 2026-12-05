@@ -8,6 +8,11 @@ extensions:
   "/components/schemas/EdsLetterIn/properties/signatory_name": {"x-record-snapshot-of": "signer_crm_user_id"}
   "/components/schemas/EdsLetterIn/properties/signatory_position": {"x-free-text": "должность в письме вписывают по смыслу («и. о.»)"}
   "/components/schemas/PartnerApplicationCreateRequest/properties/contact_name": {"x-free-text": "заявитель вписывает своё имя в публичной форме"}
+  "/components/schemas/PartnerBankAccountOnBehalfRequest/properties/currency": {"x-record-ref": "код валюты из справочника валют"}
+  "/components/schemas/PartnerBankAccountOnBehalfRequest/properties/person": {"x-free-text": "у партнёра без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник"}
+  "/components/schemas/PartnerContractRemarksFileUpload/properties/person": {"x-free-text": "у партнёра без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник"}
+  "/components/schemas/PartnerContractRemarksRequest/properties/person": {"x-free-text": "у партнёра без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник"}
+  "/components/schemas/SupplierOrderShipIn/properties/person": {"x-free-text": "у партнёра без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник"}
   "/paths//admin/company/brand/preview/post": {"x-sunset": "2027-06-01"}
   "/paths//admin/company/document-templates/preview/post": {"x-sunset": "2027-06-01"}
 schemas:
@@ -7116,7 +7121,7 @@ schemas:
     properties:
       "supplier_doc": {"description": "Накладная партнёра; одна накладная — один раз (409 SHIPMENT_NOTICE_DUPLICATE)", "max_length": 100, "min_length": 1, "required": true, "type": "string"}
       "source": {"ref": "OnBehalfChannel", "required": true}
-      "person": {"description": "Кто у партнёра сообщил", "max_length": 200, "min_length": 1, "required": true, "type": "string"}
+      "person": {"description": "Кто у партнёра сообщил", "max_length": 200, "min_length": 1, "required": true, "type": "string", "x": {"x-free-text": "у партнёра без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник"}}
       "occurred_on": {"description": "Когда партнёр сообщил; не позже сегодня", "format": "date", "required": true, "type": "string"}
       "comment": {"description": "Внутренний комментарий; партнёру не уходит (в отличие от `note`)", "max_length": 2000, "nullable": true, "required": false, "type": "string"}
       "carrier": {"max_length": 120, "nullable": true, "required": false, "type": "string"}
@@ -8698,7 +8703,7 @@ schemas:
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "source": {"ref": "OnBehalfChannel", "required": true}
-      "person": {"description": "Кто у кандидата сообщил", "max_length": 200, "min_length": 1, "required": true, "type": "string"}
+      "person": {"description": "Кто у кандидата сообщил", "max_length": 200, "min_length": 1, "required": true, "type": "string", "x": {"x-free-text": "у партнёра без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник"}}
       "occurred_on": {"description": "Когда сообщил; не позже сегодняшнего дня", "format": "date", "required": true, "type": "string"}
       "notes": {"description": "Замечания кандидата словами", "max_length": 1000, "min_length": 1, "required": true, "type": "string"}
       "document": {"description": "Документ пакета, к которому относится замечание", "nullable": true, "required": false, "type": "string"}
@@ -8707,7 +8712,7 @@ schemas:
     meta: {"type": "object"}
     properties:
       "source": {"ref": "OnBehalfChannel", "required": true}
-      "person": {"max_length": 200, "min_length": 1, "required": true, "type": "string"}
+      "person": {"max_length": 200, "min_length": 1, "required": true, "type": "string", "x": {"x-free-text": "у партнёра без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник"}}
       "occurred_on": {"format": "date", "required": true, "type": "string"}
       "notes": {"max_length": 1000, "required": false, "type": "string"}
       "document": {"required": false, "type": "string"}
@@ -8717,7 +8722,7 @@ schemas:
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "source": {"ref": "OnBehalfChannel", "required": true}
-      "person": {"description": "Кто у партнёра сообщил", "max_length": 200, "min_length": 1, "required": true, "type": "string"}
+      "person": {"description": "Кто у партнёра сообщил", "max_length": 200, "min_length": 1, "required": true, "type": "string", "x": {"x-free-text": "у партнёра без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник"}}
       "occurred_on": {"description": "Когда сообщил; не позже сегодняшнего дня", "format": "date", "required": true, "type": "string"}
       "comment": {"description": "Внутренний комментарий; партнёру не уходит", "max_length": 2000, "nullable": true, "required": false, "type": "string"}
       "bank_country": {"description": "Страна банка, ISO 3166-1 alpha-2; нет — UZ", "max_length": 2, "nullable": true, "required": false, "type": "string"}
@@ -8727,7 +8732,7 @@ schemas:
       "bank_address": {"max_length": 255, "nullable": true, "required": false, "type": "string"}
       "mfo": {"max_length": 15, "nullable": true, "required": false, "type": "string"}
       "account": {"max_length": 50, "min_length": 1, "required": true, "type": "string"}
-      "currency": {"pattern": "^[A-Z]{3}$", "required": true, "type": "string"}
+      "currency": {"pattern": "^[A-Z]{3}$", "required": true, "type": "string", "x": {"x-record-ref": "код валюты из справочника валют"}}
       "swift": {"max_length": 11, "nullable": true, "required": false, "type": "string"}
       "intermediary_swift": {"max_length": 11, "nullable": true, "required": false, "type": "string"}
       "intermediary_account": {"max_length": 50, "nullable": true, "required": false, "type": "string"}

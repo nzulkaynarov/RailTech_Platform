@@ -54309,8 +54309,9 @@
                     },
                     "person": {
                         "type": "string",
-                        "minLength": 1,
-                        "maxLength": 200
+                        "maxLength": 200,
+                        "x-free-text": "у партнёра без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник",
+                        "minLength": 1
                     },
                     "occurred_on": {
                         "type": "string",
@@ -54327,6 +54328,8 @@
                     },
                     "currency": {
                         "type": "string",
+                        "pattern": "^[A-Z]{3}$",
+                        "x-record-ref": "код валюты из справочника валют",
                         "minLength": 1,
                         "description": "Код валюты справочника (UZS, USD, …)."
                     },
@@ -54583,8 +54586,9 @@
                     },
                     "person": {
                         "type": "string",
-                        "minLength": 1,
-                        "maxLength": 200
+                        "maxLength": 200,
+                        "x-free-text": "у партнёра без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник",
+                        "minLength": 1
                     },
                     "occurred_on": {
                         "type": "string",

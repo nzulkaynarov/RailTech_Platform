@@ -502,7 +502,7 @@
     "event_defs": 97,
     "event_types": 91,
     "events_without_subscribers": 1,
-    "openapi_extensions": 121,
+    "openapi_extensions": 129,
     "openapi_files": 6,
     "openapi_schemas": 2595,
     "operations": 1718,
@@ -510,9 +510,9 @@
     "properties_all_nested": 14411,
     "properties_all_nested_events": 751,
     "properties_with_description": 4721,
-    "properties_with_extension": 8,
+    "properties_with_extension": 16,
     "properties_with_max_length": 1421,
-    "properties_with_pattern": 413
+    "properties_with_pattern": 414
   },
   "enum_case": {
     "enums_by_family": {
@@ -760,7 +760,7 @@
       "schemas": 54
     },
     "erp-internal": {
-      "extensions": 3,
+      "extensions": 6,
       "openapi": "3.0.3",
       "operations": 594,
       "operations_with_operation_id": 594,
@@ -778,7 +778,7 @@
       "schemas": 171
     },
     "platform-bff": {
-      "extensions": 6,
+      "extensions": 11,
       "openapi": "3.1.0",
       "operations": 619,
       "operations_with_operation_id": 619,

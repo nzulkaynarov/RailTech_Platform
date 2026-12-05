@@ -1,6 +1,7 @@
 """Схемы запросов и ответов доступа поставщика в кабинет (имена компонентов — `DeskSupplierAccess*`)."""
 
 from documents.models.documents import BaseRole
+from drf_spectacular.utils import extend_schema_field
 from parties.do_not_work import DoNotWorkFacts
 from rest_framework import serializers
 
@@ -220,6 +221,22 @@ class DeskPackageDocument(serializers.Serializer):
     from_archive = serializers.BooleanField()
 
 
+@extend_schema_field(
+    {
+        "type": "string",
+        "maxLength": 200,
+        "x-free-text": "у партнёра без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник",
+    }
+)
+class _ToldByField(serializers.CharField):
+    """Кто у партнёра сообщил (ПАРТНЁР-ЗАМЕЧАНИЯ): текст, записи контакта нет."""
+
+
+@extend_schema_field({"type": "string", "pattern": "^[A-Z]{3}$", "x-record-ref": "код валюты из справочника валют"})
+class _CurrencyCodeField(serializers.CharField):
+    """Код валюты, выбранной сотрудником из справочника валют."""
+
+
 class DeskOnBehalfSource(serializers.Serializer):
     """Откуда запись «со слов партнёра» (ПАРТНЁР-ЗАМЕЧАНИЯ): канал, кто у партнёра, когда сообщил, кто из сотрудников записал."""
 
@@ -234,7 +251,7 @@ class DeskOnBehalfIn(serializers.Serializer):
     """Атрибуция записи «со слов партнёра»: как сообщил, кто у партнёра, когда (не позже сегодня), внутренний комментарий."""
 
     source = serializers.ChoiceField(choices=["phone", "email", "messenger", "in_person", "paper"])
-    person = serializers.CharField(max_length=200, trim_whitespace=True)
+    person = _ToldByField(max_length=200, trim_whitespace=True)
     occurred_on = serializers.DateField()
     comment = serializers.CharField(max_length=2000, required=False, allow_blank=True, default="")
 
@@ -561,7 +578,7 @@ class DeskPartnerBankAccountIn(DeskOnBehalfIn):
     """Новый счёт партнёра со слов (ПАРТНЁР-ЗАМЕЧАНИЯ): поля ADR-0029 плюс откуда сведения."""
 
     bank_country = serializers.CharField(required=False, allow_blank=True, help_text="ISO 3166-1 alpha-2; пусто — UZ.")
-    currency = serializers.CharField(help_text="Код валюты справочника (UZS, USD, …).")
+    currency = _CurrencyCodeField(help_text="Код валюты справочника (UZS, USD, …).")
     account = serializers.CharField(help_text="Номер счёта или IBAN.")
     holder_name = serializers.CharField(required=False, allow_blank=True)
     holder_name_latin = serializers.CharField(required=False, allow_blank=True)
