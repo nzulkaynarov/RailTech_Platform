@@ -638,6 +638,17 @@ export const invoices: Schemas["Invoice"][] = [
     document_id: null,
     proofs: [],
   },
+  {
+    id: 606,
+    ...dealOf(36),
+    number: "S-2026-0088",
+    status: "cancelled",
+    total: { amount: "6700000.00", currency: "UZS" },
+    paid: { amount: "0.00", currency: "UZS" },
+    due_date: "2026-12-15",
+    document_id: null,
+    proofs: [],
+  },
 ];
 
 export const acts: Schemas["Act"][] = [

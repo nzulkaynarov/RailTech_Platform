@@ -107,13 +107,16 @@ def create_manual_invoice(
     *,
     source_quote_id: Optional[int] = None,
     lines: Optional[list] = None,
-    due_days: int = DEFAULT_INVOICE_DUE_DAYS,
+    due_days: Optional[int] = None,
 ) -> Tuple[Optional[object], Optional[str]]:
     """Create a DRAFT invoice on ``deal_id`` with ``contract=None``.
 
     Populates lines from an active КП on the deal (``source_quote_id`` → the SAME billable
     projection the contract→invoice path uses) and/or an explicit manual line list. Requires at
     least one source. Returns ``(invoice, None)`` or ``(None, error_code)``.
+
+    ``due_days`` is the payment term the employee entered: it wins over the seller's default and is
+    kept through issuing (``due_date_is_manual``). ``None`` means the company default, applied at issue.
     """
     from datetime import timedelta
 
@@ -213,7 +216,8 @@ def create_manual_invoice(
         number=_next_invoice_number(seller_company),
         status=_istatus(InvoiceStatusCode.DRAFT),
         issued_at=None,
-        due_date=(timezone.now() + timedelta(days=due_days)).date(),
+        due_date=(timezone.now() + timedelta(days=due_days if due_days else DEFAULT_INVOICE_DUE_DAYS)).date(),
+        due_date_is_manual=bool(due_days),
         subtotal_excl_vat=subtotal.quantize(_PENNY, rounding=ROUND_HALF_UP),
         vat_amount=vat_amount.quantize(_PENNY, rounding=ROUND_HALF_UP),
         total_incl_vat=total.quantize(_PENNY, rounding=ROUND_HALF_UP),

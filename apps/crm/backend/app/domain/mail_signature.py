@@ -22,7 +22,7 @@ from typing import Final, Literal
 Kind = Literal["full", "short"]
 
 _LABELS: Final[dict[str, dict[str, str]]] = {
-    "ru": {"phone": "Т", "email": "E", "site": "W", "cabinet": "Кабинет клиента", "tin": "ИНН"},
+    "ru": {"phone": "T", "email": "E", "site": "W", "cabinet": "Кабинет клиента", "tin": "ИНН"},
     "uz": {"phone": "T", "email": "E", "site": "W", "cabinet": "Mijoz kabineti", "tin": "STIR"},
     "en": {"phone": "T", "email": "E", "site": "W", "cabinet": "Client portal", "tin": "TIN"},
 }
@@ -141,8 +141,13 @@ def signature(kind: Kind, lang: str, staff: Staff, blank: Blank, cabinet_url: st
     rows = _contact_lines(staff, blank, lang, kind, cabinet_url.strip())
     if not (name or title or rows):
         return Signed("", "")
-    text = ["-- "] + [line for line in (name, title) if line]
-    text += [_render_row(row, True) for row in rows]
+    # Short kind (documents-standard section 9): position and phone share one line.
+    inline = kind == "short" and bool(title) and bool(rows)
+    text = ["-- "] + [line for line in (name, "" if inline else title) if line]
+    text += [
+        _SEP.join(x for x in (title if inline and i == 0 else "", _render_row(row, True)) if x)
+        for i, row in enumerate(rows)
+    ]
     html = [
         f'<div style="border-top:1px solid {_LINE};margin-top:16px;padding-top:12px;'
         f'font-size:12px;line-height:1.5;color:{_MUTED}">'
@@ -151,9 +156,14 @@ def signature(kind: Kind, lang: str, staff: Staff, blank: Blank, cabinet_url: st
         html.append(
             f'<div style="font-size:14px;font-weight:bold;color:{_INK}">{escape(name)}</div>'
         )
-    if title:
+    if title and not inline:
         html.append(f"<div>{escape(title)}</div>")
-    html += [f"<div>{_render_row(row, False)}</div>" for row in rows]
+    html += [
+        "<div>"
+        + (f"{escape(title)}&nbsp;&middot;&nbsp;" if inline and i == 0 else "")
+        + f"{_render_row(row, False)}</div>"
+        for i, row in enumerate(rows)
+    ]
     html.append("</div>")
     return Signed("\n".join(text), "".join(html))
 

@@ -22,6 +22,8 @@ export interface ListColumn<T> {
   className?: string;
   /** Не показывать в карточке телефона (например, повтор заголовка). */
   mobileHidden?: boolean;
+  /** Строка, у которой колонка не имеет смысла (остаток отменённого счёта): в карточке нет и подписи. */
+  emptyFor?: (row: T) => boolean;
 }
 
 export interface ResponsiveListProps<T> {
@@ -250,7 +252,7 @@ function MobileCards<T>({ label, rows, getRowId, title, rowHref, columns, action
               </TitleLink>
             </div>
             {columns
-              .filter((column) => !column.mobileHidden)
+              .filter((column) => !column.mobileHidden && !column.emptyFor?.(row))
               .map((column) => (
                 <div key={column.id} className="flex min-w-0 items-baseline justify-between gap-3">
                   <span className="shrink-0 text-xs text-muted-foreground">{column.header}</span>
