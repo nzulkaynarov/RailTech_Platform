@@ -122,7 +122,7 @@
 }
 .pf-import-hint {
   margin: 8px 0 0;
-  color: var(--ant-color-text-secondary, #666);
+  color: var(--rt-color-text-secondary);
 }
 .pf-review-skipped {
   margin: 4px 0 0;
