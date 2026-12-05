@@ -88,6 +88,10 @@ _CONFLICTS: dict[str, tuple[str, str]] = {
         "bank_change_stale",
         "Реквизиты изменились после подачи запроса. Отклоните его и попросите подать заново.",
     ),
+    "BANK_CHANGE_ALREADY_PENDING": (
+        "bank_change_already_pending",
+        "По этой компании уже есть запрос на проверке. Дождитесь решения.",
+    ),
     "COMPANY_ARCHIVED": ("company_archived", "Компания в архиве: реквизиты не применить."),
     # ДВ-5: редакции оферты и политики Кабинета
     "LEGAL_DRAFT_EXISTS": (

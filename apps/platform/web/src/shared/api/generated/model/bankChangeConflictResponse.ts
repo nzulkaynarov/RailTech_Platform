@@ -5,6 +5,6 @@
 import type { Error } from "./error";
 
 /**
- * 409 `CONFLICT` — запрос нельзя решить: `details.reason` — `bank_change_not_pending` (уже решён иначе), `bank_change_stale` (реквизиты изменились после подачи), `company_archived` (компания в архиве); обновите очередь
+ * 409 `CONFLICT` — запрос нельзя решить: `details.reason` — `bank_change_not_pending` (уже решён иначе), `bank_change_stale` (реквизиты изменились после подачи), `company_archived` (компания в архиве), `bank_change_already_pending` (по компании уже есть запрос на проверке); обновите очередь
  */
 export type BankChangeConflictResponse = Error;

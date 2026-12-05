@@ -237,6 +237,19 @@ class PartnerApplication(models.Model):
         verbose_name=_("Когда кандидат вернул договор с замечанием"),
         help_text=_("Сбрасывается при повторной отправке; замечание — в `candidate_notes`"),
     )
+    # ПАРТНЁР-ЗАМЕЧАНИЯ: замечания кандидата без Кабинета внёс сотрудник «со слов»: как сообщили, кто у кандидата и когда.
+    # Пусто — замечания пришли из Кабинета; новое «Есть замечания» из Кабинета очищает.
+    remarks_source = models.CharField(max_length=12, blank=True, default="", verbose_name=_("Как сообщил кандидат"))
+    remarks_person = models.CharField(max_length=200, blank=True, default="", verbose_name=_("Кто у кандидата"))
+    remarks_occurred_on = models.DateField(null=True, blank=True, verbose_name=_("Когда сообщил кандидат"))
+    remarks_recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name=_("Кто записал замечания"),
+    )
     signed_scan = models.FileField(
         upload_to=partner_application_scan_path,
         storage=get_private_storage,

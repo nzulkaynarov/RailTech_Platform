@@ -19,6 +19,7 @@ const SEED: BankChangeItem[] = [
     requested_by_name: "Дильшод Каримов",
     requested_by_email: "admin@north.example",
     requested_ip: "203.0.113.7",
+    on_behalf: null,
     created_at: "2026-11-08T10:15:00+05:00",
     decided_at: null,
     decided_by_name: null,
@@ -38,6 +39,44 @@ function list(url: URL) {
     items: status ? items.filter((item) => item.status === status) : items,
     pending_count: items.filter((item) => item.status === "pending").length,
   };
+}
+
+/** Счёт партнёра со слов (ПАРТНЁР-ЗАМЕЧАНИЯ): встаёт в ту же очередь на проверку бухгалтера. */
+export function recordPartnerAccount(
+  companyId: string,
+  body: { source: string; person: string; occurred_on: string; comment?: string; account: string },
+): BankChangeItem | "pending" {
+  if (items.some((row) => row.company_id === companyId && row.status === "pending")) {
+    return "pending";
+  }
+  const created: BankChangeItem = {
+    id: String(500 + items.length + 1),
+    company_id: companyId,
+    company_name: "Партнёр без Кабинета",
+    company_inn: "305000111",
+    company_phone: "",
+    company_archived: false,
+    status: "pending",
+    stale: false,
+    old_bank_details: "",
+    new_bank_details: `р/с ${body.account}`,
+    requested_by_name: "Снабженец",
+    requested_by_email: "supply@example.test",
+    requested_ip: null,
+    on_behalf: {
+      source: body.source as "email",
+      person: body.person,
+      occurred_on: body.occurred_on,
+      recorded_by: "Снабженец",
+      comment: body.comment ?? "",
+    },
+    created_at: new Date().toISOString(),
+    decided_at: null,
+    decided_by_name: null,
+    reject_reason: null,
+  };
+  items = [created, ...items];
+  return created;
 }
 
 export const edsBankChangesHandlers = [

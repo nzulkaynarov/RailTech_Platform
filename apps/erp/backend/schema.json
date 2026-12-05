@@ -15772,6 +15772,87 @@
                 }
             }
         },
+        "/api/v1/catalog/partner-applications/{id}/remarks/": {
+            "post": {
+                "operationId": "catalog_partner_applications_remarks",
+                "description": "ПАРТНЁР-ЗАМЕЧАНИЯ: кандидат без Кабинета сообщил замечания к договору письмом, звонком или на бумаге — сотрудник вносит их с каналом, лицом у кандидата и датой. Путь тот же, что у «Есть замечания» из Кабинета: своя редакция (DOCX) идёт на согласование ответственных, они получают уведомление; в карточке остаётся `remarks_by_staff`. Только пока договор у кандидата (`contract_sent`): иначе 409 `NOT_IN_CONTRACT_SENT_STATUS`; его прежняя редакция ещё на согласовании — 409 `AWAITING_OUR_APPROVAL`; канал, лицо или дата не заданы (дата из будущего) — 422 `VALIDATION_ERROR`. Multipart или JSON.",
+                "summary": "Record the candidate's contract remarks (by staff, from his words)",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\\d+$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "Catalog"
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/DeskPartnerRemarksInRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeskPartnerApplicationDetail"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "description": "Отказ проверки: код в `detail` или ошибки полей.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BadRequest"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Нет права роли (`ROLE_NOT_PERMITTED`) или закрытое поле (`SUPPLIER_PRICES_REQUIRED`, `CREW_RATES_REQUIRED`).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Объекта нет.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            }
+        },
         "/api/v1/catalog/partner-applications/{id}/send-contract/": {
             "post": {
                 "operationId": "catalog_partner_applications_send_contract",
@@ -36372,6 +36453,117 @@
                 }
             }
         },
+        "/api/v1/parties/organizations/{id}/bank-account-on-behalf/": {
+            "post": {
+                "operationId": "parties_organizations_bank_account_on_behalf",
+                "description": "ПАРТНЁР-ЗАМЕЧАНИЯ: партнёр без Кабинета сообщил новые банковские реквизиты письмом, звонком или на бумаге — снабжение вносит счёт с каналом, лицом у партнёра и датой. Счёт не действует: он встаёт в очередь «Смена реквизитов» (`finance/bank-changes`), где держатель `finance.payment` подтверждает его вторым фактором или отклоняет с причиной. Один активный запрос на компанию (409 `BANK_CHANGE_ALREADY_PENDING`); компания в архиве — 409 `COMPANY_ARCHIVED`; ошибки счёта — 400 `{поле: причина}` как у счетов компании (ADR-0029); канал, лицо или дата не заданы — 422 `VALIDATION_ERROR`. Право `supply.manage`.",
+                "summary": "Record a partner's new bank account from his words",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\\d+$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "Parties"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/DeskPartnerBankAccountInRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/DeskPartnerBankAccountInRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/DeskPartnerBankAccountInRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeskBankChange"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "description": "Отказ проверки: код в `detail` или ошибки полей.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BadRequest"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Нет права роли (`ROLE_NOT_PERMITTED`) или закрытое поле (`SUPPLIER_PRICES_REQUIRED`, `CREW_RATES_REQUIRED`).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Объекта нет.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Отказ проверки: код в `detail` или ошибки полей.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Отказ проверки: код в `detail` или ошибки полей.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            }
+        },
         "/api/v1/parties/organizations/{id}/do-not-work/": {
             "post": {
                 "operationId": "parties_organizations_do_not_work_set",
@@ -50636,6 +50828,15 @@
                         "type": "string",
                         "nullable": true
                     },
+                    "on_behalf": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/DeskOnBehalfSource"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "ПАРТНЁР-ЗАМЕЧАНИЯ: счёт внёс сотрудник со слов партнёра; `null` — запрос подан из Кабинета."
+                    },
                     "created_at": {
                         "type": "string",
                         "format": "date-time"
@@ -50666,6 +50867,7 @@
                     "id",
                     "new_bank_details",
                     "old_bank_details",
+                    "on_behalf",
                     "reject_reason",
                     "requested_by_email",
                     "requested_by_name",
@@ -52819,6 +53021,38 @@
                     "name"
                 ]
             },
+            "DeskOnBehalfSource": {
+                "type": "object",
+                "description": "Откуда запись «со слов партнёра» (ПАРТНЁР-ЗАМЕЧАНИЯ): канал, кто у партнёра, когда сообщил, кто из сотрудников записал.",
+                "properties": {
+                    "source": {
+                        "$ref": "#/components/schemas/OnBehalfChannelEnum"
+                    },
+                    "person": {
+                        "type": "string"
+                    },
+                    "occurred_on": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "recorded_by": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "comment": {
+                        "type": "string",
+                        "description": "Внутренний комментарий; партнёру не уходит."
+                    }
+                },
+                "required": [
+                    "comment",
+                    "occurred_on",
+                    "person",
+                    "recorded_by",
+                    "source"
+                ]
+            },
             "DeskOrganization": {
                 "type": "object",
                 "description": "Организация-контрагент для поля «Организация» письма (пункт «Ш»).",
@@ -53387,6 +53621,15 @@
                         "format": "date-time",
                         "nullable": true
                     },
+                    "remarks_by_staff": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/DeskOnBehalfSource"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "ПАРТНЁР-ЗАМЕЧАНИЯ: замечания кандидата внёс сотрудник «со слов»; `null` — из Кабинета или замечаний нет."
+                    },
                     "has_signed_scan": {
                         "type": "boolean"
                     },
@@ -53652,6 +53895,7 @@
                     "package",
                     "phone",
                     "rejected_reason",
+                    "remarks_by_staff",
                     "reviewed_at",
                     "reviewed_by",
                     "signed_note",
@@ -53731,6 +53975,15 @@
                         "type": "string",
                         "format": "date-time",
                         "nullable": true
+                    },
+                    "remarks_by_staff": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/DeskOnBehalfSource"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "ПАРТНЁР-ЗАМЕЧАНИЯ: замечания кандидата внёс сотрудник «со слов»; `null` — из Кабинета или замечаний нет."
                     },
                     "has_signed_scan": {
                         "type": "boolean"
@@ -53979,6 +54232,7 @@
                     "package",
                     "phone",
                     "rejected_reason",
+                    "remarks_by_staff",
                     "reviewed_at",
                     "signed_note",
                     "signed_scan_at",
@@ -54045,6 +54299,78 @@
                         "description": "Сотрудник подтвердил: найденная компания — другая, завести новую."
                     }
                 }
+            },
+            "DeskPartnerBankAccountInRequest": {
+                "type": "object",
+                "description": "Новый счёт партнёра со слов (ПАРТНЁР-ЗАМЕЧАНИЯ): поля ADR-0029 плюс откуда сведения.",
+                "properties": {
+                    "source": {
+                        "$ref": "#/components/schemas/OnBehalfChannelEnum"
+                    },
+                    "person": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "x-free-text": "у партнёра без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник",
+                        "minLength": 1
+                    },
+                    "occurred_on": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "comment": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 2000
+                    },
+                    "bank_country": {
+                        "type": "string",
+                        "description": "ISO 3166-1 alpha-2; пусто — UZ."
+                    },
+                    "currency": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}$",
+                        "x-record-ref": "код валюты из справочника валют",
+                        "minLength": 1,
+                        "description": "Код валюты справочника (UZS, USD, …)."
+                    },
+                    "account": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Номер счёта или IBAN."
+                    },
+                    "holder_name": {
+                        "type": "string"
+                    },
+                    "holder_name_latin": {
+                        "type": "string"
+                    },
+                    "mfo": {
+                        "type": "string",
+                        "description": "Код банка в стране."
+                    },
+                    "swift": {
+                        "type": "string"
+                    },
+                    "bank_name": {
+                        "type": "string"
+                    },
+                    "bank_address": {
+                        "type": "string"
+                    },
+                    "intermediary_swift": {
+                        "type": "string"
+                    },
+                    "intermediary_account": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "account",
+                    "currency",
+                    "occurred_on",
+                    "person",
+                    "source"
+                ]
             },
             "DeskPartnerContractDecisionInDecisionEnum": {
                 "enum": [
@@ -54250,6 +54576,50 @@
                         ]
                     }
                 }
+            },
+            "DeskPartnerRemarksInRequest": {
+                "type": "object",
+                "description": "Атрибуция записи «со слов партнёра»: как сообщил, кто у партнёра, когда (не позже сегодня), внутренний комментарий.",
+                "properties": {
+                    "source": {
+                        "$ref": "#/components/schemas/OnBehalfChannelEnum"
+                    },
+                    "person": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "x-free-text": "у партнёра без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник",
+                        "minLength": 1
+                    },
+                    "occurred_on": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "comment": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 2000
+                    },
+                    "notes": {
+                        "type": "string",
+                        "default": "",
+                        "description": "Замечания кандидата словами.",
+                        "maxLength": 1000
+                    },
+                    "document": {
+                        "type": "string",
+                        "description": "Документ пакета, к которому относится замечание или файл."
+                    },
+                    "file": {
+                        "type": "string",
+                        "format": "binary",
+                        "description": "Своя редакция кандидата (DOCX), если он её прислал; она идёт на наше согласование."
+                    }
+                },
+                "required": [
+                    "occurred_on",
+                    "person",
+                    "source"
+                ]
             },
             "DeskPartnerScanInRequest": {
                 "type": "object",

@@ -179,3 +179,86 @@ async def test_read_only_role_cannot_decide(web: Web) -> None:
     await web.login(["DIRECTOR"])
 
     assert (await call(web, "POST", f"{BASE}/7/approve")).status_code == 403
+
+
+ON_BEHALF = {
+    "source": "phone",
+    "person": "Ли Вэй",
+    "occurred_on": "2026-12-04",
+    "recorded_by": "Снабженец Первый",
+    "comment": "Звонил из бухгалтерии",
+}
+ACCOUNT_BODY = {
+    "source": "phone",
+    "person": "Ли Вэй",
+    "occurred_on": "2026-12-04",
+    "comment": "Звонил из бухгалтерии",
+    "currency": "UZS",
+    "account": "20208000555566667777",
+    "mfo": "00440",
+    "bank_name": "Банк Пример",
+}
+ACCOUNT_URL = "/people/counterparties/42/bank-account-on-behalf"
+
+
+async def test_partner_account_by_staff_goes_to_erp_and_is_marked(
+    web: Web, be: Any, check: ContractChecker
+) -> None:
+    await web.login(["SUPPLY"])
+    route = (
+        mock(be)
+        .post(f"{ERP_URL}/api/v1/parties/organizations/42/bank-account-on-behalf/")
+        .mock(
+            return_value=httpx.Response(
+                201, json={**RAW, "requested_by_name": "Снабженец Первый", "on_behalf": ON_BEHALF}
+            )
+        )
+    )
+
+    response = await call(web, "POST", ACCOUNT_URL, ACCOUNT_BODY, step_up=None)
+
+    assert response.status_code == 201, response.text
+    check(response, "/people/counterparties/{id}/bank-account-on-behalf", "post")
+    assert response.json()["on_behalf"] == ON_BEHALF
+    assert response.json()["status"] == "pending"
+    sent = json.loads(route.calls.last.request.content)
+    assert sent["account"] == "20208000555566667777"
+    assert sent["source"] == "phone"
+    assert sent["occurred_on"] == "2026-12-04"
+    assert "holder_name" not in sent
+
+
+async def test_partner_account_needs_attribution_and_a_currency(web: Web, be: Any) -> None:
+    await web.login(["SUPPLY"])
+    for broken in ({"source": "cabinet"}, {"person": ""}, {"currency": "sum"}, {"account": ""}):
+        response = await call(web, "POST", ACCOUNT_URL, {**ACCOUNT_BODY, **broken}, step_up=None)
+        assert response.status_code == 422, broken
+
+
+async def test_partner_account_second_request_is_a_named_conflict(web: Web, be: Any) -> None:
+    await web.login(["SUPPLY"])
+    mock(be).post(f"{ERP_URL}/api/v1/parties/organizations/42/bank-account-on-behalf/").mock(
+        return_value=httpx.Response(409, json={"detail": "BANK_CHANGE_ALREADY_PENDING"})
+    )
+
+    response = await call(web, "POST", ACCOUNT_URL, ACCOUNT_BODY, step_up=None)
+
+    assert response.status_code == 409
+    assert response.json()["details"]["reason"] == "bank_change_already_pending"
+
+
+async def test_queue_shows_who_recorded_the_account(
+    web: Web, be: Any, check: ContractChecker
+) -> None:
+    await web.login(["ACCOUNTANT"])
+    mock(be).get(f"{API}/").mock(
+        return_value=httpx.Response(
+            200, json={"items": [{**RAW, "on_behalf": ON_BEHALF}, RAW], "pending_count": 2}
+        )
+    )
+
+    response = await web.client.get(f"/api/v1{BASE}")
+
+    assert response.status_code == 200
+    check(response, "/eds/payments/bank-changes", "get")
+    assert [i["on_behalf"] for i in response.json()["items"]] == [ON_BEHALF, None]

@@ -1,5 +1,6 @@
 """Схемы очереди заявок кандидатов в партнёры (PART-ONBOARD-2)."""
 
+import datetime as dt
 from collections.abc import Mapping
 from typing import Any, Literal
 
@@ -22,8 +23,34 @@ ContractBlocker = Literal[
 ]
 
 
+OnBehalfChannel = Literal["phone", "email", "messenger", "in_person", "paper"]
+_CHANNELS = ("phone", "email", "messenger", "in_person", "paper")
+
+
 class Out(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+
+class PartnerOnBehalfSource(Out):
+    """ПАРТНЁР-ЗАМЕЧАНИЯ: запись «со слов партнёра»: канал, кто у партнёра, когда, кто записал."""
+
+    source: OnBehalfChannel
+    person: str
+    occurred_on: str | None
+    recorded_by: str | None
+    comment: str
+
+
+def to_on_behalf(raw: Any) -> PartnerOnBehalfSource | None:
+    if not isinstance(raw, Mapping) or raw.get("source") not in _CHANNELS:
+        return None
+    return PartnerOnBehalfSource(
+        source=raw["source"],
+        person=text(raw.get("person")),
+        occurred_on=str(raw["occurred_on"]) if raw.get("occurred_on") else None,
+        recorded_by=raw.get("recorded_by") or None,
+        comment=text(raw.get("comment")),
+    )
 
 
 class ContractVote(Out):
@@ -93,6 +120,8 @@ class PartnerApplicationItem(Out):
     decision_needs_confirmation: bool
     candidate_notes: str
     candidate_returned_at: str | None
+    # ПАРТНЁР-ЗАМЕЧАНИЯ: замечания внёс сотрудник со слов; `None` — из Кабинета или их нет
+    remarks_by_staff: PartnerOnBehalfSource | None
     has_signed_scan: bool
     signed_scan_at: str | None
     # ПК-1: общий путь договора: голоса ответственных, редакция кандидата,
@@ -124,6 +153,20 @@ class PartnerApplicationSendContractRequest(Body):
     contract_date: str | None = None
     company_id: str | None = None
     create_new_company: bool | None = None
+
+
+class PartnerContractRemarksRequest(Body):
+    """Замечания кандидата к договору со слов: канал, кто у кандидата, дата и сами замечания."""
+
+    source: OnBehalfChannel
+    person: str = Field(min_length=1, max_length=200)
+    occurred_on: dt.date
+    notes: str = Field(min_length=1, max_length=1000)
+    document: str | None = None
+
+    def for_erp(self) -> dict[str, Any]:
+        sent = self.model_dump(mode="json", exclude_none=True)
+        return sent
 
 
 class PartnerApplicationApproveRequest(Body):
@@ -286,6 +329,7 @@ def to_partner_application(raw: Mapping[str, Any]) -> PartnerApplicationItem:
         candidate_returned_at=(
             str(raw["candidate_returned_at"]) if raw.get("candidate_returned_at") else None
         ),
+        remarks_by_staff=to_on_behalf(raw.get("remarks_by_staff")),
         has_signed_scan=bool(raw.get("has_signed_scan")),
         signed_scan_at=str(raw["signed_scan_at"]) if raw.get("signed_scan_at") else None,
         contract_votes=[

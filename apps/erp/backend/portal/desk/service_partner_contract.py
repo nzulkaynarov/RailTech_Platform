@@ -26,6 +26,7 @@ from parties.models import (
     PartnerContractApproval,
     PartnerContractSource,
 )
+from portal.desk import on_behalf
 from portal.desk.service import AccessError
 from portal.services import partner_contract as contract_service
 
@@ -309,6 +310,7 @@ def contract_facts(app: PartnerApplication, *, viewer=None) -> dict:
         "contract_approval_note": app.contract_approval_note,
         "contract_blocker": send_blocker(app) if _awaits_sending(app) else None,
         "candidate_returned_at": app.candidate_returned_at,
+        "remarks_by_staff": _remarks_by_staff(app),
         "has_signed_scan": bool(app.signed_scan),
         "signed_scan_at": app.signed_scan_at,
         "can_decide_contract": decision_state(app, viewer)[0],
@@ -329,6 +331,19 @@ def contract_facts(app: PartnerApplication, *, viewer=None) -> dict:
         "contract_renewal_mode": app.contract_renewal_mode,
         "package": package_facts(app),
         "from_archive": app.from_archive,
+    }
+
+
+def _remarks_by_staff(app: PartnerApplication) -> dict | None:
+    """Кто записал замечания кандидата «со слов» и от кого они; `None` — замечания пришли из Кабинета или их нет."""
+    if not app.remarks_source:
+        return None
+    return {
+        "source": app.remarks_source,
+        "person": app.remarks_person,
+        "occurred_on": app.remarks_occurred_on,
+        "recorded_by": _name(app.remarks_recorded_by),
+        "comment": "",
     }
 
 
@@ -663,7 +678,9 @@ def _notify_director(app: PartnerApplication, who, note: str) -> None:
 
 
 @transaction.atomic
-def candidate_return(app: PartnerApplication, notes: str, upload=None, document_id=None) -> PartnerApplication:
+def candidate_return(
+    app: PartnerApplication, notes: str, upload=None, document_id=None, *, by_staff: dict | None = None
+) -> PartnerApplication:
     """«Есть замечания» (ПК-1, одно окно): комментарий и, если нужно, своя редакция договора (DOCX).
 
     Статус остаётся «Договор отправлен», сотрудник видит замечание. Приложенный файл — вложение и точка правды: он
@@ -671,7 +688,10 @@ def candidate_return(app: PartnerApplication, notes: str, upload=None, document_
     Ответственным приходит уведомление с кратким разбором.
 
     ОСН-1: в пакете замечание или своя редакция относятся к названному документу (`document_id`); файл без названия
-    документа при нескольких документах принять нельзя — непонятно, чью редакцию заменять."""
+    документа при нескольких документах принять нельзя — непонятно, чью редакцию заменять.
+
+    ПАРТНЁР-ЗАМЕЧАНИЯ: `by_staff` — замечания кандидата без Кабинета внёс сотрудник «со слов» (`user`, `source`, `person`,
+    `occurred_on`); путь тот же, но в карточке видно, кто записал и от кого они. Из Кабинета — признак очищается."""
     notes = (notes or "").strip()
     if not notes and upload is None:
         raise AccessError("RETURN_NOTE_REQUIRED")
@@ -695,6 +715,10 @@ def candidate_return(app: PartnerApplication, notes: str, upload=None, document_
     now = timezone.now()
     app.candidate_notes = notes[:1000]
     app.candidate_returned_at = now
+    app.remarks_source = by_staff["source"] if by_staff else ""
+    app.remarks_person = by_staff["person"] if by_staff else ""
+    app.remarks_occurred_on = by_staff["occurred_on"] if by_staff else None
+    app.remarks_recorded_by = by_staff["user"] if by_staff else None
     if row is not None:
         row.candidate_remark = notes[:1000]
     if upload is not None:
@@ -720,21 +744,65 @@ def candidate_return(app: PartnerApplication, notes: str, upload=None, document_
     if row is not None:
         row.save()
     record(
-        None,
+        by_staff["user"] if by_staff else None,
         entity="partner_application",
         instance=app,
         event="candidate_returned_contract",
-        action="Кандидат вернул договор с замечанием",
+        action=(
+            f"Сотрудник записал замечания кандидата к договору: {on_behalf.words(**_attribution(by_staff))}"
+            if by_staff
+            else "Кандидат вернул договор с замечанием"
+        ),
         before=None,
         after={
             "notes": app.candidate_notes,
             "with_file": upload is not None,
+            **({"on_behalf": on_behalf.words(**_attribution(by_staff))} if by_staff else {}),
             **({"document": row.base_role} if row is not None and len(rows) > 1 else {}),
         },
         detail=app.company_name,
     )
-    _notify_remarks(app, with_file=upload is not None, document=row.title if row is not None and len(rows) > 1 else "")
+    _notify_remarks(
+        app,
+        with_file=upload is not None,
+        document=row.title if row is not None and len(rows) > 1 else "",
+        by_staff=by_staff,
+    )
     return app
+
+
+def _attribution(by_staff: dict) -> dict:
+    return {k: by_staff[k] for k in ("source", "person", "occurred_on")}
+
+
+@transaction.atomic
+def staff_record_remarks(pk: int, data: dict, upload, user) -> PartnerApplication:
+    """ПАРТНЁР-ЗАМЕЧАНИЯ: сотрудник вносит замечания кандидата к договору «со слов» — письмо, звонок, бумага; своя редакция
+    кандидата (DOCX) прикладывается файлом. Работает, пока договор у кандидата (`contract_sent`), и при открытом Кабинете.
+
+    Коды: `NOT_FOUND`, `NOT_IN_CONTRACT_SENT_STATUS`, `AWAITING_OUR_APPROVAL` (его прежняя редакция ещё на согласовании),
+    `VALIDATION_ERROR` (канал, кто у кандидата, дата), `RETURN_DOCUMENT_REQUIRED` (в пакете несколько документов,
+    а `document` не назван), далее коды `candidate_return`."""
+    app = PartnerApplication.objects.select_for_update().filter(pk=pk).first()
+    if app is None:
+        raise AccessError("NOT_FOUND", 404)
+    if app.status != PartnerApplicationStatus.CONTRACT_SENT:
+        raise AccessError("NOT_IN_CONTRACT_SENT_STATUS", 409)
+    if app.contract_approval == PartnerContractApproval.REQUESTED:
+        raise AccessError("AWAITING_OUR_APPROVAL", 409)
+    source, person, occurred_on, _comment = on_behalf.clean(
+        data.get("source", ""), data.get("person", ""), data.get("occurred_on")
+    )
+    if app.package_documents.count() > 1 and data.get("document") in (None, ""):
+        # Пакет из нескольких документов: сотрудник называет, к какому документу замечание, а не «к первому»
+        raise AccessError("RETURN_DOCUMENT_REQUIRED")
+    return candidate_return(
+        app,
+        data.get("notes") or "",
+        upload,
+        data.get("document"),
+        by_staff={"user": user, "source": source, "person": person, "occurred_on": occurred_on},
+    )
 
 
 def _primary_row_id(rows: list) -> int | None:
@@ -744,7 +812,9 @@ def _primary_row_id(rows: list) -> int | None:
     return next((r.pk for r in rows if r.base_role == "partnership"), rows[0].pk)
 
 
-def _notify_remarks(app: PartnerApplication, *, with_file: bool, document: str = "") -> None:
+def _notify_remarks(
+    app: PartnerApplication, *, with_file: bool, document: str = "", by_staff: dict | None = None
+) -> None:
     """Замечания контрагента: ответственным за договор и тому, кто его отправил — коротко, с отсылкой к новой редакции."""
     from notifications.models import Notification, NotificationType
     from notifications.services import push_notification_ws
@@ -754,12 +824,13 @@ def _notify_remarks(app: PartnerApplication, *, with_file: bool, document: str =
         people.setdefault(app.reviewed_by_id, app.reviewed_by)
     info = NotificationType.objects.filter(code="INFO").first()
     tail = " Их редакция приложена — её нужно согласовать." if with_file else ""
+    via = f" (записал сотрудник: {on_behalf.words(**_attribution(by_staff))})" if by_staff else ""
     for person in people.values():
         notif = Notification.objects.create(
             user=person,
             type=info,
             title="Замечания к договору кандидата в партнёры",
-            message=f"{app.company_name}{f' ({document})' if document else ''}: {app.candidate_notes[:200]}{tail}".strip(),
+            message=f"{app.company_name}{f' ({document})' if document else ''}{via}: {app.candidate_notes[:200]}{tail}".strip(),
             link="/crm/clients?kind=applications",
             event_code="partner_contract.remarks",
             event_params={"application_id": app.pk, "with_file": with_file},

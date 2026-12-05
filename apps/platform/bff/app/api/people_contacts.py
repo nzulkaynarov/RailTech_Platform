@@ -16,6 +16,11 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.clients.erp_company import ErpCompany, erp_error
 from app.deps import Authed, require, require_any
 from app.errors import PlatformError, backend_reason, from_backend
+from app.schemas_bank_changes import (
+    BankChangeItem,
+    PartnerBankAccountOnBehalfRequest,
+    to_item,
+)
 from app.schemas_crm_leads import PartnerHint
 from app.schemas_do_not_work import DoNotWork
 from app.schemas_erp_catalog import page_meta, rows_of
@@ -502,6 +507,26 @@ async def update_counterparty_requisites(
         sent["tin"] = sent.pop("inn")
     data = await ErpCompany(authed.call).data("PATCH", f"parties/organizations/{id}/", json=sent)
     return to_card(data)
+
+
+@router.post(
+    "/people/counterparties/{id}/bank-account-on-behalf",
+    response_model=BankChangeItem,
+    status_code=status.HTTP_201_CREATED,
+    operation_id="recordPartnerBankAccount",
+)
+async def record_partner_bank_account(
+    id: CompanyId, body: PartnerBankAccountOnBehalfRequest, authed: RequisitesWriter
+) -> BankChangeItem:
+    """Новый счёт партнёра без Кабинета со слов (ПАРТНЁР-ЗАМЕЧАНИЯ).
+
+    Счёт не действует, пока его не подтвердят в очереди «Смена реквизитов»; право `supply.manage`
+    и один запрос на компанию проверяет ERP.
+    """
+    raw = await ErpCompany(authed.call).data(
+        "POST", f"parties/organizations/{id}/bank-account-on-behalf/", json=body.for_erp()
+    )
+    return to_item(raw)
 
 
 class DoNotWorkIn(BaseModel):

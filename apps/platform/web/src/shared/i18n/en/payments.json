@@ -468,6 +468,7 @@
     "new": "Requested",
     "notSet": "not set",
     "requestedBy": "Submitted by",
+    "onBehalf": "From the partner",
     "rejectReason": "Reason for rejection: {{reason}}",
     "approve": "Approve",
     "reject": "Reject",

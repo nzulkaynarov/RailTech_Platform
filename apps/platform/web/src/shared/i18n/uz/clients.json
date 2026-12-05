@@ -244,6 +244,42 @@
         }
       }
     },
+    "partnerAccount": {
+      "open": "Hamkor sözidan yangi hisob",
+      "title": "Hamkorning yangi hisobi",
+      "submit": "Tekşiruvga yuboriş",
+      "hint": "Hisob faqat tekşiruvdan keyin kuçga kiradi: u «Rekvizitlar almaştirişi» navbatida tasdiqlanadi.",
+      "channel": "Hamkor qanday bildirdi",
+      "channelRequired": "Hamkor qanday bildirganini körsating",
+      "person": "Hamkorda kim",
+      "personRequired": "Kim bildirganini körsating",
+      "date": "Qaçon bildirdi",
+      "place": "Bank",
+      "places": { "uz": "Özbekistonda", "abroad": "Çet elda" },
+      "currency": "Valyuta (kod)",
+      "account": "Hisob raqami",
+      "iban": "IBAN yoki hisob raqami",
+      "mfo": "MFO",
+      "swift": "SWIFT/BIC",
+      "swiftOptional": "SWIFT/BIC (bölsa)",
+      "bankName": "Bank",
+      "bankNameHint": "Bank nomi MFO böyiça maʼlumotnomada bölsa, özi qöyiladi.",
+      "comment": "Tekşiruv uçun izoh",
+      "saved": "Hisob tekşiruvga yuborildi",
+      "failed": "Hisobni yozib bölmadi. Maydonlarni tekşirib, qayta urining.",
+      "conflict": {
+        "pending": "Bu hamkorning tekşiruvdagi hisobi bor. Qarorni kuting.",
+        "archived": "Kompaniya arxivda: hisobni yozib bölmaydi."
+      },
+      "errors": {
+        "required": "Maydonni töldiring",
+        "uz_format": "Format notöğri: hisob — 20 raqam, MFO — 5 raqam",
+        "currency_mismatch": "Raqamdagi valyuta kodi (6–8-raqamlar) hisob valyutasiga mos emas",
+        "iban_invalid": "IBAN tekşiruvdan ötmadi",
+        "format": "Faqat lotin harflari va raqamlar, 34 belgigaçha",
+        "invalid": "Qiymatni tekşiring"
+      }
+    },
     "accounts": {
       "title": "Bank hisoblari",
       "default": "asosiy · {{currency}}",

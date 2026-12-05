@@ -38,6 +38,7 @@ import { type Column, DataList, FormPanel } from "./common";
 import {
   ContractDecisionModal,
   PrepareContractModal,
+  RecordRemarksModal,
   TEMPLATE_LIBRARY_PATH,
 } from "./PartnerContractModals";
 import { errorFields } from "./errors";
@@ -81,6 +82,7 @@ export function PartnerApplicationsPanel() {
   const [archiveRow, setArchiveRow] = useState<PartnerApplicationItem | null>(null);
   const [inviteRow, setInviteRow] = useState<PartnerApplicationItem | null>(null);
   const [rejectRow, setRejectRow] = useState<PartnerApplicationItem | null>(null);
+  const [remarksRow, setRemarksRow] = useState<PartnerApplicationItem | null>(null);
 
   const canManage = canEdit(me, "erp.stock");
 
@@ -236,6 +238,20 @@ export function PartnerApplicationsPanel() {
             },
           });
         }
+        if (
+          canManage &&
+          row.status === "contract_sent" &&
+          row.candidate_returned_at === null &&
+          row.contract_approval !== "requested"
+        ) {
+          actions.push({
+            key: "remarks",
+            label: t("partnerApplications.actions.recordRemarks"),
+            run: () => {
+              setRemarksRow(row);
+            },
+          });
+        }
         if (canManage && row.status !== "submitted") {
           actions.push({
             key: "approve",
@@ -336,6 +352,18 @@ export function PartnerApplicationsPanel() {
         }
       </QueryState>
 
+      {remarksRow ? (
+        <RecordRemarksModal
+          item={remarksRow}
+          onDone={() => {
+            invalidate();
+            setRemarksRow(null);
+          }}
+          onClose={() => {
+            setRemarksRow(null);
+          }}
+        />
+      ) : null}
       {prepareRow ? (
         <PrepareContractModal
           item={prepareRow}
@@ -612,6 +640,16 @@ function ContractCell({ row }: { row: PartnerApplicationItem }) {
       {row.status === "contract_sent" && row.candidate_returned_at ? (
         <span className="pf-cat-sub pf-cat-danger">
           {t("partnerApplications.contractLine.candidateReturned", { note: row.candidate_notes })}
+        </span>
+      ) : null}
+      {row.status === "contract_sent" && row.candidate_returned_at && row.remarks_by_staff ? (
+        <span className="pf-cat-sub">
+          {t("partnerApplications.contractLine.remarksByStaff", {
+            staff: row.remarks_by_staff.recorded_by ?? "",
+            channel: t(`ui:onBehalf.channel.${row.remarks_by_staff.source}`),
+            person: row.remarks_by_staff.person,
+            date: row.remarks_by_staff.occurred_on ? date(row.remarks_by_staff.occurred_on) : "",
+          })}
         </span>
       ) : null}
       {row.status === "contract_sent" && !row.candidate_returned_at ? (

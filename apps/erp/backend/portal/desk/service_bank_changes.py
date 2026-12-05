@@ -29,6 +29,20 @@ def _details(value: str, *, full: bool) -> str:
     return value if full else mask_bank_details(value)
 
 
+def on_behalf_row(item: BankDetailsChangeRequest) -> dict | None:
+    """ПАРТНЁР-ЗАМЕЧАНИЯ: кто записал счёт со слов партнёра; `None` — запрос из Кабинета."""
+    if not item.source:
+        return None
+    who = item.recorded_by
+    return {
+        "source": item.source,
+        "person": item.source_person,
+        "occurred_on": item.occurred_on,
+        "recorded_by": (who.get_full_name() or who.email) if who else None,
+        "comment": item.source_comment,
+    }
+
+
 def row(item: BankDetailsChangeRequest, *, full: bool) -> dict:
     company = item.company
     decider = item.decided_by
@@ -47,6 +61,7 @@ def row(item: BankDetailsChangeRequest, *, full: bool) -> dict:
         "requested_by_name": item.requested_by_name,
         "requested_by_email": item.requested_by_email,
         "requested_ip": item.requested_ip,
+        "on_behalf": on_behalf_row(item),
         "created_at": item.created_at,
         "decided_at": item.decided_at,
         "decided_by_name": (decider.get_full_name() or decider.email) if decider else None,
@@ -56,7 +71,7 @@ def row(item: BankDetailsChangeRequest, *, full: bool) -> dict:
 
 def queue(*, status_filter: str | None, full: bool) -> dict:
     rows = test_companies.hide(BankDetailsChangeRequest.objects.all(), "company").select_related(
-        "company", "decided_by"
+        "company", "decided_by", "recorded_by"
     )  # ТЕСТ-1
     pending = rows.filter(status=BankDetailsChangeStatus.PENDING).count()
     if status_filter:

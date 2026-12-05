@@ -7,6 +7,7 @@ import type {
   DoNotWorkIn,
 } from "../shared/api/generated/model";
 import { clearMark, markOf, setMark } from "./doNotWorkMarks";
+import { recordPartnerAccount } from "./edsBankChanges";
 import { clearTest, isTest, setTest } from "./testMarks";
 import { cabinetOf, isNotClient, markNotClient, planOf, roleStatesOf } from "./notClient";
 import { failure } from "./adminUsers";
@@ -317,6 +318,26 @@ export const counterpartyHandlers = [
     if (!cardOf(id)) return notFound();
     clearMark(id);
     return HttpResponse.json(cardOf(id));
+  }),
+  // ПАРТНЁР-ЗАМЕЧАНИЯ: новый счёт партнёра со слов — встаёт в очередь «Смена реквизитов»
+  http.post("*/people/counterparties/:id/bank-account-on-behalf", async ({ params, request }) => {
+    const denied = guard(true);
+    if (denied) return denied;
+    const id = String(params["id"]);
+    if (!cardOf(id)) return notFound();
+    const body = (await request.json()) as Parameters<typeof recordPartnerAccount>[1];
+    const made = recordPartnerAccount(id, body);
+    if (made === "pending") {
+      return HttpResponse.json(
+        {
+          code: "CONFLICT",
+          message: "По этой компании уже есть запрос на проверке.",
+          details: { reason: "bank_change_already_pending" },
+        },
+        { status: 409 },
+      );
+    }
+    return HttpResponse.json(made, { status: 201 });
   }),
   // ТЕСТ-1: «Тестовая» ставит и снимает тот, кто правит реквизиты; повтор безопасен
   http.post("*/people/counterparties/:id/test", ({ params }) => {

@@ -124,14 +124,14 @@
       "pattern": "(.*_)?(amount|sum|total|price|cost|summa|margin|balance|fee|tax|vat|debt|paid)(_.*)?"
     },
     "comment": {
-      "distinct_names": 23,
+      "distinct_names": 24,
       "names": {
         "answer_note": 5,
         "candidate_notes": 4,
         "candidate_remark": 2,
         "client_comments": 2,
         "close_comment": 2,
-        "comment": 65,
+        "comment": 70,
         "comments": 1,
         "confirm_comment": 2,
         "contract_approval_note": 3,
@@ -140,17 +140,18 @@
         "handed_note": 2,
         "handoff_note": 2,
         "note": 91,
-        "notes": 25,
+        "notes": 28,
         "notes_count": 1,
         "partner_note": 7,
         "remark": 9,
+        "remarks_by_staff": 3,
         "requires_comment": 2,
         "resolution_note": 3,
         "return_comment": 2,
         "review_notes": 2,
         "signed_note": 5
       },
-      "occurrences": 251,
+      "occurrences": 262,
       "pattern": "(.*_)?(comment|comments|note|notes|remark|remarks|memo)(_.*)?"
     },
     "company_ref": {
@@ -190,7 +191,7 @@
         "answer_currency": 3,
         "base_price_currency": 2,
         "cost_currency_default": 3,
-        "currency": 97,
+        "currency": 99,
         "currency_data": 1,
         "default_cost_currency": 3,
         "default_cost_currency_code": 1,
@@ -204,7 +205,7 @@
         "receivables_by_currency": 1,
         "signing_currency": 1
       },
-      "occurrences": 133,
+      "occurrences": 135,
       "pattern": "(.*_)?(currency|ccy|cur)(_.*)?"
     },
     "document_ref": {
@@ -323,7 +324,7 @@
         "member_id": 6,
         "owner": 10,
         "owner_name": 1,
-        "person": 12,
+        "person": 19,
         "person_id": 2,
         "responsible": 16,
         "responsible_id": 4,
@@ -336,7 +337,7 @@
         "user_name": 2,
         "username": 15
       },
-      "occurrences": 265,
+      "occurrences": 272,
       "pattern": "(person|employee|user|manager|owner|author|assignee|contact|client_contact|responsible|signer|signatory|deputy|member|staff|worker)(_?(id|ids|uuid|ref|name))?"
     },
     "phone": {
@@ -501,17 +502,17 @@
     "event_defs": 97,
     "event_types": 91,
     "events_without_subscribers": 1,
-    "openapi_extensions": 121,
+    "openapi_extensions": 128,
     "openapi_files": 6,
-    "openapi_schemas": 2588,
-    "operations": 1713,
-    "operations_with_operation_id": 1713,
-    "properties_all_nested": 14348,
+    "openapi_schemas": 2595,
+    "operations": 1718,
+    "operations_with_operation_id": 1718,
+    "properties_all_nested": 14411,
     "properties_all_nested_events": 751,
-    "properties_with_description": 4695,
-    "properties_with_extension": 8,
-    "properties_with_max_length": 1400,
-    "properties_with_pattern": 412
+    "properties_with_description": 4721,
+    "properties_with_extension": 15,
+    "properties_with_max_length": 1421,
+    "properties_with_pattern": 414
   },
   "enum_case": {
     "enums_by_family": {
@@ -563,13 +564,13 @@
   "forms": {
     "error": {
       "error_response_schemas": {
-        "BadRequest": 270,
+        "BadRequest": 272,
         "CalcError": 63,
         "ContractConflict": 13,
         "DocumentTemplateError": 12,
         "EmailTemplateRenderError": 2,
-        "Error": 3627,
-        "ErrorDetail": 1507,
+        "Error": 3645,
+        "ErrorDetail": 1515,
         "ErrorOut": 272,
         "Health": 2,
         "ImportError": 48,
@@ -700,7 +701,7 @@
         "ref:UserOut": 1,
         "ref:UserRef": 1,
         "ref:ZonePerson": 4,
-        "string": 107
+        "string": 114
       }
     },
     "product_ref": {
@@ -759,13 +760,13 @@
       "schemas": 54
     },
     "erp-internal": {
-      "extensions": 3,
+      "extensions": 6,
       "openapi": "3.0.3",
-      "operations": 592,
-      "operations_with_operation_id": 592,
-      "properties_all_nested": 4228,
-      "properties_top_level": 4228,
-      "schemas": 771
+      "operations": 594,
+      "operations_with_operation_id": 594,
+      "properties_all_nested": 4258,
+      "properties_top_level": 4258,
+      "schemas": 774
     },
     "erp-portal": {
       "extensions": 5,
@@ -777,13 +778,13 @@
       "schemas": 171
     },
     "platform-bff": {
-      "extensions": 6,
+      "extensions": 10,
       "openapi": "3.1.0",
-      "operations": 616,
-      "operations_with_operation_id": 616,
-      "properties_all_nested": 5286,
-      "properties_top_level": 5145,
-      "schemas": 1041
+      "operations": 619,
+      "operations_with_operation_id": 619,
+      "properties_all_nested": 5319,
+      "properties_top_level": 5178,
+      "schemas": 1045
     }
   }
 }

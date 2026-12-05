@@ -62,6 +62,8 @@
     "CREW_RATES_REQUIRED": "Brigada stavkalarini faqat ularni köra oladiganlar özgartiradi.",
     "VALIDATION_FAILED": "Maydonlarni tekşiring.",
     "CONFLICT": "Bunday yozuv allaqaçon bor. Röyxatni yangilang.",
+    "NOT_IN_CONTRACT_SENT_STATUS": "Şartnoma endi hamkorda emas. Röyxatni yangilang.",
+    "AWAITING_OUR_APPROVAL": "Hamkorning avvalgi tahriri hali bizning qarorimizni kutmoqda. Avval şuni hal qiling.",
     "NOT_FOUND": "Yozuv endi yöq. Röyxatni yangilang.",
     "BACKEND_UNAVAILABLE": "Maʼlumotlar yuklanmadi. Keyinroq qayta uriniş.",
     "TOO_MANY_REQUESTS": "Limit tugadi. Keyinroq qayta urinib köring.",
@@ -1184,7 +1186,8 @@
       "prepare": "Şartnomani tayyorlaş",
       "prepareAgain": "Qayta tayyorlaş",
       "decide": "Şartnoma böyiça qaror",
-      "fromArchive": "Qoğozda allaqaçon imzolangan"
+      "fromArchive": "Qoğozda allaqaçon imzolangan",
+      "recordRemarks": "Hamkor izohlarini yoziş"
     },
     "empty": {
       "title": "Hamkorlik arizalari yöq",
@@ -1248,6 +1251,7 @@
       "ready": "Yuborişga tayyor",
       "candidateReturned": "Nomzod qaytardi: {{note}}",
       "waitingCandidate": "Nomzod javobi kutilmoqda",
+      "remarksByStaff": "Izohlarni {{staff}} hamkor sözidan yozdi: {{channel}}, {{person}}, {{date}}",
       "awaitingSignature": "Imzolaşni kutmoqda",
       "votedApprove": "Rozi bölganlar: {{who}}",
       "waitingFor": "Kutilmoqda: {{who}}",
@@ -1295,6 +1299,22 @@
       "packageItem": "{{name}} · {{edition}}-tahrir",
       "packageMissing": "Tasdiqlangan şablon yöq: {{role}}.",
       "packageReady": "Çetga çiqiş yöq: paket yuborişga tayyor."
+    },
+    "remarksModal": {
+      "title": "Hamkorning şartnomaga izohlari: {{name}}",
+      "ok": "Yoziş",
+      "hint": "Kabinetsiz hamkor izohlarni xat, telefon yoki qoğozda bildirdi. Qanday va kim bildirganini yozing: şartnoma uçun javobgarlar ularni Kabinetdan kelgan izohlardagidek köradi.",
+      "channel": "Hamkor qanday bildirdi",
+      "channelRequired": "Hamkor qanday bildirganini körsating",
+      "person": "Hamkorda kim",
+      "personRequired": "Kim bildirganini körsating",
+      "date": "Qaçon bildirdi",
+      "notes": "Izohlar",
+      "document": "Töplam hujjati",
+      "documentRequired": "Izohlar qaysi hujjatga tegişli ekanini tanlang",
+      "notesRequired": "Izohlarni yozing yoki hamkor tahririni biriktiring",
+      "file": "Hamkor tahriri (DOCX)",
+      "fileHint": "Hamkor şartnomaning öz matnini yuborgan bölsa, biriktiring: u kelişişga ketadi."
     },
     "decisionModal": {
       "title": "Şartnoma böyiça qaror: {{name}}",

@@ -117,6 +117,67 @@ def submit(
     return request
 
 
+def submit_on_behalf(
+    company: Company, user, new_account: dict, *, source: str, person: str, occurred_on, comment: str = ""
+) -> BankDetailsChangeRequest:
+    """ПАРТНЁР-ЗАМЕЧАНИЯ: сотрудник вносит новый счёт партнёра «со слов» (письмо, звонок, бумага) — партнёр без Кабинета не
+    подаст запрос сам. Путь и защита те же, что у запроса из Кабинета: счёт не действует, пока `finance.payment` не
+    подтвердит его (с вторым фактором), один активный запрос на компанию. Контактам компании уведомление не уходит: запрос
+    не их; сотрудникам с правом подтверждать — как обычно.
+
+    `new_account` — проверенный счёт полями ADR-0029 (`validate_account`); `source`, `person`, `occurred_on` проверены
+    (`portal.desk.on_behalf.clean`)."""
+    from accounts.services.bank_accounts import account_text
+
+    new_value = account_text(new_account)
+    who = (user.get_full_name() or user.email).strip()
+    with transaction.atomic():
+        locked = _lock_company(company.pk)
+        if not locked.is_active:
+            raise PortalConflict(ARCHIVED)
+        if BankDetailsChangeRequest.objects.filter(
+            company_id=company.pk, status=BankDetailsChangeStatus.PENDING
+        ).exists():
+            raise PortalConflict(ALREADY_PENDING)
+        request = BankDetailsChangeRequest.objects.create(
+            company=locked,
+            old_bank_details=locked.formatted_bank_details or "",
+            new_bank_details=new_value,
+            new_account=new_account,
+            requested_by_name=who,
+            requested_by_email=user.email or "",
+            source=source,
+            source_person=person,
+            occurred_on=occurred_on,
+            source_comment=comment,
+            recorded_by=user,
+        )
+        record_portal_security_event(
+            locked,
+            PortalSecurityEvent.EventType.BANK_DETAILS_CHANGE_REQUESTED,
+            actor_name=STAFF_ACTOR,
+            details=f"Счёт внёс сотрудник со слов партнёра, счёт {mask_bank_details(new_value) or '—'}",
+        )
+        _audit_requested(request, user)
+        transaction.on_commit(lambda: _notify_staff(locked))
+    return request
+
+
+def _audit_requested(request: BankDetailsChangeRequest, actor) -> None:
+    from catalog.desk.audit import record
+
+    record(
+        actor,
+        entity="bank_change",
+        instance=request,
+        event="requested_on_behalf",
+        action="Счёт партнёра внесён со слов",
+        before=None,
+        after={"status": request.status, "account": mask_bank_details(request.new_bank_details)},
+        detail=f"{request.company.name}: счёт внесён со слов партнёра",
+    )
+
+
 def _notify_staff(company: Company) -> None:
     """Сотрудникам с правом подтверждать — в колокольчик Платформы; нет таких — администраторам платформы."""
     from accounts.models import CustomUser

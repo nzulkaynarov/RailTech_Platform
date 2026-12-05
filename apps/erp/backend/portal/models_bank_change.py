@@ -43,6 +43,20 @@ class BankDetailsChangeRequest(models.Model):
     requested_by_email = models.EmailField(blank=True, default="", verbose_name=_("Email подавшего"))
     requested_ip = models.GenericIPAddressField(null=True, blank=True, verbose_name=_("IP адрес"))
     user_agent = models.TextField(blank=True, default="", verbose_name=_("User Agent"))
+    # ПАРТНЁР-ЗАМЕЧАНИЯ: счёт партнёра без Кабинета внёс сотрудник «со слов» (канал, кто у партнёра, когда сообщил,
+    # внутренний комментарий). Пусто — запрос подан из Кабинета. Проверка и подтверждение те же.
+    source = models.CharField(max_length=12, blank=True, default="", verbose_name=_("Как сообщил партнёр"))
+    source_person = models.CharField(max_length=200, blank=True, default="", verbose_name=_("Кто у партнёра"))
+    occurred_on = models.DateField(null=True, blank=True, verbose_name=_("Когда сообщил партнёр"))
+    source_comment = models.CharField(max_length=2000, blank=True, default="", verbose_name=_("Комментарий"))
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name=_("Кто записал"),
+    )
     decided_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,

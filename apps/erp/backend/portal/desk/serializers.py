@@ -1,6 +1,7 @@
 """Схемы запросов и ответов доступа поставщика в кабинет (имена компонентов — `DeskSupplierAccess*`)."""
 
 from documents.models.documents import BaseRole
+from drf_spectacular.utils import extend_schema_field
 from parties.do_not_work import DoNotWorkFacts
 from rest_framework import serializers
 
@@ -220,6 +221,53 @@ class DeskPackageDocument(serializers.Serializer):
     from_archive = serializers.BooleanField()
 
 
+@extend_schema_field(
+    {
+        "type": "string",
+        "maxLength": 200,
+        "x-free-text": "у партнёра без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник",
+    }
+)
+class _ToldByField(serializers.CharField):
+    """Кто у партнёра сообщил (ПАРТНЁР-ЗАМЕЧАНИЯ): текст, записи контакта нет."""
+
+
+@extend_schema_field({"type": "string", "pattern": "^[A-Z]{3}$", "x-record-ref": "код валюты из справочника валют"})
+class _CurrencyCodeField(serializers.CharField):
+    """Код валюты, выбранной сотрудником из справочника валют."""
+
+
+class DeskOnBehalfSource(serializers.Serializer):
+    """Откуда запись «со слов партнёра» (ПАРТНЁР-ЗАМЕЧАНИЯ): канал, кто у партнёра, когда сообщил, кто из сотрудников записал."""
+
+    source = serializers.ChoiceField(choices=["phone", "email", "messenger", "in_person", "paper"])
+    person = serializers.CharField()
+    occurred_on = serializers.DateField(allow_null=True)
+    recorded_by = serializers.CharField(allow_null=True)
+    comment = serializers.CharField(allow_blank=True, help_text="Внутренний комментарий; партнёру не уходит.")
+
+
+class DeskOnBehalfIn(serializers.Serializer):
+    """Атрибуция записи «со слов партнёра»: как сообщил, кто у партнёра, когда (не позже сегодня), внутренний комментарий."""
+
+    source = serializers.ChoiceField(choices=["phone", "email", "messenger", "in_person", "paper"])
+    person = _ToldByField(max_length=200, trim_whitespace=True)
+    occurred_on = serializers.DateField()
+    comment = serializers.CharField(max_length=2000, required=False, allow_blank=True, default="")
+
+
+class DeskPartnerRemarksIn(DeskOnBehalfIn):
+    notes = serializers.CharField(
+        max_length=1000, required=False, allow_blank=True, default="", help_text="Замечания кандидата словами."
+    )
+    document = serializers.CharField(
+        required=False, allow_blank=True, help_text="Документ пакета, к которому относится замечание или файл."
+    )
+    file = serializers.FileField(
+        required=False, help_text="Своя редакция кандидата (DOCX), если он её прислал; она идёт на наше согласование."
+    )
+
+
 class DeskPartnerContractFacts(serializers.Serializer):
     """ПД-1: договорная часть карточки заявки — всё выведено из фактов заявки."""
 
@@ -245,6 +293,10 @@ class DeskPartnerContractFacts(serializers.Serializer):
         help_text="Что мешает отправить договор (только пока заявка в статусе submitted); null — можно отправлять.",
     )
     candidate_returned_at = serializers.DateTimeField(allow_null=True)
+    remarks_by_staff = DeskOnBehalfSource(
+        allow_null=True,
+        help_text="ПАРТНЁР-ЗАМЕЧАНИЯ: замечания кандидата внёс сотрудник «со слов»; `null` — из Кабинета или замечаний нет.",
+    )
     has_signed_scan = serializers.BooleanField()
     signed_scan_at = serializers.DateTimeField(allow_null=True)
     can_decide_contract = serializers.BooleanField(
@@ -512,10 +564,30 @@ class DeskBankChange(serializers.Serializer):
     requested_by_name = serializers.CharField()
     requested_by_email = serializers.CharField(allow_blank=True)
     requested_ip = serializers.IPAddressField(allow_null=True)
+    on_behalf = DeskOnBehalfSource(
+        allow_null=True,
+        help_text="ПАРТНЁР-ЗАМЕЧАНИЯ: счёт внёс сотрудник со слов партнёра; `null` — запрос подан из Кабинета.",
+    )
     created_at = serializers.DateTimeField()
     decided_at = serializers.DateTimeField(allow_null=True)
     decided_by_name = serializers.CharField(allow_null=True)
     reject_reason = serializers.CharField(allow_null=True)
+
+
+class DeskPartnerBankAccountIn(DeskOnBehalfIn):
+    """Новый счёт партнёра со слов (ПАРТНЁР-ЗАМЕЧАНИЯ): поля ADR-0029 плюс откуда сведения."""
+
+    bank_country = serializers.CharField(required=False, allow_blank=True, help_text="ISO 3166-1 alpha-2; пусто — UZ.")
+    currency = _CurrencyCodeField(help_text="Код валюты справочника (UZS, USD, …).")
+    account = serializers.CharField(help_text="Номер счёта или IBAN.")
+    holder_name = serializers.CharField(required=False, allow_blank=True)
+    holder_name_latin = serializers.CharField(required=False, allow_blank=True)
+    mfo = serializers.CharField(required=False, allow_blank=True, help_text="Код банка в стране.")
+    swift = serializers.CharField(required=False, allow_blank=True)
+    bank_name = serializers.CharField(required=False, allow_blank=True)
+    bank_address = serializers.CharField(required=False, allow_blank=True)
+    intermediary_swift = serializers.CharField(required=False, allow_blank=True)
+    intermediary_account = serializers.CharField(required=False, allow_blank=True)
 
 
 class DeskBankChangeListResponse(serializers.Serializer):

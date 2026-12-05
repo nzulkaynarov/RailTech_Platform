@@ -62,6 +62,8 @@
     "CREW_RATES_REQUIRED": "Crew rates can only be changed by those who can see them.",
     "VALIDATION_FAILED": "Check the fields.",
     "CONFLICT": "This record already exists. Refresh the list.",
+    "NOT_IN_CONTRACT_SENT_STATUS": "The contract is no longer with the partner. Refresh the list.",
+    "AWAITING_OUR_APPROVAL": "The partner's earlier edition still waits for our decision. Decide on it first.",
     "NOT_FOUND": "The record is gone. Refresh the list.",
     "BACKEND_UNAVAILABLE": "Data did not load. Try again later.",
     "TOO_MANY_REQUESTS": "Limit reached. Try again later.",
@@ -1184,7 +1186,8 @@
       "prepare": "Prepare contract",
       "prepareAgain": "Prepare again",
       "decide": "Decide on contract",
-      "fromArchive": "Already signed on paper"
+      "fromArchive": "Already signed on paper",
+      "recordRemarks": "Record the partner's remarks"
     },
     "empty": {
       "title": "No partner applications",
@@ -1248,6 +1251,7 @@
       "ready": "Ready to send",
       "candidateReturned": "Candidate returned: {{note}}",
       "waitingCandidate": "Waiting for the candidate",
+      "remarksByStaff": "Remarks recorded by {{staff}} from the partner: {{channel}}, {{person}}, {{date}}",
       "awaitingSignature": "Awaiting signature",
       "votedApprove": "Agreed: {{who}}",
       "waitingFor": "Waiting for: {{who}}",
@@ -1295,6 +1299,22 @@
       "packageItem": "{{name}} · ed. {{edition}}",
       "packageMissing": "No approved template: {{role}}.",
       "packageReady": "No deviations: the package is ready to send."
+    },
+    "remarksModal": {
+      "title": "Partner remarks on the contract: {{name}}",
+      "ok": "Record",
+      "hint": "The partner has no online access and sent remarks by e-mail, phone or on paper. Record how and who told you: the people in charge of the contract see them like remarks sent online.",
+      "channel": "How the partner told us",
+      "channelRequired": "Say how the partner told us",
+      "person": "Who at the partner",
+      "personRequired": "Say who told us",
+      "date": "When they told us",
+      "notes": "Remarks",
+      "document": "Document of the package",
+      "documentRequired": "Choose the document the remarks are about",
+      "notesRequired": "Write the remarks or attach the partner's edition",
+      "file": "Partner's edition (DOCX)",
+      "fileHint": "If the partner sent their own text of the contract, attach it: it goes to approval."
     },
     "decisionModal": {
       "title": "Decision on the contract: {{name}}",

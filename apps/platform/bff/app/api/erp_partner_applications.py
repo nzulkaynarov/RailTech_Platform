@@ -25,6 +25,7 @@ from app.schemas_partner_applications import (
     PartnerContractDecisionRequest,
     PartnerContractOptions,
     PartnerContractPrepareRequest,
+    PartnerContractRemarksRequest,
     to_contract_options,
     to_partner_application,
     to_partner_applications_list,
@@ -198,6 +199,46 @@ async def prepare_contract(
         sent["template_id"] = int(sent["template_id"])
     raw = await _erp(authed).data("POST", _path(id, "prepare-contract/"), json=sent)
     return to_partner_application(raw)
+
+
+@router.post(
+    "/erp/catalog/partner-applications/{id}/remarks",
+    response_model=PartnerApplicationItem,
+    operation_id="recordPartnerContractRemarks",
+)
+async def record_remarks(
+    id: ApplicationId, body: PartnerContractRemarksRequest, authed: Writer
+) -> PartnerApplicationItem:
+    """Замечания кандидата без Кабинета к договору со слов (ПАРТНЁР-ЗАМЕЧАНИЯ).
+
+    Право `supply.manage` проверяет ERP.
+    """
+    raw = await _erp(authed).data("POST", _path(id, "remarks/"), json=body.for_erp())
+    return to_partner_application(raw)
+
+
+@router.post(
+    "/erp/catalog/partner-applications/{id}/remarks-file",
+    response_model=PartnerApplicationItem,
+    operation_id="uploadPartnerContractRemarksFile",
+)
+async def upload_remarks_file(
+    id: ApplicationId, request: Request, authed: Writer
+) -> PartnerApplicationItem:
+    """То же со своей редакцией кандидата (DOCX): multipart уходит в ERP как есть."""
+    content_type = request.headers.get("content-type", "")
+    if not content_type.lower().startswith("multipart/form-data"):
+        raise PlatformError(
+            "VALIDATION_FAILED",
+            "Приложите файл к запросу.",
+            status_code=422,
+            details={"fields": ["file"], "reason": "multipart_required"},
+        )
+    body = await _read_limited(request)
+    response = await _erp(authed).request(
+        "POST", _path(id, "remarks/"), content=body, content_type=content_type
+    )
+    return to_partner_application(response.json())
 
 
 @router.post(

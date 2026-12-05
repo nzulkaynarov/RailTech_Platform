@@ -3,6 +3,7 @@
  * RailTech Platform — BFF API (Платформа → CRM и ERP)
  */
 import type { BankChangeStatus } from "./bankChangeStatus";
+import type { PartnerOnBehalfSource } from "./partnerOnBehalfSource";
 
 export interface BankChangeItem {
   id: string;
@@ -24,6 +25,8 @@ export interface BankChangeItem {
   requested_by_email: string;
   /** @nullable */
   requested_ip: string | null;
+  /** ПАРТНЁР-ЗАМЕЧАНИЯ: счёт внёс сотрудник со слов партнёра (канал, кто у партнёра, когда, кто записал, комментарий); null — запрос подан из Кабинета */
+  on_behalf: PartnerOnBehalfSource | null;
   created_at: string;
   /** @nullable */
   decided_at: string | null;

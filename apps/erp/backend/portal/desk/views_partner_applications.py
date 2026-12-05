@@ -21,6 +21,7 @@ from portal.desk.serializers import (
     DeskPartnerContractPrepareIn,
     DeskPartnerFromArchiveIn,
     DeskPartnerInviteIn,
+    DeskPartnerRemarksIn,
     DeskPartnerScanIn,
 )
 from portal.desk.service import AccessError
@@ -49,6 +50,7 @@ class PartnerApplicationDeskViewSet(DeskViewSet):
         "reject": SUPPLY_MANAGE,
         "invite": SUPPLY_MANAGE,
         "signed_scan": SUPPLY_MANAGE,
+        "remarks": SUPPLY_MANAGE,
     }
     lookup_value_regex = r"\d+"
     queryset = PartnerApplication.objects.none()
@@ -177,6 +179,39 @@ class PartnerApplicationDeskViewSet(DeskViewSet):
             return Response({"detail": "FILE_REQUIRED"}, status=400)
         try:
             contract_step.staff_attach_scan(int(pk), upload, request.user)
+            return Response(service.get_application(int(pk), request.user))
+        except AccessError as error:
+            return _refused(error)
+
+    @extend_schema(
+        operation_id="catalog_partner_applications_remarks",
+        summary="Record the candidate's contract remarks (by staff, from his words)",
+        description=(
+            "ПАРТНЁР-ЗАМЕЧАНИЯ: кандидат без Кабинета сообщил замечания к договору письмом, звонком или на бумаге — "
+            "сотрудник вносит их с каналом, лицом у кандидата и датой. Путь тот же, что у «Есть замечания» из Кабинета: "
+            "своя редакция (DOCX) идёт на согласование ответственных, они получают уведомление; в карточке остаётся "
+            "`remarks_by_staff`. Только пока договор у кандидата (`contract_sent`): иначе 409 "
+            "`NOT_IN_CONTRACT_SENT_STATUS`; его прежняя редакция ещё на согласовании — 409 `AWAITING_OUR_APPROVAL`; "
+            "канал, лицо или дата не заданы (дата из будущего) — 422 `VALIDATION_ERROR`. Multipart или JSON."
+        ),
+        request={"multipart/form-data": DeskPartnerRemarksIn},
+        responses={200: DeskPartnerApplicationDetail, 400: REFUSED, 403: FORBIDDEN, 404: NOT_FOUND},
+        tags=["Catalog"],
+    )
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="remarks",
+        url_name="remarks",
+        parser_classes=[MultiPartParser, JSONParser],
+    )
+    def remarks(self, request, pk=None):
+        body = DeskPartnerRemarksIn(data=request.data)
+        body.is_valid(raise_exception=True)
+        try:
+            contract_step.staff_record_remarks(
+                int(pk), dict(body.validated_data), request.FILES.get("file"), request.user
+            )
             return Response(service.get_application(int(pk), request.user))
         except AccessError as error:
             return _refused(error)

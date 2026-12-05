@@ -361,6 +361,7 @@ import type {
   PartnerContractOptions,
   PartnerHandoffView,
   PartnerHintOut,
+  PartnerOnBehalfSource,
   PartnerRequestDecision,
   PaymentBoard,
   PaymentCard,
@@ -19440,6 +19441,22 @@ export const getUploadPaymentReceiptFileResponseMock = (
   ...overrideResponse,
 });
 
+export const getListBankChangeRequestsResponsePartnerOnBehalfSourceMock = (
+  overrideResponse: Partial<PartnerOnBehalfSource> = {},
+): PartnerOnBehalfSource => ({
+  ...{
+    source: faker.helpers.arrayElement(Object.values(OnBehalfChannel)),
+    person: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getListBankChangeRequestsResponseMock = (
   overrideResponse: Partial<Extract<BankChangeList, object>> = {},
 ): BankChangeList => ({
@@ -19460,6 +19477,10 @@ export const getListBankChangeRequestsResponseMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    on_behalf: faker.helpers.arrayElement([
+      { ...getListBankChangeRequestsResponsePartnerOnBehalfSourceMock() },
+      null,
+    ]),
     created_at: faker.date.past().toISOString().slice(0, 19) + "Z",
     decided_at: faker.helpers.arrayElement([
       faker.date.past().toISOString().slice(0, 19) + "Z",
@@ -19475,6 +19496,22 @@ export const getListBankChangeRequestsResponseMock = (
     ]),
   })),
   pending_count: faker.number.int(),
+  ...overrideResponse,
+});
+
+export const getApproveBankChangeRequestResponsePartnerOnBehalfSourceMock = (
+  overrideResponse: Partial<PartnerOnBehalfSource> = {},
+): PartnerOnBehalfSource => ({
+  ...{
+    source: faker.helpers.arrayElement(Object.values(OnBehalfChannel)),
+    person: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
   ...overrideResponse,
 });
 
@@ -19497,6 +19534,10 @@ export const getApproveBankChangeRequestResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  on_behalf: faker.helpers.arrayElement([
+    { ...getApproveBankChangeRequestResponsePartnerOnBehalfSourceMock() },
+    null,
+  ]),
   created_at: faker.date.past().toISOString().slice(0, 19) + "Z",
   decided_at: faker.helpers.arrayElement([
     faker.date.past().toISOString().slice(0, 19) + "Z",
@@ -19510,6 +19551,22 @@ export const getApproveBankChangeRequestResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  ...overrideResponse,
+});
+
+export const getRejectBankChangeRequestResponsePartnerOnBehalfSourceMock = (
+  overrideResponse: Partial<PartnerOnBehalfSource> = {},
+): PartnerOnBehalfSource => ({
+  ...{
+    source: faker.helpers.arrayElement(Object.values(OnBehalfChannel)),
+    person: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
   ...overrideResponse,
 });
 
@@ -19530,6 +19587,10 @@ export const getRejectBankChangeRequestResponseMock = (
   requested_by_email: faker.string.alpha({ length: { min: 10, max: 20 } }),
   requested_ip: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  on_behalf: faker.helpers.arrayElement([
+    { ...getRejectBankChangeRequestResponsePartnerOnBehalfSourceMock() },
     null,
   ]),
   created_at: faker.date.past().toISOString().slice(0, 19) + "Z",
@@ -51105,6 +51166,61 @@ export const getClearCounterpartyTestResponseMock = (
   ...overrideResponse,
 });
 
+export const getRecordPartnerBankAccountResponsePartnerOnBehalfSourceMock = (
+  overrideResponse: Partial<PartnerOnBehalfSource> = {},
+): PartnerOnBehalfSource => ({
+  ...{
+    source: faker.helpers.arrayElement(Object.values(OnBehalfChannel)),
+    person: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
+export const getRecordPartnerBankAccountResponseMock = (
+  overrideResponse: Partial<Extract<BankChangeItem, object>> = {},
+): BankChangeItem => ({
+  id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  company_id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  company_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  company_inn: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  company_phone: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  company_archived: faker.datatype.boolean(),
+  status: faker.helpers.arrayElement(Object.values(BankChangeStatus)),
+  stale: faker.datatype.boolean(),
+  old_bank_details: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  new_bank_details: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  requested_by_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  requested_by_email: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  requested_ip: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  on_behalf: faker.helpers.arrayElement([
+    { ...getRecordPartnerBankAccountResponsePartnerOnBehalfSourceMock() },
+    null,
+  ]),
+  created_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+  decided_at: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
+  decided_by_name: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  reject_reason: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  ...overrideResponse,
+});
+
 export const getGetCounterpartyNotClientPlanResponseMock = (
   overrideResponse: Partial<Extract<NotClientPlan, object>> = {},
 ): NotClientPlan => ({
@@ -52788,6 +52904,22 @@ export const getRejectSupplierCrmClientResponseMock = (
   ...overrideResponse,
 });
 
+export const getListPartnerApplicationsResponsePartnerOnBehalfSourceMock = (
+  overrideResponse: Partial<PartnerOnBehalfSource> = {},
+): PartnerOnBehalfSource => ({
+  ...{
+    source: faker.helpers.arrayElement(Object.values(OnBehalfChannel)),
+    person: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getListPartnerApplicationsResponseMock = (
   overrideResponse: Partial<Extract<PartnerApplicationListResponse, object>> = {},
 ): PartnerApplicationListResponse => ({
@@ -52877,6 +53009,10 @@ export const getListPartnerApplicationsResponseMock = (
       faker.date.past().toISOString().slice(0, 19) + "Z",
       null,
     ]),
+    remarks_by_staff: faker.helpers.arrayElement([
+      { ...getListPartnerApplicationsResponsePartnerOnBehalfSourceMock() },
+      null,
+    ]),
     has_signed_scan: faker.datatype.boolean(),
     signed_scan_at: faker.helpers.arrayElement([
       faker.date.past().toISOString().slice(0, 19) + "Z",
@@ -52939,6 +53075,22 @@ export const getListPartnerApplicationsResponseMock = (
     from_archive: faker.datatype.boolean(),
   })),
   pending_count: faker.number.int(),
+  ...overrideResponse,
+});
+
+export const getCreatePartnerApplicationResponsePartnerOnBehalfSourceMock = (
+  overrideResponse: Partial<PartnerOnBehalfSource> = {},
+): PartnerOnBehalfSource => ({
+  ...{
+    source: faker.helpers.arrayElement(Object.values(OnBehalfChannel)),
+    person: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
   ...overrideResponse,
 });
 
@@ -53025,6 +53177,10 @@ export const getCreatePartnerApplicationResponseMock = (
     faker.date.past().toISOString().slice(0, 19) + "Z",
     null,
   ]),
+  remarks_by_staff: faker.helpers.arrayElement([
+    { ...getCreatePartnerApplicationResponsePartnerOnBehalfSourceMock() },
+    null,
+  ]),
   has_signed_scan: faker.datatype.boolean(),
   signed_scan_at: faker.helpers.arrayElement([
     faker.date.past().toISOString().slice(0, 19) + "Z",
@@ -53079,6 +53235,22 @@ export const getCreatePartnerApplicationResponseMock = (
     }),
   ),
   from_archive: faker.datatype.boolean(),
+  ...overrideResponse,
+});
+
+export const getSendContractPartnerApplicationResponsePartnerOnBehalfSourceMock = (
+  overrideResponse: Partial<PartnerOnBehalfSource> = {},
+): PartnerOnBehalfSource => ({
+  ...{
+    source: faker.helpers.arrayElement(Object.values(OnBehalfChannel)),
+    person: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
   ...overrideResponse,
 });
 
@@ -53165,6 +53337,10 @@ export const getSendContractPartnerApplicationResponseMock = (
     faker.date.past().toISOString().slice(0, 19) + "Z",
     null,
   ]),
+  remarks_by_staff: faker.helpers.arrayElement([
+    { ...getSendContractPartnerApplicationResponsePartnerOnBehalfSourceMock() },
+    null,
+  ]),
   has_signed_scan: faker.datatype.boolean(),
   signed_scan_at: faker.helpers.arrayElement([
     faker.date.past().toISOString().slice(0, 19) + "Z",
@@ -53219,6 +53395,22 @@ export const getSendContractPartnerApplicationResponseMock = (
     }),
   ),
   from_archive: faker.datatype.boolean(),
+  ...overrideResponse,
+});
+
+export const getApprovePartnerApplicationResponsePartnerOnBehalfSourceMock = (
+  overrideResponse: Partial<PartnerOnBehalfSource> = {},
+): PartnerOnBehalfSource => ({
+  ...{
+    source: faker.helpers.arrayElement(Object.values(OnBehalfChannel)),
+    person: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
   ...overrideResponse,
 });
 
@@ -53305,6 +53497,10 @@ export const getApprovePartnerApplicationResponseMock = (
     faker.date.past().toISOString().slice(0, 19) + "Z",
     null,
   ]),
+  remarks_by_staff: faker.helpers.arrayElement([
+    { ...getApprovePartnerApplicationResponsePartnerOnBehalfSourceMock() },
+    null,
+  ]),
   has_signed_scan: faker.datatype.boolean(),
   signed_scan_at: faker.helpers.arrayElement([
     faker.date.past().toISOString().slice(0, 19) + "Z",
@@ -53359,6 +53555,22 @@ export const getApprovePartnerApplicationResponseMock = (
     }),
   ),
   from_archive: faker.datatype.boolean(),
+  ...overrideResponse,
+});
+
+export const getRejectPartnerApplicationResponsePartnerOnBehalfSourceMock = (
+  overrideResponse: Partial<PartnerOnBehalfSource> = {},
+): PartnerOnBehalfSource => ({
+  ...{
+    source: faker.helpers.arrayElement(Object.values(OnBehalfChannel)),
+    person: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
   ...overrideResponse,
 });
 
@@ -53443,6 +53655,10 @@ export const getRejectPartnerApplicationResponseMock = (
   candidate_notes: faker.string.alpha({ length: { min: 10, max: 20 } }),
   candidate_returned_at: faker.helpers.arrayElement([
     faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
+  remarks_by_staff: faker.helpers.arrayElement([
+    { ...getRejectPartnerApplicationResponsePartnerOnBehalfSourceMock() },
     null,
   ]),
   has_signed_scan: faker.datatype.boolean(),
@@ -53545,6 +53761,22 @@ export const getGetPartnerContractOptionsResponseMock = (
   ...overrideResponse,
 });
 
+export const getPreparePartnerContractResponsePartnerOnBehalfSourceMock = (
+  overrideResponse: Partial<PartnerOnBehalfSource> = {},
+): PartnerOnBehalfSource => ({
+  ...{
+    source: faker.helpers.arrayElement(Object.values(OnBehalfChannel)),
+    person: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getPreparePartnerContractResponseMock = (
   overrideResponse: Partial<Extract<PartnerApplicationItem, object>> = {},
 ): PartnerApplicationItem => ({
@@ -53628,6 +53860,10 @@ export const getPreparePartnerContractResponseMock = (
     faker.date.past().toISOString().slice(0, 19) + "Z",
     null,
   ]),
+  remarks_by_staff: faker.helpers.arrayElement([
+    { ...getPreparePartnerContractResponsePartnerOnBehalfSourceMock() },
+    null,
+  ]),
   has_signed_scan: faker.datatype.boolean(),
   signed_scan_at: faker.helpers.arrayElement([
     faker.date.past().toISOString().slice(0, 19) + "Z",
@@ -53682,6 +53918,342 @@ export const getPreparePartnerContractResponseMock = (
     }),
   ),
   from_archive: faker.datatype.boolean(),
+  ...overrideResponse,
+});
+
+export const getRecordPartnerContractRemarksResponsePartnerOnBehalfSourceMock = (
+  overrideResponse: Partial<PartnerOnBehalfSource> = {},
+): PartnerOnBehalfSource => ({
+  ...{
+    source: faker.helpers.arrayElement(Object.values(OnBehalfChannel)),
+    person: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
+export const getRecordPartnerContractRemarksResponseMock = (
+  overrideResponse: Partial<Extract<PartnerApplicationItem, object>> = {},
+): PartnerApplicationItem => ({
+  id: faker.helpers.fromRegExp("^[0-9]+$"),
+  source: faker.helpers.arrayElement(Object.values(PartnerApplicationSource)),
+  source_ref: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    undefined,
+  ]),
+  status: faker.helpers.arrayElement(Object.values(PartnerApplicationStatus)),
+  kind: faker.helpers.arrayElement(Object.values(PartnerApplicationKind)),
+  company_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  inn: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  contact_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  email: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  phone: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  language: faker.helpers.arrayElement(["ru", "uz", "en"] as const),
+  categories_description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  contract_number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  contract_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  rejected_reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  created_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+  reviewed_at: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
+  matching_company_id: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  matching_company_name: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  company_match_pending: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["inn", "registration_number"] as const),
+    null,
+  ]),
+  invite_delivery: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
+    null,
+  ]),
+  contract_source: faker.helpers.arrayElement(["", "template", "upload"] as const),
+  contract_template_id: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  contract_template_name: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  contract_template_edition: faker.helpers.arrayElement([faker.number.int(), null]),
+  contract_language: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  contract_deviation_text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  contract_approval: faker.helpers.arrayElement(["", "requested", "approved", "returned"] as const),
+  contract_approval_requested_by: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  contract_approval_decided_by: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  contract_approval_note: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  contract_blocker: faker.helpers.arrayElement([
+    faker.helpers.arrayElement([
+      "CONTRACT_NOT_PREPARED",
+      "CONTRACT_APPROVAL_PENDING",
+      "CONTRACT_APPROVAL_RETURNED",
+    ] as const),
+    null,
+  ]),
+  contract_approvers: Array.from(
+    { length: faker.number.int({ min: 1, max: 10 }) },
+    (_, i) => i + 1,
+  ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+  can_decide_contract: faker.datatype.boolean(),
+  decision_needs_confirmation: faker.datatype.boolean(),
+  candidate_notes: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  candidate_returned_at: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
+  remarks_by_staff: faker.helpers.arrayElement([
+    { ...getRecordPartnerContractRemarksResponsePartnerOnBehalfSourceMock() },
+    null,
+  ]),
+  has_signed_scan: faker.datatype.boolean(),
+  signed_scan_at: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
+  contract_votes: Array.from(
+    { length: faker.number.int({ min: 1, max: 10 }) },
+    (_, i) => i + 1,
+  ).map(() => ({
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    decision: faker.helpers.arrayElement(["approve", "return"] as const),
+    note: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
+  })),
+  contract_waiting_for: Array.from(
+    { length: faker.number.int({ min: 1, max: 10 }) },
+    (_, i) => i + 1,
+  ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+  contract_disagreement: faker.datatype.boolean(),
+  has_candidate_file: faker.datatype.boolean(),
+  signed_note: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  contract_valid_from: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 10),
+    null,
+  ]),
+  contract_valid_until: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 10),
+    null,
+  ]),
+  contract_last_notice_date: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 10),
+    null,
+  ]),
+  contract_renewal_mode: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  package: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      base_role: faker.helpers.arrayElement(["partnership", "nda", "offer"] as const),
+      title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      template_edition: faker.number.int(),
+      has_file: faker.datatype.boolean(),
+      has_candidate_file: faker.datatype.boolean(),
+      candidate_remark: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      valid_from: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      confidentiality_years: faker.helpers.arrayElement([faker.number.int(), null]),
+      trade_secret_indefinite: faker.datatype.boolean(),
+      from_archive: faker.datatype.boolean(),
+    }),
+  ),
+  from_archive: faker.datatype.boolean(),
+  ...overrideResponse,
+});
+
+export const getUploadPartnerContractRemarksFileResponsePartnerOnBehalfSourceMock = (
+  overrideResponse: Partial<PartnerOnBehalfSource> = {},
+): PartnerOnBehalfSource => ({
+  ...{
+    source: faker.helpers.arrayElement(Object.values(OnBehalfChannel)),
+    person: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
+export const getUploadPartnerContractRemarksFileResponseMock = (
+  overrideResponse: Partial<Extract<PartnerApplicationItem, object>> = {},
+): PartnerApplicationItem => ({
+  id: faker.helpers.fromRegExp("^[0-9]+$"),
+  source: faker.helpers.arrayElement(Object.values(PartnerApplicationSource)),
+  source_ref: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    undefined,
+  ]),
+  status: faker.helpers.arrayElement(Object.values(PartnerApplicationStatus)),
+  kind: faker.helpers.arrayElement(Object.values(PartnerApplicationKind)),
+  company_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  inn: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  contact_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  email: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  phone: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  language: faker.helpers.arrayElement(["ru", "uz", "en"] as const),
+  categories_description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  contract_number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  contract_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  rejected_reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  created_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+  reviewed_at: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
+  matching_company_id: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  matching_company_name: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  company_match_pending: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["inn", "registration_number"] as const),
+    null,
+  ]),
+  invite_delivery: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
+    null,
+  ]),
+  contract_source: faker.helpers.arrayElement(["", "template", "upload"] as const),
+  contract_template_id: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  contract_template_name: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  contract_template_edition: faker.helpers.arrayElement([faker.number.int(), null]),
+  contract_language: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  contract_deviation_text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  contract_approval: faker.helpers.arrayElement(["", "requested", "approved", "returned"] as const),
+  contract_approval_requested_by: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  contract_approval_decided_by: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  contract_approval_note: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  contract_blocker: faker.helpers.arrayElement([
+    faker.helpers.arrayElement([
+      "CONTRACT_NOT_PREPARED",
+      "CONTRACT_APPROVAL_PENDING",
+      "CONTRACT_APPROVAL_RETURNED",
+    ] as const),
+    null,
+  ]),
+  contract_approvers: Array.from(
+    { length: faker.number.int({ min: 1, max: 10 }) },
+    (_, i) => i + 1,
+  ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+  can_decide_contract: faker.datatype.boolean(),
+  decision_needs_confirmation: faker.datatype.boolean(),
+  candidate_notes: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  candidate_returned_at: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
+  remarks_by_staff: faker.helpers.arrayElement([
+    { ...getUploadPartnerContractRemarksFileResponsePartnerOnBehalfSourceMock() },
+    null,
+  ]),
+  has_signed_scan: faker.datatype.boolean(),
+  signed_scan_at: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
+  contract_votes: Array.from(
+    { length: faker.number.int({ min: 1, max: 10 }) },
+    (_, i) => i + 1,
+  ).map(() => ({
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    decision: faker.helpers.arrayElement(["approve", "return"] as const),
+    note: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
+  })),
+  contract_waiting_for: Array.from(
+    { length: faker.number.int({ min: 1, max: 10 }) },
+    (_, i) => i + 1,
+  ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+  contract_disagreement: faker.datatype.boolean(),
+  has_candidate_file: faker.datatype.boolean(),
+  signed_note: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  contract_valid_from: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 10),
+    null,
+  ]),
+  contract_valid_until: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 10),
+    null,
+  ]),
+  contract_last_notice_date: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 10),
+    null,
+  ]),
+  contract_renewal_mode: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  package: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      base_role: faker.helpers.arrayElement(["partnership", "nda", "offer"] as const),
+      title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      template_edition: faker.number.int(),
+      has_file: faker.datatype.boolean(),
+      has_candidate_file: faker.datatype.boolean(),
+      candidate_remark: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      valid_from: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      valid_until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      confidentiality_years: faker.helpers.arrayElement([faker.number.int(), null]),
+      trade_secret_indefinite: faker.datatype.boolean(),
+      from_archive: faker.datatype.boolean(),
+    }),
+  ),
+  from_archive: faker.datatype.boolean(),
+  ...overrideResponse,
+});
+
+export const getUploadPartnerContractFileResponsePartnerOnBehalfSourceMock = (
+  overrideResponse: Partial<PartnerOnBehalfSource> = {},
+): PartnerOnBehalfSource => ({
+  ...{
+    source: faker.helpers.arrayElement(Object.values(OnBehalfChannel)),
+    person: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
   ...overrideResponse,
 });
 
@@ -53768,6 +54340,10 @@ export const getUploadPartnerContractFileResponseMock = (
     faker.date.past().toISOString().slice(0, 19) + "Z",
     null,
   ]),
+  remarks_by_staff: faker.helpers.arrayElement([
+    { ...getUploadPartnerContractFileResponsePartnerOnBehalfSourceMock() },
+    null,
+  ]),
   has_signed_scan: faker.datatype.boolean(),
   signed_scan_at: faker.helpers.arrayElement([
     faker.date.past().toISOString().slice(0, 19) + "Z",
@@ -53822,6 +54398,22 @@ export const getUploadPartnerContractFileResponseMock = (
     }),
   ),
   from_archive: faker.datatype.boolean(),
+  ...overrideResponse,
+});
+
+export const getDecidePartnerContractResponsePartnerOnBehalfSourceMock = (
+  overrideResponse: Partial<PartnerOnBehalfSource> = {},
+): PartnerOnBehalfSource => ({
+  ...{
+    source: faker.helpers.arrayElement(Object.values(OnBehalfChannel)),
+    person: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
   ...overrideResponse,
 });
 
@@ -53908,6 +54500,10 @@ export const getDecidePartnerContractResponseMock = (
     faker.date.past().toISOString().slice(0, 19) + "Z",
     null,
   ]),
+  remarks_by_staff: faker.helpers.arrayElement([
+    { ...getDecidePartnerContractResponsePartnerOnBehalfSourceMock() },
+    null,
+  ]),
   has_signed_scan: faker.datatype.boolean(),
   signed_scan_at: faker.helpers.arrayElement([
     faker.date.past().toISOString().slice(0, 19) + "Z",
@@ -53962,6 +54558,22 @@ export const getDecidePartnerContractResponseMock = (
     }),
   ),
   from_archive: faker.datatype.boolean(),
+  ...overrideResponse,
+});
+
+export const getInvitePartnerCandidateResponsePartnerOnBehalfSourceMock = (
+  overrideResponse: Partial<PartnerOnBehalfSource> = {},
+): PartnerOnBehalfSource => ({
+  ...{
+    source: faker.helpers.arrayElement(Object.values(OnBehalfChannel)),
+    person: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
   ...overrideResponse,
 });
 
@@ -54048,6 +54660,10 @@ export const getInvitePartnerCandidateResponseMock = (
     faker.date.past().toISOString().slice(0, 19) + "Z",
     null,
   ]),
+  remarks_by_staff: faker.helpers.arrayElement([
+    { ...getInvitePartnerCandidateResponsePartnerOnBehalfSourceMock() },
+    null,
+  ]),
   has_signed_scan: faker.datatype.boolean(),
   signed_scan_at: faker.helpers.arrayElement([
     faker.date.past().toISOString().slice(0, 19) + "Z",
@@ -54102,6 +54718,22 @@ export const getInvitePartnerCandidateResponseMock = (
     }),
   ),
   from_archive: faker.datatype.boolean(),
+  ...overrideResponse,
+});
+
+export const getUploadPartnerSignedScanResponsePartnerOnBehalfSourceMock = (
+  overrideResponse: Partial<PartnerOnBehalfSource> = {},
+): PartnerOnBehalfSource => ({
+  ...{
+    source: faker.helpers.arrayElement(Object.values(OnBehalfChannel)),
+    person: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
   ...overrideResponse,
 });
 
@@ -54188,6 +54820,10 @@ export const getUploadPartnerSignedScanResponseMock = (
     faker.date.past().toISOString().slice(0, 19) + "Z",
     null,
   ]),
+  remarks_by_staff: faker.helpers.arrayElement([
+    { ...getUploadPartnerSignedScanResponsePartnerOnBehalfSourceMock() },
+    null,
+  ]),
   has_signed_scan: faker.datatype.boolean(),
   signed_scan_at: faker.helpers.arrayElement([
     faker.date.past().toISOString().slice(0, 19) + "Z",
@@ -54242,6 +54878,22 @@ export const getUploadPartnerSignedScanResponseMock = (
     }),
   ),
   from_archive: faker.datatype.boolean(),
+  ...overrideResponse,
+});
+
+export const getRecordPartnerPackageFromArchiveResponsePartnerOnBehalfSourceMock = (
+  overrideResponse: Partial<PartnerOnBehalfSource> = {},
+): PartnerOnBehalfSource => ({
+  ...{
+    source: faker.helpers.arrayElement(Object.values(OnBehalfChannel)),
+    person: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    occurred_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    recorded_by: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    comment: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
   ...overrideResponse,
 });
 
@@ -54326,6 +54978,10 @@ export const getRecordPartnerPackageFromArchiveResponseMock = (
   candidate_notes: faker.string.alpha({ length: { min: 10, max: 20 } }),
   candidate_returned_at: faker.helpers.arrayElement([
     faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
+  remarks_by_staff: faker.helpers.arrayElement([
+    { ...getRecordPartnerPackageFromArchiveResponsePartnerOnBehalfSourceMock() },
     null,
   ]),
   has_signed_scan: faker.datatype.boolean(),
@@ -69121,6 +69777,30 @@ export const getClearCounterpartyTestMockHandler = (
   );
 };
 
+export const getRecordPartnerBankAccountMockHandler = (
+  overrideResponse?:
+    | BankChangeItem
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<BankChangeItem> | BankChangeItem),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/people/counterparties/:id/bank-account-on-behalf",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getRecordPartnerBankAccountResponseMock(),
+        { status: 201 },
+      );
+    },
+    options,
+  );
+};
+
 export const getGetCounterpartyNotClientPlanMockHandler = (
   overrideResponse?:
     | NotClientPlan
@@ -69714,6 +70394,54 @@ export const getPreparePartnerContractMockHandler = (
             ? await overrideResponse(info)
             : overrideResponse
           : getPreparePartnerContractResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getRecordPartnerContractRemarksMockHandler = (
+  overrideResponse?:
+    | PartnerApplicationItem
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<PartnerApplicationItem> | PartnerApplicationItem),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/erp/catalog/partner-applications/:id/remarks",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getRecordPartnerContractRemarksResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getUploadPartnerContractRemarksFileMockHandler = (
+  overrideResponse?:
+    | PartnerApplicationItem
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<PartnerApplicationItem> | PartnerApplicationItem),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/erp/catalog/partner-applications/:id/remarks-file",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getUploadPartnerContractRemarksFileResponseMock(),
         { status: 200 },
       );
     },
@@ -71264,6 +71992,7 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getClearCounterpartyDoNotWorkMockHandler(),
   getSetCounterpartyTestMockHandler(),
   getClearCounterpartyTestMockHandler(),
+  getRecordPartnerBankAccountMockHandler(),
   getGetCounterpartyNotClientPlanMockHandler(),
   getSetCounterpartyNotClientMockHandler(),
   getSetCounterpartyRoleMockHandler(),
@@ -71289,6 +72018,8 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getRejectPartnerApplicationMockHandler(),
   getGetPartnerContractOptionsMockHandler(),
   getPreparePartnerContractMockHandler(),
+  getRecordPartnerContractRemarksMockHandler(),
+  getUploadPartnerContractRemarksFileMockHandler(),
   getUploadPartnerContractFileMockHandler(),
   getDecidePartnerContractMockHandler(),
   getInvitePartnerCandidateMockHandler(),

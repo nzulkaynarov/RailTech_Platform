@@ -244,6 +244,42 @@
         }
       }
     },
+    "partnerAccount": {
+      "open": "New account from the partner",
+      "title": "Partner's new account",
+      "submit": "Send for checking",
+      "hint": "The account takes effect only after it is checked and confirmed in the «Bank details changes» queue.",
+      "channel": "How the partner told us",
+      "channelRequired": "Say how the partner told us",
+      "person": "Who at the partner",
+      "personRequired": "Say who told us",
+      "date": "When they told us",
+      "place": "Bank",
+      "places": { "uz": "In Uzbekistan", "abroad": "Abroad" },
+      "currency": "Currency (code)",
+      "account": "Settlement account",
+      "iban": "IBAN or account number",
+      "mfo": "Bank code (MFO)",
+      "swift": "SWIFT/BIC",
+      "swiftOptional": "SWIFT/BIC (if any)",
+      "bankName": "Bank",
+      "bankNameHint": "The bank name is filled in from the directory by the bank code if it is there.",
+      "comment": "Note for the check",
+      "saved": "The account is sent for checking",
+      "failed": "Could not record the account. Check the fields and try again.",
+      "conflict": {
+        "pending": "This partner already has an account waiting for a check. Wait for the decision.",
+        "archived": "The company is archived: the account cannot be recorded."
+      },
+      "errors": {
+        "required": "Fill in the field",
+        "uz_format": "Wrong format: account is 20 digits, bank code is 5 digits",
+        "currency_mismatch": "The currency code in the number (digits 6–8) does not match the account currency",
+        "iban_invalid": "The IBAN does not pass the check",
+        "format": "Latin letters and digits only, up to 34 characters",
+        "invalid": "Check the value"
+      }
+    },
     "accounts": {
       "title": "Bank accounts",
       "default": "default · {{currency}}",

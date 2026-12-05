@@ -17331,6 +17331,45 @@ paths:
           $ref: '#/components/responses/NotFound'
         '503':
           $ref: '#/components/responses/BackendUnavailable'
+  /people/counterparties/{id}/bank-account-on-behalf:
+    post:
+      tags: [chats]
+      operationId: recordPartnerBankAccount
+      summary: 'Карточка контрагента: внести новый счёт партнёра со слов'
+      description: >-
+        ERP `POST parties/organizations/{id}/bank-account-on-behalf/` (ПАРТНЁР-ЗАМЕЧАНИЯ) — право `supply.manage`. Партнёр без
+        Кабинета сообщил новые реквизиты письмом, звонком или на бумаге: снабжение вносит счёт (поля ADR-0029) с каналом, лицом
+        у партнёра и датой. Счёт не действует, пока бухгалтер (`finance.payment`, второй фактор) не подтвердит его в очереди
+        «Смена реквизитов»; один запрос на компанию — повторный 409 `bank_change_already_pending`, компания в архиве — 409
+        `company_archived`. Ошибки счёта — 422 `VALIDATION_FAILED` с `details.field_reasons`.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/CompanyItemRef'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PartnerBankAccountOnBehalfRequest'
+      responses:
+        '201':
+          description: Счёт записан и ждёт подтверждения бухгалтера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BankChangeItem'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/BankChangeConflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
   /people/counterparties/{id}/not-client:
     get:
       tags: [chats]
@@ -18098,6 +18137,89 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+  /erp/catalog/partner-applications/{id}/remarks:
+    post:
+      tags: [erp-catalog]
+      operationId: recordPartnerContractRemarks
+      summary: 'Заявка в партнёры: внести замечания кандидата к договору со слов'
+      description: >-
+        ERP `POST catalog/partner-applications/{id}/remarks/` (ПАРТНЁР-ЗАМЕЧАНИЯ) — право `supply.manage`. Кандидат без
+        Кабинета сообщил замечания письмом, звонком или на бумаге: сотрудник вносит их с каналом, лицом у кандидата и датой.
+        Путь тот же, что у «Есть замечания» из Кабинета: ответственные за договор получают уведомление, в карточке остаётся
+        `remarks_by_staff`. Только пока договор у кандидата. Без файла; своя редакция кандидата — `remarks-file`.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - {name: id, in: path, required: true, description: Id заявки, schema: {$ref: '#/components/schemas/CompanyItemRef'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PartnerContractRemarksRequest'
+      responses:
+        '200':
+          description: Замечания записаны
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartnerApplicationItem'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`CONFLICT` — `details.backend_code`: `NOT_IN_CONTRACT_SENT_STATUS` (договор не у кандидата), `AWAITING_OUR_APPROVAL` (его прежняя редакция ещё на нашем согласовании)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+  /erp/catalog/partner-applications/{id}/remarks-file:
+    post:
+      tags: [erp-catalog]
+      operationId: uploadPartnerContractRemarksFile
+      summary: 'Заявка в партнёры: внести замечания кандидата со своей редакцией договора'
+      description: >-
+        ERP `POST catalog/partner-applications/{id}/remarks/` (multipart, ПАРТНЁР-ЗАМЕЧАНИЯ) — право `supply.manage`. То же, что
+        `remarks`, с файлом редакции кандидата (DOCX): он идёт на согласование ответственных. BFF читает тело до 21 МБ и передаёт
+        ERP как есть.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - {name: id, in: path, required: true, description: Id заявки, schema: {$ref: '#/components/schemas/CompanyItemRef'}}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PartnerContractRemarksFileUpload'
+      responses:
+        '200':
+          description: Замечания и редакция кандидата записаны
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartnerApplicationItem'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`CONFLICT` — `details.backend_code`: `NOT_IN_CONTRACT_SENT_STATUS` (договор не у кандидата), `AWAITING_OUR_APPROVAL` (его прежняя редакция ещё на нашем согласовании)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '503':
           $ref: '#/components/responses/BackendUnavailable'
   /erp/catalog/partner-applications/{id}/prepare-contract-file:
@@ -20076,7 +20198,7 @@ components:
     BankChangeConflict:
       description: >-
         409 `CONFLICT` — запрос нельзя решить: `details.reason` — `bank_change_not_pending` (уже решён иначе), `bank_change_stale`
-        (реквизиты изменились после подачи), `company_archived` (компания в архиве); обновите очередь
+        (реквизиты изменились после подачи), `company_archived` (компания в архиве), `bank_change_already_pending` (по компании уже есть запрос на проверке); обновите очередь
       content:
         application/json:
           schema:
@@ -35700,7 +35822,7 @@ components:
     PartnerApplicationItem:
       type: object
       additionalProperties: false
-      required: [id, source, status, kind, company_name, inn, contact_name, email, phone, language, categories_description, contract_number, contract_date, rejected_reason, created_at, reviewed_at, matching_company_id, matching_company_name, company_match_pending, invite_delivery, contract_source, contract_template_id, contract_template_name, contract_template_edition, contract_language, contract_deviation_text, contract_approval, contract_approval_requested_by, contract_approval_decided_by, contract_approval_note, contract_blocker, contract_approvers, can_decide_contract, decision_needs_confirmation, candidate_notes, candidate_returned_at, has_signed_scan, signed_scan_at, contract_votes, contract_waiting_for, contract_disagreement, has_candidate_file, signed_note, contract_valid_from, contract_valid_until, contract_last_notice_date, contract_renewal_mode, package, from_archive]
+      required: [id, source, status, kind, company_name, inn, contact_name, email, phone, language, categories_description, contract_number, contract_date, rejected_reason, created_at, reviewed_at, matching_company_id, matching_company_name, company_match_pending, invite_delivery, contract_source, contract_template_id, contract_template_name, contract_template_edition, contract_language, contract_deviation_text, contract_approval, contract_approval_requested_by, contract_approval_decided_by, contract_approval_note, contract_blocker, contract_approvers, can_decide_contract, decision_needs_confirmation, candidate_notes, candidate_returned_at, remarks_by_staff, has_signed_scan, signed_scan_at, contract_votes, contract_waiting_for, contract_disagreement, has_candidate_file, signed_note, contract_valid_from, contract_valid_until, contract_last_notice_date, contract_renewal_mode, package, from_archive]
       properties:
         id: {$ref: '#/components/schemas/CompanyItemRef'}
         source: {$ref: '#/components/schemas/PartnerApplicationSource'}
@@ -35748,6 +35870,11 @@ components:
         decision_needs_confirmation: {type: boolean, description: 'Зритель — единственный держатель и сам подготовил договор: решение с подтверждением'}
         candidate_notes: {type: string, description: 'Замечание кандидата к договору'}
         candidate_returned_at: {type: [string, 'null'], format: date-time, description: 'Когда кандидат вернул договор с замечанием'}
+        remarks_by_staff:
+          oneOf:
+            - $ref: '#/components/schemas/PartnerOnBehalfSource'
+            - type: 'null'
+          description: 'ПАРТНЁР-ЗАМЕЧАНИЯ: замечания кандидата внёс сотрудник со слов (канал, кто у кандидата, когда, кто записал); null — они пришли из Кабинета или их нет'
         has_signed_scan: {type: boolean, description: 'Кандидат загрузил скан подписанного договора'}
         signed_scan_at: {type: [string, 'null'], format: date-time}
         contract_votes:
@@ -35795,6 +35922,56 @@ components:
         deviation_text: {type: [string, 'null'], maxLength: 4000, description: 'Чем договор отличается от шаблона; текст идёт на решение «Право» и после одобрения входит в договор'}
         contract_number: {type: [string, 'null'], maxLength: 64}
         contract_date: {type: [string, 'null'], format: date}
+    PartnerOnBehalfSource:
+      type: object
+      additionalProperties: false
+      required: [source, person, occurred_on, recorded_by, comment]
+      properties:
+        source: {$ref: '#/components/schemas/OnBehalfChannel'}
+        person: {type: string, description: 'Кто у партнёра сообщил'}
+        occurred_on: {type: [string, 'null'], format: date, description: 'Когда сообщил'}
+        recorded_by: {type: [string, 'null'], description: 'Кто из сотрудников записал'}
+        comment: {type: string, description: 'Внутренний комментарий; партнёру не уходит'}
+    PartnerContractRemarksRequest:
+      type: object
+      additionalProperties: false
+      required: [source, person, occurred_on, notes]
+      properties:
+        source: {$ref: '#/components/schemas/OnBehalfChannel'}
+        person: {type: string, minLength: 1, maxLength: 200, description: 'Кто у кандидата сообщил', x-free-text: 'у партнёра без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник'}
+        occurred_on: {type: string, format: date, description: 'Когда сообщил; не позже сегодняшнего дня'}
+        notes: {type: string, minLength: 1, maxLength: 1000, description: 'Замечания кандидата словами'}
+        document: {type: [string, 'null'], description: 'Документ пакета, к которому относится замечание'}
+    PartnerContractRemarksFileUpload:
+      type: object
+      required: [source, person, occurred_on, file]
+      properties:
+        source: {$ref: '#/components/schemas/OnBehalfChannel'}
+        person: {type: string, minLength: 1, maxLength: 200, x-free-text: 'у партнёра без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник'}
+        occurred_on: {type: string, format: date}
+        notes: {type: string, maxLength: 1000}
+        document: {type: string}
+        file: {type: string, format: binary, description: 'Своя редакция кандидата, DOCX до 20 МБ'}
+    PartnerBankAccountOnBehalfRequest:
+      type: object
+      additionalProperties: false
+      required: [source, person, occurred_on, account, currency]
+      properties:
+        source: {$ref: '#/components/schemas/OnBehalfChannel'}
+        person: {type: string, minLength: 1, maxLength: 200, description: 'Кто у партнёра сообщил', x-free-text: 'у партнёра без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник'}
+        occurred_on: {type: string, format: date, description: 'Когда сообщил; не позже сегодняшнего дня'}
+        comment: {type: [string, 'null'], maxLength: 2000, description: 'Внутренний комментарий; партнёру не уходит'}
+        bank_country: {type: [string, 'null'], maxLength: 2, description: 'Страна банка, ISO 3166-1 alpha-2; нет — UZ'}
+        holder_name: {type: [string, 'null'], maxLength: 255}
+        holder_name_latin: {type: [string, 'null'], maxLength: 140}
+        bank_name: {type: [string, 'null'], maxLength: 255}
+        bank_address: {type: [string, 'null'], maxLength: 255}
+        mfo: {type: [string, 'null'], maxLength: 15}
+        account: {type: string, minLength: 1, maxLength: 50}
+        currency: {type: string, pattern: '^[A-Z]{3}$', x-record-ref: 'код валюты из справочника валют'}
+        swift: {type: [string, 'null'], maxLength: 11}
+        intermediary_swift: {type: [string, 'null'], maxLength: 11}
+        intermediary_account: {type: [string, 'null'], maxLength: 50}
     PartnerContractFileUpload:
       type: object
       required: [file]
@@ -35938,7 +36115,7 @@ components:
     BankChangeItem:
       type: object
       additionalProperties: false
-      required: [id, company_id, company_name, company_inn, company_phone, company_archived, status, stale, old_bank_details, new_bank_details, requested_by_name, requested_by_email, requested_ip, created_at, decided_at, decided_by_name, reject_reason]
+      required: [id, company_id, company_name, company_inn, company_phone, company_archived, status, stale, old_bank_details, new_bank_details, requested_by_name, requested_by_email, requested_ip, on_behalf, created_at, decided_at, decided_by_name, reject_reason]
       properties:
         id: {type: string}
         company_id: {type: string}
@@ -35953,6 +36130,11 @@ components:
         requested_by_name: {type: string}
         requested_by_email: {type: string}
         requested_ip: {type: [string, 'null']}
+        on_behalf:
+          oneOf:
+            - $ref: '#/components/schemas/PartnerOnBehalfSource'
+            - type: 'null'
+          description: 'ПАРТНЁР-ЗАМЕЧАНИЯ: счёт внёс сотрудник со слов партнёра (канал, кто у партнёра, когда, кто записал, комментарий); null — запрос подан из Кабинета'
         created_at: {type: string, format: date-time}
         decided_at: {type: [string, 'null'], format: date-time}
         decided_by_name: {type: [string, 'null']}

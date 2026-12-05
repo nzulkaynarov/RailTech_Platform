@@ -52,6 +52,7 @@ import { FormSheet } from "../../../shared/ui/FormSheet";
 import { PartnerCard } from "../../erp/catalog/PartnerCard";
 import { ClientPanel } from "./ClientPanel";
 import { ContactEditor, type EditedContact } from "./ContactEditor";
+import { PartnerAccountSheet } from "./PartnerAccountSheet";
 
 import "./counterparty.css";
 
@@ -567,6 +568,10 @@ function Overview({
 }) {
   const { t } = useTranslation("clients");
   const { date: formatDate, dash } = useFormat();
+  const { me } = useAuth();
+  // ПАРТНЁР-ЗАМЕЧАНИЯ: счёт партнёра со слов вносит снабжение (в ERP — `supply.manage`)
+  const canRecordAccount = canEdit(me, "erp.stock");
+  const [addingAccount, setAddingAccount] = useState(false);
   // СУЩ-3: фото контакта — тот же запрос и то же право, что у реквизитов; карточка получает новый адрес с версией
   const upload = useUploadContactPhoto();
   const remove = useDeleteContactPhoto();
@@ -770,6 +775,27 @@ function Overview({
         )}
         {card.accounts_masked && card.bank_accounts.length ? (
           <p className="pf-hint">{t("counterparty.accounts.masked")}</p>
+        ) : null}
+        {card.roles.partner && canRecordAccount ? (
+          <Button
+            size="small"
+            onClick={() => {
+              setAddingAccount(true);
+            }}
+          >
+            {t("counterparty.partnerAccount.open")}
+          </Button>
+        ) : null}
+        {addingAccount ? (
+          <PartnerAccountSheet
+            companyId={card.id}
+            onSaved={() => {
+              setAddingAccount(false);
+            }}
+            onCancel={() => {
+              setAddingAccount(false);
+            }}
+          />
         ) : null}
       </section>
 
