@@ -12,7 +12,6 @@ extensions:
   "/components/schemas/PartnerBankAccountOnBehalfRequest/properties/person": {"x-free-text": "у партнёра без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник"}
   "/components/schemas/PartnerContractRemarksFileUpload/properties/person": {"x-free-text": "у партнёра без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник"}
   "/components/schemas/PartnerContractRemarksRequest/properties/person": {"x-free-text": "у партнёра без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник"}
-  "/components/schemas/SupplierOrderShipIn/properties/person": {"x-free-text": "у партнёра без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник"}
   "/paths//admin/company/brand/preview/post": {"x-sunset": "2027-06-01"}
   "/paths//admin/company/document-templates/preview/post": {"x-sunset": "2027-06-01"}
 schemas:
@@ -7121,7 +7120,7 @@ schemas:
     properties:
       "supplier_doc": {"description": "Накладная партнёра; одна накладная — один раз (409 SHIPMENT_NOTICE_DUPLICATE)", "max_length": 100, "min_length": 1, "required": true, "type": "string"}
       "source": {"ref": "OnBehalfChannel", "required": true}
-      "person": {"description": "Кто у партнёра сообщил", "max_length": 200, "min_length": 1, "required": true, "type": "string", "x": {"x-free-text": "у партнёра без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник"}}
+      "person": {"description": "Кто у партнёра сообщил", "max_length": 200, "min_length": 1, "required": true, "type": "string"}
       "occurred_on": {"description": "Когда партнёр сообщил; не позже сегодня", "format": "date", "required": true, "type": "string"}
       "comment": {"description": "Внутренний комментарий; партнёру не уходит (в отличие от `note`)", "max_length": 2000, "nullable": true, "required": false, "type": "string"}
       "carrier": {"max_length": 120, "nullable": true, "required": false, "type": "string"}
