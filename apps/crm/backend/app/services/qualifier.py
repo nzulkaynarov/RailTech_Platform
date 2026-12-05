@@ -88,7 +88,7 @@ class QualifierService:
         products = await kb_repo.list_products(session)
         data = QualifierInput(
             lead_id=lead.id,
-            company=cfg.company.name,
+            company=cfg.operator.name,
             products=[(p.key, p.name) for p in products],
             card=_card(lead),
             transcript=[(m.role, m.text) for m in messages if m.role != "system"],

@@ -27,7 +27,6 @@ interface Values {
   phone: string;
   language: Language;
   timezone: string;
-  email_signature: string;
 }
 
 const ACCEPTED = ["image/png", "image/jpeg", "image/webp"];
@@ -38,11 +37,10 @@ function baselineOf(profile: Profile): Values {
     phone: profile.phone ?? "",
     language: profile.language,
     timezone: profile.timezone,
-    email_signature: profile.email_signature ?? "",
   };
 }
 
-/** Фото и личные данные: имя, телефон, язык, часовой пояс, подпись — правятся; почта, должность и роли — только чтение. */
+/** Фото и личные данные: имя, телефон, язык, часовой пояс — правятся; почта, должность и роли — только чтение. */
 export function IdentitySection({ me, profile }: { me: Me; profile: Profile }) {
   const { t } = useTranslation("profile");
   const { t: tShell } = useTranslation("shell");
@@ -208,14 +206,6 @@ export function IdentitySection({ me, profile }: { me: Me; profile: Profile }) {
             </Form.Item>
             <Form.Item name="timezone" label={t("data.timezone")} extra={t("data.timezoneHint")}>
               <Select showSearch options={options} optionFilterProp="label" />
-            </Form.Item>
-            <Form.Item
-              name="email_signature"
-              label={t("data.signature")}
-              extra={t("data.signatureHint")}
-              rules={[{ max: 1000, message: t("data.signatureTooLong") }]}
-            >
-              <Input.TextArea rows={4} />
             </Form.Item>
           </Form>
         </div>

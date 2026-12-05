@@ -54,7 +54,7 @@ async def get_setup_state(container: ContainerDep) -> SetupState:
     if needs:
         await service.ensure_code()
     cfg = await container.settings_service.get()
-    return SetupState(needs_setup=needs, company_name=cfg.company.name.strip())
+    return SetupState(needs_setup=needs, company_name=cfg.operator.name.strip())
 
 
 @router.post("/admin", response_model=TokenResponse)

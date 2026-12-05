@@ -149,7 +149,7 @@ class PasswordResetService:
         return True
 
     async def _send_mail(self, user_id: int, to: str, name: str, language: str, link: str) -> bool:
-        company = (await self._settings.get()).company
+        company = (await self._settings.get()).operator
         try:
             await self._mail.send(
                 "password_reset_link",

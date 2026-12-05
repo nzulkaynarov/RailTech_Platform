@@ -129,7 +129,7 @@ class AssistService:
         fragments = await self._kb.fragments(last, cfg.kb.top_k, lead.language)
         prompt = prompts.render(
             "assist_draft",
-            company=cfg.company.name,
+            company=cfg.operator.name,
             language_name=prompts.LANGUAGE_NAMES.get(lead.language, "русский"),
             max_words=str(cfg.bot.max_words),
             kb=prompts.xml_items("fragment", [({"title": t}, body) for t, body in fragments]),

@@ -135,7 +135,7 @@ def test_company_requisites_reach_eds_without_saving_the_letterhead(own):
 def test_saving_unrelated_company_fields_or_another_company_does_not_publish(own):
     company, _head = own
     before = len(_letterheads())
-    company.save(update_fields=["phone"])
+    company.save(update_fields=["contact_person"])
     other = Company.objects.create(name="Клиент", inn="301111111")
     other.save()
     assert len(_letterheads()) == before
@@ -164,3 +164,117 @@ def test_letterhead_in_uzbek_and_english_goes_to_eds(own):
     }
     for bad in ({"de": {"legal_name": "X"}}, {"uz": {"inn": "1"}}, {"uz": {"legal_name": "x" * 256}}, ["uz"]):
         assert update_document_profile(head, company, {"translations": bad}) == (None, "INVALID_TRANSLATIONS")
+
+
+@pytest.mark.django_db
+def test_company_contacts_go_in_letterhead_and_their_change_republishes(own):
+    """MAIL-SIG-1: телефон, почта, сайт и страна карточки — в `contacts`; их правка обновляет бланк."""
+    from core.models import Country
+
+    company, _head = own
+    country, _ = Country.objects.update_or_create(
+        code="UZ", defaults={"name": "Узбекистан", "name_uz": "Oʻzbekiston", "name_en": "Uzbekistan"}
+    )
+    before = len(_letterheads())
+    company.phone, company.email, company.website, company.country = (
+        "+998 71 200-00-00",
+        "info@rempath.test",
+        "https://rempath.test",
+        country,
+    )
+    company.save()
+    envelopes = _letterheads()
+    assert len(envelopes) == before + 1
+    assert_matches_contract(envelopes[-1])
+    assert envelopes[-1]["data"]["letterhead"]["contacts"] == {
+        "phone": "+998 71 200-00-00",
+        "email": "info@rempath.test",
+        "website": "https://rempath.test",
+        "country": "Узбекистан",
+        "country_uz": "Oʻzbekiston",
+        "country_en": "Uzbekistan",
+        "logo_version": "",
+    }
+    company.phone = "+998 71 300-00-00"
+    company.save(update_fields=["phone"])
+    assert len(_letterheads()) == before + 2
+
+
+@pytest.mark.django_db
+def test_publish_letterhead_command_sends_the_current_snapshot_once_per_run(own):
+    """MAIL-SIG-1, выкладка: проекция CRM пуста до первой правки карточки; команда деплоя публикует бланк сама."""
+    from io import StringIO
+
+    from django.core.management import call_command
+
+    company, _head = own
+    Company.objects.filter(pk=company.pk).update(phone="+998 71 200-00-00", website="https://rempath.test")
+    before = len(_letterheads())  # прямой update не шлёт сигнал: бланка в outbox нет — как после выкладки
+    out = StringIO()
+    call_command("publish_letterhead", stdout=out)
+    envelopes = _letterheads()
+    assert len(envelopes) == before + 1
+    assert_matches_contract(envelopes[-1])
+    data = envelopes[-1]["data"]
+    assert data["erp_company_id"] == company.id
+    assert data["letterhead"]["company_name"] == "РемПуть"
+    assert data["letterhead"]["contacts"]["phone"] == "+998 71 200-00-00"
+    assert data["letterhead"]["contacts"]["website"] == "https://rempath.test"
+    call_command("publish_letterhead", stdout=out)  # повтор безопасен: ещё один целый снимок
+    assert len(_letterheads()) == before + 2
+
+
+@pytest.mark.django_db
+def test_publish_letterhead_command_without_own_company_publishes_nothing(db):
+    from io import StringIO
+
+    from django.core.management import call_command
+
+    out = StringIO()
+    call_command("publish_letterhead", stdout=out)
+    assert _letterheads() == []
+    assert "нет" in out.getvalue()
+
+
+@pytest.mark.django_db
+def test_letterhead_name_becomes_the_operator_name_for_the_portal(own):
+    """CRM больше не ведёт название: `SystemSetting.platform_name` берётся из бланка своей компании."""
+    from core.models.settings import SystemSetting
+
+    company, _head = own
+    company.name = "РемПуть Групп"
+    company.save(update_fields=["name"])
+    setting = SystemSetting.load()
+    assert setting.platform_name == "РемПуть Групп"
+    assert setting.company_profile_changed_at is not None
+
+
+@pytest.mark.parametrize(
+    ("full", "brand"),
+    [
+        ("ООО «Ромашка»", "Ромашка"),
+        ("«Romashka» MChJ", "Romashka"),
+        ('LLC "Rail Tech"', "Rail Tech"),
+        ("РемПуть", "РемПуть"),
+        ("ООО", "ООО"),
+    ],
+)
+def test_brand_is_the_name_without_the_legal_form(full, brand):
+    from accounts.services.letterhead_event import brand_of
+
+    assert brand_of(full) == brand
+
+
+@pytest.mark.django_db
+def test_brand_goes_to_screens_and_legal_name_stays_in_the_letterhead(own):
+    """MAIL-SIG-1: юридическое «ООО «Ромашка»» — в `company_name` (колонтитул), «Ромашка» — в `brand_name` и в названии продукта."""
+    from core.models.settings import SystemSetting
+
+    company, _head = own
+    company.name = "ООО «Ромашка»"
+    company.save(update_fields=["name"])
+    envelope = _letterheads()[-1]
+    assert_matches_contract(envelope)
+    head_data = envelope["data"]["letterhead"]
+    assert (head_data["company_name"], head_data["brand_name"]) == ("ООО «Ромашка»", "Ромашка")
+    assert SystemSetting.load().platform_name == "Ромашка"

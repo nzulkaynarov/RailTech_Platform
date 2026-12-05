@@ -64,7 +64,8 @@ class FakeMail:
 class FakeSettings:
     async def get(self) -> Any:
         return SimpleNamespace(
-            company=SimpleNamespace(name="RailTech", crm_base_url="https://crm.example.com/")
+            operator=SimpleNamespace(name="RailTech"),
+            company=SimpleNamespace(crm_base_url="https://crm.example.com/"),
         )
 
 

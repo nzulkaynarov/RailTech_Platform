@@ -2,9 +2,9 @@
   "schema_version": 1,
   "systems": {
     "crm": {
-      "tables": 65,
+      "tables": 66,
       "views": 0,
-      "columns": 785,
+      "columns": 790,
       "foreign_keys": 92,
       "constraints": 86,
       "indexes": 85,
@@ -33,9 +33,9 @@
     }
   },
   "total": {
-    "tables": 277,
+    "tables": 278,
     "views": 1,
-    "columns": 3508,
+    "columns": 3513,
     "foreign_keys": 547,
     "constraints": 297,
     "indexes": 171,

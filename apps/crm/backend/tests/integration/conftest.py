@@ -32,6 +32,7 @@ ALEMBIC_INI = Path(__file__).parents[2] / "alembic.ini"
 AGENT_KEY = "integration-agent-context-key-0123456789"
 TABLES = (
     "bot_runtime",
+    "company_letterhead",
     "kb_chunks",
     "kb_documents",
     "kb_gaps",

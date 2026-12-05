@@ -6,10 +6,10 @@
 
 import re
 from datetime import UTC, datetime
-from typing import Final, Literal
+from typing import Any, Final, Literal
 
 import structlog
-from pydantic import BaseModel, Field, ValidationInfo, field_validator
+from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
 
 from app.domain.business_hours import is_business_time
 from app.domain.qualification import DecisionRole, Timeline
@@ -32,13 +32,26 @@ _OTHER_SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:(?!\d+(?:/|$))")
 _t = localized
 
 
-class CompanySettings(StrictModel):
+# MAIL-SIG-1: название, телефон, сайт и адрес компании ведёт ERP (карточка компании → бланк); в настройках
+# CRM их больше нет. В сохранённых до перехода строках эти ключи читаются и отбрасываются.
+LEGACY_COMPANY_KEYS: Final = ("name", "phone", "site", "address")
+
+
+class OperatorProfile(BaseModel):
+    """Название и контакты своей компании для текстов бота, писем и приветствий.
+
+    Не настройка: не хранится и не правится в CRM. Собирается из проекции бланка ERP
+    (`SettingsService`); пока бланк не пришёл — название по умолчанию, контактов нет.
+    """
+
     name: str = "RailTech"
+    phone: str = ""
+    site: str = ""
+    address: str = ""
+
+
+class CompanySettings(StrictModel):
     crm_base_url: str = "http://localhost"
-    # Q-023: на «дайте телефон/адрес/сайт» бот отвечает этими значениями без модели.
-    phone: str = Field(default="", max_length=100)
-    site: str = Field(default="", max_length=200)
-    address: str = Field(default="", max_length=300)
     # FIX-34: адрес кабинета клиента (Cabinet) — кнопка «Кабинет» под сообщениями бота о событиях
     # ERP. Пусто — кнопки нет. Правится в «Настройках» → «Компания», без .env и перезапуска.
     cabinet_url: str = Field(
@@ -46,6 +59,14 @@ class CompanySettings(StrictModel):
         max_length=500,
         description="Адрес кабинета клиента (https://…): кнопка «Кабинет» под сообщениями бота о событиях ERP; пусто — кнопки нет",
     )
+
+    @model_validator(mode="before")
+    @classmethod
+    def _drop_legacy_keys(cls, data: Any, info: ValidationInfo) -> Any:
+        """Чтение сохранённого терпимо к четырём ключам из прежней схемы; запись из формы — строго (422)."""
+        if (info.context or {}).get("lenient") and isinstance(data, dict):
+            return {k: v for k, v in data.items() if k not in LEGACY_COMPANY_KEYS}
+        return data
 
     @field_validator("crm_base_url")
     @classmethod
@@ -568,6 +589,8 @@ SETTINGS_MODELS: Final[dict[str, type[BaseModel]]] = {
 
 class AppSettings(StrictModel):
     company: CompanySettings = Field(default_factory=CompanySettings)
+    # Не ключ настроек: проекция бланка ERP (см. `OperatorProfile`), в `SETTINGS_MODELS` и в API настроек её нет.
+    operator: OperatorProfile = Field(default_factory=OperatorProfile)
     business_hours: BusinessHoursSettings = Field(default_factory=BusinessHoursSettings)
     texts: TextsSettings = Field(default_factory=TextsSettings)
     escalation: EscalationSettings = Field(default_factory=EscalationSettings)
@@ -626,8 +649,8 @@ class AppSettings(StrictModel):
     def company_contacts(self, language: Language) -> str | None:
         """Телефон, сайт, адрес компании строками; ничего не задано — None (Q-023)."""
         labels = self.texts.contact_labels.get(language).split("|")
-        values = (self.company.phone, self.company.site, self.company.address)
+        values = (self.operator.phone, self.operator.site, self.operator.address)
         lines = [f"{label}: {value}" for label, value in zip(labels, values, strict=False) if value]
         if not lines:
             return None
-        return "\n".join([self.texts.contacts.get(language, company=self.company.name), *lines])
+        return "\n".join([self.texts.contacts.get(language, company=self.operator.name), *lines])

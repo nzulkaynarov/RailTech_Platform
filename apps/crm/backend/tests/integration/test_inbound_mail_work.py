@@ -13,15 +13,16 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import Settings
 from app.domain.errors import ConflictError, ForbiddenError, ValidationFailedError
 from app.main import create_app
-from app.models.auth import AuditLog
+from app.models.auth import AuditLog, User
 from app.models.email import EmailLog
 from app.models.inbound_mail import InboundMail
+from app.models.letterhead import CompanyLetterhead
 from app.security import audit
 from app.security.principal import Principal
 from app.services.inbound_mail import InboundMailService, MailAccess
@@ -395,8 +396,48 @@ async def test_reply_with_structured_body_sends_html_and_text_with_the_link(stan
     await _service(stand, sender).reply(MailAccess(ivanov, True), mail.id, "", body=body)
 
     (sent,) = sender.sent
-    assert sent["body"] == "КП здесь (https://example.test/offer)"
+    assert sent["body"].startswith("КП здесь (https://example.test/offer)\n\n-- \n")
     assert '<a href="https://example.test/offer"><strong>здесь</strong></a>' in sent["html"]
+
+
+async def test_reply_in_a_thread_gets_the_short_signature_and_one_line_footer(
+    stand: Stand,
+) -> None:
+    """MAIL-SIG-1: a reply in a thread - name, position, phone and one footer line from the base."""
+    ivanov, _ = await _people(stand)
+    async with stand.sessions() as session, session.begin():
+        user = await session.get(User, ivanov.user_id)
+        assert user is not None
+        user.position, user.phone = "Менеджер", "+998 90 111-22-33"
+        await session.execute(delete(CompanyLetterhead))
+        session.add(
+            CompanyLetterhead(
+                erp_company_id=1,
+                event_at=datetime.now(UTC),
+                letterhead={
+                    "company_name": "ООО «Ромашка»",
+                    "inn": "305123456",
+                    "legal_address": "Ташкент",
+                    "footer_text": "Конфиденциально",
+                    "contacts": {"phone": "+998 71 200-00-00", "website": "https://co.test"},
+                },
+            )
+        )
+    (mail,) = await _ingest(stand, (1, _raw(1)))
+    sender = SentMail()
+
+    await _service(stand, sender).reply(MailAccess(ivanov, True), mail.id, "Готово.")
+
+    (sent,) = sender.sent
+    assert sent["body"].splitlines()[2:] == [
+        "-- ",
+        "ivanov",
+        "Менеджер",
+        "Т: +998 90 111-22-33",
+        "",
+        "ООО «Ромашка» · co.test",
+    ]
+    assert "Конфиденциально" not in sent["body"]  # the full footer is for a new letter only
 
 
 async def test_reply_all_keeps_the_copy_except_the_mailbox_and_sender(stand: Stand) -> None:

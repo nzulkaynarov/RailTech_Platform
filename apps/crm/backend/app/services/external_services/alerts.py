@@ -106,7 +106,7 @@ class AlertSender:
             context = {
                 "subject": alert.subject,
                 "body": mail_body(alert, (await self._settings.links()).integrations()),
-                "company": cfg.company.name,
+                "company": cfg.operator.name,
             }
             try:
                 await self._mail.send("service_alert", to, context)

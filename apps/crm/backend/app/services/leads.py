@@ -222,7 +222,7 @@ class LeadService:
             )
             language = LANGUAGES.get(lead.language, "ru")
         cfg = await self._settings.get()
-        text = cfg.texts.returned_to_bot.get(language, company=cfg.company.name)
+        text = cfg.texts.returned_to_bot.get(language, company=cfg.operator.name)
         await self._messenger.send(lead_id, text, {"notice": "returned_to_bot"})
         await self._notify(changed)
 
@@ -757,6 +757,7 @@ class LeadService:
                 sent_by_user_id=who.user_id,
                 on_behalf_of=on_behalf,
                 html=html,
+                settings=self._settings,
             )
             return email_id, True, on_behalf
         if channel == cabinet_repo.CABINET:

@@ -25,7 +25,7 @@ class Mail:
 
 class Settings:
     async def get(self) -> Any:
-        return SimpleNamespace(company=SimpleNamespace(name="RailTech"))
+        return SimpleNamespace(operator=SimpleNamespace(name="RailTech"))
 
 
 def notice(mail: Mail, url: str | None, monkeypatch: pytest.MonkeyPatch) -> StaffLinkNotice:

@@ -15,6 +15,7 @@ import base64
 import hashlib
 import io
 import logging
+import re
 from typing import Any, Dict, Optional, Tuple
 
 from django.db import transaction
@@ -80,6 +81,28 @@ def _text(value: Any, limit: int) -> str:
     return str(value or "").strip()[:limit]
 
 
+_LEGAL_FORMS = (
+    "ООО|ОДО|АО|ОАО|ЗАО|ПАО|ИП|ЧП|СП|МЧЖ|АЖ|ХК|ЯТТ|OOO|LLC|JSC|OJSC|CJSC|MChJ|MCHJ|AJ|XK|YaTT|IP|Ltd|Inc|GmbH|Co"
+)
+_QUOTES = "«»\"“”„'`"
+_FORM_AT_START = re.compile(rf"^(?:{_LEGAL_FORMS})\.?\s+", re.IGNORECASE)
+_FORM_AT_END = re.compile(rf"\s+(?:{_LEGAL_FORMS})\.?$", re.IGNORECASE)
+
+
+def brand_of(name: Any) -> str:
+    """Название продукта по полному наименованию: без организационной формы и кавычек («ООО «Ромашка»» → «Ромашка»).
+
+    Название компании в карточке — одно (полное); бренд из него выводится, а не вводится второй раз. Нечего убирать или
+    остаётся пусто — название как есть.
+    """
+    full = _text(name, 255)
+    short = full
+    for pattern in (_FORM_AT_START, _FORM_AT_END):
+        short = pattern.sub("", short.strip(_QUOTES + " "))
+    short = short.strip(_QUOTES + " ")
+    return short or full
+
+
 def letterhead_data(company, profile, user=None) -> Dict[str, Any]:
     """`data` события по профилю документов компании: реквизиты — уже подставленные из карточки компании, как в печати
     (без этого при флаге по умолчанию в EDS уходили пустые ИНН, адрес и банк)."""
@@ -92,6 +115,8 @@ def letterhead_data(company, profile, user=None) -> Dict[str, Any]:
     accent = _text(profile.accent_color, 7)
     head: Dict[str, Any] = {
         "company_name": _text(profile.legal_name or company.name, 255),
+        # название продукта — короткое название из карточки компании; юридическое остаётся в `company_name`
+        "brand_name": brand_of(company.name or profile.legal_name),
         "inn": _text(profile.inn, 20),
         "legal_address": _text(profile.legal_address, 2000),
         "bank_details": _text(profile.bank_details, 2000),
@@ -107,7 +132,25 @@ def letterhead_data(company, profile, user=None) -> Dict[str, Any]:
     translations = _translations(profile)
     if translations:
         head["translations"] = translations
+    head["contacts"] = _contacts(company)
     return {"erp_company_id": int(company.id), "actor": build_actor(user), "letterhead": head}
+
+
+def _contacts(company) -> Dict[str, str]:
+    """MAIL-SIG-1: контакты из карточки компании — единственный источник для подписи письма в CRM."""
+    from parties.pictures import version
+
+    country = getattr(company, "country", None)
+    return {
+        "phone": _text(company.phone, 50),
+        "email": _text(company.email, 255),
+        "website": _text(company.website, 255),
+        "country": _text(getattr(country, "name", ""), 255),
+        "country_uz": _text(getattr(country, "name_uz", ""), 255),
+        "country_en": _text(getattr(country, "name_en", ""), 255),
+        # шапка письма: публичный логотип карточки компании (`/operator/logo`), байты в CRM не уходят
+        "logo_version": version(getattr(company, "logo", None)) or "",
+    }
 
 
 #: TPL-3: поле профиля → поле бланка в событии
@@ -158,4 +201,26 @@ def publish_letterhead(company, profile, user=None):
         return None
     data = letterhead_data(company, profile, user)
     with transaction.atomic():
-        return get_bus().publish(LETTERHEAD_UPDATED, data, subject=f"company/{int(company.id)}")
+        published = get_bus().publish(LETTERHEAD_UPDATED, data, subject=f"company/{int(company.id)}")
+        _sync_operator_name(data["letterhead"]["brand_name"])
+    return published
+
+
+def _sync_operator_name(name: str) -> None:
+    """MAIL-SIG-1: название оператора для кабинета и писем (`SystemSetting.platform_name`) — короткое название компании (бренд), не юридическое.
+
+    CRM больше не ведёт название (раздел «Компания» настроек CRM без него), событие `crm.company_profile.changed`
+    не публикуется; `company_profile_changed_at` остаётся признаком «название уже задано» для портала.
+    """
+    from django.utils import timezone
+
+    from core.models.settings import SystemSetting
+
+    name = (name or "").strip()[:200]
+    if not name:
+        return
+    setting = SystemSetting.load()
+    setting = type(setting).objects.select_for_update().get(pk=setting.pk)
+    setting.platform_name = name
+    setting.company_profile_changed_at = timezone.now()
+    setting.save(update_fields=["platform_name", "company_profile_changed_at", "updated_at"])

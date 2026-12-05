@@ -52,7 +52,7 @@ def dialog_prompt(context: dict[str, Any]) -> str:
     system = prompts.render(
         prompt_for(case.mode),
         clarify_instruction="",
-        company=settings.company.name,
+        company=settings.operator.name,
         persona=settings.bot.persona,
         language_name=prompts.LANGUAGE_NAMES[case.language],
         max_words=str(settings.bot.max_words),

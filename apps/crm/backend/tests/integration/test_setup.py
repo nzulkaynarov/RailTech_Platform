@@ -162,7 +162,8 @@ async def test_cabinet_address_is_saved_checked_and_needs_settings_write(
     assert saved.json()["source"] == "saved"
     company = client.get("/api/v1/settings", headers=headers).json()["values"]["company"]
     assert company["cabinet_url"] == "https://cabinet.example.com"
-    assert company["name"] == "RailTech"
+    # MAIL-SIG-1: название, телефон, сайт и адрес ведёт бланк ERP — API настроек их больше не отдаёт
+    assert not {"name", "phone", "site", "address"} & set(company)
 
     container = client.app.state.container  # type: ignore[attr-defined]
     asked: list[str | None] = []

@@ -9,7 +9,7 @@ from app.bot.handlers import help_text
 from app.domain.bot_menu import MENUS, MenuVariant, contact_request
 from app.domain.keywords import find_terms
 from app.domain.language import Language, detect_language, mismatch_offer, requested_language
-from app.schemas.settings import AppSettings, BusinessHoursSettings, CompanySettings
+from app.schemas.settings import AppSettings, BusinessHoursSettings, OperatorProfile
 
 CFG = AppSettings()
 HUMAN = CFG.escalation.human_request_terms
@@ -115,7 +115,7 @@ def test_contact_request(text: str, expected: bool) -> None:
 
 def test_company_contacts_from_settings() -> None:
     assert CFG.company_contacts("ru") is None  # пусто → бот предлагает менеджера
-    cfg = AppSettings(company=CompanySettings(phone="+998 71 000-00-00", site="railtech.uz"))
+    cfg = AppSettings(operator=OperatorProfile(phone="+998 71 000-00-00", site="railtech.uz"))
     text = cfg.company_contacts("ru")
     assert text is not None
     assert "Телефон: +998 71 000-00-00" in text

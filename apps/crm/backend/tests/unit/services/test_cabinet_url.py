@@ -12,7 +12,11 @@ class _Settings:
     """Хранилище настроек в памяти: `raw()` и `update()` как у `SettingsService`."""
 
     def __init__(self, company: dict[str, Any] | None = None) -> None:
-        self.company = {"name": "Рельс", "phone": "+998", "cabinet_url": "", **(company or {})}
+        self.company = {
+            "crm_base_url": "https://crm.example.com",
+            "cabinet_url": "",
+            **(company or {}),
+        }
         self.saved: list[dict[str, Any]] = []
 
     async def raw(self) -> dict[str, dict[str, Any]]:
@@ -53,8 +57,7 @@ async def test_save_changes_only_the_cabinet_address() -> None:
     address = await _service(settings).save(" https://lk.example/ ", 1, None)
     assert address.url == "https://lk.example"
     assert address.source == "saved"
-    assert settings.company["name"] == "Рельс"
-    assert settings.company["phone"] == "+998"
+    assert settings.company["crm_base_url"] == "https://crm.example.com"
 
 
 async def test_save_refuses_a_non_http_address() -> None:
