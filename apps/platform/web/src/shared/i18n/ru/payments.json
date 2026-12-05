@@ -468,6 +468,7 @@
     "new": "Запрошено",
     "notSet": "не заполнены",
     "requestedBy": "Подал",
+    "onBehalf": "Со слов партнёра",
     "rejectReason": "Причина отказа: {{reason}}",
     "approve": "Подтвердить",
     "reject": "Отклонить",

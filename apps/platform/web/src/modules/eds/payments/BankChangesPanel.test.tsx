@@ -100,6 +100,50 @@ describe("Счета и оплаты · смена реквизитов", () => 
     expect(within(row).getByText(/подтвердить нельзя/)).toBeVisible();
   });
 
+  it("счёт, внесённый сотрудником со слов партнёра, помечен: как сообщил, кто и когда (ПАРТНЁР-ЗАМЕЧАНИЯ)", async () => {
+    server.use(
+      http.get("*/eds/payments/bank-changes", () =>
+        HttpResponse.json({
+          items: [
+            {
+              id: "2",
+              company_id: "3",
+              company_name: "ООО Партнёр",
+              company_inn: "",
+              company_phone: "",
+              company_archived: false,
+              status: "pending",
+              stale: false,
+              old_bank_details: "р/с 1",
+              new_bank_details: "р/с 2",
+              requested_by_name: "Снабженец Демо",
+              requested_by_email: "",
+              requested_ip: null,
+              on_behalf: {
+                source: "phone",
+                person: "Ли Вэй",
+                occurred_on: "2026-12-04",
+                recorded_by: "Снабженец Демо",
+                comment: "Звонил из бухгалтерии",
+              },
+              created_at: "2026-12-05T10:00:00+05:00",
+              decided_at: null,
+              decided_by_name: null,
+              reject_reason: null,
+            },
+          ],
+          pending_count: 1,
+        }),
+      ),
+    );
+    signIn("accountant@demo.example");
+    renderAt(PATH);
+    const row = await card();
+
+    expect(within(row).getByText("Со слов партнёра")).toBeVisible();
+    expect(within(row).getByText(/телефон, Ли Вэй, .*Звонил из бухгалтерии/)).toBeVisible();
+  });
+
   it("без полного доступа кнопок решения нет", async () => {
     signIn("manager@demo.example");
     renderAt(PATH);

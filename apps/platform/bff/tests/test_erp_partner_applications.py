@@ -621,3 +621,97 @@ async def test_from_archive_goes_to_erp_as_multipart(
     plain = await call(web, "POST", f"{BASE}/15/from-archive", {"signed_on": "2025-03-14"})
     assert plain.status_code == 422
     assert plain.json()["details"]["reason"] == "multipart_required"
+
+
+ON_BEHALF_RAW = {
+    "source": "email",
+    "person": "Ли Вэй",
+    "occurred_on": "2026-12-04",
+    "recorded_by": "Снабженец Первый",
+    "comment": "",
+}
+REMARKS_BODY = {
+    "source": "email",
+    "person": "Ли Вэй",
+    "occurred_on": "2026-12-04",
+    "notes": "Срок оплаты 60 дней",
+}
+
+
+async def test_remarks_by_staff_go_to_erp_and_come_back_marked(
+    web: Web, be: Any, check: ContractChecker
+) -> None:
+    await web.login(["SUPPLY"])
+    route = (
+        mock(be)
+        .post(f"{API}/catalog/partner-applications/15/remarks/")
+        .mock(
+            return_value=httpx.Response(
+                200,
+                json={
+                    **APPLICATION_RAW,
+                    "status": "contract_sent",
+                    "candidate_notes": "Срок оплаты 60 дней",
+                    "candidate_returned_at": "2026-12-05T10:00:00+05:00",
+                    "remarks_by_staff": ON_BEHALF_RAW,
+                },
+            )
+        )
+    )
+
+    response = await call(web, "POST", f"{BASE}/15/remarks", REMARKS_BODY)
+
+    assert response.status_code == 200, response.text
+    check(response, "/erp/catalog/partner-applications/{id}/remarks", "post")
+    assert response.json()["remarks_by_staff"] == ON_BEHALF_RAW
+    assert json.loads(route.calls.last.request.content) == REMARKS_BODY
+
+
+async def test_remarks_need_a_channel_a_person_and_a_date(web: Web, be: Any) -> None:
+    await web.login(["SUPPLY"])
+    for broken in ({"source": "cabinet"}, {"person": ""}, {"occurred_on": "завтра"}):
+        response = await call(web, "POST", f"{BASE}/15/remarks", {**REMARKS_BODY, **broken})
+        assert response.status_code == 422, broken
+
+
+async def test_remarks_refusal_of_erp_is_passed_on(web: Web, be: Any) -> None:
+    await web.login(["SUPPLY"])
+    mock(be).post(f"{API}/catalog/partner-applications/15/remarks/").mock(
+        return_value=httpx.Response(409, json={"detail": "NOT_IN_CONTRACT_SENT_STATUS"})
+    )
+
+    response = await call(web, "POST", f"{BASE}/15/remarks", REMARKS_BODY)
+
+    assert response.status_code == 409
+    assert response.json()["details"]["backend_code"] == "NOT_IN_CONTRACT_SENT_STATUS"
+
+
+async def test_remarks_with_file_go_to_erp_as_multipart(
+    web: Web, be: Any, check: ContractChecker
+) -> None:
+    await web.login(["SUPPLY"])
+    route = (
+        mock(be)
+        .post(f"{API}/catalog/partner-applications/15/remarks/")
+        .mock(
+            return_value=httpx.Response(
+                200, json={**APPLICATION_RAW, "remarks_by_staff": ON_BEHALF_RAW}
+            )
+        )
+    )
+
+    response = await web.client.post(
+        f"/api/v1{BASE}/15/remarks-file",
+        data={**REMARKS_BODY},
+        files={"file": ("his.docx", b"PK\x03\x04docx", "application/octet-stream")},
+        headers={"X-CSRF-Token": web.csrf},
+    )
+
+    assert response.status_code == 200, response.text
+    check(response, "/erp/catalog/partner-applications/{id}/remarks-file", "post")
+    sent = route.calls.last.request
+    assert sent.headers["content-type"].startswith("multipart/form-data")
+    assert b"his.docx" in sent.content and "Ли Вэй".encode() in sent.content
+    plain = await call(web, "POST", f"{BASE}/15/remarks-file", REMARKS_BODY)
+    assert plain.status_code == 422
+    assert plain.json()["details"]["reason"] == "multipart_required"

@@ -3,11 +3,13 @@ import { HttpResponse, http } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { contactEdits } from "../../../mocks/counterparties";
+import { resetBankChangesMock } from "../../../mocks/edsBankChanges";
 import { resetMarks } from "../../../mocks/doNotWorkMarks";
 import { readLeads, resetLeads, writeLeads } from "../../../mocks/fixtures/leads";
 import { resetNotClient } from "../../../mocks/notClient";
 import { resetPictures } from "../../../mocks/pictures";
 import { panelEl, renderAt, setupBotTests, signIn } from "../../../test/botKit";
+import { chooseOption } from "../../../test/fields";
 import { server } from "../../../test/server";
 
 // В jsdom нет canvas: готовую картинку заменяем маленьким PNG.
@@ -27,6 +29,7 @@ beforeEach(() => {
   contactEdits.clear();
   resetLeads();
   resetMarks();
+  resetBankChangesMock();
   resetNotClient();
   resetPictures();
 });
@@ -205,6 +208,79 @@ describe("Карточка контрагента", () => {
     expect(
       await within(again).findByText("Такой ИНН или рег. номер уже у другой компании."),
     ).toBeVisible();
+  });
+
+  it("партнёр без Кабинета: снабжение вносит новый счёт со слов, он уходит бухгалтеру на проверку (ПАРТНЁР-ЗАМЕЧАНИЯ)", async () => {
+    const panel = await open("supply@demo.example", "/crm/clients?partner=2&panel=open&tab=card");
+    await within(panel).findByRole("heading", { name: "АО «Южный Металл»" });
+    fireEvent.click(await within(panel).findByRole("tab", { name: "Обзор" }));
+    fireEvent.click(
+      await within(panel).findByRole("button", { name: "Новый счёт со слов партнёра" }),
+    );
+    const sheet = await screen.findByRole("dialog", { name: "Новый счёт партнёра" });
+    expect(within(sheet).getByText(/бухгалтер сверит его/)).toBeVisible();
+
+    // пустая форма: канал и номер счёта названы словами, ничего не отправлено
+    fireEvent.click(within(sheet).getByRole("button", { name: "Передать на проверку" }));
+    expect(await within(sheet).findByText("Укажите, как партнёр сообщил")).toBeVisible();
+    expect(within(sheet).getAllByText("Заполните поле").length).toBeGreaterThan(0);
+
+    await chooseOption(within(sheet).getByLabelText("Как партнёр сообщил"), "телефон");
+    fireEvent.change(within(sheet).getByLabelText("Кто у партнёра"), {
+      target: { value: "Ли Вэй" },
+    });
+    fireEvent.change(within(sheet).getByLabelText("Расчётный счёт"), {
+      target: { value: "20208000555566667777" },
+    });
+    fireEvent.change(within(sheet).getByLabelText("МФО"), { target: { value: "00440" } });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Передать на проверку" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Новый счёт партнёра" })).toBeNull();
+    });
+    expect(await screen.findByText("Счёт передан бухгалтеру на проверку")).toBeVisible();
+  });
+
+  it("новый счёт партнёра: пока прежний ждёт проверки, второй не принимается и сказано почему", async () => {
+    const panel = await open("supply@demo.example", "/crm/clients?partner=2&panel=open&tab=card");
+    await within(panel).findByRole("heading", { name: "АО «Южный Металл»" });
+    server.use(
+      http.post("*/people/counterparties/:id/bank-account-on-behalf", () =>
+        HttpResponse.json(
+          {
+            code: "CONFLICT",
+            message: "По этой компании уже есть запрос на проверке.",
+            details: { reason: "bank_change_already_pending" },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    fireEvent.click(await within(panel).findByRole("tab", { name: "Обзор" }));
+    fireEvent.click(
+      await within(panel).findByRole("button", { name: "Новый счёт со слов партнёра" }),
+    );
+    const sheet = await screen.findByRole("dialog", { name: "Новый счёт партнёра" });
+    await chooseOption(within(sheet).getByLabelText("Как партнёр сообщил"), "почта");
+    fireEvent.change(within(sheet).getByLabelText("Кто у партнёра"), { target: { value: "Ли" } });
+    fireEvent.change(within(sheet).getByLabelText("Расчётный счёт"), {
+      target: { value: "20208000555566667777" },
+    });
+    fireEvent.change(within(sheet).getByLabelText("МФО"), { target: { value: "00440" } });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Передать на проверку" }));
+
+    expect(await within(sheet).findByText(/уже есть счёт на проверке/)).toBeVisible();
+  });
+
+  it("бухгалтер и менеджер новый счёт партнёра не вносят: кнопки нет", async () => {
+    const panel = await open(
+      "accountant@demo.example",
+      "/crm/clients?partner=2&panel=open&tab=card",
+    );
+    await within(panel).findByRole("heading", { name: "АО «Южный Металл»" });
+    fireEvent.click(await within(panel).findByRole("tab", { name: "Обзор" }));
+    await within(panel).findByText("Банковские счета");
+    expect(within(panel).queryByRole("button", { name: "Новый счёт со слов партнёра" })).toBeNull();
   });
 
   it("бухгалтер реквизиты не правит: кнопки нет", async () => {

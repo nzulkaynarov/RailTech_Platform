@@ -24,6 +24,7 @@ const NO_CONTRACT = {
   decision_needs_confirmation: false,
   candidate_notes: "",
   candidate_returned_at: null,
+  remarks_by_staff: null,
   has_signed_scan: false,
   signed_scan_at: null,
   contract_votes: [],
@@ -303,7 +304,67 @@ function applyPrepared(item: PartnerApplicationItem, prepared: Prepared): void {
   item.signed_scan_at = null;
 }
 
+/** Замечания кандидата со слов (ПАРТНЁР-ЗАМЕЧАНИЯ): как у «Есть замечания» из Кабинета, плюс кто записал. */
+function recordRemarks(
+  id: string,
+  body: { source: string; person: string; occurred_on: string; notes?: string },
+  withFile: boolean,
+) {
+  const item = items.find((i) => i.id === id);
+  if (!item) return new HttpResponse(null, { status: 404 });
+  if (item.status !== "contract_sent") {
+    return HttpResponse.json(
+      {
+        code: "CONFLICT",
+        message: "Договор уже не у партнёра.",
+        details: { backend_code: "NOT_IN_CONTRACT_SENT_STATUS" },
+      },
+      { status: 409 },
+    );
+  }
+  item.candidate_notes = body.notes ?? "";
+  item.candidate_returned_at = new Date().toISOString();
+  item.remarks_by_staff = {
+    source: body.source as "email",
+    person: body.person,
+    occurred_on: body.occurred_on,
+    recorded_by: "Снабженец",
+    comment: "",
+  };
+  if (withFile) {
+    item.has_candidate_file = true;
+    item.contract_source = "upload";
+    item.contract_approval = "requested";
+    item.contract_blocker = "CONTRACT_APPROVAL_PENDING";
+  }
+  return HttpResponse.json(item);
+}
+
 export const erpPartnerApplicationsHandlers = [
+  http.post("*/erp/catalog/partner-applications/:id/remarks", async ({ params, request }) => {
+    if (!readSession()) return new HttpResponse(null, { status: 401 });
+    const body = (await request.json()) as Parameters<typeof recordRemarks>[1];
+    return recordRemarks(String(params["id"]), body, false);
+  }),
+  http.post("*/erp/catalog/partner-applications/:id/remarks-file", async ({ params, request }) => {
+    if (!readSession()) return new HttpResponse(null, { status: 401 });
+    const form = await request.formData();
+    const field = (name: string): string => {
+      const value = form.get(name);
+      return typeof value === "string" ? value : "";
+    };
+    const notes = form.get("notes");
+    return recordRemarks(
+      String(params["id"]),
+      {
+        source: field("source"),
+        person: field("person"),
+        occurred_on: field("occurred_on"),
+        ...(typeof notes === "string" ? { notes } : {}),
+      },
+      true,
+    );
+  }),
   // План 1.9: заявка кандидата по входящему письму — заводит снабжение
   http.post("*/erp/catalog/partner-applications", async ({ request }) => {
     const session = readSession();

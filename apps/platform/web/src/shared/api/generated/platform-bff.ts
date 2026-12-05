@@ -435,10 +435,13 @@ import type {
   PartnerApplicationListResponse,
   PartnerApplicationRejectRequest,
   PartnerApplicationSendContractRequest,
+  PartnerBankAccountOnBehalfRequest,
   PartnerContractDecisionRequest,
   PartnerContractFileUpload,
   PartnerContractOptions,
   PartnerContractPrepareRequest,
+  PartnerContractRemarksFileUpload,
+  PartnerContractRemarksRequest,
   PartnerFromArchiveUpload,
   PartnerHandoffIn,
   PartnerHandoffView,
@@ -68634,6 +68637,141 @@ export const useClearCounterpartyTest = <
   return useMutation(getClearCounterpartyTestMutationOptions(options), queryClient);
 };
 
+export const getRecordPartnerBankAccountUrl = (id: CompanyItemRef) => {
+  return `/api/v1/people/counterparties/${id}/bank-account-on-behalf`;
+};
+
+/**
+ * ERP `POST parties/organizations/{id}/bank-account-on-behalf/` (ПАРТНЁР-ЗАМЕЧАНИЯ) — право `supply.manage`. Партнёр без Кабинета сообщил новые реквизиты письмом, звонком или на бумаге: снабжение вносит счёт (поля ADR-0029) с каналом, лицом у партнёра и датой. Счёт не действует, пока бухгалтер (`finance.payment`, второй фактор) не подтвердит его в очереди «Смена реквизитов»; один запрос на компанию — повторный 409 `bank_change_already_pending`, компания в архиве — 409 `company_archived`. Ошибки счёта — 422 `VALIDATION_FAILED` с `details.field_reasons`.
+ * @summary Карточка контрагента: внести новый счёт партнёра со слов
+ */
+export const recordPartnerBankAccount = async (
+  id: CompanyItemRef,
+  partnerBankAccountOnBehalfRequest: PartnerBankAccountOnBehalfRequest,
+  options?: Parameters<typeof http>[1],
+): Promise<BankChangeItem> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<BankChangeItem>(getRecordPartnerBankAccountUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(partnerBankAccountOnBehalfRequest),
+  });
+};
+
+export const getRecordPartnerBankAccountMutationKey = () => ["recordPartnerBankAccount"] as const;
+
+export const getRecordPartnerBankAccountMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | BankChangeConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof recordPartnerBankAccount>>,
+    TError,
+    RecordPartnerBankAccountMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof recordPartnerBankAccount>>,
+  TError,
+  RecordPartnerBankAccountMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRecordPartnerBankAccountMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof recordPartnerBankAccount>>,
+    RecordPartnerBankAccountMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return recordPartnerBankAccount(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RecordPartnerBankAccountMutationResult = NonNullable<
+  Awaited<ReturnType<typeof recordPartnerBankAccount>>
+>;
+export type RecordPartnerBankAccountMutationBody = PartnerBankAccountOnBehalfRequest;
+export type RecordPartnerBankAccountMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | BankChangeConflictResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type RecordPartnerBankAccountMutationVariables = {
+  id: CompanyItemRef;
+  data: PartnerBankAccountOnBehalfRequest;
+};
+
+/**
+ * @summary Карточка контрагента: внести новый счёт партнёра со слов
+ */
+export const useRecordPartnerBankAccount = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | BankChangeConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof recordPartnerBankAccount>>,
+      TError,
+      RecordPartnerBankAccountMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof recordPartnerBankAccount>>,
+  TError,
+  RecordPartnerBankAccountMutationVariables,
+  TContext
+> => {
+  return useMutation(getRecordPartnerBankAccountMutationOptions(options), queryClient);
+};
+
 export const getGetCounterpartyNotClientPlanUrl = (id: CompanyItemRef) => {
   return `/api/v1/people/counterparties/${id}/not-client`;
 };
@@ -72001,6 +72139,270 @@ export const usePreparePartnerContract = <
   TContext
 > => {
   return useMutation(getPreparePartnerContractMutationOptions(options), queryClient);
+};
+
+export const getRecordPartnerContractRemarksUrl = (id: CompanyItemRef) => {
+  return `/api/v1/erp/catalog/partner-applications/${id}/remarks`;
+};
+
+/**
+ * ERP `POST catalog/partner-applications/{id}/remarks/` (ПАРТНЁР-ЗАМЕЧАНИЯ) — право `supply.manage`. Кандидат без Кабинета сообщил замечания письмом, звонком или на бумаге: сотрудник вносит их с каналом, лицом у кандидата и датой. Путь тот же, что у «Есть замечания» из Кабинета: ответственные за договор получают уведомление, в карточке остаётся `remarks_by_staff`. Только пока договор у кандидата. Без файла; своя редакция кандидата — `remarks-file`.
+ * @summary Заявка в партнёры: внести замечания кандидата к договору со слов
+ */
+export const recordPartnerContractRemarks = async (
+  id: CompanyItemRef,
+  partnerContractRemarksRequest: PartnerContractRemarksRequest,
+  options?: Parameters<typeof http>[1],
+): Promise<PartnerApplicationItem> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<PartnerApplicationItem>(getRecordPartnerContractRemarksUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(partnerContractRemarksRequest),
+  });
+};
+
+export const getRecordPartnerContractRemarksMutationKey = () =>
+  ["recordPartnerContractRemarks"] as const;
+
+export const getRecordPartnerContractRemarksMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | Error
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof recordPartnerContractRemarks>>,
+    TError,
+    RecordPartnerContractRemarksMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof recordPartnerContractRemarks>>,
+  TError,
+  RecordPartnerContractRemarksMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRecordPartnerContractRemarksMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof recordPartnerContractRemarks>>,
+    RecordPartnerContractRemarksMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return recordPartnerContractRemarks(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RecordPartnerContractRemarksMutationResult = NonNullable<
+  Awaited<ReturnType<typeof recordPartnerContractRemarks>>
+>;
+export type RecordPartnerContractRemarksMutationBody = PartnerContractRemarksRequest;
+export type RecordPartnerContractRemarksMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | Error
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type RecordPartnerContractRemarksMutationVariables = {
+  id: CompanyItemRef;
+  data: PartnerContractRemarksRequest;
+};
+
+/**
+ * @summary Заявка в партнёры: внести замечания кандидата к договору со слов
+ */
+export const useRecordPartnerContractRemarks = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | Error
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof recordPartnerContractRemarks>>,
+      TError,
+      RecordPartnerContractRemarksMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof recordPartnerContractRemarks>>,
+  TError,
+  RecordPartnerContractRemarksMutationVariables,
+  TContext
+> => {
+  return useMutation(getRecordPartnerContractRemarksMutationOptions(options), queryClient);
+};
+
+export const getUploadPartnerContractRemarksFileUrl = (id: CompanyItemRef) => {
+  return `/api/v1/erp/catalog/partner-applications/${id}/remarks-file`;
+};
+
+/**
+ * ERP `POST catalog/partner-applications/{id}/remarks/` (multipart, ПАРТНЁР-ЗАМЕЧАНИЯ) — право `supply.manage`. То же, что `remarks`, с файлом редакции кандидата (DOCX): он идёт на согласование ответственных. BFF читает тело до 21 МБ и передаёт ERP как есть.
+ * @summary Заявка в партнёры: внести замечания кандидата со своей редакцией договора
+ */
+export const uploadPartnerContractRemarksFile = async (
+  id: CompanyItemRef,
+  partnerContractRemarksFileUpload: PartnerContractRemarksFileUpload,
+  options?: Parameters<typeof http>[1],
+): Promise<PartnerApplicationItem> => {
+  const formData = new FormData();
+  formData.append(`source`, partnerContractRemarksFileUpload.source);
+  formData.append(`person`, partnerContractRemarksFileUpload.person);
+  formData.append(`occurred_on`, partnerContractRemarksFileUpload.occurred_on);
+  if (partnerContractRemarksFileUpload.notes !== undefined) {
+    formData.append(`notes`, partnerContractRemarksFileUpload.notes);
+  }
+  if (partnerContractRemarksFileUpload.document !== undefined) {
+    formData.append(`document`, partnerContractRemarksFileUpload.document);
+  }
+  formData.append(`file`, partnerContractRemarksFileUpload.file);
+
+  return http<PartnerApplicationItem>(getUploadPartnerContractRemarksFileUrl(id), {
+    ...options,
+    method: "POST",
+    body: formData,
+  });
+};
+
+export const getUploadPartnerContractRemarksFileMutationKey = () =>
+  ["uploadPartnerContractRemarksFile"] as const;
+
+export const getUploadPartnerContractRemarksFileMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | Error
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof uploadPartnerContractRemarksFile>>,
+    TError,
+    UploadPartnerContractRemarksFileMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof uploadPartnerContractRemarksFile>>,
+  TError,
+  UploadPartnerContractRemarksFileMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUploadPartnerContractRemarksFileMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof uploadPartnerContractRemarksFile>>,
+    UploadPartnerContractRemarksFileMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return uploadPartnerContractRemarksFile(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UploadPartnerContractRemarksFileMutationResult = NonNullable<
+  Awaited<ReturnType<typeof uploadPartnerContractRemarksFile>>
+>;
+export type UploadPartnerContractRemarksFileMutationBody = PartnerContractRemarksFileUpload;
+export type UploadPartnerContractRemarksFileMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | Error
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type UploadPartnerContractRemarksFileMutationVariables = {
+  id: CompanyItemRef;
+  data: PartnerContractRemarksFileUpload;
+};
+
+/**
+ * @summary Заявка в партнёры: внести замечания кандидата со своей редакцией договора
+ */
+export const useUploadPartnerContractRemarksFile = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | Error
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof uploadPartnerContractRemarksFile>>,
+      TError,
+      UploadPartnerContractRemarksFileMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof uploadPartnerContractRemarksFile>>,
+  TError,
+  UploadPartnerContractRemarksFileMutationVariables,
+  TContext
+> => {
+  return useMutation(getUploadPartnerContractRemarksFileMutationOptions(options), queryClient);
 };
 
 export const getUploadPartnerContractFileUrl = (id: CompanyItemRef) => {

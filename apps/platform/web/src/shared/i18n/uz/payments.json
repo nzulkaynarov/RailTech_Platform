@@ -468,6 +468,7 @@
     "new": "Söralgan",
     "notSet": "töldirilmagan",
     "requestedBy": "Yuborgan",
+    "onBehalf": "Hamkor sözidan",
     "rejectReason": "Rad etiş sababi: {{reason}}",
     "approve": "Tasdiqlaş",
     "reject": "Rad etiş",

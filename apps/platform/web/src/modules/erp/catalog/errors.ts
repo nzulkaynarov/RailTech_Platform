@@ -142,6 +142,13 @@ export function catalogErrorText(t: TFunction, error: unknown): string {
       ? t(`${base}tooMany.hours`, { count: Math.ceil(minutes / 60) })
       : t(`${base}tooMany.minutes`, { count: minutes });
   }
+  if (error.code === "CONFLICT") {
+    // ПАРТНЁР-ЗАМЕЧАНИЯ: отказы записи замечаний партнёра названы кодом ERP
+    const backend = error.details["backend_code"];
+    if (backend === "NOT_IN_CONTRACT_SENT_STATUS" || backend === "AWAITING_OUR_APPROVAL") {
+      return t(`${base}${backend}`);
+    }
+  }
   if (["VALIDATION_FAILED", "CONFLICT", "BACKEND_UNAVAILABLE", "NOT_FOUND"].includes(error.code)) {
     return t(`${base}${error.code}`);
   }

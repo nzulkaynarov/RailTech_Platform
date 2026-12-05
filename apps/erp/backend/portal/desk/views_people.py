@@ -22,6 +22,7 @@ from portal.desk import company_roles, contact_edit
 from portal.desk import service_counterparty as counterparty
 from portal.desk.company_roles import PENDING_APPLICATION
 from portal.desk.serializers import (
+    DeskBankChange,
     DeskCounterparty,
     DeskCounterpartyLogos,
     DeskCounterpartyRequisitesIn,
@@ -33,6 +34,7 @@ from portal.desk.serializers import (
     DeskOrganizationIn,
     DeskOrganizationPage,
     DeskOrganizationPeople,
+    DeskPartnerBankAccountIn,
     DeskPartnerHint,
     DeskPeoplePage,
     DeskPersonContacts,
@@ -503,6 +505,8 @@ class OrganizationsDeskViewSet(DeskViewSet):
         "test_mark": ("deal.manage", "supply.manage"),
         # КОНТР-1б: «Не клиент» — тот же, кто правит реквизиты и ведёт заявки
         "not_client": ("deal.manage", "supply.manage"),
+        # ПАРТНЁР-ЗАМЕЧАНИЯ: счёт партнёра со слов вносит снабжение; подтверждает бухгалтер (`finance.payment`)
+        "bank_account_on_behalf": "supply.manage",
     }
 
     def _company(self, request, pk) -> tuple[Company, set]:
@@ -895,3 +899,48 @@ class OrganizationsDeskViewSet(DeskViewSet):
         # границы пересчитываются заново: компания могла выйти из «Клиентов»
         client_ids, _partner_ids = counterparty_ids(request.user)
         return Response({"result": result, "card": counterparty.card(company, client_ids, request.user)})
+
+    @extend_schema(
+        operation_id="parties_organizations_bank_account_on_behalf",
+        summary="Record a partner's new bank account from his words",
+        description=(
+            "ПАРТНЁР-ЗАМЕЧАНИЯ: партнёр без Кабинета сообщил новые банковские реквизиты письмом, звонком или на бумаге — "
+            "снабжение вносит счёт с каналом, лицом у партнёра и датой. Счёт не действует: он встаёт в очередь «Смена "
+            "реквизитов» (`finance/bank-changes`), где держатель `finance.payment` подтверждает его вторым фактором или "
+            "отклоняет с причиной. Один активный запрос на компанию (409 `BANK_CHANGE_ALREADY_PENDING`); компания в архиве — "
+            "409 `COMPANY_ARCHIVED`; ошибки счёта — 400 `{поле: причина}` как у счетов компании (ADR-0029); канал, лицо "
+            "или дата не заданы — 422 `VALIDATION_ERROR`. Право `supply.manage`."
+        ),
+        request=DeskPartnerBankAccountIn,
+        responses={201: DeskBankChange, 400: REFUSED, 403: FORBIDDEN, 404: NOT_FOUND, 409: REFUSED, 422: REFUSED},
+        tags=["Parties"],
+    )
+    @action(detail=True, methods=["post"], url_path="bank-account-on-behalf", url_name="bank-account-on-behalf")
+    def bank_account_on_behalf(self, request, pk=None):
+        from portal.desk import on_behalf, service_bank_changes
+        from portal.desk.service import AccessError
+        from portal.exceptions import PortalConflict
+        from portal.services import bank_details_change
+
+        from accounts.services.bank_accounts import PORTAL_FIELDS, validate_account
+
+        company, _client_ids = self._company(request, pk)
+        body = DeskPartnerBankAccountIn(data=request.data)
+        body.is_valid(raise_exception=True)
+        data = dict(body.validated_data)
+        try:
+            source, person, occurred_on, comment = on_behalf.clean(
+                data["source"], data["person"], data["occurred_on"], data.get("comment", "")
+            )
+        except AccessError as error:
+            return Response({"detail": error.code}, status=error.status)
+        account, errors = validate_account({k: data[k] for k in PORTAL_FIELDS if k in data})
+        if errors:
+            return Response({name: [reason] for name, reason in errors.items()}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            item = bank_details_change.submit_on_behalf(
+                company, request.user, account, source=source, person=person, occurred_on=occurred_on, comment=comment
+            )
+        except PortalConflict as error:
+            return Response({"detail": error.detail}, status=status.HTTP_409_CONFLICT)
+        return Response(service_bank_changes.row(item, full=False), status=status.HTTP_201_CREATED)

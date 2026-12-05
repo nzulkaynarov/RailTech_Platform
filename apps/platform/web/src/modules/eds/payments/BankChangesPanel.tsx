@@ -147,6 +147,21 @@ function BankChangeRow({
           {item.requested_ip ? ` · ${item.requested_ip}` : ""}
           {` · ${date(item.created_at, "datetime")}`}
         </dd>
+        {item.on_behalf ? (
+          <>
+            <dt>{t("bankChanges.onBehalf")}</dt>
+            <dd>
+              {[
+                t(`ui:onBehalf.channel.${item.on_behalf.source}`),
+                item.on_behalf.person,
+                item.on_behalf.occurred_on ? date(item.on_behalf.occurred_on) : null,
+              ]
+                .filter(Boolean)
+                .join(", ")}
+              {item.on_behalf.comment ? ` · ${item.on_behalf.comment}` : ""}
+            </dd>
+          </>
+        ) : null}
       </dl>
       {item.reject_reason ? (
         <div className="pf-bank-sub">

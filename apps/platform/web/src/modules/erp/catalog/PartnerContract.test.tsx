@@ -8,6 +8,7 @@ import {
   setupCatalogTests,
   signIn,
 } from "../../../test/catalogKit";
+import { chooseOption } from "../../../test/fields";
 import { clickRowAction } from "./rowActionTest";
 
 setupCatalogTests();
@@ -230,5 +231,41 @@ describe("Договор кандидата в партнёры (ПД-1)", () =>
     expect(within(row).getByText(/Договор о партнёрстве: до/)).toBeVisible();
     expect(within(row).getByText(/Соглашение о неразглашении: тайна ещё 3 л\./)).toBeVisible();
     expect(within(row).queryByRole("button", { name: "Отправить договор" })).toBeNull();
+  });
+
+  it("замечания партнёра без Кабинета записывает сотрудник: канал, кто и когда обязательны (ПАРТНЁР-ЗАМЕЧАНИЯ)", async () => {
+    await openApplications("supply@demo.example");
+    await clickRowAction(rowOf("ООО «Восток Снаб»"), "Записать замечания партнёра");
+    const modal = await findModal(/Замечания партнёра к договору: ООО «Восток Снаб»/);
+    const submit = within(modal).getByRole("button", { name: "Записать" });
+
+    // кто у партнёра подставлен из заявки; без канала и текста записать нельзя
+    expect(within(modal).getByLabelText("Кто у партнёра")).toHaveValue("Алишер Умаров");
+    fireEvent.click(submit);
+    expect(await within(modal).findByText("Укажите, как партнёр сообщил")).toBeVisible();
+    expect(
+      within(modal).getByText(/Напишите замечания или приложите редакцию партнёра/),
+    ).toBeVisible();
+
+    await chooseOption(within(modal).getByLabelText("Как партнёр сообщил"), "почта");
+    fireEvent.change(within(modal).getByLabelText("Замечания"), {
+      target: { value: "Срок оплаты 60 дней" },
+    });
+    fireEvent.click(submit);
+    await modalClosed(/Замечания партнёра к договору/);
+
+    const row = rowOf("ООО «Восток Снаб»");
+    expect(await within(row).findByText(/Кандидат вернул: Срок оплаты 60 дней/)).toBeVisible();
+    expect(
+      within(row).getByText(/Замечания записал Снабженец со слов партнёра: почта, Алишер Умаров/),
+    ).toBeVisible();
+  });
+
+  it("запись замечаний не предлагается тому, кто не ведёт снабжение", async () => {
+    window.localStorage.setItem("rt-pf-mock-legal-holder", "1");
+    await openApplications("lawyer@demo.example");
+
+    expect(screen.queryByRole("button", { name: "Записать замечания партнёра" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Записать замечания партнёра" })).toBeNull();
   });
 });

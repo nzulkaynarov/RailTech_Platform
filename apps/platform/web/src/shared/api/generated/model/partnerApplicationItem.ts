@@ -13,6 +13,7 @@ import type { PartnerApplicationKind } from "./partnerApplicationKind";
 import type { PartnerApplicationSource } from "./partnerApplicationSource";
 import type { PartnerApplicationStatus } from "./partnerApplicationStatus";
 import type { PartnerContractVote } from "./partnerContractVote";
+import type { PartnerOnBehalfSource } from "./partnerOnBehalfSource";
 import type { PartnerPackageDocument } from "./partnerPackageDocument";
 
 export interface PartnerApplicationItem {
@@ -87,6 +88,8 @@ export interface PartnerApplicationItem {
    * @nullable
    */
   candidate_returned_at: string | null;
+  /** ПАРТНЁР-ЗАМЕЧАНИЯ: замечания кандидата внёс сотрудник со слов (канал, кто у кандидата, когда, кто записал); null — они пришли из Кабинета или их нет */
+  remarks_by_staff: PartnerOnBehalfSource | null;
   /** Кандидат загрузил скан подписанного договора */
   has_signed_scan: boolean;
   /** @nullable */
