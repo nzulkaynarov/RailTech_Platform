@@ -219,10 +219,13 @@ async def test_partner_account_by_staff_goes_to_erp_and_is_marked(
 
     assert response.status_code == 201, response.text
     check(response, "/people/counterparties/{id}/bank-account-on-behalf", "post")
-    assert response.json()["on_behalf"] == ON_BEHALF and response.json()["status"] == "pending"
+    assert response.json()["on_behalf"] == ON_BEHALF
+    assert response.json()["status"] == "pending"
     sent = json.loads(route.calls.last.request.content)
-    assert sent["account"] == "20208000555566667777" and sent["source"] == "phone"
-    assert sent["occurred_on"] == "2026-12-04" and "holder_name" not in sent
+    assert sent["account"] == "20208000555566667777"
+    assert sent["source"] == "phone"
+    assert sent["occurred_on"] == "2026-12-04"
+    assert "holder_name" not in sent
 
 
 async def test_partner_account_needs_attribution_and_a_currency(web: Web, be: Any) -> None:
@@ -244,7 +247,9 @@ async def test_partner_account_second_request_is_a_named_conflict(web: Web, be: 
     assert response.json()["details"]["reason"] == "bank_change_already_pending"
 
 
-async def test_queue_shows_who_recorded_the_account(web: Web, be: Any, check: ContractChecker) -> None:
+async def test_queue_shows_who_recorded_the_account(
+    web: Web, be: Any, check: ContractChecker
+) -> None:
     await web.login(["ACCOUNTANT"])
     mock(be).get(f"{API}/").mock(
         return_value=httpx.Response(

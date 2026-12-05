@@ -1,9 +1,8 @@
 """Схемы очереди запросов на смену реквизитов контрагента (FX-4, тег `eds-payments`)."""
 
+import datetime as dt
 from collections.abc import Mapping
 from typing import Any, Literal
-
-import datetime as dt
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -50,7 +49,7 @@ class BankChangeRejectRequest(BaseModel):
 
 
 class PartnerBankAccountOnBehalfRequest(BaseModel):
-    """Новый счёт партнёра со слов: канал, кто у партнёра, дата (не позже сегодня) и поля счёта (ADR-0029)."""
+    """Новый счёт партнёра со слов: канал, кто у партнёра, дата (не позже сегодня), поля счёта."""
 
     model_config = ConfigDict(extra="forbid")
 

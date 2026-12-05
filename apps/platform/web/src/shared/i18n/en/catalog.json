@@ -1303,7 +1303,7 @@
     "remarksModal": {
       "title": "Partner remarks on the contract: {{name}}",
       "ok": "Record",
-      "hint": "The partner has no Cabinet and sent remarks by e-mail, phone or on paper. Record how and who told you: the people in charge of the contract are notified, as after remarks from the Cabinet.",
+      "hint": "The partner has no online access and sent remarks by e-mail, phone or on paper. Record how and who told you: the people in charge of the contract see them like remarks sent online.",
       "channel": "How the partner told us",
       "channelRequired": "Say how the partner told us",
       "person": "Who at the partner",

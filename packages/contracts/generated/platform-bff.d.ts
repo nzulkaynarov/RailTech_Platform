@@ -9555,6 +9555,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/people/counterparties/{id}/bank-account-on-behalf": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Карточка контрагента: внести новый счёт партнёра со слов
+     * @description ERP `POST parties/organizations/{id}/bank-account-on-behalf/` (ПАРТНЁР-ЗАМЕЧАНИЯ) — право `supply.manage`. Партнёр без Кабинета сообщил новые реквизиты письмом, звонком или на бумаге: снабжение вносит счёт (поля ADR-0029) с каналом, лицом у партнёра и датой. Счёт не действует, пока бухгалтер (`finance.payment`, второй фактор) не подтвердит его в очереди «Смена реквизитов»; один запрос на компанию — повторный 409 `bank_change_already_pending`, компания в архиве — 409 `company_archived`. Ошибки счёта — 422 `VALIDATION_FAILED` с `details.field_reasons`.
+     */
+    post: operations["recordPartnerBankAccount"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/people/counterparties/{id}/not-client": {
     parameters: {
       query?: never;
@@ -9985,6 +10005,46 @@ export interface paths {
      * @description ERP `POST catalog/partner-applications/{id}/prepare-contract/` — право `supply.manage`. Договор по утверждённому шаблону библиотеки (`template_id` или умолчание настроек) на языке договора. Без отступлений — готов к отправке; с текстом отступления — запрос держателю «Право». Нет утверждённых шаблонов — 422 `no_approved_partner_template`, встроенного образца нет.
      */
     post: operations["preparePartnerContract"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/catalog/partner-applications/{id}/remarks": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Заявка в партнёры: внести замечания кандидата к договору со слов
+     * @description ERP `POST catalog/partner-applications/{id}/remarks/` (ПАРТНЁР-ЗАМЕЧАНИЯ) — право `supply.manage`. Кандидат без Кабинета сообщил замечания письмом, звонком или на бумаге: сотрудник вносит их с каналом, лицом у кандидата и датой. Путь тот же, что у «Есть замечания» из Кабинета: ответственные за договор получают уведомление, в карточке остаётся `remarks_by_staff`. Только пока договор у кандидата. Без файла; своя редакция кандидата — `remarks-file`.
+     */
+    post: operations["recordPartnerContractRemarks"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/catalog/partner-applications/{id}/remarks-file": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Заявка в партнёры: внести замечания кандидата со своей редакцией договора
+     * @description ERP `POST catalog/partner-applications/{id}/remarks/` (multipart, ПАРТНЁР-ЗАМЕЧАНИЯ) — право `supply.manage`. То же, что `remarks`, с файлом редакции кандидата (DOCX): он идёт на согласование ответственных. BFF читает тело до 21 МБ и передаёт ERP как есть.
+     */
+    post: operations["uploadPartnerContractRemarksFile"];
     delete?: never;
     options?: never;
     head?: never;
@@ -21938,6 +21998,8 @@ export interface components {
        * @description Когда кандидат вернул договор с замечанием
        */
       candidate_returned_at: string | null;
+      /** @description ПАРТНЁР-ЗАМЕЧАНИЯ: замечания кандидата внёс сотрудник со слов (канал, кто у кандидата, когда, кто записал); null — они пришли из Кабинета или их нет */
+      remarks_by_staff: components["schemas"]["PartnerOnBehalfSource"] | null;
       /** @description Кандидат загрузил скан подписанного договора */
       has_signed_scan: boolean;
       /** Format: date-time */
@@ -22007,6 +22069,71 @@ export interface components {
       contract_number?: string | null;
       /** Format: date */
       contract_date?: string | null;
+    };
+    PartnerOnBehalfSource: {
+      source: components["schemas"]["OnBehalfChannel"];
+      /** @description Кто у партнёра сообщил */
+      person: string;
+      /**
+       * Format: date
+       * @description Когда сообщил
+       */
+      occurred_on: string | null;
+      /** @description Кто из сотрудников записал */
+      recorded_by: string | null;
+      /** @description Внутренний комментарий; партнёру не уходит */
+      comment: string;
+    };
+    PartnerContractRemarksRequest: {
+      source: components["schemas"]["OnBehalfChannel"];
+      /** @description Кто у кандидата сообщил */
+      person: string;
+      /**
+       * Format: date
+       * @description Когда сообщил; не позже сегодняшнего дня
+       */
+      occurred_on: string;
+      /** @description Замечания кандидата словами */
+      notes: string;
+      /** @description Документ пакета, к которому относится замечание */
+      document?: string | null;
+    };
+    PartnerContractRemarksFileUpload: {
+      source: components["schemas"]["OnBehalfChannel"];
+      person: string;
+      /** Format: date */
+      occurred_on: string;
+      notes?: string;
+      document?: string;
+      /**
+       * Format: binary
+       * @description Своя редакция кандидата, DOCX до 20 МБ
+       */
+      file: string;
+    };
+    PartnerBankAccountOnBehalfRequest: {
+      source: components["schemas"]["OnBehalfChannel"];
+      /** @description Кто у партнёра сообщил */
+      person: string;
+      /**
+       * Format: date
+       * @description Когда сообщил; не позже сегодняшнего дня
+       */
+      occurred_on: string;
+      /** @description Внутренний комментарий; партнёру не уходит */
+      comment?: string | null;
+      /** @description Страна банка, ISO 3166-1 alpha-2; нет — UZ */
+      bank_country?: string | null;
+      holder_name?: string | null;
+      holder_name_latin?: string | null;
+      bank_name?: string | null;
+      bank_address?: string | null;
+      mfo?: string | null;
+      account: string;
+      currency: string;
+      swift?: string | null;
+      intermediary_swift?: string | null;
+      intermediary_account?: string | null;
     };
     PartnerContractFileUpload: {
       /**
@@ -22163,6 +22290,8 @@ export interface components {
       requested_by_name: string;
       requested_by_email: string;
       requested_ip: string | null;
+      /** @description ПАРТНЁР-ЗАМЕЧАНИЯ: счёт внёс сотрудник со слов партнёра (канал, кто у партнёра, когда, кто записал, комментарий); null — запрос подан из Кабинета */
+      on_behalf: components["schemas"]["PartnerOnBehalfSource"] | null;
       /** Format: date-time */
       created_at: string;
       /** Format: date-time */
@@ -22810,7 +22939,7 @@ export interface components {
         "application/json": components["schemas"]["Error"];
       };
     };
-    /** @description 409 `CONFLICT` — запрос нельзя решить: `details.reason` — `bank_change_not_pending` (уже решён иначе), `bank_change_stale` (реквизиты изменились после подачи), `company_archived` (компания в архиве); обновите очередь */
+    /** @description 409 `CONFLICT` — запрос нельзя решить: `details.reason` — `bank_change_not_pending` (уже решён иначе), `bank_change_stale` (реквизиты изменились после подачи), `company_archived` (компания в архиве), `bank_change_already_pending` (по компании уже есть запрос на проверке); обновите очередь */
     BankChangeConflict: {
       headers: {
         [name: string]: unknown;
@@ -40010,6 +40139,41 @@ export interface operations {
       503: components["responses"]["BackendUnavailable"];
     };
   };
+  recordPartnerBankAccount: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        id: components["schemas"]["CompanyItemRef"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PartnerBankAccountOnBehalfRequest"];
+      };
+    };
+    responses: {
+      /** @description Счёт записан и ждёт подтверждения бухгалтера */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BankChangeItem"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["BankChangeConflict"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
   getCounterpartyNotClientPlan: {
     parameters: {
       query?: never;
@@ -40817,6 +40981,94 @@ export interface operations {
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  recordPartnerContractRemarks: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Id заявки */
+        id: components["schemas"]["CompanyItemRef"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PartnerContractRemarksRequest"];
+      };
+    };
+    responses: {
+      /** @description Замечания записаны */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PartnerApplicationItem"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description `CONFLICT` — `details.backend_code`: `NOT_IN_CONTRACT_SENT_STATUS` (договор не у кандидата), `AWAITING_OUR_APPROVAL` (его прежняя редакция ещё на нашем согласовании) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  uploadPartnerContractRemarksFile: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Id заявки */
+        id: components["schemas"]["CompanyItemRef"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["PartnerContractRemarksFileUpload"];
+      };
+    };
+    responses: {
+      /** @description Замечания и редакция кандидата записаны */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PartnerApplicationItem"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description `CONFLICT` — `details.backend_code`: `NOT_IN_CONTRACT_SENT_STATUS` (договор не у кандидата), `AWAITING_OUR_APPROVAL` (его прежняя редакция ещё на нашем согласовании) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      422: components["responses"]["ValidationFailed"];
       503: components["responses"]["BackendUnavailable"];
     };
   };

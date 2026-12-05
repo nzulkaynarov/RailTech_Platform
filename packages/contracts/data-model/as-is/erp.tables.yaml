@@ -2,7 +2,7 @@
 schema_version: 1
 system: erp
 source: "apps/erp/backend (Django model registry)"
-counts: {"tables": 174, "views": 1, "columns": 2272, "foreign_keys": 423, "constraints": 156, "indexes": 27, "soft_delete_tables": 38, "text_record_columns": 37}
+counts: {"tables": 174, "views": 1, "columns": 2281, "foreign_keys": 425, "constraints": 156, "indexes": 27, "soft_delete_tables": 38, "text_record_columns": 39}
 tables:
   - name: "accounts_companymember"
     kind: "table"
@@ -2215,6 +2215,10 @@ tables:
       - {"name": "contract_approval_decided_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": true}
       - {"name": "contract_approval_note", "type": "text", "native": "text", "null": false, "default": ""}
       - {"name": "candidate_returned_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": true}
+      - {"name": "remarks_source", "type": "string(12)", "native": "varchar(12)", "null": false, "default": ""}
+      - {"name": "remarks_person", "type": "string(200)", "native": "varchar(200)", "null": false, "default": ""}
+      - {"name": "remarks_occurred_on", "type": "date", "native": "date", "null": true}
+      - {"name": "remarks_recorded_by_id", "type": "bigint", "native": "bigint", "null": true, "fk": {"table": "accounts_customuser", "column": "id", "on_delete": "SET_NULL"}}
       - {"name": "signed_scan", "type": "file", "native": "varchar(100)", "null": true}
       - {"name": "signed_scan_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": true}
       - {"name": "candidate_file", "type": "file", "native": "varchar(100)", "null": true}
@@ -2310,6 +2314,11 @@ tables:
       - {"name": "requested_by_email", "type": "string(254)", "native": "varchar(254)", "null": false, "default": ""}
       - {"name": "requested_ip", "type": "ip", "native": "inet", "null": true}
       - {"name": "user_agent", "type": "text", "native": "text", "null": false, "default": ""}
+      - {"name": "source", "type": "string(12)", "native": "varchar(12)", "null": false, "default": ""}
+      - {"name": "source_person", "type": "string(200)", "native": "varchar(200)", "null": false, "default": ""}
+      - {"name": "occurred_on", "type": "date", "native": "date", "null": true}
+      - {"name": "source_comment", "type": "string(2000)", "native": "varchar(2000)", "null": false, "default": ""}
+      - {"name": "recorded_by_id", "type": "bigint", "native": "bigint", "null": true, "fk": {"table": "accounts_customuser", "column": "id", "on_delete": "SET_NULL"}}
       - {"name": "decided_by_id", "type": "bigint", "native": "bigint", "null": true, "fk": {"table": "accounts_customuser", "column": "id", "on_delete": "SET_NULL"}}
       - {"name": "decided_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": true}
       - {"name": "reject_reason", "type": "text", "native": "text", "null": false, "default": ""}

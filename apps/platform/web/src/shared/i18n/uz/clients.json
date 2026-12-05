@@ -247,8 +247,8 @@
     "partnerAccount": {
       "open": "Hamkor sözidan yangi hisob",
       "title": "Hamkorning yangi hisobi",
-      "submit": "Tekşiruvga yuborish",
-      "hint": "Hisob darhol kuçga kirmaydi: buxgalter uni tekşirib, «Rekvizitlar almaştirişi» navbatida tasdiqlaydi.",
+      "submit": "Tekşiruvga yuboriş",
+      "hint": "Hisob faqat tekşiruvdan keyin kuçga kiradi: u «Rekvizitlar almaştirişi» navbatida tasdiqlanadi.",
       "channel": "Hamkor qanday bildirdi",
       "channelRequired": "Hamkor qanday bildirganini körsating",
       "person": "Hamkorda kim",
@@ -264,11 +264,11 @@
       "swiftOptional": "SWIFT/BIC (bölsa)",
       "bankName": "Bank",
       "bankNameHint": "Bank nomi MFO böyiça maʼlumotnomada bölsa, özi qöyiladi.",
-      "comment": "Buxgalter uçun izoh",
-      "saved": "Hisob buxgalterga tekşiruvga yuborildi",
+      "comment": "Tekşiruv uçun izoh",
+      "saved": "Hisob tekşiruvga yuborildi",
       "failed": "Hisobni yozib bölmadi. Maydonlarni tekşirib, qayta urining.",
       "conflict": {
-        "pending": "Bu hamkorning tekşiruvdagi hisobi bor. Buxgalter qarorini kuting.",
+        "pending": "Bu hamkorning tekşiruvdagi hisobi bor. Qarorni kuting.",
         "archived": "Kompaniya arxivda: hisobni yozib bölmaydi."
       },
       "errors": {

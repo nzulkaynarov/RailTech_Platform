@@ -711,7 +711,8 @@ async def test_remarks_with_file_go_to_erp_as_multipart(
     check(response, "/erp/catalog/partner-applications/{id}/remarks-file", "post")
     sent = route.calls.last.request
     assert sent.headers["content-type"].startswith("multipart/form-data")
-    assert b"his.docx" in sent.content and "Ли Вэй".encode() in sent.content
+    assert b"his.docx" in sent.content
+    assert "Ли Вэй".encode() in sent.content
     plain = await call(web, "POST", f"{BASE}/15/remarks-file", REMARKS_BODY)
     assert plain.status_code == 422
     assert plain.json()["details"]["reason"] == "multipart_required"

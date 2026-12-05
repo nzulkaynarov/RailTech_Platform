@@ -23,9 +23,9 @@ from app.schemas_partner_applications import (
     PartnerApplicationRejectRequest,
     PartnerApplicationSendContractRequest,
     PartnerContractDecisionRequest,
-    PartnerContractRemarksRequest,
     PartnerContractOptions,
     PartnerContractPrepareRequest,
+    PartnerContractRemarksRequest,
     to_contract_options,
     to_partner_application,
     to_partner_applications_list,
@@ -209,7 +209,10 @@ async def prepare_contract(
 async def record_remarks(
     id: ApplicationId, body: PartnerContractRemarksRequest, authed: Writer
 ) -> PartnerApplicationItem:
-    """Замечания кандидата без Кабинета к договору со слов (ПАРТНЁР-ЗАМЕЧАНИЯ); право `supply.manage` проверяет ERP."""
+    """Замечания кандидата без Кабинета к договору со слов (ПАРТНЁР-ЗАМЕЧАНИЯ).
+
+    Право `supply.manage` проверяет ERP.
+    """
     raw = await _erp(authed).data("POST", _path(id, "remarks/"), json=body.for_erp())
     return to_partner_application(raw)
 

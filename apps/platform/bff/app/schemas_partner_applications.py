@@ -32,7 +32,7 @@ class Out(BaseModel):
 
 
 class PartnerOnBehalfSource(Out):
-    """ПАРТНЁР-ЗАМЕЧАНИЯ: запись «со слов партнёра» — канал, кто у партнёра, когда сообщил, кто из сотрудников записал."""
+    """ПАРТНЁР-ЗАМЕЧАНИЯ: запись «со слов партнёра»: канал, кто у партнёра, когда, кто записал."""
 
     source: OnBehalfChannel
     person: str
@@ -156,7 +156,7 @@ class PartnerApplicationSendContractRequest(Body):
 
 
 class PartnerContractRemarksRequest(Body):
-    """Замечания кандидата к договору со слов: канал, кто у кандидата, дата (не позже сегодня) и сами замечания."""
+    """Замечания кандидата к договору со слов: канал, кто у кандидата, дата и сами замечания."""
 
     source: OnBehalfChannel
     person: str = Field(min_length=1, max_length=200)

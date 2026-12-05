@@ -13,7 +13,6 @@ from django.utils import timezone
 from integration.models import CrmClientMapping
 from parties.models import Company, CompanyBankAccount, Contact
 from portal.models import BankDetailsChangeRequest, PortalNotice
-from portal.tests.partner_contract_helpers import PDF
 from portal.tests.test_bank_change import NEW_ACC, NEWER_ACC
 from portal.tests.test_partner_contract_pd1 import (  # noqa: F401
     DESK,
@@ -38,8 +37,15 @@ pytestmark = pytest.mark.django_db
 ORGS = "/api/v1/parties/organizations"
 CHANGES = "/api/v1/finance/bank-changes"
 DOCX = b"PK\x03\x04" + b"\x00" * 64
-YESTERDAY = (timezone.localdate() - datetime.timedelta(days=1)).isoformat()
-WHO = {"source": "email", "person": "Ли Вэй", "occurred_on": YESTERDAY}
+
+
+def yesterday() -> str:
+    return (timezone.localdate() - datetime.timedelta(days=1)).isoformat()
+
+
+def who(**patch) -> dict:
+    """Атрибуция записи «со слов»: считается в теле теста — часы при сборе тестов не читаем."""
+    return {"source": "email", "person": "Ли Вэй", "occurred_on": yesterday(), **patch}
 
 
 def _sent(world, supply):
@@ -55,14 +61,14 @@ class TestRemarksByStaff:
     def test_staff_records_remarks_with_source_and_the_responsible_are_told(self, world, supply):
         app = _sent(world, supply)
 
-        response = post(supply, app, "remarks", {**WHO, "notes": "Срок оплаты 60 дней"})
+        response = post(supply, app, "remarks", {**who(), "notes": "Срок оплаты 60 дней"})
 
         assert response.status_code == 200, response.content
         card = response.json()
         assert card["candidate_returned_at"] is not None
         assert card["remarks_by_staff"]["source"] == "email"
         assert card["remarks_by_staff"]["person"] == "Ли Вэй"
-        assert card["remarks_by_staff"]["occurred_on"] == YESTERDAY
+        assert card["remarks_by_staff"]["occurred_on"] == yesterday()
         assert card["remarks_by_staff"]["recorded_by"]
         app.refresh_from_db()
         assert app.candidate_notes == "Срок оплаты 60 дней" and app.status == "contract_sent"
@@ -73,7 +79,7 @@ class TestRemarksByStaff:
         app = _sent(world, supply)
         docx = upload("his.docx", DOCX, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
 
-        response = post(supply, app, "remarks", {**WHO, "notes": "Наша редакция", "file": docx}, format="multipart")
+        response = post(supply, app, "remarks", {**who(), "notes": "Наша редакция", "file": docx}, format="multipart")
 
         assert response.status_code == 200, response.content
         app.refresh_from_db()
@@ -86,13 +92,15 @@ class TestRemarksByStaff:
             {"source": "cabinet"},
             {"source": ""},
             {"person": "  "},
-            {"occurred_on": (timezone.localdate() + datetime.timedelta(days=1)).isoformat()},
+            {"occurred_on": "tomorrow"},
         ],
     )
     def test_attribution_is_required(self, world, supply, patch):
         app = _sent(world, supply)
+        if patch.get("occurred_on") == "tomorrow":
+            patch = {"occurred_on": (timezone.localdate() + datetime.timedelta(days=1)).isoformat()}
 
-        response = post(supply, app, "remarks", {**WHO, "notes": "Правки", **patch})
+        response = post(supply, app, "remarks", {**who(), "notes": "Правки", **patch})
 
         assert response.status_code in (400, 422)
         app.refresh_from_db()
@@ -101,30 +109,30 @@ class TestRemarksByStaff:
     def test_nothing_to_record_without_notes_and_file(self, world, supply):
         app = _sent(world, supply)
 
-        response = post(supply, app, "remarks", {**WHO, "notes": ""})
+        response = post(supply, app, "remarks", {**who(), "notes": ""})
 
         assert response.status_code == 400 and response.json()["detail"] == "RETURN_NOTE_REQUIRED"
 
     def test_only_while_the_contract_is_with_the_candidate(self, world, supply):
         app = make_app()  # заявка ещё не отправлена
 
-        response = post(supply, app, "remarks", {**WHO, "notes": "Правки"})
+        response = post(supply, app, "remarks", {**who(), "notes": "Правки"})
 
         assert response.status_code == 409 and response.json()["detail"] == "NOT_IN_CONTRACT_SENT_STATUS"
 
     def test_his_earlier_edition_waiting_for_us_blocks_a_second_record(self, world, supply):
         app = _sent(world, supply)
         docx = upload("his.docx", DOCX, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
-        assert post(supply, app, "remarks", {**WHO, "notes": "A", "file": docx}, format="multipart").status_code == 200
+        assert post(supply, app, "remarks", {**who(), "notes": "A", "file": docx}, format="multipart").status_code == 200
 
-        response = post(supply, app, "remarks", {**WHO, "notes": "B"})
+        response = post(supply, app, "remarks", {**who(), "notes": "B"})
 
         assert response.status_code == 409 and response.json()["detail"] == "AWAITING_OUR_APPROVAL"
 
     def test_staff_without_supply_right_cannot_record(self, world, supply):
         app = _sent(world, supply)
 
-        response = post(world["clients"]["accountant"], app, "remarks", {**WHO, "notes": "Правки"})
+        response = post(world["clients"]["accountant"], app, "remarks", {**who(), "notes": "Правки"})
 
         assert response.status_code == 403
         app.refresh_from_db()
@@ -132,7 +140,7 @@ class TestRemarksByStaff:
 
     def test_remarks_from_the_cabinet_clear_the_staff_mark(self, world, supply):
         app = _sent(world, supply)
-        assert post(supply, app, "remarks", {**WHO, "notes": "Со слов"}).status_code == 200
+        assert post(supply, app, "remarks", {**who(), "notes": "Со слов"}).status_code == 200
         candidate = session_client(app.applicant_contact, app.company)
 
         assert candidate.post(f"{PORTAL}/return", {"notes": "Сам написал"}, format="json").status_code == 200
@@ -150,7 +158,7 @@ def partner(world):
 
 
 def _on_behalf(client, company, account=NEW_ACC, **extra):
-    return client.post(f"{ORGS}/{company.pk}/bank-account-on-behalf/", {**WHO, **account, **extra}, format="json")
+    return client.post(f"{ORGS}/{company.pk}/bank-account-on-behalf/", {**who(), **account, **extra}, format="json")
 
 
 class TestBankAccountByStaff:

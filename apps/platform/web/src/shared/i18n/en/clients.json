@@ -248,7 +248,7 @@
       "open": "New account from the partner",
       "title": "Partner's new account",
       "submit": "Send for checking",
-      "hint": "The account does not take effect at once: the accountant checks it and confirms it in the «Bank details changes» queue.",
+      "hint": "The account takes effect only after it is checked and confirmed in the «Bank details changes» queue.",
       "channel": "How the partner told us",
       "channelRequired": "Say how the partner told us",
       "person": "Who at the partner",
@@ -264,11 +264,11 @@
       "swiftOptional": "SWIFT/BIC (if any)",
       "bankName": "Bank",
       "bankNameHint": "The bank name is filled in from the directory by the bank code if it is there.",
-      "comment": "Note for the accountant",
-      "saved": "The account is sent to the accountant for checking",
+      "comment": "Note for the check",
+      "saved": "The account is sent for checking",
       "failed": "Could not record the account. Check the fields and try again.",
       "conflict": {
-        "pending": "This partner already has an account waiting for a check. Wait for the accountant's decision.",
+        "pending": "This partner already has an account waiting for a check. Wait for the decision.",
         "archived": "The company is archived: the account cannot be recorded."
       },
       "errors": {
