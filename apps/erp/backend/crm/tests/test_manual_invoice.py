@@ -291,3 +291,36 @@ def test_manual_invoice_from_quote_with_charges_matches_the_quote_projection(sce
     assert invoice.subtotal_excl_vat == quote.total_excl_vat + Decimal("150.00")
     assert sum(i.line_total_excl_vat for i in invoice.items.all()) == invoice.subtotal_excl_vat
     assert invoice.subtotal_excl_vat + invoice.vat_amount == invoice.total_incl_vat
+
+
+@pytest.mark.django_db
+def test_manual_invoice_entered_due_days_win_over_seller_default(scenario):
+    """STAND21-FIX H1: the term the employee typed survives issuing (was always the seller's 14 days)."""
+    invoice, err = create_manual_invoice(
+        scenario["solo_deal"].id,
+        scenario["seller_user"],
+        lines=[{"description": "Услуга", "quantity": 1, "unit_price_excl_vat": "500000.00"}],
+        due_days=5,
+    )
+    assert err is None
+    issued, issue_err = issue_invoice(invoice, scenario["seller_user"])
+    assert issue_err is None
+    assert (issued.due_date - issued.issued_at).days == 5
+
+
+@pytest.mark.django_db
+def test_manual_invoice_empty_due_days_means_seller_default(scenario):
+    """Empty term -> the company default (payment_terms_days, else 14), counted from the issue date."""
+    seller = scenario["seller"]
+    settings_row = seller.settings
+    settings_row.payment_terms_days = 9
+    settings_row.save(update_fields=["payment_terms_days"])
+    invoice, err = create_manual_invoice(
+        scenario["solo_deal"].id,
+        scenario["seller_user"],
+        lines=[{"description": "Услуга", "quantity": 1, "unit_price_excl_vat": "500000.00"}],
+    )
+    assert err is None
+    issued, issue_err = issue_invoice(invoice, scenario["seller_user"])
+    assert issue_err is None
+    assert (issued.due_date - issued.issued_at).days == 9

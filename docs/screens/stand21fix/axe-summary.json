@@ -1,0 +1,18 @@
+[
+  {
+    "screen": "cabinet-invoices-cancelled",
+    "width": 1512,
+    "axe": true,
+    "rulesPassed": 41,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "cabinet-invoices-cancelled",
+    "width": 390,
+    "axe": true,
+    "rulesPassed": 37,
+    "overflowPx": 0,
+    "violations": []
+  }
+]

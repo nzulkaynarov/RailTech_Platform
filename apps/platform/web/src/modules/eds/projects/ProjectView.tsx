@@ -1,5 +1,5 @@
 import { Card, Skeleton } from "antd";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ReactNode, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import type { TFunction } from "i18next";
@@ -440,10 +440,34 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
   );
 }
 
+const PDF_POLL_MS = 2000;
+const PDF_POLL_MAX = 15;
+
+/** Счёт выставлен, а PDF ещё рисуется (ERP делает это после ответа): карточку надо перечитать. */
+function waitsForInvoicePdf(card: ProjectCard | undefined): boolean {
+  return (card?.invoices ?? []).some(
+    (invoice) =>
+      !invoice.has_pdf && invoice.status !== "to_issue" && invoice.status !== "cancelled",
+  );
+}
+
 /** Карточка проекта (SPEC-v3 §7.3 «Все проекты»): шкала, документы КП · Договор · Счёт · Акт с историей и действиями, исполнение, журнал. */
 export function ProjectView({ objectId }: { objectId: string }) {
   const { t } = useTranslation("projects");
-  const query = useGetEdsProject(projectRef(objectId));
+  const polls = useRef(0);
+  const query = useGetEdsProject(projectRef(objectId), {
+    query: {
+      // Кнопка «PDF» появляется сама, когда ERP дорисует файл; не дольше ~30 с.
+      refetchInterval: (q) => {
+        if (!waitsForInvoicePdf(q.state.data)) {
+          polls.current = 0;
+          return false;
+        }
+        polls.current += 1;
+        return polls.current <= PDF_POLL_MAX ? PDF_POLL_MS : false;
+      },
+    },
+  });
   const labels = useStateLabels();
   useDocumentTitle(t("card.title", { number: query.data?.number ?? objectId }));
   useCrumbTitle(query.data?.number);

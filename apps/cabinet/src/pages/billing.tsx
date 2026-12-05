@@ -411,14 +411,18 @@ export function InvoicesPage() {
               { id: 'paid', header: t('pages.invoices.columns.paid'), cell: (row) => formatMoney(row.paid), className: 'text-right tabular-nums whitespace-nowrap' },
               {
                 id: 'remaining',
+                emptyFor: (row) => row.status === 'cancelled',
                 header: t('pages.invoices.columns.remaining'),
-                cell: (row) => <span className="font-medium">{formatMoney(views.get(row.id)?.remaining)}</span>,
+                // отменённый счёт не ждёт денег: остатка и срока у него нет
+                cell: (row) => (row.status === 'cancelled' ? null : <span className="font-medium">{formatMoney(views.get(row.id)?.remaining)}</span>),
                 className: 'text-right tabular-nums whitespace-nowrap',
               },
               {
                 id: 'due',
+                emptyFor: (row) => row.status === 'cancelled',
                 header: t('pages.invoices.columns.due'),
                 cell: (row) => {
+                  if (row.status === 'cancelled') return null;
                   const days = views.get(row.id)?.overdueDays;
                   return (
                     <span className="inline-flex flex-wrap items-center justify-end gap-1">

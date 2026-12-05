@@ -668,7 +668,7 @@
       "done": "Hisob çiqarildi."
     },
     "cancelled": {
-      "at": "bekor qilindi {{date}}",
+      "at": "{{date}}",
       "noReason": "Sabab yozilmagan"
     }
   },

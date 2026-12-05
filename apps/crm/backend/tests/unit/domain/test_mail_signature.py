@@ -29,7 +29,7 @@ def test_full_signature_has_every_line_of_the_standard() -> None:
         "-- ",
         "Иван Петров",
         "Менеджер · ООО «Ромашка»",
-        "Т: +998 90 111-22-33 · E: ip@co.test",
+        "T: +998 90 111-22-33 · E: ip@co.test",
         "W: co.test · Узбекистан",
         "Кабинет клиента: https://cabinet.co.test",
     ]
@@ -39,14 +39,22 @@ def test_full_signature_has_every_line_of_the_standard() -> None:
 
 def test_short_signature_is_name_position_phone_only() -> None:
     block = signature("short", "ru", STAFF, BLANK, CABINET)
-    assert block.text.splitlines() == ["-- ", "Иван Петров", "Менеджер", "Т: +998 90 111-22-33"]
+    assert block.text.splitlines() == ["-- ", "Иван Петров", "Менеджер · T: +998 90 111-22-33"]
     assert "ip@co.test" not in block.html
     assert "co.test" not in block.text
+    assert "Менеджер&nbsp;&middot;&nbsp;" in block.html
+
+
+@pytest.mark.parametrize("lang", ["ru", "uz", "en"])
+def test_phone_label_is_latin_t_in_every_language(lang: str) -> None:
+    text = signature("short", lang, STAFF, BLANK, CABINET).text
+    assert "Менеджер · T: +998" in text
+    assert "\u0422" not in text
 
 
 def test_staff_without_a_phone_signs_with_the_company_phone() -> None:
     block = signature("short", "ru", Staff(name="Иван", position="Менеджер"), BLANK)
-    assert block.text.splitlines()[-1] == "Т: +998 71 200-00-00"
+    assert block.text.splitlines()[-1] == "Менеджер · T: +998 71 200-00-00"
 
 
 def test_full_footer_is_text_requisites_and_links() -> None:

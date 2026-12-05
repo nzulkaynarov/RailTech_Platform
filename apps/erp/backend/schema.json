@@ -49557,7 +49557,7 @@
                     },
                     "due_days": {
                         "type": "integer",
-                        "default": 14
+                        "nullable": true
                     },
                     "lines": {
                         "type": "array",
