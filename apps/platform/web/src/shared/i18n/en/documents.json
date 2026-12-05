@@ -147,6 +147,7 @@
     },
     "routePreview": "The route opens after sending: you → approval{{accountant}}.",
     "routePreviewAccountant": " → payment",
+    "routeHidden": "The route is visible to the author and participants.",
     "decisions": "Decisions",
     "decision": {
       "approve": "Approved",

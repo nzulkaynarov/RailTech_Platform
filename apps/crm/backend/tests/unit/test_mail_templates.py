@@ -203,3 +203,16 @@ def test_dev_stand_mounts_templates_into_crm_services() -> None:
         assert any(
             str(v).endswith("apps/crm/backend/templates:/app/templates:ro") for v in volumes
         ), name
+
+
+@pytest.mark.parametrize("template", ["password_reset", "password_reset_link"])
+@pytest.mark.parametrize("lang", ["ru", "uz", "en"])
+def test_password_reset_does_not_repeat_the_product_word_before_the_brand(
+    template: str, lang: str
+) -> None:
+    """STAND21-FIX H11: a brand «Платформа» must not read «Платформа Платформа»."""
+    rendered = mail_templates.render(
+        template, lang, **{**CONTEXT, "reset_url": "https://x.test/r", "company": "Платформа"}
+    )
+    text = rendered.subject + rendered.body
+    assert not re.search(r"Платформ\w* Платформ|Platform\w* Platform", text)

@@ -721,7 +721,7 @@ class InvoiceViewSet(
             fields={
                 "deal": drf_serializers.IntegerField(),
                 "source_quote": drf_serializers.IntegerField(required=False),
-                "due_days": drf_serializers.IntegerField(required=False, default=DEFAULT_INVOICE_DUE_DAYS),
+                "due_days": drf_serializers.IntegerField(required=False, allow_null=True),
                 "lines": drf_serializers.ListField(
                     required=False,
                     child=inline_serializer(
@@ -750,7 +750,7 @@ class InvoiceViewSet(
             actor=request.user,
             source_quote_id=int(source_quote) if source_quote else None,
             lines=request.data.get("lines"),
-            due_days=int(request.data.get("due_days", DEFAULT_INVOICE_DUE_DAYS)),
+            due_days=int(request.data["due_days"]) if request.data.get("due_days") else None,
         )
         if err:
             forbidden = {"ADMIN_VIEWER_CANNOT_ACT", "MEMBER_REQUIRED_FOR_ACTION"}

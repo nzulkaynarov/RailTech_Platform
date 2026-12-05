@@ -439,3 +439,56 @@ async def test_first_letter_is_signed_in_full_and_the_next_one_in_short(
     assert second.startswith("Уточняем детали\n\n-- \nsig-lead")
     assert "Конфиденциально" not in second
     assert "305123456" not in second
+
+
+async def test_first_reply_into_the_letter_thread_gets_the_short_signature_and_footer(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    """STAND21-FIX H9: a reply into the client's letter thread is a reply even as our first one."""
+    from app.models.inbound_mail import InboundMail
+
+    await connect_smtp(sessions, client)
+    async with sessions() as session, session.begin():
+        await session.execute(delete(CompanyLetterhead))
+        session.add(
+            CompanyLetterhead(
+                erp_company_id=1,
+                event_at=datetime.now(UTC),
+                letterhead={
+                    "company_name": "ООО «Ромашка»",
+                    "inn": "305123456",
+                    "legal_address": "Ташкент",
+                    "footer_text": "Конфиденциально",
+                    "contacts": {"phone": "+998 71 200-00-00", "website": "https://co.test"},
+                },
+            )
+        )
+    lead_id, me = await taken_web_lead(sessions, client, live_settings, "sig-thread")
+    async with sessions() as session, session.begin():
+        session.add(
+            InboundMail(
+                message_id="sig-first@client.test",
+                mailbox="INBOX",
+                uidvalidity=1,
+                uid=1,
+                from_email="a@rail.uz",
+                subject="Запрос КП",
+                lead_id=lead_id,
+            )
+        )
+    container = client.app.state.container  # type: ignore[attr-defined]
+    sent: list[str] = []
+    real = container.mail_service.send_rendered
+
+    async def spy(template: str, to: str, rendered: Any, **kw: Any) -> Any:
+        sent.append(rendered.body)
+        return await real(template, to, rendered, **kw)
+
+    container.mail_service.send_rendered = spy
+    done = client.post(f"/api/v1/leads/{lead_id}/messages", json={"text": "Отвечаем"}, headers=me)
+    assert done.status_code in (200, 201), done.text
+
+    (body,) = sent
+    assert body.startswith("Отвечаем\n\n-- \nsig-thread")
+    assert "Конфиденциально" not in body
+    assert "305123456" not in body

@@ -140,7 +140,8 @@ function pagePath(row: EdsDocumentRow, me: Me): string | null {
       : null;
   if (row.project_ref && canSee(me, { resource: "eds.projects" }))
     return `/eds/projects/${encodeURIComponent(row.project_ref)}`;
-  if (row.kind === "quote") return quotePath(row.id);
+  // КП — карточка одобрения `eds.drafts`: без этого права ссылки нет (иначе «Открыть КП» ведёт на «Нет доступа», F5).
+  if (row.kind === "quote" && canSee(me, { resource: "eds.drafts" })) return quotePath(row.id);
   return null;
 }
 

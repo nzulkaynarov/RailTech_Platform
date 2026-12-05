@@ -1,7 +1,10 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 
 import { setDownloadWait } from '@/lib/download';
+import { invoices } from '@/mocks/fixtures';
+import { portalServer } from '@/mocks/server';
 import { renderApp, signedIn } from '@/test/render';
 import { captureBody, captureText, expectNoAxeViolations, failWith, heading, openRowMenu, requestLog } from '@/test/screens';
 
@@ -172,6 +175,24 @@ describe('Счета', () => {
     signedIn('actor', 'empty');
     renderApp('/invoices');
     expect(await screen.findByText('Счетов пока нет')).toBeInTheDocument();
+  });
+
+  it('STAND21-FIX H5: у отменённого счёта нет остатка и срока оплаты', async () => {
+    signedIn();
+    const open = invoices.find((invoice) => invoice.number === 'S-2026-0124');
+    if (!open) throw new Error('fixture');
+    portalServer.use(
+      http.get('*/api/portal/v1/invoices', () => HttpResponse.json([{ ...open, status: 'cancelled', due_date: '2026-12-15' }])),
+    );
+    renderApp('/invoices');
+    await heading('Счета');
+    await screen.findByRole('list', { name: 'Счета' });
+    const row = card('Счета', 'S-2026-0124');
+    expect(within(row).getByText('Отменён')).toBeInTheDocument();
+    expect(within(row).queryByText('9 800 000 сум', { selector: '.font-medium' })).toBeNull();
+    expect(within(row).queryByText(/15\.12\.2026|15 дек/)).toBeNull();
+    expect(within(row).queryByText('Остаток')).toBeNull();
+    expect(within(row).queryByText('Оплатить до')).toBeNull();
   });
 
   it('платёжки счёта со статусом: на проверке и подтверждённая', async () => {

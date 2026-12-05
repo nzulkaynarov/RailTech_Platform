@@ -668,7 +668,7 @@
       "done": "Invoice issued."
     },
     "cancelled": {
-      "at": "cancelled {{date}}",
+      "at": "{{date}}",
       "noReason": "No reason recorded"
     }
   },

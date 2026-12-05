@@ -115,6 +115,7 @@
     "downloadFailed": "Fayl yüklanmadi.",
     "createdMore": "va yana {{count}}",
     "continue": "Davom ettiriş",
+    "reviewBy": "Tekşiruvni taʼminot qiladi.",
     "openReview": "Tekşiruvni oçiş",
     "reread": {
       "question": "Bu qanday fayl?",
@@ -403,6 +404,19 @@
     "noReview": {
       "title": "Bu import uçun tekşiriş oynasi yöq",
       "text": "Uning yaratgani import kartoçkasida."
+    },
+    "skipped": "Qatorlar özib ketdi: {{count}}. Ular katalogga tüşmadi.",
+    "skippedRow": "{{row}}-qator: {{reason}}",
+    "skipReason": {
+      "PRICE_NOT_A_NUMBER": "narx son emas",
+      "PRICE_NOT_POSITIVE": "narx nöldan katta emas",
+      "UNKNOWN_CATEGORY": "nomaʼlum kategoriya «{{value}}»",
+      "UNKNOWN_DOMAIN": "nomaʼlum yönalis «{{value}}»",
+      "UNKNOWN_CURRENCY": "nomaʼlum valyuta «{{value}}»",
+      "UNKNOWN_STOCK_STATUS": "nomaʼlum mavjudlik «{{value}}»",
+      "VALID_DATE_INVALID": "narx muddati: tugaş boşlanişdan oldin",
+      "NAME_COLUMN_NOT_FOUND": "nomi yöq",
+      "ROW_FAILED": "qatorni saqlab bölmadi"
     },
     "acceptOne": "Qabul qiliş",
     "acceptOneRow": "Taklifni qabul qiliş, {{n}}-satr",

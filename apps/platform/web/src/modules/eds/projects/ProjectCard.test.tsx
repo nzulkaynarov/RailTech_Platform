@@ -1169,6 +1169,8 @@ describe("Проект: отмена договора, счёта и акта (D
     expect(within(row).getByText(/Двойной счёт/)).toBeVisible();
     expect(within(row).getByText("СЧ-2026/190")).toBeVisible();
     expect(within(row).getByText("Отменён")).toBeVisible();
+    // STAND21-FIX H5: слово статуса одно — в метке, в пояснении только дата и причина
+    expect(row.textContent.match(/отменён/gi)).toHaveLength(1);
     expect(within(panel).queryByRole("button", { name: "Отменить счёт СЧ-2026/190" })).toBeNull();
     expect(within(panel).getByText("СЧ-2026/191")).toBeVisible();
   });
@@ -1214,6 +1216,29 @@ describe("Проект: отмена договора, счёта и акта (D
     expect(within(panel).getByText("СЧ-2026/190")).toBeVisible();
     expect(within(panel).queryByRole("form", { name: "Выставить счёт" })).toBeNull();
   });
+
+  it("STAND21-FIX H3: выставленный счёт без PDF — кнопка «PDF» появляется сама, когда файл готов", async () => {
+    const project = readProjects().find((p) => p.id === 97);
+    const base = project?.invoices[0];
+    if (!project || !base) throw new Error("fixture");
+    writeProject({
+      ...project,
+      act: null,
+      invoices: [{ ...base, id: 4490, number: "СЧ-2026/190", status: "issued", has_pdf: false }],
+    });
+    const { panel } = await openCard("accountant@demo.example", 97);
+    const row = (await within(panel).findByText("СЧ-2026/190")).closest("li") as HTMLElement;
+    expect(within(row).queryByRole("button", { name: "PDF" })).toBeNull();
+
+    writeProject({
+      ...project,
+      act: null,
+      invoices: [{ ...base, id: 4490, number: "СЧ-2026/190", status: "issued", has_pdf: true }],
+    });
+    expect(
+      await within(row).findByRole("button", { name: "PDF" }, { timeout: 6000 }),
+    ).toBeVisible();
+  }, 15000);
 
   it("роль без права на счета кнопок «Отменить» и «Выставить счёт» не видит", async () => {
     const { panel } = await openCard("manager@demo.example", 97);

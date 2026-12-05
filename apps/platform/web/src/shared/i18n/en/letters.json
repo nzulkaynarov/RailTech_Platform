@@ -1101,7 +1101,8 @@
       "button": "Import",
       "sent": "The letter was sent to import.",
       "done": "The letter is in import {{number}}.",
-      "waiting": "The letter was sent to import, the number will appear in a minute.",
+      "waiting": "Import is being created…",
+      "timeout": "The import number did not appear within a minute. Press “Refresh” or try again later.",
       "open": "Open review"
     }
   },

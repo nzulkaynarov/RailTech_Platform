@@ -71,9 +71,13 @@ async def current_employee(
 def require_permission(
     *codes: EdsPermission,
     deputy: bool = False,
+    addressee_of: str | None = None,
 ) -> Callable[..., Coroutine[Any, Any, Employee]]:
     """`deputy=True` (СЦ-9 P11): действующий заместитель проходит и без права — какие шаги ему доступны, решает сервис
-    (`access.acting_on_behalf`), здесь только «замещает ли кого-то сегодня»."""
+    (`access.acting_on_behalf`), здесь только «замещает ли кого-то сегодня».
+
+    `addressee_of="<параметр пути>"`: тот, кому ТЕКУЩИЙ шаг этого маршрута назначен лично, проходит и без права (автор
+    служебки выбирает согласующего из любых сотрудников — маршрут не должен застревать на его правах)."""
     wanted = tuple(c.value for c in codes)
 
     async def dependency(request: Request, employee: Annotated[Employee, Depends(current_employee)]) -> Employee:
@@ -81,6 +85,10 @@ def require_permission(
             if deputy:
                 async with get_container(request).session_factory() as session:
                     if await access.covered_employees(session, employee):
+                        return employee
+            if addressee_of:
+                async with get_container(request).session_factory() as session:
+                    if await access.is_step_addressee(session, employee, request.path_params.get(addressee_of)):
                         return employee
             raise forbidden(wanted)
         return employee

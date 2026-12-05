@@ -670,3 +670,29 @@ async def test_memo_with_amount_and_author_approver_reaches_accountant_only_afte
     )
     assert paid.status_code == 200, paid.text
     assert await _status(client, staff["manager"], doc["id"]) == ("paid", True)
+
+
+async def test_personally_assigned_approver_without_the_right_decides_the_step(
+    client: httpx.AsyncClient, staff: dict[str, Person]
+) -> None:
+    """F9: автор выбирает согласующего из любых сотрудников; назначенный лично решает шаг и без `memos.approve`.
+
+    Раньше `can_decide` у него был `false`, а решение — 403 `memos.approve`, и документ стоял: решить некому.
+    """
+    doc = await create(client, staff["manager"])
+    sent = await submit(client, staff["manager"], doc["id"], {"approvers": [staff["supplier"].id]})
+    approval_id = sent.json()["approval_id"]
+
+    route = await route_of(client, staff["supplier"], approval_id)
+    assert route["can_decide"] is True and "approve" in route["allowed_decisions"]
+    done = await decide(client, staff["supplier"], approval_id, "approve")
+    assert done.status_code == 200, done.text
+    assert done.json()["status"] == "open" and done.json()["steps"][0]["status"] == "approved"
+
+
+async def test_only_the_addressee_passes_without_the_right(client: httpx.AsyncClient, staff: dict[str, Person]) -> None:
+    """Обход права действует только для назначенного: чужой сотрудник без права по-прежнему получает 403."""
+    doc = await create(client, staff["manager"])
+    sent = await submit(client, staff["manager"], doc["id"], {"approvers": [staff["supplier"].id]})
+    approval_id = sent.json()["approval_id"]
+    assert_error(await decide(client, staff["manager"], approval_id, "approve"), 403, "FORBIDDEN")

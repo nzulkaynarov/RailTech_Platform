@@ -152,11 +152,21 @@ function seed(): Stored[] {
   ];
 }
 
+/** e2e: `localStorage[rt-pf-mock-imports-by-colleague] = "<id>,<id>"` — эти импорты заводил коллега (пока архив не записан). */
+function byColleague(rows: Stored[]): Stored[] {
+  try {
+    const ids = (window.localStorage.getItem("rt-pf-mock-imports-by-colleague") ?? "").split(",");
+    return rows.map((r) => (ids.includes(r.id) ? { ...r, authorId: "u-demo-accountant" } : r));
+  } catch {
+    return rows;
+  }
+}
+
 let memory: Stored[] | null = null;
 function read(): Stored[] {
   try {
     const raw = window.localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as Stored[]) : seed();
+    return raw ? (JSON.parse(raw) as Stored[]) : byColleague(seed());
   } catch {
     // Хранилища нет — копия в памяти или заготовка.
     return memory ?? seed();
@@ -222,6 +232,15 @@ export function applyReviewedImport(importId: string, links: readonly ImportLink
     ...links.filter((l) => !known.has(`${l.record_type}:${l.record_id}`)),
   ];
   item.state = "done";
+  write(rows);
+}
+
+/** Импорт заводил коллега: «Открыть проверку» автору не принадлежит (для проверки правила «автор или снабжение»). */
+export function handOverImport(importId: string): void {
+  const rows = read();
+  const item = rows.find((r) => r.id === importId);
+  if (!item) return;
+  item.authorId = "u-demo-accountant";
   write(rows);
 }
 

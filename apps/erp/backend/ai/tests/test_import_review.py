@@ -184,6 +184,20 @@ def test_apply_creates_cards_and_prices_with_import_origin_and_is_idempotent(cli
     assert client.get(url("review/")).json()["editable"] is False
 
 
+def test_apply_names_the_reason_for_each_skipped_row(client, supplier):
+    """G5: строка с неизвестным наличием пропущена, а в ответе `apply` есть её номер и настоящая причина (код и значение)."""
+    make_draft(row(mpn="S-1"), row(mpn="S-2", **{"Наличие": "нет такого статуса"}))
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+
+    body = client.post(url("apply/")).json()
+
+    assert body["state"] == "applied"
+    assert body["result"]["skipped"] == 1 and body["result"]["created"] == 1
+    [error] = body["result"]["errors"]
+    assert error["row"] and error["message"].startswith("UNKNOWN_STOCK_STATUS:")
+    assert "НЕТ ТАКОГО СТАТУСА" in error["message"]
+
+
 def test_apply_needs_a_supplier(client):
     make_draft(row())
     # поставщик не выбран: цены без владельца не создаются

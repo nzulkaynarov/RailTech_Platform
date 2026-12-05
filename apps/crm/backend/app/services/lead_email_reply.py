@@ -101,8 +101,11 @@ async def send_reply(
             # Адрес мог стать недоставляемым после выбора канала: перепроверка под блокировкой лида.
             raise ConflictError("address is undeliverable", reason=Reason.EMAIL_UNDELIVERABLE)
         conversation = await email_conversation(session, lead_id)
-        # New letter - full signature and footer; a reply inside the thread - the short ones.
-        kind: Kind = "short" if await _has_earlier_reply(session, conversation.id) else "full"
+        subject, headers = await _thread(session, lead_id)
+        # New letter - full signature and footer; a reply inside a thread - the short ones. A reply
+        # into the client's own letter thread counts as a reply even if we never wrote there before.
+        in_thread = headers is not None or await _has_earlier_reply(session, conversation.id)
+        kind: Kind = "short" if in_thread else "full"
         meta: dict[str, Any] = {"mode": "manager", "channel": EMAIL, "delivery": "sent"}
         if key is not None:
             meta["client_message_id"] = key
@@ -116,7 +119,6 @@ async def send_reply(
             sent_by_user_id=sent_by_user_id,
             meta=meta,
         )
-        subject, headers = await _thread(session, lead_id)
         mail_text, mail_html = text, html
         if settings is not None:
             mail_text, mail_html = await sign_letter(

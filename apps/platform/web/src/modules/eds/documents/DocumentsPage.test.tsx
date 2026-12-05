@@ -417,6 +417,24 @@ describe("EDS · Документы: карточка в боковом окне
     expect(within(panel).getByText("Решений пока нет.")).toBeVisible();
   });
 
+  it("отправленный документ, чей маршрут вам не виден: «Маршрут виден автору и участникам», без «Решений пока нет» (F8)", async () => {
+    await openDocuments("manager@demo.example", "?scope=mine");
+    const id = "00000000-0000-4000-8000-000000000002";
+    const real = (await (await fetch(`/api/v1/eds/documents/${id}`)).json()) as object;
+    server.use(
+      http.get("*/eds/documents/:id", () =>
+        HttpResponse.json({ ...real, status: "returned", route: [], decisions: [] }),
+      ),
+    );
+    fireEvent.click(
+      await screen.findByRole("link", { name: "Открыть документ: Командировка в Самарканд" }),
+    );
+    const panel = await panelEl();
+    expect(await within(panel).findByText("Маршрут виден автору и участникам.")).toBeVisible();
+    expect(within(panel).queryByText(/Маршрут откроется после отправки/)).toBeNull();
+    expect(within(panel).queryByText("Решений пока нет.")).toBeNull();
+  });
+
   it("чужой документ без доступа к реестру: «Документ не найден» словами", async () => {
     await openDocuments(
       "admin@demo.example",
@@ -467,6 +485,15 @@ describe("«Исходящие» и «Архив» по стадии (план 2
     renderAt("/eds/documents?box=archive&scope=all");
     await listSettled();
     expect(screen.queryByText("КП · Крепёжные наборы, 10 шт.")).toBeNull();
+  });
+
+  it("КП без права «Коммерческое предложение»: строка есть, ссылки «Открыть КП» нет (F5)", async () => {
+    signIn("engineer@demo.example");
+    renderAt("/eds/documents?box=outgoing&scope=all");
+    const row = (await screen.findByText("КП · Крепёжные наборы, 10 шт.")).closest("tr");
+    expect(row).not.toBeNull();
+    expect(within(row as HTMLElement).queryByRole("link", { name: /^Открыть КП/ })).toBeNull();
+    cleanup();
   });
 
   it("архив: закрытое входящее письмо открывает само письмо — темой и ссылкой «Открыть письмо» (ДОК-8)", async () => {

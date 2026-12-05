@@ -111,6 +111,23 @@ def test_unknown_currency_is_row_error(lookups, company_factory):
 
 
 @pytest.mark.django_db
+def test_stock_status_is_matched_by_name_as_well_as_code(lookups, company_factory):
+    """G5: в файле пишут «В наличии», а не `IN_STOCK` — строка не пропускается, статус берётся из справочника."""
+    supplier = company_factory(inn="111111111")
+    result = run_catalog_import(
+        _xlsx([{"Наименование": "Z", "Цена": "10", "Валюта": "UZS", "Наличие": "в наличии"}]),
+        supplier_company_id=supplier.id,
+    )
+
+    assert result["skipped"] == 0
+    assert result["created"] == 1
+
+    from catalog.models import SupplierOffer
+
+    assert SupplierOffer.objects.get(supplier=supplier).stock_status.code == "IN_STOCK"
+
+
+@pytest.mark.django_db
 def test_bad_price_is_row_error(lookups, company_factory):
     supplier = company_factory(inn="111111111")
     result = run_catalog_import(_xlsx([{"Наименование": "Z", "Цена": "abc"}]), supplier_company_id=supplier.id)

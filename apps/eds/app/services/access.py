@@ -23,6 +23,15 @@ from app.security.permissions import EdsPermission, known_permissions
 DEPUTY_TEMPLATE_BLOCKED = "signing"
 DEPUTY_PERMISSION_BLOCKED = EdsPermission.PAYMENTS_CONFIRM.value
 DEPUTY_PERMISSIONS = (EdsPermission.MEMOS_APPROVE.value, EdsPermission.APPROVALS_DECIDE.value)
+# Кто вообще вправе вызвать `POST /approvals/{id}/decision`: права маршрута и заместитель на период.
+# Карточка и очередь показывают `can_decide` только им, иначе «Решить» ведёт в 403 (F9).
+DECIDER_PERMISSIONS = (
+    EdsPermission.MEMOS_APPROVE,
+    EdsPermission.APPROVALS_DECIDE,
+    EdsPermission.PAYMENTS_CONFIRM,
+    EdsPermission.APPROVALS_VISA_FINANCE,
+    EdsPermission.APPROVALS_VISA_LEGAL,
+)
 INSTRUCTION = "instruction"  # вид шага «поручение или перенос срока» для `acting_on_behalf`
 
 
@@ -94,6 +103,32 @@ async def acting_on_behalf(
         ):
             return Acting(True, replaced)
     return REFUSED
+
+
+async def may_call_decision(session: AsyncSession, employee: Employee) -> bool:
+    """Право вызвать решение (зеркало зависимости `Decider`): одно из `DECIDER_PERMISSIONS` или замещение."""
+    if {p.value for p in DECIDER_PERMISSIONS} & set(employee.permissions_eds):
+        return True
+    return bool(await covered_employees(session, employee))
+
+
+async def is_step_addressee(session: AsyncSession, employee: Employee, route_id: object) -> bool:
+    """Текущий шаг открытого маршрута назначен сотруднику лично (а не «любому с правом»)."""
+    try:
+        route_uuid = route_id if isinstance(route_id, uuid.UUID) else uuid.UUID(str(route_id))
+    except ValueError:
+        return False
+    found = await session.execute(
+        select(ApprovalStep.index)
+        .join(ApprovalRoute, ApprovalRoute.id == ApprovalStep.approval_id)
+        .where(
+            ApprovalRoute.id == route_uuid,
+            ApprovalRoute.status == "open",
+            ApprovalStep.index == ApprovalRoute.current_step,
+            ApprovalStep.assignee_crm_user_id == employee.crm_user_id,
+        )
+    )
+    return found.scalar_one_or_none() is not None
 
 
 def has(employee: Employee, permission: EdsPermission) -> bool:

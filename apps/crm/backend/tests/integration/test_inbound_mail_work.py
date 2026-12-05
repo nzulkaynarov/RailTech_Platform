@@ -432,8 +432,7 @@ async def test_reply_in_a_thread_gets_the_short_signature_and_one_line_footer(
     assert sent["body"].splitlines()[2:] == [
         "-- ",
         "ivanov",
-        "Менеджер",
-        "Т: +998 90 111-22-33",
+        "Менеджер · T: +998 90 111-22-33",
         "",
         "ООО «Ромашка» · co.test",
     ]

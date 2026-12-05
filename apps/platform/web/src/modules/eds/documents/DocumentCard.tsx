@@ -64,6 +64,10 @@ function Files({ doc }: { doc: EdsDocument }) {
 function Route({ doc }: { doc: EdsDocument }) {
   const { t } = useTranslation("documents");
   const { date } = useFormat();
+  // Маршрут отправленного документа виден автору и участникам: у остальных он пуст, это не «ещё не отправлен» (F8)
+  if (doc.route.length === 0 && doc.status !== "draft" && doc.kind !== "letter_out") {
+    return <p className="pf-fp-sub">{t("panel.routeHidden")}</p>;
+  }
   if (doc.route.length === 0) {
     const accountant = doc.amount && doc.kind === "memo" ? t("panel.routePreviewAccountant") : "";
     return doc.kind === "letter_out" ? null : (
@@ -216,6 +220,7 @@ function Text({ doc }: { doc: EdsDocument }) {
 function Body({ doc, sheet, onClose }: { doc: EdsDocument; sheet: boolean; onClose: () => void }) {
   const { t } = useTranslation("documents");
   const isLetter = doc.kind === "letter_out";
+  const routeHidden = doc.route.length === 0 && doc.status !== "draft";
   // СЦ-1: письмо не ушло адресату — метка рядом со статусом, причина и действие — плашкой сразу под заголовком
   const mailFailed = doc.letter?.undelivered === true;
   return (
@@ -253,7 +258,7 @@ function Body({ doc, sheet, onClose }: { doc: EdsDocument; sheet: boolean; onClo
           <Route doc={doc} />
         </div>
       )}
-      {isLetter && doc.decisions.length === 0 ? null : (
+      {(isLetter || routeHidden) && doc.decisions.length === 0 ? null : (
         <div className="pf-fp-block">
           <h4>{t("panel.decisions")}</h4>
           <Decisions doc={doc} />

@@ -26,7 +26,8 @@ import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { PersonRefCell } from "../../PersonRefCell";
 import { CreatedList } from "./CreatedList";
 import { ImportStateTag } from "./ImportStateTag";
-import { reviewPath } from "./importPath";
+import { canOpenReview, reviewPath } from "./importPath";
+import { useAuth } from "../../../app/auth/useAuth";
 import { typeLabel } from "./params";
 
 /** Тип одним нажатием (ADR-0034 §1): коды типов ERP, которые читает служба распознавания. */
@@ -51,6 +52,7 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
   const { rowTime } = useFormat();
   const { mobile } = useViewport();
   const queryClient = useQueryClient();
+  const { me } = useAuth();
   // Пока ERP читает файл, карточка сама подхватывает итог.
   const query = useGetEdsImport(id, {
     query: { refetchInterval: (q) => (q.state.data?.state === "parsing" ? 3000 : false) },
@@ -74,6 +76,7 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
       </div>
     );
   const item = query.data;
+  const canReview = canOpenReview(me, item.mine);
   const file = item.file ?? item.parts[0]?.file ?? null;
   // «Не прочитан» с известным типом: то же действие «Открыть проверку» даёт пустую таблицу, строки вводятся вручную
   const manualType =
@@ -272,7 +275,7 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
         </div>
       ) : null}
       {problem ? <Alert type="error" showIcon={false} message={problem} role="alert" /> : null}
-      {item.state === "awaiting_review" || item.state === "done" ? (
+      {(item.state === "awaiting_review" || item.state === "done") && canReview ? (
         <div className="pf-import-actions">
           <LinkButton
             to={reviewPath(id)}
@@ -281,7 +284,7 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
             {t("panel.openReview")}
           </LinkButton>
         </div>
-      ) : manualType ? (
+      ) : manualType && canReview ? (
         <div className="pf-import-actions" data-testid="import-manual">
           <Button
             type="primary"
@@ -294,6 +297,10 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
             {t("panel.openReview")}
           </Button>
         </div>
+      ) : item.state === "awaiting_review" ? (
+        <p className="pf-import-hint" data-testid="import-review-by">
+          {t("panel.reviewBy")}
+        </p>
       ) : null}
       {item.can_cancel ? (
         <div className="pf-import-actions">
