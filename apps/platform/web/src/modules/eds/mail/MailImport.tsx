@@ -1,4 +1,5 @@
 import { Alert, Button } from "antd";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { canEdit } from "../../../app/access";
@@ -7,7 +8,45 @@ import type { InboundMail } from "../../../shared/api/generated/model";
 import { importInboundMail } from "../../../shared/api/generated/platform-bff";
 import { LinkButton } from "../../../shared/ui/LinkButton";
 import { canOpenReview, reviewPath } from "../imports/importPath";
+import { GIVE_UP_MS, POLL_MS } from "./mailModel";
 import { useMailRun } from "./useMailRun";
+
+function NumberPending({ reload }: { reload: () => void }) {
+  const { t } = useTranslation("letters");
+  const [gaveUp, setGaveUp] = useState(false);
+  // `reload` меняется при каждой перерисовке: таймеры от него не зависят, иначе минута никогда бы не истекла
+  const latest = useRef(reload);
+  useEffect(() => {
+    latest.current = reload;
+  });
+  useEffect(() => {
+    const poll = setInterval(() => {
+      latest.current();
+    }, POLL_MS);
+    const giveUp = setTimeout(() => {
+      clearInterval(poll);
+      setGaveUp(true);
+    }, GIVE_UP_MS);
+    return () => {
+      clearInterval(poll);
+      clearTimeout(giveUp);
+    };
+  }, []);
+  return (
+    <>
+      {gaveUp ? (
+        <Alert type="error" showIcon role="alert" message={t("mail.import.timeout")} />
+      ) : (
+        <p className="pf-mail-what" role="status">
+          {t("mail.import.waiting")}
+        </p>
+      )}
+      <div className="pf-fp-row">
+        <Button onClick={reload}>{t("mail.refresh")}</Button>
+      </div>
+    </>
+  );
+}
 
 /**
  * «Импорт» у письма (ИМП-4, ADR-0034 §4 п. 5): письмо с вложениями уходит в единый импорт действием сотрудника —
@@ -33,14 +72,16 @@ export function MailImport({
         <h3 id="mail-import-title" className="pf-res-subhead">
           {t("mail.import.title")}
         </h3>
-        <p className="pf-mail-what">
-          {number ? t("mail.import.done", { number }) : t("mail.import.waiting")}
-        </p>
+        {number ? (
+          <p className="pf-mail-what">{t("mail.import.done", { number })}</p>
+        ) : (
+          <NumberPending reload={reload} />
+        )}
         <div className="pf-fp-row">
-          {number && canOpenReview(me) ? (
+          {number &&
+          canOpenReview(me, mail.assignee != null && String(mail.assignee.id) === me.id) ? (
             <LinkButton to={reviewPath(mail.import_id)}>{t("mail.import.open")}</LinkButton>
           ) : null}
-          {number ? null : <Button onClick={reload}>{t("mail.refresh")}</Button>}
         </div>
       </section>
     );

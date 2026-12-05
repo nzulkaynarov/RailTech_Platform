@@ -120,3 +120,11 @@
 .pf-import-open-request {
   display: block;
 }
+.pf-import-hint {
+  margin: 8px 0 0;
+  color: var(--ant-color-text-secondary, #666);
+}
+.pf-review-skipped {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}

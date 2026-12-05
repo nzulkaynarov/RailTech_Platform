@@ -2,7 +2,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { HttpResponse, http } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { registerLegacyImport, resetImports } from "../../../mocks/edsImports";
+import { handOverImport, registerLegacyImport, resetImports } from "../../../mocks/edsImports";
 import {
   grantRegistrarReview,
   panelEl,
@@ -108,7 +108,6 @@ describe("«Документы → Импорт»: архив (доска 150)",
   });
 
   it("строка открывает боковое окно: номер, файл, «Скачать исходный файл», «Отменить импорт» у своего", async () => {
-    grantRegistrarReview();
     await openArchive();
     fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0144/ }));
     const panel = await panelEl();
@@ -125,12 +124,32 @@ describe("«Документы → Импорт»: архив (доска 150)",
     );
   });
 
-  it("без права на снабжение «Открыть проверку» не показывается: окно ответило бы «Нет доступа» (F7)", async () => {
+  it("автор без права на снабжение открывает проверку своего импорта: ERP пускает автора (F7)", async () => {
     await openArchive();
     fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0144/ }));
     const panel = await panelEl();
-    expect(await within(panel).findByText("Ждёт проверки")).toBeVisible();
+    expect(await within(panel).findByRole("link", { name: "Открыть проверку" })).toBeVisible();
+    expect(within(panel).queryByTestId("import-review-by")).toBeNull();
+  });
+
+  it("чужой импорт без права на снабжение: вместо «Открыть проверку» — «Проверяет снабжение» (F7)", async () => {
+    handOverImport("c0000000-0000-4000-8000-000000000144");
+    await openArchive();
+    fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0144/ }));
+    const panel = await panelEl();
+    expect(await within(panel).findByTestId("import-review-by")).toHaveTextContent(
+      "Проверяет снабжение",
+    );
     expect(within(panel).queryByRole("link", { name: "Открыть проверку" })).toBeNull();
+  });
+
+  it("чужой импорт с правом на снабжение: «Открыть проверку» есть", async () => {
+    grantRegistrarReview();
+    handOverImport("c0000000-0000-4000-8000-000000000144");
+    await openArchive();
+    fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0144/ }));
+    const panel = await panelEl();
+    expect(await within(panel).findByRole("link", { name: "Открыть проверку" })).toBeVisible();
   });
 
   it("чужой и завершённый импорт отменить нельзя: кнопки нет, созданное названо", async () => {
@@ -142,7 +161,6 @@ describe("«Документы → Импорт»: архив (доска 150)",
   });
 
   it("завершённый импорт (создано из окна проверки): «Открыть проверку» есть, «Не тот тип?» и «Отменить импорт» нет", async () => {
-    grantRegistrarReview();
     await openArchive();
     fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0131/ }));
     const panel = await panelEl();
@@ -154,7 +172,6 @@ describe("«Документы → Импорт»: архив (доска 150)",
   });
 
   it("тип не определён — тупика нет: «Что это за файл?», один выбор, и импорт уходит на проверку с этим типом", async () => {
-    grantRegistrarReview();
     await openArchive();
     fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0142/ }));
     const panel = await panelEl();
@@ -199,7 +216,6 @@ describe("«Документы → Импорт»: архив (доска 150)",
   });
 
   it("не прочитан с известным типом: «Открыть проверку» открывает пустую таблицу, строку можно добавить; без типа или чужой — действия нет", async () => {
-    grantRegistrarReview();
     await openArchive();
     fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0142/ }));
     let panel = await panelEl();

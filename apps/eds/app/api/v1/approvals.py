@@ -34,7 +34,7 @@ Reader = Annotated[
 # ADR-0025: визирующие договора, счёта и акта решают свой шаг маршрута подписи.
 Decider = Annotated[
     Employee,
-    Depends(require_permission(*access.DECIDER_PERMISSIONS, deputy=True)),
+    Depends(require_permission(*access.DECIDER_PERMISSIONS, deputy=True, addressee_of="approval_id")),
 ]
 Session = Annotated[AsyncSession, Depends(get_session)]
 Bus = Annotated[AsyncBus, Depends(get_bus)]

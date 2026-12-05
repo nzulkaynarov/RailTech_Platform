@@ -1,4 +1,4 @@
-import { canSee } from "../../../app/access";
+import { canEdit, canSee } from "../../../app/access";
 import type { Me } from "../../../shared/api/generated/model";
 
 /** Ссылка на строку архива: панель импорта открыта (`?import=<id>&panel=open`). */
@@ -12,9 +12,13 @@ export function reviewPath(id: string): string {
 }
 
 /**
- * Окно проверки открывает снабжение (`erp.stock`, в BFF и ERP); без права «Открыть проверку» не показывается — иначе
- * кнопка ведёт на «Нет доступа к разбору этого импорта».
+ * Кому «Открыть проверку» ведёт в окно, а не в отказ. Зеркало ERP (`_gate`) и BFF: чтение снабжения или расчёта открывает
+ * любой импорт, автору с правом регистрации (`eds.inbox.register` full) — свой импорт без права снабжения.
  */
-export function canOpenReview(me: Me): boolean {
-  return canSee(me, { resource: "erp.stock" });
+export function canOpenReview(me: Me, mine: boolean): boolean {
+  return (
+    canSee(me, { resource: "erp.stock" }) ||
+    canSee(me, { resource: "erp.calc" }) ||
+    (mine && canEdit(me, "eds.inbox.register"))
+  );
 }

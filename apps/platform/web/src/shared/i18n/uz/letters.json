@@ -1101,7 +1101,8 @@
       "button": "Import",
       "sent": "Xat importga yuborildi.",
       "done": "Xat {{number}} importida.",
-      "waiting": "Xat importga yuborildi, raqam bir daqiqadan keyin çiqadi.",
+      "waiting": "Import yaratilmoqda…",
+      "timeout": "Import raqami bir daqiqada çiqmadi. «Yangilaş»ni bosing yoki keyinroq urinib köring.",
       "open": "Tekşiruvni oçiş"
     }
   },

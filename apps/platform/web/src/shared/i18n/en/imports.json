@@ -115,6 +115,7 @@
     "downloadFailed": "The file did not download.",
     "createdMore": "and {{count}} more",
     "continue": "Continue",
+    "reviewBy": "Reviewed by procurement.",
     "openReview": "Open review",
     "reread": {
       "question": "What is this file?",
@@ -404,7 +405,19 @@
       "title": "This import has no review window",
       "text": "What it created is on the import card."
     },
-    "skipped": "Rows skipped: {{count}}. They did not reach the catalog — check the “Stock”, “Currency” and “Category” columns.",
+    "skipped": "Rows skipped: {{count}}. They did not reach the catalog.",
+    "skippedRow": "Row {{row}}: {{reason}}",
+    "skipReason": {
+      "PRICE_NOT_A_NUMBER": "the price is not a number",
+      "PRICE_NOT_POSITIVE": "the price is not above zero",
+      "UNKNOWN_CATEGORY": "unknown category “{{value}}”",
+      "UNKNOWN_DOMAIN": "unknown domain “{{value}}”",
+      "UNKNOWN_CURRENCY": "unknown currency “{{value}}”",
+      "UNKNOWN_STOCK_STATUS": "unknown stock status “{{value}}”",
+      "VALID_DATE_INVALID": "price validity: end is before start",
+      "NAME_COLUMN_NOT_FOUND": "no name",
+      "ROW_FAILED": "the row could not be saved"
+    },
     "acceptOne": "Accept",
     "acceptOneRow": "Accept suggestion, row {{n}}",
     "created": "Created",

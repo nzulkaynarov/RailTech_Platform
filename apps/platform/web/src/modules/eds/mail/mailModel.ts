@@ -180,3 +180,7 @@ export function timeline(mail: Pick<InboundMail, "messages" | "replies">): Timel
   ];
   return entries.sort((a, b) => a.at.localeCompare(b.at));
 }
+
+/** Пока у письма в импорте нет номера, оно перечитывается каждые 3 секунды; через минуту — ошибка вместо вечного «появится». */
+export const POLL_MS = 3000;
+export const GIVE_UP_MS = 60000;

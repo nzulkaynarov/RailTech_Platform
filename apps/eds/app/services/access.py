@@ -112,6 +112,25 @@ async def may_call_decision(session: AsyncSession, employee: Employee) -> bool:
     return bool(await covered_employees(session, employee))
 
 
+async def is_step_addressee(session: AsyncSession, employee: Employee, route_id: object) -> bool:
+    """Текущий шаг открытого маршрута назначен сотруднику лично (а не «любому с правом»)."""
+    try:
+        route_uuid = route_id if isinstance(route_id, uuid.UUID) else uuid.UUID(str(route_id))
+    except ValueError:
+        return False
+    found = await session.execute(
+        select(ApprovalStep.index)
+        .join(ApprovalRoute, ApprovalRoute.id == ApprovalStep.approval_id)
+        .where(
+            ApprovalRoute.id == route_uuid,
+            ApprovalRoute.status == "open",
+            ApprovalStep.index == ApprovalRoute.current_step,
+            ApprovalStep.assignee_crm_user_id == employee.crm_user_id,
+        )
+    )
+    return found.scalar_one_or_none() is not None
+
+
 def has(employee: Employee, permission: EdsPermission) -> bool:
     return permission.value in known_permissions(employee.permissions_eds)
 
