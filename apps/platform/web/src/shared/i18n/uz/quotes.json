@@ -91,7 +91,7 @@
       "total": "QQS bilan jami"
     },
     "reason": {
-      "belowMin": "Sabab: marja {{margin}} % rezolyutsiyadagi {{min}} % bosağadan past.",
+      "belowMin": "Marja {{value}}: çek-list qatori qizil ekan, tasdiqlaş yopiq.",
       "always": "Sabab: vizalardan keyin har bir TT tasdiqqa yuboriladi. QQS bilan jami {{total}}."
     },
     "internal": {

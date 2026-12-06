@@ -91,7 +91,7 @@
       "total": "Total incl. VAT"
     },
     "reason": {
-      "belowMin": "Reason: margin {{margin}} % is below the {{min}} % threshold from the resolution.",
+      "belowMin": "Margin {{value}}: approval is closed while the checklist line is red.",
       "always": "Reason: every quote needs approval after the visas. Total with VAT {{total}}."
     },
     "internal": {
