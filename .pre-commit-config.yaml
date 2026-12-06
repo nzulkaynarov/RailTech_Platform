@@ -1,9 +1,10 @@
 # pre-commit корня ансамбля: `make hooks` (= pre-commit install).
 # Полная проверка — `make check`; здесь быстрые проверки изменённых файлов и gitleaks (ORCHESTRATOR §3.6).
 # legacy/b2b удалена по плану M2-INF-01 (тег b2b-final).
-# `make hooks` ставит два хука git: pre-commit (проверки ниже) и commit-msg (сообщение коммита агента, ORCHESTRATOR §4).
+# `make hooks` ставит три хука git: pre-commit (проверки ниже), commit-msg (сообщение коммита агента, ORCHESTRATOR §4)
+# и pre-push (`scripts/quick-guards.sh` — то, на чём чаще всего краснеет первый CI, по изменённым файлам ветки).
 # Проверки без явного `stages` идут только на pre-commit — иначе правили бы файл сообщения коммита.
-default_install_hook_types: [pre-commit, commit-msg]
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
 default_stages: [pre-commit]
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -58,3 +59,10 @@ repos:
         language: system
         entry: python3 scripts/check_commit_msg.py
         stages: [commit-msg]
+      - id: quick-guards
+        name: быстрые сторожа перед push (scripts/quick-guards.sh)
+        language: system
+        entry: scripts/quick-guards.sh
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
