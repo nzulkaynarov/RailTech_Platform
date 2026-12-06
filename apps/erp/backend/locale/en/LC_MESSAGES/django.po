@@ -403,9 +403,12 @@ msgid "Порог маржи (%)"
 msgstr "Margin threshold (%)"
 
 #: accounts/models/company/company_settings.py:105
-msgid "Минимальная валовая маржа (на цене). Ниже — КП требует согласования."
+msgid ""
+"Минимальная валовая маржа (на цене). Ниже — КП уйдёт клиенту только с "
+"письменным обоснованием."
 msgstr ""
-"Minimum gross margin (on price). Below it, the quote requires approval."
+"Minimum gross margin (on price). Below it, the quote goes to the client only "
+"with a written justification."
 
 #: accounts/models/company/company_settings.py:111
 msgid "Целевая маржа (%)"

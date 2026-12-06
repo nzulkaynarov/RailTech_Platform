@@ -54,6 +54,7 @@ from app.schemas_eds_approvals import (
     QuoteHandedOver,
     QuoteInternal,
     QuoteLetterRef,
+    QuoteLifecycle,
     QuoteLine,
     QuoteLineMismatch,
     QuoteRequestRef,
@@ -191,7 +192,13 @@ async def _gather[T](items: list[Any], load: Any) -> list[T | None]:
 
 
 async def quote_page(
-    proxy: EdsProxy, *, mine: bool, status: list[str], cursor: str | None, limit: int
+    authed: Authed,
+    proxy: EdsProxy,
+    *,
+    mine: bool,
+    status: list[str],
+    cursor: str | None,
+    limit: int,
 ) -> QuoteApprovalPage:
     page = await _page(proxy, ["quote"], mine=mine, status=status, cursor=cursor, limit=limit)
 
@@ -201,8 +208,16 @@ async def quote_page(
         )
 
     details = await _gather(page.items, detail)
+    feed = Feed(authed)
+    semaphore = asyncio.Semaphore(ENRICH_PARALLEL)
+
+    async def lifecycle(full: RawApproval | None) -> QuoteLifecycle | None:
+        async with semaphore:
+            return await _lifecycle_of(feed, full)
+
+    states = await asyncio.gather(*(lifecycle(full) for full in details))
     rows: list[QuoteApprovalRow] = []
-    for item, full in zip(page.items, details, strict=True):
+    for item, full, state in zip(page.items, details, states, strict=True):
         snap = full.quote if full else None
         rows.append(
             QuoteApprovalRow(
@@ -215,6 +230,7 @@ async def quote_page(
                 total=money(snap.total, snap.currency) if snap else None,
                 due=snap.due if snap else None,
                 status=item.status,
+                quote_state=state,
                 can_decide=full.can_decide if full else False,
                 outgoing_number=full.outgoing_number if full else None,
                 created_at=item.created_at,
@@ -457,6 +473,65 @@ _STATES: dict[str, Literal["ready", "sent", "closed"]] = {
     "REJECTED": "closed",
 }
 _RESENDABLE: frozenset[DeliveryStatus] = frozenset({"failed", "skipped", "not_selected", "unknown"})
+
+
+_LIFECYCLE: dict[str, QuoteLifecycle] = {
+    "SENT": "sent",
+    "APPROVED": "accepted",
+    "REJECTED": "declined",
+    "EXPIRED": "expired",
+    "CLOSED": "closed",
+}
+
+
+def quote_lifecycle(route_status: str, erp_quote: dict[str, Any] | None) -> QuoteLifecycle | None:
+    """КП-СТАТУС: одно слово состояния КП. «Одобрено» — только пока КП не ушло клиенту; дальше слово
+    даёт статус КП в ERP (отправлено, принято, отклонено, истекло, закрыто)."""
+    if route_status != "approved" or erp_quote is None:
+        return None
+    return _LIFECYCLE.get(str(erp_quote.get("status_code") or ""))
+
+
+async def _lifecycle_of(feed: Feed, raw: RawApproval | None) -> QuoteLifecycle | None:
+    """Состояние КП ERP для одобренного маршрута; нет КП или источник молчит — `None`."""
+    quote_id = raw.object.erp_quote_id if raw else None
+    if raw is None or raw.template != "quote" or raw.status != "approved" or quote_id is None:
+        return None
+    erp_quote = await feed.get("erp", f"/api/v1/crm/quotes/{quote_id}/", ttl=15)
+    if not isinstance(erp_quote, dict):
+        return None
+    erp_version = erp_quote.get("version")
+    version = raw.object.quote_version
+    if isinstance(erp_version, int) and version and erp_version != version:
+        # Маршрут заменённой версии: статус КП ERP относится к другой версии (слово — «Заменена N»)
+        return None
+    return quote_lifecycle(raw.status, erp_quote)
+
+
+async def lifecycle_by_route(
+    authed: Authed, proxy: EdsProxy, route_ids: list[str]
+) -> dict[str, QuoteLifecycle]:
+    """Состояние КП после отправки для одобренных маршрутов реестра: маршрут EDS -> КП ERP.
+    Нет доступа или источник молчит — маршрута в ответе нет, остаётся слово статуса маршрута."""
+    feed = Feed(authed)
+    semaphore = asyncio.Semaphore(ENRICH_PARALLEL)
+
+    async def one(route_id: str) -> tuple[str, QuoteLifecycle | None]:
+        async with semaphore:
+            try:
+                raw = parse(
+                    RawApproval,
+                    await proxy.request("GET", f"{API}/approvals/{route_id}"),
+                    "approval",
+                )
+                return route_id, await _lifecycle_of(feed, raw)
+            except PlatformError as exc:
+                if exc.status_code in _SOFT:
+                    return route_id, None
+                raise
+
+    found = await asyncio.gather(*(one(i) for i in route_ids))
+    return {route_id: state for route_id, state in found if state is not None}
 
 
 def erp_reason(code: object, detail: object = None) -> DeliveryReason:
@@ -797,6 +872,7 @@ async def quote_card(authed: Authed, proxy: EdsProxy, body: Any) -> QuoteApprova
         superseded_by=raw.object.superseded_by_version,
         round=raw.round,
         status=raw.status,
+        quote_state=quote_lifecycle(raw.status, erp_quote),
         stage=_stage(deal),
         can_decide=raw.can_decide,
         acting_for=person(raw.acting_for) if raw.acting_for else None,

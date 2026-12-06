@@ -237,3 +237,38 @@ export function InternalBlock({ quote }: { quote: QuoteApprovalCard }) {
     </Restricted>
   );
 }
+
+/**
+ * LIST 55: причина одна: после виз любое КП идёт директору. Маржа ниже порога резолюции — не причина,
+ * а красная строка чек-листа EDS (одобрение закрыто): числа берём из неё, чтобы они не разошлись.
+ */
+export function ApprovalReason({ quote }: { quote: QuoteApprovalCard }) {
+  const { t } = useTranslation("quotes");
+  const format = useFormat();
+  if (quote.status !== "open") return null;
+  const total = quote.totals ?? null;
+  const amount = total
+    ? { value: total.total, currency: total.currency }
+    : quote.snapshot_total
+      ? { value: quote.snapshot_total.amount, currency: quote.snapshot_total.currency }
+      : null;
+  const low = quote.checklist.find((line) => line.code === "margin" && !line.ok && line.value);
+  if (!amount && !low) return null;
+  return (
+    <p className="pf-dec-reason" data-testid="approval-reason">
+      {amount
+        ? t("card.reason.always", {
+            total: format.money(amount.value, { currency: amount.currency }),
+          })
+        : null}
+      {low ? (
+        <>
+          {amount ? " " : ""}
+          <span data-testid="approval-margin-closed">
+            {t("card.reason.belowMin", { value: low.value })}
+          </span>
+        </>
+      ) : null}
+    </p>
+  );
+}

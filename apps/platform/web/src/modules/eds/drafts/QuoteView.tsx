@@ -29,7 +29,7 @@ import { ClientLinkCard } from "./ClientLink";
 import { DeliveryReport } from "./DeliveryReport";
 import { useStateLabels } from "./labels";
 import { QuoteStatusTag } from "./QuoteStatus";
-import { InternalBlock, QuoteLines } from "./QuoteParts";
+import { ApprovalReason, InternalBlock, QuoteLines } from "./QuoteParts";
 import { PageFrame } from "../../../shared/ui/PageFrame";
 
 function Requisites({ quote }: { quote: QuoteApprovalCard }) {
@@ -166,6 +166,7 @@ function Content({
         <Card size="small" title={<h2 className="pf-dec-title">{t("card.lines")}</h2>}>
           <QuoteLines quote={quote} />
         </Card>
+        <ApprovalReason quote={quote} />
         <InternalBlock quote={quote} />
         <DecisionCenter legacyTab="approve" legacySheet="approve" label={t("panel.sheetLabel")}>
           <ApprovalPanel quoteRef={refKey} />

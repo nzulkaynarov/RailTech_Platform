@@ -49,7 +49,7 @@ describe("карты статусов", () => {
         "duplicate",
         "closed",
       ],
-      quote: ["draft", "revision", "approved", "sent", "accepted", "declined", "expired"],
+      quote: ["draft", "revision", "approved", "sent", "accepted", "declined", "expired", "closed"],
       contract: ["draft", "agreed", "issued", "signed", "rejected"],
       invoice: ["issued", "proof_received", "partially_paid", "paid", "overdue"],
       act: ["draft", "issued", "signed", "returned"],

@@ -218,6 +218,8 @@
     "backToMargin": "{{pct}} % ga qaytariş",
     "backToMarginLabel": "«{{name}}» qatori narxini marjaga qaytariş",
     "rule": "{{step}} gaça yaxlitlanadi",
+    "ruleFormula": "Narx = tannarx / (1 − marja {{margin}} %), {{step}} gaça yuqoriga yaxlitlanadi",
+    "ruleFormulaExact": "Narx = tannarx / (1 − marja {{margin}} %), yaxlitlaşsiz",
     "restore": "Mijoz sözlarini qaytariş",
     "restoreLabel": "«{{name}}» satrida mijoz sözlarini qaytariş",
     "card": "Katalog: {{name}}"

@@ -17,6 +17,7 @@ import type { QuoteClientLink } from "./quoteClientLink";
 import type { QuoteDelivery } from "./quoteDelivery";
 import type { QuoteInternal } from "./quoteInternal";
 import type { QuoteLetterRef } from "./quoteLetterRef";
+import type { QuoteLifecycle } from "./quoteLifecycle";
 import type { QuoteLine } from "./quoteLine";
 import type { QuoteTotals } from "./quoteTotals";
 import type { Sources } from "./sources";
@@ -40,6 +41,8 @@ export interface QuoteApprovalCard {
   /** @minimum 1 */
   round: number;
   status: ApprovalRouteStatus;
+  /** КП-СТАТУС: состояние КП после отправки; `null` или нет поля — слово даёт `status` */
+  quote_state?: QuoteLifecycle | null;
   stage: StepCode;
   can_decide: boolean;
   /** СЦ-9: шаг замещаемого решает действующий заместитель — «Согласовать за {имя}»; `null` или нет поля — свой шаг (из маршрута EDS; подпись и оплата не переходят) */

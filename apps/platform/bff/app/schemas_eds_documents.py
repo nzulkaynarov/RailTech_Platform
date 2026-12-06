@@ -121,6 +121,8 @@ class EdsDocumentRow(TestTagged):
     awaiting_signature: bool = False
     #: ГЛ-0: у кого письмо на подписи (реестр «Все документы»)
     signer: EdsPerson | None = None
+    #: КП-СТАТУС: состояние одобренного КП после отправки (из ERP); `None` — слово даёт `status`
+    quote_state: Literal["sent", "accepted", "declined", "expired", "closed"] | None = None
 
 
 class EdsDocumentPage(BaseModel):

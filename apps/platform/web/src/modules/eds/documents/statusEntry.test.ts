@@ -25,4 +25,20 @@ describe("statusEntry", () => {
     // признак не меняет слово чужих видов
     expect(statusEntry("memo", "draft", true).key).toBe("documents:status.draft");
   });
+
+  it("КП-СТАТУС: одобренное КП после отправки называется состоянием КП, не «Одобрено»", () => {
+    expect(statusEntry("quote", "approved").key).toBe("documents:status.quote.approved");
+    for (const state of ["sent", "accepted", "declined", "expired", "closed"] as const) {
+      expect(statusEntry("quote", "approved", false, state)).toEqual({
+        kind: "quote",
+        key: `dictionary:status.quote.${state}`,
+        code: state,
+      });
+    }
+    // на одобрении и после возврата слово даёт маршрут, состояние ERP его не подменяет
+    expect(statusEntry("quote", "open", false, "sent").key).toBe("documents:status.quote.open");
+    expect(statusEntry("quote", "returned", false, null).key).toBe(
+      "documents:status.quote.returned",
+    );
+  });
 });

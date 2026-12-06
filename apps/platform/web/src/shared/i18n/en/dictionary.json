@@ -29,7 +29,8 @@
       "sent": "Sent to client",
       "accepted": "Accepted by client",
       "declined": "Declined by client",
-      "expired": "Expired"
+      "expired": "Expired",
+      "closed": "Closed with the request"
     },
     "contract": {
       "draft": "Draft",
