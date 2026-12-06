@@ -49,7 +49,11 @@ class BankDetailsChangeRequest(models.Model):
     source_person = models.CharField(max_length=200, blank=True, default="", verbose_name=_("Кто у партнёра"))
     occurred_on = models.DateField(null=True, blank=True, verbose_name=_("Когда сообщил партнёр"))
     source_party = models.CharField(
-        max_length=7, blank=True, default="", verbose_name=_("Чьи слова"), help_text=_("`client` или `partner`; пусто у прежних записей партнёра")
+        max_length=7,
+        blank=True,
+        default="",
+        verbose_name=_("Чьи слова"),
+        help_text=_("`client` или `partner`; пусто у прежних записей партнёра"),
     )
     source_comment = models.CharField(max_length=2000, blank=True, default="", verbose_name=_("Комментарий"))
     recorded_by = models.ForeignKey(

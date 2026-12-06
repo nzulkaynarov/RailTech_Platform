@@ -925,7 +925,6 @@ class OrganizationsDeskViewSet(DeskViewSet):
         from portal.services import bank_details_change
 
         from accounts.services.bank_accounts import PORTAL_FIELDS, validate_account
-
         from accounts.services.permissions import staff_has_permission
 
         company, client_ids = self._company(request, pk)
@@ -935,7 +934,8 @@ class OrganizationsDeskViewSet(DeskViewSet):
         party = data.pop("party", "partner")
         # КЛИЕНТ-ЗАМЕЧАНИЯ: счёт клиента вносит держатель `deal.manage` и только компании из «Клиентов»; партнёра — `supply.manage`
         if party == "client" and not (
-            company.pk in client_ids and (request.user.is_superuser or staff_has_permission(request.user, "deal.manage"))
+            company.pk in client_ids
+            and (request.user.is_superuser or staff_has_permission(request.user, "deal.manage"))
         ):
             return Response({"detail": "FORBIDDEN"}, status=status.HTTP_403_FORBIDDEN)
         if party == "partner" and not (

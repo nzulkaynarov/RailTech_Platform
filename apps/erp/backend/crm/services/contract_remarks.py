@@ -188,7 +188,8 @@ def staff_record_remark(
 
     Коды: `CONTRACT_NOT_FOUND`, `MEMBER_REQUIRED_FOR_ACTION` (нет права `contract.manage`), `CONTRACT_REMARK_NOT_ALLOWED`
     (договор не у клиента), `REMARK_OPEN` (прежние ещё на согласовании), `CHANNEL_INVALID`,
-    `COUNTERPARTY_PERSON_REQUIRED`, `OCCURRED_ON_INVALID`, `OCCURRED_ON_IN_FUTURE`, `COMMENT_REQUIRED`, `FILE_INVALID`."""
+    `COUNTERPARTY_PERSON_REQUIRED`, `OCCURRED_ON_INVALID`, `OCCURRED_ON_IN_FUTURE`, `COMMENT_REQUIRED`, `FILE_INVALID`.
+    """
     from .contract_flow import is_staff, may, on_behalf_attribution
 
     contract = (

@@ -312,7 +312,8 @@ def _on_behalf_note(transition: Transition, channel: str, person: str) -> Tuple[
 
 def on_behalf_attribution(channel: str, person: str, occurred_on) -> Tuple[Optional[dict], Optional[str]]:
     """КЛИЕНТ-ЗАМЕЧАНИЯ: проверенная атрибуция записи «со слов клиента»: канал, кто у клиента, когда сообщил (не позже
-    сегодня). Коды: `CHANNEL_INVALID`, `COUNTERPARTY_PERSON_REQUIRED`, `OCCURRED_ON_INVALID`, `OCCURRED_ON_IN_FUTURE`."""
+    сегодня). Коды: `CHANNEL_INVALID`, `COUNTERPARTY_PERSON_REQUIRED`, `OCCURRED_ON_INVALID`, `OCCURRED_ON_IN_FUTURE`.
+    """
     import datetime as dt
 
     if channel not in ON_BEHALF_CHANNELS:

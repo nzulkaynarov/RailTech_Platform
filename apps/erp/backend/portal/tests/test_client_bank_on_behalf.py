@@ -50,9 +50,7 @@ def test_client_account_waits_for_the_accountant_and_the_queue_says_whose_words(
 
 
 def test_a_partner_record_without_party_is_still_the_partners(world, supply, client_company):
-    response = supply.post(
-        f"{ORGS}/{client_company.pk}/bank-account-on-behalf/", {**who(), **NEW_ACC}, format="json"
-    )
+    response = supply.post(f"{ORGS}/{client_company.pk}/bank-account-on-behalf/", {**who(), **NEW_ACC}, format="json")
 
     assert response.status_code == 201 and response.json()["on_behalf"]["party"] == "partner"
 
@@ -81,7 +79,9 @@ def test_client_account_needs_deal_manage_and_a_company_from_the_client_book(wor
 
     from parties.models.relationships import CompanyRelationship, RelationshipRole
 
-    partner = Company.objects.create(name="Только партнёр", inn="309100999")  # не в «Клиентах»: счёт клиента внести нельзя
+    partner = Company.objects.create(
+        name="Только партнёр", inn="309100999"
+    )  # не в «Клиентах»: счёт клиента внести нельзя
     CompanyRelationship.objects.create(company=partner, role=RelationshipRole.PARTNER)
     assert record(supply, partner).status_code == 403
     assert not BankDetailsChangeRequest.objects.exists()
