@@ -245,6 +245,11 @@ class DeskOnBehalfSource(serializers.Serializer):
     occurred_on = serializers.DateField(allow_null=True)
     recorded_by = serializers.CharField(allow_null=True)
     comment = serializers.CharField(allow_blank=True, help_text="Внутренний комментарий; партнёру не уходит.")
+    party = serializers.ChoiceField(
+        choices=["partner", "client"],
+        required=False,
+        help_text="КЛИЕНТ-ЗАМЕЧАНИЯ: чьи слова записаны — партнёра или клиента; нет — партнёра.",
+    )
 
 
 class DeskOnBehalfIn(serializers.Serializer):
@@ -575,7 +580,14 @@ class DeskBankChange(serializers.Serializer):
 
 
 class DeskPartnerBankAccountIn(DeskOnBehalfIn):
-    """Новый счёт партнёра со слов (ПАРТНЁР-ЗАМЕЧАНИЯ): поля ADR-0029 плюс откуда сведения."""
+    """Новый счёт партнёра или клиента со слов (ПАРТНЁР-ЗАМЕЧАНИЯ, КЛИЕНТ-ЗАМЕЧАНИЯ): поля ADR-0029 плюс откуда сведения."""
+
+    party = serializers.ChoiceField(
+        choices=["partner", "client"],
+        required=False,
+        default="partner",
+        help_text="Чей счёт: партнёра (право `supply.manage`) или клиента (`deal.manage`); по умолчанию партнёра.",
+    )
 
     bank_country = serializers.CharField(required=False, allow_blank=True, help_text="ISO 3166-1 alpha-2; пусто — UZ.")
     currency = _CurrencyCodeField(help_text="Код валюты справочника (UZS, USD, …).")

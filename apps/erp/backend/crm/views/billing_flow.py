@@ -8,7 +8,7 @@
 
 from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework.decorators import action
-from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 
 from crm.serializers.projects import (
@@ -16,8 +16,10 @@ from crm.serializers.projects import (
     ActFlowSerializer,
     ActReturnInSerializer,
     ActScanInSerializer,
+    ClientOnBehalfInSerializer,
     ContractConflictSerializer,
     ContractFlowSerializer,
+    ContractRecordRemarkInSerializer,
     ContractRemarkDecideInSerializer,
     ContractRemarkVoteInSerializer,
     ContractScanInSerializer,
@@ -40,6 +42,14 @@ _HTTP = {
     "REMARK_NOT_OPEN": 409,
     "REMARK_FORBIDDEN": 403,
     "REMARK_DECISION_FORBIDDEN": 403,
+    # КЛИЕНТ-ЗАМЕЧАНИЯ: записано со слов клиента
+    "CONTRACT_REMARK_NOT_ALLOWED": 409,
+    "REMARK_OPEN": 409,
+    "TERM_NOT_SET": 409,
+    "TERM_ALREADY_DECLINED": 409,
+    "TERM_NOT_AUTO_RENEWING": 409,
+    "TERM_NOTICE_PASSED": 409,
+    "TERM_NOT_DECLINED": 409,
 }
 _ERRORS = {
     400: OpenApiResponse(
@@ -59,6 +69,22 @@ _ERRORS = {
         ),
     ),
 }
+
+
+_FIELD_CODES = {
+    "channel": "CHANNEL_INVALID",
+    "counterparty_person": "COUNTERPARTY_PERSON_REQUIRED",
+    "occurred_on": "OCCURRED_ON_INVALID",
+    "comment": "COMMENT_REQUIRED",
+    "file": "FILE_INVALID",
+}
+
+
+def _first_error(body) -> str:
+    """Код ошибки поля тела «со слов клиента» — те же слова, что у записей КЛИЕНТ-ЗА (`CHANNEL_INVALID`, …)."""
+    for name in body.errors:
+        return _FIELD_CODES.get(name, "VALIDATION_FAILED")
+    return "VALIDATION_FAILED"
 
 
 def _fail(error: str) -> Response:
@@ -228,6 +254,97 @@ class ContractFlowMixin:
         if error:
             return _fail(error)
         return Response(ContractFlowSerializer(updated, context=self.get_serializer_context()).data)
+
+    @extend_schema(
+        summary="Записать замечания клиента к договору со слов (КЛИЕНТ-ЗАМЕЧАНИЯ)",
+        description=(
+            "Клиент без Кабинета сообщил замечания письмом, звонком или на бумаге — сотрудник с правом `contract.manage` "
+            "вносит их с каналом, лицом у клиента и датой (не позже сегодня), при желании со своей редакцией клиента "
+            "(DOCX или XLSX). Путь дальше тот же, что у «Есть замечания» из Кабинета: разбор, уведомление ответственным "
+            "(«записал сотрудник: …»), их ответы и решение директора. Только пока договор у клиента (409 "
+            "`CONTRACT_REMARK_NOT_ALLOWED`) и нет замечаний на согласовании (409 `REMARK_OPEN`). Multipart или JSON."
+        ),
+        request={"multipart/form-data": ContractRecordRemarkInSerializer},
+        responses={200: ContractFlowSerializer, **_ERRORS},
+        tags=["CRM"],
+    )
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="record-remark",
+        parser_classes=[MultiPartParser, FormParser, JSONParser],
+    )
+    def record_remark(self, request, pk=None):
+        from crm.services import contract_remarks
+
+        contract = self.get_object()
+        body = ContractRecordRemarkInSerializer(data=request.data)
+        if not body.is_valid():
+            return Response({"detail": _first_error(body)}, status=400)
+        data = body.validated_data
+        _, error = contract_remarks.staff_record_remark(
+            contract.id,
+            request.user,
+            channel=data["channel"],
+            person=data["counterparty_person"],
+            occurred_on=data["occurred_on"],
+            comment=data["comment"],
+            upload=request.FILES.get("file"),
+        )
+        if error:
+            return _fail(error)
+        return Response(ContractFlowSerializer(self.get_object(), context=self.get_serializer_context()).data)
+
+    @extend_schema(
+        summary="Записать отказ клиента от продления со слов (КЛИЕНТ-ЗАМЕЧАНИЯ)",
+        description=(
+            "Клиент без Кабинета отказался от продления письмом, звонком или на бумаге: сотрудник с правом "
+            "`contract.manage` записывает отказ с каналом, лицом у клиента и датой. Правила срока те же, что у отказа из "
+            "Кабинета (до последнего дня отказа; 409 `TERM_NOTICE_PASSED`, `TERM_ALREADY_DECLINED`, "
+            "`TERM_NOT_AUTO_RENEWING`)."
+        ),
+        request=ClientOnBehalfInSerializer,
+        responses={200: ContractFlowSerializer, **_ERRORS},
+        tags=["CRM"],
+    )
+    @action(detail=True, methods=["post"], url_path="record-client-decline")
+    def record_client_decline(self, request, pk=None):
+        return self._record_client_renewal(request, decline=True)
+
+    @extend_schema(
+        summary="Записать, что клиент вернул продление, со слов (КЛИЕНТ-ЗАМЕЧАНИЯ)",
+        description=(
+            "Клиент без Кабинета попросил снять свой отказ от продления: сотрудник с правом `contract.manage` записывает "
+            "это с каналом, лицом и датой, пока срок отказа не вышел (409 `TERM_NOTICE_PASSED`; отказа нет или его сделала "
+            "компания — 409 `TERM_NOT_DECLINED`)."
+        ),
+        request=ClientOnBehalfInSerializer,
+        responses={200: ContractFlowSerializer, **_ERRORS},
+        tags=["CRM"],
+    )
+    @action(detail=True, methods=["post"], url_path="record-client-restore")
+    def record_client_restore(self, request, pk=None):
+        return self._record_client_renewal(request, decline=False)
+
+    def _record_client_renewal(self, request, *, decline: bool):
+        from crm.services import contract_term
+
+        contract = self.get_object()
+        body = ClientOnBehalfInSerializer(data=request.data)
+        if not body.is_valid():
+            return Response({"detail": _first_error(body)}, status=400)
+        data = body.validated_data
+        _, error = contract_term.record_client_renewal(
+            contract.id,
+            request.user,
+            decline=decline,
+            channel=data["channel"],
+            person=data["counterparty_person"],
+            occurred_on=data["occurred_on"],
+        )
+        if error:
+            return _fail(error)
+        return Response(ContractFlowSerializer(self.get_object(), context=self.get_serializer_context()).data)
 
     @extend_schema(
         summary="Прикрепить скан подписанного договора (PENDING_MANAGER или ISSUED_EXTERNAL → SIGNED)",

@@ -32,14 +32,20 @@ import { OnBehalfFields } from "../../../shared/ui/OnBehalf";
  */
 export function PartnerAccountSheet({
   companyId,
+  party = "partner",
   onSaved,
   onCancel,
 }: {
   companyId: string;
+  /** КЛИЕНТ-ЗАМЕЧАНИЯ: чьи слова — партнёра (по умолчанию) или клиента; путь и проверка те же */
+  party?: "partner" | "client";
   onSaved: () => void;
   onCancel: () => void;
 }) {
-  const { t } = useTranslation("clients");
+  const { t: translate } = useTranslation("clients");
+  // тексты, где названа сторона («партнёр» / «клиент»), берутся с суффиксом `_client`; остальные общие
+  const t = (key: string, options: Record<string, unknown> = {}): string =>
+    translate(key, { ...options, ...(party === "client" ? { context: "client" } : {}) });
   const notify = useNotify();
   const ids = { account: useId(), mfo: useId(), swift: useId(), bank: useId(), cur: useId() };
   const today = companyToday();
@@ -109,6 +115,7 @@ export function PartnerAccountSheet({
           id: companyId,
           data: {
             source: channel,
+            party,
             person: person.trim(),
             occurred_on: occurredOn,
             ...(comment.trim() ? { comment: comment.trim() } : {}),

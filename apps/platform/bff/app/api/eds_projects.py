@@ -24,6 +24,7 @@ from app.row_logos import attach_client_logos
 from app.schemas_eds_projects import (
     ActActionIn,
     ContractActionIn,
+    ContractRemarksRecordIn,
     DocumentClientLinks,
     FileGenerating,
     FileKind,
@@ -178,6 +179,32 @@ async def contract_action(ref: Ref, body: ContractActionIn, authed: Decider) -> 
 async def contract_scan(ref: Ref, request: Request, authed: Writer) -> ProjectCard:
     content, content_type = await _scan_body(request)
     return await _erp(authed).contract_scan(ref, content, content_type)
+
+
+@router.post(
+    "/projects/{ref}/contract/remarks",
+    response_model=ProjectCard,
+    operation_id="recordEdsProjectContractRemarks",
+)
+async def record_contract_remarks(
+    ref: Ref, body: ContractRemarksRecordIn, authed: Writer
+) -> ProjectCard:
+    """Замечания клиента без Кабинета к договору со слов (КЛИЕНТ-ЗАМЕЧАНИЯ).
+
+    Право `contract.manage`, статус договора и «одни замечания на согласовании» проверяет ERP.
+    """
+    return await _erp(authed).record_remarks(ref, body)
+
+
+@router.post(
+    "/projects/{ref}/contract/remarks-file",
+    response_model=ProjectCard,
+    operation_id="uploadEdsProjectContractRemarksFile",
+)
+async def record_contract_remarks_file(ref: Ref, request: Request, authed: Writer) -> ProjectCard:
+    """То же со своей редакцией клиента (DOCX или XLSX): multipart уходит в ERP как есть."""
+    content, content_type = await _scan_body(request)
+    return await _erp(authed).record_remarks_file(ref, content, content_type)
 
 
 @router.post(

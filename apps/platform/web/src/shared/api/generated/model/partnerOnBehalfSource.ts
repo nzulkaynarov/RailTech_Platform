@@ -3,6 +3,7 @@
  * RailTech Platform — BFF API (Платформа → CRM и ERP)
  */
 import type { OnBehalfChannel } from "./onBehalfChannel";
+import type { PartnerOnBehalfSourceParty } from "./partnerOnBehalfSourceParty";
 
 export interface PartnerOnBehalfSource {
   source: OnBehalfChannel;
@@ -20,4 +21,6 @@ export interface PartnerOnBehalfSource {
   recorded_by: string | null;
   /** Внутренний комментарий; партнёру не уходит */
   comment: string;
+  /** КЛИЕНТ-ЗАМЕЧАНИЯ: чьи слова записаны — партнёра или клиента (счёт клиента идёт тем же путём) */
+  party?: PartnerOnBehalfSourceParty;
 }

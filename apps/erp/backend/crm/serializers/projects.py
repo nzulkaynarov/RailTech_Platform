@@ -5,6 +5,7 @@
 акт — `act_word`.
 """
 
+from drf_spectacular.utils import extend_schema_field
 from parties.do_not_work import DoNotWorkFacts
 from rest_framework import serializers
 
@@ -191,6 +192,15 @@ class ContractTemplateCardSerializer(serializers.Serializer):
     )
 
 
+class OnBehalfSourceSerializer(serializers.Serializer):
+    """КЛИЕНТ-ЗАМЕЧАНИЯ: запись «со слов клиента»: канал, кто у клиента, когда сообщил и кто из сотрудников записал."""
+
+    source = serializers.ChoiceField(choices=["phone", "email", "messenger", "in_person", "paper"])
+    person = serializers.CharField()
+    occurred_on = serializers.DateField(allow_null=True)
+    recorded_by = serializers.CharField(allow_null=True)
+
+
 class ContractTermCardSerializer(serializers.Serializer):
     """Срок подписанного договора (ДС-1): считается при подписании из правила компании и шаблона; вручную не вводится."""
 
@@ -207,6 +217,16 @@ class ContractTermCardSerializer(serializers.Serializer):
     foreign = serializers.BooleanField(help_text="Иностранный контрагент: продление — соглашением, не автоматом")
     declined_by = serializers.CharField(allow_null=True, help_text="company / client; null — отказа нет")
     declined_at = serializers.DateTimeField(allow_null=True)
+    declined_on_behalf = OnBehalfSourceSerializer(
+        allow_null=True,
+        required=False,
+        help_text="КЛИЕНТ-ЗАМЕЧАНИЯ: отказ клиента записал сотрудник «со слов»; `null` — отказ из Кабинета или его нет",
+    )
+    record_actions = serializers.ListField(
+        child=serializers.ChoiceField(choices=["record_client_decline", "record_client_restore"]),
+        required=False,
+        help_text="КЛИЕНТ-ЗАМЕЧАНИЯ: что сотрудник может записать со слов клиента сейчас (отказ или возврат продления)",
+    )
     template_edition = serializers.IntegerField(
         allow_null=True, help_text="Редакция шаблона, на которой подписан договор"
     )
@@ -314,6 +334,11 @@ class RemarkCardSerializer(serializers.Serializer):
     actions = serializers.ListField(
         child=serializers.ChoiceField(choices=["vote", "decide"]), help_text="Что можно этому сотруднику сейчас"
     )
+    on_behalf = OnBehalfSourceSerializer(
+        allow_null=True,
+        required=False,
+        help_text="КЛИЕНТ-ЗАМЕЧАНИЯ: замечания записал сотрудник «со слов» клиента; `null` — из Кабинета",
+    )
 
 
 class ContractCardSerializer(ContractRefSerializer):
@@ -356,6 +381,11 @@ class ContractCardSerializer(ContractRefSerializer):
     )
     remark = RemarkCardSerializer(
         allow_null=True, required=False, help_text="ДП-1: замечания контрагента на согласовании; `null` — их нет"
+    )
+    record_actions = serializers.ListField(
+        child=serializers.ChoiceField(choices=["record_remark"]),
+        required=False,
+        help_text="КЛИЕНТ-ЗАМЕЧАНИЯ: `record_remark` — «Записать замечания клиента», пока договор у клиента и есть право `contract.manage`",
     )
     client_reachable = serializers.BooleanField(
         allow_null=True,
@@ -561,6 +591,34 @@ class ContractRemarkDecideInSerializer(serializers.Serializer):
     accept = serializers.BooleanField(help_text="`true` — принять редакцию контрагента, `false` — ответить своей")
     text = serializers.CharField(
         required=False, allow_blank=True, help_text="Ответ контрагенту; обязателен при `accept=false`"
+    )
+
+
+@extend_schema_field(
+    {
+        "type": "string",
+        "maxLength": 200,
+        "x-free-text": "у клиента без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник",
+    }
+)
+class _ToldByField(serializers.CharField):
+    """Кто у клиента сообщил (КЛИЕНТ-ЗАМЕЧАНИЯ): текст, записи контакта нет."""
+
+
+class ClientOnBehalfInSerializer(serializers.Serializer):
+    """КЛИЕНТ-ЗАМЕЧАНИЯ: откуда запись «со слов клиента»: как сообщил, кто у клиента, когда (не позже сегодня)."""
+
+    channel = serializers.ChoiceField(
+        choices=["phone", "email", "messenger", "in_person", "paper"], help_text="Как клиент сообщил"
+    )
+    counterparty_person = _ToldByField(max_length=200, help_text="Кто со стороны клиента")
+    occurred_on = serializers.DateField(help_text="Когда клиент сообщил; не позже сегодня")
+
+
+class ContractRecordRemarkInSerializer(ClientOnBehalfInSerializer):
+    comment = serializers.CharField(max_length=4000, help_text="Замечания клиента словами")
+    file = serializers.FileField(
+        required=False, help_text="Своя редакция клиента (DOCX или XLSX); идёт на согласование ответственных"
     )
 
 

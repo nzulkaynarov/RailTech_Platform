@@ -3,6 +3,7 @@
  * RailTech Platform — BFF API (Платформа → CRM и ERP)
  */
 import type { ProjectContractActionsItem } from "./projectContractActionsItem";
+import type { ProjectContractRecordActionsItem } from "./projectContractRecordActionsItem";
 import type { ProjectContractRemark } from "./projectContractRemark";
 import type { ProjectContractSendBlocker } from "./projectContractSendBlocker";
 import type { ProjectContractSendBlockerCode } from "./projectContractSendBlockerCode";
@@ -42,6 +43,8 @@ export interface ProjectContract {
   term?: ProjectContractTerm | null;
   /** ДП-1: замечания контрагента на согласовании — комментарий, файл, что изменилось, ответы ответственных, что можно этому сотруднику; null — замечаний нет. Считает ERP */
   remark?: ProjectContractRemark | null;
+  /** КЛИЕНТ-ЗАМЕЧАНИЯ: `record_remark` — «Записать замечания клиента», пока договор у клиента, прежних замечаний на согласовании нет и есть право `contract.manage`. Считает ERP */
+  record_actions?: ProjectContractRecordActionsItem[];
   /** Х-1: пока проект договора не ушёл клиенту — что мешает его отправить (визы маршрута подписи не собраны); null — ничего, действие send_to_client в actions. Считает ERP */
   send_blocker?: ProjectContractSendBlocker | null;
   /** ДОГОВОР-ПОДПИСЬ: шаг пути подписи нашей стороны по этой редакции, из запроса подписи и его виз — visas (визы маршрута ещё собираются), on_signature (визы собраны, ждём подписи уполномоченного), signed (подписал); null — запроса нет (черновик). Считает ERP */

@@ -144,6 +144,51 @@ describe("Счета и оплаты · смена реквизитов", () => 
     expect(within(row).getByText(/телефон, Ли Вэй, .*Звонил из бухгалтерии/)).toBeVisible();
   });
 
+  it("счёт, внесённый со слов клиента, помечен «Со слов клиента»", async () => {
+    server.use(
+      http.get("*/eds/payments/bank-changes", () =>
+        HttpResponse.json({
+          items: [
+            {
+              id: "3",
+              company_id: "4",
+              company_name: "ООО Клиент",
+              company_inn: "",
+              company_phone: "",
+              company_archived: false,
+              status: "pending",
+              stale: false,
+              old_bank_details: "р/с 1",
+              new_bank_details: "р/с 2",
+              requested_by_name: "Менеджер Демо",
+              requested_by_email: "",
+              requested_ip: null,
+              created_at: "2026-12-05T10:00:00+05:00",
+              decided_at: null,
+              decided_by_name: null,
+              reject_reason: null,
+              on_behalf: {
+                source: "email",
+                person: "Ш. Юсупов",
+                occurred_on: "2026-12-04",
+                recorded_by: "Менеджер",
+                comment: "",
+                party: "client",
+              },
+            },
+          ],
+          pending_count: 1,
+        }),
+      ),
+    );
+    signIn("accountant@demo.example");
+    renderAt(PATH);
+    const row = await card();
+
+    expect(within(row).getByText("Со слов клиента")).toBeVisible();
+    expect(within(row).queryByText("Со слов партнёра")).toBeNull();
+  });
+
   it("без полного доступа кнопок решения нет", async () => {
     signIn("manager@demo.example");
     renderAt(PATH);

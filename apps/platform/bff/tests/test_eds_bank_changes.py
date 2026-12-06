@@ -187,6 +187,7 @@ ON_BEHALF = {
     "occurred_on": "2026-12-04",
     "recorded_by": "Снабженец Первый",
     "comment": "Звонил из бухгалтерии",
+    "party": "partner",
 }
 ACCOUNT_BODY = {
     "source": "phone",
@@ -262,3 +263,31 @@ async def test_queue_shows_who_recorded_the_account(
     assert response.status_code == 200
     check(response, "/eds/payments/bank-changes", "get")
     assert [i["on_behalf"] for i in response.json()["items"]] == [ON_BEHALF, None]
+
+
+async def test_client_account_by_staff_carries_the_party_to_erp_and_back(web: Web, be: Any) -> None:
+    await web.login(["SUPPLY"])
+    route = (
+        mock(be)
+        .post(f"{ERP_URL}/api/v1/parties/organizations/42/bank-account-on-behalf/")
+        .mock(
+            return_value=httpx.Response(
+                201, json={**RAW, "on_behalf": {**ON_BEHALF, "party": "client"}}
+            )
+        )
+    )
+
+    body = {**ACCOUNT_BODY, "party": "client"}
+    response = await call(web, "POST", ACCOUNT_URL, body, step_up=None)
+
+    assert response.status_code == 201, response.text
+    assert json.loads(route.calls.last.request.content)["party"] == "client"
+    assert response.json()["on_behalf"]["party"] == "client"
+
+
+async def test_account_party_is_partner_or_client_only(web: Web, be: Any) -> None:
+    await web.login(["SUPPLY"])
+    response = await call(
+        web, "POST", ACCOUNT_URL, {**ACCOUNT_BODY, "party": "supplier"}, step_up=None
+    )
+    assert response.status_code == 422

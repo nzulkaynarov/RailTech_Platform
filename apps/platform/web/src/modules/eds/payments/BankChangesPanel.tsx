@@ -149,7 +149,7 @@ function BankChangeRow({
         </dd>
         {item.on_behalf ? (
           <>
-            <dt>{t("bankChanges.onBehalf")}</dt>
+            <dt>{t("bankChanges.onBehalf", { context: item.on_behalf.party })}</dt>
             <dd>
               {[
                 t(`ui:onBehalf.channel.${item.on_behalf.source}`),

@@ -255,7 +255,10 @@
       "personRequired": "Kim bildirganini körsating",
       "date": "Qaçon bildirdi",
       "place": "Bank",
-      "places": { "uz": "Özbekistonda", "abroad": "Çet elda" },
+      "places": {
+        "uz": "Özbekistonda",
+        "abroad": "Çet elda"
+      },
       "currency": "Valyuta (kod)",
       "account": "Hisob raqami",
       "iban": "IBAN yoki hisob raqami",
@@ -269,7 +272,8 @@
       "failed": "Hisobni yozib bölmadi. Maydonlarni tekşirib, qayta urining.",
       "conflict": {
         "pending": "Bu hamkorning tekşiruvdagi hisobi bor. Qarorni kuting.",
-        "archived": "Kompaniya arxivda: hisobni yozib bölmaydi."
+        "archived": "Kompaniya arxivda: hisobni yozib bölmaydi.",
+        "pending_client": "Bu mijozning tekşiruvdagi hisobi bor. Qarorni kuting."
       },
       "errors": {
         "required": "Maydonni töldiring",
@@ -278,7 +282,12 @@
         "iban_invalid": "IBAN tekşiruvdan ötmadi",
         "format": "Faqat lotin harflari va raqamlar, 34 belgigaçha",
         "invalid": "Qiymatni tekşiring"
-      }
+      },
+      "open_client": "Mijoz sözidan yangi hisob",
+      "title_client": "Mijozning yangi hisobi",
+      "channel_client": "Mijoz qanday bildirdi",
+      "channelRequired_client": "Mijoz qanday bildirganini körsating",
+      "person_client": "Mijozda kim"
     },
     "accounts": {
       "title": "Bank hisoblari",

@@ -1,6 +1,7 @@
 import { HttpResponse, http } from "msw";
 
 import type {
+  ClientOnBehalfSource,
   ProjectActActionIn,
   ProjectContractActionIn,
   ProjectDeliveryLineRecord,
@@ -140,6 +141,8 @@ const TRANSITIONS: Record<
     | "remark_vote"
     | "remark_decide"
     | "withdraw"
+    | "record_client_decline"
+    | "record_client_restore"
   >,
   { from: string[]; to: string; code: string; text: string }
 > = {
@@ -319,6 +322,116 @@ function termAction(
   );
   writeProject(next);
   return HttpResponse.json(toCard(next, true, true, false));
+}
+
+/** КЛИЕНТ-ЗАМЕЧАНИЯ: отказ клиента от продления (или возврат) записал сотрудник со слов клиента. */
+function clientTermRecord(
+  p: ProjectState,
+  body: ProjectContractActionIn,
+  ok: { writer: boolean; marker: boolean; approver: boolean },
+): Response {
+  const c = p.contract;
+  if (!c || termOf(c, true) === null) return conflict("term_not_set", "У договора ещё нет срока.");
+  const decline = body.action === "record_client_decline";
+  if (decline && c.term_declined_by) {
+    return conflict("term_already_declined", "От продления уже отказались.");
+  }
+  if (!decline && c.term_declined_by !== "client") {
+    return conflict("term_not_declined", "Отказа клиента от продления нет.");
+  }
+  const contract: typeof c = decline
+    ? {
+        ...c,
+        term_declined_by: "client",
+        term_on_behalf: {
+          source: body.channel ?? "email",
+          person: (body.counterparty_person ?? "").trim(),
+          occurred_on: body.occurred_on ?? null,
+          recorded_by: ACTOR,
+        },
+      }
+    : { ...c, term_declined_by: undefined };
+  if (!decline) delete contract.term_on_behalf;
+  const next = logged(
+    { ...p, contract },
+    decline ? "contract.renewal_declined" : "contract.renewal_restored",
+    "contract",
+    c.number,
+    decline
+      ? "Сотрудник записал отказ клиента от продления"
+      : "Сотрудник записал: клиент вернул продление",
+    "",
+    {
+      channel: body.channel ?? "email",
+      counterparty_person: (body.counterparty_person ?? "").trim(),
+    },
+  );
+  writeProject(next);
+  return HttpResponse.json(toCard(next, ok.writer, ok.marker, ok.approver));
+}
+
+/** КЛИЕНТ-ЗАМЕЧАНИЯ: замечания клиента без Кабинета записал сотрудник; своя редакция — файлом (`remarks-file`). */
+function clientRemarkRecord(
+  p: ProjectState,
+  input: {
+    channel?: string;
+    counterparty_person?: string;
+    occurred_on?: string;
+    comment?: string;
+    file?: string;
+  },
+  ok: { writer: boolean; marker: boolean; approver: boolean },
+): Response {
+  const c = p.contract;
+  const fields = [
+    !input.channel ? "channel" : null,
+    !input.counterparty_person?.trim() ? "counterparty_person" : null,
+    !input.occurred_on ? "occurred_on" : null,
+    !input.comment?.trim() ? "comment" : null,
+  ].filter((name): name is string => name !== null);
+  if (fields.length > 0) {
+    return failure(422, "VALIDATION_FAILED", "Проверьте заполнение полей.", "bff", { fields });
+  }
+  if (!c || c.status !== "project" || !c.sent_to_client) {
+    return conflict("contract_remark_not_allowed", "Договор не у клиента.");
+  }
+  if (c.remark) return conflict("remark_open", "Прежние замечания клиента ещё на согласовании.");
+  const person = (input.counterparty_person ?? "").trim();
+  const channel = (input.channel ?? "email") as ClientOnBehalfSource["source"];
+  const contract: typeof c = {
+    ...c,
+    remark: {
+      id: 2,
+      edition: 1,
+      received_at: now(),
+      author_name: person,
+      comment: (input.comment ?? "").trim(),
+      file_name: input.file ?? "",
+      has_file: Boolean(input.file),
+      summary: { changed: [], added: [], removed: [], total: 0, comparable: false },
+      items: [],
+      votes: [],
+      deciders: [],
+    },
+    remark_awaiting: [],
+    remark_on_behalf: {
+      source: channel,
+      person,
+      occurred_on: input.occurred_on ?? null,
+      recorded_by: ACTOR,
+    },
+  };
+  const next = logged(
+    { ...p, contract },
+    "contract.remark_recorded_by_staff",
+    "contract",
+    c.number,
+    "Сотрудник записал замечания клиента",
+    "",
+    { channel, counterparty_person: person },
+  );
+  writeProject(next);
+  return HttpResponse.json(toCard(next, ok.writer, ok.marker, ok.approver));
 }
 
 /** Наша подпись, заявка на отступление и решение «Право»; после подписи без помех договор уходит в Кабинет сам. */
@@ -672,6 +785,16 @@ export const edsProjectsHandlers = [
     if (body.action === "remark_vote" || body.action === "remark_decide") {
       return remarkAnswer(p, body, ok);
     }
+    if (body.action === "record_client_decline" || body.action === "record_client_restore") {
+      if (!body.channel || !body.counterparty_person?.trim() || !body.occurred_on) {
+        return failure(422, "VALIDATION_FAILED", "Проверьте заполнение полей.", "bff", {
+          fields: [
+            !body.channel ? "channel" : !body.occurred_on ? "occurred_on" : "counterparty_person",
+          ],
+        });
+      }
+      return clientTermRecord(p, body, ok);
+    }
     if (
       body.action === "decline_renewal" ||
       body.action === "restore_renewal" ||
@@ -750,6 +873,33 @@ export const edsProjectsHandlers = [
     const body = (await request.json()) as { visas: "pending" | "collected" | "signed" };
     writeProject({ ...p, contract: { ...p.contract, visas: body.visas } });
     return HttpResponse.json({ ok: true });
+  }),
+
+  // КЛИЕНТ-ЗАМЕЧАНИЯ: замечания клиента к договору со слов — словами или со своей редакцией (DOCX, XLSX)
+  http.post("*/eds/projects/:ref/contract/remarks", async ({ request }) => {
+    const ok = guard("full");
+    if (ok.error) return ok.error;
+    const p = findProject(refOf(request));
+    if (!p?.contract) return notFound();
+    return clientRemarkRecord(p, (await request.json()) as Record<string, string>, ok);
+  }),
+  http.post("*/eds/projects/:ref/contract/remarks-file", async ({ request }) => {
+    const ok = guard("full");
+    if (ok.error) return ok.error;
+    const p = findProject(refOf(request));
+    if (!p?.contract) return notFound();
+    const fields = await multipartFields(request.clone());
+    return clientRemarkRecord(
+      p,
+      {
+        channel: fields["channel"] ?? "",
+        counterparty_person: fields["counterparty_person"] ?? "",
+        occurred_on: fields["occurred_on"] ?? "",
+        comment: fields["comment"] ?? "",
+        file: fields.fileName ?? "",
+      },
+      ok,
+    );
   }),
 
   http.post("*/eds/projects/:ref/contract/scan", async ({ request }) => {

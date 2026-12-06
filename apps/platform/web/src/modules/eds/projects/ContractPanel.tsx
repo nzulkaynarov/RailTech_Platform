@@ -30,6 +30,7 @@ import { useFailedText } from "./errors";
 import { FileLinks } from "./FileLinks";
 import { ReasonForm } from "./forms";
 import { ContractTemplateBlock } from "./ContractTemplateBlock";
+import { ClientRecordToggle } from "./ClientRecordToggle";
 import { ContractTermBlock } from "./ContractTermBlock";
 import { RemarkBlock } from "./RemarkBlock";
 import { SignedMark } from "./SignedMark";
@@ -194,6 +195,7 @@ function ContractBody({
       note?: string;
       channel?: OnBehalfChannel;
       counterparty_person?: string;
+      occurred_on?: string;
       text?: string;
       approve?: boolean;
       agreement_number?: string;
@@ -394,7 +396,13 @@ function ContractBody({
         />
       ) : null}
       {contract.term ? (
-        <ContractTermBlock term={contract.term} busy={busy} pending={pending} send={send} />
+        <ContractTermBlock
+          term={contract.term}
+          busy={busy}
+          pending={pending}
+          error={error}
+          send={send}
+        />
       ) : null}
       {contract.send_blocker && !contract.sent_to_client ? (
         <SendBlocker blocker={contract.send_blocker} />
@@ -421,6 +429,16 @@ function ContractBody({
               />
             ) : null
           }
+        />
+      ) : null}
+      {/* КЛИЕНТ-ЗАМЕЧАНИЯ: клиент без Кабинета сообщил замечания — их записывает сотрудник со слов */}
+      {contract.record_actions?.includes("record_remark") ? (
+        <ClientRecordToggle
+          objectId={objectId}
+          busy={busy}
+          onRecorded={(next) => {
+            done(next, "record_remark");
+          }}
         />
       ) : null}
       {primaryBlock}

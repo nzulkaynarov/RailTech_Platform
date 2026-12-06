@@ -206,6 +206,10 @@ class ContractViewSet(
         # ДП-1: ответственных и директора определяет сервис (автор КП, «Право», подпись), а не одно право роли
         "remark_vote": SELF_SERVICE,
         "remark_decide": SELF_SERVICE,
+        # КЛИЕНТ-ЗАМЕЧАНИЯ: замечания и отказ от продления клиента без Кабинета записывает тот, кто ведёт договор
+        "record_remark": "contract.manage",
+        "record_client_decline": "contract.manage",
+        "record_client_restore": "contract.manage",
         "cancel": ADMIN_ONLY,
         "force_cancel": ADMIN_ONLY,
         "sign_manager": "contract.sign",

@@ -1776,6 +1776,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/eds/projects/{ref}/contract/remarks": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * EDS · Проект: записать замечания клиента к договору со слов
+     * @description ERP `POST /crm/contracts/{id}/record-remark/` (КЛИЕНТ-ЗАМЕЧАНИЯ) — право `contract.manage`. Клиент без Кабинета сообщил замечания письмом, звонком или на бумаге: сотрудник вносит их с каналом, лицом у клиента, датой (не позже сегодня) и словами. Путь тот же, что у «Есть замечания» из Кабинета (ДП-1): ответственные получают уведомление «записал сотрудник: …», в карточке `remark.on_behalf`. Только пока договор у клиента (409 `contract_remark_not_allowed`) и нет замечаний на согласовании (409 `remark_open`). Своя редакция клиента — `remarks-file`. Раздел `eds.projects` — полный.
+     */
+    post: operations["recordEdsProjectContractRemarks"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/eds/projects/{ref}/contract/remarks-file": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * EDS · Проект: записать замечания клиента со своей редакцией договора
+     * @description ERP `POST /crm/contracts/{id}/record-remark/` (multipart, КЛИЕНТ-ЗАМЕЧАНИЯ) — то же, что `remarks`, с файлом редакции клиента (DOCX или XLSX): ERP сравнивает его с нашей редакцией и показывает, что изменилось. BFF читает тело потоком до 20 МБ, multipart не разбирает; не тот файл — 422 `file_invalid`. Раздел `eds.projects` — полный.
+     */
+    post: operations["uploadEdsProjectContractRemarksFile"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/eds/projects/{ref}/signing": {
     parameters: {
       query?: never;
@@ -9565,8 +9605,8 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Карточка контрагента: внести новый счёт партнёра со слов
-     * @description ERP `POST parties/organizations/{id}/bank-account-on-behalf/` (ПАРТНЁР-ЗАМЕЧАНИЯ) — право `supply.manage`. Партнёр без Кабинета сообщил новые реквизиты письмом, звонком или на бумаге: снабжение вносит счёт (поля ADR-0029) с каналом, лицом у партнёра и датой. Счёт не действует, пока бухгалтер (`finance.payment`, второй фактор) не подтвердит его в очереди «Смена реквизитов»; один запрос на компанию — повторный 409 `bank_change_already_pending`, компания в архиве — 409 `company_archived`. Ошибки счёта — 422 `VALIDATION_FAILED` с `details.field_reasons`.
+     * Карточка контрагента: внести новый счёт партнёра или клиента со слов
+     * @description ERP `POST parties/organizations/{id}/bank-account-on-behalf/` (ПАРТНЁР-ЗАМЕЧАНИЯ, КЛИЕНТ-ЗАМЕЧАНИЯ) — право `supply.manage` для партнёра (`party=partner`, по умолчанию) или `deal.manage` для клиента (`party=client`, компания из «Клиентов»), иначе 403. Партнёр или клиент без Кабинета сообщил новые реквизиты письмом, звонком или на бумаге: сотрудник вносит счёт (поля ADR-0029) с каналом, лицом у партнёра и датой. Счёт не действует, пока бухгалтер (`finance.payment`, второй фактор) не подтвердит его в очереди «Смена реквизитов»; один запрос на компанию — повторный 409 `bank_change_already_pending`, компания в архиве — 409 `company_archived`. Ошибки счёта — 422 `VALIDATION_FAILED` с `details.field_reasons`.
      */
     post: operations["recordPartnerBankAccount"];
     delete?: never;
@@ -13512,6 +13552,8 @@ export interface components {
       term?: components["schemas"]["ProjectContractTerm"] | null;
       /** @description ДП-1: замечания контрагента на согласовании — комментарий, файл, что изменилось, ответы ответственных, что можно этому сотруднику; null — замечаний нет. Считает ERP */
       remark?: components["schemas"]["ProjectContractRemark"] | null;
+      /** @description КЛИЕНТ-ЗАМЕЧАНИЯ: `record_remark` — «Записать замечания клиента», пока договор у клиента, прежних замечаний на согласовании нет и есть право `contract.manage`. Считает ERP */
+      record_actions?: "record_remark"[];
       /** @description Х-1: пока проект договора не ушёл клиенту — что мешает его отправить (визы маршрута подписи не собраны); null — ничего, действие send_to_client в actions. Считает ERP */
       send_blocker?: components["schemas"]["ProjectContractSendBlocker"] | null;
       /** @description ДОГОВОР-ПОДПИСЬ: шаг пути подписи нашей стороны по этой редакции, из запроса подписи и его виз — visas (визы маршрута ещё собираются), on_signature (визы собраны, ждём подписи уполномоченного), signed (подписал); null — запроса нет (черновик). Считает ERP */
@@ -13570,6 +13612,8 @@ export interface components {
       /** @description Есть «Не согласен» и все ответили: решение за директором */
       dispute: boolean;
       actions: ("vote" | "decide")[];
+      /** @description КЛИЕНТ-ЗАМЕЧАНИЯ: замечания записал сотрудник со слов клиента (канал, кто у клиента, когда, кто записал); null — из Кабинета */
+      on_behalf?: components["schemas"]["ClientOnBehalfSource"] | null;
     };
     /** @description Срок подписанного договора (ДС-1): правило компании и шаблона, считает ERP; вручную не вводится */
     ProjectContractTerm: {
@@ -13599,6 +13643,10 @@ export interface components {
       declined_by: "company" | "client" | null;
       /** Format: date-time */
       declined_at: string | null;
+      /** @description КЛИЕНТ-ЗАМЕЧАНИЯ: отказ клиента записал сотрудник со слов (канал, кто у клиента, когда, кто записал); null — отказ из Кабинета или его нет */
+      declined_on_behalf?: components["schemas"]["ClientOnBehalfSource"] | null;
+      /** @description КЛИЕНТ-ЗАМЕЧАНИЯ: что сотрудник может записать со слов клиента сейчас — отказ от продления или возврат продления (до последнего дня отказа, право `contract.manage`) */
+      record_actions?: ("record_client_decline" | "record_client_restore")[];
       /** @description Редакция шаблона, на которой подписан договор */
       template_edition: number | null;
       /** @description Есть более новая утверждённая редакция шаблона */
@@ -13608,6 +13656,44 @@ export interface components {
       /** @description NDA: коммерческая тайна без срока (справка) */
       trade_secret_indefinite: boolean;
       actions: ("decline_renewal" | "restore_renewal" | "renew" | "send_new_edition")[];
+    };
+    /** @description КЛИЕНТ-ЗАМЕЧАНИЯ: запись «со слов клиента» */
+    ClientOnBehalfSource: {
+      source: components["schemas"]["OnBehalfChannel"];
+      /** @description Кто у клиента сообщил */
+      person: string;
+      /**
+       * Format: date
+       * @description Когда сообщил
+       */
+      occurred_on: string | null;
+      /** @description Кто из сотрудников записал */
+      recorded_by: string | null;
+    };
+    /** @description Замечания клиента без Кабинета со слов: канал, кто у клиента, дата (не позже сегодня) и замечания словами */
+    ProjectContractRemarksRecordIn: {
+      channel: components["schemas"]["OnBehalfChannel"];
+      /** @description Кто со стороны клиента */
+      counterparty_person: string;
+      /**
+       * Format: date
+       * @description Когда клиент сообщил; не позже сегодняшнего дня
+       */
+      occurred_on: string;
+      /** @description Замечания клиента словами */
+      comment: string;
+    };
+    ProjectContractRemarksFileUpload: {
+      channel: components["schemas"]["OnBehalfChannel"];
+      counterparty_person: string;
+      /** Format: date */
+      occurred_on: string;
+      comment: string;
+      /**
+       * Format: binary
+       * @description Своя редакция клиента, DOCX или XLSX до 20 МБ
+       */
+      file: string;
     };
     ProjectContractTemplate: {
       id: number | null;
@@ -13858,7 +13944,7 @@ export interface components {
     /** @description Действие по договору. `reason` обязательна для `reject` и `withdraw`, `channel` и `counterparty_person` — для `client_agreed`: пустые BFF отклоняет (422). */
     ProjectContractActionIn: {
       /**
-       * @description `withdraw` (DOC-CANCEL) — отменить договор до подписи обеими сторонами, `reason` обязательна; `sign_ours`, `request_deviation`, `decide_deviation` — договор по утверждённому шаблону (ДОК-10): наша подпись до отправки, заявка на отступление, решение держателя «Право»; `decline_renewal`, `renew`, `send_new_edition` — срок договора (ДС-1): отказ от продления, продление соглашением, новая редакция шаблона на подпись; `mark_signed` (ДП-1) — «Подписан» заметкой без скана, `note` обязательна; `remark_vote`, `remark_decide` (ДП-1) — ответ «Согласен»/«Не согласен» и решение директора по замечаниям контрагента: `approve` обязательно, слова — в `text`
+       * @description `record_client_decline`, `record_client_restore` (КЛИЕНТ-ЗАМЕЧАНИЯ) — отказ клиента от продления или возврат продления, записанные сотрудником со слов клиента: `channel`, `counterparty_person` и `occurred_on` обязательны; `withdraw` (DOC-CANCEL) — отменить договор до подписи обеими сторонами, `reason` обязательна; `sign_ours`, `request_deviation`, `decide_deviation` — договор по утверждённому шаблону (ДОК-10): наша подпись до отправки, заявка на отступление, решение держателя «Право»; `decline_renewal`, `renew`, `send_new_edition` — срок договора (ДС-1): отказ от продления, продление соглашением, новая редакция шаблона на подпись; `mark_signed` (ДП-1) — «Подписан» заметкой без скана, `note` обязательна; `remark_vote`, `remark_decide` (ДП-1) — ответ «Согласен»/«Не согласен» и решение директора по замечаниям контрагента: `approve` обязательно, слова — в `text`
        * @enum {string}
        */
       action:
@@ -13877,12 +13963,14 @@ export interface components {
         | "mark_signed"
         | "remark_vote"
         | "remark_decide"
-        | "withdraw";
+        | "withdraw"
+        | "record_client_decline"
+        | "record_client_restore";
       reason?: string | null;
       note?: string | null;
-      /** @description Только `client_agreed`, обязательно: как клиент сообщил согласие (A2 волны 18a) */
+      /** @description Только `client_agreed`, `record_client_decline`, `record_client_restore`, обязательно: как клиент сообщил (A2 волны 18a, КЛИЕНТ-ЗАМЕЧАНИЯ) */
       channel?: components["schemas"]["OnBehalfChannel"] | null;
-      /** @description Только `client_agreed`, обязательно: кто со стороны клиента (ФИО, должность) */
+      /** @description Только `client_agreed`, `record_client_decline`, `record_client_restore`, обязательно: кто со стороны клиента (ФИО, должность) */
       counterparty_person?: string | null;
       /** @description Только `request_deviation`, обязательно: пункт и причина отступления */
       text?: string | null;
@@ -13890,6 +13978,11 @@ export interface components {
       approve?: boolean | null;
       /** @description Только `renew`: номер дополнительного соглашения, если есть */
       agreement_number?: string | null;
+      /**
+       * Format: date
+       * @description Только `record_client_decline`, `record_client_restore`, обязательно: когда клиент сообщил; не позже сегодняшнего дня
+       */
+      occurred_on?: string | null;
     };
     OnBehalfNote: {
       channel: components["schemas"]["OnBehalfChannel"];
@@ -22096,6 +22189,11 @@ export interface components {
       recorded_by: string | null;
       /** @description Внутренний комментарий; партнёру не уходит */
       comment: string;
+      /**
+       * @description КЛИЕНТ-ЗАМЕЧАНИЯ: чьи слова записаны — партнёра или клиента (счёт клиента идёт тем же путём)
+       * @enum {string}
+       */
+      party?: "partner" | "client";
     };
     PartnerContractRemarksRequest: {
       source: components["schemas"]["OnBehalfChannel"];
@@ -22135,6 +22233,11 @@ export interface components {
       occurred_on: string;
       /** @description Внутренний комментарий; партнёру не уходит */
       comment?: string | null;
+      /**
+       * @description КЛИЕНТ-ЗАМЕЧАНИЯ: чей счёт — партнёра (по умолчанию, право `supply.manage`) или клиента (право `deal.manage`, компания из «Клиентов»); иначе 403
+       * @enum {string}
+       */
+      party?: "partner" | "client";
       /** @description Страна банка, ISO 3166-1 alpha-2; нет — UZ */
       bank_country?: string | null;
       holder_name?: string | null;
@@ -26142,6 +26245,79 @@ export interface operations {
     };
     responses: {
       /** @description Скан прикреплён, договор подписан */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProjectCard"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ProjectConflict"];
+      413: components["responses"]["ProjectPayloadTooLarge"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  recordEdsProjectContractRemarks: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Номер проекта `ПР-2026-104` (или заявки `ЗВ-2026-104`) либо id сделки ERP цифрами; год номера сверяется с годом создания сделки */
+        ref: components["parameters"]["ProjectRefPath"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ProjectContractRemarksRecordIn"];
+      };
+    };
+    responses: {
+      /** @description Замечания записаны и ушли на согласование ответственным */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProjectCard"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ProjectConflict"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  uploadEdsProjectContractRemarksFile: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Номер проекта `ПР-2026-104` (или заявки `ЗВ-2026-104`) либо id сделки ERP цифрами; год номера сверяется с годом создания сделки */
+        ref: components["parameters"]["ProjectRefPath"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["ProjectContractRemarksFileUpload"];
+      };
+    };
+    responses: {
+      /** @description Замечания и редакция клиента записаны */
       200: {
         headers: {
           [name: string]: unknown;

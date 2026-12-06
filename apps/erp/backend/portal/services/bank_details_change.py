@@ -118,7 +118,15 @@ def submit(
 
 
 def submit_on_behalf(
-    company: Company, user, new_account: dict, *, source: str, person: str, occurred_on, comment: str = ""
+    company: Company,
+    user,
+    new_account: dict,
+    *,
+    source: str,
+    person: str,
+    occurred_on,
+    comment: str = "",
+    party: str = "partner",
 ) -> BankDetailsChangeRequest:
     """ПАРТНЁР-ЗАМЕЧАНИЯ: сотрудник вносит новый счёт партнёра «со слов» (письмо, звонок, бумага) — партнёр без Кабинета не
     подаст запрос сам. Путь и защита те же, что у запроса из Кабинета: счёт не действует, пока `finance.payment` не
@@ -126,7 +134,9 @@ def submit_on_behalf(
     не их; сотрудникам с правом подтверждать — как обычно.
 
     `new_account` — проверенный счёт полями ADR-0029 (`validate_account`); `source`, `person`, `occurred_on` проверены
-    (`portal.desk.on_behalf.clean`)."""
+    (`portal.desk.on_behalf.clean`).
+
+    КЛИЕНТ-ЗАМЕЧАНИЯ: `party` — чьи слова: `partner` (по умолчанию) или `client`; путь и защита одни."""
     from accounts.services.bank_accounts import account_text
 
     new_value = account_text(new_account)
@@ -149,6 +159,7 @@ def submit_on_behalf(
             source=source,
             source_person=person,
             occurred_on=occurred_on,
+            source_party=party,
             source_comment=comment,
             recorded_by=user,
         )
@@ -156,14 +167,14 @@ def submit_on_behalf(
             locked,
             PortalSecurityEvent.EventType.BANK_DETAILS_CHANGE_REQUESTED,
             actor_name=STAFF_ACTOR,
-            details=f"Счёт внёс сотрудник со слов партнёра, счёт {mask_bank_details(new_value) or '—'}",
+            details=f"Счёт внёс сотрудник со слов {'клиента' if party == 'client' else 'партнёра'}, счёт {mask_bank_details(new_value) or '—'}",
         )
-        _audit_requested(request, user)
+        _audit_requested(request, user, party)
         transaction.on_commit(lambda: _notify_staff(locked))
     return request
 
 
-def _audit_requested(request: BankDetailsChangeRequest, actor) -> None:
+def _audit_requested(request: BankDetailsChangeRequest, actor, party: str = "partner") -> None:
     from catalog.desk.audit import record
 
     record(
@@ -171,10 +182,10 @@ def _audit_requested(request: BankDetailsChangeRequest, actor) -> None:
         entity="bank_change",
         instance=request,
         event="requested_on_behalf",
-        action="Счёт партнёра внесён со слов",
+        action="Счёт клиента внесён со слов" if party == "client" else "Счёт партнёра внесён со слов",
         before=None,
         after={"status": request.status, "account": mask_bank_details(request.new_bank_details)},
-        detail=f"{request.company.name}: счёт внесён со слов партнёра",
+        detail=f"{request.company.name}: счёт внесён со слов {'клиента' if party == 'client' else 'партнёра'}",
     )
 
 

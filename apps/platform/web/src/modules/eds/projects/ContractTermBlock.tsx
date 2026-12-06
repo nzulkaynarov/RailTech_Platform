@@ -3,14 +3,30 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type {
+  OnBehalfChannel,
   ProjectContractActionInAction,
   ProjectContractTerm,
 } from "../../../shared/api/generated/model";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { StatusTag } from "../../../shared/ui/StatusTag";
+import { ActionToggle } from "../../../shared/ui/FormParts";
+import { OnBehalfNote } from "../../../shared/ui/OnBehalf";
 import { useConfirmAction } from "../../../shared/ui/useConfirmAction";
+import { RecordRenewalForm } from "./ClientRecordForms";
 
-type Send = (action: ProjectContractActionInAction, extra?: { agreement_number?: string }) => void;
+// x-free-text: counterparty_person — клиент без Кабинета: записи контакта нет, кто сообщил, вписывает сотрудник (ЕД-6)
+
+type Send = (
+  action: ProjectContractActionInAction,
+  extra?: {
+    agreement_number?: string;
+    channel?: OnBehalfChannel;
+    counterparty_person?: string;
+    occurred_on?: string;
+  },
+) => void;
+
+type RecordAction = "record_client_decline" | "record_client_restore";
 
 /**
  * Срок подписанного договора (ДС-1): считает ERP при подписании по правилу компании и шаблона, здесь только показ и
@@ -20,11 +36,13 @@ export function ContractTermBlock({
   term,
   busy,
   pending,
+  error,
   send,
 }: {
   term: ProjectContractTerm;
   busy: boolean;
   pending: string | null;
+  error: string | null;
   send: Send;
 }) {
   const { t } = useTranslation("projects");
@@ -33,6 +51,10 @@ export function ContractTermBlock({
   const fieldId = useId();
   const [agreement, setAgreement] = useState("");
   const may = (action: ProjectContractTerm["actions"][number]) => term.actions.includes(action);
+  // КЛИЕНТ-ЗАМЕЧАНИЯ: форма «со слов клиента» открыта для действия; после записи карточка меняется — форма закрывается сама
+  const stamp = `${term.declined_by ?? ""}|${term.declined_at ?? ""}`;
+  const [recording, setRecording] = useState<{ action: RecordAction; stamp: string } | null>(null);
+  const recordActions: readonly RecordAction[] = term.record_actions ?? [];
 
   return (
     <section className="pf-ctpl" aria-label={t("contract.term.title")} data-testid="contract-term">
@@ -54,6 +76,18 @@ export function ContractTermBlock({
       ) : null}
       {term.declined_by ? (
         <p className="pf-hint">{t(`contract.term.declined.${term.declined_by}`)}</p>
+      ) : null}
+      {term.declined_on_behalf ? (
+        <p className="pf-hint" data-testid="term-declined-on-behalf">
+          <OnBehalfNote
+            channel={term.declined_on_behalf.source}
+            person={term.declined_on_behalf.person}
+            staff={term.declined_on_behalf.recorded_by}
+          />
+          {term.declined_on_behalf.occurred_on
+            ? ` · ${date(term.declined_on_behalf.occurred_on)}`
+            : ""}
+        </p>
       ) : null}
       {term.foreign && term.renewal === "by_agreement" ? (
         <p className="pf-hint">{t("contract.term.foreign")}</p>
@@ -153,6 +187,30 @@ export function ContractTermBlock({
           {t("contract.term.action.decline_renewal")}
         </Button>
       ) : null}
+      {recordActions.map((action) => (
+        <ActionToggle
+          key={action}
+          label={t(`contract.record.${action}.open`)}
+          open={recording?.action === action && recording.stamp === stamp}
+          hideWhenOpen
+          disabled={busy}
+          onToggle={(open) => {
+            setRecording(open ? { action, stamp } : null);
+          }}
+        >
+          <RecordRenewalForm
+            action={action}
+            busy={pending === action}
+            error={recording?.action === action ? error : null}
+            onSubmit={(attribution) => {
+              send(action, attribution);
+            }}
+            onCancel={() => {
+              setRecording(null);
+            }}
+          />
+        </ActionToggle>
+      ))}
     </section>
   );
 }

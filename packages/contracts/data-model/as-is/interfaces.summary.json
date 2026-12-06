@@ -131,7 +131,7 @@
         "candidate_remark": 2,
         "client_comments": 2,
         "close_comment": 2,
-        "comment": 70,
+        "comment": 73,
         "comments": 1,
         "confirm_comment": 2,
         "contract_approval_note": 3,
@@ -151,7 +151,7 @@
         "review_notes": 2,
         "signed_note": 5
       },
-      "occurrences": 262,
+      "occurrences": 265,
       "pattern": "(.*_)?(comment|comments|note|notes|remark|remarks|memo)(_.*)?"
     },
     "company_ref": {
@@ -324,7 +324,7 @@
         "member_id": 6,
         "owner": 10,
         "owner_name": 1,
-        "person": 19,
+        "person": 21,
         "person_id": 2,
         "responsible": 16,
         "responsible_id": 4,
@@ -337,7 +337,7 @@
         "user_name": 2,
         "username": 15
       },
-      "occurrences": 272,
+      "occurrences": 274,
       "pattern": "(person|employee|user|manager|owner|author|assignee|contact|client_contact|responsible|signer|signatory|deputy|member|staff|worker)(_?(id|ids|uuid|ref|name))?"
     },
     "phone": {
@@ -503,22 +503,22 @@
     "event_defs": 97,
     "event_types": 91,
     "events_without_subscribers": 1,
-    "openapi_extensions": 128,
+    "openapi_extensions": 132,
     "openapi_files": 6,
-    "openapi_schemas": 2597,
-    "operations": 1719,
-    "operations_with_operation_id": 1719,
-    "properties_all_nested": 14416,
+    "openapi_schemas": 2605,
+    "operations": 1724,
+    "operations_with_operation_id": 1724,
+    "properties_all_nested": 14454,
     "properties_all_nested_events": 751,
-    "properties_with_description": 4725,
-    "properties_with_extension": 15,
-    "properties_with_max_length": 1421,
+    "properties_with_description": 4753,
+    "properties_with_extension": 19,
+    "properties_with_max_length": 1428,
     "properties_with_pattern": 414
   },
   "enum_case": {
     "enums_by_family": {
       "UPPER": 23,
-      "lower": 896,
+      "lower": 900,
       "mixed": 10,
       "other": 5
     },
@@ -537,7 +537,7 @@
       },
       "erp-internal": {
         "UPPER": 12,
-        "lower": 129,
+        "lower": 131,
         "other": 1
       },
       "erp-portal": {
@@ -550,7 +550,7 @@
       },
       "platform-bff": {
         "UPPER": 9,
-        "lower": 401,
+        "lower": 403,
         "mixed": 10,
         "other": 1
       }
@@ -558,20 +558,20 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3472,
+      "lower": 3481,
       "other": 59
     }
   },
   "forms": {
     "error": {
       "error_response_schemas": {
-        "BadRequest": 272,
+        "BadRequest": 275,
         "CalcError": 63,
-        "ContractConflict": 13,
+        "ContractConflict": 16,
         "DocumentTemplateError": 12,
         "EmailTemplateRenderError": 2,
-        "Error": 3645,
-        "ErrorDetail": 1516,
+        "Error": 3658,
+        "ErrorDetail": 1525,
         "ErrorOut": 272,
         "Health": 2,
         "ImportError": 52,
@@ -702,7 +702,7 @@
         "ref:UserOut": 1,
         "ref:UserRef": 1,
         "ref:ZonePerson": 4,
-        "string": 114
+        "string": 116
       }
     },
     "product_ref": {
@@ -761,13 +761,13 @@
       "schemas": 54
     },
     "erp-internal": {
-      "extensions": 6,
+      "extensions": 8,
       "openapi": "3.0.3",
-      "operations": 595,
-      "operations_with_operation_id": 595,
-      "properties_all_nested": 4259,
-      "properties_top_level": 4259,
-      "schemas": 775
+      "operations": 598,
+      "operations_with_operation_id": 598,
+      "properties_all_nested": 4277,
+      "properties_top_level": 4277,
+      "schemas": 780
     },
     "erp-portal": {
       "extensions": 5,
@@ -779,13 +779,13 @@
       "schemas": 171
     },
     "platform-bff": {
-      "extensions": 10,
+      "extensions": 12,
       "openapi": "3.1.0",
-      "operations": 619,
-      "operations_with_operation_id": 619,
-      "properties_all_nested": 5323,
-      "properties_top_level": 5181,
-      "schemas": 1046
+      "operations": 621,
+      "operations_with_operation_id": 621,
+      "properties_all_nested": 5343,
+      "properties_top_level": 5201,
+      "schemas": 1049
     }
   }
 }

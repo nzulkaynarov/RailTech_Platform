@@ -11821,6 +11821,203 @@ paths:
             до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)'
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
+  /api/v1/crm/contracts/{id}/record-client-decline/:
+    post:
+      operationId: crm_contracts_record_client_decline_create
+      description: 'Клиент без Кабинета отказался от продления письмом, звонком или на бумаге: сотрудник с правом `contract.manage`
+        записывает отказ с каналом, лицом у клиента и датой. Правила срока те же, что у отказа из Кабинета (до последнего
+        дня отказа; 409 `TERM_NOTICE_PASSED`, `TERM_ALREADY_DECLINED`, `TERM_NOT_AUTO_RENEWING`).'
+      summary: Записать отказ клиента от продления со слов (КЛИЕНТ-ЗАМЕЧАНИЯ)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Контракт.
+        required: true
+      tags:
+      - CRM
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientOnBehalfInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ClientOnBehalfInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ClientOnBehalfInRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractFlow'
+          description: ''
+        '400':
+          description: REASON_REQUIRED / SCAN_REQUIRED / SCAN_INVALID / NO_FILE_PROVIDED / CHANNEL_INVALID / COUNTERPARTY_PERSON_REQUIRED
+            / NOTE_REQUIRED / COMMENT_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequest'
+        '403':
+          description: MEMBER_REQUIRED_FOR_ACTION / ROLE_NOT_PERMITTED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+        '404':
+          description: Не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractConflict'
+          description: 'CONTRACT_TRANSITION_NOT_ALLOWED / ACT_SIGN_NOT_ALLOWED: статус не тот; CONTRACT_DEVIATION_PENDING
+            / CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_OUR_SIGNATURE_REQUIRED:
+            «подписан» или скан без нашей подписи (в теле `reason`); CONTRACT_VISAS_REQUIRED (Х-1): отправка договора клиенту
+            до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+  /api/v1/crm/contracts/{id}/record-client-restore/:
+    post:
+      operationId: crm_contracts_record_client_restore_create
+      description: 'Клиент без Кабинета попросил снять свой отказ от продления: сотрудник с правом `contract.manage` записывает
+        это с каналом, лицом и датой, пока срок отказа не вышел (409 `TERM_NOTICE_PASSED`; отказа нет или его сделала компания
+        — 409 `TERM_NOT_DECLINED`).'
+      summary: Записать, что клиент вернул продление, со слов (КЛИЕНТ-ЗАМЕЧАНИЯ)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Контракт.
+        required: true
+      tags:
+      - CRM
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientOnBehalfInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ClientOnBehalfInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ClientOnBehalfInRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractFlow'
+          description: ''
+        '400':
+          description: REASON_REQUIRED / SCAN_REQUIRED / SCAN_INVALID / NO_FILE_PROVIDED / CHANNEL_INVALID / COUNTERPARTY_PERSON_REQUIRED
+            / NOTE_REQUIRED / COMMENT_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequest'
+        '403':
+          description: MEMBER_REQUIRED_FOR_ACTION / ROLE_NOT_PERMITTED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+        '404':
+          description: Не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractConflict'
+          description: 'CONTRACT_TRANSITION_NOT_ALLOWED / ACT_SIGN_NOT_ALLOWED: статус не тот; CONTRACT_DEVIATION_PENDING
+            / CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_OUR_SIGNATURE_REQUIRED:
+            «подписан» или скан без нашей подписи (в теле `reason`); CONTRACT_VISAS_REQUIRED (Х-1): отправка договора клиенту
+            до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+  /api/v1/crm/contracts/{id}/record-remark/:
+    post:
+      operationId: crm_contracts_record_remark_create
+      description: 'Клиент без Кабинета сообщил замечания письмом, звонком или на бумаге — сотрудник с правом `contract.manage`
+        вносит их с каналом, лицом у клиента и датой (не позже сегодня), при желании со своей редакцией клиента (DOCX или
+        XLSX). Путь дальше тот же, что у «Есть замечания» из Кабинета: разбор, уведомление ответственным («записал сотрудник:
+        …»), их ответы и решение директора. Только пока договор у клиента (409 `CONTRACT_REMARK_NOT_ALLOWED`) и нет замечаний
+        на согласовании (409 `REMARK_OPEN`). Multipart или JSON.'
+      summary: Записать замечания клиента к договору со слов (КЛИЕНТ-ЗАМЕЧАНИЯ)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Контракт.
+        required: true
+      tags:
+      - CRM
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ContractRecordRemarkInRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractFlow'
+          description: ''
+        '400':
+          description: REASON_REQUIRED / SCAN_REQUIRED / SCAN_INVALID / NO_FILE_PROVIDED / CHANNEL_INVALID / COUNTERPARTY_PERSON_REQUIRED
+            / NOTE_REQUIRED / COMMENT_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequest'
+        '403':
+          description: MEMBER_REQUIRED_FOR_ACTION / ROLE_NOT_PERMITTED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+        '404':
+          description: Не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractConflict'
+          description: 'CONTRACT_TRANSITION_NOT_ALLOWED / ACT_SIGN_NOT_ALLOWED: статус не тот; CONTRACT_DEVIATION_PENDING
+            / CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_OUR_SIGNATURE_REQUIRED:
+            «подписан» или скан без нашей подписи (в теле `reason`); CONTRACT_VISAS_REQUIRED (Х-1): отправка договора клиенту
+            до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
   /api/v1/crm/contracts/{id}/reject/:
     post:
       operationId: crm_contracts_reject_create
@@ -20881,12 +21078,13 @@ paths:
   /api/v1/parties/organizations/{id}/bank-account-on-behalf/:
     post:
       operationId: parties_organizations_bank_account_on_behalf
-      description: 'ПАРТНЁР-ЗАМЕЧАНИЯ: партнёр без Кабинета сообщил новые банковские реквизиты письмом, звонком или на бумаге
-        — снабжение вносит счёт с каналом, лицом у партнёра и датой. Счёт не действует: он встаёт в очередь «Смена реквизитов»
-        (`finance/bank-changes`), где держатель `finance.payment` подтверждает его вторым фактором или отклоняет с причиной.
-        Один активный запрос на компанию (409 `BANK_CHANGE_ALREADY_PENDING`); компания в архиве — 409 `COMPANY_ARCHIVED`;
-        ошибки счёта — 400 `{поле: причина}` как у счетов компании (ADR-0029); канал, лицо или дата не заданы — 422 `VALIDATION_ERROR`.
-        Право `supply.manage`.'
+      description: 'ПАРТНЁР-ЗАМЕЧАНИЯ, КЛИЕНТ-ЗАМЕЧАНИЯ: партнёр или клиент без Кабинета сообщил новые банковские реквизиты
+        письмом, звонком или на бумаге — снабжение вносит счёт с каналом, лицом у партнёра и датой. Счёт не действует: он
+        встаёт в очередь «Смена реквизитов» (`finance/bank-changes`), где держатель `finance.payment` подтверждает его вторым
+        фактором или отклоняет с причиной. Один активный запрос на компанию (409 `BANK_CHANGE_ALREADY_PENDING`); компания
+        в архиве — 409 `COMPANY_ARCHIVED`; ошибки счёта — 400 `{поле: причина}` как у счетов компании (ADR-0029); канал, лицо
+        или дата не заданы — 422 `VALIDATION_ERROR`. Право `supply.manage` (партнёр) или `deal.manage` (клиент, `party=client`;
+        компания должна быть в «Клиентах»), иначе 403 `FORBIDDEN`.'
       summary: Record a partner's new bank account from his words
       parameters:
       - in: path
@@ -28077,6 +28275,35 @@ components:
       - counterparty_person
       - decision
       - occurred_on
+    ClientOnBehalfInRequest:
+      type: object
+      description: 'КЛИЕНТ-ЗАМЕЧАНИЯ: откуда запись «со слов клиента»: как сообщил, кто у клиента, когда (не позже сегодня).'
+      properties:
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/OnBehalfChannelEnum'
+          description: |-
+            Как клиент сообщил
+
+            * `phone` - phone
+            * `email` - email
+            * `messenger` - messenger
+            * `in_person` - in_person
+            * `paper` - paper
+        counterparty_person:
+          type: string
+          maxLength: 200
+          x-free-text: 'у клиента без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник'
+          minLength: 1
+          description: Кто со стороны клиента
+        occurred_on:
+          type: string
+          format: date
+          description: Когда клиент сообщил; не позже сегодня
+      required:
+      - channel
+      - counterparty_person
+      - occurred_on
     ClientStatusEnum:
       enum:
       - contract_review
@@ -29555,6 +29782,12 @@ components:
           - $ref: '#/components/schemas/RemarkCard'
           nullable: true
           description: 'ДП-1: замечания контрагента на согласовании; `null` — их нет'
+        record_actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContractCardRecordActionsEnum'
+          description: 'КЛИЕНТ-ЗАМЕЧАНИЯ: `record_remark` — «Записать замечания клиента», пока договор у клиента и есть право
+            `contract.manage`'
         client_reachable:
           type: boolean
           nullable: true
@@ -29594,6 +29827,11 @@ components:
         * `revise` - revise
         * `mark_issued` - mark_issued
         * `attach_scan` - attach_scan
+    ContractCardRecordActionsEnum:
+      enum:
+      - record_remark
+      type: string
+      description: '* `record_remark` - record_remark'
     ContractConflict:
       type: object
       description: 'Тело 409 действий по договору и акту: код; при `CONTRACT_VISAS_REQUIRED` (Х-1) ещё причина словами и роли
@@ -29769,6 +30007,45 @@ components:
       - viewer_can_sign_client
       - viewer_can_sign_manager
       - wording_selections
+    ContractRecordRemarkInRequest:
+      type: object
+      description: 'КЛИЕНТ-ЗАМЕЧАНИЯ: откуда запись «со слов клиента»: как сообщил, кто у клиента, когда (не позже сегодня).'
+      properties:
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/OnBehalfChannelEnum'
+          description: |-
+            Как клиент сообщил
+
+            * `phone` - phone
+            * `email` - email
+            * `messenger` - messenger
+            * `in_person` - in_person
+            * `paper` - paper
+        counterparty_person:
+          type: string
+          maxLength: 200
+          x-free-text: 'у клиента без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник'
+          minLength: 1
+          description: Кто со стороны клиента
+        occurred_on:
+          type: string
+          format: date
+          description: Когда клиент сообщил; не позже сегодня
+        comment:
+          type: string
+          minLength: 1
+          description: Замечания клиента словами
+          maxLength: 4000
+        file:
+          type: string
+          format: binary
+          description: Своя редакция клиента (DOCX или XLSX); идёт на согласование ответственных
+      required:
+      - channel
+      - comment
+      - counterparty_person
+      - occurred_on
     ContractRef:
       type: object
       properties:
@@ -30041,6 +30318,16 @@ components:
           type: string
           format: date-time
           nullable: true
+        declined_on_behalf:
+          allOf:
+          - $ref: '#/components/schemas/OnBehalfSource'
+          nullable: true
+          description: 'КЛИЕНТ-ЗАМЕЧАНИЯ: отказ клиента записал сотрудник «со слов»; `null` — отказ из Кабинета или его нет'
+        record_actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContractTermCardRecordActionsEnum'
+          description: 'КЛИЕНТ-ЗАМЕЧАНИЯ: что сотрудник может записать со слов клиента сейчас (отказ или возврат продления)'
         template_edition:
           type: integer
           nullable: true
@@ -30090,6 +30377,14 @@ components:
         * `restore_renewal` - restore_renewal
         * `renew` - renew
         * `send_new_edition` - send_new_edition
+    ContractTermCardRecordActionsEnum:
+      enum:
+      - record_client_decline
+      - record_client_restore
+      type: string
+      description: |-
+        * `record_client_decline` - record_client_decline
+        * `record_client_restore` - record_client_restore
     ContractTermRuleEnum:
       enum:
       - calendar_year
@@ -32740,6 +33035,14 @@ components:
         comment:
           type: string
           description: Внутренний комментарий; партнёру не уходит.
+        party:
+          allOf:
+          - $ref: '#/components/schemas/DeskPersonKindEnum'
+          description: |-
+            КЛИЕНТ-ЗАМЕЧАНИЯ: чьи слова записаны — партнёра или клиента; нет — партнёра.
+
+            * `partner` - partner
+            * `client` - client
       required:
       - comment
       - occurred_on
@@ -33708,7 +34011,8 @@ components:
           description: 'Сотрудник подтвердил: найденная компания — другая, завести новую.'
     DeskPartnerBankAccountInRequest:
       type: object
-      description: 'Новый счёт партнёра со слов (ПАРТНЁР-ЗАМЕЧАНИЯ): поля ADR-0029 плюс откуда сведения.'
+      description: 'Новый счёт партнёра или клиента со слов (ПАРТНЁР-ЗАМЕЧАНИЯ, КЛИЕНТ-ЗАМЕЧАНИЯ): поля ADR-0029 плюс откуда
+        сведения.'
       properties:
         source:
           $ref: '#/components/schemas/OnBehalfChannelEnum'
@@ -33724,6 +34028,15 @@ components:
           type: string
           default: ''
           maxLength: 2000
+        party:
+          allOf:
+          - $ref: '#/components/schemas/DeskPersonKindEnum'
+          default: partner
+          description: |-
+            Чей счёт: партнёра (право `supply.manage`) или клиента (`deal.manage`); по умолчанию партнёра.
+
+            * `partner` - partner
+            * `client` - client
         bank_country:
           type: string
           description: ISO 3166-1 alpha-2; пусто — UZ.
@@ -37782,6 +38095,26 @@ components:
       required:
       - channel
       - counterparty_person
+    OnBehalfSource:
+      type: object
+      description: 'КЛИЕНТ-ЗАМЕЧАНИЯ: запись «со слов клиента»: канал, кто у клиента, когда сообщил и кто из сотрудников записал.'
+      properties:
+        source:
+          $ref: '#/components/schemas/OnBehalfChannelEnum'
+        person:
+          type: string
+        occurred_on:
+          type: string
+          format: date
+          nullable: true
+        recorded_by:
+          type: string
+          nullable: true
+      required:
+      - occurred_on
+      - person
+      - recorded_by
+      - source
     OpEnum:
       enum:
       - equal
@@ -45790,6 +46123,11 @@ components:
           items:
             $ref: '#/components/schemas/RemarkCardActionsEnum'
           description: Что можно этому сотруднику сейчас
+        on_behalf:
+          allOf:
+          - $ref: '#/components/schemas/OnBehalfSource'
+          nullable: true
+          description: 'КЛИЕНТ-ЗАМЕЧАНИЯ: замечания записал сотрудник «со слов» клиента; `null` — из Кабинета'
       required:
       - actions
       - author_name

@@ -571,7 +571,9 @@ function Overview({
   const { me } = useAuth();
   // ПАРТНЁР-ЗАМЕЧАНИЯ: счёт партнёра со слов вносит снабжение (в ERP — `supply.manage`)
   const canRecordAccount = canEdit(me, "erp.stock");
-  const [addingAccount, setAddingAccount] = useState(false);
+  // КЛИЕНТ-ЗАМЕЧАНИЯ: счёт клиента со слов вносит менеджер (в ERP — `deal.manage`)
+  const canRecordClientAccount = canEdit(me, "crm.clients");
+  const [addingAccount, setAddingAccount] = useState<"partner" | "client" | null>(null);
   // СУЩ-3: фото контакта — тот же запрос и то же право, что у реквизитов; карточка получает новый адрес с версией
   const upload = useUploadContactPhoto();
   const remove = useDeleteContactPhoto();
@@ -780,20 +782,31 @@ function Overview({
           <Button
             size="small"
             onClick={() => {
-              setAddingAccount(true);
+              setAddingAccount("partner");
             }}
           >
             {t("counterparty.partnerAccount.open")}
           </Button>
         ) : null}
+        {card.roles.client && canRecordClientAccount ? (
+          <Button
+            size="small"
+            onClick={() => {
+              setAddingAccount("client");
+            }}
+          >
+            {t("counterparty.partnerAccount.open", { context: "client" })}
+          </Button>
+        ) : null}
         {addingAccount ? (
           <PartnerAccountSheet
             companyId={card.id}
+            party={addingAccount}
             onSaved={() => {
-              setAddingAccount(false);
+              setAddingAccount(null);
             }}
             onCancel={() => {
-              setAddingAccount(false);
+              setAddingAccount(null);
             }}
           />
         ) : null}

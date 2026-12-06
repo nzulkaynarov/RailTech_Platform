@@ -2,7 +2,7 @@
 schema_version: 1
 system: erp
 source: "apps/erp/backend (Django model registry)"
-counts: {"tables": 174, "views": 1, "columns": 2281, "foreign_keys": 425, "constraints": 156, "indexes": 27, "soft_delete_tables": 38, "text_record_columns": 39}
+counts: {"tables": 174, "views": 1, "columns": 2294, "foreign_keys": 428, "constraints": 156, "indexes": 27, "soft_delete_tables": 38, "text_record_columns": 42}
 tables:
   - name: "accounts_companymember"
     kind: "table"
@@ -2317,6 +2317,7 @@ tables:
       - {"name": "source", "type": "string(12)", "native": "varchar(12)", "null": false, "default": ""}
       - {"name": "source_person", "type": "string(200)", "native": "varchar(200)", "null": false, "default": ""}
       - {"name": "occurred_on", "type": "date", "native": "date", "null": true}
+      - {"name": "source_party", "type": "string(7)", "native": "varchar(7)", "null": false, "default": ""}
       - {"name": "source_comment", "type": "string(2000)", "native": "varchar(2000)", "null": false, "default": ""}
       - {"name": "recorded_by_id", "type": "bigint", "native": "bigint", "null": true, "fk": {"table": "accounts_customuser", "column": "id", "on_delete": "SET_NULL"}}
       - {"name": "decided_by_id", "type": "bigint", "native": "bigint", "null": true, "fk": {"table": "accounts_customuser", "column": "id", "on_delete": "SET_NULL"}}
@@ -2941,6 +2942,10 @@ tables:
       - {"name": "renewals_count", "type": "int", "native": "smallint", "null": false, "default": 0}
       - {"name": "renewal_declined_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": true}
       - {"name": "renewal_declined_by", "type": "enum", "native": "varchar(8)", "null": false, "default": "", "choices": ["company", "client"]}
+      - {"name": "renewal_declined_source", "type": "string(12)", "native": "varchar(12)", "null": false, "default": ""}
+      - {"name": "renewal_declined_person", "type": "string(200)", "native": "varchar(200)", "null": false, "default": ""}
+      - {"name": "renewal_declined_occurred_on", "type": "date", "native": "date", "null": true}
+      - {"name": "renewal_declined_recorded_by_id", "type": "bigint", "native": "bigint", "null": true, "fk": {"table": "accounts_customuser", "column": "id", "on_delete": "SET_NULL"}}
       - {"name": "term_reminders", "type": "json", "native": "jsonb", "null": false, "default": "callable:builtins.list"}
       - {"name": "supersedes_id", "type": "bigint", "native": "bigint", "null": true, "fk": {"table": "sales_contract", "column": "id", "on_delete": "SET_NULL"}}
       - {"name": "notes", "type": "text", "native": "text", "null": false}
@@ -2999,6 +3004,10 @@ tables:
       - {"name": "renewals_count", "type": "int", "native": "smallint", "null": false, "default": 0}
       - {"name": "renewal_declined_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": true}
       - {"name": "renewal_declined_by", "type": "enum", "native": "varchar(8)", "null": false, "default": "", "choices": ["company", "client"]}
+      - {"name": "renewal_declined_source", "type": "string(12)", "native": "varchar(12)", "null": false, "default": ""}
+      - {"name": "renewal_declined_person", "type": "string(200)", "native": "varchar(200)", "null": false, "default": ""}
+      - {"name": "renewal_declined_occurred_on", "type": "date", "native": "date", "null": true}
+      - {"name": "renewal_declined_recorded_by_id", "type": "bigint", "native": "bigint", "null": true, "fk": {"table": "accounts_customuser", "column": "id", "on_delete": "DO_NOTHING", "db_constraint": false}}
       - {"name": "term_reminders", "type": "json", "native": "jsonb", "null": false, "default": "callable:builtins.list"}
       - {"name": "supersedes_id", "type": "bigint", "native": "bigint", "null": true, "fk": {"table": "sales_contract", "column": "id", "on_delete": "DO_NOTHING", "db_constraint": false}}
       - {"name": "notes", "type": "text", "native": "text", "null": false}
@@ -3021,6 +3030,10 @@ tables:
       - {"name": "author_name", "type": "string(200)", "native": "varchar(200)", "null": false, "default": ""}
       - {"name": "summary", "type": "json", "native": "jsonb", "null": false, "default": "callable:builtins.dict"}
       - {"name": "items", "type": "json", "native": "jsonb", "null": false, "default": "callable:builtins.list"}
+      - {"name": "source", "type": "string(12)", "native": "varchar(12)", "null": false, "default": ""}
+      - {"name": "source_person", "type": "string(200)", "native": "varchar(200)", "null": false, "default": ""}
+      - {"name": "occurred_on", "type": "date", "native": "date", "null": true}
+      - {"name": "recorded_by_id", "type": "bigint", "native": "bigint", "null": true, "fk": {"table": "accounts_customuser", "column": "id", "on_delete": "SET_NULL"}}
       - {"name": "resolution", "type": "string(16)", "native": "varchar(16)", "null": false, "default": ""}
       - {"name": "response", "type": "text", "native": "text", "null": false, "default": ""}
       - {"name": "resolved_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": true}

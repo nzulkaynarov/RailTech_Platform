@@ -49,7 +49,7 @@ class BankChangeRejectRequest(BaseModel):
 
 
 class PartnerBankAccountOnBehalfRequest(BaseModel):
-    """Новый счёт партнёра со слов: канал, кто у партнёра, дата (не позже сегодня), поля счёта."""
+    """Новый счёт партнёра или клиента со слов: канал, кто сообщил, дата (не позже сегодня)."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -57,6 +57,8 @@ class PartnerBankAccountOnBehalfRequest(BaseModel):
     person: str = Field(min_length=1, max_length=200)
     occurred_on: dt.date
     comment: str | None = Field(default=None, max_length=2000)
+    # КЛИЕНТ-ЗАМЕЧАНИЯ: чей счёт — партнёра (по умолчанию) или клиента; право проверяет ERP
+    party: Literal["partner", "client"] = "partner"
     bank_country: str | None = Field(default=None, max_length=2)
     holder_name: str | None = Field(default=None, max_length=255)
     holder_name_latin: str | None = Field(default=None, max_length=140)

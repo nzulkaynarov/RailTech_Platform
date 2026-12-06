@@ -188,6 +188,21 @@ class Contract(models.Model):
     renewal_declined_by = models.CharField(
         max_length=8, choices=DeclinedBy.choices, blank=True, default="", verbose_name=_("Кто отказался от продления")
     )
+    # КЛИЕНТ-ЗАМЕЧАНИЯ: отказ (или снятие отказа) клиента без Кабинета внёс сотрудник «со слов»: как сообщили, кто у клиента,
+    # когда. Пусто — отказ подан из Кабинета или его сделала компания.
+    renewal_declined_source = models.CharField(
+        max_length=12, blank=True, default="", verbose_name=_("Как сообщил клиент об отказе")
+    )
+    renewal_declined_person = models.CharField(max_length=200, blank=True, default="", verbose_name=_("Кто у клиента"))
+    renewal_declined_occurred_on = models.DateField(null=True, blank=True, verbose_name=_("Когда сообщил клиент"))
+    renewal_declined_recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name=_("Кто записал отказ"),
+    )
     term_reminders = models.JSONField(
         default=list, blank=True, verbose_name=_("Отправленные напоминания"), help_text=_("Метки вида `30:2026-12-01`")
     )
@@ -256,6 +271,18 @@ class ContractRemark(models.Model):
     author_name = models.CharField(max_length=200, blank=True, default="")
     summary = models.JSONField(default=dict, blank=True, verbose_name=_("Краткий разбор"))
     items = models.JSONField(default=list, blank=True, verbose_name=_("Что изменилось по пунктам"))
+    # КЛИЕНТ-ЗАМЕЧАНИЯ: замечания клиента без Кабинета внёс сотрудник «со слов»; пусто — замечания из Кабинета.
+    source = models.CharField(max_length=12, blank=True, default="", verbose_name=_("Как сообщил клиент"))
+    source_person = models.CharField(max_length=200, blank=True, default="", verbose_name=_("Кто у клиента"))
+    occurred_on = models.DateField(null=True, blank=True, verbose_name=_("Когда сообщил клиент"))
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name=_("Кто записал замечания"),
+    )
     resolution = models.CharField(max_length=16, blank=True, default="", db_index=True)
     response = models.TextField(blank=True, default="", verbose_name=_("Наш ответ контрагенту"))
     resolved_at = models.DateTimeField(null=True, blank=True)

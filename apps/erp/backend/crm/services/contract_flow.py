@@ -310,6 +310,32 @@ def _on_behalf_note(transition: Transition, channel: str, person: str) -> Tuple[
     return {"channel": channel, "counterparty_person": person}, None
 
 
+def on_behalf_attribution(channel: str, person: str, occurred_on) -> Tuple[Optional[dict], Optional[str]]:
+    """КЛИЕНТ-ЗАМЕЧАНИЯ: проверенная атрибуция записи «со слов клиента»: канал, кто у клиента, когда сообщил (не позже
+    сегодня). Коды: `CHANNEL_INVALID`, `COUNTERPARTY_PERSON_REQUIRED`, `OCCURRED_ON_INVALID`, `OCCURRED_ON_IN_FUTURE`.
+    """
+    import datetime as dt
+
+    if channel not in ON_BEHALF_CHANNELS:
+        return None, "CHANNEL_INVALID"
+    person = (person or "").strip()
+    if not person or len(person) > 200:
+        return None, "COUNTERPARTY_PERSON_REQUIRED"
+    if not isinstance(occurred_on, dt.date):
+        return None, "OCCURRED_ON_INVALID"
+    if occurred_on > timezone.localdate():
+        return None, "OCCURRED_ON_IN_FUTURE"
+    return {"channel": channel, "person": person, "occurred_on": occurred_on}, None
+
+
+def on_behalf_words(channel: str, person: str, occurred_on) -> str:
+    """«телефон, Ли Вэй, 27.11.2026» — строка для журнала и уведомлений."""
+    from supply.models import SOURCE_WORDS
+
+    when = occurred_on.strftime("%d.%m.%Y") if occurred_on else ""
+    return ", ".join(part for part in (SOURCE_WORDS.get(channel, channel), person, when) if part)
+
+
 def _journal(
     contract, transition: Transition, actor, *, reason: str, note: str, before: str, on_behalf: Optional[dict] = None
 ) -> None:

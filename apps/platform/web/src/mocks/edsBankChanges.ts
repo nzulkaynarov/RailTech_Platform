@@ -44,7 +44,14 @@ function list(url: URL) {
 /** Счёт партнёра со слов (ПАРТНЁР-ЗАМЕЧАНИЯ): встаёт в ту же очередь на проверку бухгалтера. */
 export function recordPartnerAccount(
   companyId: string,
-  body: { source: string; person: string; occurred_on: string; comment?: string; account: string },
+  body: {
+    source: string;
+    person: string;
+    occurred_on: string;
+    comment?: string;
+    account: string;
+    party?: "partner" | "client";
+  },
 ): BankChangeItem | "pending" {
   if (items.some((row) => row.company_id === companyId && row.status === "pending")) {
     return "pending";
@@ -52,7 +59,7 @@ export function recordPartnerAccount(
   const created: BankChangeItem = {
     id: String(500 + items.length + 1),
     company_id: companyId,
-    company_name: "Партнёр без Кабинета",
+    company_name: body.party === "client" ? "Клиент без Кабинета" : "Партнёр без Кабинета",
     company_inn: "305000111",
     company_phone: "",
     company_archived: false,
@@ -69,6 +76,7 @@ export function recordPartnerAccount(
       occurred_on: body.occurred_on,
       recorded_by: "Снабженец",
       comment: body.comment ?? "",
+      party: body.party ?? "partner",
     },
     created_at: new Date().toISOString(),
     decided_at: null,

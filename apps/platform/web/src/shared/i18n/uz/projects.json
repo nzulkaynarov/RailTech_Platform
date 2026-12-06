@@ -409,7 +409,10 @@
       "mark_signed": "Belgilandi: şartnoma imzolandi.",
       "remark_vote": "Javob saqlandi.",
       "remark_decide": "Qaror saqlandi.",
-      "withdraw": "Şartnoma bekor qilindi."
+      "withdraw": "Şartnoma bekor qilindi.",
+      "record_remark": "Mijoz izohlari yozildi va javobgarlarga yuborildi.",
+      "record_client_decline": "Mijozning uzaytirişdan voz keçişi yozildi.",
+      "record_client_restore": "Mijozning uzaytirişni qaytarişi yozildi."
     },
     "template": {
       "title": "Şablon böyiça şartnoma",
@@ -559,6 +562,32 @@
         "nobodyLink": "Xodimlar"
       },
       "next": "Hamma javob berib, rozi bölsa, kontragent tahriri özi qabul qilinadi. Hal qiluvçi ovoz izohlarni istalgan paytda yopa oladi."
+    },
+    "record": {
+      "cancel": "Bekor qiliş",
+      "date": "Mijoz qaçon bildirdi",
+      "remarks": {
+        "open": "Mijoz izohlarini yozib qöyiş",
+        "title": "Mijozning şartnomaga izohlari, uning sözlaridan",
+        "hint": "Kabinetsiz mijoz izohlarni xat, telefon yoki qoğozda bildirdi. Ular Kabinetdagi «Izohlar bor» kabi şartnoma uçun javobgarlarga ketadi.",
+        "comment": "Mijoz izohlari",
+        "commentRequired": "Izohlarni sözlar bilan yozing.",
+        "file": "Mijozning öz tahriri",
+        "fileHint": "Agar mijoz yuborgan bölsa: DOCX yoki XLSX, 20 MB gaça. Nima özgarganini köratamiz.",
+        "submit": "Izohlarni yozib qöyiş"
+      },
+      "record_client_decline": {
+        "open": "Mijozning uzaytirişdan voz keçişini yozib qöyiş",
+        "title": "Mijozning uzaytirişdan voz keçişi, uning sözlaridan",
+        "hint": "Kabinetsiz mijoz uzaytirişdan xat, telefon yoki qoğozda voz keçdi. Şartnoma muddatida tugaydi; fikridan qaytsa — «Yozib qöyiş: mijoz uzaytirişni qaytardi».",
+        "submit": "Voz keçişni yozib qöyiş"
+      },
+      "record_client_restore": {
+        "open": "Yozib qöyiş: mijoz uzaytirişni qaytardi",
+        "title": "Mijoz uzaytirişni qaytardi, uning sözlaridan",
+        "hint": "Kabinetsiz mijoz uzaytirişdan voz keçişini bekor qiliş söradi. Voz keçiş muddati çiqmaguça bekor qilinadi.",
+        "submit": "Qaytarişni yozib qöyiş"
+      }
     }
   },
   "act": {
@@ -724,7 +753,20 @@
     "invoice_create_not_allowed": "Hisob çiqariş huquqi bor xodim hisob çiqara oladi, loyiha bajarilmagan bölsa.",
     "seller_bank_details_required": "Hisob yaratildi, lekin çiqarilmadi: kompaniyaning rekvizitlari, STIR va manzilini töldiring.",
     "invoice_no_lines": "Summa va hisob maqsadini kiriting.",
-    "invoice_line_invalid": "Summani tekşiring: u noldan katta bölişi kerak."
+    "invoice_line_invalid": "Summani tekşiring: u noldan katta bölişi kerak.",
+    "contract_remark_not_allowed": "Şartnoma hozir mijozda emas. Sahifani yangilang.",
+    "remark_open": "Mijozning oldingi izohlari hali kelişilmoqda.",
+    "term_notice_passed": "Uzaytirişdan voz keçiş muddati çiqdi.",
+    "term_already_declined": "Uzaytirişdan allaqaçon voz keçilgan.",
+    "term_not_auto_renewing": "Şartnoma özi uzaytirilmaydi: voz keçadigan narsa yöq.",
+    "term_not_declined": "Mijozning uzaytirişdan voz keçişi yöq.",
+    "term_not_set": "Şartnomada hali muddat yöq.",
+    "channel_invalid": "Mijoz qanday bildirganini tanlang.",
+    "counterparty_person_required": "Mijoz tomondan kim ekanini yozing.",
+    "occurred_on_in_future": "Sanani kiriting, bugundan keç emas.",
+    "occurred_on_invalid": "Sanani kiriting, bugundan keç emas.",
+    "comment_required": "Izohlarni sözlar bilan yozing.",
+    "file_invalid": "Fayl mos emas: DOCX yoki XLSX, 20 MB gaça."
   },
   "state": {
     "retry": "Qayta uriniş",

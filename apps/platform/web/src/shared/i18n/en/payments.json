@@ -501,6 +501,7 @@
       "bank_change_stale": "The details changed after submission. Reject the request.",
       "company_archived": "The company is archived: details cannot be applied.",
       "unknown": "Could not save the decision. Please retry."
-    }
+    },
+    "onBehalf_client": "From the client"
   }
 }

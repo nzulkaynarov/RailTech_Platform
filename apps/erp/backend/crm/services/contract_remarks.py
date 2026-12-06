@@ -29,6 +29,7 @@ from core.validators import assert_content_matches_extension
 from ..constants import ContractStatusCode as S
 from ..models import ActivityLog, Contract, ContractRemark, ContractRemarkVote
 from . import contract_compare
+from .contract_flow import on_behalf_words
 
 COMMENT_MAX = 4000
 REMARK_EXTENSIONS = frozenset({".docx", ".xlsx"})
@@ -121,6 +122,16 @@ def load_upload(company, upload_id, deal):
     try:
         with upload.file.open("rb") as stream:
             content = stream.read()
+    except OSError:
+        return None, None, "FILE_INVALID"
+    return _checked_file(content, name)
+
+
+def _checked_file(content: bytes, name: str):
+    """Своя редакция клиента: расширение DOCX или XLSX, сигнатура совпадает, архив не бомба."""
+    if os.path.splitext(name)[1].lower() not in REMARK_EXTENSIONS:
+        return None, None, "FILE_INVALID"
+    try:
         assert_content_matches_extension(ContentFile(content, name=name), label="Contract")
         contract_compare.check_archive(content)  # до python-docx: архив-бомба не разбирается вовсе
     except (OSError, ValidationError, contract_compare.HostileFile):
@@ -161,20 +172,65 @@ def submit_remark(
     return _store_remark(contract_id, contact, comment, content, name, analysis)
 
 
+def staff_record_remark(
+    contract_id: int,
+    actor,
+    *,
+    channel: str,
+    person: str,
+    occurred_on,
+    comment: str,
+    upload=None,
+) -> Tuple[Optional[ContractRemark], Optional[str]]:
+    """КЛИЕНТ-ЗАМЕЧАНИЯ: сотрудник вносит замечания клиента без Кабинета «со слов» — письмо, звонок, бумага; своя редакция
+    клиента (DOCX или XLSX) прикладывается файлом. Путь дальше тот же, что у «Есть замечания» из Кабинета: разбор,
+    уведомление ответственным, их ответы и решение директора; в карточке видно, кто записал и от кого.
+
+    Коды: `CONTRACT_NOT_FOUND`, `MEMBER_REQUIRED_FOR_ACTION` (нет права `contract.manage`), `CONTRACT_REMARK_NOT_ALLOWED`
+    (договор не у клиента), `REMARK_OPEN` (прежние ещё на согласовании), `CHANNEL_INVALID`,
+    `COUNTERPARTY_PERSON_REQUIRED`, `OCCURRED_ON_INVALID`, `OCCURRED_ON_IN_FUTURE`, `COMMENT_REQUIRED`, `FILE_INVALID`.
+    """
+    from .contract_flow import is_staff, may, on_behalf_attribution
+
+    contract = (
+        Contract.objects.select_related("deal__company", "status", "quote", "currency").filter(pk=contract_id).first()
+    )
+    if contract is None:
+        return None, "CONTRACT_NOT_FOUND"
+    if not (is_staff(actor) and may(actor, "contract.manage")):
+        return None, "MEMBER_REQUIRED_FOR_ACTION"
+    if contract.status_code != S.PENDING_CLIENT:
+        return None, "CONTRACT_REMARK_NOT_ALLOWED"
+    attribution, error = on_behalf_attribution(channel, person, occurred_on)
+    if error:
+        return None, error
+    comment = (comment or "").strip()
+    if not comment or len(comment) > COMMENT_MAX:
+        return None, "COMMENT_REQUIRED"
+    content, name, analysis = None, "", {"items": [], "summary": dict(contract_compare.EMPTY_SUMMARY)}
+    if upload is not None:
+        content, name, error = _checked_file(upload.read(), upload.name or "")
+        if error:
+            return None, error
+        analysis = contract_compare.compare_upload(contract, content, name)
+        content.seek(0)
+    return _store_remark(contract_id, None, comment, content, name, analysis, by_staff={**attribution, "user": actor})
+
+
 @transaction.atomic
-def _store_remark(contract_id, contact, comment, content, name, analysis):
+def _store_remark(contract_id, contact, comment, content, name, analysis, *, by_staff: Optional[dict] = None):
     from .contracts import portal_contact_may_sign
 
     contract = _locked(contract_id)
     if contract is None:
         return None, "CONTRACT_NOT_FOUND"
-    if not portal_contact_may_sign(contact, contract):
+    if by_staff is None and not portal_contact_may_sign(contact, contract):
         return None, "MEMBER_REQUIRED_FOR_ACTION"
     if contract.status_code != S.PENDING_CLIENT:
         return None, "CONTRACT_REMARK_NOT_ALLOWED"
     if open_remark(contract) is not None:
         return None, "REMARK_OPEN"
-    who = (getattr(contact, "name", "") or "").strip()
+    who = by_staff["person"] if by_staff else (getattr(contact, "name", "") or "").strip()
     try:
         with transaction.atomic():
             remark = ContractRemark.objects.create(
@@ -186,10 +242,23 @@ def _store_remark(contract_id, contact, comment, content, name, analysis):
                 author_name=who,
                 summary={**analysis["summary"], "comparable": analysis.get("comparable", False)},
                 items=analysis["items"],
+                source=by_staff["channel"] if by_staff else "",
+                source_person=by_staff["person"] if by_staff else "",
+                occurred_on=by_staff["occurred_on"] if by_staff else None,
+                recorded_by=by_staff["user"] if by_staff else None,
             )
     except IntegrityError:
         return None, "REMARK_OPEN"
-    _journal(contract, None, "contract.remark_received", "Получены замечания контрагента", contact=contact)
+    if by_staff:
+        _journal(
+            contract,
+            by_staff["user"],
+            "contract.remark_recorded_by_staff",
+            "Сотрудник записал замечания клиента",
+            on_behalf=on_behalf_words(by_staff["channel"], by_staff["person"], by_staff["occurred_on"]),
+        )
+    else:
+        _journal(contract, None, "contract.remark_received", "Получены замечания контрагента", contact=contact)
     _notify_reviewers(contract, remark)
     return remark, None
 
@@ -208,11 +277,16 @@ def _notify_reviewers(contract, remark) -> None:
         if points:
             parts.append(f"{word} п. {', '.join(points)}")
     brief = "; ".join(parts) or (remark.comment[:160])
+    via = (
+        f" (записал сотрудник: {on_behalf_words(remark.source, remark.source_person, remark.occurred_on)})"
+        if remark.source
+        else ""
+    )
     for person in reviewers(contract):
         notify_user(
             user=person,
             title=f"Замечания к договору {contract.number}",
-            message=f"{remark.author_name or 'Контрагент'}: {brief}. Ответьте «Согласен» или «Не согласен».",
+            message=f"{remark.author_name or 'Контрагент'}{via}: {brief}. Ответьте «Согласен» или «Не согласен».",
             link=_link(contract),
             deal=contract.deal,
             type_code="INFO",

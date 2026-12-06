@@ -51,6 +51,9 @@ ContractAction = Literal[
     "remark_vote",
     "remark_decide",
     "withdraw",  # DOC-CANCEL: отмена договора до подписи, причина обязательна
+    # КЛИЕНТ-ЗАМЕЧАНИЯ: отказ клиента от продления (или возврат) записал сотрудник
+    "record_client_decline",
+    "record_client_restore",
 ]
 TermActionCode = Literal["decline_renewal", "restore_renewal", "renew", "send_new_edition"]
 TermState = Literal["open", "renews", "ends", "expired"]
@@ -242,6 +245,15 @@ class ProjectContractTemplate(BaseModel):
     actions: list[TemplateActionCode]
 
 
+class ClientOnBehalfSource(BaseModel):
+    """КЛИЕНТ-ЗАМЕЧАНИЯ: «со слов клиента»: канал, кто у клиента, когда, кто записал."""
+
+    source: OnBehalfChannel
+    person: str
+    occurred_on: dt.date | None
+    recorded_by: str | None
+
+
 class ProjectContractTerm(BaseModel):
     """Срок подписанного договора (ДС-1): считает ERP при подписании; вручную не вводится."""
 
@@ -256,6 +268,9 @@ class ProjectContractTerm(BaseModel):
     foreign: bool
     declined_by: Literal["company", "client"] | None
     declined_at: dt.datetime | None
+    # КЛИЕНТ-ЗАМЕЧАНИЯ: отказ клиента записал сотрудник со слов; `None` — из Кабинета или отказа нет
+    declined_on_behalf: ClientOnBehalfSource | None = None
+    record_actions: list[Literal["record_client_decline", "record_client_restore"]] = []
     template_edition: int | None
     newer_edition: int | None
     confidentiality_years: int | None
@@ -321,6 +336,8 @@ class ProjectContractRemark(BaseModel):
     deciders: list[ProjectPerson]
     dispute: bool
     actions: list[RemarkActionCode]
+    # КЛИЕНТ-ЗАМЕЧАНИЯ: замечания записал сотрудник со слов клиента; `None` — из Кабинета
+    on_behalf: ClientOnBehalfSource | None = None
 
 
 class ProjectContract(ProjectContractRef):
@@ -341,6 +358,8 @@ class ProjectContract(ProjectContractRef):
     template: ProjectContractTemplate | None = None
     term: ProjectContractTerm | None = None
     remark: ProjectContractRemark | None = None
+    # КЛИЕНТ-ЗАМЕЧАНИЯ: `record_remark` — «Записать замечания клиента»
+    record_actions: list[Literal["record_remark"]] = []
     total: ProjectMoney | None
     created_at: dt.datetime
     client_agreed_at: dt.datetime | None
@@ -530,9 +549,19 @@ class ContractActionIn(BaseModel):
     agreement_number: str | None = Field(
         default=None, max_length=64, description="Номер доп. соглашения (renew)"
     )
+    occurred_on: dt.date | None = Field(
+        default=None, description="Когда клиент сообщил (`record_client_*`)"
+    )
 
     @model_validator(mode="after")
     def _reason_for_reject(self) -> "ContractActionIn":
+        if self.action in ("record_client_decline", "record_client_restore"):
+            if self.channel is None:
+                raise ValueError("channel")
+            if not (self.counterparty_person or "").strip():
+                raise ValueError("counterparty_person")
+            if self.occurred_on is None:
+                raise ValueError("occurred_on")
         if self.action == "request_deviation" and not (self.text or "").strip():
             raise ValueError("text")
         if self.action in ("remark_vote", "remark_decide") and self.approve is None:
@@ -549,6 +578,17 @@ class ContractActionIn(BaseModel):
             if not (self.counterparty_person or "").strip():
                 raise ValueError("counterparty_person")
         return self
+
+
+class ContractRemarksRecordIn(BaseModel):
+    """«Записать замечания клиента» (КЛИЕНТ-ЗАМЕЧАНИЯ): канал, кто у клиента, дата, слова."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    channel: OnBehalfChannel
+    counterparty_person: str = Field(min_length=1, max_length=200)
+    occurred_on: dt.date
+    comment: str = Field(min_length=1, max_length=4000)
 
 
 class ActActionIn(BaseModel):
