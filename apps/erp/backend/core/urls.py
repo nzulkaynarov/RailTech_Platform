@@ -1,6 +1,6 @@
 from ai.views_imports import (
-    ImportAccessView,
     ImportAcceptView,
+    ImportAccessView,
     ImportApplyView,
     ImportCancelView,
     ImportHeaderView,
