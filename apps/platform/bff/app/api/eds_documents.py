@@ -26,6 +26,7 @@ from app.clients.erp_company import counterparty_snapshot
 from app.deal_number_live import live_deal_number
 from app.deps import Authed, Rule, require, require_any
 from app.doc_numbers import DOC_NUMBER_RE as NUMBER_RE
+from app.eds_approvals import lifecycle_by_route
 from app.eds_documents import (
     API,
     EdsProxy,
@@ -144,7 +145,14 @@ async def list_documents(
             params["kind"] = kind
         if q:
             params["q"] = q
-        return registry_page(await proxy.request("GET", f"{API}/registry", params=params))
+        page = registry_page(await proxy.request("GET", f"{API}/registry", params=params))
+        # КП-СТАТУС: одобренное КП после отправки — слово состояния из ERP, а не «Одобрено»
+        quotes = [r.id for r in page.items if r.kind == "quote" and r.status == "approved"]
+        if quotes:
+            states = await lifecycle_by_route(authed, proxy, quotes)
+            for row in page.items:
+                row.quote_state = states.get(row.id)
+        return page
     kinds = [k for k in (kind or []) if k in DOCUMENT_KINDS]
     if kind and not kinds:
         return EdsDocumentPage(items=[], next_cursor=None)

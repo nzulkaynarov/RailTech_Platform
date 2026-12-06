@@ -683,15 +683,23 @@ describe("Условия КП: маржа — группа cost_margin", () => {
     expect(readCompanyMock().quote.default_margin_percent).toBe("18.00");
   });
 
-  it("РАСЧ-3: целевая маржа — не больше 95 %, как у сервера", async () => {
+  it("КП-ПРАВДА: целевая маржа 96 не обрезается молча до 95: поле говорит «От 0 до 95 %», сохранения нет", async () => {
     await openTab("quote");
     const target = await screen.findByLabelText("Целевая маржа, %");
-    expect(target).toHaveAttribute("aria-valuemax", "95");
+    const before = readCompanyMock().quote.target_margin_percent;
     fireEvent.change(target, { target: { value: "96" } });
     fireEvent.blur(target);
-    await waitFor(() => {
-      expect(target).toHaveDisplayValue(/^95/);
-    });
+    fireEvent.click(await button("Сохранить условия"));
+    expect(await screen.findByText("От 0 до 95 %")).toBeInTheDocument();
+    expect(target).toHaveDisplayValue(/^96/);
+    expect(readCompanyMock().quote.target_margin_percent).toBe(before);
+  });
+
+  it("КП-ПРАВДА: подсказка порога говорит, что делает система, — обоснование при отправке, а не согласование", async () => {
+    await openTab("quote");
+    await screen.findByLabelText("Минимальная маржа, %");
+    expect(screen.getByText(/только с письменным обоснованием/)).toBeInTheDocument();
+    expect(screen.queryByText(/требует согласования/)).toBeNull();
   });
 
   it("сроки цен партнёров и напоминаний об акте — настройки, а не константы (задача «Н3c»)", async () => {

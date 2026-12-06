@@ -1,4 +1,4 @@
-import type { EdsRegistryKind } from "../../../shared/api/generated/model";
+import type { EdsRegistryKind, QuoteLifecycle } from "../../../shared/api/generated/model";
 import type { StatusKind } from "../../../shared/lib/statuses";
 
 /**
@@ -43,11 +43,16 @@ export function statusEntry(
   kind: EdsRegistryKind,
   status: string,
   awaitingSignature = false,
+  quoteState: QuoteLifecycle | null = null,
 ): { kind: StatusKind; key: string | undefined; code: string } {
   if (kind === "letter_out" && status === "draft" && awaitingSignature) {
     return { kind: "memo", key: "documents:status.signing", code: "signing" };
   }
   if (kind === "letter_in") return { kind: "incoming", key: LETTER_IN[status], code: status };
+  // КП-СТАТУС: одобренное КП после отправки называется состоянием КП, а не «Одобрено»
+  if (kind === "quote" && status === "approved" && quoteState) {
+    return { kind: "quote", key: `dictionary:status.quote.${quoteState}`, code: quoteState };
+  }
   if (kind === "quote") return { kind: "quote", key: QUOTE[status], code: status };
   return { kind: "memo", key: DOCUMENT[status], code: status };
 }

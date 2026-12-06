@@ -28823,7 +28823,7 @@ components:
           format: decimal
           pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
           title: Порог маржи (%)
-          description: Минимальная валовая маржа (на цене). Ниже — КП требует согласования.
+          description: Минимальная валовая маржа (на цене). Ниже — КП уйдёт клиенту только с письменным обоснованием.
         target_margin_percent:
           type: string
           format: decimal
@@ -40099,7 +40099,7 @@ components:
           format: decimal
           pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
           title: Порог маржи (%)
-          description: Минимальная валовая маржа (на цене). Ниже — КП требует согласования.
+          description: Минимальная валовая маржа (на цене). Ниже — КП уйдёт клиенту только с письменным обоснованием.
         target_margin_percent:
           type: string
           format: decimal

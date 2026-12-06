@@ -25128,6 +25128,9 @@ components:
         signer:
           oneOf: [{$ref: '#/components/schemas/EdsPerson'}, {type: 'null'}]
           description: 'ГЛ-0. У кого письмо на подписи (вычисленный или выбранный подписант); у остальных строк — `null`. Отдаёт реестр «Все документы»'
+        quote_state:
+          oneOf: [{$ref: '#/components/schemas/QuoteLifecycle'}, {type: 'null'}]
+          description: 'КП-СТАТУС: состояние КП после отправки; `null` или нет поля — слово даёт `status`'
         undelivered: {type: boolean, description: 'Исходящее письмо не ушло адресату (СЦ-1): строка остаётся в «Исходящих» с меткой «Не отправлено»'}
         kind: {$ref: '#/components/schemas/EdsRegistryKind'}
         id: {type: string, format: uuid}
@@ -25594,6 +25597,12 @@ components:
       type: string
       enum: [open, approved, returned, rejected]
       description: Статус маршрута согласования EDS; открыт — ждёт решения
+    QuoteLifecycle:
+      type: string
+      enum: [sent, accepted, declined, expired, closed]
+      description: >-
+        КП-СТАТУС: состояние одобренного КП после отправки (статус КП в ERP) — одно слово везде: отправлено клиенту, принято,
+        отклонено клиентом, срок истёк, закрыто вместе с заявкой. Нет поля или `null` — слово даёт статус маршрута
     ApprovalDecision:
       type: string
       enum: [approve, return, reject]
@@ -25624,6 +25633,9 @@ components:
         total: {oneOf: [{$ref: '#/components/schemas/EdsMoney'}, {type: 'null'}], description: Итог с НДС из снимка КП}
         due: {type: [string, 'null'], format: date, description: Срок расчёта из резолюции (снимок КП)}
         status: {$ref: '#/components/schemas/ApprovalRouteStatus'}
+        quote_state:
+          oneOf: [{$ref: '#/components/schemas/QuoteLifecycle'}, {type: 'null'}]
+          description: 'КП-СТАТУС: состояние КП после отправки; `null` или нет поля — слово даёт `status`'
         can_decide: {type: boolean, description: Текущий шаг ждёт этого сотрудника (из маршрута EDS; не удалось прочитать — `false`)}
         outgoing_number: {type: [string, 'null'], description: ИСХ-номер одобренного КП}
         created_at: {type: string, format: date-time, description: Когда КП пришло на одобрение}
@@ -25871,6 +25883,9 @@ components:
           description: 'Версию заменила более новая (D26G-2): карточка — история, «Заменена версией N», решений нет; `null` — актуальна'
         round: {type: integer, minimum: 1}
         status: {$ref: '#/components/schemas/ApprovalRouteStatus'}
+        quote_state:
+          oneOf: [{$ref: '#/components/schemas/QuoteLifecycle'}, {type: 'null'}]
+          description: 'КП-СТАТУС: состояние КП после отправки; `null` или нет поля — слово даёт `status`'
         stage: {$ref: '#/components/schemas/StepCode'}
         can_decide: {type: boolean}
         acting_for:

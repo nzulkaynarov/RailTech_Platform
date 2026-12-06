@@ -101,6 +101,7 @@ async def list_quotes(
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> QuoteApprovalPage:
     return await quote_page(
+        authed,
         _proxy(authed),
         mine=scope == "mine",
         status=list(dict.fromkeys(status or [])),

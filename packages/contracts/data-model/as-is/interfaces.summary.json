@@ -422,7 +422,7 @@
       "pattern": "(.*_)?(quantity|qty|count|volume|weight|tonnage|mass)(_.*)?"
     },
     "status": {
-      "distinct_names": 32,
+      "distinct_names": 33,
       "names": {
         "applied_stage": 1,
         "approval_status": 1,
@@ -442,6 +442,7 @@
         "mail_state": 4,
         "platform_status": 2,
         "proposed_stage": 1,
+        "quote_state": 3,
         "receipt_state": 4,
         "relationship_status": 1,
         "review_state": 4,
@@ -457,7 +458,7 @@
         "stock_status": 10,
         "to_stage": 1
       },
-      "occurrences": 390,
+      "occurrences": 393,
       "pattern": "(.*_)?(status|state|stage)(_.*)?"
     },
     "unit": {
@@ -504,12 +505,12 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 128,
     "openapi_files": 6,
-    "openapi_schemas": 2595,
+    "openapi_schemas": 2596,
     "operations": 1718,
     "operations_with_operation_id": 1718,
-    "properties_all_nested": 14411,
+    "properties_all_nested": 14414,
     "properties_all_nested_events": 751,
-    "properties_with_description": 4721,
+    "properties_with_description": 4724,
     "properties_with_extension": 15,
     "properties_with_max_length": 1421,
     "properties_with_pattern": 414
@@ -517,7 +518,7 @@
   "enum_case": {
     "enums_by_family": {
       "UPPER": 23,
-      "lower": 895,
+      "lower": 896,
       "mixed": 10,
       "other": 5
     },
@@ -549,7 +550,7 @@
       },
       "platform-bff": {
         "UPPER": 9,
-        "lower": 400,
+        "lower": 401,
         "mixed": 10,
         "other": 1
       }
@@ -557,7 +558,7 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3467,
+      "lower": 3472,
       "other": 59
     }
   },
@@ -782,9 +783,9 @@
       "openapi": "3.1.0",
       "operations": 619,
       "operations_with_operation_id": 619,
-      "properties_all_nested": 5319,
-      "properties_top_level": 5178,
-      "schemas": 1045
+      "properties_all_nested": 5322,
+      "properties_top_level": 5181,
+      "schemas": 1046
     }
   }
 }
