@@ -534,3 +534,29 @@ def test_review_returns_the_recognized_header_kept_by_the_read(client):
     imports.finish(draft.import_id, Recognition(ImportDraft.STATE_REVIEW, "request", rows=[], header=header))
 
     assert client.get(url("review/")).json()["recognized_header"] == header
+
+
+def test_access_follows_the_same_gate_as_the_review_window(client, user_factory, monkeypatch):
+    """STAND22-FIX N2: `access/` отвечает тем же правилом, что окно: чужой без снабжения — нет; снабжение без цен
+    поставщика на прайсе — нет, на заявке — да; автор — да."""
+    from ai import views_imports
+    from integration.models import CrmUserMapping
+
+    draft = make_draft(row())
+    reader = user_factory(email="reader@example.com", username="reader")
+    author = user_factory(email="author2@example.com", username="author2")
+    CrmUserMapping.objects.create(user=author, crm_user_id=5)
+    api_reader, api_author = APIClient(), APIClient()
+    api_reader.force_authenticate(reader)
+    api_author.force_authenticate(author)
+    monkeypatch.setattr(views_imports, "staff_has_permission", lambda user, perms: user == reader)
+    assert client.get(url("access/")).json() == {"can_review": True}  # суперпользователь
+    monkeypatch.setattr(views_imports, "can_view_supplier_prices", lambda user: False)
+
+    assert api_author.get(url("access/")).json() == {"can_review": True}
+    assert api_reader.get(url("access/")).json() == {"can_review": False}  # прайс без цен поставщика
+    assert api_reader.get(url("review/")).status_code == 403  # окно отказывает так же
+    draft.proposed_type_code = "request"
+    draft.save()
+    assert api_reader.get(url("access/")).json() == {"can_review": True}
+    assert client.get(f"/api/v1/ai/imports/{uuid.uuid4()}/access/").status_code == 404

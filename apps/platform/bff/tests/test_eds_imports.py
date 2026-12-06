@@ -12,6 +12,7 @@ import pytest
 from app.cookies import CSRF_HEADER
 from tests.backends import Backends
 from tests.conftest import ContractChecker, Web
+from tests.consts import ERP_URL
 from tests.eds_letters_support import EdsFake, eds_error_body
 
 BASE = "/api/v1/eds/imports"
@@ -52,7 +53,15 @@ EDS_IMPORT: dict[str, Any] = {
 
 
 @pytest.fixture
-def eds(be: Backends) -> EdsFake:
+def access(be: Backends) -> Any:
+    """ERP: откроет ли окно проверки (`access/`, N2); по умолчанию — да."""
+    return be.router.get(f"{ERP_URL}/api/v1/ai/imports/{IMPORT_ID}/access/").mock(
+        return_value=httpx.Response(200, json={"can_review": True})
+    )
+
+
+@pytest.fixture
+def eds(be: Backends, access: Any) -> EdsFake:
     fake = EdsFake(be)
     fake.answer("POST", "imports", httpx.Response(201, json=EDS_IMPORT))
     fake.answer(
@@ -447,3 +456,41 @@ async def test_source_file_streams_as_attachment_and_has_no_cache(web: Web, eds:
     missing = await web.client.get(f"{BASE}/{IMPORT_ID}/source")
     assert missing.status_code == 404
     assert missing.json()["message"] == "Файл не найден."
+
+
+@pytest.mark.parametrize(
+    ("erp", "expected"),
+    [
+        (httpx.Response(200, json={"can_review": True}), True),
+        (httpx.Response(200, json={"can_review": False}), False),
+        (httpx.Response(403, json={"detail": "ROLE_NOT_PERMITTED"}), False),
+        (httpx.Response(404, json={"detail": "import_not_found"}), False),
+        (httpx.Response(503, json={}), None),
+    ],
+)
+async def test_card_says_whether_erp_opens_the_review_window(
+    web: Web, eds: EdsFake, access: Any, erp: httpx.Response, expected: bool | None
+) -> None:
+    """N2: «Открыть проверку» решает ERP (`_gate`), а не права раздела; нет ответа — `null`."""
+    access.mock(return_value=erp)
+    eds.answer(
+        "GET",
+        f"imports/{IMPORT_ID}",
+        httpx.Response(200, json={**EDS_IMPORT, "state": "awaiting_review"}),
+    )
+    assert (await web.login(["MANAGER"])).status_code == 200
+
+    card = (await web.client.get(f"{BASE}/{IMPORT_ID}")).json()
+
+    assert card["can_review"] is expected
+
+
+async def test_erp_is_not_asked_where_there_is_no_review_window(
+    web: Web, eds: EdsFake, access: Any
+) -> None:
+    assert (await web.login(["MANAGER"])).status_code == 200
+
+    card = (await web.client.get(f"{BASE}/{IMPORT_ID}")).json()  # «Читается»
+
+    assert card["can_review"] is None
+    assert access.call_count == 0

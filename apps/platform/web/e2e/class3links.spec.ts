@@ -5,7 +5,7 @@ import { expectNoViolations } from "./support/axe";
 import { chooseOrAddAddressee, fillDate } from "./support/fields";
 
 // Класс «ссылка ведёт туда, где человека ждёт отказ» (волна 31): автор без права на снабжение открывает проверку своего
-// импорта, чужой — видит «Проверяет снабжение»; пропущенные строки названы с причиной; письмо без номера показывает
+// импорта, чужой — видит подпись «Проверяет …» с именем автора; пропущенные строки названы с причиной; письмо без номера показывает
 // «Импорт создаётся…», а не вечное «появится через минуту». Обе ширины, axe, снимки в docs/screens/class3links/.
 const WIDTHS = [1512, 390] as const;
 const AWAITING = "c0000000-0000-4000-8000-000000000144";
@@ -41,7 +41,7 @@ test.describe("класс «кнопка без права»: импорт", () 
       );
       await page.reload();
       const foreign = panelOf(page, width);
-      await expect(foreign.getByTestId("import-review-by")).toHaveText("Проверяет снабжение.");
+      await expect(foreign.getByTestId("import-review-by")).toHaveText(/^Проверяет .+\.$/);
       await expect(foreign.getByRole("link", { name: "Открыть проверку" })).toBeHidden();
       await expectNoViolations(page, `чужой импорт ${String(width)}`);
       await expectFits(page, "чужой импорт");

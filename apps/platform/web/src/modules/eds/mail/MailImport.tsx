@@ -5,11 +5,21 @@ import { useTranslation } from "react-i18next";
 import { canEdit } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import type { InboundMail } from "../../../shared/api/generated/model";
-import { importInboundMail } from "../../../shared/api/generated/platform-bff";
+import { importInboundMail, useGetEdsImport } from "../../../shared/api/generated/platform-bff";
 import { LinkButton } from "../../../shared/ui/LinkButton";
 import { canOpenReview, reviewPath } from "../imports/importPath";
 import { GIVE_UP_MS, POLL_MS } from "./mailModel";
 import { useMailRun } from "./useMailRun";
+
+/** «Открыть проверку» письма: окно открывает ERP (`can_review` импорта); пока ответа нет — по правам раздела. */
+function ReviewLink({ importId, assigneeMine }: { importId: string; assigneeMine: boolean }) {
+  const { t } = useTranslation("letters");
+  const { me } = useAuth();
+  const query = useGetEdsImport(importId, { query: { retry: false, staleTime: 60_000 } });
+  const canReview = query.data?.can_review ?? canOpenReview(me, assigneeMine);
+  if (!canReview) return null;
+  return <LinkButton to={reviewPath(importId)}>{t("mail.import.open")}</LinkButton>;
+}
 
 function NumberPending({ reload }: { reload: () => void }) {
   const { t } = useTranslation("letters");
@@ -78,9 +88,11 @@ export function MailImport({
           <NumberPending reload={reload} />
         )}
         <div className="pf-fp-row">
-          {number &&
-          canOpenReview(me, mail.assignee != null && String(mail.assignee.id) === me.id) ? (
-            <LinkButton to={reviewPath(mail.import_id)}>{t("mail.import.open")}</LinkButton>
+          {number ? (
+            <ReviewLink
+              importId={mail.import_id}
+              assigneeMine={mail.assignee != null && String(mail.assignee.id) === me.id}
+            />
           ) : null}
         </div>
       </section>

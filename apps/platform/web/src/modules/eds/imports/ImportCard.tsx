@@ -76,7 +76,8 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
       </div>
     );
   const item = query.data;
-  const canReview = canOpenReview(me, item.mine);
+  // Окно проверки открывает ERP: его ответ (`can_review`) главный, права раздела — только если ответа нет
+  const canReview = item.can_review ?? canOpenReview(me, item.mine);
   const file = item.file ?? item.parts[0]?.file ?? null;
   // «Не прочитан» с известным типом: то же действие «Открыть проверку» даёт пустую таблицу, строки вводятся вручную
   const manualType =
@@ -297,9 +298,10 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
             {t("panel.openReview")}
           </Button>
         </div>
-      ) : item.state === "awaiting_review" ? (
+      ) : item.state === "awaiting_review" && !item.mine && item.author ? (
+        // Автор открывает проверку своего импорта всегда (ERP пускает автора) и видит его сам; роль не называем: чужой импорт видят не все
         <p className="pf-import-hint" data-testid="import-review-by">
-          {t("panel.reviewBy")}
+          {t("panel.reviewBy", { name: item.author.name })}
         </p>
       ) : null}
       {item.can_cancel ? (
