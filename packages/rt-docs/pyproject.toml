@@ -13,7 +13,7 @@ dependencies = [
     "pyyaml>=6.0.3",
     "qrcode>=8.0",
     "referencing>=0.36.2",
-    "weasyprint>=69,<70",  # rt_docs.pdf опирается на внутренности 69 — проверка версии при импорте (engine.py)
+    "weasyprint>=70,<71",  # rt_docs.pdf опирается на внутренности 70 — проверка версии при импорте (engine.py)
 ]
 
 [dependency-groups]
@@ -28,7 +28,7 @@ dev = [
 
 [tool.uv]
 # Та же версия движка, что в образе ERP (apps/erp/backend/requirements.txt): одна вёрстка PDF во всём ансамбле.
-constraint-dependencies = ["weasyprint==69.0"]
+constraint-dependencies = ["weasyprint==70.0"]
 
 [build-system]
 requires = ["hatchling>=1.27"]

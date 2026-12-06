@@ -6,3 +6,7 @@ allowBuilds:
   core-js: false
   protobufjs: false
   '@scarf/scarf': false # телеметрия @asyncapi/parser — не нужна
+# Security (DEPS-3): транзитивные точные пины, закрывающие Dependabot; дев-инструменты, в рантайм не входят.
+overrides:
+  undici@7.29.1: 7.30.1
+  postcss@8.4.49: 8.5.23

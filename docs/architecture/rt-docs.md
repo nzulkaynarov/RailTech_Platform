@@ -210,7 +210,7 @@ WeasyPrint и по PDF через pypdf с допуском 0,03; точное �
   - **Отправка адресату** — после итогового PDF: `mail.requested` (`notify = true`, вложение — подписанная ссылка на 24 ч),
     итог `crm.mail.sent|failed` → журнал `document_mailings` (B-W18AP1-1).
 - **ERP**: пакет копией в `site-packages` (как `rt_bus`); в образе ERP WeasyPrint 69.0 (`requirements.txt`) — та же мажорная версия,
-  которую требует пакет (`weasyprint>=69,<70` в зависимостях, проверка при импорте `rt_docs.pdf`; lock пакета — 69.0).
+  которую требует пакет (`weasyprint>=70,<71` в зависимостях, проверка при импорте `rt_docs.pdf`; lock пакета — 70.0).
   **Подключено (план 2.6, 2026-11-15)**: контекст сборки `rtdocs` и `COPY --from=contracts documents` в образе ERP,
   `RT_DOCS_CONTRACTS_DIR=/opt/rt/contracts/documents`; **сетка документа** (ДОК-4, 2026-11-17) у КП и счёта:
   `footer_columns` и `return_address` бланка — из «Компании и бланков» и основного счёта в сумах, клиент — в окне конверта,
