@@ -269,6 +269,7 @@ exports[`карты статусов > снимок карты: изменени
     "accepted": "green",
     "approved": "green",
     "at_director": "gold",
+    "closed": "default",
     "declined": "red",
     "draft": "default",
     "expired": "red",

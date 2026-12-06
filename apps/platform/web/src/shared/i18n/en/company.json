@@ -265,7 +265,7 @@
     "fxAgeHint": "From 1 to 90 days.",
     "invalidField": "Check the value",
     "marginRange": "From 0 to 95 %",
-    "thresholdRange": "From 0 to 100 %",
+    "thresholdRange": "From 0 to 100",
     "note": "New quotes take these values; issued quotes do not change.",
     "remindOverdue": "Remind customers about overdue invoices",
     "remindOverdueHint": "Once a day at 10:00 Tashkent time — a reminder for every invoice more than three days past due: in the client's notifications and by email. Off by default.",
