@@ -379,6 +379,7 @@ function approvedQuote(): QuoteApprovalCard {
   return {
     ...base,
     status: "approved",
+    quote_state: "sent",
     can_decide: false,
     allowed_decisions: [],
     outgoing_number: "ИСХ-027/26",

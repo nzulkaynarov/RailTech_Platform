@@ -237,3 +237,37 @@ export function InternalBlock({ quote }: { quote: QuoteApprovalCard }) {
     </Restricted>
   );
 }
+
+/** LIST 55: одна причина, по которой КП ждёт директора, с числами, к которым она относится. */
+export function ApprovalReason({ quote }: { quote: QuoteApprovalCard }) {
+  const { t, i18n } = useTranslation("quotes");
+  const format = useFormat();
+  if (quote.status !== "open") return null;
+  const internal = quote.internal;
+  const margin = internal ? Number(internal.margin_pct) : Number.NaN;
+  const floor = internal?.min_margin_pct ? Number(internal.min_margin_pct) : Number.NaN;
+  if (internal && margin < floor) {
+    return (
+      <p className="pf-dec-reason" data-testid="approval-reason">
+        {t("card.reason.belowMin", {
+          margin: percentText(internal.margin_pct, i18n.language, 2),
+          min: percentText(internal.min_margin_pct ?? "", i18n.language, 2),
+        })}
+      </p>
+    );
+  }
+  const total = quote.totals ?? null;
+  const amount = total
+    ? { value: total.total, currency: total.currency }
+    : quote.snapshot_total
+      ? { value: quote.snapshot_total.amount, currency: quote.snapshot_total.currency }
+      : null;
+  if (!amount) return null;
+  return (
+    <p className="pf-dec-reason" data-testid="approval-reason">
+      {t("card.reason.always", {
+        total: format.money(amount.value, { currency: amount.currency }),
+      })}
+    </p>
+  );
+}

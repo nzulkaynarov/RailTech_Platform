@@ -808,6 +808,7 @@ async def test_sent_quote_card_offers_to_record_the_client_decision(
         ("SENT", "sent"),
         ("APPROVED", "accepted"),
         ("REJECTED", "declined"),
+        ("EXPIRED", "expired"),
         ("CLOSED", "closed"),
     ],
 )
@@ -828,6 +829,38 @@ async def test_approved_quote_has_one_state_word_on_card_and_in_the_list(
     check(listing, "/eds/quotes", "get")
     [row] = listing.json()["items"]
     assert row["quote_state"] == word
+
+
+@pytest.mark.parametrize("route_status", ["draft", "open", "returned", "rejected", "cancelled"])
+def test_quote_state_word_only_for_an_approved_route(route_status: str) -> None:
+    """КП-СТАТУС: слово состояния КП даёт ERP только одобренному маршруту; черновик, согласование и
+    возврат остаются словом статуса маршрута, даже если ERP уже отдаёт «Отправлено»."""
+    from app.eds_approvals import quote_lifecycle
+
+    assert quote_lifecycle(route_status, {"status_code": "SENT"}) is None
+    assert quote_lifecycle("approved", {"status_code": "SENT"}) == "sent"
+    assert quote_lifecycle("approved", None) is None
+
+
+async def test_replaced_version_does_not_borrow_the_state_of_the_new_one(
+    web: Web, eds: ApprovalsFake, check: ContractChecker
+) -> None:
+    """КП-СТАТУС: v2 принята клиентом, а одобренный маршрут v1 того же КП остаётся одобренным в EDS.
+    Строка v1 в списке не берёт слово «Принято» у v2: у неё слова состояния нет (шапка говорит
+    «Заменена версией 2»)."""
+    _approved(eds, "APPROVED", {}, version=2)
+    eds.routes[QUOTE_ROUTE]["object"]["quote_version"] = 1
+    eds.routes[QUOTE_ROUTE]["object"]["superseded_by_version"] = 2
+    assert (await web.login(["MANAGER"])).status_code == 200
+    card = await web.client.get(QUOTE)
+    assert card.json()["quote_state"] is None
+    assert card.json()["superseded_by"] == 2
+    listing = await web.client.get(
+        f"{BASE}/quotes", params=[("scope", "all"), ("status", "approved")]
+    )
+    check(listing, "/eds/quotes", "get")
+    [row] = listing.json()["items"]
+    assert row["quote_state"] is None
 
 
 async def test_registry_row_of_a_sent_quote_carries_the_same_word(

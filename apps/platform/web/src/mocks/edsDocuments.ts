@@ -654,6 +654,7 @@ export const edsDocumentsHandlers = [
           created_at: entry.registered_at,
           openable: false,
           ...(entry.project_ref ? { project_ref: entry.project_ref } : {}),
+          ...(entry.quote_state ? { quote_state: entry.quote_state } : {}),
         })),
       ];
       return HttpResponse.json(

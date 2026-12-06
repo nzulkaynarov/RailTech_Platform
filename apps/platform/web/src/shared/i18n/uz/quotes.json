@@ -90,6 +90,10 @@
       "vatRate": "QQS {{rate}} %",
       "total": "QQS bilan jami"
     },
+    "reason": {
+      "belowMin": "Sabab: marja {{margin}} % rezolyutsiyadagi {{min}} % bosağadan past.",
+      "always": "Sabab: vizalardan keyin har bir TT tasdiqqa yuboriladi. QQS bilan jami {{total}}."
+    },
     "internal": {
       "title": "Içki maʼlumotlar",
       "cost": "Tannarx",

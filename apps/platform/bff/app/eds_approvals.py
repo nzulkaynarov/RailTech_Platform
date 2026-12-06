@@ -498,7 +498,14 @@ async def _lifecycle_of(feed: Feed, raw: RawApproval | None) -> QuoteLifecycle |
     if raw is None or raw.template != "quote" or raw.status != "approved" or quote_id is None:
         return None
     erp_quote = await feed.get("erp", f"/api/v1/crm/quotes/{quote_id}/", ttl=15)
-    return quote_lifecycle(raw.status, erp_quote if isinstance(erp_quote, dict) else None)
+    if not isinstance(erp_quote, dict):
+        return None
+    erp_version = erp_quote.get("version")
+    version = raw.object.quote_version
+    if isinstance(erp_version, int) and version and erp_version != version:
+        # Маршрут заменённой версии: статус КП ERP относится к другой версии (слово — «Заменена N»)
+        return None
+    return quote_lifecycle(raw.status, erp_quote)
 
 
 async def lifecycle_by_route(
