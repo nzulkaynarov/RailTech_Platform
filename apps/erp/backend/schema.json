@@ -47312,9 +47312,10 @@
                     },
                     "counterparty_person": {
                         "type": "string",
+                        "maxLength": 200,
+                        "x-free-text": "у клиента без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник",
                         "minLength": 1,
-                        "description": "Кто со стороны клиента",
-                        "maxLength": 200
+                        "description": "Кто со стороны клиента"
                     },
                     "occurred_on": {
                         "type": "string",
@@ -49512,9 +49513,10 @@
                     },
                     "counterparty_person": {
                         "type": "string",
+                        "maxLength": 200,
+                        "x-free-text": "у клиента без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник",
                         "minLength": 1,
-                        "description": "Кто со стороны клиента",
-                        "maxLength": 200
+                        "description": "Кто со стороны клиента"
                     },
                     "occurred_on": {
                         "type": "string",

@@ -5,6 +5,7 @@
 акт — `act_word`.
 """
 
+from drf_spectacular.utils import extend_schema_field
 from parties.do_not_work import DoNotWorkFacts
 from rest_framework import serializers
 
@@ -593,13 +594,24 @@ class ContractRemarkDecideInSerializer(serializers.Serializer):
     )
 
 
+@extend_schema_field(
+    {
+        "type": "string",
+        "maxLength": 200,
+        "x-free-text": "у клиента без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник",
+    }
+)
+class _ToldByField(serializers.CharField):
+    """Кто у клиента сообщил (КЛИЕНТ-ЗАМЕЧАНИЯ): текст, записи контакта нет."""
+
+
 class ClientOnBehalfInSerializer(serializers.Serializer):
     """КЛИЕНТ-ЗАМЕЧАНИЯ: откуда запись «со слов клиента»: как сообщил, кто у клиента, когда (не позже сегодня)."""
 
     channel = serializers.ChoiceField(
         choices=["phone", "email", "messenger", "in_person", "paper"], help_text="Как клиент сообщил"
     )
-    counterparty_person = serializers.CharField(max_length=200, help_text="Кто со стороны клиента")
+    counterparty_person = _ToldByField(max_length=200, help_text="Кто со стороны клиента")
     occurred_on = serializers.DateField(help_text="Когда клиент сообщил; не позже сегодня")
 
 

@@ -4,6 +4,8 @@ openapi: "3.0.3"
 source: "openapi/erp-internal.yaml"
 operations: {"total": 597, "with_operation_id": 597}
 extensions:
+  "/components/schemas/ClientOnBehalfInRequest/properties/counterparty_person": {"x-free-text": "у клиента без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник"}
+  "/components/schemas/ContractRecordRemarkInRequest/properties/counterparty_person": {"x-free-text": "у клиента без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник"}
   "/components/schemas/DeskPartnerBankAccountInRequest/properties/currency": {"x-record-ref": "код валюты из справочника валют"}
   "/components/schemas/DeskPartnerBankAccountInRequest/properties/person": {"x-free-text": "у партнёра без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник"}
   "/components/schemas/DeskPartnerRemarksInRequest/properties/person": {"x-free-text": "у партнёра без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник"}
@@ -1001,7 +1003,7 @@ schemas:
     meta: {"description": "КЛИЕНТ-ЗАМЕЧАНИЯ: откуда запись «со слов клиента»: как сообщил, кто у клиента, когда (не позже сегодня).", "type": "object"}
     properties:
       "channel": {"allOf": [{"ref": "OnBehalfChannelEnum"}], "description": "Как клиент сообщил", "required": true}
-      "counterparty_person": {"description": "Кто со стороны клиента", "max_length": 200, "min_length": 1, "required": true, "type": "string"}
+      "counterparty_person": {"description": "Кто со стороны клиента", "max_length": 200, "min_length": 1, "required": true, "type": "string", "x": {"x-free-text": "у клиента без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник"}}
       "occurred_on": {"description": "Когда клиент сообщил; не позже сегодня", "format": "date", "required": true, "type": "string"}
   "ClientStatusEnum":
     used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_list", "crm_projects_retrieve"]}
@@ -1437,7 +1439,7 @@ schemas:
     meta: {"description": "КЛИЕНТ-ЗАМЕЧАНИЯ: откуда запись «со слов клиента»: как сообщил, кто у клиента, когда (не позже сегодня).", "type": "object"}
     properties:
       "channel": {"allOf": [{"ref": "OnBehalfChannelEnum"}], "description": "Как клиент сообщил", "required": true}
-      "counterparty_person": {"description": "Кто со стороны клиента", "max_length": 200, "min_length": 1, "required": true, "type": "string"}
+      "counterparty_person": {"description": "Кто со стороны клиента", "max_length": 200, "min_length": 1, "required": true, "type": "string", "x": {"x-free-text": "у клиента без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник"}}
       "occurred_on": {"description": "Когда клиент сообщил; не позже сегодня", "format": "date", "required": true, "type": "string"}
       "comment": {"description": "Замечания клиента словами", "max_length": 4000, "min_length": 1, "required": true, "type": "string"}
       "file": {"description": "Своя редакция клиента (DOCX или XLSX); идёт на согласование ответственных", "format": "binary", "required": false, "type": "string"}
