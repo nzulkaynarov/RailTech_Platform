@@ -4,7 +4,7 @@
  */
 
 /**
- * `withdraw` (DOC-CANCEL) — отменить договор до подписи обеими сторонами, `reason` обязательна; `sign_ours`, `request_deviation`, `decide_deviation` — договор по утверждённому шаблону (ДОК-10): наша подпись до отправки, заявка на отступление, решение держателя «Право»; `decline_renewal`, `renew`, `send_new_edition` — срок договора (ДС-1): отказ от продления, продление соглашением, новая редакция шаблона на подпись; `mark_signed` (ДП-1) — «Подписан» заметкой без скана, `note` обязательна; `remark_vote`, `remark_decide` (ДП-1) — ответ «Согласен»/«Не согласен» и решение директора по замечаниям контрагента: `approve` обязательно, слова — в `text`
+ * `record_client_decline`, `record_client_restore` (КЛИЕНТ-ЗАМЕЧАНИЯ) — отказ клиента от продления или возврат продления, записанные сотрудником со слов клиента: `channel`, `counterparty_person` и `occurred_on` обязательны; `withdraw` (DOC-CANCEL) — отменить договор до подписи обеими сторонами, `reason` обязательна; `sign_ours`, `request_deviation`, `decide_deviation` — договор по утверждённому шаблону (ДОК-10): наша подпись до отправки, заявка на отступление, решение держателя «Право»; `decline_renewal`, `renew`, `send_new_edition` — срок договора (ДС-1): отказ от продления, продление соглашением, новая редакция шаблона на подпись; `mark_signed` (ДП-1) — «Подписан» заметкой без скана, `note` обязательна; `remark_vote`, `remark_decide` (ДП-1) — ответ «Согласен»/«Не согласен» и решение директора по замечаниям контрагента: `approve` обязательно, слова — в `text`
  */
 export type ProjectContractActionInAction =
   (typeof ProjectContractActionInAction)[keyof typeof ProjectContractActionInAction];
@@ -26,4 +26,6 @@ export const ProjectContractActionInAction = {
   remark_vote: "remark_vote",
   remark_decide: "remark_decide",
   withdraw: "withdraw",
+  record_client_decline: "record_client_decline",
+  record_client_restore: "record_client_restore",
 } as const;

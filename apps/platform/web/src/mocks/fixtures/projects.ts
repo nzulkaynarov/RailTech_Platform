@@ -9,6 +9,7 @@ import type {
   ProjectContractActionsItem,
   ProjectContractTemplate,
   ProjectContractRemark,
+  ClientOnBehalfSource,
   ProjectContractTerm,
   ProjectContractSendBlocker,
   ProjectDeliveryAction,
@@ -70,6 +71,10 @@ interface MutableContract {
   remark?: Omit<ProjectContractRemark, "actions" | "awaiting" | "dispute">;
   /** ДП-1: кто ещё должен ответить (имена из мира мока) */
   remark_awaiting?: ProjectPerson[];
+  /** КЛИЕНТ-ЗАМЕЧАНИЯ: замечания записал сотрудник со слов клиента (нет поля — из Кабинета). */
+  remark_on_behalf?: ClientOnBehalfSource;
+  /** КЛИЕНТ-ЗАМЕЧАНИЯ: отказ клиента от продления записал сотрудник со слов клиента. */
+  term_on_behalf?: ClientOnBehalfSource;
 }
 
 export interface MutableContractTemplate {
@@ -924,6 +929,7 @@ export function remarkOf(c: MutableContract, writer: boolean): ProjectContractRe
   const deciders = c.remark.deciders;
   return {
     ...c.remark,
+    on_behalf: c.remark_on_behalf ?? null,
     awaiting,
     dispute,
     actions: writer ? (deciders.length > 0 ? ["vote", "decide"] : ["vote"]) : [],
@@ -1051,6 +1057,14 @@ export function termOf(c: MutableContract, writer: boolean): ProjectContractTerm
     foreign: false,
     declined_by: declined,
     declined_at: declined ? c.signed_at : null,
+    declined_on_behalf: declined === "client" ? (c.term_on_behalf ?? null) : null,
+    record_actions: !writer
+      ? []
+      : declined === "client"
+        ? ["record_client_restore"]
+        : declined
+          ? []
+          : ["record_client_decline"],
     template_edition: c.template?.edition ?? null,
     newer_edition: null,
     confidentiality_years: null,
@@ -1173,6 +1187,11 @@ export function toCard(
           template: templateOf(c, writer, approver),
           term: termOf(c, writer),
           remark: remarkOf(c, writer),
+          // КЛИЕНТ-ЗАМЕЧАНИЯ: «Записать замечания клиента» — пока договор у клиента и замечаний на согласовании нет
+          record_actions:
+            writer && c.status === "project" && c.sent_to_client && !c.remark
+              ? ["record_remark"]
+              : [],
           send_blocker: sendBlockerOf(c),
           signing_state: signingStateOf(c),
           signed_by_us: signedByUs(c),

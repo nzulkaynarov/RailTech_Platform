@@ -3,6 +3,7 @@
  * RailTech Platform — BFF API (Платформа → CRM и ERP)
  */
 import type { OnBehalfChannel } from "./onBehalfChannel";
+import type { PartnerBankAccountOnBehalfRequestParty } from "./partnerBankAccountOnBehalfRequestParty";
 
 export interface PartnerBankAccountOnBehalfRequest {
   source: OnBehalfChannel;
@@ -20,6 +21,8 @@ export interface PartnerBankAccountOnBehalfRequest {
    * @nullable
    */
   comment?: string | null;
+  /** КЛИЕНТ-ЗАМЕЧАНИЯ: чей счёт — партнёра (по умолчанию, право `supply.manage`) или клиента (право `deal.manage`, компания из «Клиентов»); иначе 403 */
+  party?: PartnerBankAccountOnBehalfRequestParty;
   /**
    * Страна банка, ISO 3166-1 alpha-2; нет — UZ
    * @maxLength 2

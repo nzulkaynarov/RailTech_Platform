@@ -241,6 +241,40 @@ describe("Карточка контрагента", () => {
     expect(await screen.findByText("Счёт передан на проверку")).toBeVisible();
   });
 
+  it("клиент без Кабинета: менеджер вносит новый счёт со слов клиента, он уходит на проверку (КЛИЕНТ-ЗАМЕЧАНИЯ)", async () => {
+    const sent: Record<string, unknown>[] = [];
+    server.use(
+      http.post("*/people/counterparties/:id/bank-account-on-behalf", async ({ request }) => {
+        sent.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({ id: "9" }, { status: 201 });
+      }),
+    );
+    const panel = await open("manager@demo.example", "/crm/clients/3?panel=open&tab=card");
+    await within(panel).findByRole("heading", { name: "ООО Ровно-Сервис Демо" });
+    fireEvent.click(await within(panel).findByRole("tab", { name: "Обзор" }));
+    expect(within(panel).queryByRole("button", { name: "Новый счёт со слов партнёра" })).toBeNull();
+    fireEvent.click(
+      await within(panel).findByRole("button", { name: "Новый счёт со слов клиента" }),
+    );
+    const sheet = await screen.findByRole("dialog", { name: "Новый счёт клиента" });
+
+    fireEvent.click(within(sheet).getByRole("button", { name: "Передать на проверку" }));
+    expect(await within(sheet).findByText("Укажите, как клиент сообщил")).toBeVisible();
+
+    await chooseOption(within(sheet).getByLabelText("Как клиент сообщил"), "почта");
+    fireEvent.change(within(sheet).getByLabelText("Кто у клиента"), {
+      target: { value: "Ш. Юсупов" },
+    });
+    fireEvent.change(within(sheet).getByLabelText("Расчётный счёт"), {
+      target: { value: "20208000555566667777" },
+    });
+    fireEvent.change(within(sheet).getByLabelText("МФО"), { target: { value: "00440" } });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Передать на проверку" }));
+
+    expect(await screen.findByText("Счёт передан на проверку")).toBeVisible();
+    expect(sent[0]).toMatchObject({ party: "client", source: "email", person: "Ш. Юсупов" });
+  });
+
   it("новый счёт партнёра: пока прежний ждёт проверки, второй не принимается и сказано почему", async () => {
     const panel = await open("supply@demo.example", "/crm/clients?partner=2&panel=open&tab=card");
     await within(panel).findByRole("heading", { name: "АО «Южный Металл»" });

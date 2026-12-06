@@ -505,8 +505,9 @@ class OrganizationsDeskViewSet(DeskViewSet):
         "test_mark": ("deal.manage", "supply.manage"),
         # КОНТР-1б: «Не клиент» — тот же, кто правит реквизиты и ведёт заявки
         "not_client": ("deal.manage", "supply.manage"),
-        # ПАРТНЁР-ЗАМЕЧАНИЯ: счёт партнёра со слов вносит снабжение; подтверждает бухгалтер (`finance.payment`)
-        "bank_account_on_behalf": "supply.manage",
+        # ПАРТНЁР-ЗАМЕЧАНИЯ: счёт партнёра со слов вносит снабжение, клиента — менеджер сделок (КЛИЕНТ-ЗАМЕЧАНИЯ);
+        # подтверждает бухгалтер (`finance.payment`); какое из прав нужно — по `party` в самом действии
+        "bank_account_on_behalf": ("deal.manage", "supply.manage"),
     }
 
     def _company(self, request, pk) -> tuple[Company, set]:
@@ -904,12 +905,13 @@ class OrganizationsDeskViewSet(DeskViewSet):
         operation_id="parties_organizations_bank_account_on_behalf",
         summary="Record a partner's new bank account from his words",
         description=(
-            "ПАРТНЁР-ЗАМЕЧАНИЯ: партнёр без Кабинета сообщил новые банковские реквизиты письмом, звонком или на бумаге — "
+            "ПАРТНЁР-ЗАМЕЧАНИЯ, КЛИЕНТ-ЗАМЕЧАНИЯ: партнёр или клиент без Кабинета сообщил новые банковские реквизиты письмом, звонком или на бумаге — "
             "снабжение вносит счёт с каналом, лицом у партнёра и датой. Счёт не действует: он встаёт в очередь «Смена "
             "реквизитов» (`finance/bank-changes`), где держатель `finance.payment` подтверждает его вторым фактором или "
             "отклоняет с причиной. Один активный запрос на компанию (409 `BANK_CHANGE_ALREADY_PENDING`); компания в архиве — "
             "409 `COMPANY_ARCHIVED`; ошибки счёта — 400 `{поле: причина}` как у счетов компании (ADR-0029); канал, лицо "
-            "или дата не заданы — 422 `VALIDATION_ERROR`. Право `supply.manage`."
+            "или дата не заданы — 422 `VALIDATION_ERROR`. Право `supply.manage` (партнёр) или `deal.manage` (клиент, `party=client`; "
+            "компания должна быть в «Клиентах»), иначе 403 `FORBIDDEN`."
         ),
         request=DeskPartnerBankAccountIn,
         responses={201: DeskBankChange, 400: REFUSED, 403: FORBIDDEN, 404: NOT_FOUND, 409: REFUSED, 422: REFUSED},
@@ -924,10 +926,22 @@ class OrganizationsDeskViewSet(DeskViewSet):
 
         from accounts.services.bank_accounts import PORTAL_FIELDS, validate_account
 
-        company, _client_ids = self._company(request, pk)
+        from accounts.services.permissions import staff_has_permission
+
+        company, client_ids = self._company(request, pk)
         body = DeskPartnerBankAccountIn(data=request.data)
         body.is_valid(raise_exception=True)
         data = dict(body.validated_data)
+        party = data.pop("party", "partner")
+        # КЛИЕНТ-ЗАМЕЧАНИЯ: счёт клиента вносит держатель `deal.manage` и только компании из «Клиентов»; партнёра — `supply.manage`
+        if party == "client" and not (
+            company.pk in client_ids and (request.user.is_superuser or staff_has_permission(request.user, "deal.manage"))
+        ):
+            return Response({"detail": "FORBIDDEN"}, status=status.HTTP_403_FORBIDDEN)
+        if party == "partner" and not (
+            request.user.is_superuser or staff_has_permission(request.user, "supply.manage")
+        ):
+            return Response({"detail": "FORBIDDEN"}, status=status.HTTP_403_FORBIDDEN)
         try:
             source, person, occurred_on, comment = on_behalf.clean(
                 data["source"], data["person"], data["occurred_on"], data.get("comment", "")
@@ -939,7 +953,14 @@ class OrganizationsDeskViewSet(DeskViewSet):
             return Response({name: [reason] for name, reason in errors.items()}, status=status.HTTP_400_BAD_REQUEST)
         try:
             item = bank_details_change.submit_on_behalf(
-                company, request.user, account, source=source, person=person, occurred_on=occurred_on, comment=comment
+                company,
+                request.user,
+                account,
+                source=source,
+                person=person,
+                occurred_on=occurred_on,
+                comment=comment,
+                party=party,
             )
         except PortalConflict as error:
             return Response({"detail": error.detail}, status=status.HTTP_409_CONFLICT)

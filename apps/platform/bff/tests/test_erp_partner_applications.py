@@ -663,7 +663,7 @@ async def test_remarks_by_staff_go_to_erp_and_come_back_marked(
 
     assert response.status_code == 200, response.text
     check(response, "/erp/catalog/partner-applications/{id}/remarks", "post")
-    assert response.json()["remarks_by_staff"] == ON_BEHALF_RAW
+    assert response.json()["remarks_by_staff"] == {**ON_BEHALF_RAW, "party": "partner"}
     assert json.loads(route.calls.last.request.content) == REMARKS_BODY
 
 

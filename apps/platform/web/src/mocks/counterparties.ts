@@ -321,11 +321,19 @@ export const counterpartyHandlers = [
   }),
   // ПАРТНЁР-ЗАМЕЧАНИЯ: новый счёт партнёра со слов — встаёт в очередь «Смена реквизитов»
   http.post("*/people/counterparties/:id/bank-account-on-behalf", async ({ params, request }) => {
-    const denied = guard(true);
+    const body = (await request.json()) as Parameters<typeof recordPartnerAccount>[1];
+    // КЛИЕНТ-ЗАМЕЧАНИЯ: счёт клиента вносит менеджер (`crm.clients` — полный), партнёра — снабжение (`erp.stock`)
+    const denied =
+      body.party === "client"
+        ? !readSession()
+          ? failure(401, "SESSION_EXPIRED", "Сессия истекла")
+          : level("crm.clients") === "full"
+            ? null
+            : failure(403, "FORBIDDEN", "Раздел или действие не положены вашей роли.", "bff")
+        : guard(true);
     if (denied) return denied;
     const id = String(params["id"]);
     if (!cardOf(id)) return notFound();
-    const body = (await request.json()) as Parameters<typeof recordPartnerAccount>[1];
     const made = recordPartnerAccount(id, body);
     if (made === "pending") {
       return HttpResponse.json(

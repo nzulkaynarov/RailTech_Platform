@@ -558,6 +558,7 @@ def _contract_card(contract, user, journal: list) -> Optional[dict]:
         "template": _contract_template_card(contract, user),
         "term": contract_term.term_card(contract, user),
         "remark": _remark_card(contract, user),
+        "record_actions": _record_actions(contract, user),
         # Х-1: пока проект не ушёл клиенту — что мешает его отправить (визы словами); `null` — ничего.
         "send_blocker": contract_flow.send_blocker(contract) if _awaits_send(contract) else None,
         "signing_signer": contract_visas.signing_signer(contract),
@@ -575,6 +576,34 @@ def _client_reachable(contract) -> Optional[bool]:
     from portal.services import doc_links
 
     return bool(doc_links.deal_recipients(contract.deal))
+
+
+def _record_actions(contract, user) -> list:
+    """КЛИЕНТ-ЗАМЕЧАНИЯ: `record_remark` — «Записать замечания клиента»: договор у клиента, прежних замечаний на согласовании
+    нет, у сотрудника есть право `contract.manage`."""
+    from . import contract_remarks as remarks
+
+    if (
+        contract.status_code == ContractStatusCode.PENDING_CLIENT
+        and user is not None
+        and contract_flow.is_staff(user)
+        and contract_flow.may(user, "contract.manage")
+        and remarks.open_remark(contract) is None
+    ):
+        return ["record_remark"]
+    return []
+
+
+def on_behalf_source(source: str, person: str, occurred_on, recorded_by) -> Optional[dict]:
+    """КЛИЕНТ-ЗАМЕЧАНИЯ: «со слов клиента» — канал, кто у клиента, когда, кто из сотрудников записал; `None` — из Кабинета."""
+    if not source:
+        return None
+    return {
+        "source": source,
+        "person": person,
+        "occurred_on": occurred_on,
+        "recorded_by": (recorded_by.get_full_name() or recorded_by.email) if recorded_by else None,
+    }
 
 
 def _remark_card(contract, user) -> Optional[dict]:
@@ -627,6 +656,7 @@ def _remark_card(contract, user) -> Optional[dict]:
         "deciders": [{"id": u.pk, "name": u.get_full_name() or u.get_username()} for u in deciders],
         "dispute": dispute,
         "actions": actions,
+        "on_behalf": on_behalf_source(remark.source, remark.source_person, remark.occurred_on, remark.recorded_by),
     }
 
 

@@ -9,6 +9,7 @@ import { settingByKey } from "../../admin/settingsRegistry";
 import { LinkButton } from "../../../shared/ui/LinkButton";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
+import { OnBehalfNote } from "../../../shared/ui/OnBehalf";
 import { RegistryTable } from "../../../shared/ui/RegistryTable";
 
 type Item = ProjectContractRemark["items"][number];
@@ -95,6 +96,16 @@ export function RemarkBlock({
           date: date(remark.received_at, "datetime"),
         })}
       </p>
+      {remark.on_behalf ? (
+        <p style={{ margin: 0 }} data-testid="remark-on-behalf">
+          <OnBehalfNote
+            channel={remark.on_behalf.source}
+            person={remark.on_behalf.person}
+            staff={remark.on_behalf.recorded_by}
+          />
+          {remark.on_behalf.occurred_on ? ` · ${date(remark.on_behalf.occurred_on)}` : ""}
+        </p>
+      ) : null}
       <p style={{ margin: 0 }}>{remark.comment}</p>
       {fileHref ? <div>{fileHref}</div> : null}
 

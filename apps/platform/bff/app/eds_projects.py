@@ -21,6 +21,7 @@ from app.schemas_eds_projects import (
     ActActionIn,
     ClientStatus,
     ContractActionIn,
+    ContractRemarksRecordIn,
     DocumentClientLinks,
     InvoiceCreateIn,
     ProjectCard,
@@ -105,6 +106,9 @@ _ERP_REASONS: dict[str, str] = {
     "COUNTERPARTY_PERSON_REQUIRED": "Укажите, кто со стороны клиента.",
     "COMMENT_REQUIRED": "Заполните комментарий.",
     "CHANNEL_INVALID": "Выберите канал.",
+    # КЛИЕНТ-ЗАМЕЧАНИЯ: замечания клиента к договору со слов.
+    "CONTRACT_REMARK_NOT_ALLOWED": "Договор не у клиента: замечания не записать. Обновите.",
+    "REMARK_OPEN": "Прежние замечания клиента ещё на согласовании. Обновите страницу.",
     # L0-1: отметки доставки клиенту по проекту.
     "DELIVERY_TRANSITION_NOT_ALLOWED": "Доставка сейчас в другом статусе. Обновите страницу.",
     "GOODS_NOT_SHIPPED": "Товар ещё не отгружен со склада: отметки доставки — после отгрузки.",
@@ -365,6 +369,8 @@ class ErpProjects:
             )
             if v and v.strip()
         }
+        if body.occurred_on is not None:  # КЛИЕНТ-ЗАМЕЧАНИЯ: когда клиент сообщил
+            payload["occurred_on"] = body.occurred_on.isoformat()
         if body.action == "decide_deviation":
             payload["approve"] = bool(body.approve)
         if body.action == "remark_vote":  # ДП-1: «Согласен» / «Не согласен» (слова — в `text`)
@@ -372,6 +378,31 @@ class ErpProjects:
         if body.action == "remark_decide":  # ДП-1: решение директора; ответ контрагенту — в `text`
             payload = {"accept": bool(body.approve), "text": (body.text or "").strip()}
         await self._json("POST", f"{API}/contracts/{card.contract.id}/{slug}/", json=payload)
+        return await self.card(ref)
+
+    async def record_remarks(self, ref: str, body: ContractRemarksRecordIn) -> ProjectCard:
+        """Замечания клиента без Кабинета со слов: слова; своя редакция — `record_remarks_file`."""
+        card = await self.raw_card(ref)
+        if card.contract is None:
+            raise not_found()
+        await self._json(
+            "POST",
+            f"{API}/contracts/{card.contract.id}/record-remark/",
+            json=body.model_dump(mode="json"),
+        )
+        return await self.card(ref)
+
+    async def record_remarks_file(self, ref: str, content: bytes, content_type: str) -> ProjectCard:
+        """То же со своей редакцией клиента (DOCX или XLSX): multipart уходит в ERP как есть."""
+        card = await self.raw_card(ref)
+        if card.contract is None:
+            raise not_found()
+        await self._json(
+            "POST",
+            f"{API}/contracts/{card.contract.id}/record-remark/",
+            content=content,
+            content_type=content_type,
+        )
         return await self.card(ref)
 
     async def contract_scan(self, ref: str, content: bytes, content_type: str) -> ProjectCard:

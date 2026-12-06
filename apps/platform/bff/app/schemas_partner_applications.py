@@ -32,13 +32,15 @@ class Out(BaseModel):
 
 
 class PartnerOnBehalfSource(Out):
-    """ПАРТНЁР-ЗАМЕЧАНИЯ: запись «со слов партнёра»: канал, кто у партнёра, когда, кто записал."""
+    """«Со слов» партнёра или клиента: канал, кто сообщил, когда, кто из сотрудников записал."""
 
     source: OnBehalfChannel
     person: str
     occurred_on: str | None
     recorded_by: str | None
     comment: str
+    # КЛИЕНТ-ЗАМЕЧАНИЯ: чьи слова записаны — партнёра или клиента
+    party: Literal["partner", "client"] = "partner"
 
 
 def to_on_behalf(raw: Any) -> PartnerOnBehalfSource | None:
@@ -50,6 +52,7 @@ def to_on_behalf(raw: Any) -> PartnerOnBehalfSource | None:
         occurred_on=str(raw["occurred_on"]) if raw.get("occurred_on") else None,
         recorded_by=raw.get("recorded_by") or None,
         comment=text(raw.get("comment")),
+        party="client" if raw.get("party") == "client" else "partner",
     )
 
 

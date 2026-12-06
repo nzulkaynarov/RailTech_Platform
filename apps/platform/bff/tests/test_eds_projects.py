@@ -1220,3 +1220,112 @@ async def test_card_carries_the_do_not_work_mark_of_the_company(
     erp.cards[DEAL] = card()
     clear = check(await web.client.get(f"{BASE}/{NUMBER}"), "/eds/projects/{ref}", "get")
     assert clear.json()["do_not_work"] is None
+
+
+# --- КЛИЕНТ-ЗАМЕЧАНИЯ: замечания и отказ от продления клиента без Кабинета записывает сотрудник ---
+
+WHO = {"channel": "email", "counterparty_person": " Ш. Юсупов ", "occurred_on": "2026-12-04"}
+
+
+@pytest.mark.parametrize(
+    ("action", "slug"),
+    [
+        ("record_client_decline", "record-client-decline"),
+        ("record_client_restore", "record-client-restore"),
+    ],
+)
+async def test_client_renewal_by_staff_goes_to_the_erp_with_attribution(
+    web: Web, erp: ProjectsFake, check: ContractChecker, action: str, slug: str
+) -> None:
+    await _as(web, "ACCOUNTANT")
+    response = await web.send("POST", f"{BASE}/{NUMBER}/contract", json={"action": action, **WHO})
+    check(response, "/eds/projects/{ref}/contract", "post")
+    assert response.status_code == 200, response.text
+    assert erp.body("POST", rf"contracts/{CONTRACT_ID}/{slug}/") == {
+        "channel": "email",
+        "counterparty_person": "Ш. Юсупов",
+        "occurred_on": "2026-12-04",
+    }
+
+
+@pytest.mark.parametrize(
+    "broken",
+    [{"channel": None}, {"counterparty_person": "  "}, {"occurred_on": None}, {"channel": "fax"}],
+)
+async def test_client_renewal_by_staff_needs_attribution_before_the_erp(
+    web: Web, erp: ProjectsFake, broken: dict[str, Any]
+) -> None:
+    await _as(web, "ACCOUNTANT")
+    body = {"action": "record_client_decline", **WHO, **broken}
+    response = await web.send("POST", f"{BASE}/{NUMBER}/contract", json=body)
+    assert response.status_code == 422
+    assert erp.posts() == []
+
+
+@pytest.mark.parametrize("role", ["MANAGER", "SUPPLY"])
+async def test_client_renewal_by_staff_needs_the_full_section(
+    web: Web, erp: ProjectsFake, role: str
+) -> None:
+    await _as(web, role)
+    body = {"action": "record_client_decline", **WHO}
+    response = await web.send("POST", f"{BASE}/{NUMBER}/contract", json=body)
+    assert response.status_code == 403
+    assert erp.posts() == []
+
+
+async def test_client_remarks_by_staff_go_to_the_erp(
+    web: Web, erp: ProjectsFake, check: ContractChecker
+) -> None:
+    await _as(web, "ACCOUNTANT")
+    body = {**WHO, "comment": "Предоплата 30 %"}
+    response = await web.send("POST", f"{BASE}/{NUMBER}/contract/remarks", json=body)
+    check(response, "/eds/projects/{ref}/contract/remarks", "post")
+    assert response.status_code == 200, response.text
+    assert erp.body("POST", rf"contracts/{CONTRACT_ID}/record-remark/") == {
+        "channel": "email",
+        "counterparty_person": "Ш. Юсупов",
+        "occurred_on": "2026-12-04",
+        "comment": "Предоплата 30 %",
+    }
+
+
+async def test_client_remarks_by_staff_need_words_and_attribution(
+    web: Web, erp: ProjectsFake
+) -> None:
+    await _as(web, "ACCOUNTANT")
+    for broken in ({"comment": ""}, {"counterparty_person": ""}, {"occurred_on": "завтра"}):
+        body = {**WHO, "comment": "Пеня", **broken}
+        response = await web.send("POST", f"{BASE}/{NUMBER}/contract/remarks", json=body)
+        assert response.status_code == 422, broken
+    assert erp.posts() == []
+
+
+@pytest.mark.parametrize("role", ["MANAGER", "SUPPLY"])
+async def test_client_remarks_by_staff_need_the_full_section(
+    web: Web, erp: ProjectsFake, role: str
+) -> None:
+    await _as(web, role)
+    response = await web.send(
+        "POST", f"{BASE}/{NUMBER}/contract/remarks", json={**WHO, "comment": "Пеня"}
+    )
+    assert response.status_code == 403
+    assert erp.posts() == []
+
+
+async def test_client_remarks_file_goes_to_the_erp_as_multipart(
+    web: Web, erp: ProjectsFake, check: ContractChecker
+) -> None:
+    await _as(web, "ACCOUNTANT")
+    response = await web.client.post(
+        f"{BASE}/{NUMBER}/contract/remarks-file", headers={"X-CSRF-Token": web.csrf}, **_scan()
+    )
+    check(response, "/eds/projects/{ref}/contract/remarks-file", "post")
+    [call] = erp.calls_to("POST", rf"contracts/{CONTRACT_ID}/record-remark/")
+    assert call.headers["content-type"].startswith("multipart/form-data; boundary=")
+
+
+async def test_client_remarks_file_must_be_multipart(web: Web, erp: ProjectsFake) -> None:
+    await _as(web, "ACCOUNTANT")
+    response = await web.send("POST", f"{BASE}/{NUMBER}/contract/remarks-file", json={"file": "x"})
+    assert response.status_code == 422
+    assert erp.posts() == []

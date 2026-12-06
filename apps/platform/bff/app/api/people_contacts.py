@@ -518,10 +518,11 @@ async def update_counterparty_requisites(
 async def record_partner_bank_account(
     id: CompanyId, body: PartnerBankAccountOnBehalfRequest, authed: RequisitesWriter
 ) -> BankChangeItem:
-    """Новый счёт партнёра без Кабинета со слов (ПАРТНЁР-ЗАМЕЧАНИЯ).
+    """Новый счёт партнёра или клиента без Кабинета со слов (ПАРТНЁР-ЗАМЕЧАНИЯ, КЛИЕНТ-ЗАМЕЧАНИЯ).
 
-    Счёт не действует, пока его не подтвердят в очереди «Смена реквизитов»; право `supply.manage`
-    и один запрос на компанию проверяет ERP.
+    Счёт не действует, пока его не подтвердят в очереди «Смена реквизитов»; право
+    (`supply.manage` для партнёра, `deal.manage` для клиента) и один запрос на компанию
+    проверяет ERP.
     """
     raw = await ErpCompany(authed.call).data(
         "POST", f"parties/organizations/{id}/bank-account-on-behalf/", json=body.for_erp()

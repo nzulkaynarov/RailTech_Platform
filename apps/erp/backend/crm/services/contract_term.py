@@ -227,13 +227,22 @@ def _locked(contract_id: int):
 
 @transaction.atomic
 def decline_renewal(
-    contract_id: int, side: str, *, actor=None, contact=None, today: Optional[dt.date] = None
+    contract_id: int,
+    side: str,
+    *,
+    actor=None,
+    contact=None,
+    today: Optional[dt.date] = None,
+    on_behalf: Optional[dict] = None,
 ) -> Tuple[Optional[Contract], Optional[str]]:
-    """«Отказаться от продления»: договор доживёт до конца срока и закончится. Можно до последнего дня отказа."""
+    """«Отказаться от продления»: договор доживёт до конца срока и закончится. Можно до последнего дня отказа.
+
+    КЛИЕНТ-ЗАМЕЧАНИЯ: `on_behalf` (`channel`, `person`, `occurred_on`) — отказ клиента без Кабинета записал сотрудник
+    «со слов» (`record_client_decline`); тогда `side` — клиент, а `actor` — сотрудник с правом `contract.manage`."""
     from .contract_flow import is_staff, may
 
     today = today or timezone.localdate()
-    if side == DeclinedBy.COMPANY and not (is_staff(actor) and may(actor, "contract.manage")):
+    if (side == DeclinedBy.COMPANY or on_behalf) and not (is_staff(actor) and may(actor, "contract.manage")):
         return None, "MEMBER_REQUIRED_FOR_ACTION"
     contract = _locked(contract_id)
     if contract is None:
@@ -248,29 +257,86 @@ def decline_renewal(
         return None, "TERM_NOTICE_PASSED"
     contract.renewal_declined_at = timezone.now()
     contract.renewal_declined_by = side
-    contract.save(update_fields=["renewal_declined_at", "renewal_declined_by", "updated_at"])
+    contract.renewal_declined_source = on_behalf["channel"] if on_behalf else ""
+    contract.renewal_declined_person = on_behalf["person"] if on_behalf else ""
+    contract.renewal_declined_occurred_on = on_behalf["occurred_on"] if on_behalf else None
+    contract.renewal_declined_recorded_by = actor if on_behalf else None
+    contract.save(
+        update_fields=[
+            "renewal_declined_at",
+            "renewal_declined_by",
+            "renewal_declined_source",
+            "renewal_declined_person",
+            "renewal_declined_occurred_on",
+            "renewal_declined_recorded_by",
+            "updated_at",
+        ]
+    )
+    words = _words(on_behalf)
     _journal(
         contract,
         "contract.renewal_declined",
-        "Отказ от продления договора",
+        "Сотрудник записал отказ клиента от продления" if on_behalf else "Отказ от продления договора",
         actor=actor,
         contact=contact,
         by=side,
         valid_until=str(contract.valid_until),
+        **({"on_behalf": words} if on_behalf else {}),
     )
-    transaction.on_commit(lambda: _notify_declined(contract.pk, side))
+    transaction.on_commit(lambda: _notify_declined(contract.pk, side, words))
     return contract, None
+
+
+def _words(on_behalf: Optional[dict]) -> str:
+    from .contract_flow import on_behalf_words
+
+    return on_behalf_words(on_behalf["channel"], on_behalf["person"], on_behalf["occurred_on"]) if on_behalf else ""
+
+
+@transaction.atomic
+def record_client_renewal(
+    contract_id: int,
+    actor,
+    *,
+    decline: bool,
+    channel: str,
+    person: str,
+    occurred_on,
+    today: Optional[dt.date] = None,
+) -> Tuple[Optional[Contract], Optional[str]]:
+    """КЛИЕНТ-ЗАМЕЧАНИЯ: сотрудник записывает «со слов» отказ клиента от продления (`decline`) или его просьбу вернуть
+    продление, пока срок отказа не вышел. Те же правила срока, что у отказа из Кабинета; в карточке и журнале видно, кто
+    записал и от кого. Коды: как у `decline_renewal` / `restore_renewal` и `CHANNEL_INVALID`,
+    `COUNTERPARTY_PERSON_REQUIRED`, `OCCURRED_ON_INVALID`, `OCCURRED_ON_IN_FUTURE`."""
+    from .contract_flow import is_staff, may, on_behalf_attribution
+
+    if not (is_staff(actor) and may(actor, "contract.manage")):
+        return None, "MEMBER_REQUIRED_FOR_ACTION"
+    attribution, error = on_behalf_attribution(channel, person, occurred_on)
+    if error:
+        return None, error
+    if decline:
+        return decline_renewal(contract_id, DeclinedBy.CLIENT, actor=actor, today=today, on_behalf=attribution)
+    return restore_renewal(contract_id, DeclinedBy.CLIENT, actor=actor, today=today, on_behalf=attribution)
 
 
 @transaction.atomic
 def restore_renewal(
-    contract_id: int, side: str, *, actor=None, contact=None, today: Optional[dt.date] = None
+    contract_id: int,
+    side: str,
+    *,
+    actor=None,
+    contact=None,
+    today: Optional[dt.date] = None,
+    on_behalf: Optional[dict] = None,
 ) -> Tuple[Optional[Contract], Optional[str]]:
-    """Вернуть продление: свой отказ можно снять в любой день до последнего дня отказа (не только в окне «Продлить»)."""
+    """Вернуть продление: свой отказ можно снять в любой день до последнего дня отказа (не только в окне «Продлить»).
+
+    КЛИЕНТ-ЗАМЕЧАНИЯ: `on_behalf` — клиент без Кабинета попросил вернуть продление, записал сотрудник."""
     from .contract_flow import is_staff, may
 
     today = today or timezone.localdate()
-    if side == DeclinedBy.COMPANY and not (is_staff(actor) and may(actor, "contract.manage")):
+    if (side == DeclinedBy.COMPANY or on_behalf) and not (is_staff(actor) and may(actor, "contract.manage")):
         return None, "MEMBER_REQUIRED_FOR_ACTION"
     contract = _locked(contract_id)
     if contract is None:
@@ -283,16 +349,32 @@ def restore_renewal(
         return None, "TERM_NOTICE_PASSED"
     contract.renewal_declined_at = None
     contract.renewal_declined_by = ""
+    contract.renewal_declined_source = ""
+    contract.renewal_declined_person = ""
+    contract.renewal_declined_occurred_on = None
+    contract.renewal_declined_recorded_by = None
     contract.term_reminders = []
-    contract.save(update_fields=["renewal_declined_at", "renewal_declined_by", "term_reminders", "updated_at"])
+    contract.save(
+        update_fields=[
+            "renewal_declined_at",
+            "renewal_declined_by",
+            "renewal_declined_source",
+            "renewal_declined_person",
+            "renewal_declined_occurred_on",
+            "renewal_declined_recorded_by",
+            "term_reminders",
+            "updated_at",
+        ]
+    )
     _journal(
         contract,
         "contract.renewal_restored",
-        "Отказ от продления снят",
+        "Сотрудник записал: клиент вернул продление" if on_behalf else "Отказ от продления снят",
         actor=actor,
         contact=contact,
         by=side,
         valid_until=str(contract.valid_until),
+        **({"on_behalf": _words(on_behalf)} if on_behalf else {}),
     )
     return contract, None
 
@@ -324,7 +406,21 @@ def renew_by_agreement(
     _apply_renewal(contract, term)
     contract.renewal_declined_at = None
     contract.renewal_declined_by = ""
-    contract.save(update_fields=["renewal_declined_at", "renewal_declined_by", "updated_at"])
+    contract.renewal_declined_source = ""
+    contract.renewal_declined_person = ""
+    contract.renewal_declined_occurred_on = None
+    contract.renewal_declined_recorded_by = None
+    contract.save(
+        update_fields=[
+            "renewal_declined_at",
+            "renewal_declined_by",
+            "renewal_declined_source",
+            "renewal_declined_person",
+            "renewal_declined_occurred_on",
+            "renewal_declined_recorded_by",
+            "updated_at",
+        ]
+    )
     _journal(
         contract,
         "contract.term_renewed_by_agreement",
@@ -571,7 +667,7 @@ def _notify_renewed_safely(company_id: int, contract_ids: list, until: str) -> N
         logger.exception("уведомление о продлении договора %s не отправлено", contract_ids)
 
 
-def _notify_declined(contract_id: int, side: str) -> None:
+def _notify_declined(contract_id: int, side: str, words: str = "") -> None:
     contract = Contract.objects.select_related("deal__company", "quote", "template").filter(pk=contract_id).first()
     if contract is None:
         return
@@ -590,7 +686,10 @@ def _notify_declined(contract_id: int, side: str) -> None:
         user=user,
         type=NotificationType.objects.filter(code="WARNING").first(),
         title="Отказ от продления",
-        message=f"Контрагент отказался от продления договора {contract.number}: он закончится {contract.valid_until:%d.%m.%Y}.",
+        message=(
+            f"Контрагент отказался от продления договора {contract.number}"
+            f"{f' (записал сотрудник: {words})' if words else ''}: он закончится {contract.valid_until:%d.%m.%Y}."
+        ),
         link="/crm/deals",
         deal=contract.deal,
         event_code="contract.renewal_declined",
@@ -801,6 +900,7 @@ def term_card(contract, user=None, today: Optional[dt.date] = None) -> Optional[
     today = today or timezone.localdate()
     template = contract.template
     actions = []
+    record_actions = []
     staff = user is not None and is_staff(user) and may(user, "contract.manage")
     state = state_of(contract, today)
     if staff:
@@ -811,6 +911,13 @@ def term_card(contract, user=None, today: Optional[dt.date] = None) -> Optional[
             and today <= contract.last_notice_date
         ):
             actions.append("decline_renewal")
+            record_actions.append("record_client_decline")
+        if (
+            contract.renewal_declined_by == DeclinedBy.CLIENT
+            and contract.last_notice_date is not None
+            and today <= contract.last_notice_date
+        ):
+            record_actions.append("record_client_restore")
         if (
             contract.renewal_declined_by == DeclinedBy.COMPANY
             and contract.last_notice_date is not None
@@ -841,11 +948,26 @@ def term_card(contract, user=None, today: Optional[dt.date] = None) -> Optional[
         "foreign": contract.term_foreign,
         "declined_by": contract.renewal_declined_by or None,
         "declined_at": contract.renewal_declined_at,
+        "declined_on_behalf": declined_on_behalf(contract),
+        "record_actions": record_actions,
         "template_edition": contract.template_edition,
         "newer_edition": newer.edition if newer is not None else None,
         "confidentiality_years": template.confidentiality_years if template is not None else None,
         "trade_secret_indefinite": bool(template.trade_secret_indefinite) if template is not None else False,
         "actions": actions,
+    }
+
+
+def declined_on_behalf(contract) -> Optional[dict]:
+    """КЛИЕНТ-ЗАМЕЧАНИЯ: отказ клиента от продления записал сотрудник «со слов»; `None` — отказ из Кабинета или его нет."""
+    if not contract.renewal_declined_source or contract.renewal_declined_at is None:
+        return None
+    who = contract.renewal_declined_recorded_by
+    return {
+        "source": contract.renewal_declined_source,
+        "person": contract.renewal_declined_person,
+        "occurred_on": contract.renewal_declined_occurred_on,
+        "recorded_by": (who.get_full_name() or who.email) if who else None,
     }
 
 

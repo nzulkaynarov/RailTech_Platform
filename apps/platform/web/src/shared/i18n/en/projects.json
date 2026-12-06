@@ -409,7 +409,10 @@
       "mark_signed": "Marked: the contract is signed.",
       "remark_vote": "Answer saved.",
       "remark_decide": "Decision saved.",
-      "withdraw": "Contract cancelled."
+      "withdraw": "Contract cancelled.",
+      "record_remark": "The client's remarks are recorded and sent to the responsible people.",
+      "record_client_decline": "The client's renewal refusal is recorded.",
+      "record_client_restore": "The client's renewal restoration is recorded."
     },
     "template": {
       "title": "Contract from a template",
@@ -559,6 +562,32 @@
         "nobodyLink": "Employees"
       },
       "next": "When everyone has answered and agrees, the counterparty edition is accepted by itself. The deciding vote can close the remarks at any time."
+    },
+    "record": {
+      "cancel": "Cancel",
+      "date": "When the client reported",
+      "remarks": {
+        "open": "Record the client's remarks",
+        "title": "Client's contract remarks, from their words",
+        "hint": "A client without an account reported remarks by letter, phone or on paper. They go to the people responsible for the contract the same way as «Has remarks» from the account.",
+        "comment": "Client's remarks",
+        "commentRequired": "Write the remarks in words.",
+        "file": "Client's own edition",
+        "fileHint": "If the client sent one: DOCX or XLSX up to 20 MB. We will show what changed.",
+        "submit": "Record the remarks"
+      },
+      "record_client_decline": {
+        "open": "Record the client's renewal refusal",
+        "title": "Client's renewal refusal, from their words",
+        "hint": "A client without an account declined the renewal by letter, phone or on paper. The contract ends on time; if they change their mind, use «Record: client restored the renewal».",
+        "submit": "Record the refusal"
+      },
+      "record_client_restore": {
+        "open": "Record: client restored the renewal",
+        "title": "Client restored the renewal, from their words",
+        "hint": "A client without an account asked to withdraw their renewal refusal. It can be withdrawn until the refusal deadline passes.",
+        "submit": "Record the restoration"
+      }
     }
   },
   "act": {
@@ -724,7 +753,20 @@
     "invoice_create_not_allowed": "Only an employee with the invoice right can issue invoices, and not once the project is done.",
     "seller_bank_details_required": "The invoice was created but not issued: fill in your company's bank details, tax ID and address.",
     "invoice_no_lines": "Enter the amount and the purpose of the invoice.",
-    "invoice_line_invalid": "Check the amount: it must be above zero."
+    "invoice_line_invalid": "Check the amount: it must be above zero.",
+    "contract_remark_not_allowed": "The contract is not with the client now. Refresh the page.",
+    "remark_open": "The client's earlier remarks are still being reviewed.",
+    "term_notice_passed": "The deadline to decline the renewal has passed.",
+    "term_already_declined": "The renewal is already declined.",
+    "term_not_auto_renewing": "The contract does not renew by itself: there is nothing to decline.",
+    "term_not_declined": "There is no renewal refusal from the client.",
+    "term_not_set": "The contract has no term yet.",
+    "channel_invalid": "Choose how the client reported.",
+    "counterparty_person_required": "Say who it was on the client's side.",
+    "occurred_on_in_future": "Enter a date, not later than today.",
+    "occurred_on_invalid": "Enter a date, not later than today.",
+    "comment_required": "Write the remarks in words.",
+    "file_invalid": "The file does not fit: DOCX or XLSX up to 20 MB."
   },
   "state": {
     "retry": "Retry",

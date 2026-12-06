@@ -479,6 +479,8 @@ import type {
   ProjectCard,
   ProjectConflictResponse,
   ProjectContractActionIn,
+  ProjectContractRemarksFileUpload,
+  ProjectContractRemarksRecordIn,
   ProjectDeliveryClientIn,
   ProjectDeliveryMarkIn,
   ProjectFileGenerating,
@@ -12514,6 +12516,268 @@ export const useScanEdsProjectContract = <
   TContext
 > => {
   return useMutation(getScanEdsProjectContractMutationOptions(options), queryClient);
+};
+
+export const getRecordEdsProjectContractRemarksUrl = (ref: string) => {
+  return `/api/v1/eds/projects/${ref}/contract/remarks`;
+};
+
+/**
+ * ERP `POST /crm/contracts/{id}/record-remark/` (КЛИЕНТ-ЗАМЕЧАНИЯ) — право `contract.manage`. Клиент без Кабинета сообщил замечания письмом, звонком или на бумаге: сотрудник вносит их с каналом, лицом у клиента, датой (не позже сегодня) и словами. Путь тот же, что у «Есть замечания» из Кабинета (ДП-1): ответственные получают уведомление «записал сотрудник: …», в карточке `remark.on_behalf`. Только пока договор у клиента (409 `contract_remark_not_allowed`) и нет замечаний на согласовании (409 `remark_open`). Своя редакция клиента — `remarks-file`. Раздел `eds.projects` — полный.
+ * @summary EDS · Проект: записать замечания клиента к договору со слов
+ */
+export const recordEdsProjectContractRemarks = async (
+  ref: string,
+  projectContractRemarksRecordIn: ProjectContractRemarksRecordIn,
+  options?: Parameters<typeof http>[1],
+): Promise<ProjectCard> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<ProjectCard>(getRecordEdsProjectContractRemarksUrl(ref), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(projectContractRemarksRecordIn),
+  });
+};
+
+export const getRecordEdsProjectContractRemarksMutationKey = () =>
+  ["recordEdsProjectContractRemarks"] as const;
+
+export const getRecordEdsProjectContractRemarksMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ProjectConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof recordEdsProjectContractRemarks>>,
+    TError,
+    RecordEdsProjectContractRemarksMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof recordEdsProjectContractRemarks>>,
+  TError,
+  RecordEdsProjectContractRemarksMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRecordEdsProjectContractRemarksMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof recordEdsProjectContractRemarks>>,
+    RecordEdsProjectContractRemarksMutationVariables
+  > = (props) => {
+    const { ref, data } = props ?? {};
+
+    return recordEdsProjectContractRemarks(ref, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RecordEdsProjectContractRemarksMutationResult = NonNullable<
+  Awaited<ReturnType<typeof recordEdsProjectContractRemarks>>
+>;
+export type RecordEdsProjectContractRemarksMutationBody = ProjectContractRemarksRecordIn;
+export type RecordEdsProjectContractRemarksMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ProjectConflictResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type RecordEdsProjectContractRemarksMutationVariables = {
+  ref: string;
+  data: ProjectContractRemarksRecordIn;
+};
+
+/**
+ * @summary EDS · Проект: записать замечания клиента к договору со слов
+ */
+export const useRecordEdsProjectContractRemarks = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ProjectConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof recordEdsProjectContractRemarks>>,
+      TError,
+      RecordEdsProjectContractRemarksMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof recordEdsProjectContractRemarks>>,
+  TError,
+  RecordEdsProjectContractRemarksMutationVariables,
+  TContext
+> => {
+  return useMutation(getRecordEdsProjectContractRemarksMutationOptions(options), queryClient);
+};
+
+export const getUploadEdsProjectContractRemarksFileUrl = (ref: string) => {
+  return `/api/v1/eds/projects/${ref}/contract/remarks-file`;
+};
+
+/**
+ * ERP `POST /crm/contracts/{id}/record-remark/` (multipart, КЛИЕНТ-ЗАМЕЧАНИЯ) — то же, что `remarks`, с файлом редакции клиента (DOCX или XLSX): ERP сравнивает его с нашей редакцией и показывает, что изменилось. BFF читает тело потоком до 20 МБ, multipart не разбирает; не тот файл — 422 `file_invalid`. Раздел `eds.projects` — полный.
+ * @summary EDS · Проект: записать замечания клиента со своей редакцией договора
+ */
+export const uploadEdsProjectContractRemarksFile = async (
+  ref: string,
+  projectContractRemarksFileUpload: ProjectContractRemarksFileUpload,
+  options?: Parameters<typeof http>[1],
+): Promise<ProjectCard> => {
+  const formData = new FormData();
+  formData.append(`channel`, projectContractRemarksFileUpload.channel);
+  formData.append(`counterparty_person`, projectContractRemarksFileUpload.counterparty_person);
+  formData.append(`occurred_on`, projectContractRemarksFileUpload.occurred_on);
+  formData.append(`comment`, projectContractRemarksFileUpload.comment);
+  formData.append(`file`, projectContractRemarksFileUpload.file);
+
+  return http<ProjectCard>(getUploadEdsProjectContractRemarksFileUrl(ref), {
+    ...options,
+    method: "POST",
+    body: formData,
+  });
+};
+
+export const getUploadEdsProjectContractRemarksFileMutationKey = () =>
+  ["uploadEdsProjectContractRemarksFile"] as const;
+
+export const getUploadEdsProjectContractRemarksFileMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ProjectConflictResponse
+    | ProjectPayloadTooLargeResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof uploadEdsProjectContractRemarksFile>>,
+    TError,
+    UploadEdsProjectContractRemarksFileMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof uploadEdsProjectContractRemarksFile>>,
+  TError,
+  UploadEdsProjectContractRemarksFileMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUploadEdsProjectContractRemarksFileMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof uploadEdsProjectContractRemarksFile>>,
+    UploadEdsProjectContractRemarksFileMutationVariables
+  > = (props) => {
+    const { ref, data } = props ?? {};
+
+    return uploadEdsProjectContractRemarksFile(ref, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UploadEdsProjectContractRemarksFileMutationResult = NonNullable<
+  Awaited<ReturnType<typeof uploadEdsProjectContractRemarksFile>>
+>;
+export type UploadEdsProjectContractRemarksFileMutationBody = ProjectContractRemarksFileUpload;
+export type UploadEdsProjectContractRemarksFileMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ProjectConflictResponse
+  | ProjectPayloadTooLargeResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type UploadEdsProjectContractRemarksFileMutationVariables = {
+  ref: string;
+  data: ProjectContractRemarksFileUpload;
+};
+
+/**
+ * @summary EDS · Проект: записать замечания клиента со своей редакцией договора
+ */
+export const useUploadEdsProjectContractRemarksFile = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ProjectConflictResponse
+    | ProjectPayloadTooLargeResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof uploadEdsProjectContractRemarksFile>>,
+      TError,
+      UploadEdsProjectContractRemarksFileMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof uploadEdsProjectContractRemarksFile>>,
+  TError,
+  UploadEdsProjectContractRemarksFileMutationVariables,
+  TContext
+> => {
+  return useMutation(getUploadEdsProjectContractRemarksFileMutationOptions(options), queryClient);
 };
 
 export const getRequestEdsProjectSigningUrl = (ref: string) => {
@@ -68642,8 +68906,8 @@ export const getRecordPartnerBankAccountUrl = (id: CompanyItemRef) => {
 };
 
 /**
- * ERP `POST parties/organizations/{id}/bank-account-on-behalf/` (ПАРТНЁР-ЗАМЕЧАНИЯ) — право `supply.manage`. Партнёр без Кабинета сообщил новые реквизиты письмом, звонком или на бумаге: снабжение вносит счёт (поля ADR-0029) с каналом, лицом у партнёра и датой. Счёт не действует, пока бухгалтер (`finance.payment`, второй фактор) не подтвердит его в очереди «Смена реквизитов»; один запрос на компанию — повторный 409 `bank_change_already_pending`, компания в архиве — 409 `company_archived`. Ошибки счёта — 422 `VALIDATION_FAILED` с `details.field_reasons`.
- * @summary Карточка контрагента: внести новый счёт партнёра со слов
+ * ERP `POST parties/organizations/{id}/bank-account-on-behalf/` (ПАРТНЁР-ЗАМЕЧАНИЯ, КЛИЕНТ-ЗАМЕЧАНИЯ) — право `supply.manage` для партнёра (`party=partner`, по умолчанию) или `deal.manage` для клиента (`party=client`, компания из «Клиентов»), иначе 403. Партнёр или клиент без Кабинета сообщил новые реквизиты письмом, звонком или на бумаге: сотрудник вносит счёт (поля ADR-0029) с каналом, лицом у партнёра и датой. Счёт не действует, пока бухгалтер (`finance.payment`, второй фактор) не подтвердит его в очереди «Смена реквизитов»; один запрос на компанию — повторный 409 `bank_change_already_pending`, компания в архиве — 409 `company_archived`. Ошибки счёта — 422 `VALIDATION_FAILED` с `details.field_reasons`.
+ * @summary Карточка контрагента: внести новый счёт партнёра или клиента со слов
  */
 export const recordPartnerBankAccount = async (
   id: CompanyItemRef,
@@ -68740,7 +69004,7 @@ export type RecordPartnerBankAccountMutationVariables = {
 };
 
 /**
- * @summary Карточка контрагента: внести новый счёт партнёра со слов
+ * @summary Карточка контрагента: внести новый счёт партнёра или клиента со слов
  */
 export const useRecordPartnerBankAccount = <
   TError = ErrorType<

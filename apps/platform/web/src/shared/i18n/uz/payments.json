@@ -501,6 +501,7 @@
       "bank_change_stale": "Rekvizitlar sörovdan keyin özgargan. Sörovni rad eting.",
       "company_archived": "Kompaniya arxivda: rekvizitlarni qöllab bölmaydi.",
       "unknown": "Qarorni saqlab bölmadi. Takrorlang."
-    }
+    },
+    "onBehalf_client": "Mijoz sözidan"
   }
 }

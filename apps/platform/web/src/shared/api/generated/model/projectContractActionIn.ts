@@ -9,7 +9,7 @@ import type { ProjectContractActionInAction } from "./projectContractActionInAct
  * Действие по договору. `reason` обязательна для `reject` и `withdraw`, `channel` и `counterparty_person` — для `client_agreed`: пустые BFF отклоняет (422).
  */
 export interface ProjectContractActionIn {
-  /** `withdraw` (DOC-CANCEL) — отменить договор до подписи обеими сторонами, `reason` обязательна; `sign_ours`, `request_deviation`, `decide_deviation` — договор по утверждённому шаблону (ДОК-10): наша подпись до отправки, заявка на отступление, решение держателя «Право»; `decline_renewal`, `renew`, `send_new_edition` — срок договора (ДС-1): отказ от продления, продление соглашением, новая редакция шаблона на подпись; `mark_signed` (ДП-1) — «Подписан» заметкой без скана, `note` обязательна; `remark_vote`, `remark_decide` (ДП-1) — ответ «Согласен»/«Не согласен» и решение директора по замечаниям контрагента: `approve` обязательно, слова — в `text` */
+  /** `record_client_decline`, `record_client_restore` (КЛИЕНТ-ЗАМЕЧАНИЯ) — отказ клиента от продления или возврат продления, записанные сотрудником со слов клиента: `channel`, `counterparty_person` и `occurred_on` обязательны; `withdraw` (DOC-CANCEL) — отменить договор до подписи обеими сторонами, `reason` обязательна; `sign_ours`, `request_deviation`, `decide_deviation` — договор по утверждённому шаблону (ДОК-10): наша подпись до отправки, заявка на отступление, решение держателя «Право»; `decline_renewal`, `renew`, `send_new_edition` — срок договора (ДС-1): отказ от продления, продление соглашением, новая редакция шаблона на подпись; `mark_signed` (ДП-1) — «Подписан» заметкой без скана, `note` обязательна; `remark_vote`, `remark_decide` (ДП-1) — ответ «Согласен»/«Не согласен» и решение директора по замечаниям контрагента: `approve` обязательно, слова — в `text` */
   action: ProjectContractActionInAction;
   /**
    * @maxLength 1000
@@ -21,10 +21,10 @@ export interface ProjectContractActionIn {
    * @nullable
    */
   note?: string | null;
-  /** Только `client_agreed`, обязательно: как клиент сообщил согласие (A2 волны 18a) */
+  /** Только `client_agreed`, `record_client_decline`, `record_client_restore`, обязательно: как клиент сообщил (A2 волны 18a, КЛИЕНТ-ЗАМЕЧАНИЯ) */
   channel?: OnBehalfChannel | null;
   /**
-   * Только `client_agreed`, обязательно: кто со стороны клиента (ФИО, должность)
+   * Только `client_agreed`, `record_client_decline`, `record_client_restore`, обязательно: кто со стороны клиента (ФИО, должность)
    * @maxLength 200
    * @nullable
    */
@@ -46,4 +46,9 @@ export interface ProjectContractActionIn {
    * @nullable
    */
   agreement_number?: string | null;
+  /**
+   * Только `record_client_decline`, `record_client_restore`, обязательно: когда клиент сообщил; не позже сегодняшнего дня
+   * @nullable
+   */
+  occurred_on?: string | null;
 }

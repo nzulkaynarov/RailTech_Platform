@@ -40,6 +40,7 @@ def on_behalf_row(item: BankDetailsChangeRequest) -> dict | None:
         "occurred_on": item.occurred_on,
         "recorded_by": (who.get_full_name() or who.email) if who else None,
         "comment": item.source_comment,
+        "party": item.source_party or "partner",
     }
 
 

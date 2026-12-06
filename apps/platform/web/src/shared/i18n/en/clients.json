@@ -255,7 +255,10 @@
       "personRequired": "Say who told us",
       "date": "When they told us",
       "place": "Bank",
-      "places": { "uz": "In Uzbekistan", "abroad": "Abroad" },
+      "places": {
+        "uz": "In Uzbekistan",
+        "abroad": "Abroad"
+      },
       "currency": "Currency (code)",
       "account": "Settlement account",
       "iban": "IBAN or account number",
@@ -269,7 +272,8 @@
       "failed": "Could not record the account. Check the fields and try again.",
       "conflict": {
         "pending": "This partner already has an account waiting for a check. Wait for the decision.",
-        "archived": "The company is archived: the account cannot be recorded."
+        "archived": "The company is archived: the account cannot be recorded.",
+        "pending_client": "This client already has an account waiting for a check. Wait for the decision."
       },
       "errors": {
         "required": "Fill in the field",
@@ -278,7 +282,12 @@
         "iban_invalid": "The IBAN does not pass the check",
         "format": "Latin letters and digits only, up to 34 characters",
         "invalid": "Check the value"
-      }
+      },
+      "open_client": "New account from the client",
+      "title_client": "Client's new account",
+      "channel_client": "How the client told us",
+      "channelRequired_client": "Say how the client told us",
+      "person_client": "Who at the client"
     },
     "accounts": {
       "title": "Bank accounts",
