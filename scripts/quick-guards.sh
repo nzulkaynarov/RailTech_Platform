@@ -7,7 +7,7 @@
 # Каждое замечание — строка «BLOCKER: …»; код выхода 1, если есть хоть одно.
 set -uo pipefail
 GUARDS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$(git rev-parse --show-toplevel)"
+cd "$(git rev-parse --show-toplevel)" || exit 1
 BASE="${BASE:-origin/main}"
 git fetch -q origin "${BASE#origin/}" 2>/dev/null || true
 base=$(git merge-base HEAD "$BASE")
@@ -15,7 +15,7 @@ changed=$(git diff --name-only "$base"...HEAD; git diff --name-only; git diff --
 changed=$(printf '%s\n' "$changed" | sort -u | while read -r f; do [ -n "$f" ] && [ -e "$f" ] && echo "$f"; done)
 blockers=0
 say() { echo "BLOCKER: $*"; blockers=$((blockers + 1)); }
-has() { printf '%s\n' "$changed" | grep -qE "$1"; }
+has() { grep -qE "$1" <<<"$changed"; }
 pick() { printf '%s\n' "$changed" | grep -E "$1" || true; }
 step() { echo "· $*"; }
 
@@ -24,7 +24,7 @@ behind=$(git rev-list --count HEAD.."$BASE")
 
 # Трейлер каждого своего коммита.
 for c in $(git rev-list --no-merges "$base"..HEAD); do
-  git log -1 --format=%B "$c" | grep -q '^Co-Authored-By: ' || say "коммит $(git log -1 --format=%h "$c") без трейлера Co-Authored-By"
+  grep -q '^Co-Authored-By: ' <<<"$(git log -1 --format=%B "$c")" || say "коммит $(git log -1 --format=%h "$c") без трейлера Co-Authored-By"
 done
 
 # Файлы, которые нельзя трогать.
@@ -42,16 +42,21 @@ if [ -n "$web" ] || has '^docs/kb/'; then
       (cd apps/platform/web && npx --no-install prettier --check $web >/dev/null 2>&1) || say "prettier: make -C apps/platform lint, затем prettier --write по файлам"
       lintable=$(printf '%s\n' $web | grep -E '\.(ts|tsx|js|mjs)$' || true)
       [ -n "$lintable" ] && { (cd apps/platform/web && npx --no-install eslint --quiet $lintable >/dev/null 2>&1) || say "eslint: cd apps/platform/web && npx eslint <файлы>"; }
-      if printf '%s\n' $web | grep -qE '\.(ts|tsx)$'; then
+      if grep -qE '\.(ts|tsx)$' <<<"$web"; then
         step "типы (tsc -b, включая e2e)"
         (cd apps/platform/web && pnpm -s typecheck >/dev/null 2>&1) || say "типы: cd apps/platform/web && pnpm typecheck"
       fi
-      if printf '%s\n' $web | grep -qE '\.css$'; then
+      if grep -qE '\.(ts|tsx)$' <<<"$web"; then
+        step "уведомления только через общий слой"
+        (cd apps/platform/web && npx --no-install vitest run src/shared/notify/layerGuard.test.ts >/dev/null 2>&1) || say "уведомления: useNotify() из shared/notify/NotifyProvider вместо message/notification antd"
+      fi
+      if grep -qE '\.css$' <<<"$web"; then
         step "литералы цвета в CSS"
         (cd apps/platform/web && npx --no-install vitest run src/shared/ui/colorLiterals.test.ts >/dev/null 2>&1) || say "литералы цвета: замените на переменные --rt-* (vitest run src/shared/ui/colorLiterals.test.ts)"
       fi
     fi
-    if has '^docs/kb/|^apps/platform/web/src/generated/help-articles/'; then
+    # Справка — при любой правке веба или docs/kb: после слияния с main копия отстаёт и без правки справки в ветке.
+    if [ -n "$web" ] || has '^docs/kb/'; then
       step "копия справки совпадает с docs/kb/help"
       (cd apps/platform/web && npx --no-install vitest run src/features/help/articles.test.ts >/dev/null 2>&1) || say "справка: make -C apps/platform kb-sync и закоммитить копию"
     fi
@@ -98,7 +103,7 @@ if [ -n "$merged" ]; then
     | tar -x -C "$tmp"
   out=$(python3 "$GUARDS_DIR/migration_leaves.py" "$tmp" 2>&1); rc=$?
   if [ -n "$out" ]; then echo "$out"; blockers=$((blockers + $(printf '%s\n' "$out" | grep -c '^BLOCKER'))); fi
-  [ "$rc" -ne 0 ] && ! printf '%s\n' "$out" | grep -q '^BLOCKER' && say "проверка миграций не запустилась (код $rc)"
+  [ "$rc" -ne 0 ] && ! grep -q '^BLOCKER' <<<"$out" && say "проверка миграций не запустилась (код $rc)"
   rm -rf "$tmp"
 fi
 
