@@ -187,12 +187,35 @@ async def import_counts(authed: Reader) -> ImportCounts:
     return await _proxy(authed).model(ImportCounts, "GET", f"{BASE}/counts")
 
 
+#: Состояния, где «Открыть проверку» ведёт в окно ERP; у «Не прочитан» (ручной ввод) окно строит
+#: сам ERP — там не спрашиваем.
+REVIEW_STATES = ("awaiting_review", "done")
+
+
+async def _can_review(authed: Authed, import_id: uuid.UUID) -> bool | None:
+    """Откроет ли ERP окно проверки этому сотруднику: правило ERP (`_gate`) спрашиваем, не
+    копируем (N2). Нет ответа ERP — `None`, клиент судит по правам раздела."""
+    try:
+        response = await authed.call("erp", "GET", f"/api/v1/ai/imports/{import_id}/access/")
+    except (PlatformError, httpx.HTTPError):
+        return None
+    if response.status_code in (401, 403, 404):
+        return False
+    if response.status_code != 200:
+        return None
+    flag = response.json().get("can_review")
+    return flag if isinstance(flag, bool) else None
+
+
 async def _one(authed: Authed, import_id: uuid.UUID) -> ImportDetail:
     raw = await _proxy(authed).request("GET", f"{BASE}/{import_id}")
     try:
-        return to_detail(raw, _me(authed), can_register=_can_register(authed))
+        detail = to_detail(raw, _me(authed), can_register=_can_register(authed))
     except (KeyError, TypeError) as exc:
         raise backend_unavailable("eds", "bad_import") from exc
+    if detail.state in REVIEW_STATES:
+        detail.can_review = await _can_review(authed, import_id)
+    return detail
 
 
 @router.get("/{id}", response_model=ImportDetail, operation_id="getEdsImport")

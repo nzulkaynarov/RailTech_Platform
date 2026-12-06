@@ -17396,6 +17396,8 @@ export interface components {
       can_cancel: boolean;
       /** @description Можно выбрать тип или прочитать заново: свой импорт реестра, «Ждёт проверки», «Не прочитан» или читается слишком долго, ничего не создано; отказ по другой причине даёт EDS */
       can_reread: boolean;
+      /** @description Откроет ли ERP спросившему окно проверки (то же правило, что у самого окна); `null` — состояние без окна проверки или ERP не ответил, клиент судит по правам раздела */
+      can_review?: boolean | null;
       /** @description Только в ответе регистрации */
       duplicate_of?: components["schemas"]["ImportDuplicate"] | null;
     };

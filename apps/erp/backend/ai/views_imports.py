@@ -81,6 +81,24 @@ class _ImportView(RoleGatedViewMixin, APIView):
             return _fail(exc)
 
 
+class ImportAccessView(_ImportView):
+    """Откроет ли этому сотруднику окно проверки: то же правило `_gate`, что у самого окна (STAND22-FIX N2).
+    Платформа спрашивает его, чтобы не показывать кнопку, которую ERP откажет; своих правил у неё нет."""
+
+    @extend_schema(
+        operation_id="ai_import_access",
+        responses={200: inline_serializer("ImportAccess", {"can_review": serializers.BooleanField()}), **ERRORS},
+        summary="Может ли сотрудник открыть окно проверки этого импорта",
+        tags=TAGS,
+    )
+    def get(self, request, import_id: uuid.UUID):
+        try:
+            draft = review.load(import_id)
+        except ReviewError as exc:
+            return _fail(exc)
+        return Response({"can_review": _gate(request.user, draft) is None})
+
+
 class ImportReviewView(_ImportView):
     @extend_schema(
         operation_id="ai_import_review",

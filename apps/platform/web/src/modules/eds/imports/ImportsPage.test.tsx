@@ -132,14 +132,48 @@ describe("«Документы → Импорт»: архив (доска 150)",
     expect(within(panel).queryByTestId("import-review-by")).toBeNull();
   });
 
-  it("чужой импорт без права на снабжение: вместо «Открыть проверку» — «Проверяет снабжение» (F7)", async () => {
+  it("чужой импорт без права на снабжение: вместо «Открыть проверку» — подпись, кто проверяет (автор), не роль", async () => {
     handOverImport("c0000000-0000-4000-8000-000000000144");
     await openArchive();
     fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0144/ }));
     const panel = await panelEl();
-    expect(await within(panel).findByTestId("import-review-by")).toHaveTextContent(
-      "Проверяет снабжение",
+    const hint = await within(panel).findByTestId("import-review-by");
+    expect(hint).toHaveTextContent(/^Проверяет .+\.$/);
+    expect(hint).not.toHaveTextContent("снабжение");
+    expect(within(panel).queryByRole("link", { name: "Открыть проверку" })).toBeNull();
+  });
+
+  it("N2: право раздела есть, но ERP окно не откроет (`can_review: false`) — кнопки нет, как бы ни считал клиент", async () => {
+    grantRegistrarReview();
+    handOverImport("c0000000-0000-4000-8000-000000000144");
+    server.use(
+      http.get("*/eds/imports/:id", () =>
+        HttpResponse.json({
+          id: "c0000000-0000-4000-8000-000000000144",
+          number: "IMP-2026-0144",
+          file: null,
+          type_code: "price_list",
+          type_confirmed: false,
+          state: "awaiting_review",
+          unread_reason: null,
+          source: "platform",
+          source_ref: null,
+          author: { id: "9", name: "Коллега Автор", initials: "КА" },
+          mine: false,
+          created_at: "2026-12-01T08:00:00Z",
+          updated_at: "2026-12-01T08:00:00Z",
+          links: [],
+          parts: [],
+          can_cancel: false,
+          can_reread: false,
+          can_review: false,
+        }),
+      ),
     );
+    await openArchive();
+    fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0144/ }));
+    const panel = await panelEl();
+    expect(await within(panel).findByTestId("import-review-by")).toBeVisible();
     expect(within(panel).queryByRole("link", { name: "Открыть проверку" })).toBeNull();
   });
 

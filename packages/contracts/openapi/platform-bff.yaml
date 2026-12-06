@@ -30071,6 +30071,9 @@ components:
               items: {$ref: '#/components/schemas/ImportPart'}
             can_cancel: {type: boolean, description: 'Свой, не закрыт и ничего не создано; отказ по другой причине даёт EDS'}
             can_reread: {type: boolean, description: 'Можно выбрать тип или прочитать заново: свой импорт реестра, «Ждёт проверки», «Не прочитан» или читается слишком долго, ничего не создано; отказ по другой причине даёт EDS'}
+            can_review:
+              type: [boolean, 'null']
+              description: 'Откроет ли ERP спросившему окно проверки (то же правило, что у самого окна); `null` — состояние без окна проверки или ERP не ответил, клиент судит по правам раздела'
             duplicate_of:
               oneOf: [{$ref: '#/components/schemas/ImportDuplicate'}, {type: 'null'}]
               description: Только в ответе регистрации

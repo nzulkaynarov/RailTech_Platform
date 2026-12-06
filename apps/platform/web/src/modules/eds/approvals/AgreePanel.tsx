@@ -16,7 +16,7 @@ import { useStateLabels } from "./labels";
 function PanelBody({ memo }: { memo: MemoApprovalCard }) {
   const { t } = useTranslation("approvals");
   const { me } = useAuth();
-  // Заместитель решает шаг замещаемого и без раздела согласования (СЦ-9): право и замещение проверяет EDS
+  // Решает тот, кому EDS отдал шаг (`can_decide`): личный адресат, заместитель (СЦ-9) или держатель раздела; раздел кнопок не открывает (STAND22-FIX N1)
   const mayDecide = mayDecideMemos(me) || Boolean(memo.acting_for);
   const stepNote = useStepNote(memo);
   // Документ уже решён (в том числе другим): черновик комментария ему не нужен.
@@ -24,7 +24,7 @@ function PanelBody({ memo }: { memo: MemoApprovalCard }) {
     if (memo.status !== "open") clearComment(me.id, memo.approval_id);
   }, [memo.status, memo.approval_id, me.id]);
   let body: ReactNode;
-  if (memo.status === "open" && memo.can_decide && mayDecide) {
+  if (memo.status === "open" && memo.can_decide) {
     body = <AgreeForm memo={memo} />;
   } else if (memo.status === "open") {
     body = (

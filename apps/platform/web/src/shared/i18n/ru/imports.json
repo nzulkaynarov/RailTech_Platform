@@ -115,7 +115,7 @@
     "downloadFailed": "Файл не скачался.",
     "createdMore": "и ещё {{count}}",
     "continue": "Продолжить",
-    "reviewBy": "Проверяет снабжение.",
+    "reviewBy": "Проверяет {{name}}.",
     "openReview": "Открыть проверку",
     "reread": {
       "question": "Что это за файл?",

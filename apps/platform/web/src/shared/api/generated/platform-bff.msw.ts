@@ -36331,6 +36331,7 @@ export const getRegisterEdsImportResponseMock = (): ImportDetail =>
         ),
         can_cancel: faker.datatype.boolean(),
         can_reread: faker.datatype.boolean(),
+        can_review: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
         duplicate_of: faker.helpers.arrayElement([
           { ...getRegisterEdsImportResponseImportDuplicateMock() },
           null,
@@ -36400,6 +36401,7 @@ export const getRegisterEdsImportResponseMock = (): ImportDetail =>
         ),
         can_cancel: faker.datatype.boolean(),
         can_reread: faker.datatype.boolean(),
+        can_review: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
         duplicate_of: faker.helpers.arrayElement([
           { ...getRegisterEdsImportResponseImportDuplicateMock() },
           null,
@@ -36581,6 +36583,7 @@ export const getGetEdsImportResponseMock = (): ImportDetail => ({
     ),
     can_cancel: faker.datatype.boolean(),
     can_reread: faker.datatype.boolean(),
+    can_review: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     duplicate_of: faker.helpers.arrayElement([
       { ...getGetEdsImportResponseImportDuplicateMock() },
       null,
@@ -36676,6 +36679,7 @@ export const getCancelEdsImportResponseMock = (): ImportDetail => ({
     ),
     can_cancel: faker.datatype.boolean(),
     can_reread: faker.datatype.boolean(),
+    can_review: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     duplicate_of: faker.helpers.arrayElement([
       { ...getCancelEdsImportResponseImportDuplicateMock() },
       null,
@@ -36771,6 +36775,7 @@ export const getRereadEdsImportResponseMock = (): ImportDetail => ({
     ),
     can_cancel: faker.datatype.boolean(),
     can_reread: faker.datatype.boolean(),
+    can_review: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     duplicate_of: faker.helpers.arrayElement([
       { ...getRereadEdsImportResponseImportDuplicateMock() },
       null,

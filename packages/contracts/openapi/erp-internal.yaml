@@ -3020,6 +3020,57 @@ paths:
           $ref: '#/components/responses/BadRequestResponse'
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
+  /api/v1/ai/imports/{import_id}/access/:
+    get:
+      operationId: ai_import_access
+      description: |-
+        Откроет ли этому сотруднику окно проверки: то же правило `_gate`, что у самого окна (STAND22-FIX N2).
+        Платформа спрашивает его, чтобы не показывать кнопку, которую ERP откажет; своих правил у неё нет.
+      summary: Может ли сотрудник открыть окно проверки этого импорта
+      parameters:
+      - in: path
+        name: import_id
+        schema:
+          type: string
+          pattern: ^[^/]+$
+        required: true
+      tags:
+      - Imports
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportAccess'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportError'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportError'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportError'
+          description: ''
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
   /api/v1/ai/imports/{import_id}/apply/:
     post:
       operationId: ai_import_apply
@@ -36804,6 +36855,13 @@ components:
           type: integer
       required:
       - accepted
+    ImportAccess:
+      type: object
+      properties:
+        can_review:
+          type: boolean
+      required:
+      - can_review
     ImportApplied:
       type: object
       properties:

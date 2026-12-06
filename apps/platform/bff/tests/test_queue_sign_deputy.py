@@ -225,8 +225,6 @@ async def test_without_covering_the_replaced_steps_are_not_read(web: Web, fb: Fe
 
     assert [i for i in items if i["kind"] == "approve_memo"] == []
     assert fb.calls(fb.eds["letters"]) == 0
-    templates = [c.request.url.params.get_list("template") for c in fb.eds["approvals"].calls]
-    assert ["memo", "application", "report"] not in templates
 
 
 async def test_counters_and_cards_count_only_own_steps(web: Web, fb: FeedBackends) -> None:

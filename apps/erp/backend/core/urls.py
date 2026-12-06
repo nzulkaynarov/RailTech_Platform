@@ -1,5 +1,6 @@
 from ai.views_imports import (
     ImportAcceptView,
+    ImportAccessView,
     ImportApplyView,
     ImportCancelView,
     ImportHeaderView,
@@ -384,6 +385,7 @@ urlpatterns = (
         path("api/v1/sourcing/import-catalog/", CatalogImportView.as_view(), name="import-catalog"),
         path("api/v1/sourcing/import-catalog-ai/", ImportCatalogAiView.as_view(), name="import-catalog-ai"),
         # ИМП-2А (ADR-0034): окно проверки импорта и происхождение карточки.
+        path("api/v1/ai/imports/<loose_uuid:import_id>/access/", ImportAccessView.as_view(), name="ai-import-access"),
         path("api/v1/ai/imports/<loose_uuid:import_id>/review/", ImportReviewView.as_view(), name="ai-import-review"),
         path("api/v1/ai/imports/<loose_uuid:import_id>/rows/", ImportRowsView.as_view(), name="ai-import-rows"),
         path(

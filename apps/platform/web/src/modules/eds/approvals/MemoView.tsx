@@ -1,7 +1,6 @@
 import { Card, Skeleton } from "antd";
 import { useTranslation } from "react-i18next";
 
-import { useAuth } from "../../../app/auth/useAuth";
 import { ApiError } from "../../../shared/api/errors";
 import type { MemoApprovalCard } from "../../../shared/api/generated/model";
 import {
@@ -27,7 +26,6 @@ import { DocumentStatusTag } from "../documents/status";
 import { AgreePanel } from "./AgreePanel";
 import { memoRef } from "./api";
 import { useStateLabels } from "./labels";
-import { mayDecideMemos } from "./model";
 import { PageFrame } from "../../../shared/ui/PageFrame";
 
 function Files({ memo }: { memo: MemoApprovalCard }) {
@@ -54,9 +52,7 @@ function Files({ memo }: { memo: MemoApprovalCard }) {
 
 function Content({ memo, refKey }: { memo: MemoApprovalCard; refKey: string }) {
   const { t } = useTranslation("approvals");
-  const { me } = useAuth();
   const { date } = useFormat();
-  const mayDecide = mayDecideMemos(me) || Boolean(memo.acting_for);
   const number = memo.number ?? t(`kinds.${memo.kind}`);
 
   return (
@@ -68,7 +64,7 @@ function Content({ memo, refKey }: { memo: MemoApprovalCard; refKey: string }) {
           extra={
             <div className="pf-dec-row">
               <DocumentStatusTag kind="memo" status={memo.document_status} />
-              {mayDecide && memo.can_decide ? null : (
+              {memo.can_decide ? null : (
                 <StatusTag tone="default">
                   <span className="pf-dec-lock">
                     <LockIcon size={12} />
