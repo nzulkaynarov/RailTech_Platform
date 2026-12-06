@@ -71,3 +71,17 @@ def test_rights_follow_the_party(world, supply, client_company):
     )
     assert partner.status_code == 403
     assert not BankDetailsChangeRequest.objects.exists()
+
+
+def test_client_account_needs_deal_manage_and_a_company_from_the_client_book(world, supply, client_company):
+    from catalog.tests.desk_world import client_for, make_staff
+
+    supply_only = client_for(make_staff(world["own"], "supply", ["supply.manage"], label="supplyonly"))
+    assert record(supply_only, client_company).status_code == 403  # снабжение клиента не ведёт
+
+    from parties.models.relationships import CompanyRelationship, RelationshipRole
+
+    partner = Company.objects.create(name="Только партнёр", inn="309100999")  # не в «Клиентах»: счёт клиента внести нельзя
+    CompanyRelationship.objects.create(company=partner, role=RelationshipRole.PARTNER)
+    assert record(supply, partner).status_code == 403
+    assert not BankDetailsChangeRequest.objects.exists()
