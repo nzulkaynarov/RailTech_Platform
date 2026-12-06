@@ -10,6 +10,7 @@ import type {
   EdsPerson,
   EdsRecipient,
   EdsRegistryKind,
+  QuoteLifecycle,
 } from "../../shared/api/generated/model";
 import { MOCK_USER_CRM_ID } from "./approvals";
 import { companyDayIn } from "./dates";
@@ -101,6 +102,8 @@ export interface MockRegistryRow {
   responsible: EdsPerson | null;
   /** Договор, счёт и акт проекта: id сделки для ссылки на карточку проекта (0.26.0) */
   project_ref?: string;
+  /** КП-СТАТУС: состояние КП после отправки (одобренное КП, ушедшее клиенту) */
+  quote_state?: QuoteLifecycle;
   /** Сумма строки реестра (BFF 0.59.0): КП — с НДС, договор, счёт, акт — из ERP */
   amount?: EdsMoney | null;
 }
@@ -305,6 +308,7 @@ function initial(): EdsMock {
         number: "КП-2026/112",
         title: "КП · Крепёжные наборы, 10 шт.",
         status: "approved",
+        quote_state: "sent",
         registered_at: "2026-10-22T10:00:00Z",
         responsible: DIRECTOR,
         amount: { amount: "197993600.00", currency: "UZS" },

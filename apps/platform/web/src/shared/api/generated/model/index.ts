@@ -1237,6 +1237,7 @@ export * from "./quoteHandOverIn";
 export * from "./quoteInternal";
 export * from "./quoteInternalMarginBasis";
 export * from "./quoteLetterRef";
+export * from "./quoteLifecycle";
 export * from "./quoteLine";
 export * from "./quoteLineMismatchItem";
 export * from "./quoteSendChannel";

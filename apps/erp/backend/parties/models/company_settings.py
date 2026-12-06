@@ -117,7 +117,7 @@ class CompanySettings(models.Model):
         decimal_places=2,
         default=15,
         verbose_name=_("Порог маржи (%)"),
-        help_text=_("Минимальная валовая маржа (на цене). Ниже — КП требует согласования."),
+        help_text=_("Минимальная валовая маржа (на цене). Ниже — КП уйдёт клиенту только с письменным обоснованием."),
     )
     target_margin_percent = models.DecimalField(
         max_digits=5,

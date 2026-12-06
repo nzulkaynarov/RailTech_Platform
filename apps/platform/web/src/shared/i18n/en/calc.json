@@ -218,6 +218,8 @@
     "backToMargin": "back to {{pct}} %",
     "backToMarginLabel": "Return the price of line “{{name}}” to margin",
     "rule": "Rounded up to {{step}}",
+    "ruleFormula": "Price = cost / (1 − margin {{margin}} %), rounded up to {{step}}",
+    "ruleFormulaExact": "Price = cost / (1 − margin {{margin}} %), no rounding",
     "restore": "Restore client wording",
     "restoreLabel": "Restore client wording on “{{name}}”",
     "card": "Catalogue: {{name}}"

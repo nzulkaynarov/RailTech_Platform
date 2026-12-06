@@ -120,8 +120,8 @@ test("цена от маржи: правило под таблицей, «Вру
   await loginAndWait(page, "supply@demo.example");
   await page.setViewportSize({ width: 1512, height: 982 });
   await spaGoto(page, `/erp/calc/${encodeURIComponent("ЗВ-2026-121")}`);
-  await expect(page.getByTestId("price-rule")).toContainText("Округление до");
-  await expect(page.getByTestId("price-rule")).toContainText("до 1");
+  await expect(page.getByTestId("price-rule")).toContainText("Цена = себестоимость / (1 − маржа");
+  await expect(page.getByTestId("price-rule")).toContainText("вверх до 1");
   await expect(page.getByTestId("price-manual")).toHaveCount(1);
 
   // Закупка в долларах: 4 000 USD × 12 100 = 48 400 000 → /0,8 = 60 500 000

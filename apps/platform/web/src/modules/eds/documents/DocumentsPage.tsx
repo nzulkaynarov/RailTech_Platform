@@ -243,6 +243,7 @@ function RowStatus({ row }: { row: EdsDocumentRow }) {
         status={row.status}
         awaitingSignature={row.awaiting_signature}
         undelivered={row.undelivered}
+        quoteState={row.quote_state ?? null}
       />
       {row.awaiting_signature && row.signer ? (
         <div className="pf-hint">{t("list.onSigningAt", { name: row.signer.full_name })}</div>

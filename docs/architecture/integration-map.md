@@ -196,7 +196,7 @@ CRM считает статус сама — поле `platform_status` лида
 
 | Документ | ERP сейчас | Платформа |
 |---|---|---|
-| КП | `DRAFT`, `PENDING_TRADE_REVIEW`, `PENDING_APPROVAL`, `READY_TO_SEND`, `SENT`, `APPROVED`, `REJECTED`, `EXPIRED` | Черновик (отправка заблокирована) ← DRAFT…READY_TO_SEND; На доработке ← возврат директором; Одобрено ← одобрено до отправки (ИСХ-номер); Отправлено ← SENT; Принято клиентом ← APPROVED; Отклонено клиентом ← REJECTED; Срок истёк ← EXPIRED |
+| КП | `DRAFT`, `PENDING_TRADE_REVIEW`, `PENDING_APPROVAL`, `READY_TO_SEND`, `SENT`, `APPROVED`, `REJECTED`, `EXPIRED` | На одобрении (отправка заблокирована до решения) ← DRAFT…READY_TO_SEND; На доработке ← возврат директором; Одобрено ← одобрено до отправки (ИСХ-номер); Отправлено ← SENT; Принято клиентом ← APPROVED; Отклонено клиентом ← REJECTED; Срок истёк ← EXPIRED |
 | Договор | `DRAFT`, `PENDING_CLIENT`, `PENDING_MANAGER`, `SIGNED`, `CANCELLED` | Проект → Согласован клиентом → Выставлен у оператора → Подписан (скан) / Отклонён — таблица переходов `crm/services/contract_flow.py` и событие `erp.contract.status_changed` (✓ D2-5, Δ ERP-03); старые договоры: `SIGNED` → «Подписан», остальное → «Проект» (миграция `sales/0011`) |
 | Счёт | `DRAFT`, `ISSUED`, `PARTIAL`, `PAID`, `OVERDUE`, `CANCELLED` | Выставлен ← ISSUED; Платёжка получена ← есть неподтверждённая `PaymentConfirmation` (ERP-04, D2-4); Частично оплачен ← PARTIAL; Оплачен ← PAID; Просрочен ← срок оплаты прошёл, а остаток есть (**вычисляется** в ERP при чтении, D2-4; статус `OVERDUE` по-прежнему не ставится, Δ ERP-06 — напоминания по расписанию) |
 | Акт | `DRAFT`, `ISSUED`, `SIGNED`, `CANCELLED` | Проект ← DRAFT; Выпущен ← ISSUED; Подписан (скан) ← SIGNED; Возвращён с причиной ← DRAFT + `rejection_reason` (FIX-62) |

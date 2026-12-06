@@ -62,7 +62,6 @@
   "card": {
     "title": "{{number}}",
     "version": "Version {{version}}",
-    "draftTag": "Draft · sending is blocked",
     "lateTag": "Approved late",
     "readOnly": "View only",
     "readOnlyHint": "View only.",
@@ -89,6 +88,10 @@
       "vat": "VAT",
       "vatRate": "VAT {{rate}} %",
       "total": "Total incl. VAT"
+    },
+    "reason": {
+      "belowMin": "Margin {{value}}: approval is closed while the checklist line is red.",
+      "always": "Reason: every quote needs approval after the visas. Total with VAT {{total}}."
     },
     "internal": {
       "title": "Internal data",

@@ -5,6 +5,7 @@
 import type { EdsMoney } from "./edsMoney";
 import type { EdsPerson } from "./edsPerson";
 import type { EdsRegistryKind } from "./edsRegistryKind";
+import type { QuoteLifecycle } from "./quoteLifecycle";
 
 export interface EdsDocumentRow {
   /** ТЕСТ-2. Запись тестовой компании — метка «Тестовая»; `true` только при включённом «Показывать тестовые», иначе поля нет или false */
@@ -13,6 +14,8 @@ export interface EdsDocumentRow {
   awaiting_signature: boolean;
   /** ГЛ-0. У кого письмо на подписи (вычисленный или выбранный подписант); у остальных строк — `null`. Отдаёт реестр «Все документы» */
   signer?: EdsPerson | null;
+  /** КП-СТАТУС: состояние КП после отправки; `null` или нет поля — слово даёт `status` */
+  quote_state?: QuoteLifecycle | null;
   /** Исходящее письмо не ушло адресату (СЦ-1): строка остаётся в «Исходящих» с меткой «Не отправлено» */
   undelivered: boolean;
   kind: EdsRegistryKind;

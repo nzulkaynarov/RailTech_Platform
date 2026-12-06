@@ -4,6 +4,7 @@
  */
 import type { ApprovalRouteStatus } from "./approvalRouteStatus";
 import type { EdsMoney } from "./edsMoney";
+import type { QuoteLifecycle } from "./quoteLifecycle";
 
 export interface QuoteApprovalRow {
   /** Маршрут одобрения КП (EDS) */
@@ -39,6 +40,8 @@ export interface QuoteApprovalRow {
    */
   due: string | null;
   status: ApprovalRouteStatus;
+  /** КП-СТАТУС: состояние КП после отправки; `null` или нет поля — слово даёт `status` */
+  quote_state?: QuoteLifecycle | null;
   /** Текущий шаг ждёт этого сотрудника (из маршрута EDS; не удалось прочитать — `false`) */
   can_decide: boolean;
   /**

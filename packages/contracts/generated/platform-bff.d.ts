@@ -14052,6 +14052,8 @@ export interface components {
       awaiting_signature: boolean;
       /** @description ГЛ-0. У кого письмо на подписи (вычисленный или выбранный подписант); у остальных строк — `null`. Отдаёт реестр «Все документы» */
       signer?: components["schemas"]["EdsPerson"] | null;
+      /** @description КП-СТАТУС: состояние КП после отправки; `null` или нет поля — слово даёт `status` */
+      quote_state?: components["schemas"]["QuoteLifecycle"] | null;
       /** @description Исходящее письмо не ушло адресату (СЦ-1): строка остаётся в «Исходящих» с меткой «Не отправлено» */
       undelivered: boolean;
       kind: components["schemas"]["EdsRegistryKind"];
@@ -14493,6 +14495,11 @@ export interface components {
      * @enum {string}
      */
     ApprovalRouteStatus: "open" | "approved" | "returned" | "rejected";
+    /**
+     * @description КП-СТАТУС: состояние одобренного КП после отправки (статус КП в ERP) — одно слово везде: отправлено клиенту, принято, отклонено клиентом, срок истёк, закрыто вместе с заявкой. Нет поля или `null` — слово даёт статус маршрута
+     * @enum {string}
+     */
+    QuoteLifecycle: "sent" | "accepted" | "declined" | "expired" | "closed";
     /** @enum {string} */
     ApprovalDecision: "approve" | "return" | "reject";
     /**
@@ -14532,6 +14539,8 @@ export interface components {
        */
       due: string | null;
       status: components["schemas"]["ApprovalRouteStatus"];
+      /** @description КП-СТАТУС: состояние КП после отправки; `null` или нет поля — слово даёт `status` */
+      quote_state?: components["schemas"]["QuoteLifecycle"] | null;
       /** @description Текущий шаг ждёт этого сотрудника (из маршрута EDS; не удалось прочитать — `false`) */
       can_decide: boolean;
       /** @description ИСХ-номер одобренного КП */
@@ -14758,6 +14767,8 @@ export interface components {
       superseded_by: number | null;
       round: number;
       status: components["schemas"]["ApprovalRouteStatus"];
+      /** @description КП-СТАТУС: состояние КП после отправки; `null` или нет поля — слово даёт `status` */
+      quote_state?: components["schemas"]["QuoteLifecycle"] | null;
       stage: components["schemas"]["StepCode"];
       can_decide: boolean;
       /** @description СЦ-9: шаг замещаемого решает действующий заместитель — «Согласовать за {имя}»; `null` или нет поля — свой шаг (из маршрута EDS; подпись и оплата не переходят) */

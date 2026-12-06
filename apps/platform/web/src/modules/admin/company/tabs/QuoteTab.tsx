@@ -236,24 +236,42 @@ function QuoteForm({ defaults, group }: { defaults: QuoteDefaults; group: QuoteG
         {group === "sales" && marginsVisible
           ? MARGINS.map((name) => {
               const step = name === "price_rounding_step";
+              const limit = name === "target_margin_percent" ? TARGET_MARGIN_MAX : "100";
               return (
                 <Form.Item
                   key={name}
                   name={name}
                   label={<UnitLabel label={t(`quote.${name}`)} />}
-                  extra={name === "min_margin_percent" ? undefined : t(`quote.${name}Hint`)}
+                  extra={t(`quote.${name}Hint`)}
+                  rules={
+                    step
+                      ? undefined
+                      : [
+                          {
+                            // КП-ПРАВДА: число за границей не обрезается молча до границы — поле говорит «От 0 до N %»
+                            validator: (_rule, value: unknown) =>
+                              value === undefined ||
+                              value === null ||
+                              value === "" ||
+                              (Number(value) >= 0 && Number(value) <= Number(limit))
+                                ? Promise.resolve()
+                                : Promise.reject(
+                                    new Error(
+                                      t(
+                                        name === "target_margin_percent"
+                                          ? "quote.marginRange"
+                                          : "quote.thresholdRange",
+                                      ),
+                                    ),
+                                  ),
+                          },
+                        ]
+                  }
                 >
                   <InputNumber
                     suffix={unitOf(t(`quote.${name}`))}
                     stringMode
-                    min="0"
-                    max={
-                      step
-                        ? "1000000000"
-                        : name === "target_margin_percent"
-                          ? TARGET_MARGIN_MAX
-                          : "100"
-                    }
+                    min={step ? "0" : undefined}
                     step={step ? "100" : "0.5"}
                     {...decimal}
                     {...NUMBER}

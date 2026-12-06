@@ -86,6 +86,7 @@ import {
   QuoteDeliveryReason,
   QuoteDeliveryStatus,
   QuoteHandOverHow,
+  QuoteLifecycle,
   QuoteSendChannel,
   ResolutionTemplateResponsibleType,
   ResolutionTemplateScope,
@@ -3222,6 +3223,10 @@ export const getListEdsDocumentsResponseMock = (
     is_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     awaiting_signature: faker.datatype.boolean(),
     signer: faker.helpers.arrayElement([{ ...getListEdsDocumentsResponseEdsPersonMock() }, null]),
+    quote_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(QuoteLifecycle)),
+      null,
+    ]),
     undelivered: faker.datatype.boolean(),
     kind: faker.helpers.arrayElement(Object.values(EdsRegistryKind)),
     id: faker.string.uuid(),
@@ -18226,6 +18231,10 @@ export const getListQuoteApprovalsResponseMock = (
     total: faker.helpers.arrayElement([{ ...getListQuoteApprovalsResponseEdsMoneyMock() }, null]),
     due: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
     status: faker.helpers.arrayElement(Object.values(ApprovalRouteStatus)),
+    quote_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(QuoteLifecycle)),
+      null,
+    ]),
     can_decide: faker.datatype.boolean(),
     outgoing_number: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -18495,6 +18504,10 @@ export const getGetQuoteApprovalResponseMock = (
   superseded_by: faker.helpers.arrayElement([faker.number.int({ min: 2 }), null]),
   round: faker.number.int({ min: 1 }),
   status: faker.helpers.arrayElement(Object.values(ApprovalRouteStatus)),
+  quote_state: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(Object.values(QuoteLifecycle)),
+    null,
+  ]),
   stage: faker.helpers.arrayElement(Object.values(StepCode)),
   can_decide: faker.datatype.boolean(),
   acting_for: faker.helpers.arrayElement([{ ...getGetQuoteApprovalResponseEdsPersonMock() }, null]),
@@ -18921,6 +18934,10 @@ export const getDecideQuoteApprovalResponseMock = (
   superseded_by: faker.helpers.arrayElement([faker.number.int({ min: 2 }), null]),
   round: faker.number.int({ min: 1 }),
   status: faker.helpers.arrayElement(Object.values(ApprovalRouteStatus)),
+  quote_state: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(Object.values(QuoteLifecycle)),
+    null,
+  ]),
   stage: faker.helpers.arrayElement(Object.values(StepCode)),
   can_decide: faker.datatype.boolean(),
   acting_for: faker.helpers.arrayElement([
@@ -19353,6 +19370,10 @@ export const getSendQuoteByChannelResponseMock = (
   superseded_by: faker.helpers.arrayElement([faker.number.int({ min: 2 }), null]),
   round: faker.number.int({ min: 1 }),
   status: faker.helpers.arrayElement(Object.values(ApprovalRouteStatus)),
+  quote_state: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(Object.values(QuoteLifecycle)),
+    null,
+  ]),
   stage: faker.helpers.arrayElement(Object.values(StepCode)),
   can_decide: faker.datatype.boolean(),
   acting_for: faker.helpers.arrayElement([
@@ -19782,6 +19803,10 @@ export const getRevokeQuoteClientLinkResponseMock = (
   superseded_by: faker.helpers.arrayElement([faker.number.int({ min: 2 }), null]),
   round: faker.number.int({ min: 1 }),
   status: faker.helpers.arrayElement(Object.values(ApprovalRouteStatus)),
+  quote_state: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(Object.values(QuoteLifecycle)),
+    null,
+  ]),
   stage: faker.helpers.arrayElement(Object.values(StepCode)),
   can_decide: faker.datatype.boolean(),
   acting_for: faker.helpers.arrayElement([
@@ -20217,6 +20242,10 @@ export const getRecordQuoteClientDecisionResponseMock = (
   superseded_by: faker.helpers.arrayElement([faker.number.int({ min: 2 }), null]),
   round: faker.number.int({ min: 1 }),
   status: faker.helpers.arrayElement(Object.values(ApprovalRouteStatus)),
+  quote_state: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(Object.values(QuoteLifecycle)),
+    null,
+  ]),
   stage: faker.helpers.arrayElement(Object.values(StepCode)),
   can_decide: faker.datatype.boolean(),
   acting_for: faker.helpers.arrayElement([
@@ -20655,6 +20684,10 @@ export const getHandOverQuoteToClientResponseMock = (
   superseded_by: faker.helpers.arrayElement([faker.number.int({ min: 2 }), null]),
   round: faker.number.int({ min: 1 }),
   status: faker.helpers.arrayElement(Object.values(ApprovalRouteStatus)),
+  quote_state: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(Object.values(QuoteLifecycle)),
+    null,
+  ]),
   stage: faker.helpers.arrayElement(Object.values(StepCode)),
   can_decide: faker.datatype.boolean(),
   acting_for: faker.helpers.arrayElement([

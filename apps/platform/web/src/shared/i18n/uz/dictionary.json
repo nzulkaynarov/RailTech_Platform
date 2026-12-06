@@ -29,7 +29,8 @@
       "sent": "Mijozga yuborilgan",
       "accepted": "Mijoz qabul qilgan",
       "declined": "Mijoz rad etgan",
-      "expired": "Muddati tugagan"
+      "expired": "Muddati tugagan",
+      "closed": "Sörov bilan yopilgan"
     },
     "contract": {
       "draft": "Qoralama",

@@ -25,6 +25,9 @@ from app.schemas_eds_documents import (
 from app.schemas_item_ref import ItemRef
 
 RouteStatus = Literal["open", "approved", "returned", "rejected"]
+#: КП-СТАТУС: что стало с одобренным КП дальше — одно слово состояния везде (карточка, реестр);
+#: `None` — КП ещё одобрено и не ушло клиенту, слово даёт статус маршрута
+QuoteLifecycle = Literal["sent", "accepted", "declined", "expired", "closed"]
 Decision = Literal["approve", "return", "reject"]
 Channel = Literal["telegram", "cabinet", "email"]
 ChecklistCode = Literal["visa_goods", "visa_services", "margin", "due"]
@@ -47,6 +50,8 @@ class QuoteApprovalRow(BaseModel):
     total: EdsMoney | None
     due: dt.date | None
     status: RouteStatus
+    #: КП-СТАТУС: состояние после одобрения (отправлено, принято, отклонено, истекло, закрыто)
+    quote_state: QuoteLifecycle | None = None
     can_decide: bool
     outgoing_number: str | None
     created_at: dt.datetime
@@ -257,6 +262,8 @@ class QuoteApprovalCard(BaseModel):
     superseded_by: int | None
     round: int
     status: RouteStatus
+    #: КП-СТАТУС: состояние после одобрения; `None` — слово даёт `status`
+    quote_state: QuoteLifecycle | None = None
     stage: StepCode
     can_decide: bool
     # СЦ-9: шаг замещаемого решает заместитель — «Согласовать за {имя}»; свой шаг — `None`

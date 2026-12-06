@@ -280,3 +280,8 @@
   color: var(--rt-color-primary-text);
   text-decoration: underline;
 }
+.pf-dec-reason {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}

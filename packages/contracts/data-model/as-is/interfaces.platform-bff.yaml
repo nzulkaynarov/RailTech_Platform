@@ -2556,6 +2556,7 @@ schemas:
       "is_test": {"description": "ТЕСТ-2. Запись тестовой компании — метка «Тестовая»; `true` только при включённом «Показывать тестовые», иначе поля нет или false", "required": false, "type": "boolean"}
       "awaiting_signature": {"description": "Исходящее письмо передано на подпись и не подписано (СЦ-8): слово «На подписи» при `status = draft`; без передачи — «Черновик»; у остальных видов — `false`. Признак отдаёт EDS", "required": true, "type": "boolean"}
       "signer": {"description": "ГЛ-0. У кого письмо на подписи (вычисленный или выбранный подписант); у остальных строк — `null`. Отдаёт реестр «Все документы»", "nullable": true, "ref": "EdsPerson", "required": false}
+      "quote_state": {"description": "КП-СТАТУС: состояние КП после отправки; `null` или нет поля — слово даёт `status`", "nullable": true, "ref": "QuoteLifecycle", "required": false}
       "undelivered": {"description": "Исходящее письмо не ушло адресату (СЦ-1): строка остаётся в «Исходящих» с меткой «Не отправлено»", "required": true, "type": "boolean"}
       "kind": {"ref": "EdsRegistryKind", "required": true}
       "id": {"format": "uuid", "required": true, "type": "string"}
@@ -2837,6 +2838,9 @@ schemas:
   "ApprovalRouteStatus":
     used_by: {"request": ["listMemoApprovals", "listQuoteApprovals"], "response": ["decideMemoApproval", "decideQuoteApproval", "getMemoApproval", "getQuoteApproval", "handOverQuoteToClient", "listMemoApprovals", "listQuoteApprovals", "recordQuoteClientDecision", "revokeQuoteClientLink", "sendQuoteByChannel"]}
     meta: {"description": "Статус маршрута согласования EDS; открыт — ждёт решения", "enum": ["open", "approved", "returned", "rejected"], "type": "string"}
+  "QuoteLifecycle":
+    used_by: {"request": [], "response": ["decideQuoteApproval", "getQuoteApproval", "handOverQuoteToClient", "listEdsDocuments", "listQuoteApprovals", "recordQuoteClientDecision", "revokeQuoteClientLink", "sendQuoteByChannel"]}
+    meta: {"description": "КП-СТАТУС: состояние одобренного КП после отправки (статус КП в ERP) — одно слово везде: отправлено клиенту, принято, отклонено клиентом, срок истёк, закрыто вместе с заявкой. Нет поля или `null` — слово даёт статус маршрута", "enum": ["sent", "accepted", "declined", "expired", "closed"], "type": "string"}
   "ApprovalDecision":
     used_by: {"request": ["decideMemoApproval", "decideQuoteApproval"], "response": ["decideMemoApproval", "decideQuoteApproval", "getMemoApproval", "getQuoteApproval", "handOverQuoteToClient", "recordQuoteClientDecision", "revokeQuoteClientLink", "sendQuoteByChannel"]}
     meta: {"enum": ["approve", "return", "reject"], "type": "string"}
@@ -2859,6 +2863,7 @@ schemas:
       "total": {"description": "Итог с НДС из снимка КП", "nullable": true, "ref": "EdsMoney", "required": true}
       "due": {"description": "Срок расчёта из резолюции (снимок КП)", "format": "date", "nullable": true, "required": true, "type": "string"}
       "status": {"ref": "ApprovalRouteStatus", "required": true}
+      "quote_state": {"description": "КП-СТАТУС: состояние КП после отправки; `null` или нет поля — слово даёт `status`", "nullable": true, "ref": "QuoteLifecycle", "required": false}
       "can_decide": {"description": "Текущий шаг ждёт этого сотрудника (из маршрута EDS; не удалось прочитать — `false`)", "required": true, "type": "boolean"}
       "outgoing_number": {"description": "ИСХ-номер одобренного КП", "nullable": true, "required": true, "type": "string"}
       "created_at": {"description": "Когда КП пришло на одобрение", "format": "date-time", "required": true, "type": "string"}
@@ -3005,6 +3010,7 @@ schemas:
       "superseded_by": {"description": "Версию заменила более новая (D26G-2): карточка — история, «Заменена версией N», решений нет; `null` — актуальна", "minimum": 2, "nullable": true, "required": true, "type": "integer"}
       "round": {"minimum": 1, "required": true, "type": "integer"}
       "status": {"ref": "ApprovalRouteStatus", "required": true}
+      "quote_state": {"description": "КП-СТАТУС: состояние КП после отправки; `null` или нет поля — слово даёт `status`", "nullable": true, "ref": "QuoteLifecycle", "required": false}
       "stage": {"ref": "StepCode", "required": true}
       "can_decide": {"required": true, "type": "boolean"}
       "acting_for": {"description": "СЦ-9: шаг замещаемого решает действующий заместитель — «Согласовать за {имя}»; `null` или нет поля — свой шаг (из маршрута EDS; подпись и оплата не переходят)", "nullable": true, "ref": "EdsPerson", "required": false}

@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 
-import type { EdsRegistryKind } from "../../../shared/api/generated/model";
+import type { EdsRegistryKind, QuoteLifecycle } from "../../../shared/api/generated/model";
 import { StatusTag } from "../../../shared/ui/StatusTag";
 import { ProjectStatusTag } from "../projects/status";
 import { statusEntry } from "./statusEntry";
@@ -11,12 +11,15 @@ export function DocumentStatusTag({
   status,
   awaitingSignature = false,
   undelivered = false,
+  quoteState = null,
 }: {
   kind: EdsRegistryKind;
   status: string;
   awaitingSignature?: boolean;
   /** EDS ставит `sent` при подписи, до доставки: письмо, которое не ушло адресату, — «Не отправлено», а не «Отправлено». */
   undelivered?: boolean;
+  /** КП-СТАТУС: состояние одобренного КП после отправки — слово вместо «Одобрено» */
+  quoteState?: QuoteLifecycle | null;
 }) {
   const { t } = useTranslation(["documents", "dictionary", "projects"]);
   // Договор, счёт и акт проекта: слова SPEC-v3 §2.4 — те же, что в карточке проекта.
@@ -38,7 +41,7 @@ export function DocumentStatusTag({
       </StatusTag>
     );
   }
-  const entry = statusEntry(kind, status, awaitingSignature);
+  const entry = statusEntry(kind, status, awaitingSignature, quoteState);
   return (
     <StatusTag kind={entry.kind} status={entry.code}>
       {entry.key ? t(entry.key) : status}

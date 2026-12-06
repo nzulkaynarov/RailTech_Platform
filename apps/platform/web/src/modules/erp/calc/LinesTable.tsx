@@ -802,14 +802,28 @@ function Totals({ sheet, mobile }: { sheet: CalcSheet; mobile: boolean }) {
  * клиенту · маржа · виза. Правит строку тот, у кого право её зоны (`can_edit`): товар — снабженец, услуга —
  * гл. инженер (ставка бригады и дни). Себестоимость и наценка — только при `rights.cost`. На телефоне — карточки.
  */
-/** РАСЧ-3: короткая подпись под таблицей — шаг округления (макет 111 v63); без шага подписи нет. */
+/**
+ * РАСЧ-3 + КП-ПРАВДА: подпись под таблицей — по какой формуле и с какими числами считается цена «от маржи» (её обещает
+ * справка расчёта): целевая маржа компании и шаг округления; без цифр группы `cost_margin` подписи нет.
+ */
 function PriceRule({ sheet }: { sheet: CalcSheet }) {
-  const { t } = useTranslation("calc");
+  const { t, i18n } = useTranslation("calc");
   const step = Number(sheet.totals.rounding_step ?? 0);
-  if (!(step > 0)) return null;
+  const target = sheet.totals.target_pct;
+  if (target === undefined || target === null) {
+    if (!(step > 0)) return null;
+    return (
+      <p className="pf-hint pf-calc-rule" data-testid="price-rule">
+        {t("lines.rule", { step: step.toLocaleString(undefined) })}
+      </p>
+    );
+  }
   return (
     <p className="pf-hint pf-calc-rule" data-testid="price-rule">
-      {t("lines.rule", { step: step.toLocaleString(undefined) })}
+      {t(step > 0 ? "lines.ruleFormula" : "lines.ruleFormulaExact", {
+        margin: percentText(target, i18n.language),
+        step: step.toLocaleString(undefined),
+      })}
     </p>
   );
 }
