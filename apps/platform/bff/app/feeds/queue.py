@@ -63,6 +63,7 @@ from app.feeds.snapshot import (
     wants_letters,
     wants_mail,
     wants_mail_mine,
+    wants_memo_addressee,
     wants_memos,
     wants_projects,
     wants_signing,
@@ -895,7 +896,9 @@ def memo_rows(snap: Snapshot, now: datetime, view: View) -> list[Row]:
         created = parse_dt(route.get("created_at"))
         step = _dict(route.get("current_step"))
         kind = _memo_kind(step, view, acting=owner is not None)
-        if not _mine_or_acting(view, kind, owner):
+        if owner is not None and not snap.deputy:
+            continue  # шаг замещаемого без записи о замещении не читается
+        if not (_mine_or_acting(view, kind, owner) or wants_memo_addressee(view)):
             continue
         role_id = _role_id_for(view, kind, owner)
         subject = short(route.get("title"), 90)

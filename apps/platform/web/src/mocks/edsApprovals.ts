@@ -127,12 +127,22 @@ function mayDecideAny(levels: Held): boolean {
   return levels["eds.memo.approve"] === "full" || levels["eds.payments"] === "full";
 }
 
+/** e2e: `localStorage[rt-pf-mock-memo-addressee] = "<номер>,<номер>"` — шаг этих служебок назначен лично спросившему (раздела согласования у него нет). */
+function addresseeOf(): string[] {
+  try {
+    return (window.localStorage.getItem("rt-pf-mock-memo-addressee") ?? "").split(",");
+  } catch {
+    return [];
+  }
+}
+
 /** Чей сейчас шаг, знает EDS: шаг «Бухгалтер» решают держатели `eds.payments`, остальные — `eds.memo.approve`. */
 function canDecideMemo(card: MemoApprovalCard, levels: Held): boolean {
   const current = card.steps.find((s) => s.status === "current");
   if (card.status !== "open" || !current) return false;
   // Заместитель решает шаг замещаемого без раздела согласования (СЦ-9): замещение проверяет EDS
   if (card.acting_for) return true;
+  if (card.number !== null && addresseeOf().includes(card.number)) return true;
   const resource = current.label === "Бухгалтер" ? "eds.payments" : "eds.memo.approve";
   return levels[resource] === "full";
 }

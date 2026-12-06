@@ -234,3 +234,42 @@ describe("шаги маршрута", () => {
     expect(nextStepLabel([step("Директор", "approved")])).toBeNull();
   });
 });
+
+describe("Согласование: адресат шага без раздела (STAND22-FIX N1)", () => {
+  const ENGINEER = "engineer@demo.example";
+
+  it("шаг назначен лично, раздела нет: EDS отдал can_decide, кнопки решения есть, «Только просмотр» нет", async () => {
+    server.use(
+      http.get("*/eds/memo-approvals/:id", ({ params }) => {
+        const card = readMemos().find((m) => m.number === decodeURIComponent(String(params.id)));
+        return card
+          ? HttpResponse.json({
+              ...card,
+              can_decide: true,
+              allowed_decisions: ["approve", "return", "reject"],
+            })
+          : HttpResponse.json(
+              { code: "NOT_FOUND", message: "Нет.", source: "eds" },
+              { status: 404 },
+            );
+      }),
+    );
+    const { form } = await openForm("СЗ-2026/014", ENGINEER);
+
+    expect(within(form).getByRole("button", { name: "Согласовать" })).toBeEnabled();
+    expect(screen.queryByText("Только просмотр")).toBeNull();
+  });
+
+  it("чужой без раздела и без шага: формы нет, «Только просмотр»", async () => {
+    signIn(ENGINEER);
+    renderAt(MEMO("СЗ-2026/014"));
+    const panel = await decisionEl();
+
+    expect(
+      await within(panel).findByText(
+        "Решение принимает согласующий. Вы видите документ в режиме чтения.",
+      ),
+    ).toBeVisible();
+    expect(within(panel).queryByRole("form", { name: "Согласование документа" })).toBeNull();
+  });
+});
