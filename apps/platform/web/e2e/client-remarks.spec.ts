@@ -64,6 +64,11 @@ for (const width of WIDTHS) {
     await expect(
       term.getByRole("button", { name: "Записать: клиент вернул продление" }),
     ).toBeVisible();
+    // A client refusal is reversed only as «со слов клиента», never by the company button.
+    await expect(term.getByRole("button", { name: "Вернуть продление", exact: true })).toHaveCount(
+      0,
+    );
+    await term.getByTestId("term-declined-on-behalf").scrollIntoViewIfNeeded();
     await settledScreenshot(page, "renewal-recorded");
     await expectNoViolations(page, `отказ клиента от продления записан, ${String(width)}`);
   });

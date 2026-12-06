@@ -1069,7 +1069,14 @@ export function termOf(c: MutableContract, writer: boolean): ProjectContractTerm
     newer_edition: null,
     confidentiality_years: null,
     trade_secret_indefinite: false,
-    actions: writer ? (declined ? ["restore_renewal", "renew"] : ["decline_renewal"]) : [],
+    // Same rule as ERP term_card: only a company refusal is reversed by the company itself.
+    actions: !writer
+      ? []
+      : declined === "company"
+        ? ["restore_renewal", "renew"]
+        : declined
+          ? ["renew"]
+          : ["decline_renewal"],
   };
 }
 
