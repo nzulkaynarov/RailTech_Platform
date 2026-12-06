@@ -37,7 +37,7 @@ RUN pip install --upgrade pip && \
 # Django (rt_bus/django/migrations) едут вместе с кодом.
 COPY --from=rtbus rt_bus /install/lib/python3.12/site-packages/rt_bus
 # rt_docs (план 2.6): общий генератор документов (КП, договор, счёт, акт — как письма EDS) из packages/rt-docs контекстом
-# `rtdocs`; чистый Python, зависимости (python-docx, markdown-it-py, jsonschema, qrcode, weasyprint 69) — в requirements.txt.
+# `rtdocs`; чистый Python, зависимости (python-docx, markdown-it-py, jsonschema, qrcode, weasyprint 70) — в requirements.txt.
 COPY --from=rtdocs rt_docs /install/lib/python3.12/site-packages/rt_docs
 
 # ── Stage 2: Runtime ──────────────────────────────────────────────────────────

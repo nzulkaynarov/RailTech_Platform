@@ -3,7 +3,7 @@
 
 Импорт этого модуля требует системных библиотек WeasyPrint (pango, harfbuzz): в сервисе — образ потребителя,
 в тестах — docker/test.Dockerfile. Остальной пакет (схема, HTML, DOCX, форматтеры) работает без них.
-Изоляция шрифтов и статистика страниц опираются на внутренности WeasyPrint 69 — другая версия отклоняется при импорте.
+Изоляция шрифтов и статистика страниц опираются на внутренности WeasyPrint 70 — другая версия отклоняется при импорте.
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ class IsolatedFontConfiguration(FontConfiguration):  # type: ignore[misc]
     WeasyPrint строит конфигурацию из системной (FcInitLoadConfigAndFonts) — DejaVu, PT Sans и всё, что стоит в образе,
     участвовало бы в подборе запасного шрифта, и число страниц зависело бы от образа. Здесь карта шрифтов Pango получает
     пустую конфигурацию (FcConfigCreate); @font-face WeasyPrint добавляет в неё вшитые файлы (add_font_face). Тело
-    __init__ повторяет WeasyPrint 69 (внутренние имена _config, font_map, _folder проверяют тесты при смене версии).
+    __init__ повторяет WeasyPrint 70 (внутренние имена _config, font_map, _folder проверяют тесты при смене версии).
     """
 
     def __init__(self) -> None:
