@@ -62,7 +62,6 @@
   "card": {
     "title": "{{number}}",
     "version": "Версия {{version}}",
-    "draftTag": "Черновик · отправка заблокирована",
     "lateTag": "Одобрено с опозданием",
     "readOnly": "Только просмотр",
     "readOnlyHint": "Только просмотр.",

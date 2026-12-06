@@ -62,7 +62,6 @@
   "card": {
     "title": "{{number}}",
     "version": "Version {{version}}",
-    "draftTag": "Draft · sending is blocked",
     "lateTag": "Approved late",
     "readOnly": "View only",
     "readOnlyHint": "View only.",

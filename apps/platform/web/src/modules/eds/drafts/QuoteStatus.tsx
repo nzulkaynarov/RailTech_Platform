@@ -5,7 +5,7 @@ import { StatusTag } from "../../../shared/ui/StatusTag";
 import { DocumentStatusTag } from "../documents/status";
 
 /**
- * Тег КП: пока ждёт решения — «Черновик · отправка заблокирована» (SPEC-v3 §7.3), дальше — слово статуса маршрута.
+ * Тег КП: то же слово, что в реестре и карточке проекта (LIST 80) — «На одобрении», «Одобрено», «Отправлено клиенту»….
  * Версию заменила более новая (D26G-2) — «Заменена версией N»: это история, решать по ней нечего.
  */
 export function QuoteStatusTag({
@@ -13,15 +13,7 @@ export function QuoteStatusTag({
 }: {
   quote: Pick<QuoteApprovalCard, "status" | "quote_state"> & { superseded_by?: number | null };
 }) {
-  const { t } = useTranslation("quotes");
   if (quote.superseded_by) return <SupersededTag version={quote.superseded_by} />;
-  if (quote.status === "open") {
-    return (
-      <StatusTag kind="quote" status="open">
-        {t("card.draftTag")}
-      </StatusTag>
-    );
-  }
   return (
     <DocumentStatusTag kind="quote" status={quote.status} quoteState={quote.quote_state ?? null} />
   );

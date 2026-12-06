@@ -40,7 +40,7 @@ test.describe("КП на одобрение: директор", () => {
     await loginAndWait(page, "director@demo.example");
     await spaGoto(page, `/eds/drafts/${encodeURIComponent("КП-2026/115")}`);
     await expect(page.getByRole("heading", { level: 1, name: "КП-2026/115" })).toBeVisible();
-    await expect(page.getByText("Черновик · отправка заблокирована")).toBeVisible();
+    await expect(page.getByText("На одобрении").first()).toBeVisible();
     const steps = page.getByRole("list", { name: "Путь заявки ЗВ-2026-104" });
     await expect(steps.getByRole("listitem")).toHaveCount(7);
     await expect(steps.locator('[aria-current="step"]')).toContainText("КП");

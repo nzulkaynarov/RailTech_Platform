@@ -62,7 +62,6 @@
   "card": {
     "title": "{{number}}",
     "version": "{{version}}-versiya",
-    "draftTag": "Qoralama · yuboriş bloklangan",
     "lateTag": "Keçikiş bilan tasdiqlangan",
     "readOnly": "Faqat köriş",
     "readOnlyHint": "Faqat köriş.",
