@@ -46,12 +46,17 @@ if [ -n "$web" ] || has '^docs/kb/'; then
         step "типы (tsc -b, включая e2e)"
         (cd apps/platform/web && pnpm -s typecheck >/dev/null 2>&1) || say "типы: cd apps/platform/web && pnpm typecheck"
       fi
+      if printf '%s\n' $web | grep -qE '\.(ts|tsx)$'; then
+        step "уведомления только через общий слой"
+        (cd apps/platform/web && npx --no-install vitest run src/shared/notify/layerGuard.test.ts >/dev/null 2>&1) || say "уведомления: useNotify() из shared/notify/NotifyProvider вместо message/notification antd"
+      fi
       if printf '%s\n' $web | grep -qE '\.css$'; then
         step "литералы цвета в CSS"
         (cd apps/platform/web && npx --no-install vitest run src/shared/ui/colorLiterals.test.ts >/dev/null 2>&1) || say "литералы цвета: замените на переменные --rt-* (vitest run src/shared/ui/colorLiterals.test.ts)"
       fi
     fi
-    if has '^docs/kb/|^apps/platform/web/src/generated/help-articles/'; then
+    # Справка — при любой правке веба или docs/kb: после слияния с main копия отстаёт и без правки справки в ветке.
+    if [ -n "$web" ] || has '^docs/kb/'; then
       step "копия справки совпадает с docs/kb/help"
       (cd apps/platform/web && npx --no-install vitest run src/features/help/articles.test.ts >/dev/null 2>&1) || say "справка: make -C apps/platform kb-sync и закоммитить копию"
     fi
