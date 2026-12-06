@@ -115,7 +115,7 @@
     "downloadFailed": "Fayl yüklanmadi.",
     "createdMore": "va yana {{count}}",
     "continue": "Davom ettiriş",
-    "reviewBy": "Tekşiruvni taʼminot qiladi.",
+    "reviewBy": "Tekşiradi: {{name}}.",
     "openReview": "Tekşiruvni oçiş",
     "reread": {
       "question": "Bu qanday fayl?",

@@ -148,6 +148,13 @@ def wants_memos(view: View) -> bool:
     return view.wants("approve_memo") or view.wants("pay_memo")
 
 
+def wants_memo_addressee(view: View) -> bool:
+    """Шаг служебки, назначенный лично (права раздела нет): строка в «Моих задачах» у любого
+    сотрудника, как `sign_document`. Кому шаг принадлежит, решает EDS (`mine=true`), роль строку
+    не режет (STAND22-FIX N1)."""
+    return view.wants("sign_document")
+
+
 def wants_signing(view: View) -> bool:
     return view.wants("sign_document")
 
@@ -348,7 +355,7 @@ async def load_snapshot(
                 snap.letters_more = _has_more(payload)
 
     async def load_memos() -> None:
-        if eds and (wants_memos(view) or snap.deputy):
+        if eds and (wants_memos(view) or wants_memo_addressee(view) or snap.deputy):
             payload = await feed.get("eds", APPROVALS_PATH, MEMO_PARAMS, ttl=SNAPSHOT_TTL_SECONDS)
             if payload is not None:
                 snap.memos = rows(payload)

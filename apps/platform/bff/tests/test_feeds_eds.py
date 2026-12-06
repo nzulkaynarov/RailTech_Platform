@@ -190,6 +190,23 @@ async def test_accountant_gets_memos_on_his_step_to_pay(web: Web, fb: FeedBacken
     assert fb.calls(fb.eds["letters"]) == 0  # писем бухгалтеру не нужно: резолюция — директору
 
 
+async def test_personal_memo_addressee_without_the_section_gets_the_task(
+    web: Web, fb: FeedBackends
+) -> None:
+    """STAND22-FIX N1: шаг служебки назначен лично сотруднику без `eds.memo.approve` — EDS отдаёт
+    строку по `mine=true`, она попадает в «Мои задачи» тем же правилом адресата."""
+    step = route("СЗ-2026/041")
+    step["current_step"]["assignee"] = {"crm_user_id": 7, "permission": None}
+    fb.state["memos"] = page(step)
+    await web.login(["ENGINEER"])
+
+    items = (await web.client.get("/api/v1/queue")).json()["items"]
+
+    assert [(i["kind"], i["object"]["number"]) for i in items if i["object"]["kind"] == "memo"] == [
+        ("approve_memo", "СЗ-2026/041")
+    ]
+
+
 async def test_manager_all_gets_the_memo_to_pay_on_the_accountant_step(
     web: Web, fb: FeedBackends
 ) -> None:
@@ -353,10 +370,10 @@ async def test_manager_with_read_only_eds_sections_does_not_call_eds(
 
     assert body["sources"]["eds"] == "ok"
     assert fb.calls(fb.eds["letters"]) == 0
-    # Служебки и КП — не читаются; единственное обращение к маршрутам — «Подписать» (СЦ-9): кому
-    # подписывать, решает EDS, роль строку не режет
+    # КП не читаются; служебки — только «мои» (шаг назначен лично, N1 STAND22-FIX) и «Подписать»
+    # (СЦ-9): кому решать и подписывать, решает EDS, роль строку не режет
     templates = [c.request.url.params.get_list("template") for c in fb.eds["approvals"].calls]
-    assert templates == [["signing"]]
+    assert sorted(templates) == [["memo", "application", "report"], ["signing"]]
 
 
 # --- карточки и бейджи меню -------------------------------------------------------------------

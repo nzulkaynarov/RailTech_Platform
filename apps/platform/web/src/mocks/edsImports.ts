@@ -313,6 +313,9 @@ function who() {
     importer: allows(me.resources, "eds.inbox.register", "full"),
     // IMP-OWN: загружающий прайс или разбирающий заявку видит свои импорты и без прав на архив (как в BFF).
     author: allows(me.resources, "erp.stock", "full") || allows(me.resources, "erp.calc", "full"),
+    // Зеркало ERP `_gate` для окна проверки: чужой импорт — читающему снабжение или расчёт, прайс — ещё и цены поставщиков
+    reviewer: allows(me.resources, "erp.stock", "read") || allows(me.resources, "erp.calc", "read"),
+    prices: allows(me.resources, "erp.stock", "read"),
   };
 }
 
@@ -370,9 +373,14 @@ function present(item: Stored, meId: string): ImportRow {
 
 function detail(item: Stored, meId: string, importer: boolean, duplicate?: Stored): ImportDetail {
   const row = present(item, meId);
+  const me = who();
+  const reviewable = item.state === "awaiting_review" || item.state === "done";
   return {
     ...row,
     parts: [],
+    can_review: reviewable
+      ? row.mine || Boolean(me?.reviewer && (item.typeCode !== "price_list" || me.prices))
+      : null,
     can_reread:
       importer &&
       row.mine &&

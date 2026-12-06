@@ -115,7 +115,7 @@
     "downloadFailed": "The file did not download.",
     "createdMore": "and {{count}} more",
     "continue": "Continue",
-    "reviewBy": "Reviewed by procurement.",
+    "reviewBy": "Reviewed by {{name}}.",
     "openReview": "Open review",
     "reread": {
       "question": "What is this file?",
