@@ -19,8 +19,14 @@ from notifications.models import Notification
 
 pytestmark = pytest.mark.django_db
 
-TODAY = timezone.localdate()
 D = dt.date
+
+
+def today() -> dt.date:
+    """Дата считается в теле теста: часы при сборе тестов не читаем (после полуночи значение устареет)."""
+    return timezone.localdate()
+
+
 THEIRS = ["1.1. Поставщик передаёт оборудование.", "2.2. Покупатель вносит предоплату 30 % в течение 5 дней."]
 
 
@@ -28,7 +34,7 @@ def record(world, **over):  # noqa: F811
     args = {
         "channel": "email",
         "person": "Ш. Юсупов",
-        "occurred_on": TODAY,
+        "occurred_on": today(),
         "comment": "Предоплата 30 %",
         **over,
     }
@@ -45,7 +51,7 @@ class TestRemarksByStaff:
     def test_recorded_with_attribution_and_reviewers_are_told_who_recorded(self, world):  # noqa: F811
         remark, error = record(world, upload=docx_upload())
         assert error is None and remark.resolution == ""
-        assert (remark.source, remark.source_person, remark.occurred_on) == ("email", "Ш. Юсупов", TODAY)
+        assert (remark.source, remark.source_person, remark.occurred_on) == ("email", "Ш. Юсупов", today())
         assert remark.recorded_by_id == world.accountant.pk and remark.author_name == "Ш. Юсупов"
         assert remark.summary["comparable"] is True and remark.summary["changed"] == ["2.2"]
         mails = Notification.objects.filter(event_code="contract.remark_received")
@@ -59,7 +65,7 @@ class TestRemarksByStaff:
         assert error is None and not remark.file and remark.summary["comparable"] is False
 
     def test_attribution_is_required(self, world):  # noqa: F811
-        future = TODAY + dt.timedelta(days=1)
+        future = today() + dt.timedelta(days=1)
         for over, code in (
             ({"channel": "pigeon"}, "CHANNEL_INVALID"),
             ({"person": "  "}, "COUNTERPARTY_PERSON_REQUIRED"),
@@ -87,7 +93,7 @@ class TestRemarksByStaff:
             world.manager,
             channel="email",
             person="Ш. Юсупов",
-            occurred_on=TODAY,
+            occurred_on=today(),
             comment="x",
         )
         assert error == "MEMBER_REQUIRED_FOR_ACTION"
@@ -108,7 +114,7 @@ class TestRemarksByStaff:
 
     def test_http_and_the_card(self, world):  # noqa: F811
         url = f"/api/v1/crm/contracts/{world.contract.id}/record-remark/"
-        body = {"channel": "phone", "counterparty_person": "Ш. Юсупов", "occurred_on": str(TODAY), "comment": "Пеня"}
+        body = {"channel": "phone", "counterparty_person": "Ш. Юсупов", "occurred_on": str(today()), "comment": "Пеня"}
         assert api(world.manager).post(url, body, format="json").status_code == 403
         assert api(world.accountant).post(url, {**body, "channel": "x"}, format="json").status_code == 400
         card = api(world.accountant).post(url, body, format="json")
@@ -129,7 +135,7 @@ class TestClientRenewalByStaff:
         return contract
 
     def attribution(self, **over):
-        return {"channel": "paper", "person": "Ш. Юсупов", "occurred_on": TODAY, **over}
+        return {"channel": "paper", "person": "Ш. Юсупов", "occurred_on": today(), **over}
 
     def test_decline_is_recorded_for_the_client_with_who_and_from_whom(self, pw):  # noqa: F811
         contract = self.signed(pw)
@@ -160,7 +166,7 @@ class TestClientRenewalByStaff:
 
     def test_attribution_is_required(self, pw):  # noqa: F811
         contract = self.signed(pw)
-        future = TODAY + dt.timedelta(days=1)
+        future = today() + dt.timedelta(days=1)
         for over, code in (
             ({"channel": "x"}, "CHANNEL_INVALID"),
             ({"person": ""}, "COUNTERPARTY_PERSON_REQUIRED"),
@@ -193,10 +199,10 @@ class TestClientRenewalByStaff:
 
     def test_http(self, pw):  # noqa: F811
         contract = self.signed(pw)
-        contract.valid_until = TODAY + dt.timedelta(days=40)
-        contract.last_notice_date = TODAY + dt.timedelta(days=10)  # срок отказа считается от сегодняшней даты
+        contract.valid_until = today() + dt.timedelta(days=40)
+        contract.last_notice_date = today() + dt.timedelta(days=10)  # срок отказа считается от сегодняшней даты
         contract.save()
-        body = {"channel": "email", "counterparty_person": "Ш. Юсупов", "occurred_on": str(TODAY)}
+        body = {"channel": "email", "counterparty_person": "Ш. Юсупов", "occurred_on": str(today())}
         url = f"/api/v1/crm/contracts/{contract.pk}/record-client-decline/"
         assert api(pw.manager).post(url, body, format="json").status_code == 403
         assert api(pw.accountant).post(url, {**body, "occurred_on": "2999-01-01"}, format="json").status_code == 400
