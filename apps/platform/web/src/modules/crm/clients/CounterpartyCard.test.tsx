@@ -243,11 +243,44 @@ describe("Карточка контрагента", () => {
 
   it("клиент без Кабинета: менеджер вносит новый счёт со слов клиента, он уходит на проверку (КЛИЕНТ-ЗАМЕЧАНИЯ)", async () => {
     const sent: Record<string, unknown>[] = [];
+    let companyId = "";
     server.use(
-      http.post("*/people/counterparties/:id/bank-account-on-behalf", async ({ request }) => {
-        sent.push((await request.json()) as Record<string, unknown>);
-        return HttpResponse.json({ id: "9" }, { status: 201 });
-      }),
+      http.post(
+        "*/people/counterparties/:id/bank-account-on-behalf",
+        async ({ request, params }) => {
+          sent.push((await request.json()) as Record<string, unknown>);
+          companyId = String(params["id"]);
+          return HttpResponse.json({ id: "9" }, { status: 201 });
+        },
+      ),
+      // очередь «Смена реквизитов»: после записи в ней стоит счёт этой компании
+      http.get("*/eds/payments/bank-changes", () =>
+        HttpResponse.json({
+          items: sent.length
+            ? [
+                {
+                  id: "9",
+                  company_id: companyId,
+                  company_name: "ООО Ровно-Сервис Демо",
+                  company_inn: "305123456",
+                  company_archived: false,
+                  status: "pending",
+                  stale: false,
+                  old_bank_details: "",
+                  new_bank_details: "Р/с 20208000555566667777, МФО 00440",
+                  requested_by_name: "Демо Менеджеров",
+                  requested_by_email: "manager@demo.example",
+                  requested_ip: null,
+                  created_at: "2026-12-07T10:00:00+05:00",
+                  decided_at: null,
+                  decided_by_name: null,
+                  reject_reason: null,
+                },
+              ]
+            : [],
+          pending_count: sent.length,
+        }),
+      ),
     );
     const panel = await open("manager@demo.example", "/crm/clients/3?panel=open&tab=card");
     await within(panel).findByRole("heading", { name: "ООО Ровно-Сервис Демо" });
@@ -273,6 +306,10 @@ describe("Карточка контрагента", () => {
 
     expect(await screen.findByText("Счёт передан на проверку")).toBeVisible();
     expect(sent[0]).toMatchObject({ party: "client", source: "email", person: "Ш. Юсупов" });
+    // отправитель видит свой счёт со словом «На проверке», пока бухгалтер не решил
+    const pending = await within(panel).findByTestId("counterparty-account-pending");
+    expect(pending).toHaveTextContent("На проверке");
+    expect(pending).toHaveTextContent("20208000555566667777");
   });
 
   it("новый счёт партнёра: пока прежний ждёт проверки, второй не принимается и сказано почему", async () => {

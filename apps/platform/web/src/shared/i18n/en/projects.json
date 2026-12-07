@@ -269,7 +269,9 @@
         "client": "Waiting: the client's agreement",
         "mark_signed": "Waiting: mark the client's signature"
       },
-      "withWho": "{{what}} — {{names}}"
+      "withWho": "{{what}} — {{names}}",
+      "more": "and {{n}} more",
+      "fewer": "collapse"
     }
   },
   "journal": {

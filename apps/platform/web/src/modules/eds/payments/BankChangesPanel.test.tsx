@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 
 import { server } from "../../../test/server";
 import { renderAt, setupPaymentTests, signIn } from "../../../test/paymentsKit";
@@ -42,6 +42,27 @@ describe("Счета и оплаты · смена реквизитов", () => 
     fireEvent.click(within(dialog).getByRole("button", { name: "Подтвердить" }));
 
     expect(await screen.findByText("Запросов на проверке нет")).toBeVisible();
+  });
+
+  it("свежий код второго фактора заменяет окно подтверждения, а не встаёт поверх него", async () => {
+    window.localStorage.setItem("rt-pf-mock-step-up", "1");
+    onTestFinished(() => {
+      window.localStorage.removeItem("rt-pf-mock-step-up");
+    });
+    signIn("accountant@demo.example");
+    renderAt(PATH);
+    const row = await card();
+
+    fireEvent.click(within(row).getByRole("button", { name: "Подтвердить" }));
+    const confirm = await screen.findByRole("dialog");
+    fireEvent.click(within(confirm).getByRole("button", { name: "Подтвердить" }));
+
+    await screen.findByText("Сначала включите вход с кодом");
+    // окно подтверждения скрыто: на экране одно окно, а не два друг на друге
+    await waitFor(() => {
+      expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    });
+    expect(screen.getByRole("dialog")).toHaveTextContent("Сначала включите вход с кодом");
   });
 
   it("отклонение требует причину и показывает её", async () => {

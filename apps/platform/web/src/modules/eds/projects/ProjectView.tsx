@@ -27,6 +27,7 @@ import { LinkButton } from "../../../shared/ui/LinkButton";
 import { PageHeader } from "../../../shared/ui/PageHeader";
 import { RequestSteps } from "../../../shared/ui/RequestSteps";
 import { StatusTag } from "../../../shared/ui/StatusTag";
+import { AwaitingLine } from "./AwaitingLine";
 import { SigningButton } from "./SigningButton";
 import { fileUrl, projectRef } from "./api";
 import { FileLinks } from "./FileLinks";
@@ -385,14 +386,10 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
   const awaiting = card.awaiting;
   const awaitingLine =
     awaiting === null ? null : (
-      <p className="pf-dec-note pf-proj-awaiting" data-testid="project-awaiting">
-        {awaiting.who.length === 0
-          ? t(`card.awaiting.step.${awaiting.waits_for}`)
-          : t("card.awaiting.withWho", {
-              what: t(`card.awaiting.step.${awaiting.waits_for}`),
-              names: awaiting.who.map((p) => p.name).join(", "),
-            })}
-      </p>
+      <AwaitingLine
+        what={t(`card.awaiting.step.${awaiting.waits_for}`)}
+        names={awaiting.who.map((p) => p.name)}
+      />
     );
   const note: ReactNode =
     card.step === "DONE" ? (

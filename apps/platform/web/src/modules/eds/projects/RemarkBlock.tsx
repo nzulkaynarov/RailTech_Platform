@@ -141,30 +141,40 @@ export function RemarkBlock({
               width: 110,
               hideable: false,
               cell: (item) => (
-                <>
+                <span className="pf-remark-point">
                   {item.point ? `${t("contract.remark.point")} ${item.point}` : "—"}
                   <br />
                   <span className="pf-hint">{t(`contract.remark.kind.${item.kind}`)}</span>
-                </>
+                </span>
               ),
             },
             {
               id: "ours",
               header: t("contract.remark.col.ours"),
               width: null,
-              cell: (item) =>
-                item.kind === "changed" ? <Segments item={item} side="ours" /> : item.ours || "—",
+              cell: (item) => (
+                <span className="pf-remark-text">
+                  {item.kind === "changed" ? (
+                    <Segments item={item} side="ours" />
+                  ) : (
+                    item.ours || "—"
+                  )}
+                </span>
+              ),
             },
             {
               id: "theirs",
               header: t("contract.remark.col.theirs"),
               width: null,
-              cell: (item) =>
-                item.kind === "changed" ? (
-                  <Segments item={item} side="theirs" />
-                ) : (
-                  item.theirs || "—"
-                ),
+              cell: (item) => (
+                <span className="pf-remark-text">
+                  {item.kind === "changed" ? (
+                    <Segments item={item} side="theirs" />
+                  ) : (
+                    item.theirs || "—"
+                  )}
+                </span>
+              ),
             },
           ]}
         />

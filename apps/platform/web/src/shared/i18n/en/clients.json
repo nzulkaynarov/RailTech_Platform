@@ -291,6 +291,8 @@
     },
     "accounts": {
       "title": "Bank accounts",
+      "pending": "Pending review",
+      "pendingTitle": "Accounts pending review",
       "default": "default · {{currency}}",
       "mfo": "Bank code",
       "empty": "No accounts yet.",
