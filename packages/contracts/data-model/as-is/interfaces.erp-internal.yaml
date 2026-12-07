@@ -1133,7 +1133,7 @@ schemas:
       "role_name": {"readOnly": true, "required": true, "type": "string"}
       "company_roles": {"description": "Роли бэк-офиса; права складываются", "items": {"type": "integer"}, "readOnly": true, "required": true, "type": "array"}
       "company_roles_data": {"description": "Роли участника (M1-ERP-05: несколько, права складываются); `code` — у системных.", "items": {"additionalProperties": {}, "type": "object"}, "readOnly": true, "required": true, "type": "array"}
-      "is_primary": {"description": "Основное рабочее пространство пользователя", "required": false, "type": "boolean"}
+      "is_primary": {"default": false, "description": "Основное рабочее пространство пользователя", "required": false, "type": "boolean"}
       "is_active": {"description": "Деактивированные участники не имеют доступа к компании", "required": false, "type": "boolean"}
       "can_sell": {"description": "Разрешено управлять каталогом и офферами от лица компании. Выключается владельцем компании.", "required": false, "type": "boolean"}
       "joined_at": {"format": "date-time", "readOnly": true, "required": true, "type": "string"}
