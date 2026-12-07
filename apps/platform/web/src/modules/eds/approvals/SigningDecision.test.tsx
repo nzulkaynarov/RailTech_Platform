@@ -68,6 +68,30 @@ describe("Решение по подписи и визе из строки оч�
     expect(within(window).getByText(/604\s800\s000\sсум/)).toBeInTheDocument();
   });
 
+  it("«Согласовать»: подтверждение заменяет окно решения, два окна не стоят друг на друге", async () => {
+    let sent: unknown = null;
+    listWith({ action: "visa", step: "Виза юриста" });
+    server.use(
+      http.post("*/api/v1/eds/signing-approvals/:id/decision", async ({ request }) => {
+        sent = await request.json();
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    renderUi(<SigningDecision id={ID} onClose={() => undefined} />);
+    const window = await screen.findByRole("dialog", { name: "Договор Д-501" });
+    fireEvent.click(within(window).getByRole("button", { name: "Согласовать" }));
+    const confirm = await screen.findByRole("dialog", { name: "Согласовать Договор Д-501?" });
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    fireEvent.click(within(confirm).getByRole("button", { name: "Отмена" }));
+    await screen.findByRole("dialog", { name: "Договор Д-501" });
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Согласовать" }));
+    const again = await screen.findByRole("dialog", { name: "Согласовать Договор Д-501?" });
+    fireEvent.click(within(again).getByRole("button", { name: "Согласовать" }));
+    await screen.findByText("Решение сохранено");
+    expect(sent).toEqual({ decision: "approve" });
+  });
+
   it("шаг уже решён без вас — окно закрывается само, лишнего не показывает", async () => {
     server.use(http.get("*/api/v1/eds/signing-approvals", () => HttpResponse.json({ items: [] })));
     const onClose = vi.fn();
