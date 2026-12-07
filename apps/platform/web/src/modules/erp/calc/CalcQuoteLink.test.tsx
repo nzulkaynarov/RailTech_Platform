@@ -39,6 +39,23 @@ describe("Расчёт · после «Расчёт готов» есть пут
     );
   });
 
+  it("после отправки КП клиенту шапка, плашка и итог говорят словом КП, а не «КП одобрено» (LIST 80)", async () => {
+    patchCalcMock(AT_DIRECTOR, { state: "approved", quoteState: "sent" });
+    await openCalc("universal@demo.example", AT_DIRECTOR);
+    expect(await screen.findByText("Отправлено клиенту")).toBeVisible();
+    expect(screen.getByText(/^Отправлено клиенту ·/)).toBeVisible();
+    expect(screen.getByText("КП: Отправлено клиенту. Расчёт закрыт для правки.")).toBeVisible();
+    expect(screen.queryByText(/КП одобрено/)).toBeNull();
+  });
+
+  it("клиент принял КП — те же слова, что в реестре: «Принято клиентом»", async () => {
+    patchCalcMock(AT_DIRECTOR, { state: "approved", quoteState: "accepted" });
+    await openCalc("universal@demo.example", AT_DIRECTOR);
+    expect(await screen.findByText("Принято клиентом")).toBeVisible();
+    expect(screen.getByText("КП: Принято клиентом. Расчёт закрыт для правки.")).toBeVisible();
+    expect(screen.queryByText(/КП одобрено/)).toBeNull();
+  });
+
   it("заявка вне расчёта: строка словами, без кнопки и без сырого ключа", async () => {
     patchCalcMock(AT_DIRECTOR, { stage: "LOST", state: "in_progress" });
     await openCalc("universal@demo.example", AT_DIRECTOR);

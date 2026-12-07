@@ -45941,6 +45941,18 @@
                     "state": {
                         "$ref": "#/components/schemas/CalcStateEnum"
                     },
+                    "quote_state": {
+                        "nullable": true,
+                        "description": "Состояние одобренного КП после отправки клиенту (`state = approved`); пока не отправлено — null\n\n* `sent` - sent\n* `accepted` - accepted\n* `expired` - expired\n* `closed` - closed",
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/QuoteStateEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
+                    },
                     "director_comment": {
                         "type": "string",
                         "nullable": true
@@ -45980,6 +45992,7 @@
                     "director_comment",
                     "id",
                     "number",
+                    "quote_state",
                     "reject_reason",
                     "rejected_by",
                     "state",
@@ -69416,6 +69429,16 @@
                         "maxLength": 500
                     }
                 }
+            },
+            "QuoteStateEnum": {
+                "enum": [
+                    "sent",
+                    "accepted",
+                    "expired",
+                    "closed"
+                ],
+                "type": "string",
+                "description": "* `sent` - sent\n* `accepted` - accepted\n* `expired` - expired\n* `closed` - closed"
             },
             "QuoteStatusLookup": {
                 "type": "object",

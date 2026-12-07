@@ -52,6 +52,12 @@ function stateOf(sheet: CalcSheet) {
   return sheet.quote ? sheet.quote.state : "not_started";
 }
 
+/** Слово после отправки КП клиенту: отправлено, принято, закрыто — то же, что в реестре и карточке КП (LIST 80). */
+function sentWord(sheet: CalcSheet): string | null {
+  const quote = sheet.quote;
+  return quote?.state === "approved" && quote.quote_state ? quote.quote_state : null;
+}
+
 /** Подпись состояния: у отклонённого КП — кто отклонил (клиент или директор, D26G-3). */
 function stateLabel(sheet: CalcSheet): string {
   const quote = sheet.quote;
@@ -59,9 +65,20 @@ function stateLabel(sheet: CalcSheet): string {
   return stateOf(sheet);
 }
 
+/** Тег состояния в шапке: после отправки — слово КП из общего словаря, иначе слово расчёта. */
+function StateTag({ sheet }: { sheet: CalcSheet }) {
+  const { t } = useTranslation(["calc", "dictionary"]);
+  const sent = sentWord(sheet);
+  return (
+    <StatusTag kind="quote" status={sent ?? stateOf(sheet)}>
+      {sent ? t(`dictionary:status.quote.${sent}`) : t(`calc:state.${stateLabel(sheet)}`)}
+    </StatusTag>
+  );
+}
+
 /** Ссылка на КП расчёта (`/eds/drafts/<номер>`); без права на «Документы» и до появления номера её нет. */
 function QuoteLink({ sheet }: { sheet: CalcSheet }) {
-  const { t } = useTranslation("calc");
+  const { t } = useTranslation(["calc", "dictionary"]);
   const { me } = useAuth();
   const number = sheet.quote?.number;
   if (!number || !canSee(me, { resource: "eds.drafts" })) return null;
@@ -116,15 +133,21 @@ function Banner({ sheet }: { sheet: CalcSheet }) {
       />
     );
   }
-  if (quote.state === "approved")
+  if (quote.state === "approved") {
+    const sent = sentWord(sheet);
     return (
       <Alert
         type="success"
         showIcon
         action={<QuoteLink sheet={sheet} />}
-        message={t("sheet.approved")}
+        message={
+          sent
+            ? t("sheet.approvedAfterSend", { word: t(`dictionary:status.quote.${sent}`) })
+            : t("sheet.approved")
+        }
       />
     );
+  }
   if (!sheet.rights.goods && !sheet.rights.services) {
     return <Alert type="info" showIcon message={t("sheet.readOnly")} />;
   }
@@ -193,13 +216,15 @@ function closedKind(sheet: CalcSheet): ClosedKind | null {
 }
 
 function Closed({ sheet, kind }: { sheet: CalcSheet; kind: ClosedKind }) {
-  const { t } = useTranslation("calc");
+  const { t } = useTranslation(["calc", "dictionary"]);
   const { me } = useAuth();
   const number = sheet.quote?.number;
   return (
     <div className="pf-calc-ready">
       <p className="pf-calc-ready-hint">
-        {t(`ready.closed.${kind}`)}
+        {kind === "approved" && sentWord(sheet)
+          ? t(`dictionary:status.quote.${String(sentWord(sheet))}`)
+          : t(`ready.closed.${kind}`)}
         {kind === "approved" && number && canSee(me, { resource: "eds.projects" }) ? (
           <>
             {" · "}
@@ -354,11 +379,7 @@ function Content({ sheet }: { sheet: CalcSheet }) {
           subtitle={subtitle}
           extra={
             <div className="pf-calc-row">
-              {sheet.step === "LOST" ? null : (
-                <StatusTag kind="quote" status={state}>
-                  {t(`state.${stateLabel(sheet)}`)}
-                </StatusTag>
-              )}
+              {sheet.step === "LOST" ? null : <StateTag sheet={sheet} />}
               {editable && sheet.rights.stock === true ? (
                 <Button
                   onClick={() => {

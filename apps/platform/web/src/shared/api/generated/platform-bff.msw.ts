@@ -37718,6 +37718,10 @@ export const getGetCalcSheetResponseCalcQuoteMock = (
     ]),
     version: faker.number.int({ min: 1 }),
     state: faker.helpers.arrayElement(Object.values(CalcState)),
+    quote_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(QuoteLifecycle)),
+      null,
+    ]),
     director_comment: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
@@ -38159,6 +38163,10 @@ export const getStartCalcResponseCalcQuoteMock = (
     ]),
     version: faker.number.int({ min: 1 }),
     state: faker.helpers.arrayElement(Object.values(CalcState)),
+    quote_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(QuoteLifecycle)),
+      null,
+    ]),
     director_comment: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
@@ -38594,6 +38602,10 @@ export const getAddCalcLinesResponseCalcQuoteMock = (
     ]),
     version: faker.number.int({ min: 1 }),
     state: faker.helpers.arrayElement(Object.values(CalcState)),
+    quote_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(QuoteLifecycle)),
+      null,
+    ]),
     director_comment: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
@@ -39032,6 +39044,10 @@ export const getUpdateCalcLineResponseCalcQuoteMock = (
     ]),
     version: faker.number.int({ min: 1 }),
     state: faker.helpers.arrayElement(Object.values(CalcState)),
+    quote_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(QuoteLifecycle)),
+      null,
+    ]),
     director_comment: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
@@ -39473,6 +39489,10 @@ export const getDeleteCalcLineResponseCalcQuoteMock = (
     ]),
     version: faker.number.int({ min: 1 }),
     state: faker.helpers.arrayElement(Object.values(CalcState)),
+    quote_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(QuoteLifecycle)),
+      null,
+    ]),
     director_comment: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
@@ -39914,6 +39934,10 @@ export const getSignCalcLineResponseCalcQuoteMock = (
     ]),
     version: faker.number.int({ min: 1 }),
     state: faker.helpers.arrayElement(Object.values(CalcState)),
+    quote_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(QuoteLifecycle)),
+      null,
+    ]),
     director_comment: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
@@ -40352,6 +40376,10 @@ export const getUpdateCalcTermsResponseCalcQuoteMock = (
     ]),
     version: faker.number.int({ min: 1 }),
     state: faker.helpers.arrayElement(Object.values(CalcState)),
+    quote_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(QuoteLifecycle)),
+      null,
+    ]),
     director_comment: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
@@ -40793,6 +40821,10 @@ export const getMarkCalcReadyResponseCalcQuoteMock = (
     ]),
     version: faker.number.int({ min: 1 }),
     state: faker.helpers.arrayElement(Object.values(CalcState)),
+    quote_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(QuoteLifecycle)),
+      null,
+    ]),
     director_comment: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
@@ -41231,6 +41263,10 @@ export const getNewCalcQuoteVersionResponseCalcQuoteMock = (
     ]),
     version: faker.number.int({ min: 1 }),
     state: faker.helpers.arrayElement(Object.values(CalcState)),
+    quote_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(QuoteLifecycle)),
+      null,
+    ]),
     director_comment: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
@@ -41675,6 +41711,10 @@ export const getLoseCalcRequestResponseCalcQuoteMock = (
     ]),
     version: faker.number.int({ min: 1 }),
     state: faker.helpers.arrayElement(Object.values(CalcState)),
+    quote_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(QuoteLifecycle)),
+      null,
+    ]),
     director_comment: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
@@ -42276,6 +42316,10 @@ export const getCopyCalcLinesResponseCalcQuoteMock = (
     ]),
     version: faker.number.int({ min: 1 }),
     state: faker.helpers.arrayElement(Object.values(CalcState)),
+    quote_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(QuoteLifecycle)),
+      null,
+    ]),
     director_comment: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
@@ -43146,6 +43190,10 @@ export const getReserveCalcLineResponseCalcQuoteMock = (
     ]),
     version: faker.number.int({ min: 1 }),
     state: faker.helpers.arrayElement(Object.values(CalcState)),
+    quote_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(QuoteLifecycle)),
+      null,
+    ]),
     director_comment: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
@@ -43587,6 +43635,10 @@ export const getReleaseCalcLineReservationResponseCalcQuoteMock = (
     ]),
     version: faker.number.int({ min: 1 }),
     state: faker.helpers.arrayElement(Object.values(CalcState)),
+    quote_state: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(QuoteLifecycle)),
+      null,
+    ]),
     director_comment: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
