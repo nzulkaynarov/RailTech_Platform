@@ -19042,6 +19042,8 @@ export interface components {
       is_test?: boolean;
       /** @example ЗВ-2026-104 */
       number: string;
+      /** @description Номер заявки (RQ-…) — у проекта и закрытой сделки `number` уже PRJ-…; им подписан столбец «Номер заявки» */
+      request_number?: string | null;
       title: string;
       client: string | null;
       step: components["schemas"]["StepCode"];
@@ -19429,6 +19431,8 @@ export interface components {
     CalcSheet: {
       /** @example ЗВ-2026-104 */
       number: string;
+      /** @description Номер заявки (RQ-…) — после принятия КП у сделки `number` уже PRJ-…, а экран остаётся «Расчёт по заявке» */
+      request_number?: string | null;
       title: string;
       client: string | null;
       step: components["schemas"]["StepCode"];

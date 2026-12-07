@@ -6364,6 +6364,7 @@ schemas:
     properties:
       "is_test": {"description": "ТЕСТ-2. Запись тестовой компании — метка «Тестовая»; `true` только при включённом «Показывать тестовые», иначе поля нет или false", "required": false, "type": "boolean"}
       "number": {"required": true, "type": "string"}
+      "request_number": {"description": "Номер заявки (RQ-…) — у проекта и закрытой сделки `number` уже PRJ-…; им подписан столбец «Номер заявки»", "nullable": true, "required": false, "type": "string"}
       "title": {"required": true, "type": "string"}
       "client": {"nullable": true, "required": true, "type": "string"}
       "step": {"ref": "StepCode", "required": true}
@@ -6643,6 +6644,7 @@ schemas:
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "number": {"required": true, "type": "string"}
+      "request_number": {"description": "Номер заявки (RQ-…) — после принятия КП у сделки `number` уже PRJ-…, а экран остаётся «Расчёт по заявке»", "nullable": true, "required": false, "type": "string"}
       "title": {"required": true, "type": "string"}
       "client": {"nullable": true, "required": true, "type": "string"}
       "step": {"ref": "StepCode", "required": true}

@@ -468,6 +468,7 @@ schemas:
     properties:
       "id": {"required": true, "type": "integer"}
       "number": {"description": "Номер заявки или проекта (`Deal.number`, ERP-09)", "nullable": true, "required": true, "type": "string"}
+      "request_number": {"description": "Номер заявки (`RQ-…`); у проекта и закрытой сделки номер заявки сохраняется", "nullable": true, "required": false, "type": "string"}
       "title": {"required": true, "type": "string"}
       "created_at": {"format": "date-time", "required": true, "type": "string"}
       "stage_code": {"required": true, "type": "string"}

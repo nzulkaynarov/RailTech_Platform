@@ -55,7 +55,7 @@ class CalcAssignee(BaseModel):
 
 class CalcRequestRow(BaseModel):
     number: str
-    #: Номер заявки RQ-… (у проекта и закрытой сделки `number` уже PRJ-…): им подписан столбец «Номер заявки»
+    #: Номер заявки RQ-… (у проекта и закрытой сделки `number` уже PRJ-…): столбец «Номер заявки»
     request_number: str | None = None
     title: str
     client: str | None
