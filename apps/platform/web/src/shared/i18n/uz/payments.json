@@ -451,6 +451,14 @@
     "text": "Ularni administrator «Sozlamalar · Rekvizitlar va blank»da töldiradi.",
     "open": "«Rekvizitlar va blanka»ni oçiş"
   },
+  "missingRequisites": {
+    "title": "Hisob çiqarilmadi: kompaniyada töldirilmagan",
+    "inn": "STIR",
+    "legal_address": "Yuridik manzil",
+    "bank_account": "Hisob raqam va MFO",
+    "text": "Ularni administrator «Sozlamalar · Rekvizitlar va blank»da töldiradi — undan sörang.",
+    "open": "«Rekvizitlar va blanka»ni oçiş"
+  },
   "bankChanges": {
     "listLabel": "Rekvizitlarni özgartiriş sörovlari",
     "filterLabel": "Sörovlarni körsatiş",

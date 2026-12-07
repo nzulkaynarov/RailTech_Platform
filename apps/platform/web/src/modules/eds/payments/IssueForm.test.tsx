@@ -1,8 +1,10 @@
 import { fireEvent, screen, within } from "@testing-library/react";
+import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { MOCK_NO_BANK_KEY } from "../../../mocks/fixtures/company";
 import { findInvoice } from "../../../mocks/fixtures/payments";
+import { server } from "../../../test/server";
 import { panelEl, renderAt, setupPaymentTests, signIn } from "../../../test/paymentsKit";
 
 setupPaymentTests();
@@ -81,5 +83,35 @@ describe("«Выставить счёт» из Платформы (B-D24-4)", ()
         "Нет реквизитов компании (ИНН, юридический адрес или расчётный счёт) — счёт не выставить.",
       ),
     ).toBeNull();
+  });
+
+  it("ERP отказала по реквизитам после клика: список недостающего и ссылка в «Реквизиты и бланк» (LIST 8)", async () => {
+    server.use(
+      http.post("*/eds/payments/:id/issue", () =>
+        HttpResponse.json(
+          {
+            code: "CONFLICT",
+            message: "x",
+            source: "erp",
+            details: {
+              reason: "bank_details_required",
+              missing: ["legal_address", "bank_account"],
+            },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    const panel = await openDraft("all@demo.example");
+    const form = await within(panel).findByRole("form", { name: "Выставить счёт" });
+    fireEvent.click(within(form).getByRole("button", { name: "Выставить счёт" }));
+
+    const alert = await within(form).findByRole("alert");
+    expect(
+      within(alert)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual(["Юридический адрес", "Расчётный счёт и МФО"]);
+    expect(within(alert).getByRole("link", { name: "Открыть «Реквизиты и бланк»" })).toBeVisible();
   });
 });

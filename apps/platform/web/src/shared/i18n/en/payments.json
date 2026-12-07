@@ -451,6 +451,14 @@
     "text": "An administrator fills them in “Settings · Details and letterhead”.",
     "open": "Open “Details & letterhead”"
   },
+  "missingRequisites": {
+    "title": "The invoice was not issued: the company is missing",
+    "inn": "Tax ID",
+    "legal_address": "Legal address",
+    "bank_account": "Bank account and MFO",
+    "text": "An administrator fills them in “Settings · Details and letterhead” — please ask them.",
+    "open": "Open “Details & letterhead”"
+  },
   "bankChanges": {
     "listLabel": "Bank details change requests",
     "filterLabel": "Show requests",

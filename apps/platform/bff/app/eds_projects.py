@@ -15,7 +15,12 @@ from typing import Any
 import httpx
 
 from app.deps import Authed
-from app.errors import PlatformError, backend_code, backend_unavailable
+from app.errors import (
+    PlatformError,
+    backend_code,
+    backend_missing_requisites,
+    backend_unavailable,
+)
 from app.row_logos import attach_client_logos
 from app.schemas_eds_projects import (
     ActActionIn,
@@ -213,6 +218,8 @@ def project_error(response: httpx.Response) -> PlatformError:
     if status in (400, 422):
         if reason in _FIELD_OF:
             details["fields"] = [_FIELD_OF[reason]]
+        if reason == "SELLER_BANK_DETAILS_REQUIRED":
+            details["missing"] = backend_missing_requisites(response)
         return PlatformError(
             "VALIDATION_FAILED",
             _ERP_REASONS.get(reason or "", "Проверьте заполнение полей."),

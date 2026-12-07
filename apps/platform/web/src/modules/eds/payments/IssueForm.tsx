@@ -9,6 +9,8 @@ import { getGetPaymentQueryKey, issuePayment } from "../../../shared/api/generat
 import { ErrorNote } from "../../../shared/ui/FormParts";
 import { errorReason, useRefreshPayments } from "./api";
 import { BankDetailsNotice } from "./BankDetailsNotice";
+import { MissingRequisites } from "./MissingRequisites";
+import { type Requisite, missingRequisites } from "./requisites";
 
 /** Причины отказа «Выставить счёт» словарным ключом (`payments:issue.reasons.*`). */
 type IssueReason =
@@ -51,10 +53,12 @@ export function IssueForm({
   const client = useQueryClient();
   const refresh = useRefreshPayments();
   const [failure, setFailure] = useState<IssueReason | null>(null);
+  const [missing, setMissing] = useState<Requisite[]>([]);
   const issue = useMutation({
     mutationFn: () => issuePayment(card.id),
     onSuccess: (next) => {
       setFailure(null);
+      setMissing([]);
       client.setQueryData(getGetPaymentQueryKey(card.id), next);
       void refresh();
       void message.success(t("issue.done", { number: next.number }));
@@ -64,6 +68,7 @@ export function IssueForm({
       const reason = issueReason(error);
       if (reason === "already_issued") void refresh();
       setFailure(reason);
+      setMissing(reason === "bank_details_required" ? missingRequisites(error) : []);
     },
   });
   const noBank = !card.bank_details_ready;
@@ -80,7 +85,11 @@ export function IssueForm({
       <p className="pf-hint">{t("issue.lead", { number: card.number })}</p>
       {/* D26G-6: реквизитов нет — сказано до клика, кнопка неактивна (ERP всё равно откажет) */}
       {noBank ? <BankDetailsNotice /> : null}
-      <ErrorNote message={failure ? t(`issue.reasons.${failure}`) : null} />
+      {failure === "bank_details_required" && missing.length > 0 ? (
+        <MissingRequisites missing={missing} />
+      ) : (
+        <ErrorNote message={failure ? t(`issue.reasons.${failure}`) : null} />
+      )}
       <div className="pf-dec-actions">
         <Button type="primary" htmlType="submit" block loading={issue.isPending} disabled={noBank}>
           {t("issue.submit")}

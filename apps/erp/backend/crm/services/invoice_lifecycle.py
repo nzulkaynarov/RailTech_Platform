@@ -104,6 +104,38 @@ def seller_identity_ready(company) -> bool:
     return bool(inn and address)
 
 
+#: Коды недостающих реквизитов продавца (ответ `SELLER_BANK_DETAILS_REQUIRED`, поле `missing`): порядок — как на странице
+#: «Реквизиты и бланк». Клиенты ERP показывают их своими словами; новый код — только вместе с ними.
+MISSING_REQUISITE_CODES = ("inn", "legal_address", "bank_account")
+
+
+def seller_missing_requisites(company, currency_code=None) -> list[str]:
+    """Чего не хватает своей компании, чтобы счёт можно было выставить (тот же расчёт, что гейт выпуска, но по пунктам)."""
+    from accounts.models import CompanyDocumentProfile
+
+    row = CompanyDocumentProfile.objects.filter(company=company).only("inn", "legal_address").first()
+    inn = (getattr(company, "inn", "") or (row.inn if row else "") or "").strip()
+    address = (getattr(company, "legal_address", "") or (row.legal_address if row else "") or "").strip()
+    missing = []
+    if not inn:
+        missing.append("inn")
+    if not address:
+        missing.append("legal_address")
+    if not _bank_details_line(company, currency_code):
+        missing.append("bank_account")
+    return missing
+
+
+def invoice_missing_requisites(invoice) -> list[str]:
+    """Недостающие реквизиты продавца счёта; продавец не выводится — пусто (гейт такой счёт не трогает)."""
+    from .billing import _invoice_seller_company
+
+    seller = _invoice_seller_company(invoice)
+    if seller is None:
+        return []
+    return seller_missing_requisites(seller, getattr(getattr(invoice, "currency", None), "code", None))
+
+
 def invoice_bank_details_ready(invoice) -> bool:
     """Гейт выпуска (`SELLER_BANK_DETAILS_REQUIRED`) этот счёт пропустит: реквизиты продавца есть.
 

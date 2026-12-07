@@ -686,7 +686,13 @@ class InvoiceViewSet(
     @extend_schema(summary="Issue a DRAFT invoice (DRAFT → ISSUED)", tags=["CRM"])
     @action(detail=True, methods=["post"], url_path="issue", permission_classes=[IsAuthenticated])
     def issue(self, request, pk=None):
-        invoice, err = crm_services.issue_invoice(self.get_object(), request.user)
+        target = self.get_object()
+        invoice, err = crm_services.issue_invoice(target, request.user)
+        if err == "SELLER_BANK_DETAILS_REQUIRED":
+            # Не общий отказ: клиент называет сотруднику, чего именно не хватает (ИНН, адрес, расчётный счёт).
+            from crm.services.invoice_lifecycle import invoice_missing_requisites
+
+            return Response({"detail": err, "missing": invoice_missing_requisites(target)}, status=400)
         if err:
             return Response({"detail": err}, status=400)
         return Response(InvoiceSerializer(invoice, context=self.get_serializer_context()).data)

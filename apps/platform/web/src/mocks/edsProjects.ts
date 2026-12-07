@@ -35,6 +35,7 @@ import {
   writeProject,
 } from "./fixtures/projects";
 import { companyToday } from "../shared/lib/dates";
+import { companyMissingRequisites } from "./fixtures/company";
 import { buildMe, readSession } from "./mockSession";
 import { markOfName } from "./doNotWorkMarks";
 
@@ -1108,6 +1109,22 @@ export const edsProjectsHandlers = [
       return failure(422, "VALIDATION_FAILED", "Проверьте заполнение полей.", "bff", {
         fields: ["amount"],
       });
+    }
+    // Реквизитов компании нет — ERP не выставляет счёт и называет, чего не хватает (LIST 8)
+    const missing = companyMissingRequisites();
+    if (missing.length > 0) {
+      return failure(
+        422,
+        "VALIDATION_FAILED",
+        "Счёт создан, но не выставлен: заполните реквизиты, ИНН и адрес своей компании.",
+        "erp",
+        {
+          backend_status: 400,
+          backend_code: "SELLER_BANK_DETAILS_REQUIRED",
+          reason: "seller_bank_details_required",
+          missing,
+        },
+      );
     }
     const all = [...p.invoices.map((i) => i.id), ...(p.cancelled ?? []).map((c) => c.id)];
     const id = Math.max(4500, ...all) + 1;

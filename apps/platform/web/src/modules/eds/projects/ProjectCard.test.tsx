@@ -3,6 +3,7 @@ import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { chooseOption } from "../../../test/fields";
+import { MOCK_NO_BANK_KEY } from "../../../mocks/fixtures/company";
 import { resetMarks, setMark } from "../../../mocks/doNotWorkMarks";
 import {
   awaitingOf,
@@ -1215,6 +1216,56 @@ describe("Проект: отмена договора, счёта и акта (D
     expect(await within(panel).findByText("СЧ-2026/201")).toBeVisible();
     expect(within(panel).getByText("СЧ-2026/190")).toBeVisible();
     expect(within(panel).queryByRole("form", { name: "Выставить счёт" })).toBeNull();
+  });
+
+  it("нет реквизитов компании: отказ называет, чего не хватает, и ведёт в «Реквизиты и бланк» (LIST 8)", async () => {
+    const project = readProjects().find((p) => p.id === 97);
+    if (!project) throw new Error("fixture");
+    writeProject({ ...project, act: null, invoices: [] });
+    window.localStorage.setItem(MOCK_NO_BANK_KEY, "all");
+    const { panel } = await openCard("accountant@demo.example", 97);
+    fireEvent.click(await within(panel).findByRole("button", { name: "Выставить счёт…" }));
+    const form = await within(panel).findByRole("form", { name: "Выставить счёт" });
+    fireEvent.change(within(form).getByLabelText("Сумма без НДС"), { target: { value: "1000" } });
+    fireEvent.change(within(form).getByLabelText("Назначение"), {
+      target: { value: "Предоплата" },
+    });
+    fireEvent.click(within(form).getByRole("button", { name: "Выставить счёт" }));
+
+    const alert = await within(form).findByRole("alert");
+    expect(alert).toHaveTextContent("Счёт не выставлен: у компании не заполнено");
+    const items = within(alert)
+      .getAllByRole("listitem")
+      .map((li) => li.textContent);
+    expect(items).toEqual(["ИНН", "Юридический адрес", "Расчётный счёт и МФО"]);
+    // бухгалтер Раздел настроек компании не правит: ссылки нет, сказано, к кому идти
+    expect(within(alert).queryByRole("link")).toBeNull();
+    expect(alert).toHaveTextContent("Их заполняет администратор");
+  });
+
+  it("нет реквизитов компании: у того, кто правит раздел, в отказе есть ссылка в «Реквизиты и бланк»", async () => {
+    const project = readProjects().find((p) => p.id === 97);
+    if (!project) throw new Error("fixture");
+    writeProject({ ...project, act: null, invoices: [] });
+    window.localStorage.setItem(MOCK_NO_BANK_KEY, "1");
+    const { panel } = await openCard("all@demo.example", 97);
+    fireEvent.click(await within(panel).findByRole("button", { name: "Выставить счёт…" }));
+    const form = await within(panel).findByRole("form", { name: "Выставить счёт" });
+    fireEvent.change(within(form).getByLabelText("Сумма без НДС"), { target: { value: "1000" } });
+    fireEvent.change(within(form).getByLabelText("Назначение"), {
+      target: { value: "Предоплата" },
+    });
+    fireEvent.click(within(form).getByRole("button", { name: "Выставить счёт" }));
+
+    const alert = await within(form).findByRole("alert");
+    expect(
+      within(alert)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual(["Расчётный счёт и МФО"]);
+    expect(
+      within(alert).getByRole("link", { name: "Открыть «Реквизиты и бланк»" }),
+    ).toHaveAttribute("href", "/admin/company?section=bank");
   });
 
   it("STAND21-FIX H3: выставленный счёт без PDF — кнопка «PDF» появляется сама, когда файл готов", async () => {
