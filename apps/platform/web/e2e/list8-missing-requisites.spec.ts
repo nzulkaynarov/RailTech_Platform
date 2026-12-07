@@ -29,10 +29,25 @@ for (const width of [1440, 390] as const) {
       "document.documentElement.scrollWidth - document.documentElement.clientWidth",
     );
     expect(overflow).toBeLessThanOrEqual(0);
-    // заголовок не сжимается в столбик: высота блока остаётся разумной, список виден целиком в кадре
+    // заголовок не сжимается в столбик: высота блока остаётся разумной
     const box = await alert.boundingBox();
     expect(box?.height ?? 0).toBeLessThan(width === 390 ? 320 : 200);
-    await alert.evaluate(`(el) => el.scrollIntoView({ block: "center" })`);
+    // страница прокручивается в контейнере .pf-main: ставим блок у верха кадра, выше нижней навигации
+    const viewport = page.viewportSize();
+    const barLocator = page.locator(".pf-bottom-bar");
+    const bar = (await barLocator.isVisible()) ? await barLocator.boundingBox() : null;
+    const limit = bar && bar.height > 0 && bar.y > 0 ? bar.y : (viewport?.height ?? 0);
+    // прокрутка плавная и раскладка ещё доезжает: подтягиваем блок к верху кадра, пока он целиком не встанет выше навигации
+    await expect
+      .poll(async () => {
+        const r = await alert.boundingBox();
+        if (r !== null && r.y >= 0 && r.y + r.height <= limit) return true;
+        await page.evaluate(
+          `(() => { const el = document.querySelector('[role="form"][aria-label="Выставить счёт"] [role="alert"]') ?? document.querySelector('form [role="alert"]'); const main = document.querySelector(".pf-main"); if (el && main) main.scrollTo({ top: main.scrollTop + el.getBoundingClientRect().top - 80, behavior: "instant" }); })()`,
+        );
+        return false;
+      })
+      .toBe(true);
     await settledScreenshot(page, "missing-requisites");
     await expectNoViolations(page, `счёт без реквизитов, ${String(width)}`);
   });
