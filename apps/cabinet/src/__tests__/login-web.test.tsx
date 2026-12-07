@@ -134,6 +134,8 @@ describe('вход с веба', () => {
     renderApp('/auth/magic#token=bad');
     expect(await screen.findByRole('heading', { level: 1, name: 'Ссылка не действует' })).toBeInTheDocument();
     expect(screen.queryByText('Проверьте заполненные поля.')).not.toBeInTheDocument();
+    expect(screen.getByText('Ссылка повреждена или открыта не полностью. Отправим новую на ваш адрес.')).toBeInTheDocument();
+    expect(screen.queryByText(/Срок ссылки истёк/)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Отправить новую ссылку' })).toBeInTheDocument();
   });
 
@@ -212,6 +214,7 @@ describe('вход с веба', () => {
   it('просроченная ссылка (410) — «Ссылка не действует», фрагмент убран из адреса, путь к новой', async () => {
     const { router } = renderApp('/auth/magic#token=expired-test-link-xx');
     expect(await screen.findByRole('heading', { level: 1, name: 'Ссылка не действует' })).toBeInTheDocument();
+    expect(screen.getByText('Срок ссылки истёк или она уже была открыта. Отправим новую на ваш адрес.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Отправить новую ссылку' })).toBeInTheDocument();
     expect(router.state.location.hash).toBe('');
   });
@@ -272,6 +275,8 @@ describe('вход с веба', () => {
     const log = requestLog();
     renderApp('/auth/magic');
     expect(await screen.findByRole('heading', { level: 1, name: 'Ссылка не действует' })).toBeInTheDocument();
+    expect(screen.getByText('Ссылка повреждена или открыта не полностью. Отправим новую на ваш адрес.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Отправить новую ссылку' })).toBeInTheDocument();
     expect(log.filter((entry) => entry.startsWith('POST /auth/magic'))).toEqual([]);
   });
 
@@ -298,6 +303,7 @@ describe('вход с веба', () => {
     const log = requestLog();
     renderApp('/auth/magic#token=short');
     expect(await screen.findByRole('heading', { level: 1, name: 'Ссылка не действует' })).toBeInTheDocument();
+    expect(screen.getByText('Ссылка повреждена или открыта не полностью. Отправим новую на ваш адрес.')).toBeInTheDocument();
     expect(log).toContain('POST /auth/magic');
   });
 

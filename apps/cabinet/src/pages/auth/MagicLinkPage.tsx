@@ -75,9 +75,10 @@ export function MagicLinkPage() {
         </StatusScreen>
       );
     }
-    // 422 — ссылка обрезана или испорчена: клиенту это «ссылка не действует», а не «проверьте поля», которых нет.
+    // 410 — просрочена или уже открыта; 422 и пустой токен — ссылка обрезана или испорчена (не «проверьте поля», которых нет).
+    const broken = !isPortalApiError(failure, 410);
     return (
-      <StatusScreen title={t('auth.magic.expiredTitle')} text={t('auth.magic.expiredText')}>
+      <StatusScreen title={t('auth.magic.expiredTitle')} text={t(broken ? 'auth.magic.brokenText' : 'auth.magic.expiredText')}>
         <ResendForm />
       </StatusScreen>
     );
