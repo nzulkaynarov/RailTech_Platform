@@ -1,9 +1,11 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { readMemos, writeMemos } from "../../../mocks/fixtures/approvals";
 import { renderAt, setupApprovalTests, signIn } from "../../../test/approvalsKit";
 import { decisionEl, openSideTab, panelEl } from "../../../test/panel";
+import { server } from "../../../test/server";
 
 setupApprovalTests();
 
@@ -98,5 +100,38 @@ describe("Карточка согласования: маршрут и реше�
     await waitFor(() => {
       expect(router.state.location.search).toBe("");
     });
+  });
+
+  it("чужой документ по прямой ссылке: «нет или не открыт вам», без темы и номера", async () => {
+    signIn("director@demo.example");
+    server.use(
+      http.get("*/eds/memo-approvals/*", () =>
+        HttpResponse.json(
+          { code: "NOT_FOUND", message: "Документ не найден.", source: "eds", details: {} },
+          { status: 404 },
+        ),
+      ),
+    );
+    renderAt(MEMO("СЗ-2026/014"));
+
+    expect(await screen.findByText("Такого документа нет, либо он вам не открыт.")).toBeVisible();
+    expect(screen.queryByText(/не отправлялся на согласование/)).toBeNull();
+  });
+
+  it("документ есть, но не положен роли (403): «Документ вам не открыт», не «Раздел не положен»", async () => {
+    signIn("director@demo.example");
+    server.use(
+      http.get("*/eds/memo-approvals/*", () =>
+        HttpResponse.json(
+          { code: "FORBIDDEN", message: "Нет доступа.", source: "eds", details: {} },
+          { status: 403 },
+        ),
+      ),
+    );
+    renderAt(MEMO("СЗ-2026/014"));
+
+    expect(await screen.findByText("Документ вам не открыт")).toBeVisible();
+    expect(screen.getByText("Он не положен вашей роли.")).toBeVisible();
+    expect(screen.queryByText(/Раздел «На согласовании»/)).toBeNull();
   });
 });

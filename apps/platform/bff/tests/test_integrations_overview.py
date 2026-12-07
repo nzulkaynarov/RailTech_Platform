@@ -694,3 +694,76 @@ async def test_system_card_counts_what_the_attention_list_shows(
     card = cards(body)["system"]
     assert (card["status"], card["note"], card["count"]) == ("warn", "problems", 1)
     assert card["count"] == len([i for i in body["attention"] if i["card"] == "system"])
+
+
+async def test_system_card_with_an_unchecked_component_is_not_a_silent_server_failure(
+    web: Web, crm: CrmIntegrationsFake
+) -> None:
+    """SERVICES-TRUTH (а): CRM ответила, но один компонент «нет данных» (итог `unknown`) —
+    карточка не «Нет данных» и в «Требует внимания» нет «сервер не ответил»."""
+    status = system_status("ok")
+    status["status"] = "unknown"
+    status["components"][2].update(status="unknown", reason="Бот ещё не отчитался")
+    crm.answer("GET", "system/status", 200, status)
+    await web.login(["ADMIN"])
+
+    body = (await web.client.get(URL)).json()
+
+    card = cards(body)["system"]
+    assert (card["access"], card["fact"]["state"], card["note"]) == ("ok", "works", "all_ok")
+    assert not [a for a in body["attention"] if a["kind"] == "check_failed"]
+
+
+async def test_system_card_without_any_checked_component_stays_unknown(
+    web: Web, crm: CrmIntegrationsFake
+) -> None:
+    status = system_status("ok")
+    status["status"] = "unknown"
+    for component in status["components"]:
+        component["status"] = "unknown"
+    crm.answer("GET", "system/status", 200, status)
+    await web.login(["ADMIN"])
+
+    card = cards((await web.client.get(URL)).json())["system"]
+
+    assert card["fact"]["state"] == "unknown"
+
+
+async def test_erp_dictionary_sync_failure_is_labeled_as_that_service(
+    web: Web, crm: CrmIntegrationsFake
+) -> None:
+    """SERVICES-TRUTH (б): сбой синхронизации справочника ТН ВЭД — своя строка и счётчик; карточка
+    называет сервис, а не «связь с расчётами»; сбой самой пробы подписи не меняет."""
+    items = healthy_services()
+    items["services"].append(
+        service(
+            "erp.customs_tariff",
+            "fail",
+            fix_path="/integrations?tab=erp",
+            state="broken",
+            switch=None,
+        )
+    )
+    crm.answer("GET", "admin/external-services", 200, items)
+    await web.login(["ADMIN"])
+
+    body = (await web.client.get(URL)).json()
+
+    erp = cards(body)["erp"]
+    assert (erp["fact"]["state"], erp["note"], erp["count"]) == ("broken", "problems", 1)
+    assert erp["scope_label"] == "erp.customs_tariff"
+
+
+async def test_erp_link_probe_failure_still_breaks_the_link_word(
+    web: Web, crm: CrmIntegrationsFake
+) -> None:
+    status = system_status("fail")
+    status["components"][1].update(status="fail", reason="ERP не отвечает")
+    crm.answer("GET", "system/status", 200, status)
+    crm.answer("GET", "admin/external-services", 200, healthy_services())
+    await web.login(["ADMIN"])
+
+    erp = cards((await web.client.get(URL)).json())["erp"]
+
+    assert erp["fact"]["state"] == "broken"
+    assert erp["scope_label"] is None

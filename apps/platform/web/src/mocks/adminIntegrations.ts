@@ -169,7 +169,14 @@ function overview(state: IntegrationsMock): IntegrationsOverview {
     };
   };
 
-  const erpServices = by((k) => ["erp_sync", "erp_handoff", "erp_events"].includes(k));
+  const erpLink = by((k) => ["erp_sync", "erp_handoff", "erp_events"].includes(k));
+  // Сервисы, о которых сообщает сама ERP (справочник ТН ВЭД, курсы ЦБ): связь не обрывают, но карточку опускают
+  const erpReported = by((k) => k.startsWith("erp.")).filter((s) =>
+    ["warn", "fail"].includes(levelOf(s)),
+  );
+  const erpServices = [...erpLink, ...erpReported];
+  const linkFails = erpLink.some((s) => ["warn", "fail"].includes(levelOf(s)));
+  const failingReported = erpReported.filter((s) => ["warn", "fail"].includes(levelOf(s)));
   const telegram = services.find((s) => s.key === "telegram");
   const mail = services.find((s) => s.key === "mail");
   const modelServices = by((k) => k === "litellm" || k.startsWith("vendor."));
@@ -188,6 +195,10 @@ function overview(state: IntegrationsMock): IntegrationsOverview {
         problems(erpServices).length || null,
         lastOf(state.erp.token_updated_at, ...erpServices.map((s) => s.checked_at)),
       );
+  // как в BFF: сбой не связи, а другого сервиса ERP подписан его названием
+  if (!linkFails && failingReported.length) {
+    erpCard.scope_label = failingReported.map((s) => s.title).join(", ");
+  }
   const tgCard = !state.telegram.configured
     ? card("telegram", "off", "not_configured")
     : telegram?.switch?.disabled

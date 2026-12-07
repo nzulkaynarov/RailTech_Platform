@@ -19,7 +19,12 @@
     },
     "notFound": {
       "title": "Hujjat topilmadi",
-      "text": "Bunday hujjat yöq, kelişuvga yuborilmagan yoki rolingizga körinmaydi.",
+      "text": "Bunday hujjat yöq, yoki u sizga oçiq emas.",
+      "action": "Kelişuvlar röyxatiga"
+    },
+    "noAccess": {
+      "title": "Hujjat sizga oçiq emas",
+      "text": "U rolingizga berilmagan.",
       "action": "Kelişuvlar röyxatiga"
     }
   },

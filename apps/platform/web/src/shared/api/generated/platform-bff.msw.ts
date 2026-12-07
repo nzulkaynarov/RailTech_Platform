@@ -22211,6 +22211,10 @@ export const getGetIntegrationsOverviewResponseMock = (
       faker.date.past().toISOString().slice(0, 19) + "Z",
       null,
     ]),
+    scope_label: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   })),
   attention: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({

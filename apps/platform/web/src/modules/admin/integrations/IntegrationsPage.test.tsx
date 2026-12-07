@@ -298,6 +298,29 @@ describe("Admin · Внешние интеграции: обзор", () => {
     expect(screen.queryByText(/Всё в порядке: сбоев/)).toBeNull();
   });
 
+  it("ERP: сбой сервиса при живой связи подписан его названием, а не «связь с расчётами»", async () => {
+    signIn("admin@demo.example");
+    const broken = { state: "broken", checked_at: null, source: "check", live: true };
+    server.use(
+      http.get("*/admin/integrations", async () => {
+        const { overviewWith } = await import("../../../mocks/statusScenarios");
+        const body = overviewWith({ erp: broken as never });
+        return HttpResponse.json({
+          ...body,
+          cards: body.cards.map((card) =>
+            card.key === "erp" ? { ...card, scope_label: "Справочник ТН ВЭД" } : card,
+          ),
+        });
+      }),
+    );
+    renderAt("/admin/integrations");
+
+    await screen.findByRole("heading", { level: 2, name: "Требует внимания" });
+    const erp = tile("ERP");
+    expect(within(erp).getByText(/Справочник ТН ВЭД/)).toBeVisible();
+    expect(within(erp).queryByText(/связь с расчётами/)).toBeNull();
+  });
+
   it("пустой «Требует внимания» при свежих проверках — «Всё в порядке»", async () => {
     signIn("admin@demo.example");
     server.use(
