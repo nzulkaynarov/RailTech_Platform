@@ -753,7 +753,7 @@
     "invoice_already_cancelled": "The invoice is already cancelled. Refresh the page.",
     "act_cancel_not_allowed": "The act is already agreed or voided: it cannot be cancelled. Refresh the page.",
     "invoice_create_not_allowed": "Only an employee with the invoice right can issue invoices, and not once the project is done.",
-    "seller_bank_details_required": "The invoice was created but not issued: fill in your company's bank details, tax ID and address.",
+    "seller_bank_details_required": "The invoice was not issued: fill in your company's bank details, tax ID and address.",
     "invoice_no_lines": "Enter the amount and the purpose of the invoice.",
     "invoice_line_invalid": "Check the amount: it must be above zero.",
     "contract_remark_not_allowed": "The contract is not with the client now. Refresh the page.",

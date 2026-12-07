@@ -1116,7 +1116,7 @@ export const edsProjectsHandlers = [
       return failure(
         422,
         "VALIDATION_FAILED",
-        "Счёт создан, но не выставлен: заполните реквизиты, ИНН и адрес своей компании.",
+        "Счёт не выставлен: заполните реквизиты, ИНН и адрес своей компании.",
         "erp",
         {
           backend_status: 400,

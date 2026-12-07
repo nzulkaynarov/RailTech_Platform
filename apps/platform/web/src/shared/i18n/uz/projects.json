@@ -753,7 +753,7 @@
     "invoice_already_cancelled": "Hisob allaqaçon bekor qilingan. Sahifani yangilang.",
     "act_cancel_not_allowed": "Dalolatnoma allaqaçon kelişilgan yoki bekor qilingan. Sahifani yangilang.",
     "invoice_create_not_allowed": "Hisob çiqariş huquqi bor xodim hisob çiqara oladi, loyiha bajarilmagan bölsa.",
-    "seller_bank_details_required": "Hisob yaratildi, lekin çiqarilmadi: kompaniyaning rekvizitlari, STIR va manzilini töldiring.",
+    "seller_bank_details_required": "Hisob çiqarilmadi: kompaniyaning rekvizitlari, STIR va manzilini töldiring.",
     "invoice_no_lines": "Summa va hisob maqsadini kiriting.",
     "invoice_line_invalid": "Summani tekşiring: u noldan katta bölişi kerak.",
     "contract_remark_not_allowed": "Şartnoma hozir mijozda emas. Sahifani yangilang.",
