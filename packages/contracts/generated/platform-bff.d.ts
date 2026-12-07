@@ -6270,6 +6270,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/eds/letters/{id}/submit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * EDS · Отправить возвращённое письмо повторно
+     * @description EDS `POST /letters/{id}/submit` (право `letters.register`, раздел `eds.inbox.register`). Только из статуса «Возвращено»: письмо снова ждёт резолюции, номер прежний, правки (тема, краткое содержание) и комментарий необязательны. Другой статус — 409 `invalid_state`. Ответ — обновлённая карточка.
+     */
+    post: operations["resubmitLetter"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/eds/letters/{id}/reject": {
     parameters: {
       query?: never;
@@ -18625,6 +18645,11 @@ export interface components {
     };
     LetterReturnIn: {
       comment: string;
+    };
+    LetterResubmitIn: {
+      subject?: string;
+      summary?: string;
+      comment?: string;
     };
     LetterRejectIn: {
       reason: string;
@@ -34426,6 +34451,42 @@ export interface operations {
     };
     responses: {
       /** @description Возвращено менеджеру */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LetterCard"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["LetterConflict"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  resubmitLetter: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description UUID входящего письма (EDS) */
+        id: components["parameters"]["LetterIdPath"];
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["LetterResubmitIn"];
+      };
+    };
+    responses: {
+      /** @description Письмо подано повторно */
       200: {
         headers: {
           [name: string]: unknown;

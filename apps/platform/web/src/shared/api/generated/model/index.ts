@@ -834,6 +834,7 @@ export * from "./letterRequest";
 export * from "./letterResolution";
 export * from "./letterResolutionDraft";
 export * from "./letterResolutionKind";
+export * from "./letterResubmitIn";
 export * from "./letterReturnIn";
 export * from "./letterRow";
 export * from "./letterSender";

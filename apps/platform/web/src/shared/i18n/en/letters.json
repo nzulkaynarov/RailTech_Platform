@@ -152,6 +152,18 @@
     "resolve": "Add resolution",
     "partial": "Request data is unavailable: the step is shown from the letter itself.",
     "onControl": "Under control",
+    "resubmit": {
+      "banner": "The letter was returned",
+      "action": "Resubmit",
+      "title": "{{number}} — resubmit",
+      "subject": "Subject",
+      "summary": "Summary",
+      "comment": "What was fixed",
+      "submit": "Resubmit",
+      "cancel": "Cancel",
+      "done": "{{number}} resubmitted",
+      "failed": "Could not resubmit the letter"
+    },
     "dup": {
       "action": "Duplicate",
       "title": "{{number}} is a duplicate",
