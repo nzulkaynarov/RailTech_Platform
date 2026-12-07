@@ -86,13 +86,10 @@ describe("строка срока клиента в чек-листе", () => {
   });
 
   it("просрочен: число дней по дате компании, без «—» из разбора текста сервера", () => {
-    const items = checklistItems(
-      [dueLine(false)],
-      t,
-      date,
-      "ru",
-      { due: "2026-12-04", ready_at: "2026-12-06T11:22:00Z" },
-    );
+    const items = checklistItems([dueLine(false)], t, date, "ru", {
+      due: "2026-12-04",
+      ready_at: "2026-12-06T11:22:00Z",
+    });
     expect(items).toEqual([{ state: "pending", label: "просрочен на 2 · д(2026-12-04)" }]);
   });
 

@@ -1143,7 +1143,10 @@ def quote_pdf(quote, *, items, optional_items, extras: dict[str, Any], brand: di
         )
 
     manager = _quote_manager(quote)
-    info = [(_("Дата"), _date_text(_quote_issue_moment(quote))), (_("Действительно до"), _date_text(quote.valid_until) if quote.valid_until else "")]
+    info = [
+        (_("Дата"), _date_text(_quote_issue_moment(quote))),
+        (_("Действительно до"), _date_text(quote.valid_until) if quote.valid_until else ""),
+    ]
     if quote.version and quote.version > 1 and not draft:
         info.insert(0, (_("Версия"), str(quote.version)))
     if manager is not None:

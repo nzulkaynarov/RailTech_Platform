@@ -97,15 +97,17 @@ export function checklistItems(
       if (line.ok || days === 0) {
         return [{ state: "ok", label: t("form.checklist.dueOk", { date: when }) }];
       }
-      return [{ state: "pending", label: t("form.checklist.dueLate", { count: days, date: when }) }];
+      return [
+        { state: "pending", label: t("form.checklist.dueLate", { count: days, date: when }) },
+      ];
     }
     const base = t(`form.checklist.${line.code}`);
     const value =
       line.value && line.code === "margin"
-          ? localizeNumbers(line.value, language)
-          : line.value
-            ? line.value
-            : null;
+        ? localizeNumbers(line.value, language)
+        : line.value
+          ? line.value
+          : null;
     const state: ChecklistItem["state"] = line.ok ? "ok" : line.blocking ? "fail" : "pending";
     const label = [
       base,
