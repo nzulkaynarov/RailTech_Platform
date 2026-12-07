@@ -32917,6 +32917,9 @@ components:
       required: [number, title, client, step, path, task, request, quote, lines, totals, visas, ready, rights]
       properties:
         number: {type: string, examples: [ЗВ-2026-104]}
+        request_number:
+          type: [string, 'null']
+          description: Номер заявки (RQ-…) — после принятия КП у сделки `number` уже PRJ-…, а экран остаётся «Расчёт по заявке»
         title: {type: string}
         client: {type: [string, 'null']}
         step: {$ref: '#/components/schemas/StepCode'}

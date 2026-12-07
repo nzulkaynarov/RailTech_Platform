@@ -81,8 +81,11 @@ def deal_stage(deal) -> str:
 
 
 def request_number(deal) -> str:
-    """Запрос клиента и сделка — один объект (ERP-09): номер тот же, что у сделки; без номера — `Z-<id>`."""
-    return deal.number or f"Z-{deal.pk}"
+    """Запрос клиента и сделка — один объект (ERP-09): NNN тот же, что у сделки, а подпись «Заявка …» несёт номер заявки
+    `RQ-…` и после принятия КП (у сделки он уже `PRJ-…`); без номера — `Z-<id>`."""
+    from sales.services.deal_numbers import request_number_of
+
+    return request_number_of(deal) or f"Z-{deal.pk}"
 
 
 def blank_to_none(value):

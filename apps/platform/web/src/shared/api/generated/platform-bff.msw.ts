@@ -38332,6 +38332,10 @@ export const getGetCalcSheetResponseMock = (
   overrideResponse: Partial<Extract<CalcSheet, object>> = {},
 ): CalcSheet => ({
   number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  request_number: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   title: faker.string.alpha({ length: { min: 10, max: 20 } }),
   client: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   step: faker.helpers.arrayElement(Object.values(StepCode)),
@@ -38774,6 +38778,10 @@ export const getStartCalcResponseMock = (
   overrideResponse: Partial<Extract<CalcSheet, object>> = {},
 ): CalcSheet => ({
   number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  request_number: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   title: faker.string.alpha({ length: { min: 10, max: 20 } }),
   client: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   step: faker.helpers.arrayElement(Object.values(StepCode)),
@@ -39216,6 +39224,10 @@ export const getAddCalcLinesResponseMock = (
   overrideResponse: Partial<Extract<CalcSheet, object>> = {},
 ): CalcSheet => ({
   number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  request_number: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   title: faker.string.alpha({ length: { min: 10, max: 20 } }),
   client: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   step: faker.helpers.arrayElement(Object.values(StepCode)),
@@ -39658,6 +39670,10 @@ export const getUpdateCalcLineResponseMock = (
   overrideResponse: Partial<Extract<CalcSheet, object>> = {},
 ): CalcSheet => ({
   number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  request_number: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   title: faker.string.alpha({ length: { min: 10, max: 20 } }),
   client: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   step: faker.helpers.arrayElement(Object.values(StepCode)),
@@ -40103,6 +40119,10 @@ export const getDeleteCalcLineResponseMock = (
   overrideResponse: Partial<Extract<CalcSheet, object>> = {},
 ): CalcSheet => ({
   number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  request_number: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   title: faker.string.alpha({ length: { min: 10, max: 20 } }),
   client: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   step: faker.helpers.arrayElement(Object.values(StepCode)),
@@ -40548,6 +40568,10 @@ export const getSignCalcLineResponseMock = (
   overrideResponse: Partial<Extract<CalcSheet, object>> = {},
 ): CalcSheet => ({
   number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  request_number: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   title: faker.string.alpha({ length: { min: 10, max: 20 } }),
   client: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   step: faker.helpers.arrayElement(Object.values(StepCode)),
@@ -40990,6 +41014,10 @@ export const getUpdateCalcTermsResponseMock = (
   overrideResponse: Partial<Extract<CalcSheet, object>> = {},
 ): CalcSheet => ({
   number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  request_number: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   title: faker.string.alpha({ length: { min: 10, max: 20 } }),
   client: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   step: faker.helpers.arrayElement(Object.values(StepCode)),
@@ -41435,6 +41463,10 @@ export const getMarkCalcReadyResponseMock = (
   overrideResponse: Partial<Extract<CalcSheet, object>> = {},
 ): CalcSheet => ({
   number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  request_number: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   title: faker.string.alpha({ length: { min: 10, max: 20 } }),
   client: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   step: faker.helpers.arrayElement(Object.values(StepCode)),
@@ -41877,6 +41909,10 @@ export const getNewCalcQuoteVersionResponseMock = (
   overrideResponse: Partial<Extract<CalcSheet, object>> = {},
 ): CalcSheet => ({
   number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  request_number: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   title: faker.string.alpha({ length: { min: 10, max: 20 } }),
   client: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   step: faker.helpers.arrayElement(Object.values(StepCode)),
@@ -42325,6 +42361,10 @@ export const getLoseCalcRequestResponseMock = (
   overrideResponse: Partial<Extract<CalcSheet, object>> = {},
 ): CalcSheet => ({
   number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  request_number: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   title: faker.string.alpha({ length: { min: 10, max: 20 } }),
   client: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   step: faker.helpers.arrayElement(Object.values(StepCode)),
@@ -42931,6 +42971,10 @@ export const getCopyCalcLinesResponseMock = (
 ): CalcCopyResult => ({
   sheet: {
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    request_number: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     title: faker.string.alpha({ length: { min: 10, max: 20 } }),
     client: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -43804,6 +43848,10 @@ export const getReserveCalcLineResponseMock = (
   overrideResponse: Partial<Extract<CalcSheet, object>> = {},
 ): CalcSheet => ({
   number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  request_number: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   title: faker.string.alpha({ length: { min: 10, max: 20 } }),
   client: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   step: faker.helpers.arrayElement(Object.values(StepCode)),
@@ -44249,6 +44297,10 @@ export const getReleaseCalcLineReservationResponseMock = (
   overrideResponse: Partial<Extract<CalcSheet, object>> = {},
 ): CalcSheet => ({
   number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  request_number: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   title: faker.string.alpha({ length: { min: 10, max: 20 } }),
   client: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   step: faker.helpers.arrayElement(Object.values(StepCode)),

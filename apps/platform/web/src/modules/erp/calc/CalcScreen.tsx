@@ -375,7 +375,7 @@ function Content({ sheet }: { sheet: CalcSheet }) {
     <PageFrame layout="registry">
       <div className="pf-calc">
         <PageHeader
-          title={t("sheet.title", { number: sheet.number })}
+          title={t("sheet.title", { number: sheet.request_number ?? sheet.number })}
           subtitle={subtitle}
           extra={
             <div className="pf-calc-row">
@@ -544,7 +544,7 @@ export function CalcScreen({ number }: { number: string }) {
   const { t } = useTranslation("calc");
   const query = useGetCalcSheet(calcRef(number));
   const labels = useStateLabels();
-  useDocumentTitle(t("sheet.title", { number }));
+  useDocumentTitle(t("sheet.title", { number: query.data?.request_number ?? number }));
 
   const error = query.error;
   if (error instanceof ApiError && error.status === 404) {

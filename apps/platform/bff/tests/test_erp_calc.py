@@ -376,6 +376,26 @@ async def test_sheet_for_supply_has_cost_and_supplier_prices(
     }
 
 
+async def test_sheet_carries_the_request_number_next_to_the_project_number(
+    web: Web, erp: respx.MockRouter, check: ContractChecker
+) -> None:
+    """A3: у принятой сделки `number` уже PRJ-…, а «Расчёт по заявке» подписан номером заявки."""
+    await web.login(["SUPPLY"])
+    erp.get(f"{CALC}/104/").mock(
+        return_value=httpx.Response(
+            200, json=sheet(deal=deal(number="PRJ-2026-104", request_number="RQ-2026-104"))
+        )
+    )
+
+    response = await web.client.get(f"/api/v1/erp/calc/{ENCODED}")
+
+    assert response.status_code == 200, response.json()
+    check(response, "/erp/calc/{number}", "get")
+    body = response.json()
+    assert body["number"] == "PRJ-2026-104"
+    assert body["request_number"] == "RQ-2026-104"
+
+
 async def test_engineer_sees_cost_of_services_only(
     web: Web, erp: respx.MockRouter, check: ContractChecker
 ) -> None:

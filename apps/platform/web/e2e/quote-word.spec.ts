@@ -17,10 +17,10 @@ async function shot(page: Page, name: string, width: number): Promise<void> {
   await page.screenshot({ path: `${dir}/${name}-${String(width)}.png` });
 }
 
-async function openCalc(page: Page, number: string): Promise<void> {
+async function openCalc(page: Page, number: string, requestNumber = number): Promise<void> {
   await spaGoto(page, `/erp/calc/${encodeURIComponent(number)}`);
   await expect(
-    page.getByRole("heading", { level: 1, name: `Расчёт по заявке ${number}` }),
+    page.getByRole("heading", { level: 1, name: `Расчёт по заявке ${requestNumber}` }),
   ).toBeVisible();
 }
 
@@ -38,7 +38,7 @@ for (const width of WIDTHS) {
     await shot(page, "calc-sent", width);
     await expectNoViolations(page, "расчёт: КП отправлено клиенту");
 
-    await openCalc(page, ACCEPTED);
+    await openCalc(page, ACCEPTED, "RQ-2026-079");
     await expect(page.getByText("Принято клиентом", { exact: true })).toBeVisible();
     await expect(page.getByText(/КП одобрено/)).toHaveCount(0);
     await shot(page, "calc-accepted", width);

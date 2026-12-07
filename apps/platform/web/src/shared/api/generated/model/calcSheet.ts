@@ -15,6 +15,11 @@ import type { StepCode } from "./stepCode";
 
 export interface CalcSheet {
   number: string;
+  /**
+   * Номер заявки (RQ-…) — после принятия КП у сделки `number` уже PRJ-…, а экран остаётся «Расчёт по заявке»
+   * @nullable
+   */
+  request_number?: string | null;
   title: string;
   /** @nullable */
   client: string | null;

@@ -53,6 +53,18 @@ export function clientPath(id: number): string {
   return `/crm/clients/${String(id)}?panel=open&tab=card`;
 }
 
+/**
+ * Адрес карточки контрагента-партнёра (компании ERP) в боковом окне; `contact` — открыть форму контакта сразу (КОНТ-1).
+ * Без `panel=open&tab=card` открывается список, а не карточка.
+ */
+export function partnerPath(
+  companyId: number | string,
+  contactId?: number | string | null,
+): string {
+  const contact = contactId != null ? `&contact=${String(contactId)}` : "";
+  return `/crm/clients?partner=${String(companyId)}${contact}&panel=open&tab=card`;
+}
+
 /** Сброс кэша CRM после действия: списки лидов, клиентов и открытые карточки перечитываются. */
 export function useRefreshCrm(): () => void {
   const queryClient = useQueryClient();

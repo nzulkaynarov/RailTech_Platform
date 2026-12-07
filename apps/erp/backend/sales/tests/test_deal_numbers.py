@@ -79,6 +79,20 @@ def test_project_stage_turns_the_request_into_a_project_with_the_same_number(sta
 
 
 @pytest.mark.django_db
+def test_request_number_stays_rq_after_the_project_number_is_issued():
+    """A3 (стенд 24): после принятия КП `Deal.number` — PRJ, а «Заявка …» и «Расчёт по заявке …» несут номер заявки."""
+    deal = _deal()
+    request_number = deal.number
+    assert request_number.startswith("RQ-")
+
+    transition_deal_stage(deal, DealStageCode.CLOSED_WON, validate_fsm=False)
+    deal.refresh_from_db()
+
+    assert deal.number == f"PRJ-{_year()}-001"
+    assert deal_numbers.request_number_of(deal) == request_number == f"RQ-{_year()}-001"
+
+
+@pytest.mark.django_db
 def test_new_deal_is_a_request_and_a_numberless_deal_still_becomes_a_project():
     deal = _deal()
     assert deal.is_project is False

@@ -72,3 +72,15 @@ describe("Расчёт · после «Расчёт готов» есть пут
     expect(screen.getByRole("link", { name: "Открыть КП КП-2026/112" })).toBeVisible();
   });
 });
+
+describe("Расчёт · заголовок называет заявку по номеру заявки (A3)", () => {
+  it("после принятия КП у сделки номер проекта, а заголовок — «Расчёт по заявке» с номером заявки", async () => {
+    patchCalcMock(AT_DIRECTOR, { requestNumber: "RQ-2026-101" });
+    signIn("universal@demo.example");
+    renderAt(`/erp/calc/${encodeURIComponent(AT_DIRECTOR)}`);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Расчёт по заявке RQ-2026-101" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("heading", { level: 1, name: new RegExp(AT_DIRECTOR) })).toBeNull();
+  });
+});
