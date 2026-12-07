@@ -696,22 +696,71 @@ async def test_system_card_counts_what_the_attention_list_shows(
     assert card["count"] == len([i for i in body["attention"] if i["card"] == "system"])
 
 
-async def test_system_card_with_an_unchecked_component_is_not_a_silent_server_failure(
-    web: Web, crm: CrmIntegrationsFake
+SILENT_COMPONENTS = [
+    ("database", "База данных", "Не проверено: база данных не ответил в срок — обновите карточку"),
+    ("erp", "ERP", "Не проверено: ERP не ответил в срок — обновите карточку через минуту"),
+    ("backup", "Резервные копии", "Хранилище резервных копий недоступно — статус копий неизвестен"),
+    ("ai_budget", "Бюджет ИИ сегодня", "Журнал расходов шлюза моделей недоступен"),
+]
+
+
+@pytest.mark.parametrize(("key", "title", "reason"), SILENT_COMPONENTS)
+async def test_silent_component_is_not_green_and_has_its_own_row(
+    web: Web, crm: CrmIntegrationsFake, key: str, title: str, reason: str
 ) -> None:
-    """SERVICES-TRUTH (а): CRM ответила, но один компонент «нет данных» (итог `unknown`) —
-    карточка не «Нет данных» и в «Требует внимания» нет «сервер не ответил»."""
+    """SERVICES-TRUTH (а): CRM ответила, но компонент промолчал — карточка не «Работает», в списке
+    строка с названием компонента, а не общее «сервер не ответил»."""
     status = system_status("ok")
     status["status"] = "unknown"
-    status["components"][2].update(status="unknown", reason="Бот ещё не отчитался")
+    silent = {
+        "key": key,
+        "title": title,
+        "status": "unknown",
+        "reason": reason,
+        "checked_at": None,
+        "expected_on_stand": False,
+    }
+    status["components"] = [c for c in status["components"] if c["key"] != key] + [silent]
     crm.answer("GET", "system/status", 200, status)
     await web.login(["ADMIN"])
 
     body = (await web.client.get(URL)).json()
 
     card = cards(body)["system"]
-    assert (card["access"], card["fact"]["state"], card["note"]) == ("ok", "works", "all_ok")
-    assert not [a for a in body["attention"] if a["kind"] == "check_failed"]
+    assert (card["access"], card["fact"]["state"], card["note"]) == ("ok", "unknown", "problems")
+    rows = [a for a in body["attention"] if a["card"] == "system"]
+    assert [(r["id"], r["kind"], r["severity"], r["subject"]) for r in rows] == [
+        (f"component:{key}", "component", "warn", title)
+    ]
+    assert card["count"] == 1
+
+
+async def test_expected_no_data_component_is_not_a_silence(
+    web: Web, crm: CrmIntegrationsFake
+) -> None:
+    """ERP не подключена — ожидаемое «нет данных»: её причина названа группой, карточка системы
+    не краснеет и не желтеет, второй строки нет."""
+    status = system_status("ok")
+    status["components"][1].update(status="unknown", reason="Коннектор ERP не настроен")
+    items = healthy_services()
+    items["groups"] = [
+        group(
+            "erp_sync",
+            "not_configured",
+            id="erp:erp_not_connected",
+            service_keys=["erp_sync"],
+            headline="ERP не подключена",
+        )
+    ]
+    crm.answer("GET", "admin/external-services", 200, items)
+    crm.answer("GET", "system/status", 200, status)
+    await web.login(["ADMIN"])
+
+    body = (await web.client.get(URL)).json()
+
+    card = cards(body)["system"]
+    assert (card["fact"]["state"], card["note"]) == ("works", "all_ok")
+    assert not [a for a in body["attention"] if a["card"] == "system"]
 
 
 async def test_system_card_without_any_checked_component_stays_unknown(
@@ -724,9 +773,15 @@ async def test_system_card_without_any_checked_component_stays_unknown(
     crm.answer("GET", "system/status", 200, status)
     await web.login(["ADMIN"])
 
-    card = cards((await web.client.get(URL)).json())["system"]
+    body = (await web.client.get(URL)).json()
 
+    card = cards(body)["system"]
     assert card["fact"]["state"] == "unknown"
+    assert [a["subject"] for a in body["attention"] if a["card"] == "system"] == [
+        "База данных",
+        "ERP",
+        "Бот",
+    ]
 
 
 async def test_erp_dictionary_sync_failure_is_labeled_as_that_service(

@@ -496,15 +496,19 @@ def _system_card(parts: Parts) -> IntegrationCard:
     # и без показанного своей строкой; иначе «Сбой · требуют внимания: 6» рядом с «Всё в порядке».
     bad = [c for c in data.components if _listed(c, parts)]
     probes: list[datetime | None] = [data.checked_at]
-    # CRM ответила: компонент «нет данных» (ERP не подключена, источник не успел) назван в списке
-    # компонентов своей строкой и не превращает ответ в «сервер не ответил». Итог «нет данных» —
-    # только когда не проверен ни один компонент.
-    answered = any(c.status != "unknown" for c in data.components)
+    # CRM ответила, но компонент мог промолчать (`unknown`: источник не ответил в срок, журнал
+    # расходов или хранилище копий недоступны). Такой компонент — своя строка с названием и не
+    # зелёный итог; ожидаемое «нет данных» (ERP не подключена, модели — отдельными строками)
+    # строкой не становится. Общее «сервер не ответил» — только когда не проверен ни один компонент.
     if bad:
-        level = worst(["fail" if c.status == "fail" else "warn" for c in bad])
+        level = worst(
+            ["fail" if c.status == "fail" else "warn" for c in bad if c.status != "unknown"]
+            + ["unknown" for c in bad if c.status == "unknown"]
+        )
         return _card(
             "system", level, "problems", parts, probes=probes, source="report", count=len(bad)
         )
+    answered = any(c.status != "unknown" for c in data.components)
     return _card(
         "system",
         "ok" if answered else "unknown",
@@ -693,7 +697,7 @@ def _system_items(parts: Parts) -> list[AttentionItem]:
         _item(
             f"component:{c.key}",
             "system",
-            "fail" if c.status == "fail" else "warn",
+            "fail" if c.status == "fail" else "warn",  # `unknown` — «не проверено»: предупреждение
             "component",
             c.title,
             c.reason,
@@ -704,10 +708,10 @@ def _system_items(parts: Parts) -> list[AttentionItem]:
 
 
 def _listed(c: Any, parts: Parts) -> bool:
-    """Компонент — своя строка «Требует внимания»: сбой или предупреждение, не ожидаемое на стенде,
-    не покрытое другой строкой."""
+    """Компонент — своя строка «Требует внимания»: сбой, предупреждение или молчание (`unknown`),
+    не ожидаемое на стенде и не покрытое другой строкой."""
     return (
-        c.status in ("fail", "warn")
+        c.status in ("fail", "warn", "unknown")
         and not c.expected_on_stand
         and not _component_covered(c.key, parts)
     )
@@ -759,6 +763,8 @@ def _check_failed_items(cards: list[IntegrationCard], parts: Parts) -> list[Atte
     for card in cards:
         if card.fact.state != "unknown" or card.access == "forbidden":
             continue
+        if card.key == "system" and card.count:
+            continue  # молчащие компоненты названы своими строками, общая строка была бы повтором
         needed = _needed(card.key, parts)
         if any(p.state == "unavailable" for p in needed) or _complete(*needed):
             items.append(_item(f"check:{card.key}", card.key, "warn", "check_failed"))

@@ -132,6 +132,14 @@ export function factOf(
     : { state: "works", checked_at: fresh, source, live: true };
 }
 
+/** Компонент состояния системы → сервис реестра, чья строка его уже показывает (как в BFF). */
+const COMPONENT_SERVICE: Record<string, string> = {
+  bot: "telegram",
+  backup: "backup",
+  litellm: "litellm",
+  s3: "s3",
+};
+
 function overview(state: IntegrationsMock): IntegrationsOverview {
   const services = state.services.map(withState);
   const by = (keys: (key: string) => boolean) => services.filter((s) => keys(s.key));
@@ -267,10 +275,28 @@ function overview(state: IntegrationsMock): IntegrationsOverview {
     problems(storageServices).length || null,
     lastOf(b.last_success_at, ...storageServices.map((s) => s.checked_at)),
   );
-  const badComponents = state.components.filter((c) => c.status === "warn" || c.status === "fail");
+  // Как в BFF (`_system_card`): компонент — своя строка, если он сбоит, предупреждает или промолчал
+  // (`unknown`) и это не ожидаемое на стенде и не покрыто другой строкой. Молчание не зеленеет.
+  const componentCovered = (key: string): boolean =>
+    key === "external_services" ||
+    key === "models" ||
+    key.startsWith("model:") ||
+    (key === "erp" && groups.some((g) => g.id === "erp:erp_not_connected")) ||
+    (key in COMPONENT_SERVICE && covered.has(COMPONENT_SERVICE[key] ?? ""));
+  const badComponents = state.components.filter(
+    (c) =>
+      (c.status === "warn" || c.status === "fail" || c.status === "unknown") &&
+      !c.expected_on_stand &&
+      !componentCovered(c.key),
+  );
+  const systemAnswered = state.components.some((c) => c.status !== "unknown");
   const systemCard = card(
     "system",
-    worst(state.components.map((c) => c.status)),
+    badComponents.length
+      ? worst(badComponents.map((c) => (c.status === "unknown" ? "unknown" : c.status)))
+      : systemAnswered
+        ? "ok"
+        : "unknown",
     badComponents.length ? "problems" : "all_ok",
     badComponents.length || null,
     lastOf(...state.components.map((c) => c.checked_at)),
