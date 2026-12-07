@@ -154,15 +154,15 @@
     "onControl": "Nazoratda",
     "resubmit": {
       "banner": "Xat qaytarildi",
-      "action": "Qayta yuborish",
-      "title": "{{number}} — qayta yuborish",
+      "action": "Qayta yuboriş",
+      "title": "{{number}} — qayta yuboriş",
       "subject": "Mavzu",
-      "summary": "Qisqacha mazmuni",
+      "summary": "Qisqaça mazmuni",
       "comment": "Nima tuzatildi",
-      "submit": "Qayta yuborish",
-      "cancel": "Bekor qilish",
+      "submit": "Qayta yuboriş",
+      "cancel": "Bekor qiliş",
       "done": "{{number}} qayta yuborildi",
-      "failed": "Xatni qayta yuborib bo‘lmadi"
+      "failed": "Xatni qayta yuborib bölmadi"
     },
     "dup": {
       "action": "Takror",
