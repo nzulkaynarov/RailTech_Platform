@@ -298,7 +298,7 @@
       <div class="totals">
         <div class="row sep"><span>Сумма без НДС:</span><span>{{ totals.subtotal|money:pres_ccy }}</span></div>
         <div class="row"><span>НДС{% if totals.vat_rate %} {{ totals.vat_rate|floatformat:0 }}%{% endif %}:</span><span>{{ totals.vat_amount|money:pres_ccy }}</span></div>
-        <div class="row grand"><span>Итого к оплате:</span><span>{{ totals.total|money:pres_ccy }}</span></div>
+        <div class="row grand"><span>Итого:</span><span>{{ totals.total|money:pres_ccy }}</span></div>
       </div>
       <div class="amount-words"><span class="k">Сумма прописью:</span> {{ totals.total|money_words:pres_ccy }}</div>
 

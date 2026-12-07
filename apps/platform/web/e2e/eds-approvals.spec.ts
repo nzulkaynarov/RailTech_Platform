@@ -160,7 +160,7 @@ test.describe("КП на одобрение: директор", () => {
     await expect(page.getByRole("heading", { level: 1, name: "КП-2026/117" })).toBeVisible();
 
     const form = quoteForm(page);
-    await expect(form.getByText(/просрочен, это предупреждение/)).toBeVisible();
+    await expect(form.getByText(/Срок клиента просрочен на \d+ (день|дня|дней)/)).toBeVisible();
     await expect(form.getByText(/Одобрить можно: в журнале появится отметка/)).toBeVisible();
     await expect(form.getByRole("checkbox", { name: "Почта" })).toBeDisabled();
     await expect(form.getByText("Недоступна: нет e-mail у контакта.")).toBeVisible();

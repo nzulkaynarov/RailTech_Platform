@@ -235,8 +235,13 @@ def peek(company, code: str) -> str:
     return peek_document_number(code, company=company)
 
 
-def _sample_deal(buyer, now) -> SimpleNamespace:
-    return SimpleNamespace(company=buyer, company_id=1, contact=None, number="", created_at=now)
+_SAMPLE_MANAGER = SimpleNamespace(
+    get_full_name=lambda: "Алексей Менеджеров", email="sales@company.uz", phone="+998 90 123-45-67"
+)
+
+
+def _sample_deal(buyer, now, manager=None) -> SimpleNamespace:
+    return SimpleNamespace(company=buyer, company_id=1, contact=None, number="", created_at=now, manager=manager)
 
 
 def _contract(company, buyer, rows, totals, now, *, with_quote: bool = True) -> SimpleNamespace:
@@ -290,7 +295,7 @@ def _pdf_quote(company, brand, row, now) -> bytes:
         number=peek(company, "KP"),
         version=1,
         deal_id=0,
-        deal=_sample_deal(buyer, now),
+        deal=_sample_deal(buyer, now, manager=_SAMPLE_MANAGER),
         created_at=now,
         valid_until=(now + datetime.timedelta(days=30)).date(),
         quote_currency=SimpleNamespace(code=BASE_CURRENCY),
@@ -309,9 +314,7 @@ def _pdf_quote(company, brand, row, now) -> bytes:
         signatory_position="",
         signatory_basis_text="",
         signed_at=None,
-        prepared_by=SimpleNamespace(
-            get_full_name=lambda: "Алексей Менеджеров", email="sales@company.uz", phone="+998 90 123-45-67"
-        ),
+        prepared_by=_SAMPLE_MANAGER,
     )
     extras = quote_document_extras(quote, company, profile_row=row)
     return rt_documents.quote_pdf(

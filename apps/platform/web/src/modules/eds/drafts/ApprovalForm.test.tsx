@@ -109,7 +109,7 @@ describe("Одобрение КП: форма", () => {
     const { form } = await openForm(117);
 
     expect(within(form).getByRole("button", { name: APPROVE })).toBeEnabled();
-    expect(within(form).getByText(/просрочен, это предупреждение/)).toBeVisible();
+    expect(within(form).getByText(/Срок клиента просрочен на \d+ (день|дня|дней)/)).toBeVisible();
     expect(
       within(form).getByText(/в журнале появится отметка «одобрено с опозданием»/),
     ).toBeVisible();

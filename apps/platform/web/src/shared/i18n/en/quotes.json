@@ -287,6 +287,9 @@
       "visa_services": "Chief engineer visa",
       "margin": "Margin not below the resolution threshold",
       "due": "Client deadline met",
+      "dueOk": "Client deadline met · by {{date}}",
+      "dueLate_one": "Client deadline overdue by {{count}} day · due {{date}}",
+      "dueLate_other": "Client deadline overdue by {{count}} days · due {{date}}",
       "warning": "overdue, this is a warning",
       "lateNote": "The quote was ready after the costing due date ({{due}}). You can approve: the journal will note \"approved late\"."
     },

@@ -145,7 +145,7 @@ export function ApprovalForm({ quote, variant = "panel", onDone }: ApprovalFormP
       <fieldset className="pf-dec-fieldset">
         <legend>{t("form.checklist.legend")}</legend>
         <Checklist
-          items={checklistItems(quote.checklist, t, date, i18n.language)}
+          items={checklistItems(quote.checklist, t, date, i18n.language, quote)}
           label={t("form.checklist.legend")}
         />
         {late ? (

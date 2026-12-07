@@ -287,6 +287,8 @@
       "visa_services": "Boş muhandis vizasi",
       "margin": "Marja rezolyutsiya çegarasidan past emas",
       "due": "Mijoz muddati saqlangan",
+      "dueOk": "Mijoz muddati saqlangan · {{date}} gacha",
+      "dueLate_other": "Mijoz muddati {{count}} kunga ötgan · {{date}} gacha",
       "warning": "muddat ötgan, bu ogohlantiriş",
       "lateNote": "TT hisob-kitob muddatidan ({{due}}) keyin tayyor böldi. Tasdiqlaş mumkin: jurnalda «keçikiş bilan tasdiqlangan» belgisi paydo böladi."
     },

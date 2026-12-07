@@ -56,19 +56,52 @@ function localizeNumbers(text: string, language: string): string {
   return text.replace(/\d+\.\d+/g, (n) => percentText(n, language, 2));
 }
 
-/** Строки чек-листа для показа: готово, не готово (блокирует) или предупреждение (срок). */
+/** Срок клиента и момент готовности расчёта — из карточки КП (сама строка чек-листа несёт готовый текст сервера, не дату). */
+export interface DueContext {
+  due: string | null;
+  ready_at: string | null;
+}
+
+const COMPANY_TZ = "Asia/Tashkent";
+
+/** Календарная дата готовности по времени компании (как считает EDS), `YYYY-MM-DD`. */
+function companyDay(iso: string): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: COMPANY_TZ }).format(new Date(iso));
+}
+
+/** На сколько дней КП готово позже срока клиента; `0` — вовремя или не удалось посчитать. */
+export function overdueDays(ctx: DueContext): number {
+  if (!ctx.due || !ctx.ready_at) return 0;
+  const ready = Date.parse(`${companyDay(ctx.ready_at)}T00:00:00Z`);
+  const due = Date.parse(`${ctx.due.slice(0, 10)}T00:00:00Z`);
+  if (Number.isNaN(ready) || Number.isNaN(due)) return 0;
+  return Math.max(0, Math.round((ready - due) / 86_400_000));
+}
+
+/**
+ * Строки чек-листа для показа: готово, не готово (блокирует) или предупреждение (срок).
+ * Строка срока — одна честная фраза: «выдержан» или «просрочен на N дн.»; срока клиента нет — строки нет.
+ */
 export function checklistItems(
   checklist: readonly QuoteChecklistLine[],
   t: (key: string, options?: Record<string, unknown>) => string,
   date: (value: string, style?: "date" | "datetime") => string,
   language = "ru",
+  dueContext: DueContext = { due: null, ready_at: null },
 ): ChecklistItem[] {
-  return checklist.map((line) => {
+  return checklist.flatMap((line): ChecklistItem[] => {
+    if (line.code === "due") {
+      if (!dueContext.due) return [];
+      const days = overdueDays(dueContext);
+      const when = date(dueContext.due);
+      if (line.ok || days === 0) {
+        return [{ state: "ok", label: t("form.checklist.dueOk", { date: when }) }];
+      }
+      return [{ state: "pending", label: t("form.checklist.dueLate", { count: days, date: when }) }];
+    }
     const base = t(`form.checklist.${line.code}`);
     const value =
-      line.value && line.code === "due"
-        ? date(line.value)
-        : line.value && line.code === "margin"
+      line.value && line.code === "margin"
           ? localizeNumbers(line.value, language)
           : line.value
             ? line.value
@@ -82,6 +115,6 @@ export function checklistItems(
     const meta = [line.by_name, line.at ? date(line.at, "datetime") : null]
       .filter(Boolean)
       .join(" · ");
-    return { state, label, ...(meta ? { meta } : {}) };
+    return [{ state, label, ...(meta ? { meta } : {}) }];
   });
 }

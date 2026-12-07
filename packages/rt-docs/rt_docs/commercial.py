@@ -34,6 +34,7 @@ TOTALS: dict[Lang, dict[str, str]] = {
         "subtotal": "Сумма без НДС",
         "vat": "НДС",
         "total": "Итого к оплате",
+        "offer_total": "Итого",
         "paid": "Оплачено",
         "balance": "Остаток к оплате",
         "words": "Сумма прописью",
@@ -42,6 +43,7 @@ TOTALS: dict[Lang, dict[str, str]] = {
         "subtotal": "QQSsiz summa",
         "vat": "QQS",
         "total": "Tölovga jami",
+        "offer_total": "Jami",
         "paid": "Tölangan",
         "balance": "Tölov qoldiği",
         "words": "Summa söz bilan",
@@ -50,6 +52,7 @@ TOTALS: dict[Lang, dict[str, str]] = {
         "subtotal": "Subtotal excl. VAT",
         "vat": "VAT",
         "total": "Total due",
+        "offer_total": "Total",
         "paid": "Paid",
         "balance": "Balance due",
         "words": "Amount in words",
@@ -241,8 +244,9 @@ def conditions_block(pairs: Sequence[tuple[str, str]]) -> list[Node]:
     return [{"type": "table", "attrs": {"columnWidths": [24, 76], "variant": "plain"}, "content": rows}]
 
 
-def totals_block(totals: Totals, currency: str, lang: Lang) -> list[Node]:
-    """Итоги справа: без НДС, НДС (со ставкой), к оплате; оплачено и остаток — если переданы; сумма прописью."""
+def totals_block(totals: Totals, currency: str, lang: Lang, *, total_label: str | None = None) -> list[Node]:
+    """Итоги справа: без НДС, НДС (со ставкой), к оплате; оплачено и остаток — если переданы; сумма прописью.
+    `total_label` — подпись итоговой строки вместо «к оплате» (КП — необязывающее предложение, не счёт)."""
     label = TOTALS[lang]
 
     def row(name: str, value: Decimal, *, bold: bool = False) -> Node:
@@ -258,7 +262,7 @@ def totals_block(totals: Totals, currency: str, lang: Lang) -> list[Node]:
     rows = [
         row(label["subtotal"], totals.subtotal),
         row(vat, totals.vat_amount),
-        row(label["total"], totals.total, bold=True),
+        row(total_label or label["total"], totals.total, bold=True),
     ]
     if totals.paid:
         rows.append(row(label["paid"], totals.paid))
