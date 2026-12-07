@@ -207,6 +207,12 @@ class EdsLetters:
         )
         return letter
 
+    async def resubmit(self, letter_id: str, edits: dict[str, Any]) -> dict[str, Any]:
+        letter: dict[str, Any] = await self._json(
+            "POST", f"/api/v1/letters/{letter_id}/submit", json=edits
+        )
+        return letter
+
     async def reject(self, letter_id: str, reason: str) -> dict[str, Any]:
         letter: dict[str, Any] = await self._json(
             "POST", f"/api/v1/letters/{letter_id}/reject", json={"reason": reason}

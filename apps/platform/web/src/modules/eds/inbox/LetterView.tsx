@@ -34,6 +34,7 @@ import { SimilarLetters } from "./SimilarLetters";
 import { Attachments, RequestAttachments } from "./Parts";
 import { LetterIntake } from "./LetterIntake";
 import { ResolutionPanel } from "./ResolutionPanel";
+import { ReturnedBanner } from "./ResubmitLetter";
 import { PageFrame } from "../../../shared/ui/PageFrame";
 
 function Decision({ letter }: { letter: LetterCard }) {
@@ -177,6 +178,7 @@ function Content({
         <SourceBanner sources={letter.sources} onRetry={refetch} />
         <DuplicateBanner letter={letter} />
         <ClosedBanner letter={letter} />
+        <ReturnedBanner letter={letter} canRegister={canRegister} />
         {/* ВХОД-1: «Заявка клиента» и «Подключение партнёра» — действия самого письма */}
         <LetterIntake letter={letter} />
         {/* Путь заявки (7 шагов) — только у письма по заявке клиента; у делопроизводства своих шагов нет (P8b). */}

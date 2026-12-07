@@ -733,6 +733,26 @@ class LetterReturnIn(BaseModel):
     _comment = field_validator("comment")(_not_blank)
 
 
+class LetterResubmitIn(BaseModel):
+    """Повторная подача возвращённого письма: правки необязательны, комментарий — что исправлено."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    subject: str | None = Field(default=None, min_length=1, max_length=300)
+    summary: str | None = Field(default=None, max_length=10000)
+    comment: str | None = Field(default=None, max_length=4000)
+
+    def for_eds(self) -> dict[str, Any]:
+        body: dict[str, Any] = {}
+        if self.subject is not None and self.subject.strip():
+            body["subject"] = self.subject.strip()
+        if self.summary is not None and self.summary.strip():
+            body["summary"] = self.summary.strip()
+        if self.comment is not None and self.comment.strip():
+            body["comment"] = self.comment.strip()
+        return body
+
+
 class LetterRejectIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

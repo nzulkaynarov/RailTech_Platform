@@ -62,6 +62,7 @@ from app.schemas_eds_letters import (
     LetterPage,
     LetterRegisterIn,
     LetterRejectIn,
+    LetterResubmitIn,
     LetterReturnIn,
     LetterStatus,
     LetterZone,
@@ -389,6 +390,19 @@ async def resolve_letter(id: LetterId, body: ResolutionIn, authed: Resolver) -> 
 )
 async def return_letter(id: LetterId, body: LetterReturnIn, authed: Resolver) -> LetterCard:
     return await _card(authed, await _letters(authed).send_back(str(id), body.comment))
+
+
+@router.post(
+    "/letters/{id}/submit",
+    response_model=LetterCard,
+    response_model_exclude_unset=True,
+    operation_id="resubmitLetter",
+)
+async def resubmit_letter(
+    id: LetterId, authed: Registrar, body: LetterResubmitIn | None = None
+) -> LetterCard:
+    edits = (body or LetterResubmitIn()).for_eds()
+    return await _card(authed, await _letters(authed).resubmit(str(id), edits))
 
 
 @router.post(

@@ -116,6 +116,7 @@ function similarPair(): LetterCard[] {
     sender_ref: { number: ref, date: day },
     // «Возвращено» — письмо открыто (дубль закрывает его без подтверждения), но не попадает в очередь директора и бейджи
     status: "returned",
+    return_comment: "Уточните срок ответа и приложите запрос отправителя",
     journal: [
       { at: `${day}T09:10:00Z`, action: "letter.registered", by: REGISTRAR, comment: null },
     ],

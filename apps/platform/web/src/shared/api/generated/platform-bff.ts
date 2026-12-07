@@ -343,6 +343,7 @@ import type {
   LetterPage,
   LetterRegisterIn,
   LetterRejectIn,
+  LetterResubmitIn,
   LetterReturnIn,
   ListAuditParams,
   ListBankChangeRequestsParams,
@@ -44438,6 +44439,136 @@ export const useReturnLetter = <
   TContext
 > => {
   return useMutation(getReturnLetterMutationOptions(options), queryClient);
+};
+
+export const getResubmitLetterUrl = (id: string) => {
+  return `/api/v1/eds/letters/${id}/submit`;
+};
+
+/**
+ * EDS `POST /letters/{id}/submit` (право `letters.register`, раздел `eds.inbox.register`). Только из статуса «Возвращено»: письмо снова ждёт резолюции, номер прежний, правки (тема, краткое содержание) и комментарий необязательны. Другой статус — 409 `invalid_state`. Ответ — обновлённая карточка.
+ * @summary EDS · Отправить возвращённое письмо повторно
+ */
+export const resubmitLetter = async (
+  id: string,
+  letterResubmitIn?: LetterResubmitIn,
+  options?: Parameters<typeof http>[1],
+): Promise<LetterCard> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<LetterCard>(getResubmitLetterUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(letterResubmitIn),
+  });
+};
+
+export const getResubmitLetterMutationKey = () => ["resubmitLetter"] as const;
+
+export const getResubmitLetterMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | LetterConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof resubmitLetter>>,
+    TError,
+    ResubmitLetterMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof resubmitLetter>>,
+  TError,
+  ResubmitLetterMutationVariables,
+  TContext
+> => {
+  const mutationKey = getResubmitLetterMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof resubmitLetter>>,
+    ResubmitLetterMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return resubmitLetter(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ResubmitLetterMutationResult = NonNullable<Awaited<ReturnType<typeof resubmitLetter>>>;
+export type ResubmitLetterMutationBody = LetterResubmitIn | undefined;
+export type ResubmitLetterMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | LetterConflictResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type ResubmitLetterMutationVariables = { id: string; data?: LetterResubmitIn };
+
+/**
+ * @summary EDS · Отправить возвращённое письмо повторно
+ */
+export const useResubmitLetter = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | LetterConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof resubmitLetter>>,
+      TError,
+      ResubmitLetterMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof resubmitLetter>>,
+  TError,
+  ResubmitLetterMutationVariables,
+  TContext
+> => {
+  return useMutation(getResubmitLetterMutationOptions(options), queryClient);
 };
 
 export const getRejectLetterUrl = (id: string) => {

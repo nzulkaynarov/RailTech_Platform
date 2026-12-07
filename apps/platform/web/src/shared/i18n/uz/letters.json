@@ -152,6 +152,18 @@
     "resolve": "Rezolyutsiya qöyiş",
     "partial": "Ariza maʼlumotlari mavjud emas: bosqiç xatning özi böyiça körsatilgan.",
     "onControl": "Nazoratda",
+    "resubmit": {
+      "banner": "Xat qaytarildi",
+      "action": "Qayta yuboriş",
+      "title": "{{number}} — qayta yuboriş",
+      "subject": "Mavzu",
+      "summary": "Qisqaça mazmuni",
+      "comment": "Nima tuzatildi",
+      "submit": "Qayta yuboriş",
+      "cancel": "Bekor qiliş",
+      "done": "{{number}} qayta yuborildi",
+      "failed": "Xatni qayta yuborib bölmadi"
+    },
     "dup": {
       "action": "Takror",
       "title": "{{number}} — takror",
