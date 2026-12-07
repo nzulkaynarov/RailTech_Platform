@@ -7,7 +7,7 @@ import i18n from '@/i18n';
 import indexHtml from '../../index.html?raw';
 import { portalServer } from '@/mocks/server';
 import { renderApp, signedIn } from '@/test/render';
-import { captureBody, requestLog } from '@/test/screens';
+import { captureBody, expectNoAxeViolations, requestLog } from '@/test/screens';
 
 afterEach(() => {
   delete (window as unknown as { Telegram?: unknown }).Telegram;
@@ -134,7 +134,9 @@ describe('вход с веба', () => {
     renderApp('/auth/magic#token=bad');
     expect(await screen.findByRole('heading', { level: 1, name: 'Ссылка не действует' })).toBeInTheDocument();
     expect(screen.queryByText('Проверьте заполненные поля.')).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Запросить новую ссылку' })).toHaveAttribute('href', '/login');
+    expect(screen.getByText('Ссылка повреждена или открыта не полностью. Отправим новую на ваш адрес.')).toBeInTheDocument();
+    expect(screen.queryByText(/Срок ссылки истёк/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Отправить новую ссылку' })).toBeInTheDocument();
   });
 
   it('тексты ошибок входа есть на uz и en', async () => {
@@ -212,14 +214,69 @@ describe('вход с веба', () => {
   it('просроченная ссылка (410) — «Ссылка не действует», фрагмент убран из адреса, путь к новой', async () => {
     const { router } = renderApp('/auth/magic#token=expired-test-link-xx');
     expect(await screen.findByRole('heading', { level: 1, name: 'Ссылка не действует' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Запросить новую ссылку' })).toHaveAttribute('href', '/login');
+    expect(screen.getByText('Срок ссылки истёк или она уже была открыта. Отправим новую на ваш адрес.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Отправить новую ссылку' })).toBeInTheDocument();
     expect(router.state.location.hash).toBe('');
+  });
+
+  describe('«Отправить новую ссылку» на странице просроченной ссылки (CAB-LINK)', () => {
+    afterEach(() => {
+      window.localStorage.removeItem('cabinet.loginEmail');
+      portalServer.events.removeAllListeners();
+    });
+
+    it('адрес из прошлого запроса подставлен: одно нажатие шлёт новую ссылку тем же запросом и ведёт на «проверьте почту»', async () => {
+      window.localStorage.setItem('cabinet.loginEmail', 'a.karimov@toshlog.example');
+      const user = userEvent.setup();
+      const body = captureBody('/auth/magic-link');
+      const { router } = renderApp('/auth/magic#token=expired-test-link-xx');
+
+      expect(await screen.findByLabelText('E-mail')).toHaveValue('a.karimov@toshlog.example');
+      await user.click(screen.getByRole('button', { name: 'Отправить новую ссылку' }));
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Если адрес зарегистрирован, мы отправим письмо' })).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe('/login/sent');
+      expect(body.current).toEqual({ email: 'a.karimov@toshlog.example' });
+    });
+
+    it('ссылку открыли на другом устройстве (адреса нет) — клиент вводит адрес здесь же, не уходя на другую страницу', async () => {
+      const user = userEvent.setup();
+      const { router } = renderApp('/auth/magic#token=expired-test-link-xx');
+
+      const field = await screen.findByLabelText('E-mail');
+      expect(field).toHaveValue('');
+      await user.type(field, 'new.device@toshlog.example');
+      await user.click(screen.getByRole('button', { name: 'Отправить новую ссылку' }));
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Если адрес зарегистрирован, мы отправим письмо' })).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe('/login/sent');
+    });
+
+    it('сервер ответил 429 — текст про лимит, остаёмся на странице; повтор не обходит лимит', async () => {
+      window.localStorage.setItem('cabinet.loginEmail', 'throttled@toshlog.example');
+      const user = userEvent.setup();
+      const { router } = renderApp('/auth/magic#token=expired-test-link-xx');
+
+      await user.click(await screen.findByRole('button', { name: 'Отправить новую ссылку' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(/Слишком много попыток/);
+      expect(router.state.location.pathname).toBe('/auth/magic');
+    });
+
+    it('страница без нарушений axe, текст не называет срок числом', async () => {
+      renderApp('/auth/magic#token=expired-test-link-xx');
+      await screen.findByRole('button', { name: 'Отправить новую ссылку' });
+      expect(screen.getByRole('main')).not.toHaveTextContent(/\d+\s*мин/);
+      await expectNoAxeViolations();
+    });
   });
 
   it('ссылка без токена — «Ссылка не действует», запросов нет', async () => {
     const log = requestLog();
     renderApp('/auth/magic');
     expect(await screen.findByRole('heading', { level: 1, name: 'Ссылка не действует' })).toBeInTheDocument();
+    expect(screen.getByText('Ссылка повреждена или открыта не полностью. Отправим новую на ваш адрес.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Отправить новую ссылку' })).toBeInTheDocument();
     expect(log.filter((entry) => entry.startsWith('POST /auth/magic'))).toEqual([]);
   });
 
@@ -246,6 +303,7 @@ describe('вход с веба', () => {
     const log = requestLog();
     renderApp('/auth/magic#token=short');
     expect(await screen.findByRole('heading', { level: 1, name: 'Ссылка не действует' })).toBeInTheDocument();
+    expect(screen.getByText('Ссылка повреждена или открыта не полностью. Отправим новую на ваш адрес.')).toBeInTheDocument();
     expect(log).toContain('POST /auth/magic');
   });
 

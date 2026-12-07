@@ -340,6 +340,47 @@ class TestMagicLinkAuth:
         # Другой адрес лимитом первого не затронут
         assert request_link(anon_portal_client, "other.address@example.com").status_code == 200
 
+    def test_resend_after_expired_link_issues_fresh_link(self, client_contact, anon_portal_client):
+        """CAB-LINK: «Отправить новую ссылку» на странице просроченной ссылки — тот же запрос письма.
+
+        Старая ссылка остаётся мёртвой (410), новая из письма входит; ответ на повторный запрос тот же, что и в первый раз.
+        """
+        request_link(anon_portal_client, client_contact.email)
+        old_raw = last_raw_token()
+        MagicLinkToken.objects.filter(contact=client_contact).update(expires_at=timezone.now() - timedelta(minutes=1))
+        assert exchange(anon_portal_client, old_raw).status_code == status.HTTP_410_GONE
+
+        again = request_link(anon_portal_client, client_contact.email)
+
+        assert again.status_code == status.HTTP_200_OK
+        assert again.data["sent"] is True
+        assert len(mail.outbox) == 2
+        fresh_raw = last_raw_token()
+        assert fresh_raw != old_raw
+        assert exchange(anon_portal_client, old_raw).status_code == status.HTTP_410_GONE
+        assert exchange(anon_portal_client, fresh_raw).status_code == status.HTTP_200_OK
+
+    def test_resend_is_throttled_server_side_for_any_address(self, settings, client_contact, anon_portal_client):
+        """CAB-LINK: повторная отправка идёт через тот же лимит на адрес; известный и неизвестный адрес не отличаются."""
+        settings.PORTAL_MAGIC_LINK_MAX_PER_HOUR = 2
+
+        known = [request_link(anon_portal_client, client_contact.email) for _ in range(3)]
+        unknown = [request_link(anon_portal_client, "ghost.address@example.com") for _ in range(3)]
+
+        assert [r.status_code for r in known] == [r.status_code for r in unknown] == [200, 200, 429]
+        assert known[-1].data == unknown[-1].data == {"detail": "TOO_MANY_REQUESTS"}
+
+    def test_mail_states_validity_from_the_setting(self, monkeypatch, client_contact, anon_portal_client):
+        """CAB-LINK: срок в письме — настоящий срок токена, не число в шаблоне."""
+        monkeypatch.setattr("portal.services.magic_link.LOGIN_LINK_TTL", timedelta(minutes=15))
+
+        request_link(anon_portal_client, client_contact.email)
+
+        assert "15 минут" in mail.outbox[-1].body
+        token = MagicLinkToken.objects.get(contact=client_contact)
+        left = token.expires_at - timezone.now()
+        assert timedelta(minutes=14) < left <= timedelta(minutes=15)
+
     def test_limit_does_not_reveal_whether_address_exists(self, settings, anon_portal_client):
         settings.PORTAL_MAGIC_LINK_MAX_PER_HOUR = 1
 

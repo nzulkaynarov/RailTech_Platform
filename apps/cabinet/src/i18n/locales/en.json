@@ -244,8 +244,10 @@
     "magic": {
       "exchanging": "Signing in with the link…",
       "expiredTitle": "The link no longer works",
-      "expiredText": "The link has expired or was already opened. Request a new one.",
+      "expiredText": "The link has expired or was already opened. We can send a new one to your address.",
+      "brokenText": "The link is damaged or was not opened in full. We can send a new one to your address.",
       "requestAgain": "Request a new link",
+      "resend": "Send a new link",
       "closedTitle": "Access closed",
       "alreadyTitle": "You are already signed in",
       "alreadyText": "This link has already been used, but your session is active — carry on in your account.",
