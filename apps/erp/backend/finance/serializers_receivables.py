@@ -12,6 +12,8 @@ from finance.services import receivables
 from parties import test_companies
 from rest_framework import serializers
 
+from core.currency import BASE_CURRENCY
+
 _DISPLAY = serializers.ChoiceField(choices=receivables.DISPLAY_STATUSES)
 
 
@@ -176,7 +178,7 @@ def row(invoice: Invoice, day: date | None = None) -> dict[str, Any]:
         "client_id": deal.company_id,
         "client_name": deal.company.name if deal.company_id else "",
         **test_companies.flag(deal.company if deal.company_id else None),
-        "currency": invoice.currency.code if invoice.currency_id else None,
+        "currency": invoice.currency.code if invoice.currency_id else BASE_CURRENCY,
         "total_incl_vat": invoice.total_incl_vat,
         "amount_paid": invoice.amount_paid,
         "balance_due": balance,

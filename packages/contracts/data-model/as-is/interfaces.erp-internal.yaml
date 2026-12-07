@@ -1604,6 +1604,7 @@ schemas:
       "deal": {"required": true, "type": "integer"}
       "source_quote": {"required": false, "type": "integer"}
       "due_days": {"nullable": true, "required": false, "type": "integer"}
+      "issue": {"description": "Create and issue in one transaction; refused issue leaves no draft and no number.", "required": false, "type": "boolean"}
       "lines": {"items": {"ref": "ManualInvoiceLineRequest"}, "required": false, "type": "array"}
   "CrewRateUnitEnum":
     used_by: {"request": ["catalog_brigades_create", "catalog_brigades_update"], "response": ["catalog_brigades_create", "catalog_brigades_list", "catalog_brigades_update"]}

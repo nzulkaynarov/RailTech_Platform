@@ -732,6 +732,10 @@ class InvoiceViewSet(
                 "deal": drf_serializers.IntegerField(),
                 "source_quote": drf_serializers.IntegerField(required=False),
                 "due_days": drf_serializers.IntegerField(required=False, allow_null=True),
+                "issue": drf_serializers.BooleanField(
+                    required=False,
+                    help_text="Create and issue in one transaction; refused issue leaves no draft and no number.",
+                ),
                 "lines": drf_serializers.ListField(
                     required=False,
                     child=inline_serializer(
@@ -761,7 +765,12 @@ class InvoiceViewSet(
             source_quote_id=int(source_quote) if source_quote else None,
             lines=request.data.get("lines"),
             due_days=int(request.data["due_days"]) if request.data.get("due_days") else None,
+            issue=request.data.get("issue") is True,
         )
+        if err == "SELLER_BANK_DETAILS_REQUIRED":
+            from crm.services.invoice_lifecycle import own_company_missing_requisites
+
+            return Response({"detail": err, "missing": own_company_missing_requisites()}, status=400)
         if err:
             forbidden = {"ADMIN_VIEWER_CANNOT_ACT", "MEMBER_REQUIRED_FOR_ACTION"}
             http_status = 404 if err == "NOT_FOUND" else (403 if err in forbidden else 400)

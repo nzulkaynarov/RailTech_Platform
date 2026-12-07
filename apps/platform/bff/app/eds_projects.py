@@ -56,7 +56,7 @@ _ERP_REASONS: dict[str, str] = {
     "INVOICE_CANNOT_CANCEL_PAID": "По счёту есть оплата: отменить его нельзя.",
     "INVOICE_ALREADY_CANCELLED": "Счёт уже отменён. Обновите страницу.",
     "SELLER_BANK_DETAILS_REQUIRED": (
-        "Счёт создан, но не выставлен: заполните реквизиты, ИНН и адрес своей компании."
+        "Счёт не выставлен: заполните реквизиты, ИНН и адрес своей компании."
     ),
     "INVOICE_NO_LINES": "Укажите сумму и назначение счёта.",
     "INVOICE_LINE_INVALID": "Проверьте сумму: она должна быть больше нуля.",
@@ -508,7 +508,8 @@ class ErpProjects:
         """DOC-CANCEL: «Выставить счёт» вручную: одна строка «назначение — сумма».
 
         НДС (настройка компании), номер (редактор нумерации) и право — ERP. Счёт создаётся и сразу
-        выставляется; не вышло (нет реквизитов) — остаётся черновиком с причиной."""
+        выставляется одним вызовом ERP (`issue: true`); не вышло (нет реквизитов) —
+        ничего не создаётся, номер не тратится, ответ называет причину."""
         card = await self.raw_card(ref)
         if not card.can_create_invoice:
             raise PlatformError(
@@ -520,6 +521,7 @@ class ErpProjects:
             )
         payload: dict[str, Any] = {
             "deal": card.deal_id,
+            "issue": True,
             "lines": [
                 {
                     "description": body.purpose.strip(),
@@ -533,10 +535,8 @@ class ErpProjects:
         created = await self._json(
             "POST", f"{API}/invoices/create-manual/", ok=(201,), json=payload
         )
-        invoice_id = created.get("id") if isinstance(created, dict) else None
-        if not isinstance(invoice_id, int):
+        if not isinstance(created, dict) or not isinstance(created.get("id"), int):
             raise backend_unavailable("erp", "bad_response:invoice")
-        await self._json("POST", f"{API}/invoices/{invoice_id}/issue/")
         return await self.card(ref)
 
     async def _issue_act(self, card: RawCard) -> None:

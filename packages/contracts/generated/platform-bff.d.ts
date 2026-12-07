@@ -1884,7 +1884,7 @@ export interface paths {
     put?: never;
     /**
      * EDS · Проект: выставить счёт вручную
-     * @description DOC-CANCEL. Счёт проекта на сумму и назначение, без строк КП: одна строка «назначение — сумма без НДС». НДС — по настройке компании, номер — из редактора нумерации (оба решает ERP, `POST /crm/invoices/create-manual/`), затем счёт выставляется (`POST /crm/invoices/{id}/issue/`). Нет реквизитов своей компании — счёт остаётся черновиком «К выставлению», ответ 422 `seller_bank_details_required`. Право `finance.invoice` и «проект не выполнен» — `can_create_invoice` карточки (иначе 403). Раздел `eds.projects` — полный. Ответ — обновлённая карточка.
+     * @description DOC-CANCEL. Счёт проекта на сумму и назначение, без строк КП: одна строка «назначение — сумма без НДС». НДС — по настройке компании, номер — из редактора нумерации (оба решает ERP) — один вызов `POST /crm/invoices/create-manual/` с `issue: true`. Нет реквизитов своей компании — ответ 422 `seller_bank_details_required`, счёт не создаётся и номер не расходуется. Право `finance.invoice` и «проект не выполнен» — `can_create_invoice` карточки (иначе 403). Раздел `eds.projects` — полный. Ответ — обновлённая карточка.
      */
     post: operations["createEdsProjectInvoice"];
     delete?: never;

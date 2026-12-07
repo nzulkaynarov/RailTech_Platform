@@ -497,3 +497,23 @@ def test_missing_bank_details_are_visible_before_the_issue_click(world):
     ready_for_invoices(own)
     assert _get(world["viewer"], BASE, tab="to_issue").json()["seller_bank_details_ready"] is True
     assert _get(world["viewer"], f"{BASE}{draft.pk}/").json()["seller_bank_details_ready"] is True
+
+
+def test_a_row_without_currency_answers_the_base_currency(world):
+    # R1: счёт со старой записью `currency = NULL` не ломает доску — строка отдаёт базовую валюту.
+    Invoice.objects.filter(pk=world["invoice"].pk).update(currency=None)
+    rows = _get(world["finance"], BASE, tab="all").json()["results"]
+    assert rows and all(r["currency"] == "UZS" for r in rows)
+
+
+def test_backfill_migration_fills_the_missing_currency(world):
+    import importlib
+
+    from core.models import Currency
+
+    Currency.objects.get_or_create(code="UZS", defaults={"name": "Sum", "symbol": "сум", "sort_order": 1})
+    Invoice.objects.filter(pk=world["invoice"].pk).update(currency=None)
+    from django.apps import apps
+
+    importlib.import_module("finance.migrations.0008_invoice_currency_backfill").forwards(apps, None)
+    assert Invoice.objects.get(pk=world["invoice"].pk).currency.code == "UZS"
