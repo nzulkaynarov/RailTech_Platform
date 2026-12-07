@@ -13,6 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { clearLegalDecline, peekLegalDecline } from '@/session/legalDecline';
+import { rememberLoginEmail } from '@/session/loginEmail';
 import { useMe } from '@/session/useMe';
 import { AuthLayout } from './AuthLayout';
 
@@ -38,7 +39,10 @@ export function LoginPage() {
   const magicLink = useMutation({
     mutationFn: (address: string) => requestMagicLink(address),
     // Ответ один для любого адреса (FX-3): экран не знает, зарегистрирован ли адрес.
-    onSuccess: (_data, address) => navigate('/login/sent', { state: { email: address, sentAt: Date.now() } }),
+    onSuccess: (_data, address) => {
+      rememberLoginEmail(address);
+      navigate('/login/sent', { state: { email: address, sentAt: Date.now() } });
+    },
   });
 
   if (me) return <Navigate to="/" replace />;
