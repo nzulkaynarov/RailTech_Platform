@@ -26,7 +26,7 @@ CRM_WAIT_HELP = (
 CALC_STATES = ("not_started", "in_progress", "returned", "at_director", "rejected", "approved")
 READY_BLOCKERS = ("not_started", "not_in_calculation", "not_draft", "no_lines", "visas_missing")
 #: Кто отклонил КП (D26G-3): клиент (кабинет, бот, офлайн) или директор в EDS.
-QUOTE_LIFECYCLE = ("sent", "accepted", "closed")
+QUOTE_LIFECYCLE = ("sent", "accepted", "expired", "closed")
 REJECTED_BY = ("client", "director")
 
 

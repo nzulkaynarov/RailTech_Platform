@@ -669,12 +669,13 @@ def _calc_state(quote: Optional[Quote]) -> str:
 _QUOTE_LIFECYCLE = {
     QuoteStatusCode.SENT: "sent",
     QuoteStatusCode.APPROVED: "accepted",
+    "EXPIRED": "expired",  # ставит beat `crm.expire_stale_quotes`; в `QuoteStatusCode` кода нет
     QuoteStatusCode.CLOSED: "closed",
 }
 
 
 def _quote_lifecycle(quote: Optional[Quote]) -> Optional[str]:
-    """Состояние одобренного КП после отправки клиенту: отправлено, принято, закрыто вместе с заявкой.
+    """Состояние одобренного КП после отправки клиенту: отправлено, принято, срок истёк, закрыто вместе с заявкой.
     Одно слово с реестром и карточкой КП в EDS; пока КП клиенту не ушло (и вне `approved`) — None."""
     if quote is None or _calc_state(quote) != "approved" or not quote.status_id:
         return None

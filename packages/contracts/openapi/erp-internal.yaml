@@ -45461,11 +45461,13 @@ components:
       enum:
       - sent
       - accepted
+      - expired
       - closed
       type: string
       description: |-
         * `sent` - sent
         * `accepted` - accepted
+        * `expired` - expired
         * `closed` - closed
     QuoteStatusLookup:
       type: object

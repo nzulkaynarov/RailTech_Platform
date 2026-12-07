@@ -18,6 +18,7 @@ def _quote(code: str) -> SimpleNamespace:
         (QuoteStatusCode.READY_TO_SEND, None),
         (QuoteStatusCode.SENT, "sent"),
         (QuoteStatusCode.APPROVED, "accepted"),
+        ("EXPIRED", "expired"),
         (QuoteStatusCode.CLOSED, "closed"),
         (QuoteStatusCode.PENDING_APPROVAL, None),
         (QuoteStatusCode.REJECTED, None),
