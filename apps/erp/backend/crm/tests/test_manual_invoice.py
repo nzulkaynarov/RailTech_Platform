@@ -163,8 +163,8 @@ def test_manual_invoice_with_manual_lines_only(scenario):
     assert invoice.contract_id is None
     assert invoice.items.count() == 1
     assert invoice.subtotal_excl_vat == Decimal("150000.00")
-    # No source КП → currency left NULL (PDF falls back to UZS), never a cost currency.
-    assert invoice.currency_id is None
+    # No source КП → the base currency of the system (never NULL, never a cost currency).
+    assert invoice.currency_id == scenario["uzs"].id
 
 
 @pytest.mark.django_db
@@ -324,3 +324,60 @@ def test_manual_invoice_empty_due_days_means_seller_default(scenario):
     issued, issue_err = issue_invoice(invoice, scenario["seller_user"])
     assert issue_err is None
     assert (issued.due_date - issued.issued_at).days == 9
+
+
+def _own_company_without_bank(scenario):
+    """The seller (own company) loses its bank account — the issue gate must refuse."""
+    scenario["seller"].bank_accounts.all().delete()
+
+
+@pytest.mark.django_db
+def test_issue_now_with_missing_requisites_leaves_no_draft_and_no_number(scenario, settings):
+    # R2: refused issue = nothing created, the invoice number counter is not consumed.
+    from django.db import transaction
+
+    _own_company_without_bank(scenario)
+    before = Invoice.objects.count()
+    lines = [{"description": "Доставка", "quantity": 1, "unit_price_excl_vat": "150000.00"}]
+    with transaction.atomic():
+        invoice, err = create_manual_invoice(scenario["solo_deal"].id, scenario["seller_user"], lines=lines, issue=True)
+    assert invoice is None and err == "SELLER_BANK_DETAILS_REQUIRED"
+    assert Invoice.objects.count() == before
+
+
+@pytest.mark.django_db
+def test_issue_now_rolls_back_the_draft_when_the_issue_gate_refuses_late(scenario, monkeypatch):
+    # Backstop: the pre-check passes, `issue_invoice` still refuses -> the draft and its number are undone.
+    from django.db import transaction
+
+    from crm.services import invoice_lifecycle
+
+    monkeypatch.setattr(
+        invoice_lifecycle,
+        "issue_invoice",
+        lambda invoice, user: (None, "SELLER_BANK_DETAILS_REQUIRED"),
+    )
+    before = Invoice.objects.count()
+    lines = [{"description": "Доставка", "quantity": 1, "unit_price_excl_vat": "150000.00"}]
+    with transaction.atomic():
+        first, _ = create_manual_invoice(scenario["solo_deal"].id, scenario["seller_user"], lines=lines)
+        invoice, err = create_manual_invoice(scenario["solo_deal"].id, scenario["seller_user"], lines=lines, issue=True)
+        second_number = None
+        if invoice:
+            second_number = invoice.number
+    assert invoice is None and err == "SELLER_BANK_DETAILS_REQUIRED"
+    assert Invoice.objects.count() == before + 1 and second_number is None
+    # The rolled-back attempt gave its number back: the next one follows the first without a gap.
+    monkeypatch.undo()
+    nxt, err = create_manual_invoice(scenario["solo_deal"].id, scenario["seller_user"], lines=lines)
+    assert err is None
+    assert int(nxt.number.rsplit("/", 1)[-1]) == int(first.number.rsplit("/", 1)[-1]) + 1
+
+
+@pytest.mark.django_db
+def test_issue_now_creates_and_issues_in_one_step(scenario):
+    lines = [{"description": "Доставка", "quantity": 1, "unit_price_excl_vat": "150000.00"}]
+    invoice, err = create_manual_invoice(scenario["solo_deal"].id, scenario["seller_user"], lines=lines, issue=True)
+    assert err is None
+    assert invoice.status_code == "ISSUED" and invoice.issued_at is not None
+    assert invoice.currency_id == scenario["uzs"].id

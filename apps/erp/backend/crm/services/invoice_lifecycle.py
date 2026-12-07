@@ -136,6 +136,16 @@ def invoice_missing_requisites(invoice) -> list[str]:
     return seller_missing_requisites(seller, getattr(getattr(invoice, "currency", None), "code", None))
 
 
+def own_company_missing_requisites() -> list[str]:
+    """Недостающие реквизиты своей компании (продавца каждой сделки); своей компании нет — пусто."""
+    from accounts.models import Company
+    from accounts.services.own_company_setup import own_company_id_or_none
+
+    company_id = own_company_id_or_none()
+    company = Company.objects.filter(pk=company_id).first() if company_id else None
+    return seller_missing_requisites(company) if company is not None else []
+
+
 def invoice_bank_details_ready(invoice) -> bool:
     """Гейт выпуска (`SELLER_BANK_DETAILS_REQUIRED`) этот счёт пропустит: реквизиты продавца есть.
 

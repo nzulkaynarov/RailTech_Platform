@@ -865,15 +865,14 @@ async def test_create_invoice_sends_one_line_then_issues_it(web: Web, erp: Proje
     assert ok.status_code == 200
     assert erp.body("POST", r"invoices/create-manual/") == {
         "deal": DEAL,
+        "issue": True,
         "lines": [
             {"description": "Предоплата 30%", "quantity": 1, "unit_price_excl_vat": "1500.50"}
         ],
         "due_days": 5,
     }
-    assert [c.url.path for c in erp.posts()] == [
-        "/api/v1/crm/invoices/create-manual/",
-        f"/api/v1/crm/invoices/{INVOICE_ID + 1}/issue/",
-    ]
+    # Один вызов: создание и выставление атомарны на стороне ERP, отдельного `issue` нет.
+    assert [c.url.path for c in erp.posts()] == ["/api/v1/crm/invoices/create-manual/"]
 
 
 async def test_create_invoice_without_requisites_names_what_is_missing(
@@ -884,7 +883,7 @@ async def test_create_invoice_without_requisites_names_what_is_missing(
     erp.cards[DEAL] = card(invoices=[], can_create_invoice=True)
     erp.answer(
         "POST",
-        r"invoices/\d+/issue/",
+        r"invoices/create-manual/",
         httpx.Response(
             400,
             json={

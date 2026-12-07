@@ -108,6 +108,7 @@ def create_manual_invoice(
     source_quote_id: Optional[int] = None,
     lines: Optional[list] = None,
     due_days: Optional[int] = None,
+    issue: bool = False,
 ) -> Tuple[Optional[object], Optional[str]]:
     """Create a DRAFT invoice on ``deal_id`` with ``contract=None``.
 
@@ -117,6 +118,9 @@ def create_manual_invoice(
 
     ``due_days`` is the payment term the employee entered: it wins over the seller's default and is
     kept through issuing (``due_date_is_manual``). ``None`` means the company default, applied at issue.
+
+    ``issue=True`` creates AND issues in one transaction: the seller requisites are checked before the draft
+    and its number exist, and a refused issue rolls everything back (no orphan draft, no burnt number).
     """
     from datetime import timedelta
 
@@ -158,15 +162,25 @@ def create_manual_invoice(
     if card_err:
         return None, card_err
 
-    # Presentation currency = the КП's quote_currency (UZS by rule); NULL for a pure-manual счёт
-    # (PDF/serializer fall back to UZS). NEVER a line's frozen COST currency (the B1 bug).
-    currency = source_quote.quote_currency if source_quote else None
+    # Presentation currency = the КП's quote_currency (UZS by rule); a pure-manual счёт takes the base
+    # currency of the system (never NULL: the receivables board needs a currency on every row).
+    # NEVER a line's frozen COST currency (the B1 bug).
+    from core.currency import BASE_CURRENCY
+    from core.models import Currency
+
+    currency = source_quote.quote_currency if source_quote else Currency.objects.filter(code=BASE_CURRENCY).first()
 
     # Seller company = the own company (the seller of every deal) → its number prefix + counter.
     seller_company_id = own_company_id()
     from accounts.models import Company
 
     seller_company = Company.objects.filter(pk=seller_company_id).first() if seller_company_id else None
+    if issue and seller_company is not None:
+        from .invoice_lifecycle import seller_missing_requisites
+
+        # Atomic issue: refuse BEFORE the draft and its number exist.
+        if seller_missing_requisites(seller_company, getattr(currency, "code", None)):
+            return None, "SELLER_BANK_DETAILS_REQUIRED"
     # НДС: из КП; у счёта без КП — ставка по умолчанию из настроек своей компании (DOC-CANCEL: ручной счёт из проекта).
     vat_rate = (source_quote.vat_rate if source_quote else _default_vat_rate(seller_company)) / Decimal("100")
 
@@ -251,4 +265,12 @@ def create_manual_invoice(
         deal=invoice.deal,
         company_id=invoice.deal.company_id,
     )
+    if issue:
+        from .invoice_lifecycle import issue_invoice
+
+        invoice, err = issue_invoice(invoice, actor)
+        if err:
+            # Backstop (e.g. the seller derived from the КП differs from the own company): undo the draft.
+            transaction.set_rollback(True)
+            return None, err
     return invoice, None
