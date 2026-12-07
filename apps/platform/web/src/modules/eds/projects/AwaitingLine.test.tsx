@@ -7,13 +7,18 @@ import { AwaitingLine } from "./AwaitingLine";
 const names = Array.from({ length: 12 }, (_, i) => `Сотрудник ${String(i + 1)}`);
 
 describe("«Ждём» по договору", () => {
-  it("до четырёх имён — одной строкой без кнопки", () => {
+  it("до трёх имён — одной строкой без кнопки", () => {
+    render(<AwaitingLine what="Ждём: визы" names={names.slice(0, 3)} />);
+    const line = screen.getByTestId("project-awaiting");
+    expect(line).toHaveTextContent("Ждём: визы — Сотрудник 1, Сотрудник 2, Сотрудник 3");
+    expect(within(line).queryByRole("button")).toBeNull();
+  });
+
+  it("четыре имени — три и «и ещё 1»", () => {
     render(<AwaitingLine what="Ждём: визы" names={names.slice(0, 4)} />);
     const line = screen.getByTestId("project-awaiting");
-    expect(line).toHaveTextContent(
-      "Ждём: визы — Сотрудник 1, Сотрудник 2, Сотрудник 3, Сотрудник 4",
-    );
-    expect(within(line).queryByRole("button")).toBeNull();
+    expect(line).not.toHaveTextContent("Сотрудник 4");
+    expect(within(line).getByRole("button", { name: "и ещё 1" })).toBeInTheDocument();
   });
 
   it("длинный список — три имени и «и ещё N», полный список раскрывается и сворачивается", () => {

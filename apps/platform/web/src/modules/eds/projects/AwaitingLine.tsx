@@ -15,7 +15,7 @@ export function AwaitingLine({ what, names }: { what: string; names: string[] })
       </p>
     );
   }
-  const long = names.length > SHOWN + 1;
+  const long = names.length > SHOWN;
   const shown = long && !open ? names.slice(0, SHOWN) : names;
   return (
     <p
