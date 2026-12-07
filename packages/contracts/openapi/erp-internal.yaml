@@ -30561,6 +30561,9 @@ components:
         due_days:
           type: integer
           nullable: true
+        issue:
+          type: boolean
+          description: Create and issue in one transaction; refused issue leaves no draft and no number.
         lines:
           type: array
           items:

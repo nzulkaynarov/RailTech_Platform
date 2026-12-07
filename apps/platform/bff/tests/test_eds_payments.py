@@ -740,7 +740,8 @@ async def test_unknown_erp_status_is_a_503_bad_response_not_a_500(
 
     assert card.status_code == 503
     assert card.json()["source"] == "erp"
-    assert board.status_code == 503
+    assert board.status_code == 200  # битая строка пропущена, вкладка не падает
+    assert board.json()["items"] == []
 
 
 async def test_non_numeric_amount_from_erp_is_bad_response_not_zero(
@@ -756,7 +757,8 @@ async def test_non_numeric_amount_from_erp_is_bad_response_not_zero(
     board = await web.client.get(f"{BASE}/payments", params={"tab": "all"})
 
     assert card.status_code == 503
-    assert board.status_code == 503
+    assert board.status_code == 200
+    assert board.json()["items"] == []
 
 
 async def test_missing_currency_from_erp_is_bad_response_not_uzs(
@@ -769,6 +771,22 @@ async def test_missing_currency_from_erp_is_bad_response_not_uzs(
 
     assert response.status_code == 503
     assert response.json()["source"] == "erp"
+
+
+async def test_board_skips_a_row_without_currency_and_keeps_the_rest(
+    web: Web, fake: PaymentsFake
+) -> None:
+    """R1: одна строка без валюты не роняет вкладку «Сервис не отвечает» — остальные видны."""
+    await web.login(["ACCOUNTANT"])
+    before = (await web.client.get(f"{BASE}/payments", params={"tab": "all"})).json()["items"]
+    fake.invoices[142]["currency"] = None
+
+    board = await web.client.get(f"{BASE}/payments", params={"tab": "all"})
+
+    assert board.status_code == 200
+    ids = [row["id"] for row in board.json()["items"]]
+    assert 142 not in ids
+    assert ids == [row["id"] for row in before if row["id"] != 142]
 
 
 async def test_memo_counter_is_exact_across_eds_pages(

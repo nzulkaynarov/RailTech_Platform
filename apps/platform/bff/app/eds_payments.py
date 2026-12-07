@@ -10,6 +10,7 @@ BFF не решает: остаток, статус счёта, «просроч
 
 import asyncio
 import contextlib
+import logging
 from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any, Literal, cast
@@ -43,6 +44,8 @@ from app.schemas_eds_payments import (
     PaymentRow,
     PaymentSources,
 )
+
+logger = logging.getLogger(__name__)
 
 ERP_API = "/api/v1/finance/receivables/"
 MEMOS_COUNT_LIMIT = 100
@@ -418,8 +421,16 @@ class Receivables:
 def parse_board(
     raw: dict[str, Any], tab: InvoiceTab
 ) -> tuple[list[PaymentRow], int, PaymentCounts]:
+    items: list[PaymentRow] = []
+    for r in raw.get("results") or []:
+        if not isinstance(r, dict):
+            continue
+        try:
+            items.append(row_of(r))
+        except (ValidationError, KeyError, TypeError, ValueError):
+            # Одна битая строка не роняет всю вкладку: пропускаем её и пишем в журнал.
+            logger.warning("payments board: row %s skipped as malformed", r.get("id"))
     try:
-        items = [row_of(r) for r in raw.get("results") or [] if isinstance(r, dict)]
         counts = PaymentCounts.model_validate(raw.get("counts") or {})
     except (ValidationError, KeyError, TypeError, ValueError) as exc:
         raise backend_unavailable("erp", "bad_response") from exc
