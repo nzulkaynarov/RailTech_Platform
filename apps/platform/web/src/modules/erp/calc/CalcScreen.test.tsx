@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { patchCalcMock } from "../../../mocks/erpCalc";
 import { panelEl, renderAt, setupCalcTests, signIn } from "../../../test/calcKit";
 import { readyHintKey } from "./api";
 
@@ -42,6 +43,17 @@ describe("Расчёт · Заявки в расчёте", () => {
     expect(within(row).getByText("Снабжение: ждёт визы")).toBeInTheDocument();
     expect(within(row).getByText("Услуги: ждёт визы")).toBeInTheDocument();
     expect(within(row).getByText("Демо Менеджеров")).toBeVisible();
+  });
+
+  it("сделка с номером заявки: реестр показывает RQ-… и в столбце, и в подписи кнопки, а не PRJ-…", async () => {
+    patchCalcMock(NUMBER, { requestNumber: "RQ-2026-097" });
+    signIn("supply@demo.example");
+    renderAt("/erp/requests");
+    const link = await screen.findByRole("link", { name: "Открыть расчёт по заявке RQ-2026-097" });
+    const row = link.closest("tr");
+    if (!row) throw new Error("нет строки");
+    expect(within(row).getByText("RQ-2026-097")).toBeVisible();
+    expect(within(row).queryByText(NUMBER)).toBeNull();
   });
 
   it("заявка без задания расчёта (ждёт резолюции) есть в «Заявках»: без срока и просрочки, со строками в карточке", async () => {

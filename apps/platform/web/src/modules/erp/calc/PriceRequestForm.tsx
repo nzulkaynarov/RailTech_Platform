@@ -121,7 +121,7 @@ export function PriceRequestForm({ sheet, onClose }: { sheet: CalcSheet; onClose
   return (
     <section className="pf-calc-panel-form" aria-labelledby={titleId}>
       <h3 className="pf-fp-title" id={titleId}>
-        {t("priceRequest.title", { number: sheet.number })}
+        {t("priceRequest.title", { number: sheet.request_number ?? sheet.number })}
       </h3>
       <div className="pf-calc-stack">
         <FormField id="pf-pr-supplier" label={t("priceRequest.supplier")}>

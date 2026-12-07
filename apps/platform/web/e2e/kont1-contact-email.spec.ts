@@ -110,7 +110,7 @@ for (const width of [1512, 390]) {
     const report = page.getByRole("list", { name: "Каналы отправки" });
     await expect(report.getByRole("link", { name: "Добавить e-mail" })).toHaveAttribute(
       "href",
-      "/crm/clients?partner=1003&contact=31",
+      "/crm/clients?partner=1003&contact=31&panel=open&tab=card",
     );
   });
 }

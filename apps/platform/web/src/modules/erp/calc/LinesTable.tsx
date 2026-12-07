@@ -862,7 +862,7 @@ export function LinesTable({
       <>
         <ul
           className="pf-calc-line-cards"
-          aria-label={t("lines.caption", { number: sheet.number })}
+          aria-label={t("lines.caption", { number: sheet.request_number ?? sheet.number })}
         >
           {sheet.lines.map((line) => (
             <li key={line.id}>
@@ -909,7 +909,9 @@ export function LinesTable({
     <>
       <ScrollRegion label={t("lines.scroll")}>
         <table className="pf-calc-table pf-calc-lines">
-          <caption className="pf-sr-only">{t("lines.caption", { number: sheet.number })}</caption>
+          <caption className="pf-sr-only">
+            {t("lines.caption", { number: sheet.request_number ?? sheet.number })}
+          </caption>
           <thead>
             <tr>
               <th scope="col">{t("lines.columns.position")}</th>

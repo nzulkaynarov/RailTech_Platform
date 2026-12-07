@@ -45206,6 +45206,11 @@
                         "nullable": true,
                         "description": "Номер заявки или проекта (`Deal.number`, ERP-09)"
                     },
+                    "request_number": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Номер заявки (`RQ-…`); у проекта и закрытой сделки номер заявки сохраняется"
+                    },
                     "title": {
                         "type": "string"
                     },

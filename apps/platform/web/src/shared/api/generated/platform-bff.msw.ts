@@ -38046,6 +38046,10 @@ export const getListCalcRequestsResponseMock = (
   items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     is_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    request_number: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     title: faker.string.alpha({ length: { min: 10, max: 20 } }),
     client: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),

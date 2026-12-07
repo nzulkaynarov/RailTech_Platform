@@ -416,7 +416,7 @@ function Content({ sheet }: { sheet: CalcSheet }) {
           }
         />
         <section className="pf-card pf-calc-steps" aria-label={t("sheet.steps")}>
-          <RequestSteps stage={sheet.step} number={sheet.number} />
+          <RequestSteps stage={sheet.step} number={sheet.request_number ?? sheet.number} />
         </section>
         <ClosedNote close={sheet.close} />
         <Banner sheet={sheet} />
@@ -485,7 +485,7 @@ function Content({ sheet }: { sheet: CalcSheet }) {
         {dialog === "price" ? (
           <Sheet
             tab="task"
-            label={t("stock:priceRequest.title", { number: sheet.number })}
+            label={t("stock:priceRequest.title", { number: sheet.request_number ?? sheet.number })}
             onClose={closeForm}
           >
             <PriceRequestForm sheet={sheet} onClose={closeForm} />

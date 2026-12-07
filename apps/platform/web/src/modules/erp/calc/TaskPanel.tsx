@@ -69,7 +69,7 @@ export function TaskBody({ sheet, brief = false }: { sheet: CalcSheet; brief?: b
     <div className="pf-calc-task">
       {brief ? (
         <div className="pf-calc-task-brief">
-          <h3 className="pf-calc-task-title">{sheet.number}</h3>
+          <h3 className="pf-calc-task-title">{sheet.request_number ?? sheet.number}</h3>
           <p className="pf-hint">{[sheet.client, sheet.title].filter(Boolean).join(" · ")}</p>
           <div className="pf-calc-row">
             <LinkButton type="primary" to={calcPath(sheet.number)}>
