@@ -143,6 +143,8 @@ class InvoiceItemSerializer(serializers.ModelSerializer):
 
 class PaymentSerializer(serializers.ModelSerializer):
     proof_url = serializers.SerializerMethodField()
+    # Explicit so the contract keeps `reference` in required (DRF >= 3.18.1 would drop it for blank=True).
+    reference = serializers.CharField(max_length=255, allow_blank=True, label="Референс / номер операции")
 
     class Meta:
         model = Payment

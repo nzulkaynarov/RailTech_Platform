@@ -48102,6 +48102,7 @@
                     },
                     "is_primary": {
                         "type": "boolean",
+                        "default": false,
                         "title": "Основная компания",
                         "description": "Основное рабочее пространство пользователя"
                     },
@@ -48156,6 +48157,7 @@
                     },
                     "is_primary": {
                         "type": "boolean",
+                        "default": false,
                         "title": "Основная компания",
                         "description": "Основное рабочее пространство пользователя"
                     },
