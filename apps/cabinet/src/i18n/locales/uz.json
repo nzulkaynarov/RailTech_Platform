@@ -244,8 +244,9 @@
     "magic": {
       "exchanging": "Havola orqali kirilmoqda…",
       "expiredTitle": "Havola amal qilmaydi",
-      "expiredText": "Havola muddati tugagan yoki u allaqaçon oçilgan. Yangisini sörang.",
+      "expiredText": "Havola muddati tugagan yoki u allaqaçon oçilgan. Manzilingizga yangisini yuboramiz.",
       "requestAgain": "Yangi havola söraş",
+      "resend": "Yangi havolani yuborish",
       "closedTitle": "Kiriş yopilgan",
       "alreadyTitle": "Siz allaqaçon kirgansiz",
       "alreadyText": "Bu havola avval işlatilgan, lekin seansingiz faol — kabinetda işlaşda davom eting.",

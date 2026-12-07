@@ -13,6 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useNow } from '@/hooks/useNow';
+import { forgetLoginEmail, rememberLoginEmail } from '@/session/loginEmail';
 import { ME_QUERY_KEY, afterSignIn } from '@/session/session';
 import { codeDigits, secondsLeft } from './loginCode';
 import { AuthLayout } from './AuthLayout';
@@ -48,12 +49,14 @@ export function LoginSentPage({ mode = 'sent' }: { mode?: 'sent' | 'code' }) {
     mutationFn: () => exchangeLoginCode(email.trim(), code),
     onSuccess: (me) => {
       queryClient.setQueryData<Me | null>(ME_QUERY_KEY, afterSignIn(me));
+      forgetLoginEmail();
       navigate('/', { replace: true });
     },
   });
   const resend = useMutation({
     mutationFn: () => requestMagicLink(email.trim()),
     onSuccess: () => {
+      rememberLoginEmail(email.trim());
       setSentAt(Date.now());
       setResent(true);
       setCode('');
