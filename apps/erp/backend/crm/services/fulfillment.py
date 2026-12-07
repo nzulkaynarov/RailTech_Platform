@@ -1,3 +1,4 @@
+import datetime
 from typing import Optional, Tuple
 
 from django.db import transaction
@@ -124,6 +125,22 @@ def ensure_fulfillment(deal: Deal, contract=None) -> object:
     return obj
 
 
+def _coerce_delivery_date(value) -> Tuple[Optional[datetime.date], bool]:
+    """`date` из значения поля даты поставки: `date`, `datetime`, строка `ГГГГ-ММ-ДД`; пусто → `(None, True)` (не менять)."""
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return None, True
+    if isinstance(value, datetime.datetime):
+        return value.date(), True
+    if isinstance(value, datetime.date):
+        return value, True
+    if isinstance(value, str):
+        try:
+            return datetime.date.fromisoformat(value.strip()), True
+        except ValueError:
+            return None, False
+    return None, False
+
+
 @transaction.atomic
 def update_fulfillment_status(
     deal_id: int,
@@ -156,6 +173,13 @@ def update_fulfillment_status(
     valid = set(FulfillmentStatusCode.values)
     if status_code not in valid:
         return None, "FULFILLMENT_INVALID_STATUS"
+    # Дата поставки приходит строкой из тела запроса: приводим к `date` здесь, у источника, иначе в модели остаётся
+    # строка, и событие `delivery.*` (`.isoformat()`, сравнение с прежней датой) падало 500 (LIST 25).
+    if "expected_delivery_date" in extra:
+        eta, eta_valid = _coerce_delivery_date(extra["expected_delivery_date"])
+        if not eta_valid:
+            return None, "FULFILLMENT_INVALID_DATE"
+        extra["expected_delivery_date"] = eta
     # Seller drives shipping (PENDING→…→DELIVERED); the buyer ACCEPTS or DISPUTES on
     # receipt. Authorize the actor against the side that owns the target status.
     buyer_statuses = {FulfillmentStatusCode.ACCEPTED, FulfillmentStatusCode.DISPUTED}

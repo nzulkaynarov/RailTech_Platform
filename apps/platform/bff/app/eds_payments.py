@@ -22,7 +22,7 @@ from app.deal_number_live import with_live_deal_number
 from app.deps import Authed
 from app.eds_documents import API as EDS_API
 from app.eds_documents import EdsProxy
-from app.errors import PlatformError, backend_unavailable, from_backend
+from app.errors import PlatformError, backend_missing_requisites, backend_unavailable, from_backend
 from app.row_logos import attach_client_logos
 from app.schemas_eds_documents import EdsDealRef, EdsFile, EdsPerson
 from app.schemas_eds_payments import (
@@ -144,6 +144,8 @@ def issue_error(response: httpx.Response) -> PlatformError:
     if response.status_code == 400 and code in _ISSUE_CONFLICTS:
         reason, message = _ISSUE_CONFLICTS[code]
         details["reason"] = reason
+        if code == "SELLER_BANK_DETAILS_REQUIRED":
+            details["missing"] = backend_missing_requisites(response)
         return PlatformError("CONFLICT", message, status_code=409, source="erp", details=details)
     if response.status_code == 400 and code == "MEMBER_REQUIRED_FOR_ACTION":
         return PlatformError(

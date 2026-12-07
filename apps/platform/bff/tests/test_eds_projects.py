@@ -876,6 +876,32 @@ async def test_create_invoice_sends_one_line_then_issues_it(web: Web, erp: Proje
     ]
 
 
+async def test_create_invoice_without_requisites_names_what_is_missing(
+    web: Web, erp: ProjectsFake
+) -> None:
+    """LIST 8: ERP не выставила счёт без реквизитов — в ответе список недостающего."""
+    await _as(web, "ACCOUNTANT")
+    erp.cards[DEAL] = card(invoices=[], can_create_invoice=True)
+    erp.answer(
+        "POST",
+        r"invoices/\d+/issue/",
+        httpx.Response(
+            400,
+            json={
+                "detail": "SELLER_BANK_DETAILS_REQUIRED",
+                "missing": ["inn", "bank_account", "x"],
+            },
+        ),
+    )
+    response = await web.send(
+        "POST", f"{BASE}/{NUMBER}/invoices", json={"amount": "100", "purpose": "Предоплата"}
+    )
+    assert response.status_code == 422
+    details = response.json()["details"]
+    assert details["reason"] == "seller_bank_details_required"
+    assert details["missing"] == ["inn", "bank_account"]
+
+
 async def test_create_invoice_is_refused_without_the_right_or_when_done(
     web: Web, erp: ProjectsFake
 ) -> None:

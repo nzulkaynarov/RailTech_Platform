@@ -507,9 +507,12 @@ function readStored(): CompanyMock {
 export function readCompanyMock(): CompanyMock {
   const state = readStored();
   try {
-    if (window.localStorage.getItem(MOCK_NO_BANK_KEY) === "1") {
+    const wipe = window.localStorage.getItem(MOCK_NO_BANK_KEY);
+    if (wipe === "1" || wipe === "all") {
       window.localStorage.removeItem(MOCK_NO_BANK_KEY);
       state.company = { ...state.company, bank_account: "", mfo: "" };
+      // «all» — пустая и карточка компании: без ИНН и юридического адреса (отказ ERP называет все три пункта)
+      if (wipe === "all") state.company = { ...state.company, inn: "", legal_address: "" };
       state.bankAccounts = [];
       writeCompanyMock(state);
     }
@@ -524,6 +527,16 @@ export function companyBankReady(): boolean {
   return readCompanyMock().bankAccounts.some(
     (a) => a.is_active && a.is_default && a.currency === "UZS",
   );
+}
+
+/** Чего не хватает своей компании для счёта — как `missing` в отказе ERP «Выставить счёт» (ИНН, адрес, расчётный счёт). */
+export function companyMissingRequisites(): ("inn" | "legal_address" | "bank_account")[] {
+  const { company } = readCompanyMock();
+  const missing: ("inn" | "legal_address" | "bank_account")[] = [];
+  if (!(company.inn ?? "").trim()) missing.push("inn");
+  if (!company.legal_address.trim()) missing.push("legal_address");
+  if (!companyBankReady()) missing.push("bank_account");
+  return missing;
 }
 
 export function writeCompanyMock(state: CompanyMock): void {

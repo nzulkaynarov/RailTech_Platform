@@ -5,6 +5,8 @@ import { useTranslation } from "react-i18next";
 import { useCreateEdsProjectInvoice } from "../../../shared/api/generated/platform-bff";
 import { useNotify } from "../../../shared/notify/NotifyProvider";
 import { ActionToggle, ErrorNote, FormField } from "../../../shared/ui/FormParts";
+import { MissingRequisites } from "../payments/MissingRequisites";
+import { type Requisite, isRequisitesRefusal, missingRequisites } from "../payments/requisites";
 import { projectRef } from "./api";
 import { useFailedText } from "./errors";
 import { useApplyCard } from "./useProjectMutations";
@@ -35,10 +37,15 @@ export function InvoiceCreateBlock({ objectId }: { objectId: string }) {
   const [purpose, setPurpose] = useState("");
   const [due, setDue] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [missing, setMissing] = useState<Requisite[]>([]);
   const create = useCreateEdsProjectInvoice({
     mutation: {
       onError: (e) => {
-        failedText(e, setError);
+        // Нет реквизитов компании: список недостающего и куда идти — вместо общей фразы (LIST 8)
+        const list = isRequisitesRefusal(e) ? missingRequisites(e) : [];
+        setMissing(list);
+        if (list.length > 0) setError(null);
+        else failedText(e, setError);
       },
     },
   });
@@ -52,6 +59,7 @@ export function InvoiceCreateBlock({ objectId }: { objectId: string }) {
     setPurpose("");
     setDue("");
     setError(null);
+    setMissing([]);
   };
   return (
     <li className="pf-doc pf-doc--detail">
@@ -73,6 +81,7 @@ export function InvoiceCreateBlock({ objectId }: { objectId: string }) {
             event.preventDefault();
             if (!ready || create.isPending) return;
             setError(null);
+            setMissing([]);
             create.mutate(
               {
                 ref: projectRef(objectId),
@@ -139,6 +148,7 @@ export function InvoiceCreateBlock({ objectId }: { objectId: string }) {
               }}
             />
           </FormField>
+          {missing.length > 0 ? <MissingRequisites missing={missing} /> : null}
           <ErrorNote message={error} />
           <div className="pf-fp-row">
             <Button

@@ -179,6 +179,22 @@ def backend_code(response: httpx.Response) -> str | None:
     return value if isinstance(value, str) else None
 
 
+#: Реквизиты, которых ERP может не хватить для счёта (`missing` в отказе «Выставить счёт»).
+REQUISITE_CODES = ("inn", "legal_address", "bank_account")
+
+
+def backend_missing_requisites(response: httpx.Response) -> list[str]:
+    """Недостающие реквизиты из отказа ERP (`missing`); чужие коды отбрасываются."""
+    try:
+        body = response.json()
+    except ValueError:
+        return []
+    raw = body.get("missing") if isinstance(body, dict) else None
+    if not isinstance(raw, list):
+        return []
+    return [code for code in REQUISITE_CODES if code in raw]
+
+
 def backend_reason(response: httpx.Response) -> str | None:
     """Подкод `details.reason` ошибки CRM (например `wrong_password`)."""
     try:

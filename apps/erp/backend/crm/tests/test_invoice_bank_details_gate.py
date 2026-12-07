@@ -116,3 +116,56 @@ def test_inn_from_the_letterhead_profile_is_enough(draft_invoice):
     result, err = issue_invoice(invoice, world["seller_user"])
 
     assert err is None, err
+
+
+# ── LIST 8: отказ называет, чего именно не хватает ─────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("blank", "bank", "expected"),
+    [
+        (["inn"], True, ["inn"]),
+        (["legal_address"], True, ["legal_address"]),
+        ([], False, ["bank_account"]),
+        (["inn", "legal_address"], False, ["inn", "legal_address", "bank_account"]),
+    ],
+)
+def test_missing_requisites_are_listed_item_by_item(draft_invoice, blank, bank, expected):
+    from accounts.models import CompanyDocumentProfile
+    from crm.services.invoice_lifecycle import invoice_missing_requisites
+
+    world, invoice = draft_invoice
+    seller = _ready_seller(world)
+    for field in blank:
+        CompanyDocumentProfile.objects.filter(company=seller).update(**{field: ""})
+        setattr(seller, field, "")
+    seller.save(update_fields=blank or ["inn"])
+    if not bank:
+        seller.bank_accounts.all().delete()
+
+    assert invoice_missing_requisites(invoice) == expected
+
+
+@pytest.mark.django_db
+def test_issue_endpoint_answers_with_structured_missing_list(draft_invoice):
+    from rest_framework.test import APIClient
+
+    world, invoice = draft_invoice
+    seller = _seller_company(world)
+    seller.bank_accounts.all().delete()
+    seller.inn = ""
+    seller.save(update_fields=["inn"])
+    user = world["seller_user"]
+    user.is_superuser = True  # право `finance.invoice` — не предмет этого теста
+    user.save(update_fields=["is_superuser"])
+    client = APIClient()
+    client.force_authenticate(user)
+
+    response = client.post(f"/api/v1/crm/invoices/{invoice.pk}/issue/", format="json")
+
+    assert response.status_code == 400, response.content
+    body = response.json()
+    assert body["detail"] == "SELLER_BANK_DETAILS_REQUIRED"
+    assert "inn" in body["missing"] and "bank_account" in body["missing"]
+    assert set(body["missing"]) <= {"inn", "legal_address", "bank_account"}

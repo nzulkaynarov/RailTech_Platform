@@ -133,3 +133,20 @@ async def test_missing_bank_details_are_known_before_the_click(
 
     fake.bank_ready = True
     assert (await web.client.get(f"{BASE}/payments/143")).json()["bank_details_ready"] is True
+
+
+async def test_missing_requisites_are_passed_to_the_client(web: Web, fake: IssueFake) -> None:
+    """LIST 8: список недостающих реквизитов доходит до экрана; неизвестные коды отбрасываются."""
+    fake.issue_reply = (
+        400,
+        {
+            "detail": "SELLER_BANK_DETAILS_REQUIRED",
+            "missing": ["legal_address", "bank_account", "?"],
+        },
+    )
+    await web.login(["ACCOUNTANT"])
+
+    response = await web.send("POST", f"{BASE}/payments/143/issue")
+
+    assert response.status_code == 409
+    assert response.json()["details"]["missing"] == ["legal_address", "bank_account"]

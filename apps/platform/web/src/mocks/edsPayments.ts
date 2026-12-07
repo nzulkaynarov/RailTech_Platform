@@ -14,7 +14,7 @@ import type {
   PaymentMemoStatus,
 } from "../shared/api/generated/model";
 import { ACCOUNTANT_PERSON, MOCK_USER_CRM_ID, readMemos, writeMemos } from "./fixtures/approvals";
-import { companyBankReady } from "./fixtures/company";
+import { companyBankReady, companyMissingRequisites } from "./fixtures/company";
 import {
   ACCOUNTANT_NAME,
   companyToday,
@@ -507,6 +507,7 @@ export const edsPaymentsHandlers = [
           backend_status: 400,
           backend_code: "SELLER_BANK_DETAILS_REQUIRED",
           reason: "bank_details_required",
+          missing: companyMissingRequisites(),
         },
       );
     }
