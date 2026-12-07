@@ -131,7 +131,7 @@
         "candidate_remark": 2,
         "client_comments": 2,
         "close_comment": 2,
-        "comment": 73,
+        "comment": 74,
         "comments": 1,
         "confirm_comment": 2,
         "contract_approval_note": 3,
@@ -151,7 +151,7 @@
         "review_notes": 2,
         "signed_note": 5
       },
-      "occurrences": 265,
+      "occurrences": 266,
       "pattern": "(.*_)?(comment|comments|note|notes|remark|remarks|memo)(_.*)?"
     },
     "company_ref": {
@@ -505,14 +505,14 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 132,
     "openapi_files": 6,
-    "openapi_schemas": 2606,
-    "operations": 1724,
-    "operations_with_operation_id": 1724,
-    "properties_all_nested": 14457,
+    "openapi_schemas": 2607,
+    "operations": 1725,
+    "operations_with_operation_id": 1725,
+    "properties_all_nested": 14460,
     "properties_all_nested_events": 751,
     "properties_with_description": 4756,
     "properties_with_extension": 19,
-    "properties_with_max_length": 1428,
+    "properties_with_max_length": 1431,
     "properties_with_pattern": 414
   },
   "enum_case": {
@@ -570,7 +570,7 @@
         "ContractConflict": 16,
         "DocumentTemplateError": 12,
         "EmailTemplateRenderError": 2,
-        "Error": 3658,
+        "Error": 3664,
         "ErrorDetail": 1525,
         "ErrorOut": 272,
         "Health": 2,
@@ -781,11 +781,11 @@
     "platform-bff": {
       "extensions": 12,
       "openapi": "3.1.0",
-      "operations": 621,
-      "operations_with_operation_id": 621,
-      "properties_all_nested": 5345,
-      "properties_top_level": 5203,
-      "schemas": 1049
+      "operations": 622,
+      "operations_with_operation_id": 622,
+      "properties_all_nested": 5348,
+      "properties_top_level": 5206,
+      "schemas": 1050
     }
   }
 }

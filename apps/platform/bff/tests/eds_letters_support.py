@@ -209,7 +209,9 @@ class EdsFake:
             number = request.url.params.get("number")
             items = [i for i in self.registry if number in (i["number"], i.get("previous_number"))]
             return httpx.Response(200, json={"items": items, "next_cursor": None})
-        match = re.fullmatch(r"letters/([0-9a-f-]{36})(?:/(resolution|return|reject))?", tail)
+        match = re.fullmatch(
+            r"letters/([0-9a-f-]{36})(?:/(resolution|return|reject|submit))?", tail
+        )
         if match:
             found = self.letters.get(match[1])
             if found is None:
@@ -257,6 +259,13 @@ class EdsFake:
             }
         if action == "return":
             return {**found, "status": "returned", "return_comment": body["comment"]}
+        if action == "submit":
+            return {
+                **found,
+                "status": "awaiting_resolution",
+                "return_comment": None,
+                **{k: v for k, v in body.items() if k in ("subject", "summary")},
+            }
         return {**found, "status": "rejected", "reject_reason": body["reason"]}
 
 

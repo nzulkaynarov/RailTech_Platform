@@ -337,6 +337,20 @@ async def test_resubmit_without_body_and_only_from_returned(
     assert (await act(client, staff["registrar"], letter["id"], "submit")).status_code == 200
 
 
+async def test_only_the_register_holder_resubmits_a_returned_letter(
+    client: httpx.AsyncClient, staff: dict[str, Person]
+) -> None:
+    letter = await register(client, staff["registrar"])
+    await act(client, staff["director"], letter["id"], "return", {"comment": "Правки"})
+
+    denied = await act(client, staff["manager"], letter["id"], "submit", {"comment": "Исправлено"})
+
+    assert denied.status_code == 403, denied.text
+    assert (await client.get(f"/api/v1/letters/{letter['id']}", headers=staff["director"].headers)).json()[
+        "status"
+    ] == "returned"
+
+
 async def test_reject_requires_reason_and_is_final(
     client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
 ) -> None:

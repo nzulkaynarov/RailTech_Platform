@@ -11716,6 +11716,44 @@ paths:
         '503':
           $ref: '#/components/responses/BackendUnavailable'
 
+  /eds/letters/{id}/submit:
+    post:
+      tags: [letters]
+      operationId: resubmitLetter
+      summary: 'EDS · Отправить возвращённое письмо повторно'
+      description: >-
+        EDS `POST /letters/{id}/submit` (право `letters.register`, раздел `eds.inbox.register`). Только из статуса
+        «Возвращено»: письмо снова ждёт резолюции, номер прежний, правки (тема, краткое содержание) и комментарий
+        необязательны. Другой статус — 409 `invalid_state`. Ответ — обновлённая карточка.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/LetterIdPath'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LetterResubmitIn'
+      responses:
+        '200':
+          description: Письмо подано повторно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LetterCard'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/LetterConflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
   /eds/letters/{id}/reject:
     post:
       tags: [letters]
@@ -31627,6 +31665,14 @@ components:
       required: [comment]
       properties:
         comment: {type: string, minLength: 1, maxLength: 4000}
+
+    LetterResubmitIn:
+      type: object
+      additionalProperties: false
+      properties:
+        subject: {type: string, minLength: 1, maxLength: 300}
+        summary: {type: string, maxLength: 10000}
+        comment: {type: string, maxLength: 4000}
 
     LetterRejectIn:
       type: object

@@ -1025,3 +1025,50 @@ async def test_request_file_refused_by_erp_is_404(web: Web, eds: EdsFake, be: Ba
 
     assert response.status_code == 404
     assert response.json()["code"] == "NOT_FOUND"
+
+
+# --- повторная подача возвращённого письма -------------------------------------------------------
+
+
+async def test_registrar_resubmits_returned_letter_with_edits(
+    web: Web, eds: EdsFake, check: ContractChecker
+) -> None:
+    eds.letters[LETTER_ID] = {
+        **eds.letters[LETTER_ID],
+        "status": "returned",
+        "return_comment": "Уточните",
+    }
+    assert (await web.login(["REGISTRAR"])).status_code == 200
+
+    response = await web.send(
+        "POST", f"{CARD}/submit", json={"subject": " Новая тема ", "comment": " Добавил объём "}
+    )
+
+    check(response, "/eds/letters/{id}/submit", "post")
+    assert response.status_code == 200
+    assert response.json()["status"] == "awaiting_resolution"
+    assert response.json()["subject"] == "Новая тема"
+    [call] = eds.made("POST", f"letters/{LETTER_ID}/submit")
+    assert json.loads(call.content) == {"subject": "Новая тема", "comment": "Добавил объём"}
+
+
+async def test_resubmit_without_body_sends_empty_edits(web: Web, eds: EdsFake) -> None:
+    assert (await web.login(["REGISTRAR"])).status_code == 200
+
+    response = await web.send("POST", f"{CARD}/submit")
+
+    assert response.status_code == 200
+    [call] = eds.made("POST", f"letters/{LETTER_ID}/submit")
+    assert json.loads(call.content) == {}
+
+
+@pytest.mark.parametrize("roles", [["MANAGER_ALL"], ["MANAGER"], ["ACCOUNTANT"], ["ADMIN"]])
+async def test_resubmit_needs_the_register_section(
+    web: Web, eds: EdsFake, roles: list[Role]
+) -> None:
+    assert (await web.login(roles)).status_code == 200
+    response = await web.send("POST", f"{CARD}/submit", json={})
+
+    assert response.status_code == 403
+    assert response.json()["details"]["resource"] == "eds.inbox.register"
+    assert eds.made("POST", f"letters/{LETTER_ID}/submit") == []

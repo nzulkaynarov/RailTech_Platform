@@ -11,6 +11,7 @@ import type {
   LetterPage,
   LetterRegisterIn,
   LetterRejectIn,
+  LetterResubmitIn,
   LetterReturnIn,
   LetterRow,
   LetterStatus,
@@ -585,6 +586,31 @@ export const edsLettersHandlers = [
       stage: "REQUEST",
       return_comment: body.comment,
       journal: [...current.journal, journalEntry("letter.returned", body.comment)],
+    }));
+    return HttpResponse.json(next ? present(next, held.margin) : letter);
+  }),
+
+  // Повторная подача возвращённого письма: только регистратор, только из «Возвращено», номер прежний.
+  http.post("*/eds/letters/:id/submit", async ({ request, params }) => {
+    const held = guardRegister();
+    if (held.error) return held.error;
+    const letter = findLetter(String(params["id"]));
+    if (!letter) return failure(404, "NOT_FOUND", "Письмо не найдено.", "eds");
+    if (letter.status !== "returned") {
+      return failure(409, "CONFLICT", "Операция недоступна в текущем статусе письма.", "eds", {
+        backend_status: 409,
+        reason: "invalid_state",
+      });
+    }
+    const text = await request.text();
+    const body = (text ? JSON.parse(text) : {}) as LetterResubmitIn;
+    const next = update(letter.id, (current) => ({
+      ...current,
+      status: "awaiting_resolution",
+      return_comment: null,
+      ...(body.subject ? { subject: body.subject } : {}),
+      ...(body.summary ? { summary: body.summary } : {}),
+      journal: [...current.journal, journalEntry("letter.resubmitted", body.comment ?? null)],
     }));
     return HttpResponse.json(next ? present(next, held.margin) : letter);
   }),
