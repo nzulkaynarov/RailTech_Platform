@@ -28,15 +28,14 @@ export function MissingRequisites({ missing }: { missing: readonly Requisite[] }
               <li key={code}>{t(`missingRequisites.${code}`)}</li>
             ))}
           </ul>
-          {canFix ? null : <p className="pf-hint">{t("missingRequisites.text")}</p>}
+          {canFix ? (
+            <LinkButton size="small" to={BANK_DETAILS_PATH}>
+              {t("missingRequisites.open")}
+            </LinkButton>
+          ) : (
+            <p className="pf-hint">{t("missingRequisites.text")}</p>
+          )}
         </>
-      }
-      action={
-        canFix ? (
-          <LinkButton size="small" to={BANK_DETAILS_PATH}>
-            {t("missingRequisites.open")}
-          </LinkButton>
-        ) : undefined
       }
     />
   );

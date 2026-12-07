@@ -29,7 +29,10 @@ for (const width of [1440, 390] as const) {
       "document.documentElement.scrollWidth - document.documentElement.clientWidth",
     );
     expect(overflow).toBeLessThanOrEqual(0);
-    await alert.scrollIntoViewIfNeeded();
+    // заголовок не сжимается в столбик: высота блока остаётся разумной, список виден целиком в кадре
+    const box = await alert.boundingBox();
+    expect(box?.height ?? 0).toBeLessThan(width === 390 ? 320 : 200);
+    await alert.evaluate(`(el) => el.scrollIntoView({ block: "center" })`);
     await settledScreenshot(page, "missing-requisites");
     await expectNoViolations(page, `счёт без реквизитов, ${String(width)}`);
   });
