@@ -56,6 +56,12 @@ describe("EDS · Документы: список", () => {
     expect(
       within(row("Закупка канцтоваров на квартал")).queryByRole("link", { name: /Продолжить/ }),
     ).toBeNull();
+    // MEMO-4: у отправленной служебки в строке — переход к шагу решения
+    expect(
+      within(row("Закупка канцтоваров на квартал")).getByRole("link", {
+        name: "Открыть решение: Закупка канцтоваров на квартал",
+      }),
+    ).toHaveAttribute("href", expect.stringMatching(/^\/eds\/approvals\//));
     // чужих документов («Заказ спецодежды» снабженца) и писем здесь нет
     expect(screen.queryByText("Заказ спецодежды для бригады")).toBeNull();
     expect(screen.queryByText("Запрос цен на насосы Н65")).toBeNull();
@@ -379,6 +385,11 @@ describe("EDS · Документы: карточка в боковом окне
     expect(within(panel).getByRole("link", { name: "Продолжить" })).toHaveAttribute(
       "href",
       "/eds/new?draft=00000000-0000-4000-8000-000000000002",
+    );
+    // MEMO-4: от карточки служебной записки — к шагу решения
+    expect(within(panel).getByRole("link", { name: "Перейти к решению" })).toHaveAttribute(
+      "href",
+      "/eds/approvals/00000000-0000-4000-8000-000000000002",
     );
   });
 

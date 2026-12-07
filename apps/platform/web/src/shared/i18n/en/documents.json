@@ -75,6 +75,8 @@
     "continueLabel": "Continue document: {{subject}}",
     "openLetter": "Open letter",
     "openLetterLabel": "Open letter: {{subject}}",
+    "openDecision": "Decision",
+    "openDecisionLabel": "Open decision: {{subject}}",
     "empty": {
       "mineTitle": "You have no documents yet",
       "mineText": "A memo, application, report or letter is created with the “Create document” button. Drafts are kept here.",
@@ -159,6 +161,7 @@
     "continue": "Continue",
     "close": "Close",
     "closeLabel": "Close document",
+    "openDecision": "Go to the decision",
     "retry": "Retry",
     "loadError": {
       "title": "Could not open the document",
@@ -311,6 +314,8 @@
       "label": "Approval route",
       "plain": "You → approval",
       "withAmount": "You → approval → payment (amount given)",
+      "plainApprovers": "You → {{names}} → approval",
+      "withAmountApprovers": "You → {{names}} → approval → payment (amount given)",
       "letterHandover": "You → signer: they sign, the letter gets its number and goes to the addressee",
       "approvers": "Approvers",
       "approversHint": "Approve before the route steps, in the order chosen.",

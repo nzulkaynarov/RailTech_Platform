@@ -32407,6 +32407,9 @@ components:
           minimum: 1
           description: Версия КП ERP — та же, что у КП на одобрение в EDS; повторный «Расчёт готов» после возврата — +1
         state: {$ref: '#/components/schemas/CalcState'}
+        quote_state:
+          description: 'При `state = approved` — состояние КП после отправки клиенту (то же слово, что в реестре и карточке КП); пока не отправлено или поля нет — слово даёт `state`'
+          oneOf: [{$ref: '#/components/schemas/QuoteLifecycle'}, {type: 'null'}]
         director_comment: {type: [string, 'null'], description: Комментарий директора при возврате на доработку}
         rejected_by:
           type: [string, 'null']

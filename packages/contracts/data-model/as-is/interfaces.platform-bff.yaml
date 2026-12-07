@@ -2840,7 +2840,7 @@ schemas:
     used_by: {"request": ["listMemoApprovals", "listQuoteApprovals"], "response": ["decideMemoApproval", "decideQuoteApproval", "getMemoApproval", "getQuoteApproval", "handOverQuoteToClient", "listMemoApprovals", "listQuoteApprovals", "recordQuoteClientDecision", "revokeQuoteClientLink", "sendQuoteByChannel"]}
     meta: {"description": "Статус маршрута согласования EDS; открыт — ждёт решения", "enum": ["open", "approved", "returned", "rejected"], "type": "string"}
   "QuoteLifecycle":
-    used_by: {"request": [], "response": ["decideQuoteApproval", "getQuoteApproval", "handOverQuoteToClient", "listEdsDocuments", "listQuoteApprovals", "recordQuoteClientDecision", "revokeQuoteClientLink", "sendQuoteByChannel"]}
+    used_by: {"request": [], "response": ["addCalcLines", "copyCalcLines", "decideQuoteApproval", "deleteCalcLine", "getCalcSheet", "getQuoteApproval", "handOverQuoteToClient", "listEdsDocuments", "listQuoteApprovals", "loseCalcRequest", "markCalcReady", "newCalcQuoteVersion", "recordQuoteClientDecision", "releaseCalcLineReservation", "reserveCalcLine", "revokeQuoteClientLink", "sendQuoteByChannel", "signCalcLine", "startCalc", "updateCalcLine", "updateCalcTerms"]}
     meta: {"description": "КП-СТАТУС: состояние одобренного КП после отправки (статус КП в ERP) — одно слово везде: отправлено клиенту, принято, отклонено клиентом, срок истёк, закрыто вместе с заявкой. Нет поля или `null` — слово даёт статус маршрута", "enum": ["sent", "accepted", "declined", "expired", "closed"], "type": "string"}
   "ApprovalDecision":
     used_by: {"request": ["decideMemoApproval", "decideQuoteApproval"], "response": ["decideMemoApproval", "decideQuoteApproval", "getMemoApproval", "getQuoteApproval", "handOverQuoteToClient", "recordQuoteClientDecision", "revokeQuoteClientLink", "sendQuoteByChannel"]}
@@ -6412,6 +6412,7 @@ schemas:
       "number": {"description": "Номер КП появляется при «Расчёт готов»", "nullable": true, "required": true, "type": "string"}
       "version": {"description": "Версия КП ERP — та же, что у КП на одобрение в EDS; повторный «Расчёт готов» после возврата — +1", "minimum": 1, "required": true, "type": "integer"}
       "state": {"ref": "CalcState", "required": true}
+      "quote_state": {"description": "При `state = approved` — состояние КП после отправки клиенту (то же слово, что в реестре и карточке КП); пока не отправлено или поля нет — слово даёт `state`", "nullable": true, "ref": "QuoteLifecycle", "required": false}
       "director_comment": {"description": "Комментарий директора при возврате на доработку", "nullable": true, "required": true, "type": "string"}
       "rejected_by": {"description": "При `state = rejected` — кто отклонил КП: клиент (кабинет, бот, офлайн) или директор; иначе null (D26G-3)", "enum": ["client", "director", null], "nullable": true, "required": true, "type": "string"}
       "reject_reason": {"description": "Причина клиента или комментарий директора при `state = rejected`", "nullable": true, "required": true, "type": "string"}

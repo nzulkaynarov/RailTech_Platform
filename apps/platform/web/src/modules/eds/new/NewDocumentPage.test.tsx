@@ -535,6 +535,12 @@ describe("EDS · Создать документ: форма", () => {
     step(/Согласование/);
     fireEvent.mouseDown(screen.getByLabelText("Согласующие"));
     fireEvent.click(await screen.findByText(/Демо Снабженцев/));
+    // MEMO-4: маршрут называет выбранного согласующего сразу, без перезагрузки шага
+    expect(
+      within(screen.getByRole("region", { name: /Согласование/ })).getByText(
+        "Вы → Демо Снабженцев → согласование",
+      ),
+    ).toBeVisible();
     fireEvent.mouseDown(screen.getByLabelText("Получатели копии"));
     const watcher = (await screen.findAllByText(/Демо Инженеров/)).at(-1);
     if (!watcher) throw new Error("no watcher option");

@@ -388,6 +388,38 @@ test.describe("Создать документ: axe и снимки", () => {
   }
 });
 
+test.describe("MEMO-4: решение из списка и маршрут формы", () => {
+  test.skip(({ isMobile }) => isMobile, "ширины задаёт сам сценарий");
+
+  for (const width of [1440, 390] as const) {
+    test(`ссылка на решение в карточке и маршрут с согласующим на ${String(width)}, axe 0`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await loginAndWait(page, "manager@demo.example");
+
+      await spaGoto(page, "/eds/new");
+      await fillMemo(page, "Тема", "Текст");
+      await openStep(page, ROUTE);
+      await page.getByLabel("Согласующие").click();
+      await page
+        .getByText(/Демо Снабженцев/)
+        .first()
+        .click();
+      await expect(page.getByText("Вы → Демо Снабженцев → согласование").first()).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expectNoViolations(page, `маршрут ${String(width)}`);
+      await settledScreenshot(page, "route-label");
+
+      await openDocuments(page, "?scope=mine");
+      await docLink(page, "Командировка в Самарканд").click();
+      await expect(page.getByRole("link", { name: "Перейти к решению" }).first()).toBeVisible();
+      await expectNoViolations(page, `карточка с решением ${String(width)}`);
+      await settledScreenshot(page, "card-decision-link");
+    });
+  }
+});
+
 // @mobile: проект mobile (Pixel 7, 390) гоняет только сценарии с этим тегом — экраны с адаптивной логикой.
 test.describe("Создать документ: телефон", () => {
   test(

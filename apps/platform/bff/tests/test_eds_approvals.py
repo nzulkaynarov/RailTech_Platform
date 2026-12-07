@@ -1772,14 +1772,17 @@ async def test_quote_card_by_the_erp_number(web: Web, eds: ApprovalsFake) -> Non
     assert response.json()["id"] == QUOTE_ROUTE
 
 
-async def test_quote_card_shows_the_live_deal_number_from_erp(web: Web, eds: ApprovalsFake) -> None:
-    """EDS keeps `ЗВ-2026-104`; after the quote is accepted ERP calls the deal `PRJ-2026-104`."""
+async def test_quote_card_shows_the_request_number_and_links_to_the_live_deal(
+    web: Web, eds: ApprovalsFake
+) -> None:
+    """EDS keeps `ЗВ-2026-104`; after acceptance ERP calls the deal `PRJ-2026-104`:
+    the label stays the request number, the link follows the live deal."""
     eds.deal = {**eds.deal, "number": "PRJ-2026-104"}  # type: ignore[dict-item]
     await _director(web)
 
     card = (await web.client.get(QUOTE)).json()
 
-    assert card["request"]["number"] == "PRJ-2026-104"
+    assert card["request"]["number"] == "ЗВ-2026-104"
     assert "PRJ-2026-104" in card["request"]["path"]
 
 

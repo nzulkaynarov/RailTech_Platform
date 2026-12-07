@@ -819,13 +819,16 @@ async def quote_card(authed: Authed, proxy: EdsProxy, body: Any) -> QuoteApprova
     snap = raw.quote
     number = raw.object.quote_number or raw.title
     title = _text(deal.get("title")) if deal else None
-    # Номер заявки — текущий из ERP: после принятия КП это номер проекта, а не копия из EDS.
-    request_number = number_of(deal, raw.object.deal_number)
+    # Подпись — номер заявки, как его дал EDS (после принятия КП ERP зовёт сделку PRJ-…,
+    # а в карточке КП остаётся заявка); адрес — по текущему номеру из ERP,
+    # нет ответа — по сохранённому.
+    live_number = number_of(deal, raw.object.deal_number)
+    request_number = raw.object.deal_number or live_number
     request = (
         QuoteRequestRef(
             number=request_number,
             title=title,
-            path=_request_path(request_number),
+            path=_request_path(live_number or request_number),
         )
         if request_number
         else None

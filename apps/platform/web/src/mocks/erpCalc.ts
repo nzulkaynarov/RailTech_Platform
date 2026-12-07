@@ -572,6 +572,7 @@ function present(calc: MockCalc, user: Me): CalcSheet {
           number: calc.quoteNumber,
           version: calc.version ?? 1,
           state: calc.state,
+          quote_state: calc.state === "approved" ? (calc.quoteState ?? null) : null,
           director_comment: calc.directorComment,
           rejected_by: calc.state === "rejected" ? (calc.rejectedBy ?? "director") : null,
           reject_reason: calc.state === "rejected" ? (calc.rejectReason ?? null) : null,
