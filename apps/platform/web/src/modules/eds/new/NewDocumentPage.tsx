@@ -430,9 +430,14 @@ function DocumentForm({
     values.amount.trim() !== "" &&
     !values.attachments.some((a) => a.status === "done");
   const route = routeKind(values);
-  const routeText = t(
-    handover ? "documents:form.route.letterHandover" : `documents:form.route.${route}`,
-  );
+  // Маршрут называет выбранных согласующих по порядку выбора и обновляется вместе с выбором
+  const approverNames = values.approvers
+    .map((id) => staff.data?.items.find((p) => p.id === id)?.name)
+    .filter((name): name is string => Boolean(name));
+  const routeText =
+    !handover && approverNames.length > 0 && route !== "letter"
+      ? t(`documents:form.route.${route}Approvers`, { names: approverNames.join(" → ") })
+      : t(handover ? "documents:form.route.letterHandover" : `documents:form.route.${route}`);
   const returned = draft?.status === "returned";
   const subtitle = draft
     ? t(returned ? "documents:form.subtitleReturned" : "documents:form.subtitleContinue", {
