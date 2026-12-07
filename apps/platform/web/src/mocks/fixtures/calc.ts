@@ -90,6 +90,8 @@ export interface MockCalc {
   version?: number;
   /** Кто отклонил КП при `state = rejected` (D26G-3) и почему */
   rejectedBy?: "client" | "director" | null;
+  /** Состояние одобренного КП после отправки клиенту (как `quote_state` ERP) */
+  quoteState?: "sent" | "accepted" | "closed" | null;
   rejectReason?: string | null;
   /** «Закрыть заявку» (ЛХ-2): код причины и комментарий */
   closeReason?: string;
@@ -431,6 +433,7 @@ function baseCalcs(): MockCalc[] {
       started: true,
       state: "approved",
       quoteNumber: "КП-2026/090",
+      quoteState: "sent",
       directorComment: null,
       version: 1,
       lines: [],
@@ -454,6 +457,7 @@ function baseCalcs(): MockCalc[] {
       started: true,
       state: "approved",
       quoteNumber: "КП-2026/081",
+      quoteState: "accepted",
       directorComment: null,
       version: 1,
       lines: [],

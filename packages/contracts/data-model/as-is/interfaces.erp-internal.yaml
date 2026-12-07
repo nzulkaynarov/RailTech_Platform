@@ -655,6 +655,7 @@ schemas:
       "version": {"required": true, "type": "integer"}
       "number": {"nullable": true, "required": true, "type": "string"}
       "state": {"ref": "CalcStateEnum", "required": true}
+      "quote_state": {"description": "Состояние одобренного КП после отправки клиенту (`state = approved`); пока не отправлено — null", "nullable": true, "oneOf": [{"ref": "QuoteStateEnum"}, {"ref": "NullEnum"}], "required": true}
       "director_comment": {"nullable": true, "required": true, "type": "string"}
       "rejected_by": {"description": "Кто отклонил КП при `state = rejected`; иначе null", "nullable": true, "oneOf": [{"ref": "RejectedByEnum"}, {"ref": "NullEnum"}], "required": true}
       "reject_reason": {"description": "Причина клиента или комментарий директора при `state = rejected`", "nullable": true, "required": true, "type": "string"}
@@ -6116,6 +6117,9 @@ schemas:
     meta: {"type": "object"}
     properties:
       "justification": {"description": "Обоснование отправки ниже минимальной маржи (S7a). Required only when the КП is below the margin floor; ignored otherwise.", "max_length": 500, "required": false, "type": "string"}
+  "QuoteStateEnum":
+    used_by: {"request": [], "response": ["calc_copy", "calc_line_delete", "calc_line_sign", "calc_line_update", "calc_lines_add", "calc_lost", "calc_new_version", "calc_ready", "calc_sheet", "calc_start", "calc_terms_update"]}
+    meta: {"description": "* `sent` - sent", "enum": ["sent", "accepted", "closed"], "type": "string"}
   "QuoteStatusLookup":
     used_by: {"request": [], "response": ["crm_quote_statuses_list", "crm_quote_statuses_retrieve"]}
     meta: {"description": "Response shape for the QuoteStatus lookup feed ({code, name}).", "type": "object"}

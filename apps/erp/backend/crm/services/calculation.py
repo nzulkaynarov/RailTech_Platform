@@ -666,6 +666,21 @@ def _calc_state(quote: Optional[Quote]) -> str:
     return "approved"
 
 
+_QUOTE_LIFECYCLE = {
+    QuoteStatusCode.SENT: "sent",
+    QuoteStatusCode.APPROVED: "accepted",
+    QuoteStatusCode.CLOSED: "closed",
+}
+
+
+def _quote_lifecycle(quote: Optional[Quote]) -> Optional[str]:
+    """Состояние одобренного КП после отправки клиенту: отправлено, принято, закрыто вместе с заявкой.
+    Одно слово с реестром и карточкой КП в EDS; пока КП клиенту не ушло (и вне `approved`) — None."""
+    if quote is None or _calc_state(quote) != "approved" or not quote.status_id:
+        return None
+    return _QUOTE_LIFECYCLE.get(quote.status.code)
+
+
 def _rejection(quote: Optional[Quote]) -> tuple[Optional[str], Optional[str]]:
     """Кто отклонил КП и почему (D26G-3): директор в EDS (решение `reject`, комментарий) или клиент (кабинет, бот,
     офлайн — `client_reject_reason`). Не отклонено — (None, None)."""
@@ -1109,6 +1124,7 @@ def _sheet(deal: Deal, task: CalcTask, user) -> dict:
                 "version": quote.version,
                 "number": quote.number or None,
                 "state": _calc_state(quote),
+                "quote_state": _quote_lifecycle(quote),
                 "director_comment": quote.director_comment or None,
                 "rejected_by": rejected_by,
                 "reject_reason": reject_reason,

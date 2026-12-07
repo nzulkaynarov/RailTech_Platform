@@ -27190,6 +27190,17 @@ components:
           nullable: true
         state:
           $ref: '#/components/schemas/CalcStateEnum'
+        quote_state:
+          nullable: true
+          description: |-
+            Состояние одобренного КП после отправки клиенту (`state = approved`); пока не отправлено — null
+
+            * `sent` - sent
+            * `accepted` - accepted
+            * `closed` - closed
+          oneOf:
+          - $ref: '#/components/schemas/QuoteStateEnum'
+          - $ref: '#/components/schemas/NullEnum'
         director_comment:
           type: string
           nullable: true
@@ -27222,6 +27233,7 @@ components:
       - director_comment
       - id
       - number
+      - quote_state
       - reject_reason
       - rejected_by
       - state
@@ -45445,6 +45457,16 @@ components:
           description: Обоснование отправки ниже минимальной маржи (S7a). Required only when the КП is below the margin floor;
             ignored otherwise.
           maxLength: 500
+    QuoteStateEnum:
+      enum:
+      - sent
+      - accepted
+      - closed
+      type: string
+      description: |-
+        * `sent` - sent
+        * `accepted` - accepted
+        * `closed` - closed
     QuoteStatusLookup:
       type: object
       description: Response shape for the QuoteStatus lookup feed ({code, name}).

@@ -26,6 +26,7 @@ CRM_WAIT_HELP = (
 CALC_STATES = ("not_started", "in_progress", "returned", "at_director", "rejected", "approved")
 READY_BLOCKERS = ("not_started", "not_in_calculation", "not_draft", "no_lines", "visas_missing")
 #: Кто отклонил КП (D26G-3): клиент (кабинет, бот, офлайн) или директор в EDS.
+QUOTE_LIFECYCLE = ("sent", "accepted", "closed")
 REJECTED_BY = ("client", "director")
 
 
@@ -168,6 +169,11 @@ class CalcQuoteSerializer(serializers.Serializer):
     version = serializers.IntegerField()
     number = serializers.CharField(allow_null=True)
     state = serializers.ChoiceField(choices=CALC_STATES)
+    quote_state = serializers.ChoiceField(
+        choices=QUOTE_LIFECYCLE,
+        allow_null=True,
+        help_text="Состояние одобренного КП после отправки клиенту (`state = approved`); пока не отправлено — null",
+    )
     director_comment = serializers.CharField(allow_null=True)
     rejected_by = serializers.ChoiceField(
         choices=REJECTED_BY, allow_null=True, help_text="Кто отклонил КП при `state = rejected`; иначе null"
