@@ -152,7 +152,7 @@
     товары-vs-расходы — расходы размазаны в цены строк (client_projection_items), покупатель
     видит одну all-in цену за строку, сумма которых = «Сумма без НДС».
   {% endcomment %}
-  {% include "crm/_totals_block.html" %}
+  {% include "crm/_totals_block.html" with offer=True %}
 
   {% if optional_items %}
   <!-- ── Optional lines: quoted WITH prices but NOT included in the totals above (доп. предложение). ── -->

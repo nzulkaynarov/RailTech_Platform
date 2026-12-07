@@ -11,7 +11,7 @@
     <table class="totals">
       <tr class="sep"><td class="lbl">{% translate "Сумма без НДС" %}:</td><td class="val">{{ totals.subtotal|money:totals.ccy }}</td></tr>
       <tr><td class="lbl">{% translate "НДС" %}{% if totals.vat_rate %} {{ totals.vat_rate|floatformat:0 }}%{% endif %}:</td><td class="val">{{ totals.vat_amount|money:totals.ccy }}</td></tr>
-      <tr class="grand"><td class="lbl">{% translate "Итого к оплате" %}:</td><td class="val">{{ totals.total|money:totals.ccy }}</td></tr>
+      <tr class="grand"><td class="lbl">{% if offer %}{% translate "Итого" %}{% else %}{% translate "Итого к оплате" %}{% endif %}:</td><td class="val">{{ totals.total|money:totals.ccy }}</td></tr>
       {% if totals.amount_paid %}
       <tr><td class="lbl">{% translate "Оплачено" %}:</td><td class="val">{{ totals.amount_paid|money:totals.ccy }}</td></tr>
       <tr class="sep"><td class="lbl">{% translate "Остаток к оплате" %}:</td><td class="val">{{ totals.balance_due|money:totals.ccy }}</td></tr>

@@ -279,6 +279,21 @@ def _date_text(value) -> str:
     return day.strftime("%d.%m.%Y") if day else ""
 
 
+def _quote_issue_moment(quote):
+    """Дата выдачи КП — момент решения директора (иначе отправки); у проекта выдачи ещё не было — печатается сегодняшняя,
+    а не дата создания черновика."""
+    from django.utils import timezone
+
+    return getattr(quote, "director_decided_at", None) or getattr(quote, "frozen_at", None) or timezone.now()
+
+
+def _quote_manager(quote):
+    """Менеджер КП для клиента — менеджер сделки (продавец), а не сотрудник, считавший себестоимость (`prepared_by`).
+    Сделка без менеджера — ответственный, взявший заявку; нет и его — строки менеджера в КП нет."""
+    deal = quote.deal
+    return getattr(deal, "manager", None) or getattr(deal, "assigned_to", None)
+
+
 def _item_lines(items) -> list:
     """Позиции счёта (и акта, который его зеркалит) — строками таблицы: цена и сумма без НДС."""
     from rt_docs.commercial import Line
@@ -1086,7 +1101,7 @@ def quote_pdf(quote, *, items, optional_items, extras: dict[str, Any], brand: di
     онлайн-версия отправленного; проект — знаком «ПРОЕКТ» без номера."""
     from django.conf import settings as django_settings
     from rt_docs import DocumentMeta, Layout
-    from rt_docs.commercial import totals_block
+    from rt_docs.commercial import TOTALS, totals_block
     from rt_docs.pdf import render_pdf
 
     from crm.services.quotes.verification import ensure_quote_verification, quote_is_signed
@@ -1127,8 +1142,11 @@ def quote_pdf(quote, *, items, optional_items, extras: dict[str, Any], brand: di
             }
         )
 
-    manager = quote.prepared_by
-    info = [(_("Действительно до"), _date_text(quote.valid_until) if quote.valid_until else "")]
+    manager = _quote_manager(quote)
+    info = [
+        (_("Дата"), _date_text(_quote_issue_moment(quote))),
+        (_("Действительно до"), _date_text(quote.valid_until) if quote.valid_until else ""),
+    ]
     if quote.version and quote.version > 1 and not draft:
         info.insert(0, (_("Версия"), str(quote.version)))
     if manager is not None:
@@ -1142,12 +1160,12 @@ def quote_pdf(quote, *, items, optional_items, extras: dict[str, Any], brand: di
 
     content += [_para(line) for line in _lines(extras.get("cover_text"))]
     content.append(_quote_lines_table(items, quote, lead=lead, numbered=False))
-    content += totals_block(_sums(totals), ccy, lang)
+    content += totals_block(_sums(totals), ccy, lang, total_label=TOTALS[lang]["offer_total"])
 
     if optional_items:
         content += [
             {"type": "heading", "attrs": {"level": 3}, "content": [_text(_("Опционально (не входит в итог)"))]},
-            _para(_("Позиции ниже предлагаются дополнительно и не включены в сумму «Итого к оплате».")),
+            _para(_("Позиции ниже предлагаются дополнительно и не включены в «Итого».")),
             _quote_lines_table(
                 [{**it, "display_type": "ITEM"} for it in optional_items], quote, lead=lead, numbered=True
             ),
@@ -1184,7 +1202,7 @@ def quote_pdf(quote, *, items, optional_items, extras: dict[str, Any], brand: di
         meta=DocumentMeta(
             title=_("Коммерческое предложение"),
             number=number,
-            date=_local_date(quote.created_at),
+            date=_local_date(_quote_issue_moment(quote)),
             verification_code=code or None,
             verification_url=verify_url or None,
             qr_caption=_quote_verify_caption(verify_url),
@@ -1209,7 +1227,7 @@ def _quote_grid_pdf(quote, *, items, optional_items, extras, brand, draft: bool,
     позиции стопкой, итоги с «К оплате», опциональные позиции вне итога, условия парами, отметка подписи и QR."""
     from django.conf import settings as django_settings
     from rt_docs import DocumentMeta, InfoRow, Layout
-    from rt_docs.commercial import conditions_block, grid_totals_block
+    from rt_docs.commercial import TOTALS, conditions_block, grid_totals_block
     from rt_docs.pdf import render_pdf
 
     from crm.services.quotes.verification import ensure_quote_verification, quote_is_signed
@@ -1221,11 +1239,11 @@ def _quote_grid_pdf(quote, *, items, optional_items, extras, brand, draft: bool,
     deal = quote.deal
     company, contact = deal.company, getattr(deal, "contact", None)
     number = quote.number or f"{quote.deal_id}-{quote.version}"
-    manager = quote.prepared_by
+    manager = _quote_manager(quote)
 
     info = [
         InfoRow(_("Номер"), number, code=True, role="number"),
-        InfoRow(_("Дата"), _date_text(quote.created_at), role="date"),
+        InfoRow(_("Дата"), _date_text(_quote_issue_moment(quote)), role="date"),
     ]
     if quote.valid_until:
         info.append(InfoRow(_("Действует до"), _date_text(quote.valid_until)))
@@ -1243,7 +1261,7 @@ def _quote_grid_pdf(quote, *, items, optional_items, extras, brand, draft: bool,
 
     content: list[dict[str, Any]] = [_para(line) for line in _lines(extras.get("cover_text"))]
     content.append(_quote_grid_table(items, quote, lead=lead, numbered=False))
-    content += grid_totals_block(_sums(totals), ccy, lang)
+    content += grid_totals_block(_sums(totals), ccy, lang, total_label=TOTALS[lang]["offer_total"])
     if optional_items:
         content += [
             {"type": "heading", "attrs": {"level": 3}, "content": [_text(_("Опционально (не входит в итог)"))]},
@@ -1277,7 +1295,7 @@ def _quote_grid_pdf(quote, *, items, optional_items, extras, brand, draft: bool,
             title=_("Коммерческое предложение № %(number)s") % {"number": _("без номера") if draft else number},
             kind_label=_("Коммерческое предложение"),
             number=number,
-            date=_local_date(quote.created_at),
+            date=_local_date(_quote_issue_moment(quote)),
             addressee=addressee,
             addressee_strong=strong,
             info=tuple(info),

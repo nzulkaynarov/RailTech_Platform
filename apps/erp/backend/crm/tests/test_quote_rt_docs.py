@@ -66,7 +66,7 @@ def test_quote_is_a_letter_with_sections_notes_and_optional_lines(world):  # noq
         "Колодка тормозная",
         "Арт. изготовителя KT-100",
         "Поставка партиями",
-        "Итого к оплате, сум",
+        "Итого, сум",
         "Опционально (не входит в итог)",
         "Набор креплений",
     ):
@@ -83,6 +83,41 @@ def test_quote_is_a_letter_with_sections_notes_and_optional_lines(world):  # noq
     assert meta.title.startswith("Коммерческое предложение № ")
     assert "КП" not in meta.title and all("КП" not in row.label for row in meta.info)
     assert seen["kwargs"]["draft"] is True, "КП до отправки — проект, не оферта"
+    assert "к оплате" not in text, "КП — необязывающее предложение: итог без «к оплате»"
+
+
+@pytest.mark.django_db
+def test_quote_prints_issue_date_and_deal_manager_not_calculator(world):  # noqa: F811
+    """Стенд 23, п. 5: дата — выдачи (решение директора), не создания черновика; менеджер — сделки, не считавший."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from django.contrib.auth import get_user_model
+
+    quote = world["quote"]
+    user_model = get_user_model()
+    seller = user_model.objects.create_user(username="deal_mgr", email="deal.mgr@example.test", password="x")
+    seller.first_name, seller.last_name = "Продавец", "Сделкин"
+    seller.save()
+    calculator = user_model.objects.create_user(username="calc", email="calc@example.test", password="x")
+    calculator.first_name, calculator.last_name = "Расчётчик", "Снабженцев"
+    calculator.save()
+    quote.deal.manager = seller
+    quote.deal.save(update_fields=["manager"])
+    decided = datetime(2026, 12, 6, 12, 0, tzinfo=ZoneInfo("Asia/Tashkent"))
+    Quote.objects.filter(pk=quote.pk).update(
+        prepared_by=calculator,
+        created_at=datetime(2026, 12, 1, 9, 0, tzinfo=ZoneInfo("Asia/Tashkent")),
+        director_decided_at=decided,
+    )
+    quote.refresh_from_db()
+    _lines(quote)
+    seen = _render(quote)
+    info = {row.label: row.value for row in seen["kwargs"]["meta"].info}
+    assert info["Дата"] == "06.12.2026"
+    assert info["Менеджер"] == "Продавец Сделкин"
+    assert "Снабженцев" not in " ".join(info.values())
+    assert seen["kwargs"]["meta"].date.isoformat() == "2026-12-06"
 
 
 @pytest.mark.django_db

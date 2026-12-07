@@ -4412,6 +4412,10 @@ msgstr "VAT"
 msgid "Итого к оплате"
 msgstr "Total due"
 
+#: crm/templates/crm/_totals_block.html:14
+msgid "Итого"
+msgstr "Total"
+
 #: crm/templates/crm/_totals_block.html:16
 msgid "Оплачено"
 msgstr "Paid"

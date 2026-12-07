@@ -276,7 +276,11 @@ function quote(seed: QuoteSeed): QuoteApprovalCard {
       at: "2026-10-28T08:55:00Z",
       value: `${seed.marginPct} % ≥ 15 %`.replace("12.0 % ≥", "12.0 % ≥"),
     }),
-    line("due", !red.includes("due"), { value: "2026-10-28" }),
+    line("due", !red.includes("due"), {
+      value: red.includes("due")
+        ? "готово 28.10.2026, срок 26.10.2026"
+        : "готово 28.10.2026, срок 28.10.2026",
+    }),
   ];
   if (red.includes("visa_services")) {
     // Маржа ниже порога у КП без визы — вторая красная строка (визы и маржа блокируют)
@@ -297,7 +301,7 @@ function quote(seed: QuoteSeed): QuoteApprovalCard {
     outgoing_number: null,
     created_at: "2026-10-28T08:56:00Z",
     ready_at: "2026-10-28T08:55:00Z",
-    due: "2026-10-28",
+    due: red.includes("due") ? "2026-10-26" : "2026-10-28",
     client_name: seed.client,
     request: {
       number: requestNumber,
