@@ -155,7 +155,7 @@ describe("Отправка клиенту: отчёт по каналам", () =
     // подсказка ведёт в карточку клиента сразу к форме этого контакта (КОНТ-1)
     expect(within(report).getByRole("link", { name: "Добавить e-mail" })).toHaveAttribute(
       "href",
-      "/crm/clients?partner=1003&contact=31",
+      "/crm/clients?partner=1003&contact=31&panel=open&tab=card",
     );
     expect(screen.getByText("КП отправлено клиенту.")).toBeVisible();
     expect(within(report).queryByRole("button")).toBeNull();

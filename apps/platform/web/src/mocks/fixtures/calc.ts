@@ -66,6 +66,8 @@ export interface MockCalc {
   /** ТЕСТ-2: заявка тестовой компании — в реестре только у тех, у кого в профиле включено «Показывать тестовые» */
   testCompany?: boolean;
   number: string;
+  /** Номер заявки RQ-…, когда у сделки после принятия КП номер уже PRJ-… */
+  requestNumber?: string;
   title: string;
   client: string;
   stage: "CALCULATION" | "QUOTE" | "LOST" | "DONE";
@@ -440,6 +442,7 @@ function baseCalcs(): MockCalc[] {
     },
     {
       number: "ЗВ-2026-079",
+      requestNumber: "RQ-2026-079",
       title: "Монтаж насосного агрегата",
       client: "ООО «Демо-Сервис»",
       stage: "DONE",

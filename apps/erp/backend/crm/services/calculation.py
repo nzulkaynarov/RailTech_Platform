@@ -753,6 +753,7 @@ def _deal_brief(deal: Deal) -> dict:
     return {
         "id": deal.id,
         "number": deal.number or None,
+        "request_number": deal_numbers.request_number_of(deal) or None,
         "title": deal.title,
         "created_at": deal.created_at.isoformat(),
         "stage_code": deal.stage.code if deal.stage_id else DealStageCode.DRAFT,

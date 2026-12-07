@@ -55,6 +55,8 @@ class CalcAssignee(BaseModel):
 
 class CalcRequestRow(BaseModel):
     number: str
+    #: Номер заявки RQ-… (у проекта и закрытой сделки `number` уже PRJ-…): столбец «Номер заявки»
+    request_number: str | None = None
     title: str
     client: str | None
     step: StepCode
@@ -373,6 +375,8 @@ class CalcRights(BaseModel):
 
 class CalcSheet(BaseModel):
     number: str
+    #: Номер заявки RQ-… (после принятия КП `number` уже PRJ-…): подпись «Расчёт по заявке …»
+    request_number: str | None = None
     title: str
     client: str | None
     step: StepCode
@@ -513,8 +517,10 @@ def _assignees(raw: list[dict[str, Any]]) -> list[CalcAssignee]:
 def to_row(raw: dict[str, Any]) -> CalcRequestRow:
     deal = raw["deal"]
     number = deal_number(deal)
+    request_number = deal.get("request_number")
     return CalcRequestRow(
         number=number,
+        request_number=request_number if isinstance(request_number, str) else None,
         title=deal_title(deal),
         client=deal.get("client_name"),
         step=deal_step(deal),
@@ -677,8 +683,10 @@ def to_sheet(raw: dict[str, Any], fields: Collection[str], access: Mapping[str, 
                 setattr(totals_model, key, totals[key])
         if "margin_below" in totals:
             totals_model.margin_below = bool(totals["margin_below"])
+    request_number = deal.get("request_number")
     return CalcSheet(
         number=number,
+        request_number=request_number if isinstance(request_number, str) else None,
         title=deal_title(deal),
         client=deal.get("client_name"),
         step=deal_step(deal),

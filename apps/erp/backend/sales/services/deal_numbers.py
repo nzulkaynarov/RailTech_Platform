@@ -75,6 +75,15 @@ def promote_to_project(deal) -> bool:
     return renumbered
 
 
+def request_number_of(deal) -> str:
+    """Номер заявки (`RQ-ГГГГ-NNN`) сделки в любой стадии: после принятия КП `Deal.number` уже `PRJ-…`, а заявкой сделка
+    для людей остаётся (экран «Расчёт по заявке», «Заявка …» в кабинете) — метка из схемы нумерации, NNN тот же.
+    Без года и NNN (старая запись) — `Deal.number` как есть, пустой номер — пустая строка."""
+    if deal.is_project and deal.number_seq and deal.number_year:  # заявка ещё не проект — её номер и есть `Deal.number`
+        return format_number(_label("REQ"), deal.number_year, deal.number_seq)
+    return deal.number or ""
+
+
 def stage_of(deal) -> str:
     """Стадия сделки — `request` (заявка, до принятия КП) или `project`: полем `is_project`, а не по префиксу номера
     (префиксы задаёт владелец в настройках нумерации, задача «Н»)."""

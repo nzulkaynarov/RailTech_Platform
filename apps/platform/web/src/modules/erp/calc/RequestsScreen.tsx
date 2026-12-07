@@ -145,7 +145,7 @@ function CopyLink({ row }: { row: CalcRequestRow }) {
     <LinkButton
       size="small"
       to={copyPath(row.number, row.crm_client_id, mobile)}
-      aria-label={t("list.copyLabel", { number: row.number })}
+      aria-label={t("list.copyLabel", { number: row.request_number ?? row.number })}
     >
       {t("list.copy")}
     </LinkButton>
@@ -165,7 +165,7 @@ function Rows({ items, selected }: { items: readonly CalcRequestRow[]; selected:
           <li key={row.number}>
             <div className="pf-calc-card-head">
               <Link className="pf-focusable pf-calc-number" to={openPath(params, row.number)}>
-                {row.number}
+                {row.request_number ?? row.number}
               </Link>
               <Due due={row.due} closed={isClosedRow(row)} crmWait={row.crm_wait} />
             </div>
@@ -183,7 +183,7 @@ function Rows({ items, selected }: { items: readonly CalcRequestRow[]; selected:
                 <LinkButton
                   size="small"
                   to={openPath(params, row.number)}
-                  aria-label={t("list.openLabel", { number: row.number })}
+                  aria-label={t("list.openLabel", { number: row.request_number ?? row.number })}
                 >
                   {t("list.open")}
                 </LinkButton>
@@ -207,10 +207,10 @@ function Rows({ items, selected }: { items: readonly CalcRequestRow[]; selected:
             className="pf-focusable pf-calc-number"
             to={isClosedRow(row) ? openPath(params, row.number) : selectHref(params, row.number)}
             replace={params.get("new") !== "calc" && !isClosedRow(row)}
-            aria-label={t("list.select", { number: row.number })}
+            aria-label={t("list.select", { number: row.request_number ?? row.number })}
             aria-current={selected === row.number ? "true" : undefined}
           >
-            {row.number}
+            {row.request_number ?? row.number}
           </Link>
         </>
       ),
@@ -276,7 +276,7 @@ function Rows({ items, selected }: { items: readonly CalcRequestRow[]; selected:
           {isClosedRow(row) ? <CopyLink row={row} /> : null}
           <RowOpenLink
             to={openPath(params, row.number)}
-            label={t("list.openLabel", { number: row.number })}
+            label={t("list.openLabel", { number: row.request_number ?? row.number })}
             title={t("list.open")}
           />
         </span>

@@ -12,6 +12,11 @@ export interface CalcRequestRow {
   /** ТЕСТ-2. Запись тестовой компании — метка «Тестовая»; `true` только при включённом «Показывать тестовые», иначе поля нет или false */
   is_test?: boolean;
   number: string;
+  /**
+   * Номер заявки (RQ-…) — у проекта и закрытой сделки `number` уже PRJ-…; им подписан столбец «Номер заявки»
+   * @nullable
+   */
+  request_number?: string | null;
   title: string;
   /** @nullable */
   client: string | null;

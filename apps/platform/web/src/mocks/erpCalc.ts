@@ -544,6 +544,7 @@ function present(calc: MockCalc, user: Me): CalcSheet {
   const path = `/erp/calc/${encodeURIComponent(calc.number)}`;
   return {
     number: calc.number,
+    request_number: calc.requestNumber ?? null,
     title: calc.title,
     client: calc.client,
     step: calc.stage,
@@ -631,6 +632,7 @@ function row(calc: MockCalc): CalcRequestRow {
   const g = groups(calc);
   return {
     number: calc.number,
+    request_number: calc.requestNumber ?? null,
     title: calc.title,
     client: calc.client,
     step: calc.stage,

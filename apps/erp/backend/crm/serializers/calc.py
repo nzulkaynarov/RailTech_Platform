@@ -33,6 +33,11 @@ REJECTED_BY = ("client", "director")
 class CalcDealSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     number = serializers.CharField(allow_null=True, help_text="Номер заявки или проекта (`Deal.number`, ERP-09)")
+    request_number = serializers.CharField(
+        allow_null=True,
+        required=False,
+        help_text="Номер заявки (`RQ-…`); у проекта и закрытой сделки номер заявки сохраняется",
+    )
     title = serializers.CharField(allow_blank=True)
     created_at = serializers.DateTimeField()
     stage_code = serializers.CharField()

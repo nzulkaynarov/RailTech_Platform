@@ -375,7 +375,7 @@ function Content({ sheet }: { sheet: CalcSheet }) {
     <PageFrame layout="registry">
       <div className="pf-calc">
         <PageHeader
-          title={t("sheet.title", { number: sheet.number })}
+          title={t("sheet.title", { number: sheet.request_number ?? sheet.number })}
           subtitle={subtitle}
           extra={
             <div className="pf-calc-row">
@@ -416,7 +416,7 @@ function Content({ sheet }: { sheet: CalcSheet }) {
           }
         />
         <section className="pf-card pf-calc-steps" aria-label={t("sheet.steps")}>
-          <RequestSteps stage={sheet.step} number={sheet.number} />
+          <RequestSteps stage={sheet.step} number={sheet.request_number ?? sheet.number} />
         </section>
         <ClosedNote close={sheet.close} />
         <Banner sheet={sheet} />
@@ -485,7 +485,7 @@ function Content({ sheet }: { sheet: CalcSheet }) {
         {dialog === "price" ? (
           <Sheet
             tab="task"
-            label={t("stock:priceRequest.title", { number: sheet.number })}
+            label={t("stock:priceRequest.title", { number: sheet.request_number ?? sheet.number })}
             onClose={closeForm}
           >
             <PriceRequestForm sheet={sheet} onClose={closeForm} />
@@ -544,7 +544,7 @@ export function CalcScreen({ number }: { number: string }) {
   const { t } = useTranslation("calc");
   const query = useGetCalcSheet(calcRef(number));
   const labels = useStateLabels();
-  useDocumentTitle(t("sheet.title", { number }));
+  useDocumentTitle(t("sheet.title", { number: query.data?.request_number ?? number }));
 
   const error = query.error;
   if (error instanceof ApiError && error.status === 404) {

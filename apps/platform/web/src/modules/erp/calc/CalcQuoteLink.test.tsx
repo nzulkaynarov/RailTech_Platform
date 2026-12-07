@@ -6,6 +6,7 @@ import { renderAt, setupCalcTests, signIn } from "../../../test/calcKit";
 
 setupCalcTests();
 
+const IN_WORK = "ЗВ-2026-097";
 const AT_DIRECTOR = "ЗВ-2026-101";
 const QUOTE_HREF = `/eds/drafts/${encodeURIComponent("КП-2026/112")}`;
 
@@ -70,5 +71,27 @@ describe("Расчёт · после «Расчёт готов» есть пут
     expect(await screen.findByText("КП отклонено")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Расчёт готов" })).toBeNull();
     expect(screen.getByRole("link", { name: "Открыть КП КП-2026/112" })).toBeVisible();
+  });
+});
+
+describe("Расчёт · заголовок называет заявку по номеру заявки (A3)", () => {
+  it("после принятия КП у сделки номер проекта, а заголовок — «Расчёт по заявке» с номером заявки", async () => {
+    patchCalcMock(AT_DIRECTOR, { requestNumber: "RQ-2026-101" });
+    signIn("universal@demo.example");
+    renderAt(`/erp/calc/${encodeURIComponent(AT_DIRECTOR)}`);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Расчёт по заявке RQ-2026-101" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("heading", { level: 1, name: new RegExp(AT_DIRECTOR) })).toBeNull();
+  });
+
+  it("сделка с номером заявки: таблица строк и шкала пути подписаны им, а не номером проекта", async () => {
+    patchCalcMock(IN_WORK, { requestNumber: "RQ-2026-097" });
+    signIn("universal@demo.example");
+    renderAt(`/erp/calc/${encodeURIComponent(IN_WORK)}`);
+    expect(
+      await screen.findByRole("table", { name: "Строки расчёта по заявке RQ-2026-097" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Путь заявки RQ-2026-097" })).toBeInTheDocument();
   });
 });
