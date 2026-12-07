@@ -67,6 +67,8 @@ interface MutableContract {
   term_declined_by?: "company" | "client";
   /** ДС-1: продлён соглашением — новый срок до этой даты. */
   term_until?: string;
+  /** «Ждём»: у шага много исполнителей (длинный список) — вместо демо-сотрудников с правом шага. */
+  awaiting_who?: ProjectPerson[];
   /** ДП-1: замечания контрагента на согласовании (разбор, ответы); права этого сотрудника — `remarkActions`. */
   remark?: Omit<ProjectContractRemark, "actions" | "awaiting" | "dispute">;
   /** ДП-1: кто ещё должен ответить (имена из мира мока) */
@@ -437,6 +439,156 @@ function seed(): ProjectState[] {
           null,
         ),
       ],
+    },
+    {
+      // «Ждём» с длинным списком: договор готов к отправке клиенту, право шага у двенадцати сотрудников
+      id: 113,
+      year: 2026,
+      title: "Компрессорная станция",
+      client: "ООО «Север Инжиниринг»",
+      created_at: "2026-11-27T09:00:00+05:00",
+      manager: OTHER_MANAGER,
+      total: money("96400000.00"),
+      quote: {
+        id: 1231,
+        number: "КП-2026/123",
+        version: 1,
+        outgoing: "ИСХ-089/26",
+        valid_until: "2026-12-10",
+      },
+      contract: {
+        id: 331,
+        number: "ДОГ-2026/113",
+        status: "project",
+        sent_to_client: false,
+        total: money("96400000.00"),
+        created_at: "2026-11-27T11:00:00+05:00",
+        client_agreed_at: null,
+        signed_at: null,
+        has_scan: false,
+        awaiting_who: [
+          { id: 200, name: "Т. Рахимов" },
+          { id: 201, name: "Д. Назаров" },
+          { id: 202, name: "А. Каримова" },
+          { id: 203, name: "Б. Юлдашев" },
+          { id: 204, name: "Е. Орлова" },
+          { id: 205, name: "И. Петров" },
+          { id: 206, name: "К. Садыков" },
+          { id: 207, name: "Л. Хасанова" },
+          { id: 208, name: "М. Абдуллаев" },
+          { id: 209, name: "Н. Исмаилова" },
+          { id: 210, name: "О. Турсунов" },
+          { id: 211, name: "Р. Мирзаева" },
+        ],
+      },
+      invoices: [],
+      act: null,
+      journal: [],
+    },
+    {
+      // Сравнение редакции: повторяющиеся и вложенные пункты, строки спецификации, длинные слова без пробелов
+      id: 114,
+      year: 2026,
+      title: "Линия сортировки",
+      client: "ООО «Юг Логистик»",
+      created_at: "2026-11-27T09:30:00+05:00",
+      manager: OTHER_MANAGER,
+      total: money("58200000.00"),
+      quote: {
+        id: 1232,
+        number: "КП-2026/124",
+        version: 1,
+        outgoing: "ИСХ-090/26",
+        valid_until: "2026-12-10",
+      },
+      contract: {
+        id: 332,
+        number: "ДОГ-2026/114",
+        status: "project",
+        sent_to_client: true,
+        total: money("58200000.00"),
+        created_at: "2026-11-27T11:30:00+05:00",
+        client_agreed_at: null,
+        signed_at: null,
+        has_scan: false,
+        remark: {
+          id: 2,
+          edition: 1,
+          received_at: "2026-11-28T10:00:00+05:00",
+          author_name: "Ш. Юсупов",
+          comment: "Правки в спецификации и в порядке приёмки.",
+          file_name: "SC-2026-0014 — редакция контрагента.docx",
+          has_file: true,
+          summary: {
+            changed: ["2.2", "3"],
+            added: ["3.1.2"],
+            removed: ["5"],
+            total: 5,
+            comparable: true,
+          },
+          items: [
+            {
+              point: "2.2",
+              kind: "changed",
+              ours: "Покупатель вносит предоплату 50 % в течение 5 банковских дней с даты подписания договора.",
+              theirs:
+                "Покупатель вносит предоплату 30 % в течение 5 банковских дней с даты подписания договора.",
+              segments: [
+                { op: "equal", text: "Покупатель вносит предоплату " },
+                { op: "del", text: "50" },
+                { op: "ins", text: "30" },
+                { op: "equal", text: " % в течение 5 банковских дней с даты подписания договора." },
+              ],
+            },
+            {
+              point: "3",
+              kind: "changed",
+              ours: "1 | Конвейер ленточный КЛ-400 | шт | 4",
+              theirs: "1 | Конвейер ленточный КЛ-400 | шт | 6",
+              segments: [
+                { op: "equal", text: "1 | Конвейер ленточный КЛ-400 | шт | " },
+                { op: "del", text: "4" },
+                { op: "ins", text: "6" },
+              ],
+            },
+            {
+              point: "3",
+              kind: "changed",
+              ours: "2 | Датчик положения ДП-12/СЕРИЯ-ПОСТАВКИ-2026-00000000000000000001 | шт | 12",
+              theirs:
+                "2 | Датчик положения ДП-12/СЕРИЯ-ПОСТАВКИ-2026-00000000000000000001 | шт | 16",
+              segments: [
+                {
+                  op: "equal",
+                  text: "2 | Датчик положения ДП-12/СЕРИЯ-ПОСТАВКИ-2026-00000000000000000001 | шт | ",
+                },
+                { op: "del", text: "12" },
+                { op: "ins", text: "16" },
+              ],
+            },
+            {
+              point: "3.1.2",
+              kind: "added",
+              ours: "",
+              theirs: "Приёмка оборудования проводится в присутствии представителя Покупателя.",
+              segments: [],
+            },
+            {
+              point: "5",
+              kind: "removed",
+              ours: "Неустойка за просрочку поставки не превышает 5 % от стоимости партии.",
+              theirs: "",
+              segments: [],
+            },
+          ],
+          votes: [],
+          deciders: [{ id: 12, name: "Д. Назаров" }],
+        },
+        remark_awaiting: [{ id: 11, name: "Т. Рахимов" }],
+      },
+      invoices: [],
+      act: null,
+      journal: [],
     },
     {
       id: 97,
@@ -944,7 +1096,7 @@ export function signedByUs(c: MutableContract): boolean {
 /** Чего ждёт сделка по договору (как `projects.awaiting_step` ERP); имена — демо-сотрудники с правом шага. */
 export function awaitingOf(c: MutableContract | null): ProjectAwaiting | null {
   if (!c) return null;
-  const holders = [ACCOUNTANT, DIRECTOR];
+  const holders = c.awaiting_who ?? [ACCOUNTANT, DIRECTOR];
   if (c.status === "project" && c.sent_to_client) return { waits_for: "client", who: [] };
   if (c.status === "project") {
     // черновик: шаг из той же проверки отправки, что и кнопка «Отправить клиенту» (`projects._draft_step` ERP)

@@ -291,6 +291,8 @@
     },
     "accounts": {
       "title": "Bank hisoblari",
+      "pending": "Tekşiruvda",
+      "pendingTitle": "Tekşiruvdagi hisoblar",
       "default": "asosiy · {{currency}}",
       "mfo": "MFO",
       "empty": "Hozirça hisoblar yöq.",

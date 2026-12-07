@@ -134,3 +134,18 @@
 .pf-proj-awaiting {
   margin: 0;
 }
+
+.pf-proj-awaiting-more {
+  padding: 0;
+  height: auto;
+}
+
+/* Сравнение с редакцией клиента: номер пункта не рвётся, длинный текст переносится по словам */
+.pf-remark-point {
+  white-space: nowrap;
+}
+
+.pf-remark-text {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

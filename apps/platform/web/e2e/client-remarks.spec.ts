@@ -99,5 +99,13 @@ for (const width of WIDTHS) {
     await sheet.getByRole("button", { name: "Передать на проверку" }).click();
     await expect(sheet).toBeHidden();
     await expect(page.getByText("Счёт передан на проверку")).toBeVisible();
+    // отправитель видит свой счёт «На проверке», пока бухгалтер не решил
+    const pending = page.getByTestId("counterparty-account-pending");
+    await expect(pending).toContainText("На проверке");
+    await expect(pending).toContainText("20208000555566667777");
+    await expect(page.getByText("Счетов пока нет.")).toHaveCount(0);
+    await expect(page.getByText("Счёт передан на проверку")).toHaveCount(0, { timeout: 15_000 });
+    await settledScreenshot(page, "account-pending");
+    await expectNoViolations(page, `счёт на проверке, ${String(width)}`);
   });
 }

@@ -232,6 +232,22 @@ def _point(text: str) -> Optional[str]:
     return found.group(1) if found else None
 
 
+def _clauses(paragraphs: list[str]) -> list[str]:
+    """Пункт каждого абзаца по структуре договора: свой номер («1.», «2.2.») либо номер ближайшего пункта выше.
+
+    Строка таблицы («1 | Товар | шт») — не пункт: её «1» — номер позиции спецификации, а не пункта договора,
+    поэтому строка относится к разделу, в котором стоит.
+    """
+    out: list[str] = []
+    current = ""
+    for text in paragraphs:
+        own = None if " | " in (text or "") else _point(text)
+        if own is not None:
+            current = own
+        out.append(current)
+    return out
+
+
 def _segments(old: str, new: str) -> list[dict]:
     """Слова двух абзацев: общие, удалённые (`del`) и добавленные (`ins`) — для подсветки рядом."""
     a, b = _WORD.findall(old), _WORD.findall(new)
@@ -291,11 +307,12 @@ def compare(ours: list[str], theirs: list[str]) -> dict:
     """`{items, summary}`: что изменилось в `theirs` относительно `ours`.
 
     `items` — `{point, kind: changed|added|removed, ours, theirs, segments}` в порядке договора; `summary` —
-    `{changed: [пункты], added: [пункты], removed: [пункты], total}` (пункт без номера не попадает в списки, но
-    считается в `total`). Абзацы выравниваются `difflib`, внутри «заменённого» куска пары берутся по порядку.
+    `{changed: [пункты], added: [пункты], removed: [пункты], total}` (пункты без повторов; абзац без номера — в пункте
+    выше по тексту, см. `_clauses`; до первого пункта — без номера, в списки не попадает, но считается в `total`). Абзацы выравниваются `difflib`, внутри «заменённого» куска пары берутся по порядку.
     """
     items: list[dict] = []
     deadline = time.monotonic() + MAX_COMPARE_SECONDS
+    ours_clause, theirs_clause = _clauses(ours), _clauses(theirs)
     matcher = difflib.SequenceMatcher(a=ours, b=theirs, autojunk=False)
     for op, i1, i2, j1, j2 in matcher.get_opcodes():
         if op == "equal":
@@ -307,7 +324,7 @@ def compare(ours: list[str], theirs: list[str]) -> dict:
                 before = old[pairs[k]]
                 items.append(
                     {
-                        "point": _point(text) or _point(before) or "",
+                        "point": theirs_clause[j1 + k] or ours_clause[i1 + pairs[k]],
                         "kind": "changed",
                         "ours": before,
                         "theirs": text,
@@ -319,15 +336,17 @@ def compare(ours: list[str], theirs: list[str]) -> dict:
                     }
                 )
             else:
-                items.append({"point": _point(text) or "", "kind": "added", "ours": "", "theirs": text, "segments": []})
+                items.append(
+                    {"point": theirs_clause[j1 + k], "kind": "added", "ours": "", "theirs": text, "segments": []}
+                )
         for k, text in enumerate(old):
             if k not in pairs.values():
                 items.append(
-                    {"point": _point(text) or "", "kind": "removed", "ours": text, "theirs": "", "segments": []}
+                    {"point": ours_clause[i1 + k], "kind": "removed", "ours": text, "theirs": "", "segments": []}
                 )
     summary: dict = {"more": 0}
     for kind in ("changed", "added", "removed"):
-        points = [i["point"] for i in items if i["kind"] == kind and i["point"]]
+        points = list(dict.fromkeys(i["point"] for i in items if i["kind"] == kind and i["point"]))
         summary[kind] = points[:SUMMARY_POINTS]
         summary["more"] += max(0, len(points) - SUMMARY_POINTS)
     summary["total"] = len(items)

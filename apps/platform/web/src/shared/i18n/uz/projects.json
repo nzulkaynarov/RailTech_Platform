@@ -269,7 +269,9 @@
         "client": "Kutilmoqda: mijozning roziligi",
         "mark_signed": "Kutilmoqda: mijoz imzosini belgilaş"
       },
-      "withWho": "{{what}} — {{names}}"
+      "withWho": "{{what}} — {{names}}",
+      "more": "yana {{n}} ta",
+      "fewer": "kamaytiriş"
     }
   },
   "journal": {

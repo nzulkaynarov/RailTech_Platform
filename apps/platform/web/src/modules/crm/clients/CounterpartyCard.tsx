@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 
-import { canEdit, canSee } from "../../../app/access";
+import { canEdit, canSee, levelOf } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import { ApiError } from "../../../shared/api/errors";
 import type {
@@ -14,6 +14,8 @@ import type {
 } from "../../../shared/api/generated/model";
 import {
   getGetCounterpartyByClientQueryKey,
+  getListBankChangeRequestsQueryKey,
+  useListBankChangeRequests,
   getGetCounterpartyQueryKey,
   getGetSupplierCabinetAccessQueryKey,
   getListCatalogSuppliersQueryKey,
@@ -569,10 +571,19 @@ function Overview({
   const { t } = useTranslation("clients");
   const { date: formatDate, dash } = useFormat();
   const { me } = useAuth();
+  const queryClient = useQueryClient();
   // ПАРТНЁР-ЗАМЕЧАНИЯ: счёт партнёра со слов вносит снабжение (в ERP — `supply.manage`)
   const canRecordAccount = canEdit(me, "erp.stock");
   // КЛИЕНТ-ЗАМЕЧАНИЯ: счёт клиента со слов вносит менеджер (в ERP — `deal.manage`)
   const canRecordClientAccount = canEdit(me, "crm.clients");
+  // Счёт со слов не действует, пока его не подтвердил бухгалтер: тот, кто его записал, видит «На проверке» (очередь читает и менеджер)
+  const pendingChanges = useListBankChangeRequests(
+    { status: "pending" },
+    { query: { enabled: levelOf(me, "eds.payments") !== undefined } },
+  );
+  const pendingAccounts = (pendingChanges.data?.items ?? []).filter(
+    (item) => item.company_id === card.id && item.status === "pending",
+  );
   const [addingAccount, setAddingAccount] = useState<"partner" | "client" | null>(null);
   // СУЩ-3: фото контакта — тот же запрос и то же право, что у реквизитов; карточка получает новый адрес с версией
   const upload = useUploadContactPhoto();
@@ -772,9 +783,23 @@ function Overview({
               </li>
             ))}
           </ul>
-        ) : (
+        ) : pendingAccounts.length ? null : (
           <p className="pf-fp-sub">{t("counterparty.accounts.empty")}</p>
         )}
+        {pendingAccounts.length ? (
+          <ul className="pf-cp-list" aria-label={t("counterparty.accounts.pendingTitle")}>
+            {pendingAccounts.map((item) => (
+              <li key={item.id} data-testid="counterparty-account-pending">
+                <div>
+                  <StatusTag kind="categoryRequest" status="pending">
+                    {t("counterparty.accounts.pending")}
+                  </StatusTag>
+                </div>
+                <div className="pf-num pf-hint">{item.new_bank_details}</div>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         {card.accounts_masked && card.bank_accounts.length ? (
           <p className="pf-hint">{t("counterparty.accounts.masked")}</p>
         ) : null}
@@ -804,6 +829,7 @@ function Overview({
             party={addingAccount}
             onSaved={() => {
               setAddingAccount(null);
+              void queryClient.invalidateQueries({ queryKey: getListBankChangeRequestsQueryKey() });
             }}
             onCancel={() => {
               setAddingAccount(null);

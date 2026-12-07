@@ -210,38 +210,42 @@ function ApproveModal({ item, onClose }: { item: BankChangeItem; onClose: () => 
   const run = () => {
     approve.mutate({ id: item.id }, { onError: (error) => stepUp.ask(error, run) });
   };
+  // Код второго фактора сам подтверждает действие: пока он открыт, окно подтверждения скрыто (два окна друг на друге не стоят)
   return (
-    <Dialog
-      open
-      title={t("bankChanges.approveModal.title", { name: item.company_name })}
-      onCancel={onClose}
-      footer={[
-        <Button key="cancel" onClick={onClose}>
-          {t("bankChanges.cancel")}
-        </Button>,
-        <Button key="ok" type="primary" loading={approve.isPending} onClick={run}>
-          {t("bankChanges.approve")}
-        </Button>,
-      ]}
-    >
-      <p>
-        <strong>{item.new_bank_details}</strong>
-      </p>
-      {/* Реестр рисков М1: подмену реквизитов ловит звонок по номеру из своей карточки, а не из запроса */}
-      <Alert
-        type="info"
-        showIcon
-        message={
-          item.company_phone
-            ? t("bankChanges.approveModal.callback", { phone: item.company_phone })
-            : t("bankChanges.approveModal.noPhone")
-        }
-      />
-      {approve.isError && !isStepUpError(approve.error) ? (
-        <Alert type="error" showIcon role="alert" message={conflictMessage(approve.error, t)} />
-      ) : null}
+    <>
+      {stepUp.dialog ? null : (
+        <Dialog
+          title={t("bankChanges.approveModal.title", { name: item.company_name })}
+          onCancel={onClose}
+          footer={[
+            <Button key="cancel" onClick={onClose}>
+              {t("bankChanges.cancel")}
+            </Button>,
+            <Button key="ok" type="primary" loading={approve.isPending} onClick={run}>
+              {t("bankChanges.approve")}
+            </Button>,
+          ]}
+        >
+          <p>
+            <strong>{item.new_bank_details}</strong>
+          </p>
+          {/* Реестр рисков М1: подмену реквизитов ловит звонок по номеру из своей карточки, а не из запроса */}
+          <Alert
+            type="info"
+            showIcon
+            message={
+              item.company_phone
+                ? t("bankChanges.approveModal.callback", { phone: item.company_phone })
+                : t("bankChanges.approveModal.noPhone")
+            }
+          />
+          {approve.isError && !isStepUpError(approve.error) ? (
+            <Alert type="error" showIcon role="alert" message={conflictMessage(approve.error, t)} />
+          ) : null}
+        </Dialog>
+      )}
       {stepUp.dialog}
-    </Dialog>
+    </>
   );
 }
 

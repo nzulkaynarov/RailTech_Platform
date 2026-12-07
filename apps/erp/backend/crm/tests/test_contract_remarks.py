@@ -88,6 +88,16 @@ def test_compare_shows_changed_added_and_removed_points():
     assert result["summary"]["changed"] == ["2.2"] and result["summary"]["total"] == 3
 
 
+def test_table_rows_and_unnumbered_paragraphs_belong_to_their_clause_without_repeats():
+    ours = ["1. Предмет", "1 | Товар А | шт | 10", "2 | Товар Б | шт | 5", "2. Цена", "Оплата 50 %."]
+    theirs = ["1. Предмет", "1 | Товар А | шт | 12", "2 | Товар Б | шт | 6", "2. Цена", "Оплата 30 %."]
+    result = contract_compare.compare(ours, theirs)
+    assert [i["point"] for i in result["items"]] == ["1", "1", "2"]
+    assert result["summary"]["changed"] == ["1", "2"]
+    removed = contract_compare.compare(ours, ["1. Предмет"])
+    assert removed["summary"]["removed"] == ["1", "2"]
+
+
 def test_docx_round_trip_keeps_the_text_and_unchanged_upload_shows_no_diff(world):
     ours = contract_compare.contract_paragraphs(world.contract)
     assert ours[:2] == [
