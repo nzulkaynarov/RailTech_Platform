@@ -132,6 +132,14 @@ export function factOf(
     : { state: "works", checked_at: fresh, source, live: true };
 }
 
+/** Компонент состояния системы → сервис реестра, чья строка его уже показывает (как в BFF). */
+const COMPONENT_SERVICE: Record<string, string> = {
+  bot: "telegram",
+  backup: "backup",
+  litellm: "litellm",
+  s3: "s3",
+};
+
 function overview(state: IntegrationsMock): IntegrationsOverview {
   const services = state.services.map(withState);
   const by = (keys: (key: string) => boolean) => services.filter((s) => keys(s.key));
@@ -169,7 +177,14 @@ function overview(state: IntegrationsMock): IntegrationsOverview {
     };
   };
 
-  const erpServices = by((k) => ["erp_sync", "erp_handoff", "erp_events"].includes(k));
+  const erpLink = by((k) => ["erp_sync", "erp_handoff", "erp_events"].includes(k));
+  // Сервисы, о которых сообщает сама ERP (справочник ТН ВЭД, курсы ЦБ): связь не обрывают, но карточку опускают
+  const erpReported = by((k) => k.startsWith("erp.")).filter((s) =>
+    ["warn", "fail"].includes(levelOf(s)),
+  );
+  const erpServices = [...erpLink, ...erpReported];
+  const linkFails = erpLink.some((s) => ["warn", "fail"].includes(levelOf(s)));
+  const failingReported = erpReported.filter((s) => ["warn", "fail"].includes(levelOf(s)));
   const telegram = services.find((s) => s.key === "telegram");
   const mail = services.find((s) => s.key === "mail");
   const modelServices = by((k) => k === "litellm" || k.startsWith("vendor."));
@@ -188,6 +203,10 @@ function overview(state: IntegrationsMock): IntegrationsOverview {
         problems(erpServices).length || null,
         lastOf(state.erp.token_updated_at, ...erpServices.map((s) => s.checked_at)),
       );
+  // как в BFF: сбой не связи, а другого сервиса ERP подписан его названием
+  if (!linkFails && failingReported.length) {
+    erpCard.scope_label = failingReported.map((s) => s.title).join(", ");
+  }
   const tgCard = !state.telegram.configured
     ? card("telegram", "off", "not_configured")
     : telegram?.switch?.disabled
@@ -256,10 +275,28 @@ function overview(state: IntegrationsMock): IntegrationsOverview {
     problems(storageServices).length || null,
     lastOf(b.last_success_at, ...storageServices.map((s) => s.checked_at)),
   );
-  const badComponents = state.components.filter((c) => c.status === "warn" || c.status === "fail");
+  // Как в BFF (`_system_card`): компонент — своя строка, если он сбоит, предупреждает или промолчал
+  // (`unknown`) и это не ожидаемое на стенде и не покрыто другой строкой. Молчание не зеленеет.
+  const componentCovered = (key: string): boolean =>
+    key === "external_services" ||
+    key === "models" ||
+    key.startsWith("model:") ||
+    (key === "erp" && groups.some((g) => g.id === "erp:erp_not_connected")) ||
+    (key in COMPONENT_SERVICE && covered.has(COMPONENT_SERVICE[key] ?? ""));
+  const badComponents = state.components.filter(
+    (c) =>
+      (c.status === "warn" || c.status === "fail" || c.status === "unknown") &&
+      !c.expected_on_stand &&
+      !componentCovered(c.key),
+  );
+  const systemAnswered = state.components.some((c) => c.status !== "unknown");
   const systemCard = card(
     "system",
-    worst(state.components.map((c) => c.status)),
+    badComponents.length
+      ? worst(badComponents.map((c) => (c.status === "unknown" ? "unknown" : c.status)))
+      : systemAnswered
+        ? "ok"
+        : "unknown",
     badComponents.length ? "problems" : "all_ok",
     badComponents.length || null,
     lastOf(...state.components.map((c) => c.checked_at)),

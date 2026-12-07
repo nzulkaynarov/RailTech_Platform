@@ -19,7 +19,12 @@
     },
     "notFound": {
       "title": "Document not found",
-      "text": "There is no such document, it was not sent for approval, or your role cannot see it.",
+      "text": "There is no such document, or it is not open to you.",
+      "action": "Back to approvals"
+    },
+    "noAccess": {
+      "title": "The document is not open to you",
+      "text": "It is not granted to your role.",
       "action": "Back to approvals"
     }
   },

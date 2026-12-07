@@ -623,6 +623,8 @@ class IntegrationCard(_Out):
     amount_usd: float | None
     last_activity_at: datetime | None
     fact: StatusFact
+    # Что именно держит слово, если это не проверка по умолчанию (у ERP — сбой её справочника)
+    scope_label: str | None = None
 
 
 class AttentionItem(_Out):

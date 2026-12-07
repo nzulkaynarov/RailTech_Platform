@@ -607,6 +607,7 @@ schemas:
       "count": {"nullable": true, "required": true, "type": "integer"}
       "amount_usd": {"nullable": true, "required": true, "type": "number"}
       "last_activity_at": {"description": "Время проверки карточки, то же, что `fact.checked_at` (одна дата на карточку); `null` — проверки не было", "format": "date-time", "nullable": true, "required": true, "type": "string"}
+      "scope_label": {"description": "Что именно держит слово карточки, если это не проверка по умолчанию: у ERP при живой связи — название сервиса, который не работает (справочник ТН ВЭД); `null` — подпись карточки по умолчанию", "nullable": true, "required": false, "type": "string"}
   "StatusState":
     used_by: {"request": [], "response": ["getBusJournal", "getIntegrationsOverview"]}
     meta: {"description": "Слово состояния (НАСТ-П1): `works` Работает — только по живой проверке не старше порога; `attention` Внимание; `broken` Не работает; `not_verified` Настроено, не проверено; `stale` Нет свежих данных (проверка старше порога); `unknown` Не удалось проверить (нет ответа или ответила только часть); `off` Не подключено.", "enum": ["works", "attention", "broken", "not_verified", "stale", "unknown", "off"], "type": "string"}

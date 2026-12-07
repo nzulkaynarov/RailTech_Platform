@@ -23,4 +23,9 @@ export interface IntegrationCard {
    * @nullable
    */
   last_activity_at: string | null;
+  /**
+   * Что именно держит слово карточки, если это не проверка по умолчанию: у ERP при живой связи — название сервиса, который не работает (справочник ТН ВЭД); `null` — подпись карточки по умолчанию
+   * @nullable
+   */
+  scope_label?: string | null;
 }
