@@ -45943,7 +45943,7 @@
                     },
                     "quote_state": {
                         "nullable": true,
-                        "description": "Состояние одобренного КП после отправки клиенту (`state = approved`); пока не отправлено — null\n\n* `sent` - sent\n* `accepted` - accepted\n* `closed` - closed",
+                        "description": "Состояние одобренного КП после отправки клиенту (`state = approved`); пока не отправлено — null\n\n* `sent` - sent\n* `accepted` - accepted\n* `expired` - expired\n* `closed` - closed",
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/QuoteStateEnum"
@@ -69434,10 +69434,11 @@
                 "enum": [
                     "sent",
                     "accepted",
+                    "expired",
                     "closed"
                 ],
                 "type": "string",
-                "description": "* `sent` - sent\n* `accepted` - accepted\n* `closed` - closed"
+                "description": "* `sent` - sent\n* `accepted` - accepted\n* `expired` - expired\n* `closed` - closed"
             },
             "QuoteStatusLookup": {
                 "type": "object",

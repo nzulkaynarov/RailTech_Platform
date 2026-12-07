@@ -27197,6 +27197,7 @@ components:
 
             * `sent` - sent
             * `accepted` - accepted
+            * `expired` - expired
             * `closed` - closed
           oneOf:
           - $ref: '#/components/schemas/QuoteStateEnum'
