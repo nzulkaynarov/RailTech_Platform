@@ -29,6 +29,7 @@ import { PageHeader } from "../../../shared/ui/PageHeader";
 import { TabsBar } from "../../../shared/ui/TabsBar";
 import { DocumentSheet } from "./DocumentSheet";
 import { parseDocumentId, withParams } from "./params";
+import { memoPath } from "../approvals/api";
 import { DocumentStatusTag } from "./status";
 
 import "./documents.css";
@@ -126,6 +127,8 @@ const BOX_NAV: Record<Box, string> = {
   archive: "archive",
 };
 
+const MEMO_ACCESS = { anyOf: ["eds.memo.approve", "eds.memo.create"] } as const;
+
 const INBOX_ACCESS = { anyOf: ["eds.inbox", "eds.inbox.register"] } as const;
 
 /**
@@ -166,7 +169,19 @@ function RowAction({ row, own }: { row: EdsDocumentRow; own: boolean }) {
   const { me } = useAuth();
   if (row.openable) {
     // «Продолжить» — только у своих черновиков и возвращённых: чужой документ править нельзя (EDS ответит 403).
-    if (!own || (row.status !== "draft" && row.status !== "returned")) return null;
+    if (!own || (row.status !== "draft" && row.status !== "returned")) {
+      // Служебная записка в «Внутренних»: из строки — к шагу решения (карточка согласования)
+      if (row.kind !== "memo" || row.status === "draft" || !canSee(me, MEMO_ACCESS)) return null;
+      return (
+        <Link
+          className="pf-docs-link pf-focusable"
+          to={memoPath(row)}
+          aria-label={t("documents:list.openDecisionLabel", { subject: row.subject })}
+        >
+          {t("documents:list.openDecision")}
+        </Link>
+      );
+    }
     return (
       <LinkButton
         size="small"
