@@ -580,6 +580,7 @@ async def test_ready_sends_the_quote_to_the_director(
         "number": "КП-2026/115",
         "version": 1,
         "state": "at_director",
+        "quote_state": None,
         "director_comment": None,
         "rejected_by": None,
         "reject_reason": None,
@@ -620,6 +621,27 @@ async def test_sheet_says_the_client_rejected_with_the_reason(
     assert quote["rejected_by"] == "client"
     assert quote["reject_reason"] == "Дорого"
     assert quote["can_revise"] is True
+
+
+async def test_sheet_passes_the_quote_state_of_a_sent_quote(
+    web: Web, erp: respx.MockRouter, check: ContractChecker
+) -> None:
+    await web.login(["MANAGER_ALL"])
+    body = sheet(
+        quote={
+            **sheet()["quote"],
+            "number": "КП-2026/115",
+            "state": "approved",
+            "quote_state": "sent",
+        }
+    )
+    erp.get(f"{CALC}/104/").mock(return_value=httpx.Response(200, json=body))
+
+    response = await call(web, "GET", f"/erp/calc/{ENCODED}")
+
+    assert response.status_code == 200
+    check(response, "/erp/calc/{number}", "get")
+    assert response.json()["quote"]["quote_state"] == "sent"
 
 
 async def test_new_version_is_proxied_and_conflict_keeps_the_reason(

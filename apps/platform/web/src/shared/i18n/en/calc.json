@@ -121,6 +121,7 @@
     "returned": "The quote was returned for rework: “{{comment}}”. Fix the lines and sign them off again.",
     "rejected": "The quote was not approved. Costing is closed.",
     "approved": "The quote was approved. Costing is locked.",
+    "approvedAfterSend": "Quote: {{word}}. Costing is locked.",
     "readOnly": "View only.",
     "notStarted": {
       "title": "Costing has not started",

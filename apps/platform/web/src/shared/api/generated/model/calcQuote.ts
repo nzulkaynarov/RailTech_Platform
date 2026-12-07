@@ -6,6 +6,7 @@ import type { CalcQuoteRejectedBy } from "./calcQuoteRejectedBy";
 import type { CalcState } from "./calcState";
 import type { CalcTerms } from "./calcTerms";
 import type { DecimalString } from "./decimalString";
+import type { QuoteLifecycle } from "./quoteLifecycle";
 
 export interface CalcQuote {
   /**
@@ -19,6 +20,8 @@ export interface CalcQuote {
    */
   version: number;
   state: CalcState;
+  /** При `state = approved` — состояние КП после отправки клиенту (то же слово, что в реестре и карточке КП); пока не отправлено или поля нет — слово даёт `state` */
+  quote_state?: QuoteLifecycle | null;
   /**
    * Комментарий директора при возврате на доработку
    * @nullable

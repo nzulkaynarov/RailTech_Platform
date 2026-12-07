@@ -19090,6 +19090,8 @@ export interface components {
       /** @description Версия КП ERP — та же, что у КП на одобрение в EDS; повторный «Расчёт готов» после возврата — +1 */
       version: number;
       state: components["schemas"]["CalcState"];
+      /** @description При `state = approved` — состояние КП после отправки клиенту (то же слово, что в реестре и карточке КП); пока не отправлено или поля нет — слово даёт `state` */
+      quote_state?: components["schemas"]["QuoteLifecycle"] | null;
       /** @description Комментарий директора при возврате на доработку */
       director_comment: string | null;
       /**

@@ -75,6 +75,8 @@
     "continueLabel": "Hujjatni davom ettiriş: {{subject}}",
     "openLetter": "Xatni oçiş",
     "openLetterLabel": "Xatni oçiş: {{subject}}",
+    "openDecision": "Qaror",
+    "openDecisionLabel": "Qarorni açiş: {{subject}}",
     "empty": {
       "mineTitle": "Öz hujjatlaringiz hozirça yöq",
       "mineText": "Xizmat xati, ariza, hisobot va xat «Hujjat yaratiş» tugmasi bilan yaratiladi. Qoralamalar şu yerda saqlanadi.",
@@ -159,6 +161,7 @@
     "continue": "Davom ettiriş",
     "close": "Yopiş",
     "closeLabel": "Hujjatni yopiş",
+    "openDecision": "Qarorga ötiş",
     "retry": "Qayta uriniş",
     "loadError": {
       "title": "Hujjatni oçib bölmadi",
@@ -311,6 +314,8 @@
       "label": "Kelişiş yönalişi",
       "plain": "Siz → kelişuv",
       "withAmount": "Siz → kelişuv → tölov (summa bor)",
+      "plainApprovers": "Siz → {{names}} → kelişuv",
+      "withAmountApprovers": "Siz → {{names}} → kelişuv → tölov (summa bor)",
       "letterHandover": "Siz → imzolovçi: imzolaydi, xat raqam oladi va adresatga ketadi",
       "approvers": "Kelişuvçilar",
       "approversHint": "Marşrut bosqiçlaridan oldin, tanlangan tartibda kelişadi.",

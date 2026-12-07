@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.feeds.models import StepCode
 from app.feeds.numbers import deal_number, deal_step, deal_title
 from app.feeds.text import segment
+from app.schemas_eds_approvals import QuoteLifecycle
 from app.schemas_eds_imports import LegacyImportRef
 from app.schemas_item_ref import ItemRef, item_ref
 from app.schemas_request_files import RequestFile, parse_request_files
@@ -124,6 +125,8 @@ class CalcQuote(BaseModel):
     number: str | None
     version: int
     state: CalcState
+    # Состояние одобренного КП после отправки — то же слово, что в реестре и карточке КП EDS
+    quote_state: QuoteLifecycle | None = None
     director_comment: str | None
     # D26G-3: кто отклонил КП (клиент или директор) и почему; «Новая версия КП» и «Отказ по
     # заявке» — `can_revise`.
@@ -694,6 +697,7 @@ def to_sheet(raw: dict[str, Any], fields: Collection[str], access: Mapping[str, 
             number=quote.get("number"),
             version=quote["version"],
             state=quote["state"],
+            quote_state=quote.get("quote_state"),
             director_comment=quote.get("director_comment"),
             rejected_by=quote.get("rejected_by"),
             reject_reason=quote.get("reject_reason"),

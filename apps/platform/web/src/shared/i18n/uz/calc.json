@@ -121,6 +121,7 @@
     "returned": "TT qayta işlaşga qaytarildi: «{{comment}}». Qatorlarni tuzating va qayta tasdiqlang.",
     "rejected": "TT maʼqullanmadi. Hisob-kitob yopildi.",
     "approved": "TT maʼqullandi. Hisob-kitob özgartiriş uçun yopiq.",
+    "approvedAfterSend": "TT: {{word}}. Hisob-kitob özgartiriş uçun yopiq.",
     "readOnly": "Faqat köriş.",
     "notStarted": {
       "title": "Hisob-kitob hali boşlanmagan",

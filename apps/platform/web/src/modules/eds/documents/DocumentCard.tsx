@@ -3,6 +3,9 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 
+import { canSee } from "../../../app/access";
+import { useAuth } from "../../../app/auth/useAuth";
+import { memoPath } from "../approvals/api";
 import { ApiError } from "../../../shared/api/errors";
 import { downloadFile } from "../../../shared/api/download";
 import type { EdsDocument } from "../../../shared/api/generated/model";
@@ -217,8 +220,11 @@ function Text({ doc }: { doc: EdsDocument }) {
   );
 }
 
+const MEMO_ACCESS = { anyOf: ["eds.memo.approve", "eds.memo.create"] } as const;
+
 function Body({ doc, sheet, onClose }: { doc: EdsDocument; sheet: boolean; onClose: () => void }) {
   const { t } = useTranslation("documents");
+  const { me } = useAuth();
   const isLetter = doc.kind === "letter_out";
   const routeHidden = doc.route.length === 0 && doc.status !== "draft";
   // СЦ-1: письмо не ушло адресату — метка рядом со статусом, причина и действие — плашкой сразу под заголовком
@@ -269,6 +275,9 @@ function Body({ doc, sheet, onClose }: { doc: EdsDocument; sheet: boolean; onClo
           <LinkButton type="primary" to={`/eds/new?draft=${doc.id}`}>
             {t("panel.continue")}
           </LinkButton>
+        ) : null}
+        {doc.kind === "memo" && doc.status !== "draft" && canSee(me, MEMO_ACCESS) ? (
+          <LinkButton to={memoPath(doc)}>{t("panel.openDecision")}</LinkButton>
         ) : null}
         {sheet ? (
           <Button onClick={onClose} aria-label={t("panel.closeLabel")}>
