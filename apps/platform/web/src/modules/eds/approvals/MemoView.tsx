@@ -143,12 +143,18 @@ export function MemoView({ objectId }: { objectId: string }) {
       />
     );
   }
-  if (
-    error instanceof ApiError &&
-    error.status === 403 &&
-    error.details["reason"] === "eds_not_granted"
-  ) {
-    return <EmptyState title={t("state.notGranted.title")} text={t("state.notGranted.text")} />;
+  if (error instanceof ApiError && error.status === 403) {
+    // Тот же порядок, что у карточек документов: «нет доступа к документообороту» и «документ не открыт вам»
+    // различаются по причине; ни номера, ни темы чужого документа в тексте нет.
+    return error.details["reason"] === "eds_not_granted" ? (
+      <EmptyState title={t("state.notGranted.title")} text={t("state.notGranted.text")} />
+    ) : (
+      <EmptyState
+        title={t("state.noAccess.title")}
+        text={t("state.noAccess.text")}
+        action={<LinkButton to="/eds/approvals">{t("state.noAccess.action")}</LinkButton>}
+      />
+    );
   }
   if (query.isPending) {
     return (

@@ -109,7 +109,7 @@ function IntegrationTile({
       {card.access !== "forbidden" ? (
         <StatusStrip
           fact={card.fact}
-          scope={t(`cards.${card.key}.scope`)}
+          scope={card.scope_label ?? t(`cards.${card.key}.scope`)}
           {...(editable || isReport
             ? {
                 onCheck,

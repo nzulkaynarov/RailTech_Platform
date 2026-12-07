@@ -280,10 +280,33 @@ def _erp_card(parts: Parts) -> IntegrationCard:
     probes = [_probe_component(component)] if parts.system.ok else [None]
     common: dict[str, Any] = {"probes": probes, "complete": _complete(*needed)}
     if problems:
-        return _card("erp", status, "problems", parts, count=len(problems), **common)
-    if connector is not None and connector.rotation_pending:
-        return _card("erp", status, "rotation_pending", parts, **common)
-    return _card("erp", status, "all_ok" if services else "no_data", parts, **common)
+        card = _card("erp", status, "problems", parts, count=len(problems), **common)
+    elif connector is not None and connector.rotation_pending:
+        card = _card("erp", status, "rotation_pending", parts, **common)
+    else:
+        card = _card("erp", status, "all_ok" if services else "no_data", parts, **common)
+    card.scope_label = _erp_scope(services, component)
+    return card
+
+
+def _erp_scope(services: list[ExternalService], component: Any | None) -> str | None:
+    """Что именно держит слово карточки ERP, если это не «связь с расчётами».
+
+    Связь — живая проба ERP и очереди обмена (`ERP_KEYS`). Сбой другого сервиса ERP (справочник
+    ТН ВЭД, курсы ЦБ) связь не обрывает: слово «Сбой» должно стоять рядом с названием этого
+    сервиса, а не рядом с «связь с расчётами». `None` — подпись карточки по умолчанию."""
+    link = [_level(s) for s in services if s.key in ERP_KEYS]
+    if component is not None:
+        link.append(_component_level(component))
+    if worst(link) in ("warn", "fail"):
+        return None
+    failing = [s for s in services if s.key not in ERP_KEYS and _level(s) in ("warn", "fail")]
+    if not failing:
+        return None
+    failing.sort(key=lambda s: -_RANK[_level(s)])
+    titles = [s.title for s in failing[:2]]
+    extra = len(failing) - len(titles)
+    return ", ".join(titles) + (f" и ещё {extra}" if extra else "")
 
 
 def _probe_component(component: Any | None) -> datetime | None:
@@ -473,14 +496,22 @@ def _system_card(parts: Parts) -> IntegrationCard:
     # и без показанного своей строкой; иначе «Сбой · требуют внимания: 6» рядом с «Всё в порядке».
     bad = [c for c in data.components if _listed(c, parts)]
     probes: list[datetime | None] = [data.checked_at]
+    # CRM ответила, но компонент мог промолчать (`unknown`: источник не ответил в срок, журнал
+    # расходов или хранилище копий недоступны). Такой компонент — своя строка с названием и не
+    # зелёный итог; ожидаемое «нет данных» (ERP не подключена, модели — отдельными строками)
+    # строкой не становится. Общее «сервер не ответил» — только когда не проверен ни один компонент.
     if bad:
-        level = worst(["fail" if c.status == "fail" else "warn" for c in bad])
+        level = worst(
+            ["fail" if c.status == "fail" else "warn" for c in bad if c.status != "unknown"]
+            + ["unknown" for c in bad if c.status == "unknown"]
+        )
         return _card(
             "system", level, "problems", parts, probes=probes, source="report", count=len(bad)
         )
+    answered = any(c.status != "unknown" for c in data.components)
     return _card(
         "system",
-        "unknown" if data.status == "unknown" else "ok",
+        "ok" if answered else "unknown",
         "all_ok",
         parts,
         probes=probes,
@@ -666,7 +697,7 @@ def _system_items(parts: Parts) -> list[AttentionItem]:
         _item(
             f"component:{c.key}",
             "system",
-            "fail" if c.status == "fail" else "warn",
+            "fail" if c.status == "fail" else "warn",  # `unknown` — «не проверено»: предупреждение
             "component",
             c.title,
             c.reason,
@@ -677,10 +708,10 @@ def _system_items(parts: Parts) -> list[AttentionItem]:
 
 
 def _listed(c: Any, parts: Parts) -> bool:
-    """Компонент — своя строка «Требует внимания»: сбой или предупреждение, не ожидаемое на стенде,
-    не покрытое другой строкой."""
+    """Компонент — своя строка «Требует внимания»: сбой, предупреждение или молчание (`unknown`),
+    не ожидаемое на стенде и не покрытое другой строкой."""
     return (
-        c.status in ("fail", "warn")
+        c.status in ("fail", "warn", "unknown")
         and not c.expected_on_stand
         and not _component_covered(c.key, parts)
     )
@@ -732,6 +763,8 @@ def _check_failed_items(cards: list[IntegrationCard], parts: Parts) -> list[Atte
     for card in cards:
         if card.fact.state != "unknown" or card.access == "forbidden":
             continue
+        if card.key == "system" and card.count:
+            continue  # молчащие компоненты названы своими строками, общая строка была бы повтором
         needed = _needed(card.key, parts)
         if any(p.state == "unavailable" for p in needed) or _complete(*needed):
             items.append(_item(f"check:{card.key}", card.key, "warn", "check_failed"))
