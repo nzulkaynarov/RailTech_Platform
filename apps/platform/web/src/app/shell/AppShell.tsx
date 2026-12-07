@@ -718,7 +718,9 @@ export function AppShell() {
         {...(helpSection ? { sectionKey: helpSection } : {})}
       />
       <Onboarding />
-      <WhatsNewNotice />
+      <WhatsNewNotice
+        panelInset={!viewport.mobile && hasPanel && panels.panelOpen ? panelWidthPx : 0}
+      />
     </Layout>
   );
 }
