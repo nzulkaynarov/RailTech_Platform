@@ -264,7 +264,7 @@ function Loaded({
     at: row.handed_at,
     by: "",
     action: (
-      <Link to={`/crm/leads?lead=${row.lead}&panel=open&tab=card`}>
+      <Link to={`/crm/leads?lead=${row.lead}&panel=open&tab=dialog`}>
         {t("counterparty.history.handed", { lead: row.lead, name: row.name })}
       </Link>
     ),

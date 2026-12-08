@@ -6,8 +6,12 @@ export const crm: ModuleConfig = {
     {
       key: "leads",
       path: "/crm/leads",
+      // Адрес `/crm/leads/:id` — перенаправление на `?lead=` (`legacyRedirects`); поле нужно каркасу: у раздела есть карточка
+      // объекта, и кнопка окна есть и в списке
       detail: "/crm/leads/:id",
       access: { anyOf: ["crm.leads", "crm.leads.triage"] },
+      // Одна карточка лида справа (ЛИД-3): «Переписка» · «О лиде» · «Похожие»; адрес `/crm/leads/:id` — перенаправление
+      tabs: [{ key: "dialog" }, { key: "lead" }, { key: "similar" }],
       defaults: { panelOpen: false },
     },
     {

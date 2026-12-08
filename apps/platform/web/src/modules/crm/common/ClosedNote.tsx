@@ -48,7 +48,7 @@ export function ClosedNote({
             type="link"
             size="small"
             style={{ padding: 0, height: "auto" }}
-            to={`/crm/leads?lead=${duplicateOf}&panel=open`}
+            to={`/crm/leads?lead=${duplicateOf}&panel=open&tab=lead`}
           >
             {duplicateOf}
           </LinkButton>

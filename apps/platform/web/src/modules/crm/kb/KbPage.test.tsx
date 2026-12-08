@@ -288,7 +288,7 @@ describe("CRM · База знаний: пробелы", () => {
     ]);
     expect(screen.getByRole("link", { name: "L-2041" })).toHaveAttribute(
       "href",
-      "/crm/leads/L-2041",
+      "/crm/leads?lead=L-2041&panel=open&tab=dialog",
     );
 
     fireEvent.click(screen.getByText("Закрытые"));

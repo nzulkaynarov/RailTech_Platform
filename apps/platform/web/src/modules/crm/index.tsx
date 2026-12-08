@@ -20,7 +20,7 @@ export function Component() {
     key === "kb" ? (
       <KbPage />
     ) : key === "leads" ? (
-      <LeadsPage objectId={match.objectId} />
+      <LeadsPage />
     ) : key === "clients" ? (
       <ClientsPage objectId={match.objectId} />
     ) : null;

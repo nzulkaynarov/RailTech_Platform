@@ -231,5 +231,10 @@
     },
     "note": "Qisqaça, nima kelişildi",
     "submit": "Yozib qöyiş"
+  },
+  "similar": {
+    "title": "Öxşaşlar",
+    "none": "Öxşaş lidlar yoq",
+    "original": "Asl lid: bu lid dublikat sifatida yopilgan"
   }
 }

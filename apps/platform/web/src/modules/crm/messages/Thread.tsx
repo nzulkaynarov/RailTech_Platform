@@ -47,7 +47,7 @@ function ToRequest({
   return (
     <LinkButton
       size="small"
-      to={`/crm/leads?lead=${lead}&create=1&letter=${String(message)}-${String(file.index)}&panel=open&tab=card`}
+      to={`/crm/leads?lead=${lead}&create=1&letter=${String(message)}-${String(file.index)}&panel=open&tab=dialog`}
       aria-label={t("thread.toRequestLabel", { name: file.name })}
     >
       {t("thread.toRequest")}

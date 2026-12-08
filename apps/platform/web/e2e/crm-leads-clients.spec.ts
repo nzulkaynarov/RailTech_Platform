@@ -51,6 +51,7 @@ test.describe("Лиды → «Создать заявку» → карточка
     await table.getByRole("link", { name: "Открыть карточку Азиз Демо" }).click();
     const panel = page.locator("#pf-context-panel");
     await expect(panel.getByRole("heading", { name: "Азиз Демо" })).toBeVisible();
+    await page.getByRole("tab", { name: "О лиде" }).click();
     await expect(panel).toContainText("@aziz_demo");
     await settledScreenshot(page, "lead-card");
     await expectNoViolations(page, "карточка лида");
@@ -104,7 +105,7 @@ test.describe("Лиды → «Создать заявку» → карточка
     page,
   }) => {
     await loginAndWait(page, "manager@demo.example");
-    await spaGoto(page, "/crm/messages?lead=L-2041");
+    await spaGoto(page, "/crm/leads?lead=L-2041&panel=open&tab=dialog");
     await page
       .getByRole("link", { name: "В заявку: Заявка-демо.pdf — письмом на согласование" })
       .click();

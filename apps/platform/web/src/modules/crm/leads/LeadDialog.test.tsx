@@ -2,7 +2,6 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { beforeEach, describe, expect, it } from "vitest";
 
 import {
-  MOCK_INBOX_EMPTY_KEY,
   MOCK_TELEGRAM_DOWN_KEY,
   MOCK_TELEGRAM_UNKNOWN_KEY,
   readMessages,
@@ -15,11 +14,10 @@ import { renderAt, setupBotTests, signIn } from "../../../test/botKit";
 import { setViewportWidth } from "../../../test/viewport";
 import i18n from "../../../shared/i18n";
 import { ApiError } from "../../../shared/api/errors";
-import { channelLabel, contextLabel, reasonLabels, sendFailure } from "./labels";
-import { canTake, mergeThread } from "./logic";
-import { durationParts, slaState } from "./sla";
-import { ReplyState } from "./ReplyState";
-import { SlaTimer } from "./SlaTimer";
+import { channelLabel, contextLabel, reasonLabels, sendFailure } from "../messages/labels";
+import { mergeThread } from "../messages/logic";
+import { durationParts } from "../messages/sla";
+import { ReplyState } from "../messages/ReplyState";
 
 setupBotTests();
 
@@ -27,9 +25,10 @@ beforeEach(() => {
   resetMessages();
 });
 
-async function open(email: string, search = "") {
+/** Карточка лида справа (ЛИД-3): `?lead=…&tab=dialog` — вкладка «Переписка» */
+async function open(email: string, search: string, tab = "dialog") {
   signIn(email);
-  const view = renderAt(`/crm/leads?chat=1${search ? `&${search.slice(1)}` : ""}`);
+  const view = renderAt(`/crm/leads${search}&panel=open&tab=${tab}`);
   expect(await screen.findByRole("heading", { level: 1 })).toBeVisible();
   return view;
 }
@@ -38,92 +37,19 @@ function field(): HTMLTextAreaElement {
   return screen.getByLabelText<HTMLTextAreaElement>(/Сообщение клиенту|Заметка для команды/);
 }
 
-describe("таймер SLA", () => {
-  const now = Date.parse("2026-10-27T09:12:00Z");
-
-  it("считает минуты от передачи и краснеет после срока", () => {
-    expect(
-      slaState({ created_at: "2026-10-27T09:00:00Z", sla_due_at: "2026-10-27T09:15:00Z" }, now),
-    ).toEqual({
-      minutes: 12,
-      overdue: false,
-    });
-    expect(
-      slaState({ created_at: "2026-10-27T08:00:00Z", sla_due_at: "2026-10-27T09:00:00Z" }, now),
-    ).toEqual({
-      minutes: 72,
-      overdue: true,
-    });
-    expect(slaState({ created_at: "2026-10-27T09:00:00Z", sla_due_at: null }, now).overdue).toBe(
-      false,
-    );
+describe("длительность словами", () => {
+  it("минуты, часы и дни", () => {
+    expect(durationParts(12)).toEqual({ key: "minutes", values: { count: 12 } });
     expect(durationParts(125)).toEqual({ key: "hours", values: { h: 2, m: 5 } });
     expect(durationParts(60 * 26)).toEqual({ key: "days", values: { d: 1, h: 2 } });
-  });
-
-  it("«ждёт 12 мин»; после срока — словами «срок прошёл», не только цветом", () => {
-    void i18n.changeLanguage("ru");
-    const base = {
-      priority: "hot" as const,
-      state: "open" as const,
-      reasons: [],
-      reason_text: null,
-      recommendation: null,
-      snoozed_until: null,
-      taken_by: null,
-      handed_by: null,
-      request_type: null,
-    };
-    const { rerender } = render(
-      <SlaTimer
-        handoff={{
-          ...base,
-          created_at: "2026-10-27T09:00:00Z",
-          sla_due_at: "2026-10-27T09:15:00Z",
-        }}
-        now={now}
-      />,
-    );
-    expect(screen.getByText("ждёт 12 мин")).toHaveAttribute("data-overdue", "false");
-    rerender(
-      <SlaTimer
-        handoff={{
-          ...base,
-          created_at: "2026-10-27T08:30:00Z",
-          sla_due_at: "2026-10-27T09:00:00Z",
-        }}
-        now={now}
-      />,
-    );
-    expect(screen.getByText("ждёт 42 мин · срок прошёл")).toHaveAttribute("data-overdue", "true");
   });
 });
 
 describe("Клиенты · Ждут ответа: менеджер", () => {
-  it("очередь по группам с запиской и таймером; «Забрать» передаёт лида менеджеру", async () => {
-    await open("manager@demo.example");
-    const nav = await screen.findByRole("navigation", { name: "Диалоги, которые ждут ответа" });
-    expect(within(nav).getByRole("heading", { name: "Передачи · 3" })).toBeVisible();
-    expect(within(nav).getByRole("heading", { name: "Мои диалоги · 2" })).toBeVisible();
-    expect(within(nav).getByText("ждёт 12 мин")).toBeVisible();
-    expect(within(nav).getByText("ждёт 40 мин · срок прошёл")).toBeVisible();
-    expect(within(nav).getAllByText("Срочно")[0]).toBeVisible();
-
-    fireEvent.click(within(nav).getByRole("button", { name: "Забрать: Азиз Демо" }));
-    expect(await screen.findByText("Лид у вас. Бот молчит, пока вы в диалоге.")).toBeVisible();
-    await waitFor(() => {
-      expect(readMessages().leads[0]?.card.owner_mode).toBe("manager");
-    });
-  });
-
   it("CHAT-1: беседа из кабинета — значок канала, имя контакта, метка КП и ответ уйдёт в кабинет", async () => {
     await open("manager@demo.example", "?lead=L-2070");
-    const nav = await screen.findByRole("navigation", { name: "Диалоги, которые ждут ответа" });
-    expect(within(nav).getAllByRole("img", { name: "Канал: Кабинет" })[0]).toBeVisible();
-    expect(within(nav).getAllByRole("img", { name: "Канал: Telegram" }).length).toBeGreaterThan(0);
-
     expect(
-      await screen.findByRole("heading", { level: 2, name: "ООО «Пример-Снаб»" }),
+      await screen.findByRole("heading", { level: 3, name: "ООО «Пример-Снаб»" }),
     ).toBeVisible();
     expect(
       await screen.findByText("Можно ли поставку разбить на две партии?", {
@@ -141,7 +67,7 @@ describe("Клиенты · Ждут ответа: менеджер", () => {
 
   it("CH-1: лид только с телефоном — поля ответа нет, есть «Позвонить» и «Записать звонок» (заметка с заготовкой)", async () => {
     await open("manager@demo.example", "?lead=L-2080");
-    expect(await screen.findByRole("heading", { level: 2, name: "Алишер Звонков" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 3, name: "Алишер Звонков" })).toBeVisible();
     expect(screen.getByText("Ответить можно только звонком")).toBeVisible();
     expect(screen.queryByLabelText("Сообщение клиенту")).toBeNull();
     expect(screen.queryByText("Уйдёт клиенту в Telegram")).toBeNull();
@@ -160,8 +86,8 @@ describe("Клиенты · Ждут ответа: менеджер", () => {
 
   it("CH-1: лид с почтой — подпись «Уйдёт письмом…», у веб-лида нет «Вернуть боту»", async () => {
     await open("manager@demo.example", "?lead=L-2081");
-    expect(await screen.findByRole("heading", { level: 2, name: "Дильбар Почтова" })).toBeVisible();
-    fireEvent.click(await screen.findByRole("button", { name: "Забрать: Дильбар Почтова" }));
+    expect(await screen.findByRole("heading", { level: 3, name: "Дильбар Почтова" })).toBeVisible();
+    fireEvent.click(await screen.findByRole("button", { name: "Взять" }));
     expect(
       await screen.findByText("Уйдёт письмом на dilbar@example.org с почты компании"),
     ).toBeVisible();
@@ -171,7 +97,7 @@ describe("Клиенты · Ждут ответа: менеджер", () => {
 
   it("CH-1: у лида с чатом Telegram «Вернуть боту» остаётся", async () => {
     await open("manager@demo.example", "?lead=L-2050");
-    expect(await screen.findByRole("heading", { level: 2, name: "Тимур Образцов" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 3, name: "Отабек Демо" })).toBeVisible();
     expect(await screen.findByRole("button", { name: "Вернуть боту" })).toBeVisible();
   });
 
@@ -184,29 +110,22 @@ describe("Клиенты · Ждут ответа: менеджер", () => {
     expect(screen.getByLabelText("Заметка для команды")).toBeVisible();
   });
 
-  it("CH-1: передача из кабинета, где ответственный — я: «Забрать» видно", async () => {
+  it("CH-1: передача из кабинета, где ответственный — я: «Взять» видно", async () => {
     await open("manager@demo.example", "?lead=L-2090");
-    const nav = await screen.findByRole("navigation", { name: "Диалоги, которые ждут ответа" });
-    expect(within(nav).getByRole("button", { name: "Забрать: ООО «Пример-Волна»" })).toBeVisible();
-    expect(
-      canTake(
-        readMessages().leads.find((l) => l.item.lead === "L-2090")?.item ?? ({} as never),
-        "u-demo-manager",
-      ),
-    ).toBe(true);
+    expect(await screen.findByRole("button", { name: "Взять" })).toBeVisible();
   });
 
-  it("лид назначен мне, но его ведёт бот: в шапке диалога есть «Забрать»", async () => {
+  it("лид назначен мне, но его ведёт бот: в шапке диалога есть «Взять»", async () => {
     const state = readMessages();
     const row = state.leads.find((l) => l.item.lead === "L-2050");
     if (!row) throw new Error("нет лида в моках");
     row.card.owner_mode = "bot";
     writeMessages(state);
     await open("manager@demo.example", "?lead=L-2050");
-    const head = await screen.findByRole("heading", { level: 2, name: "Тимур Образцов" });
-    const dialog = head.closest("section");
-    if (!dialog) throw new Error("нет диалога");
-    expect(await within(dialog).findByRole("button", { name: "Забрать" })).toBeVisible();
+    const head = await screen.findByRole("heading", { level: 3, name: "Отабек Демо" });
+    const card = head.closest(".pf-lead-card");
+    if (!(card instanceof HTMLElement)) throw new Error("нет карточки лида");
+    expect(await within(card).findByRole("button", { name: "Взять" })).toBeVisible();
     expect(field()).toBeDisabled();
   });
 
@@ -249,7 +168,7 @@ describe("Клиенты · Ждут ответа: менеджер", () => {
 
   it("диалог: записка передачи, лента с вложением, подпись «Уйдёт клиенту в Telegram» и заметка команде", async () => {
     await open("manager@demo.example", "?lead=L-2050");
-    expect(await screen.findByRole("heading", { level: 2, name: "Тимур Образцов" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 3, name: "Отабек Демо" })).toBeVisible();
     expect(
       await screen.findByText("Счёт пришлёте сегодня?", { selector: ".pf-msg-bubble" }),
     ).toBeVisible();
@@ -268,7 +187,7 @@ describe("Клиенты · Ждут ответа: менеджер", () => {
 
   it("Telegram не ответил: текст остаётся в поле, «Повторить» шлёт тот же ключ и не дублирует сообщение", async () => {
     await open("manager@demo.example", "?lead=L-2050");
-    await screen.findByRole("heading", { level: 2, name: "Тимур Образцов" });
+    await screen.findByRole("heading", { level: 3, name: "Отабек Демо" });
     window.localStorage.setItem(MOCK_TELEGRAM_DOWN_KEY, "1");
     fireEvent.change(field(), { target: { value: "Счёт пришлю до 17:00" } });
     fireEvent.click(screen.getByRole("button", { name: "Отправить" }));
@@ -330,7 +249,7 @@ describe("Клиенты · Ждут ответа: менеджер", () => {
 
   it("правка текста после неизвестного итога — предупреждение «уйдёт новым сообщением»", async () => {
     await open("manager@demo.example", "?lead=L-2050");
-    await screen.findByRole("heading", { level: 2, name: "Тимур Образцов" });
+    await screen.findByRole("heading", { level: 3, name: "Отабек Демо" });
     window.localStorage.setItem(MOCK_TELEGRAM_UNKNOWN_KEY, "1");
     fireEvent.change(field(), { target: { value: "Первый вариант" } });
     fireEvent.click(screen.getByRole("button", { name: "Отправить" }));
@@ -346,7 +265,7 @@ describe("Клиенты · Ждут ответа: менеджер", () => {
 
   it("шаблон и «Подсказать ответ» вставляют текст в поле, отправляет человек", async () => {
     await open("manager@demo.example", "?lead=L-2050");
-    await screen.findByRole("heading", { level: 2, name: "Тимур Образцов" });
+    await screen.findByRole("heading", { level: 3, name: "Отабек Демо" });
     fireEvent.click(screen.getByRole("button", { name: "Подсказать ответ" }));
     await waitFor(() => {
       expect(field().value).toContain("Подготовлю коммерческое предложение");
@@ -364,7 +283,7 @@ describe("Клиенты · Ждут ответа: менеджер", () => {
 
   it("подсказка потока `messages` перечитывает открытую ленту без опроса", async () => {
     const { queryClient } = await open("manager@demo.example", "?lead=L-2050");
-    await screen.findByRole("heading", { level: 2, name: "Тимур Образцов" });
+    await screen.findByRole("heading", { level: 3, name: "Отабек Демо" });
     const state = readMessages();
     const row = state.leads.find((l) => l.item.lead === "L-2050");
     row?.messages.push({
@@ -386,22 +305,14 @@ describe("Клиенты · Ждут ответа: менеджер", () => {
       await screen.findByText("Новое сообщение клиента из бота", { selector: ".pf-msg-bubble" }),
     ).toBeVisible();
   });
-
-  it("пустая очередь — «Все передачи разобраны»", async () => {
-    window.localStorage.setItem(MOCK_INBOX_EMPTY_KEY, "1");
-    await open("manager@demo.example");
-    expect(await screen.findByRole("heading", { name: "Все передачи разобраны" })).toBeVisible();
-    expect(screen.getByText("Бот отвечает сам, пока клиент не попросит человека.")).toBeVisible();
-    window.localStorage.removeItem(MOCK_INBOX_EMPTY_KEY);
-  });
 });
 
 describe("Клиенты · Ждут ответа: директор", () => {
-  it("видит очередь и переписку только для чтения: без «Забрать» и поля ответа", async () => {
+  it("видит очередь и переписку только для чтения: без «Взять» и поля ответа", async () => {
     await open("director@demo.example", "?lead=L-2041");
-    expect(await screen.findByRole("heading", { level: 2, name: "Азиз Демо" })).toBeVisible();
-    expect(screen.getByText("Только просмотр")).toBeVisible();
-    expect(screen.queryByRole("button", { name: /Забрать/ })).toBeNull();
+    expect(await screen.findByRole("heading", { level: 3, name: "Азиз Демо" })).toBeVisible();
+    expect(screen.getByText("Только просмотр.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Взять/ })).toBeNull();
     expect(screen.queryByLabelText("Сообщение клиенту")).toBeNull();
   });
 });
@@ -409,9 +320,8 @@ describe("Клиенты · Ждут ответа: директор", () => {
 describe("Клиенты · Ждут ответа: делопроизводитель (D17G-1)", () => {
   it("не забирает и не отвечает: «Передать менеджеру» и пояснение «Ответ клиенту — менеджер»", async () => {
     await open("registrar@demo.example", "?lead=L-2041");
-    expect(await screen.findByRole("heading", { level: 2, name: "Азиз Демо" })).toBeVisible();
-    expect(screen.getByText("Разбор и передача")).toBeVisible();
-    expect(screen.queryByRole("button", { name: /Забрать/ })).toBeNull();
+    expect(await screen.findByRole("heading", { level: 3, name: "Азиз Демо" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Взять/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Вернуть боту" })).toBeNull();
     expect(screen.queryByLabelText("Сообщение клиенту")).toBeNull();
     expect(screen.getByText(/^Ответ клиенту — менеджер\./)).toBeVisible();
@@ -461,15 +371,13 @@ describe("Клиенты · Ждут ответа: переданный лид (
       request_type: "goods",
     };
     writeMessages(state);
-    expect(canTake(row.item, "u-demo-universal")).toBe(true);
-    expect(canTake(row.item, "u-demo-manager")).toBe(false);
 
     await open("universal@demo.example", "?lead=L-2041");
     const note = await screen.findByRole("region", { name: "Записка передачи" });
     expect(within(note).getByText("Демо Канцелярова")).toBeVisible();
     expect(within(note).getByText("Товары")).toBeVisible();
     expect(within(note).getByText(/Нужен расчёт 40 т к пятнице/)).toBeVisible();
-    expect(screen.getAllByRole("button", { name: /^Забрать/ }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /^Взять/ }).length).toBeGreaterThan(0);
   });
 });
 

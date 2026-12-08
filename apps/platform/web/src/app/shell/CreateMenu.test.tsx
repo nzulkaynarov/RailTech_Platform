@@ -83,7 +83,7 @@ describe("окно «Создать» (план 2026-11-12 п. 0.1)", () => {
     });
     const created = new URLSearchParams(router.state.location.search).get("lead") ?? "";
 
-    void router.navigate("/crm/leads?new=1&panel=open&tab=card");
+    void router.navigate("/crm/leads?new=1&panel=open&tab=dialog");
     await screen.findByRole("form", { name: "Новый лид" });
     fireEvent.change(screen.getByLabelText("Имя"), { target: { value: "Ещё раз" } });
     fireEvent.change(screen.getByLabelText("Телефон"), {
@@ -92,7 +92,7 @@ describe("окно «Создать» (план 2026-11-12 п. 0.1)", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Создать лид/ }));
     expect(await screen.findByRole("link", { name: created })).toHaveAttribute(
       "href",
-      `/crm/leads?lead=${created}&panel=open&tab=card`,
+      `/crm/leads?lead=${created}&panel=open&tab=lead`,
     );
   });
 
