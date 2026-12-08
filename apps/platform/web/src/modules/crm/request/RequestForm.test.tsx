@@ -1443,3 +1443,19 @@ describe("записка о звонке как основание заявки 
     expect(within(again).queryByText(/Есть черновик заявки от/)).toBeNull();
   });
 });
+
+describe("форма «Создать заявку»: по образцу", () => {
+  it("строка «По образцу заявки» несёт номер заявки, а не номер проекта", async () => {
+    // Ключ карточки в адресе — номер сделки (ЗВ-…), номер заявки (RQ-…) — отдельное поле карточки
+    const panel = await openForm(
+      "/crm/clients?create=1&template=%D0%97%D0%92-2026-079&panel=open&tab=card",
+      false,
+    );
+    open(panel, "Запрос");
+    const summary = await within(panel).findByRole("textbox", { name: /Суть запроса/ });
+    await waitFor(() => {
+      expect((summary as HTMLTextAreaElement).value).toContain("По образцу заявки RQ-2026-079.");
+    });
+    expect((summary as HTMLTextAreaElement).value).not.toContain("ЗВ-2026-079");
+  });
+});

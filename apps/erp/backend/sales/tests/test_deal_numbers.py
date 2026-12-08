@@ -232,3 +232,52 @@ def test_0016_marks_existing_projects_by_their_number():
 
     assert Deal.objects.get(pk=request.pk).is_project is False
     assert Deal.objects.get(pk=project.pk).is_project is True
+
+
+@pytest.mark.django_db
+def test_texts_that_say_request_carry_the_request_number_of_a_project():
+    """NUM-TAILS: уведомления и строка «Заявка» в КП у проекта (`Deal.number` — PRJ) несут номер заявки, не проекта."""
+    from datetime import timedelta
+    from unittest.mock import patch
+
+    from accounts.models import CustomUser
+    from crm.models import CalcTask
+    from crm.services import assignment, calc_tasks
+    from crm.services.documents.rt_documents import quote_request_number
+    from notifications.models import Notification
+    from notifications.signals import _notify_seller_team
+    from notifications.text_format import request_ref
+
+    deal = _deal()
+    request_number = deal.number
+    transition_deal_stage(deal, DealStageCode.CLOSED_WON, validate_fsm=False)
+    deal.refresh_from_db()
+    assert deal.number != request_number
+
+    assert request_ref(deal) == request_number
+    assert quote_request_number(deal) == request_number
+
+    user = CustomUser.objects.create_user(username="seller-tails", email="seller-tails@example.test", password="x")
+    assignment._notify_assignee(deal, user)
+    assert request_number in Notification.objects.get(user=user, event_code="deal.assigned").message
+    assert deal.number not in Notification.objects.get(user=user, event_code="deal.assigned").message
+
+    task = CalcTask(letter_number="IN-1", due=timezone.now() + timedelta(days=1))
+    pk = calc_tasks._notify_assignee(user.pk, deal, task, resolution=False)
+    message = Notification.objects.get(pk=pk).message
+    assert request_number in message and deal.number not in message
+
+    # без номера (старая запись) — как раньше, подпись из `deal_ref`
+    old = _deal("Насосы")
+    Deal.objects.filter(pk=old.pk).update(number="", number_seq=None, number_year=None)
+    old.refresh_from_db()
+    assert request_ref(old) == "Насосы"
+
+    with (
+        patch("notifications.signals._own_staff_user_ids", return_value=[user.pk]),
+        patch("notifications.signals.notify_new_rfq_by_email"),
+        patch("notifications.signals.push_notification_ws"),
+    ):
+        _notify_seller_team(deal, None)
+    team = Notification.objects.get(user=user, event_code="rfq.new").message
+    assert request_number in team and deal.number not in team

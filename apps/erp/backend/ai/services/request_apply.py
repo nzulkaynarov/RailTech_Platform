@@ -25,6 +25,8 @@ from typing import Any
 from django.db import transaction
 from django.utils import timezone
 
+from notifications.text_format import request_ref
+
 from ..models import ImportDraft, ImportDraftRow
 from .import_applied import REQUEST_TYPE, AppliedRecords, crm_user_id_of
 
@@ -462,7 +464,7 @@ def _notify_unrouted(deal, user, summary: str, *, state: str = "none") -> None:
         "импорта ещё раз либо заведите клиента в CRM.",
     )
     message = (
-        f"Заявка {deal.number or deal.pk} внесена в ERP: {summary[:300]}. Компания ещё не сопоставлена клиенту CRM, "
+        f"Заявка {request_ref(deal)} внесена в ERP: {summary[:300]}. Компания ещё не сопоставлена клиенту CRM, "
         f"поэтому письмо директору и расчёт не запущены. {tail} Заявка видна в списке «Заявки»."
     )
     params = {"company": name, "deal_id": deal.pk, "requested": requested, "state": state}

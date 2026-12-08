@@ -469,6 +469,7 @@ function cardOfCalc(calc: MockCalc, user: Me) {
   const sheet = present(calc, user);
   return {
     number: sheet.number,
+    request_number: sheet.request_number ?? null,
     title: sheet.title,
     client: sheet.client,
     step: sheet.step,
@@ -483,6 +484,7 @@ function cardOfCalc(calc: MockCalc, user: Me) {
 function cardOfDraft(user: Me): MockCard {
   return {
     number: DRAFT.number,
+    request_number: null,
     title: DRAFT.title,
     client: DRAFT.client,
     step: draftClosed ? "LOST" : "REQUEST",

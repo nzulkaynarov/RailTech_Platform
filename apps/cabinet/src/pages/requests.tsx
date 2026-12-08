@@ -5,7 +5,7 @@ import { BookOpen, FilePlus2, Inbox, Loader2, Lock, Paperclip, Plus, RotateCw, S
 import { toast } from '@/lib/toast';
 
 import { apiErrorKey } from '@/api/errors';
-import { isPortalApiError, type AttachmentRef, type ClientRequest, type RequestLineIn } from '@/api/portal';
+import { isPortalApiError, type AttachmentRef, type ClientRequest, type DealRef, type RequestLineIn } from '@/api/portal';
 import { useCatalog, useCreateRequest, useQuotes, useRequest, useRequests, useUploadFile } from '@/api/queries';
 import { ActionRequiredWidget } from '@/components/ActionRequiredWidget';
 import { OnboardingChecklist } from '@/components/onboarding/OnboardingChecklist';
@@ -54,6 +54,11 @@ function NewRequestButton() {
       </Button>
     </CanAct>
   );
+}
+
+/** Колонка «Проект»: у заявки в работе проекта ещё нет (`deal.number` — её собственный номер), поэтому — «—», а не «Заявка …». */
+function projectOf(deal: DealRef | null | undefined): DealRef | null {
+  return deal?.stage === 'project' ? deal : null;
 }
 
 type RequestFilterStatus = undefined | 'new' | 'quoted' | 'in_progress' | 'closed';
@@ -146,7 +151,7 @@ export function RequestsPage() {
               cell: (row) => <RequestStatusBadge request={row} />,
             },
             { id: 'created', header: t('pages.requests.columns.created'), cell: (row) => formatDate(row.created_at) },
-            { id: 'deal', header: t('pages.requests.columns.deal'), cell: (row) => <DealLink deal={row.deal} /> },
+            { id: 'deal', header: t('pages.requests.columns.deal'), cell: (row) => <DealLink deal={projectOf(row.deal)} /> },
           ]}
           actions={{
             header: t('common.actions'),
@@ -244,7 +249,7 @@ export function RequestDetailPage() {
                   ? { label: t('pages.requestDetail.source'), value: t(requestSourceKey(request.source)) }
                   : null,
                 request.manager_name ? { label: t('pages.requestDetail.manager'), value: request.manager_name } : null,
-                { label: t('pages.requestDetail.deal'), value: <DealLink deal={request.deal} showTitle /> },
+                { label: t('pages.requestDetail.deal'), value: <DealLink deal={projectOf(request.deal)} showTitle /> },
               ]}
             />
           </CardContent>

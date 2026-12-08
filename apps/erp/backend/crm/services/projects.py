@@ -22,6 +22,7 @@ from django.db import transaction
 from django.db.models import Q, QuerySet
 from django.utils import timezone
 from parties import do_not_work, test_companies
+from sales.services import deal_numbers
 
 from core.currency import BASE_CURRENCY
 
@@ -409,6 +410,7 @@ def project_row(deal) -> dict:
     return {
         "deal_id": deal.id,
         "number": deal.number or f"D-{deal.id}",
+        "request_number": deal_numbers.request_number_of(deal) or f"D-{deal.id}",
         "title": deal.title or "",
         "company_id": deal.company_id,
         "company_name": deal.company.name if deal.company_id else "",

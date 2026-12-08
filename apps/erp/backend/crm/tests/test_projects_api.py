@@ -30,6 +30,22 @@ def _card(user, deal_id):
     return api(user).get(f"{LIST}{deal_id}/")
 
 
+def test_row_carries_the_request_number_next_to_the_project_number(pw):  # noqa: F811
+    """NUM-TAILS: `number` — номер проекта (после принятия КП), `request_number` — номер заявки, он остаётся."""
+    from sales.services import deal_numbers
+
+    contract_in(pw, S.PENDING_CLIENT)
+    pw.deal.refresh_from_db()
+    expected = deal_numbers.request_number_of(pw.deal)
+    deal_numbers.promote_to_project(pw.deal)
+    pw.deal.refresh_from_db()
+    assert pw.deal.number != expected
+    row = api(pw.director).get(LIST).json()["results"][0]
+    assert (row["number"], row["request_number"]) == (pw.deal.number, expected)
+    card = _card(pw.director, pw.deal.id).json()
+    assert card["request_number"] == expected
+
+
 def test_list_shows_the_project_with_documents_and_client_status(pw):  # noqa: F811
     contract_in(pw, S.PENDING_CLIENT)
     response = api(pw.director).get(LIST)

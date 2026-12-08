@@ -653,6 +653,9 @@ class _Raw(BaseModel):
 class RawRow(_Raw):
     deal_id: int
     number: str = ""  # `Deal.number` из ERP (erp-internal 1.8.0); BFF номер не составляет
+    request_number: str = (
+        ""  # номер заявки из ERP (остаётся у проекта); пусто — старый ERP, тогда номер сделки
+    )
     title: str = ""
     company_id: int | None = None
     company_name: str = ""
