@@ -9,7 +9,7 @@ import { useListSupplierOrders } from "../../../shared/api/generated/platform-bf
 import { useFormat } from "../../../shared/lib/useFormat";
 import { CompanyCell } from "../../../shared/ui/EntityCell";
 import { DataTable, type DataColumn } from "../../../shared/ui/DataTable/DataTable";
-import { EmptyState } from "../../../shared/ui/EmptyState";
+import { ScopedEmptyState } from "../../../shared/ui/ScopedEmptyState";
 import { FilterBar, FilterField } from "../../../shared/ui/FilterBar";
 import { QueryState } from "../../../shared/ui/FormParts";
 import { LinkButton } from "../../../shared/ui/LinkButton";
@@ -298,7 +298,8 @@ export function OrdersTab() {
         <QueryState query={query} labels={labels} rows={10}>
           {(data) =>
             data.items.length === 0 ? (
-              <EmptyState
+              <ScopedEmptyState
+                scoped={q.trim() === "" && !status && !overdue}
                 title={t("orders.empty.title")}
                 text={t("orders.empty.text")}
                 action={

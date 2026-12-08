@@ -10,5 +10,8 @@
     "forbidden": "You do not have this capability.",
     "conflict": "The data has changed. Refresh the page.",
     "forbiddenPart": "you do not have this capability"
+  },
+  "testHidden": {
+    "hint": "Test companies are hidden; turn them on in your profile."
   }
 }
