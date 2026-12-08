@@ -225,6 +225,29 @@ class TestGuestView:
             assert forbidden not in text
         assert data["recipient_hint"] == "a***@example.uz"
 
+    def test_can_open_cabinet_is_true_only_when_the_contact_can_sign_in(self, quote, minted, client_contact):
+        """CLIENT-TRUTH-2: страница зовёт в кабинет только того, кому код можно выслать."""
+        _, raw = minted
+        assert open_(raw).json()["can_open_cabinet"] is True
+        client_contact.email = ""
+        client_contact.save()
+        assert open_(raw).json()["can_open_cabinet"] is False
+
+    def test_can_open_cabinet_is_false_for_a_guest_without_a_contact(self, quote, client_company):
+        from accounts.models import CustomUser
+
+        buyer = CustomUser.objects.create_user(username="g.buyer", email="g.buyer@example.uz", password="x")
+        quote.deal.contact = None
+        quote.deal.client = buyer
+        quote.deal.save()
+        _, raw = doc_links.mint_quote_link(quote)
+        assert open_(raw).json()["can_open_cabinet"] is False
+
+    def test_can_open_cabinet_is_false_when_the_company_has_no_cabinet(self, quote, minted, client_company):
+        _, raw = minted
+        client_company.types.clear()
+        assert open_(raw).json()["can_open_cabinet"] is False
+
     def test_guest_gets_pdf(self, quote, minted):
         _, raw = minted
         response = post("pdf", {"token": raw})

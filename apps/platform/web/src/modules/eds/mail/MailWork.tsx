@@ -253,7 +253,9 @@ export function Working({
           return t("mail.actions.leadOpened", { number: known.number });
         },
         () =>
-          void navigate(`/crm/leads?lead=${encodeURIComponent(known.number)}&panel=open&tab=card`),
+          void navigate(
+            `/crm/leads?lead=${encodeURIComponent(known.number)}&panel=open&tab=dialog`,
+          ),
       );
     } else if (action !== "register_incoming") setStep(action);
   };

@@ -61,7 +61,7 @@ describe("Клиенты · Клиенты (D1-2b)", () => {
       within(conversation).getByRole("link", {
         name: "Бобур Снабженцев · L-2033 — открыть переписку в «Ждут ответа»",
       }),
-    ).toHaveAttribute("href", "/crm/leads?lead=L-2033&chat=1");
+    ).toHaveAttribute("href", "/crm/leads?lead=L-2033&panel=open&tab=dialog");
 
     const requests = within(panel).getByRole("region", { name: "Заявки и проекты" });
     expect(within(requests).getByText("ЗВ-2026-031")).toBeVisible();

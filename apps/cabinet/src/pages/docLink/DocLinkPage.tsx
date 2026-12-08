@@ -171,7 +171,8 @@ function DocLinkBody({ token, doc }: { token: string; doc: DocLinkView }) {
       ? t(`docLink.reason.${availability.reason}`, { context: partner ? 'partner' : undefined })
       : null;
   const blocked = decideOpen ? reasonText(doc.decide) : null;
-  const noContact = doc.decide.reason === 'no_contact';
+  // В-1 и CLIENT-TRUTH-2: у получателя нет входа в кабинет (нет контакта, почты или доступа компании) — гость одного документа
+  const guestOnly = doc.decide.reason === 'no_contact' || !doc.can_open_cabinet;
   const other = doc.session === 'other_company';
   const name = me?.contact.name ?? '';
   // Действия вида документа (ДК-3): КП — три, договор — «подписать», акт — «принять» и «вернуть», счёт — ни одного
@@ -297,7 +298,7 @@ function DocLinkBody({ token, doc }: { token: string; doc: DocLinkView }) {
             <p className="rounded-md bg-muted px-3 py-2 text-sm" role="status">
               {t(`docLink.state.${acceptedWithoutSession ? 'accepted_guest' : doc.state}`, { context: kind })}
             </p>
-          ) : noContact ? (
+          ) : guestOnly ? (
             // В-1: адрес получателя не контакт компании — гость одного документа: ни действий, ни входа
             <p className="text-sm text-muted-foreground" role="status">
               {t('docLink.guestNote')}
@@ -335,7 +336,7 @@ function DocLinkBody({ token, doc }: { token: string; doc: DocLinkView }) {
             </p>
           ) : null}
 
-          {noContact ? null : (
+          {guestOnly ? null : (
             <>
               <Button type="button" variant="ghost" disabled={other} onClick={() => start({ action: 'open' })}>
                 {t('docLink.actions.open')}

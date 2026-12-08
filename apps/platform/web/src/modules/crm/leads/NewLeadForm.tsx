@@ -103,7 +103,7 @@ export function NewLeadForm({ onCancel }: { onCancel: () => void }) {
       {
         onSuccess: (result) => {
           refresh();
-          void navigate(`/crm/leads?lead=${result.lead}&panel=open&tab=card`, { replace: true });
+          void navigate(`/crm/leads?lead=${result.lead}&panel=open&tab=lead`, { replace: true });
         },
       },
     );
@@ -194,7 +194,7 @@ export function NewLeadForm({ onCancel }: { onCancel: () => void }) {
           {duplicate.lead ? (
             <>
               {t("newLead.errors.leadExists")}{" "}
-              <Link to={`/crm/leads?lead=${duplicate.lead}&panel=open&tab=card`}>
+              <Link to={`/crm/leads?lead=${duplicate.lead}&panel=open&tab=lead`}>
                 {duplicate.lead}
               </Link>
             </>

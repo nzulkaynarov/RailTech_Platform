@@ -14,7 +14,7 @@ export function MailOutcome({ result }: { result: InboundMailResult }) {
   if (result.outcome === "lead" && result.lead) {
     const text = t("mail.outcome.lead", { number: result.lead.number });
     return (
-      <Link to={`/crm/leads?lead=${encodeURIComponent(result.lead.number)}&panel=open&tab=card`}>
+      <Link to={`/crm/leads?lead=${encodeURIComponent(result.lead.number)}&panel=open&tab=dialog`}>
         {text}
       </Link>
     );

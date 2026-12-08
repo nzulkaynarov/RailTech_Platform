@@ -7,6 +7,7 @@ import type {
   ClientRequestRow,
   EdsFile,
   InvitationResendIn,
+  LeadCard,
   LeadCreated,
   LeadIn,
   LeadPage,
@@ -26,7 +27,7 @@ import { leadAccessFor } from "./crmLeadActions";
 import { teamOf } from "./leadTeam";
 import { parseUploadedFile } from "./edsDocuments";
 import { readCompanyMock } from "./fixtures/company";
-import { mockFlag } from "./fixtures/messages";
+import { mockFlag, readMessages } from "./fixtures/messages";
 import {
   type LeadMockRow,
   type LeadsMock,
@@ -151,6 +152,37 @@ function validateRequest(body: RequestFormIn, lead: LeadMockRow | undefined): Re
     );
   }
   return null;
+}
+
+/** Карточка лида по диалогу набора моков «Ждут ответа» — для номеров, которых нет в списке лидов (ЛИД-3: карточка одна). */
+function cardFromDialog(number: string): LeadCard | null {
+  const found = readMessages().leads.find((l) => l.item.lead === number.toUpperCase());
+  if (!found) return null;
+  const c = found.card;
+  return {
+    lead: c.lead,
+    name: c.name,
+    status: c.client_in_erp ? "client" : "dialog",
+    channel: c.channel,
+    language: c.language,
+    assigned: c.assigned,
+    contacts: c.contacts,
+    reply_via: c.reply_via,
+    reply_blocked: c.reply_blocked,
+    consent: { given_at: c.consent_given_at, method: null },
+    facts: c.facts,
+    need: c.request,
+    ...(c.letter ? { letter: c.letter } : {}),
+    interest: c.facts.interest,
+    handoff: c.handoff,
+    last_messages: [],
+    client: null,
+    client_contact: null,
+    confirmation: null,
+    first_response: { due_at: null, overdue: false },
+    invitation: null,
+    my: leadAccessFor(c.assigned),
+  };
 }
 
 export const crmLeadsHandlers = [
@@ -319,9 +351,19 @@ export const crmLeadsHandlers = [
     const denied = guard("crm.leads", "read");
     if (denied) return denied;
     const lead = findLead(readLeads(), String(params["lead"]));
-    if (!lead) return leadNotFound();
+    if (!lead) {
+      // Диалоги из «Ждут ответа» живут в своём наборе моков; в CRM это те же лиды, карточка у них одна (ЛИД-3)
+      const fromDialog = cardFromDialog(String(params["lead"]));
+      return fromDialog ? HttpResponse.json(fromDialog) : leadNotFound();
+    }
     const client = lead.card.client;
-    const card = { ...lead.card, my: leadAccessFor(lead.card.assigned) };
+    // Канал ответа решает CRM и для списка лидов, и для диалога — в моках он живёт в наборе диалогов (ЛИД-3: карточка одна)
+    const dialog = readMessages().leads.find((l) => l.item.lead === lead.row.lead)?.card;
+    const card = {
+      ...lead.card,
+      ...(dialog ? { reply_via: dialog.reply_via, reply_blocked: dialog.reply_blocked } : {}),
+      my: leadAccessFor(lead.card.assigned),
+    };
     return HttpResponse.json(
       client
         ? { ...card, client: { ...client, do_not_work: markOf(String(1000 + client.id)) } }

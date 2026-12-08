@@ -110,9 +110,10 @@ export function AppShell() {
   // В списках и таблицах боковое окно закрыто по умолчанию (открывается по ?panel=open);
   // на карточке конкретного объекта (:id) открыто на широком экране, если не закрыто явно.
   const crumbTitle = useCrumbTitleValue();
-  // Диалог лида (`/crm/leads?lead=…&chat=1`, ЛИД-2) — тоже карточка объекта: контекст лида открыт справа, как был в «Сообщениях».
+  // Лид в адресе (`/crm/leads?lead=…`, ЛИД-3) — карточка объекта: окно справа открыто само, как на карточке `:id`.
   const query = new URLSearchParams(location.search);
-  const dialogOpen = query.get("chat") === "1" && query.get("lead") !== null;
+  const dialogOpen =
+    match?.module.code === "crm" && match.section.key === "leads" && query.get("lead") !== null;
   const ownPanels = usePanels(
     me.id,
     match?.section,

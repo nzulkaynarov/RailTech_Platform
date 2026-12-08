@@ -24,6 +24,7 @@ for (const width of WIDTHS) {
       await loginAndWait(page, "manager@demo.example");
       await spaGoto(page, "/crm/leads?view=all");
       await page.getByRole("link", { name: "Открыть карточку Шахноза Демо" }).click();
+      await page.getByRole("tab", { name: "О лиде" }).click();
       await expect(
         page.getByText(
           /Письма на этот адрес не доходят: такого почтового домена нет · \d{2}\.\d{2}\.\d{4}/,

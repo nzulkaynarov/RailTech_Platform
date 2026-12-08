@@ -34,7 +34,7 @@ test.describe("CHAT-1: беседа из кабинета", () => {
       await row.getByRole("link", { name: /^Ответить/ }).click();
       await expect(page).toHaveURL(/lead=L-2070/);
       await expect(
-        page.getByRole("heading", { level: 2, name: "ООО «Пример-Снаб»" }),
+        page.getByRole("heading", { level: 3, name: "ООО «Пример-Снаб»" }),
       ).toBeVisible();
       await expect(
         page.locator(".pf-msg-bubble", { hasText: "Можно ли поставку разбить на две партии?" }),
@@ -44,6 +44,7 @@ test.describe("CHAT-1: беседа из кабинета", () => {
       ).toBeVisible();
       await expect(page.getByText("Уйдёт клиенту в кабинет")).toBeVisible();
       if (width === 1440) {
+        await page.getByRole("tab", { name: "О лиде" }).click();
         await expect(page.locator("#pf-context-panel")).toContainText(
           "не нужно — ответ уйдёт в кабинет",
         );

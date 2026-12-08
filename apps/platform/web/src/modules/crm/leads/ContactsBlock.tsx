@@ -54,7 +54,9 @@ function DuplicateNote({ duplicates }: { duplicates: LeadDuplicate[] }) {
                   size="small"
                   style={{ padding: 0 }}
                   to={
-                    d.lead ? `/crm/leads?lead=${d.lead}&panel=open` : clientPath(d.client_id ?? 0)
+                    d.lead
+                      ? `/crm/leads?lead=${d.lead}&panel=open&tab=lead`
+                      : clientPath(d.client_id ?? 0)
                   }
                 >
                   {d.name || d.lead}

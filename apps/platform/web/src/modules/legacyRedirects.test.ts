@@ -7,9 +7,18 @@ describe("старые адреса разделов — ЕВ-3б", () => {
   it.each([
     ["/dashboard/projects", "", "/eds/projects"],
     ["/crm/messages", "", "/crm/leads?view=waiting"],
-    ["/crm/messages", "?lead=L-2041", "/crm/leads?lead=L-2041&chat=1"],
+    ["/crm/messages", "?lead=L-2041", "/crm/leads?lead=L-2041&panel=open&tab=dialog"],
+    ["/crm/messages/L-2041", "", "/crm/leads?lead=L-2041&panel=open&tab=dialog"],
+    ["/crm/leads/L-2041", "", "/crm/leads?lead=L-2041&panel=open&tab=dialog"],
+    ["/crm/leads/L-2041", "?panel=open&tab=card", "/crm/leads?panel=open&tab=lead&lead=L-2041"],
+    ["/crm/leads", "?lead=L-2041&chat=1", "/crm/leads?lead=L-2041&panel=open&tab=dialog"],
+    [
+      "/crm/leads",
+      "?lead=L-2041&panel=open&tab=card",
+      "/crm/leads?lead=L-2041&panel=open&tab=lead",
+    ],
     ["/crm/leads", "?scope=waiting", "/crm/leads?view=waiting"],
-    ["/crm/leads", "?scope=waiting&lead=L-2041", "/crm/leads?lead=L-2041&chat=1"],
+    ["/crm/leads", "?scope=waiting&lead=L-2041", "/crm/leads?lead=L-2041&panel=open&tab=dialog"],
     ["/crm/leads", "?scope=overdue&channel=web", "/crm/leads?channel=web&view=overdue"],
     ["/crm/leads", "?scope=mine", "/crm/leads?view=mine"],
     ["/crm/leads", "?scope=all&status=new", "/crm/leads?status=new&view=all"],
@@ -49,7 +58,7 @@ describe("старые адреса разделов — ЕВ-3б", () => {
     ["/crm/leads", ""],
     ["/crm/leads", "?view=waiting"],
     ["/crm/leads", "?status=new&channel=web&q=a"],
-    ["/crm/leads/L-2041", ""],
+    ["/crm/leads", "?lead=L-2041&panel=open&tab=lead"],
   ])("%s%s — действующий адрес, не трогаем", (path, search) => {
     expect(legacyPath(path, search)).toBeUndefined();
   });

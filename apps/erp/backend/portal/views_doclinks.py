@@ -113,6 +113,7 @@ def _document(link, ctx: doc_links.ClientContext, modules=()) -> dict:
         "session": ctx.relation,
         "decide": decide,
         "ask": decide,
+        "can_open_cabinet": doc_links.can_open_cabinet(link, ctx),
         "actions": list(spec.actions),
         "lines": [],
         **spec.extra(doc),
