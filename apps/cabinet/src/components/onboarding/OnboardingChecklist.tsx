@@ -48,6 +48,8 @@ export interface OnboardingStepItem {
  * - Адаптируется под роли (`client`, `partner`, кандидат в партнёры).
  * - Шаг Telegram вызывает нативную привязку через `useTelegramStep`.
  * - Можно скрыть в текущем браузере (`localStorage`).
+ * - CLIENT-TRUTH F5: шаги компании уже сделаны коллегами к приходу нового человека — «все выполнены» ему ничего не говорит,
+ *   поэтому, когда всё готово с первого показа, блока нет; закрытый в этой сессии последний шаг по-прежнему праздничный.
  */
 export function OnboardingChecklist() {
   const { t } = useTranslation();
@@ -71,6 +73,11 @@ export function OnboardingChecklist() {
     { enabled: !dismissed && hasMyProducts },
   );
   const partnerAppQuery = useCompanyPartnerApplication({ enabled: !dismissed && !isPartner });
+
+  const loading = [companyQuery, telegramStatus, teamQuery, requestsQuery, partnerProductsQuery, partnerAppQuery].some(
+    (query) => query.isLoading,
+  );
+  const [sawPending, setSawPending] = useState(false);
 
   const handleDismiss = useCallback(() => {
     dismissChecklist();
@@ -172,7 +179,10 @@ export function OnboardingChecklist() {
     teamQuery.data,
   ]);
 
-  if (dismissed) return null;
+  const allDone = steps.every((step) => step.done);
+  if (!loading && !allDone && !sawPending) setSawPending(true); // запоминаем «были невыполненные шаги» (React: setState при рендере)
+
+  if (dismissed || loading || (allDone && !sawPending)) return null;
 
   const completedCount = steps.filter((s) => s.done).length;
   const totalCount = steps.length;

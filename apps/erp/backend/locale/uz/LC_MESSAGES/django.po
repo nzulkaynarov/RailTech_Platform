@@ -562,8 +562,14 @@ msgstr "Agar bu xatni kutmagan bölsangiz, uni oddiygina eʼtiborsiz qoldiring."
 msgid "Готовим договор <strong>%(contract_number)s</strong> — он появится в кабинете для согласования."
 msgstr "<strong>%(contract_number)s</strong> şartnomasini tayyorlayapmiz — u kelişiş uçun kabinetda paydo böladi."
 
+msgid "Готовим договор <strong>%(contract_number)s</strong> — менеджер пришлёт его вам на согласование."
+msgstr "<strong>%(contract_number)s</strong> şartnomasini tayyorlayapmiz — menejeringiz uni kelişiş uçun sizga yuboradi."
+
 msgid "Готовим договор %(contract_number)s — он появится в кабинете для согласования."
 msgstr "%(contract_number)s şartnomasini tayyorlayapmiz — u kelişiş uçun kabinetda paydo böladi."
+
+msgid "Готовим договор %(contract_number)s — менеджер пришлёт его вам на согласование."
+msgstr "%(contract_number)s şartnomasini tayyorlayapmiz — menejeringiz uni kelişiş uçun sizga yuboradi."
 
 msgid "Принятие КП — ещё не подпись договора: договор подписывается отдельно."
 msgstr "Tijorat taklifini qabul qiliş — hali şartnomaga imzo emas: şartnoma alohida imzolanadi."

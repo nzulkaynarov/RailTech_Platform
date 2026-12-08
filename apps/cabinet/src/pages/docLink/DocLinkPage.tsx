@@ -99,6 +99,8 @@ function DocLinkBody({ token, doc }: { token: string; doc: DocLinkView }) {
   const member = doc.session === 'member';
   const decideOpen = doc.state === 'open';
   const kind = doc.kind;
+  // CLIENT-TRUTH F4: «договор появится в вашем кабинете» — только вошедшему; у гостя Кабинета может не быть.
+  const acceptedWithoutSession = doc.state === 'accepted' && kind === 'quote' && !member;
   // ДК-5: запрос цены и заказ поставщику — партнёрская проекция (его позиции и цены), действия — ответить и подтвердить
   const partner = kind === 'price_request' || kind === 'supplier_order';
 
@@ -293,7 +295,7 @@ function DocLinkBody({ token, doc }: { token: string; doc: DocLinkView }) {
 
           {!decideOpen ? (
             <p className="rounded-md bg-muted px-3 py-2 text-sm" role="status">
-              {t(`docLink.state.${doc.state}`, { context: kind })}
+              {t(`docLink.state.${acceptedWithoutSession ? 'accepted_guest' : doc.state}`, { context: kind })}
             </p>
           ) : noContact ? (
             // В-1: адрес получателя не контакт компании — гость одного документа: ни действий, ни входа

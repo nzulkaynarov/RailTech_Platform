@@ -217,6 +217,24 @@ describe('документ по ссылке: КП закрыто вместе �
   });
 });
 
+describe('документ по ссылке: принятое КП (CLIENT-TRUTH F4)', () => {
+  it('гость без входа: кабинета не обещаем — договор пришлёт менеджер', async () => {
+    open('done-token-0123456789');
+    await quoteHeading();
+
+    expect(await screen.findByText('Предложение принято. Менеджер пришлёт вам договор.')).toBeInTheDocument();
+    expect(screen.queryByText(/появится в вашем кабинете/)).not.toBeInTheDocument();
+  });
+
+  it('вошедший контакт: договор появится в его кабинете', async () => {
+    signedIn();
+    open('done-token-0123456789');
+    await quoteHeading();
+
+    expect(await screen.findByText('Предложение принято. Договор появится в вашем кабинете.')).toBeInTheDocument();
+  });
+});
+
 describe('документ по ссылке: вошедший контакт', () => {
   it('код не нужен: вопрос уходит текстом, принять — после подтверждения', async () => {
     signedIn();

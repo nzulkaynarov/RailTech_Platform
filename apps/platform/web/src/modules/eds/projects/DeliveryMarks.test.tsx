@@ -62,6 +62,27 @@ describe("Проект: отметки доставки", () => {
     );
   });
 
+  it("источник отметки необязателен и уходит на сервер, когда выбран", async () => {
+    signIn("supply@demo.example");
+    const sent: (string | null)[] = [];
+    server.use(
+      http.post("*/eds/projects/:ref/delivery", async ({ request }) => {
+        const form = await request.formData();
+        sent.push(form.get("channel") as string | null);
+        return HttpResponse.json({ code: "STOP", message: "x", source: "bff" }, { status: 400 });
+      }),
+    );
+    renderAt(PR97);
+    const card = await execution();
+    const dialog = await openDialog(card, "Отправлено, в пути", "Отправлено клиенту, в пути");
+    fireEvent.mouseDown(within(dialog).getByRole("combobox", { name: "Откуда известно" }));
+    fireEvent.click(await screen.findByText("телефон"));
+    fireEvent.click(screen.getByRole("button", { name: "Сохранить", hidden: true }));
+    await waitFor(() => {
+      expect(sent).toEqual(["phone"]);
+    });
+  });
+
   it("менеджер видит исполнение без отметок", async () => {
     signIn("manager@demo.example");
     renderAt(PR97);

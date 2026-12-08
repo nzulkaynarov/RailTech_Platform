@@ -39,7 +39,14 @@ def issue_portal_session(
         user_agent=user_agent,
         expires_at=timezone.now() + timezone.timedelta(days=max_age_days),
     )
-    contact.last_login_at = timezone.now()
+    now = timezone.now()
+    first_login = contact.last_login_at is None
+    contact.last_login_at = now
     contact.save(update_fields=["last_login_at"])
+    if first_login:
+        # CLIENT-TRUTH F5: новый пользователь не наследует прошлое компании в колокольчике (оно остаётся в ленте, прочитанным).
+        from portal.services.notices import mark_backlog_read
+
+        mark_backlog_read(contact, contact.invited_at or now)
     activate_on_first_login(contact.company_id)  # приглашённый поставщик: первый вход делает отношение активным
     return session, raw_token

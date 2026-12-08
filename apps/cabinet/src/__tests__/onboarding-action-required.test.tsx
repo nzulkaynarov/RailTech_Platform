@@ -1,7 +1,8 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 
+import { setMockTelegram } from '@/mocks/handlers';
 import { portalServer } from '@/mocks/server';
 import { renderApp, signedIn } from '@/test/render';
 import { expectNoAxeViolations, heading, showAllDecisions } from '@/test/screens';
@@ -27,7 +28,7 @@ describe('чек-лист «Первые шаги» и расширенный в
       renderApp('/requests');
       await heading('Заявки');
 
-      expect(screen.getByText('Первые шаги в кабинете')).toBeInTheDocument();
+      expect(await screen.findByText('Первые шаги в кабинете')).toBeInTheDocument();
       expect(screen.getByText('Реквизиты компании')).toBeInTheDocument();
       expect(screen.getByText('Уведомления в Telegram')).toBeInTheDocument();
       expect(screen.getByText('Создать первую заявку')).toBeInTheDocument();
@@ -55,6 +56,17 @@ describe('чек-лист «Первые шаги» и расширенный в
       await heading('Заявки');
       expect(await screen.findByText('Реквизиты компании')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Показать' })).not.toBeInTheDocument();
+    });
+
+    it('CLIENT-TRUTH F5: всё уже сделано коллегами к первому показу — блока «Первые шаги» нет', async () => {
+      signedIn('actor', 'demo');
+      setMockTelegram({ linked: true }); // демо: три шага из четырёх; четвёртый — личный — тоже закрыт
+      renderApp('/requests');
+      await heading('Заявки');
+
+      await waitFor(() => expect(screen.queryByText(/Все шаги выполнены|Первые шаги/)).not.toBeInTheDocument());
+      await new Promise((resolve) => setTimeout(resolve, 50)); // данные чек-листа пришли, блок так и не появился
+      expect(screen.queryByText(/Первые шаги в кабинете/)).not.toBeInTheDocument();
     });
 
     it('позволяет скрыть чек-лист по кнопке закрытия', async () => {
