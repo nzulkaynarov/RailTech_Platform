@@ -179,7 +179,9 @@ class ProjectDeliveryView(RoleGatedViewMixin, APIView):
             return value if isinstance(value, str) else ""
 
         mark = DeliveryMark(
-            action=text("action"), on_date=text("on_date"), waybill=text("waybill"),
+            action=text("action"),
+            on_date=text("on_date"),
+            waybill=text("waybill"),
             proof=request.FILES.get("file"),
             channel=text("channel"),
         )
