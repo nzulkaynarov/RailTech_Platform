@@ -17,7 +17,7 @@
     "overdue": "Overdue",
     "dueNone": "awaiting resolution",
     "empty": {
-      "title": "No costing tasks",
+      "title": "No open requests",
       "text": "Nothing here yet.",
       "action": "Refresh",
       "mineTitle": "You have no costing tasks",

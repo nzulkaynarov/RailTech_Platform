@@ -26,7 +26,7 @@ export function useRefreshMessages(): () => void {
   };
 }
 
-/** «Забрать» и «Вернуть боту»: итог словами (успех и отказ CRM — «лида уже забрал …»). */
+/** «Взять» и «Вернуть боту»: итог словами (успех и отказ CRM — «лида уже забрал …»). */
 export function useLeadActions(lead: string) {
   const { t } = useTranslation("messages");
   const { message } = App.useApp();

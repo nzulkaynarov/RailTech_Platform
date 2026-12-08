@@ -118,7 +118,7 @@ export function QueueRow({ item, primary = false }: { item: QueueItem; primary?:
               {
                 onSuccess: () => {
                   onSuccess(t("modules:dashboard.queue.quick.taken"))();
-                  // как «Забрать» в «Лидах»: взяли — сразу в диалог с клиентом
+                  // как «Взять» в «Лидах»: взяли — сразу в диалог с клиентом
                   void navigate(objectLink(item.object));
                 },
                 onError,

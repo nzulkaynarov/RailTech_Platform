@@ -27,11 +27,11 @@ test.describe("СЦ-7: тексты и числа", () => {
   for (const width of WIDTHS) {
     test(`длинное письмо в карточке лида свёрнуто — ${String(width)}`, async ({ page }) => {
       await signInAt(page, width, "manager@demo.example");
-      await spaGoto(page, "/crm/leads?lead=L-2060&panel=open&tab=card");
+      await spaGoto(page, "/crm/leads?lead=L-2060&panel=open&tab=lead");
       const panel = width < 768 ? page.getByRole("dialog") : page.locator("#pf-context-panel");
       const toggle = panel.getByRole("button", { name: "Показать полностью" });
       await expect(toggle.first()).toBeVisible();
-      // запрос уже есть в сообщении: отдельным блоком «Что известно · Запрос» он не повторяется
+      // запрос показан один раз — на вкладке «О лиде»; сообщения лида — на «Переписке»
       await expect(panel.getByText("Позиция 18:")).toHaveCount(1);
       await shot(page, "lead-panel-email");
       await toggle.first().click();
@@ -40,14 +40,6 @@ test.describe("СЦ-7: тексты и числа", () => {
       await panel.getByRole("button", { name: /^Закрыть: / }).click();
       const spam = page.getByRole("menuitem", { name: "Спам" });
       await expect(spam).toBeVisible();
-      const lastMessage = panel.locator(".pf-crm-message").last();
-      await lastMessage.scrollIntoViewIfNeeded();
-      const [menuBox, messageBox] = await Promise.all([
-        spam.boundingBox(),
-        lastMessage.boundingBox(),
-      ]);
-      expect(menuBox && messageBox && menuBox.y >= messageBox.y + messageBox.height - 1).toBe(true);
-      await expect(lastMessage).toBeVisible();
       await page.getByRole("menuitem", { name: "Дубль" }).scrollIntoViewIfNeeded();
       await shot(page, "lead-panel-close-menu", false);
       await expectNoViolations(page, `карточка лида ${String(width)}`);

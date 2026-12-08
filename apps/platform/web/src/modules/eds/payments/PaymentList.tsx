@@ -17,6 +17,7 @@ import { useLastDefined, useShownKey } from "../../../shared/lib/useShownKey";
 import { DataBlock, ListSkeleton } from "../../../shared/ui/DataBlock";
 import { useSortParam } from "../../../shared/ui/DataTable/sort";
 import { EmptyState } from "../../../shared/ui/EmptyState";
+import { ScopedEmptyState } from "../../../shared/ui/ScopedEmptyState";
 import { PageHeader } from "../../../shared/ui/PageHeader";
 import { withParams } from "../inbox/api";
 import { InvoiceRows } from "./InvoiceRows";
@@ -213,7 +214,8 @@ export function PaymentList() {
     const key = searching ? "search" : tab;
     const next = searching ? null : NEXT[invoiceTab];
     body = (
-      <EmptyState
+      <ScopedEmptyState
+        scoped={!searching}
         title={t(`payments:list.empty.${key}.title`)}
         text={t(`payments:list.empty.${key}.text`)}
         action={

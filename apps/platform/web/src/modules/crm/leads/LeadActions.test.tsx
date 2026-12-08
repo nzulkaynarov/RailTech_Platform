@@ -19,11 +19,13 @@ beforeEach(() => {
   resetZonesMock();
 });
 
-async function panel(email: string, lead: string): Promise<HTMLElement> {
+async function panel(email: string, lead: string, tab = "dialog"): Promise<HTMLElement> {
   signIn(email);
-  renderAt(`/crm/leads?lead=${lead}&panel=open&tab=card`);
+  renderAt(`/crm/leads?lead=${lead}&panel=open&tab=${tab}`);
   const element = await panelEl();
-  await within(element).findByRole("heading", { level: 3 });
+  await waitFor(() => {
+    expect(element.querySelector(".pf-fp-title")).not.toBeNull();
+  });
   return element;
 }
 
@@ -53,12 +55,12 @@ describe("ручки лида: «Закрыть» (LH-1)", () => {
     expect(leadRow("L-2050")?.row.status).toBe("lost");
     expect(await within(element).findByRole("button", { name: "Открыть заново" })).toBeVisible();
     expect(within(element).queryByRole("button", { name: /^Закрыть: / })).toBeNull();
-    // закрытая карточка: одна строка итога, ни «Ответить», ни «Забрать» — единственное действие «Открыть заново»
+    // закрытая карточка: одна строка итога, ни «Ответить», ни «Взять» — единственное действие «Открыть заново»
     expect(await within(element).findByTestId("lead-closed")).toHaveTextContent(
       "Закрыт · Отказ · Дорого",
     );
     expect(within(element).queryByRole("link", { name: "Ответить" })).toBeNull();
-    expect(within(element).queryByRole("button", { name: "Забрать" })).toBeNull();
+    expect(within(element).queryByRole("button", { name: "Взять" })).toBeNull();
   });
 
   it("«Заключено» закрывает лид клиентом одним подтверждением", async () => {
@@ -69,7 +71,7 @@ describe("ручки лида: «Закрыть» (LH-1)", () => {
       expect(leadRow("L-2050")?.row.status).toBe("client");
     });
     // «Клиент» — не закрытый лид: «Открыть заново» и строки «Закрыт · …» нет
-    await within(element).findByText("Клиент");
+    await within(element).findByText("Клиент", { selector: ".ant-tag" });
     expect(within(element).queryByRole("button", { name: "Открыть заново" })).toBeNull();
     expect(within(element).queryByText(/^Закрыт · /)).toBeNull();
   });
@@ -184,7 +186,7 @@ describe("ручки лида: «Закрыть» (LH-1)", () => {
   });
 
   it("лид у другого сотрудника: меню «Закрыть» нет; у директора (только чтение) — тоже", async () => {
-    const other = await panel("universal@demo.example", "L-2050");
+    const other = await panel("universal@demo.example", "L-2050", "lead");
     expect(within(other).queryByRole("button", { name: /^Закрыть: / })).toBeNull();
     expect(within(other).queryByRole("button", { name: /^Изменить: / })).toBeNull();
   });
@@ -220,7 +222,7 @@ describe("ручки лида: контакты (LH-1)", () => {
   }
 
   it("номер приводится к международному виду, пустая компания очищается, сохраняется только изменённое", async () => {
-    const element = await panel("manager@demo.example", "L-2050");
+    const element = await panel("manager@demo.example", "L-2050", "lead");
     const form = await edit(element);
     fireEvent.change(form.getByLabelText("Телефон"), { target: { value: "90 111 22 33" } });
     fireEvent.change(form.getByLabelText("Компания"), { target: { value: "ООО Новая" } });
@@ -235,7 +237,7 @@ describe("ручки лида: контакты (LH-1)", () => {
   });
 
   it("неверный номер не сохраняется: текст у формы, значение прежнее", async () => {
-    const element = await panel("manager@demo.example", "L-2050");
+    const element = await panel("manager@demo.example", "L-2050", "lead");
     const form = await edit(element);
     fireEvent.change(form.getByLabelText("Телефон"), { target: { value: "12-34" } });
     fireEvent.click(form.getByRole("button", { name: "Сохранить" }));
@@ -244,7 +246,7 @@ describe("ручки лида: контакты (LH-1)", () => {
   });
 
   it("пустое имя не уходит; дубль по номеру — предупреждение, правка сохранена", async () => {
-    const element = await panel("manager@demo.example", "L-2050");
+    const element = await panel("manager@demo.example", "L-2050", "lead");
     const form = await edit(element);
     fireEvent.change(form.getByLabelText("Имя"), { target: { value: " " } });
     fireEvent.click(form.getByRole("button", { name: "Сохранить" }));
@@ -317,11 +319,11 @@ describe("ручки лида: «Ждут ответа» (LH-1)", () => {
   async function openDialog(lead: string, name: string) {
     signIn("manager@demo.example");
     renderAt(`/crm/messages?lead=${lead}`);
-    return screen.findByRole("heading", { level: 2, name });
+    return screen.findByRole("heading", { level: 3, name });
   }
 
   it("«Передать коллеге» меняет ведущего у лида, который уже у вас", async () => {
-    await openDialog("L-2050", "Тимур Образцов");
+    await openDialog("L-2050", "Отабек Демо");
     fireEvent.click(await screen.findByRole("button", { name: /^Передать коллеге: / }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Передать" }));
@@ -365,9 +367,9 @@ describe("ручки лида: «Ждут ответа» (LH-1)", () => {
 });
 
 describe("закрытие из карточки: кто может и как (LEAD-CLOSE-PATH)", () => {
-  it("лид без ведущего: в карточке «Забрать», а в «Закрыть» все исходы; закрыв, сотрудник становится ведущим", async () => {
+  it("лид без ведущего: в карточке «Взять», а в «Закрыть» все исходы; закрыв, сотрудник становится ведущим", async () => {
     const element = await panel("manager@demo.example", "L-2048");
-    expect(within(element).getByRole("button", { name: "Забрать" })).toBeVisible();
+    expect(within(element).getByRole("button", { name: "Взять" })).toBeVisible();
     const dialog = await pick(element, "Отказ");
     await chooseOption(within(dialog).getByRole("combobox"), "Дорого");
     fireEvent.click(within(dialog).getByRole("button", { name: "Закрыть лид" }));
@@ -377,14 +379,14 @@ describe("закрытие из карточки: кто может и как (L
     expect(leadRow("L-2048")?.card.assigned?.name).toBe("Демо Менеджеров");
   });
 
-  it("«Забрать» в карточке делает сотрудника ведущим и убирает кнопку", async () => {
+  it("«Взять» в карточке делает сотрудника ведущим и убирает кнопку", async () => {
     const element = await panel("manager@demo.example", "L-2048");
-    fireEvent.click(within(element).getByRole("button", { name: "Забрать" }));
+    fireEvent.click(within(element).getByRole("button", { name: "Взять" }));
     await waitFor(() => {
       expect(leadRow("L-2048")?.card.assigned?.name).toBe("Демо Менеджеров");
     });
     await waitFor(() => {
-      expect(within(element).queryByRole("button", { name: "Забрать" })).toBeNull();
+      expect(within(element).queryByRole("button", { name: "Взять" })).toBeNull();
     });
   });
 
@@ -408,7 +410,7 @@ describe("закрытие из карточки: кто может и как (L
         return HttpResponse.json({ id: 1 }, { status: 201 });
       }),
     );
-    const element = await panel("manager@demo.example", "L-2077");
+    const element = await panel("manager@demo.example", "L-2077", "lead");
     expect(within(element).queryByRole("link", { name: "Позвонить" })).toBeNull();
     fireEvent.click(within(element).getByRole("button", { name: "Записать звонок" }));
     const dialog = await screen.findByRole("dialog");
@@ -423,7 +425,16 @@ describe("закрытие из карточки: кто может и как (L
 });
 
 describe("закрытый лид: диалог и список", () => {
-  it("диалог закрытого лида: «Закрыт · Отказ» вместо бота, без «Забрать», «Закрыть» и поля ответа; «Открыть заново» возвращает", async () => {
+  /** Карточка лида справа (шапка и действия) — ждём, пока она загрузится */
+  async function card(): Promise<HTMLElement> {
+    const element = await panelEl();
+    await waitFor(() => {
+      expect(element.querySelector(".pf-lead-card")).not.toBeNull();
+    });
+    return element;
+  }
+
+  it("диалог закрытого лида: «Закрыт · Отказ» вместо бота, без «Взять», «Закрыть» и поля ответа; «Открыть заново» возвращает", async () => {
     const state = readLeads();
     const closedLead = state.leads.find((l) => l.row.lead === "L-2050");
     if (!closedLead) throw new Error("fixture");
@@ -431,15 +442,11 @@ describe("закрытый лид: диалог и список", () => {
     closedLead.card.status = "lost";
     writeLeads(state);
     signIn("manager@demo.example");
-    renderAt("/crm/leads?lead=L-2050&chat=1");
-    const head = (await waitFor(() => {
-      const title = document.getElementById("pf-msg-dialog-title");
-      if (!title) throw new Error("no dialog");
-      return title.closest("header");
-    })) as HTMLElement;
+    renderAt("/crm/leads?lead=L-2050&panel=open&tab=dialog");
+    const head = await card();
     expect(await within(head).findByText("Закрыт · Отказ")).toBeVisible();
     expect(within(head).queryByText("Диалог ведёт бот")).toBeNull();
-    expect(within(head).queryByRole("button", { name: "Забрать" })).toBeNull();
+    expect(within(head).queryByRole("button", { name: "Взять" })).toBeNull();
     expect(within(head).queryByRole("button", { name: /^Закрыть: / })).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();
     fireEvent.click(within(head).getByRole("button", { name: "Открыть заново" }));
@@ -453,12 +460,8 @@ describe("закрытый лид: диалог и список", () => {
 
   it("открытый лид: диалог как был — ни «Закрыт», ни «Открыть заново»", async () => {
     signIn("manager@demo.example");
-    renderAt("/crm/leads?lead=L-2050&chat=1");
-    const head = (await waitFor(() => {
-      const title = document.getElementById("pf-msg-dialog-title");
-      if (!title) throw new Error("no dialog");
-      return title.closest("header");
-    })) as HTMLElement;
+    renderAt("/crm/leads?lead=L-2050&panel=open&tab=dialog");
+    const head = await card();
     await within(head).findByRole("button", { name: /^Закрыть: / });
     expect(within(head).queryByText(/^Закрыт · /)).toBeNull();
     expect(within(head).queryByRole("button", { name: "Открыть заново" })).toBeNull();

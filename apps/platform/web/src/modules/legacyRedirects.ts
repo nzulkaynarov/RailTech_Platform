@@ -27,16 +27,39 @@ const enc = encodeURIComponent;
 export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
   // Главная · Проекты — реестр проектов Документов (ЕВ-3а)
   { path: "/dashboard/projects", to: () => "/eds/projects", removeAfter: REMOVE_AFTER },
-  // Очередь переписок стала видом «Ждут ответа» списка лидов (ЛИД-2); с номером лида — его диалог
+  // Очередь переписок стала видом «Ждут ответа» списка лидов (ЛИД-2); с номером лида — его карточка на «Переписке» (ЛИД-3)
   {
     path: "/crm/messages",
-    to: (query) => {
-      const lead = query.get("lead");
-      return lead ? `/crm/leads?lead=${enc(lead)}&chat=1` : "/crm/leads?view=waiting";
+    withId: true,
+    to: (query, id) => {
+      const lead = id ?? query.get("lead");
+      return lead
+        ? `/crm/leads?lead=${enc(lead)}&panel=open&tab=dialog`
+        : "/crm/leads?view=waiting";
     },
     removeAfter: REMOVE_AFTER,
   },
-  // Два ряда вкладок лидов (`?scope=waiting|mine|overdue|all`) → один ряд видов (`?view=`, ЛИД-2)
+  // Страница лида `/crm/leads/L-2041` (до ЛИД-3 — отдельная карточка) → карточка справа над списком; старая вкладка
+  // `card` — «О лиде», остальное — «Переписка»
+  {
+    path: "/crm/leads",
+    withId: true,
+    to: (query, id) => {
+      if (!id) return undefined;
+      const next = new URLSearchParams(query);
+      next.delete("scope");
+      next.delete("chat");
+      next.set("lead", id);
+      next.set("panel", "open");
+      const tab = next.get("tab");
+      const keep = tab === "lead" || tab === "similar" || (tab === "card" && !next.get("create"));
+      next.set("tab", keep ? (tab === "card" ? "lead" : tab) : "dialog");
+      return `/crm/leads?${next.toString()}`;
+    },
+    removeAfter: REMOVE_AFTER,
+  },
+  // Два ряда вкладок лидов (`?scope=waiting|mine|overdue|all`) → один ряд видов (`?view=`, ЛИД-2); диалог на весь экран
+  // (`?chat=1`) и вкладка `card` → вкладки одной карточки (ЛИД-3)
   {
     path: "/crm/leads",
     listOnly: true,

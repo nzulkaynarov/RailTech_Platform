@@ -4,7 +4,7 @@ import { loginAndWait, spaGoto } from "./support/app";
 import { expectNoViolations } from "./support/axe";
 import { chooseOption } from "./support/fields";
 
-// Закрытый лид на MSW: после «Отказа» диалог и карточка одной строкой «Закрыт · Отказ», без «Забрать», «Закрыть», поля
+// Закрытый лид на MSW: после «Отказа» диалог и карточка одной строкой «Закрыт · Отказ», без «Взять», «Закрыть», поля
 // ответа и «Диалог ведёт бот»; в закрытом списке у строки только «Открыть заново». Обе ширины, axe на каждом экране.
 const WIDTHS = [1512, 390] as const;
 
@@ -25,7 +25,7 @@ test.describe("лид закрыт: диалог, карточка, список
     }) => {
       await page.setViewportSize({ width, height: width < 768 ? 844 : 900 });
       await loginAndWait(page, "manager@demo.example");
-      await spaGoto(page, "/crm/leads?lead=L-2050&panel=open&tab=card");
+      await spaGoto(page, "/crm/leads?lead=L-2050&panel=open&tab=lead");
       await expect(page.getByRole("heading", { level: 3, name: "Отабек Демо" })).toBeVisible();
 
       // открытый лид: «Закрыть» есть, «Открыть заново» и строки итога нет
@@ -48,20 +48,14 @@ test.describe("лид закрыт: диалог, карточка, список
       await shot(page, "closed-card");
       await expectNoViolations(page, `закрытая карточка ${String(width)}`);
 
-      // диалог: итог вместо бота, ни «Забрать», ни поля ответа
-      await spaGoto(page, "/crm/leads?lead=L-2050&chat=1");
-      const head = page.locator(".pf-msg-dialog-head");
-      await expect(head.getByTestId("lead-closed")).toHaveText("Закрыт · Отказ · Дорого");
-      const thread = page.locator(".pf-msg-dialog");
-      await expect(thread.getByText("Диалог ведёт бот")).toHaveCount(0);
-      await expect(thread.getByRole("button", { name: "Забрать" })).toHaveCount(0);
-      await expect(thread.getByRole("textbox")).toHaveCount(0);
-      if (width < 768) {
-        await head.getByRole("button", { name: "Карточка" }).click();
-        await expect(page.getByRole("button", { name: "Открыть заново" })).toBeVisible();
-      } else {
-        await expect(head.getByRole("button", { name: "Открыть заново" })).toBeVisible();
-      }
+      // «Переписка» той же карточки: итог вместо бота, ни «Взять», ни поля ответа
+      await spaGoto(page, "/crm/leads?lead=L-2050&panel=open&tab=dialog");
+      const card = page.locator(".pf-lead-card");
+      await expect(card.getByTestId("lead-closed")).toHaveText("Закрыт · Отказ · Дорого");
+      await expect(card.getByText("Диалог ведёт бот")).toHaveCount(0);
+      await expect(card.getByRole("button", { name: "Взять" })).toHaveCount(0);
+      await expect(card.getByRole("textbox")).toHaveCount(0);
+      await expect(card.getByRole("button", { name: "Открыть заново" })).toBeVisible();
       await shot(page, "closed-dialog");
       await expectNoViolations(page, `закрытый диалог ${String(width)}`);
 
@@ -83,7 +77,7 @@ test.describe("лид закрыт: диалог, карточка, список
     }) => {
       await page.setViewportSize({ width, height: width < 768 ? 844 : 900 });
       await loginAndWait(page, "manager@demo.example");
-      await spaGoto(page, "/crm/leads?lead=L-2050&panel=open&tab=card");
+      await spaGoto(page, "/crm/leads?lead=L-2050&panel=open&tab=lead");
       await expect(page.getByRole("heading", { level: 3, name: "Отабек Демо" })).toBeVisible();
 
       await page.getByRole("button", { name: /^Закрыть: / }).click();

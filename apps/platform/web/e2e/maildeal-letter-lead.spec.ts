@@ -46,7 +46,7 @@ test.describe("MAIL-DEAL: письмо и лид из него", () => {
   }) => {
     for (const width of WIDTHS) {
       await signInAt(page, "manager@demo.example", width);
-      await spaGoto(page, "/crm/leads?lead=L-2091&panel=open&tab=card");
+      await spaGoto(page, "/crm/leads?lead=L-2091&panel=open&tab=lead");
       await expect(page.getByRole("heading", { name: "Письмо с темой Демо" })).toBeVisible();
       const link = page.getByRole("link", { name: "Открыть письмо" });
       await expect(link.first()).toHaveAttribute("href", "/eds/mail/18");
@@ -55,7 +55,7 @@ test.describe("MAIL-DEAL: письмо и лид из него", () => {
       await shot(page, "lead-card");
       await expectNoViolations(page, `карточка лида ${String(width)}`);
 
-      await spaGoto(page, "/crm/leads?lead=L-2091&create=1&panel=open&tab=card");
+      await spaGoto(page, "/crm/leads?lead=L-2091&create=1&panel=open&tab=lead");
       await expect(page.getByRole("link", { name: "Открыть письмо" }).first()).toBeVisible();
       await expect(page.getByText("Без основания обработки данных заявку не создать")).toHaveCount(
         0,

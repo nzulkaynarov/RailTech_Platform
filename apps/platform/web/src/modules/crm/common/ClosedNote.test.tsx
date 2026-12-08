@@ -35,7 +35,7 @@ describe("ClosedNote: итог закрытого лида", () => {
     expect(note).toHaveTextContent("Закрыт · Дубль · L-2049");
     expect(screen.getByRole("link", { name: "L-2049" })).toHaveAttribute(
       "href",
-      "/crm/leads?lead=L-2049&panel=open",
+      "/crm/leads?lead=L-2049&panel=open&tab=lead",
     );
   });
 

@@ -23,6 +23,7 @@ test.describe("КОНТР-1а: компания рядом с лидом", () =>
       await settledScreenshot(page, `leads-list-${String(width)}`);
       await expectNoViolations(page, `список ${String(width)}`);
       await link.click();
+      await page.getByRole("tab", { name: "О лиде" }).click();
       const panel = page.locator("#pf-context-panel");
       await expect(panel.getByRole("heading", { name: "Бобур Снабженцев" })).toBeVisible();
       await expect(panel.locator("dt", { hasText: /^Компания$/ }).first()).toBeVisible();
@@ -45,6 +46,7 @@ test(
     await settledScreenshot(page, "leads-list-390");
     await expectNoViolations(page, "список 390");
     await page.getByRole("link", { name: "Открыть карточку Бобур Снабженцев" }).first().click();
+    await page.getByRole("tab", { name: "О лиде" }).click();
     const card = page.getByRole("dialog").filter({ hasText: "Бобур Снабженцев" });
     await expect(card.locator("dt", { hasText: /^Компания$/ }).first()).toBeVisible();
     await expect(card.locator("dt", { hasText: /^Клиент$/ })).toHaveCount(0);

@@ -78,7 +78,7 @@ describe("Расчёт · Заявки в расчёте", () => {
   it("«Мои расчёты» без заданий — пустое состояние словами и с действием", async () => {
     signIn("accountant@demo.example");
     renderAt("/erp/calc");
-    expect(await screen.findByText("Пока пусто.")).toBeVisible();
+    expect(await screen.findByText(/^Пока пусто\./)).toBeVisible();
   });
 
   it("клик по строке — «Задание» в боковом окне без перехода", async () => {

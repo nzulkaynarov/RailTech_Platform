@@ -215,7 +215,7 @@ describe("каркас на 1440", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Показать панель" }));
     expect(await screen.findByRole("complementary", { name: "Боковое окно" })).toBeVisible();
     expect(router.state.location.search).toContain("panel=open");
-    expect(screen.getByRole("tab", { name: "Карточка" })).toBeVisible();
+    expect(screen.getByRole("tab", { name: "Переписка" })).toBeVisible();
   });
 
   it("форма без таблицы: кнопки окна нет, пустое окно с «Объект не выбран» не открывается даже по ?panel=open (ЕВ-0)", async () => {
@@ -384,7 +384,7 @@ describe("единая кнопка «Создать»", () => {
     expect(within(dialog).getByRole("heading", { name: "Продажи" })).toBeInTheDocument();
     expect(within(dialog).getByRole("link", { name: /^Лид/ })).toHaveAttribute(
       "href",
-      "/crm/leads?new=1&panel=open&tab=card",
+      "/crm/leads?new=1&panel=open&tab=dialog",
     );
     expect(within(dialog).getByRole("link", { name: /^Заявка/ })).toHaveAttribute(
       "href",
