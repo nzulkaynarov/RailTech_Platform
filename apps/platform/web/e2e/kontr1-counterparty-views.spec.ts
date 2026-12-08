@@ -108,15 +108,11 @@ for (const { width, height } of SIZES) {
         ? Number(/(\d+)$/.exec(await selected.innerText())?.[1])
         : await count(page, "Ждут решения");
       expect(total).toBeGreaterThan(0);
-      const applications = page
-        .getByRole("region", { name: "Заявки на подключение" })
-        .or(
-          page
-            .locator("section")
-            .filter({
-              has: page.getByRole("heading", { level: 2, name: "Заявки на подключение" }),
-            }),
-        );
+      const applications = page.getByRole("region", { name: "Заявки на подключение" }).or(
+        page.locator("section").filter({
+          has: page.getByRole("heading", { level: 2, name: "Заявки на подключение" }),
+        }),
+      );
       const bank = page.locator("section").filter({
         has: page.getByRole("heading", { level: 2, name: "Смена реквизитов" }),
       });
