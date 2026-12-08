@@ -366,27 +366,28 @@ describe("Контрагенты · виды одной таблицы (КОНТ
     expect(screen.queryByRole("tab", { name: /Смена реквизитов/ })).toBeNull();
   });
 
-  it("«Ждут решения»: заявки партнёров и смена реквизитов одним экраном, число — сумма двух очередей", async () => {
-    server.use(
-      http.get("*/crm/counterparties/counts", () =>
-        HttpResponse.json({
-          all: 3,
-          clients: 2,
-          partners: 1,
-          do_not_work: 0,
-          test: 0,
-          waiting: 5,
-        }),
-      ),
-    );
+  it("«Ждут решения»: число у вида равно строкам обеих секций, решённые заявки не показываются", async () => {
     await open("director@demo.example");
-    const waiting = await screen.findByRole("tab", { name: "Ждут решения 5" });
-    fireEvent.click(waiting);
-    expect(
-      await screen.findByRole("heading", { level: 2, name: "Заявки на подключение" }),
-    ).toBeVisible();
-    expect(screen.getByRole("heading", { level: 2, name: "Смена реквизитов" })).toBeVisible();
+    const tab = await screen.findByRole("tab", { name: /^Ждут решения \d+$/ });
+    const total = Number(/(\d+)$/.exec(tab.textContent)?.[1]);
+    expect(total).toBeGreaterThan(0);
+    fireEvent.click(tab);
+    const applications = (
+      await screen.findByRole("heading", { level: 2, name: "Заявки на подключение" })
+    ).closest("section") as HTMLElement;
+    const bank = screen
+      .getByRole("heading", { level: 2, name: "Смена реквизитов" })
+      .closest("section") as HTMLElement;
     expect(screen.queryByRole("searchbox")).toBeNull();
+    await waitFor(() => {
+      const appRows = within(applications).queryAllByRole("row").length - 1;
+      const bankRows = within(bank).queryAllByRole("listitem").length;
+      expect(Math.max(appRows, 0) + bankRows).toBe(total);
+    });
+    // по умолчанию — только ждущие решения; решённые видны лишь под «Все заявки»
+    for (const decided of ["Одобрена", "Отклонена", "Договор отправлен"]) {
+      expect(within(within(applications).getByRole("table")).queryByText(decided)).toBeNull();
+    }
   });
 
   it("роль без клиентов видит только партнёров и очередь, «Все» и «Клиенты» ей не показываются", async () => {

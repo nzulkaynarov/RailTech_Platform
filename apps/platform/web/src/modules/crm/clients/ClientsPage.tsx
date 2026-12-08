@@ -309,6 +309,11 @@ export function ClientsPage({ objectId }: { objectId?: string | undefined }) {
       tab: null,
     });
   };
+  const viewText = (key: CounterpartyViewKey) => {
+    const count = counts.data?.[key];
+    const name = t(`clients:kinds.${key}`);
+    return count === undefined || count === null ? name : `${name} ${String(count)}`;
+  };
   const viewLabel = (key: CounterpartyViewKey) => {
     const count = counts.data?.[key];
     return (
@@ -365,7 +370,7 @@ export function ClientsPage({ objectId }: { objectId?: string | undefined }) {
           <h2 id="pf-clients-queue-applications" className="pf-crm-queue-title">
             {t("clients:kinds.applications")}
           </h2>
-          <PartnerApplicationsPanel />
+          <PartnerApplicationsPanel defaultFilter="waiting" />
         </section>
       ) : null}
       {seesBankChanges ? (
@@ -461,7 +466,11 @@ export function ClientsPage({ objectId }: { objectId?: string | undefined }) {
             <Select
               id="pf-clients-view"
               value={view}
-              options={viewItems.map((item) => ({ value: item.key, label: item.label }))}
+              options={viewItems.map((item) => ({
+                value: item.key,
+                // Строкой: у узла в подписи антовский список подписывает пункт его значением («waiting»)
+                label: viewText(item.key),
+              }))}
               onChange={switchView}
             />
           </FilterField>

@@ -1,6 +1,6 @@
-import { type Page, expect, test } from "@playwright/test";
+import { type Locator, type Page, expect, test } from "@playwright/test";
 
-import { loginAndWait, settledScreenshot, spaGoto } from "./support/app";
+import { loginAndWait, railLinks, settledScreenshot, spaGoto } from "./support/app";
 import { expectNoViolations } from "./support/axe";
 
 // КОНТР-1 · «Контакты · Контрагенты» одним рядом видов (владелец 2026-11-30, доски 141–146): «Все · Клиенты · Партнёры ·
@@ -61,6 +61,91 @@ for (const { width, height } of SIZES) {
         await settledScreenshot(page, `kontr1-${slug}`);
         await expectNoViolations(page, `контрагенты · ${name}`);
       }
+    });
+
+    test("путь: меню → «Контрагенты» → «Ждут решения» кликами, число у вида — строки очереди", async ({
+      page,
+    }) => {
+      await loginAndWait(page, "director@demo.example");
+      const mobile = width <= 600;
+      const viewSelect = page.locator(".ant-select", {
+        has: page.getByRole("combobox", { name: "Тип контрагента" }),
+      });
+      let clicks = 0;
+      const click = async (target: Locator) => {
+        await target.click();
+        clicks += 1;
+      };
+      // Телефон: модули — в нижней панели, подменю — в шторке «Меню»; её открытие тоже нажатие
+      await click(
+        mobile
+          ? page
+              .getByRole("navigation", { name: "Модули" })
+              .getByRole("link", { name: /^Контакты/ })
+          : railLinks(page).filter({ hasText: "Контакты" }),
+      );
+      if (mobile) await click(page.getByRole("button", { name: "Меню", exact: true }));
+      await click(
+        page.getByRole("navigation", { name: "Разделы модуля" }).getByRole("link", {
+          name: /^Контрагенты/,
+        }),
+      );
+      await expect(page.getByRole("heading", { level: 1, name: "Контрагенты" })).toBeVisible();
+      const inMenuClicks = clicks;
+
+      // Вид «Ждут решения»: один клик по вкладке (1512) или выбор в списке (390, два нажатия)
+      const viewsClicks = clicks;
+      if (mobile) {
+        await click(viewSelect);
+        await click(page.locator(".ant-select-item-option", { hasText: /^Ждут решения \d+$/ }));
+      } else {
+        await click(page.getByRole("tab", { name: /^Ждут решения \d+$/ }));
+      }
+      await expect(page).toHaveURL(/\/crm\/clients\?view=waiting$/);
+      const selected = viewSelect.locator(".ant-select-selection-item");
+      if (mobile) await expect(selected).toHaveText(/^Ждут решения \d+$/);
+      const total = mobile
+        ? Number(/(\d+)$/.exec(await selected.innerText())?.[1])
+        : await count(page, "Ждут решения");
+      expect(total).toBeGreaterThan(0);
+      const applications = page
+        .getByRole("region", { name: "Заявки на подключение" })
+        .or(
+          page
+            .locator("section")
+            .filter({
+              has: page.getByRole("heading", { level: 2, name: "Заявки на подключение" }),
+            }),
+        );
+      const bank = page.locator("section").filter({
+        has: page.getByRole("heading", { level: 2, name: "Смена реквизитов" }),
+      });
+      await expect(applications.first()).toBeVisible();
+      await expect(bank).toBeVisible();
+      // число у вида = строки обеих секций; решённые заявки («Одобрена», «Отклонена») по умолчанию не показаны
+      const appRows = applications
+        .first()
+        .getByRole(mobile ? "listitem" : "row")
+        .filter({ hasNot: page.getByRole("columnheader") });
+      const bankRows = bank.getByRole("listitem");
+      await expect.poll(async () => (await appRows.count()) + (await bankRows.count())).toBe(total);
+      await expect(applications.first().getByText(/^(Одобрена|Отклонена)$/)).toHaveCount(0);
+
+      // Переключение вида кликом сбрасывает очередь и возвращает таблицу; число «Все» не меняется от вида
+      if (mobile) {
+        await viewSelect.click();
+        await page.locator(".ant-select-item-option", { hasText: /^Партнёры \d+$/ }).click();
+      } else {
+        await page.getByRole("tab", { name: /^Партнёры \d+$/ }).click();
+      }
+      await expect(page).toHaveURL(/\/crm\/clients\?view=partners$/);
+      await expect(page.getByRole("searchbox")).toBeVisible();
+      await settledScreenshot(page, "kontr1-switched");
+
+      console.log(
+        `КОНТР-1 ${String(width)}: меню → «Контрагенты» — ${String(inMenuClicks)} нажатия, до «Ждут решения» — ${String(clicks)} (вид: ${String(clicks - viewsClicks)})`,
+      );
+      expect(clicks).toBe(mobile ? 5 : 3);
     });
 
     test("«Ждут решения»: заявки партнёров и смена реквизитов одним экраном; старый адрес ведёт сюда", async ({

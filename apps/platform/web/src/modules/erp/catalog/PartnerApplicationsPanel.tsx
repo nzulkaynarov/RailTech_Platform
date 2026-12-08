@@ -44,7 +44,11 @@ import {
 import { errorFields } from "./errors";
 import { queryLabels } from "./labels";
 
-const STATUS_FILTERS: readonly (PartnerApplicationStatus | "all")[] = [
+// «Ждут решения» = новые + согласованные кандидатом: то же правило, что у pending_count и у числа вида (КОНТР-1)
+const WAITING_STATUSES: readonly PartnerApplicationStatus[] = ["submitted", "candidate_agreed"];
+type FilterStatus = PartnerApplicationStatus | "all" | "waiting";
+const STATUS_FILTERS: readonly FilterStatus[] = [
+  "waiting",
   "all",
   "submitted",
   "contract_sent",
@@ -52,7 +56,6 @@ const STATUS_FILTERS: readonly (PartnerApplicationStatus | "all")[] = [
   "approved",
   "rejected",
 ];
-type FilterStatus = PartnerApplicationStatus | "all";
 
 const KINDS: PartnerApplicationKind[] = ["manufacturer", "supplier", "principal", "other"];
 
@@ -65,14 +68,19 @@ const KINDS: PartnerApplicationKind[] = ["manufacturer", "supplier", "principal"
  * - Одобрение после согласия кандидата (без согласия — только с причиной в журнале, FX-1);
  * - Отклонение с указанием причины.
  */
-export function PartnerApplicationsPanel() {
+export function PartnerApplicationsPanel({
+  defaultFilter = "all",
+}: {
+  /** В очереди «Ждут решения» (Контрагенты) — `waiting`: решённые заявки только под «Все заявки». */
+  defaultFilter?: FilterStatus;
+}) {
   const { t } = useTranslation("catalog");
   const { date } = useFormat();
   const { me } = useAuth();
   const queryClient = useQueryClient();
-  const [filter, setFilter] = useState<FilterStatus>("all");
+  const [filter, setFilter] = useState<FilterStatus>(defaultFilter);
   const query = useListPartnerApplications({
-    status: filter === "all" ? undefined : filter,
+    status: filter === "all" || filter === "waiting" ? undefined : filter,
   });
 
   const [prepareRow, setPrepareRow] = useState<PartnerApplicationItem | null>(null);
@@ -334,8 +342,15 @@ export function PartnerApplicationsPanel() {
       </FilterBar>
 
       <QueryState query={query} labels={queryLabels(t)}>
-        {(data) =>
-          data.items.length === 0 ? (
+        {(all) => {
+          const data = {
+            ...all,
+            items:
+              filter === "waiting"
+                ? all.items.filter((i) => WAITING_STATUSES.includes(i.status))
+                : all.items,
+          };
+          return data.items.length === 0 ? (
             <EmptyState
               title={t("partnerApplications.empty.title")}
               text={t("partnerApplications.empty.hint")}
@@ -348,8 +363,8 @@ export function PartnerApplicationsPanel() {
               rows={data.items}
               rowKey={(r) => r.id}
             />
-          )
-        }
+          );
+        }}
       </QueryState>
 
       {remarksRow ? (

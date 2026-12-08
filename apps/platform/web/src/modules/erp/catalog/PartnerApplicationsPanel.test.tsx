@@ -18,6 +18,8 @@ async function openApplications(email: string) {
   signIn(email);
   const view = renderAt("/crm/clients?view=waiting");
   expect(await screen.findByRole("heading", { level: 1, name: "Контрагенты" })).toBeVisible();
+  // очередь «Ждут решения» открывается на ждущих; решённые заявки — под «Все заявки»
+  fireEvent.click(await screen.findByRole("radio", { name: "Все заявки" }));
   expect(await screen.findByText("ООО «Сталь-Транс»")).toBeVisible();
   return view;
 }
@@ -140,6 +142,7 @@ describe("Очередь заявок кандидатов в партнёры (
     );
     signIn("supply@demo.example");
     renderAt("/crm/clients?view=waiting");
+    fireEvent.click(await screen.findByRole("radio", { name: "Все заявки" }));
     const row = (await screen.findByText("ООО «Возврат-Партнёр»")).closest("tr");
     if (!row) throw new Error("Row not found");
     await clickRowAction(row, "Отправить договор");
