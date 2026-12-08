@@ -23,6 +23,7 @@ import type {
 } from "../shared/api/generated/model";
 import { failure } from "./adminUsers";
 import { leadAccessFor } from "./crmLeadActions";
+import { teamOf } from "./leadTeam";
 import { parseUploadedFile } from "./edsDocuments";
 import { readCompanyMock } from "./fixtures/company";
 import { mockFlag } from "./fixtures/messages";
@@ -208,8 +209,11 @@ export const crmLeadsHandlers = [
       overdue: 0,
       all: 0,
       closed: 0,
+      team: null,
     };
     for (const view of Object.keys(counts) as (keyof LeadViewCounts)[]) {
+      // «Команда» — только у держателя зоны (ЛИД-4): без зоны число `null`
+      if (view === "team" && teamOf(me) === null) continue;
       counts[view] = rows.filter((row) => inLeadView(row, view, me)).length;
     }
     return HttpResponse.json(counts);

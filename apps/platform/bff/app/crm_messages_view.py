@@ -73,6 +73,7 @@ def lead_access(lead: crm.LeadDetail, names: Names) -> LeadAccess:
         close=mine.close,
         discard=mine.discard,
         take=mine.take,
+        reassign=bool(mine.reassign),
         led_by=person(mine.led_by_user_id, names, mine.led_by_name),
     )
 

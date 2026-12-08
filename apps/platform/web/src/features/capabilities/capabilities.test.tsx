@@ -95,7 +95,8 @@ describe("Что может этот человек", () => {
     const contract = (await within(page).findByTestId("cap-rows")).querySelector(
       '[data-capability="contract"]',
     ) as HTMLElement;
-    expect(within(contract).getByText("Смотреть")).toBeVisible();
+    // CONTRACT-ROLE: менеджер продаж ведёт проект — раздел «Проекты» у роли «Менеджер» полный
+    expect(within(contract).getByText("Работать")).toBeVisible();
     fireEvent.click(within(contract).getByRole("button"));
     expect(
       within(contract).getByText("готовить договор по шаблону и отправлять клиенту"),

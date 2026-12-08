@@ -137,7 +137,7 @@ def test_every_code_the_roles_can_grant_is_named_by_some_action() -> None:
     ("roles", "key", "level"),
     [
         (["MANAGER"], "leads", "work"),
-        (["MANAGER"], "contract", "view"),
+        (["MANAGER"], "contract", "work"),
         (["MANAGER"], "payments", "view"),
         (["MANAGER"], "staff", "none"),
         (["ACCOUNTANT"], "payments", "decide"),

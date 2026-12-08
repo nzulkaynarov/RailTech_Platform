@@ -1,3 +1,4 @@
+import { teamOf } from "../leadTeam";
 import type {
   ClientCard,
   ClientInvitation,
@@ -796,5 +797,6 @@ export function inLeadView(
   if (view === "overdue") return waiting && row.overdue;
   if (view === "mine") return me !== undefined && row.assigned?.id === me;
   if (view === "unassigned") return !row.assigned;
+  if (view === "team") return row.assigned !== null && (teamOf(me)?.has(row.assigned.id) ?? false);
   return true;
 }

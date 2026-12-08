@@ -70,7 +70,8 @@ ROLE_EDS: dict[str, set[str]] = {
     # ADR-0025: директор подписывает, визы бухгалтера и юриста у него нет
     "DIRECTOR": set(EDS_PERMISSIONS)
     - {BUS, SIGNING, "payments.confirm", "approvals.visa_finance", "approvals.visa_legal"},
-    "MANAGER": {"letters.read", "registry.read", "memos.create", UPLOAD},
+    # CONTRACT-ROLE: «Проекты · Работать» — и выгрузка реестра
+    "MANAGER": {"letters.read", "registry.read", "registry.export", "memos.create", UPLOAD},
     "SUPPLY": {"registry.read", "memos.create"},
     "ENGINEER": {"registry.read", "memos.create"},
     "ACCOUNTANT": ACCOUNTANT,

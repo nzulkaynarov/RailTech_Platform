@@ -18,12 +18,13 @@ from app.domain.errors import ForbiddenError, Reason
 from app.domain.stages import OwnerMode, Stage
 from app.models.leads import Lead
 from app.models.responsibility_zones import ResponsibilityZone
+from app.repositories import lead_team
 from app.schemas.leads import LeadMyAccess
 from app.security.principal import Principal
 from app.services import lead_parts, staff_deputy
 
 # Коды зон из реестра (`responsibility_zones`): разбор лидов и продажи.
-LEAD_ZONES: Final = ("first_contact", "sales")
+LEAD_ZONES: Final = lead_team.LEAD_ZONES
 _FINAL_STAGES: Final = (Stage.LOST, Stage.WON, Stage.CUSTOMER)
 _TZ: Final = ZoneInfo("Asia/Tashkent")
 
@@ -69,6 +70,16 @@ async def holds_lead_zone(session: AsyncSession, user_id: int) -> bool:
     return (await session.scalar(stmt)) is not None
 
 
+async def holds_owner_zone(session: AsyncSession, lead: Lead, who: Principal) -> bool:
+    """LID-4: the lead of a person from a zone `who` holds — `who` may hand it to a colleague."""
+    owner = lead.assigned_user_id
+    if owner is None or owner == who.user_id or lead.discarded_kind is not None:
+        return False
+    if lead.stage in (Stage.LOST, Stage.WON):
+        return False
+    return await lead_team.is_team_member(session, who.user_id, owner)
+
+
 async def closer_access(session: AsyncSession, lead: Lead, who: Principal) -> CloserAccess:
     owner = current_owner(lead)
     if owner is None or owner == who.user_id:
@@ -112,6 +123,7 @@ async def my_access(session: AsyncSession, lead: Lead, who: Principal) -> LeadMy
         close=access.allowed,
         discard=access.allowed and lead.discarded_kind is None,
         take=current_owner(lead) is None and lead.assigned_user_id is None,
+        reassign=await holds_owner_zone(session, lead, who),
         led_by_user_id=led_by,
         led_by_name=await lead_parts.user_name(session, led_by) if led_by is not None else None,
     )

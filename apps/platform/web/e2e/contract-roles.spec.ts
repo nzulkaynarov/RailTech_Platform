@@ -89,15 +89,16 @@ test.describe("Договор: кто что делает", () => {
     await evidence(page, "ctroles-signed-with-note");
   });
 
-  test("менеджер: закрытые действия называют, кто их делает, шапка — чего ждёт сделка", async ({
+  test("без права «Проекты · Работать»: закрытые действия называют, кто их делает; указаний и «Ждём» нет", async ({
     page,
   }) => {
-    await loginAndWait(page, "manager@demo.example");
+    await loginAndWait(page, "engineer@demo.example");
     await page.setViewportSize(WIDTHS[0] ?? { width: 1512, height: 982 });
     await openProject(page, 105);
     const panel = page.getByRole(DOCS.role, { name: DOCS.name });
     await expect(page.getByText("Только чтение", { exact: true })).toBeVisible();
-    await expect(page.getByTestId("project-awaiting")).toContainText("Ждём:");
+    // CONTRACT-ROLE F2: «Ждём: …» — тем, кто может действовать; без права строки нет
+    await expect(page.getByTestId("project-awaiting")).toHaveCount(0);
     await expect(panel.getByTestId("signing-why").first()).toHaveText(
       "Отправляет на визы: Демо Бухгалтеров, Демо Директоров",
     );

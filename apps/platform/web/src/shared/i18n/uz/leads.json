@@ -15,7 +15,8 @@
     "unassigned": "Menejersiz",
     "overdue": "Muddati ötgan",
     "all": "Hammasi",
-    "closed": "Yopilgan"
+    "closed": "Yopilgan",
+    "team": "Jamoa"
   },
   "status": {
     "label": "Holat",

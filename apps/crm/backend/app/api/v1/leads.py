@@ -307,7 +307,8 @@ async def list_leads(
             description=(
                 "Вид списка (LID-1), одно правило и для списка, и для `/leads/view-counts`: "
                 "`waiting` ждут ответа, `mine` мои открытые, `unassigned` без ответственного, "
-                "`overdue` ждут и просрочен срок ответа, `all` открытые, `closed` закрытые"
+                "`overdue` ждут и просрочен срок ответа, `all` открытые, `closed` закрытые, "
+                "`team` лиды людей из зон, которые держит вызывающий (LID-4)"
             )
         ),
     ] = None,
@@ -373,7 +374,8 @@ async def partner_leads(
 
 @router.get("/leads/view-counts", response_model=LeadViewCounts)
 async def view_counts(who: Reader, container: ContainerDep) -> LeadViewCounts:
-    """Числа всех шести видов списка одним запросом (LID-1); «Мои» — лиды вызывающего."""
+    """Числа видов списка одним запросом (LID-1); «Мои» — лиды вызывающего, «Команда» (LID-4) —
+    `null`, если он не держит зону."""
     async with container.session_factory() as session:
         return LeadViewCounts(**await lead_views.counts(session, who.user_id))
 

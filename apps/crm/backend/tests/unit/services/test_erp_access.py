@@ -183,6 +183,9 @@ SUPPLY_PERMISSIONS = (
                 "quote.build",
                 "quote.edit_pricing",
                 "quote.send",
+                "contract.manage",
+                "contract.sign",
+                "fulfillment.act",
                 "finance.view",
             ),
         ),
@@ -234,7 +237,13 @@ async def test_provision_by_two_platform_roles_is_the_union(wired: dict[str, Any
     # deal.manage у обеих; people.read, quote.send (C1-G-4) и finance.view (Q-D2-4-1 п. 2) —
     # от менеджера, остальное — снабжение
     assert payload.permissions == _in_catalog_order(
-        *SUPPLY_PERMISSIONS, "people.read", "quote.send", "finance.view"
+        *SUPPLY_PERMISSIONS,
+        "people.read",
+        "quote.send",
+        "finance.view",
+        "contract.manage",
+        "contract.sign",
+        "fulfillment.act",
     )
 
 

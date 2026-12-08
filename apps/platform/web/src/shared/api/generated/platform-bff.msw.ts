@@ -37702,6 +37702,7 @@ export const getGetCrmConversationResponseLeadAccessMock = (
     close: faker.datatype.boolean(),
     discard: faker.datatype.boolean(),
     take: faker.datatype.boolean(),
+    reassign: faker.datatype.boolean(),
     led_by: faker.helpers.arrayElement([{ ...getGetCrmConversationResponsePersonRefMock() }, null]),
   },
   ...overrideResponse,
@@ -48995,6 +48996,7 @@ export const getGetCrmLeadViewCountsResponseMock = (
   overdue: faker.number.int({ min: 0 }),
   all: faker.number.int({ min: 0 }),
   closed: faker.number.int({ min: 0 }),
+  team: faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
   ...overrideResponse,
 });
 
@@ -49212,6 +49214,7 @@ export const getGetCrmLeadResponseLeadAccessMock = (
     close: faker.datatype.boolean(),
     discard: faker.datatype.boolean(),
     take: faker.datatype.boolean(),
+    reassign: faker.datatype.boolean(),
     led_by: faker.helpers.arrayElement([{ ...getGetCrmLeadResponsePersonRefMock() }, null]),
   },
   ...overrideResponse,

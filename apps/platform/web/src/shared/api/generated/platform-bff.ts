@@ -361,6 +361,7 @@ import type {
   ListCounterpartiesParams,
   ListCounterpartyPeopleParams,
   ListCrmClientsParams,
+  ListCrmLeadColleaguesParams,
   ListCrmLeadsParams,
   ListDictionaryItemsParams,
   ListEdsDealOptionsParams,
@@ -52637,42 +52638,58 @@ export function useGetCrmCloseOptions<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getListCrmLeadColleaguesUrl = () => {
-  return `/api/v1/crm/lead-colleagues`;
+export const getListCrmLeadColleaguesUrl = (params?: ListCrmLeadColleaguesParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/crm/lead-colleagues?${stringifiedParams}`
+    : `/api/v1/crm/lead-colleagues`;
 };
 
 /**
- * CRM `GET /team` (LH-1). Раздел `crm.leads` полный. Активные менеджеры и администраторы по имени, без почты, телефона и ролей; вызвавший исключён.
+ * CRM `GET /team` (LH-1). Раздел `crm.leads` полный. Активные менеджеры и администраторы по имени, без почты, телефона и ролей; вызвавший исключён. С `lead` держателю зоны, передающему лида человека своей зоны, — только люди его зон и он сам (себе передать можно).
  * @summary Кому передать взятого лида: активные менеджеры
  */
 export const listCrmLeadColleagues = async (
+  params?: ListCrmLeadColleaguesParams,
   options?: Parameters<typeof http>[1],
 ): Promise<LeadManagerList> => {
-  return http<LeadManagerList>(getListCrmLeadColleaguesUrl(), {
+  return http<LeadManagerList>(getListCrmLeadColleaguesUrl(params), {
     ...options,
     method: "GET",
   });
 };
 
-export const getListCrmLeadColleaguesQueryKey = () => {
-  return [`/api/v1/crm/lead-colleagues`] as const;
+export const getListCrmLeadColleaguesQueryKey = (params?: ListCrmLeadColleaguesParams) => {
+  return [`/api/v1/crm/lead-colleagues`, ...(params ? [params] : [])] as const;
 };
 
 export const getListCrmLeadColleaguesQueryOptions = <
   TData = Awaited<ReturnType<typeof listCrmLeadColleagues>>,
   TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
->(options?: {
-  query?: Partial<
-    UseQueryOptions<Awaited<ReturnType<typeof listCrmLeadColleagues>>, TError, TData>
-  >;
-  request?: SecondParameter<typeof http>;
-}) => {
+>(
+  params?: ListCrmLeadColleaguesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listCrmLeadColleagues>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getListCrmLeadColleaguesQueryKey();
+  const queryKey = queryOptions?.queryKey ?? getListCrmLeadColleaguesQueryKey(params);
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof listCrmLeadColleagues>>> = ({ signal }) =>
-    listCrmLeadColleagues({ signal, ...requestOptions });
+    listCrmLeadColleagues(params, { signal, ...requestOptions });
 
   return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
     Awaited<ReturnType<typeof listCrmLeadColleagues>>,
@@ -52692,6 +52709,7 @@ export function useListCrmLeadColleagues<
   TData = Awaited<ReturnType<typeof listCrmLeadColleagues>>,
   TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
 >(
+  params: undefined | ListCrmLeadColleaguesParams,
   options: {
     query: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof listCrmLeadColleagues>>, TError, TData>
@@ -52712,6 +52730,7 @@ export function useListCrmLeadColleagues<
   TData = Awaited<ReturnType<typeof listCrmLeadColleagues>>,
   TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
 >(
+  params?: ListCrmLeadColleaguesParams,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof listCrmLeadColleagues>>, TError, TData>
@@ -52732,6 +52751,7 @@ export function useListCrmLeadColleagues<
   TData = Awaited<ReturnType<typeof listCrmLeadColleagues>>,
   TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
 >(
+  params?: ListCrmLeadColleaguesParams,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof listCrmLeadColleagues>>, TError, TData>
@@ -52748,6 +52768,7 @@ export function useListCrmLeadColleagues<
   TData = Awaited<ReturnType<typeof listCrmLeadColleagues>>,
   TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
 >(
+  params?: ListCrmLeadColleaguesParams,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof listCrmLeadColleagues>>, TError, TData>
@@ -52756,7 +52777,7 @@ export function useListCrmLeadColleagues<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getListCrmLeadColleaguesQueryOptions(options);
+  const queryOptions = getListCrmLeadColleaguesQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
@@ -60683,8 +60704,8 @@ export const getGetCrmLeadViewCountsUrl = () => {
 };
 
 /**
- * CRM `GET /leads/view-counts`: то же правило, что у `view` списка, карточек «Главной» и бейджа меню; «Мои» — лиды сотрудника. Раздел `crm.leads` от чтения или первая линия `crm.leads.triage`.
- * @summary Числа шести видов списка лидов одним запросом (ЛИД-2)
+ * CRM `GET /leads/view-counts`: то же правило, что у `view` списка, карточек «Главной» и бейджа меню; «Мои» — лиды сотрудника; `team` (ЛИД-4) — лиды людей из зон, которые он держит, `null` — зоны нет и вида «Команда» нет. Раздел `crm.leads` от чтения или первая линия `crm.leads.triage`.
+ * @summary Числа видов списка лидов одним запросом (ЛИД-2, ЛИД-4)
  */
 export const getCrmLeadViewCounts = async (
   options?: Parameters<typeof http>[1],
@@ -60780,7 +60801,7 @@ export function useGetCrmLeadViewCounts<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * @summary Числа шести видов списка лидов одним запросом (ЛИД-2)
+ * @summary Числа видов списка лидов одним запросом (ЛИД-2, ЛИД-4)
  */
 
 export function useGetCrmLeadViewCounts<

@@ -29,8 +29,8 @@ from app.test_tag import TestTagged
 
 LeadTab = Literal["all", "new", "dialog", "wants_quote", "client"]
 LeadScope = Literal["all", "mine", "overdue"]
-# ЛИД-2: виды списка лидов — те же шесть, что считает CRM `/leads/view-counts`.
-LeadView = Literal["waiting", "mine", "unassigned", "overdue", "all", "closed"]
+# ЛИД-2/ЛИД-4: виды списка лидов — те же, что считает CRM `/leads/view-counts`.
+LeadView = Literal["waiting", "mine", "unassigned", "overdue", "all", "closed", "team"]
 LeadPlatformStatus = Literal[
     "new", "dialog", "wants_quote", "no_answer", "client", "lost", "handed_partner"
 ]
@@ -96,6 +96,8 @@ class LeadViewCounts(BaseModel):
     overdue: int = Field(ge=0)
     all: int = Field(ge=0)
     closed: int = Field(ge=0)
+    # ЛИД-4: лиды людей из зон, которые держит сотрудник; `null` — зоны нет, вида «Команда» нет.
+    team: int | None = Field(default=None, ge=0)
 
 
 class LeadPage(BaseModel):
