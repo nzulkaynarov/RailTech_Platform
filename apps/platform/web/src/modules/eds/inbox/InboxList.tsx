@@ -382,19 +382,21 @@ export function InboxList() {
       />
     );
   } else if (rows.length === 0) {
-    const kind = filter === "awaiting_resolution" ? "awaiting" : filter === "all" ? "all" : "other";
+    const emptyKind =
+      filter === "awaiting_resolution" ? "awaiting" : filter === "all" ? "all" : "other";
     body = (
       <ScopedEmptyState
-        title={t(`letters:list.empty.${kind}.title`)}
-        text={t(`letters:list.empty.${kind}.text`)}
+        scoped={emptyKind !== "other" && kind === null}
+        title={t(`letters:list.empty.${emptyKind}.title`)}
+        text={t(`letters:list.empty.${emptyKind}.text`)}
         action={
           <Button
             onClick={() => {
-              if (kind === "all") void query.refetch();
+              if (emptyKind === "all") void query.refetch();
               else setFilter("all");
             }}
           >
-            {t(`letters:list.empty.${kind}.action`)}
+            {t(`letters:list.empty.${emptyKind}.action`)}
           </Button>
         }
       />

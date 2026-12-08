@@ -8,7 +8,7 @@ import type { StockPendingReceiptLine } from "../../../shared/api/generated/mode
 import { useListStockReceipts } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DataTable, type DataColumn } from "../../../shared/ui/DataTable/DataTable";
-import { EmptyState } from "../../../shared/ui/EmptyState";
+import { ScopedEmptyState } from "../../../shared/ui/ScopedEmptyState";
 import { QueryState } from "../../../shared/ui/FormParts";
 import { StatusTag } from "../../../shared/ui/StatusTag";
 import { ItemRefCell } from "../../ItemRefCell";
@@ -191,7 +191,10 @@ export function ReceiptsTab() {
               styles={{ body: { padding: 0 } }}
             >
               {data.pending.length === 0 ? (
-                <EmptyState title={t("receipts.empty.title")} text={t("receipts.empty.text")} />
+                <ScopedEmptyState
+                  title={t("receipts.empty.title")}
+                  text={t("receipts.empty.text")}
+                />
               ) : (
                 <Pending
                   items={data.pending}

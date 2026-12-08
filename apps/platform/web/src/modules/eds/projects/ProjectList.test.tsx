@@ -93,7 +93,7 @@ describe("Проекты: список", () => {
   });
 
   it.each([
-    [false, /проекты тестовых компаний скрыты, их включают в профиле/],
+    [false, /Тестовые компании скрыты, их включают в профиле\./],
     [true, /Сейчас нет открытых вам проектов\.$/],
   ])(
     "пустой список при «Показывать тестовые» = %s говорит правду про скрытые тестовые",
@@ -107,7 +107,7 @@ describe("Проекты: список", () => {
       signIn("director@demo.example");
       renderAt("/eds/projects");
       expect(await screen.findByText(text)).toBeVisible();
-      expect(screen.queryByText(/тестовых компаний скрыты/) === null).toBe(showTest);
+      expect(screen.queryByText(/Тестовые компании скрыты/) === null).toBe(showTest);
     },
   );
 
