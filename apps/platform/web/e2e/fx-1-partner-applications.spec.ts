@@ -14,6 +14,11 @@ for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await loginAndWait(page, "supply@demo.example");
     await spaGoto(page, "/crm/clients?view=waiting");
+    // Строки «Договор отправлен» не ждут решения сотрудника: смотрим весь список заявок.
+    await page
+      .getByRole("radiogroup", { name: "Фильтр заявок" })
+      .getByText("Все заявки", { exact: true })
+      .click();
 
     const list = page.getByRole(width === 390 ? "list" : "table", { name: LIST });
     await expect(list.getByText("Ожидает подписания", { exact: true })).toBeVisible();
