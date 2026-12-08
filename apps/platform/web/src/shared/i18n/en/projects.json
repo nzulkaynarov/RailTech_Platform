@@ -199,6 +199,8 @@
         "dateInvalid": "Date must be today or earlier and not before dispatch",
         "waybill": "Carrier waybill or tracking No.",
         "waybillHint": "Optional",
+        "channel": "Source",
+        "channelHint": "Optional: letter, call, document",
         "file": "Proof of delivery",
         "fileHint": "Signed waybill or photo, up to 20 MB. Optional",
         "consequence": {

@@ -147,7 +147,9 @@ class ProjectDeliveryView(RoleGatedViewMixin, APIView):
             "`delivered` — из них же и из «В пути». Дата — не позже сегодня, доставка — не раньше отправки; № накладной "
             "перевозчика и файл подтверждения (изображение, PDF, doc, docx, xls, xlsx, csv, txt до 20 МБ) — по желанию. "
             "Смена статуса — сервис исполнения (накладная, события `delivery.status_changed`, уведомления); строки поставки "
-            "получают статус сразу, клиент принимает доставленное в кабинете. Право `fulfillment.manage`."
+            "получают статус сразу, клиент принимает доставленное в кабинете. `channel` — как стало известно об отправке или "
+            "доставке (по желанию, пишется в историю проекта). Исполнения ещё нет, а счёт выставлен — первая отметка его заводит. "
+            "Право `fulfillment.manage`."
         ),
         parameters=[OpenApiParameter("deal_id", int, OpenApiParameter.PATH, description="Сделка ERP")],
         request={"multipart/form-data": DeliveryMarkInSerializer},
@@ -156,7 +158,7 @@ class ProjectDeliveryView(RoleGatedViewMixin, APIView):
             400: OpenApiResponse(
                 description=(
                     "DELIVERY_ACTION_INVALID / DELIVERY_DATE_INVALID / DELIVERY_DATE_IN_FUTURE / "
-                    "DELIVERY_DATE_BEFORE_SHIPPED / WAYBILL_TOO_LONG / PROOF_INVALID"
+                    "DELIVERY_DATE_BEFORE_SHIPPED / WAYBILL_TOO_LONG / PROOF_INVALID / CHANNEL_INVALID"
                 )
             ),
             403: OpenApiResponse(description="ROLE_NOT_PERMITTED / PROJECT_STAFF_ONLY"),
@@ -177,7 +179,9 @@ class ProjectDeliveryView(RoleGatedViewMixin, APIView):
             return value if isinstance(value, str) else ""
 
         mark = DeliveryMark(
-            action=text("action"), on_date=text("on_date"), waybill=text("waybill"), proof=request.FILES.get("file")
+            action=text("action"), on_date=text("on_date"), waybill=text("waybill"),
+            proof=request.FILES.get("file"),
+            channel=text("channel"),
         )
         _fulfillment, error = mark_delivery(deal_id, request.user, mark)
         if error:

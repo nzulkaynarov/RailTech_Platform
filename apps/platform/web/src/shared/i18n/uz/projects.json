@@ -199,6 +199,8 @@
         "dateInvalid": "Sana bugundan keç va jönatişdan oldin bölmasin",
         "waybill": "Taşuvçi yuk xati yoki trek raqami",
         "waybillHint": "Majburiy emas",
+        "channel": "Manba",
+        "channelHint": "Majburiy emas: xat, qo‘ng‘iroq, hujjat",
         "file": "Yetkazib beriş tasdiği",
         "fileHint": "Imzolangan yuk xati yoki rasm, 20 MB gaça. Majburiy emas",
         "consequence": {
