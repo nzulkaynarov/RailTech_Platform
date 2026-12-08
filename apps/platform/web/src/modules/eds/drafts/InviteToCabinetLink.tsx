@@ -19,10 +19,7 @@ export function InviteToCabinetLink({ channels }: { channels: QuoteChannels | nu
   if (channels.reasons.email === "no_email") return null;
   if (!canEdit(auth.me, "crm.clients")) return null;
   return (
-    <Link
-      className="pf-dec-add-email pf-focusable"
-      to={partnerClientPath(channels.company_id)}
-    >
+    <Link className="pf-dec-add-email pf-focusable" to={partnerClientPath(channels.company_id)}>
       {t("card.delivery.inviteToCabinet")}
     </Link>
   );

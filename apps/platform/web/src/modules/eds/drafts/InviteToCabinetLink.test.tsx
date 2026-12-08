@@ -32,7 +32,7 @@ describe("«Пригласить в Кабинет» на КП (CLIENT-TRUTH-2)"
     show(CHANNELS);
     expect(screen.getByRole("link", { name: "Пригласить в Кабинет" })).toHaveAttribute(
       "href",
-      "/crm/clients?partner=7&contact=12&panel=open&tab=card",
+      "/crm/clients?partner=7&part=client&panel=open&tab=card",
     );
   });
 
