@@ -57,10 +57,10 @@ def listed(client: TestClient, headers: dict[str, str], view: str, **params: Any
             return ids
 
 
-def counts(client: TestClient, headers: dict[str, str]) -> dict[str, int]:
+def counts(client: TestClient, headers: dict[str, str]) -> dict[str, Any]:
     response = client.get("/api/v1/leads/view-counts", headers=headers)
     assert response.status_code == 200, response.text
-    result: dict[str, int] = response.json()
+    result: dict[str, Any] = response.json()
     return result
 
 
@@ -164,6 +164,7 @@ async def test_every_view_count_equals_list_and_rules_hold(
     }
     numbers = counts(client, headers)
     assert set(numbers) == set(lead_views.VIEWS)
+    assert numbers["team"] is None  # no zone held: no «Команда» (LID-4, test_lead_team)
     for view, names in expected.items():
         got = listed(client, headers, view)
         assert set(got) == {ids[n] for n in names}, view
@@ -181,7 +182,7 @@ async def test_every_view_count_equals_list_and_rules_hold(
     )
     after = counts(client, headers)
     for view in lead_views.VIEWS:
-        assert after[view] == len(listed(client, headers, view)), view
+        assert after[view] == (len(listed(client, headers, view)) if view != "team" else None), view
     assert after["unassigned"] == numbers["unassigned"] + 2
     assert after["waiting"] == numbers["waiting"] + 2
     assert ids["erased"] not in {i for v in expected for i in listed(client, headers, v)}
@@ -213,6 +214,7 @@ async def test_web_request_waits_leaves_on_reply_and_returns_on_repeat(
         "overdue": 0,
         "all": 1,
         "closed": 0,
+        "team": None,
     }
 
     async with sessions() as session, session.begin():

@@ -18,6 +18,8 @@ export interface LeadActionRules {
   reopen: boolean;
   /** «Забрать» в карточке: лид без ведущего (решает CRM) */
   take: boolean;
+  /** «Передать коллеге» держателем зоны владельца лида (ЛИД-4, решает CRM) */
+  reassign: boolean;
   /** Кто ведёт лида, когда закрыть его позволено другому (держатель зоны, администратор): строка-пояснение у «Закрыть» */
   ledBy: string | null;
 }
@@ -54,6 +56,7 @@ export function leadActionRules(
     edit: works && free,
     reopen: works && CLOSED.includes(status),
     take: works && active && my?.take === true,
+    reassign: works && active && my?.reassign === true,
     ledBy: my?.close === true && my.led_by ? my.led_by.name : null,
   };
 }

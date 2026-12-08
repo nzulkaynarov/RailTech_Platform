@@ -16,6 +16,7 @@ import type {
 import { failure } from "./adminUsers";
 import { isPartnerRow, pickedCompanyById } from "./counterpartyPick";
 import { leadManagers } from "./crmMessages";
+import { teamOf } from "./leadTeam";
 import { readLeads, writeLeads, type LeadMockRow } from "./fixtures/leads";
 import { readMessages, writeMessages, type LeadMock } from "./fixtures/messages";
 import { buildMe, currentActor, readSession } from "./mockSession";
@@ -66,6 +67,8 @@ export function leadAccessFor(assigned: PersonRef | null): LeadAccess {
     close: allowed,
     discard: allowed,
     take: assigned === null,
+    // ЛИД-4: «Передать коллеге» — лид человека из зоны, которую держит сотрудник
+    reassign: assigned !== null && !mine && (teamOf(currentActor()?.id)?.has(assigned.id) ?? false),
     led_by: !mine && admin ? assigned : null,
   };
 }
@@ -135,10 +138,20 @@ export const crmLeadActionsHandlers = [
     return HttpResponse.json({ lost_reasons: MOCK_LOST_REASONS, won_by_erp: false });
   }),
 
-  http.get("*/api/v1/crm/lead-colleagues", () => {
+  http.get("*/api/v1/crm/lead-colleagues", ({ request }) => {
     const denied = guard();
     if (denied) return denied;
     const self = currentActor()?.id;
+    // Как CRM: держателю зоны, передающему лид своей команды, — люди его зон и он сам (ЛИД-4)
+    const lead = new URL(request.url).searchParams.get("lead");
+    const found = lead ? find(lead) : null;
+    const owner = found?.dialog?.card.assigned ?? found?.row?.card.assigned ?? null;
+    const team = teamOf(self);
+    if (owner && team?.has(owner.id)) {
+      return HttpResponse.json({
+        items: leadManagers().filter((m) => team.has(m.id) || m.id === self),
+      });
+    }
     return HttpResponse.json({ items: leadManagers().filter((m) => m.id !== self) });
   }),
 
@@ -175,6 +188,15 @@ export const crmLeadActionsHandlers = [
     const target = leadManagers().find((m) => m.id === body.user_id);
     if (!target) {
       return failure(422, "VALIDATION_FAILED", "Выберите активного менеджера.", "crm", {
+        reason: "inactive_colleague",
+        fields: ["user_id"],
+      });
+    }
+    // Держатель зоны передаёт людям своих зон или себе (ЛИД-4)
+    const owner = found.dialog?.card.assigned ?? found.row?.card.assigned ?? null;
+    const team = teamOf(currentActor()?.id);
+    if (owner && team?.has(owner.id) && !team.has(target.id) && target.id !== currentActor()?.id) {
+      return failure(422, "VALIDATION_FAILED", "Выберите коллегу из своих зон.", "crm", {
         reason: "inactive_colleague",
         fields: ["user_id"],
       });

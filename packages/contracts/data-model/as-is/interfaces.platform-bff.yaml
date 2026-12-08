@@ -7511,6 +7511,7 @@ schemas:
       "overdue": {"minimum": 0, "required": true, "type": "integer"}
       "all": {"minimum": 0, "required": true, "type": "integer"}
       "closed": {"minimum": 0, "required": true, "type": "integer"}
+      "team": {"description": "ЛИД-4: лиды людей из зон, которые держит сотрудник; null — зоны нет, вида «Команда» нет", "minimum": 0, "nullable": true, "required": false, "type": "integer"}
   "LeadPage":
     used_by: {"request": [], "response": ["listCrmLeads"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -7595,11 +7596,12 @@ schemas:
       "my": {"description": "Что CRM разрешает мне с этим лидом (LEAD-CLOSE-PATH); `null` — CRM прав не прислала, окно ведёт себя по прежним правилам.", "nullable": true, "ref": "LeadAccess", "required": false}
   "LeadAccess":
     used_by: {"request": [], "response": ["getCrmConversation", "getCrmLead"]}
-    meta: {"additionalProperties": false, "description": "Что CRM разрешает сотруднику с лидом (LEAD-CLOSE-PATH): закрыть («Отказ», «Заключено»), отбросить («Спам», «Тест», «Дубль», «Тест» ещё и стирает) — владелец, заместитель, держатель зоны «Первый контакт» или «Продажи», администратор, у лида без владельца — любой с правом на лиды; «Взять» — лид без ведущего.", "type": "object"}
+    meta: {"additionalProperties": false, "description": "Что CRM разрешает сотруднику с лидом (LEAD-CLOSE-PATH; `reassign` — ЛИД-4): закрыть («Отказ», «Заключено»), отбросить («Спам», «Тест», «Дубль», «Тест» ещё и стирает) — владелец, заместитель, держатель зоны «Первый контакт» или «Продажи», администратор, у лида без владельца — любой с правом на лиды; «Взять» — лид без ведущего.", "type": "object"}
     properties:
       "close": {"required": true, "type": "boolean"}
       "discard": {"required": true, "type": "boolean"}
       "take": {"required": true, "type": "boolean"}
+      "reassign": {"default": false, "description": "ЛИД-4: «Передать коллеге» — сотрудник держит зону владельца лида (передаёт людям из своих зон или себе)", "required": false, "type": "boolean"}
       "led_by": {"description": "Кто ведёт лида, когда это другой человек; в истории будет «закрыл … (вёл …)»", "nullable": true, "ref": "PersonRef", "required": true}
   "LeadRequest":
     used_by: {"request": [], "response": ["getCrmLead"]}

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { resetMarks, setMark } from "../../../mocks/doNotWorkMarks";
 import { LEAD_VIEWS } from "./views";
+import { readZones, resetZonesMock } from "../../../mocks/zones";
 import { LONG_LETTER, resetLeads } from "../../../mocks/fixtures/leads";
 import { resetMessages } from "../../../mocks/fixtures/messages";
 import { panelEl, renderAt, setupBotTests, signIn } from "../../../test/botKit";
@@ -15,7 +16,15 @@ beforeEach(() => {
   resetLeads();
   resetMessages();
   resetMarks();
+  resetZonesMock();
 });
+
+/** Зону «Продажи» держит ответственный; заместитель и куратор — её люди (ЛИД-4). */
+function holdSalesZone(responsibleId: string, deputyId: string | null, curatorId: string | null) {
+  const zone = readZones().find((z) => z.code === "sales");
+  if (!zone) throw new Error("fixture");
+  Object.assign(zone, { responsibleId, deputyId, curatorId });
+}
 
 async function open(email: string, path = "/crm/leads") {
   signIn(email);
@@ -65,7 +74,8 @@ describe("Клиенты · Лиды (D1-2b)", () => {
       await screen.findByRole("tab", { selected: true, name: /^Ждут ответа \d+$/ }),
     ).toBeVisible();
 
-    for (const view of LEAD_VIEWS) {
+    // «Команда» — только у держателя зоны (ЛИД-4): у менеджера без зоны её нет
+    for (const view of LEAD_VIEWS.filter((v) => v !== "team")) {
       await router.navigate(`/crm/leads?view=${view}`, { replace: true });
       const tab = await screen.findByRole("tab", { selected: true, name: /\d+$/ });
       const count = Number(/(\d+)$/.exec(tab.textContent)?.[1]);
@@ -74,6 +84,31 @@ describe("Клиенты · Лиды (D1-2b)", () => {
         expect(rows).toHaveLength(count);
       });
     }
+  });
+
+  it("«Команда» — у держателя зоны: лиды людей его зон, число равно длине списка; без зоны вида нет (ЛИД-4)", async () => {
+    holdSalesZone("u-demo-universal", "u-demo-manager", null);
+    const { router } = await open("universal@demo.example", "/crm/leads?view=team");
+    const tab = await screen.findByRole("tab", { selected: true, name: /^Команда \d+$/ });
+    const count = Number(/(\d+)$/.exec(tab.textContent)?.[1]);
+    await waitFor(() => {
+      expect(names().sort()).toEqual(["ООО «Пример-Снаб»", "Отабек Демо", "Шахноза Демо"]);
+    });
+    expect(names()).toHaveLength(count);
+    // у каждой строки видно, кто ведёт: колонка «Ведёт»
+    expect(within(table()).getAllByText("Демо Менеджеров").length).toBeGreaterThan(0);
+    await router.navigate("/crm/leads?view=waiting", { replace: true });
+    expect(await screen.findByRole("tab", { name: /^Команда \d+$/ })).toBeVisible();
+  });
+
+  it("без зоны «Команды» нет, а адрес с ней открывает «Ждут ответа» (ЛИД-4)", async () => {
+    // зона есть, но сотрудник в ней лишь куратор: держит её другой
+    holdSalesZone("u-demo-manager", null, "u-demo-universal");
+    await open("universal@demo.example", "/crm/leads?view=team");
+    expect(
+      await screen.findByRole("tab", { selected: true, name: /^Ждут ответа \d+$/ }),
+    ).toBeVisible();
+    expect(screen.queryByRole("tab", { name: /^Команда/ })).toBeNull();
   });
 
   it("«Просроченные» — только лиды с истёкшим сроком, «Закрытые» — отказы, «Мои» — свои", async () => {

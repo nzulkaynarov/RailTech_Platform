@@ -1,6 +1,9 @@
 import type { LeadRow, LeadViewCounts } from "../../../shared/api/generated/model";
 
-/** Виды списка лидов (ЛИД-2): те же шесть, что считает CRM `/leads/view-counts` — число у вида одно и то же везде. */
+/**
+ * Виды списка лидов (ЛИД-2, ЛИД-4): те же, что считает CRM `/leads/view-counts` — число у вида одно и то же везде.
+ * «Команда» есть только у держателя зоны: у остальных число `null`, и вида в ряду нет (`visibleLeadViews`).
+ */
 export const LEAD_VIEWS = [
   "waiting",
   "mine",
@@ -8,10 +11,16 @@ export const LEAD_VIEWS = [
   "overdue",
   "all",
   "closed",
+  "team",
 ] as const satisfies readonly (keyof LeadViewCounts)[];
 export type LeadViewKey = (typeof LEAD_VIEWS)[number];
 /** Вид по умолчанию — то, что ждёт ответа сотрудника */
 export const DEFAULT_LEAD_VIEW: LeadViewKey = "waiting";
+
+/** Виды в ряду: «Команда» — только тому, у кого она есть (число пришло, не `null`). */
+export function visibleLeadViews(counts: LeadViewCounts | undefined): LeadViewKey[] {
+  return LEAD_VIEWS.filter((view) => view !== "team" || (counts?.team ?? null) !== null);
+}
 
 /** Вид из адреса; неизвестное значение и его отсутствие — «Ждут ответа». */
 export function parseLeadView(value: string | null): LeadViewKey {

@@ -1747,6 +1747,7 @@ schemas:
       "discard": {"default": false, "required": false, "type": "boolean"}
       "led_by_name": {"nullable": true, "required": false, "type": "string"}
       "led_by_user_id": {"nullable": true, "required": false, "type": "integer"}
+      "reassign": {"default": false, "required": false, "type": "boolean"}
       "take": {"default": false, "required": false, "type": "boolean"}
   "LeadOriginOut":
     used_by: {"request": [], "response": ["get_lead"]}
@@ -1806,12 +1807,13 @@ schemas:
       "lead_name": {"nullable": true, "required": false, "type": "string"}
   "LeadViewCounts":
     used_by: {"request": [], "response": ["view_counts"]}
-    meta: {"description": "Six lead views with one rule each (LID-1): the list `GET /leads?view=` returns exactly", "type": "object"}
+    meta: {"description": "Lead views with one rule each (LID-1): the list `GET /leads?view=` returns exactly this many", "type": "object"}
     properties:
       "all": {"required": true, "type": "integer"}
       "closed": {"required": true, "type": "integer"}
       "mine": {"required": true, "type": "integer"}
       "overdue": {"required": true, "type": "integer"}
+      "team": {"nullable": true, "required": false, "type": "integer"}
       "unassigned": {"required": true, "type": "integer"}
       "waiting": {"required": true, "type": "integer"}
   "LinkTelegram":

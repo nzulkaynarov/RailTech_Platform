@@ -4,7 +4,8 @@ Views: `waiting` (an open lead whose last incoming message or web request is new
 human reply; a lead the bot is handling does not wait), `mine`, `unassigned`
 (a lead the bot handles without a manager is in neither waiting nor unassigned),
 `overdue` (waiting and past the first-response deadline or the handoff SLA), `all` (open) and
-`closed` (spam/test/duplicate/partner, handed to a partner, lost, won). A client conversation
+`closed` (spam/test/duplicate/partner, handed to a partner, lost, won), `team` (LID-4: an open lead
+owned by a person of a zone the viewer holds; nobody else has the view). A client conversation
 (stage `customer`) stays open: its unanswered messages are real work.
 """
 
@@ -16,9 +17,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.leads import Lead
 from app.models.qualification import StageTransition
-from app.repositories import lead_status, lead_visibility
+from app.repositories import lead_status, lead_team, lead_visibility
 
-LeadView = Literal["waiting", "mine", "unassigned", "overdue", "all", "closed"]
+LeadView = Literal["waiting", "mine", "unassigned", "overdue", "all", "closed", "team"]
 VIEWS: Final[tuple[str, ...]] = get_args(LeadView)
 CLOSED_STAGES: Final = ("lost", "won")
 
@@ -69,6 +70,8 @@ def predicate(view: str, me: int) -> ColumnElement[bool]:
         return is_open()
     if view == "mine":
         return and_(is_open(), Lead.assigned_user_id == me)
+    if view == "team":
+        return and_(is_open(), Lead.assigned_user_id.in_(lead_team.team_ids(me)))
     if view == "unassigned":
         return and_(is_open(), Lead.assigned_user_id.is_(None), ~bot_handles())
     waiting = and_(is_open(), waits_for_reply())
@@ -79,12 +82,15 @@ def predicate(view: str, me: int) -> ColumnElement[bool]:
     raise ValueError(f"unknown lead view: {view}")
 
 
-async def counts(session: AsyncSession, me: int) -> dict[str, int]:
-    """All six numbers in one query."""
+async def counts(session: AsyncSession, me: int) -> dict[str, int | None]:
+    """All numbers in one query; `team` is `None` for a user who holds no zone (no such view)."""
     columns = [func.count().filter(predicate(view, me)).label(view) for view in VIEWS]
     stmt = select(*columns).where(Lead.erased_at.is_(None), lead_visibility.working())
     row = (await session.execute(stmt)).one()
-    return {view: int(row._mapping[view]) for view in VIEWS}
+    result: dict[str, int | None] = {view: int(row._mapping[view]) for view in VIEWS}
+    if not await lead_team.holds_zone(session, me):
+        result["team"] = None
+    return result
 
 
 HANDED_REASON: Final = "handed to a partner"

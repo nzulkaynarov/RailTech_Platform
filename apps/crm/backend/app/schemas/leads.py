@@ -159,6 +159,8 @@ class LeadMyAccess(BaseModel):
     close: bool = False
     discard: bool = False
     take: bool = False
+    # «Передать коллеге» держателем зоны владельца (LID-4); владельцу и админу — не нужно.
+    reassign: bool = False
     led_by_user_id: int | None = None
     led_by_name: str | None = None
 
@@ -218,8 +220,8 @@ class LeadDetail(LeadOut):
 
 
 class LeadViewCounts(BaseModel):
-    """Six lead views with one rule each (LID-1): the list `GET /leads?view=` returns exactly
-    this many rows."""
+    """Lead views with one rule each (LID-1): the list `GET /leads?view=` returns exactly this many
+    rows. `team` (LID-4) is `null` when the user holds no zone: the view does not exist for him."""
 
     waiting: int
     mine: int
@@ -227,6 +229,7 @@ class LeadViewCounts(BaseModel):
     overdue: int
     all: int
     closed: int
+    team: int | None = None
 
 
 class LeadPage(BaseModel):
