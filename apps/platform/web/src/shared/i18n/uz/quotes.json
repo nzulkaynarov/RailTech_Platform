@@ -180,6 +180,7 @@
       "failed": "Yuborilmadi: {{reason}}",
       "invalid": "TTni endi yuborib bölmaydi — karta yangilandi.",
       "addEmail": "E-mail qöşiş",
+      "inviteToCabinet": "Kabinetga taklif qiliş",
       "handOver": {
         "action": "Mijozga topşirildi",
         "title": "Mijozga topşirildi",

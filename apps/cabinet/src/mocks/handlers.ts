@@ -521,6 +521,7 @@ function docLinkView(token: string): Schemas['DocLinkView'] {
     session: (!session ? 'none' : token.includes('foreign') ? 'other_company' : 'member') as Schemas['DocLinkView']['session'],
     decide: availability,
     ask: availability,
+    can_open_cabinet: !token.includes('nocontact') && !token.includes('nocabinet'),
     actions: DOC_ACTIONS[kind],
     lines: [],
   };

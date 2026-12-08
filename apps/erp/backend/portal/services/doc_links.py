@@ -379,6 +379,15 @@ def _can_receive_code(link: DocumentLink) -> bool:
     )
 
 
+def can_open_cabinet(link: DocumentLink, ctx: ClientContext) -> bool:
+    """Кабинет у получателя есть: вошедший контакт или контакт ссылки, которому можно выслать код (CLIENT-TRUTH-2).
+
+    Гость без контакта, контакт без почты или в архиве и компания без кабинета — нет: страница не зовёт туда, где войти
+    нельзя.
+    """
+    return ctx.relation == "member" or _can_receive_code(link)
+
+
 def request_code(link: DocumentLink, *, ip: str = "", user_agent: str = "") -> dict:
     """Выпустить код и отправить на адрес получателя; ответ — куда ушло (замаскировано) и сколько ждать до повтора.
 

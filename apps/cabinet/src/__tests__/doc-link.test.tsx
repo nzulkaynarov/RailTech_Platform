@@ -30,6 +30,24 @@ describe('документ по ссылке: адрес не контакт к�
   });
 });
 
+describe('документ по ссылке: контакт без входа в кабинет (CLIENT-TRUTH-2)', () => {
+  it('контакт есть, кабинета нет: «Открыть кабинет» и строки про код не видно, одна нейтральная строка', async () => {
+    open('nocabinet-token-0123456789');
+    await quoteHeading();
+    expect(screen.getByRole('button', { name: 'Скачать PDF: предложение QT-0118' })).toBeEnabled();
+    expect(screen.getByText('Чтобы ответить по документу — напишите отправителю')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Открыть кабинет/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Любое действие — после кода/)).not.toBeInTheDocument();
+    await expectNoAxeViolations();
+  });
+
+  it('контакт с кабинетом: «Открыть кабинет» на месте', async () => {
+    open();
+    await quoteHeading();
+    expect(await screen.findByRole('button', { name: 'Открыть кабинет' })).toBeEnabled();
+  });
+});
+
 describe('документ по ссылке: гость', () => {
   it('видит один документ — состав, факты, «Скачать PDF» — и ни одного раздела кабинета', async () => {
     const seen: string[] = [];

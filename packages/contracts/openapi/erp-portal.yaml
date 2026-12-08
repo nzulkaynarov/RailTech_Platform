@@ -6443,7 +6443,7 @@ components:
       description: |
         Документ по ссылке — клиентская проекция без себестоимости, наценки и внутренних полей. Вид — `kind` (КП, договор,
         счёт, акт); у договора, счёта и акта `version` равен 1, `lines` пуст, а факты вида — в необязательных полях ниже.
-      required: [kind, number, version, from_name, to_name, total, valid_until, state, link_expires_at, recipient_hint, session, decide, ask, lines]
+      required: [kind, number, version, from_name, to_name, total, valid_until, state, link_expires_at, recipient_hint, session, decide, ask, can_open_cabinet, lines]
       properties:
         kind:
           type: string
@@ -6489,6 +6489,11 @@ components:
           $ref: '#/components/schemas/DocLinkAvailability'
         ask:
           $ref: '#/components/schemas/DocLinkAvailability'
+        can_open_cabinet:
+          type: boolean
+          description: |
+            Получатель может войти в кабинет: вошёл контакт той же компании, либо у контакта ссылки есть почта и его
+            компании открыт кабинет. `false` — страница не показывает «Открыть кабинет» (гость, контакт без доступа).
         payment_terms:
           type: [string, 'null']
         delivery_days:

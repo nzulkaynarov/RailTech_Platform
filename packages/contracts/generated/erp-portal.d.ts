@@ -3220,6 +3220,11 @@ export interface components {
       session: "none" | "member" | "other_company";
       decide: components["schemas"]["DocLinkAvailability"];
       ask: components["schemas"]["DocLinkAvailability"];
+      /**
+       * @description Получатель может войти в кабинет: вошёл контакт той же компании, либо у контакта ссылки есть почта и его
+       *     компании открыт кабинет. `false` — страница не показывает «Открыть кабинет» (гость, контакт без доступа).
+       */
+      can_open_cabinet: boolean;
       payment_terms?: string | null;
       delivery_days?: number | null;
       delivery_note?: string | null;
