@@ -14,9 +14,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domain.errors import ValidationFailedError
 from app.domain.platform_roles import RoleGrant, merge_access
 from app.domain.platform_roles_generated import RESOURCE_KEYS
+from app.repositories import lead_team
+from app.repositories import leads as leads_repo
 from app.repositories import platform_roles as prepo
 from app.repositories import users as users_repo
 from app.schemas.leads import TeamMember
+from app.security.principal import Principal
+from app.services import lead_close_access
 from app.services.user_platform import role_refs
 
 Level = Literal["full", "read"]
@@ -94,3 +98,20 @@ async def workers(session: AsyncSession) -> list[TeamMember]:
         for u in users
         if u.is_active and {"manager", "admin"} & set(roles.get(u.id, []))
     ]
+
+
+async def hand_over_candidates(
+    session: AsyncSession, me: Principal, lead_id: int
+) -> list[TeamMember]:
+    """Whom `me` may hand the lead to: a zone holder handing over a team member's lead
+    (LID-4) sees only the people of his zones and himself; for others the list without himself."""
+    everyone = await workers(session)
+    lead = await leads_repo.get_lead(session, lead_id)
+    if (
+        lead is None
+        or me.is_admin
+        or not await lead_close_access.holds_owner_zone(session, lead, me)
+    ):
+        return [m for m in everyone if m.id != me.user_id]
+    ids = set(await session.scalars(lead_team.team_ids(me.user_id))) | {me.user_id}
+    return [m for m in everyone if m.id in ids]

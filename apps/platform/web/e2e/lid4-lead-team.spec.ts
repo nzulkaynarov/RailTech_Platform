@@ -74,30 +74,42 @@ test.describe("Лиды: «Команда» и передача коллеге",
     await page.setViewportSize({ width: 1512, height: 982 });
   });
 
-  test("из карточки держатель зоны передаёт лид сотрудника другому человеку зоны", async ({
+  test("путь держателя зоны: вкладка, строка, «Передать коллеге», выбор, «Передать» — 6 кликов", async ({
     page,
   }) => {
     await holdSalesZone(page);
+    // Клики считаются настоящие (isTrusted) — как их делает сотрудник; клавиатурный выбор не считается
+    await page.addInitScript(
+      `window.__clicks = 0; document.addEventListener("click", (e) => { if (e.isTrusted) window.__clicks += 1; }, true);`,
+    );
     await loginAndWait(page, "universal@demo.example");
-    await spaGoto(page, "/crm/leads?view=team");
+    await spaGoto(page, "/crm/leads");
+    const clicksBefore = await page.evaluate<number>("window.__clicks");
+    await page.getByRole("tab", { name: /^Команда \d+$/ }).click(); // 1
     const table = page.getByRole("table", { name: "Лиды" });
     const before = await teamCount(page);
     await table
       .getByRole("row", { name: /Шахноза Демо/ })
       .getByRole("cell")
       .nth(1)
-      .click();
+      .click(); // 2
     const panel = page.locator("#pf-context-panel");
     await expect(panel.getByRole("heading", { name: "Шахноза Демо" })).toBeVisible();
-    await panel.getByRole("button", { name: /^Передать коллеге: / }).click();
+    await panel.getByRole("button", { name: /^Передать коллеге: / }).click(); // 3
     const dialog = page.getByRole("dialog");
-    await chooseOption(dialog.getByRole("combobox"), "Демо Новичков");
+    await dialog.getByRole("combobox").click(); // 4
+    await page
+      .locator(".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option")
+      .filter({ hasText: "Демо Новичков" })
+      .click(); // 5
     await settledScreenshot(page, "lid4-reassign");
-    await dialog.getByRole("button", { name: "Передать" }).click();
+    await dialog.getByRole("button", { name: "Передать" }).click(); // 6
     // лид остаётся в «Команде» (теперь у «Демо Новичков»), число то же
     await expect(dialog).toBeHidden();
     await expect(table.getByRole("row", { name: /Шахноза Демо/ })).toContainText("Демо Новичков");
     expect(await teamCount(page)).toBe(before);
+    const clicks = (await page.evaluate<number>("window.__clicks")) - clicksBefore;
+    expect(clicks).toBe(6);
   });
 
   test("без зоны вида «Команда» нет", async ({ page }) => {

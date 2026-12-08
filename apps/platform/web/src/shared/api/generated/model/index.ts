@@ -861,6 +861,7 @@ export * from "./listCounterpartyPeopleKind";
 export * from "./listCounterpartyPeopleParams";
 export * from "./listCrmClientsParams";
 export * from "./listCrmClientsTest";
+export * from "./listCrmLeadColleaguesParams";
 export * from "./listCrmLeadsParams";
 export * from "./listCrmLeadsScope";
 export * from "./listCrmLeadsTab";

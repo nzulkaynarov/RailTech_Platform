@@ -284,6 +284,26 @@ describe("«Передать коллеге» держателем зоны (Л�
     });
   });
 
+  it("в окне только люди зон держателя и он сам; человека вне зон не предлагают", async () => {
+    // держатель — «Демо Широков», в зоне ещё «Демо Менеджеров»; «Демо Новичков» — вне зон
+    holdSalesZone("u-demo-universal", "u-demo-manager", "u-demo-universal");
+    const lead = managersLead();
+    const element = await panel("universal@demo.example", lead);
+    fireEvent.click(within(element).getByRole("button", { name: /^Передать коллеге: / }));
+    const dialog = await screen.findByRole("dialog");
+    const combobox = within(dialog).getByRole("combobox");
+    fireEvent.mouseDown(combobox);
+    await waitFor(() => {
+      expect(document.querySelectorAll(".ant-select-item-option").length).toBeGreaterThan(0);
+    });
+    const names = Array.from(document.querySelectorAll(".ant-select-item-option")).map(
+      (item) => item.getAttribute("title") ?? item.textContent ?? "",
+    );
+    expect(names.some((n) => n.startsWith("Демо Широков"))).toBe(true);
+    expect(names.some((n) => n.startsWith("Демо Менеджеров"))).toBe(true);
+    expect(names.some((n) => n.startsWith("Демо Новичков"))).toBe(false);
+  });
+
   it("лид вне зон — кнопки нет; владелец лида и сотрудник без зоны её тоже не видят", async () => {
     holdSalesZone("u-demo-universal", "u-demo-new", "u-demo-new");
     const lead = managersLead();

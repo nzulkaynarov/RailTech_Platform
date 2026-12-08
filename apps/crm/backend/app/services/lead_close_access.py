@@ -24,7 +24,7 @@ from app.security.principal import Principal
 from app.services import lead_parts, staff_deputy
 
 # Коды зон из реестра (`responsibility_zones`): разбор лидов и продажи.
-LEAD_ZONES: Final = ("first_contact", "sales")
+LEAD_ZONES: Final = lead_team.LEAD_ZONES
 _FINAL_STAGES: Final = (Stage.LOST, Stage.WON, Stage.CUSTOMER)
 _TZ: Final = ZoneInfo("Asia/Tashkent")
 

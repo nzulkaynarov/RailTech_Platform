@@ -20707,6 +20707,19 @@ paths:
           - type: 'null'
           description: 'Уровень раздела не ниже: `full` или `read` (`full` ⊇ `read`).'
           title: Level
+      - description: 'Лид, которого передают (без `section`): держателю зоны, передающему лида человека своей зоны, — только
+          люди его зон и он сам; остальным — список без него.'
+        in: query
+        name: for_lead
+        required: false
+        schema:
+          anyOf:
+          - minimum: 1
+            type: integer
+          - type: 'null'
+          description: 'Лид, которого передают (без `section`): держателю зоны, передающему лида человека своей зоны, — только
+            люди его зон и он сам; остальным — список без него.'
+          title: For Lead
       responses:
         '200':
           content:

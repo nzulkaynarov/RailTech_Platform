@@ -169,7 +169,7 @@ async def test_inactive_or_expired_zone_gives_no_team(
     )
     await add_zone(
         sessions,
-        "legal",
+        "first_contact",
         responsible_user_id=boss.id,
         deputy_user_id=member.id,
         valid_to=yesterday,
@@ -267,3 +267,49 @@ async def test_lead_not_yet_taken_by_the_member_moves_quietly(
     assert assign(client, headers, lead_id, two.id).status_code == 200
     assert await owner_of(sessions, lead_id) == two.id
     assert sender.sent == []
+
+
+async def test_a_zone_not_about_leads_gives_no_team_and_no_hand_over(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    boss, _ = await make_user(sessions, "stock-boss@railtech.uz", ["manager"])
+    keeper, password = await make_user(sessions, "stock-keeper@railtech.uz", ["manager"])
+    # the keeper holds a warehouse zone only; the lead desk person is its curator
+    await add_zone(sessions, "warehouse", responsible_user_id=keeper.id, curator_user_id=boss.id)
+    lead_id = await add_lead(sessions, assigned_user_id=boss.id)
+    headers = login(client, keeper.email, password)
+
+    assert counts(client, headers)["team"] is None
+    assert listed(client, headers, "team") == []
+    assert assign(client, headers, lead_id, keeper.id).status_code == 403
+    assert await owner_of(sessions, lead_id) == boss.id
+    card = client.get(f"/api/v1/leads/{lead_id}", headers=headers).json()
+    assert card["my_access"]["reassign"] is False
+
+
+async def test_hand_over_list_of_a_zone_holder_is_his_zones_and_himself(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    boss, password = await make_user(sessions, "cand-boss@railtech.uz", ["manager"])
+    member, _ = await make_user(sessions, "cand-member@railtech.uz", ["manager"])
+    mate, _ = await make_user(sessions, "cand-mate@railtech.uz", ["manager"])
+    outsider, _ = await make_user(sessions, "cand-outsider@railtech.uz", ["manager"])
+    await add_zone(
+        sessions,
+        "sales",
+        responsible_user_id=boss.id,
+        deputy_user_id=member.id,
+        curator_user_id=mate.id,
+    )
+    team_lead = await add_lead(sessions, assigned_user_id=member.id)
+    own_lead = await add_lead(sessions, assigned_user_id=boss.id)
+    headers = login(client, boss.email, password)
+
+    def ids(lead_id: int) -> set[int]:
+        rows = client.get("/api/v1/team", params={"for_lead": lead_id}, headers=headers).json()
+        return {row["id"] for row in rows}
+
+    # a team member's lead: his zones and the holder; the outsider is not offered
+    assert ids(team_lead) == {boss.id, member.id, mate.id}
+    # the holder's own lead: ordinary hand-over to any active manager
+    assert outsider.id in ids(own_lead)

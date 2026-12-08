@@ -121,6 +121,15 @@ async def test_assign_to_a_colleague_and_the_list_skips_myself(
         await web.client.get("/api/v1/crm/lead-colleagues"), "/crm/lead-colleagues", "get"
     )
     assert [p["id"] for p in colleagues.json()["items"]] == ["9"]
+    assert "for_lead" not in crm.last("GET", "team").url.params
+    # for a lead the list is CRM's (a zone holder: his zones and himself); the BFF passes it as is
+    for_lead = check(
+        await web.client.get("/api/v1/crm/lead-colleagues", params={"lead": "L-2041"}),
+        "/crm/lead-colleagues",
+        "get",
+    )
+    assert dict(crm.last("GET", "team").url.params) == {"for_lead": "2041"}
+    assert [p["id"] for p in for_lead.json()["items"]] == ["7", "9"]
     done = await web.send("POST", f"{BASE}/L-2041/assign", json={"user_id": "9"})
     check(done, "/crm/messages/{lead}/assign", "post")
     assert crm.body("POST", "leads/2041/actions/assign") == {"user_id": 9}

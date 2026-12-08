@@ -138,10 +138,20 @@ export const crmLeadActionsHandlers = [
     return HttpResponse.json({ lost_reasons: MOCK_LOST_REASONS, won_by_erp: false });
   }),
 
-  http.get("*/api/v1/crm/lead-colleagues", () => {
+  http.get("*/api/v1/crm/lead-colleagues", ({ request }) => {
     const denied = guard();
     if (denied) return denied;
     const self = currentActor()?.id;
+    // Как CRM: держателю зоны, передающему лид своей команды, — люди его зон и он сам (ЛИД-4)
+    const lead = new URL(request.url).searchParams.get("lead");
+    const found = lead ? find(lead) : null;
+    const owner = found?.dialog?.card.assigned ?? found?.row?.card.assigned ?? null;
+    const team = teamOf(self);
+    if (owner && team?.has(owner.id)) {
+      return HttpResponse.json({
+        items: leadManagers().filter((m) => team.has(m.id) || m.id === self),
+      });
+    }
     return HttpResponse.json({ items: leadManagers().filter((m) => m.id !== self) });
   }),
 

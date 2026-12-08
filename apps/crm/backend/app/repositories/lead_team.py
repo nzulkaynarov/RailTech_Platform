@@ -1,8 +1,8 @@
 """The team of a zone holder (LID-4): people of the zones the user holds.
 
-A zone is held by its responsible person or deputy (active, inside its term). The team is every
-person named in those zones (responsible, deputy, curator) except the holder. One source for the
-«Team» lead view, its counter and the right to hand over a team member's lead.
+A lead zone («first_contact», «sales») is held by its responsible person or deputy (active, inside
+its term). The team is every person named in those zones (responsible, deputy, curator) except
+the holder. One source for the «Team» lead view, its counter and the hand-over right.
 """
 
 from typing import Final
@@ -13,6 +13,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.responsibility_zones import ResponsibilityZone as Zone
 
 _TZ: Final = "Asia/Tashkent"
+# Zones of the lead desk (registry codes): only their holders get the «Team» view and hand-overs.
+LEAD_ZONES: Final = ("first_contact", "sales")
 
 
 def _in_term() -> ColumnElement[bool]:
@@ -25,7 +27,11 @@ def _in_term() -> ColumnElement[bool]:
 
 
 def _held(me: int) -> ColumnElement[bool]:
-    return and_(_in_term(), or_(Zone.responsible_user_id == me, Zone.deputy_user_id == me))
+    return and_(
+        Zone.code.in_(LEAD_ZONES),
+        _in_term(),
+        or_(Zone.responsible_user_id == me, Zone.deputy_user_id == me),
+    )
 
 
 def team_ids(me: int) -> Select[tuple[int]]:

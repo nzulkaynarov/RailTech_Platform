@@ -54,12 +54,20 @@ async def team_reader(
 
 @router.get("/team", response_model=list[TeamMember])
 async def team(
-    _: Annotated[Principal, Depends(team_reader)],
+    principal: Annotated[Principal, Depends(team_reader)],
     container: ContainerDep,
     section: Annotated[str | None, Query(max_length=64, description=SECTION_DESCRIPTION)] = None,
     level: Annotated[
         Literal["full", "read"] | None,
         Query(description="Уровень раздела не ниже: `full` или `read` (`full` ⊇ `read`)."),
+    ] = None,
+    for_lead: Annotated[
+        int | None,
+        Query(
+            ge=1,
+            description="Лид, которого передают (без `section`): держателю зоны, передающему лида "
+            "человека своей зоны, — только люди его зон и он сам; остальным — список без него.",
+        ),
     ] = None,
 ) -> list[TeamMember]:
     """Менеджеры и админы (без `section`) либо сотрудники раздела каталога (с `section`)."""
@@ -69,6 +77,8 @@ async def team(
         )
     async with container.session_factory() as session:
         if section is None or level is None:
+            if for_lead is not None:
+                return await team_service.hand_over_candidates(session, principal, for_lead)
             return await team_service.workers(session)
         return await team_service.by_section(session, section, level)
 
