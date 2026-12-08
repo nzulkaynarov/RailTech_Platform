@@ -808,6 +808,7 @@
     },
     "suspend": "Suspend access",
     "readOnly": "Only staff allowed to manage partners can invite and change rights.",
+    "readOnlyInvite": "Only staff allowed to manage partners can change rights, contacts and suspension.",
     "contactForm": {
       "addTitle": "New partner contact",
       "editTitle": "Partner contact",

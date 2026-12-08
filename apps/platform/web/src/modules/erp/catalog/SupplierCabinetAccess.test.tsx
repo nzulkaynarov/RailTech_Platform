@@ -394,4 +394,20 @@ describe("Партнёр: блок «Доступ в кабинет»", () => {
     expect(within(section).getByRole("switch", { name: /Мои товары/ })).toBeDisabled();
     expect(within(section).getByRole("switch", { name: /Может подтверждать/ })).toBeDisabled();
   });
+
+  it("менеджер с записью по клиентам приглашает контакт партнёра; изменить доступ по-прежнему не может", async () => {
+    const drawer = await openSupplier("manager@demo.example", "1", "ООО «Поставщик Север»");
+    const section = await block(drawer);
+    const invite = await within(section).findByRole("button", { name: /Пригласить/ });
+    expect(within(section).queryByRole("button", { name: /Изменить/ })).toBeNull();
+    expect(within(section).queryByRole("button", { name: "Добавить контакт" })).toBeNull();
+    expect(invite).toBeEnabled();
+  });
+
+  it("кнопки «Пригласить» нет, когда сервер не разрешает приглашать (клиенты — только чтение)", async () => {
+    const drawer = await openSupplier("accountant@demo.example", "1", "ООО «Поставщик Север»");
+    const section = await block(drawer);
+    expect(await within(section).findByText("Азиз Тошматов")).toBeVisible();
+    expect(within(section).queryByRole("button", { name: /Пригласить/ })).toBeNull();
+  });
 });

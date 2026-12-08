@@ -166,14 +166,17 @@ const failure = (status: number, code: string, message: string, reason?: string,
 interface Caller {
   name: string;
   full: boolean;
+  /** Запись по клиентам CRM: ею же приглашают контакт партнёра (INVITE-PATH). */
+  clientsWrite: boolean;
 }
 
-function guard(need: "read" | "full"): Caller | Response {
+function guard(need: "read" | "full", orClientsWrite = false): Caller | Response {
   const session = readSession();
   if (!session) return failure(401, "SESSION_EXPIRED", "Сессия истекла");
   const me = buildMe(session);
   const level = me?.resources["erp.stock"];
-  if (!me || !level || (need === "full" && level !== "full")) {
+  const clientsWrite = me?.resources["crm.clients"] === "full";
+  if (!me || !level || (need === "full" && level !== "full" && !(orClientsWrite && clientsWrite))) {
     return HttpResponse.json(
       {
         code: "FORBIDDEN",
@@ -184,12 +187,12 @@ function guard(need: "read" | "full"): Caller | Response {
       { status: 403 },
     );
   }
-  return { name: me.name, full: level === "full" };
+  return { name: me.name, full: level === "full", clientsWrite };
 }
 
 const isResponse = (value: Caller | Response): value is Response => value instanceof Response;
 
-function view(id: string, entry: Entry, canManage = true): SupplierCabinetAccess {
+function view(id: string, entry: Entry, canManage = true, canInvite = canManage): SupplierCabinetAccess {
   const relationship = entry.relationship;
   const open = relationship !== null && relationship.status !== "suspended";
   const roles = [
@@ -239,6 +242,7 @@ function view(id: string, entry: Entry, canManage = true): SupplierCabinetAccess
         : []),
     ],
     can_manage: canManage,
+    can_invite: canInvite,
   };
 }
 
@@ -268,7 +272,7 @@ export const erpSupplierAccessHandlers = [
     const who = guard("read");
     if (isResponse(who)) return who;
     const found = find(params["id"]);
-    return found ? HttpResponse.json(view(...found, who.full)) : missing();
+    return found ? HttpResponse.json(view(...found, who.full, who.full || who.clientsWrite)) : missing();
   }),
   http.post("*/erp/catalog/suppliers/:id/cabinet-access/contacts", async ({ params, request }) => {
     const who = guard("full");
@@ -370,7 +374,7 @@ export const erpSupplierAccessHandlers = [
     },
   ),
   http.post("*/erp/catalog/suppliers/:id/cabinet-access/invite", async ({ params, request }) => {
-    const who = guard("full");
+    const who = guard("full", true);
     if (isResponse(who)) return who;
     const found = find(params["id"]);
     if (!found) return missing();
@@ -412,7 +416,7 @@ export const erpSupplierAccessHandlers = [
       found[1].relationship.modules.includes("catalog_requests")
     )
       found[1].crm = { status: "requested", crm_client_id: null };
-    return HttpResponse.json(view(...found));
+    return HttpResponse.json(view(...found, who.full, true));
   }),
   // PART-CRM: «Найден клиент CRM по ИНН. Это та же компания?» — «Да» / «Нет»
   http.post("*/erp/catalog/suppliers/:id/cabinet-access/crm-client/confirm", ({ params }) => {

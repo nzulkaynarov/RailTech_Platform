@@ -54,6 +54,7 @@ STATE = {
     "cabinet_modules": ["my_products", "catalog_requests"],
     "crm_client": {"status": "requested", "crm_client_id": None},
     "can_manage": True,
+    "can_invite": True,
 }
 EMPTY = {**STATE, "relationship": None, "contacts": [], "cabinet_roles": [], "cabinet_modules": []}
 
@@ -108,15 +109,43 @@ async def test_administrator_has_no_erp_stock_and_never_reaches_erp(web: Web, be
 async def test_read_level_reads_but_cannot_change(web: Web, be: Any, role: str) -> None:
     await web.login([role])
     mock(be).get(f"{API}/catalog/supplier-access/9/").mock(
-        return_value=httpx.Response(200, json={**STATE, "can_manage": False})
+        return_value=httpx.Response(200, json={**STATE, "can_manage": False, "can_invite": False})
     )
     assert (await call(web, "GET", BASE)).status_code == 200
     calls_before = len(erp_data_calls(be.router))
     for method, path in WRITES:
+        if role == "MANAGER" and path.endswith("/invite"):
+            continue  # менеджер приглашает по `crm.clients` — отдельный тест
         response = await call(web, method, path)
         assert response.status_code == 403, (method, path)
         assert response.json()["details"] == {"resource": "erp.stock", "need": "full"}
     assert len(erp_data_calls(be.router)) == calls_before
+
+
+async def test_clients_writer_invites_partner_contact_but_changes_nothing_else(web: Web, be: Any) -> None:
+    """INVITE-PATH: «Менеджер» (`crm.clients` полный, `erp.stock` чтение) приглашает контакт партнёра, остальное — 403."""
+    await web.login(["MANAGER"])
+    route = mock(be).post(f"{API}/catalog/supplier-access/9/invite/").mock(
+        return_value=httpx.Response(200, json={**STATE, "can_manage": False, "can_invite": True})
+    )
+    response = await call(web, "POST", f"{BASE}/invite", {"contact_id": "21"})
+    assert response.status_code == 200, response.text
+    assert route.called
+    assert response.json()["can_invite"] is True and response.json()["can_manage"] is False
+    calls_before = len(erp_data_calls(be.router))
+    for method, path in WRITES:
+        if path.endswith("/invite"):
+            continue
+        assert (await call(web, method, path)).status_code == 403, (method, path)
+    assert len(erp_data_calls(be.router)) == calls_before
+
+
+async def test_read_only_clients_role_cannot_invite_partner_contact(web: Web, be: Any) -> None:
+    """ACCOUNTANT: `crm.clients` только чтение — приглашение 403 до ERP."""
+    await web.login(["ACCOUNTANT"])
+    response = await call(web, "POST", f"{BASE}/invite", {"contact_id": "21"})
+    assert response.status_code == 403
+    assert erp_data_calls(be.router) == []
 
 
 async def test_write_without_csrf_is_rejected(web: Web, be: Any) -> None:

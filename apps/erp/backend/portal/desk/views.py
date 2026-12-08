@@ -25,12 +25,22 @@ from catalog.desk import suppliers
 from catalog.desk.views_base import FORBIDDEN, NOT_FOUND, REFUSED, DeskViewSet
 
 SUPPLY_MANAGE = "supply.manage"
+#: Право ERP, которое даёт раздел CRM «Клиенты» на запись (platform-rbac.yaml, `crm.clients: full`): им же менеджер
+#: приглашает контакт клиента, поэтому контакт партнёра приглашает так же.
+CLIENTS_WRITE = "quote.send"
 
 
 def _can_manage(user) -> bool:
     from accounts.services.permissions import is_seller, staff_has_permission
 
     return bool(user.is_superuser or (is_seller(user) and staff_has_permission(user, SUPPLY_MANAGE)))
+
+
+def _can_invite(user) -> bool:
+    """Приглашение контакта партнёра: `supply.manage` или запись по клиентам (`crm.clients: full`)."""
+    from accounts.services.permissions import is_seller, staff_has_permission
+
+    return bool(user.is_superuser or (is_seller(user) and staff_has_permission(user, (SUPPLY_MANAGE, CLIENTS_WRITE))))
 
 
 def _refused(error: service.AccessError) -> Response:
@@ -42,7 +52,7 @@ class SupplierAccessViewSet(DeskViewSet):
         "add_contact": SUPPLY_MANAGE,
         "update_contact": SUPPLY_MANAGE,
         "update_relationship": SUPPLY_MANAGE,
-        "invite": SUPPLY_MANAGE,
+        "invite": (SUPPLY_MANAGE, CLIENTS_WRITE),
         "confirm_crm_client": SUPPLY_MANAGE,
         "reject_crm_client": SUPPLY_MANAGE,
         "suspend": SUPPLY_MANAGE,
@@ -65,7 +75,10 @@ class SupplierAccessViewSet(DeskViewSet):
         tags=["Catalog"],
     )
     def retrieve(self, request, pk=None):
-        return Response(service.access_state(self._supplier(pk), can_manage=_can_manage(request.user)))
+        state = service.access_state(
+            self._supplier(pk), can_manage=_can_manage(request.user), can_invite=_can_invite(request.user)
+        )
+        return Response(state)
 
     @extend_schema(
         operation_id="catalog_supplier_access_contact_create",
@@ -135,7 +148,8 @@ class SupplierAccessViewSet(DeskViewSet):
         operation_id="catalog_supplier_access_invite",
         summary="Invite a supplier contact to the cabinet",
         description=(
-            "Needs `supply.manage`. Создаёт отношение «партнёр» (или возвращает приостановленное) и отправляет контакту "
+            "Needs `supply.manage` или запись по клиентам (`crm.clients: full`). Создаёт отношение «партнёр» (или возвращает "
+            "приостановленное) и отправляет контакту "
             "письмо с кодом входа на его языке. Письмо не ушло — 400 `EMAIL_DELIVERY_FAILED`, отношение не меняется; "
             "адрес общий с контактом другой компании кабинета — 409 `CONTACT_EMAIL_AMBIGUOUS`."
         ),
@@ -150,18 +164,20 @@ class SupplierAccessViewSet(DeskViewSet):
         body.is_valid(raise_exception=True)
         try:
             data = body.validated_data
-            return Response(
-                service.invite(
-                    company,
-                    data["contact_id"],
-                    request.user,
-                    modules=data.get("modules"),
-                    kind=data.get("kind"),
-                    contract_number=data.get("contract_number"),
-                    contract_date=data.get("contract_date"),
-                    can_act=data.get("can_act"),
-                )
+            state = service.invite(
+                company,
+                data["contact_id"],
+                request.user,
+                modules=data.get("modules"),
+                kind=data.get("kind"),
+                contract_number=data.get("contract_number"),
+                contract_date=data.get("contract_date"),
+                can_act=data.get("can_act"),
             )
+            # Приглашающий без `supply.manage` не получает кнопок изменения прав в ответе.
+            state["can_manage"] = _can_manage(request.user)
+            state["can_invite"] = True
+            return Response(state)
         except service.AccessError as error:
             return _refused(error)
 

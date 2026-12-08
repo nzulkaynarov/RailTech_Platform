@@ -75,4 +75,44 @@ describe("InviteEmployeeForm: зона ответственности", () => {
       expect(updates).toEqual([{ id: "7", body: { responsible_id: "101" } }]);
     });
   });
+
+  it("письмо не ушло, сотрудник создан: зона всё равно записывается, а не теряется при сбросе формы", async () => {
+    server.use(
+      http.post("*/admin/users/invite", () =>
+        HttpResponse.json(
+          {
+            code: "EMAIL_NOT_SENT",
+            message: "Письмо не отправлено",
+            source: "bff",
+            details: { invite: "not_sent", employee_id: "101" },
+          },
+          { status: 502 },
+        ),
+      ),
+    );
+    renderUi(
+      <InviteEmployeeForm
+        canAssignZone
+        onInvited={vi.fn()}
+        onOpenCard={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    await screen.findByRole("checkbox", { name: /^Менеджер(?!-)/ });
+    fireEvent.change(screen.getByLabelText("Имя и фамилия"), {
+      target: { value: "Новый Сотрудник" },
+    });
+    fireEvent.change(screen.getByLabelText("Электронная почта"), {
+      target: { value: "new@demo.example" },
+    });
+    fireEvent.click(screen.getByRole("checkbox", { name: /^Снабженец/ }));
+    fireEvent.mouseDown(await screen.findByLabelText("Зона ответственности (необязательно)"));
+    fireEvent.click(await screen.findByText("Документы"));
+    fireEvent.click(screen.getByRole("button", { name: "Отправить приглашение" }));
+
+    await screen.findByText(/письмо не отправлено/);
+    await waitFor(() => {
+      expect(updates).toEqual([{ id: "7", body: { responsible_id: "101" } }]);
+    });
+  });
 });

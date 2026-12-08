@@ -54740,6 +54740,7 @@ export const getGetSupplierCabinetAccessResponseMock = (
     logged_in_contacts: faker.number.int({ min: 0 }),
   },
   can_manage: faker.datatype.boolean(),
+  can_invite: faker.datatype.boolean(),
   ...overrideResponse,
 });
 
@@ -54949,6 +54950,7 @@ export const getUpdateSupplierCabinetRightsResponseMock = (
     logged_in_contacts: faker.number.int({ min: 0 }),
   },
   can_manage: faker.datatype.boolean(),
+  can_invite: faker.datatype.boolean(),
   ...overrideResponse,
 });
 
@@ -55084,6 +55086,7 @@ export const getInviteSupplierToCabinetResponseMock = (
     logged_in_contacts: faker.number.int({ min: 0 }),
   },
   can_manage: faker.datatype.boolean(),
+  can_invite: faker.datatype.boolean(),
   ...overrideResponse,
 });
 
@@ -55219,6 +55222,7 @@ export const getSuspendSupplierCabinetAccessResponseMock = (
     logged_in_contacts: faker.number.int({ min: 0 }),
   },
   can_manage: faker.datatype.boolean(),
+  can_invite: faker.datatype.boolean(),
   ...overrideResponse,
 });
 
@@ -55354,6 +55358,7 @@ export const getConfirmSupplierCrmClientResponseMock = (
     logged_in_contacts: faker.number.int({ min: 0 }),
   },
   can_manage: faker.datatype.boolean(),
+  can_invite: faker.datatype.boolean(),
   ...overrideResponse,
 });
 
@@ -55489,6 +55494,7 @@ export const getRejectSupplierCrmClientResponseMock = (
     logged_in_contacts: faker.number.int({ min: 0 }),
   },
   can_manage: faker.datatype.boolean(),
+  can_invite: faker.datatype.boolean(),
   ...overrideResponse,
 });
 

@@ -119,7 +119,7 @@ def clean_kind(kind) -> str:
     return kind
 
 
-def access_state(company: Company, *, can_manage: bool) -> dict:
+def access_state(company: Company, *, can_manage: bool, can_invite: bool | None = None) -> dict:
     relationship = get_relationship(company)
     roles, modules = company_access(company.pk)
     contacts = Contact.objects.filter(active_contact_q(), company=company).order_by("name", "id")
@@ -151,6 +151,7 @@ def access_state(company: Company, *, can_manage: bool) -> dict:
         "crm_client": crm_client_state(company),
         "cabinet": cabinet_truth(company),
         "can_manage": can_manage,
+        "can_invite": can_manage if can_invite is None else can_invite,
     }
 
 

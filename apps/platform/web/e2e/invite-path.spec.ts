@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 
-import { loginAndWait, settledScreenshot, spaGoto, waitForMotionEnd } from "./support/app";
+import { loginAndWait, partnerCard, settledScreenshot, spaGoto, waitForMotionEnd } from "./support/app";
 
 // INVITE-PATH на MSW: блок «Приглашение в кабинет» стоит под контактами клиента, до первой отправки кнопка «Пригласить»,
 // после — «Отправить ещё раз»; форма приглашения сотрудника с полем зоны ответственности. 1440 и 390, axe (WCAG 2.1 AA).
@@ -47,8 +47,30 @@ test(
     await loginAndWait(page, "admin@demo.example");
     await spaGoto(page, "/admin/org?invite=open&panel=open");
     const zone = page.getByLabel("Зона ответственности (необязательно)");
+    // Поле стоит ниже списка ролей: прокрутить к нему и раскрыть список, чтобы на снимке были «зона · нынешний ответственный»
+    await zone.scrollIntoViewIfNeeded();
     await expect(zone).toBeVisible();
     await settledScreenshot(page, "employee-invite-zone");
+    await zone.click();
+    await expect(page.locator(".ant-select-item-option").first()).toBeVisible();
+    await settledScreenshot(page, "employee-invite-zone-open");
+    await page.keyboard.press("Escape");
     await expectNoViolations(page, "форма приглашения");
+  },
+);
+
+test(
+  "карточка партнёра: менеджер с записью по клиентам приглашает контакт, прав доступа не меняет",
+  { tag: "@mobile" },
+  async ({ page }) => {
+    await loginAndWait(page, "manager@demo.example");
+    await spaGoto(page, "/erp/catalog?part=suppliers&supplier=1");
+    const card = partnerCard(page, "ООО «Поставщик Север»");
+    const block = card.getByRole("region", { name: "Доступ в кабинет" });
+    await block.scrollIntoViewIfNeeded();
+    await expect(block.getByRole("button", { name: /Пригласить/ })).toBeVisible();
+    await expect(block.getByRole("button", { name: "Добавить контакт" })).toHaveCount(0);
+    await settledScreenshot(page, "partner-invite-by-manager");
+    await expectNoViolations(page, "приглашение контакта партнёра менеджером");
   },
 );

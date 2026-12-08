@@ -89,10 +89,10 @@ export function InviteEmployeeForm({
   const stepUp = useStepUp();
   const create = useCreateEmployeeWithPassword();
   /** Зона — отдельный запрос после создания: сбой не отменяет приглашение, сотрудник уже в списке. */
-  const assignZone = async (employee: Employee) => {
+  const assignZone = async (employeeId: string) => {
     if (!zoneId) return;
     try {
-      await updateZone.mutateAsync({ id: zoneId, data: { responsible_id: employee.id } });
+      await updateZone.mutateAsync({ id: zoneId, data: { responsible_id: employeeId } });
       void queryClient.invalidateQueries({ queryKey: getListResponsibilityZonesQueryKey() });
     } catch {
       void message.warning(t("admin.org.invite.zoneFailed"));
@@ -100,7 +100,7 @@ export function InviteEmployeeForm({
   };
   const invite = useEmployeeInvite((employee) => {
     void message.success(t("admin.org.invite.sent", { email: employee.email }));
-    void assignZone(employee);
+    void assignZone(employee.id);
     reset();
     onInvited(employee);
   });
@@ -134,7 +134,7 @@ export function InviteEmployeeForm({
           onSuccess: (created) => {
             // Пароль есть только здесь: в состоянии формы, пока администратор его не передал.
             setCredentials(created);
-            void assignZone(created.employee);
+            void assignZone(created.employee.id);
             onPasswordShown?.(true);
             create.reset();
           },
@@ -170,6 +170,8 @@ export function InviteEmployeeForm({
           } else if (error instanceof ApiError && error.details["invite"] === "not_sent") {
             const id = error.details["employee_id"];
             // Сотрудник уже создан: повторная отправка с теми же данными даст «такая почта уже есть».
+            // Зона записывается до сброса формы: письмо не ушло, а выбранная зона не должна потеряться молча.
+            if (typeof id === "string" && id !== "") void assignZone(id);
             reset();
             setNotSent({
               id: typeof id === "string" ? id : "",
