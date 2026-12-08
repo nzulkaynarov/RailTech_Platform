@@ -9878,7 +9878,7 @@ export interface paths {
     put?: never;
     /**
      * Расчёт · Поставщик: пригласить в кабинет
-     * @description ERP `POST catalog/supplier-access/{id}/invite/` — право `supply.manage`. Создаёт отношение «партнёр» (или возвращает приостановленное) и отправляет контакту письмо с кодом входа на его языке; ссылки и кода в ответе нет. Письмо не ушло — 422 (`details.reason = email_delivery_failed`), отношение не меняется; адрес общий с контактом другой компании кабинета — 409. Раздел `erp.stock` — полный.
+     * @description ERP `POST catalog/supplier-access/{id}/invite/` — право `supply.manage` или запись по клиентам (`quote.send`, раздел `crm.clients` полный): контакт партнёра приглашают так же, как контакт клиента. Создаёт отношение «партнёр» (или возвращает приостановленное) и отправляет контакту письмо с кодом входа на его языке; ссылки и кода в ответе нет. Письмо не ушло — 422 (`details.reason = email_delivery_failed`), отношение не меняется; адрес общий с контактом другой компании кабинета — 409. Раздел `erp.stock` или `crm.clients` — полный.
      */
     post: operations["inviteSupplierToCabinet"];
     delete?: never;
@@ -21986,6 +21986,8 @@ export interface components {
       cabinet: components["schemas"]["CabinetTruth"];
       /** @description У сотрудника есть `supply.manage` в ERP: контакты, приглашение, права, приостановка */
       can_manage: boolean;
+      /** @description Можно пригласить контакт: `supply.manage` или запись по клиентам (`crm.clients: full`); кнопка «Пригласить» показывается по этому полю */
+      can_invite: boolean;
     };
     /** @description Клиент партнёра в CRM (PART-CRM): при приглашении партнёр становится клиентом CRM (CRM — источник правды по клиентам), заявки партнёра идут менеджеру как заявки клиента. Платформа показывает состояние и ссылку на клиента CRM. */
     SupplierCabinetCrmClient: {

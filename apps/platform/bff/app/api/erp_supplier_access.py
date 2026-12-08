@@ -31,7 +31,7 @@ router = APIRouter(tags=["erp-catalog"])
 
 Reader = Annotated[Authed, Depends(require("erp.stock", "read"))]
 Writer = Annotated[Authed, Depends(require("erp.stock", "full"))]
-# Приглашение контакта партнёра — как контакта клиента: достаточно записи по клиентам CRM (INVITE-PATH).
+# Приглашение контакта партнёра, как клиента: достаточно записи по клиентам CRM (INVITE-PATH).
 Inviter = Annotated[Authed, Depends(require_any(("erp.stock", "full"), ("crm.clients", "full")))]
 SupplierId = Annotated[str, Path(pattern=r"^[0-9]+$")]
 ContactId = Annotated[str, Path(pattern=r"^[0-9]+$")]
