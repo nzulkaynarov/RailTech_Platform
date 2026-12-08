@@ -91,7 +91,9 @@ export function LeadActionBar({
             {t("messages:actions.returnToBot")}
           </Button>
         ) : null}
-        {(dialog?.reassign || rules.reassign) && !closed ? <ReassignButton lead={card.lead} name={card.name} /> : null}
+        {(dialog?.reassign || rules.reassign) && !closed ? (
+          <ReassignButton lead={card.lead} name={card.name} />
+        ) : null}
         {callOnly && !closed && tab !== "dialog" ? (
           phoneLink ? (
             <Button href={`tel:${callOnly.replace(/[^\d+]/g, "")}`}>
