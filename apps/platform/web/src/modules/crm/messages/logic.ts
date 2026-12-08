@@ -1,8 +1,6 @@
 import type {
-  ConversationCard,
   ConversationThread,
   Language,
-  MessageInboxItem,
   TeamNote,
   ThreadMessage,
 } from "../../../shared/api/generated/model";
@@ -35,40 +33,6 @@ export function mergeThread(
     ...notes.map((note) => ({ kind: "note" as const, at: note.created_at, note })),
   ];
   return entries.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-}
-
-/** Передача первой линии (D17G-1): причина `handed_over`, лид у ответственного — забирает только он. */
-export function handedOver(item: Pick<MessageInboxItem, "handoff" | "assigned">): boolean {
-  return Boolean(item.handoff?.reasons.includes("handed_over") && item.assigned);
-}
-
-/**
- * Передачу можно забрать: она открыта (или отложена) и лид ещё ни у кого — или первая линия передала его именно мне
- * (`me`, D17G-1).
- */
-export function canTake(
-  item: Pick<MessageInboxItem, "handoff" | "assigned" | "group">,
-  me?: string,
-): boolean {
-  if (item.handoff) {
-    if (item.handoff.state === "taken") return false;
-    // Ответственный уже есть (передача первой линии, кабинет клиента с владельцем): забирает он сам.
-    return !item.assigned || item.assigned.id === me;
-  }
-  return item.group === "unassigned";
-}
-
-/** «Забрать» в диалоге, открытом без очереди (из реестра или карточки): лид ещё не у сотрудника (бот, ждёт менеджера). */
-export function canTakeCard(
-  card: Pick<ConversationCard, "owner_mode" | "assigned">,
-  me?: string,
-): boolean {
-  return card.owner_mode !== "manager" && (!card.assigned || card.assigned.id === me);
-}
-
-/** «Передать менеджеру» (первая линия): лида ещё не ведёт сотрудник — бот, ждёт менеджера или передан, но не забран. */
-export function canHandOver(card: { owner_mode: "bot" | "waiting" | "manager" }): boolean {
-  return card.owner_mode !== "manager";
 }
 
 /** Шаблон на языке лида (пусто — русский) с подстановкой `{name}` и `{manager}`. */

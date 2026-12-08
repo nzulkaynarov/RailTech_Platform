@@ -25,7 +25,7 @@ test.describe("LEAD-CLOSE-2: лид передан партнёру", () => {
     }) => {
       await page.setViewportSize({ width, height: width < 768 ? 844 : 900 });
       await loginAndWait(page, "manager@demo.example");
-      await spaGoto(page, "/crm/leads?lead=L-2050&panel=open&tab=card");
+      await spaGoto(page, "/crm/leads?lead=L-2050&panel=open&tab=lead");
       await expect(page.getByRole("heading", { level: 3, name: "Отабек Демо" })).toBeVisible();
 
       await page.getByRole("button", { name: /^Закрыть: / }).click();
@@ -61,7 +61,7 @@ test.describe("LEAD-CLOSE-2: лид передан партнёру", () => {
       await expect(page.getByText("Отказ", { exact: true })).toHaveCount(1); // только «Отказ Демо»
       await shot(page, "closed-list");
       await expectNoViolations(page, `закрытые лиды ${String(width)}`);
-      await spaGoto(page, "/crm/leads?lead=L-2050&panel=open&tab=card");
+      await spaGoto(page, "/crm/leads?lead=L-2050&panel=open&tab=lead");
       const link2 = page.getByRole("link", { name: "АО «Южный Металл»" });
       await expect(link2).toBeVisible();
 

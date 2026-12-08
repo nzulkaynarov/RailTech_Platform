@@ -3,7 +3,7 @@ import { type Page, expect, test } from "@playwright/test";
 
 import { loginAndWait, spaGoto, waitForMotionEnd } from "./support/app";
 
-// LEAD-CLOSE-PATH на MSW: из карточки лида закрыть можно так, как разрешила CRM. Лид без ведущего — «Забрать» и все исходы
+// LEAD-CLOSE-PATH на MSW: из карточки лида закрыть можно так, как разрешила CRM. Лид без ведущего — «Взять» и все исходы
 // в «Закрыть»; чужой лид у администратора — те же исходы и строка «Лид ведёт …»; лид только с телефоном — на компьютере
 // «Записать звонок» (итог и запись), на телефоне — ссылка «Позвонить». Обе ширины, axe на меню и окне.
 const WIDTHS = [1512, 390] as const;
@@ -42,12 +42,12 @@ test.describe("LEAD-CLOSE-PATH: закрыть из карточки", () => {
   test.skip(({ isMobile }) => isMobile, "ширины задаёт сам сценарий");
 
   for (const width of WIDTHS) {
-    test(`лид без ведущего: «Забрать» и все исходы в «Закрыть» — ${String(width)}`, async ({
+    test(`лид без ведущего: «Взять» и все исходы в «Закрыть» — ${String(width)}`, async ({
       page,
     }) => {
       await signInAt(page, width, "manager@demo.example");
       await openCard(page, "L-2048", "Новый посетитель");
-      await expect(page.getByRole("button", { name: "Забрать", exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Взять", exact: true })).toBeVisible();
       await page.getByRole("button", { name: /^Закрыть: / }).click();
       for (const item of ["Заключено", "Отказ", "Спам", "Тест", "Дубль"]) {
         await expect(page.getByRole("menuitem", { name: item })).toBeVisible();

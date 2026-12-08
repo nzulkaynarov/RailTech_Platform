@@ -464,7 +464,7 @@ function Body({
                   type="link"
                   size="small"
                   style={{ padding: 0 }}
-                  to={`/crm/leads?lead=${link.lead}&chat=1`}
+                  to={`/crm/leads?lead=${link.lead}&panel=open&tab=dialog`}
                   aria-label={t("clients:card.openConversation", {
                     name: `${link.name} · ${link.lead}`,
                   })}

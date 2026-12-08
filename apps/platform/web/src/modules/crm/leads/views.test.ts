@@ -35,7 +35,10 @@ describe("виды списка лидов — адрес (ЛИД-2)", () => {
 
   it.each([
     ["scope=waiting", "?view=waiting"],
-    ["scope=waiting&lead=L-2041", "?lead=L-2041&chat=1"],
+    ["scope=waiting&lead=L-2041", "?lead=L-2041&panel=open&tab=dialog"],
+    ["lead=L-2041&chat=1", "?lead=L-2041&panel=open&tab=dialog"],
+    ["view=mine&lead=L-2041&chat=1&q=a", "?view=mine&lead=L-2041&q=a&panel=open&tab=dialog"],
+    ["lead=L-2041&panel=open&tab=card", "?lead=L-2041&panel=open&tab=lead"],
     ["scope=overdue", "?view=overdue"],
     ["scope=mine&channel=web&q=a", "?channel=web&q=a&view=mine"],
     ["scope=all&status=new", "?status=new&view=all"],
@@ -44,7 +47,11 @@ describe("виды списка лидов — адрес (ЛИД-2)", () => {
     expect(legacyLeadsSearch(new URLSearchParams(old))).toBe(expected);
   });
 
-  it("адрес без `scope` — действующий", () => {
+  it("адрес без `scope`, `chat` и старой вкладки — действующий", () => {
+    expect(
+      legacyLeadsSearch(new URLSearchParams("lead=L-2041&panel=open&tab=dialog")),
+    ).toBeUndefined();
+    expect(legacyLeadsSearch(new URLSearchParams("tab=card"))).toBeUndefined();
     expect(legacyLeadsSearch(new URLSearchParams("view=mine&status=new"))).toBeUndefined();
     expect(legacyLeadsSearch(new URLSearchParams(""))).toBeUndefined();
   });

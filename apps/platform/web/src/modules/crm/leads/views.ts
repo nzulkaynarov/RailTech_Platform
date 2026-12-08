@@ -19,18 +19,31 @@ export function parseLeadView(value: string | null): LeadViewKey {
 }
 
 /**
- * Старый адрес списка лидов → новый (`?scope=…`: два ряда вкладок, «Ждут ответа» отдельным экраном). Чистая функция:
- * `undefined` — адрес уже действующий. `scope=waiting&lead=…` открывал диалог — теперь это `chat=1`; без лида — вид
- * «Ждут ответа». Остальные параметры (`status`, `channel`, `q`, `lead`, `panel`…) сохраняются.
+ * Старый адрес списка лидов → новый. Чистая функция: `undefined` — адрес уже действующий. Старые:
+ * - `?scope=…` (два ряда вкладок, ЛИД-2): `scope=waiting` без лида — вид «Ждут ответа», остальные — `view=<scope>`;
+ * - `?lead=…&chat=1` (диалог на весь экран, до ЛИД-3): карточка справа на вкладке «Переписка» (`panel=open&tab=dialog`);
+ * - `?lead=…&tab=card` (карточка до ЛИД-3): вкладка «О лиде» (`tab=lead`); с формой (`create=1`, `new=1`) — `tab=dialog`.
+ * Остальные параметры (`status`, `channel`, `q`, `lead`, `panel`…) сохраняются.
  */
 export function legacyLeadsSearch(query: URLSearchParams): string | undefined {
   const scope = query.get("scope");
-  if (scope === null) return undefined;
+  const chat = query.get("chat");
+  // Старая вкладка `card` (до ЛИД-3): карточка лида — «О лиде»; формы «Создать заявку» и «Новый лид» — первая вкладка окна
+  const card =
+    query.get("tab") === "card" && (query.get("lead") !== null || query.get("new") === "1");
+  const form = query.get("create") === "1" || query.get("new") === "1";
+  if (scope === null && chat === null && !card) return undefined;
   const next = new URLSearchParams(query);
   next.delete("scope");
-  if (scope === "waiting" && next.get("lead")) next.set("chat", "1");
-  else if (LEAD_VIEWS.some((view) => view === scope)) next.set("view", scope);
-  else if (scope === "all") next.set("view", "all");
+  next.delete("chat");
+  const dialog = chat === "1" || (scope === "waiting" && Boolean(next.get("lead")));
+  if (!dialog && LEAD_VIEWS.some((view) => view === scope)) next.set("view", scope ?? "");
+  if (dialog) {
+    next.set("panel", "open");
+    next.set("tab", "dialog");
+  } else if (card) {
+    next.set("tab", form ? "dialog" : "lead");
+  }
   const text = next.toString();
   return text ? `?${text}` : "";
 }

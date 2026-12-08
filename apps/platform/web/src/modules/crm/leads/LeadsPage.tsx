@@ -43,14 +43,12 @@ import {
 import { CreateRequest } from "../request/CreateRequest";
 import { useFreshGeneration } from "../../../app/shell/useFreshGeneration";
 import { NewLeadForm } from "./NewLeadForm";
-import { Conversations } from "../messages/MessagesPage";
 import { ReopenButton } from "../messages/ReopenButton";
 import { LEAD_VIEWS, type LeadViewKey, parseLeadView, waitMinutes } from "./views";
 import { LeadPanel } from "./LeadPanel";
 
 import "../crm.css";
 import { FilterBar, FilterField } from "../../../shared/ui/FilterBar";
-import { PageFrame } from "../../../shared/ui/PageFrame";
 import { TestTag } from "../../../shared/ui/TestTag";
 
 const PAGE_SIZE = 50;
@@ -114,13 +112,13 @@ function RowAction({ row, onError }: { row: LeadRow; onError: (text: string | nu
   const canReply = canEdit(me, "crm.leads");
   const canCreate = canCreateFromLead(me, row.assigned);
   const [params] = useSearchParams();
-  const toDialog = `/crm/leads?lead=${row.lead}&chat=1`;
+  const toDialog = `/crm/leads${withParams(params, { lead: row.lead, create: null, panel: "open", tab: "dialog" })}`;
   if (row.status === "wants_quote" && canCreate) {
     return (
       <LinkButton
         type="primary"
         size="small"
-        to={`/crm/leads${withParams(params, { lead: row.lead, create: "1", panel: "open", tab: "card" })}`}
+        to={`/crm/leads${withParams(params, { lead: row.lead, create: "1", panel: "open", tab: "dialog" })}`}
         aria-label={t("leads:actions.createLabel", { name: row.name })}
       >
         {t("leads:actions.create")}
@@ -216,7 +214,7 @@ function NameCell({
           lead: row.lead,
           create: null,
           panel: mobile ? null : "open",
-          tab: mobile ? null : "card",
+          tab: "dialog",
         })}`}
         aria-label={t("open", { name: row.name })}
         aria-current={selected ? "true" : undefined}
@@ -356,7 +354,7 @@ function LeadsTable({
               lead: row.lead,
               create: null,
               panel: mobile ? null : "open",
-              tab: mobile ? null : "card",
+              tab: "dialog",
             })}`,
           );
         },
@@ -411,15 +409,15 @@ function LeadsList({
 /**
  * Клиенты · Лиды (SPEC-v3 §7.2, ЛИД-2): один ряд видов с числами («Ждут ответа» по умолчанию · Мои · Без менеджера ·
  * Просроченные · Все · Закрытые), фильтры «Статус», «Канал», «Ведёт» и поиск над той же таблицей, колонка «Ждёт». Вид —
- * параметр сервера (`view`), число у вида то же, что в меню и на «Главной». Клик по строке — карточка лида в боковом окне
- * (на телефоне — лист на весь экран); «Создать заявку» — форма там же. Адрес `/crm/leads/L-2041` и `?lead=L-2041`
- * открывают карточку (поиск ⌘K, колокольчик, очередь); `?lead=…&chat=1` — диалог с ответом клиенту. Старые адреса
- * (`?scope=…`) перенаправляет `legacyRedirects`.
+ * параметр сервера (`view`), число у вида то же, что в меню и на «Главной». Клик по строке, «Взять» и «Ответить» — одна
+ * карточка лида в боковом окне (на телефоне — лист на весь экран) с вкладками «Переписка», «О лиде», «Похожие» (ЛИД-3,
+ * `LeadPanel`); «Создать заявку» — форма там же. Адрес `?lead=L-2041&tab=dialog|lead|similar` открывает карточку (поиск ⌘K,
+ * колокольчик, очередь, письма и бот). Старые адреса (`?scope=…`, `?chat=1`, `/crm/leads/L-2041`, `/crm/messages`)
+ * перенаправляет `legacyRedirects`.
  */
-export function LeadsPage({ objectId }: { objectId?: string | undefined }) {
+export function LeadsPage() {
   const { t } = useTranslation(["leads", "modules", "messages"]);
   const { mobile } = useViewport();
-  const navigate = useNavigate();
   const [params] = useSearchParams();
   const change = useParamChanger();
   const title = t("modules:crm.sections.leads");
@@ -433,9 +431,7 @@ export function LeadsPage({ objectId }: { objectId?: string | undefined }) {
   const q = params.get("q") ?? "";
   const offset = Math.max(0, Number(params.get("offset") ?? "0") || 0);
   const sort = useSortParam(LEAD_SORT_KEYS);
-  const lead = parseLead(objectId) ?? parseLead(params.get("lead"));
-  // Диалог с ответом клиенту: список переписок и лента выбранного лида (`?lead=…&chat=1`)
-  const chat = params.get("chat") === "1";
+  const lead = parseLead(params.get("lead"));
   const creating = lead !== null && params.get("create") === "1";
   // «Создать · Лид» из окна «Создать» (план 2026-11-12 п. 0.1)
   const newLead = lead === null && params.get("new") === "1";
@@ -461,40 +457,13 @@ export function LeadsPage({ objectId }: { objectId?: string | undefined }) {
     [view, status, owner, channel, q, sort, offset],
   );
   const poll = usePollQuery();
-  const list = useListCrmLeads(query, { query: { ...poll, enabled: !chat } });
-  const counts = useGetCrmLeadViewCounts({ query: { ...poll, enabled: !chat } });
+  const list = useListCrmLeads(query, { query: poll });
+  const counts = useGetCrmLeadViewCounts({ query: poll });
   const filtered = status !== "all" || owner !== "" || channel !== "" || q !== "";
 
   const close = () => {
-    if (objectId !== undefined) {
-      const next = new URLSearchParams(params);
-      for (const key of ["lead", "create", "letter", "panel", "tab", "chat"]) next.delete(key);
-      const text = next.toString();
-      void navigate(`/crm/leads${text ? `?${text}` : ""}`, { replace: true });
-      return;
-    }
-    change({ lead: null, create: null, letter: null, panel: null, tab: null, chat: null });
+    change({ lead: null, create: null, letter: null, panel: null, tab: null });
   };
-
-  if (chat) {
-    return (
-      <PageFrame layout="registry">
-        <div className="pf-crm">
-          {mobile ? null : (
-            <>
-              <PageHeader title={title} />
-              <FilterBar>
-                <LinkButton to={`/crm/leads${withParams(params, { lead: null, chat: null })}`}>
-                  {t("leads:back")}
-                </LinkButton>
-              </FilterBar>
-            </>
-          )}
-          <Conversations />
-        </div>
-      </PageFrame>
-    );
-  }
 
   const labels = {
     retry: t("leads:retry"),
@@ -690,6 +659,7 @@ export function LeadsPage({ objectId }: { objectId?: string | undefined }) {
       )}
       {newLead ? (
         <Sheet
+          tab="dialog"
           label={t("leads:newLead.title")}
           onClose={() => {
             change({ new: null, panel: null, tab: null });
@@ -703,23 +673,20 @@ export function LeadsPage({ objectId }: { objectId?: string | undefined }) {
           />
         </Sheet>
       ) : null}
-      {lead ? (
-        <Sheet label={t(creating ? "request:title" : "leads:card.label")} onClose={close}>
-          {creating ? (
-            <CreateRequest
-              key={`create-${lead}`}
-              lead={lead}
-              clientId={null}
-              letterFrom={letterFrom}
-              onCancel={() => {
-                change({ create: null, letter: null });
-              }}
-            />
-          ) : (
-            <LeadPanel key={lead} lead={lead} onClose={close} />
-          )}
+      {lead && creating ? (
+        <Sheet label={t("request:title")} onClose={close} tab="dialog">
+          <CreateRequest
+            key={`create-${lead}`}
+            lead={lead}
+            clientId={null}
+            letterFrom={letterFrom}
+            onCancel={() => {
+              change({ create: null, letter: null });
+            }}
+          />
         </Sheet>
       ) : null}
+      {lead && !creating ? <LeadPanel key={lead} lead={lead} onClose={close} /> : null}
     </div>
   );
 }

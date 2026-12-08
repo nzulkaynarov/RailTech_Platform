@@ -7,6 +7,7 @@ import { loginAndWait, spaGoto, waitForMotionEnd } from "./support/app";
 // на входящее; в Telegram — простое поле. На MSW, обе ширины, axe, без горизонтальной прокрутки; снимки — в E2E_SCREENSHOT_DIR.
 const WIDTHS = [1512, 390] as const;
 const MESSAGES_KEY = "rt-pf-mock-messages";
+const LEADS_KEY = "rt-pf-mock-crm-leads";
 const MAIL_KEY = "rt-pf-mock-inbound-mail";
 
 async function shot(page: Page, name: string): Promise<void> {
@@ -40,7 +41,7 @@ async function freshSession(page: Page, email: string, width: number): Promise<v
   await page.setViewportSize({ width, height: width < 768 ? 844 : 900 });
   if (page.url().startsWith("http")) {
     await page.evaluate(
-      `window.localStorage.removeItem("rt-pf-mock-session"); window.localStorage.removeItem("${MESSAGES_KEY}"); window.localStorage.removeItem("${MAIL_KEY}")`,
+      `window.localStorage.removeItem("rt-pf-mock-session"); window.localStorage.removeItem("${MESSAGES_KEY}"); window.localStorage.removeItem("${LEADS_KEY}"); window.localStorage.removeItem("${MAIL_KEY}")`,
     );
   }
   await loginAndWait(page, email);
@@ -54,12 +55,11 @@ test.describe("MAIL-ED2: один редактор для письма", () => {
   }) => {
     for (const width of WIDTHS) {
       await freshSession(page, "manager@demo.example", width);
-      // «Забрать» — из очереди: на 390 в диалоге кнопки нет, список и диалог не рядом
-      await spaGoto(page, "/crm/leads?chat=1");
-      await page.getByRole("button", { name: "Забрать: Дильбар Почтова" }).click();
+      // «Взять» — в той же карточке лида, над перепиской
+      await spaGoto(page, "/crm/leads?lead=L-2081&panel=open&tab=dialog");
+      await expect(page.getByRole("heading", { level: 3, name: "Дильбар Почтова" })).toBeVisible();
+      await page.getByRole("button", { name: "Взять", exact: true }).click();
       await expect(page.getByText("Лид у вас. Бот молчит, пока вы в диалоге.")).toBeVisible();
-      await spaGoto(page, "/crm/leads?chat=1&lead=L-2081");
-      await expect(page.getByRole("heading", { level: 2, name: "Дильбар Почтова" })).toBeVisible();
       await expect(
         page.getByText("Уйдёт письмом на dilbar@example.org с почты компании"),
       ).toBeVisible();
@@ -87,8 +87,8 @@ test.describe("MAIL-ED2: один редактор для письма", () => {
       await shot(page, "lead-reply-sent");
 
       // мессенджер: простое поле, прежняя подсказка, редактора нет
-      await spaGoto(page, "/crm/leads?chat=1&lead=L-2050");
-      await expect(page.getByRole("heading", { level: 2, name: "Тимур Образцов" })).toBeVisible();
+      await spaGoto(page, "/crm/leads?lead=L-2050&panel=open&tab=dialog");
+      await expect(page.getByRole("heading", { level: 3, name: "Отабек Демо" })).toBeVisible();
       await expect(page.getByLabel("Сообщение клиенту")).toBeVisible();
       await expect(page.getByRole("button", { name: "Подготовить текст" })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Подсказать ответ" })).toBeVisible();

@@ -13,8 +13,8 @@ const TEXT = "Нужен прайс на задвижки и сроки пост
 
 async function openFeed(page: Page): Promise<void> {
   await loginAndWait(page, "manager@demo.example");
-  await spaGoto(page, "/crm/messages?lead=L-2081");
-  await expect(page.getByRole("heading", { level: 2, name: "Дильбар Почтова" })).toBeVisible();
+  await spaGoto(page, "/crm/leads?lead=L-2081&panel=open&tab=dialog");
+  await expect(page.getByRole("heading", { level: 3, name: "Дильбар Почтова" })).toBeVisible();
 }
 
 for (const size of SIZES) {

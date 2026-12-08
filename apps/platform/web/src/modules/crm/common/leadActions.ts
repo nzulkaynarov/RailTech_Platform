@@ -1,5 +1,6 @@
 import { canEdit } from "../../../app/access";
 import type {
+  ConversationCard,
   LeadAccess,
   LeadPlatformStatus,
   Me,
@@ -16,7 +17,7 @@ export interface LeadActionRules {
   edit: boolean;
   /** «Открыть заново»: только закрытый лид (отказ, передан партнёру) */
   reopen: boolean;
-  /** «Забрать» в карточке: лид без ведущего (решает CRM) */
+  /** «Взять» в карточке: лид без ведущего (решает CRM) */
   take: boolean;
   /** Кто ведёт лида, когда закрыть его позволено другому (держатель зоны, администратор): строка-пояснение у «Закрыть» */
   ledBy: string | null;
@@ -76,4 +77,28 @@ export function dialogActionRules(
     reopen: works && closed,
     ledBy: my?.close === true && my.led_by ? my.led_by.name : null,
   };
+}
+
+/**
+ * «Взять» — одно правило для строки списка и карточки (ЛИД-3): CRM разрешила (`my.take`: лид без ведущего) или первая линия
+ * передала лид именно этому сотруднику, но он ещё не взят. Без ответа CRM о правах — по режиму диалога. Решает CRM: кнопка
+ * лишь не показывается там, где сервер откажет.
+ */
+export function canTakeLead(
+  me: Me,
+  my: LeadAccess | null | undefined,
+  conversation: Pick<ConversationCard, "owner_mode" | "assigned"> | undefined,
+  closed: boolean,
+): boolean {
+  if (!canEdit(me, "crm.leads") || closed) return false;
+  const handedToMe =
+    conversation !== undefined &&
+    conversation.owner_mode !== "manager" &&
+    conversation.assigned?.id === me.id;
+  if (my) return my.take || handedToMe;
+  return (
+    conversation !== undefined &&
+    conversation.owner_mode !== "manager" &&
+    (!conversation.assigned || handedToMe)
+  );
 }

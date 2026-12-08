@@ -191,7 +191,7 @@ describe("Клиенты · Лиды (D1-2b)", () => {
     });
   });
 
-  it("действие строки по статусу: «Создать заявку» у «Просит КП», «Забрать» у открытой передачи, карточка у клиента", async () => {
+  it("действие строки по статусу: «Создать заявку» у «Просит КП», «Взять» у открытой передачи, карточка у клиента", async () => {
     const { router } = await open("manager@demo.example", "/crm/leads?view=all");
     await screen.findByRole("table", { name: "Лиды" });
     expect(screen.getByRole("link", { name: "Создать заявку для Азиз Демо" })).toBeVisible();
@@ -201,7 +201,7 @@ describe("Клиенты · Лиды (D1-2b)", () => {
     );
     expect(
       screen.getByRole("link", { name: "Ответить Отабек Демо в «Ждут ответа»" }),
-    ).toHaveAttribute("href", "/crm/leads?lead=L-2050&chat=1");
+    ).toHaveAttribute("href", "/crm/leads?view=all&lead=L-2050&panel=open&tab=dialog");
     // В отказе одно действие — «Открыть заново», без «Ответить»
     await router.navigate("/crm/leads?view=closed", { replace: true });
     await screen.findByRole("link", { name: "Открыть карточку Отказ Демо" });
@@ -211,11 +211,9 @@ describe("Клиенты · Лиды (D1-2b)", () => {
     expect(lostRow.queryByRole("link", { name: /^Ответить/ })).toBeNull();
 
     await router.navigate("/crm/leads", { replace: true });
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Забрать Ждёт ответа Демо в «Ждут ответа»" }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: "Взять Ждёт ответа Демо" }));
     await waitFor(() => {
-      expect(router.state.location.search).toBe("?lead=L-2060&chat=1");
+      expect(router.state.location.search).toBe("?lead=L-2060&panel=open&tab=dialog");
     });
   });
 
@@ -227,10 +225,9 @@ describe("Клиенты · Лиды (D1-2b)", () => {
     expect(within(panel).getByText(/дано в боте/)).toBeVisible();
     // СЦ-7 (N5): запрос — тот же текст, что в сообщении лида; второй раз не печатается
     expect(within(panel).getAllByText("Насосы Н65, 40 т")).toHaveLength(1);
-    expect(within(panel).getByRole("list", { name: "Последние сообщения" })).toBeVisible();
     expect(within(panel).getByRole("link", { name: "Создать заявку" })).toHaveAttribute(
       "href",
-      "/crm/leads?lead=L-2041&create=1&panel=open&tab=card",
+      "/crm/leads?lead=L-2041&create=1&panel=open&tab=dialog",
     );
   });
 
@@ -278,14 +275,14 @@ describe("Клиенты · Лиды (D1-2b)", () => {
       "tel:+998900000077",
     );
     expect(within(panel).queryByRole("button", { name: "Записать звонок" })).toBeNull();
-    expect(within(panel).getByRole("link", { name: "Открыть переписку" })).toBeVisible();
-    expect(within(panel).queryByRole("link", { name: "Ответить" })).toBeNull();
+    expect(within(panel).getByRole("button", { name: "Открыть переписку" })).toBeVisible();
+    expect(within(panel).queryByRole("button", { name: "Ответить" })).toBeNull();
   });
 
-  it("директор (лиды — чтение): ни «Забрать», ни «Ответить»", async () => {
+  it("директор (лиды — чтение): ни «Взять», ни «Ответить»", async () => {
     await open("director@demo.example");
     await screen.findByRole("table", { name: "Лиды" });
-    expect(screen.queryByRole("button", { name: /^Забрать/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Взять/ })).toBeNull();
     expect(screen.queryByRole("link", { name: /^Ответить/ })).toBeNull();
   });
 });

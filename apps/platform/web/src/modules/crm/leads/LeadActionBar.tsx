@@ -1,0 +1,140 @@
+import { Button } from "antd";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import { canEdit } from "../../../app/access";
+import { useAuth } from "../../../app/auth/useAuth";
+import { useMediaQuery } from "../../../app/shell/useViewport";
+import type { ConversationCard, LeadCard } from "../../../shared/api/generated/model";
+import { LinkButton } from "../../../shared/ui/LinkButton";
+import { CloseMenu } from "../messages/CloseMenu";
+import { HandOverButton, ReassignButton } from "../messages/HandOver";
+import { useLeadActions } from "../messages/actions";
+import { ReopenButton } from "../messages/ReopenButton";
+import { canCreateFromLead } from "../common/access";
+import {
+  canTakeLead,
+  dialogActionRules,
+  isClosedLead,
+  leadActionRules,
+} from "../common/leadActions";
+import { CallLogDialog } from "./CallLogDialog";
+import type { LeadTabKey } from "./leadTabs";
+
+/**
+ * Один набор действий над лидом (ЛИД-3): «Взять», «Ответить», «Создать заявку», «Передать», «Закрыть» (в нём «Спам», «Тест»,
+ * «Дубль» и «Передать партнёру»), «Открыть заново». Правила считает CRM (`my`), здесь — только что не показывать зря; те же
+ * кнопки и в строке списка, и на любой вкладке карточки. «Ответить» ведёт на вкладку «Переписка» и пропадает на ней самой.
+ */
+export function LeadActionBar({
+  card,
+  conversation,
+  tab,
+  sheet,
+  onTab,
+  onClose,
+}: {
+  card: LeadCard;
+  conversation: ConversationCard | undefined;
+  tab: LeadTabKey;
+  sheet: boolean;
+  onTab: (tab: LeadTabKey) => void;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation(["leads", "messages"]);
+  const { me } = useAuth();
+  const actions = useLeadActions(card.lead);
+  const phoneLink = useMediaQuery("(max-width: 600px)");
+  const [logging, setLogging] = useState(false);
+  const closed = isClosedLead(card.status);
+  const my = card.my ?? conversation?.my ?? null;
+  const rules = leadActionRules(me, card.assigned, card.status, my);
+  const take = canTakeLead(me, my, conversation, closed);
+  const canCreate =
+    canCreateFromLead(me, card.assigned) &&
+    card.status !== "lost" &&
+    card.status !== "handed_partner";
+  // Первая линия (D17G-1): «Передать менеджеру» вместо «Взять» и ответа — пока лида не ведёт сотрудник
+  const triage = !canEdit(me, "crm.leads") && canEdit(me, "crm.leads.triage");
+  const handable =
+    triage && (!card.assigned || Boolean(card.handoff?.reasons.includes("handed_over")));
+  // Отвечать некуда (CH-1): вместо «Ответить» — «Позвонить» (только телефон) или «Открыть переписку»
+  const noChannel = card.reply_via === null;
+  const callOnly = noChannel ? card.contacts.phone : null;
+  const dialog = conversation
+    ? dialogActionRules(me, conversation.owner_mode, conversation.assigned, my, closed)
+    : null;
+  const mine =
+    conversation !== undefined &&
+    conversation.owner_mode === "manager" &&
+    conversation.assigned?.id === me.id;
+  return (
+    <>
+      <div className="pf-crm-actions" data-sheet={sheet} data-testid="lead-actions">
+        {canCreate ? (
+          <LinkButton
+            // одна главная кнопка: пока лида можно взять — главная «Взять»
+            {...(card.request || take ? {} : { type: "primary" as const })}
+            to={`/crm/leads?lead=${card.lead}&create=1&panel=open&tab=dialog`}
+          >
+            {t(card.request ? "leads:actions.another" : "leads:actions.create")}
+          </LinkButton>
+        ) : null}
+        {handable && !closed ? <HandOverButton lead={card.lead} name={card.name} /> : null}
+        {take ? (
+          <Button type="primary" loading={actions.taking} onClick={actions.take}>
+            {t("leads:actions.take")}
+          </Button>
+        ) : null}
+        {conversation && mine && conversation.can_return_to_bot && !closed ? (
+          <Button loading={actions.returning} onClick={actions.returnToBot}>
+            {t("messages:actions.returnToBot")}
+          </Button>
+        ) : null}
+        {dialog?.reassign ? <ReassignButton lead={card.lead} name={card.name} /> : null}
+        {callOnly && !closed && tab !== "dialog" ? (
+          phoneLink ? (
+            <Button href={`tel:${callOnly.replace(/[^\d+]/g, "")}`}>
+              {t("leads:actions.call")}
+            </Button>
+          ) : (
+            <Button
+              onClick={() => {
+                setLogging(true);
+              }}
+            >
+              {t("leads:actions.logCall")}
+            </Button>
+          )
+        ) : null}
+        {closed || tab === "dialog" ? null : (
+          <Button
+            onClick={() => {
+              onTab("dialog");
+            }}
+          >
+            {t(triage || noChannel || callOnly ? "leads:actions.openChat" : "leads:actions.reply")}
+          </Button>
+        )}
+        {rules.reopen ? <ReopenButton lead={card.lead} /> : null}
+        <CloseMenu
+          lead={card.lead}
+          name={card.name}
+          close={rules.close}
+          discard={rules.discard}
+          ledBy={rules.ledBy}
+          inline
+        />
+        {sheet ? <Button onClick={onClose}>{t("leads:card.close")}</Button> : null}
+      </div>
+      {logging ? (
+        <CallLogDialog
+          lead={card.lead}
+          onClose={() => {
+            setLogging(false);
+          }}
+        />
+      ) : null}
+    </>
+  );
+}

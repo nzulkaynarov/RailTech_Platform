@@ -164,7 +164,7 @@ export const crmMessagesHandlers = [
     const found = find(String(params["lead"]));
     const taker = me();
     if (!found) {
-      // Лид есть только в «Лидах» (веб-лид без диалога): «Забрать» из карточки ставит ведущего там
+      // Лид есть только в «Лидах» (веб-лид без диалога): «Взять» из карточки ставит ведущего там
       const leads = readLeads();
       const own = leads.leads.find((l) => l.row.lead === String(params["lead"]).toUpperCase());
       if (!own) return notFound();

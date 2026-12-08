@@ -141,7 +141,7 @@ test.describe("Лиды: виды, фильтры и старые адреса",
       ["/crm/leads?scope=mine&status=new", /\/crm\/leads\?status=new&view=mine$/],
       ["/crm/leads?scope=all", /\/crm\/leads\?view=all$/],
       ["/crm/messages", /\/crm\/leads\?view=waiting$/],
-      ["/crm/messages?lead=L-2041", /\/crm\/leads\?lead=L-2041&chat=1$/],
+      ["/crm/messages?lead=L-2041", /\/crm\/leads\?lead=L-2041&panel=open&tab=dialog$/],
     ] as const) {
       await page.goto(from);
       await expect(page, from).toHaveURL(to);
