@@ -579,7 +579,7 @@ ROLE_ACCESS: Final[dict[str, dict[str, str]]] = {
         "erp.calc": "full",
         "eds.inbox": "read",
         "eds.drafts": "read",
-        "eds.projects": "read",
+        "eds.projects": "full",
         "eds.payments": "read",
         "eds.memo.create": "full",
         "erp.stock": "read",

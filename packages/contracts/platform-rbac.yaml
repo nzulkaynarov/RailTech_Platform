@@ -59,6 +59,8 @@ templates:
     name: { ru: Менеджер, uz: Menejer, en: Manager }
     # 0.3 плана 2026-11-12 (FR-7): менеджер ведёт заявку, расчёт и КП — `erp.calc: full`; визы товаров и услуг остаются у
     # инженеров. Существующим ролям `tpl:MANAGER` раздел добавляет миграция CRM.
+    # CONTRACT-ROLE (DECISIONS 2026-12-08, на основании 2026-11-23): менеджер продаж ведёт проект — `eds.projects: full`
+    # («Работать»): на подпись, отмена договора, замечания клиента, «согласован»/«подписан». Существующим ролям — миграция CRM.
     access:
       dashboard.queue: full
       crm.leads: full
@@ -66,7 +68,7 @@ templates:
       erp.calc: full
       eds.inbox: read
       eds.drafts: read
-      eds.projects: read
+      eds.projects: full
       eds.payments: read
       eds.memo.create: full
       erp.stock: read

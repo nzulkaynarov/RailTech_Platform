@@ -384,8 +384,10 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
       : t(`signingStatus.${signingStepNow}`);
   // КОНТРАКТ-РОЛИ: что сделка ждёт по договору и от кого — одна строка рядом с правилом «Выполнено»
   const awaiting = card.awaiting;
+  // CONTRACT-ROLE (F2): «Ждём» с именами и указанием — тому, кто может действовать; без права «Проекты · Работать» строки нет
+  // (у закрытой кнопки причину и имена называет её собственная строка).
   const awaitingLine =
-    awaiting === null ? null : (
+    awaiting === null || !writer ? null : (
       <AwaitingLine
         what={t(`card.awaiting.step.${awaiting.waits_for}`)}
         names={awaiting.who.map((p) => p.name)}

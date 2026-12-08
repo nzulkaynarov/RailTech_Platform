@@ -3,7 +3,7 @@ import { type ReactNode, useId, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
-import { canSee } from "../../../app/access";
+import { canEdit, canSee } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import { settingByKey } from "../../admin/settingsRegistry";
 import type {
@@ -65,6 +65,13 @@ function primaryOf(
   }
 }
 
+/** Причины-указания «отправьте договор на визы»: показываются только тому, кто может это сделать. */
+const SIGNING_INSTRUCTION: ReadonlySet<string> = new Set([
+  "visas_not_requested",
+  "visas_declined",
+  "visas_returned",
+]);
+
 /** Роли виз словами на языке сотрудника: по коду права маршрута, слово сервера — запасное (право без перевода). */
 function visaRoles(t: TFunction<"projects">, blocker: ProjectContractSendBlocker): string {
   return blocker.missing
@@ -83,6 +90,9 @@ function visaRoles(t: TFunction<"projects">, blocker: ProjectContractSendBlocker
 function SendBlocker({ blocker }: { blocker: ProjectContractSendBlocker }) {
   const { t } = useTranslation("projects");
   const { me } = useAuth();
+  // CONTRACT-ROLE (F2): «Нажмите «На подпись»…» и «Отправьте … заново» — указание тому, у кого есть кнопка; без права «Проекты ·
+  // Работать» кнопка закрыта, а причину и имена тех, кто отправляет, называет строка под ней (SigningButton).
+  if (SIGNING_INSTRUCTION.has(blocker.code) && !canEdit(me, "eds.projects")) return null;
   const roles = visaRoles(t, blocker);
   const org = settingByKey("org");
   const canOpenSettings = org !== undefined && canSee(me, org.access);

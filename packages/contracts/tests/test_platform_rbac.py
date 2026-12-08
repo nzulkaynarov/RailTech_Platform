@@ -124,7 +124,8 @@ def test_catalog_codes_are_exactly_the_eds_v1_codes() -> None:
     ("code", "expected"),
     [
         ("DIRECTOR", EDS_CODES - {BUS, SIGNING, "payments.confirm", VISA_FINANCE, VISA_LEGAL}),
-        ("MANAGER", {"letters.read", "registry.read", "memos.create", UPLOAD}),
+        # CONTRACT-ROLE: «Проекты · Работать» даёт менеджеру и выгрузку реестра.
+        ("MANAGER", {"letters.read", "registry.read", "registry.export", "memos.create", UPLOAD}),
         ("SUPPLY", {"registry.read", "memos.create"}),
         ("ENGINEER", {"registry.read", "memos.create"}),
         (
@@ -248,7 +249,7 @@ def test_administrator_sees_no_business_documents() -> None:
         # «Менеджер и бухгалтер (из шаблона)»: матрица «Менеджер» + «Счета и оплаты» full.
         (
             {**CATALOG["templates"]["MANAGER"]["access"], "eds.payments": "full"},
-            {"letters.read", "registry.read", "payments.confirm", "memos.create", UPLOAD},
+            {"letters.read", "registry.read", "registry.export", "payments.confirm", "memos.create", UPLOAD},
         ),
     ],
     ids=["manager-and-accountant", "manager-and-accountant-from-template"],
