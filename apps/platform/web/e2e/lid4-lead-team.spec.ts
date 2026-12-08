@@ -15,24 +15,24 @@ const SIZES = [
 
 /** Зона «Продажи»: держит «Демо Широков», в ней менеджер и «Демо Новичков» (хранилище мока зон). */
 async function holdSalesZone(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    const zone = {
-      id: "1",
-      code: "sales",
-      name: { ru: "Продажи", uz: "Savdo", en: "Sales" },
-      description: { ru: "", uz: "", en: "" },
-      sections: ["crm.clients"],
-      responsibleId: "u-demo-universal",
-      deputyId: "u-demo-manager",
-      curatorId: "u-demo-new",
-      basis: "",
-      valid_from: null,
-      valid_to: null,
-      active: true,
-      updated_at: "2026-11-23T09:00:00Z",
-    };
-    window.localStorage.setItem("rt-pf-mock-zones", JSON.stringify([zone]));
-  });
+  const zone = {
+    id: "1",
+    code: "sales",
+    name: { ru: "Продажи", uz: "Savdo", en: "Sales" },
+    description: { ru: "", uz: "", en: "" },
+    sections: ["crm.clients"],
+    responsibleId: "u-demo-universal",
+    deputyId: "u-demo-manager",
+    curatorId: "u-demo-new",
+    basis: "",
+    valid_from: null,
+    valid_to: null,
+    active: true,
+    updated_at: "2026-11-23T09:00:00Z",
+  };
+  await page.addInitScript(
+    `window.localStorage.setItem("rt-pf-mock-zones", ${JSON.stringify(JSON.stringify([zone]))});`,
+  );
 }
 
 async function teamCount(page: Page): Promise<number> {
