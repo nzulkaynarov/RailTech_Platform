@@ -654,6 +654,37 @@ def partner_confirms_in_cabinet(company) -> bool:
     )
 
 
+def partner_cabinet_link(order: SupplierOrder, email: str, *, created_by=None) -> str:
+    """Ссылка на заказ в Кабинете партнёра для письма на `email`; пусто — у адресата Кабинета нет (CLIENT-TRUTH F7).
+
+    Кабинет есть, если у поставщика открыт раздел заказов, а адрес — действующий контакт, который приглашён или входил.
+    Ссылка — тот же личный вход, что в письме по уведомлению (`partner_letters`): выпускается этому контакту и отзывается
+    в карточке заказа; Кабинет ведёт по адресу из `CABINET_URL`."""
+    from parties.models import Contact, active_contact_q
+    from portal.services import doc_links
+    from portal.services.access import company_access
+
+    address = (email or "").strip()
+    if not address or order.supplier_id is None:
+        return ""
+    _roles, modules = company_access(order.supplier_id)
+    if "my_products" not in modules:
+        return ""
+    contact = (
+        Contact.objects.filter(active_contact_q(), company_id=order.supplier_id, email__iexact=address)
+        .filter(Q(invited_at__isnull=False) | Q(last_login_at__isnull=False))
+        .order_by("pk")
+        .first()
+    )
+    if contact is None:
+        return ""
+    link, raw = doc_links.mint_document_link("supplier_order", order, address, contact.name, created_by=created_by)
+    if link.contact_id != contact.pk:
+        link.contact = contact
+        link.save(update_fields=["contact"])
+    return doc_links.build_url(raw)
+
+
 def _notify_partner(order: SupplierOrder) -> list:
     """Колокольчик и письмо со ссылкой контактам партнёра, которые могут подтвердить заказ; остальным писать незачем."""
     try:
@@ -740,6 +771,10 @@ def send_order(
     }
     mail = None
     if send_legacy:
+        # F7: письмо без ссылки в Кабинет не оставляем тому, у кого Кабинет есть; у остальных ссылки нет.
+        context["cabinet_link"] = partner_cabinet_link(
+            order, recipient, created_by=user if getattr(user, "pk", None) else None
+        )
         try:
             mail = send_templated_email(
                 "supplier_order",
