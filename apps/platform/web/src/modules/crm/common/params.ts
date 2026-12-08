@@ -65,6 +65,11 @@ export function partnerPath(
   return `/crm/clients?partner=${String(companyId)}${contact}&panel=open&tab=card`;
 }
 
+/** Карточка партнёра сразу на вкладке «Клиент» (там приглашение в Кабинет), без открытой формы контакта. */
+export function partnerClientPath(companyId: number | string): string {
+  return `/crm/clients?partner=${String(companyId)}&part=client&panel=open&tab=card`;
+}
+
 /** Сброс кэша CRM после действия: списки лидов, клиентов и открытые карточки перечитываются. */
 export function useRefreshCrm(): () => void {
   const queryClient = useQueryClient();

@@ -86,6 +86,9 @@ export function CounterpartyCard({
     query: { enabled: !companyId && clientId != null, retry: false },
   });
   const query = companyId ? byCompany : byClient;
+  // `?part=client` (подсказка «Пригласить в Кабинет» в КП) — открыть вкладку «Клиент», где приглашение
+  const [params] = useSearchParams();
+  const wantsClient = params.get("part") === "client";
 
   if (query.isPending) return <Skeleton active paragraph={{ rows: 6 }} title={false} />;
   if (query.isError) {
@@ -98,7 +101,7 @@ export function CounterpartyCard({
     <Loaded
       card={query.data}
       clientId={clientId ?? query.data.crm_client_id}
-      entry={companyId ? "supplier" : "client"}
+      entry={companyId && !wantsClient ? "supplier" : "client"}
       onClose={onClose}
     />
   );

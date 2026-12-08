@@ -5,7 +5,7 @@ import { Link } from "react-router";
 import { canEdit } from "../../../app/access";
 import { AuthContext } from "../../../app/auth/useAuth";
 import type { QuoteChannels } from "../../../shared/api/generated/model";
-import { partnerPath } from "../../crm/common/params";
+import { partnerClientPath } from "../../crm/common/params";
 
 /**
  * «Пригласить в Кабинет» (CLIENT-TRUTH-2): у контакта КП есть e-mail, но в кабинете клиента нет — ссылка в карточку
@@ -21,7 +21,7 @@ export function InviteToCabinetLink({ channels }: { channels: QuoteChannels | nu
   return (
     <Link
       className="pf-dec-add-email pf-focusable"
-      to={partnerPath(channels.company_id, channels.contact_id)}
+      to={partnerClientPath(channels.company_id)}
     >
       {t("card.delivery.inviteToCabinet")}
     </Link>

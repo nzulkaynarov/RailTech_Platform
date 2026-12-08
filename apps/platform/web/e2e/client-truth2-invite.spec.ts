@@ -20,6 +20,8 @@ for (const width of [1440, 390] as const) {
     const invite = form.getByRole("link", { name: "Пригласить в Кабинет" });
     await expect(invite).toBeVisible();
     await expect(invite).toHaveAttribute("href", /\/crm\/clients\?partner=1003/);
+    await expect(invite).toHaveAttribute("href", /part=client/);
+    await expect(invite).not.toHaveAttribute("href", /contact=/);
     await invite.scrollIntoViewIfNeeded();
     expect(await page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")).toBe(
       true,
@@ -30,6 +32,11 @@ for (const width of [1440, 390] as const) {
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();
     expect(results.violations.map((v) => v.id)).toEqual([]);
+    // клик ведёт на вкладку «Клиент» с приглашением, форма правки контакта закрыта
+    await invite.click();
+    await expect(page).toHaveURL(/part=client/);
+    await expect(page.getByRole("button", { name: "Отправить ещё раз" })).toBeVisible();
+    await expect(page.getByLabel("E-mail")).toHaveCount(0);
     const dir = process.env["E2E_SCREENSHOT_DIR"];
     if (dir) {
       await page.waitForTimeout(400);
