@@ -1,7 +1,7 @@
 """Мир тестов D2-5: своя компания с сотрудниками по ролям каталога Платформы, клиент и сделка-проект.
 
-Роли (права ERP из `packages/contracts/platform-rbac.yaml`, раздел `eds.projects`): директор и бухгалтер — `full`
-(`contract.manage`, `contract.sign`, `fulfillment.act`); менеджер, снабженец — `read` (прав ERP на действия нет);
+Роли (права ERP из `packages/contracts/platform-rbac.yaml`, раздел `eds.projects`): директор, бухгалтер и менеджер
+(CONTRACT-ROLE) — `full` (`contract.manage`, `contract.sign`, `fulfillment.act`); снабженец, юрист — `read` (прав ERP на действия нет);
 администратор платформы (`is_superuser`) — всё. `outsider` — участник компании клиента этой сделки (не сотрудник), `stranger` — участник чужой компании.
 """
 

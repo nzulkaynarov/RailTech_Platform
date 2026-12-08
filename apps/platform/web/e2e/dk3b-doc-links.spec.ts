@@ -95,7 +95,7 @@ test.describe("ДК-3б: ссылка клиента на договор, счё
 
   test("менеджер без права отправлять документы блока не видит", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await loginAndWait(page, "manager@demo.example");
+    await loginAndWait(page, "engineer@demo.example");
     await spaGoto(page, `/eds/projects/${encodeURIComponent("ПР-2026-097")}`);
     await expect(page.getByText("ДОГ-2026/097")).toBeVisible();
     await expect(page.getByRole("heading", { name: TITLE })).toHaveCount(0);

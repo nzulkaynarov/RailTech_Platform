@@ -94,9 +94,9 @@ test.describe("Что может этот человек", () => {
     await expect(full.getByRole("checkbox", { name: /^Менеджер(?!-)/ })).toHaveCount(0);
     await full.getByRole("button", { name: "Изменить роли" }).click();
     await expect(full.getByRole("button", { name: "Сохранить", exact: true })).toBeVisible();
-    // «Договор» у менеджера — смотреть; раскрыть: действия «подготовка» выключены
+    // «Договор» у менеджера — работать (CONTRACT-ROLE: `eds.projects: full`); раскрыть: часть действий выключена
     const contract = full.locator('[data-capability="contract"]');
-    await expect(contract.getByText("Смотреть")).toBeVisible();
+    await expect(contract.getByText("Работать")).toBeVisible();
     await contract.getByRole("button").click();
     await expect(
       contract.getByText("готовить договор по шаблону и отправлять клиенту"),

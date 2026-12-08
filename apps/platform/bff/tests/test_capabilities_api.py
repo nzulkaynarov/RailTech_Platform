@@ -165,12 +165,13 @@ async def test_card_of_one_person(
             "code": "tpl:MANAGER",
         }
     ]
-    assert rows["contract"]["level"] == "view"
+    assert rows["contract"]["level"] == "work"
     assert body["summary"]["does"]["ru"].startswith("лиды")
     assert "лиды" not in body["summary"]["lacks"]["ru"]
     contract = {a["key"]: a["on"] for lv in rows["contract"]["levels"] for a in lv["actions"]}
     assert contract["read"] is True
-    assert contract["prepare"] is False
+    assert contract["prepare"] is True  # CONTRACT-ROLE: менеджер ведёт проект («Работать»)
+    assert contract["visa_legal"] is False
 
 
 async def test_card_of_a_disabled_employee_opens(

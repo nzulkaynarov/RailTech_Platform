@@ -172,7 +172,7 @@ async def test_assigning_and_removing_roles_publishes_the_new_eds_permissions(
 
     first, second, third = await events(sessions)
     assert first["user"]["permissions"] == {
-        "eds": ["files.upload", "letters.read", "memos.create", "registry.read"],
+        "eds": ["files.upload", "letters.read", "memos.create", "registry.export", "registry.read"],
         "sections": sections_of("MANAGER"),
     }
     assert second["user"]["permissions"] == {
@@ -223,7 +223,7 @@ async def test_deactivation_and_activation_follow_the_eds_permissions(
     (activated,) = await events(sessions)
     assert activated["user"]["is_active"] is True
     assert activated["user"]["permissions"] == {
-        "eds": ["files.upload", "letters.read", "memos.create", "registry.read"],
+        "eds": ["files.upload", "letters.read", "memos.create", "registry.export", "registry.read"],
         "sections": sections_of("MANAGER"),
     }
     assert activated["changed_fields"] == ["is_active", "permissions"]

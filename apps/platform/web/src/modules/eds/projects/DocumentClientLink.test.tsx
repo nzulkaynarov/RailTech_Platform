@@ -113,7 +113,7 @@ describe("Ссылка клиента на договор, счёт и акт", 
   });
 
   it("сотрудник без права отправлять документы блока не видит", async () => {
-    await open("manager@demo.example");
+    await open("engineer@demo.example");
     await waitFor(() => {
       expect(screen.getByText("ДОГ-2026/097")).toBeVisible();
     });

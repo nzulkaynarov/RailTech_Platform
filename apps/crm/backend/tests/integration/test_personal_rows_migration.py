@@ -46,7 +46,8 @@ def _seed(conn: psycopg.Connection) -> dict[str, int]:
     for row in default_roles():  # каталог на месте (прежние прогоны могли его унести)
         conn.execute(
             "INSERT INTO platform_roles (code, name, description, is_system, access,"
-            " restricted_fields) VALUES (%s, %s, '', %s, %s, %s) ON CONFLICT (code) DO NOTHING",
+            " restricted_fields) VALUES (%s, %s, '', %s, %s, %s) ON CONFLICT (code) DO UPDATE"
+            " SET access = EXCLUDED.access, restricted_fields = EXCLUDED.restricted_fields",
             (
                 row["code"],
                 row["name"],

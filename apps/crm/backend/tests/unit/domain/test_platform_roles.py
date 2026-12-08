@@ -370,6 +370,10 @@ ROLE_ERP: dict[str, set[str]] = {
         "quote.edit_pricing",
         "quote.send",
         "finance.view",
+        # CONTRACT-ROLE: менеджер ведёт проект — `eds.projects: full`, как бухгалтер
+        "contract.manage",
+        "contract.sign",
+        "fulfillment.act",
     },
     "DIRECTOR": DIRECTOR_ERP,
     "SUPPLY": {
@@ -568,7 +572,8 @@ def test_templates_keep_the_v1_matrix_column_plus_the_new_calc_sections(legacy: 
     added = {
         "SUPPLY": {"erp.calc.goods": "full"},
         "ENGINEER": {"erp.calc.services": "full"},
-        "MANAGER": {"erp.calc": "full"},  # 0.3 (FR-7): менеджер ведёт расчёт и КП
+        # 0.3 (FR-7): менеджер ведёт расчёт и КП; CONTRACT-ROLE: и проект («Работать»)
+        "MANAGER": {"erp.calc": "full", "eds.projects": "full"},
         "ACCOUNTANT": {"eds.visa.finance": "full"},  # ADR-0025: виза бухгалтера
     }
     removed = {"SUPPLY": {"crm.clients"}}  # 0.3 (FR-13): снабженец видит только партнёров
@@ -635,7 +640,7 @@ def test_manager_plus_accountant_is_the_union_of_their_rights() -> None:
     assert derived.crm_role == "manager"
     assert derived.access["crm.leads"] == "full"  # от менеджера
     assert derived.access["eds.payments"] == "full"  # от бухгалтера
-    assert derived.access["eds.projects"] == "full"  # максимум: менеджер read, бухгалтер full
+    assert derived.access["eds.projects"] == "full"  # максимум: у обоих full
     assert derived.restricted_fields == ("totals_only",)
     assert set(derived.erp_permissions) == ROLE_ERP["MANAGER"] | ROLE_ERP["ACCOUNTANT"]
     assert crm_policies(make_grant("MANAGER").access) <= derived.crm_permissions

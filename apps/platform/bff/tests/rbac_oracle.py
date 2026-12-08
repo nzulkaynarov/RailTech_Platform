@@ -37,7 +37,7 @@ MATRIX: Final[dict[str, str]] = {
     # P8: регистрация входящих отдельно от резолюции — директор (системная) и делопроизводитель.
     "eds.inbox.register": "HFHHHHFHH",
     "eds.drafts": "HFRHHHHRH",
-    "eds.projects": "HFRRRFRFR",
+    "eds.projects": "HFFRRFRFR",
     "eds.payments": "HRRHHFHFH",
     "eds.memo.create": "FFFFFFFFF",
     "eds.memo.approve": "HFHHHHHHH",
