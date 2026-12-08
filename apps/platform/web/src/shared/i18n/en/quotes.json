@@ -180,6 +180,7 @@
       "failed": "Not sent: {{reason}}",
       "invalid": "The quote can no longer be sent — the card is refreshed.",
       "addEmail": "Add email",
+      "inviteToCabinet": "Invite to the Cabinet",
       "handOver": {
         "action": "Handed to client",
         "title": "Handed to client",
