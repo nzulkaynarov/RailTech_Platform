@@ -95,6 +95,8 @@ class LeadAccess(BaseModel):
     close: bool
     discard: bool
     take: bool
+    # ЛИД-4: «Передать коллеге» держателем зоны владельца лида.
+    reassign: bool = False
     led_by: PersonRef | None = None
 
 

@@ -18,7 +18,7 @@ import { StatusTag } from "../../../shared/ui/StatusTag";
 import { LetterRef } from "./LetterRef";
 import { LongText } from "../../../shared/ui/LongText";
 import { CloseMenu } from "../messages/CloseMenu";
-import { HandOverButton } from "../messages/HandOver";
+import { HandOverButton, ReassignButton } from "../messages/HandOver";
 import { useLeadActions, useRefreshMessages } from "../messages/actions";
 import { actionError, channelLabel, factRows } from "../messages/labels";
 import { canCreateFromLead, canOpenClient } from "../common/access";
@@ -353,6 +353,8 @@ function Body({ card, sheet, onClose }: { card: LeadCard; sheet: boolean; onClos
           </LinkButton>
         ) : null}
         {handable && !closed ? <HandOverButton lead={card.lead} name={card.name} /> : null}
+        {/* ЛИД-4: держатель зоны владельца передаёт лид коллеге из команды */}
+        {rules.reassign && !closed ? <ReassignButton lead={card.lead} name={card.name} /> : null}
         {rules.take ? (
           <Button type="primary" loading={actions.taking} onClick={actions.take}>
             {t("leads:actions.take")}

@@ -12,4 +12,5 @@ export const ListCrmLeadsView = {
   overdue: "overdue",
   all: "all",
   closed: "closed",
+  team: "team",
 } as const;

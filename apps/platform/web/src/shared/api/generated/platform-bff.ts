@@ -60677,8 +60677,8 @@ export const getGetCrmLeadViewCountsUrl = () => {
 };
 
 /**
- * CRM `GET /leads/view-counts`: то же правило, что у `view` списка, карточек «Главной» и бейджа меню; «Мои» — лиды сотрудника. Раздел `crm.leads` от чтения или первая линия `crm.leads.triage`.
- * @summary Числа шести видов списка лидов одним запросом (ЛИД-2)
+ * CRM `GET /leads/view-counts`: то же правило, что у `view` списка, карточек «Главной» и бейджа меню; «Мои» — лиды сотрудника; `team` (ЛИД-4) — лиды людей из зон, которые он держит, `null` — зоны нет и вида «Команда» нет. Раздел `crm.leads` от чтения или первая линия `crm.leads.triage`.
+ * @summary Числа видов списка лидов одним запросом (ЛИД-2, ЛИД-4)
  */
 export const getCrmLeadViewCounts = async (
   options?: Parameters<typeof http>[1],
@@ -60774,7 +60774,7 @@ export function useGetCrmLeadViewCounts<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * @summary Числа шести видов списка лидов одним запросом (ЛИД-2)
+ * @summary Числа видов списка лидов одним запросом (ЛИД-2, ЛИД-4)
  */
 
 export function useGetCrmLeadViewCounts<

@@ -16,4 +16,10 @@ export interface LeadViewCounts {
   all: number;
   /** @minimum 0 */
   closed: number;
+  /**
+   * ЛИД-4: лиды людей из зон, которые держит сотрудник; null — зоны нет, вида «Команда» нет
+   * @minimum 0
+   * @nullable
+   */
+  team?: number | null;
 }

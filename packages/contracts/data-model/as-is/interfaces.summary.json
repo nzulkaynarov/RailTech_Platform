@@ -508,9 +508,9 @@
     "openapi_schemas": 2607,
     "operations": 1725,
     "operations_with_operation_id": 1725,
-    "properties_all_nested": 14468,
+    "properties_all_nested": 14472,
     "properties_all_nested_events": 751,
-    "properties_with_description": 4764,
+    "properties_with_description": 4766,
     "properties_with_extension": 19,
     "properties_with_max_length": 1431,
     "properties_with_pattern": 414
@@ -738,8 +738,8 @@
       "openapi": "3.1.0",
       "operations": 271,
       "operations_with_operation_id": 271,
-      "properties_all_nested": 1856,
-      "properties_top_level": 1856,
+      "properties_all_nested": 1858,
+      "properties_top_level": 1858,
       "schemas": 337
     },
     "eds": {
@@ -783,8 +783,8 @@
       "openapi": "3.1.0",
       "operations": 622,
       "operations_with_operation_id": 622,
-      "properties_all_nested": 5351,
-      "properties_top_level": 5209,
+      "properties_all_nested": 5353,
+      "properties_top_level": 5211,
       "schemas": 1050
     }
   }

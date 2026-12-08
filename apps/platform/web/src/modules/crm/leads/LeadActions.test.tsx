@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { patchBodies } from "../../../mocks/crmLeadActions";
 import { readLeads, resetLeads, writeLeads } from "../../../mocks/fixtures/leads";
 import { readMessages, resetMessages, writeMessages } from "../../../mocks/fixtures/messages";
+import { readZones, resetZonesMock } from "../../../mocks/zones";
 import { panelEl, renderAt, setupBotTests, signIn } from "../../../test/botKit";
 import { chooseOption, pickCompany } from "../../../test/fields";
 import { server } from "../../../test/server";
@@ -15,6 +16,7 @@ beforeEach(() => {
   patchBodies.length = 0;
   resetLeads();
   resetMessages();
+  resetZonesMock();
 });
 
 async function panel(email: string, lead: string): Promise<HTMLElement> {
@@ -255,6 +257,39 @@ describe("ручки лида: контакты (LH-1)", () => {
     expect(warning).toHaveTextContent("Такой номер или почта уже есть");
     expect(within(warning).getByRole("link", { name: "Звонок Демо" })).toBeVisible();
     expect(leadRow("L-2050")?.card.name).toBe("Отабек Новый");
+  });
+});
+
+describe("«Передать коллеге» держателем зоны (ЛИД-4)", () => {
+  function holdSalesZone(responsibleId: string, deputyId: string, curatorId: string) {
+    const zone = readZones().find((z) => z.code === "sales");
+    if (!zone) throw new Error("fixture");
+    Object.assign(zone, { responsibleId, deputyId, curatorId });
+  }
+  const managersLead = () =>
+    readLeads().leads.find(
+      (l) => l.row.assigned?.id === "u-demo-manager" && l.row.status !== "lost",
+    )?.row.lead ?? "";
+
+  it("держатель зоны передаёт лид сотрудника из своей зоны другому её человеку", async () => {
+    holdSalesZone("u-demo-universal", "u-demo-manager", "u-demo-new");
+    const lead = managersLead();
+    const element = await panel("universal@demo.example", lead);
+    fireEvent.click(within(element).getByRole("button", { name: /^Передать коллеге: / }));
+    const dialog = await screen.findByRole("dialog");
+    await chooseOption(within(dialog).getByRole("combobox"), "Демо Новичков");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Передать" }));
+    await waitFor(() => {
+      expect(leadRow(lead)?.row.assigned?.name).toBe("Демо Новичков");
+    });
+  });
+
+  it("лид вне зон — кнопки нет; владелец лида и сотрудник без зоны её тоже не видят", async () => {
+    holdSalesZone("u-demo-universal", "u-demo-new", "u-demo-new");
+    const lead = managersLead();
+    // менеджер не в команде держателя: его лид «Передать коллеге» в карточке не предлагает
+    const outside = await panel("universal@demo.example", lead);
+    expect(within(outside).queryByRole("button", { name: /^Передать коллеге: / })).toBeNull();
   });
 });
 

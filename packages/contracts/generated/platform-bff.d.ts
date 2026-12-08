@@ -8531,8 +8531,8 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * Числа шести видов списка лидов одним запросом (ЛИД-2)
-     * @description CRM `GET /leads/view-counts`: то же правило, что у `view` списка, карточек «Главной» и бейджа меню; «Мои» — лиды сотрудника. Раздел `crm.leads` от чтения или первая линия `crm.leads.triage`.
+     * Числа видов списка лидов одним запросом (ЛИД-2, ЛИД-4)
+     * @description CRM `GET /leads/view-counts`: то же правило, что у `view` списка, карточек «Главной» и бейджа меню; «Мои» — лиды сотрудника; `team` (ЛИД-4) — лиды людей из зон, которые он держит, `null` — зоны нет и вида «Команда» нет. Раздел `crm.leads` от чтения или первая линия `crm.leads.triage`.
      */
     get: operations["getCrmLeadViewCounts"];
     put?: never;
@@ -20566,6 +20566,8 @@ export interface components {
       overdue: number;
       all: number;
       closed: number;
+      /** @description ЛИД-4: лиды людей из зон, которые держит сотрудник; null — зоны нет, вида «Команда» нет */
+      team?: number | null;
     };
     LeadPage: {
       items: components["schemas"]["LeadRow"][];
@@ -20691,11 +20693,16 @@ export interface components {
       /** @description Что CRM разрешает мне с этим лидом (LEAD-CLOSE-PATH); `null` — CRM прав не прислала, окно ведёт себя по прежним правилам. */
       my?: components["schemas"]["LeadAccess"] | null;
     };
-    /** @description Что CRM разрешает сотруднику с лидом (LEAD-CLOSE-PATH): закрыть («Отказ», «Заключено»), отбросить («Спам», «Тест», «Дубль», «Тест» ещё и стирает) — владелец, заместитель, держатель зоны «Первый контакт» или «Продажи», администратор, у лида без владельца — любой с правом на лиды; «Взять» — лид без ведущего. */
+    /** @description Что CRM разрешает сотруднику с лидом (LEAD-CLOSE-PATH; `reassign` — ЛИД-4): закрыть («Отказ», «Заключено»), отбросить («Спам», «Тест», «Дубль», «Тест» ещё и стирает) — владелец, заместитель, держатель зоны «Первый контакт» или «Продажи», администратор, у лида без владельца — любой с правом на лиды; «Взять» — лид без ведущего. */
     LeadAccess: {
       close: boolean;
       discard: boolean;
       take: boolean;
+      /**
+       * @description ЛИД-4: «Передать коллеге» — сотрудник держит зону владельца лида (передаёт людям из своих зон или себе)
+       * @default false
+       */
+      reassign: boolean;
       /** @description Кто ведёт лида, когда это другой человек; в истории будет «закрыл … (вёл …)» */
       led_by: components["schemas"]["PersonRef"] | null;
     };
@@ -38291,8 +38298,8 @@ export interface operations {
       query?: {
         tab?: "all" | "new" | "dialog" | "wants_quote" | "client";
         scope?: "all" | "mine" | "overdue";
-        /** @description ЛИД-2. Вид списка (CRM `view`, одно правило со счётчиками `/crm/leads/view-counts`): `waiting` ждут ответа, `mine` мои открытые, `unassigned` без менеджера, `overdue` ждут и просрочен срок ответа, `all` открытые, `closed` закрытые. Не задан — работает `scope`. У вида `overdue` каждая строка с `overdue: true`; в остальных видах `overdue` — «лид в «Просроченных»» (срок передачи или первого ответа на запрос с сайта). */
-        view?: "waiting" | "mine" | "unassigned" | "overdue" | "all" | "closed";
+        /** @description ЛИД-2. Вид списка (CRM `view`, одно правило со счётчиками `/crm/leads/view-counts`): `waiting` ждут ответа, `mine` мои открытые, `unassigned` без менеджера, `overdue` ждут и просрочен срок ответа, `all` открытые, `closed` закрытые, `team` (ЛИД-4) открытые лиды людей из зон, которые держит сотрудник (ответственный или заместитель зоны); у того, кто зону не держит, список пуст. Не задан — работает `scope`. У вида `overdue` каждая строка с `overdue: true`; в остальных видах `overdue` — «лид в «Просроченных»» (срок передачи или первого ответа на запрос с сайта). */
+        view?: "waiting" | "mine" | "unassigned" | "overdue" | "all" | "closed" | "team";
         /** @description ЛИД-2. Фильтр «Ведёт»: `me`, `none` (без менеджера) или id сотрудника (CRM `owner`) */
         owner?: string;
         q?: string;

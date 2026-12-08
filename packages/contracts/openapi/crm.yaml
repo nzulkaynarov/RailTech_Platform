@@ -6583,6 +6583,10 @@ components:
           - type: integer
           - type: 'null'
           title: Led By User Id
+        reassign:
+          default: false
+          title: Reassign
+          type: boolean
         take:
           default: false
           title: Take
@@ -6822,9 +6826,9 @@ components:
       title: LeadSpend
       type: object
     LeadViewCounts:
-      description: 'Six lead views with one rule each (LID-1): the list `GET /leads?view=` returns exactly
+      description: 'Lead views with one rule each (LID-1): the list `GET /leads?view=` returns exactly this many
 
-        this many rows.'
+        rows. `team` (LID-4) is `null` when the user holds no zone: the view does not exist for him.'
       properties:
         all:
           title: All
@@ -6838,6 +6842,11 @@ components:
         overdue:
           title: Overdue
           type: integer
+        team:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Team
         unassigned:
           title: Unassigned
           type: integer
@@ -17097,7 +17106,7 @@ paths:
           title: Source
       - description: 'Вид списка (LID-1), одно правило и для списка, и для `/leads/view-counts`: `waiting` ждут ответа, `mine`
           мои открытые, `unassigned` без ответственного, `overdue` ждут и просрочен срок ответа, `all` открытые, `closed`
-          закрытые'
+          закрытые, `team` лиды людей из зон, которые держит вызывающий (LID-4)'
         in: query
         name: view
         required: false
@@ -17110,11 +17119,12 @@ paths:
             - overdue
             - all
             - closed
+            - team
             type: string
           - type: 'null'
           description: 'Вид списка (LID-1), одно правило и для списка, и для `/leads/view-counts`: `waiting` ждут ответа,
             `mine` мои открытые, `unassigned` без ответственного, `overdue` ждут и просрочен срок ответа, `all` открытые,
-            `closed` закрытые'
+            `closed` закрытые, `team` лиды людей из зон, которые держит вызывающий (LID-4)'
           title: View
       responses:
         '200':
@@ -17215,7 +17225,9 @@ paths:
       - leads
   /api/v1/leads/view-counts:
     get:
-      description: Числа всех шести видов списка одним запросом (LID-1); «Мои» — лиды вызывающего.
+      description: 'Числа видов списка одним запросом (LID-1); «Мои» — лиды вызывающего, «Команда» (LID-4) —
+
+        `null`, если он не держит зону.'
       operationId: view_counts
       responses:
         '200':
