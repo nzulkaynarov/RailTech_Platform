@@ -5,6 +5,10 @@ Owner decision 2026-12-08: the sales manager runs the project, so the `tpl:MANAG
 upgraded; a role where an administrator already chose another level (or removed the section)
 is left alone. Downgrade returns `read` only where the level is still `full`.
 
+The personal rows of the holders of the upgraded set are rebuilt in the same migration (they are
+what `/me`, ERP provisioning and casbin read), otherwise the screen would show a right that the
+other systems do not have.
+
 Revision ID: c4e8a1d72f05
 Revises: b1bc6ac5829c
 Create Date: 2026-12-08 10:00:00.000000+00:00
@@ -19,17 +23,49 @@ down_revision: str | Sequence[str] | None = "b1bc6ac5829c"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
+# The set row alone is not enough: since DOST-2 (ADR-0033) the effective rights come from the
+# employee's personal row, a copy of the sets with no live link. The holders of an upgraded set
+# (`user_platform_roles_reserve`) get the same level on their personal row (maximum per section,
+# so a holder who already has `full` from another set is unchanged). CRM casbin rules do not
+# depend on the `eds.*` sections; ERP provisioning follows the catalog fingerprint change.
 _UP = """
-UPDATE platform_roles
-SET access = access || '{"eds.projects": "full"}'::jsonb,
-    version = version + 1
-WHERE code = 'tpl:MANAGER' AND access->>'eds.projects' = 'read'
+WITH upgraded AS (
+    UPDATE platform_roles
+    SET access = access || '{"eds.projects": "full"}'::jsonb,
+        version = version + 1
+    WHERE code = 'tpl:MANAGER' AND access->>'eds.projects' = 'read'
+    RETURNING id
+)
+UPDATE platform_roles p
+SET access = p.access || '{"eds.projects": "full"}'::jsonb,
+    version = p.version + 1
+FROM user_platform_roles_reserve h
+JOIN upgraded u ON u.id = h.role_id
+WHERE p.kind = 'personal' AND p.owner_user_id = h.user_id
+  AND p.access->>'eds.projects' = 'read'
 """
+# Downgrade is symmetric: the personal row falls back to `read` only for holders of a set that
+# is still `full` and who do not get `full` from any other set they hold.
 _DOWN = """
-UPDATE platform_roles
-SET access = access || '{"eds.projects": "read"}'::jsonb,
-    version = version + 1
-WHERE code = 'tpl:MANAGER' AND access->>'eds.projects' = 'full'
+WITH downgraded AS (
+    UPDATE platform_roles
+    SET access = access || '{"eds.projects": "read"}'::jsonb,
+        version = version + 1
+    WHERE code = 'tpl:MANAGER' AND access->>'eds.projects' = 'full'
+    RETURNING id
+)
+UPDATE platform_roles p
+SET access = p.access || '{"eds.projects": "read"}'::jsonb,
+    version = p.version + 1
+FROM user_platform_roles_reserve h
+JOIN downgraded d ON d.id = h.role_id
+WHERE p.kind = 'personal' AND p.owner_user_id = h.user_id
+  AND p.access->>'eds.projects' = 'full'
+  AND NOT EXISTS (
+      SELECT 1 FROM user_platform_roles_reserve h2
+      JOIN platform_roles s ON s.id = h2.role_id
+      WHERE h2.user_id = h.user_id AND s.id <> d.id AND s.access->>'eds.projects' = 'full'
+  )
 """
 
 
