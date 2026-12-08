@@ -15548,6 +15548,65 @@ paths:
         '503':
           $ref: '#/components/responses/BackendUnavailable'
 
+  /crm/counterparties:
+    get:
+      tags: [clients]
+      operationId: listCounterparties
+      summary: 'Контакты · Контрагенты: виды одной таблицы (Все · Клиенты · Партнёры · Не работаем · Тестовые) с поиском и страницами'
+      description: >-
+        КОНТР-1. Клиенты CRM, партнёры каталога и компании без роли одной таблицей; «Клиент» и «Партнёр» в строке говорит ERP
+        (`relation`). Вид, поиск по названию и ИНН, страница и порядок (сначала недавно активные клиенты, затем партнёры и
+        компании без роли) считает сервер; счётчики видов — `getCounterpartyCounts`. Партнёр без клиента CRM — строка с
+        отрицательным `id` и `price_terms`. «Все» и «Клиенты» — раздел `crm.clients`, «Партнёры» — `erp.stock`, «Не работаем»
+        и «Тестовые» — любой из двух; вид без права — 403. Очередь «Ждут решения» остаётся на операциях заявок партнёров и
+        смены реквизитов (`listPartnerApplications`, `listBankChangeRequests`).
+      parameters:
+        - name: view
+          in: query
+          required: false
+          schema: {$ref: '#/components/schemas/CounterpartyView'}
+        - {name: q, in: query, required: false, description: 'Часть названия или ИНН', schema: {type: string, maxLength: 100}}
+        - {name: page, in: query, required: false, schema: {type: integer, minimum: 1, default: 1}}
+        - {name: page_size, in: query, required: false, schema: {type: integer, minimum: 1, maximum: 100, default: 25}}
+      responses:
+        '200':
+          description: Страница вида
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CounterpartyPage'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
+  /crm/counterparties/counts:
+    get:
+      tags: [clients]
+      operationId: getCounterpartyCounts
+      summary: 'Контакты · Контрагенты: сколько в каждом виде и сколько ждёт решения'
+      description: >-
+        КОНТР-1. Одно правило счёта с таблицей: число — это `total` того же вида без поиска. `null` — вид сотруднику не
+        показывается (нет раздела). `waiting` — заявки партнёров на подключение и смена реквизитов вместе; `null` — обе
+        очереди закрыты. Раздел `crm.clients` или `erp.stock` — чтение.
+      responses:
+        '200':
+          description: Счётчики видов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CounterpartyCounts'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
   /crm/clients/{id}:
     get:
       tags: [clients]
@@ -34700,6 +34759,66 @@ components:
             - {$ref: '#/components/schemas/TelegramGroup'}
             - {type: 'null'}
 
+    CounterpartyView:
+      type: string
+      enum: [all, clients, partners, do_not_work, test]
+      description: 'Все · Клиенты · Партнёры · Не работаем · Тестовые'
+    CounterpartyRow:
+      type: object
+      additionalProperties: false
+      description: 'Строка таблицы: поля строки клиента и тип по ролям ERP'
+      required: [id, name, inn, in_erp, open_requests, last_activity_at, handoff_status, relation]
+      properties:
+        id: {type: integer, description: 'Клиент CRM; у партнёра без клиента — минус id компании ERP'}
+        name: {type: string}
+        inn: {type: [string, 'null']}
+        in_erp: {type: boolean}
+        open_requests: {type: integer, minimum: 0}
+        last_activity_at: {type: [string, 'null'], format: date-time}
+        handoff_status: {type: [string, 'null'], enum: [pending, done, failed, null]}
+        do_not_work: {type: boolean}
+        is_test: {type: boolean}
+        logo_url: {type: [string, 'null']}
+        company_id: {type: [string, 'null']}
+        roles:
+          type: [array, 'null']
+          items: {$ref: '#/components/schemas/CounterpartyRoleState'}
+        relation: {type: string, enum: [client, partner, both, none], description: 'Тип по ролям ERP; none — роль не указана'}
+        price_terms:
+          anyOf:
+            - $ref: '#/components/schemas/CounterpartyPriceTerms'
+            - type: 'null'
+          description: 'Сроки цен партнёра без клиента CRM; у остальных строк null'
+    CounterpartyPriceTerms:
+      type: object
+      additionalProperties: false
+      required: [expired_count, expiring_count]
+      properties:
+        expired_count: {type: integer, minimum: 0}
+        expiring_count: {type: integer, minimum: 0}
+    CounterpartyPage:
+      type: object
+      additionalProperties: false
+      required: [items, total, page, page_size, view]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/CounterpartyRow'}
+        total: {type: integer, minimum: 0}
+        page: {type: integer, minimum: 1}
+        page_size: {type: integer, minimum: 1}
+        view: {$ref: '#/components/schemas/CounterpartyView'}
+    CounterpartyCounts:
+      type: object
+      additionalProperties: false
+      required: [all, clients, partners, do_not_work, test, waiting]
+      properties:
+        all: {type: [integer, 'null'], minimum: 0}
+        clients: {type: [integer, 'null'], minimum: 0}
+        partners: {type: [integer, 'null'], minimum: 0}
+        do_not_work: {type: [integer, 'null'], minimum: 0}
+        test: {type: [integer, 'null'], minimum: 0}
+        waiting: {type: [integer, 'null'], minimum: 0, description: 'Заявки партнёров и смена реквизитов, ждущие решения'}
     ClientList:
       type: object
       additionalProperties: false

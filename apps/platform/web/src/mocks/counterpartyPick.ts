@@ -290,6 +290,17 @@ export const counterpartyPickHandlers = [
 ];
 
 /** Компания поля выбора по id — документы и письма на моках берут из неё название и ИНН */
+/** Компании без роли для таблицы «Контрагенты» (КОНТР-1): завели письмом или мастером как «организацию». */
+export function mockRolelessCompanies(test: string | null, q: string | null): CounterpartyPick[] {
+  const needle = (q ?? "").trim().toLocaleLowerCase("ru");
+  return COMPANIES.filter(
+    (row) =>
+      inScope(row.id, test) &&
+      !(row.roles.client || row.roles.partner || row.roles.supplier || row.roles.manufacturer) &&
+      (row.name.toLocaleLowerCase("ru").includes(needle) || (row.inn ?? "").includes(needle)),
+  );
+}
+
 export function pickedCompanyById(id: string): CounterpartyPick | undefined {
   return [...COMPANIES, ...HIDDEN].find((row) => row.id === id);
 }

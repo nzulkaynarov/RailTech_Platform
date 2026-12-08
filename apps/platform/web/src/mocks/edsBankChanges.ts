@@ -33,6 +33,11 @@ export function resetBankChangesMock(): void {
   items = SEED.map((item) => ({ ...item }));
 }
 
+/** Сколько смен реквизитов ждёт решения — число вида «Ждут решения» (КОНТР-1). */
+export function pendingBankChanges(): number {
+  return items.filter((item) => item.status === "pending").length;
+}
+
 function list(url: URL) {
   const status = url.searchParams.get("status");
   return {

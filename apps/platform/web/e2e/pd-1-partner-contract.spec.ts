@@ -12,7 +12,7 @@ const LIST = "Очередь заявок кандидатов в партнёр
 async function openQueue(page: import("@playwright/test").Page, width: number) {
   await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
   await loginAndWait(page, "supply@demo.example");
-  await spaGoto(page, "/crm/clients?kind=applications");
+  await spaGoto(page, "/crm/clients?view=waiting");
   const list = page.getByRole(width === 390 ? "list" : "table", { name: LIST });
   await expect(list.getByText("Nanjing Jichuang Co.")).toBeVisible();
   return list;

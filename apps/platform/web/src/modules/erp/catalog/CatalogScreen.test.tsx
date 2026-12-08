@@ -151,7 +151,7 @@ describe("Номенклатура: позиции", () => {
 describe("Номенклатура: партнёры", () => {
   it("сроки цен словами: истекло, истекает скоро; карточка с предложениями и ценой для снабженца", async () => {
     signIn("supply@demo.example");
-    renderAt("/crm/clients?kind=partners");
+    renderAt("/crm/clients?view=partners");
 
     const south = await screen.findByRole("link", { name: /ООО «Поставщик Север»/ });
     const southRow = south.closest("tr") as HTMLElement;

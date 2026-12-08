@@ -31,6 +31,7 @@ import { calendarLinkHandlers } from "./calendarLink";
 import { companyArticlesHandlers } from "./companyArticlesHandlers";
 import { legalHandlers } from "./legalHandlers";
 import { callNoteHandlers, crmLeadsHandlers } from "./crmLeads";
+import { crmCounterpartiesHandlers } from "./crmCounterparties";
 import { crmLeadActionsHandlers } from "./crmLeadActions";
 import { telegramGroupsHandlers } from "./telegramGroups";
 import { crmMessagesHandlers } from "./crmMessages";
@@ -259,6 +260,7 @@ export const handlers = [
   ...telegramGroupsHandlers, // ТГ-1б: лента группы раньше общей переписки
   ...crmMessagesHandlers,
   ...crmLeadsHandlers,
+  ...crmCounterpartiesHandlers,
   ...crmLeadActionsHandlers,
   ...callNoteHandlers,
   ...ticketsHandlers,

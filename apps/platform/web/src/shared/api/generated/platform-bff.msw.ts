@@ -36,6 +36,7 @@ import {
   ClientSees,
   CompanyArticleLanguage,
   CompanyArticleStatus,
+  CounterpartyView,
   DocumentTemplateKind,
   DueLabel,
   EdsDocumentKind,
@@ -200,6 +201,8 @@ import type {
   CounterpartyCard,
   CounterpartyContacts,
   CounterpartyContractTerm,
+  CounterpartyCounts,
+  CounterpartyPage,
   CounterpartyPersonPage,
   CounterpartyPersonPickList,
   CounterpartyPick,
@@ -49401,6 +49404,75 @@ export const getListCrmClientsResponseMock = (
   ...overrideResponse,
 });
 
+export const getListCounterpartiesResponseMock = (
+  overrideResponse: Partial<Extract<CounterpartyPage, object>> = {},
+): CounterpartyPage => ({
+  items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    id: faker.number.int(),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    inn: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    in_erp: faker.datatype.boolean(),
+    open_requests: faker.number.int({ min: 0 }),
+    last_activity_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    handoff_status: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["pending", "done", "failed"] as const),
+      null,
+    ]),
+    do_not_work: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    is_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    logo_url: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    company_id: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    roles: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        role: faker.helpers.arrayElement(["client", "partner"] as const),
+        state: faker.helpers.arrayElement([
+          "active",
+          "application",
+          "invited",
+          "invite_unsent",
+          "suspended",
+        ] as const),
+        kind: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+      })),
+      null,
+    ]),
+    relation: faker.helpers.arrayElement(["client", "partner", "both", "none"] as const),
+    price_terms: faker.helpers.arrayElement([
+      { expired_count: faker.number.int({ min: 0 }), expiring_count: faker.number.int({ min: 0 }) },
+      null,
+    ]),
+  })),
+  total: faker.number.int({ min: 0 }),
+  page: faker.number.int({ min: 1 }),
+  page_size: faker.number.int({ min: 1 }),
+  view: faker.helpers.arrayElement(Object.values(CounterpartyView)),
+  ...overrideResponse,
+});
+
+export const getGetCounterpartyCountsResponseMock = (
+  overrideResponse: Partial<Extract<CounterpartyCounts, object>> = {},
+): CounterpartyCounts => ({
+  all: faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
+  clients: faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
+  partners: faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
+  do_not_work: faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
+  test: faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
+  waiting: faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
+  ...overrideResponse,
+});
+
 export const getGetCrmClientResponseEmailProblemMock = (
   overrideResponse: Partial<EmailProblem> = {},
 ): EmailProblem => ({
@@ -71045,6 +71117,54 @@ export const getListCrmClientsMockHandler = (
   );
 };
 
+export const getListCounterpartiesMockHandler = (
+  overrideResponse?:
+    | CounterpartyPage
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<CounterpartyPage> | CounterpartyPage),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/crm/counterparties",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getListCounterpartiesResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getGetCounterpartyCountsMockHandler = (
+  overrideResponse?:
+    | CounterpartyCounts
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<CounterpartyCounts> | CounterpartyCounts),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/crm/counterparties/counts",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetCounterpartyCountsResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getGetCrmClientMockHandler = (
   overrideResponse?:
     | ClientCard
@@ -74644,6 +74764,8 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getGetCrmLeadMockHandler(),
   getUpdateCrmLeadMockHandler(),
   getListCrmClientsMockHandler(),
+  getListCounterpartiesMockHandler(),
+  getGetCounterpartyCountsMockHandler(),
   getGetCrmClientMockHandler(),
   getConfirmCrmPartnerRequestMockHandler(),
   getDeclineCrmPartnerRequestMockHandler(),

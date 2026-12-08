@@ -1,18 +1,18 @@
-import { Button, Card, Input, Segmented, Tag } from "antd";
+import { useQueryClient } from "@tanstack/react-query";
+import { Button, Card, Input, Select, Tag } from "antd";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router";
 
 import { useFreshGeneration } from "../../../app/shell/useFreshGeneration";
 import { useViewport } from "../../../app/shell/useViewport";
-import type { ClientRow } from "../../../shared/api/generated/model";
+import type { CounterpartyRow } from "../../../shared/api/generated/model";
 import { canEdit, canSee } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import {
-  useListBankChangeRequests,
-  useListCatalogSuppliers,
-  useListCrmClients,
-  useListPartnerApplications,
-  useSearchCounterparties,
+  getGetCounterpartyCountsQueryKey,
+  useGetCounterpartyCounts,
+  useListCounterparties,
 } from "../../../shared/api/generated/platform-bff";
 import { useDocumentTitle } from "../../../shared/lib/useDocumentTitle";
 import { useFormat } from "../../../shared/lib/useFormat";
@@ -21,6 +21,7 @@ import { DataTable, type DataColumn } from "../../../shared/ui/DataTable/DataTab
 import { EmptyState } from "../../../shared/ui/EmptyState";
 import { QueryState } from "../../../shared/ui/FormParts";
 import { PageHeader } from "../../../shared/ui/PageHeader";
+import { TabsBar } from "../../../shared/ui/TabsBar";
 import { StatusTag } from "../../../shared/ui/StatusTag";
 import { BankChangesPanel } from "../../eds/payments/BankChangesPanel";
 import { PartnerApplicationsPanel } from "../../erp/catalog/PartnerApplicationsPanel";
@@ -29,6 +30,15 @@ import { Sheet } from "../../../shared/ui/Sheet";
 import { parseClientId, useParamChanger, withParams } from "../common/params";
 import { CreateRequest } from "../request/CreateRequest";
 import { CounterpartyCard } from "./CounterpartyCard";
+import { invalidateCounterpartyTables } from "./invalidate";
+import {
+  type CounterpartyViewKey,
+  type TableView,
+  PAGE_SIZE,
+  legacyKindSearch,
+  parseCounterpartyView,
+  shownViews,
+} from "./counterpartyViews";
 
 import "../../eds/payments/payments.css";
 import "../../erp/catalog/catalog.css";
@@ -44,36 +54,18 @@ const COLS = {
   last: 200,
 };
 
-const KINDS = [
-  "all",
-  "clients",
-  "partners",
-  "do_not_work",
-  "applications",
-  "bank_changes",
-  "test",
-] as const;
-type KindFilter = (typeof KINDS)[number];
-type RelationKind = "client" | "partner" | "both" | "none";
-
 /** Партнёр без клиента: строка той же формы, отрицательный id отличает её от клиента CRM. */
-function isPartnerOnly(row: ClientRow): boolean {
+function isPartnerOnly(row: CounterpartyRow): boolean {
   return row.id < 0;
 }
 
-function RelationTag({ kind }: { kind: RelationKind }) {
+function RelationTag({ kind }: { kind: CounterpartyRow["relation"] }) {
   const { t } = useTranslation("clients");
   // Ролей у компании нет (роль клиента сняли, партнёрской не было): тип не выдумываем, одно действие в карточке
   return <Tag>{t(`kinds.${kind}`)}</Tag>;
 }
 
-/** Сроки цен партнёра: то, что снабжению нужно видеть в списке. */
-interface PriceTerms {
-  expired_count: number;
-  expiring_count: number;
-}
-
-function PriceTermsTag({ terms }: { terms: PriceTerms | undefined }) {
+function PriceTermsTag({ terms }: { terms: CounterpartyRow["price_terms"] }) {
   const { t } = useTranslation("catalog");
   const { dash } = useFormat();
   if (!terms) return <span aria-hidden="true">{dash}</span>;
@@ -96,7 +88,7 @@ function PriceTermsTag({ terms }: { terms: PriceTerms | undefined }) {
   );
 }
 
-function StateTag({ row, terms }: { row: ClientRow; terms: PriceTerms | undefined }) {
+function StateTag({ row }: { row: CounterpartyRow }) {
   const { t } = useTranslation("clients");
   // Х-8: отметка «Не работать» важнее остальных состояний — её видно в списке без открытия карточки
   if (row.do_not_work)
@@ -105,7 +97,7 @@ function StateTag({ row, terms }: { row: ClientRow; terms: PriceTerms | undefine
         {t("kinds.do_not_work")}
       </StatusTag>
     );
-  if (isPartnerOnly(row)) return <PriceTermsTag terms={terms} />;
+  if (isPartnerOnly(row)) return <PriceTermsTag terms={row.price_terms} />;
   if (row.handoff_status === "failed")
     return (
       <StatusTag kind="access" status="error">
@@ -134,7 +126,7 @@ function NameLink({
   params,
   selected,
 }: {
-  row: ClientRow;
+  row: CounterpartyRow;
   params: URLSearchParams;
   selected: boolean;
 }) {
@@ -159,7 +151,7 @@ function NameLink({
   );
 }
 
-function Activity({ row }: { row: ClientRow }) {
+function Activity({ row }: { row: CounterpartyRow }) {
   const fmt = useFormat();
   return row.last_activity_at ? (
     <span>{fmt.listDate(row.last_activity_at)}</span>
@@ -184,124 +176,40 @@ export function ClientsPage({ objectId }: { objectId?: string | undefined }) {
   useDocumentTitle(title);
   const q = params.get("q") ?? "";
   const { me } = useAuth();
-  const seesPartners = canSee(me, { resource: "erp.stock" });
-  // 0.3 (FR-13): снабженец без `crm.clients` — только партнёры каталога; клиентов CRM не запрашиваем.
-  const seesClients = canSee(me, { resource: "crm.clients" });
-  // Заявки партнёров читает и держатель зоны «Право»: договор на его решении
-  const seesApplications = seesPartners || canSee(me, { resource: "eds.visa.legal" });
+  const queryClient = useQueryClient();
+  // Старый адрес `?kind=…` (до КОНТР-1) переезжает на `?view=…`
+  const legacy = legacyKindSearch(params);
+  useEffect(() => {
+    if (legacy !== undefined) void navigate({ search: legacy }, { replace: true });
+  }, [legacy, navigate]);
+  // Виды и их числа — одним запросом; нет раздела — вида нет (КОНТР-1)
+  const counts = useGetCounterpartyCounts();
+  const shown = shownViews(counts.data);
+  const view = parseCounterpartyView(params.get("view"), shown);
+  const tableView: TableView | null = view === "waiting" ? null : view;
+  const page = Math.max(1, Number(params.get("page") ?? "1") || 1);
+  const list = useListCounterparties(
+    { view: tableView ?? "all", ...(q ? { q } : {}), page, page_size: PAGE_SIZE },
+    { query: { enabled: tableView !== null && (counts.isSuccess || counts.isError) } },
+  );
+  // Решили заявку или реквизиты в очереди «Ждут решения» — число у вида меняется сразу
+  useEffect(() => {
+    const queues = ["/erp/catalog/partner-applications", "/eds/payments/bank-changes"];
+    return queryClient.getQueryCache().subscribe((event) => {
+      const key: unknown = (event.query.queryKey as readonly unknown[])[0];
+      if (
+        event.type === "updated" &&
+        event.action.type === "success" &&
+        typeof key === "string" &&
+        queues.some((queue) => key.endsWith(queue))
+      ) {
+        void queryClient.invalidateQueries({ queryKey: getGetCounterpartyCountsQueryKey() });
+      }
+    });
+  }, [queryClient]);
+  const seesApplications =
+    canSee(me, { resource: "erp.stock" }) || canSee(me, { resource: "eds.visa.legal" });
   const seesBankChanges = canSee(me, { resource: "eds.payments" });
-  // ТЕСТ-1: вкладка «Тестовые» — те же списки с `test=only`; на остальных вкладках тестовых компаний нет
-  const testTab = params.get("kind") === "test";
-  const scope = testTab ? ({ test: "only" } as const) : {};
-  const list = useListCrmClients(
-    { ...(q ? { q } : {}), ...scope },
-    { query: { enabled: seesClients } },
-  );
-  const suppliers = useListCatalogSuppliers(
-    { ...(q ? { q } : {}), ...scope, page: 1, page_size: 200 },
-    { query: { enabled: seesPartners } },
-  );
-  // Без `crm.clients` список строится только из партнёров каталога: ожидание и сбой — по запросу поставщиков.
-  const partnersOnly = {
-    isPending: suppliers.isPending,
-    isError: suppliers.isError,
-    error: suppliers.error,
-    data: suppliers.data ? { items: [] as ClientRow[] } : undefined,
-    refetch: suppliers.refetch,
-    queryKey: suppliers.queryKey,
-  };
-  const termsOf = new Map((suppliers.data?.items ?? []).map((row) => [row.id, row]));
-  // КОНТР-1б: компании без роли (завели письмом или мастером как «организацию») тоже в списке — «Роль не указана»
-  const orgs = useSearchCounterparties(
-    { ...(q ? { q } : {}), ...scope, role: "organization", limit: 20 },
-    { query: { enabled: seesClients || seesPartners } },
-  );
-  const applications = useListPartnerApplications(
-    { status: "submitted" },
-    { query: { enabled: seesApplications } },
-  );
-  const bankChanges = useListBankChangeRequests(
-    { status: "pending" },
-    { query: { enabled: seesBankChanges } },
-  );
-  const shownKinds = KINDS.filter((value) => {
-    if (value === "partners") return seesPartners;
-    if (value === "applications") return seesApplications;
-    if (value === "do_not_work") return seesClients || seesPartners; // Х-8: «Не работаем» — отметка видна тем, кто видит компании
-    if (value === "bank_changes") return seesBankChanges;
-    if (value === "test") return seesClients || seesPartners; // ТЕСТ-1: «Тестовые» — те, кто видит компании
-    return seesClients; // «Все» и «Клиенты» — только тем, кто видит клиентов
-  });
-  const askedKind = params.get("kind");
-  const kind: KindFilter =
-    shownKinds.find((value) => value === askedKind) ?? shownKinds[0] ?? "all";
-  const kindLabel = (value: KindFilter): string => {
-    if (value === "applications" && applications.data?.pending_count) {
-      return `${t("clients:kinds.applications")} · ${String(applications.data.pending_count)}`;
-    }
-    if (value === "bank_changes" && bankChanges.data?.pending_count) {
-      return `${t("clients:kinds.bank_changes")} · ${String(bankChanges.data.pending_count)}`;
-    }
-    return t(`clients:kinds.${value}`);
-  };
-  const partnerInns = new Set((suppliers.data?.items ?? []).flatMap((s) => s.tin || []));
-  const markedPartners = new Set(
-    (suppliers.data?.items ?? []).filter((s) => s.do_not_work).map((s) => s.id),
-  );
-  // КОНТР-1б: тип в списке говорит ERP — роли компании, а не то, откуда пришла строка (клиент CRM, список поставщиков)
-  const relationOf = (row: ClientRow): RelationKind => {
-    if (isPartnerOnly(row) && row.roles?.length === 0) return "none";
-    if (isPartnerOnly(row)) return "partner";
-    if (row.roles) {
-      const client = row.roles.some((r) => r.role === "client");
-      const partner = row.roles.some((r) => r.role === "partner");
-      if (client && partner) return "both";
-      return client ? "client" : partner ? "partner" : "none";
-    }
-    return row.inn && partnerInns.has(row.inn) ? "both" : "client";
-  };
-  const rowsOf = (clients: readonly ClientRow[]): ClientRow[] => {
-    const clientInns = new Set(clients.flatMap((c) => c.inn ?? []));
-    const clientCompanies = new Set(clients.flatMap((c) => c.company_id ?? []));
-    const partners = (suppliers.data?.items ?? [])
-      .filter((s) => !clientCompanies.has(s.id) && (!s.tin || !clientInns.has(s.tin)))
-      .map((s): ClientRow => ({
-        id: -Number(s.id),
-        name: s.name,
-        inn: s.tin || null,
-        in_erp: true,
-        open_requests: 0,
-        last_activity_at: null,
-        handoff_status: null,
-        do_not_work: markedPartners.has(s.id),
-      }));
-    const known = new Set([...clientCompanies, ...(suppliers.data?.items ?? []).map((s) => s.id)]);
-    const roleless = (orgs.data?.items ?? [])
-      .filter(
-        (o) =>
-          !known.has(o.id) &&
-          !(o.roles.client || o.roles.partner || o.roles.supplier || o.roles.manufacturer),
-      )
-      .map((o): ClientRow => ({
-        id: -Number(o.id),
-        name: o.name,
-        inn: o.inn,
-        in_erp: true,
-        open_requests: 0,
-        last_activity_at: null,
-        handoff_status: null,
-        do_not_work: false,
-        roles: [],
-      }));
-    const all = [...clients, ...partners, ...roleless];
-    if (kind === "clients")
-      return all.filter((row) => ["client", "both"].includes(relationOf(row)));
-    if (kind === "partners")
-      return all.filter((row) => ["partner", "both"].includes(relationOf(row)));
-    if (kind === "test") return all;
-    if (kind === "do_not_work") return all.filter((row) => row.do_not_work === true);
-    return all;
-  };
   const selected = parseClientId(objectId) ?? parseClientId(params.get("client"));
   // «Добавить партнёра» — форма секциями в боковом окне (§4.1a), по адресу `?partner=new`
   const addingPartner = params.get("partner") === "new";
@@ -312,7 +220,7 @@ export function ClientsPage({ objectId }: { objectId?: string | undefined }) {
   // «Создать · Заявка» второй раз, пока форма открыта, начинает форму заново (метка `fresh` меню «Создать»)
   const freshForm = useFreshGeneration();
 
-  const isOpen = (row: ClientRow): boolean =>
+  const isOpen = (row: CounterpartyRow): boolean =>
     isPartnerOnly(row) ? partner === String(-row.id) : selected === row.id;
 
   const close = () => {
@@ -327,8 +235,6 @@ export function ClientsPage({ objectId }: { objectId?: string | undefined }) {
     change({ client: null, partner: null, create: null, template: null, panel: null, tab: null });
   };
 
-  const queue = kind === "applications" || kind === "bank_changes";
-
   const labels = {
     retry: t("clients:retry"),
     loadError: { title: t("clients:loadError.title"), text: t("clients:loadError.text") },
@@ -337,7 +243,7 @@ export function ClientsPage({ objectId }: { objectId?: string | undefined }) {
   };
 
   // Ширины по типу (COLS, T1); остальное — настройка сотрудника в «Столбцах» (пункт «Т»).
-  const columns: DataColumn<ClientRow>[] = [
+  const columns: DataColumn<CounterpartyRow>[] = [
     {
       id: "name",
       header: t("clients:columns.name"),
@@ -359,7 +265,7 @@ export function ClientsPage({ objectId }: { objectId?: string | undefined }) {
       width: COLS.kind,
       cell: (row) => (
         <>
-          <RelationTag kind={relationOf(row)} />
+          <RelationTag kind={row.relation} />
         </>
       ),
     },
@@ -376,7 +282,7 @@ export function ClientsPage({ objectId }: { objectId?: string | undefined }) {
       width: COLS.erp,
       cell: (row) => (
         <>
-          <StateTag row={row} terms={termsOf.get(String(-row.id))} />
+          <StateTag row={row} />
         </>
       ),
     },
@@ -391,6 +297,207 @@ export function ClientsPage({ objectId }: { objectId?: string | undefined }) {
       ),
     },
   ];
+  const switchView = (key: string) => {
+    change({
+      view: key === shown[0] ? null : key,
+      page: null,
+      client: null,
+      partner: null,
+      create: null,
+      template: null,
+      panel: null,
+      tab: null,
+    });
+  };
+  const viewText = (key: CounterpartyViewKey) => {
+    const count = counts.data?.[key];
+    const name = t(`clients:kinds.${key}`);
+    return count === undefined || count === null ? name : `${name} ${String(count)}`;
+  };
+  const viewLabel = (key: CounterpartyViewKey) => {
+    const count = counts.data?.[key];
+    return (
+      <span>
+        {t(`clients:kinds.${key}`)}
+        {count === undefined || count === null ? null : (
+          <>
+            {" "}
+            <span className="pf-crm-view-count">{count}</span>
+          </>
+        )}
+      </span>
+    );
+  };
+  const viewItems = (shown.length > 0 ? shown : [view]).map((key) => ({
+    key,
+    label: viewLabel(key),
+  }));
+
+  const pager = (total: number) =>
+    total > PAGE_SIZE ? (
+      <nav className="pf-crm-pager" aria-label={t("clients:paging.label")}>
+        <Button
+          disabled={page <= 1}
+          onClick={() => {
+            change({ page: page > 2 ? String(page - 1) : null });
+          }}
+        >
+          {t("clients:paging.prev")}
+        </Button>
+        <span className="pf-hint">
+          {t("clients:paging.range", {
+            from: (page - 1) * PAGE_SIZE + 1,
+            to: Math.min(page * PAGE_SIZE, total),
+            total,
+          })}
+        </span>
+        <Button
+          disabled={page * PAGE_SIZE >= total}
+          onClick={() => {
+            change({ page: String(page + 1) });
+          }}
+        >
+          {t("clients:paging.next")}
+        </Button>
+      </nav>
+    ) : null;
+
+  // «Ждут решения»: заявки партнёров на подключение и смена реквизитов — одна очередь, действия прежние
+  const queue = (
+    <>
+      {seesApplications ? (
+        <section aria-labelledby="pf-clients-queue-applications">
+          <h2 id="pf-clients-queue-applications" className="pf-crm-queue-title">
+            {t("clients:kinds.applications")}
+          </h2>
+          <PartnerApplicationsPanel defaultFilter="waiting" />
+        </section>
+      ) : null}
+      {seesBankChanges ? (
+        <section aria-labelledby="pf-clients-queue-bank">
+          <h2 id="pf-clients-queue-bank" className="pf-crm-queue-title">
+            {t("clients:kinds.bank_changes")}
+          </h2>
+          <BankChangesPanel />
+        </section>
+      ) : null}
+    </>
+  );
+
+  const table = (
+    <Card styles={{ body: { padding: 0 } }}>
+      <QueryState query={list} labels={labels} rows={20}>
+        {(data) =>
+          data.items.length === 0 ? (
+            <EmptyState
+              title={t(q ? "clients:empty.filteredTitle" : "clients:empty.title")}
+              text={t(q ? "clients:empty.filteredText" : "clients:empty.text")}
+            />
+          ) : (
+            <>
+              {mobile ? (
+                <ul className="pf-crm-list" aria-label={t("clients:listLabel")}>
+                  {data.items.map((row) => (
+                    <li key={row.id} className="pf-crm-item" data-selected={isOpen(row)}>
+                      <div className="pf-crm-item-head">
+                        <RelationTag kind={row.relation} />
+                        <StateTag row={row} />
+                      </div>
+                      <CompanyCell
+                        name={row.name}
+                        inn={row.inn}
+                        innLabel={t("clients:columns.inn")}
+                        logoUrl={row.logo_url}
+                        title={<NameLink row={row} params={params} selected={isOpen(row)} />}
+                      />
+                      <div className="pf-crm-item-meta">
+                        {isPartnerOnly(row) || !row.open_requests ? null : (
+                          <span>
+                            {t("clients:columns.requests")}: {fmt.positive(row.open_requests)}
+                          </span>
+                        )}
+                        <Activity row={row} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <DataTable
+                  tableId="crm.clients"
+                  caption={t("clients:caption")}
+                  scrollLabel={t("clients:tableScroll")}
+                  className="pf-crm-table"
+                  flexMin={240}
+                  columns={columns}
+                  rows={data.items}
+                  rowKey={(row) => String(row.id)}
+                  rowAttrs={(row) => ({
+                    "data-selected": isOpen(row),
+                  })}
+                />
+              )}
+              {pager(data.total)}
+            </>
+          )
+        }
+      </QueryState>
+    </Card>
+  );
+
+  const search =
+    tableView === null ? null : (
+      <FilterField id="pf-clients-q" label={t("clients:search.label")} grow>
+        <Input.Search
+          id="pf-clients-q"
+          defaultValue={q}
+          allowClear
+          placeholder={t("clients:search.placeholder")}
+          onSearch={(value) => {
+            change({ q: value.trim() ? value.trim() : null, page: null });
+          }}
+        />
+      </FilterField>
+    );
+  const filterBar =
+    mobile || search !== null ? (
+      <FilterBar tools>
+        {mobile ? (
+          <FilterField id="pf-clients-view" label={t("clients:kinds.filter")}>
+            <Select
+              id="pf-clients-view"
+              value={view}
+              options={viewItems.map((item) => ({
+                value: item.key,
+                // Строкой: у узла в подписи антовский список подписывает пункт его значением («waiting»)
+                label: viewText(item.key),
+              }))}
+              onChange={switchView}
+            />
+          </FilterField>
+        ) : null}
+        {search}
+      </FilterBar>
+    ) : null;
+  const body = tableView === null ? queue : table;
+  const filtersAndBody = mobile ? (
+    <>
+      {filterBar}
+      {body}
+    </>
+  ) : (
+    // Один ряд видов с числами, под ним поиск и таблица (как «Лиды»)
+    <TabsBar
+      id="pf-clients-views"
+      label={t("clients:kinds.filter")}
+      activeKey={view}
+      onChange={switchView}
+      items={viewItems}
+      stack
+    >
+      {filterBar}
+      {body}
+    </TabsBar>
+  );
   return (
     <PageFrame layout="registry">
       <div className="pf-crm">
@@ -414,85 +521,7 @@ export function ClientsPage({ objectId }: { objectId?: string | undefined }) {
             ) : undefined
           }
         />
-        <FilterBar tools>
-          <Segmented
-            aria-label={t("clients:kinds.filter")}
-            value={kind}
-            options={shownKinds.map((value) => ({ value, label: kindLabel(value) }))}
-            onChange={(value) => {
-              change({ kind: value === "all" ? null : value });
-            }}
-          />
-          {queue ? null : (
-            <FilterField id="pf-clients-q" label={t("clients:search.label")} grow>
-              <Input.Search
-                id="pf-clients-q"
-                defaultValue={q}
-                allowClear
-                placeholder={t("clients:search.placeholder")}
-                onSearch={(value) => {
-                  change({ q: value.trim() ? value.trim() : null });
-                }}
-              />
-            </FilterField>
-          )}
-        </FilterBar>
-        {kind === "applications" ? <PartnerApplicationsPanel /> : null}
-        {kind === "bank_changes" ? <BankChangesPanel /> : null}
-        {queue ? null : (
-          <Card styles={{ body: { padding: 0 } }}>
-            <QueryState query={seesClients ? list : partnersOnly} labels={labels} rows={20}>
-              {(data) =>
-                rowsOf(data.items).length === 0 ? (
-                  <EmptyState
-                    title={t(q ? "clients:empty.filteredTitle" : "clients:empty.title")}
-                    text={t(q ? "clients:empty.filteredText" : "clients:empty.text")}
-                  />
-                ) : mobile ? (
-                  <ul className="pf-crm-list" aria-label={t("clients:listLabel")}>
-                    {rowsOf(data.items).map((row) => (
-                      <li key={row.id} className="pf-crm-item" data-selected={isOpen(row)}>
-                        <div className="pf-crm-item-head">
-                          <RelationTag kind={relationOf(row)} />
-                          <StateTag row={row} terms={termsOf.get(String(-row.id))} />
-                        </div>
-                        <CompanyCell
-                          name={row.name}
-                          inn={row.inn}
-                          innLabel={t("clients:columns.inn")}
-                          logoUrl={row.logo_url}
-                          title={<NameLink row={row} params={params} selected={isOpen(row)} />}
-                        />
-                        <div className="pf-crm-item-meta">
-                          {isPartnerOnly(row) || !row.open_requests ? null : (
-                            <span>
-                              {t("clients:columns.requests")}: {fmt.positive(row.open_requests)}
-                            </span>
-                          )}
-                          <Activity row={row} />
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <DataTable
-                    tableId="crm.clients"
-                    caption={t("clients:caption")}
-                    scrollLabel={t("clients:tableScroll")}
-                    className="pf-crm-table"
-                    flexMin={240}
-                    columns={columns}
-                    rows={rowsOf(data.items)}
-                    rowKey={(row) => String(row.id)}
-                    rowAttrs={(row) => ({
-                      "data-selected": isOpen(row),
-                    })}
-                  />
-                )
-              }
-            </QueryState>
-          </Card>
-        )}
+        {filtersAndBody}
         {partner !== null ? (
           <Sheet label={t("clients:counterparty.label")} onClose={close}>
             <CounterpartyCard key={`p-${partner}`} companyId={partner} onClose={close} />
@@ -503,6 +532,7 @@ export function ClientsPage({ objectId }: { objectId?: string | undefined }) {
             <SupplierForm
               onClose={close}
               onSaved={(saved) => {
+                invalidateCounterpartyTables(queryClient);
                 change({
                   partner: saved.id,
                   panel: mobile ? null : "open",

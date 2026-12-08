@@ -88,7 +88,7 @@ for (const width of WIDTHS) {
     test("подтверждение новых реквизитов — со свежим кодом", async ({ page }) => {
       await scenario(page, { stepUp: true, withFactor: ["u-demo-accountant"] });
       await loginAndWait(page, "accountant@demo.example");
-      await spaGoto(page, "/crm/clients?kind=bank_changes");
+      await spaGoto(page, "/crm/clients?view=waiting");
       const list = page.getByRole("list", { name: "Запросы на смену реквизитов" });
       await list.getByRole("button", { name: "Подтвердить" }).click();
       await page.getByRole("dialog").getByRole("button", { name: "Подтвердить" }).click();

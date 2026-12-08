@@ -84,7 +84,7 @@ export function PartnerHandoff({
         </p>
         <div className="pf-crm-actions" data-sheet={mobile}>
           {canEdit(me, "erp.stock") ? (
-            <LinkButton type="primary" to="/crm/clients?kind=applications">
+            <LinkButton type="primary" to="/crm/clients?view=waiting">
               {t("request:partner.done.open")}
             </LinkButton>
           ) : null}

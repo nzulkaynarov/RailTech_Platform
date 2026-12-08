@@ -17,8 +17,10 @@ setupCatalogTests();
 
 async function openApplications(email: string) {
   signIn(email);
-  const view = renderAt("/crm/clients?kind=applications");
+  const view = renderAt("/crm/clients?view=waiting");
   expect(await screen.findByRole("heading", { level: 1, name: "Контрагенты" })).toBeVisible();
+  // очередь «Ждут решения» открывается на ждущих; решённые заявки — под «Все заявки»
+  fireEvent.click(await screen.findByRole("radio", { name: "Все заявки" }));
   expect(await screen.findByText("Nanjing Jichuang Co.")).toBeVisible();
   return view;
 }
