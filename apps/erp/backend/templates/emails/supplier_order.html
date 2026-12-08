@@ -25,6 +25,7 @@
       </table>
       {% if note %}<p style="margin:0 0 16px 0;">{{ note|linebreaksbr }}</p>{% endif %}
       <p style="margin:0 0 16px 0;">{% if confirm_in_cabinet %}{% translate "Заказ подтверждается в личном кабинете партнёра." %}{% else %}{% translate "Просим подтвердить заказ и срок поставки ответом на это письмо." %}{% endif %}</p>
+      {% if cabinet_link %}<p style="margin:0 0 16px 0;"><a href="{{ cabinet_link }}" style="display:inline-block; padding:12px 24px; font-size:15px; font-weight:600; color:#ffffff; background-color:#2563eb; text-decoration:none; border-radius:8px;">{% translate "Открыть заказ в личном кабинете" %}</a></p>{% endif %}
       <p style="margin:0;">{{ sender_name }}</p>
     </td></tr>
   </table>
