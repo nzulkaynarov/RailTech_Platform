@@ -94,3 +94,15 @@ def test_member_of_another_company_and_anonymous_get_nothing(world):
 
     assert _api(stranger).get(url).status_code in (403, 404)
     assert APIClient().get(url).status_code == 401
+
+
+def test_deal_card_keeps_the_request_number_after_the_deal_became_a_project(world):
+    deal = world["deal"]
+    request_number = _api(world["supply"]).get(deal_url(deal)).json()["request_number"]
+    assert request_number == deal.number
+
+    Deal.objects.filter(pk=deal.pk).update(is_project=True, number="PRJ-2026-077", number_year=2026, number_seq=77)
+
+    card = _api(world["supply"]).get(deal_url(deal)).json()
+    assert card["number"] == "PRJ-2026-077"
+    assert card["request_number"].endswith("-2026-077") and not card["request_number"].startswith("PRJ")

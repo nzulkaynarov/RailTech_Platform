@@ -125,7 +125,7 @@ describe('Wave J6 & B-CABFIX-2: Поиск, фильтры, повтор зап�
 
       expect(await heading('Новая заявка')).toBeInTheDocument();
       expect(router.state.location.pathname).toBe('/requests/new');
-      expect(screen.getByLabelText('Что нужно')).toHaveValue('Повтор заявки ПР-2026-035: Редукторы и муфты');
+      expect(screen.getByLabelText('Что нужно')).toHaveValue('Повтор заявки ЗВ-2026-035: Редукторы и муфты');
     }, 60_000);
   });
 

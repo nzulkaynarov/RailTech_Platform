@@ -1220,8 +1220,9 @@ def to_card(
         else None
     )
     request_files = parse_request_files(deal.get("request_files")) if deal else None
-    # Номер — текущий из ERP (заявка стала проектом); ERP не ответил — копия EDS.
-    live = deal.get("number") if deal else None
+    # Номер заявки — из ERP (`request_number`: у проекта остаётся номер заявки, а не PRJ);
+    # ERP не ответил или поля нет — копия EDS.
+    live = deal.get("request_number") if deal else None
     request_number = live if isinstance(live, str) and live else links.deal_number
     request = (
         LetterRequest(
