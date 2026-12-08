@@ -183,7 +183,9 @@ export function ApprovalForm({ quote, variant = "panel", onDone }: ApprovalFormP
                   defaultValue: t(`card.delivery.reason.${s.reason}`),
                 })}{" "}
                 {s.reason === "no_email" ? <AddEmailLink channels={quote.channels} /> : null}
-                {s.reason === "no_cabinet" ? <InviteToCabinetLink channels={quote.channels} /> : null}
+                {s.reason === "no_cabinet" ? (
+                  <InviteToCabinetLink channels={quote.channels} />
+                ) : null}
               </span>
             ) : null}
           </div>

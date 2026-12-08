@@ -908,7 +908,7 @@ schemas:
       "session": {"description": "`none` — гость; `member` — вошёл контакт той же компании (действует без кода); `other_company` — вошла сессия", "enum": ["none", "member", "other_company"], "required": true, "type": "string"}
       "decide": {"ref": "DocLinkAvailability", "required": true}
       "ask": {"ref": "DocLinkAvailability", "required": true}
-      "can_open_cabinet": {"description": "Получатель может войти в кабинет: вошёл контакт той же компании, либо у контакта ссылки есть почта и его компании открыт кабинет", "required": true, "type": "boolean"}
+      "can_open_cabinet": {"description": "Получатель может войти в кабинет: вошёл контакт той же компании, либо у контакта ссылки есть почта и его", "required": true, "type": "boolean"}
       "payment_terms": {"nullable": true, "required": false, "type": "string"}
       "delivery_days": {"nullable": true, "required": false, "type": "integer"}
       "delivery_note": {"nullable": true, "required": false, "type": "string"}
