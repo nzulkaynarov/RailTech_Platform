@@ -6,11 +6,6 @@
       "reason": "Drawer 520 with its own header and footer; moves to the shared panel (ЕВ-1б)"
     },
     {
-      "path": "src/modules/crm/messages/Dialog.tsx",
-      "count": 1,
-      "reason": "phone bottom sheet copied per module; use shared Sheet (ЕВ-1б)"
-    },
-    {
       "path": "src/modules/eds/decision/DecisionSlot.tsx",
       "count": 1,
       "reason": "phone bottom sheet copied per module; use shared Sheet (ЕВ-1б)"
@@ -100,16 +95,6 @@
       "path": "src/modules/admin/company/tabs/LetterTemplates.tsx",
       "count": 1,
       "reason": "Spin on the template preview; becomes a skeleton (ЕВ-1б)"
-    },
-    {
-      "path": "src/modules/crm/messages/Dialog.tsx",
-      "count": 1,
-      "reason": "Spin on the dialog; becomes a skeleton (ЕВ-1б)"
-    },
-    {
-      "path": "src/modules/crm/messages/MessagesPage.tsx",
-      "count": 1,
-      "reason": "Spin on the list; becomes a skeleton (ЕВ-1б)"
     },
     {
       "path": "src/modules/crm/messages/Thread.tsx",
