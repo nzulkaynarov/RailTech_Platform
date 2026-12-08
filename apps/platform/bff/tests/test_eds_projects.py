@@ -38,7 +38,7 @@ BASE = "/api/v1/eds/projects"
 NUMBER = "ПР-2026-104"
 ROLES = ["ADMIN", "DIRECTOR", "MANAGER", "SUPPLY", "ENGINEER", "ACCOUNTANT"]
 READERS = ["DIRECTOR", "MANAGER", "SUPPLY", "ENGINEER", "ACCOUNTANT"]
-WRITERS = ["DIRECTOR", "ACCOUNTANT"]
+WRITERS = ["DIRECTOR", "MANAGER", "ACCOUNTANT"]  # CONTRACT-ROLE: менеджер ведёт проект
 
 
 @pytest.fixture
@@ -361,7 +361,7 @@ ACTIONS: list[tuple[str, dict[str, Any]]] = [
 async def test_actions_need_the_full_section(
     web: Web, erp: ProjectsFake, role: str, url: str, body: Any
 ) -> None:
-    """Менеджер, снабженец, гл. инженер (чтение) и админ получают 403 в BFF; ERP не вызывается."""
+    """Снабженец, гл. инженер (чтение) и админ получают 403 в BFF; ERP не вызывается."""
     await _as(web, role)
     response = await web.send("POST", url, json=body)
     if role in WRITERS:
@@ -372,7 +372,7 @@ async def test_actions_need_the_full_section(
         assert erp.calls == []
 
 
-@pytest.mark.parametrize("role", ["MANAGER", "SUPPLY", "ENGINEER", "ADMIN"])
+@pytest.mark.parametrize("role", ["SUPPLY", "ENGINEER", "ADMIN"])
 async def test_scan_upload_needs_the_full_section(web: Web, erp: ProjectsFake, role: str) -> None:
     await _as(web, role)
     for url in (f"{BASE}/{NUMBER}/contract/scan", f"{BASE}/{NUMBER}/act/scan"):
@@ -472,7 +472,7 @@ async def test_mark_signed_needs_a_note_and_goes_to_the_erp(web: Web, erp: Proje
 async def test_remark_answers_reach_the_erp_for_any_staff_role_the_erp_allows(
     web: Web, erp: ProjectsFake, body: dict[str, Any], slug: str, expected: dict[str, Any]
 ) -> None:
-    await _as(web, "MANAGER")  # ответственный без полного доступа к проектам: решает ERP по праву
+    await _as(web, "MANAGER")  # менеджер заявки: решает ERP по праву
     response = await web.send("POST", f"{BASE}/{NUMBER}/contract", json=body)
     assert response.status_code == 200, response.text
     assert erp.body("POST", rf"contracts/{CONTRACT_ID}/{slug}/") == expected
@@ -1292,7 +1292,7 @@ async def test_client_renewal_by_staff_needs_attribution_before_the_erp(
     assert erp.posts() == []
 
 
-@pytest.mark.parametrize("role", ["MANAGER", "SUPPLY"])
+@pytest.mark.parametrize("role", ["ENGINEER", "SUPPLY"])
 async def test_client_renewal_by_staff_needs_the_full_section(
     web: Web, erp: ProjectsFake, role: str
 ) -> None:
@@ -1330,7 +1330,7 @@ async def test_client_remarks_by_staff_need_words_and_attribution(
     assert erp.posts() == []
 
 
-@pytest.mark.parametrize("role", ["MANAGER", "SUPPLY"])
+@pytest.mark.parametrize("role", ["ENGINEER", "SUPPLY"])
 async def test_client_remarks_by_staff_need_the_full_section(
     web: Web, erp: ProjectsFake, role: str
 ) -> None:
