@@ -3,6 +3,7 @@ import type {
   ConversationCard,
   LeadAccess,
   LeadPlatformStatus,
+  LeadRow,
   Me,
   PersonRef,
 } from "../../../shared/api/generated/model";
@@ -101,4 +102,15 @@ export function canTakeLead(
     conversation.owner_mode !== "manager" &&
     (!conversation.assigned || handedToMe)
   );
+}
+
+/**
+ * «Взять» в строке списка — то же правило, что `canTakeLead` в карточке, на данных строки (ЛИД-3): лид никто не ведёт или
+ * передан именно этому сотруднику и передача открыта. Лид, переданный коллеге, и лид у коллеги — «Ответить», не «Взять»
+ * (сервер на «Взять» ответил бы 409 `LEAD_TAKEN`).
+ */
+export function canTakeRow(me: Me, row: Pick<LeadRow, "assigned" | "handoff_open">): boolean {
+  if (!canEdit(me, "crm.leads")) return false;
+  if (!row.assigned) return true;
+  return row.handoff_open && row.assigned.id === me.id;
 }

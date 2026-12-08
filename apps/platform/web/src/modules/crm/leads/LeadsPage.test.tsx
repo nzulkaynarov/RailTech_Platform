@@ -4,7 +4,13 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { resetMarks, setMark } from "../../../mocks/doNotWorkMarks";
 import { LEAD_VIEWS } from "./views";
-import { LONG_LETTER, resetLeads } from "../../../mocks/fixtures/leads";
+import {
+  LONG_LETTER,
+  readLeads,
+  resetLeads,
+  writeLeads,
+  MOCK_MANAGER_ID,
+} from "../../../mocks/fixtures/leads";
 import { resetMessages } from "../../../mocks/fixtures/messages";
 import { panelEl, renderAt, setupBotTests, signIn } from "../../../test/botKit";
 import { setViewportWidth } from "../../../test/viewport";
@@ -277,6 +283,30 @@ describe("Клиенты · Лиды (D1-2b)", () => {
     expect(within(panel).queryByRole("button", { name: "Записать звонок" })).toBeNull();
     expect(within(panel).getByRole("button", { name: "Открыть переписку" })).toBeVisible();
     expect(within(panel).queryByRole("button", { name: "Ответить" })).toBeNull();
+  });
+
+  it("«Взять» в строке — то же правило, что в карточке: лид, переданный коллеге, — «Ответить», переданный мне — «Взять»", async () => {
+    const state = readLeads();
+    const handed = state.leads.find((l) => l.row.lead === "L-2060");
+    if (!handed) throw new Error("нет лида L-2060");
+    handed.row.assigned = { id: MOCK_MANAGER_ID, name: "Демо Менеджеров", initials: "ДМ" };
+    writeLeads(state);
+    // передача открыта и адресована менеджеру; другой сотрудник «Взять» не видит — сервер ответил бы 409 LEAD_TAKEN
+    await open("universal@demo.example", "/crm/leads?view=all");
+    await screen.findByRole("table", { name: "Лиды" });
+    expect(screen.queryByRole("button", { name: "Взять Ждёт ответа Демо" })).toBeNull();
+    expect(screen.getByRole("link", { name: /^Ответить Ждёт ответа Демо/ })).toBeVisible();
+  });
+
+  it("лид, переданный мне, — «Взять» в строке", async () => {
+    const state = readLeads();
+    const handed = state.leads.find((l) => l.row.lead === "L-2060");
+    if (!handed) throw new Error("нет лида L-2060");
+    handed.row.assigned = { id: MOCK_MANAGER_ID, name: "Демо Менеджеров", initials: "ДМ" };
+    writeLeads(state);
+    await open("manager@demo.example", "/crm/leads?view=all");
+    await screen.findByRole("table", { name: "Лиды" });
+    expect(screen.getByRole("button", { name: "Взять Ждёт ответа Демо" })).toBeVisible();
   });
 
   it("директор (лиды — чтение): ни «Взять», ни «Ответить»", async () => {

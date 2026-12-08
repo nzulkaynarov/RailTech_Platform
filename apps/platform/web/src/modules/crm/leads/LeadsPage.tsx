@@ -32,6 +32,7 @@ import { actionError, channelLabel } from "../messages/labels";
 import { durationParts, useNow } from "../messages/sla";
 import { canCreateFromLead, canOpenClient } from "../common/access";
 import { closedOutcome } from "../common/closedOutcome";
+import { canTakeRow } from "../common/leadActions";
 import { Sheet } from "../../../shared/ui/Sheet";
 import {
   clientPath,
@@ -158,7 +159,7 @@ function RowAction({ row, onError }: { row: LeadRow; onError: (text: string | nu
     return canReply ? <ReopenButton lead={row.lead} size="small" /> : null;
   }
   if (!canReply) return null;
-  if (row.handoff_open) {
+  if (canTakeRow(me, row)) {
     return (
       <Button
         size="small"
