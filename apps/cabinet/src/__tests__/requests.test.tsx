@@ -23,6 +23,26 @@ describe('Заявки', () => {
     expect(router.state.location.pathname).toBe('/requests/501');
   });
 
+  it('список: «Заявка» — номер заявки, «Проект» — номер проекта или «—», пока проекта нет', async () => {
+    signedIn();
+    renderApp('/requests');
+    await heading('Заявки');
+    const list = await screen.findByRole('list', { name: 'Заявки' });
+    const withProject = within(list).getByRole('link', { name: /^ЗВ-2026-057/ }).closest('li') as HTMLElement;
+    expect(within(withProject).getByText('ЗВ-2026-057')).toBeInTheDocument();
+    expect(within(withProject).getByRole('link', { name: 'Проект ПР-2026-057' })).toBeInTheDocument();
+    const inWork = within(list).getByRole('link', { name: /^ЗВ-2026-042/ }).closest('li') as HTMLElement;
+    expect(within(inWork).queryByText(/Заявка ЗВ-2026-042/)).not.toBeInTheDocument();
+    expect(within(inWork).queryByRole('link', { name: /ЗВ-2026-042$/ })).not.toBeInTheDocument();
+  });
+
+  it('карточка: у заявки в работе в строке «Проект» прочерк, а не ссылка «Заявка …»', async () => {
+    signedIn();
+    renderApp('/requests/501');
+    await heading('Заявка ЗВ-2026-042');
+    expect(screen.queryByRole('link', { name: 'Заявка ЗВ-2026-042' })).not.toBeInTheDocument();
+  });
+
   it('карточка: что дальше и КП по запросу', async () => {
     signedIn();
     renderApp('/requests/501');
@@ -49,7 +69,7 @@ describe('Заявки', () => {
   it('карточка: КП одобрено и отправлено — «Есть предложение», КП в списке (КАБ-1)', async () => {
     signedIn();
     renderApp('/requests/502');
-    await heading('Заявка ПР-2026-057');
+    await heading('Заявка ЗВ-2026-057');
     expect(screen.getByText('Предложение готово — откройте его ниже.')).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: /KP-2026-0057 · версия 1/ })).toHaveAttribute('href', '/quotes/310');
   });

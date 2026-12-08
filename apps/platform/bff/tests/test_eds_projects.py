@@ -78,7 +78,8 @@ async def test_list_composes_numbers_and_passes_filters(
     body = response.json()
     # номер — от ERP как есть (префиксы задаёт владелец); BFF его не составляет, без номера — D-<id>
     assert [i["number"] for i in body["items"]] == [NUMBER, "PRJ-2025-031", "D-9"]
-    assert body["items"][0]["request_number"] == NUMBER, "заявка и проект — один объект, один номер"
+    # номер заявки — отдельное поле ERP: у проекта он остаётся заявочным, а не повторяет номер проекта
+    assert [i["request_number"] for i in body["items"]] == ["ЗВ-2026-104", "ЗВ-2026-007", "ЗВ-2026-009"]
     assert body["items"][1]["title"] == "ООО «Демо-Трейд»", "нет названия — название клиента"
     assert (body["total"], body["offset"], body["limit"]) == (3, 0, 10)
     [call] = erp.calls_to("GET", "projects/")

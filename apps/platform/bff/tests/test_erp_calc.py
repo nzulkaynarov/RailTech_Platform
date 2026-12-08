@@ -1410,7 +1410,7 @@ async def test_a_draft_request_without_a_calc_task_opens_a_card_and_is_closed(
 ) -> None:
     """ЛХ-2: черновик без задания расчёта ищется среди всех заявок (`any=1`) и закрывается."""
     await web.login(["MANAGER_ALL"])
-    draft = deal(id=777, number="ЗВ-2026-120", stage_code="DRAFT")
+    draft = deal(id=777, number="ЗВ-2026-120", request_number="RQ-2026-120", stage_code="DRAFT")
     refs_route = be.router.get(f"{CALC}/deals/").mock(
         return_value=httpx.Response(200, json=refs(draft))
     )
@@ -1435,6 +1435,7 @@ async def test_a_draft_request_without_a_calc_task_opens_a_card_and_is_closed(
     got = await web.client.get(f"/api/v1/erp/calc-request/{quote(number, safe='')}")
     assert got.status_code == 200
     check(got, "/erp/calc-request/{number}", "get")
+    assert got.json()["request_number"] == draft["request_number"], "«По образцу» подписывает номером заявки"
     assert got.json()["has_task"] is False
     assert got.json()["close"]["allowed"] is True
     assert refs_route.calls.last.request.url.params["any"] == "1"
@@ -1506,7 +1507,7 @@ async def test_request_file_of_a_draft_without_a_calc_task_is_streamed(
 ) -> None:
     """ЛХ-2: файл черновика без задания расчёта: номер ищется среди всех заявок (`any=1`)."""
     await web.login(["SUPPLY"])
-    draft = deal(id=777, number="ЗВ-2026-120", stage_code="DRAFT")
+    draft = deal(id=777, number="ЗВ-2026-120", request_number="RQ-2026-120", stage_code="DRAFT")
     refs_route = be.router.get(f"{CALC}/deals/").mock(
         return_value=httpx.Response(200, json=refs(draft))
     )

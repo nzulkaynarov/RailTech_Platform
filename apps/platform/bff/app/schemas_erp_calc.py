@@ -299,6 +299,8 @@ class CalcRequestCard(BaseModel):
     """Карточка заявки для «Закрыть заявку» (ЛХ-2): с заданием расчёта и без него."""
 
     number: str
+    #: Номер заявки (метка заявки схемы нумерации); `number` — ключ карточки, у проекта это номер проекта
+    request_number: str | None = None
     title: str
     client: str | None
     step: StepCode
@@ -313,8 +315,10 @@ class CalcRequestCard(BaseModel):
 def to_request_card(raw: dict[str, Any]) -> CalcRequestCard:
     deal = raw["deal"]
     number = deal_number(deal)
+    request_number = deal.get("request_number")
     return CalcRequestCard(
         number=number,
+        request_number=request_number if isinstance(request_number, str) else None,
         title=deal_title(deal),
         client=deal.get("client_name"),
         step=deal_step(deal),

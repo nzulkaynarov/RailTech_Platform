@@ -43563,6 +43563,10 @@ components:
         number:
           type: string
           description: Номер сделки (`Deal.number`), без номера — `D-<id>`; BFF его не составляет
+        request_number:
+          type: string
+          description: 'Номер заявки (метка заявки схемы нумерации): остаётся у проекта после принятия КП, когда `number`
+            уже номер проекта'
         title:
           type: string
         company_id:
@@ -43844,6 +43848,10 @@ components:
         number:
           type: string
           description: Номер сделки (`Deal.number`), без номера — `D-<id>`; BFF его не составляет
+        request_number:
+          type: string
+          description: 'Номер заявки (метка заявки схемы нумерации): остаётся у проекта после принятия КП, когда `number`
+            уже номер проекта'
         title:
           type: string
         company_id:

@@ -113,6 +113,10 @@ class ProjectRowSerializer(serializers.Serializer):
     number = serializers.CharField(
         help_text="Номер сделки (`Deal.number`), без номера — `D-<id>`; BFF его не составляет"
     )
+    request_number = serializers.CharField(
+        required=False,
+        help_text="Номер заявки (метка заявки схемы нумерации): остаётся у проекта после принятия КП, когда `number` уже номер проекта",
+    )
     title = serializers.CharField(allow_blank=True)
     company_id = serializers.IntegerField(allow_null=True)
     company_name = serializers.CharField(allow_blank=True)
