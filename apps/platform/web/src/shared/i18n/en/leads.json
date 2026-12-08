@@ -15,7 +15,8 @@
     "unassigned": "No manager",
     "overdue": "Overdue",
     "all": "All",
-    "closed": "Closed"
+    "closed": "Closed",
+    "team": "Team"
   },
   "status": {
     "label": "Status",

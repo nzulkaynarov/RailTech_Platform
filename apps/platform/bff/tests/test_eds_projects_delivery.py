@@ -342,7 +342,7 @@ async def test_act_accepted_goes_to_the_erp_with_the_act_id_from_the_card(
     assert PDF in call.content
 
 
-@pytest.mark.parametrize("role", ["MANAGER", "SUPPLY", "ENGINEER", "ADMIN"])
+@pytest.mark.parametrize("role", ["SUPPLY", "ENGINEER", "ADMIN"])
 async def test_act_accepted_needs_the_full_section(web: Web, erp: ProjectsFake, role: Role) -> None:
     await _as(web, role)
     response = await web.client.post(

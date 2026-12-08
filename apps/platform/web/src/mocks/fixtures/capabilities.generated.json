@@ -2283,9 +2283,9 @@
    },
    "contract": {
     "read": true,
-    "prepare": false,
-    "attach_scan": false,
-    "mark_signed": false,
+    "prepare": true,
+    "attach_scan": true,
+    "mark_signed": true,
     "visa_finance": false,
     "visa_legal": false
    },
@@ -2308,7 +2308,7 @@
    },
    "acts": {
     "read": true,
-    "issue": false,
+    "issue": true,
     "visa": false
    },
    "catalog": {
@@ -2339,7 +2339,7 @@
    },
    "registry": {
     "read": true,
-    "export": false
+    "export": true
    },
    "summary": {
     "read": false,

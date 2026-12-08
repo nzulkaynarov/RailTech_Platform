@@ -240,7 +240,7 @@ test.describe("Проекты: чтение и доступ", () => {
   test.skip(({ isMobile }) => isMobile, "сценарии на десктопе");
 
   test("менеджер читает карточку, действий нет", async ({ page }) => {
-    await loginAndWait(page, "manager@demo.example");
+    await loginAndWait(page, "engineer@demo.example");
     await openProject(page, 105);
     await expect(page.getByText("Только чтение", { exact: true })).toBeVisible();
     await expect(
@@ -261,7 +261,7 @@ test.describe("Проекты: чтение и доступ", () => {
       page,
     }) => {
       await page.setViewportSize({ width, height });
-      await loginAndWait(page, "manager@demo.example");
+      await loginAndWait(page, "engineer@demo.example");
       await openProject(page, 105);
       const docs = page.getByRole(DOCS.role, { name: DOCS.name });
       const signing = docs.getByRole("button", { name: "На подпись" });

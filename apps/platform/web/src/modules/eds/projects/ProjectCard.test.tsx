@@ -185,7 +185,7 @@ describe("Проект: карточка", () => {
   });
 
   it("менеджер читает карточку, но действий нет: пометка «Только чтение», в окне договора — пояснение", async () => {
-    signIn("manager@demo.example");
+    signIn("engineer@demo.example");
     renderAt(PR(105));
 
     expect(await screen.findByText("Только чтение")).toBeVisible();
@@ -198,7 +198,7 @@ describe("Проект: карточка", () => {
   });
 
   it("ПОДПИСЬ-1: на странице «Только чтение» «На подпись» закрыта, причина названа словами", async () => {
-    signIn("manager@demo.example");
+    signIn("engineer@demo.example");
     renderAt(PR(105));
     const panel = await screen.findByRole("region", { name: "Документы проекта" });
     const button = await within(panel).findByRole("button", { name: "На подпись" });
@@ -1019,7 +1019,7 @@ describe("Проект: договор — «Ожидает подписания
   });
 
   it("КОНТРАКТ-РОЛИ: у закрытых действий причина видна строкой и называет, кто может", async () => {
-    signIn("manager@demo.example");
+    signIn("engineer@demo.example");
     renderAt(PR(105));
     const panel = await screen.findByRole("region", { name: "Документы проекта" });
     const why = await within(panel).findAllByTestId("signing-why");
@@ -1027,6 +1027,37 @@ describe("Проект: договор — «Ожидает подписания
     expect(why[0]).toHaveTextContent("Отправляет на визы: Демо Бухгалтеров, Демо Директоров");
     expect(within(panel).getByText("Выпускает акт: Демо Бухгалтеров")).toBeVisible();
     expect(within(panel).queryByText("Недостаточно прав.")).toBeNull();
+  });
+
+  it("CONTRACT-ROLE F2: без права «Проекты · Работать» указание «Нажмите «На подпись»» и строка «Ждём» скрыты, у права — видны", async () => {
+    const found = readProjects().find((p) => p.id === 111);
+    if (!found?.contract) throw new Error("fixture");
+    writeProject({ ...found, contract: { ...found.contract, visas: "none" } });
+
+    const { panel } = await openCard("engineer@demo.example", 111);
+    expect(await within(panel).findByRole("button", { name: "На подпись" })).toBeDisabled();
+    expect(within(panel).queryByTestId("contract-send-blocker")).toBeNull();
+    expect(screen.queryByTestId("project-awaiting")).toBeNull();
+  });
+
+  it("CONTRACT-ROLE F2: тот, у кого право есть, видит и указание, и «Ждём»", async () => {
+    const found = readProjects().find((p) => p.id === 111);
+    if (!found?.contract) throw new Error("fixture");
+    writeProject({ ...found, contract: { ...found.contract, visas: "none" } });
+
+    const { panel } = await openCard("accountant@demo.example", 111);
+    expect(await within(panel).findByTestId("contract-send-blocker")).toHaveTextContent(
+      "Нажмите «На подпись»",
+    );
+    expect(await screen.findByTestId("project-awaiting")).toHaveTextContent("Ждём:");
+  });
+
+  it("CONTRACT-ROLE: менеджер (шаблон «Менеджер») ведёт проект: кнопка «На подпись» открыта", async () => {
+    signIn("manager@demo.example");
+    renderAt(PR(105));
+    const panel = await screen.findByRole("region", { name: "Документы проекта" });
+    expect(await within(panel).findByRole("button", { name: "На подпись" })).toBeEnabled();
+    expect(screen.queryByText("Только чтение")).toBeNull();
   });
 
   it("замечания: разбор и сравнение видны, «Не согласен» без слов не уходит; все согласны — «Ожидает подписания»", async () => {
@@ -1135,7 +1166,7 @@ describe("Проект: отмена договора, счёта и акта (D
   });
 
   it("менеджер (чтение) кнопок отмены не видит", async () => {
-    const { panel } = await openCard("manager@demo.example", 105);
+    const { panel } = await openCard("engineer@demo.example", 105);
     await within(panel).findAllByText(/ДОГ-/);
     expect(within(panel).queryByRole("button", { name: "Отменить договор…" })).toBeNull();
   });
@@ -1292,7 +1323,7 @@ describe("Проект: отмена договора, счёта и акта (D
   }, 15000);
 
   it("роль без права на счета кнопок «Отменить» и «Выставить счёт» не видит", async () => {
-    const { panel } = await openCard("manager@demo.example", 97);
+    const { panel } = await openCard("engineer@demo.example", 97);
     await within(panel).findAllByText(/СЧ-/);
     expect(within(panel).queryByRole("button", { name: /Отменить счёт/ })).toBeNull();
     expect(within(panel).queryByRole("button", { name: "Выставить счёт…" })).toBeNull();

@@ -85,7 +85,7 @@ describe("Проект: договор со слов клиента", () => {
   });
 
   it("менеджеру без полного доступа к проектам кнопки нет", async () => {
-    const panel = await documents("manager@demo.example", 105);
+    const panel = await documents("engineer@demo.example", 105);
     await within(panel).findAllByText(/ДОГ-2026\/105/);
     expect(within(panel).queryByRole("button", { name: "Записать замечания клиента" })).toBeNull();
   });

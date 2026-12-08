@@ -10,7 +10,7 @@ BFF проксирует к CRM с токеном сотрудника и про
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path
+from fastapi import APIRouter, Depends, Path, Query
 
 from app.api.crm_messages import API, LeadParam, Worker, _Crm, _lead_id
 from app.clients import crm_models as crm
@@ -63,13 +63,26 @@ async def close_options(authed: Worker) -> CloseOptions:
 @router.get(
     "/crm/lead-colleagues", response_model=LeadManagerList, operation_id="listCrmLeadColleagues"
 )
-async def lead_colleagues(authed: Worker) -> LeadManagerList:
-    """Кому передать взятого лида: активные менеджеры, кроме самого сотрудника."""
-    rows = await CrmProxy(authed.call).get_list(crm.TeamMember, f"{API}/team")
+async def lead_colleagues(
+    authed: Worker,
+    lead: Annotated[
+        str | None,
+        Query(
+            pattern=r"^[Ll]-?\d{1,9}$",
+            description="Лид, которого передают: держателю зоны, передающему лида человека "
+            "своей зоны, CRM отдаёт людей его зон и его самого.",
+        ),
+    ] = None,
+) -> LeadManagerList:
+    """Кому передать взятого лида: активные менеджеры, кроме самого сотрудника; держателю зоны
+    при передаче лида его команды — люди его зон и он сам (список строит CRM)."""
+    params = {"for_lead": _lead_id(lead)} if lead is not None else None
+    rows = await CrmProxy(authed.call).get_list(crm.TeamMember, f"{API}/team", params=params)
+    me = int(authed.data.user_id)
     items = [
         person(row.id, {row.id: row.full_name})
         for row in rows
-        if row.id != int(authed.data.user_id)
+        if params is not None or row.id != me
     ]
     return LeadManagerList(items=[item for item in items if item is not None])
 

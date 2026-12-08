@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import type { LeadRow } from "../../../shared/api/generated/model";
-import { DEFAULT_LEAD_VIEW, legacyLeadsSearch, parseLeadView, waitMinutes } from "./views";
+import {
+  DEFAULT_LEAD_VIEW,
+  legacyLeadsSearch,
+  parseLeadView,
+  visibleLeadViews,
+  waitMinutes,
+} from "./views";
 
 const NOW = Date.parse("2026-12-01T12:00:00Z");
 
@@ -28,7 +34,7 @@ describe("виды списка лидов — адрес (ЛИД-2)", () => {
     expect(DEFAULT_LEAD_VIEW).toBe("waiting");
     expect(parseLeadView(null)).toBe("waiting");
     expect(parseLeadView("nope")).toBe("waiting");
-    for (const view of ["waiting", "mine", "unassigned", "overdue", "all", "closed"]) {
+    for (const view of ["waiting", "mine", "unassigned", "overdue", "all", "closed", "team"]) {
       expect(parseLeadView(view)).toBe(view);
     }
   });
@@ -70,5 +76,22 @@ describe("колонка «Ждёт»", () => {
   it("закрытые и лиды без сообщений — прочерк", () => {
     expect(waitMinutes(row({ unread: true }), "closed", NOW)).toBeNull();
     expect(waitMinutes(row({ last_message_at: null }), "waiting", NOW)).toBeNull();
+  });
+});
+
+describe("вид «Команда» (ЛИД-4)", () => {
+  const counts = { waiting: 1, mine: 1, unassigned: 0, overdue: 0, all: 2, closed: 0 };
+
+  it("есть в ряду только когда число пришло: у сотрудника без зоны оно null", () => {
+    expect(visibleLeadViews({ ...counts, team: 3 })).toContain("team");
+    expect(visibleLeadViews({ ...counts, team: 0 })).toContain("team");
+    expect(visibleLeadViews({ ...counts, team: null })).not.toContain("team");
+    expect(visibleLeadViews(counts)).not.toContain("team");
+    expect(visibleLeadViews(undefined)).not.toContain("team");
+  });
+
+  it("«Ждёт» — по тем же признакам, что в остальных видах", () => {
+    expect(waitMinutes(row({ unread: true }), "team", NOW)).toBe(100);
+    expect(waitMinutes(row({}), "team", NOW)).toBeNull();
   });
 });

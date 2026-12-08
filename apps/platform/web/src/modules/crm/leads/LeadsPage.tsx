@@ -45,7 +45,7 @@ import { CreateRequest } from "../request/CreateRequest";
 import { useFreshGeneration } from "../../../app/shell/useFreshGeneration";
 import { NewLeadForm } from "./NewLeadForm";
 import { ReopenButton } from "../messages/ReopenButton";
-import { LEAD_VIEWS, type LeadViewKey, parseLeadView, waitMinutes } from "./views";
+import { type LeadViewKey, parseLeadView, visibleLeadViews, waitMinutes } from "./views";
 import { LeadPanel } from "./LeadPanel";
 
 import "../crm.css";
@@ -425,7 +425,6 @@ export function LeadsPage() {
   useDocumentTitle(title);
   const [actionFailure, setActionFailure] = useState<string | null>(null);
 
-  const view = parseLeadView(params.get("view"));
   const status = pick(STATUSES, params.get("status"), "all");
   const channel = pick(["", ...CHANNELS], params.get("channel"), "");
   const owner = pick(OWNERS, params.get("owner"), "");
@@ -433,6 +432,13 @@ export function LeadsPage() {
   const offset = Math.max(0, Number(params.get("offset") ?? "0") || 0);
   const sort = useSortParam(LEAD_SORT_KEYS);
   const lead = parseLead(params.get("lead"));
+  const poll = usePollQuery();
+  const counts = useGetCrmLeadViewCounts({ query: poll });
+  const views = visibleLeadViews(counts.data);
+  // «Команда» без зоны (адрес чужой или зону сняли) — обычные «Ждут ответа»: пустого вида не показываем
+  const requested = parseLeadView(params.get("view"));
+  const view =
+    requested === "team" && counts.data && !views.includes("team") ? "waiting" : requested;
   const creating = lead !== null && params.get("create") === "1";
   // «Создать · Лид» из окна «Создать» (план 2026-11-12 п. 0.1)
   const newLead = lead === null && params.get("new") === "1";
@@ -457,9 +463,7 @@ export function LeadsPage() {
     }),
     [view, status, owner, channel, q, sort, offset],
   );
-  const poll = usePollQuery();
   const list = useListCrmLeads(query, { query: poll });
-  const counts = useGetCrmLeadViewCounts({ query: poll });
   const filtered = status !== "all" || owner !== "" || channel !== "" || q !== "";
 
   const close = () => {
@@ -576,7 +580,7 @@ export function LeadsPage() {
           <Select
             id="pf-leads-view"
             value={view}
-            options={LEAD_VIEWS.map((value) => ({ value, label: viewLabel(value) }))}
+            options={views.map((value) => ({ value, label: viewLabel(value) }))}
             onChange={switchView}
           />
         </FilterField>
@@ -651,7 +655,7 @@ export function LeadsPage() {
           label={t("leads:views.label")}
           activeKey={view}
           onChange={switchView}
-          items={LEAD_VIEWS.map((key) => ({ key, label: viewLabel(key) }))}
+          items={views.map((key) => ({ key, label: viewLabel(key) }))}
           stack
         >
           {filterBar}

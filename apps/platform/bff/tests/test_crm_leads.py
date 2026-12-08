@@ -155,7 +155,32 @@ async def test_view_counts_are_the_crm_numbers(
         "overdue": 1,
         "all": 64,
         "closed": 31,
+        "team": None,
     }
+
+
+async def test_team_view_goes_to_crm_and_its_count_is_the_crm_number(
+    web: Web, crm: CrmLeadsFake, check: ContractChecker
+) -> None:
+    """ЛИД-4: «Команда» — вид CRM как есть; число — из CRM, `null` — зоны нет и вида нет."""
+    await web.login(["MANAGER"])
+    assert (await web.client.get(f"{BASE}?view=team")).status_code == 200
+    assert _list_calls(crm)[0]["view"] == "team"
+    crm.answer(
+        "GET",
+        "leads/view-counts",
+        body={
+            "waiting": 5,
+            "mine": 12,
+            "unassigned": 2,
+            "overdue": 1,
+            "all": 64,
+            "closed": 31,
+            "team": 7,
+        },
+    )
+    response = check(await web.client.get(f"{BASE}/view-counts"), "/crm/leads/view-counts", "get")
+    assert response.json()["team"] == 7
 
 
 async def test_view_counts_need_the_leads_section(web: Web, crm: CrmLeadsFake) -> None:
@@ -360,6 +385,7 @@ async def test_card_carries_what_crm_allows_me_and_who_leads(
                 "close": True,
                 "discard": True,
                 "take": False,
+                "reassign": True,
                 "led_by_user_id": 7,
                 "led_by_name": "Лола Тестова",
             },
@@ -369,6 +395,7 @@ async def test_card_carries_what_crm_allows_me_and_who_leads(
     card = check(await web.client.get(f"{BASE}/L-2041"), "/crm/leads/{lead}", "get").json()
     assert card["my"]["close"] is True
     assert card["my"]["take"] is False
+    assert card["my"]["reassign"] is True  # ЛИД-4: держатель зоны владельца может передать коллеге
     assert card["my"]["led_by"]["name"] == "Лола Тестова"
 
 

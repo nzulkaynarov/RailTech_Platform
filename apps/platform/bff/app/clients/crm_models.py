@@ -1564,6 +1564,7 @@ class LeadMyAccess(BaseModel):
     discard: Annotated[bool | None, Field(title="Discard")] = False
     led_by_name: Annotated[str | None, Field(title="Led By Name")] = None
     led_by_user_id: Annotated[int | None, Field(title="Led By User Id")] = None
+    reassign: Annotated[bool | None, Field(title="Reassign")] = False
     take: Annotated[bool | None, Field(title="Take")] = False
 
 

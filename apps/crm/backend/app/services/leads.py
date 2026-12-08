@@ -37,7 +37,7 @@ from app.models.leads import Lead
 from app.models.qualification import Escalation
 from app.repositories import cabinet_chat as cabinet_repo
 from app.repositories import crm as crm_repo
-from app.repositories import events, lead_contacts
+from app.repositories import events, lead_contacts, lead_team
 from app.repositories import leads as repo
 from app.repositories import users as users_repo
 from app.schemas.settings import Language
@@ -344,15 +344,35 @@ class LeadService:
         await self._notify(changed)
 
     async def assign(self, who: Principal, lead_id: int, user_id: int) -> None:
-        """Передать лида коллеге: стадия не меняется, лид узнаёт имя нового менеджера."""
+        """Передать лида коллеге: стадия не меняется, лид узнаёт имя нового менеджера.
+
+        Держатель зоны (LID-4) передаёт лида человека из своей зоны другому человеку из своих зон
+        или себе: лид у менеджера, который ещё не забрал его (передан, но не взят), остаётся на
+        паузе и клиенту ничего не пишется."""
         cfg = await self._settings.get()
         async with self._sessions() as session, session.begin():
             lead = await _lead(session, lead_id)
-            if lead.owner_mode != OwnerMode.HUMAN:
+            team_hand_over = not who.is_admin and await lead_close_access.holds_owner_zone(
+                session, lead, who
+            )
+            if lead.owner_mode != OwnerMode.HUMAN and not (
+                team_hand_over and lead.owner_mode == OwnerMode.PAUSED
+            ):
                 raise ConflictError(
                     "take the lead before handing it over", reason=Reason.TAKE_FIRST
                 )
-            on_behalf = await _require_owner(session, lead, who)
+            if team_hand_over:
+                if user_id != who.user_id and not await lead_team.is_team_member(
+                    session, who.user_id, user_id
+                ):
+                    raise ValidationFailedError(
+                        "choose a colleague from your zones",
+                        reason=Reason.INACTIVE_COLLEAGUE,
+                        field="user_id",
+                    )
+                on_behalf = lead.assigned_user_id
+            else:
+                on_behalf = await _require_owner(session, lead, who)
             target = await users_repo.get(session, user_id)
             roles = await users_repo.roles_of(session, user_id) if target else []
             if target is None or not target.is_active or not {"manager", "admin"} & set(roles):
@@ -368,8 +388,10 @@ class LeadService:
             )
             language = LANGUAGES.get(lead.language, "ru")
             name = staff_name(target.full_name, language)
-        text = cfg.texts.manager_joined.get(language, manager=name)
-        await self._messenger.send(lead_id, text, {"notice": "manager_joined"})
+            tell_client = lead.owner_mode == OwnerMode.HUMAN
+        if tell_client:
+            text = cfg.texts.manager_joined.get(language, manager=name)
+            await self._messenger.send(lead_id, text, {"notice": "manager_joined"})
         await self._notify(changed)
         if self._on_assigned is not None:
             try:

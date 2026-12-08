@@ -594,7 +594,7 @@ export const TEMPLATES = {
       "crm.clients": "full",
       "eds.inbox": "read",
       "eds.drafts": "read",
-      "eds.projects": "read",
+      "eds.projects": "full",
       "eds.payments": "read",
       "eds.memo.create": "full",
       "erp.calc": "full",
