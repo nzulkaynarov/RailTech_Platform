@@ -42,7 +42,12 @@ for (const width of WIDTHS) {
     await page.addInitScript(`window.localStorage.setItem("rt-pf-mock-package", "ready");`);
     await size(page, width);
     await loginAndWait(page, "supply@demo.example");
-    await spaGoto(page, "/crm/clients?kind=applications");
+    await spaGoto(page, "/crm/clients?view=waiting");
+    // Строки «Договор отправлен» не ждут решения сотрудника: смотрим весь список заявок.
+    await page
+      .getByRole("radiogroup", { name: "Фильтр заявок" })
+      .getByText("Все заявки", { exact: true })
+      .click();
     const list = page.getByRole(width === 390 ? "list" : "table", { name: QUEUE });
     const nanjing = list
       .getByText("Nanjing Jichuang Co.")
@@ -68,7 +73,12 @@ for (const width of WIDTHS) {
     await page.addInitScript(`window.localStorage.setItem("rt-pf-mock-package", "missing");`);
     await size(page, width);
     await loginAndWait(page, "supply@demo.example");
-    await spaGoto(page, "/crm/clients?kind=applications");
+    await spaGoto(page, "/crm/clients?view=waiting");
+    // Строки «Договор отправлен» не ждут решения сотрудника: смотрим весь список заявок.
+    await page
+      .getByRole("radiogroup", { name: "Фильтр заявок" })
+      .getByText("Все заявки", { exact: true })
+      .click();
     const list = page.getByRole(width === 390 ? "list" : "table", { name: QUEUE });
     const nanjing = list
       .getByText("Nanjing Jichuang Co.")
@@ -88,7 +98,12 @@ for (const width of WIDTHS) {
     await page.addInitScript(`window.localStorage.setItem("rt-pf-mock-package", "ready");`);
     await size(page, width);
     await loginAndWait(page, "supply@demo.example");
-    await spaGoto(page, "/crm/clients?kind=applications");
+    await spaGoto(page, "/crm/clients?view=waiting");
+    // Строки «Договор отправлен» не ждут решения сотрудника: смотрим весь список заявок.
+    await page
+      .getByRole("radiogroup", { name: "Фильтр заявок" })
+      .getByText("Все заявки", { exact: true })
+      .click();
     const list = page.getByRole(width === 390 ? "list" : "table", { name: QUEUE });
     const nanjing = list
       .getByText("Nanjing Jichuang Co.")

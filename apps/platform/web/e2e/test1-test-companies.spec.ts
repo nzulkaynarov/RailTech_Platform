@@ -45,7 +45,7 @@ for (const width of [1440, 390] as const) {
       ).toHaveCount(0);
 
       // 4. вкладка «Тестовые»: только она
-      await spaGoto(page, "/crm/clients?kind=test");
+      await spaGoto(page, "/crm/clients?view=test");
       await expect(
         page.getByRole("link", { name: new RegExp(`Открыть карточку ${name}`) }),
       ).toBeVisible();

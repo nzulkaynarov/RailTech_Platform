@@ -149,6 +149,24 @@ async def test_clients_writer_invites_partner_contact_but_changes_nothing_else(
     assert len(erp_data_calls(be.router)) == calls_before
 
 
+async def test_clients_writer_hostile_invite_body_is_refused_by_erp_and_relayed(
+    web: Web, be: Any
+) -> None:
+    """INVITE-PATH: поля прав от `crm.clients` ERP отклоняет, BFF ответ не подменяет."""
+    await web.login(["MANAGER"])
+    route = mock(be).post(f"{API}/catalog/supplier-access/9/invite/")
+    for hostile, status, code in (
+        ({"modules": ["my_products"]}, 403, "FORBIDDEN"),
+        ({"can_act": True}, 403, "FORBIDDEN"),
+        ({}, 403, "FORBIDDEN"),
+    ):
+        route.mock(return_value=httpx.Response(status, json={"detail": code}))
+        response = await call(web, "POST", f"{BASE}/invite", {"contact_id": "21", **hostile})
+        assert response.status_code == status, (hostile, response.text)
+        assert code in response.text
+        assert body_of(route) == {"contact_id": 21, **hostile}
+
+
 async def test_read_only_clients_role_cannot_invite_partner_contact(web: Web, be: Any) -> None:
     """ACCOUNTANT: `crm.clients` только чтение — приглашение 403 до ERP."""
     await web.login(["ACCOUNTANT"])

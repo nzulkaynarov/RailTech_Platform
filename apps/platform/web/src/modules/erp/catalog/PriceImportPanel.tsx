@@ -5,6 +5,7 @@ import { useLocation, useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { useAuth } from "../../../app/auth/useAuth";
+import { invalidateCounterpartyTables } from "../../crm/clients/invalidate";
 import { canEdit } from "../../../app/access";
 import { downloadFile } from "../../../shared/api/download";
 import type {
@@ -123,6 +124,7 @@ export function PriceImportPanel() {
     if (!isApplied) return;
     void queryClient.invalidateQueries({ queryKey: getListCatalogItemsQueryKey() });
     void queryClient.invalidateQueries({ queryKey: getListCatalogSuppliersQueryKey() });
+    invalidateCounterpartyTables(queryClient);
   }, [isApplied, queryClient]);
 
   // Архив импортов (EDS) показывает итог применения: список не должен жить в кэше до применения (staleTime 5 с).

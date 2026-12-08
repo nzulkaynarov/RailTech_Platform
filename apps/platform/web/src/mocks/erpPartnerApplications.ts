@@ -268,6 +268,11 @@ export function findPartnerApplication(id: string): PartnerApplicationItem | und
   return items.find((i) => i.id === id);
 }
 
+/** Сколько заявок партнёров ждёт решения — часть числа вида «Ждут решения» (КОНТР-1). */
+export function pendingPartnerApplications(): number {
+  return items.filter((i) => i.status === "submitted" || i.status === "candidate_agreed").length;
+}
+
 export function resetPartnerApplications(): void {
   items = structuredClone(SEED_APPLICATIONS);
 }

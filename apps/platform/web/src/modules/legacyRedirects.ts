@@ -115,8 +115,7 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
   {
     path: "/eds/payments",
     listOnly: true,
-    to: (query) =>
-      query.get("show") === "bank_changes" ? "/crm/clients?kind=bank_changes" : undefined,
+    to: (query) => (query.get("show") === "bank_changes" ? "/crm/clients?view=waiting" : undefined),
     removeAfter: REMOVE_AFTER,
   },
   // Партнёры и заявки на подключение переехали из каталога в «Контакты · Контрагенты»
@@ -125,12 +124,12 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
     listOnly: true,
     to: (query) => {
       const part = query.get("part");
-      if (part === "applications") return "/crm/clients?kind=applications";
+      if (part === "applications") return "/crm/clients?view=waiting";
       if (part !== "suppliers") return undefined;
       const id = query.get("supplier");
       return id
         ? `/crm/clients?partner=${enc(id)}&panel=open&tab=card`
-        : "/crm/clients?kind=partners";
+        : "/crm/clients?view=partners";
     },
     removeAfter: REMOVE_AFTER,
   },

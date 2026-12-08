@@ -162,8 +162,14 @@ class SupplierAccessViewSet(DeskViewSet):
         company = self._supplier(pk)
         body = DeskSupplierAccessInviteIn(data=request.data)
         body.is_valid(raise_exception=True)
+        data = body.validated_data
+        manager = _can_manage(request.user)
+        if not manager and any(
+            data.get(field) is not None for field in ("modules", "kind", "contract_number", "contract_date", "can_act")
+        ):
+            # Модули, вид, договор и право подтверждать — те же поля, что у PATCH relationship/: только `supply.manage`.
+            return Response({"detail": "FORBIDDEN"}, status=403)
         try:
-            data = body.validated_data
             state = service.invite(
                 company,
                 data["contact_id"],
@@ -173,9 +179,10 @@ class SupplierAccessViewSet(DeskViewSet):
                 contract_number=data.get("contract_number"),
                 contract_date=data.get("contract_date"),
                 can_act=data.get("can_act"),
+                can_resume=manager,
             )
             # Приглашающий без `supply.manage` не получает кнопок изменения прав в ответе.
-            state["can_manage"] = _can_manage(request.user)
+            state["can_manage"] = manager
             state["can_invite"] = True
             return Response(state)
         except service.AccessError as error:

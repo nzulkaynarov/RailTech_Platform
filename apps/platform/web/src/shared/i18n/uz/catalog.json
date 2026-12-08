@@ -1135,6 +1135,7 @@
     "title": "Hamkorlik arizalari navbati",
     "filterLabel": "Arizalar filtri",
     "filter": {
+      "waiting": "Qaror kutmoqda",
       "all": "Barça arizalar",
       "submitted": "Yangi",
       "contract_sent": "Şartnoma yuborilgan",

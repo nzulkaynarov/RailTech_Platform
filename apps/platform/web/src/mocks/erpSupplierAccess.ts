@@ -395,6 +395,20 @@ export const erpSupplierAccessHandlers = [
     }>(request);
     const contact = found[1].contacts.find((c) => c.id === data.contact_id);
     if (!contact) return missing();
+    // Как в ERP: приглашающий без `supply.manage` не шлёт поля прав и не возвращает приостановленного партнёра
+    if (
+      !who.full &&
+      (data.modules !== undefined ||
+        data.kind !== undefined ||
+        data.contract_number !== undefined ||
+        data.contract_date !== undefined ||
+        data.can_act !== undefined)
+    ) {
+      return failure(403, "FORBIDDEN", "Нужно право вести партнёров");
+    }
+    if (!who.full && found[1].relationship?.status === "suspended") {
+      return failure(403, "FORBIDDEN", "Доступ приостановлен");
+    }
     const modules = data.modules === undefined ? null : cleanModules(data.modules);
     if (modules instanceof Response) return modules;
     const current = found[1].relationship;

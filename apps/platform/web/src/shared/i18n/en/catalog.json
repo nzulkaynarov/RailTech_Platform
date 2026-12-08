@@ -1135,6 +1135,7 @@
     "title": "Partner Candidate Applications Queue",
     "filterLabel": "Applications filter",
     "filter": {
+      "waiting": "Awaiting decision",
       "all": "All applications",
       "submitted": "New",
       "contract_sent": "Contract sent",

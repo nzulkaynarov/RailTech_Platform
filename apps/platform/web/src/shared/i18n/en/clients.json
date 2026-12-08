@@ -162,7 +162,8 @@
     "bank_changes": "Bank details change",
     "do_not_work": "Not working",
     "none": "No role set",
-    "test": "Test"
+    "test": "Test",
+    "waiting": "Awaiting decision"
   },
   "addPartner": "Add partner",
   "counterparty": {
@@ -446,5 +447,11 @@
       "title": "Client access needed",
       "text": "Client groups are seen and connected by staff with access to Clients."
     }
+  },
+  "paging": {
+    "label": "Counterparty pages",
+    "prev": "Back",
+    "next": "Next",
+    "range": "{{from}}–{{to}} of {{total}}"
   }
 }

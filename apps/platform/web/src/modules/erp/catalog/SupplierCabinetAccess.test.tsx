@@ -1,4 +1,4 @@
-import { fireEvent, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 
@@ -402,6 +402,84 @@ describe("Партнёр: блок «Доступ в кабинет»", () => {
     expect(within(section).queryByRole("button", { name: /Изменить/ })).toBeNull();
     expect(within(section).queryByRole("button", { name: "Добавить контакт" })).toBeNull();
     expect(invite).toBeEnabled();
+  });
+
+  it("менеджер приглашает без полей прав и без вопроса «Может подтверждать»", async () => {
+    const sent: Record<string, unknown>[] = [];
+    server.events.on("request:start", async ({ request }) => {
+      if (request.method === "POST" && request.url.endsWith("/cabinet-access/invite")) {
+        sent.push((await request.clone().json()) as Record<string, unknown>);
+      }
+    });
+    const drawer = await openSupplier("manager@demo.example", "1", "ООО «Поставщик Север»");
+    const section = await block(drawer);
+    fireEvent.click(
+      await within(section).findByRole("button", { name: "Пригласить: Азиз Тошматов" }),
+    );
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    expect(sent[0]).toEqual({ contact_id: "501" });
+    expect(screen.queryByRole("dialog", { name: "Пригласить в кабинет" })).toBeNull();
+    server.events.removeAllListeners();
+  });
+
+  it("менеджер: у приостановленного партнёра кнопки приглашения нет", async () => {
+    server.use(
+      http.get("*/erp/catalog/suppliers/1/cabinet-access", () =>
+        HttpResponse.json({
+          company_id: "1",
+          company_name: "ООО «Поставщик Север»",
+          crm_client: { status: "none", crm_client_id: null },
+          relationship: {
+            role: "partner",
+            kind: "supplier",
+            modules: ["my_products"],
+            catalog_price_visibility: "",
+            status: "suspended",
+            contract_number: "",
+            contract_date: null,
+            invited_at: "2026-11-25T07:00:00+05:00",
+            activated_at: "2026-11-26T07:00:00+05:00",
+            suspended_at: "2026-11-30T07:00:00+05:00",
+            responsible: null,
+            invited_by: null,
+          },
+          contacts: [
+            {
+              id: "501",
+              name: "Азиз Тошматов",
+              email: "aziz@sever-supply.example",
+              phone: "",
+              language: "ru",
+              can_act: true,
+              invited_at: "2026-11-25T07:00:00+05:00",
+              last_login_at: null,
+              invite_mail: null,
+            },
+          ],
+          partner_modules: {
+            allowed: ["my_products", "catalog_requests"],
+            default: ["my_products"],
+          },
+          cabinet_roles: [],
+          cabinet_modules: [],
+          cabinet: {
+            opened: false,
+            roles: [],
+            sees: "none",
+            last_login_at: null,
+            logged_in_contacts: 0,
+          },
+          can_manage: false,
+          can_invite: true,
+        }),
+      ),
+    );
+    const drawer = await openSupplier("manager@demo.example", "1", "ООО «Поставщик Север»");
+    const section = await block(drawer);
+    expect(await within(section).findByText("Азиз Тошматов")).toBeVisible();
+    expect(within(section).queryByRole("button", { name: /Пригласить/ })).toBeNull();
   });
 
   it("кнопки «Пригласить» нет, когда сервер не разрешает приглашать (клиенты — только чтение)", async () => {

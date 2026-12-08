@@ -5,6 +5,7 @@ import { useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { useAuth } from "../../../app/auth/useAuth";
+import { invalidateCounterpartyTables } from "../../crm/clients/invalidate";
 import { canEdit } from "../../../app/access";
 import type { CatalogOffer, CatalogOfferSource } from "../../../shared/api/generated/model";
 import {
@@ -359,6 +360,7 @@ function OfferForm({
       onSuccess: () => {
         void queryClient.invalidateQueries({ queryKey: getGetCatalogSupplierQueryKey(supplierId) });
         void queryClient.invalidateQueries({ queryKey: getListCatalogSuppliersQueryKey() });
+        invalidateCounterpartyTables(queryClient);
         void queryClient.invalidateQueries({ queryKey: getListCatalogItemsQueryKey() });
         void queryClient.invalidateQueries({
           queryKey: getGetCatalogItemQueryKey(offer.product.id),

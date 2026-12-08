@@ -8587,6 +8587,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/crm/counterparties": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Контакты · Контрагенты: виды одной таблицы (Все · Клиенты · Партнёры · Не работаем · Тестовые) с поиском и страницами
+     * @description КОНТР-1. Клиенты CRM, партнёры каталога и компании без роли одной таблицей; «Клиент» и «Партнёр» в строке говорит ERP (`relation`). Вид, поиск по названию и ИНН, страница и порядок (сначала недавно активные клиенты, затем партнёры и компании без роли) считает сервер; счётчики видов — `getCounterpartyCounts`. Партнёр без клиента CRM — строка с отрицательным `id` и `price_terms`. «Все» и «Клиенты» — раздел `crm.clients`, «Партнёры» — `erp.stock`, «Не работаем» и «Тестовые» — любой из двух; вид без права — 403. Очередь «Ждут решения» остаётся на операциях заявок партнёров и смены реквизитов (`listPartnerApplications`, `listBankChangeRequests`).
+     */
+    get: operations["listCounterparties"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/crm/counterparties/counts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Контакты · Контрагенты: сколько в каждом виде и сколько ждёт решения
+     * @description КОНТР-1. Одно правило счёта с таблицей: число — это `total` того же вида без поиска. `null` — вид сотруднику не показывается (нет раздела). `waiting` — заявки партнёров на подключение и смена реквизитов вместе; `null` — обе очереди закрыты. Раздел `crm.clients` или `erp.stock` — чтение.
+     */
+    get: operations["getCounterpartyCounts"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/crm/clients/{id}": {
     parameters: {
       query?: never;
@@ -20793,6 +20833,56 @@ export interface components {
     };
     ClientTelegramGroup: {
       group: components["schemas"]["TelegramGroup"] | null;
+    };
+    /**
+     * @description Все · Клиенты · Партнёры · Не работаем · Тестовые
+     * @enum {string}
+     */
+    CounterpartyView: "all" | "clients" | "partners" | "do_not_work" | "test";
+    /** @description Строка таблицы: поля строки клиента и тип по ролям ERP */
+    CounterpartyRow: {
+      /** @description Клиент CRM; у партнёра без клиента — минус id компании ERP */
+      id: number;
+      name: string;
+      inn: string | null;
+      in_erp: boolean;
+      open_requests: number;
+      /** Format: date-time */
+      last_activity_at: string | null;
+      /** @enum {string|null} */
+      handoff_status: "pending" | "done" | "failed" | null;
+      do_not_work?: boolean;
+      is_test?: boolean;
+      logo_url?: string | null;
+      company_id?: string | null;
+      roles?: components["schemas"]["CounterpartyRoleState"][] | null;
+      /**
+       * @description Тип по ролям ERP; none — роль не указана
+       * @enum {string}
+       */
+      relation: "client" | "partner" | "both" | "none";
+      /** @description Сроки цен партнёра без клиента CRM; у остальных строк null */
+      price_terms?: components["schemas"]["CounterpartyPriceTerms"] | null;
+    };
+    CounterpartyPriceTerms: {
+      expired_count: number;
+      expiring_count: number;
+    };
+    CounterpartyPage: {
+      items: components["schemas"]["CounterpartyRow"][];
+      total: number;
+      page: number;
+      page_size: number;
+      view: components["schemas"]["CounterpartyView"];
+    };
+    CounterpartyCounts: {
+      all: number | null;
+      clients: number | null;
+      partners: number | null;
+      do_not_work: number | null;
+      test: number | null;
+      /** @description Заявки партнёров и смена реквизитов, ждущие решения */
+      waiting: number | null;
     };
     ClientList: {
       items: components["schemas"]["ClientRow"][];
@@ -38473,6 +38563,59 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ClientList"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  listCounterparties: {
+    parameters: {
+      query?: {
+        view?: components["schemas"]["CounterpartyView"];
+        /** @description Часть названия или ИНН */
+        q?: string;
+        page?: number;
+        page_size?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Страница вида */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CounterpartyPage"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  getCounterpartyCounts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Счётчики видов */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CounterpartyCounts"];
         };
       };
       401: components["responses"]["SessionExpired"];

@@ -103,11 +103,14 @@ function AccessBody({ supplierId, data }: { supplierId: string; data: AccessData
     setInviting(contact.id);
     invite.mutate({
       id: supplierId,
-      data: {
-        contact_id: contact.id,
-        can_act: canAct,
-        ...(relationship ? {} : { modules: draftModules, kind: draftKind }),
-      },
+      // Модули, вид и право подтверждать меняет только `supply.manage`: приглашающий без него шлёт один контакт
+      data: editable
+        ? {
+            contact_id: contact.id,
+            can_act: canAct,
+            ...(relationship ? {} : { modules: draftModules, kind: draftKind }),
+          }
+        : { contact_id: contact.id },
     });
   };
   const modules: Module[] = relationship ? relationship.modules : draftModules;
@@ -308,7 +311,7 @@ function AccessBody({ supplierId, data }: { supplierId: string; data: AccessData
                       {t("cabinetAccess.contact.edit")}
                     </Button>
                   ) : null}
-                  {canInvite ? (
+                  {canInvite && (editable || !suspended) ? (
                     <Button
                       size="small"
                       type="primary"
@@ -318,7 +321,7 @@ function AccessBody({ supplierId, data }: { supplierId: string; data: AccessData
                         name: contact.name,
                       })}
                       onClick={() => {
-                        if (contact.can_act) sendInvite(contact, true);
+                        if (!editable || contact.can_act) sendInvite(contact, true);
                         else setAskRight(contact);
                       }}
                     >
@@ -381,7 +384,7 @@ function AccessBody({ supplierId, data }: { supplierId: string; data: AccessData
           }}
         />
       ) : null}
-      {askRight ? (
+      {askRight && editable ? (
         <InviteRightPanel
           contact={askRight}
           loading={invite.isPending}

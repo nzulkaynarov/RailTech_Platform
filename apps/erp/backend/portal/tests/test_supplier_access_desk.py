@@ -129,6 +129,44 @@ class TestInviteByClientsWriter:
         ):
             assert getattr(writer, method)(url(world, suffix), body, format="json").status_code == 403, suffix
 
+    @pytest.mark.parametrize(
+        "hostile",
+        [
+            {"modules": []},
+            {"kind": "carrier"},
+            {"contract_number": "X-1"},
+            {"contract_date": "2026-01-01"},
+            {"can_act": True},
+            {"can_act": False},
+        ],
+    )
+    def test_clients_writer_cannot_smuggle_rights_through_invite_body(self, world, hostile):
+        contact_id = add_contact(world)["id"]
+        writer = self._writer(world, ["deal.read", "catalog.read", "quote.send"], "clients-writer")
+        mail.outbox.clear()
+        response = writer.post(url(world, "invite/"), {"contact_id": contact_id, **hostile}, format="json")
+        assert response.status_code == 403, response.content
+        assert response.json() == {"detail": "FORBIDDEN"}
+        assert not CompanyRelationship.objects.exists() and mail.outbox == []
+
+    def test_clients_writer_cannot_return_a_suspended_partner(self, world):
+        contact_id = add_contact(world)["id"]
+        assert call(world, "supply", "post", "invite/", {"contact_id": contact_id}).status_code == 200
+        assert call(world, "supply", "post", "suspend/").status_code == 200
+        mail.outbox.clear()
+        writer = self._writer(world, ["deal.read", "catalog.read", "quote.send"], "clients-writer")
+
+        response = writer.post(url(world, "invite/"), {"contact_id": contact_id}, format="json")
+        assert response.status_code == 403 and response.json() == {"detail": "FORBIDDEN"}
+        relationship = CompanyRelationship.objects.get()
+        assert relationship.status == RelationshipStatus.SUSPENDED and relationship.suspended_at is not None
+        assert mail.outbox == []
+
+        # Снабжение (supply.manage) по-прежнему возвращает приостановленного партнёра.
+        assert call(world, "supply", "post", "invite/", {"contact_id": contact_id}).status_code == 200
+        relationship.refresh_from_db()
+        assert relationship.status != RelationshipStatus.SUSPENDED and relationship.suspended_at is None
+
     def test_manager_without_clients_write_gets_403_and_no_invite_flag(self, world):
         contact_id = add_contact(world)["id"]
         mail.outbox.clear()

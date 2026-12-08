@@ -48,7 +48,7 @@ for (const width of [1440, 390] as const) {
       await expectNoViolations(page, "«Не работать»: карточка контрагента");
 
       // 4. список: пометка и фильтр «Не работаем» (список поставщиков моков держит прежнее название — реквизиты правят карточку)
-      await spaGoto(page, "/crm/clients?kind=do_not_work");
+      await spaGoto(page, "/crm/clients?view=do_not_work");
       await expect(
         page.getByRole("link", { name: /Открыть карточку .*Поставщик Север/ }),
       ).toBeVisible();

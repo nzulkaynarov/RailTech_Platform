@@ -162,7 +162,8 @@
     "bank_changes": "Rekvizitlarni özgartiriş",
     "do_not_work": "Işlamaymiz",
     "none": "Rol körsatilmagan",
-    "test": "Sinov"
+    "test": "Sinov",
+    "waiting": "Qaror kutmoqda"
   },
   "addPartner": "Hamkor qöşiş",
   "counterparty": {
@@ -446,5 +447,11 @@
       "title": "Mijozlar bölimiga ruxsat kerak",
       "text": "Mijozlar guruhlarini «Mijozlar» bölimiga ruxsati bor xodimlar köradi va ulaydi."
     }
+  },
+  "paging": {
+    "label": "Kontragent sahifalari",
+    "prev": "Orqaga",
+    "next": "Keyingi",
+    "range": "{{from}}–{{to}} / {{total}}"
   }
 }

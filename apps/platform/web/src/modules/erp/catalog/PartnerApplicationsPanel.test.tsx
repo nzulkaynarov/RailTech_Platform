@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 
@@ -16,8 +16,10 @@ setupCatalogTests();
 
 async function openApplications(email: string) {
   signIn(email);
-  const view = renderAt("/crm/clients?kind=applications");
+  const view = renderAt("/crm/clients?view=waiting");
   expect(await screen.findByRole("heading", { level: 1, name: "Контрагенты" })).toBeVisible();
+  // очередь «Ждут решения» открывается на ждущих; решённые заявки — под «Все заявки»
+  fireEvent.click(await screen.findByRole("radio", { name: "Все заявки" }));
   expect(await screen.findByText("ООО «Сталь-Транс»")).toBeVisible();
   return view;
 }
@@ -62,7 +64,7 @@ describe("Очередь заявок кандидатов в партнёры (
       ),
     );
     signIn("supply@demo.example");
-    renderAt("/crm/clients?kind=applications");
+    renderAt("/crm/clients?view=waiting");
     const row = (await screen.findByText("ООО «Лид-Партнёр»")).closest("tr");
     if (!row) throw new Error("Row not found");
     expect(within(row).getByText("Лид")).toBeVisible();
@@ -88,12 +90,14 @@ describe("Очередь заявок кандидатов в партнёры (
 
     // Фильтр по статусу «Новые»
     fireEvent.click(screen.getByText("Новые", { selector: ".ant-segmented-item-label" }));
+    await waitFor(() => {
+      expect(screen.queryByText("ООО «Восток Снаб»")).toBeNull();
+    });
     expect(screen.getByText("ООО «Сталь-Транс»")).toBeVisible();
-    expect(screen.queryByText("ООО «Восток Снаб»")).toBeNull();
 
     // Фильтр по «Все заявки»
     fireEvent.click(screen.getByText("Все заявки", { selector: ".ant-segmented-item-label" }));
-    expect(screen.getByText("ООО «Восток Снаб»")).toBeVisible();
+    expect(await screen.findByText("ООО «Восток Снаб»")).toBeVisible();
   });
 
   it("после согласованной редакции кандидата в строке есть «Отправить договор» (ПК-1)", async () => {
@@ -137,7 +141,8 @@ describe("Очередь заявок кандидатов в партнёры (
       ),
     );
     signIn("supply@demo.example");
-    renderAt("/crm/clients?kind=applications");
+    renderAt("/crm/clients?view=waiting");
+    fireEvent.click(await screen.findByRole("radio", { name: "Все заявки" }));
     const row = (await screen.findByText("ООО «Возврат-Партнёр»")).closest("tr");
     if (!row) throw new Error("Row not found");
     await clickRowAction(row, "Отправить договор");
@@ -266,13 +271,15 @@ describe("Очередь заявок кандидатов в партнёры (
   it("сотрудник без прав не видит кнопок мутации", async () => {
     // Вход под бухгалтером (нет supply.manage / erp.stock write)
     signIn("accountant@demo.example");
-    renderAt("/crm/clients?kind=applications");
+    renderAt("/crm/clients?view=waiting");
 
     expect(await screen.findByRole("heading", { level: 1, name: "Контрагенты" })).toBeVisible();
     expect(await screen.findByText("ООО «Сталь-Транс»")).toBeVisible();
 
-    expect(screen.queryByRole("button", { name: "Отправить договор" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Отметить: подписан" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Отклонить" })).toBeNull();
+    // очередь заявок — своя секция «Ждут решения»; смену реквизитов бухгалтер решает, это её кнопки
+    const queue = screen.getByRole("region", { name: "Заявки на подключение" });
+    expect(within(queue).queryByRole("button", { name: "Отправить договор" })).toBeNull();
+    expect(within(queue).queryByRole("button", { name: "Отметить: подписан" })).toBeNull();
+    expect(within(queue).queryByRole("button", { name: "Отклонить" })).toBeNull();
   });
 });
