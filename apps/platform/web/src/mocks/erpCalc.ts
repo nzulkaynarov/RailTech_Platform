@@ -484,6 +484,7 @@ function cardOfCalc(calc: MockCalc, user: Me) {
 function cardOfDraft(user: Me): MockCard {
   return {
     number: DRAFT.number,
+    request_number: null,
     title: DRAFT.title,
     client: DRAFT.client,
     step: draftClosed ? "LOST" : "REQUEST",

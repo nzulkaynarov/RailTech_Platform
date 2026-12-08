@@ -676,7 +676,8 @@ class ErpProjects:
 def row(raw: RawRow) -> ProjectRow:
     return ProjectRow(
         number=project_number(raw),
-        request_number=raw.request_number or project_number(raw),  # номер заявки — поле ERP, не номер проекта
+        request_number=raw.request_number
+        or project_number(raw),  # номер заявки — поле ERP, не номер проекта
         title=raw.title or raw.company_name or project_number(raw),
         client_name=raw.company_name,
         client_id=raw.company_id,

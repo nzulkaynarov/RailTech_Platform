@@ -1435,7 +1435,9 @@ async def test_a_draft_request_without_a_calc_task_opens_a_card_and_is_closed(
     got = await web.client.get(f"/api/v1/erp/calc-request/{quote(number, safe='')}")
     assert got.status_code == 200
     check(got, "/erp/calc-request/{number}", "get")
-    assert got.json()["request_number"] == draft["request_number"], "«По образцу» подписывает номером заявки"
+    assert got.json()["request_number"] == draft["request_number"], (
+        "«По образцу» подписывает номером заявки"
+    )
     assert got.json()["has_task"] is False
     assert got.json()["close"]["allowed"] is True
     assert refs_route.calls.last.request.url.params["any"] == "1"
