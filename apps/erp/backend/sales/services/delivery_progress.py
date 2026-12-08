@@ -11,7 +11,11 @@
 
 Коды ошибок (`{"detail": CODE}`): `ROLE_NOT_PERMITTED` (403), `NOT_FOUND` (404), `FULFILLMENT_NOT_READY`,
 `DELIVERY_TRANSITION_NOT_ALLOWED` и `GOODS_NOT_SHIPPED` (409), 400: `DELIVERY_ACTION_INVALID`, `DELIVERY_DATE_INVALID`,
-`DELIVERY_DATE_IN_FUTURE`, `DELIVERY_DATE_BEFORE_SHIPPED`, `WAYBILL_TOO_LONG`, `PROOF_INVALID`.
+`DELIVERY_DATE_IN_FUTURE`, `DELIVERY_DATE_BEFORE_SHIPPED`, `WAYBILL_TOO_LONG`, `PROOF_INVALID`, `CHANNEL_INVALID`.
+
+Исполнение заводится при отметке, если его ещё нет (DELIVERY-STEP): договор, подписанный сотрудником на Платформе, и счёт,
+выставленный вручную, не ведут сделку через `CLOSED_WON`, а сотрудник вправе провести всю сделку сам — отсутствие
+отгрузки не должно быть тупиком. Условие — по сделке выставлен счёт (черновик отгрузкой не считается).
 """
 
 from __future__ import annotations
@@ -25,6 +29,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from crm.constants import FulfillmentStatusCode as F
+from crm.services.quotes.on_behalf import CHANNEL_WORDS, CHANNELS
 
 IN_TRANSIT = "in_transit"
 DELIVERED = "delivered"
@@ -53,6 +58,8 @@ class DeliveryMark:
     on_date: str
     waybill: str = ""
     proof: Any = None
+    #: Как стало известно об отправке или доставке (письмо, звонок, документ…): `OnBehalfChannel`; по желанию.
+    channel: str = ""
 
 
 class _Refused(Exception):
@@ -85,6 +92,42 @@ def goods_not_shipped(fulfillment) -> bool:
     from inventory.services.stock import catalog_goods_awaiting_shipment
 
     return catalog_goods_awaiting_shipment(fulfillment.deal)
+
+
+def awaiting_first_mark(deal) -> bool:
+    """Исполнения у сделки ещё нет, но счёт уже выставлен: первая отметка заведёт его (PENDING)."""
+    from crm.constants import InvoiceStatusCode
+
+    if getattr(deal, "fulfillment", None) is not None:
+        return False
+    issuable = (InvoiceStatusCode.ISSUED, InvoiceStatusCode.PARTIAL, InvoiceStatusCode.PAID)
+    return any(invoice.status_code in issuable for invoice in deal.invoices.all())
+
+
+def virtual_card(deal, user) -> Optional[dict]:
+    """Карточка исполнения до первой отметки: «Ожидает отгрузки» и доступные отметки; `None` — предлагать нечего."""
+    from inventory.services.stock import catalog_goods_awaiting_shipment
+
+    from crm.models import FulfillmentStatus
+
+    if not awaiting_first_mark(deal) or not may_mark(user):
+        return None
+    waiting = catalog_goods_awaiting_shipment(deal)
+    pending = FulfillmentStatus.objects.filter(code=F.PENDING).first()
+    return {
+        "status": F.PENDING,
+        "status_name": pending.name if pending else None,
+        "expected_delivery_date": None,
+        "shipped_at": None,
+        "delivered_at": None,
+        "accepted_at": None,
+        "tracking_number": "",
+        "carrier": "",
+        "actions": [] if waiting else list(ACTIONS),
+        "goods_not_shipped": waiting,
+        "proof_attachment_id": None,
+        "proof_name": None,
+    }
 
 
 def available_actions(fulfillment, user) -> list[str]:
@@ -132,6 +175,8 @@ def _validated(mark: DeliveryMark) -> Tuple[datetime.date, str]:
     waybill = (mark.waybill or "").strip()
     if len(waybill) > WAYBILL_MAX:
         raise _Refused("WAYBILL_TOO_LONG")
+    if mark.channel and mark.channel not in CHANNELS:
+        raise _Refused("CHANNEL_INVALID")
     _proof(mark.proof)
     return day, waybill
 
@@ -141,9 +186,19 @@ def _locked_fulfillment(deal_id: int):
 
     fulfillment = Fulfillment.objects.select_for_update(of=("self",)).select_related("status").filter(deal_id=deal_id)
     found = fulfillment.first()
-    if found is None:
-        raise _Refused("FULFILLMENT_NOT_READY" if Deal.objects.filter(pk=deal_id).exists() else "NOT_FOUND")
-    return found
+    if found is not None:
+        return found
+    deal = Deal.objects.filter(pk=deal_id).first()
+    if deal is None:
+        raise _Refused("NOT_FOUND")
+    if not awaiting_first_mark(deal):
+        raise _Refused("FULFILLMENT_NOT_READY")
+    from crm.constants import ContractStatusCode
+    from crm.services.fulfillment import ensure_fulfillment
+
+    contract = deal.contracts.filter(status__code=ContractStatusCode.SIGNED).order_by("-created_at").first()
+    ensure_fulfillment(deal, contract=contract)
+    return fulfillment.get()
 
 
 def _store_proof(fulfillment, actor, file_obj):
@@ -166,6 +221,8 @@ def _journal(fulfillment, actor, mark: DeliveryMark, day: datetime.date, waybill
     detail = f"{words[mark.action]}: {day.strftime('%d.%m.%Y')}"
     if waybill:
         detail += f", накладная перевозчика {waybill}"
+    if mark.channel:
+        detail += f", источник: {CHANNEL_WORDS[mark.channel]}"
     ActivityLog.objects.create(
         action=words[mark.action],
         detail=detail,
@@ -180,6 +237,7 @@ def _journal(fulfillment, actor, mark: DeliveryMark, day: datetime.date, waybill
             "deal_id": deal.pk,
             "on_date": day.isoformat(),
             "waybill": waybill,
+            "channel": mark.channel,
             "proof_attachment_id": proof.pk if proof else None,
             "proof_name": proof.original_filename if proof else "",
         },

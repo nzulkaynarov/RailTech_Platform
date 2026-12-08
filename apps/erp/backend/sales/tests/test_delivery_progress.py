@@ -144,6 +144,44 @@ def test_no_fulfillment_yet_is_a_conflict(pw, storekeeper):  # noqa: F811
     assert post(storekeeper, 999999, action="in_transit", on_date=_today().isoformat()).status_code == 404
 
 
+# ── DELIVERY-STEP: исполнения нет, счёт выставлен — отметка заводит его ───────────────────────────────
+
+
+def test_issued_invoice_without_fulfillment_offers_marks_and_creates_it(pw, storekeeper):  # noqa: F811
+    from sales.models import Fulfillment
+
+    from crm.services import billing
+
+    w.add_invoice(pw.deal)
+    assert not Fulfillment.objects.filter(deal=pw.deal).exists()
+    card = api(storekeeper).get(f"/api/v1/crm/projects/{pw.deal.id}/").json()
+    assert card["fulfillment"]["status"] == F.PENDING and card["fulfillment"]["actions"] == ["in_transit", "delivered"]
+    assert not Fulfillment.objects.filter(deal=pw.deal).exists()  # чтение ничего не заводит
+    assert api(pw.manager).get(f"/api/v1/crm/projects/{pw.deal.id}/").json()["fulfillment"] is None
+
+    response = post(
+        storekeeper, pw.deal.id, action="delivered", on_date=_today().isoformat(), channel="phone", waybill="TRK-1"
+    )
+    assert response.status_code == 200, response.content
+    fulfillment = Fulfillment.objects.get(deal=pw.deal)
+    assert status_of(fulfillment) == F.DELIVERED and fulfillment.tracking_number == "TRK-1"
+    assert response.json()["fulfillment"]["status"] == F.DELIVERED
+    pw.deal.refresh_from_db()
+    assert billing.act_not_delivered(type(pw.deal).objects.get(pk=pw.deal.pk)) is False  # акт открыт
+    log = ActivityLog.objects.get(event_code="project.delivery_delivered")
+    assert log.event_params["channel"] == "phone" and "источник: телефон" in log.detail
+
+
+def test_without_invoice_there_is_still_nothing_to_mark(pw, storekeeper):  # noqa: F811
+    assert api(storekeeper).get(f"/api/v1/crm/projects/{pw.deal.id}/").json()["fulfillment"] is None
+
+
+def test_channel_must_be_known(pw, storekeeper):  # noqa: F811
+    w.add_fulfillment(pw.deal, F.SHIPPED)
+    response = post(storekeeper, pw.deal.id, action="in_transit", on_date=_today().isoformat(), channel="pigeon")
+    assert response.status_code == 400 and response.json()["detail"] == "CHANNEL_INVALID"
+
+
 # ── поля ──────────────────────────────────────────────────────────────────────────────────────────────
 
 
