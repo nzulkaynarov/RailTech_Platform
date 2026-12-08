@@ -276,7 +276,7 @@ export function RequestForm({
     setState((prev) => ({ ...prev, letter: { name: "", status: "uploading" } }));
     getCalcRequestCard(encodeURIComponent(template))
       .then(async (card) => {
-        const note = t("request:template.note", { number: template });
+        const note = t("request:template.note", { number: card.request_number ?? template });
         const body = card.request.text.slice(0, 4900).trim();
         setState((prev) => ({ ...prev, summary: body ? `${body}\n\n${note}` : note }));
         const first = card.request.files?.[0];

@@ -234,7 +234,7 @@ export const requests: Schemas["ClientRequest"][] = [
   },
   {
     id: 502,
-    number: "ПР-2026-057",
+    number: "ЗВ-2026-057",
     status: "quoted",
     summary: "Монтаж и пусконаладка насосной станции на складе в Чирчике",
     source: "cabinet",
@@ -253,7 +253,7 @@ export const requests: Schemas["ClientRequest"][] = [
   },
   {
     id: 505,
-    number: "ПР-2026-048",
+    number: "ЗВ-2026-048",
     status: "quoted",
     summary:
       "Электродвигатель АИР 100L4 — 2 шт., частотный преобразователь 4 кВт",
@@ -263,7 +263,7 @@ export const requests: Schemas["ClientRequest"][] = [
   },
   {
     id: 504,
-    number: "ПР-2026-035",
+    number: "ЗВ-2026-035",
     status: "in_progress",
     outcome: null,
     summary: "Редукторы червячные NMRV 063 — 6 шт., муфты упругие — 12 шт.",
@@ -274,7 +274,7 @@ export const requests: Schemas["ClientRequest"][] = [
   // Выполненный проект (СЦ-8): акт принят, все счета оплачены — ERP отдаёт closed/won только по этому факту.
   {
     id: 506,
-    number: "ПР-2026-036",
+    number: "ЗВ-2026-036",
     status: "closed",
     outcome: "won",
     summary: "Фильтры гидравлические HF-40 — 8 шт.",

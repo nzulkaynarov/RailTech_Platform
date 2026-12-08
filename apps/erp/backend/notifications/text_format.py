@@ -50,3 +50,11 @@ def channel_words(codes: Iterable[str]) -> str:
 def deal_ref(deal: Any) -> str:
     """Human deal reference for texts: the deal number («ЗВ-2026-0042»), never the database id."""
     return (getattr(deal, "number", "") or "").strip() or str(getattr(deal, "title", "") or "").strip() or "—"
+
+
+def request_ref(deal: Any) -> str:
+    """Request reference for texts that say «заявка»: the request number, which stays on the deal after the quote is
+    accepted (`Deal.number` is then the project number). No number at all — same fallback as `deal_ref`."""
+    from sales.services.deal_numbers import request_number_of
+
+    return request_number_of(deal).strip() or deal_ref(deal)

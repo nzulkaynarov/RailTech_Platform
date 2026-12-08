@@ -50701,6 +50701,11 @@
                         },
                         "readOnly": true
                     },
+                    "request_number": {
+                        "type": "string",
+                        "description": "Номер заявки: остаётся у проекта после принятия КП, когда `number` уже номер проекта.",
+                        "readOnly": true
+                    },
                     "created_at": {
                         "type": "string",
                         "format": "date-time",
@@ -50729,6 +50734,7 @@
                     "quotes",
                     "request_files",
                     "request_lines_count",
+                    "request_number",
                     "request_text",
                     "updated_at",
                     "urgency",
@@ -67072,6 +67078,10 @@
                         "type": "string",
                         "description": "Номер сделки (`Deal.number`), без номера — `D-<id>`; BFF его не составляет"
                     },
+                    "request_number": {
+                        "type": "string",
+                        "description": "Номер заявки (метка заявки схемы нумерации): остаётся у проекта после принятия КП, когда `number` уже номер проекта"
+                    },
                     "title": {
                         "type": "string"
                     },
@@ -67456,6 +67466,10 @@
                     "number": {
                         "type": "string",
                         "description": "Номер сделки (`Deal.number`), без номера — `D-<id>`; BFF его не составляет"
+                    },
+                    "request_number": {
+                        "type": "string",
+                        "description": "Номер заявки (метка заявки схемы нумерации): остаётся у проекта после принятия КП, когда `number` уже номер проекта"
                     },
                     "title": {
                         "type": "string"

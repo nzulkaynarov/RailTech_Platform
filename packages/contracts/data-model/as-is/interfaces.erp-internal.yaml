@@ -1701,6 +1701,7 @@ schemas:
       "request_lines_count": {"description": "Строки заявки клиента (портал / передача CRM / прежнее «КП заявки») — не позиции КП продавца.", "readOnly": true, "required": true, "type": "integer"}
       "request_text": {"description": "Заявка словами: полный текст клиента, иначе комментарий сделки.", "readOnly": true, "required": true, "type": "string"}
       "request_files": {"items": {"ref": "RequestFile"}, "readOnly": true, "required": true, "type": "array"}
+      "request_number": {"description": "Номер заявки: остаётся у проекта после принятия КП, когда `number` уже номер проекта.", "readOnly": true, "required": true, "type": "string"}
       "created_at": {"format": "date-time", "readOnly": true, "required": true, "type": "string"}
       "updated_at": {"format": "date-time", "readOnly": true, "required": true, "type": "string"}
   "DealDetailRequest":
@@ -5648,6 +5649,7 @@ schemas:
     properties:
       "deal_id": {"description": "Сделка ERP", "required": true, "type": "integer"}
       "number": {"description": "Номер сделки (`Deal.number`), без номера — `D-<id>`; BFF его не составляет", "required": true, "type": "string"}
+      "request_number": {"description": "Номер заявки (метка заявки схемы нумерации): остаётся у проекта после принятия КП, когда `number` уже номер проекта", "required": false, "type": "string"}
       "title": {"required": true, "type": "string"}
       "company_id": {"nullable": true, "required": true, "type": "integer"}
       "company_name": {"required": true, "type": "string"}
@@ -5721,6 +5723,7 @@ schemas:
     properties:
       "deal_id": {"description": "Сделка ERP", "required": true, "type": "integer"}
       "number": {"description": "Номер сделки (`Deal.number`), без номера — `D-<id>`; BFF его не составляет", "required": true, "type": "string"}
+      "request_number": {"description": "Номер заявки (метка заявки схемы нумерации): остаётся у проекта после принятия КП, когда `number` уже номер проекта", "required": false, "type": "string"}
       "title": {"required": true, "type": "string"}
       "company_id": {"nullable": true, "required": true, "type": "integer"}
       "company_name": {"required": true, "type": "string"}

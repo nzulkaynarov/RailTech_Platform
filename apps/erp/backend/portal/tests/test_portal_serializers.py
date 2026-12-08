@@ -87,6 +87,21 @@ def test_deal_ref_title_is_null_when_blank(contract_world):
     assert_matches_contract(data, "DealRef")
 
 
+def test_request_keeps_its_own_number_after_the_deal_becomes_a_project(contract_world):
+    """NUM-TAILS: колонка «Заявка» кабинета — номер заявки, номер проекта живёт в `deal.number`."""
+    from sales.services import deal_numbers
+
+    deal = fresh_deal(contract_world["main"].pk)
+    request_number = deal_numbers.request_number_of(deal)
+    assert deal_numbers.promote_to_project(deal)
+    deal = fresh_deal(deal.pk)
+    annotate_request_sources([deal])
+    data = ClientRequestSerializer(deal).data
+    assert data["number"] == request_number != deal.number
+    assert data["deal"]["number"] == deal.number and data["deal"]["stage"] == "project"
+    assert_matches_contract(data, "ClientRequest")
+
+
 # ── ClientRequest ──────────────────────────────────────────────────────────────────────────────────
 
 

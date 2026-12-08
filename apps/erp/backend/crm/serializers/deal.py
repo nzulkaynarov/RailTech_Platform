@@ -174,6 +174,7 @@ class DealDetailSerializer(serializers.ModelSerializer):
     request_lines_count = serializers.SerializerMethodField()
     request_text = serializers.SerializerMethodField()
     request_files = serializers.SerializerMethodField()
+    request_number = serializers.SerializerMethodField()
 
     def get_viewer_is_seller(self, obj) -> bool:
         return _viewer_is_seller(obj, self.context.get("request"))
@@ -201,6 +202,12 @@ class DealDetailSerializer(serializers.ModelSerializer):
         from crm.services.draft_quote import deal_request_text
 
         return deal_request_text(obj)
+
+    def get_request_number(self, obj) -> str:
+        """Номер заявки: остаётся у проекта после принятия КП, когда `number` уже номер проекта."""
+        from sales.services.deal_numbers import request_number_of
+
+        return request_number_of(obj)
 
     @extend_schema_field(RequestFileSerializer(many=True))
     def get_request_files(self, obj) -> list:
@@ -249,6 +256,7 @@ class DealDetailSerializer(serializers.ModelSerializer):
             "request_lines_count",
             "request_text",
             "request_files",
+            "request_number",
             "created_at",
             "updated_at",
         ]

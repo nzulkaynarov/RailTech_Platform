@@ -19396,6 +19396,8 @@ export interface components {
     CalcRequestCard: {
       /** @example ЗВ-2026-104 */
       number: string;
+      /** @description Номер заявки (метка заявки схемы нумерации); `number` — ключ карточки, у проекта это номер проекта */
+      request_number?: string | null;
       title: string;
       client: string | null;
       step: components["schemas"]["StepCode"];

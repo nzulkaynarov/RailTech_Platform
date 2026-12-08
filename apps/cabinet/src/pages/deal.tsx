@@ -117,7 +117,7 @@ export function DealPage() {
                     to="/requests/new"
                     state={{
                       summary: t('pages.requestDetail.reorderSummary', {
-                        number: dealRef?.number ?? String(dealId),
+                        number: dealRequests[0]?.number ?? dealRef?.number ?? String(dealId),
                         summary: dealRef?.title ?? '',
                       }),
                       lines: dealRequests

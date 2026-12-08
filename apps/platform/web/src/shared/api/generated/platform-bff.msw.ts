@@ -42635,6 +42635,10 @@ export const getGetCalcRequestCardResponseMock = (
   overrideResponse: Partial<Extract<CalcRequestCard, object>> = {},
 ): CalcRequestCard => ({
   number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  request_number: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   title: faker.string.alpha({ length: { min: 10, max: 20 } }),
   client: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   step: faker.helpers.arrayElement(Object.values(StepCode)),
@@ -42685,6 +42689,10 @@ export const getCloseCalcRequestResponseMock = (
   overrideResponse: Partial<Extract<CalcRequestCard, object>> = {},
 ): CalcRequestCard => ({
   number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  request_number: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   title: faker.string.alpha({ length: { min: 10, max: 20 } }),
   client: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   step: faker.helpers.arrayElement(Object.values(StepCode)),

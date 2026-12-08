@@ -24,7 +24,7 @@ from uuid import UUID
 from django.db import transaction
 from django.utils import timezone
 
-from notifications.text_format import deal_ref, text_date
+from notifications.text_format import request_ref, text_date
 
 from ..constants import DealStageCode
 from ..models import ActivityLog, CalcTask, CalcTaskAssignee
@@ -145,9 +145,9 @@ def _notify_assignee(user_id: int, deal: Deal, task: CalcTask, *, resolution: bo
         type=NotificationType.objects.filter(code="INFO").first(),
         title="Задание на расчёт",
         message=(
-            f"Резолюция по {task.letter_number}: расчёт по заявке {deal_ref(deal)} до {text_date(task.due)}."
+            f"Резолюция по {task.letter_number}: расчёт по заявке {request_ref(deal)} до {text_date(task.due)}."
             if resolution
-            else f"Расчёт по заявке {deal_ref(deal)} до {text_date(task.due)}."
+            else f"Расчёт по заявке {request_ref(deal)} до {text_date(task.due)}."
         ),
         link=f"#deal/{deal.id}",
         deal=deal,  # ТЕСТ-2: по сделке шлюз уведомлений решает, тестовая ли она

@@ -1222,6 +1222,13 @@ def _quote_verify_caption(verify_url: str | None) -> str | None:
     return _("Проверить подлинность: %(url)s") % {"url": quote_verify_label(verify_url)}
 
 
+def quote_request_number(deal) -> str:
+    """Строка «Заявка» инфоблока КП — номер заявки, а не проекта: после принятия КП `Deal.number` уже номер проекта."""
+    from sales.services import deal_numbers
+
+    return deal_numbers.request_number_of(deal) if getattr(deal, "number", "") else ""
+
+
 def _quote_grid_pdf(quote, *, items, optional_items, extras, brand, draft: bool, lead: bool) -> bytes:
     """КП в сетке документа (стандарт §4–§6, план ДОК-4): вид и инфоблок справа, адресат в окне конверта, вводный текст,
     позиции стопкой, итоги с «К оплате», опциональные позиции вне итога, условия парами, отметка подписи и QR."""
@@ -1249,8 +1256,9 @@ def _quote_grid_pdf(quote, *, items, optional_items, extras, brand, draft: bool,
         info.append(InfoRow(_("Действует до"), _date_text(quote.valid_until)))
     if quote.version and quote.version > 1 and not draft:
         info.append(InfoRow(_("Версия"), str(quote.version)))
-    if getattr(deal, "number", ""):
-        info.append(InfoRow(_("Заявка"), deal.number, code=True))
+    request_number = quote_request_number(deal)
+    if request_number:
+        info.append(InfoRow(_("Заявка"), request_number, code=True))
     if manager is not None:
         phone = getattr(manager, "phone", "") or getattr(seller, "phone", "") or ""
         info.append(InfoRow(_("Менеджер"), manager.get_full_name() or manager.email))

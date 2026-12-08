@@ -12,6 +12,11 @@ import type { StepCode } from "./stepCode";
  */
 export interface CalcRequestCard {
   number: string;
+  /**
+   * Номер заявки (метка заявки схемы нумерации); `number` — ключ карточки, у проекта это номер проекта
+   * @nullable
+   */
+  request_number?: string | null;
   title: string;
   /** @nullable */
   client: string | null;

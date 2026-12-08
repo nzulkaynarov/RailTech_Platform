@@ -6611,6 +6611,7 @@ schemas:
     meta: {"additionalProperties": false, "description": "Карточка заявки для «Закрыть заявку» (ЛХ-2): с заданием расчёта и без него", "type": "object"}
     properties:
       "number": {"required": true, "type": "string"}
+      "request_number": {"description": "Номер заявки (метка заявки схемы нумерации); `number` — ключ карточки, у проекта это номер проекта", "nullable": true, "required": false, "type": "string"}
       "title": {"required": true, "type": "string"}
       "client": {"nullable": true, "required": true, "type": "string"}
       "step": {"ref": "StepCode", "required": true}
