@@ -309,6 +309,46 @@ test.describe("Проекты: чтение и доступ", () => {
     });
   }
 
+  // PROJ-VISIBLE: пустой список говорит правду — про скрытые тестовые компании только тем, у кого они действительно скрыты.
+  // MSW живёт в service worker — `page.route` его ответы не видит: список делаем пустым, а «Показывать тестовые» — нужным
+  // подменой fetch страницы.
+  for (const [width, height] of [
+    [1440, 900],
+    [390, 844],
+  ] as const) {
+    for (const showTest of [false, true]) {
+      test(`PROJ-VISIBLE: пустой список, «Показывать тестовые» = ${String(showTest)} (${String(width)})`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height });
+        await page.addInitScript(`(() => {
+          const original = window.fetch.bind(window);
+          const json = (body) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+          window.fetch = async (input, init) => {
+            const url = input instanceof Request ? input.url : String(input);
+            if (/\\/eds\\/projects(\\?|$)/.test(url)) return json({ items: [], total: 0, offset: 0, limit: 25 });
+            const response = await original(input, init);
+            if (/\\/me\\/profile(\\?|$)/.test(url) && response.ok) {
+              return json({ ...(await response.json()), show_test: ${String(showTest)} });
+            }
+            return response;
+          };
+        })()`);
+        await loginAndWait(page, "director@demo.example");
+        await spaGoto(page, "/eds/projects");
+        await expect(page.getByText("Проектов пока нет")).toBeVisible();
+        const hint = page.getByText(/проекты тестовых компаний скрыты, их включают в профиле/);
+        if (showTest) await expect(hint).toHaveCount(0);
+        else await expect(hint).toBeVisible();
+        await expectNoViolations(
+          page,
+          `пустые проекты, тестовые ${String(showTest)} ${String(width)}`,
+        );
+        await shot(page, `projects-empty-${showTest ? "test-on" : "test-off"}`);
+      });
+    }
+  }
+
   test("администратор без раздела eds.projects: «Нет доступа»", async ({ page }) => {
     await loginAndWait(page, "admin@demo.example");
     await spaGoto(page, "/eds/projects");

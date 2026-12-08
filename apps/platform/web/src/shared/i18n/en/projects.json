@@ -36,7 +36,8 @@
     "empty": {
       "all": {
         "title": "No projects yet",
-        "text": "A project appears when a client accepts a quote: then the contract, invoices and act open up. No quotes have been accepted yet."
+        "text": "A project appears when a client accepts a quote: then the contract, invoices and act open up. There are no projects open to you right now.",
+        "textTestHidden": "A project appears when a client accepts a quote. There are no projects open to you right now; test company projects are hidden and can be turned on in your profile."
       },
       "filtered": {
         "title": "No projects match the filters",
