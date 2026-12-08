@@ -16,6 +16,7 @@ import { useFormat } from "../../../shared/lib/useFormat";
 import { DataTable, type DataColumn } from "../../../shared/ui/DataTable/DataTable";
 import { DataBlock } from "../../../shared/ui/DataBlock";
 import { EmptyState } from "../../../shared/ui/EmptyState";
+import { ScopedEmptyState } from "../../../shared/ui/ScopedEmptyState";
 import { TestTag } from "../../../shared/ui/TestTag";
 import { FilterBar, FilterField } from "../../../shared/ui/FilterBar";
 import { QueryState } from "../../../shared/ui/FormParts";
@@ -535,7 +536,7 @@ export function RequestsScreen() {
               {(data) =>
                 data.items.length === 0 ? (
                   mine && q === "" && tab === "open" ? (
-                    <EmptyState
+                    <ScopedEmptyState
                       title={t("calc:list.empty.mineTitle")}
                       text={t("calc:list.empty.mineText")}
                       action={
@@ -551,7 +552,8 @@ export function RequestsScreen() {
                       }
                     />
                   ) : (
-                    <EmptyState
+                    <ScopedEmptyState
+                      scoped={!filtered}
                       title={t(
                         filtered
                           ? "calc:list.empty.filteredTitle"
