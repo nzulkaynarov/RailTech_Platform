@@ -17,7 +17,7 @@ setupCatalogTests();
 
 async function openApplications(email: string) {
   signIn(email);
-  const view = renderAt("/crm/clients?kind=applications");
+  const view = renderAt("/crm/clients?view=waiting");
   expect(await screen.findByRole("heading", { level: 1, name: "Контрагенты" })).toBeVisible();
   expect(await screen.findByText("Nanjing Jichuang Co.")).toBeVisible();
   return view;

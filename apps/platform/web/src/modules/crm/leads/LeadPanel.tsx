@@ -265,7 +265,7 @@ function Body({ card, sheet, onClose }: { card: LeadCard; sheet: boolean; onClos
                         type="link"
                         size="small"
                         style={{ padding: 0 }}
-                        to="/crm/clients?kind=applications"
+                        to="/crm/clients?view=waiting"
                       >
                         {`№ ${String(card.partner_application)}`}
                       </LinkButton>

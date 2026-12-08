@@ -144,6 +144,8 @@ import type {
   ConversationThread,
   CounterpartyCard,
   CounterpartyContacts,
+  CounterpartyCounts,
+  CounterpartyPage,
   CounterpartyPersonPage,
   CounterpartyPersonPickList,
   CounterpartyPick,
@@ -356,6 +358,7 @@ import type {
   ListCatalogItemsParams,
   ListCatalogSuppliersParams,
   ListCategoryRequestsParams,
+  ListCounterpartiesParams,
   ListCounterpartyPeopleParams,
   ListCrmClientsParams,
   ListCrmLeadsParams,
@@ -61193,6 +61196,299 @@ export function useListCrmClients<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getListCrmClientsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getListCounterpartiesUrl = (params?: ListCounterpartiesParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/crm/counterparties?${stringifiedParams}`
+    : `/api/v1/crm/counterparties`;
+};
+
+/**
+ * КОНТР-1. Клиенты CRM, партнёры каталога и компании без роли одной таблицей; «Клиент» и «Партнёр» в строке говорит ERP (`relation`). Вид, поиск по названию и ИНН, страница и порядок (сначала недавно активные клиенты, затем партнёры и компании без роли) считает сервер; счётчики видов — `getCounterpartyCounts`. Партнёр без клиента CRM — строка с отрицательным `id` и `price_terms`. «Все» и «Клиенты» — раздел `crm.clients`, «Партнёры» — `erp.stock`, «Не работаем» и «Тестовые» — любой из двух; вид без права — 403. Очередь «Ждут решения» остаётся на операциях заявок партнёров и смены реквизитов (`listPartnerApplications`, `listBankChangeRequests`).
+ * @summary Контакты · Контрагенты: виды одной таблицы (Все · Клиенты · Партнёры · Не работаем · Тестовые) с поиском и страницами
+ */
+export const listCounterparties = async (
+  params?: ListCounterpartiesParams,
+  options?: Parameters<typeof http>[1],
+): Promise<CounterpartyPage> => {
+  return http<CounterpartyPage>(getListCounterpartiesUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListCounterpartiesQueryKey = (params?: ListCounterpartiesParams) => {
+  return [`/api/v1/crm/counterparties`, ...(params ? [params] : [])] as const;
+};
+
+export const getListCounterpartiesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listCounterparties>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  params?: ListCounterpartiesParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listCounterparties>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListCounterpartiesQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listCounterparties>>> = ({ signal }) =>
+    listCounterparties(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listCounterparties>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListCounterpartiesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listCounterparties>>
+>;
+export type ListCounterpartiesQueryError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse | BackendUnavailableResponse
+>;
+
+export function useListCounterparties<
+  TData = Awaited<ReturnType<typeof listCounterparties>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  params: undefined | ListCounterpartiesParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof listCounterparties>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCounterparties>>,
+          TError,
+          Awaited<ReturnType<typeof listCounterparties>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListCounterparties<
+  TData = Awaited<ReturnType<typeof listCounterparties>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  params?: ListCounterpartiesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listCounterparties>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCounterparties>>,
+          TError,
+          Awaited<ReturnType<typeof listCounterparties>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListCounterparties<
+  TData = Awaited<ReturnType<typeof listCounterparties>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  params?: ListCounterpartiesParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listCounterparties>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Контакты · Контрагенты: виды одной таблицы (Все · Клиенты · Партнёры · Не работаем · Тестовые) с поиском и страницами
+ */
+
+export function useListCounterparties<
+  TData = Awaited<ReturnType<typeof listCounterparties>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  params?: ListCounterpartiesParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listCounterparties>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListCounterpartiesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetCounterpartyCountsUrl = () => {
+  return `/api/v1/crm/counterparties/counts`;
+};
+
+/**
+ * КОНТР-1. Одно правило счёта с таблицей: число — это `total` того же вида без поиска. `null` — вид сотруднику не показывается (нет раздела). `waiting` — заявки партнёров на подключение и смена реквизитов вместе; `null` — обе очереди закрыты. Раздел `crm.clients` или `erp.stock` — чтение.
+ * @summary Контакты · Контрагенты: сколько в каждом виде и сколько ждёт решения
+ */
+export const getCounterpartyCounts = async (
+  options?: Parameters<typeof http>[1],
+): Promise<CounterpartyCounts> => {
+  return http<CounterpartyCounts>(getGetCounterpartyCountsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetCounterpartyCountsQueryKey = () => {
+  return [`/api/v1/crm/counterparties/counts`] as const;
+};
+
+export const getGetCounterpartyCountsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getCounterpartyCounts>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof getCounterpartyCounts>>, TError, TData>
+  >;
+  request?: SecondParameter<typeof http>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetCounterpartyCountsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getCounterpartyCounts>>> = ({ signal }) =>
+    getCounterpartyCounts({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getCounterpartyCounts>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetCounterpartyCountsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getCounterpartyCounts>>
+>;
+export type GetCounterpartyCountsQueryError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse
+>;
+
+export function useGetCounterpartyCounts<
+  TData = Awaited<ReturnType<typeof getCounterpartyCounts>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCounterpartyCounts>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCounterpartyCounts>>,
+          TError,
+          Awaited<ReturnType<typeof getCounterpartyCounts>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetCounterpartyCounts<
+  TData = Awaited<ReturnType<typeof getCounterpartyCounts>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCounterpartyCounts>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCounterpartyCounts>>,
+          TError,
+          Awaited<ReturnType<typeof getCounterpartyCounts>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetCounterpartyCounts<
+  TData = Awaited<ReturnType<typeof getCounterpartyCounts>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCounterpartyCounts>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Контакты · Контрагенты: сколько в каждом виде и сколько ждёт решения
+ */
+
+export function useGetCounterpartyCounts<
+  TData = Awaited<ReturnType<typeof getCounterpartyCounts>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse | BackendUnavailableResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCounterpartyCounts>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetCounterpartyCountsQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

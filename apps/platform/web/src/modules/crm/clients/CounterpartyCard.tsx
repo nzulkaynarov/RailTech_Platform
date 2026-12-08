@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 
 import { canEdit, canSee, levelOf } from "../../../app/access";
+import { invalidateCounterpartyTables } from "./invalidate";
 import { useAuth } from "../../../app/auth/useAuth";
 import { ApiError } from "../../../shared/api/errors";
 import type {
@@ -147,6 +148,7 @@ function Loaded({
   const refreshLists = () => {
     void queryClient.invalidateQueries({ queryKey: getListCrmClientsQueryKey() });
     void queryClient.invalidateQueries({ queryKey: getListCatalogSuppliersQueryKey() });
+    invalidateCounterpartyTables(queryClient);
   };
   const setRole = useSetCounterpartyRole({ mutation: { onSuccess: store } });
   // ЕД-5: логотип в шапке; список клиентов перечитывается, чтобы строка получила новый адрес с версией

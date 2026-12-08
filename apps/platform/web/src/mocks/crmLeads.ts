@@ -69,6 +69,23 @@ function guard(resource: Resource, need: Level) {
   });
 }
 
+/** Клиенты CRM со ссылками на компанию ERP: строки списка клиентов и таблицы «Контрагенты» (КОНТР-1). */
+export function mockClientRows(test: string | null, search: string | null) {
+  const q = (search ?? "").trim().toLowerCase();
+  // ТЕСТ-1: без `test` тестовых компаний в списке нет; `only` — вкладка «Тестовые»
+  return readLeads()
+    .clients.filter((c) => inScope(c.in_erp ? String(1000 + c.id) : null, test))
+    .filter((c) => !q || c.name.toLowerCase().includes(q) || (c.inn ?? "").includes(q))
+    .map((c) => ({
+      ...clientRow(c),
+      do_not_work: markOf(String(1000 + c.id)) !== null,
+      is_test: isTest(String(1000 + c.id)),
+      logo_url: c.in_erp ? logoUrlOf(String(1000 + c.id)) : null,
+      company_id: c.in_erp ? String(1000 + c.id) : null,
+      roles: c.in_erp ? roleStatesOf(String(1000 + c.id)) : null,
+    }));
+}
+
 function findLead(state: LeadsMock, lead: string | null | undefined): LeadMockRow | undefined {
   if (!lead) return undefined;
   return state.leads.find((l) => l.row.lead === lead.toUpperCase());
@@ -312,20 +329,7 @@ export const crmLeadsHandlers = [
     const denied = guard("crm.clients", "read");
     if (denied) return denied;
     const query = new URL(request.url).searchParams;
-    const q = (query.get("q") ?? "").trim().toLowerCase();
-    // ТЕСТ-1: без `test` тестовых компаний в списке нет; `only` — вкладка «Тестовые»
-    const items = readLeads()
-      .clients.filter((c) => inScope(c.in_erp ? String(1000 + c.id) : null, query.get("test")))
-      .filter((c) => !q || c.name.toLowerCase().includes(q) || (c.inn ?? "").includes(q))
-      .map((c) => ({
-        ...clientRow(c),
-        do_not_work: markOf(String(1000 + c.id)) !== null,
-        is_test: isTest(String(1000 + c.id)),
-        logo_url: c.in_erp ? logoUrlOf(String(1000 + c.id)) : null,
-        company_id: c.in_erp ? String(1000 + c.id) : null,
-        roles: c.in_erp ? roleStatesOf(String(1000 + c.id)) : null,
-      }));
-    return HttpResponse.json({ items });
+    return HttpResponse.json({ items: mockClientRows(query.get("test"), query.get("q")) });
   }),
 
   http.get("*/api/v1/crm/clients/:id", ({ params }) => {

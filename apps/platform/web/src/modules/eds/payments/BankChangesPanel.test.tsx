@@ -7,7 +7,7 @@ import { renderAt, setupPaymentTests, signIn } from "../../../test/paymentsKit";
 
 setupPaymentTests();
 
-const PATH = "/crm/clients?kind=bank_changes";
+const PATH = "/crm/clients?view=waiting";
 
 async function card() {
   const list = await screen.findByRole("list", { name: "Запросы на смену реквизитов" });
@@ -19,9 +19,8 @@ describe("Счета и оплаты · смена реквизитов", () => 
     signIn("accountant@demo.example");
     renderAt(PATH);
 
-    expect(
-      await screen.findByText("Смена реквизитов · 1", { selector: ".ant-segmented-item-label" }),
-    ).toBeVisible();
+    // число вида — заявки партнёров и смена реквизитов вместе (КОНТР-1)
+    expect(await screen.findByRole("tab", { name: /^Ждут решения \d+$/ })).toBeVisible();
     const row = await card();
     expect(within(row).getByText(/20208000123456789001/)).toBeVisible();
     expect(within(row).getByText(/20208000555566667777/)).toBeVisible();

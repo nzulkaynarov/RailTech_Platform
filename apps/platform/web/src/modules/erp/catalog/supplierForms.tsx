@@ -1,5 +1,6 @@
 import { Alert, Button, Checkbox, Input, Select } from "antd";
 import { FormSheet } from "../../../shared/ui/FormSheet";
+import { invalidateCounterpartyTables } from "../../crm/clients/invalidate";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
@@ -91,6 +92,7 @@ export function SupplierForm({
   };
   const done = (saved: SupplierDetail) => {
     void queryClient.invalidateQueries({ queryKey: getListCatalogSuppliersQueryKey() });
+    invalidateCounterpartyTables(queryClient);
     void queryClient.invalidateQueries({ queryKey: getGetCatalogSupplierQueryKey(saved.id) });
     onSaved(saved);
   };
@@ -338,6 +340,7 @@ export function OfferCreateForm({
           queryKey: getGetCatalogSupplierQueryKey(supplier.id),
         });
         void queryClient.invalidateQueries({ queryKey: getListCatalogSuppliersQueryKey() });
+        invalidateCounterpartyTables(queryClient);
         void queryClient.invalidateQueries({ queryKey: getListCatalogItemsQueryKey() });
         void queryClient.invalidateQueries({
           queryKey: getGetCatalogItemQueryKey(offer.product.id),

@@ -173,38 +173,43 @@ describe("Клиенты · Клиенты (D1-2b)", () => {
   });
 });
 
-const partnerRow = {
-  registration_number: "",
-  country: null,
-  country_id: null,
-  currency: null,
-  is_manufacturer: false,
-  offers_count: 0,
-  expired_count: 0,
-  expiring_count: 0,
-  nearest_valid_until: null,
-};
+/** Строка таблицы «Контрагенты» (КОНТР-1): то, что отдаёт `listCounterparties`. */
+function row(id: number, name: string, over: Record<string, unknown> = {}) {
+  return {
+    id,
+    name,
+    inn: null,
+    in_erp: true,
+    open_requests: 0,
+    last_activity_at: null,
+    handoff_status: null,
+    relation: id < 0 ? "partner" : "client",
+    price_terms: null,
+    ...over,
+  };
+}
+
+function tablePage(items: unknown[], over: Record<string, unknown> = {}) {
+  return { items, total: items.length, page: 1, page_size: 50, view: "all", ...over };
+}
+
+function tab(name: RegExp | string) {
+  return screen.getByRole("tab", { name });
+}
 
 describe("Контрагенты: последняя активность", () => {
   it("вчера — словом, раньше — дата с годом (время без даты ничего не говорит)", async () => {
     const day = 24 * 60 * 60 * 1000;
-    const row = (id: number, at: string) => ({
-      id,
-      name: `Клиент ${String(id)}`,
-      inn: `10000000${String(id)}`,
-      in_erp: true,
-      open_requests: 0,
-      last_activity_at: at,
-      handoff_status: null,
-    });
+    const dated = (id: number, at: string) =>
+      row(id, `Клиент ${String(id)}`, { inn: `10000000${String(id)}`, last_activity_at: at });
     server.use(
-      http.get("*/crm/clients", () =>
-        HttpResponse.json({
-          items: [
-            row(1, new Date(Date.now() - day).toISOString()),
-            row(2, new Date(Date.now() - 5 * day).toISOString()),
-          ],
-        }),
+      http.get("*/crm/counterparties", () =>
+        HttpResponse.json(
+          tablePage([
+            dated(1, new Date(Date.now() - day).toISOString()),
+            dated(2, new Date(Date.now() - 5 * day).toISOString()),
+          ]),
+        ),
       ),
     );
     await open("manager@demo.example");
@@ -216,43 +221,19 @@ describe("Контрагенты: последняя активность", () =
 });
 
 describe("Контрагенты: тип отношения", () => {
-  it("партнёр в общем списке, совпадение по ИНН — «Клиент и партнёр», фильтр сужает", async () => {
+  it("партнёр в общем списке, тип «Клиент и партнёр» от сервера; вид «Партнёры» просит у сервера свой список", async () => {
+    const asked: string[] = [];
+    const one = row(1, "Клиент Один", { inn: "100000001" });
+    const two = row(2, "Клиент Два", { inn: "100000002", relation: "both" });
+    const seven = row(-7, "Партнёр Семь", { inn: "700000007" });
     server.use(
-      http.get("*/crm/clients", () =>
-        HttpResponse.json({
-          items: [
-            {
-              id: 1,
-              name: "Клиент Один",
-              inn: "100000001",
-              in_erp: true,
-              open_requests: 0,
-              last_activity_at: null,
-              handoff_status: null,
-            },
-            {
-              id: 2,
-              name: "Клиент Два",
-              inn: "100000002",
-              in_erp: true,
-              open_requests: 0,
-              last_activity_at: null,
-              handoff_status: null,
-            },
-          ],
-        }),
-      ),
-      http.get("*/erp/catalog/suppliers", () =>
-        HttpResponse.json({
-          items: [
-            { ...partnerRow, id: "7", name: "Партнёр Семь", tin: "700000007" },
-            { ...partnerRow, id: "8", name: "Клиент Два (партнёр)", tin: "100000002" },
-          ],
-          total: 2,
-          page: 1,
-          page_size: 200,
-        }),
-      ),
+      http.get("*/crm/counterparties", ({ request }) => {
+        const view = new URL(request.url).searchParams.get("view") ?? "all";
+        asked.push(view);
+        return HttpResponse.json(
+          tablePage(view === "partners" ? [two, seven] : [one, two, seven], { view }),
+        );
+      }),
     );
     signIn("director@demo.example");
     renderAt("/crm/clients");
@@ -261,11 +242,12 @@ describe("Контрагенты: тип отношения", () => {
     expect(partner.getAttribute("href")).toContain("/crm/clients?partner=7");
     expect(screen.getAllByText("Клиент и партнёр")).toHaveLength(1);
 
-    fireEvent.click(screen.getByText("Партнёры", { selector: ".ant-segmented-item-label" }));
+    fireEvent.click(tab(/^Партнёры/));
     await waitFor(() => {
       expect(screen.queryByRole("link", { name: /Клиент Один/ })).toBeNull();
     });
     expect(screen.getByRole("link", { name: /Партнёр Семь/ })).toBeInTheDocument();
+    expect(asked).toEqual(["all", "partners"]);
   });
 
   it("КОНТР-1б: тип в списке — роли компании: у снявшей роль клиента компании нет типа «Клиент» и её нет во вкладке «Клиенты»", async () => {
@@ -282,7 +264,7 @@ describe("Контрагенты: тип отношения", () => {
       .closest("tr") as HTMLElement;
     expect(within(other).getByText("Клиент")).toBeVisible();
 
-    fireEvent.click(screen.getByText("Клиенты", { selector: ".ant-segmented-item-label" }));
+    fireEvent.click(tab(/^Клиенты/));
     await waitFor(() => {
       expect(
         screen.queryByRole("link", { name: "Открыть карточку ООО Ровно-Сервис Демо" }),
@@ -307,7 +289,7 @@ describe("Контрагенты: тип отношения", () => {
     expect(marked).not.toBeNull();
     expect(within(marked as HTMLElement).getByText("Не работаем")).toBeVisible();
 
-    fireEvent.click(screen.getByText("Не работаем", { selector: ".ant-segmented-item-label" }));
+    fireEvent.click(tab(/^Не работаем/));
     await waitFor(() => {
       expect(
         within(screen.getByRole("table", { name: "Клиенты" })).getAllByRole("row"),
@@ -330,7 +312,7 @@ describe("Клиенты · тестовые компании (ТЕСТ-1)", () 
     ).toBeNull();
     expect(within(table).getAllByRole("row").length).toBeGreaterThan(1);
 
-    fireEvent.click(screen.getByText("Тестовые", { selector: ".ant-segmented-item-label" }));
+    fireEvent.click(tab(/^Тестовые/));
     await waitFor(() => {
       expect(
         within(screen.getByRole("table", { name: "Клиенты" })).getAllByRole("row"),
@@ -345,30 +327,17 @@ describe("Клиенты · тестовые компании (ТЕСТ-1)", () 
 describe("Клиенты · логотип в строке (ЕД-5)", () => {
   it("загруженный логотип — картинкой с версией в адресе, остальные строки — буквами названия", async () => {
     server.use(
-      http.get("*/crm/clients", () =>
-        HttpResponse.json({
-          items: [
-            {
-              id: 3,
-              name: "ООО Ровно-Сервис Демо",
+      http.get("*/crm/counterparties", () =>
+        HttpResponse.json(
+          tablePage([
+            row(3, "ООО Ровно-Сервис Демо", {
               inn: "300000003",
-              in_erp: true,
-              open_requests: 0,
-              last_activity_at: null,
               handoff_status: "done",
               logo_url: "/api/v1/people/counterparties/1003/logo?v=v7",
-            },
-            {
-              id: 4,
-              name: "ООО Без Логотипа",
-              inn: null,
-              in_erp: false,
-              open_requests: 0,
-              last_activity_at: null,
-              handoff_status: null,
-            },
-          ],
-        }),
+            }),
+            row(4, "ООО Без Логотипа", { in_erp: false }),
+          ]),
+        ),
       ),
     );
     await open("manager@demo.example");
@@ -380,5 +349,93 @@ describe("Клиенты · логотип в строке (ЕД-5)", () => {
     );
     const without = within(table).getByRole("row", { name: /ООО Без Логотипа/ });
     expect(without.querySelector("img")).toBeNull();
+  });
+});
+
+describe("Контрагенты · виды одной таблицы (КОНТР-1)", () => {
+  it("число у вида — столько же строк в его таблице; «Ждут решения» — отдельный вид со своим числом", async () => {
+    await open("director@demo.example");
+    const all = await screen.findByRole("tab", { name: /^Все \d+$/ });
+    const total = Number(/(\d+)$/.exec(all.textContent)?.[1]);
+    expect(total).toBeGreaterThan(0);
+    const table = await screen.findByRole("table", { name: "Клиенты" });
+    expect(within(table).getAllByRole("row")).toHaveLength(total + 1);
+    expect(tab(/^Ждут решения/)).toBeVisible();
+    // двух старых вкладок-очередей больше нет
+    expect(screen.queryByRole("tab", { name: /Заявки на подключение/ })).toBeNull();
+    expect(screen.queryByRole("tab", { name: /Смена реквизитов/ })).toBeNull();
+  });
+
+  it("«Ждут решения»: заявки партнёров и смена реквизитов одним экраном, число — сумма двух очередей", async () => {
+    server.use(
+      http.get("*/crm/counterparties/counts", () =>
+        HttpResponse.json({
+          all: 3,
+          clients: 2,
+          partners: 1,
+          do_not_work: 0,
+          test: 0,
+          waiting: 5,
+        }),
+      ),
+    );
+    await open("director@demo.example");
+    const waiting = await screen.findByRole("tab", { name: "Ждут решения 5" });
+    fireEvent.click(waiting);
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "Заявки на подключение" }),
+    ).toBeVisible();
+    expect(screen.getByRole("heading", { level: 2, name: "Смена реквизитов" })).toBeVisible();
+    expect(screen.queryByRole("searchbox")).toBeNull();
+  });
+
+  it("роль без клиентов видит только партнёров и очередь, «Все» и «Клиенты» ей не показываются", async () => {
+    await open("supply@demo.example");
+    expect(await screen.findByRole("tab", { name: /^Партнёры/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.queryByRole("tab", { name: /^Все/ })).toBeNull();
+    expect(screen.queryByRole("tab", { name: /^Клиенты/ })).toBeNull();
+  });
+
+  it("страницы: «Дальше» просит у сервера следующую, поиск начинает с первой", async () => {
+    const asked: string[] = [];
+    server.use(
+      http.get("*/crm/counterparties", ({ request }) => {
+        const query = new URL(request.url).searchParams;
+        asked.push(`${query.get("page") ?? ""}|${query.get("q") ?? ""}`);
+        return HttpResponse.json(
+          tablePage([row(1, `Клиент стр. ${query.get("page") ?? ""}`)], {
+            total: 120,
+            page: Number(query.get("page")),
+          }),
+        );
+      }),
+    );
+    await open("director@demo.example");
+    expect(await screen.findByText("1–50 из 120")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Дальше" }));
+    expect(await screen.findByText("51–100 из 120")).toBeVisible();
+
+    const search = screen.getByRole("searchbox", { name: "Поиск по названию и ИНН" });
+    fireEvent.change(search, { target: { value: "демо" } });
+    fireEvent.keyDown(search, { key: "Enter", code: "Enter" });
+    await waitFor(() => {
+      expect(asked.at(-1)).toBe("1|демо");
+    });
+    expect(asked[0]).toBe("1|");
+    expect(asked).toContain("2|");
+  });
+
+  it("старый адрес ?kind=applications открывает «Ждут решения»", async () => {
+    signIn("supply@demo.example");
+    renderAt("/crm/clients?kind=applications");
+    await waitFor(() => {
+      expect(screen.getByRole("tab", { name: /^Ждут решения/ })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+    });
   });
 });

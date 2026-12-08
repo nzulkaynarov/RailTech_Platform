@@ -14,7 +14,12 @@ test.describe("Контакты · Контрагенты", () => {
       await loginAndWait(page, "director@demo.example");
       await spaGoto(page, "/crm/clients");
       await expect(page.getByRole("heading", { level: 1, name: "Контрагенты" })).toBeVisible();
-      await expect(page.getByText("Партнёры", { exact: true })).toBeVisible();
+      // на 390 виды — выбор, на 1440 — ряд вкладок
+      await expect(
+        width === 390
+          ? page.getByRole("combobox", { name: "Тип контрагента" })
+          : page.getByRole("tab", { name: /^Партнёры/ }),
+      ).toBeVisible();
       await expectNoViolations(page, `counterparties ${String(width)}`);
       await settledScreenshot(page, "counterparties");
     });

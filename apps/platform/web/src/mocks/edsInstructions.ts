@@ -934,7 +934,7 @@ export const edsInstructionsHandlers = [
         handed = {
           kind: "partner_application",
           number: app.company_name.slice(0, 32),
-          path: "/crm/clients?kind=applications",
+          path: "/crm/clients?view=waiting",
         };
       } else {
         if (!/^[1-9]\d*$/.test(ref)) return invalid("handed_to", "not_found", "Объект не найден.");

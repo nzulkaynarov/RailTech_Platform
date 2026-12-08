@@ -19,7 +19,7 @@ for (const width of WIDTHS) {
   }) => {
     await viewport(page, width);
     await loginAndWait(page, "supply@demo.example");
-    await spaGoto(page, "/crm/clients?kind=applications");
+    await spaGoto(page, "/crm/clients?view=waiting");
     const list = page.getByRole(width === 390 ? "list" : "table", { name: LIST });
     const row = list
       .getByText("ООО «Восток Снаб»")
@@ -60,7 +60,7 @@ for (const width of WIDTHS) {
     await viewport(page, width);
     await page.addInitScript(`window.localStorage.setItem("rt-pf-mock-package", "ready");`);
     await loginAndWait(page, "supply@demo.example");
-    await spaGoto(page, "/crm/clients?kind=applications");
+    await spaGoto(page, "/crm/clients?view=waiting");
     const list = page.getByRole(width === 390 ? "list" : "table", { name: LIST });
     const row = list
       .getByText("ООО «Восток Снаб»")

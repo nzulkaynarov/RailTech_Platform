@@ -415,6 +415,14 @@ function supplierRowOf(supplier: MockSupplier): SupplierRow {
   };
 }
 
+/** Партнёры каталога для таблицы «Контрагенты» (КОНТР-1): те же строки, что отдаёт список поставщиков. */
+export function mockSupplierRows(test: string | null, q: string | null): SupplierRow[] {
+  return readErpCatalog()
+    .suppliers.filter((s) => inScope(s.id, test))
+    .filter((s) => contains(s.name, q) || contains(s.tin, q) || contains(s.registration_number, q))
+    .map(supplierRowOf);
+}
+
 function brigadeOf(brigade: MockBrigade, who: Caller): Brigade {
   return {
     ...brigade,
