@@ -15,6 +15,7 @@ import { type CheckState, Checklist, type ChecklistItem } from "../../../shared/
 import { ErrorNote } from "../../../shared/ui/FormParts";
 import { useRefreshApprovals } from "../decision/errors";
 import { AddEmailLink } from "./AddEmailLink";
+import { InviteToCabinetLink } from "./InviteToCabinetLink";
 import { HandOverButton } from "./HandOver";
 
 const STATE: Record<QuoteDeliveryLine["status"], CheckState> = {
@@ -121,7 +122,12 @@ export function DeliveryReport({ quote }: { quote: QuoteApprovalCard }) {
         })
       : t("card.delivery.line", { channel, label: status });
     const action = actionKey(line);
-    const addEmail = line.reason === "no_email" ? <AddEmailLink channels={quote.channels} /> : null;
+    const addEmail =
+      line.reason === "no_email" ? (
+        <AddEmailLink channels={quote.channels} />
+      ) : line.reason === "no_cabinet" ? (
+        <InviteToCabinetLink channels={quote.channels} />
+      ) : null;
     return {
       state: STATE[line.status],
       label,
