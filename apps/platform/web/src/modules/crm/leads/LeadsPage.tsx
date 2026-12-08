@@ -20,7 +20,7 @@ import { usePollQuery } from "../../../shared/api/polling";
 import { useDocumentTitle } from "../../../shared/lib/useDocumentTitle";
 import { DataTable, type DataColumn } from "../../../shared/ui/DataTable/DataTable";
 import { useSortParam } from "../../../shared/ui/DataTable/sort";
-import { EmptyState } from "../../../shared/ui/EmptyState";
+import { ScopedEmptyState } from "../../../shared/ui/ScopedEmptyState";
 import { ErrorNote, QueryState } from "../../../shared/ui/FormParts";
 import { LinkButton } from "../../../shared/ui/LinkButton";
 import { PageHeader } from "../../../shared/ui/PageHeader";
@@ -511,7 +511,8 @@ export function LeadsPage({ objectId }: { objectId?: string | undefined }) {
     <QueryState query={list} labels={labels} rows={PAGE_SIZE}>
       {(data) =>
         data.items.length === 0 ? (
-          <EmptyState
+          <ScopedEmptyState
+            scoped={!filtered}
             title={t(
               filtered
                 ? "leads:empty.filteredTitle"
