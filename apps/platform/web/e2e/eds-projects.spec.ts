@@ -337,7 +337,7 @@ test.describe("Проекты: чтение и доступ", () => {
         await loginAndWait(page, "director@demo.example");
         await spaGoto(page, "/eds/projects");
         await expect(page.getByText("Проектов пока нет")).toBeVisible();
-        const hint = page.getByText(/проекты тестовых компаний скрыты, их включают в профиле/);
+        const hint = page.getByText(/Тестовые компании скрыты, их включают в профиле\./);
         if (showTest) await expect(hint).toHaveCount(0);
         else await expect(hint).toBeVisible();
         await expectNoViolations(

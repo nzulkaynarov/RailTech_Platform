@@ -19,7 +19,7 @@ import { useShownValue } from "../../../shared/lib/useShownKey";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DocNumber } from "../../../shared/ui/DocNumber";
 import { TestTag } from "../../../shared/ui/TestTag";
-import { EmptyState } from "../../../shared/ui/EmptyState";
+import { ScopedEmptyState } from "../../../shared/ui/ScopedEmptyState";
 import { DataTable, type DataColumn } from "../../../shared/ui/DataTable/DataTable";
 import { useSortParam } from "../../../shared/ui/DataTable/sort";
 import { QueryState } from "../../../shared/ui/FormParts";
@@ -552,7 +552,8 @@ export function DocumentsPage() {
     <QueryState query={list} labels={labels} rows={PAGE_SIZE}>
       {(data) =>
         data.items.length === 0 ? (
-          <EmptyState
+          <ScopedEmptyState
+            scoped={!filtered}
             title={t(
               filtered
                 ? "documents:list.empty.filteredTitle"

@@ -19,6 +19,7 @@ import { useShownKey } from "../../../shared/lib/useShownKey";
 import { DataBlock, ListSkeleton } from "../../../shared/ui/DataBlock";
 import { DataTable, type DataColumn } from "../../../shared/ui/DataTable/DataTable";
 import { EmptyState } from "../../../shared/ui/EmptyState";
+import { ScopedEmptyState } from "../../../shared/ui/ScopedEmptyState";
 import { LinkButton } from "../../../shared/ui/LinkButton";
 import { PageHeader } from "../../../shared/ui/PageHeader";
 import { StatusTag } from "../../../shared/ui/StatusTag";
@@ -381,19 +382,21 @@ export function InboxList() {
       />
     );
   } else if (rows.length === 0) {
-    const kind = filter === "awaiting_resolution" ? "awaiting" : filter === "all" ? "all" : "other";
+    const emptyKind =
+      filter === "awaiting_resolution" ? "awaiting" : filter === "all" ? "all" : "other";
     body = (
-      <EmptyState
-        title={t(`letters:list.empty.${kind}.title`)}
-        text={t(`letters:list.empty.${kind}.text`)}
+      <ScopedEmptyState
+        scoped={emptyKind !== "other" && kind === null}
+        title={t(`letters:list.empty.${emptyKind}.title`)}
+        text={t(`letters:list.empty.${emptyKind}.text`)}
         action={
           <Button
             onClick={() => {
-              if (kind === "all") void query.refetch();
+              if (emptyKind === "all") void query.refetch();
               else setFilter("all");
             }}
           >
-            {t(`letters:list.empty.${kind}.action`)}
+            {t(`letters:list.empty.${emptyKind}.action`)}
           </Button>
         }
       />

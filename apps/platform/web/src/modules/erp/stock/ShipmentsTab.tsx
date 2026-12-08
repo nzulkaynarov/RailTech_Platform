@@ -14,6 +14,7 @@ import {
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DataTable, type DataColumn } from "../../../shared/ui/DataTable/DataTable";
 import { EmptyState } from "../../../shared/ui/EmptyState";
+import { ScopedEmptyState } from "../../../shared/ui/ScopedEmptyState";
 import { ErrorNote, QueryState } from "../../../shared/ui/FormParts";
 import { clean, useErrorText, useRefreshStock, useStateLabels } from "./api";
 import { ShipUnits } from "./Tracking";
@@ -340,7 +341,10 @@ export function ShipmentsTab() {
         <QueryState query={query} labels={labels} level={3} rows={10}>
           {(data) =>
             data.items.length === 0 ? (
-              <EmptyState title={t("shipments.empty.title")} text={t("shipments.empty.text")} />
+              <ScopedEmptyState
+                title={t("shipments.empty.title")}
+                text={t("shipments.empty.text")}
+              />
             ) : (
               <Rows items={data.items} />
             )

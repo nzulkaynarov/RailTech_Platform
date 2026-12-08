@@ -10,5 +10,8 @@
     "forbidden": "Sizda bunday imkoniyat yöq.",
     "conflict": "Maʼlumotlar özgargan. Sahifani yangilang.",
     "forbiddenPart": "sizda bunday imkoniyat yöq"
+  },
+  "testHidden": {
+    "hint": "Sinov kompaniyalari yaşirilgan, ularni profilda yoqiş mümkin."
   }
 }

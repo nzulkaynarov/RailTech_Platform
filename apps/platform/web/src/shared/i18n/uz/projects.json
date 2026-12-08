@@ -36,8 +36,7 @@
     "empty": {
       "all": {
         "title": "Hozirça loyihalar yöq",
-        "text": "Mijoz tijorat taklifini qabul qilganda loyiha paydo böladi: şartnoma, hisoblar va dalolatnoma oçiladi. Hozir sizga oçiq loyihalar yöq.",
-        "textTestHidden": "Mijoz tijorat taklifini qabul qilganda loyiha paydo böladi. Hozir sizga oçiq loyihalar yöq; sinov kompaniyalari loyihalari yaşirilgan, ularni profilda yoqiş mümkin."
+        "text": "Mijoz tijorat taklifini qabul qilganda loyiha paydo böladi: şartnoma, hisoblar va dalolatnoma oçiladi. Hozir sizga oçiq loyihalar yöq."
       },
       "filtered": {
         "title": "Filtrlar böyiça loyiha yöq",
