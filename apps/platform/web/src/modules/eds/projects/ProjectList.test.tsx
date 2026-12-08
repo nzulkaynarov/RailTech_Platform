@@ -2,6 +2,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 
+import { patchProfile } from "../../../mocks/profileStore";
 import { server } from "../../../test/server";
 import { renderAt, setupProjectTests, signIn } from "../../../test/projectsKit";
 
@@ -90,6 +91,25 @@ describe("Проекты: список", () => {
     expect(await screen.findByText("Проектов пока нет")).toBeVisible();
     expect(screen.getByText(/Проект появляется, когда клиент принимает КП/)).toBeVisible();
   });
+
+  it.each([
+    [false, /проекты тестовых компаний скрыты, их включают в профиле/],
+    [true, /Сейчас нет открытых вам проектов\.$/],
+  ])(
+    "пустой список при «Показывать тестовые» = %s говорит правду про скрытые тестовые",
+    async (showTest, text) => {
+      patchProfile("u-demo-director", { showTest });
+      server.use(
+        http.get("*/eds/projects", () =>
+          HttpResponse.json({ items: [], total: 0, offset: 0, limit: 25 }),
+        ),
+      );
+      signIn("director@demo.example");
+      renderAt("/eds/projects");
+      expect(await screen.findByText(text)).toBeVisible();
+      expect(screen.queryByText(/тестовых компаний скрыты/) === null).toBe(showTest);
+    },
+  );
 
   it("с фильтрами и пустой выдачей предлагает сбросить фильтры", async () => {
     server.use(

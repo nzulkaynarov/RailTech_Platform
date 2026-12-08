@@ -7,7 +7,7 @@ import { Link, useSearchParams } from "react-router";
 import { useViewport } from "../../../app/shell/useViewport";
 import { ApiError } from "../../../shared/api/errors";
 import type { ProjectRow, ProjectStage } from "../../../shared/api/generated/model";
-import { useListEdsProjects } from "../../../shared/api/generated/platform-bff";
+import { useGetProfile, useListEdsProjects } from "../../../shared/api/generated/platform-bff";
 import { useDocumentTitle } from "../../../shared/lib/useDocumentTitle";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { useShownKey } from "../../../shared/lib/useShownKey";
@@ -296,6 +296,9 @@ export function ProjectList() {
   const page = Math.max(1, Number(params.get("page") ?? 1) || 1);
   const sort = useSortParam(PROJECT_SORT_KEYS);
   const filtered = scope === "mine" || problems || step !== undefined || q !== "";
+  // Подсказку «тестовые скрыты» показываем, только когда они действительно скрыты: переключатель известен и выключен.
+  const profile = useGetProfile({ query: { staleTime: 60_000 } });
+  const testHidden = profile.data?.show_test === false;
 
   const query = useListEdsProjects(
     {
@@ -370,7 +373,10 @@ export function ProjectList() {
         }
       />
     ) : (
-      <EmptyState title={t("list.empty.all.title")} text={t("list.empty.all.text")} />
+      <EmptyState
+        title={t("list.empty.all.title")}
+        text={t(testHidden ? "list.empty.all.textTestHidden" : "list.empty.all.text")}
+      />
     );
   } else {
     const data = query.data;
