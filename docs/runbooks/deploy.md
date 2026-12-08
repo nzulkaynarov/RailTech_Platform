@@ -178,7 +178,7 @@ job `approve` — он запускается при ручном `deploy`/`roll
 Полная остановка — `sudo systemctl disable --now rt-auto-deploy.timer`.
 
 **Токен.** `GITHUB_TOKEN` нужен всегда (даже при публичном репозитории); при приватном репозитории анонимные GHCR тоже перестанут работать. На VPS 1 создаётся `/opt/rt/auto-deploy.env` (chmod 600, владелец `deploy`) со строками
-`GITHUB_TOKEN=<fine-grained, только чтение содержимого и checks репозитория>`, `GHCR_USER=<логин>`, `GHCR_TOKEN=<токен с read:packages>`; скрипт подхватывает файл сам
+`GITHUB_TOKEN=<fine-grained, только этот репозиторий: Contents — Read, Commit statuses — Read; отдельного права Checks у fine-grained токена нет — проверки публичного репозитория читаются с Contents>`, `GHCR_USER=<логин>`, `GHCR_TOKEN=<токен с read:packages>`; скрипт подхватывает файл сам
 (юнит читает его как `EnvironmentFile`), перед выкладкой делает `docker login ghcr.io`, после — `logout`. Лимит API с токеном — 5000 запросов/час. `GHCR_USER` и `GHCR_TOKEN` нужны только для приватных пакетов.
 
 **Автовыкладка: установка** (один раз, от root на VPS 1; делает архитектор после слияния; в репозитории и на проде ничего не ставится само):
@@ -193,6 +193,14 @@ systemctl daemon-reload && systemctl enable --now rt-auto-deploy.timer
 sudo -u deploy bash /opt/rt/current/infra/deploy/auto-deploy.sh; tail -n 3 /opt/rt/state/auto-deploy.log
 systemctl list-timers rt-auto-deploy.timer
 ```
+**Без root — cron пользователя `deploy`** (так установлено на VPS 1 с 2026-12-08: root входит только по ключу, у `deploy` нет sudo). Тот же скрипт, тот же
+замок и тот же файл токена; юниты systemd не ставятся. Установка от `deploy`:
+```bash
+printf '%s\n' '*/10 * * * * [ -f /opt/rt/current/infra/deploy/auto-deploy.sh ] && nice -n 5 /bin/bash /opt/rt/current/infra/deploy/auto-deploy.sh >/dev/null 2>&1' | crontab -
+crontab -l; tail -n 3 /opt/rt/state/auto-deploy.log
+```
+Остановка — `crontab -r` (или пауза файлом `auto-deploy.paused`, как выше). Если позже ставятся юниты systemd, cron снимается: два расписания одному скрипту не нужны (замок не даст выложить дважды, но журнал удвоится).
+
 Нужны `flock`, `curl`, `python3`, `tar` (есть в Ubuntu); `docker` — под пользователем `deploy`. Одновременно в GitHub: переменная репозитория `CRM_DOMAIN`
 (см. выше). Обновление самого `auto-deploy.sh` приезжает с обычной выкладкой (юнит запускает файл из `/opt/rt/current`); юниты при правке ставятся заново.
 
