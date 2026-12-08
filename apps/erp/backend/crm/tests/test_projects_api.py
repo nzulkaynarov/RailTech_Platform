@@ -309,3 +309,48 @@ def test_card_names_the_people_who_can_when_the_viewer_cannot(pw):  # noqa: F811
     assert (pw.accountant.get_full_name() or pw.accountant.get_username()) in [
         p["name"] for p in card["awaiting"]["who"]
     ]
+
+
+def _accept_new_quote(pw):  # noqa: F811
+    """Настоящий акцепт КП (как в кабинете): сделка в той же транзакции уходит в CONTRACT_SIGNED и становится проектом."""
+    from crm.models import ContractStatus, DealStage, QuoteStatus
+    from crm.services.quotes.lifecycle_accept import perform_quote_acceptance
+
+    for model, codes in (
+        (QuoteStatus, ("SENT", "APPROVED", "REJECTED")),
+        (DealStage, (DealStageCode.QUOTE_SENT, DealStageCode.CONTRACT_SIGNED, DealStageCode.CALCULATING)),
+        (ContractStatus, ("DRAFT", "PENDING_CLIENT", "CANCELLED")),
+    ):
+        for order, code in enumerate(codes):
+            model.objects.get_or_create(code=code, defaults={"name": code, "sort_order": order})
+    deal = w.make_deal(pw.client, DealStageCode.QUOTE_SENT, title="Принятое КП")
+    deal.manager = pw.manager
+    deal.save(update_fields=["manager"])
+    quote = w.add_quote(deal, 1, QuoteStatusCode.SENT, "7000000")
+    perform_quote_acceptance(quote.pk, contact_email="i@client.uz")
+    deal.refresh_from_db()
+    assert deal.stage.code == DealStageCode.CONTRACT_SIGNED
+    return deal
+
+
+def test_accepted_quote_of_a_working_company_is_in_the_managers_list_by_default(pw):  # noqa: F811
+    """PROJ-VISIBLE: принято КП → проект в списке у менеджера (не админа) без всяких переключателей."""
+    pw.deal.delete()
+    deal = _accept_new_quote(pw)
+    ids = [row["deal_id"] for row in api(pw.manager).get(LIST).json()["results"]]
+    assert ids == [deal.id]
+
+
+def test_accepted_quote_of_a_test_company_is_hidden_by_default_and_shown_with_test_all(pw):  # noqa: F811
+    """PROJ-VISIBLE: у тестовой компании проект скрыт в списке (ТЕСТ-1), `?test=all` возвращает его с меткой, по номеру открывается."""
+    from portal.desk import service_counterparty as counterparty
+
+    pw.deal.delete()
+    counterparty.set_test(pw.client, True, actor=pw.director)
+    deal = _accept_new_quote(pw)
+    manager = api(pw.manager)
+
+    assert manager.get(LIST).json()["count"] == 0
+    shown = manager.get(f"{LIST}?test=all").json()["results"]
+    assert [(row["deal_id"], row.get("is_test")) for row in shown] == [(deal.id, True)]
+    assert manager.get(f"{LIST}{deal.id}/").status_code == 200
