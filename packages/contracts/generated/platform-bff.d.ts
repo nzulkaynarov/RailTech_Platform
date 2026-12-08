@@ -7424,7 +7424,7 @@ export interface paths {
     };
     /**
      * Кому передать взятого лида: активные менеджеры
-     * @description CRM `GET /team` (LH-1). Раздел `crm.leads` полный. Активные менеджеры и администраторы по имени, без почты, телефона и ролей; вызвавший исключён.
+     * @description CRM `GET /team` (LH-1). Раздел `crm.leads` полный. Активные менеджеры и администраторы по имени, без почты, телефона и ролей; вызвавший исключён. С `lead` держателю зоны, передающему лида человека своей зоны, — только люди его зон и он сам (себе передать можно).
      */
     get: operations["listCrmLeadColleagues"];
     put?: never;
@@ -36472,7 +36472,10 @@ export interface operations {
   };
   listCrmLeadColleagues: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Лид, которого передают. */
+        lead?: string;
+      };
       header?: never;
       path?: never;
       cookie?: never;

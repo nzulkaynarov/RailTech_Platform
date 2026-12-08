@@ -297,7 +297,7 @@ describe("«Передать коллеге» держателем зоны (Л�
       expect(document.querySelectorAll(".ant-select-item-option").length).toBeGreaterThan(0);
     });
     const names = Array.from(document.querySelectorAll(".ant-select-item-option")).map(
-      (item) => item.getAttribute("title") ?? item.textContent ?? "",
+      (item) => item.getAttribute("title") ?? item.textContent,
     );
     expect(names.some((n) => n.startsWith("Демо Широков"))).toBe(true);
     expect(names.some((n) => n.startsWith("Демо Менеджеров"))).toBe(true);

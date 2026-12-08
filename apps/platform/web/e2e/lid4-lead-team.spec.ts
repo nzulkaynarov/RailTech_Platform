@@ -2,7 +2,6 @@ import { type Page, expect, test } from "@playwright/test";
 
 import { loginAndWait, settledScreenshot, spaGoto } from "./support/app";
 import { expectNoViolations } from "./support/axe";
-import { chooseOption } from "./support/fields";
 
 // ЛИД-4 · «Команда»: у держателя зоны в ряду видов — лиды людей его зон с колонками «Ведёт» и «Ждёт»; из карточки лид
 // сотрудника зоны передаётся другому её человеку. У сотрудника без зоны вида нет. Зона — в хранилище мока (как в CRM:
