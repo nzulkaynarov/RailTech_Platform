@@ -766,7 +766,8 @@ def _fulfillment_card(deal, user) -> Optional[dict]:
 
     fulfillment = getattr(deal, "fulfillment", None)
     if fulfillment is None:
-        return None
+        # DELIVERY-STEP: счёт выставлен, а исполнения нет — первая отметка его заведёт, сотрудник её видит сразу.
+        return delivery_progress.virtual_card(deal, user)
     status = fulfillment.status
     proof = fulfillment.delivery_proof
     return {

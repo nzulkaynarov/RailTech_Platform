@@ -465,6 +465,11 @@ class DeliveryMarkInSerializer(serializers.Serializer):
         required=False, allow_blank=True, max_length=128, help_text="№ накладной перевозчика"
     )
     file = serializers.FileField(required=False, help_text="Подтверждение доставки: накладная, фото, PDF (до 20 МБ)")
+    channel = serializers.ChoiceField(
+        choices=["phone", "email", "messenger", "in_person", "paper"],
+        required=False,
+        help_text="Как стало известно об отправке или доставке: телефон, почта, мессенджер, лично, бумага (по желанию)",
+    )
 
 
 class DeliveryLineRecordSerializer(serializers.Serializer):

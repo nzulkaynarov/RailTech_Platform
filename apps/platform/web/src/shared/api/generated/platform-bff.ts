@@ -13694,6 +13694,9 @@ export const markEdsProjectDelivery = async (
   if (projectDeliveryMarkIn.file !== undefined) {
     formData.append(`file`, projectDeliveryMarkIn.file);
   }
+  if (projectDeliveryMarkIn.channel !== undefined) {
+    formData.append(`channel`, projectDeliveryMarkIn.channel);
+  }
 
   return http<ProjectCard>(getMarkEdsProjectDeliveryUrl(ref), {
     ...options,
