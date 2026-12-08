@@ -1,7 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 
-import { loginAndWait, partnerCard, settledScreenshot, spaGoto, waitForMotionEnd } from "./support/app";
+import {
+  loginAndWait,
+  partnerCard,
+  settledScreenshot,
+  spaGoto,
+  waitForMotionEnd,
+} from "./support/app";
 
 // INVITE-PATH на MSW: блок «Приглашение в кабинет» стоит под контактами клиента, до первой отправки кнопка «Пригласить»,
 // после — «Отправить ещё раз»; форма приглашения сотрудника с полем зоны ответственности. 1440 и 390, axe (WCAG 2.1 AA).

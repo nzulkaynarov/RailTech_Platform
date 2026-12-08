@@ -192,7 +192,12 @@ function guard(need: "read" | "full", orClientsWrite = false): Caller | Response
 
 const isResponse = (value: Caller | Response): value is Response => value instanceof Response;
 
-function view(id: string, entry: Entry, canManage = true, canInvite = canManage): SupplierCabinetAccess {
+function view(
+  id: string,
+  entry: Entry,
+  canManage = true,
+  canInvite = canManage,
+): SupplierCabinetAccess {
   const relationship = entry.relationship;
   const open = relationship !== null && relationship.status !== "suspended";
   const roles = [
@@ -272,7 +277,9 @@ export const erpSupplierAccessHandlers = [
     const who = guard("read");
     if (isResponse(who)) return who;
     const found = find(params["id"]);
-    return found ? HttpResponse.json(view(...found, who.full, who.full || who.clientsWrite)) : missing();
+    return found
+      ? HttpResponse.json(view(...found, who.full, who.full || who.clientsWrite))
+      : missing();
   }),
   http.post("*/erp/catalog/suppliers/:id/cabinet-access/contacts", async ({ params, request }) => {
     const who = guard("full");
