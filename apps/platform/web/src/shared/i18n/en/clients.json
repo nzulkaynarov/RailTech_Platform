@@ -104,6 +104,7 @@
     "invitation": "Invitation to the portal",
     "noInvitation": "No invitation yet",
     "resend": "Send again",
+    "invite": "Invite",
     "resendChannel": "Channel",
     "resendDone": "Invitation handed over for sending — the result will appear here",
     "resendChannels": {

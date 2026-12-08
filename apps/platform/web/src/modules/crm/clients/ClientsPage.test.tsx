@@ -107,6 +107,22 @@ describe("Клиенты · Клиенты (D1-2b)", () => {
     ).toBeVisible();
   });
 
+  it("INVITE-PATH: приглашения не было — «Пригласить» над перепиской, после отправки — «Отправить ещё раз»", async () => {
+    await open("manager@demo.example", "/crm/clients/7?panel=open&tab=card");
+    const panel = await panelEl();
+    const invitation = await within(panel).findByRole("region", { name: "Приглашение в кабинет" });
+    const conversation = within(panel).getByRole("region", { name: "Переписка" });
+    // блок приглашения стоит сразу за контактами, выше переписки
+    expect(
+      invitation.compareDocumentPosition(conversation) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(within(invitation).queryByRole("button", { name: "Отправить ещё раз" })).toBeNull();
+    fireEvent.click(within(invitation).getByRole("button", { name: "Пригласить" }));
+    expect(
+      await within(invitation).findByRole("button", { name: "Отправить ещё раз" }),
+    ).toBeVisible();
+  });
+
   it("B-MAIL-1: письмо приглашения не ушло — причина словами, «Отправить ещё раз» → в очереди", async () => {
     await open("manager@demo.example", "/crm/clients/6?panel=open&tab=card");
     const panel = await panelEl();

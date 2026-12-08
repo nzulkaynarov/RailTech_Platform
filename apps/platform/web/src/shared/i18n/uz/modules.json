@@ -692,7 +692,10 @@
         "deliveryMail": "Poçtaga xat bilan",
         "deliveryPassword": "Vaqtinçalik parol bilan, poçtasiz",
         "submitPassword": "Yaratiş va parolni körsatiş",
-        "created": "Xodim yaratildi: {{email}}"
+        "created": "Xodim yaratildi: {{email}}",
+        "zone": "Masʼuliyat zonasi (ixtiyoriy)",
+        "zonePlaceholder": "Tayinlanmasin",
+        "zoneFailed": "Xodim qöşildi, lekin zona tayinlanmadi. Uni zona kartasida tayinlang."
       },
       "password": {
         "title": "Vaqtinçalik parol",

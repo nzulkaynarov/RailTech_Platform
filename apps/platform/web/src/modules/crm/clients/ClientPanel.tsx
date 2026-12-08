@@ -186,7 +186,7 @@ function invitationText(
 }
 
 /** Приглашение в кабинет: итог последнего письма или сообщения (в очереди · отправлено · не отправлено с причиной — B-MAIL-1)
- * и «Отправить ещё раз» выбранным каналом (D1-9). */
+ * и «Пригласить» (первое) или «Отправить ещё раз» выбранным каналом (D1-9). */
 function Invitation({ card, canWrite }: { card: ClientCard; canWrite: boolean }) {
   const { t } = useTranslation(["clients", "leads", "request"]);
   const fmt = useFormat();
@@ -199,6 +199,9 @@ function Invitation({ card, canWrite }: { card: ClientCard; canWrite: boolean })
   );
   const [failure, setFailure] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  // CRM для клиента без приглашений отдаёт заготовку «не отправлялось» без канала и времени: это ещё не повтор
+  const neverInvited =
+    !inv || (inv.status === "skipped" && inv.channel === null && inv.sent_at === null);
   return (
     <div className="pf-fp-stack" style={{ gap: 8 }}>
       <p className="pf-fp-sub">
@@ -242,7 +245,7 @@ function Invitation({ card, canWrite }: { card: ClientCard; canWrite: boolean })
               );
             }}
           >
-            {t("clients:card.resend")}
+            {t(neverInvited ? "clients:card.invite" : "clients:card.resend")}
           </Button>
         </div>
       ) : null}
@@ -454,6 +457,11 @@ function Body({
         )}
       </section>
 
+      <section className="pf-fp-block" aria-labelledby={`pf-client-${String(card.id)}-invite-h`}>
+        <h4 id={`pf-client-${String(card.id)}-invite-h`}>{t("clients:card.invitation")}</h4>
+        <Invitation card={card} canWrite={canWrite} />
+      </section>
+
       <section className="pf-fp-block" aria-labelledby={`pf-client-${String(card.id)}-leads`}>
         <h4 id={`pf-client-${String(card.id)}-leads`}>{t("clients:card.conversation")}</h4>
         {card.leads.length ? (
@@ -515,11 +523,6 @@ function Body({
         ) : (
           <p className="pf-fp-sub">{t("clients:card.noDocuments")}</p>
         )}
-      </section>
-
-      <section className="pf-fp-block" aria-labelledby={`pf-client-${String(card.id)}-invite-h`}>
-        <h4 id={`pf-client-${String(card.id)}-invite-h`}>{t("clients:card.invitation")}</h4>
-        <Invitation card={card} canWrite={canWrite} />
       </section>
 
       {sheet ? (
