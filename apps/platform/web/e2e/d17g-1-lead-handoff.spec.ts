@@ -5,7 +5,7 @@ import { loginAndWait, spaGoto, waitForMotionEnd } from "./support/app";
 import { chooseOption } from "./support/fields";
 
 // D17G-1 «Передача лида: делопроизводитель → менеджер» на MSW (DECISIONS 2026-11-01 п. 1, гейт D1-7 D17-G-1): у
-// делопроизводителя в «Моих задачах» — «Разобрать лида», в «Ждут ответа» нет «Забрать» и поля ответа («Ответ клиенту —
+// делопроизводителя в «Моих задачах» — «Разобрать лида», в «Ждут ответа» нет «Взять» и поля ответа («Ответ клиенту —
 // менеджер»), есть «Передать менеджеру» с запиской; клиенту ничего не уходит. Менеджер-универсал видит строку «Новый лид от
 // делопроизводителя» с запиской, открывает диалог, видит «Передано» и тип обращения, забирает и отвечает. Обе ширины, axe.
 const WIDTHS = [1440, 390] as const;
@@ -60,13 +60,12 @@ test.describe("D17G-1: передача лида делопроизводите�
       await shot(page, "registrar-queue");
       await expectNoViolations(page, `очередь делопроизводителя ${String(width)}`);
 
-      // «Ждут ответа»: ни «Забрать», ни поля ответа — «Передать менеджеру»
-      await spaGoto(page, "/crm/messages?lead=L-2041");
-      await expect(page.getByRole("heading", { level: 2, name: "Азиз Демо" })).toBeVisible();
-      await expect(page.getByRole("button", { name: /^Забрать/ })).toHaveCount(0);
+      // «Ждут ответа»: ни «Взять», ни поля ответа — «Передать менеджеру»
+      await spaGoto(page, "/crm/leads?lead=L-2041&panel=open&tab=dialog");
+      await expect(page.getByRole("heading", { level: 3, name: "Азиз Демо" })).toBeVisible();
+      await expect(page.getByRole("button", { name: /^Взять/ })).toHaveCount(0);
       await expect(page.getByLabel("Сообщение клиенту")).toHaveCount(0);
       await expect(page.getByText(/^Ответ клиенту — менеджер\./)).toBeVisible();
-      if (mobile) await page.getByRole("button", { name: "Карточка лида" }).click();
       const handOver = page.getByRole("button", { name: "Передать менеджеру: Азиз Демо" });
       await expect(handOver).toBeVisible();
       await shot(page, "registrar-dialog");
@@ -105,19 +104,15 @@ test.describe("D17G-1: передача лида делопроизводите�
       await shot(page, "manager-queue");
       await expectNoViolations(page, `очередь менеджера ${String(width)}`);
 
-      await spaGoto(page, "/crm/messages?lead=L-2041");
+      await spaGoto(page, "/crm/leads?lead=L-2041&panel=open&tab=dialog");
       const note = page.getByRole("region", { name: "Записка передачи" });
       await expect(note).toBeVisible();
       await expect(note.getByText("Демо Канцелярова")).toBeVisible();
       await expect(note.getByText("Товары")).toBeVisible();
       await expect(note.getByText(new RegExp(NOTE.slice(0, 20)))).toBeVisible();
       await shot(page, "manager-dialog");
-      if (mobile) await page.getByRole("button", { name: "Карточка лида" }).click();
-      await page.getByRole("button", { name: "Забрать" }).last().click();
+      await page.getByRole("button", { name: "Взять" }).last().click();
       await expect(page.getByText("Лид у вас. Бот молчит, пока вы в диалоге.")).toBeVisible();
-      if (mobile && (await page.getByRole("button", { name: "Назад" }).count()) > 0) {
-        await page.getByRole("button", { name: "Назад" }).last().click();
-      }
       await expect(page.getByLabel("Сообщение клиенту")).toBeVisible();
       await shot(page, "manager-taken");
       await expectNoViolations(page, `менеджер забрал ${String(width)}`);

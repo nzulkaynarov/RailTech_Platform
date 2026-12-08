@@ -39,7 +39,7 @@ export const CREATE_KINDS: readonly CreateKind[] = [
     key: "lead",
     group: "sales",
     resources: ["crm.leads"],
-    to: "/crm/leads?new=1&panel=open&tab=card",
+    to: "/crm/leads?new=1&panel=open&tab=dialog",
     keywords: ["новый лид", "звонок", "обращение", "new lead", "call", "yangi lid"],
   },
   {

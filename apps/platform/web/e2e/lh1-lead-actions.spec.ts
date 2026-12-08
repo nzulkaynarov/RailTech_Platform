@@ -43,9 +43,8 @@ test.describe("LH-1: ручки лида", () => {
     }) => {
       const mobile = width < 768;
       await signInAt(page, width);
-      await spaGoto(page, "/crm/messages?lead=L-2050");
-      await expect(page.getByRole("heading", { level: 2, name: "Тимур Образцов" })).toBeVisible();
-      if (mobile) await page.getByRole("button", { name: "Карточка лида" }).click();
+      await spaGoto(page, "/crm/leads?lead=L-2050&panel=open&tab=dialog");
+      await expect(page.getByRole("heading", { level: 3, name: "Отабек Демо" })).toBeVisible();
       const scope = mobile ? page.getByRole("dialog") : page;
 
       // Одно меню вместо рядов кнопок
@@ -68,7 +67,7 @@ test.describe("LH-1: ручки лида", () => {
       await expect(dialog).toBeHidden();
 
       // Лида в очереди «Ждут ответа» больше нет; карточка в «Лидах» — «Отказ» и «Открыть заново»
-      await spaGoto(page, "/crm/leads?lead=L-2050&panel=open&tab=card");
+      await spaGoto(page, "/crm/leads?lead=L-2050&panel=open&tab=lead");
       const card = page.getByRole("heading", { level: 3, name: "Отабек Демо" });
       await expect(card).toBeVisible();
       const reopen = page.getByRole("button", { name: "Открыть заново" });
@@ -81,7 +80,7 @@ test.describe("LH-1: ручки лида", () => {
 
     test(`правка контактов и дубль — ${String(width)}`, async ({ page }) => {
       await signInAt(page, width);
-      await spaGoto(page, "/crm/leads?lead=L-2050&panel=open&tab=card");
+      await spaGoto(page, "/crm/leads?lead=L-2050&panel=open&tab=lead");
       await expect(page.getByRole("heading", { level: 3, name: "Отабек Демо" })).toBeVisible();
       await page.getByRole("button", { name: /^Изменить: / }).click();
       await page.getByLabel("Телефон").fill("+998 90 000 00 77");

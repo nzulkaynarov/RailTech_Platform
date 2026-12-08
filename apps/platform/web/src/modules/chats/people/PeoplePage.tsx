@@ -504,7 +504,9 @@ export function PeoplePage() {
               {selected.lead ? (
                 <Button
                   onClick={() => {
-                    void navigate(`/crm/leads/${selected.lead?.number ?? ""}`);
+                    void navigate(
+                      `/crm/leads?lead=${selected.lead?.number ?? ""}&panel=open&tab=dialog`,
+                    );
                   }}
                 >
                   {t("modules:chats.people.openLead", { number: selected.lead.number })}

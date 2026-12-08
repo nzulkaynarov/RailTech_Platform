@@ -989,6 +989,9 @@
     "templatesLink": "Document templates"
   },
   "tabs": {
+    "dialog": "Conversation",
+    "lead": "About",
+    "similar": "Similar",
     "today": "Today",
     "notifications": "Notifications",
     "facts": "Details",
@@ -1012,6 +1015,18 @@
     "act": "Act"
   },
   "panel": {
+    "dialog": {
+      "title": "No object selected",
+      "text": "Pick a table row and its card opens here without leaving the page."
+    },
+    "lead": {
+      "title": "No object selected",
+      "text": "Pick a table row and its card opens here without leaving the page."
+    },
+    "similar": {
+      "title": "No object selected",
+      "text": "Pick a table row and its card opens here without leaving the page."
+    },
     "today": {
       "title": "No events today yet",
       "text": "The company event feed will appear here: who did what and in which module."

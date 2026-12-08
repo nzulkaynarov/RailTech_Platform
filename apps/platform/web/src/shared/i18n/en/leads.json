@@ -231,5 +231,10 @@
     },
     "note": "What was agreed, briefly",
     "submit": "Log"
+  },
+  "similar": {
+    "title": "Similar",
+    "none": "No similar leads",
+    "original": "Original: this lead was closed as a duplicate"
   }
 }

@@ -21,7 +21,7 @@ export function LeadRef({ id }: { id: number | null }) {
   const number = leadNumber(id);
   if (!canSee(me, { resource: "crm.leads" })) return <>{number}</>;
   return (
-    <Link className="pf-focusable" to={`/crm/leads/${number}`}>
+    <Link className="pf-focusable" to={`/crm/leads?lead=${number}&panel=open&tab=dialog`}>
       {number}
     </Link>
   );

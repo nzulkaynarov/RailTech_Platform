@@ -29,6 +29,7 @@ test.describe("ЛИД-5: откуда пришёл лид", () => {
   test("1440: фильтр «Веб-форма» → карточка с «Откуда», axe 0", async ({ page }) => {
     await filteredList(page, 1440);
     await page.getByRole("link", { name: "Открыть карточку Шахноза Демо" }).first().click();
+    await page.getByRole("tab", { name: "О лиде" }).click();
     const panel = page.locator("#pf-context-panel");
     await expect(panel.getByRole("heading", { name: "Шахноза Демо" })).toBeVisible();
     await expect(panel).toContainText("Откуда");
@@ -41,6 +42,7 @@ test.describe("ЛИД-5: откуда пришёл лид", () => {
     await loginAndWait(page, "manager@demo.example");
     await spaGoto(page, "/crm/leads?view=all&channel=telegram");
     await page.getByRole("link", { name: "Открыть карточку Азиз Демо" }).first().click();
+    await page.getByRole("tab", { name: "О лиде" }).click();
     const panel = page.locator("#pf-context-panel");
     await expect(panel).toContainText(BOT_ORIGIN);
     await expect(panel).not.toContainText("src-google");
@@ -56,6 +58,7 @@ test(
     test.skip(!isMobile, "узкий экран — проект mobile");
     await filteredList(page, 390);
     await page.getByRole("link", { name: "Открыть карточку Шахноза Демо" }).first().click();
+    await page.getByRole("tab", { name: "О лиде" }).click();
     const card = page.getByRole("dialog").filter({ hasText: "Шахноза Демо" });
     await expect(card).toContainText("Откуда");
     await expect(card).toContainText(ORIGIN);
@@ -72,6 +75,7 @@ test(
     await loginAndWait(page, "manager@demo.example");
     await spaGoto(page, "/crm/leads?view=all&channel=telegram");
     await page.getByRole("link", { name: "Открыть карточку Азиз Демо" }).first().click();
+    await page.getByRole("tab", { name: "О лиде" }).click();
     const card = page.getByRole("dialog").filter({ hasText: "Азиз Демо" });
     await expect(card).toContainText(BOT_ORIGIN);
     await settledScreenshot(page, "lead-card-bot-origin");

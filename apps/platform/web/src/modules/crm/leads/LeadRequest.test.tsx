@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { readLeads, resetLeads, writeLeads } from "../../../mocks/fixtures/leads";
@@ -12,9 +12,11 @@ beforeEach(() => {
 
 async function panel(lead: string): Promise<HTMLElement> {
   signIn("manager@demo.example");
-  renderAt(`/crm/leads?lead=${lead}&panel=open&tab=card`);
+  renderAt(`/crm/leads?lead=${lead}&panel=open&tab=lead`);
   const element = await panelEl();
-  await within(element).findByRole("heading", { level: 3 });
+  await waitFor(() => {
+    expect(element.querySelector(".pf-fp-title")).not.toBeNull();
+  });
   return element;
 }
 

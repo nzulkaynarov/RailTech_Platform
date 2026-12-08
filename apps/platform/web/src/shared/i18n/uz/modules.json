@@ -989,6 +989,9 @@
     "templatesLink": "Hujjat şablonlari"
   },
   "tabs": {
+    "dialog": "Yozışma",
+    "lead": "Lid haqida",
+    "similar": "Öxşaşlar",
     "today": "Bugun",
     "notifications": "Bildirişnomalar",
     "facts": "Maʼlumotlar",
@@ -1012,6 +1015,18 @@
     "act": "Dalolatnoma"
   },
   "panel": {
+    "dialog": {
+      "title": "Obyekt tanlanmagan",
+      "text": "Jadvaldan qatorni tanlang — kartoçka ötişsiz şu yerda oçiladi."
+    },
+    "lead": {
+      "title": "Obyekt tanlanmagan",
+      "text": "Jadvaldan qatorni tanlang — kartoçka ötişsiz şu yerda oçiladi."
+    },
+    "similar": {
+      "title": "Obyekt tanlanmagan",
+      "text": "Jadvaldan qatorni tanlang — kartoçka ötişsiz şu yerda oçiladi."
+    },
     "today": {
       "title": "Bugun hodisalar hali yöq",
       "text": "Bu yerda kompaniya hodisalari lentasi paydo böladi: kim, nima qildi va qaysi modulda."

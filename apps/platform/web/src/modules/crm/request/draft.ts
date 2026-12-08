@@ -178,7 +178,8 @@ export function draftContinuePath(scope: string, mobile: boolean): string {
     return `/crm/clients?client=${encodeURIComponent(scope.slice("client:".length))}&${open}`;
   }
   if (scope === "new") return `/crm/clients?${open}`;
-  return `/crm/leads?lead=${encodeURIComponent(scope)}&${open}`;
+  // Форма лида живёт на первой вкладке карточки лида (ЛИД-3)
+  return `/crm/leads?lead=${encodeURIComponent(scope)}&${mobile ? "create=1" : "create=1&panel=open&tab=dialog"}`;
 }
 
 /** Вернуть удалённый черновик («Вернуть» в уведомлении): запись целиком, как была. */
