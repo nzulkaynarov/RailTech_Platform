@@ -1,14 +1,16 @@
-import { App, Button, Input } from "antd";
+import { App, Button, Input, Select } from "antd";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type {
+  OnBehalfChannel,
   ProjectDeliveryAction,
   ProjectFulfillment,
 } from "../../../shared/api/generated/model";
 import { useMarkEdsProjectDelivery } from "../../../shared/api/generated/platform-bff";
 import { ApiError } from "../../../shared/api/errors";
+import { ON_BEHALF_CHANNELS } from "../../../shared/lib/onBehalf";
 import { companyDayKey, companyToday } from "../../../shared/lib/dates";
 import { DateField } from "../../../shared/ui/DateField";
 import { FileField } from "../../../shared/ui/FileField";
@@ -83,7 +85,9 @@ function DeliveryDialog({
     action === "delivered" && fulfillment.shipped_at
       ? (companyDayKey(fulfillment.shipped_at) ?? undefined)
       : undefined;
-  const ids = { date: useId(), waybill: useId(), file: useId() };
+  const { t: tUi } = useTranslation("ui");
+  const ids = { date: useId(), waybill: useId(), file: useId(), channel: useId() };
+  const [channel, setChannel] = useState<OnBehalfChannel | undefined>(undefined);
   const [onDate, setOnDate] = useState(today);
   const [waybill, setWaybill] = useState(fulfillment.tracking_number ?? "");
   const [files, setFiles] = useState<File[]>([]);
@@ -118,6 +122,7 @@ function DeliveryDialog({
         action,
         on_date: onDate,
         ...(waybill.trim() ? { waybill: waybill.trim() } : {}),
+        ...(channel ? { channel } : {}),
         ...(action === "delivered" && file ? { file } : {}),
       },
     });
@@ -175,6 +180,25 @@ function DeliveryDialog({
             onChange={(event) => {
               setWaybill(event.target.value);
             }}
+          />
+        </FormField>
+        <FormField
+          id={ids.channel}
+          label={t("card.delivery.dialog.channel")}
+          hint={t("card.delivery.dialog.channelHint")}
+        >
+          <Select
+            id={ids.channel}
+            allowClear
+            placeholder={tUi("onBehalf.channelPlaceholder")}
+            value={channel}
+            onChange={setChannel}
+            options={ON_BEHALF_CHANNELS.map((value) => ({
+              value,
+              label: tUi(`onBehalf.channel.${value}`),
+            }))}
+            style={{ width: "100%" }}
+            aria-describedby={`${ids.channel}-hint`}
           />
         </FormField>
         {action === "delivered" ? (

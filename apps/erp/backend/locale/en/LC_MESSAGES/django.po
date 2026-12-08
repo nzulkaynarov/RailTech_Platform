@@ -7183,8 +7183,14 @@ msgstr "If you were not expecting this e-mail, just ignore it."
 msgid "Готовим договор <strong>%(contract_number)s</strong> — он появится в кабинете для согласования."
 msgstr "We are preparing contract <strong>%(contract_number)s</strong> — it will appear in your account for approval."
 
+msgid "Готовим договор <strong>%(contract_number)s</strong> — менеджер пришлёт его вам на согласование."
+msgstr "We are preparing contract <strong>%(contract_number)s</strong> — your manager will send it to you for approval."
+
 msgid "Готовим договор %(contract_number)s — он появится в кабинете для согласования."
 msgstr "We are preparing contract %(contract_number)s — it will appear in your account for approval."
+
+msgid "Готовим договор %(contract_number)s — менеджер пришлёт его вам на согласование."
+msgstr "We are preparing contract %(contract_number)s — your manager will send it to you for approval."
 
 msgid "Принятие КП — ещё не подпись договора: договор подписывается отдельно."
 msgstr "Accepting the quote is not yet signing the contract: the contract is signed separately."

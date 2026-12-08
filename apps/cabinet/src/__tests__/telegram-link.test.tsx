@@ -216,11 +216,13 @@ describe('Профиль → «Уведомления»', () => {
   it('«Первые шаги» без шага Telegram, если подключить нельзя', async () => {
     setMockTelegram({ available: false });
     signedIn();
+    // коллеги ещё не приглашены — шаг остаётся, блок показан (если бы всё было готово, его бы не было)
+    portalServer.use(http.get('*/api/portal/v1/team', () => HttpResponse.json([])));
     const user = userEvent.setup();
     const calls = recordTelegramCalls();
     renderApp('/requests');
     await screen.findByRole('heading', { level: 1, name: 'Заявки' });
-    await user.click(await screen.findByRole('button', { name: 'Показать' })); // почти готово — строка, раскрываем шаги
+    await user.click(await screen.findByRole('button', { name: 'Показать' })); // 2 из 3 — строка, раскрываем шаги
     expect(await screen.findByText('Пригласить коллег')).toBeInTheDocument();
     await vi.waitFor(() => expect(calls).toContain('GET /me/telegram'));
     expect(screen.queryByText('Уведомления в Telegram')).not.toBeInTheDocument();

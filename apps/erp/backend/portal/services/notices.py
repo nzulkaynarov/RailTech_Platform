@@ -359,6 +359,19 @@ def mark_read(contact, company, modules: Iterable[str], *, ids: Optional[list[in
     return unread_count(contact, company, modules)
 
 
+def mark_backlog_read(contact, before) -> int:
+    """Первый вход контакта: уведомления, созданные до приглашения (`before`), помечаются прочитанными.
+
+    Строки остаются в ленте — исчезает только «19 непрочитанных» у человека, который только что пришёл; новее приглашения
+    (то, что случилось, пока он шёл по ссылке) остаётся непрочитанным. Отложенное письмо по прочитанному гасится."""
+    rows = PortalNotice.objects.filter(contact=contact, read_at__isnull=True, created_at__lte=before)
+    with transaction.atomic():
+        rows.filter(email_state=NoticeEmailState.PENDING).update(
+            email_state=NoticeEmailState.CANCELLED, email_reason="read"
+        )
+        return rows.update(read_at=timezone.now())
+
+
 # ── Письмо по уведомлению ───────────────────────────────────────────────────────────────────────────────────────────
 
 

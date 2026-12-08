@@ -2047,6 +2047,7 @@
     "linkUntil": "The link works until {{date}} — the sender can revoke it.",
     "state": {
       "accepted": "The quote is accepted. The contract will appear in your account.",
+      "accepted_guest": "The quote is accepted. Your manager will send you the contract.",
       "rejected": "The quote was declined with remarks.",
       "expired": "The quote has expired. Ask your manager to update it.",
       "accepted_contract": "The contract is agreed. It will be sent for signing.",

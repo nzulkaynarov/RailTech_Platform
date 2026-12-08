@@ -242,7 +242,7 @@ def _send_accepted_next_step_email(quote, email: str) -> None:
     Best-effort; a transport fault is logged, not surfaced (the page already shows success)."""
     from crm.models import Contract
     from crm.services.documents import public_quote_url
-    from notifications.emails import email_brand, send_templated_email
+    from notifications.emails import email_brand, in_cabinet, send_templated_email
 
     contract = Contract.objects.filter(deal=quote.deal, quote=quote).order_by("-id").first()
     seller_name = getattr(quote.seller_company, "name", None) or "Поставщик"
@@ -259,6 +259,8 @@ def _send_accepted_next_step_email(quote, email: str) -> None:
                 "manager_name": manager_name,
                 "manager_email": (manager.email or "") if manager is not None and manager_name else "",
                 "public_link": public_quote_url(quote) or "",
+                # CLIENT-TRUTH F4: «появится в кабинете» — только тому, у кого кабинет есть (приглашён или входил).
+                "in_cabinet": in_cabinet([email]),
                 # D1e white-label: the seller's brand opens the email.
                 **email_brand(quote.seller_company),
             },

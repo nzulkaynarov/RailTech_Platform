@@ -15962,7 +15962,8 @@ paths:
         — из них же и из «В пути». Дата — не позже сегодня, доставка — не раньше отправки; № накладной перевозчика и файл
         подтверждения (изображение, PDF, doc, docx, xls, xlsx, csv, txt до 20 МБ) — по желанию. Смена статуса — сервис исполнения
         (накладная, события `delivery.status_changed`, уведомления); строки поставки получают статус сразу, клиент принимает
-        доставленное в кабинете. Право `fulfillment.manage`.'
+        доставленное в кабинете. `channel` — как стало известно об отправке или доставке (по желанию, пишется в историю проекта).
+        Исполнения ещё нет, а счёт выставлен — первая отметка его заводит. Право `fulfillment.manage`.'
       summary: 'Проект: отметить доставку — «В пути» или «Доставлено»'
       parameters:
       - in: path
@@ -15990,7 +15991,7 @@ paths:
           description: ''
         '400':
           description: DELIVERY_ACTION_INVALID / DELIVERY_DATE_INVALID / DELIVERY_DATE_IN_FUTURE / DELIVERY_DATE_BEFORE_SHIPPED
-            / WAYBILL_TOO_LONG / PROOF_INVALID
+            / WAYBILL_TOO_LONG / PROOF_INVALID / CHANNEL_INVALID
           content:
             application/json:
               schema:
@@ -31398,6 +31399,17 @@ components:
           type: string
           format: binary
           description: 'Подтверждение доставки: накладная, фото, PDF (до 20 МБ)'
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/OnBehalfChannelEnum'
+          description: |-
+            Как стало известно об отправке или доставке: телефон, почта, мессенджер, лично, бумага (по желанию)
+
+            * `phone` - phone
+            * `email` - email
+            * `messenger` - messenger
+            * `in_person` - in_person
+            * `paper` - paper
       required:
       - action
       - on_date

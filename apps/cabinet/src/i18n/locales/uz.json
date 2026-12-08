@@ -2042,6 +2042,7 @@
     "linkUntil": "Havola {{date}} gaça amal qiladi — yuboruvçi uni bekor qilişi mumkin.",
     "state": {
       "accepted": "Taklif qabul qilindi. Şartnoma kabinetingizda paydo böladi.",
+      "accepted_guest": "Taklif qabul qilindi. Şartnomani menejeringiz sizga yuboradi.",
       "rejected": "Taklif izoh bilan rad etildi.",
       "expired": "Taklifning amal qiliş muddati tugadi. Menejerdan uni yangilaşni sörang.",
       "accepted_contract": "Şartnoma kelişildi. U imzolaşga qöyiladi.",

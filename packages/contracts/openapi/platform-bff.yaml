@@ -24941,6 +24941,9 @@ components:
       description: '`in_transit` — отправлено клиенту, в пути; `delivered` — доставлено клиенту'
     ProjectDeliveryMarkIn:
       type: object
+      description: >-
+        `channel` — как стало известно об отправке или доставке (необязательно, пишется в историю проекта). Исполнения ещё
+        нет, а счёт выставлен — первая отметка его заводит.
       required: [action, on_date]
       properties:
         action:
@@ -24957,6 +24960,8 @@ components:
           type: string
           format: binary
           description: Подтверждение доставки — подписанная накладная, фото, PDF или документ до 20 МБ (необязательно)
+        channel:
+          $ref: '#/components/schemas/OnBehalfChannel'
     ProjectDeliveryLine:
       type: object
       properties:

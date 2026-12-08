@@ -13822,6 +13822,7 @@ export interface components {
      * @enum {string}
      */
     ProjectDeliveryAction: "in_transit" | "delivered";
+    /** @description `channel` — как стало известно об отправке или доставке (необязательно, пишется в историю проекта). Исполнения ещё нет, а счёт выставлен — первая отметка его заводит. */
     ProjectDeliveryMarkIn: {
       action: components["schemas"]["ProjectDeliveryAction"];
       /**
@@ -13836,6 +13837,7 @@ export interface components {
        * @description Подтверждение доставки — подписанная накладная, фото, PDF или документ до 20 МБ (необязательно)
        */
       file?: string;
+      channel?: components["schemas"]["OnBehalfChannel"];
     };
     ProjectDeliveryLine: {
       line_no: number;
