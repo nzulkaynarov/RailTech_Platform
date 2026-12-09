@@ -198,6 +198,22 @@ describe('документ по ссылке: гость', () => {
     expect(await screen.findByText('Предложение принято. Договор появится в вашем кабинете.')).toBeInTheDocument();
   });
 
+  it('гость без акцепта (/me закрыт): оферта и политика принимаются, затем действие выполняется само', async () => {
+    setMockLegal({ published: true, accepted: false });
+    const user = userEvent.setup();
+    open('guestonly-token-0123456789');
+    await quoteHeading();
+    await user.click(screen.getByRole('button', { name: 'Принять предложение' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Подтвердите, что это вы' });
+    await user.type(await within(dialog).findByLabelText('Код из письма'), '123456');
+    await user.click(within(dialog).getByRole('button', { name: 'Принять предложение' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Условия работы в кабинете' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Принимаю' }));
+
+    expect(await screen.findByText(/Предложение принято\./)).toBeInTheDocument();
+  });
+
   it('«Открыть кабинет»: тот же диалог кода, после него — свой кабинет', async () => {
     const user = userEvent.setup();
     const { router } = open();

@@ -6,7 +6,7 @@ import { Download, Loader2, LogOut } from 'lucide-react';
 
 import { apiErrorKey } from '@/api/errors';
 import { isPortalApiError, logout as signOut, type DocLinkAvailability, type DocLinkView } from '@/api/portal';
-import { keys, useActOnDocLink, useDocLink } from '@/api/queries';
+import { keys, useActOnDocLink, useDocLink, useLegal } from '@/api/queries';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { DocumentNotReadyError, downloadDocLinkPdf } from '@/lib/download';
@@ -92,6 +92,9 @@ function DocLinkBody({ token, doc }: { token: string; doc: DocLinkView }) {
     },
   });
   const me = useMe({ enabled: doc.session === 'member' }).data;
+  // Гость документа (GUEST-TRUTH): `/me` ему закрыт (401 → null), поэтому «акцепт принят» читается из ответа `/legal/accept`,
+  // который кладётся в тот же кэш, что и экран принятия; сам запрос здесь не выполняется.
+  const legalState = useLegal({ enabled: false }).data;
   const act = useActOnDocLink(token);
   const [intent, setIntent] = useState<DocLinkIntent | null>(null);
   const [phase, setPhase] = useState<Phase>('idle');
@@ -141,7 +144,8 @@ function DocLinkBody({ token, doc }: { token: string; doc: DocLinkView }) {
 
   // После принятия оферты (ДВ-5): подтверждённое кодом действие продолжается само; вошедшему, который ещё не подтверждал
   // действие или не писал текст, диалог открывается снова.
-  const accepted = phase === 'legal' && me?.legal_pending === false;
+  const accepted =
+    phase === 'legal' && (me ? me.legal_pending === false : legalState?.needs_acceptance === false);
   const reopenDialog = accepted && intent !== null && intent.action !== 'open' && !intent.verified;
   const view: Phase = phase === 'legal' ? (!accepted ? 'legal' : reopenDialog ? 'dialog' : 'idle') : phase;
   const resumed = useRef(false);

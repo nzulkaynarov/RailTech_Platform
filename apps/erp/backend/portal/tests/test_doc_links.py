@@ -493,6 +493,26 @@ class TestCodeIsLogin:
         act = client.post(f"{BASE}/act", {"token": raw, "action": "accept"}, format="json")
         assert act.status_code == status.HTTP_403_FORBIDDEN and act.json() == {"detail": "LEGAL_ACCEPTANCE_REQUIRED"}
 
+    def test_guest_without_accepted_legal_accepts_it_and_then_acts_in_the_same_session(self, minted, client_contact):
+        """GUEST-TRUTH: гость (контакта не звали) принимает оферту и политику и затем принимает КП той же сессией."""
+        from portal.services import legal
+
+        for draft in legal.LegalEdition.objects.filter(published_at__isnull=True):
+            legal.release_edition(draft.pk, actor=None)
+        link, raw = minted
+        assert client_contact.invited_at is None
+        client, response = verified_client(raw, link)
+        assert response.json()["legal_pending"] is True
+        assert client.post(f"{BASE}/act", {"token": raw, "action": "accept"}, format="json").status_code == 403
+        current = client.get("/api/portal/v1/legal")
+        assert current.status_code == status.HTTP_200_OK and current.json()["needs_acceptance"] is True
+        ids = [edition["id"] for edition in current.json()["editions"]]
+        accepted = client.post(f"/api/portal/v1/legal/accept", {"edition_ids": ids, "language": "ru"}, format="json")
+        assert accepted.status_code == status.HTTP_200_OK, accepted.content
+        assert client.get("/api/portal/v1/me").status_code == status.HTTP_401_UNAUTHORIZED  # кабинет по-прежнему закрыт
+        act = client.post(f"{BASE}/act", {"token": raw, "action": "accept"}, format="json")
+        assert act.status_code == status.HTTP_200_OK, act.content
+
 
 # ── действие после кода ───────────────────────────────────────────────────────────────────────────────────────────
 
