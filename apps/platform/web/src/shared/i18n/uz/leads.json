@@ -152,9 +152,25 @@
     "replyTo": "Javob: {{channel}}",
     "replyToChannels": {
       "email": "poçta",
-      "telegram": "bot"
+      "telegram": "bot",
+      "cabinet": "kabinet"
     },
-    "phoneAsked": "raqam söraldi {{date}}"
+    "phoneAsked": "raqam söraldi {{date}}",
+    "replyToNone": "hozircha yöq",
+    "replyChosen": {
+      "email": "poçtani",
+      "telegram": "botni"
+    },
+    "replyGoes": {
+      "email": "poçtaga",
+      "telegram": "botga",
+      "cabinet": "kabinetga"
+    },
+    "replyNote": {
+      "telegramNotOpened": "Mijoz botni tanladi, lekin hali oçmadi — javob {{via}} ketadi",
+      "other": "Mijoz {{chosen}} tanladi, lekin javob {{via}} ketadi",
+      "none": "Mijoz {{chosen}} tanladi, lekin hozircha javob berişga joy yöq"
+    }
   },
   "newLead": {
     "title": "Yangi lid",

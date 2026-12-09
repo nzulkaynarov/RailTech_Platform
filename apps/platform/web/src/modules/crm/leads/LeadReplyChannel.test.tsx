@@ -32,6 +32,29 @@ describe("«Куда ответить» и «Запросить номер» (К
     );
   });
 
+  it("выбрал Telegram, бот не открыт: шапка показывает почту и честно говорит почему, просьба уходит на почту", async () => {
+    const element = await open("L-2046");
+    expect(await within(element).findByTestId("lead-reply-to")).toHaveTextContent(
+      "Куда ответить: почта",
+    );
+    expect(within(element).getByTestId("lead-reply-note")).toHaveTextContent(
+      "Клиент выбрал бота, но ещё не открыл его — отвечаем на почту",
+    );
+
+    fireEvent.click(await within(element).findByRole("button", { name: "Запросить номер" }));
+
+    // тост называет канал, который вернул сервер, а не выбор клиента
+    expect(
+      await within(document.body).findByText("Просьба о номере ушла письмом"),
+    ).toBeInTheDocument();
+  });
+
+  it("ответ уйдёт туда, куда просил клиент: пояснения нет", async () => {
+    const element = await open("L-2044");
+    await within(element).findByTestId("lead-reply-to");
+    expect(within(element).queryByTestId("lead-reply-note")).toBeNull();
+  });
+
   it("лид без выбора и без телефона: строки «Куда ответить» нет", async () => {
     const element = await open("L-2050");
     expect(within(element).queryByTestId("lead-reply-to")).toBeNull();

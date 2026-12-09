@@ -20,6 +20,7 @@ import { clientPath } from "../common/params";
 import { channelLabel, factRows } from "../messages/labels";
 import { ContactsBlock } from "./ContactsBlock";
 import { LetterRef } from "./LetterRef";
+import { replyDivergence } from "./replyChannel";
 
 import "../crm.css";
 
@@ -98,7 +99,13 @@ export function LeadHead({ card }: { card: LeadCard }) {
   const { me } = useAuth();
   const closed = isClosedLead(card.status);
   const fmt = useFormat();
-  const replyTo = card.reply_to ? t(`leads:card.replyToChannels.${card.reply_to}`) : null;
+  // Настоящий канал ответа — решение CRM (`reply_via`); выбор клиента (`reply_to`) — только пояснение, если они разошлись
+  const replyTo = card.reply_to
+    ? card.reply_via
+      ? t(`leads:card.replyToChannels.${card.reply_via}`)
+      : t("leads:card.replyToNone")
+    : null;
+  const replyNote = replyDivergence(card);
   const asked = !card.contacts.phone && card.phone_requested_at;
   return (
     <>
@@ -149,6 +156,22 @@ export function LeadHead({ card }: { card: LeadCard }) {
             {asked
               ? ` · ${t("leads:card.phoneAsked", { date: fmt.date(card.phone_requested_at ?? "", "datetime") })}`
               : ""}
+          </span>
+        ) : null}
+        {replyNote ? (
+          <span className="pf-hint" data-testid="lead-reply-note">
+            {replyNote.key === "none"
+              ? t("leads:card.replyNote.none", {
+                  chosen: t(`leads:card.replyChosen.${replyNote.chosen}`),
+                })
+              : replyNote.key === "telegramNotOpened"
+                ? t("leads:card.replyNote.telegramNotOpened", {
+                    via: t(`leads:card.replyGoes.${replyNote.via}`),
+                  })
+                : t("leads:card.replyNote.other", {
+                    chosen: t(`leads:card.replyChosen.${replyNote.chosen}`),
+                    via: t(`leads:card.replyGoes.${replyNote.via}`),
+                  })}
           </span>
         ) : null}
       </div>

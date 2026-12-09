@@ -146,8 +146,12 @@ export function lead(base: number, spec: Spec): LeadMockRow {
   const viaEmail = Boolean(spec.email) && (spec.channel === "web" || spec.channel === "email");
   // Адрес не доставляет (отчёт о недоставке): письмом отвечать нельзя, как у CRM (`email_undeliverable`)
   const mailDead = Boolean(spec.emailProblem);
+  // КАН-1: «почта» у живого адреса веб-лида стоит выше умолчательного порядка — как `reply_via` в CRM
+  const chosenMail = spec.replyTo === "email" && viaEmail && !mailDead;
   const via =
-    spec.telegram && spec.consent
+    chosenMail
+      ? "email"
+      : spec.telegram && spec.consent
       ? "telegram"
       : spec.consent && spec.email && !mailDead
         ? "email"
@@ -552,6 +556,18 @@ function initial(): LeadsMock {
         utm_medium: "post",
         language: "ru",
       },
+    }),
+    lead(base, {
+      id: 2046,
+      name: "Дилшод Демо",
+      status: "new",
+      channel: "email",
+      need: "Подшипники для вагонов",
+      minutes: 55,
+      consent: true,
+      email: "dilshod@demo.example",
+      // выбрал Telegram, но бот не открывал — CRM ответит на почту (reply_via=email)
+      replyTo: "telegram",
     }),
     lead(base, {
       id: 2048,
