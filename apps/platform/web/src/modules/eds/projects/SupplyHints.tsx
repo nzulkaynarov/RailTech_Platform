@@ -1,8 +1,11 @@
 import { useTranslation } from "react-i18next";
 
+import { canSee } from "../../../app/access";
+import { useAuth } from "../../../app/auth/useAuth";
 import type { ProjectCard } from "../../../shared/api/generated/model";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { LinkButton } from "../../../shared/ui/LinkButton";
+import { settingByKey } from "../../admin/settingsRegistry";
 
 const SHOWN = 3;
 
@@ -17,12 +20,15 @@ function names(people: readonly { name: string }[], more: (n: number) => string)
 /**
  * SUPPLY-STUCK (F4): позиции принятого КП, которые не закрыты ни складом, ни резервом, ни заказом партнёру. Без них проект
  * не дойдёт до «Отгружено», поэтому карточка называет каждую позицию и действие: «Заказать у партнёра» — тому, у кого
- * есть право снабжения, остальным — «это делает: …» с именами. Что именно не хватает, считает ERP (та же формула, что у
+ * есть право снабжения, остальным — «это делает: …» с именами (если право не выдано никому — подсказка, где его выдать). Подсказка про резерв — только тем, у кого есть действие. Что именно не хватает, считает ERP (та же формула, что у
  * задачи «Заказать недостающее»).
  */
 export function MissingItems({ card }: { card: ProjectCard }) {
   const { t } = useTranslation("projects");
   const { qty } = useFormat();
+  const { me } = useAuth();
+  const org = settingByKey("org");
+  const canOpenOrg = org !== undefined && canSee(me, org.access);
   const items = card.missing_items ?? [];
   if (items.length === 0) return null;
   const supply = card.who_can.supply ?? [];
@@ -49,15 +55,26 @@ export function MissingItems({ card }: { card: ProjectCard }) {
               </LinkButton>
             ) : (
               <span className="pf-hint">
-                {supply.length > 0
-                  ? t("card.execution.missing.by", { names: names(supply, more) })
-                  : t("card.execution.missing.byNobody")}
+                {supply.length > 0 ? (
+                  t("card.execution.missing.by", { names: names(supply, more) })
+                ) : (
+                  <>
+                    {t("card.execution.missing.byNobody")}
+                    {canOpenOrg ? (
+                      <LinkButton size="small" to="/admin/org">
+                        {t("card.execution.missing.byNobodyLink")}
+                      </LinkButton>
+                    ) : null}
+                  </>
+                )}
               </span>
             )}
           </li>
         ))}
       </ul>
-      <p className="pf-hint">{t("card.execution.missing.hint")}</p>
+      {items.some((item) => item.actions.length > 0) ? (
+        <p className="pf-hint">{t("card.execution.missing.hint")}</p>
+      ) : null}
     </div>
   );
 }

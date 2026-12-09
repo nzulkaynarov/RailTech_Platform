@@ -181,8 +181,9 @@
         "item": "{{title}} · {{qty}} {{unit}}",
         "order": "Hamkordan buyurtma beriş",
         "by": "buni bajaradi: {{names}}",
-        "byNobody": "buni buyurtma bölimi bajaradi",
-        "hint": "Pozitsiyani omborda zaxiraga oling yoki KP’dan olib taşlang, aks holda loyiha «Jönatildi» holatiga yetmaydi."
+        "byNobody": "Taʼminot huquqi heç kimga berilmagan: uni xodim kartoçkasida («Xodimlar») bering.",
+        "byNobodyLink": "Xodimlar",
+        "hint": "Pozitsiyani omborda zaxiraga oling yoki hamkordan buyurtma bering, aks holda loyiha «Jönatildi» holatiga yetmaydi."
       },
       "marksBy": "Belgilarni qöyadi: {{names}}",
       "marksByMore": "yana {{n}} nafar"

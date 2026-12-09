@@ -25,6 +25,8 @@ describe("Проект: исполнение не молчит о тупике",
     expect(block).toHaveTextContent("Кабель ВВГ 3x2.5 · 150 м");
     const orders = within(block).getAllByRole("link", { name: "Заказать у партнёра" });
     expect(orders).toHaveLength(2);
+    expect(block).toHaveTextContent("Зарезервируйте позицию со склада");
+    expect(block).not.toHaveTextContent("уберите");
     expect(orders[0]).toHaveAttribute(
       "href",
       `/erp/stock/new?mode=shortage&request=${encodeURIComponent("ПР-2026-098")}`,
@@ -39,6 +41,8 @@ describe("Проект: исполнение не молчит о тупике",
     const block = await within(card).findByTestId("project-missing-items");
     expect(within(block).queryByRole("link", { name: "Заказать у партнёра" })).toBeNull();
     expect(block).toHaveTextContent("это делает: Демо Складов");
+    expect(block).not.toHaveTextContent("уберите");
+    expect(within(block).queryByText(/Зарезервируйте/)).toBeNull(); // резерв — не его право
     expect(within(card).getByTestId("project-marks-by")).toHaveTextContent(
       "Отметки ставит: Демо Складов",
     );
