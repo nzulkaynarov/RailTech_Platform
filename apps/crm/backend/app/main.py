@@ -103,6 +103,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if broker is not None:
                 await broker.stop()
             await container.drain_bus()  # пробуждения шины идут в очередь: она ещё открыта
+            await leads.drain_background()  # фоновые задачи берут сессии: до `container.aclose()`
         bus_runtime.install(None)
         await container.aclose()
 
